@@ -28,7 +28,7 @@ A party of 1 to 10 heroes fights through procedurally generated dungeon floors o
 | Classes | 5 at launch: Warrior, Ranger, Sorcerer, Cleric, Rogue. Each has a basic attack, 3 active skills, a dodge and a passive tree. |
 | Loot | Colour-coded rarity (common to legendary), random affixes, set items. Loot is personal, so nobody steals drops. |
 | Builds | Skill runes and item affixes combine into builds within a single run. |
-| Enemies | Packs with elite modifiers, champions, floor bosses. Count and health scale with party size. |
+| Enemies | Packs with elite modifiers, champions, floor bosses. Count and health scale with the number of heroes near the pack, so a split party stays playable. |
 | Resources | Health, one class resource, potions on cooldown. |
 | Death | A downed hero can be revived by a teammate. The run ends when all are down. |
 | Meta progression | Account level, class unlocks, a stash of a few items carried between runs. |
@@ -37,7 +37,7 @@ The game borrows genre mechanics only. Names, art, story, item names and UI must
 
 ## Designing for 10 players on one screen
 
-- **Camera.** One shared camera frames the party and zooms out as it spreads. A leash pulls stragglers back; off-screen heroes get edge markers.
+- **Camera.** Heroes may be anywhere on the floor; there is no leash. One shared camera frames every hero and zooms out freely as the party spreads, down to a readable limit. Beyond that limit the main view follows the largest group, and each far-away hero or group gets a small inset window on the TV. If there are more split-off groups than insets fit, the view switches to a map-style overview with bold hero icons in player colours. Rooms are sized so a whole room fits at readable zoom.
 - **Identity.** Each player has a fixed colour ring and number, repeated on their phone.
 - **Small parties work too.** 1 to 3 players is the common case and must be fun; 10 is the party mode.
 - **Roles matter in a crowd.** Auras, heals and crowd control reward grouping instead of ten solo players.

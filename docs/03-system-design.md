@@ -106,7 +106,8 @@ Lost input packets are ignored; the host always uses the newest. Messages carry 
 
 - **Fixed tick.** 60 updates per second in the host tab; rendering interpolates.
 - **Deterministic.** All randomness comes from a seeded generator. The same seed and inputs give the same run.
-- **Scaling.** Enemy count, health and loot scale with the number of connected players, re-evaluated per room.
+- **Scaling.** Enemy count, health and loot scale with the number of heroes in or near a room, re-evaluated when heroes enter or leave, because the party may split up.
+- **Camera.** The simulation exposes hero positions and group clusters; the host renderer picks the view: free zoom to fit all heroes down to a readable limit, then a main view on the largest group plus inset windows for far-away groups, then a map-style overview as the last resort.
 - **Dungeon generation.** Seeded: hand-built room templates stitched by a graph generator.
 - **Performance.** Sprite batching, object pooling and a hard cap on live enemies. A mid-range laptop sets the budget.
 - **Latency target.** Under 80 ms from touch to visible reaction, excluding the TV's own processing.

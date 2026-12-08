@@ -24,9 +24,9 @@ Gate (from the business proposal): one room, one class, desktop host on the TV, 
 - [ ] M1-2 `BroadcastChannel` transport so a host tab and controller tabs on one machine connect by session code; host shows the code and a QR code of the controller URL
 - [ ] M1-3 Join and leave flow: slot, colour and number assignment, drop-in mid-session, autopilot for 30 seconds on disconnect, rejoin restores the hero
 - [ ] M1-4 Spec and implement the Warrior: basic attack, 3 skills, dodge, cooldowns, resource (ask `game-designer` for `docs/specs/warrior.md`)
-- [ ] M1-5 Spec and implement the first 3 enemy types with simple AI, health, damage, death; enemy count and health scale with party size
+- [ ] M1-5 Spec and implement the first 3 enemy types with simple AI, health, damage, death; enemy count and health scale with the number of heroes near the pack (D13), so a hero who wanders off alone is not crushed
 - [ ] M1-6 One hand-built room: walls, collision, enemy packs, exit; isometric projection in the host renderer
-- [ ] M1-7 Shared camera: frames the party, zooms out as it spreads, leash, off-screen markers; identity rings and numbers
+- [ ] M1-7 Shared camera per decision D13: free zoom to fit all heroes down to a readable limit (define it as a minimum on-screen hero size), then main view on the largest group plus inset windows for far-away groups, then map-style overview with hero icons; no leash; identity rings and numbers. Group clustering lives in `packages/sim` with tests for 1, 4 and 10 heroes in 1 to 5 groups
 - [ ] M1-8 State channel: host sends health, resource and cooldowns to each controller; controller shows them
 - [ ] M1-9 Downed and revive; run ends when all heroes are down; restart
 - [ ] M1-10 Bot controller client and a headless 10-player soak test (`tools/playtest`)

@@ -16,5 +16,6 @@ These were made by the owner. The agent must not change them. If one blocks prog
 | D10 | One buys, all play. No ads, loot boxes, pay-to-win, energy timers or launch subscription. | See monetization. |
 | D11 | All automation runs in GitHub Actions. | Nothing may depend on the owner's computer. |
 | D12 | The repository is public. | No secrets, keys, personal data or private notes in the repo, issues or logs. |
+| D13 | Heroes can be anywhere on the floor while sharing one screen. The camera zooms out freely to a readable limit, then uses inset windows for far-away groups, then a map-style overview. | No leash. Enemy scaling follows the heroes near each pack, not the whole party. |
 
 Decisions the agent makes itself are recorded in `ops/DECISIONS.md`.
