@@ -1,0 +1,9 @@
+{
+  "view": "isometric, 2:1 dimetric",
+  "tileSize": 32,
+  "characterSize": 48,
+  "paletteColors": 32,
+  "outline": "single dark outline, no anti-aliasing",
+  "light": "top-left",
+  "notes": "Readable from a couch: strong silhouettes, heroes brighter than enemies, floor tiles low contrast."
+}

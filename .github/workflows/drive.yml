@@ -1,0 +1,128 @@
+name: Drive (autonomous agent)
+
+# One autonomous development session: the agent takes backlog tasks, implements,
+# tests and commits them. This workflow then re-runs the checks and pushes.
+#
+# Pause:   repository variable AGENT_PAUSED = true
+# Cadence: the cron line below (UTC)
+# Budget:  timeout-minutes and --max-turns below
+
+on:
+  workflow_dispatch:
+    inputs:
+      focus:
+        description: Optional focus for this run (free text)
+        required: false
+        default: ''
+  schedule:
+    - cron: '17 5,11,17 * * *'
+
+concurrency:
+  group: drive
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  id-token: write
+  actions: read
+
+jobs:
+  drive:
+    if: vars.AGENT_PAUSED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      pushed: ${{ steps.push.outputs.pushed }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO_OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          # Optional fine-grained token with Contents and Workflows write access.
+          # With it, the agent's pushes may change workflow files and trigger CI.
+          token: ${{ secrets.AGENT_PUSH_TOKEN || github.token }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Prepare git and labels
+        id: start
+        run: |
+          git config user.name "couch-crawl-agent"
+          git config user.email "couch-crawl-agent@users.noreply.github.com"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          gh label create needs-human --color D93F0B --description "The agent needs the owner" --force || true
+          gh label create direction --color 0E8A16 --description "Owner direction for the agent" --force || true
+          gh label create answer --color 1D76DB --description "Owner answer to an open question" --force || true
+
+      - name: Run the agent
+        id: agent
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: "/drive ${{ inputs.focus }}"
+          claude_args: |
+            --model sonnet
+            --max-turns 250
+            --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Task,Agent,WebFetch,WebSearch"
+        env:
+          PIXELLAB_API_KEY: ${{ secrets.PIXELLAB_API_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+
+      - name: Gate (typecheck, tests, build)
+        id: gate
+        continue-on-error: true
+        run: |
+          # Uncommitted leftovers are not part of the result.
+          git stash --include-untracked || true
+          npm ci
+          npm run check
+          npm run build
+
+      - name: Push to main, or park on a side branch
+        id: push
+        env:
+          START_SHA: ${{ steps.start.outputs.sha }}
+          GATE: ${{ steps.gate.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          AHEAD=$(git rev-list --count "$START_SHA"..HEAD)
+          echo "Commits from this run: $AHEAD, gate: $GATE"
+          echo "pushed=false" >> "$GITHUB_OUTPUT"
+          if [ "$AHEAD" = "0" ]; then
+            echo "Nothing to push."
+            exit 0
+          fi
+          if [ "$GATE" = "success" ]; then
+            if git push origin HEAD:main; then
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git pull --rebase origin main && git push origin HEAD:main && echo "pushed=true" >> "$GITHUB_OUTPUT" && exit 0
+          fi
+          BRANCH="agent/parked-${{ github.run_id }}"
+          git push origin "HEAD:refs/heads/$BRANCH" || true
+          gh issue create --label needs-human \
+            --title "Agent run could not be merged (run ${{ github.run_id }})" \
+            --body "The gate result was '$GATE' or the push to main was rejected. The commits are on branch \`$BRANCH\`. If the run changed workflow files, add the optional AGENT_PUSH_TOKEN secret (see ops/HUMAN_TODO.md). Run: $RUN_URL" || true
+          exit 1
+
+  deploy:
+    needs: drive
+    if: needs.drive.outputs.pushed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
