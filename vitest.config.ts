@@ -1,8 +1,8 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ['packages/*/test/**/*.test.ts', 'tools/**/*.test.ts'],
-    environment: 'node',
+    include: ["packages/*/test/**/*.test.ts", "tools/**/*.test.ts"],
+    environment: "node",
   },
 });

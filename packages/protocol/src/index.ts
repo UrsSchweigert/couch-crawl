@@ -59,17 +59,16 @@ export function encodeInput(packet: InputPacket): ArrayBuffer {
 }
 
 export type DecodeResult =
-  | { ok: true; packet: InputPacket }
-  | { ok: false; reason: 'length' | 'version' | 'nan' };
+  { ok: true; packet: InputPacket } | { ok: false; reason: "length" | "version" | "nan" };
 
 /** Decodes and sanitises a packet from an untrusted controller. */
 export function decodeInput(buffer: ArrayBuffer): DecodeResult {
-  if (buffer.byteLength !== INPUT_PACKET_BYTES) return { ok: false, reason: 'length' };
+  if (buffer.byteLength !== INPUT_PACKET_BYTES) return { ok: false, reason: "length" };
   const view = new DataView(buffer);
-  if (view.getUint8(0) !== PROTOCOL_VERSION) return { ok: false, reason: 'version' };
+  if (view.getUint8(0) !== PROTOCOL_VERSION) return { ok: false, reason: "version" };
   const rawX = view.getFloat32(8, true);
   const rawY = view.getFloat32(12, true);
-  if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) return { ok: false, reason: 'nan' };
+  if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) return { ok: false, reason: "nan" };
   const stick = clampStick(rawX, rawY);
   return {
     ok: true,

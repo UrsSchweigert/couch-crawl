@@ -1,5 +1,5 @@
-import Phaser from 'phaser';
-import { MAX_PLAYERS, PLAYER_COLORS } from '@couch-crawl/protocol';
+import Phaser from "phaser";
+import { MAX_PLAYERS, PLAYER_COLORS } from "@couch-crawl/protocol";
 import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
@@ -11,7 +11,7 @@ import {
   removeHero,
   step,
   type World,
-} from '@couch-crawl/sim';
+} from "@couch-crawl/sim";
 
 /**
  * Minimal host: runs the headless simulation at a fixed tick and draws it.
@@ -24,11 +24,14 @@ class HostScene extends Phaser.Scene {
   private graphics!: Phaser.GameObjects.Graphics;
   private labels: Phaser.GameObjects.Text[] = [];
   private hud!: Phaser.GameObjects.Text;
-  private keys!: Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT', Phaser.Input.Keyboard.Key>;
+  private keys!: Record<
+    "W" | "A" | "S" | "D" | "UP" | "DOWN" | "LEFT" | "RIGHT",
+    Phaser.Input.Keyboard.Key
+  >;
   private botSlots: number[] = [];
 
   constructor() {
-    super('host');
+    super("host");
   }
 
   create(): void {
@@ -38,21 +41,29 @@ class HostScene extends Phaser.Scene {
     this.graphics = this.add.graphics();
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
       const label = this.add
-        .text(0, 0, String(slot + 1), { fontFamily: 'monospace', fontSize: '12px', color: '#000000' })
+        .text(0, 0, String(slot + 1), {
+          fontFamily: "monospace",
+          fontSize: "12px",
+          color: "#000000",
+        })
         .setOrigin(0.5)
         .setVisible(false);
       this.labels.push(label);
     }
-    this.hud = this.add.text(8, 8, '', { fontFamily: 'monospace', fontSize: '12px', color: '#c8c8d8' });
+    this.hud = this.add.text(8, 8, "", {
+      fontFamily: "monospace",
+      fontSize: "12px",
+      color: "#c8c8d8",
+    });
 
     const keyboard = this.input.keyboard;
     if (keyboard) {
-      this.keys = keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT') as HostScene['keys'];
-      keyboard.on('keydown-B', () => {
+      this.keys = keyboard.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT") as HostScene["keys"];
+      keyboard.on("keydown-B", () => {
         const slot = addHero(this.world);
         if (slot !== -1) this.botSlots.push(slot);
       });
-      keyboard.on('keydown-N', () => {
+      keyboard.on("keydown-N", () => {
         const slot = this.botSlots.pop();
         if (slot !== undefined) removeHero(this.world, slot);
       });
@@ -72,14 +83,24 @@ class HostScene extends Phaser.Scene {
   private collectInputs(): Map<number, { stickX: number; stickY: number; buttons: number }> {
     const inputs = new Map<number, { stickX: number; stickY: number; buttons: number }>();
     if (this.keys) {
-      const x = axis(this.keys.D.isDown || this.keys.RIGHT.isDown, this.keys.A.isDown || this.keys.LEFT.isDown);
-      const y = axis(this.keys.S.isDown || this.keys.DOWN.isDown, this.keys.W.isDown || this.keys.UP.isDown);
+      const x = axis(
+        this.keys.D.isDown || this.keys.RIGHT.isDown,
+        this.keys.A.isDown || this.keys.LEFT.isDown,
+      );
+      const y = axis(
+        this.keys.S.isDown || this.keys.DOWN.isDown,
+        this.keys.W.isDown || this.keys.UP.isDown,
+      );
       inputs.set(0, { stickX: x, stickY: y, buttons: 0 });
     }
     // Placeholder bots: walk in slow circles so 10 heroes can be seen on screen.
     const t = this.world.tick / 60;
     for (const slot of this.botSlots) {
-      inputs.set(slot, { stickX: Math.cos(t + slot), stickY: Math.sin(t * 0.7 + slot * 2), buttons: 0 });
+      inputs.set(slot, {
+        stickX: Math.cos(t + slot),
+        stickY: Math.sin(t * 0.7 + slot * 2),
+        buttons: 0,
+      });
     }
     return inputs;
   }
@@ -113,7 +134,7 @@ class HostScene extends Phaser.Scene {
 
     this.hud.setText(
       `Couch Crawl prototype  heroes ${heroCount(this.world)}/${MAX_PLAYERS}  tick ${this.world.tick}\n` +
-        'WASD or arrows: move hero 1   B: add bot   N: remove bot',
+        "WASD or arrows: move hero 1   B: add bot   N: remove bot",
     );
   }
 }
@@ -124,10 +145,10 @@ function axis(positive: boolean, negative: boolean): number {
 
 new Phaser.Game({
   type: Phaser.AUTO,
-  parent: 'game',
+  parent: "game",
   width: ARENA_WIDTH,
   height: ARENA_HEIGHT,
-  backgroundColor: '#12121c',
+  backgroundColor: "#12121c",
   pixelArt: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [HostScene],

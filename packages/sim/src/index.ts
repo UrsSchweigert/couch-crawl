@@ -1,4 +1,4 @@
-export { Rng } from './rng';
+export { Rng } from "./rng";
 export {
   ARENA_HEIGHT,
   ARENA_WIDTH,
@@ -16,4 +16,4 @@ export {
   type Hero,
   type Inputs,
   type World,
-} from './world';
+} from "./world";
