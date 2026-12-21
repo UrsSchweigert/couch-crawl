@@ -4,36 +4,44 @@ All budget figures, prices and scenarios in this file are planning assumptions, 
 
 ## Opportunity
 
-Online action RPGs ask every player to buy, install and create an account before the first fight. That is a high bar for a mixed group of friends, colleagues or family. Here a group of up to 10 plays within a minute: one person pays and runs the session, everyone else opens a link in a browser.
+Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 45-minute co-op dungeon run for up to 10 people the same afternoon: the lead pays once and runs the session from a phone, everyone else opens a link in the browser on their work laptop. Nothing is installed, and guests need no account.
 
-This changed on 2026-12-21. The first plan was a couch game with phones as controllers on one TV; it had little direct competition at that scale. The new plan is simpler to build and reaches groups that are not in one room, but it competes with established online action RPGs and with free browser games. The case now rests on three things: no install, no account for guests, and one purchase for the whole group.
+The positioning changed twice. The first plan was a couch game with phones as controllers on one TV. On 2026-12-21 the owner changed the premise to an online browser game and then set the market: team building for distributed teams. The game is sold as a team activity, not as a consumer game.
 
 ## Target audience
 
-- **Primary: admins.** Adults 25 to 45 who played Diablo-style games and now organise game evenings for friends who live elsewhere, or for a team at work. They buy.
-- **Secondary: guests.** Friends, partners, colleagues and older children with any laptop or desktop computer. They play free and become admins later.
-- **Occasions.** Online game nights, remote team socials, family weekends across households.
+- **Buyers and admins: lower and middle management in large corporations.** Team leads, group leads and department heads with 4 to 10 direct reports spread over several sites or working from home. They have a small budget for team events that they can spend without a procurement process, and they run the session themselves.
+- **Players: their teams.** Mixed ages and mixed gaming experience, many with none. They play on company laptops, often with a trackpad, inside a company network, alongside a video call they already use.
+- **Occasions.** Team days, quarterly kick-offs, onboarding of new colleagues, the last hour of a workshop, a regular team social.
 
-Guests need a computer with a current browser, a keyboard and a mouse. The admin also needs an iPhone or Android phone.
+What this audience demands from the product:
+
+- **Anyone can play.** A colleague who never plays games must be useful within two minutes.
+- **It fits a meeting slot.** A complete session, including joining and a wrap-up, fits in 60 minutes.
+- **It rewards cooperation.** Roles, revives and shared goals give a team something to talk about afterwards.
+- **It works on a locked-down laptop.** No install, no plugin, no unusual network ports.
+- **It is appropriate at work.** Fantasy action without gore, and nothing a team lead has to explain to HR.
 
 ## Competitors and positioning
 
-| Product | What it is | Players | Gap this game fills |
-| --- | --- | --- | --- |
-| Diablo-style ARPGs on PC and console | Full action RPGs, bought and installed per player | Usually up to 4 | No install, no purchase for guests, 10 players |
-| Free browser multiplayer games | Instant-join arena and survival games | Many | Real build depth, co-op runs with a beginning and an end, private sessions |
-| Co-op roguelikes on PC stores | Run-based co-op, bought per player | Usually up to 4 | One purchase for the group, larger parties |
-| Party game packs | Join-by-code trivia and drawing games, one buyer | 8 or more | Real gameplay depth and progression |
+Prices and offers of competitors have not been researched yet; the table describes categories, not specific products.
 
-Positioning line: *the dungeon crawler your whole group can play tonight: one link, no install, one of you pays.*
+| Alternative | What it is | Gap this game fills |
+| --- | --- | --- |
+| Facilitated online team events (escape rooms, workshops, tastings) | Booked in advance, usually paid per participant, run by a host | No booking, no facilitator, one small purchase, repeatable any time |
+| Quiz and party games in a video call | Cheap, instant, one buyer | Real cooperation and roles instead of individual answers |
+| Consumer co-op games | Bought and installed per player | No install on work laptops, no purchase for the team |
+| Team building in person | Travel and a full day | An hour, from any location |
+
+Positioning line: *a team event you can start this afternoon: one link, one hour, ten colleagues, one dungeon.*
 
 ## Go-to-market
 
-1. **Online playtests by link** from the vertical slice onward. Ten-player sessions produce the video footage that sells the concept.
-2. **Short video.** Clips of a ten-player run, recorded from the players' screens.
-3. **Creators.** Send early builds to co-op and roguelike channels; a streamer can admin a session and invite viewers by link.
-4. **Built-in virality.** Every session exposes up to nine guests to the game with no barrier; each can host their own session by installing the admin app.
-5. **Store presence.** Only the admin app is in the App Store and Google Play, so store featuring is unlikely. Discovery comes from links, not from stores.
+1. **Pilot sessions with real teams** from the vertical slice onward, found through the owner's network. They give testimonials and footage.
+2. **A landing page for team leads** that explains the session in work terms: duration, group size, what the team needs, what it costs, how to expense it.
+3. **LinkedIn and word of mouth.** Posts and short clips aimed at team leads; a "run this with your team" link at the end of every session.
+4. **Built-in spread.** Every session shows the game to up to nine colleagues, some of whom lead their own teams or move to other teams.
+5. **HR and internal-events teams** as a later channel: they recommend formats to managers but buy through procurement, which this plan avoids at first.
 
 ## Team
 
@@ -62,7 +70,7 @@ Positioning line: *the dungeon crawler your whole group can play tonight: one li
 
 Running costs after launch: Apple Developer Program and Google Play registration, static hosting, the purchase check and the relay service on AWS, analytics. The simulation runs in the admin's browser, so there are no game servers. The relay carries all session traffic until direct connections exist, so its cost grows with play time; it has not been estimated yet.
 
-The budget has not been re-estimated for the new premise. Test devices cost less than planned; the second store adds some work.
+The budget has not been re-estimated for the new premise or the team-building market. Launch marketing was planned for consumers (trailer, creators) and needs a new plan. Test devices cost less than planned; the second store adds some work.
 
 ## Milestones
 
@@ -77,6 +85,8 @@ Total: about 12 to 14 months from start to launch. This estimate is carried over
 ## Success measures for year one
 
 - Share of sessions with 4 or more players
-- Free-to-full-game conversion among admins
+- Share of sessions that complete a run
+- Teams that play again within three months
+- Free-to-full-game conversion among team leads
 - Guests who later run their own session
 - Runs per admin per month

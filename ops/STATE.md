@@ -10,7 +10,7 @@ Updated at the end of every agent run. Keep it under one screen.
 
 ## Premise change on 2026-12-21
 
-The owner replaced the couch premise (TV host, iPhone controllers) with an online browser game: every player on their own computer, the admin's game tab is the authority, the admin's phone runs an admin app (web first, Capacitor in Beta). Docs, locked decisions and the backlog are revised; code is not yet (task M0-8).
+The owner replaced the couch premise (TV host, iPhone controllers) with an online browser game: every player on their own computer, the admin's game tab is the authority, the admin's phone runs an admin app (web first, Capacitor in Beta). The market is team building for distributed teams; buyers are team leads in large companies (see `docs/02-business-proposal.md`). Docs, locked decisions and the backlog are revised; code is not yet (task M0-8).
 
 ## What exists
 

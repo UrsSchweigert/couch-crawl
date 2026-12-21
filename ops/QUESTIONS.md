@@ -11,9 +11,10 @@ The agent never waits on these. Each has a default that is used until the owner 
 | Q5 | Closed by the premise change: no controllers; admin app on iPhone and Android | | D2 |
 | Q6 | Closed by the premise change: no App Clip | | |
 | Q7 | Which browsers and phones to support? | Current Chrome, Edge, Firefox, Safari on desktop; admin app on iOS 17 and Android 10 or newer | |
-| Q8 | In-App Purchase only, or also web payment? | In-App Purchase only | |
+| Q8 | In-App Purchase only, or also web payment by card or invoice? More pressing now: team leads need to expense the purchase | In-App Purchase only | |
 | Q9 | How often should the agent run, and what monthly spend is acceptable for model usage? | Three scheduled runs a day, 90 minutes and 250 turns each at most | |
 | Q10 | Can a session be hosted without the admin app (browser-only trial)? | No; the admin app is always needed to host | |
 | Q11 | Player accounts and cloud saves? | None; profiles live in each browser | |
 | Q12 | Do cosmetic packs dress only the admin's hero or the whole session? | The admin's hero only | |
+| Q14 | Price and offer for companies: is 17.99 EUR one-time right for a team-building product, or a higher price per team or per session? | 17.99 EUR one-time, unchanged | |
 | Q13 | The admin's game tab is the authority (D8). May the simulation move to a server later if that proves too fragile? | No; D8 stands | |

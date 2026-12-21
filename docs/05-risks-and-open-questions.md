@@ -4,7 +4,13 @@
 
 | Risk | Why it matters | Mitigation |
 | --- | --- | --- |
-| Weaker differentiation | The first plan (10 phones, one TV) had little direct competition; an online browser ARPG competes with established games | Lean on no install, no guest account, one purchase per group; test the pitch with real groups at the prototype gate |
+| Game too hard for non-gamers | Many team members never play action games and use a trackpad; a frustrated colleague spoils the event | Keyboard-only scheme with aim assist, relaxed default difficulty, guided first minute; test with non-gamers at every gate |
+| Company networks and laptops | Proxies and firewalls block unusual traffic; old or locked-down browsers; weak graphics hardware | Relay over standard HTTPS WebSockets on port 443 as the permanent fallback, light pixel art, a connection test page for the team lead |
+| Tone unsuitable for work | Combat and dark fantasy can put off colleagues or HR | No gore or horror, humorous tone, original art reviewed for workplace fit |
+| Expensing the purchase | A store receipt from a private phone may not be accepted, and company phones may block app installs | Decide the purchase route (Q8) and browser-only hosting (Q10) before Beta |
+| Corporate data protection | Works councils and IT security ask what data is collected | No accounts, no chat, no recording, minimal telemetry, a one-page data statement for team leads |
+| Unproven demand | Team building is a new market for this game; no team lead has been asked yet | Pilot sessions with real teams before the vertical slice is finished |
+| Team-building value is thin | A dungeon run alone may feel like "just a game" to a buyer | Role dependence, shared goals, end-of-run team summary as a talking point |
 | Latency over the internet | Remote clients see the host's world late; action combat can feel soft | Client prediction for own movement, interpolation, direct connections in Alpha; test with simulated latency in CI |
 | Host connection quality | The admin's computer and upload carry the whole session | Small binary snapshots limited to what is near each hero, delta compression, measured upload budget |
 | Host tab closes | The session depends on one browser tab; there is no host migration | Saved run state, 2-minute pause and resume, clear warning before closing the tab |
@@ -30,6 +36,7 @@ Each has a default the agent uses until the owner answers. See `ops/QUESTIONS.md
 | Which browsers to support | Current Chrome, Edge, Firefox and Safari on desktop |
 | In-App Purchase only, or also web payment | In-App Purchase only |
 | Can a session be hosted without the admin app (browser-only trial)? | No; the admin app is always needed to host |
+| Price and offer for companies (per team, per session, higher than 17.99 EUR?) | 17.99 EUR one-time, unchanged |
 | Player accounts and cloud saves | None; profiles live in each browser |
 | Do cosmetic packs dress only the admin's hero or the whole session? | The admin's hero only |
 | May the simulation move to a server later if host-in-browser proves too fragile? | No; D8 stands |

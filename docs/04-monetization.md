@@ -2,7 +2,10 @@
 
 The admin pays once and everyone in the session plays free. A game that needs up to ten people cannot ask each of them to pay before the first session, so the paywall sits with the one person who runs the session.
 
-Prices and scenarios are planning assumptions, not forecasts.
+Prices and scenarios are planning assumptions, not forecasts. They were made for a consumer game. Since 2026-12-21 the buyers are team leads in large companies (see the business proposal), and neither the price nor the scenarios below have been redone for that market. Two points are open:
+
+- **Price.** 17.99 EUR is far below what a team event usually costs, so a higher price may be possible. Question Q14.
+- **Purchase route.** A team lead who wants to expense the purchase needs a proper receipt, and some will want to pay by company card or invoice. An In-App Purchase on a private phone gives a store receipt only. Question Q8.
 
 ## What is sold
 

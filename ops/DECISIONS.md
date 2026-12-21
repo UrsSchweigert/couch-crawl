@@ -4,6 +4,8 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-21 | Default input is keyboard only with aim assist; the mouse scheme is optional | Players are colleagues on trackpad laptops, many without gaming experience | Low |
+| 2026-12-21 | The relay stays as permanent fallback even after direct connections exist | Company networks often block direct connections | Low |
 | 2026-12-21 | Relay first: all session traffic goes through a WebSocket relay; direct WebRTC connections move to Alpha | Simplest path that works across home routers and in CI | Low: both sit behind `Transport` |
 | 2026-12-21 | Clients are synced by snapshots (20 per second) with prediction of the own hero, not by lockstep | Tolerates loss and drop-in with 10 players | Medium |
 | 2026-12-21 | No host migration in 1.0; a lost host tab pauses the session for 2 minutes, then ends it | Migration is costly; saved run state covers reloads | Medium |

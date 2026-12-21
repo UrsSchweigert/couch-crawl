@@ -21,9 +21,9 @@ Gate: `npm run check` and `npm run build` pass in GitHub Actions, the playtest s
 
 ## M1 Prototype
 
-Gate: one room, one class, 10 players each in their own desktop browser, admin page on a phone; controls feel immediate for remote players and a 4-player online test is fun. Automatic part: a host and 9 bot clients play a full room at 60 ticks per second with tick time under 4 ms on the CI runner; with 100 ms simulated round trip and 2% loss, a client's predicted hero stays within half a tile of the host's and snapshots stay under 1,200 bytes each.
+Gate: one room, one class, 10 players each in their own desktop browser, admin page on a phone; controls feel immediate for remote players and a 4-player online test is fun, with at least two testers who do not usually play games, on laptops with trackpads. Automatic part: a host and 9 bot clients play a full room at 60 ticks per second with tick time under 4 ms on the CI runner; with 100 ms simulated round trip and 2% loss, a client's predicted hero stays within half a tile of the host's and snapshots stay under 1,200 bytes each.
 
-- [ ] M1-1 Keyboard and mouse input: WASD move, mouse aim, left click attack, keys 1 to 3 skills, Space dodge, Q potion. Add the aim direction to the input packet (new protocol version) with tests
+- [ ] M1-1 Input schemes. Simple scheme (default, keyboard only, for trackpad laptops): WASD or arrows move, Space attack, keys 1 to 3 skills, Shift dodge, Q potion, aim assist towards the nearest enemy in the facing direction (aim assist lives in `packages/sim`). Mouse scheme (optional): mouse aims, left click attacks. Add the aim direction to the input packet (new protocol version) with tests
 - [ ] M1-2 Host and client roles in the game app behind the `Transport` interface; `BroadcastChannel` transport so tabs on one machine join a session by code or invite link
 - [ ] M1-3 Snapshot message: binary encoding of heroes, enemies and projectiles near the receiving hero plus the last applied input sequence; host sends 20 per second; round-trip and size tests
 - [ ] M1-4 Client netcode: prediction and correction of the own hero using the movement code from `packages/sim`, interpolation of everything else; tests over the lossy in-memory transport
@@ -35,7 +35,7 @@ Gate: one room, one class, 10 players each in their own desktop browser, admin p
 - [ ] M1-10 One hand-built room: walls, collision, enemy packs, exit
 - [ ] M1-11 HUD in the game window: own health, resource, cooldowns, potion; sent from the host as private state
 - [ ] M1-12 Downed and revive; run ends when all heroes are down; restart from the admin page
-- [ ] M1-13 `services/relay`: WebSocket relay that groups host, clients and admin by session code (runs locally and in CI) and a WebSocket transport. BLOCKED for deployment until AWS is connected; build and test locally first
+- [ ] M1-13 `services/relay`: WebSocket relay that groups host, clients and admin by session code (runs locally and in CI) and a WebSocket transport. It must work through company proxies: secure WebSockets on port 443 only. BLOCKED for deployment until AWS is connected; build and test locally first
 - [ ] M1-14 Bot client and a headless soak test with a host and 9 clients over the lossy transport (`tools/playtest`); report tick time, snapshot size and prediction error
 - [ ] M1-15 Playwright test: a host tab, 9 client tabs and the admin page play the room end to end in CI
 - [ ] M1-16 Art: style lock, manifest entries and generated sprites for the Warrior, 3 enemies and the room tileset (use `generate-art`; placeholders if no key)
@@ -44,11 +44,11 @@ Gate: one room, one class, 10 players each in their own desktop browser, admin p
 
 ## M2 Vertical slice (outline; detail it when M1 is at the gate)
 
-One biome with 3 floors, 2 classes, loot with rarities and affixes, inventory and item comparison overlay, one boss, camp between floors, seeded dungeon generation from room templates, delta-compressed snapshots. Gate: testers ask to play a second run.
+One biome with 3 floors, 2 classes, loot with rarities and affixes, inventory and item comparison overlay, one boss, camp between floors, relaxed default difficulty and guided first minute for non-gamers, end-of-run team summary with awards, run length setting so a session fits 60 minutes, seeded dungeon generation from room templates, delta-compressed snapshots. Gate: testers ask to play a second run.
 
 ## M3 Alpha (outline)
 
-Full run loop, 4 classes, meta progression, daily seeded run, fake store and free-tier gating through the admin page, direct WebRTC connections with the relay as fallback, performance pass for 10 players and about 100 enemies. Gate: 60 fps on a mid-range laptop for host and clients in a 10-player online session, host upload under 1 Mbit per second.
+Full run loop, 4 classes, meta progression, daily seeded run, fake store and free-tier gating through the admin page, direct WebRTC connections with the relay as fallback, performance pass for 10 players and about 100 enemies, tested on typical company laptops with integrated graphics, connection test page for team leads. Gate: 60 fps on a mid-range laptop for host and clients in a 10-player online session, host upload under 1 Mbit per second.
 
 ## M4 Beta (outline)
 
@@ -56,4 +56,4 @@ All content and localisation (English, German). Then the packaging phase in GitH
 
 ## M5 Launch (outline)
 
-Web game and admin app released on the same day; store assets, trailer, creator outreach list.
+Web game and admin app released on the same day; landing page for team leads, store assets, short clips, pilot-team testimonials, data statement for company IT.
