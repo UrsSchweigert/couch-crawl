@@ -12,11 +12,12 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] Recommended: add a secret `AGENT_PUSH_TOKEN`, a fine-grained personal access token for this repository only with Contents and Workflows set to read and write. Without it the agent cannot change files in `.github/workflows/`, and its pushes do not trigger the CI workflow (the drive workflow still runs the same checks itself).
 - [ ] Start the first run: Actions, "Drive (autonomous agent)", Run workflow
 
-## Needed for art (before task M1-13)
+## Needed for generated assets (before task M1-16)
 
 - [ ] Add repository secrets `PIXELLAB_API_KEY` and `FAL_KEY`
-- [ ] Confirm the monthly art spend cap in `ops/SPEND.md`
-- [ ] Check the commercial-use terms of PixelLab and fal.ai for a paid game
+- [ ] Confirm or raise the monthly caps in `ops/SPEND.md`. They now have to cover sound, music and speech as well as art; at 30 and 20 EUR per month the full content takes many months
+- [ ] Look at and listen to the asset gallery on the playtest site from time to time; the agent cannot judge audio by ear
+- [ ] Check the commercial-use terms of PixelLab and of each fal.ai model used (image, sound, music, speech) for a paid product
 
 ## Needed for online play between computers (before the M1 gate)
 

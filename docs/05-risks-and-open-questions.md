@@ -16,10 +16,11 @@
 | Latency over the internet | Every player sees the server's world late; action combat can feel soft, more so for colleagues far from the server region | Client prediction for own movement, interpolation, aim assist; test with simulated latency in CI; choose the server region near the team |
 | Server failure during a paid event | A crash or bad deploy ruins an event the team lead paid for and scheduled | Session state saved at each floor, automatic return of the credit, no deploys onto running sessions, monitoring |
 | Readability with 10 players | The screen becomes noise | Colour rings, effect budgets per player; design 4-player first |
-| Content cost | ARPGs need many enemies, items and effects | Procedural generation, generated art, a tight scope table |
-| Revenue below break-even | About 365 to 430 paid sessions are needed to cover the budget, before running costs; demand is unproven | Pilot sessions early, price test, new content so teams book again |
+| Content cost | ARPGs need many enemies, items and effects, all inside small monthly generation caps | Procedural generation, code-made effects and sounds first, batches spread over months, a tight scope table |
+| Revenue below break-even | About 150 to 180 paid sessions are needed to cover the budget, before running costs and agent usage; demand is unproven | Pilot sessions early, price test, new content so teams book again |
 | Similarity to Diablo | Too-close naming or art invites legal trouble | Original world, names and art; legal check before naming |
-| Generated art | Commercial-use terms and copyright protection of purely generated art are unverified | Owner checks terms; human cleanup pass; original designs |
+| Generated assets: rights | Commercial-use terms differ per tool, and copyright protection of purely generated art, sound and music is unverified | Owner checks the terms of each tool before launch; prefer tools with clear commercial terms; original designs |
+| Generated assets: quality | No artist or sound designer reviews the result; the agent can view images but cannot hear audio | Style lock, cleanup scripts, technical checks in CI, a gallery page for the owner, human sessions at the gates |
 | Store review | An admin app that is mostly web content and controls a game played elsewhere may be questioned | Clear app value: session control, notifications, purchases; the web page works without the app in any case |
 | Autonomous agent drift | An unattended agent can build the wrong thing well | Locked decisions, milestone gates, small commits, test gate before every push |
 

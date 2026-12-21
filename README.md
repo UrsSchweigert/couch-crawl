@@ -16,6 +16,7 @@ Foundation stage. A verified baseline exists (simulation core, input protocol, a
 | [Business proposal](docs/02-business-proposal.md) | Opportunity, audience, competitors, go-to-market, budget, milestones |
 | [System design](docs/03-system-design.md) | Stack, roles, networking, simulation, art pipeline, AWS, testing |
 | [Monetization](docs/04-monetization.md) | What is sold, what is not, unit economics, scenarios |
+| [Asset generation](docs/06-asset-generation.md) | How art, sound, music, speech, texts and marketing material are generated |
 | [Risks and open questions](docs/05-risks-and-open-questions.md) | Risks, defaults for open questions, sources |
 | [Locked decisions](docs/decisions.md) | What the agent may not change |
 

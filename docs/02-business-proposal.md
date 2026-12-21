@@ -45,32 +45,34 @@ Positioning line: *a team event you can start this afternoon: one link, one hour
 
 ## Team
 
-| Role | Share | Covers |
+The project is an AI development challenge: everything that can be made by AI is (decision D18).
+
+| Role | Who | Covers |
 | --- | --- | --- |
-| Developer and designer | Full time (AI-driven, see CLAUDE.md) | Game, admin app, networking, game design |
-| Pixel artist | Contract | Style guide, cleanup of generated sprites, key art |
-| UI/UX designer | Contract | Game HUD and overlays, admin app screens |
-| Audio | Contract | Music, sound effects |
-| QA and playtest host | Part time | Multi-device testing, party sessions |
+| Developer, designer, artist, sound, writer, translator | The AI agent and its subagents (see CLAUDE.md and `docs/06-asset-generation.md`) | Game, server, admin controls, game design, all assets, texts, marketing material |
+| Owner | One person, little time | Accounts, payments, legal sign-off, review of the gallery, pilot contacts |
+| Test players | Friends, colleagues, pilot teams | Human sessions at the milestone gates |
 
 ## Budget (lean plan, EUR)
 
+Redone on 2026-12-21 for the team-building product with generated assets. All amounts are assumptions; none comes from a quote.
+
 | Item | Amount |
 | --- | --- |
-| Pixel art generation: PixelLab and fal.ai plans and credits | 1,000 |
-| Pixel artist: style guide, cleanup pass, key art | 5,000 |
-| UI/UX design | 8,000 |
-| Music and sound | 7,000 |
-| Test devices (an older iPhone, an Android phone, a low-end laptop) | 3,000 |
-| Tools, licences, asset store | 4,000 |
-| Localisation, legal (name and IP check), store assets | 4,000 |
-| Launch marketing (trailer, creators) | 8,000 |
-| Contingency, about 15% | 6,000 |
-| **Total** | **46,000** |
+| Asset generation: PixelLab and fal.ai credits for art, sound, music, speech | 2,000 |
+| Test devices (an older iPhone, an Android phone, a low-end laptop) | 1,500 |
+| Tools, licences, store registrations | 1,000 |
+| Legal: name and trademark check, terms, privacy and data statement, review of store rules | 4,000 |
+| Launch marketing aimed at team leads (landing page reach, LinkedIn) | 8,000 |
+| Contingency, about 15% | 2,500 |
+| **Total** | **19,000** |
+
+Not in this budget, because nobody has estimated them yet: the model usage of the AI agent over the whole development (question Q9), AWS during development and pilots, and the cost of setting up a company for invoicing if none exists.
+
+The first plan had 46,000 EUR. Most of the difference is the contracted pixel artist, UI designer and audio work (20,000 EUR), now replaced by generation; the rest is smaller device, tool and contingency lines.
 
 Running costs after launch: Apple Developer Program and Google Play registration, static hosting, accounts and payment, and for every session game server time and voice traffic on AWS. Session costs grow with play time and also arise in free trials. They have not been estimated yet; without video they should be small against 150 EUR per session.
 
-The budget has not been re-estimated for the new premise or the team-building market. Launch marketing was planned for consumers (trailer, creators) and needs a new plan. Test devices cost less than planned; the second store adds some work.
 
 ## Milestones
 

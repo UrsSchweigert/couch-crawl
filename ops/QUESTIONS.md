@@ -10,6 +10,7 @@ The agent never waits on these. Each has a default that is used until the owner 
 | Q2 | Pixel art tile size and palette? | 32 px isometric tiles, 32-colour palette | |
 | Q7 | Which browsers and phones to support? | Current Chrome, Edge, Firefox, Safari on desktop; admin controls on iOS 17 and Android 10 or newer | |
 | Q9 | How often should the agent run, and what monthly spend is acceptable for model usage? | Three scheduled runs a day, 90 minutes and 250 turns each at most | |
+| Q19 | Are the generation caps of 30 EUR (PixelLab) and 20 EUR (fal.ai) per month still right, now that all art, sound, music and speech come from them? | Unchanged; content is generated in monthly batches | |
 | Q15 | Details of the offer: how often is the trial free, how long is a paid session valid, what happens when a session fails on our side? | Trial once per team lead account; paid session valid 4 hours from its start; a failed session returns the credit | |
 | Q16 | Is the price of 150 EUR including or excluding VAT? Companies usually compare net prices | 150 EUR including VAT | |
 | Q17 | Players keep no progress between sessions; the team lead's account keeps a team record instead. Is that right? | Yes | |

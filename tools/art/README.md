@@ -1,6 +1,6 @@
 # Art pipeline
 
-Pixel art is generated from `manifest.json` with PixelLab (sprites, tiles) and fal.ai (key art), using the style lock in `style.json`. See the `generate-art` skill and `docs/03-system-design.md`.
+Pixel art is generated from `manifest.json` with PixelLab (sprites, tiles) and fal.ai (key art), using the style lock in `style.json`. See the `generate-art` skill and `docs/06-asset-generation.md`. No human cleans up the results (decision D18); a cleanup script does.
 
 - Keys come from the environment: `PIXELLAB_API_KEY`, `FAL_KEY` (GitHub Actions secrets). Never commit them.
 - Outputs go to `apps/host/public/assets/` with one atlas JSON per sheet.
@@ -21,4 +21,4 @@ Manifest entry shape:
 }
 ```
 
-The generation script does not exist yet; it is backlog task M1-13.
+The generation script does not exist yet; it is backlog task M1-16.

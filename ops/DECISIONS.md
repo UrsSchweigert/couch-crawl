@@ -4,6 +4,8 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-21 | Assets: code first, then PixelLab for pixel art and fal.ai for images, sound, music and speech; no further providers | One key covers many models; fewer accounts and terms to check | Low |
+| 2026-12-21 | Sound effects start as code synthesis; model-made audio begins in M2 | Free, repeatable, and the agent cannot judge audio by ear | Low |
 | 2026-12-21 | One secure WebSocket per client to the game server on port 443; no direct connections between players, no relay service | The server is the hub now (D8); passes company proxies | Low |
 | 2026-12-21 | The existing in-tab simulation stays as local mode for one player | Keeps the GitHub Pages playtest site useful before AWS exists | Low |
 | 2026-12-21 | Purchases are session credits on the team lead's account; limits are enforced on the game server | One model for both payment routes (D16) and the trial (D15) | Medium |

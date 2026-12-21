@@ -48,10 +48,10 @@ These exclusions are locked product decisions. The agent must not add any of the
 
 At 150 EUR including 19% German VAT, one session nets about 126 EUR before fees.
 
-| Route | Net per session (EUR) | Sessions to cover the 46,000 EUR budget |
+| Route | Net per session (EUR) | Sessions to cover the 19,000 EUR budget |
 | --- | --- | --- |
-| Web payment (before the provider's fee of a few percent) | About 126 | About 365 |
-| In-App Purchase at 15% commission | About 107 | About 430 |
+| Web payment (before the provider's fee of a few percent) | About 126 | About 150 |
+| In-App Purchase at 15% commission | About 107 | About 180 |
 
 Not yet included: the running cost of each session (game server time and voice traffic for up to 10 people for up to 4 hours), and the cost of free trials. Both must be estimated in the vertical slice. Without video they should be small against 150 EUR; this is an expectation, not a measurement.
 

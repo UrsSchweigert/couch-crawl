@@ -38,14 +38,15 @@ Gate: one room, one class, a local game server, 10 players each in their own des
 - [ ] M1-13 Session limits on the server: player cap and time limit per session type (trial: 2 players, 1 hour; team session: 10 players, 4 hours), warning 10 minutes before the end; tests
 - [ ] M1-14 Bot client and a headless soak test with the server and 10 clients over the lossy transport (`tools/playtest`); report tick time, snapshot size, prediction error, and how many sessions one core carries
 - [ ] M1-15 Playwright test: 10 game tabs and the admin page play the room end to end against a local server in CI
-- [ ] M1-16 Art: style lock, manifest entries and generated sprites for the Warrior, 3 enemies and the room tileset (use `generate-art`; placeholders if no key)
-- [ ] M1-17 Sound: placeholder effects for hit, kill, hurt, downed (generated or synthesised in code)
+- [ ] M1-16 Art pipeline (see `docs/06-asset-generation.md`): style lock and palette, generation script for the manifest, cleanup script (palette reduction, stray pixels, atlas packing) with tests, generated sprites for the Warrior, 3 enemies and the room tileset (use `generate-art`; placeholders if no key)
+- [ ] M1-17 Sound: effects for hit, kill, hurt, downed, pickup and UI synthesised in code with the Web Audio API; loudness check script
+- [ ] M1-17b Asset gallery page on the playtest site: shows every sprite and animation and plays every sound, so the owner can review
 - [ ] M1-18 Deploy the game server to AWS behind secure WebSockets on port 443. BLOCKED: needs the AWS account and spend cap (`ops/HUMAN_TODO.md`); the human part of the gate needs it
 - [ ] M1-19 Run the `milestone-gate` skill for M1
 
 ## M2 Vertical slice (outline; detail it when M1 is at the gate)
 
-Voice chat (D9, no video): local LiveKit media server in development and CI, room tokens from the game server, microphone check before joining, mute key, admin mute, speaking indicator at the hero and in the player list; Playwright test with a fake microphone. One biome with 3 floors, 2 classes, loot with rarities and affixes, inventory and item comparison overlay, one boss, camp between floors, relaxed default difficulty and guided first minute for non-gamers, end-of-run team summary with awards, run length setting so a session fits 60 minutes, seeded dungeon generation from room templates, delta-compressed snapshots, session state saved at each floor. Cost estimate per session (server and voice). First pilot sessions with real teams. Gate: testers ask to play a second run.
+Voice chat (D9, no video): local LiveKit media server in development and CI, room tokens from the game server, microphone check before joining, mute key, admin mute, speaking indicator at the hero and in the player list; Playwright test with a fake microphone. One biome with 3 floors, 2 classes, loot with rarities and affixes, inventory and item comparison overlay, one boss, camp between floors, relaxed default difficulty and guided first minute for non-gamers, end-of-run team summary with awards, run length setting so a session fits 60 minutes, seeded dungeon generation from room templates, delta-compressed snapshots, session state saved at each floor. Assets: icons, first music loops and model-made sound effects through fal.ai (`tools/audio`), spoken lines for the guided first minute, experiment with open-weight models run inside GitHub Actions. Cost estimate per session (server and voice). First pilot sessions with real teams. Gate: testers ask to play a second run.
 
 ## M3 Alpha (outline)
 
@@ -53,8 +54,8 @@ Full run loop, 4 classes, daily seeded run, team lead account with session credi
 
 ## M4 Beta (outline)
 
-All content and localisation (English, German). Real email sign-in. Web payment with invoices, StoreKit and Google Play Billing behind the `Store` interface. Capacitor projects for iPhone and Android built in GitHub Actions, TestFlight and Play internal testing. Monitoring and automatic return of credits for failed sessions. Gate: crash-free sessions above 99%, both store reviews passed, a real payment made on each route.
+All content and localisation (English, German; translated by the agent). Store screenshots and clips recorded from bot sessions. Real email sign-in. Web payment with invoices, StoreKit and Google Play Billing behind the `Store` interface. Capacitor projects for iPhone and Android built in GitHub Actions, TestFlight and Play internal testing. Monitoring and automatic return of credits for failed sessions. Gate: crash-free sessions above 99%, both store reviews passed, a real payment made on each route.
 
 ## M5 Launch (outline)
 
-Web game, web payment and admin app released on the same day; landing page for team leads, store assets, short clips, pilot-team testimonials, data statement for company IT.
+Web game, web payment and admin app released on the same day; landing page for team leads, generated store assets, trailer and short clips cut from recorded bot sessions, pilot-team testimonials, data statement for company IT.
