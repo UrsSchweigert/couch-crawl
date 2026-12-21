@@ -3,8 +3,8 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M0 Foundation
-- **Last completed task:** M0-07 Transport interface
-- **Next task:** M0-08 rename apps/host to apps/game (issue #4); M0-05 (#1) needs a pushed run to verify
+- **Last completed task:** M0-08 rename to apps/game
+- **Next task:** M0-05 (#1): verify workflows after this run is pushed; then the M0 gate
 - **Playtest URL:** not deployed yet (GitHub Pages; see `ops/HUMAN_TODO.md`)
 - **Blockers:** none for M0. Later: AWS account (needed for the M1 human gate), PixelLab and fal.ai secrets, payment account, Apple and Google Play setup (see `ops/HUMAN_TODO.md`)
 
@@ -16,7 +16,7 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 
 - `packages/protocol`: 16-byte input packet, button flags, player colours, tests
 - `packages/sim`: seeded RNG, fixed-tick world, up to 10 heroes moving in an arena, determinism tests
-- `apps/host`: Phaser 4 page that runs and draws the simulation; keyboard hero plus bots. Becomes the game app (client of the game server, plus local mode)
+- `apps/game`: Phaser 4 page that runs and draws the simulation; keyboard hero plus bots. Becomes the game app (client of the game server, plus local mode)
 - Workflows: `ci.yml`, `drive.yml` (the autonomous agent), `claude.yml` (owner mentions), `deploy.yml` (GitHub Pages)
 
 ## What does not exist yet
