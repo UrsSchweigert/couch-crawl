@@ -1,5 +1,5 @@
 /**
- * Shared protocol between the host (TV) and controllers (phones).
+ * Shared protocol between the game server and its peers (players and the admin page).
  * Keep this package free of DOM, Node and Phaser imports.
  */
 
@@ -22,9 +22,9 @@ export const Button = {
 
 export type ButtonMask = number;
 
-/** One controller sample. Stick is a vector inside the unit circle. */
+/** One player input sample. Stick is a vector inside the unit circle. */
 export interface InputPacket {
-  /** Monotonic sequence number per controller; the host keeps only the newest. */
+  /** Monotonic sequence number per player; the server keeps only the newest. */
   seq: number;
   stickX: number;
   stickY: number;
@@ -63,7 +63,7 @@ export function encodeInput(packet: InputPacket): ArrayBuffer {
 export type DecodeResult =
   { ok: true; packet: InputPacket } | { ok: false; reason: "length" | "version" | "nan" };
 
-/** Decodes and sanitises a packet from an untrusted controller. */
+/** Decodes and sanitises a packet from an untrusted client. */
 export function decodeInput(buffer: ArrayBuffer): DecodeResult {
   if (buffer.byteLength !== INPUT_PACKET_BYTES) return { ok: false, reason: "length" };
   const view = new DataView(buffer);

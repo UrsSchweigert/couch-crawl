@@ -14,11 +14,11 @@ import {
 } from "@couch-crawl/sim";
 
 /**
- * Minimal host: runs the headless simulation at a fixed tick and draws it.
- * Slot 0 is driven by the keyboard (WASD or arrows) until real controllers exist.
+ * Minimal game app (local mode): runs the headless simulation at a fixed tick and draws it.
+ * Slot 0 is driven by the keyboard (WASD or arrows) until the game server exists.
  * Press B to add a wandering bot hero, N to remove the newest one.
  */
-class HostScene extends Phaser.Scene {
+class GameScene extends Phaser.Scene {
   private world!: World;
   private accumulator = 0;
   private graphics!: Phaser.GameObjects.Graphics;
@@ -31,7 +31,7 @@ class HostScene extends Phaser.Scene {
   private botSlots: number[] = [];
 
   constructor() {
-    super("host");
+    super("game");
   }
 
   create(): void {
@@ -58,7 +58,7 @@ class HostScene extends Phaser.Scene {
 
     const keyboard = this.input.keyboard;
     if (keyboard) {
-      this.keys = keyboard.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT") as HostScene["keys"];
+      this.keys = keyboard.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT") as GameScene["keys"];
       keyboard.on("keydown-B", () => {
         const slot = addHero(this.world);
         if (slot !== -1) this.botSlots.push(slot);
@@ -151,5 +151,5 @@ new Phaser.Game({
   backgroundColor: "#12121c",
   pixelArt: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [HostScene],
+  scene: [GameScene],
 });

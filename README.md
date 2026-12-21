@@ -65,14 +65,14 @@ Requires Node 22.
 ```
 npm ci
 npm run check    # typecheck + tests
-npm run dev      # host at http://localhost:5173 (WASD moves hero 1, B adds a bot, N removes one)
+npm run dev      # game at http://localhost:5173 (WASD moves hero 1, B adds a bot, N removes one)
 npm run build
 ```
 
 ## Repository layout
 
 ```
-apps/host            the game web app (to be renamed apps/game)
+apps/game            the game web app
 apps/admin           admin controls for the phone (not built yet)
 packages/sim         headless, deterministic game simulation
 packages/protocol    shared message types and input packet encoding

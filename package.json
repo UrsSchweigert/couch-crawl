@@ -15,8 +15,8 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "dev": "npm run dev -w @couch-crawl/host",
-    "build": "npm run build -w @couch-crawl/host"
+    "dev": "npm run dev -w @couch-crawl/game",
+    "build": "npm run build -w @couch-crawl/game"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
