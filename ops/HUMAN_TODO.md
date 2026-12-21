@@ -9,7 +9,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
   - `ANTHROPIC_API_KEY` from the Claude Console, or
   - `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` (uses a Claude subscription)
 - [ ] Enable GitHub Pages: Settings, Pages, Source: GitHub Actions
-- [ ] Recommended: add a secret `AGENT_PUSH_TOKEN`, a fine-grained personal access token for this repository only with Contents and Workflows set to read and write. Without it the agent cannot change files in `.github/workflows/`, and its pushes do not trigger the CI workflow (the drive workflow still runs the same checks itself).
+- [ ] Recommended, needed for task M0-08 (issue #4): add a secret `AGENT_PUSH_TOKEN`, a fine-grained personal access token for this repository only with Contents and Workflows set to read and write. Without it the agent cannot change files in `.github/workflows/`, and its pushes do not trigger the CI workflow (the drive workflow still runs the same checks itself).
 - [ ] Start the first run: Actions, "Drive (autonomous agent)", Run workflow
 
 ## Needed for generated assets (before task M1-16, issue #20)

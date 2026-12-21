@@ -96,6 +96,7 @@ jobs:
           START_SHA: ${{ steps.start.outputs.sha }}
           GATE: ${{ steps.gate.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HAS_PUSH_TOKEN: ${{ secrets.AGENT_PUSH_TOKEN != '' }}
         run: |
           AHEAD=$(git rev-list --count "$START_SHA"..HEAD)
           echo "Commits from this run: $AHEAD, gate: $GATE"
@@ -104,6 +105,38 @@ jobs:
             echo "Nothing to push."
             exit 0
           fi
+          # Keep the agent's commits as they were, for the bundle step below.
+          git branch -f agent-original HEAD
+
+          # The built-in token may not push commits that change workflow files, not
+          # even to a side branch. Without AGENT_PUSH_TOKEN, take those changes out
+          # of the run's commits and hand them to the owner as a patch in an issue.
+          if [ "$HAS_PUSH_TOKEN" != "true" ] && [ -n "$(git log --format=%h "$START_SHA"..HEAD -- .github/workflows)" ]; then
+            echo "Holding back workflow file changes: no AGENT_PUSH_TOKEN."
+            git diff "$START_SHA" HEAD -- .github/workflows > "$RUNNER_TEMP/workflow-changes.patch"
+            git stash --include-untracked || true
+            FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f --prune-empty --index-filter \
+              "git rm -r -q --cached --ignore-unmatch .github/workflows && git read-tree --prefix=.github/workflows/ $START_SHA:.github/workflows" \
+              "$START_SHA"..HEAD
+            {
+              echo "The agent changed workflow files in this run. The workflow's own token may not push such changes, so they were taken out of the pushed commits. Everything else from the run was handled as usual."
+              echo
+              echo "To apply the change: add the AGENT_PUSH_TOKEN secret (see ops/HUMAN_TODO.md) and let the agent redo it, or apply this patch by hand. Run: $RUN_URL"
+              echo
+              echo '```diff'
+              head -c 60000 "$RUNNER_TEMP/workflow-changes.patch"
+              echo '```'
+            } > "$RUNNER_TEMP/workflow-issue.md"
+            gh issue create --label needs-human \
+              --title "Workflow file change held back (run ${{ github.run_id }})" \
+              --body-file "$RUNNER_TEMP/workflow-issue.md" || true
+            AHEAD=$(git rev-list --count "$START_SHA"..HEAD)
+            echo "Commits left after holding back workflow changes: $AHEAD"
+            if [ "$AHEAD" = "0" ]; then
+              exit 0
+            fi
+          fi
+
           if [ "$GATE" = "success" ]; then
             if git push origin HEAD:main; then
               echo "pushed=true" >> "$GITHUB_OUTPUT"
@@ -112,11 +145,35 @@ jobs:
             git pull --rebase origin main && git push origin HEAD:main && echo "pushed=true" >> "$GITHUB_OUTPUT" && exit 0
           fi
           BRANCH="agent/parked-${{ github.run_id }}"
-          git push origin "HEAD:refs/heads/$BRANCH" || true
+          PARKED="The commits are on branch \`$BRANCH\`."
+          if ! git push origin "HEAD:refs/heads/$BRANCH"; then
+            PARKED="Parking the commits on a branch failed too. They are saved as the artifact \`agent-run-bundle\` of the run (restore with \`git fetch agent-run.bundle agent-original\`)."
+          fi
           gh issue create --label needs-human \
             --title "Agent run could not be merged (run ${{ github.run_id }})" \
-            --body "The gate result was '$GATE' or the push to main was rejected. The commits are on branch \`$BRANCH\`. If the run changed workflow files, add the optional AGENT_PUSH_TOKEN secret (see ops/HUMAN_TODO.md). Run: $RUN_URL" || true
+            --body "The gate result was '$GATE' or the push to main was rejected. $PARKED If the run changed workflow files, add the optional AGENT_PUSH_TOKEN secret (see ops/HUMAN_TODO.md). Run: $RUN_URL" || true
           exit 1
+
+      # Last resort, so that a run's work is never lost: whatever was not pushed
+      # to main is kept as a downloadable git bundle for 14 days.
+      - name: Bundle commits that did not reach main
+        if: always() && steps.push.outputs.pushed != 'true' && steps.start.outputs.sha != ''
+        env:
+          START_SHA: ${{ steps.start.outputs.sha }}
+        run: |
+          git rev-parse -q --verify agent-original >/dev/null || git branch -f agent-original HEAD
+          if [ "$(git rev-list --count "$START_SHA"..agent-original)" != "0" ]; then
+            git bundle create "$RUNNER_TEMP/agent-run.bundle" "$START_SHA"..agent-original
+          fi
+
+      - name: Upload the bundle
+        if: always() && steps.push.outputs.pushed != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-run-bundle
+          path: ${{ runner.temp }}/agent-run.bundle
+          if-no-files-found: ignore
+          retention-days: 14
 
   deploy:
     needs: drive
