@@ -15,7 +15,7 @@ A party of 1 to 10 heroes fights through procedurally generated dungeon floors. 
 - **Anyone can play.** A colleague with no gaming experience and a trackpad is useful within two minutes. Depth is there for those who want it.
 - **Fits a meeting slot.** Joining, one full run and the wrap-up fit in 60 minutes.
 - **The team wins together.** Roles, revives and shared goals matter more than individual skill; nobody is singled out for playing badly.
-- **One tab is the whole event.** Voice and video chat are built in, so the team needs no separate call.
+- **One tab is the whole event.** Voice chat is built in, so the team needs no separate call.
 - **Diablo feel, party pace.** Fast kills, loot showers, readable skills, and no menu that stops the other nine players.
 - **Chaos that stays readable.** Ten heroes and a hundred monsters must still be legible on a laptop screen.
 
@@ -51,12 +51,11 @@ The game borrows genre mechanics only. Names, art, story, item names and UI must
 - **Friendly fire is off.** Party-wide votes (next path, retry) appear in every player's game window.
 - **Private screens.** Inventory, item comparison, skill tree and map open as overlays in the player's own window. They never pause the game for anyone.
 
-## Voice and video chat
+## Voice chat
 
 - **Everyone hears everyone.** One voice channel for the whole session, open microphone by default, with a mute key.
-- **Faces at the edge.** Small video tiles of the team sit in a strip at the edge of the game window. A speaking indicator also shows next to the speaker's hero.
-- **Big faces in quiet moments.** In the lobby, at the camp and in the team summary the video tiles are large, as in a normal video call; that is where the wrap-up talk happens.
-- **Optional for every player.** A player can join with microphone and camera, microphone only, or neither. A device check with preview comes before joining.
+- **You see who speaks.** A speaking indicator shows next to the speaker's hero and in the player list.
+- **Optional for every player.** A player can join with or without a microphone. A microphone check comes before joining.
 - **Nothing is recorded.**
 
 ## Controls
@@ -93,4 +92,4 @@ The game goes on when the phone is locked or offline; only the admin controls ar
 
 **Tone.** Fantasy action that is appropriate at work: no gore, no horror, humour over grimness.
 
-Out of scope for 1.0: PvP, playing on phones or tablets, gamepads, text chat, screen sharing, recording, trading economy, public matchmaking (sessions are invite-only).
+Out of scope for 1.0: PvP, playing on phones or tablets, gamepads, video chat, text chat, screen sharing, recording, trading economy, public matchmaking (sessions are invite-only).
