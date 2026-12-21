@@ -3,6 +3,8 @@
  * Keep this package free of DOM, Node and Phaser imports.
  */
 
+export * from "./transport";
+
 export const PROTOCOL_VERSION = 1;
 export const MAX_PLAYERS = 10;
 export const INPUT_PACKET_BYTES = 16;

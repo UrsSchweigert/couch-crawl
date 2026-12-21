@@ -3,8 +3,8 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M0 Foundation
-- **Last completed task:** M0-06 ESLint and Prettier
-- **Next task:** M0-07 Transport interface (issue #3); M0-05 (#1) needs a pushed run to verify
+- **Last completed task:** M0-07 Transport interface
+- **Next task:** M0-08 rename apps/host to apps/game (issue #4); M0-05 (#1) needs a pushed run to verify
 - **Playtest URL:** not deployed yet (GitHub Pages; see `ops/HUMAN_TODO.md`)
 - **Blockers:** none for M0. Later: AWS account (needed for the M1 human gate), PixelLab and fal.ai secrets, payment account, Apple and Google Play setup (see `ops/HUMAN_TODO.md`)
 
