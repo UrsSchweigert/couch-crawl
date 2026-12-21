@@ -4,6 +4,7 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-21 | The backlog lives in GitHub issues labelled `task`, ordered by the id in the title; `ops/BACKLOG.md` keeps milestones and gates; tasks close through `Closes #n` in the finishing commit | Asked for by the owner; an issue closes only when the work has reached `main` | Low |
 | 2026-12-21 | Assets: code first, then PixelLab for pixel art and fal.ai for images, sound, music and speech; no further providers | One key covers many models; fewer accounts and terms to check | Low |
 | 2026-12-21 | Sound effects start as code synthesis; model-made audio begins in M2 | Free, repeatable, and the agent cannot judge audio by ear | Low |
 | 2026-12-21 | One secure WebSocket per client to the game server on port 443; no direct connections between players, no relay service | The server is the hub now (D8); passes company proxies | Low |

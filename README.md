@@ -33,7 +33,8 @@ Foundation stage. A verified baseline exists (simulation core, input protocol, a
  ------------------------------------------
  CLAUDE.md           rules and decision rights
  ops/STATE.md        where the project stands
- ops/BACKLOG.md      ordered tasks with gates
+ ops/BACKLOG.md      milestones, gates, backlog rules
+ issues "task"       the ordered backlog
  ops/DECISIONS.md    decisions the agent made
  ops/SPEND.md        spend caps and ledger
  ops/log/            one entry per run
@@ -41,7 +42,7 @@ Foundation stage. A verified baseline exists (simulation core, input protocol, a
  .claude/agents/     game-designer, reviewer, playtester, art-director
 ```
 
-Each run of `drive.yml`: the agent reads the state, takes the next backlog task, implements and tests it, commits locally, and updates the state. The workflow then runs typecheck, tests and build again. Only if they pass are the commits pushed to `main` and the playtest site redeployed; otherwise the commits are parked on a side branch and an issue is opened.
+Each run of `drive.yml`: the agent reads the state, takes the next `task` issue, implements and tests it, commits locally, and updates the state. The workflow then runs typecheck, tests and build again. Only if they pass are the commits pushed to `main` and the playtest site redeployed; otherwise the commits are parked on a side branch and an issue is opened.
 
 The agent decides everything reversible on its own and logs it. It stops for the owner only for locked decisions, money, accounts and credentials, legal questions, publishing outside this repository, and human playtest gates.
 

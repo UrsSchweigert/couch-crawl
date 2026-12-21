@@ -43,7 +43,7 @@ Everything is TypeScript: plain text code that an AI coding agent can write, run
 ## Repository layout
 
 ```
-apps/host          The game web app; to be renamed apps/game (task M0-8)
+apps/host          The game web app; to be renamed apps/game (task M0-08)
 apps/admin         Admin controls: mobile web page, later also packaged with Capacitor
 packages/sim       Headless game simulation, no rendering or Node-only imports
 packages/protocol  Shared message types, packets and the Transport interface

@@ -21,4 +21,4 @@ Manifest entry shape:
 }
 ```
 
-The generation script does not exist yet; it is backlog task M1-16.
+The generation script does not exist yet; it is task M1-16 (issue #20).

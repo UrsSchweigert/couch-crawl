@@ -45,7 +45,7 @@ Tool names, prices and licence terms change quickly. The lists below come from a
 
 ## Running models ourselves
 
-Some models have open weights (for example the small Stable Audio model, ACE-Step for music, Kokoro for speech). Running them inside GitHub Actions would cost nothing per call and remove a provider. The runners have no graphics processor, so only small models are realistic and generation is slow. This is an experiment (backlog task M2), not a plan to rely on: if a small model gives usable results in a workflow run, it replaces the paid call for that kind of asset.
+Some models have open weights (for example the small Stable Audio model, ACE-Step for music, Kokoro for speech). Running them inside GitHub Actions would cost nothing per call and remove a provider. The runners have no graphics processor, so only small models are realistic and generation is slow. This is an experiment (part of the M2 outline, issue #25), not a plan to rely on: if a small model gives usable results in a workflow run, it replaces the paid call for that kind of asset.
 
 ## Layout in the repository
 
