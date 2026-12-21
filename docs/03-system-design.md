@@ -1,6 +1,6 @@
 # System design
 
-The game is one web app. Every player opens it in a desktop browser. A game server on AWS runs the simulation for each session and is its authority; every game tab is a client that sends input and draws what the server tells it. The team lead also has admin controls, on the phone or in a browser, that talk to the same server. Voice and video run through a separate media server.
+The game is one web app. Every player opens it in a desktop browser. A game server on AWS runs the simulation for each session and is its authority; every game tab is a client that sends input and draws what the server tells it. The team lead also has admin controls, on the phone or in a browser, that talk to the same server. Voice chat runs through a separate media server.
 
 ```
  Players' computers (up to 10, the team lead's included)
@@ -9,9 +9,9 @@ The game is one web app. Every player opens it in a desktop browser. A game serv
  | Keyboard input              | ----------------> | Game server (AWS)         |
  | Prediction, interpolation   | <---------------- | Simulation (authority)    |
  | Renderer, audio             |  snapshots        | Sessions, limits, credits |
- | Microphone, camera          |                   +---------------------------+
+ | Microphone                  |                   +---------------------------+
  +-----------------------------+                        ^
-        |  voice and video                               | admin commands,
+        |  voice                                         | admin commands,
         v                                                | lobby and run state
  +-----------------------------+                   +---------------------------+
  | Media server (AWS)          |                   | Team lead's phone or      |
@@ -35,7 +35,7 @@ Everything is TypeScript: plain text code that an AI coding agent can write, run
 | Protocol | `packages/protocol` | Message types, binary input packets and snapshots shared by server, clients and admin controls |
 | Levels | Room templates as text map files (LDtk or Tiled JSON) | The generator stitches them together |
 | Art | Pixel art generated with PixelLab, cleaned up by a pixel artist | Cheap to produce, light to render |
-| Voice and video | WebRTC in the browser through a self-hosted [LiveKit](https://github.com/livekit/livekit) media server | Ten participants are too many for direct connections between all browsers; the server runs locally and in CI as well |
+| Voice chat | WebRTC audio in the browser through a self-hosted [LiveKit](https://github.com/livekit/livekit) media server | One upload per player instead of nine, mute by the team lead, a fallback path for company networks; the server runs locally and in CI as well |
 | Admin controls | TypeScript web client (`apps/admin`), also packaged with Capacitor | A web page for any phone or browser; one code base for the iPhone and Android apps |
 | Tests | Vitest for simulation, protocol and server, Playwright for game tabs and admin page | Whole sessions run unattended in GitHub Actions |
 | Automation | GitHub Actions | CI, the autonomous agent, art generation, deploys |
@@ -48,7 +48,7 @@ apps/admin         Admin controls: mobile web page, later also packaged with Cap
 packages/sim       Headless game simulation, no rendering or Node-only imports
 packages/protocol  Shared message types, packets and the Transport interface
 services/game      Game server: sessions, simulation, limits (AWS)
-services/media     Media server configuration and token endpoint for voice and video (AWS)
+services/media     Media server configuration and token endpoint for voice chat (AWS)
 services/account   Team lead sign-in, session credits, payment and purchase check (AWS)
 tools/art          Asset manifest and generation scripts
 tools/playtest     Bot clients and headless playtests
@@ -90,16 +90,15 @@ Input packets that arrive late or out of order are ignored; the server always us
 - **Targets.** A client's own movement reacts within one frame. With an 80 ms round trip, confirmed hits show within 150 ms.
 - **Snapshot size.** Snapshots are binary, limited to what is near each client's hero, and delta-compressed from the vertical slice onward.
 
-## Voice and video chat
+## Voice chat
 
-Voice and video are separate from the game traffic, so a problem in one does not break the other.
+Voice is separate from the game traffic, so a problem in one does not break the other. There is no video.
 
-- **Media server.** Every game tab sends its microphone and camera to a media server (LiveKit, self-hosted on AWS) and receives the others from it.
-- **Rooms and tokens.** One media room per session. The game server issues a short-lived room token to a tab that has joined the session; the team lead's token may mute others.
-- **Video is small.** Tiles are sent at low resolution (about 180p) during play and at a higher one (about 360p) in lobby, camp and summary. The server forwards only the layers a tab displays.
-- **Company networks.** Media falls back from UDP to TLS on port 443 through the server's built-in relay. This path must be tested on real company networks; it is the main technical risk.
-- **Load.** Decoding 9 small videos next to the game costs processing power on weak laptops. A tab that drops below its frame budget turns the other players' video off first and keeps voice.
-- **Privacy.** Microphone and camera are optional and off until the player allows them. Nothing is recorded or stored; the media server only forwards. There is no text chat and no screen sharing.
+- **Media server.** Every game tab sends its microphone to a media server (LiveKit, self-hosted on AWS) and receives the others from it.
+- **Rooms and tokens.** One voice room per session. The game server issues a short-lived room token to a tab that has joined the session; the team lead's token may mute others.
+- **Company networks.** Voice falls back from UDP to TLS on port 443 through the server's built-in relay. This path must be tested on real company networks.
+- **Cost and load.** Voice for 10 people needs little traffic and little processing power, on the server and on the laptops.
+- **Privacy.** The microphone is optional and off until the player allows it. Nothing is recorded or stored; the media server only forwards. There is no video, no text chat and no screen sharing.
 - **Game audio** plays in each tab and is lowered slightly while someone speaks.
 
 ## Join flow
@@ -107,7 +106,7 @@ Voice and video are separate from the game traffic, so a problem in one does not
 1. The team lead signs in with an email address, in the admin app or on the web, and creates a session: a free trial (1 hour, 2 people) or a team session, which uses one purchased credit.
 2. The game server creates the session and returns an invite link.
 3. The team lead opens the link on a computer to play, and shares it with the team. The admin controls stay open on the phone, or in a panel next to the game for a team lead without a phone at hand.
-4. A player opens the link in a desktop browser, enters a name, checks microphone and camera (both optional), picks a class and spawns next to the party. Team members need no account.
+4. A player opens the link in a desktop browser, enters a name, checks the microphone (optional), picks a class and spawns next to the party. Team members need no account.
 5. If a player's tab closes or drops, the hero follows the party on autopilot for 30 seconds, then leaves. Reopening the link in the same browser restores it.
 6. If the team lead's tab or phone drops, the session goes on. Admin controls return when the team lead reconnects.
 7. The session ends when the team lead ends it or its time limit is reached; players get a warning 10 minutes before.
@@ -148,7 +147,7 @@ Limits: attack and death animations need the most retries, generation sizes are 
 | --- | --- | --- |
 | Web game, admin page and assets | S3 and CloudFront | Serves everything over HTTPS |
 | Game server | Node service on Fargate | Sessions, simulation, snapshots, limits |
-| Media server | LiveKit on EC2 or Fargate, with its TLS relay | Voice and video for each session |
+| Media server | LiveKit on EC2 or Fargate, with its TLS relay | Voice chat for each session |
 | Accounts and credits | Cognito and DynamoDB | Team lead sign-in, session credits, session records |
 | Payment | Lambda, with a web payment provider and the store APIs | Card payment with invoice; verifies App Store and Google Play transactions; adds credits |
 | Config and telemetry | S3 and a small ingest endpoint | Balance values, crash and session metrics |
@@ -174,7 +173,7 @@ No step needs the owner's computer.
 | --- | --- | --- |
 | Gameplay, content, balance | All of it | Nothing |
 | Game server, networking, join, reconnect | Local server, browsers and bot clients; on AWS once connected | Hardening |
-| Voice and video | Local media server; on AWS once connected | Hardening on company networks |
+| Voice chat | Local media server; on AWS once connected | Hardening on company networks |
 | Admin controls | Mobile web page | Capacitor projects for iOS and Android, store listings |
 | Accounts | Fake sign-in | Real email sign-in |
 | Payment | Fake store that grants credits | Web payment with invoices, StoreKit, Google Play Billing |
@@ -183,7 +182,7 @@ No step needs the owner's computer.
 
 - The server validates every input and admin command. Admin commands need the team lead's signed-in session.
 - All game logic and all limits run on the server, so a modified client can neither cheat nor extend a trial.
-- Sessions are invite-only by link. Voice and video are live only and never recorded. The team lead can mute or remove a player. No text chat, no user-generated content other than player names, which are length-limited and filtered.
+- Sessions are invite-only by link. Voice is live only and never recorded. The team lead can mute or remove a player. No text chat, no user-generated content other than player names, which are length-limited and filtered.
 - Personal data is kept to the team lead's email address and purchase records.
 
 ## Testing
@@ -192,5 +191,5 @@ No step needs the owner's computer.
 - Netcode tests run server and clients over an in-memory transport that adds latency, jitter and loss, and check prediction error and snapshot size.
 - A bot client simulates 10 players against a local game server for load and soak tests; several sessions at once measure how many one core carries.
 - Playwright opens 10 game tabs and the admin page against a local game server and plays a scripted session end to end.
-- Voice and video are tested in Playwright with the browser's fake microphone and camera against a local media server: join, mute, admin mute, reconnect.
+- Voice chat is tested in Playwright with the browser's fake microphone against a local media server: join, mute, admin mute, reconnect.
 - Human online sessions of 4 and 8 to 10 players at each milestone gate, including colleagues who do not usually play games.

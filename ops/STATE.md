@@ -10,7 +10,7 @@ Updated at the end of every agent run. Keep it under one screen.
 
 ## Premise change on 2026-12-21
 
-The owner replaced the couch premise (TV host, iPhone controllers) in one session. The product is now an online browser game sold as team building for distributed teams: a game server on AWS runs the simulation, every player is a client in a desktop browser, the team lead controls the session from a phone (web page or Capacitor app), voice and video are built in, and a session costs 150 EUR. See the revision history in `docs/decisions.md`. Docs and backlog are rewritten; code is not yet (task M0-8).
+The owner replaced the couch premise (TV host, iPhone controllers) in one session. The product is now an online browser game sold as team building for distributed teams: a game server on AWS runs the simulation, every player is a client in a desktop browser, the team lead controls the session from a phone (web page or Capacitor app), voice chat is built in, and a session costs 150 EUR. See the revision history in `docs/decisions.md`. Docs and backlog are rewritten; code is not yet (task M0-8).
 
 ## What exists
 
@@ -21,4 +21,4 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 
 ## What does not exist yet
 
-Game server, transport, snapshots, client prediction, admin page, voice and video, accounts, payment, combat, enemies, rooms, art, sound, anything on AWS, anything native.
+Game server, transport, snapshots, client prediction, admin page, voice chat, accounts, payment, combat, enemies, rooms, art, sound, anything on AWS, anything native.

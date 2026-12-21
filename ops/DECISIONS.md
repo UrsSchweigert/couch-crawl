@@ -9,8 +9,8 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 | 2026-12-21 | Purchases are session credits on the team lead's account; limits are enforced on the game server | One model for both payment routes (D16) and the trial (D15) | Medium |
 | 2026-12-21 | No unlocks or progress for players between sessions; a team record on the team lead's account instead | All content is included (D15) and players have no accounts (D17) | Low |
 | 2026-12-21 | `services/relay` became `services/game` (README stub) | The relay is not needed with a game server | Low |
-| 2026-12-21 | Voice and video use a self-hosted LiveKit media server, not direct connections between browsers | 10 participants; open source; runs locally and in CI | Medium |
-| 2026-12-21 | Voice and video are built in M2, not M1 | M1 proves the game and netcode first; pilots with teams start at the vertical slice | Low |
+| 2026-12-21 | Voice chat uses a self-hosted LiveKit media server, not direct connections between browsers | 10 participants; admin mute; fallback path for company networks; open source; runs locally and in CI | Medium |
+| 2026-12-21 | Voice chat is built in M2, not M1 | M1 proves the game and netcode first; pilots with teams start at the vertical slice | Low |
 | 2026-12-21 | Default input is keyboard only with aim assist; the mouse scheme is optional | Players are colleagues on trackpad laptops, many without gaming experience | Low |
 | 2026-12-21 | The relay stays as permanent fallback even after direct connections exist (superseded the same day by the game server, D8) | Company networks often block direct connections | Low |
 | 2026-12-21 | Relay first: all session traffic goes through a WebSocket relay; direct WebRTC connections move to Alpha (superseded the same day by the game server, D8) | Simplest path that works across home routers and in CI | Low: both sit behind `Transport` |

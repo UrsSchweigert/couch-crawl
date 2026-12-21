@@ -19,7 +19,7 @@ The agent never waits on these. Each has a default that is used until the owner 
 
 | ID | Question | Answer |
 | --- | --- | --- |
-| Q3 | Built-in voice chat? | Voice and video chat are built in (D9) |
+| Q3 | Built-in voice chat? | Voice chat is built in; no video (D9) |
 | Q4 | Remote play? | The game is online (D4) |
 | Q5 | Browser or Android controllers? | No controllers; admin controls as web page and as app for iPhone and Android (D2) |
 | Q6 | App Clip? | Dropped with the controllers |

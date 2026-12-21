@@ -8,8 +8,8 @@ All figures are planning assumptions, not forecasts. The plan was rewritten on 2
 
 | Product | Price (EUR) | What it includes |
 | --- | --- | --- |
-| Trial session | 0 | 1 hour, 2 people (the team lead and one colleague), all content, voice and video |
-| Team session | 150, including VAT | Up to 10 people, all classes and content, voice and video, team summary |
+| Trial session | 0 | 1 hour, 2 people (the team lead and one colleague), all content, voice chat |
+| Team session | 150, including VAT | Up to 10 people, all classes and content, voice chat, team summary |
 
 Nothing else is sold: no cosmetic packs, no expansions, no supporter pack, no subscription. A paid session includes everything, so there is no content gating.
 
@@ -53,7 +53,7 @@ At 150 EUR including 19% German VAT, one session nets about 126 EUR before fees.
 | Web payment (before the provider's fee of a few percent) | About 126 | About 365 |
 | In-App Purchase at 15% commission | About 107 | About 430 |
 
-Not yet included: the running cost of each session (game server time and video traffic for up to 10 people for up to 4 hours), and the cost of free trials. Both must be estimated in the vertical slice; they are small against 150 EUR only if video stays at low resolution.
+Not yet included: the running cost of each session (game server time and voice traffic for up to 10 people for up to 4 hours), and the cost of free trials. Both must be estimated in the vertical slice. Without video they should be small against 150 EUR; this is an expectation, not a measurement.
 
 Year-one scenarios have not been made for this market. They need a number that does not exist yet: how many team leads can be reached and what share buys. Pilot sessions are the first source.
 

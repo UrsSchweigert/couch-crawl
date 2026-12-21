@@ -4,7 +4,7 @@ Ordered. The agent takes the first unticked task of the current milestone. Tasks
 
 Status marks: `[ ]` open, `[x]` done, `BLOCKED: reason` after the title when a human is needed.
 
-Rewritten on 2026-12-21 with the owner: online browser game for team building, game server on AWS, admin controls on the team lead's phone, voice and video, paid sessions. See the revision history in `docs/decisions.md`.
+Rewritten on 2026-12-21 with the owner: online browser game for team building, game server on AWS, admin controls on the team lead's phone, voice chat, paid sessions. See the revision history in `docs/decisions.md`.
 
 ## M0 Foundation
 
@@ -45,11 +45,11 @@ Gate: one room, one class, a local game server, 10 players each in their own des
 
 ## M2 Vertical slice (outline; detail it when M1 is at the gate)
 
-Voice and video chat (D9): local LiveKit media server in development and CI, room tokens from the game server, device check before joining, video strip during play and large tiles in lobby, camp and summary, mute key, admin mute, speaking indicator at the hero, video off under load; Playwright test with fake devices. One biome with 3 floors, 2 classes, loot with rarities and affixes, inventory and item comparison overlay, one boss, camp between floors, relaxed default difficulty and guided first minute for non-gamers, end-of-run team summary with awards, run length setting so a session fits 60 minutes, seeded dungeon generation from room templates, delta-compressed snapshots, session state saved at each floor. Cost estimate per session (server and video). First pilot sessions with real teams. Gate: testers ask to play a second run.
+Voice chat (D9, no video): local LiveKit media server in development and CI, room tokens from the game server, microphone check before joining, mute key, admin mute, speaking indicator at the hero and in the player list; Playwright test with a fake microphone. One biome with 3 floors, 2 classes, loot with rarities and affixes, inventory and item comparison overlay, one boss, camp between floors, relaxed default difficulty and guided first minute for non-gamers, end-of-run team summary with awards, run length setting so a session fits 60 minutes, seeded dungeon generation from room templates, delta-compressed snapshots, session state saved at each floor. Cost estimate per session (server and voice). First pilot sessions with real teams. Gate: testers ask to play a second run.
 
 ## M3 Alpha (outline)
 
-Full run loop, 4 classes, daily seeded run, team lead account with session credits and team record (fake sign-in and fake store), trial and paid session flow end to end, voice and video hardened for company networks (TLS fallback on port 443), connection test page for team leads, performance pass for 10 players and about 100 enemies on typical company laptops with integrated graphics. Gate: 60 fps on a typical company laptop in a 10-player online session; one server core carries several sessions; a session survives a server restart.
+Full run loop, 4 classes, daily seeded run, team lead account with session credits and team record (fake sign-in and fake store), trial and paid session flow end to end, voice chat hardened for company networks (TLS fallback on port 443), connection test page for team leads, performance pass for 10 players and about 100 enemies on typical company laptops with integrated graphics. Gate: 60 fps on a typical company laptop in a 10-player online session; one server core carries several sessions; a session survives a server restart.
 
 ## M4 Beta (outline)
 

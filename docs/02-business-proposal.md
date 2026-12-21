@@ -4,7 +4,7 @@ All budget figures, prices and scenarios in this file are planning assumptions, 
 
 ## Opportunity
 
-Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 45-minute co-op dungeon run for up to 10 people the same afternoon: the lead pays 150 EUR for the session and runs it from a phone, everyone else opens a link in the browser on their work laptop. Voice and video chat are built in, so the game tab is the whole event and no separate call is needed. Nothing is installed, and guests need no account.
+Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 45-minute co-op dungeon run for up to 10 people the same afternoon: the lead pays 150 EUR for the session and runs it from a phone, everyone else opens a link in the browser on their work laptop. Voice chat is built in, so the game tab is the whole event and no separate call is needed. Nothing is installed, and guests need no account.
 
 The positioning changed twice. The first plan was a couch game with phones as controllers on one TV. On 2026-12-21 the owner changed the premise to an online browser game and then set the market: team building for distributed teams. The game is sold as a team activity, not as a consumer game.
 
@@ -68,7 +68,7 @@ Positioning line: *a team event you can start this afternoon: one link, one hour
 | Contingency, about 15% | 6,000 |
 | **Total** | **46,000** |
 
-Running costs after launch: Apple Developer Program and Google Play registration, static hosting, accounts and payment, and for every session a game server and a media server for voice and video on AWS. Session costs grow with play time and also arise in free trials. They have not been estimated yet; at 150 EUR per session there is room for them, provided video stays at low resolution.
+Running costs after launch: Apple Developer Program and Google Play registration, static hosting, accounts and payment, and for every session game server time and voice traffic on AWS. Session costs grow with play time and also arise in free trials. They have not been estimated yet; without video they should be small against 150 EUR per session.
 
 The budget has not been re-estimated for the new premise or the team-building market. Launch marketing was planned for consumers (trailer, creators) and needs a new plan. Test devices cost less than planned; the second store adds some work.
 
