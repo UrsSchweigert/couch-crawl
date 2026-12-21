@@ -4,13 +4,13 @@ All budget figures, prices and scenarios in this file are planning assumptions, 
 
 ## Opportunity
 
-Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 45-minute co-op dungeon run for up to 10 people the same afternoon: the lead pays once and runs the session from a phone, everyone else opens a link in the browser on their work laptop. Voice and video chat are built in, so the game tab is the whole event and no separate call is needed. Nothing is installed, and guests need no account.
+Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 45-minute co-op dungeon run for up to 10 people the same afternoon: the lead pays about 99 EUR for the session and runs it from a phone, everyone else opens a link in the browser on their work laptop. Voice and video chat are built in, so the game tab is the whole event and no separate call is needed. Nothing is installed, and guests need no account.
 
 The positioning changed twice. The first plan was a couch game with phones as controllers on one TV. On 2026-12-21 the owner changed the premise to an online browser game and then set the market: team building for distributed teams. The game is sold as a team activity, not as a consumer game.
 
 ## Target audience
 
-- **Buyers and admins: lower and middle management in large corporations.** Team leads, group leads and department heads with 4 to 10 direct reports spread over several sites or working from home. They have a small budget for team events that they can spend without a procurement process, and they run the session themselves.
+- **Buyers and admins: lower and middle management in large corporations.** Team leads, group leads and department heads with 4 to 10 direct reports spread over several sites or working from home. They have a small budget for team events that they can spend without a procurement process, and they run the session themselves. A session costs about 99 EUR, about 10 EUR per head for a full team. A free trial of 1 hour for 2 people lets the team lead check that it works on the company network first.
 - **Players: their teams.** Mixed ages and mixed gaming experience, many with none. They play on company laptops, often with a trackpad, inside a company network.
 - **Occasions.** Team days, quarterly kick-offs, onboarding of new colleagues, the last hour of a workshop, a regular team social.
 
@@ -28,9 +28,9 @@ Prices and offers of competitors have not been researched yet; the table describ
 
 | Alternative | What it is | Gap this game fills |
 | --- | --- | --- |
-| Facilitated online team events (escape rooms, workshops, tastings) | Booked in advance, usually paid per participant, run by a host | No booking, no facilitator, one small purchase, repeatable any time |
+| Facilitated online team events (escape rooms, workshops, tastings) | Booked in advance, usually paid per participant, run by a host | No booking, no facilitator, one price for the team, start the same day |
 | Quiz and party games in a video call | Cheap, instant, one buyer | Real cooperation and roles instead of individual answers |
-| Consumer co-op games | Bought and installed per player | No install on work laptops, no purchase for the team |
+| Consumer co-op games | Bought and installed per player | No install on work laptops, one purchase by the team lead |
 | Team building in person | Travel and a full day | An hour, from any location |
 
 Positioning line: *a team event you can start this afternoon: one link, one hour, ten colleagues, one dungeon.*
@@ -68,7 +68,7 @@ Positioning line: *a team event you can start this afternoon: one link, one hour
 | Contingency, about 15% | 6,000 |
 | **Total** | **46,000** |
 
-Running costs after launch: Apple Developer Program and Google Play registration, static hosting, the purchase check, the relay service and the media server for voice and video on AWS, analytics. The simulation runs in the admin's browser, so there are no game servers. The relay carries all session traffic until direct connections exist, so its cost grows with play time. Video for 10 people is the largest running cost by far and also grows with play time. Neither has been estimated yet, and both are paid from a one-time purchase.
+Running costs after launch: Apple Developer Program and Google Play registration, static hosting, accounts and payment, and for every session a game server and a media server for voice and video on AWS. Session costs grow with play time and also arise in free trials. They have not been estimated yet; at about 99 EUR per session there is room for them, provided video stays at low resolution.
 
 The budget has not been re-estimated for the new premise or the team-building market. Launch marketing was planned for consumers (trailer, creators) and needs a new plan. Test devices cost less than planned; the second store adds some work.
 
@@ -76,9 +76,9 @@ The budget has not been re-estimated for the new premise or the team-building ma
 
 1. **Prototype, 8 weeks.** One room, one class, 10 players each in their own browser, admin page on a phone. Gate: controls feel immediate for remote players and a 4-player online test is fun.
 2. **Vertical slice, 3 months.** One biome, 2 classes, loot, one boss, inventory overlay. Gate: testers ask to play a second run.
-3. **Alpha, 4 months.** Full run loop, 4 classes, meta progression, direct connections. Gate: a 10-player online session holds 60 fps on a mid-range laptop for host and clients.
-4. **Beta, 3 months.** All content and localisation, then the packaging phase: the admin app as a Capacitor app for iPhone and Android with store purchases, TestFlight and Play testing. Gate: crash-free sessions above 99%, both store reviews passed.
-5. **Launch.** Web game and admin app on the same day.
+3. **Alpha, 4 months.** Full run loop, 4 classes, team record, session credits with a fake store. Gate: a 10-player online session holds 60 fps on a typical company laptop, and one server core carries several sessions.
+4. **Beta, 3 months.** All content and localisation, then real sign-in and payment (web payment with invoice, In-App Purchase) and the admin app as a Capacitor app for iPhone and Android. Gate: crash-free sessions above 99%, both store reviews passed, a real payment made on each route.
+5. **Launch.** Web game, web payment and admin app on the same day.
 
 Total: about 12 to 14 months from start to launch. This estimate is carried over from the first plan and has not been redone.
 
@@ -87,6 +87,6 @@ Total: about 12 to 14 months from start to launch. This estimate is carried over
 - Share of sessions with 4 or more players
 - Share of sessions that complete a run
 - Teams that play again within three months
-- Free-to-full-game conversion among team leads
+- Share of trial sessions that lead to a paid session
 - Guests who later run their own session
-- Runs per admin per month
+- Paid sessions per team lead per year

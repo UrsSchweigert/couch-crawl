@@ -20,7 +20,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 
 ## Needed for online play between computers (before the M1 gate)
 
-- [ ] AWS account and a role for GitHub Actions (OIDC), plus an AWS spend cap in `ops/SPEND.md`; voice and video (M2) cannot be tested between real computers without it. The agent will open an issue with exact steps when it gets there.
+- [ ] AWS account and a role for GitHub Actions (OIDC), plus an AWS spend cap in `ops/SPEND.md`; sessions between real computers (M1 gate) and voice and video (M2) cannot be tested without it. The agent will open an issue with exact steps when it gets there.
 - [ ] Optional: a domain name
 
 ## Needed for human gates
@@ -29,6 +29,8 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 
 ## Needed in Beta
 
+- [ ] Web payment: a legal entity that can issue invoices, an account with a payment provider, VAT set-up; keys as secrets
+- [ ] Read the App Store and Google Play rules on selling session credits that are also sold on the web
 - [ ] App Store Connect: app record, API key, signing certificate as secrets
 - [ ] Google Play Console: developer account, app record, service account key and upload key as secrets
 - [ ] Trademark and name check, privacy policy, store texts review

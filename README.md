@@ -1,6 +1,6 @@
 # Couch Crawl (working title)
 
-A 10-player online co-op isometric action RPG roguelike that runs in the browser. Every player plays on their own computer; one paying admin runs the session from an app on their phone. Diablo-like mechanics, original world, pixel art. It is made as a team-building activity for distributed teams.
+A 10-player online co-op isometric action RPG roguelike that runs in the browser. Every player plays on their own computer against a game server; one paying team lead runs the session from their phone. Voice and video chat are built in. Diablo-like mechanics, original world, pixel art. It is made as a team-building activity for distributed teams.
 
 This repository is developed by an autonomous AI agent (Claude Sonnet, running in GitHub Actions) with minimal human involvement. Everything runs in the cloud: implementation, tests, builds, art generation and deploys.
 
@@ -71,10 +71,10 @@ npm run build
 
 ```
 apps/host            the game web app (to be renamed apps/game)
-apps/admin           admin app for the phone (not built yet)
+apps/admin           admin controls for the phone (not built yet)
 packages/sim         headless, deterministic game simulation
 packages/protocol    shared message types and input packet encoding
-services/relay       WebSocket relay service (not built yet)
+services/game        game server (not built yet)
 tools/art            asset manifest, style lock, generation scripts
 tools/playtest       headless playtest scripts
 docs/                product and design documents

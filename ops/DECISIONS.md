@@ -4,13 +4,18 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-21 | One secure WebSocket per client to the game server on port 443; no direct connections between players, no relay service | The server is the hub now (D8); passes company proxies | Low |
+| 2026-12-21 | The existing in-tab simulation stays as local mode for one player | Keeps the GitHub Pages playtest site useful before AWS exists | Low |
+| 2026-12-21 | Purchases are session credits on the team lead's account; limits are enforced on the game server | One model for both payment routes (D16) and the trial (D15) | Medium |
+| 2026-12-21 | No unlocks or progress for players between sessions; a team record on the team lead's account instead | All content is included (D15) and players have no accounts (D17) | Low |
+| 2026-12-21 | `services/relay` became `services/game` (README stub) | The relay is not needed with a game server | Low |
 | 2026-12-21 | Voice and video use a self-hosted LiveKit media server, not direct connections between browsers | 10 participants; open source; runs locally and in CI | Medium |
 | 2026-12-21 | Voice and video are built in M2, not M1 | M1 proves the game and netcode first; pilots with teams start at the vertical slice | Low |
 | 2026-12-21 | Default input is keyboard only with aim assist; the mouse scheme is optional | Players are colleagues on trackpad laptops, many without gaming experience | Low |
-| 2026-12-21 | The relay stays as permanent fallback even after direct connections exist | Company networks often block direct connections | Low |
-| 2026-12-21 | Relay first: all session traffic goes through a WebSocket relay; direct WebRTC connections move to Alpha | Simplest path that works across home routers and in CI | Low: both sit behind `Transport` |
+| 2026-12-21 | The relay stays as permanent fallback even after direct connections exist (superseded the same day by the game server, D8) | Company networks often block direct connections | Low |
+| 2026-12-21 | Relay first: all session traffic goes through a WebSocket relay; direct WebRTC connections move to Alpha (superseded the same day by the game server, D8) | Simplest path that works across home routers and in CI | Low: both sit behind `Transport` |
 | 2026-12-21 | Clients are synced by snapshots (20 per second) with prediction of the own hero, not by lockstep | Tolerates loss and drop-in with 10 players | Medium |
-| 2026-12-21 | No host migration in 1.0; a lost host tab pauses the session for 2 minutes, then ends it | Migration is costly; saved run state covers reloads | Medium |
+| 2026-12-21 | No host migration in 1.0; a lost host tab pauses the session for 2 minutes, then ends it (superseded the same day by the game server, D8) | Migration is costly; saved run state covers reloads | Medium |
 | 2026-12-21 | `apps/controller` became `apps/admin`, `services/signalling` became `services/relay` (both were README stubs) | Match the new premise | Low |
 | 2026-12-08 | npm workspaces, packages consumed as TypeScript source (no build step for libraries) | Fewest moving parts; Vite and Vitest compile on the fly | Low |
 | 2026-12-08 | Input packet is 16 bytes: version, buttons u16, seq u32, stick as two f32 | Matches the system design; room for 16 buttons | Low |

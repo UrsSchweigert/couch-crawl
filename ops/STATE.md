@@ -6,19 +6,19 @@ Updated at the end of every agent run. Keep it under one screen.
 - **Last completed task:** M0-4 Host renders the simulation with Phaser
 - **Next task:** M0-5 Verify the workflows on the first real run
 - **Playtest URL:** not deployed yet (GitHub Pages; see `ops/HUMAN_TODO.md`)
-- **Blockers:** none for M0. Later: AWS account, PixelLab and fal.ai secrets, Apple and Google Play setup (see `ops/HUMAN_TODO.md`)
+- **Blockers:** none for M0. Later: AWS account (needed for the M1 human gate), PixelLab and fal.ai secrets, payment account, Apple and Google Play setup (see `ops/HUMAN_TODO.md`)
 
 ## Premise change on 2026-12-21
 
-The owner replaced the couch premise (TV host, iPhone controllers) with an online browser game: every player on their own computer, the admin's game tab is the authority, the admin's phone runs an admin app (web first, Capacitor in Beta). The market is team building for distributed teams; buyers are team leads in large companies (see `docs/02-business-proposal.md`). Docs, locked decisions and the backlog are revised; code is not yet (task M0-8).
+The owner replaced the couch premise (TV host, iPhone controllers) in one session. The product is now an online browser game sold as team building for distributed teams: a game server on AWS runs the simulation, every player is a client in a desktop browser, the team lead controls the session from a phone (web page or Capacitor app), voice and video are built in, and a session costs about 99 EUR. See the revision history in `docs/decisions.md`. Docs and backlog are rewritten; code is not yet (task M0-8).
 
 ## What exists
 
 - `packages/protocol`: 16-byte input packet, button flags, player colours, tests
 - `packages/sim`: seeded RNG, fixed-tick world, up to 10 heroes moving in an arena, determinism tests
-- `apps/host`: Phaser 4 page that runs and draws the simulation; keyboard hero plus bots. Becomes the game app with host and client roles
+- `apps/host`: Phaser 4 page that runs and draws the simulation; keyboard hero plus bots. Becomes the game app (client of the game server, plus local mode)
 - Workflows: `ci.yml`, `drive.yml` (the autonomous agent), `claude.yml` (owner mentions), `deploy.yml` (GitHub Pages)
 
 ## What does not exist yet
 
-Voice and video chat (D9, planned for M2), host and client roles, transport, snapshots, client prediction, admin page, relay, combat, enemies, rooms, art, sound, anything on AWS, anything native.
+Game server, transport, snapshots, client prediction, admin page, voice and video, accounts, payment, combat, enemies, rooms, art, sound, anything on AWS, anything native.
