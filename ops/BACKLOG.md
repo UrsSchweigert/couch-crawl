@@ -44,15 +44,15 @@ Gate: one room, one class, 10 players each in their own desktop browser, admin p
 
 ## M2 Vertical slice (outline; detail it when M1 is at the gate)
 
-One biome with 3 floors, 2 classes, loot with rarities and affixes, inventory and item comparison overlay, one boss, camp between floors, relaxed default difficulty and guided first minute for non-gamers, end-of-run team summary with awards, run length setting so a session fits 60 minutes, seeded dungeon generation from room templates, delta-compressed snapshots. Gate: testers ask to play a second run.
+Voice and video chat (D9): local LiveKit media server in development and CI, token endpoint, device check before joining, video strip during play and large tiles in lobby, camp and summary, mute key, admin mute, speaking indicator at the hero, video off under load; Playwright test with fake devices; cost estimate per session hour. One biome with 3 floors, 2 classes, loot with rarities and affixes, inventory and item comparison overlay, one boss, camp between floors, relaxed default difficulty and guided first minute for non-gamers, end-of-run team summary with awards, run length setting so a session fits 60 minutes, seeded dungeon generation from room templates, delta-compressed snapshots. Gate: testers ask to play a second run.
 
 ## M3 Alpha (outline)
 
-Full run loop, 4 classes, meta progression, daily seeded run, fake store and free-tier gating through the admin page, direct WebRTC connections with the relay as fallback, performance pass for 10 players and about 100 enemies, tested on typical company laptops with integrated graphics, connection test page for team leads. Gate: 60 fps on a mid-range laptop for host and clients in a 10-player online session, host upload under 1 Mbit per second.
+Full run loop, 4 classes, meta progression, daily seeded run, fake store and free-tier gating through the admin page, direct WebRTC connections with the relay as fallback, voice and video hardened for company networks (TLS fallback on port 443), performance pass for 10 players and about 100 enemies, tested on typical company laptops with integrated graphics, connection test page for team leads. Gate: 60 fps on a mid-range laptop for host and clients in a 10-player online session, host upload under 1 Mbit per second.
 
 ## M4 Beta (outline)
 
-All content and localisation (English, German). Then the packaging phase in GitHub Actions: Capacitor projects for iPhone and Android, StoreKit and Google Play Billing, TestFlight and Play internal testing. AWS deployment of relay and purchase check. Gate: crash-free sessions above 99%, both store reviews passed.
+All content and localisation (English, German). Then the packaging phase in GitHub Actions: Capacitor projects for iPhone and Android, StoreKit and Google Play Billing, TestFlight and Play internal testing. AWS deployment of relay, media server and purchase check. Gate: crash-free sessions above 99%, both store reviews passed.
 
 ## M5 Launch (outline)
 

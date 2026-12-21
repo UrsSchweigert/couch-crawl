@@ -20,7 +20,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 
 ## Needed for online play between computers (before the M1 gate)
 
-- [ ] AWS account and a role for GitHub Actions (OIDC). The agent will open an issue with exact steps when it gets there.
+- [ ] AWS account and a role for GitHub Actions (OIDC), plus an AWS spend cap in `ops/SPEND.md`; voice and video (M2) cannot be tested between real computers without it. The agent will open an issue with exact steps when it gets there.
 - [ ] Optional: a domain name
 
 ## Needed for human gates

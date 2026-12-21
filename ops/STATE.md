@@ -21,4 +21,4 @@ The owner replaced the couch premise (TV host, iPhone controllers) with an onlin
 
 ## What does not exist yet
 
-Host and client roles, transport, snapshots, client prediction, admin page, relay, combat, enemies, rooms, art, sound, anything on AWS, anything native.
+Voice and video chat (D9, planned for M2), host and client roles, transport, snapshots, client prediction, admin page, relay, combat, enemies, rooms, art, sound, anything on AWS, anything native.

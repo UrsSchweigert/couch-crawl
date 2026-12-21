@@ -17,8 +17,9 @@ The game is one web app. Every player opens it in a desktop browser. The admin's
  | Lobby, run control, store  |
  +----------------------------+
 
- All three talk through the relay service (AWS). Also on AWS: static
- hosting and the purchase check.
+ All three talk through the relay service (AWS). Voice and video go from
+ every game tab through a media server (AWS). Also on AWS: static hosting
+ and the purchase check.
 ```
 
 ## Technology stack
@@ -34,6 +35,7 @@ Everything is TypeScript: plain text code that an AI coding agent can write, run
 | Protocol | `packages/protocol` | Message types, binary input packets and snapshots shared by host, clients and admin app |
 | Levels | Room templates as text map files (LDtk or Tiled JSON) | The generator stitches them together |
 | Art | Pixel art generated with PixelLab, cleaned up by a pixel artist | Cheap to produce, light to render |
+| Voice and video | WebRTC in the browser through a self-hosted [LiveKit](https://github.com/livekit/livekit) media server | Ten participants are too many for direct connections between all browsers; the server runs locally and in CI as well |
 | Admin app | TypeScript web client (`apps/admin`), packaged with Capacitor | Runs in a browser during development; one code base for iPhone and Android at release |
 | Tests | Vitest for simulation and protocol, Playwright for host, clients and admin page | Whole sessions run unattended in GitHub Actions |
 | Automation | GitHub Actions | CI, the autonomous agent, art generation, deploys |
@@ -46,6 +48,7 @@ apps/admin         Admin app: mobile web page, later packaged with Capacitor
 packages/sim       Headless game simulation, no rendering imports
 packages/protocol  Shared message types, packets and the Transport interface
 services/relay     WebSocket relay service (AWS)
+services/media     Media server configuration and token endpoint for voice and video (AWS)
 tools/art          Asset manifest and generation scripts
 tools/playtest     Bot clients and headless playtests
 docs/              Product and design documents (source of truth)
@@ -86,12 +89,24 @@ Lost or late input packets are ignored; the host always uses the newest. Message
 - **Targets.** A client's own movement reacts within one frame. With an 80 ms round trip, confirmed hits show within 150 ms.
 - **Bandwidth.** The host tab uploads snapshots to up to 9 clients. Snapshots are binary, limited to what is near each client's hero, and delta-compressed from the vertical slice onward. Target: under 1 Mbit per second upload for the host with 10 players and about 100 enemies. This number is an assumption to be measured.
 
+## Voice and video chat
+
+Voice and video are separate from the game traffic. They never pass through the host tab, so a weak admin connection does not break the call, and the call survives a host tab reload.
+
+- **Media server.** Every game tab sends its microphone and camera to a media server (LiveKit, self-hosted on AWS) and receives the others from it. With 10 participants, direct connections between all browsers would mean 9 uploads per person; the server needs one.
+- **Rooms and tokens.** One media room per session. A small endpoint issues a short-lived room token to a tab that has joined the session; the admin's token may mute others.
+- **Video is small.** Tiles are sent at low resolution (about 180p) during play and at a higher one (about 360p) in lobby, camp and summary. The server forwards only the layers a tab displays.
+- **Company networks.** Media falls back from UDP to TLS on port 443 through the server's built-in relay. This path must be tested on real company networks; it is the main technical risk.
+- **Load.** Decoding 9 small videos next to the game costs processing power on weak laptops. A tab that drops below its frame budget turns the other players' video off first and keeps voice.
+- **Privacy.** Microphone and camera are optional and off until the player allows them. Nothing is recorded or stored; the media server only forwards. There is no text chat and no screen sharing.
+- **Game audio** plays in each tab and is lowered slightly while someone speaks.
+
 ## Join flow
 
 1. The admin opens the game's web address on a computer and chooses "Host a session". The tab shows a pairing code and QR code.
 2. The admin opens the admin app on the phone and scans or types the code. The phone is now paired with that tab, and the session carries the admin's purchases.
 3. The admin shares the invite link from the app or copies it from the game tab.
-4. A player opens the link in a desktop browser, enters a name, picks a class and spawns next to the party.
+4. A player opens the link in a desktop browser, enters a name, checks microphone and camera (both optional), picks a class and spawns next to the party.
 5. If a player's tab closes or drops, the hero follows the party on autopilot for 30 seconds, then leaves. Reopening the link in the same browser restores it.
 6. If the host tab closes or drops, the session pauses for everyone for up to 2 minutes. If the admin reopens the tab in that time, the run continues from the saved state; otherwise the session ends. There is no host migration in 1.0.
 7. If the admin's phone drops, the game goes on. Admin controls return when the phone reconnects.
@@ -133,10 +148,12 @@ The simulation never runs in the cloud.
 | --- | --- | --- |
 | Web game, admin page and assets | S3 and CloudFront | Serves everything over HTTPS |
 | Relay | Small WebSocket service on Fargate | Session codes, forwarding between host, clients and admin app |
+| Media server | LiveKit on EC2 or Fargate, with its TLS relay | Voice and video for each session |
+| Media tokens | Lambda | Issues room tokens to tabs that joined a session |
 | Purchase check | Lambda | Verifies App Store and Google Play transactions, issues session unlock tokens |
 | Config and telemetry | S3 and a small ingest endpoint | Balance values, crash and session metrics |
 
-Until an AWS account is connected, playtest builds deploy to GitHub Pages and sessions work only between tabs on one machine.
+Until an AWS account is connected, playtest builds deploy to GitHub Pages, sessions work only between tabs on one machine, and voice and video run only against a local media server in development and CI.
 
 ## Everything runs in the cloud
 
@@ -164,7 +181,7 @@ No step needs the owner's computer.
 
 - The host validates every input and admin command. Admin commands need the token created when the phone was paired.
 - A modified client cannot grant itself items. A modified host tab can cheat in its own session; stakes are low in co-op, and purchases are checked on AWS.
-- Sessions are invite-only by link. No text chat, no voice chat, no user-generated content other than player names, which are length-limited and filtered.
+- Sessions are invite-only by link. Voice and video are live only and never recorded. The admin can mute or remove a player. No text chat, no user-generated content other than player names, which are length-limited and filtered.
 
 ## Testing
 
@@ -172,4 +189,5 @@ No step needs the owner's computer.
 - Netcode tests run host and clients over an in-memory transport that adds latency, jitter and loss, and check prediction error and snapshot size.
 - A bot client simulates 10 players for load and soak tests.
 - Playwright opens a host tab, 9 client tabs and the admin page and plays a scripted session end to end.
+- Voice and video are tested in Playwright with the browser's fake microphone and camera against a local media server: join, mute, admin mute, reconnect.
 - Human online sessions of 4 and 8 to 10 players at each milestone gate.

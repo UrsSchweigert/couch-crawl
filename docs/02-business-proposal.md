@@ -4,14 +4,14 @@ All budget figures, prices and scenarios in this file are planning assumptions, 
 
 ## Opportunity
 
-Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 45-minute co-op dungeon run for up to 10 people the same afternoon: the lead pays once and runs the session from a phone, everyone else opens a link in the browser on their work laptop. Nothing is installed, and guests need no account.
+Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 45-minute co-op dungeon run for up to 10 people the same afternoon: the lead pays once and runs the session from a phone, everyone else opens a link in the browser on their work laptop. Voice and video chat are built in, so the game tab is the whole event and no separate call is needed. Nothing is installed, and guests need no account.
 
 The positioning changed twice. The first plan was a couch game with phones as controllers on one TV. On 2026-12-21 the owner changed the premise to an online browser game and then set the market: team building for distributed teams. The game is sold as a team activity, not as a consumer game.
 
 ## Target audience
 
 - **Buyers and admins: lower and middle management in large corporations.** Team leads, group leads and department heads with 4 to 10 direct reports spread over several sites or working from home. They have a small budget for team events that they can spend without a procurement process, and they run the session themselves.
-- **Players: their teams.** Mixed ages and mixed gaming experience, many with none. They play on company laptops, often with a trackpad, inside a company network, alongside a video call they already use.
+- **Players: their teams.** Mixed ages and mixed gaming experience, many with none. They play on company laptops, often with a trackpad, inside a company network.
 - **Occasions.** Team days, quarterly kick-offs, onboarding of new colleagues, the last hour of a workshop, a regular team social.
 
 What this audience demands from the product:
@@ -68,7 +68,7 @@ Positioning line: *a team event you can start this afternoon: one link, one hour
 | Contingency, about 15% | 6,000 |
 | **Total** | **46,000** |
 
-Running costs after launch: Apple Developer Program and Google Play registration, static hosting, the purchase check and the relay service on AWS, analytics. The simulation runs in the admin's browser, so there are no game servers. The relay carries all session traffic until direct connections exist, so its cost grows with play time; it has not been estimated yet.
+Running costs after launch: Apple Developer Program and Google Play registration, static hosting, the purchase check, the relay service and the media server for voice and video on AWS, analytics. The simulation runs in the admin's browser, so there are no game servers. The relay carries all session traffic until direct connections exist, so its cost grows with play time. Video for 10 people is the largest running cost by far and also grows with play time. Neither has been estimated yet, and both are paid from a one-time purchase.
 
 The budget has not been re-estimated for the new premise or the team-building market. Launch marketing was planned for consumers (trailer, creators) and needs a new plan. Test devices cost less than planned; the second store adds some work.
 

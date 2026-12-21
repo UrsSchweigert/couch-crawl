@@ -4,6 +4,8 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-21 | Voice and video use a self-hosted LiveKit media server, not direct connections between browsers | 10 participants; open source; runs locally and in CI | Medium |
+| 2026-12-21 | Voice and video are built in M2, not M1 | M1 proves the game and netcode first; pilots with teams start at the vertical slice | Low |
 | 2026-12-21 | Default input is keyboard only with aim assist; the mouse scheme is optional | Players are colleagues on trackpad laptops, many without gaming experience | Low |
 | 2026-12-21 | The relay stays as permanent fallback even after direct connections exist | Company networks often block direct connections | Low |
 | 2026-12-21 | Relay first: all session traffic goes through a WebSocket relay; direct WebRTC connections move to Alpha | Simplest path that works across home routers and in CI | Low: both sit behind `Transport` |

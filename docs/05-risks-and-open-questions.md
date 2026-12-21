@@ -8,7 +8,10 @@
 | Company networks and laptops | Proxies and firewalls block unusual traffic; old or locked-down browsers; weak graphics hardware | Relay over standard HTTPS WebSockets on port 443 as the permanent fallback, light pixel art, a connection test page for the team lead |
 | Tone unsuitable for work | Combat and dark fantasy can put off colleagues or HR | No gore or horror, humorous tone, original art reviewed for workplace fit |
 | Expensing the purchase | A store receipt from a private phone may not be accepted, and company phones may block app installs | Decide the purchase route (Q8) and browser-only hosting (Q10) before Beta |
-| Corporate data protection | Works councils and IT security ask what data is collected | No accounts, no chat, no recording, minimal telemetry, a one-page data statement for team leads |
+| Corporate data protection | Works councils and IT security ask what data is collected; live video of employees is sensitive | No accounts, no text chat, no recording, camera optional, media server only forwards, minimal telemetry, a one-page data statement for team leads |
+| Voice and video on company networks | Firewalls often block media traffic; a failed call ruins the event | Fallback to TLS on port 443, device and connection check before joining, test on real company networks from the vertical slice on |
+| Cost of voice and video | Video traffic for 10 people is paid per hour by us, against a one-time purchase, and free sessions cost too | Low video resolution, estimate cost per session hour before setting the price (Q14), AWS spend cap |
+| Video load on weak laptops | Nine video streams next to the game can drop the frame rate | Small tiles, video off automatically under load, voice kept |
 | Unproven demand | Team building is a new market for this game; no team lead has been asked yet | Pilot sessions with real teams before the vertical slice is finished |
 | Team-building value is thin | A dungeon run alone may feel like "just a game" to a buyer | Role dependence, shared goals, end-of-run team summary as a talking point |
 | Latency over the internet | Remote clients see the host's world late; action combat can feel soft | Client prediction for own movement, interpolation, direct connections in Alpha; test with simulated latency in CI |
@@ -32,7 +35,6 @@ Each has a default the agent uses until the owner answers. See `ops/QUESTIONS.md
 | --- | --- |
 | Final name; "Couch Crawl" is a placeholder and no longer fits | Keep the placeholder; keep the name in one constant |
 | Pixel art tile size and palette | 32 px isometric tiles, 32-colour palette |
-| Built-in voice chat | Not built; players use their own voice tool |
 | Which browsers to support | Current Chrome, Edge, Firefox and Safari on desktop |
 | In-App Purchase only, or also web payment | In-App Purchase only |
 | Can a session be hosted without the admin app (browser-only trial)? | No; the admin app is always needed to host |
