@@ -16,5 +16,5 @@ The agent never waits on these. Each has a default that is used until the owner 
 | Q10 | Can a session be hosted without the admin app (browser-only trial)? | No; the admin app is always needed to host | |
 | Q11 | Player accounts and cloud saves? | None; profiles live in each browser | |
 | Q12 | Do cosmetic packs dress only the admin's hero or the whole session? | The admin's hero only | |
-| Q14 | Price and offer for companies: is 17.99 EUR one-time right for a team-building product, or a higher price per team or per session? Built-in video adds a running cost per session hour, also for free sessions | 17.99 EUR one-time, unchanged; free sessions not limited | |
+| Q14 | Price and offer for companies. Owner on 2026-12-21: significantly higher than 17.99 EUR. Still open: the amount, the model (one-time, per team, per session), and whether free sessions are limited, since built-in video costs money per session hour | No amount in use; the fake store shows a placeholder; free sessions not limited | Partly: significantly higher |
 | Q13 | The admin's game tab is the authority (D8). May the simulation move to a server later if that proves too fragile? | No; D8 stands | |

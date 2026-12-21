@@ -4,7 +4,7 @@ The admin pays once and everyone in the session plays free. A game that needs up
 
 Prices and scenarios are planning assumptions, not forecasts. They were made for a consumer game. Since 2026-12-21 the buyers are team leads in large companies (see the business proposal), and neither the price nor the scenarios below have been redone for that market. Two points are open:
 
-- **Price.** 17.99 EUR is far below what a team event usually costs, so a higher price may be possible. Question Q14.
+- **Price.** The owner decided on 2026-12-21 that the price will be significantly higher than the 17.99 EUR of the consumer plan. The amount and the model (one-time, per team, per session) are not set yet. Question Q14. Every figure below that builds on 17.99 EUR (unit economics, scenarios, price test, the prices of packs and expansions) is out of date until then.
 - **Running cost per session.** Built-in voice and video chat cost server traffic for every hour played, also in free sessions. A one-time price has to cover unlimited sessions. This must be estimated before the price is set; limits on free sessions may be needed. Question Q14.
 - **Purchase route.** A team lead who wants to expense the purchase needs a proper receipt, and some will want to pay by company card or invoice. An In-App Purchase on a private phone gives a store receipt only. Question Q8.
 
@@ -14,7 +14,7 @@ Prices and scenarios are planning assumptions, not forecasts. They were made for
 | --- | --- | --- | --- | --- |
 | Free tier: first biome, 2 classes, all 10 player slots | Web game | Free, no install | 0 | Launch |
 | Admin app | iPhone and Android | Free download | 0 | Launch |
-| Full game: all biomes, classes, daily run, full meta progression | Admin app | One-time In-App Purchase by the admin | 17.99 | Launch |
+| Full game: all biomes, classes, daily run, full meta progression | Admin app | One-time In-App Purchase by the admin | Open; significantly above 17.99 | Launch |
 | Cosmetic packs: hero skins, pets, emotes, loot beam colours | Admin app | One-time purchases | 1.99 to 4.99 | About 3 months after launch |
 | Expansions: new biome plus new class | Admin app | One-time purchase | 5.99 | From 6 months after launch |
 | Supporter pack: cosmetics bundle and credits mention | Admin app | One-time purchase | 9.99 | Launch |

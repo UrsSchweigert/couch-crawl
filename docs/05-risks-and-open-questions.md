@@ -38,7 +38,7 @@ Each has a default the agent uses until the owner answers. See `ops/QUESTIONS.md
 | Which browsers to support | Current Chrome, Edge, Firefox and Safari on desktop |
 | In-App Purchase only, or also web payment | In-App Purchase only |
 | Can a session be hosted without the admin app (browser-only trial)? | No; the admin app is always needed to host |
-| Price and offer for companies (per team, per session, higher than 17.99 EUR?) | 17.99 EUR one-time, unchanged |
+| Price and offer for companies: the price will be significantly higher than 17.99 EUR; amount and model (one-time, per team, per session) are open | No amount in use; the fake store shows a placeholder |
 | Player accounts and cloud saves | None; profiles live in each browser |
 | Do cosmetic packs dress only the admin's hero or the whole session? | The admin's hero only |
 | May the simulation move to a server later if host-in-browser proves too fragile? | No; D8 stands |
