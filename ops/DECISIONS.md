@@ -27,3 +27,4 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 | 2026-12-08 | The agent commits locally; the workflow re-runs the check and pushes | A failing run can never break `main` | Low |
 | 2026-12-08 | Playtest builds go to GitHub Pages until AWS is connected | Free HTTPS with no account setup | Low |
 | 2026-12-08 | Development transport is `BroadcastChannel`, then WebRTC (superseded on 2026-12-21: then the relay) | Lets the prototype be played and tested before any server exists | Low |
+| 2026-12-21 | ESLint with typescript-eslint recommended, Prettier width 100; lint bans Math.random and Date.now in packages/sim | Enforces hard rule 2 mechanically | Low |
