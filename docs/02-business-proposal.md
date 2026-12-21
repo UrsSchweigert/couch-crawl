@@ -4,79 +4,91 @@ All budget figures, prices and scenarios in this file are planning assumptions, 
 
 ## Opportunity
 
-No real-time action RPG lets a large group play on one TV with nothing but their phones. Couch co-op normally needs one gamepad per player, which caps most households at 2 to 4. Phones remove that cap, and the phone screen solves the genre's oldest couch problem: inventory management that stops everyone else.
+Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 45-minute co-op dungeon run for up to 10 people the same afternoon: the lead pays 150 EUR for the session and runs it from a phone, everyone else opens a link in the browser on their work laptop. Voice chat is built in, so the game tab is the whole event and no separate call is needed. Nothing is installed, and guests need no account.
 
-The idea is validated at smaller scale. [Sunderfolk](https://news.xbox.com/en-us/2025/04/23/sunderfolk-mobile-integration-redefines-xbox-co-op/) (Secret Door / Dreamhaven, April 2025) is a phone-controlled couch co-op RPG on consoles and PC. It is turn-based, supports up to four players, and listed at [$49.99 on Xbox](https://www.xbox.com/games/store/Sunderfolk/9NKT0W32RM3K). [AirConsole](https://apps.apple.com/app/id1017688554) has sold phone-as-controller party games by subscription for years, mainly casual titles.
+The positioning changed twice. The first plan was a couch game with phones as controllers on one TV. On 2026-12-21 the owner changed the premise to an online browser game and then set the market: team building for distributed teams. The game is sold as a team activity, not as a consumer game.
 
 ## Target audience
 
-- **Primary: hosts.** Adults 25 to 45 with a TV and a laptop, console or smart TV browser, who played Diablo-style games and now host friends or family. They buy.
-- **Secondary: guests.** Friends, partners and older children with an iPhone. They play free and become hosts later.
-- **Occasions.** Game nights, family weekends, parties, office socials.
+- **Buyers and admins: lower and middle management in large corporations.** Team leads, group leads and department heads with 4 to 10 direct reports spread over several sites or working from home. They have a small budget for team events that they can spend without a procurement process, and they run the session themselves. A session costs 150 EUR, 15 EUR per head for a full team. A free trial of 1 hour for 2 people lets the team lead check that it works on the company network first.
+- **Players: their teams.** Mixed ages and mixed gaming experience, many with none. They play on company laptops, often with a trackpad, inside a company network.
+- **Occasions.** Team days, quarterly kick-offs, onboarding of new colleagues, the last hour of a workshop, a regular team social.
 
-The host needs no particular hardware, so any household with a TV can host; players need an iPhone.
+What this audience demands from the product:
+
+- **Anyone can play.** A colleague who never plays games must be useful within two minutes.
+- **It fits a meeting slot.** A complete session, including joining and a wrap-up, fits in 60 minutes.
+- **It rewards cooperation.** Roles, revives and shared goals give a team something to talk about afterwards.
+- **It works on a locked-down laptop.** No install, no plugin, no unusual network ports.
+- **It is appropriate at work.** Fantasy action without gore, and nothing a team lead has to explain to HR.
 
 ## Competitors and positioning
 
-| Product | What it is | Players | Gap Couch Crawl fills |
-| --- | --- | --- | --- |
-| Sunderfolk | Turn-based tactical RPG, phone as controller, console and PC | 1 to 4 | Real-time action, 10 players, lower price, no console needed |
-| AirConsole | Subscription catalogue of casual phone-controlled games | Varies by game | One deep game instead of many shallow ones |
-| Diablo-style ARPGs on console | Full action RPGs with gamepads | Up to 4 local | No hardware per player, private inventory screens |
-| Party game packs | Phone-as-controller trivia and drawing games | 8 or more | Real gameplay depth and progression |
+Prices and offers of competitors have not been researched yet; the table describes categories, not specific products.
 
-Positioning line: *the dungeon crawler your whole party can play tonight, with the phones already in their pockets.*
+| Alternative | What it is | Gap this game fills |
+| --- | --- | --- |
+| Facilitated online team events (escape rooms, workshops, tastings) | Booked in advance, usually paid per participant, run by a host | No booking, no facilitator, one price for the team, start the same day |
+| Quiz and party games in a video call | Cheap, instant, one buyer | Real cooperation and roles instead of individual answers |
+| Consumer co-op games | Bought and installed per player | No install on work laptops, one purchase by the team lead |
+| Team building in person | Travel and a full day | An hour, from any location |
+
+Positioning line: *a team event you can start this afternoon: one link, one hour, ten colleagues, one dungeon.*
 
 ## Go-to-market
 
-1. **Party playtests by web link** from the vertical slice onward. Ten-player sessions produce the video footage that sells the concept.
-2. **App Store editorial pitch** 6 to 8 weeks before launch. Only the controller is an App Store product, so featuring is less likely than for a native game.
-3. **Short video.** Clips of ten people shouting at one TV are the core marketing asset.
-4. **Creators.** Send early builds to couch co-op and party game channels.
-5. **Built-in virality.** Every session exposes up to nine guests, each of whom installs the controller app.
-
-Apple Arcade is not an option for a web-hosted game.
+1. **Pilot sessions with real teams** from the vertical slice onward, found through the owner's network. They give testimonials and footage.
+2. **A landing page for team leads** that explains the session in work terms: duration, group size, what the team needs, what it costs, how to expense it.
+3. **LinkedIn and word of mouth.** Posts and short clips aimed at team leads; a "run this with your team" link at the end of every session.
+4. **Built-in spread.** Every session shows the game to up to nine colleagues, some of whom lead their own teams or move to other teams.
+5. **HR and internal-events teams** as a later channel: they recommend formats to managers but buy through procurement, which this plan avoids at first.
 
 ## Team
 
-| Role | Share | Covers |
+The project is an AI development challenge: everything that can be made by AI is (decision D18).
+
+| Role | Who | Covers |
 | --- | --- | --- |
-| Developer and designer | Full time (AI-driven, see CLAUDE.md) | Host game, controller app, networking, game design |
-| Pixel artist | Contract | Style guide, cleanup of generated sprites, key art |
-| UI/UX designer | Contract | Controller layouts, phone screens, TV HUD |
-| Audio | Contract | Music, sound effects |
-| QA and playtest host | Part time | Multi-device testing, party sessions |
+| Developer, designer, artist, sound, writer, translator | The AI agent and its subagents (see CLAUDE.md and `docs/06-asset-generation.md`) | Game, server, admin controls, game design, all assets, texts, marketing material |
+| Owner | One person, little time | Accounts, payments, legal sign-off, review of the gallery, pilot contacts |
+| Test players | Friends, colleagues, pilot teams | Human sessions at the milestone gates |
 
 ## Budget (lean plan, EUR)
 
+Redone on 2026-12-21 for the team-building product with generated assets. All amounts are assumptions; none comes from a quote.
+
 | Item | Amount |
 | --- | --- |
-| Pixel art generation: PixelLab and fal.ai plans and credits | 1,000 |
-| Pixel artist: style guide, cleanup pass, key art | 5,000 |
-| UI/UX design | 8,000 |
-| Music and sound | 7,000 |
-| Test devices (older iPhones, a streaming stick) | 3,000 |
-| Tools, licences, asset store | 4,000 |
-| Localisation, legal (name and IP check), store assets | 4,000 |
-| Launch marketing (trailer, creators) | 8,000 |
-| Contingency, about 15% | 6,000 |
-| **Total** | **46,000** |
+| Asset generation: PixelLab and fal.ai credits for art, sound, music, speech | 2,000 |
+| Test devices (an older iPhone, an Android phone, a low-end laptop) | 1,500 |
+| Tools, licences, store registrations | 1,000 |
+| Legal: name and trademark check, terms, privacy and data statement, review of store rules | 4,000 |
+| Launch marketing aimed at team leads (landing page reach, LinkedIn) | 8,000 |
+| Contingency, about 15% | 2,500 |
+| **Total** | **19,000** |
 
-Running costs after launch are low because the game runs in the host's browser: Apple Developer Program, static hosting plus a small signalling and relay service on AWS, analytics.
+Not in this budget, because nobody has estimated them yet: the model usage of the AI agent over the whole development (question Q9), AWS during development and pilots, and the cost of setting up a company for invoicing if none exists.
+
+The first plan had 46,000 EUR. Most of the difference is the contracted pixel artist, UI designer and audio work (20,000 EUR), now replaced by generation; the rest is smaller device, tool and contingency lines.
+
+Running costs after launch: Apple Developer Program and Google Play registration, static hosting, accounts and payment, and for every session game server time and voice traffic on AWS. Session costs grow with play time and also arise in free trials. They have not been estimated yet; without video they should be small against 150 EUR per session.
+
 
 ## Milestones
 
-1. **Prototype, 8 weeks.** One room, one class, desktop host on the TV, 10 phones joining in the browser. Gate: controls feel immediate on home Wi-Fi and a 4-player test is fun.
-2. **Vertical slice, 3 months.** One biome, 2 classes, loot, one boss, phone inventory. Gate: testers ask to play a second run.
-3. **Alpha, 4 months.** Full run loop, 4 classes, meta progression, all on the desktop host with browser controllers. Gate: a 10-player session holds 60 fps on a mid-range laptop and on one tested smart TV browser.
-4. **Beta, 3 months.** All content and localisation, then the Xcode phase: the iPhone controller app with its Swift shell, StoreKit, iCloud backup, public TestFlight. Gate: crash-free sessions above 99%, store review passed.
-5. **Launch.** Web app and iPhone controller on the same day.
+1. **Prototype, 8 weeks.** One room, one class, 10 players each in their own browser, admin page on a phone. Gate: controls feel immediate for remote players and a 4-player online test is fun.
+2. **Vertical slice, 3 months.** One biome, 2 classes, loot, one boss, inventory overlay. Gate: testers ask to play a second run.
+3. **Alpha, 4 months.** Full run loop, 4 classes, team record, session credits with a fake store. Gate: a 10-player online session holds 60 fps on a typical company laptop, and one server core carries several sessions.
+4. **Beta, 3 months.** All content and localisation, then real sign-in and payment (web payment with invoice, In-App Purchase) and the admin app as a Capacitor app for iPhone and Android. Gate: crash-free sessions above 99%, both store reviews passed, a real payment made on each route.
+5. **Launch.** Web game, web payment and admin app on the same day.
 
-Total: about 12 to 14 months from start to launch.
+Total: about 12 to 14 months from start to launch. This estimate is carried over from the first plan and has not been redone.
 
 ## Success measures for year one
 
 - Share of sessions with 4 or more players
-- Free-to-full-game conversion among hosts
-- Guests who later host their own session
-- Runs per host per month
+- Share of sessions that complete a run
+- Teams that play again within three months
+- Share of trial sessions that lead to a paid session
+- Guests who later run their own session
+- Paid sessions per team lead per year

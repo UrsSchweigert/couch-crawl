@@ -1,25 +1,32 @@
 # Game brief
 
-Couch Crawl (working title) is a run-based isometric action RPG for the living room: one shared TV screen, up to 10 players, and every player's iPhone as controller and private inventory screen. Combat, loot and character builds follow the Diablo formula; each session is a 30 to 45 minute roguelike run. The look is isometric pixel art.
+Couch Crawl (working title; the name no longer fits, see question Q1) is a run-based isometric action RPG played online in the browser. Up to 10 players join a session by link, each on their own computer with their own view. One player, the team lead, books the session and controls it from a phone. Combat, loot and character builds follow the Diablo formula; each session is a 30 to 45 minute roguelike run. The look is isometric pixel art.
+
+The game is made for team building in distributed teams: a team lead in a large company is the admin, the team members are the players, and many of them do not usually play games (see the business proposal).
 
 ## Concept
 
-A party of 1 to 10 heroes fights through procedurally generated dungeon floors on one TV. Everyone watches the same screen. Each player holds an iPhone that is their gamepad, health bar, inventory and skill tree. A run ends with a boss kill or a party wipe; unlocks carry over to the next run.
+A party of 1 to 10 heroes fights through procedurally generated dungeon floors. Every player plays with the keyboard in a desktop browser; nothing is installed. The team lead starts the session, invites the team with a link, and plays along. A run ends with a boss kill or a party wipe. The game runs on a server, so everyone plays under the same conditions and nobody's laptop carries the session.
 
 ## Design pillars
 
-- **Join in 30 seconds.** Scan the QR code on the TV, pick a hero, play. Players drop in and out mid-run.
-- **Eyes on the TV.** Combat is playable without looking at the phone. The phone is for the quiet moments: loot, builds, shopping.
+- **Join in 30 seconds.** Open the invite link, enter a name, pick a hero, play. No account, no download. Players drop in and out mid-run.
+- **One person runs the table.** The team lead decides who is in, when the run starts and how hard it is, from the phone, without leaving the fight.
+- **Anyone can play.** A colleague with no gaming experience and a trackpad is useful within two minutes. Depth is there for those who want it.
+- **Fits a meeting slot.** Joining, one full run and the wrap-up fit in 60 minutes.
+- **The team wins together.** Roles, revives and shared goals matter more than individual skill; nobody is singled out for playing badly.
+- **One tab is the whole event.** Voice chat is built in, so the team needs no separate call.
 - **Diablo feel, party pace.** Fast kills, loot showers, readable skills, and no menu that stops the other nine players.
-- **Chaos that stays readable.** Ten heroes and a hundred monsters must still be legible from the couch.
+- **Chaos that stays readable.** Ten heroes and a hundred monsters must still be legible on a laptop screen.
 
 ## Core loop
 
 1. Fight through a floor: clear packs, open chests, find the exit.
-2. Loot drops per player and appears on that player's phone.
+2. Loot drops per player and lands in that player's own inventory.
 3. Between floors, a 60-second camp: equip, spend skill points, trade, vote on the next path.
 4. Every third floor ends in a boss. After the final boss, or a wipe, the run ends.
-5. Run rewards unlock classes, skills, starting items and cosmetics for future runs.
+5. Everything is available from the first minute: all classes and all content. Nothing has to be unlocked, because a team may play only once.
+6. The run ends with a team summary: what the team achieved together and a few light-hearted awards (most revives, best support). It gives the team lead a starting point for the wrap-up talk.
 
 ## Mechanics taken from the genre
 
@@ -31,26 +38,44 @@ A party of 1 to 10 heroes fights through procedurally generated dungeon floors o
 | Enemies | Packs with elite modifiers, champions, floor bosses. Count and health scale with the number of heroes near the pack, so a split party stays playable. |
 | Resources | Health, one class resource, potions on cooldown. |
 | Death | A downed hero can be revived by a teammate. The run ends when all are down. |
-| Meta progression | Account level, class unlocks, a stash of a few items carried between runs. |
+| Progress between sessions | None for players in 1.0. The team lead's account keeps a team record: past runs, how far the team got, the summaries. It gives a returning team something to beat. |
 
 The game borrows genre mechanics only. Names, art, story, item names and UI must be original. Never copy names, text, art or UI from Diablo or any other game.
 
-## Designing for 10 players on one screen
+## Designing for 10 players online
 
-- **Camera.** Heroes may be anywhere on the floor; there is no leash. One shared camera frames every hero and zooms out freely as the party spreads, down to a readable limit. Beyond that limit the main view follows the largest group, and each far-away hero or group gets a small inset window on the TV. If there are more split-off groups than insets fit, the view switches to a map-style overview with bold hero icons in player colours. Rooms are sized so a whole room fits at readable zoom.
-- **Identity.** Each player has a fixed colour ring and number, repeated on their phone.
+- **Camera.** Each player's camera follows their own hero. Heroes may be anywhere on the floor; there is no leash. A minimap shows the other heroes in their player colours.
+- **Identity.** Each player has a fixed colour ring, a number and a name label.
 - **Small parties work too.** 1 to 3 players is the common case and must be fun; 10 is the party mode.
 - **Roles matter in a crowd.** Auras, heals and crowd control reward grouping instead of ten solo players.
-- **Friendly fire is off.** Party-wide votes (next path, retry) run on the phones.
+- **Friendly fire is off.** Party-wide votes (next path, retry) appear in every player's game window.
+- **Private screens.** Inventory, item comparison, skill tree and map open as overlays in the player's own window. They never pause the game for anyone.
 
-## Phone controller
+## Voice chat
 
-- **Combat layout.** Floating stick under the left thumb. Right side: large attack button (hold to auto-attack), 3 skills, dodge, potion.
-- **Aim assist.** Skills target the nearest enemy in the facing direction, so no second stick is needed.
-- **Haptics as feedback.** Distinct taps for hit taken, low health, skill ready, legendary drop.
-- **Private screen.** Inventory, item comparison, skill tree, map and shop open on the phone without pausing the TV.
-- **Voice.** Push-to-talk button; see the system design for routing.
-- **Accessibility.** Left-handed layout, button size options, hold-to-attack toggle, colour-blind safe player colours.
+- **Everyone hears everyone.** One voice channel for the whole session, open microphone by default, with a mute key.
+- **You see who speaks.** A speaking indicator shows next to the speaker's hero and in the player list.
+- **Optional for every player.** A player can join with or without a microphone. A microphone check comes before joining.
+- **Nothing is recorded.**
+
+## Controls
+
+- **Simple scheme (default).** Keyboard only, for laptops with a trackpad: WASD or arrow keys move, Space attacks, keys 1 to 3 fire skills, Shift dodges, Q drinks a potion. Attacks and skills aim at the nearest enemy in the facing direction.
+- **Mouse scheme (optional).** WASD moves, the mouse aims, left click attacks.
+- **First minute.** A short guided start teaches moving, attacking and reviving while the lobby fills.
+- **Accessibility.** Rebindable keys, hold-to-attack toggle, colour-blind safe player colours.
+- **Gamepads** are not planned for 1.0.
+
+## Admin controls
+
+The team lead's phone is the session's remote control. It is not a game controller. The controls are an app from the App Store or Google Play, and the same thing as a web page for a team lead who cannot or does not want to install an app; they can also sit in a panel next to the game.
+
+- **Session.** Sign in, start a free trial or a paid team session, share the invite link.
+- **Lobby.** See who is in, lock the session, remove a player, mute a player or everyone.
+- **Run.** Start, pause, restart and end the run; set difficulty (relaxed by default) and run length; choose the daily seeded run.
+- **Purchase.** Buy sessions in the app or on the web with an invoice, see past sessions and their team summaries.
+
+The game goes on when the phone is locked or offline; only the admin controls are unavailable until it is back.
 
 ## Scope for version 1.0
 
@@ -61,8 +86,10 @@ The game borrows genre mechanics only. Names, art, story, item names and UI must
 | Enemy types | About 30, plus elite modifiers |
 | Items | About 200 base items, 60 affixes, 6 sets |
 | Run length | 30 to 45 minutes |
-| Modes | Co-op campaign run, daily seeded run |
+| Modes | Team run with adjustable length and difficulty, daily seeded run |
 | Languages | English, German at launch |
-| Platforms | Web app on the TV as host; iPhone app as controller |
+| Platforms | Web game in desktop browsers; admin controls as web page and as app on iPhone and Android |
 
-Voice chat over the phones is in scope. Remote play across households, which voice chat mainly serves, is an open decision. Out of scope for 1.0: PvP, Android controllers, trading economy.
+**Tone.** Fantasy action that is appropriate at work: no gore, no horror, humour over grimness.
+
+Out of scope for 1.0: PvP, playing on phones or tablets, gamepads, video chat, text chat, screen sharing, recording, trading economy, public matchmaking (sessions are invite-only).

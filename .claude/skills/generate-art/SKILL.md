@@ -6,7 +6,7 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, WebFetch
 
 # Generate art
 
-1. Read `tools/art/README.md`, `tools/art/style.json` and `ops/SPEND.md`. If the remaining budget for the month is below the estimated cost of the batch, stop and open a `needs-human` issue.
+1. Read `docs/06-asset-generation.md`, `tools/art/README.md`, `tools/art/style.json` and `ops/SPEND.md`. If the remaining budget for the month is below the estimated cost of the batch, stop and open a `needs-human` issue.
 2. If `PIXELLAB_API_KEY` is not set in the environment, do not fail the task: add or keep placeholder art (coloured shapes drawn in code), record the asset as `pending` in the manifest, and note it in the log.
 3. Add or change entries in `tools/art/manifest.json`. Every entry has an id, kind (`character`, `enemy`, `tile`, `object`, `icon`), prompt, size, directions and animations.
 4. Before the first call of a kind, read the current API reference: `https://api.pixellab.ai/v2/llms.txt`. Do not rely on remembered endpoints.

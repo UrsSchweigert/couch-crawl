@@ -2,14 +2,32 @@
 
 The agent never waits on these. Each has a default that is used until the owner answers. To answer, open an issue with the label `answer` (or just write the answer in an issue; the agent reads the owner's issues at the start of every run).
 
+## Open
+
 | ID | Question | Default in use | Answer |
 | --- | --- | --- | --- |
-| Q1 | Final name of the game? | "Couch Crawl" as placeholder, kept in one constant | |
+| Q1 | Final name of the game? "Couch Crawl" no longer fits the premise | "Couch Crawl" as placeholder, kept in one constant | |
 | Q2 | Pixel art tile size and palette? | 32 px isometric tiles, 32-colour palette | |
-| Q3 | Voice chat only between rooms, or also inside one room? | Between rooms only | |
-| Q4 | Remote play across households in 1.0? | No; not built | |
-| Q5 | Officially support browser or Android controllers? | No for 1.0; the browser controller keeps working for development | |
-| Q6 | App Clip for instant join? | Decide in Beta | |
-| Q7 | Oldest iPhone and which TV browsers to support? | iOS 17; Chrome, Safari, Edge on desktop | |
-| Q8 | In-App Purchase only, or also web payment? | In-App Purchase only | |
+| Q7 | Which browsers and phones to support? | Current Chrome, Edge, Firefox, Safari on desktop; admin controls on iOS 17 and Android 10 or newer | |
 | Q9 | How often should the agent run, and what monthly spend is acceptable for model usage? | Three scheduled runs a day, 90 minutes and 250 turns each at most | |
+| Q19 | Is the fal.ai cap of 20 EUR per month still right, now that images, sound, music and speech come from it? (PixelLab is answered: start with the smallest subscription) | Unchanged; content is generated in monthly batches | Partly: PixelLab smallest subscription |
+| Q20 | Does the smallest PixelLab subscription include API access, or is the API billed separately? Not verified | Assume it does; if not, stop and open a `needs-human` issue | |
+| Q15 | Details of the offer: how often is the trial free, how long is a paid session valid, what happens when a session fails on our side? | Trial once per team lead account; paid session valid 4 hours from its start; a failed session returns the credit | |
+| Q16 | Is the price of 150 EUR including or excluding VAT? Companies usually compare net prices | 150 EUR including VAT | |
+| Q17 | Players keep no progress between sessions; the team lead's account keeps a team record instead. Is that right? | Yes | |
+| Q18 | Which AWS region runs the servers? It decides the delay for each player | One region in central Europe | |
+
+## Closed on 2026-12-21
+
+| ID | Question | Answer |
+| --- | --- | --- |
+| Q3 | Built-in voice chat? | Voice chat is built in; no video (D9) |
+| Q4 | Remote play? | The game is online (D4) |
+| Q5 | Browser or Android controllers? | No controllers; admin controls as web page and as app for iPhone and Android (D2) |
+| Q6 | App Clip? | Dropped with the controllers |
+| Q8 | In-App Purchase only, or also web payment? | Both (D16) |
+| Q10 | Can a session be hosted without the admin app? | Yes, the browser also works (D2) |
+| Q11 | Accounts? | Team lead only (D17) |
+| Q12 | Cosmetic packs and other products? | Nothing else is sold (D15) |
+| Q13 | Where does the simulation run? | On a server on AWS (D8) |
+| Q14 | Price and model? | 150 EUR per session; trial of 1 hour for 2 people is free (D15) |

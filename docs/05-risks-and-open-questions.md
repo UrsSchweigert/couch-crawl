@@ -4,15 +4,24 @@
 
 | Risk | Why it matters | Mitigation |
 | --- | --- | --- |
-| Touch controls without looking | A glass screen has no tactile buttons; action combat may feel imprecise | Few large zones, floating stick, aim assist, haptics; test early in the prototype |
-| Latency on real home Wi-Fi | Ten phones on a busy router can stutter | Tiny input packets, measure on several routers, relay only as fallback |
-| Readability with 10 players | The screen becomes noise | Colour rings, zoom rules, effect budgets per player; design 4-player first |
-| TV browser performance | Smart TV browsers are slow and vary widely | Recommend a laptop or console browser, publish a tested TV list, keep pixel art light |
-| Content cost | ARPGs need many enemies, items and effects | Procedural generation, generated art, a tight scope table |
-| Revenue below break-even | The cautious scenario does not recover costs in year one | Cosmetics, expansions, lean budget, web link sharing |
+| Game too hard for non-gamers | Many team members never play action games and use a trackpad; a frustrated colleague spoils the event | Keyboard-only scheme with aim assist, relaxed default difficulty, guided first minute; test with non-gamers at every gate |
+| Company networks and laptops | Proxies and firewalls block unusual traffic; old or locked-down browsers; weak graphics hardware | Relay over standard HTTPS WebSockets on port 443 as the permanent fallback, light pixel art, a connection test page for the team lead |
+| Tone unsuitable for work | Combat and dark fantasy can put off colleagues or HR | No gore or horror, humorous tone, original art reviewed for workplace fit |
+| Two payment routes | Web payment needs a payment account, a legal entity, invoices and VAT handling; the stores may object to an app that sells credits also sold on the web | Owner sets up the payment account; read both stores' rules before Beta; fall back to web payment only in a store that refuses |
+| Corporate data protection | Works councils and IT security ask what data is collected | No video, no text chat, no recording, no accounts for team members, voice only forwarded, minimal telemetry, a one-page data statement for team leads |
+| Voice chat on company networks | Firewalls can block voice traffic; a failed call spoils the event | Fallback to TLS on port 443, microphone and connection check before joining, test on real company networks from the vertical slice on; the team can fall back to its usual call |
+| Cost per session | Each session uses game server time and a little voice traffic, and free trials cost too | Trial limited to 2 people and 1 hour and once per account, estimate cost per session in the vertical slice, AWS spend cap |
+| Unproven demand | Team building is a new market for this game; no team lead has been asked yet | Pilot sessions with real teams before the vertical slice is finished |
+| Team-building value is thin | A dungeon run alone may feel like "just a game" to a buyer | Role dependence, shared goals, end-of-run team summary as a talking point |
+| Latency over the internet | Every player sees the server's world late; action combat can feel soft, more so for colleagues far from the server region | Client prediction for own movement, interpolation, aim assist; test with simulated latency in CI; choose the server region near the team |
+| Server failure during a paid event | A crash or bad deploy ruins an event the team lead paid for and scheduled | Session state saved at each floor, automatic return of the credit, no deploys onto running sessions, monitoring |
+| Readability with 10 players | The screen becomes noise | Colour rings, effect budgets per player; design 4-player first |
+| Content cost | ARPGs need many enemies, items and effects, all inside small monthly generation caps | Procedural generation, code-made effects and sounds first, batches spread over months, a tight scope table |
+| Revenue below break-even | About 150 to 180 paid sessions are needed to cover the budget, before running costs and agent usage; demand is unproven | Pilot sessions early, price test, new content so teams book again |
 | Similarity to Diablo | Too-close naming or art invites legal trouble | Original world, names and art; legal check before naming |
-| Generated art | Commercial-use terms and copyright protection of purely generated art are unverified | Owner checks terms; human cleanup pass; original designs |
-| App Review | A controller that is mostly web content may be rejected | Clear native value: purchases, haptics, voice |
+| Generated assets: rights | Commercial-use terms differ per tool, and copyright protection of purely generated art, sound and music is unverified | Owner checks the terms of each tool before launch; prefer tools with clear commercial terms; original designs |
+| Generated assets: quality | No artist or sound designer reviews the result; the agent can view images but cannot hear audio | Style lock, cleanup scripts, technical checks in CI, a gallery page for the owner, human sessions at the gates |
+| Store review | An admin app that is mostly web content and controls a game played elsewhere may be questioned | Clear app value: session control, notifications, purchases; the web page works without the app in any case |
 | Autonomous agent drift | An unattended agent can build the wrong thing well | Locked decisions, milestone gates, small commits, test gate before every push |
 
 ## Open questions (owner decides)
@@ -21,19 +30,13 @@ Each has a default the agent uses until the owner answers. See `ops/QUESTIONS.md
 
 | Question | Default until answered |
 | --- | --- |
-| Final name; "Couch Crawl" is a placeholder | Keep the placeholder; keep the name in one constant |
+| Final name; "Couch Crawl" is a placeholder and no longer fits | Keep the placeholder; keep the name in one constant |
 | Pixel art tile size and palette | 32 px isometric tiles, 32-colour palette |
-| Voice chat only between rooms, or also inside one room | Between rooms only |
-| Remote play in 1.0 or later | Later; do not build |
-| Android or browser controllers supported officially | Not for 1.0; do not break the browser controller |
-| App Clip for instant join | Decide in Beta |
-| Oldest iPhone and which TV browsers to support | iPhone with iOS 17; Chrome, Safari, Edge on desktop |
-| In-App Purchase only, or also web payment | In-App Purchase only |
+| Which browsers to support | Current Chrome, Edge, Firefox and Safari on desktop |
+| Trial, session length and refunds | Trial once per team lead account; a paid session is valid 4 hours from its start; a session lost through our fault returns the credit |
 
 ## Sources
 
-- [Xbox Wire on Sunderfolk](https://news.xbox.com/en-us/2025/04/23/sunderfolk-mobile-integration-redefines-xbox-co-op/), [Xbox store listing](https://www.xbox.com/games/store/Sunderfolk/9NKT0W32RM3K)
-- [AirConsole on the App Store](https://apps.apple.com/app/id1017688554)
 - [Phaser on GitHub](https://github.com/phaserjs/phaser)
 - [PixelLab API reference](https://api.pixellab.ai/v2/llms.txt), [PixelLab API pricing](https://www.pixellab.ai/pixellab-api), [PixelLab MCP server](https://www.pixellab.ai/mcp)
 - [Apple: App Store Small Business Program](https://developer.apple.com/app-store/small-business-program/), [Apple Newsroom: changes for apps in the EU, August 2026](https://www.apple.com/newsroom/2026/08/apple-announces-changes-for-apps-in-the-european-union/)

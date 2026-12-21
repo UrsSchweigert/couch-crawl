@@ -1,23 +1,25 @@
 # System design
 
-The host is a web page shown on the TV, and the whole game runs inside that browser tab. iPhone apps are remote controls: they send input and show each player's private screen. There is no Apple TV app and no game engine editor.
+The game is one web app. Every player opens it in a desktop browser. A game server on AWS runs the simulation for each session and is its authority; every game tab is a client that sends input and draws what the server tells it. The team lead also has admin controls, on the phone or in a browser, that talk to the same server. Voice chat runs through a separate media server.
 
 ```
- iPhones (up to 10)                         TV: web app in a browser tab
- +---------------------------+   input, 60/s   +---------------------------+
- | Touch controls            | --------------> | Session: QR join, 10 slots|
- | Private screen            |                 | Game simulation (authority)|
- | Hero profile              | <-------------- | Renderer and audio        |
- +---------------------------+ private UI, voice +-------------------------+
-              |                                             |
-              v                                             v
- +-----------------------------------------------------------------------+
- | Online services: AWS (static hosting, signalling, relay, voice,       |
- | purchase check), Apple (iCloud profile backup, Game Center)           |
- +-----------------------------------------------------------------------+
-```
+ Players' computers (up to 10, the team lead's included)
+ +-----------------------------+
+ | Game tab                    |  input            +---------------------------+
+ | Keyboard input              | ----------------> | Game server (AWS)         |
+ | Prediction, interpolation   | <---------------- | Simulation (authority)    |
+ | Renderer, audio             |  snapshots        | Sessions, limits, credits |
+ | Microphone                  |                   +---------------------------+
+ +-----------------------------+                        ^
+        |  voice                                         | admin commands,
+        v                                                | lobby and run state
+ +-----------------------------+                   +---------------------------+
+ | Media server (AWS)          |                   | Team lead's phone or      |
+ +-----------------------------+                   | browser: admin controls   |
+                                                   +---------------------------+
 
-Phones and the host find each other through a small signalling service, then talk directly over the local network where it allows.
+ Also on AWS: static hosting, team lead accounts, payment and purchase check.
+```
 
 ## Technology stack
 
@@ -25,124 +27,134 @@ Everything is TypeScript: plain text code that an AI coding agent can write, run
 
 | Layer | Choice | Reason |
 | --- | --- | --- |
-| Language | TypeScript everywhere | One language for host, simulation, controller, backend and tests |
+| Language | TypeScript everywhere | One language for game, simulation, server, admin controls and tests |
 | Game framework | [Phaser 4](https://github.com/phaserjs/phaser) | 2D WebGL framework with sprites, tilemaps, cameras, audio; made for pixel art |
 | Build | Vite | Instant reload in the browser |
-| Simulation | Own TypeScript module with no rendering code (`packages/sim`) | Runs headless in Node for automated tests and bots; can move to a server later |
-| Protocol | `packages/protocol` | Message types and binary input packets shared by host and controller |
+| Simulation | Own TypeScript module with no rendering and no Node-only code (`packages/sim`) | The same code runs on the game server, in client prediction and in headless tests |
+| Game server | Node service (`services/game`) | Runs `packages/sim` for many sessions; plain WebSockets |
+| Protocol | `packages/protocol` | Message types, binary input packets and snapshots shared by server, clients and admin controls |
 | Levels | Room templates as text map files (LDtk or Tiled JSON) | The generator stitches them together |
-| Art | Pixel art generated with PixelLab, cleaned up by a pixel artist | Cheap to produce, light to render |
-| Controller UI | TypeScript web client (`apps/controller`) | Runs in a browser during development, inside the iPhone app at release |
-| iPhone app | Thin Swift shell around the controller | Adds purchases, haptics, microphone handling, keep-awake |
-| Tests | Vitest for the simulation, Playwright for host plus 10 controllers | Whole sessions run unattended in GitHub Actions |
+| Assets | Pixel art from PixelLab; images, sound, music and speech from models on fal.ai; cleanup by own scripts | No contractors (D18); cheap to produce, light to render |
+| Voice chat | WebRTC audio in the browser through a self-hosted [LiveKit](https://github.com/livekit/livekit) media server | One upload per player instead of nine, mute by the team lead, a fallback path for company networks; the server runs locally and in CI as well |
+| Admin controls | TypeScript web client (`apps/admin`), also packaged with Capacitor | A web page for any phone or browser; one code base for the iPhone and Android apps |
+| Tests | Vitest for simulation, protocol and server, Playwright for game tabs and admin page | Whole sessions run unattended in GitHub Actions |
 | Automation | GitHub Actions | CI, the autonomous agent, art generation, deploys |
-
-Alternatives considered: PixiJS 8 (faster bare renderer, more to build by hand), Godot 4 (editor-centred), Unity (scenes and prefabs live in the editor, not in code).
 
 ## Repository layout
 
 ```
-apps/host          Phaser host shown on the TV
-apps/controller    Web controller (later wrapped in the iPhone shell)
-packages/sim       Headless game simulation, no rendering imports
-packages/protocol  Shared message types and packet encoding
-services/signalling  WebSocket signalling service (AWS)
-tools/art          Asset manifest and generation scripts
-ios/               Swift shell (Beta phase only)
+apps/host          The game web app; to be renamed apps/game (task M0-08)
+apps/admin         Admin controls: mobile web page, later also packaged with Capacitor
+packages/sim       Headless game simulation, no rendering or Node-only imports
+packages/protocol  Shared message types, packets and the Transport interface
+services/game      Game server: sessions, simulation, limits (AWS)
+services/media     Media server configuration and token endpoint for voice chat (AWS)
+services/account   Team lead sign-in, session credits, payment and purchase check (AWS)
+tools/art          Image manifest, style lock, generation and cleanup scripts
+tools/audio        Manifest and scripts for sound effects, music and speech
+tools/media        Screenshot, video and gallery scripts
+tools/playtest     Bot clients and headless playtests
 docs/              Product and design documents (source of truth)
 ops/               Agent state: backlog, decisions, questions, logs
 ```
 
-## Art pipeline
+## Roles in a session
 
-Sprites are generated through the PixelLab API and committed to the repository like code.
-
-- **PixelLab for game sprites.** Its [API](https://api.pixellab.ai/v2/llms.txt) produces characters in 4 or 8 directions, animations, tilesets, isometric tiles and map objects. An [MCP server](https://www.pixellab.ai/mcp) is configured in `.mcp.json`.
-- **fal.ai for everything else.** Key art, backgrounds, store and marketing images, image-to-pixel-art conversion.
-- **Asset manifest.** `tools/art/manifest.json` lists every hero, enemy, tile and item with its prompt, size and animations. A script reads it, calls the APIs and writes sprite sheets plus atlas files for Phaser. Re-running regenerates only what changed.
-- **Style lock.** One palette, one tile size and a small set of reference sprites are passed to every call.
-- **Keys.** `PIXELLAB_API_KEY` and `FAL_KEY` are GitHub Actions secrets. Never commit them.
-- **Spend cap.** See `ops/SPEND.md`.
-
-Limits: attack and death animations need the most retries, generation sizes are capped so large bosses are assembled from parts, and generated sprites need a human cleanup pass before launch.
-
-## Getting the web app onto the TV
-
-| Route | Quality | Note |
+| Role | Runs on | Does |
 | --- | --- | --- |
-| Laptop or Mac with an HDMI cable | Best | Recommended setup and the performance reference |
-| Console browser | Good | Test on current Xbox and PlayStation browsers |
-| Smart TV or streaming stick browser | Varies | Often slow; support a tested list only |
-| Casting a browser tab | Playable | Adds picture delay |
+| Game server | AWS | Runs the simulation at 60 ticks per second, validates every input and admin command, sends snapshots, enforces session limits |
+| Client | Every player's game tab | Sends input, predicts its own hero, interpolates everything else |
+| Admin controls | The team lead's phone (app or web page) or a browser | Sends admin commands, shows lobby and run state, buys sessions |
 
-The page runs full screen, holds a wake lock, and renders pixel art at a low internal resolution scaled up in whole steps.
+The team lead's game tab is a client like any other. All players have the same network delay conditions, and no session depends on anyone's laptop.
 
 ## Networking
 
-- **Transport.** WebRTC between each phone and the host tab: an unreliable data channel for input, a reliable one for control and state, and audio tracks for voice.
-- **Signalling.** A WebSocket service matches phones to a host by session code and exchanges the WebRTC setup messages.
-- **Local path.** On shared Wi-Fi the connection runs directly between phone and host. Where that fails, a TURN relay carries the traffic.
-- **Internet needed.** Loading the page and joining require a connection; play then continues over the local path.
-- **Development transport.** Before WebRTC exists, host and controller tabs on one machine talk over `BroadcastChannel` behind the same `Transport` interface. Tests use an in-memory transport.
+- **One connection type.** Each game tab and the admin controls hold one secure WebSocket to the game server on port 443. This passes company proxies and firewalls. There are no direct connections between players.
+- **Transport interface.** All code talks to a `Transport` (connect, disconnect, input packets, reliable messages). Implementations: in-memory for tests (with optional latency, jitter and loss) and WebSocket for real sessions.
+- **Local mode.** For development and for the playtest site before AWS exists, a game tab can run the simulation itself for a single player. No session, no other players.
 
 | Channel | Direction | Content | Rate |
 | --- | --- | --- | --- |
-| Input (unreliable) | Phone to host | Sequence number, stick vector, button bitmask; 16 bytes | 60 per second |
-| Control (reliable) | Phone to host | Join, hero profile, equip, spend point, shop, vote | On action |
-| State (reliable) | Host to phone | Health, resource, cooldowns, loot drops, inventory changes, haptic cues | On change, capped at 20 per second |
-| Voice (audio) | Both ways | Opus speech | Continuous while talking |
+| Input | Client to server | Sequence number, move vector, aim direction, button bitmask | 60 per second |
+| Snapshot | Server to client | Positions and states of heroes, enemies and projectiles near the client's hero; last input sequence applied | 20 per second |
+| Private state | Server to client | Own health, resource, cooldowns, loot, inventory changes | On change |
+| Control | Client to server | Join, hero choice, equip, spend point, shop, vote | On action |
+| Admin | Admin controls to server and back | Lock, remove or mute a player, start, pause, restart, settings; lobby and run state | On action or change |
 
-Lost input packets are ignored; the host always uses the newest. Messages carry a version field so an outdated controller can be told to update.
+Input packets that arrive late or out of order are ignored; the server always uses the newest. Messages carry a version field so an outdated client can be told to reload.
+
+### Client netcode
+
+- **Prediction.** The client applies its own movement input at once with the same movement code as the simulation, then corrects itself when a snapshot disagrees.
+- **Interpolation.** Other heroes, enemies and projectiles are drawn slightly in the past (about 100 ms) and interpolated between snapshots.
+- **Hits and damage** are decided by the server only. The client plays attack animations at once and shows damage when the server confirms it.
+- **Targets.** A client's own movement reacts within one frame. With an 80 ms round trip, confirmed hits show within 150 ms.
+- **Snapshot size.** Snapshots are binary, limited to what is near each client's hero, and delta-compressed from the vertical slice onward.
+
+## Voice chat
+
+Voice is separate from the game traffic, so a problem in one does not break the other. There is no video.
+
+- **Media server.** Every game tab sends its microphone to a media server (LiveKit, self-hosted on AWS) and receives the others from it.
+- **Rooms and tokens.** One voice room per session. The game server issues a short-lived room token to a tab that has joined the session; the team lead's token may mute others.
+- **Company networks.** Voice falls back from UDP to TLS on port 443 through the server's built-in relay. This path must be tested on real company networks.
+- **Cost and load.** Voice for 10 people needs little traffic and little processing power, on the server and on the laptops.
+- **Privacy.** The microphone is optional and off until the player allows it. Nothing is recorded or stored; the media server only forwards. There is no video, no text chat and no screen sharing.
+- **Game audio** plays in each tab and is lowered slightly while someone speaks.
 
 ## Join flow
 
-1. The host opens the game's web address on the TV device. The page shows a QR code and a short session code.
-2. A guest scans the code with the iPhone camera. It opens the controller (browser during development, the app at release).
-3. The controller connects through signalling and sends its hero profile and purchases. The host assigns a slot, colour and number.
-4. The guest picks a class on the phone and spawns next to the party.
-5. If the phone locks or drops, the hero follows the party on autopilot for 30 seconds, then leaves. Rejoining with the same code restores it.
+1. The team lead signs in with an email address, in the admin app or on the web, and creates a session: a free trial (1 hour, 2 people) or a team session, which uses one purchased credit.
+2. The game server creates the session and returns an invite link.
+3. The team lead opens the link on a computer to play, and shares it with the team. The admin controls stay open on the phone, or in a panel next to the game for a team lead without a phone at hand.
+4. A player opens the link in a desktop browser, enters a name, checks the microphone (optional), picks a class and spawns next to the party. Team members need no account.
+5. If a player's tab closes or drops, the hero follows the party on autopilot for 30 seconds, then leaves. Reopening the link in the same browser restores it.
+6. If the team lead's tab or phone drops, the session goes on. Admin controls return when the team lead reconnects.
+7. The session ends when the team lead ends it or its time limit is reached; players get a warning 10 minutes before.
 
 ## Game simulation
 
-- **Fixed tick.** 60 updates per second in the host tab; rendering interpolates.
-- **Deterministic.** All randomness comes from a seeded generator. The same seed and inputs give the same run.
+- **Fixed tick.** 60 updates per second on the game server; clients render with interpolation.
+- **Deterministic.** All randomness comes from a seeded generator. The same seed and inputs give the same run. This serves tests and replays; clients are kept in sync by snapshots, not by lockstep.
+- **Pure.** `packages/sim` uses no rendering, DOM or Node-only code, because it runs both on the server and in the browser.
 - **Scaling.** Enemy count, health and loot scale with the number of heroes in or near a room, re-evaluated when heroes enter or leave, because the party may split up.
-- **Camera.** The simulation exposes hero positions and group clusters; the host renderer picks the view: free zoom to fit all heroes down to a readable limit, then a main view on the largest group plus inset windows for far-away groups, then a map-style overview as the last resort.
+- **Camera.** Each tab's camera follows its own hero. The simulation knows nothing about cameras.
 - **Dungeon generation.** Seeded: hand-built room templates stitched by a graph generator.
-- **Performance.** Sprite batching, object pooling and a hard cap on live enemies. A mid-range laptop sets the budget.
-- **Latency target.** Under 80 ms from touch to visible reaction, excluding the TV's own processing.
+- **Performance.** On the server: tick time under 4 ms for 10 heroes and about 100 enemies, so one processor core carries several sessions. On clients: sprite batching and object pooling; a typical company laptop with integrated graphics sets the budget.
 
-## Voice chat and audio
+## Asset pipeline
 
-Game audio plays from the web page through the TV; party voice chat runs through each phone's microphone and speaker.
+All assets are generated by AI models or by code and committed to the repository like code. `docs/06-asset-generation.md` has the full list per kind of asset.
 
-- **Room-aware routing.** Phones that reach the host over the same local network count as one room and do not play each other's voices. Voice is routed only between rooms.
-- **Push-to-talk is the default**, because phone microphones pick up the TV.
-- **Controls.** Mute, push-to-talk button, per-player volume, a speaking indicator next to the hero on the TV.
-- **Safety.** Voice is optional, nothing is recorded, sessions are invite-only by code.
-
-Voice pays off when some players are not on the couch. Remote play (the host tab streaming its picture over WebRTC through a media server) is an open decision; do not build it before the owner decides.
+- **PixelLab for pixel art.** Its [API](https://api.pixellab.ai/v2/llms.txt) produces characters in 4 or 8 directions, animations, tilesets, isometric tiles and map objects. An [MCP server](https://www.pixellab.ai/mcp) is configured in `.mcp.json`.
+- **fal.ai for everything else.** Key art and marketing images, sound effects, music and spoken lines, through the models it hosts.
+- **Code where possible.** Visual effects, simple sound effects and UI are made in code.
+- **Manifests.** `tools/art/manifest.json` and `tools/audio/manifest.json` list every asset with its prompt, tool, parameters and status. Scripts read them, call the APIs, clean up the results and write sprite sheets, atlas files and audio files. Re-running regenerates only what changed.
+- **Style lock.** One palette, one tile size and a small set of reference sprites are passed to every image call; a script reduces every sprite to the locked palette.
+- **Checks and gallery.** Technical checks run in CI; a gallery page on the playtest site shows and plays every asset.
+- **Keys.** `PIXELLAB_API_KEY` and `FAL_KEY` are GitHub Actions secrets. Never commit them.
+- **Spend cap.** See `ops/SPEND.md`.
 
 ## Data and persistence
 
-- **Hero profile** (unlocks, stash, cosmetics) lives on the phone; backed up to iCloud by the iPhone app at release, local storage before.
-- **Run in progress** is kept in the host browser's storage and mirrored to the phone of the player who started the session.
-- **Purchases.** The phone presents its signed App Store transactions; an AWS endpoint verifies them and returns a short-lived unlock token. Fake store until the Xcode phase.
+- **Team lead account.** Email address, session credits, purchase and invoice records, list of past sessions with their team summaries. Sign-in by one-time code sent by email; no password.
+- **Team members.** No account. Name and hero live in the session on the server and in the browser's local storage for rejoining; they are deleted from the server when the session ends, except what the team summary shows.
+- **Session state** lives in the game server's memory and is saved at each floor change, so a server restart costs at most one floor.
 - **Assets** are static files, cached by the browser after the first visit.
 
 ## Backend on AWS
 
-The simulation never runs in the cloud.
-
 | Service | AWS building block | Purpose |
 | --- | --- | --- |
-| Web app and assets | S3 and CloudFront | Serves the host page and the controller client over HTTPS |
-| Signalling | Small WebSocket service on Fargate or API Gateway | Session codes and WebRTC setup |
-| Relay and voice | TURN and a WebRTC media server (for example LiveKit) on EC2 | Fallback path, voice between rooms |
-| Purchase check | Lambda | Verifies App Store transactions, issues session unlock tokens |
+| Web game, admin page and assets | S3 and CloudFront | Serves everything over HTTPS |
+| Game server | Node service on Fargate | Sessions, simulation, snapshots, limits |
+| Media server | LiveKit on EC2 or Fargate, with its TLS relay | Voice chat for each session |
+| Accounts and credits | Cognito and DynamoDB | Team lead sign-in, session credits, session records |
+| Payment | Lambda, with a web payment provider and the store APIs | Card payment with invoice; verifies App Store and Google Play transactions; adds credits |
 | Config and telemetry | S3 and a small ingest endpoint | Balance values, crash and session metrics |
 
-Until an AWS account is connected, playtest builds deploy to GitHub Pages from GitHub Actions.
+Until an AWS account is connected, the game server and media server run only locally and in CI, and the playtest site on GitHub Pages offers local mode for one player.
 
 ## Everything runs in the cloud
 
@@ -153,31 +165,33 @@ No step needs the owner's computer.
 | Implementation by the agent | GitHub Actions (`.github/workflows/drive.yml`) |
 | Tests and type checks | GitHub Actions (`ci.yml`, and as a gate inside `drive.yml`) |
 | Playtest builds | GitHub Pages (`deploy.yml`) |
-| Art generation | GitHub Actions, with PixelLab and fal.ai keys as secrets |
+| Asset generation | GitHub Actions, with PixelLab and fal.ai keys as secrets |
 | AWS deploys | GitHub Actions with an OIDC role (once the owner connects AWS) |
-| iPhone app build and TestFlight upload | GitHub Actions macOS runners (Beta phase) |
+| Admin app builds for iPhone and Android, store uploads | GitHub Actions macOS and Linux runners (Beta phase) |
 
-## Development order: no Xcode until Beta
+## Development order: no native builds and no real payment until Beta
 
-| Work | Before Beta | Beta (Xcode phase) |
+| Work | Before Beta | Beta |
 | --- | --- | --- |
-| Gameplay, content, balance | All of it, in the browser | Nothing |
-| Host on the TV | All of it | Nothing |
-| Controller layout and private screens | Browser on real phones | Wrapped in the Swift shell |
-| Networking, join, reconnect, voice | Browsers and bot clients | Audio session handling on iPhone |
-| Haptics | Stubbed | Core Haptics patterns |
-| Purchases | Fake store | StoreKit, sandbox, TestFlight |
-| Profile backup | Local storage | iCloud |
+| Gameplay, content, balance | All of it | Nothing |
+| Game server, networking, join, reconnect | Local server, browsers and bot clients; on AWS once connected | Hardening |
+| Voice chat | Local media server; on AWS once connected | Hardening on company networks |
+| Admin controls | Mobile web page | Capacitor projects for iOS and Android, store listings |
+| Accounts | Fake sign-in | Real email sign-in |
+| Payment | Fake store that grants credits | Web payment with invoices, StoreKit, Google Play Billing |
 
 ## Trust and safety
 
-- The host validates every action, so a modified controller cannot grant itself items mid-run.
-- Host code runs in a browser and profiles sit on phones, so both can be tampered with. Stakes are low in co-op; purchases are checked on AWS.
-- No text chat, no user-generated content.
+- The server validates every input and admin command. Admin commands need the team lead's signed-in session.
+- All game logic and all limits run on the server, so a modified client can neither cheat nor extend a trial.
+- Sessions are invite-only by link. Voice is live only and never recorded. The team lead can mute or remove a player. No text chat, no user-generated content other than player names, which are length-limited and filtered.
+- Personal data is kept to the team lead's email address and purchase records.
 
 ## Testing
 
 - Unit tests run the simulation headless: many seeded runs to check balance and catch crashes.
-- A bot client simulates 10 controllers for load and soak tests.
-- Playwright opens the host and 10 controller tabs and plays a scripted session end to end.
-- Human party sessions of 8 to 10 players at each milestone gate.
+- Netcode tests run server and clients over an in-memory transport that adds latency, jitter and loss, and check prediction error and snapshot size.
+- A bot client simulates 10 players against a local game server for load and soak tests; several sessions at once measure how many one core carries.
+- Playwright opens 10 game tabs and the admin page against a local game server and plays a scripted session end to end.
+- Voice chat is tested in Playwright with the browser's fake microphone against a local media server: join, mute, admin mute, reconnect.
+- Human online sessions of 4 and 8 to 10 players at each milestone gate, including colleagues who do not usually play games.

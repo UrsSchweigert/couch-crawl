@@ -1,65 +1,71 @@
 # Monetization strategy
 
-The host pays once and everyone in the room plays free. A game that needs up to ten people cannot ask each of them to pay before the first session, so the paywall sits with the one person who hosts.
+The team lead pays for a session and the whole team plays free. The product is the team event, not a game licence.
 
-Prices and scenarios are planning assumptions, not forecasts.
+All figures are planning assumptions, not forecasts. The plan was rewritten on 2026-12-21; the earlier consumer plan (17.99 EUR one-time, cosmetic packs, expansions) is gone.
 
 ## What is sold
 
-| Product | Where | Type | Price (EUR) | When |
-| --- | --- | --- | --- | --- |
-| Free tier: first biome, 2 classes, all 10 player slots | Web app | Free, no install | 0 | Launch |
-| Controller app | iPhone | Free download | 0 | Launch |
-| Full game: all biomes, classes, daily run, full meta progression | Controller app | One-time In-App Purchase by the hosting player, Family Sharing on | 17.99 | Launch |
-| Cosmetic packs: hero skins, pets, emotes, loot beam colours | Controller app | One-time purchases | 1.99 to 4.99 | About 3 months after launch |
-| Expansions: new biome plus new class | Controller app | One-time purchase | 5.99 | From 6 months after launch |
-| Supporter pack: cosmetics bundle and credits mention | Controller app | One-time purchase | 9.99 | Launch |
+| Product | Price (EUR) | What it includes |
+| --- | --- | --- |
+| Trial session | 0 | 1 hour, 2 people (the team lead and one colleague), all content, voice chat |
+| Team session | 150, including VAT | Up to 10 people, all classes and content, voice chat, team summary |
 
-Every purchase happens in the iPhone app, because the host is a web page with no store. A session is fully unlocked when the player who started it owns the full game. The free tier keeps all ten slots open on purpose: the ten-player session is the product demo and the marketing.
+Nothing else is sold: no cosmetic packs, no expansions, no supporter pack, no subscription. A paid session includes everything, so there is no content gating.
 
-## Why cosmetics sit on the phone
+Defaults the agent uses until the owner decides otherwise (question Q15):
 
-Each guest's hero is visible to the whole room on the TV. Cosmetics are bought by the person who wears them, on their own device, and travel with their profile to any host. This is the only revenue from guests and it never affects power.
+- **Trial.** Once per team lead account.
+- **Session length.** A paid session is valid for 4 hours from its start; restarts within that time are included.
+- **Failed sessions.** If a session cannot be played because of a fault on our side, the credit is returned automatically.
+
+## How the team lead pays
+
+Both routes exist (D16). A purchase adds session credits to the team lead's account; starting a team session uses one credit.
+
+| Route | For whom | Notes |
+| --- | --- | --- |
+| Web payment by card, with invoice | Team leads who expense the cost or pay by company card | Through a payment provider; invoice with company name and VAT. Lowest fees. Needs a payment account and a legal entity (see `ops/HUMAN_TODO.md`). |
+| In-App Purchase in the admin app | Team leads who prefer to pay on the phone | Apple or Google handle payment and tax and take their commission. |
 
 ## Deliberately left out
 
-- **Ads.** They break a living-room session and earn little at this scale.
-- **Loot boxes and paid random rewards.** Regulatory risk in several European countries, and they clash with a game whose core is free loot.
+- **Ads.** They break a session and have no place in a paid team event.
+- **Loot boxes and paid random rewards.** Regulatory risk in several European countries.
 - **Pay-to-win items, energy timers, paid revives.** One player's wallet would change everyone's run.
-- **Subscription at launch.** Not enough recurring content to justify one.
+- **Subscription.** Team events are occasional; a session price matches how they are budgeted.
+- **Anything sold to team members.** They never pay and never see a store.
 
 These exclusions are locked product decisions. The agent must not add any of them.
 
-## Apple's terms
+## Store terms
 
-- Digital content is sold through In-App Purchase; in the EU, alternative payment options may be offered alongside it.
-- The [App Store Small Business Program](https://developer.apple.com/app-store/small-business-program/) sets commission at 15% for developers under 1 million USD in yearly proceeds.
-- Under [Apple's EU terms effective 1 October 2026](https://www.apple.com/newsroom/2026/08/apple-announces-changes-for-apps-in-the-european-union/), the standard In-App Purchase commission is 26%, and 15% for Small Business Program members.
-- The full-game unlock must be restorable on any iPhone signed in with the same Apple ID, and shareable through Family Sharing.
+- The [App Store Small Business Program](https://developer.apple.com/app-store/small-business-program/) sets commission at 15% for developers under 1 million USD in yearly proceeds. Under [Apple's EU terms effective 1 October 2026](https://www.apple.com/newsroom/2026/08/apple-announces-changes-for-apps-in-the-european-union/), the standard In-App Purchase commission is 26%, and 15% for Small Business Program members.
+- Google Play charges a 15% service fee on the first 1 million USD of yearly earnings. This figure is from memory and must be checked against Google's current terms before Beta.
+- Unverified: whether both stores accept an app that sells session credits used in a web game, next to a web payment route for the same credits. Their rules must be read before Beta. If a store refuses, the app in that store only controls sessions and payment happens on the web.
 
 ## Unit economics
 
-At 17.99 EUR including 19% German VAT and 15% commission, one full-game unlock nets about 12.85 EUR. Covering the 46,000 EUR lean budget takes about 3,600 unlocks.
+At 150 EUR including 19% German VAT, one session nets about 126 EUR before fees.
 
-## Year-one scenarios (full-game unlocks only)
+| Route | Net per session (EUR) | Sessions to cover the 19,000 EUR budget |
+| --- | --- | --- |
+| Web payment (before the provider's fee of a few percent) | About 126 | About 150 |
+| In-App Purchase at 15% commission | About 107 | About 180 |
 
-| Scenario | Hosting players | Conversion | Unlocks | Net revenue (EUR) |
-| --- | --- | --- | --- | --- |
-| Cautious | 20,000 | 4% | 800 | 10,300 |
-| Base | 60,000 | 6% | 3,600 | 46,300 |
-| Strong (viral clips, creator pickup) | 200,000 | 8% | 16,000 | 205,600 |
+Not yet included: the running cost of each session (game server time and voice traffic for up to 10 people for up to 4 hours), and the cost of free trials. Both must be estimated in the vertical slice. Without video they should be small against 150 EUR; this is an expectation, not a measurement.
 
-The base case roughly covers the budget in year one; the cautious case does not. Priorities that follow: short-video marketing and the guest-to-host loop.
+Year-one scenarios have not been made for this market. They need a number that does not exist yet: how many team leads can be reached and what share buys. Pilot sessions are the first source.
 
 ## Levers after launch
 
-- Seasonal events with free content and a paid cosmetic pack
-- A price test between 14.99 and 19.99 EUR in the first weeks
-- Launch discount for the first two weeks to drive early reviews
-- Bundles of full game plus first expansion
+- A price test between about 99 and 199 EUR
+- A lower price for the first paid session after a trial
+- New dungeons and seasonal themes, so the same team books again
+- Later, if companies ask: session bundles bought centrally by HR or events teams. This would need a decision by the owner.
 
 ## What this means for implementation
 
-- Purchases sit behind a `Store` interface. Until the Xcode phase the implementation is a fake store that grants any purchase.
-- Entitlements are data on the player profile: `fullGame`, `expansions[]`, `cosmetics[]`. The host asks the session owner's controller for an unlock token; in development the token is unsigned.
-- Free-tier gating is a content flag per biome, class and mode, checked in the simulation, never in the renderer.
+- Purchases sit behind a `Store` interface with two real implementations in Beta (web payment, In-App Purchase). Until then a fake store grants credits.
+- The team lead's account holds session credits. The game server checks the credit when a team session starts and enforces the limits: 2 players and 1 hour for a trial, 10 players and 4 hours for a paid session.
+- Limits are checked on the server, never in the client.

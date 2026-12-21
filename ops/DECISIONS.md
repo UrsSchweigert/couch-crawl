@@ -4,9 +4,25 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-21 | The backlog lives in GitHub issues labelled `task`, ordered by the id in the title; `ops/BACKLOG.md` keeps milestones and gates; tasks close through `Closes #n` in the finishing commit | Asked for by the owner; an issue closes only when the work has reached `main` | Low |
+| 2026-12-21 | Assets: code first, then PixelLab for pixel art and fal.ai for images, sound, music and speech; no further providers | One key covers many models; fewer accounts and terms to check | Low |
+| 2026-12-21 | Sound effects start as code synthesis; model-made audio begins in M2 | Free, repeatable, and the agent cannot judge audio by ear | Low |
+| 2026-12-21 | One secure WebSocket per client to the game server on port 443; no direct connections between players, no relay service | The server is the hub now (D8); passes company proxies | Low |
+| 2026-12-21 | The existing in-tab simulation stays as local mode for one player | Keeps the GitHub Pages playtest site useful before AWS exists | Low |
+| 2026-12-21 | Purchases are session credits on the team lead's account; limits are enforced on the game server | One model for both payment routes (D16) and the trial (D15) | Medium |
+| 2026-12-21 | No unlocks or progress for players between sessions; a team record on the team lead's account instead | All content is included (D15) and players have no accounts (D17) | Low |
+| 2026-12-21 | `services/relay` became `services/game` (README stub) | The relay is not needed with a game server | Low |
+| 2026-12-21 | Voice chat uses a self-hosted LiveKit media server, not direct connections between browsers | 10 participants; admin mute; fallback path for company networks; open source; runs locally and in CI | Medium |
+| 2026-12-21 | Voice chat is built in M2, not M1 | M1 proves the game and netcode first; pilots with teams start at the vertical slice | Low |
+| 2026-12-21 | Default input is keyboard only with aim assist; the mouse scheme is optional | Players are colleagues on trackpad laptops, many without gaming experience | Low |
+| 2026-12-21 | The relay stays as permanent fallback even after direct connections exist (superseded the same day by the game server, D8) | Company networks often block direct connections | Low |
+| 2026-12-21 | Relay first: all session traffic goes through a WebSocket relay; direct WebRTC connections move to Alpha (superseded the same day by the game server, D8) | Simplest path that works across home routers and in CI | Low: both sit behind `Transport` |
+| 2026-12-21 | Clients are synced by snapshots (20 per second) with prediction of the own hero, not by lockstep | Tolerates loss and drop-in with 10 players | Medium |
+| 2026-12-21 | No host migration in 1.0; a lost host tab pauses the session for 2 minutes, then ends it (superseded the same day by the game server, D8) | Migration is costly; saved run state covers reloads | Medium |
+| 2026-12-21 | `apps/controller` became `apps/admin`, `services/signalling` became `services/relay` (both were README stubs) | Match the new premise | Low |
 | 2026-12-08 | npm workspaces, packages consumed as TypeScript source (no build step for libraries) | Fewest moving parts; Vite and Vitest compile on the fly | Low |
 | 2026-12-08 | Input packet is 16 bytes: version, buttons u16, seq u32, stick as two f32 | Matches the system design; room for 16 buttons | Low |
 | 2026-12-08 | mulberry32 as the seeded RNG | Tiny, fast, good enough for gameplay; state fits a u32 for save and hash | Low |
 | 2026-12-08 | The agent commits locally; the workflow re-runs the check and pushes | A failing run can never break `main` | Low |
 | 2026-12-08 | Playtest builds go to GitHub Pages until AWS is connected | Free HTTPS with no account setup | Low |
-| 2026-12-08 | Development transport is `BroadcastChannel`, then WebRTC | Lets the prototype be played and tested before any server exists | Low |
+| 2026-12-08 | Development transport is `BroadcastChannel`, then WebRTC (superseded on 2026-12-21: then the relay) | Lets the prototype be played and tested before any server exists | Low |

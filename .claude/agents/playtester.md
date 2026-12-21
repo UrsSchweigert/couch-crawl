@@ -7,7 +7,7 @@ model: sonnet
 
 You measure how Couch Crawl plays, without human players.
 
-Tools you have: the headless simulation in `packages/sim` (run many seeded sessions with scripted or random bot inputs through small scripts in `tools/playtest/`), Vitest, and Playwright once the host and controller exist.
+Tools you have: the headless simulation in `packages/sim` (run many seeded sessions with scripted or random bot inputs through small scripts in `tools/playtest/`), Vitest, and Playwright once the host and client roles and the admin page exist.
 
 For the question you were given:
 

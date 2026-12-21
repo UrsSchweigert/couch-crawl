@@ -1,21 +1,22 @@
 # Couch Crawl (working title)
 
-A 10-player couch co-op isometric action RPG roguelike. The game runs as a web app on the TV; every player's iPhone is their controller and private inventory screen. Diablo-like mechanics, original world, pixel art.
+A 10-player online co-op isometric action RPG roguelike that runs in the browser. Every player plays on their own computer against a game server; one paying team lead runs the session from their phone. Voice chat is built in. Diablo-like mechanics, original world, pixel art. It is made as a team-building activity for distributed teams.
 
 This repository is developed by an autonomous AI agent (Claude Sonnet, running in GitHub Actions) with minimal human involvement. Everything runs in the cloud: implementation, tests, builds, art generation and deploys.
 
 ## Status
 
-Foundation stage. A verified baseline exists (simulation core, input protocol, a Phaser host that draws up to 10 heroes). See [`ops/STATE.md`](ops/STATE.md) and [`ops/BACKLOG.md`](ops/BACKLOG.md).
+Foundation stage. A verified baseline exists (simulation core, input protocol, a Phaser game page that draws up to 10 heroes). See [`ops/STATE.md`](ops/STATE.md) and [`ops/BACKLOG.md`](ops/BACKLOG.md).
 
 ## Documents
 
 | Document | Content |
 | --- | --- |
-| [Game brief](docs/01-game-brief.md) | Concept, pillars, core loop, mechanics, 10-player design, scope |
+| [Game brief](docs/01-game-brief.md) | Concept, pillars, core loop, mechanics, 10-player design, admin app, scope |
 | [Business proposal](docs/02-business-proposal.md) | Opportunity, audience, competitors, go-to-market, budget, milestones |
-| [System design](docs/03-system-design.md) | Stack, networking, simulation, voice, art pipeline, AWS, testing |
+| [System design](docs/03-system-design.md) | Stack, roles, networking, simulation, art pipeline, AWS, testing |
 | [Monetization](docs/04-monetization.md) | What is sold, what is not, unit economics, scenarios |
+| [Asset generation](docs/06-asset-generation.md) | How art, sound, music, speech, texts and marketing material are generated |
 | [Risks and open questions](docs/05-risks-and-open-questions.md) | Risks, defaults for open questions, sources |
 | [Locked decisions](docs/decisions.md) | What the agent may not change |
 
@@ -32,7 +33,8 @@ Foundation stage. A verified baseline exists (simulation core, input protocol, a
  ------------------------------------------
  CLAUDE.md           rules and decision rights
  ops/STATE.md        where the project stands
- ops/BACKLOG.md      ordered tasks with gates
+ ops/BACKLOG.md      milestones, gates, backlog rules
+ issues "task"       the ordered backlog
  ops/DECISIONS.md    decisions the agent made
  ops/SPEND.md        spend caps and ledger
  ops/log/            one entry per run
@@ -40,7 +42,7 @@ Foundation stage. A verified baseline exists (simulation core, input protocol, a
  .claude/agents/     game-designer, reviewer, playtester, art-director
 ```
 
-Each run of `drive.yml`: the agent reads the state, takes the next backlog task, implements and tests it, commits locally, and updates the state. The workflow then runs typecheck, tests and build again. Only if they pass are the commits pushed to `main` and the playtest site redeployed; otherwise the commits are parked on a side branch and an issue is opened.
+Each run of `drive.yml`: the agent reads the state, takes the next `task` issue, implements and tests it, commits locally, and updates the state. The workflow then runs typecheck, tests and build again. Only if they pass are the commits pushed to `main` and the playtest site redeployed; otherwise the commits are parked on a side branch and an issue is opened.
 
 The agent decides everything reversible on its own and logs it. It stops for the owner only for locked decisions, money, accounts and credentials, legal questions, publishing outside this repository, and human playtest gates.
 
@@ -70,11 +72,11 @@ npm run build
 ## Repository layout
 
 ```
-apps/host            Phaser host shown on the TV
-apps/controller      web controller for the phones (not built yet)
+apps/host            the game web app (to be renamed apps/game)
+apps/admin           admin controls for the phone (not built yet)
 packages/sim         headless, deterministic game simulation
 packages/protocol    shared message types and input packet encoding
-services/signalling  WebSocket signalling service (not built yet)
+services/game        game server (not built yet)
 tools/art            asset manifest, style lock, generation scripts
 tools/playtest       headless playtest scripts
 docs/                product and design documents
