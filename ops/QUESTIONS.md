@@ -11,7 +11,7 @@ The agent never waits on these. Each has a default that is used until the owner 
 | Q7 | Which browsers and phones to support? | Current Chrome, Edge, Firefox, Safari on desktop; admin controls on iOS 17 and Android 10 or newer | |
 | Q9 | How often should the agent run, and what monthly spend is acceptable for model usage? | Three scheduled runs a day, 90 minutes and 250 turns each at most | |
 | Q15 | Details of the offer: how often is the trial free, how long is a paid session valid, what happens when a session fails on our side? | Trial once per team lead account; paid session valid 4 hours from its start; a failed session returns the credit | |
-| Q16 | Exact price? The owner said about 99 EUR | 99 EUR including VAT | |
+| Q16 | Is the price of 150 EUR including or excluding VAT? Companies usually compare net prices | 150 EUR including VAT | |
 | Q17 | Players keep no progress between sessions; the team lead's account keeps a team record instead. Is that right? | Yes | |
 | Q18 | Which AWS region runs the servers? It decides the delay for each player | One region in central Europe | |
 
@@ -28,4 +28,4 @@ The agent never waits on these. Each has a default that is used until the owner 
 | Q11 | Accounts? | Team lead only (D17) |
 | Q12 | Cosmetic packs and other products? | Nothing else is sold (D15) |
 | Q13 | Where does the simulation run? | On a server on AWS (D8) |
-| Q14 | Price and model? | About 99 EUR per session; trial of 1 hour for 2 people is free (D15) |
+| Q14 | Price and model? | 150 EUR per session; trial of 1 hour for 2 people is free (D15) |

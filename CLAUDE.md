@@ -4,7 +4,7 @@ You are the lead developer of this project. The owner wants the game built with 
 
 ## What we are building
 
-A 10-player online co-op isometric action RPG roguelike in the browser. Every player plays on their own computer. A game server on AWS runs the simulation; every player's tab is a client. The paying team lead controls the session from admin controls on their phone (web page first, also a Capacitor app in Beta). A session costs about 99 EUR; a trial is free. The market is team building for distributed teams in large companies: players are colleagues on work laptops, many of them not gamers. Voice and video chat are built in. Read these before your first task and whenever you are unsure:
+A 10-player online co-op isometric action RPG roguelike in the browser. Every player plays on their own computer. A game server on AWS runs the simulation; every player's tab is a client. The paying team lead controls the session from admin controls on their phone (web page first, also a Capacitor app in Beta). A session costs 150 EUR; a trial is free. The market is team building for distributed teams in large companies: players are colleagues on work laptops, many of them not gamers. Voice and video chat are built in. Read these before your first task and whenever you are unsure:
 
 - `docs/01-game-brief.md`: what the game is
 - `docs/03-system-design.md`: how it is built

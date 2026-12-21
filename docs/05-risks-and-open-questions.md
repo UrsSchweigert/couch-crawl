@@ -18,7 +18,7 @@
 | Server failure during a paid event | A crash or bad deploy ruins an event the team lead paid for and scheduled | Session state saved at each floor, automatic return of the credit, no deploys onto running sessions, monitoring |
 | Readability with 10 players | The screen becomes noise | Colour rings, effect budgets per player; design 4-player first |
 | Content cost | ARPGs need many enemies, items and effects | Procedural generation, generated art, a tight scope table |
-| Revenue below break-even | About 550 to 650 paid sessions are needed to cover the budget, before running costs; demand is unproven | Pilot sessions early, price test, new content so teams book again |
+| Revenue below break-even | About 365 to 430 paid sessions are needed to cover the budget, before running costs; demand is unproven | Pilot sessions early, price test, new content so teams book again |
 | Similarity to Diablo | Too-close naming or art invites legal trouble | Original world, names and art; legal check before naming |
 | Generated art | Commercial-use terms and copyright protection of purely generated art are unverified | Owner checks terms; human cleanup pass; original designs |
 | Store review | An admin app that is mostly web content and controls a game played elsewhere may be questioned | Clear app value: session control, notifications, purchases; the web page works without the app in any case |
@@ -34,7 +34,6 @@ Each has a default the agent uses until the owner answers. See `ops/QUESTIONS.md
 | Pixel art tile size and palette | 32 px isometric tiles, 32-colour palette |
 | Which browsers to support | Current Chrome, Edge, Firefox and Safari on desktop |
 | Trial, session length and refunds | Trial once per team lead account; a paid session is valid 4 hours from its start; a session lost through our fault returns the credit |
-| Exact price | 99 EUR including VAT |
 
 ## Sources
 

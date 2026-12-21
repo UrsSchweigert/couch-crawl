@@ -9,7 +9,7 @@ All figures are planning assumptions, not forecasts. The plan was rewritten on 2
 | Product | Price (EUR) | What it includes |
 | --- | --- | --- |
 | Trial session | 0 | 1 hour, 2 people (the team lead and one colleague), all content, voice and video |
-| Team session | About 99, including VAT | Up to 10 people, all classes and content, voice and video, team summary |
+| Team session | 150, including VAT | Up to 10 people, all classes and content, voice and video, team summary |
 
 Nothing else is sold: no cosmetic packs, no expansions, no supporter pack, no subscription. A paid session includes everything, so there is no content gating.
 
@@ -46,20 +46,20 @@ These exclusions are locked product decisions. The agent must not add any of the
 
 ## Unit economics
 
-At 99 EUR including 19% German VAT, one session nets about 83 EUR before fees.
+At 150 EUR including 19% German VAT, one session nets about 126 EUR before fees.
 
 | Route | Net per session (EUR) | Sessions to cover the 46,000 EUR budget |
 | --- | --- | --- |
-| Web payment (before the provider's fee of a few percent) | About 83 | About 550 |
-| In-App Purchase at 15% commission | About 71 | About 650 |
+| Web payment (before the provider's fee of a few percent) | About 126 | About 365 |
+| In-App Purchase at 15% commission | About 107 | About 430 |
 
-Not yet included: the running cost of each session (game server time and video traffic for up to 10 people for up to 4 hours), and the cost of free trials. Both must be estimated in the vertical slice; they are small against 99 EUR only if video stays at low resolution.
+Not yet included: the running cost of each session (game server time and video traffic for up to 10 people for up to 4 hours), and the cost of free trials. Both must be estimated in the vertical slice; they are small against 150 EUR only if video stays at low resolution.
 
 Year-one scenarios have not been made for this market. They need a number that does not exist yet: how many team leads can be reached and what share buys. Pilot sessions are the first source.
 
 ## Levers after launch
 
-- A price test between about 79 and 149 EUR
+- A price test between about 99 and 199 EUR
 - A lower price for the first paid session after a trial
 - New dungeons and seasonal themes, so the same team books again
 - Later, if companies ask: session bundles bought centrally by HR or events teams. This would need a decision by the owner.

@@ -4,13 +4,13 @@ All budget figures, prices and scenarios in this file are planning assumptions, 
 
 ## Opportunity
 
-Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 45-minute co-op dungeon run for up to 10 people the same afternoon: the lead pays about 99 EUR for the session and runs it from a phone, everyone else opens a link in the browser on their work laptop. Voice and video chat are built in, so the game tab is the whole event and no separate call is needed. Nothing is installed, and guests need no account.
+Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 45-minute co-op dungeon run for up to 10 people the same afternoon: the lead pays 150 EUR for the session and runs it from a phone, everyone else opens a link in the browser on their work laptop. Voice and video chat are built in, so the game tab is the whole event and no separate call is needed. Nothing is installed, and guests need no account.
 
 The positioning changed twice. The first plan was a couch game with phones as controllers on one TV. On 2026-12-21 the owner changed the premise to an online browser game and then set the market: team building for distributed teams. The game is sold as a team activity, not as a consumer game.
 
 ## Target audience
 
-- **Buyers and admins: lower and middle management in large corporations.** Team leads, group leads and department heads with 4 to 10 direct reports spread over several sites or working from home. They have a small budget for team events that they can spend without a procurement process, and they run the session themselves. A session costs about 99 EUR, about 10 EUR per head for a full team. A free trial of 1 hour for 2 people lets the team lead check that it works on the company network first.
+- **Buyers and admins: lower and middle management in large corporations.** Team leads, group leads and department heads with 4 to 10 direct reports spread over several sites or working from home. They have a small budget for team events that they can spend without a procurement process, and they run the session themselves. A session costs 150 EUR, 15 EUR per head for a full team. A free trial of 1 hour for 2 people lets the team lead check that it works on the company network first.
 - **Players: their teams.** Mixed ages and mixed gaming experience, many with none. They play on company laptops, often with a trackpad, inside a company network.
 - **Occasions.** Team days, quarterly kick-offs, onboarding of new colleagues, the last hour of a workshop, a regular team social.
 
@@ -68,7 +68,7 @@ Positioning line: *a team event you can start this afternoon: one link, one hour
 | Contingency, about 15% | 6,000 |
 | **Total** | **46,000** |
 
-Running costs after launch: Apple Developer Program and Google Play registration, static hosting, accounts and payment, and for every session a game server and a media server for voice and video on AWS. Session costs grow with play time and also arise in free trials. They have not been estimated yet; at about 99 EUR per session there is room for them, provided video stays at low resolution.
+Running costs after launch: Apple Developer Program and Google Play registration, static hosting, accounts and payment, and for every session a game server and a media server for voice and video on AWS. Session costs grow with play time and also arise in free trials. They have not been estimated yet; at 150 EUR per session there is room for them, provided video stays at low resolution.
 
 The budget has not been re-estimated for the new premise or the team-building market. Launch marketing was planned for consumers (trailer, creators) and needs a new plan. Test devices cost less than planned; the second store adds some work.
 
