@@ -14,6 +14,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 
 ## Needed for generated assets (before task M1-16)
 
+- [ ] Subscribe to the smallest paid PixelLab plan and check that it includes API access (question Q20)
 - [ ] Add repository secrets `PIXELLAB_API_KEY` and `FAL_KEY`
 - [ ] Confirm or raise the monthly caps in `ops/SPEND.md`. They now have to cover sound, music and speech as well as art; at 30 and 20 EUR per month the full content takes many months
 - [ ] Look at and listen to the asset gallery on the playtest site from time to time; the agent cannot judge audio by ear

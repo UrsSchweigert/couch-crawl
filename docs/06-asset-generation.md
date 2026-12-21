@@ -10,7 +10,7 @@ Tool names, prices and licence terms change quickly. The lists below come from a
 - **Two providers, not ten.** PixelLab for pixel art, fal.ai for everything else. fal.ai hosts many models behind one key (`FAL_KEY`), so a new kind of asset rarely needs a new account.
 - **Everything through the manifest.** Each asset has an entry with prompt, tool, parameters and status. Re-running generates only what changed. Outputs are committed like code.
 - **Automatic checks, then a gallery.** Every asset passes technical checks in CI. The agent looks at every image. A gallery page on the playtest site shows and plays all assets, so the owner can review in minutes when they want to.
-- **Inside the spend caps** in `ops/SPEND.md`, with every paid batch recorded.
+- **Inside the spend caps** in `ops/SPEND.md`, with every paid batch recorded. PixelLab starts on its smallest subscription.
 
 ## What is made how
 
