@@ -18,18 +18,19 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] Confirm the monthly art spend cap in `ops/SPEND.md`
 - [ ] Check the commercial-use terms of PixelLab and fal.ai for a paid game
 
-## Needed for online play on real phones (before the M1 gate)
+## Needed for online play between computers (before the M1 gate)
 
 - [ ] AWS account and a role for GitHub Actions (OIDC). The agent will open an issue with exact steps when it gets there.
 - [ ] Optional: a domain name
 
 ## Needed for human gates
 
-- [ ] M1: one 4-player session and one 10-player session on home Wi-Fi with the playtest URL; report in the gate issue
+- [ ] M1: one 4-player and one 10-player online session with the playtest URL, players in different households; report in the gate issue
 
 ## Needed in Beta
 
 - [ ] App Store Connect: app record, API key, signing certificate as secrets
+- [ ] Google Play Console: developer account, app record, service account key and upload key as secrets
 - [ ] Trademark and name check, privacy policy, store texts review
 
 ## Controls

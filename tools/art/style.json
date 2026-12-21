@@ -5,5 +5,5 @@
   "paletteColors": 32,
   "outline": "single dark outline, no anti-aliasing",
   "light": "top-left",
-  "notes": "Readable from a couch: strong silhouettes, heroes brighter than enemies, floor tiles low contrast."
+  "notes": "Readable on a laptop screen: strong silhouettes, heroes brighter than enemies, floor tiles low contrast."
 }

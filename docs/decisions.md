@@ -4,18 +4,25 @@ These were made by the owner. The agent must not change them. If one blocks prog
 
 | ID | Decision | Consequence |
 | --- | --- | --- |
-| D1 | The host is a web app shown on the TV. No Apple TV app. | No tvOS code, ever. |
-| D2 | Controllers are iPhone apps. During development the controller is a web client in a browser. | The controller is built as a web client and wrapped in a Swift shell in Beta. |
+| D1 | The game is a web app. Every player plays in a desktop browser on their own computer, with their own view. | No shared screen, no TV mode, no console or desktop installer. |
+| D2 | Each session has one admin: the paying player. The admin plays on a computer like everyone else and controls the session from an admin app on their phone. The admin app is a web client packaged with Capacitor for the App Store and Google Play. | The admin app is built and tested as a web page first and packaged in Beta. Other players never need a phone. |
 | D3 | TypeScript with Phaser 4. No Unity. | No engine that needs an editor. |
-| D4 | Up to 10 players on one shared screen. | Every system is designed and tested for 10. |
+| D4 | Up to 10 players per session, playing online from anywhere. | Every system is designed and tested for 10 clients over the internet. |
 | D5 | Isometric action RPG roguelike with Diablo-like mechanics, original names and art. | Never copy names, text, art or UI from another game. |
 | D6 | Pixel art, generated with PixelLab and fal.ai. | Art comes from the manifest pipeline, within the spend cap. |
-| D7 | Everything is tested with non-iOS clients first. Xcode, the iPhone app and real payments come last. | No Swift before the Beta milestone. Fake store until then. |
-| D8 | Backend on AWS. The simulation never runs in the cloud. | Host-authoritative simulation in the browser tab. |
-| D9 | Voice chat through the phones; game audio through the TV. | See system design for routing. |
-| D10 | One buys, all play. No ads, loot boxes, pay-to-win, energy timers or launch subscription. | See monetization. |
+| D7 | Everything is tested as web clients first. Capacitor packaging, Xcode and Android builds, and real payments come last. | No native projects and no real store before the Beta milestone. Fake store until then. |
+| D8 | Backend on AWS. The simulation never runs in the cloud. | The simulation runs in the admin's game tab (host-authoritative). Other players are clients of that tab. |
+| D9 | Withdrawn on 2026-12-21. It routed voice chat through the players' phones, which no longer exist. | Voice chat is open question Q3; default: not built. |
+| D10 | One buys, all play: the admin pays, guests play free. No ads, loot boxes, pay-to-win, energy timers or launch subscription. | See monetization. |
 | D11 | All automation runs in GitHub Actions. | Nothing may depend on the owner's computer. |
 | D12 | The repository is public. | No secrets, keys, personal data or private notes in the repo, issues or logs. |
-| D13 | Heroes can be anywhere on the floor while sharing one screen. The camera zooms out freely to a readable limit, then uses inset windows for far-away groups, then a map-style overview. | No leash. Enemy scaling follows the heroes near each pack, not the whole party. |
+| D13 | Each player has their own camera that follows their own hero. Heroes can be anywhere on the floor. | No leash, no shared camera. Enemy scaling follows the heroes near each pack, not the whole party. |
 
 Decisions the agent makes itself are recorded in `ops/DECISIONS.md`.
+
+## Revision history
+
+**2026-12-21, premise change by the owner.** The old premise was a couch game: one web host on a TV and up to 10 iPhones as controllers. The owner replaced it with: players play in a browser on their own computers, online from anywhere; one paying admin plays on a computer and has the admin controls on a phone; the admin app is a Capacitor app, tested on the web, shipped on iOS and Google Play.
+
+- Stated by the owner: D1, D2, D4 and D7 as written above.
+- Derived from the new premise and open to correction by the owner: D8 keeps "no simulation in the cloud" by making the admin's game tab the authority; D9 is withdrawn; D13 becomes a camera per player; hosting a session always needs the admin app (question Q10).

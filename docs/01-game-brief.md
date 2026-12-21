@@ -1,22 +1,22 @@
 # Game brief
 
-Couch Crawl (working title) is a run-based isometric action RPG for the living room: one shared TV screen, up to 10 players, and every player's iPhone as controller and private inventory screen. Combat, loot and character builds follow the Diablo formula; each session is a 30 to 45 minute roguelike run. The look is isometric pixel art.
+Couch Crawl (working title; the name no longer fits, see question Q1) is a run-based isometric action RPG played online in the browser. Up to 10 players join a session by link, each on their own computer with their own view. One player, the admin, owns the session and controls it from an app on their phone. Combat, loot and character builds follow the Diablo formula; each session is a 30 to 45 minute roguelike run. The look is isometric pixel art.
 
 ## Concept
 
-A party of 1 to 10 heroes fights through procedurally generated dungeon floors on one TV. Everyone watches the same screen. Each player holds an iPhone that is their gamepad, health bar, inventory and skill tree. A run ends with a boss kill or a party wipe; unlocks carry over to the next run.
+A party of 1 to 10 heroes fights through procedurally generated dungeon floors. Every player plays with keyboard and mouse in a desktop browser; nothing is installed. The admin starts the session, invites the others with a link, and plays along. A run ends with a boss kill or a party wipe; unlocks carry over to the next run.
 
 ## Design pillars
 
-- **Join in 30 seconds.** Scan the QR code on the TV, pick a hero, play. Players drop in and out mid-run.
-- **Eyes on the TV.** Combat is playable without looking at the phone. The phone is for the quiet moments: loot, builds, shopping.
+- **Join in 30 seconds.** Open the invite link, pick a name and a hero, play. No account, no download. Players drop in and out mid-run.
+- **One person runs the table.** The admin decides who is in, when the run starts and how hard it is, from the phone, without leaving the fight.
 - **Diablo feel, party pace.** Fast kills, loot showers, readable skills, and no menu that stops the other nine players.
-- **Chaos that stays readable.** Ten heroes and a hundred monsters must still be legible from the couch.
+- **Chaos that stays readable.** Ten heroes and a hundred monsters must still be legible on a laptop screen.
 
 ## Core loop
 
 1. Fight through a floor: clear packs, open chests, find the exit.
-2. Loot drops per player and appears on that player's phone.
+2. Loot drops per player and lands in that player's own inventory.
 3. Between floors, a 60-second camp: equip, spend skill points, trade, vote on the next path.
 4. Every third floor ends in a boss. After the final boss, or a wipe, the run ends.
 5. Run rewards unlock classes, skills, starting items and cosmetics for future runs.
@@ -35,22 +35,32 @@ A party of 1 to 10 heroes fights through procedurally generated dungeon floors o
 
 The game borrows genre mechanics only. Names, art, story, item names and UI must be original. Never copy names, text, art or UI from Diablo or any other game.
 
-## Designing for 10 players on one screen
+## Designing for 10 players online
 
-- **Camera.** Heroes may be anywhere on the floor; there is no leash. One shared camera frames every hero and zooms out freely as the party spreads, down to a readable limit. Beyond that limit the main view follows the largest group, and each far-away hero or group gets a small inset window on the TV. If there are more split-off groups than insets fit, the view switches to a map-style overview with bold hero icons in player colours. Rooms are sized so a whole room fits at readable zoom.
-- **Identity.** Each player has a fixed colour ring and number, repeated on their phone.
+- **Camera.** Each player's camera follows their own hero. Heroes may be anywhere on the floor; there is no leash. A minimap shows the other heroes in their player colours.
+- **Identity.** Each player has a fixed colour ring, a number and a name label.
 - **Small parties work too.** 1 to 3 players is the common case and must be fun; 10 is the party mode.
 - **Roles matter in a crowd.** Auras, heals and crowd control reward grouping instead of ten solo players.
-- **Friendly fire is off.** Party-wide votes (next path, retry) run on the phones.
+- **Friendly fire is off.** Party-wide votes (next path, retry) appear in every player's game window.
+- **Private screens.** Inventory, item comparison, skill tree and map open as overlays in the player's own window. They never pause the game for anyone.
 
-## Phone controller
+## Controls
 
-- **Combat layout.** Floating stick under the left thumb. Right side: large attack button (hold to auto-attack), 3 skills, dodge, potion.
-- **Aim assist.** Skills target the nearest enemy in the facing direction, so no second stick is needed.
-- **Haptics as feedback.** Distinct taps for hit taken, low health, skill ready, legendary drop.
-- **Private screen.** Inventory, item comparison, skill tree, map and shop open on the phone without pausing the TV.
-- **Voice.** Push-to-talk button; see the system design for routing.
-- **Accessibility.** Left-handed layout, button size options, hold-to-attack toggle, colour-blind safe player colours.
+- **Keyboard and mouse.** WASD moves, the mouse aims, left click attacks (hold to auto-attack), keys 1 to 3 fire skills, Space dodges, Q drinks a potion.
+- **Aim.** Skills fire towards the mouse cursor.
+- **Accessibility.** Rebindable keys, hold-to-attack toggle, colour-blind safe player colours.
+- **Gamepads** are not planned for 1.0.
+
+## Admin app
+
+The admin's phone is the session's remote control. It is not a game controller.
+
+- **Session.** Create a session, pair the phone with the admin's own game tab, share the invite link.
+- **Lobby.** See who is in, lock the session, remove a player.
+- **Run.** Start, pause, restart and end the run; set difficulty; choose the daily seeded run.
+- **Purchase.** Buy and restore the full game. The session is unlocked for everyone when the admin owns it.
+
+The game goes on when the phone is locked or offline; only the admin controls are unavailable until it is back.
 
 ## Scope for version 1.0
 
@@ -63,6 +73,6 @@ The game borrows genre mechanics only. Names, art, story, item names and UI must
 | Run length | 30 to 45 minutes |
 | Modes | Co-op campaign run, daily seeded run |
 | Languages | English, German at launch |
-| Platforms | Web app on the TV as host; iPhone app as controller |
+| Platforms | Web game in desktop browsers; admin app on iPhone and Android |
 
-Voice chat over the phones is in scope. Remote play across households, which voice chat mainly serves, is an open decision. Out of scope for 1.0: PvP, Android controllers, trading economy.
+Out of scope for 1.0: PvP, playing on phones or tablets, gamepads, built-in voice chat, trading economy, public matchmaking (sessions are invite-only).

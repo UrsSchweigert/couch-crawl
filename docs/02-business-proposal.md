@@ -4,46 +4,44 @@ All budget figures, prices and scenarios in this file are planning assumptions, 
 
 ## Opportunity
 
-No real-time action RPG lets a large group play on one TV with nothing but their phones. Couch co-op normally needs one gamepad per player, which caps most households at 2 to 4. Phones remove that cap, and the phone screen solves the genre's oldest couch problem: inventory management that stops everyone else.
+Online action RPGs ask every player to buy, install and create an account before the first fight. That is a high bar for a mixed group of friends, colleagues or family. Here a group of up to 10 plays within a minute: one person pays and runs the session, everyone else opens a link in a browser.
 
-The idea is validated at smaller scale. [Sunderfolk](https://news.xbox.com/en-us/2025/04/23/sunderfolk-mobile-integration-redefines-xbox-co-op/) (Secret Door / Dreamhaven, April 2025) is a phone-controlled couch co-op RPG on consoles and PC. It is turn-based, supports up to four players, and listed at [$49.99 on Xbox](https://www.xbox.com/games/store/Sunderfolk/9NKT0W32RM3K). [AirConsole](https://apps.apple.com/app/id1017688554) has sold phone-as-controller party games by subscription for years, mainly casual titles.
+This changed on 2026-12-21. The first plan was a couch game with phones as controllers on one TV; it had little direct competition at that scale. The new plan is simpler to build and reaches groups that are not in one room, but it competes with established online action RPGs and with free browser games. The case now rests on three things: no install, no account for guests, and one purchase for the whole group.
 
 ## Target audience
 
-- **Primary: hosts.** Adults 25 to 45 with a TV and a laptop, console or smart TV browser, who played Diablo-style games and now host friends or family. They buy.
-- **Secondary: guests.** Friends, partners and older children with an iPhone. They play free and become hosts later.
-- **Occasions.** Game nights, family weekends, parties, office socials.
+- **Primary: admins.** Adults 25 to 45 who played Diablo-style games and now organise game evenings for friends who live elsewhere, or for a team at work. They buy.
+- **Secondary: guests.** Friends, partners, colleagues and older children with any laptop or desktop computer. They play free and become admins later.
+- **Occasions.** Online game nights, remote team socials, family weekends across households.
 
-The host needs no particular hardware, so any household with a TV can host; players need an iPhone.
+Guests need a computer with a current browser, a keyboard and a mouse. The admin also needs an iPhone or Android phone.
 
 ## Competitors and positioning
 
-| Product | What it is | Players | Gap Couch Crawl fills |
+| Product | What it is | Players | Gap this game fills |
 | --- | --- | --- | --- |
-| Sunderfolk | Turn-based tactical RPG, phone as controller, console and PC | 1 to 4 | Real-time action, 10 players, lower price, no console needed |
-| AirConsole | Subscription catalogue of casual phone-controlled games | Varies by game | One deep game instead of many shallow ones |
-| Diablo-style ARPGs on console | Full action RPGs with gamepads | Up to 4 local | No hardware per player, private inventory screens |
-| Party game packs | Phone-as-controller trivia and drawing games | 8 or more | Real gameplay depth and progression |
+| Diablo-style ARPGs on PC and console | Full action RPGs, bought and installed per player | Usually up to 4 | No install, no purchase for guests, 10 players |
+| Free browser multiplayer games | Instant-join arena and survival games | Many | Real build depth, co-op runs with a beginning and an end, private sessions |
+| Co-op roguelikes on PC stores | Run-based co-op, bought per player | Usually up to 4 | One purchase for the group, larger parties |
+| Party game packs | Join-by-code trivia and drawing games, one buyer | 8 or more | Real gameplay depth and progression |
 
-Positioning line: *the dungeon crawler your whole party can play tonight, with the phones already in their pockets.*
+Positioning line: *the dungeon crawler your whole group can play tonight: one link, no install, one of you pays.*
 
 ## Go-to-market
 
-1. **Party playtests by web link** from the vertical slice onward. Ten-player sessions produce the video footage that sells the concept.
-2. **App Store editorial pitch** 6 to 8 weeks before launch. Only the controller is an App Store product, so featuring is less likely than for a native game.
-3. **Short video.** Clips of ten people shouting at one TV are the core marketing asset.
-4. **Creators.** Send early builds to couch co-op and party game channels.
-5. **Built-in virality.** Every session exposes up to nine guests, each of whom installs the controller app.
-
-Apple Arcade is not an option for a web-hosted game.
+1. **Online playtests by link** from the vertical slice onward. Ten-player sessions produce the video footage that sells the concept.
+2. **Short video.** Clips of a ten-player run, recorded from the players' screens.
+3. **Creators.** Send early builds to co-op and roguelike channels; a streamer can admin a session and invite viewers by link.
+4. **Built-in virality.** Every session exposes up to nine guests to the game with no barrier; each can host their own session by installing the admin app.
+5. **Store presence.** Only the admin app is in the App Store and Google Play, so store featuring is unlikely. Discovery comes from links, not from stores.
 
 ## Team
 
 | Role | Share | Covers |
 | --- | --- | --- |
-| Developer and designer | Full time (AI-driven, see CLAUDE.md) | Host game, controller app, networking, game design |
+| Developer and designer | Full time (AI-driven, see CLAUDE.md) | Game, admin app, networking, game design |
 | Pixel artist | Contract | Style guide, cleanup of generated sprites, key art |
-| UI/UX designer | Contract | Controller layouts, phone screens, TV HUD |
+| UI/UX designer | Contract | Game HUD and overlays, admin app screens |
 | Audio | Contract | Music, sound effects |
 | QA and playtest host | Part time | Multi-device testing, party sessions |
 
@@ -55,28 +53,30 @@ Apple Arcade is not an option for a web-hosted game.
 | Pixel artist: style guide, cleanup pass, key art | 5,000 |
 | UI/UX design | 8,000 |
 | Music and sound | 7,000 |
-| Test devices (older iPhones, a streaming stick) | 3,000 |
+| Test devices (an older iPhone, an Android phone, a low-end laptop) | 3,000 |
 | Tools, licences, asset store | 4,000 |
 | Localisation, legal (name and IP check), store assets | 4,000 |
 | Launch marketing (trailer, creators) | 8,000 |
 | Contingency, about 15% | 6,000 |
 | **Total** | **46,000** |
 
-Running costs after launch are low because the game runs in the host's browser: Apple Developer Program, static hosting plus a small signalling and relay service on AWS, analytics.
+Running costs after launch: Apple Developer Program and Google Play registration, static hosting, the purchase check and the relay service on AWS, analytics. The simulation runs in the admin's browser, so there are no game servers. The relay carries all session traffic until direct connections exist, so its cost grows with play time; it has not been estimated yet.
+
+The budget has not been re-estimated for the new premise. Test devices cost less than planned; the second store adds some work.
 
 ## Milestones
 
-1. **Prototype, 8 weeks.** One room, one class, desktop host on the TV, 10 phones joining in the browser. Gate: controls feel immediate on home Wi-Fi and a 4-player test is fun.
-2. **Vertical slice, 3 months.** One biome, 2 classes, loot, one boss, phone inventory. Gate: testers ask to play a second run.
-3. **Alpha, 4 months.** Full run loop, 4 classes, meta progression, all on the desktop host with browser controllers. Gate: a 10-player session holds 60 fps on a mid-range laptop and on one tested smart TV browser.
-4. **Beta, 3 months.** All content and localisation, then the Xcode phase: the iPhone controller app with its Swift shell, StoreKit, iCloud backup, public TestFlight. Gate: crash-free sessions above 99%, store review passed.
-5. **Launch.** Web app and iPhone controller on the same day.
+1. **Prototype, 8 weeks.** One room, one class, 10 players each in their own browser, admin page on a phone. Gate: controls feel immediate for remote players and a 4-player online test is fun.
+2. **Vertical slice, 3 months.** One biome, 2 classes, loot, one boss, inventory overlay. Gate: testers ask to play a second run.
+3. **Alpha, 4 months.** Full run loop, 4 classes, meta progression, direct connections. Gate: a 10-player online session holds 60 fps on a mid-range laptop for host and clients.
+4. **Beta, 3 months.** All content and localisation, then the packaging phase: the admin app as a Capacitor app for iPhone and Android with store purchases, TestFlight and Play testing. Gate: crash-free sessions above 99%, both store reviews passed.
+5. **Launch.** Web game and admin app on the same day.
 
-Total: about 12 to 14 months from start to launch.
+Total: about 12 to 14 months from start to launch. This estimate is carried over from the first plan and has not been redone.
 
 ## Success measures for year one
 
 - Share of sessions with 4 or more players
-- Free-to-full-game conversion among hosts
-- Guests who later host their own session
-- Runs per host per month
+- Free-to-full-game conversion among admins
+- Guests who later run their own session
+- Runs per admin per month

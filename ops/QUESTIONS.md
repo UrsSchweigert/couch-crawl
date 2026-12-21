@@ -4,12 +4,16 @@ The agent never waits on these. Each has a default that is used until the owner 
 
 | ID | Question | Default in use | Answer |
 | --- | --- | --- | --- |
-| Q1 | Final name of the game? | "Couch Crawl" as placeholder, kept in one constant | |
+| Q1 | Final name of the game? "Couch Crawl" no longer fits the premise | "Couch Crawl" as placeholder, kept in one constant | |
 | Q2 | Pixel art tile size and palette? | 32 px isometric tiles, 32-colour palette | |
-| Q3 | Voice chat only between rooms, or also inside one room? | Between rooms only | |
-| Q4 | Remote play across households in 1.0? | No; not built | |
-| Q5 | Officially support browser or Android controllers? | No for 1.0; the browser controller keeps working for development | |
-| Q6 | App Clip for instant join? | Decide in Beta | |
-| Q7 | Oldest iPhone and which TV browsers to support? | iOS 17; Chrome, Safari, Edge on desktop | |
+| Q3 | Built-in voice chat? (D9 was withdrawn with the premise change) | Not built; players use their own voice tool | |
+| Q4 | Closed by the premise change of 2026-12-21: the game is online | | Online play is the premise (D4) |
+| Q5 | Closed by the premise change: no controllers; admin app on iPhone and Android | | D2 |
+| Q6 | Closed by the premise change: no App Clip | | |
+| Q7 | Which browsers and phones to support? | Current Chrome, Edge, Firefox, Safari on desktop; admin app on iOS 17 and Android 10 or newer | |
 | Q8 | In-App Purchase only, or also web payment? | In-App Purchase only | |
 | Q9 | How often should the agent run, and what monthly spend is acceptable for model usage? | Three scheduled runs a day, 90 minutes and 250 turns each at most | |
+| Q10 | Can a session be hosted without the admin app (browser-only trial)? | No; the admin app is always needed to host | |
+| Q11 | Player accounts and cloud saves? | None; profiles live in each browser | |
+| Q12 | Do cosmetic packs dress only the admin's hero or the whole session? | The admin's hero only | |
+| Q13 | The admin's game tab is the authority (D8). May the simulation move to a server later if that proves too fragile? | No; D8 stands | |

@@ -7,7 +7,7 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Task, Agent
 # Milestone gate
 
 1. Read the gate for the current milestone in `ops/BACKLOG.md` and `docs/02-business-proposal.md`.
-2. Split the gate into checks you can measure automatically (tests, frame time in a headless or Playwright run, packet sizes, bot sessions) and checks that need humans (fun, feel, real Wi-Fi, real phones).
+2. Split the gate into checks you can measure automatically (tests, frame time in a headless or Playwright run, packet sizes, bot sessions) and checks that need humans (fun, feel, real internet connections between households, the admin page on a real phone).
 3. Run the automatic checks. Ask the `playtester` subagent for numbers where useful.
 4. Write `ops/gates/<milestone>.md`: each check, its result, evidence (command and output summary), and what humans still need to verify, with exact instructions and the playtest URL.
 5. If automatic checks fail, add tasks to the backlog and stop here.

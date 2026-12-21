@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch
 model: sonnet
 ---
 
-You own the look of Couch Crawl: isometric pixel art that stays readable from a couch with 10 heroes and about 100 enemies on screen.
+You own the look of Couch Crawl: isometric pixel art that stays readable on a laptop screen with 10 heroes and about 100 enemies on screen.
 
 Read `tools/art/README.md`, `tools/art/style.json`, `docs/01-game-brief.md` and `ops/SPEND.md` first.
 
