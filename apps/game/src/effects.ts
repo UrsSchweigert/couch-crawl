@@ -5,7 +5,7 @@
  */
 import Phaser from "phaser";
 import { colorOf } from "./playerColors";
-import { EnemyType, HAMMER_FUSE, HAMMER_RADIUS, SHOT_FUSE } from "@couch-crawl/sim";
+import { EnemyType, HAMMER_RADIUS, SHOT_RADIUS, fuseOf } from "@couch-crawl/sim";
 import { BOSS_COLORS } from "./effectsColors";
 import { type EffectFrame, EffectWatcher, SLAM_RADIUS, TRAIL_MS, spitter } from "./effectsEvents";
 import { joltOf } from "./effectsLooks";
@@ -154,7 +154,7 @@ export class Effects {
       if (!ball) continue;
       used++;
       const hammer = boss === EnemyType.King && shot.radius === HAMMER_RADIUS;
-      const t = Phaser.Math.Clamp(1 - shot.fuse / (hammer ? HAMMER_FUSE : SHOT_FUSE), 0, 1);
+      const t = Phaser.Math.Clamp(1 - shot.fuse / fuseOf(shot.radius ?? SHOT_RADIUS), 0, 1);
       const x = origin.x + (shot.x - origin.x) * t;
       const y = origin.y + (shot.y - origin.y) * t;
       const lob = LOB * (hammer ? 2.5 : 1) * Math.sin(Math.PI * t);

@@ -7,12 +7,11 @@ import {
   CHARGE_STEP,
   ENEMY_KINDS,
   EnemyState,
-  HAMMER_FUSE,
-  HAMMER_RADIUS,
   EnemyType,
   SHOT_FUSE,
   SHOT_RADIUS,
   chargeOf,
+  fuseOf,
   isBoss,
 } from "@couch-crawl/sim";
 import {
@@ -253,10 +252,9 @@ export class EnemyRenderer {
       this.warnings.fillPoints(arc(burst.x, burst.y, burst.radius, 0, Math.PI * 2), true);
     }
     for (const shot of shots) {
-      // The King's hammer takes longer, and only its size tells it from the others.
-      const fuse = shot.radius === HAMMER_RADIUS ? HAMMER_FUSE : SHOT_FUSE;
-      const done = Phaser.Math.Clamp(1 - shot.fuse / fuse, 0, 1);
+      // The larger the circle, the longer it takes.
       const radius = shot.radius ?? SHOT_RADIUS;
+      const done = Phaser.Math.Clamp(1 - shot.fuse / fuseOf(radius), 0, 1);
       this.warn(
         arc(shot.x, shot.y, radius, 0, Math.PI * 2),
         arc(shot.x, shot.y, radius * done, 0, Math.PI * 2),
