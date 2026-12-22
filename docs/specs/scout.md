@@ -1,6 +1,6 @@
 # Ranger, the scout (M2 vertical slice)
 
-You stand a few steps back and hold Space to pepper enemies with arrows, and you see the floor traps nobody else can. Walk near one and it is chalked for the whole team, so "careful, plate by the door" is how a first-time player helps. Keys 1 to 3 are a spread of arrows, a net that holds enemies still and a flare that makes the party hit harder.
+You stand a few steps back and hold Space to pepper enemies with arrows, and you see what nobody else can: the floor traps, and enemies on the minimap. Walk near one and it is chalked for the whole team, so "careful, plate by the door" is how a first-time player helps. Keys 1 to 3 are a spread of arrows, a net that holds enemies still and a flare that makes the party hit harder.
 
 Milestone: **M2 Vertical slice**, as the second of its 2 classes (`docs/02-business-proposal.md`; M1 is one class). It is the brief's Ranger. The passive tree comes later. Units are ticks (60 per second) and world units.
 
@@ -37,6 +37,12 @@ Milestone: **M2 Vertical slice**, as the second of its 2 classes (`docs/02-busin
 - A plate is chalked when a living Ranger comes within **120** of its centre with line of sight (no key), or a Flare is cast within **400** (walls ignored).
 - Chalk stays until the floor ends, also after the trap re-arms or the Ranger leaves or falls.
 - Chalk is a warning only. Trap damage, timing and placement stay as in `loot.md`.
+
+## Enemies on the minimap
+
+A Ranger's minimap shows every living enemy on the floor as a small dot, a larger one for a Boulderback. Other classes see heroes only, as today. Enemies exist once their pack has woken, so sleeping packs do not show.
+
+The server leaves `VIEW_RADIUS` (640) off the snapshot of a Ranger's player. There are never more than 100 living enemies, so all of them fit; the price is bandwidth, up to the 22 KiB/s of the worst case. A downed Ranger keeps seeing them, so they still have something to call out.
 
 ## Server and client
 
@@ -82,4 +88,5 @@ Milestone: **M2 Vertical slice**, as the second of its 2 classes (`docs/02-busin
 6. Chalk survives trap re-arming and the Ranger's removal, and is gone on the next floor.
 7. `heroClass`, `marked` and `flares` round-trip; malformed values are rejected or fall back to Warrior.
 8. Focus gains 12 in 60 ticks with no enemy within 120, and 6 with one near (from below the cap, no hits).
-9. 10 Rangers and 100 enemies: mean `step` below 4 ms, snapshot at most 1200 bytes; same seed and inputs give the same `hashWorld`.
+9. A Ranger's snapshot holds a living enemy further than 640 away, a Warrior's does not; only the Ranger's minimap draws enemy dots.
+10. 10 Rangers and 100 enemies: mean `step` below 4 ms, snapshot at most 1200 bytes; same seed and inputs give the same `hashWorld`.
