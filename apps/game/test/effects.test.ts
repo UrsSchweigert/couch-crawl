@@ -8,6 +8,7 @@ import {
 } from "../src/effectsEvents";
 import { joltOf } from "../src/effectsLooks";
 import { COLORS, EffectStore, MAX_MARKS, MAX_PARTICLES, MAX_SHAPES } from "../src/effectsParticles";
+import { ROSE } from "../src/roseWindow";
 
 const hero = { slot: 0, x: 0, y: 0, aimX: 1, aimY: 0, action: 0, health: 60, revive: 0 };
 const fiend = {
@@ -360,20 +361,38 @@ describe("pools", () => {
   it("shouts in a colour of its own, neither healing nor a warning", () => {
     const store = new EffectStore();
     store.emit(effect("taunt", true), 0x56b4e9);
-    const rings = store.shapes.filter((s) => s.kind === "ring");
-    expect(rings.map((s) => s.color)).toEqual([COLORS.shout, COLORS.shout]);
+    const rings = store.shapes.filter((s) => s.kind === "brass");
+    expect(rings).toHaveLength(3);
+    expect(new Set(rings.map((s) => s.color))).toEqual(new Set([COLORS.shout]));
     expect(rings[0]!.radius).toBe(SKILLS[2].range);
     expect([COLORS.heal, 0xff1f4b]).not.toContain(COLORS.shout);
   });
 
-  it("never uses the red of the warnings", () => {
+  it("never comes near the red of the warnings, also as sparks cool", () => {
     const store = new EffectStore();
-    const kinds: EffectKind[] = ["hurt", "downed", "death", "burst", "chargeEnd", "swipe"];
-    for (const kind of kinds) store.emit(effect(kind, true), 0x56b4e9);
+    const heroes: EffectKind[] = ["swing", "sweep", "backOff", "taunt", "cut", "crush", "shove"];
+    const casts: EffectKind[] = ["zap", "circleLaid", "mended", "flash", "volley", "netLands"];
+    const rest: EffectKind[] = ["stealth", "dodgeTrail", "potion", "hurt", "downed", "revived"];
+    const fiends: EffectKind[] = ["death", "burst", "chargeEnd", "swipe"];
+    for (const kind of [...heroes, ...casts, ...rest, ...fiends]) {
+      store.emit(effect(kind, true), 0x56b4e9);
+    }
+    const alive = store.particles.slice(0, store.count);
     const tints = [
-      ...store.particles.slice(0, store.count).map((p) => p.tint),
+      ...alive.flatMap((p) => [p.tint, p.cool]),
       ...store.shapes.map((s) => s.color),
+      ...store.marks.map((m) => m.color),
     ];
-    expect(tints).not.toContain(0xff1f4b);
+    // 0xff1f4b: much red, little of the rest.
+    const alarming = tints.filter((c) => c >> 16 > 150 && ((c >> 8) & 255) < 0x40);
+    expect(alarming).toEqual([]);
+  });
+});
+
+describe("the rose window", () => {
+  it("keeps its panes inside the circle that heals, and its middle free for the cross", () => {
+    const shares = ROSE.flatMap((pane) => pane.edge.map(([, far]) => far));
+    expect(Math.max(...shares)).toBeLessThan(0.92);
+    expect(Math.min(...shares)).toBeGreaterThan(0.2);
   });
 });

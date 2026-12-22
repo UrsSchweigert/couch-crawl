@@ -3,12 +3,23 @@ import { EnemyType } from "@couch-crawl/sim";
 
 export const COLORS = {
   white: 0xffffff,
-  spark: 0xffe9a8,
-  dust: 0xb9a890,
-  heal: 0x9bff3d,
-  gold: 0xffd45a,
+  /** Soot and smoke behind whatever is bright. */
+  smoke: 0x14100e,
+  ink: 0x0e0916,
+  steelDark: 0x515b69,
+  silver: 0xeef0ee,
+  iron: 0x868c96,
+  candle: 0xffe2a6,
+  ember: 0xff9a3c,
+  /** What a warm spark cools to: brown, well away from the red of the warnings. */
+  rust: 0xa8551c,
+  feather: 0x9c7cc8,
+  spark: 0xffdc96,
+  dust: 0x75695a,
+  heal: 0xa8d050,
+  gold: 0xf0c766,
   /** Neither the green of healing nor the red of the warnings. */
-  shout: 0xffbf38,
+  shout: 0xf3b84c,
   mudling: 0x3fd6c0,
   puffcap: 0xb06cf0,
   spore: 0xd9a8ff,
@@ -16,9 +27,9 @@ export const COLORS = {
   crystal: 0x7ff0ff,
   bone: 0xe8dfc4,
   light: 0x8fd0ff,
-  shade: 0x8a6ad0,
-  wood: 0x9a6a3c,
-  rope: 0xe0c08a,
+  shade: 0x8a68b8,
+  wood: 0x7c5430,
+  rope: 0xc4a470,
   stone: 0x8c8794,
   /** The Lantern King's fire: gold, not red. */
   lantern: 0xffb54a,

@@ -12,23 +12,40 @@ export { COLORS, FIEND_COLORS } from "./effectsColors";
 
 export const MAX_PARTICLES = 640;
 /** How much bigger, more and faster than life: the fighting should feel mighty. */
-const SIZE = 1.9;
-const AMOUNT = 1.6;
+const SIZE = 1.7;
+const AMOUNT = 1.1;
 const PUSH = 1.4;
 export const MAX_SHAPES = 40;
 export const MAX_MARKS = 14;
 /** Above this many alive, only the own hero's effects still come with all their particles. */
 const BUSY = MAX_PARTICLES * 0.45;
 
-export const SPRITES = ["puff", "bead", "chip", "shard", "plus", "star", "glow", "streak"] as const;
+export const SPRITES = [
+  "puff",
+  "bead",
+  "chip",
+  "shard",
+  "hook",
+  "feather",
+  "cloth",
+  "glow",
+  "mote",
+  "streak",
+  "beam",
+] as const;
 export type SpriteName = (typeof SPRITES)[number];
 
 /** Added to what is behind them, so that they shine. */
-export const SHINING: ReadonlySet<SpriteName> = new Set(["glow", "streak"]);
+export const SHINING: ReadonlySet<SpriteName> = new Set(["glow", "mote", "streak", "beam"]);
+
+/** Sparks of these colours cool to rust as they fall; lightning does not. */
+const WARM: ReadonlySet<number> = new Set([COLORS.spark, COLORS.gold, COLORS.shout, COLORS.ember]);
 
 export interface Particle {
   sprite: SpriteName;
   tint: number;
+  /** The colour it has when it goes out. */
+  cool: number;
   /** World position, and height above the floor in screen pixels. */
   x: number;
   y: number;
@@ -49,7 +66,18 @@ export interface Particle {
   important: boolean;
 }
 
-export type ShapeKind = "slash" | "wave" | "ring" | "claw";
+export type ShapeKind =
+  | "slash"
+  | "shield"
+  | "brass"
+  | "rays"
+  | "fork"
+  | "window"
+  | "snap"
+  | "swirl"
+  | "claw"
+  | "wave"
+  | "ring";
 
 export interface Shape {
   kind: ShapeKind;
@@ -70,7 +98,7 @@ export interface Shape {
 /** Others' slashes and rings are faint so the own one reads (warrior.md). */
 export const OTHERS_ALPHA = 0.35;
 
-export type MarkKind = "cracks" | "scorch" | "splat";
+export type MarkKind = "cracks" | "branch" | "scorch" | "splat";
 
 /** What a blow leaves on the floor for a while. */
 export interface Mark {
@@ -90,6 +118,8 @@ export interface Mark {
 export interface Burst {
   sprite: SpriteName;
   tint: number;
+  /** The colour it ends in; the same without. */
+  cool?: number;
   count: number;
   /** World units per second outward. */
   speed: number;
@@ -156,6 +186,7 @@ export class EffectStore {
       const at = b.ring ?? 0;
       p.sprite = b.sprite;
       p.tint = b.tint;
+      p.cool = b.cool ?? b.tint;
       p.x = effect.x + Math.cos(angle) * at;
       p.y = effect.y + Math.sin(angle) * at;
       p.z = b.z ?? 0;
@@ -176,12 +207,14 @@ export class EffectStore {
 
   /** One soft light that is there at once and gone in a moment. `size` in screen pixels. */
   flash(e: Effect, tint: number, size: number, z = 30, life = 0.14): void {
+    // A big one has a white core in its colour.
+    if (size > 100 && tint !== COLORS.white) this.flash(e, COLORS.white, size * 0.3, z, life * 0.7);
     const p = this.take(e.own);
     if (!p) return;
-    const alpha = e.slot >= 0 && !e.own ? 0.4 : 0.9;
+    const alpha = e.slot >= 0 && !e.own ? 0.35 : 0.8;
     const still = { vx: 0, vy: 0, vz: 0, gravity: 0, age: 0, spin: 0, important: e.own };
     const { x, y } = e;
-    Object.assign(p, { sprite: "glow", tint, x, y, z, life, alpha, ...still });
+    Object.assign(p, { sprite: "glow", tint, cool: tint, x, y, z, life, alpha, ...still });
     p.from = size;
     p.to = size * 0.6;
   }
@@ -191,7 +224,8 @@ export class EffectStore {
     const p = this.count < BUSY ? this.take(false) : undefined;
     if (!p) return;
     const still = { vx: 0, vy: 0, vz: -10, gravity: 0, age: 0, spin: 0, important: false };
-    Object.assign(p, { sprite: "glow", tint, x, y, z, life: 0.35, alpha: 0.8, ...still });
+    const light = { sprite: "glow", tint, cool: tint, life: 0.35, alpha: 0.8 };
+    Object.assign(p, { ...light, x, y, z, ...still });
     p.from = size;
     p.to = size * 0.3;
   }
@@ -201,6 +235,7 @@ export class EffectStore {
     this.burst(e, {
       sprite: "streak",
       tint,
+      cool: WARM.has(tint) ? COLORS.rust : tint,
       count,
       speed: 170,
       up: 130,
@@ -237,6 +272,7 @@ export class EffectStore {
       const [off, side] = [(this.random() - 0.5) * 14, (this.random() - 0.5) * 14];
       p.sprite = sprite;
       p.tint = tint;
+      p.cool = tint;
       p.x = e.x + off;
       p.y = e.y + side;
       p.z = 40;
@@ -292,9 +328,9 @@ export class EffectStore {
       tint: COLORS.dust,
       count,
       speed,
-      up: 26,
+      up: 16,
       gravity: 0,
-      life: 0.45,
+      life: 0.6,
       from: size * 0.5,
       to: size,
       z: 4,
@@ -303,7 +339,24 @@ export class EffectStore {
     });
   }
 
-  /** Bits that fly up and fall: sparks, stars, chips and crystals. */
+  /** Dark smoke that drifts up behind a flash. */
+  smoke(e: Effect, count: number, size: number, z = 24): void {
+    this.burst(e, {
+      sprite: "puff",
+      tint: COLORS.smoke,
+      count,
+      speed: 26,
+      up: 34,
+      gravity: 0,
+      life: 0.7,
+      from: size * 0.5,
+      to: size,
+      z,
+      alpha: 0.75,
+    });
+  }
+
+  /** Bits that fly up and fall: chips, hooks and crystals. */
   debris(e: Effect, sprite: SpriteName, tint: number, count: number, size: number, z = 24): void {
     this.burst(e, {
       sprite,
@@ -319,19 +372,39 @@ export class EffectStore {
     });
   }
 
-  rise(e: Effect, sprite: SpriteName, tint: number, count: number, ring: number): void {
+  /** Little candle flames that float up. */
+  motes(e: Effect, tint: number, count: number, ring: number, z = 14): void {
     this.burst(e, {
-      sprite,
+      sprite: "mote",
+      tint,
+      cool: WARM.has(tint) ? COLORS.rust : tint,
+      count,
+      speed: 5,
+      up: 62,
+      gravity: 0,
+      life: 1,
+      from: 9,
+      to: 4,
+      z,
+      ring,
+    });
+  }
+
+  /** Shafts of light, `tall` screen pixels high, that stand around it and rise. */
+  beams(e: Effect, tint: number, count: number, ring: number, tall: number): void {
+    this.burst(e, {
+      sprite: "beam",
       tint,
       count,
-      speed: 3,
-      up: 75,
+      speed: 1,
+      up: 22,
       gravity: 0,
-      life: 0.8,
-      from: 14,
-      to: 7,
-      z: 16,
+      life: 0.7,
+      from: (tall * 0.8) / SIZE,
+      to: tall / SIZE,
+      z: tall * 0.4,
       ring,
+      alpha: 0.6,
     });
   }
 

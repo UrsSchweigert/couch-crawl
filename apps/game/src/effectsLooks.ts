@@ -45,84 +45,90 @@ export function look(s: EffectStore, e: Effect, color: number): void {
     // The Warrior.
     case "swing": {
       const half = Math.acos(SWING.cos);
-      s.shape(e, "slash", SWING.range * 0.85, half, 34, color, 0.17);
+      s.shape(e, "slash", SWING.range * 0.95, half, 34, color, 0.3);
       // Sparks off the edge, one after the other along the way of the blade.
-      s.sparks(e, COLORS.spark, 5, {
-        ring: SWING.range * 0.8,
+      s.sparks(e, COLORS.spark, 6, {
+        ring: SWING.range * 0.9,
         angle: e.angle,
         half: -half,
         turn: -QUARTER,
         over: 0.1,
-        speed: 110,
+        speed: 130,
         up: 20,
-        gravity: 160,
-        life: 0.2,
+        gravity: 260,
+        life: 0.28,
         z: 34,
       });
+      s.dust(e, 2, 30, 16, 8);
       break;
     }
     case "sweep":
-      s.shape(e, "slash", sweep.range * 0.9, Math.PI, 30, color, 0.28);
-      s.shape(e, "ring", sweep.range, Math.PI, 0, COLORS.white, 0.35);
-      s.sparks(e, COLORS.spark, 14, {
-        ring: sweep.range * 0.8,
+      s.shape(e, "slash", sweep.range, Math.PI, 30, color, 0.38);
+      s.sparks(e, COLORS.spark, 18, {
+        ring: sweep.range * 0.95,
         angle: e.angle,
         half: -Math.PI,
-        turn: -QUARTER,
-        over: 0.16,
+        turn: -QUARTER * 0.8,
+        over: 0.17,
+        speed: 190,
+        up: 50,
+        gravity: 380,
+        life: 0.42,
         z: 30,
       });
-      s.dust(e, 14, 170, 30, 24);
-      s.debris(e, "chip", COLORS.stone, 7, 9, 4);
-      s.mark(e, "cracks", sweep.range * 0.8, DARK);
+      s.dust(e, 6, 60, 24, 12);
+      s.mark(e, "cracks", sweep.range * 0.6, DARK);
       break;
     case "backOff":
-      s.shape(e, "wave", backOff.range, Math.acos(backOff.cos), 0, color, 0.3);
-      s.flash({ ...e, ...ahead(e, 20) }, color, 170, 30);
+      s.shape(e, "shield", backOff.range, Math.acos(backOff.cos), 0, color, 0.36);
+      s.flash({ ...e, ...ahead(e, 20) }, color, 150, 24);
+      // Low along the floor, driven before the shield.
       s.burst(e, {
         sprite: "puff",
-        tint: COLORS.white,
+        tint: COLORS.dust,
         count: 7,
-        speed: 240,
-        up: 10,
+        speed: 170,
+        up: 5,
         gravity: 0,
-        life: 0.28,
-        from: 8,
-        to: 20,
-        z: 16,
-        ring: 16,
+        life: 0.5,
+        from: 10,
+        to: 24,
+        z: 4,
+        ring: 18,
         angle: e.angle,
-        half: QUARTER,
-        alpha: 0.8,
+        half: QUARTER * 0.8,
+        alpha: 0.7,
       });
-      s.sparks(e, color, 10, { angle: e.angle, half: QUARTER, speed: 260, up: 30, ring: 18 });
+      s.sparks(e, COLORS.spark, 5, { angle: e.angle, half: 1, speed: 230, up: 30, ring: 18 });
       break;
     case "taunt":
-      // Two rings one after the other, like a shout; never the green of healing.
-      s.shape(e, "ring", taunt.range, Math.PI, 0, COLORS.shout, 0.55);
-      s.shape(e, "ring", taunt.range * 0.6, Math.PI, 0, COLORS.shout, 0.7);
-      s.flash(e, COLORS.shout, 200, 70, 0.25);
-      s.sparks(e, COLORS.shout, 12, { speed: 230, up: 60, z: 70, gravity: 200, life: 0.4 });
-      s.dust(e, 8, 150, 22, 20);
+      // A struck bell: three broken rings, one behind the other; never the green of healing.
+      s.shape(e, "brass", taunt.range, Math.PI, 0, COLORS.shout, 0.7);
+      s.shape(e, "brass", taunt.range * 0.62, Math.PI, 0, COLORS.shout, 0.8);
+      s.shape(e, "brass", taunt.range * 0.32, Math.PI, 0, COLORS.shout, 0.9);
+      s.shape(e, "rays", 34, Math.PI, 0, COLORS.shout, 0.75);
+      s.flash(e, COLORS.shout, 190, 50, 0.3);
+      s.motes(e, COLORS.shout, 7, 36, 20);
       break;
     case "cut":
-      s.flash(e, COLORS.white, 80, chest);
-      s.sparks(e, COLORS.spark, 6, { z: chest, angle: e.angle - 0.5, half: 0.8 });
+      s.flash(e, COLORS.spark, 80, chest);
+      s.sparks(e, COLORS.spark, 6, { z: chest, angle: e.angle - 0.5, half: 0.8, speed: 210 });
+      s.smoke(e, 1, 14, chest);
       break;
     case "crush":
-      s.flash(e, COLORS.spark, 130, chest);
-      s.sparks(e, COLORS.spark, 9, { z: chest, angle: e.angle, half: 1.2, speed: 230 });
-      s.debris(e, "star", color, 2, 14, chest);
+      s.flash(e, COLORS.ember, 130, chest);
+      s.sparks(e, COLORS.spark, 10, { z: chest, angle: e.angle, half: 1.2, speed: 250 });
+      s.smoke(e, 2, 20, chest);
       break;
     case "shove":
-      s.flash(e, color, 110, chest);
-      s.dust(e, 4, 110, 24, 8);
-      s.sparks(e, color, 5, { z: chest, angle: e.angle, half: 0.5, speed: 260, up: 40 });
+      s.flash(e, color, 105, chest);
+      s.dust(e, 3, 100, 20, 8);
+      s.sparks(e, COLORS.spark, 5, { z: chest, angle: e.angle, half: 0.5, speed: 240, up: 40 });
       break;
     case "taunted":
       // Over its head: it has a new favourite.
-      s.flash(e, COLORS.shout, 60, chest + 34, 0.3);
-      s.debris(e, "star", COLORS.shout, 2, 10, chest + 34);
+      s.flash(e, COLORS.shout, 60, chest + 34, 0.35);
+      s.motes(e, COLORS.shout, 2, 5, chest + 26);
       break;
 
     // The Cleric.
@@ -132,118 +138,122 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       break;
     case "zap":
       s.flash(e, COLORS.light, 130, chest, 0.18);
-      s.sparks(e, COLORS.light, 8, { z: chest, speed: 210 });
-      s.sparks(e, COLORS.white, 3, { z: chest, up: 200 });
-      s.mark(e, "scorch", 13, DARK, 1.4, 0.4);
+      s.sparks(e, COLORS.light, 7, { z: chest, speed: 210 });
+      s.sparks(e, COLORS.white, 2, { z: chest, up: 200 });
+      s.mark(e, "branch", 28, DARK, 1.1, 0.9);
+      s.smoke(e, 1, 18, chest);
       break;
     case "mend":
     case "circle":
-      s.flash(e, COLORS.heal, 110, 50, 0.25);
-      s.rise(e, "star", COLORS.heal, 5, 12);
+      s.flash(e, COLORS.candle, 80, 50, 0.3);
+      s.motes(e, COLORS.candle, 3, 10, 30);
       break;
     case "stream":
-      if (e.type === Missile.Net) s.stream(e, "bead", COLORS.rope, 9);
-      else s.stream(e, "glow", COLORS.heal, 12);
+      if (e.type === Missile.Net) s.stream(e, "hook", COLORS.iron, 5);
+      else s.stream(e, "mote", COLORS.candle, 12);
       break;
     case "mended":
-      s.flash(e, COLORS.heal, 170, 44, 0.3);
-      s.shape(e, "ring", 44, Math.PI, 0, COLORS.heal, 0.5);
-      s.rise(e, "plus", COLORS.heal, 7, 16);
-      s.sparks(e, COLORS.heal, 6, { up: 190, speed: 60, z: 10, gravity: 200, life: 0.5 });
+      // One soft halo, and candle flames.
+      s.flash(e, COLORS.heal, 150, 44, 0.5);
+      s.shape(e, "ring", 34, Math.PI, 0, COLORS.heal, 0.6);
+      s.motes(e, COLORS.candle, 5, 14);
       break;
     case "circleLaid": {
       const radius = e.radius || 90;
       s.shape(e, "wave", radius, Math.PI, 0, COLORS.heal, 0.45);
-      s.flash(e, COLORS.heal, 260, 12, 0.3);
-      s.rise(e, "plus", COLORS.heal, 8, radius * 0.7);
-      s.sparks(e, COLORS.heal, 10, { ring: radius * 0.9, speed: 10, up: 170, gravity: 120, z: 0 });
+      s.flash(e, COLORS.heal, 230, 12, 0.35);
+      s.beams(e, COLORS.heal, 6, radius * 0.7, 110);
+      s.motes(e, COLORS.candle, 8, radius * 0.6);
       break;
     }
-    case "circleMotes": {
-      const radius = (e.radius || 90) * 0.75;
-      s.burst(e, {
-        sprite: "glow",
-        tint: COLORS.heal,
-        count: 1,
-        speed: 3,
-        up: 60,
-        gravity: 0,
-        life: 0.9,
-        from: 12,
-        to: 4,
-        ring: radius,
-      });
+    case "circleMotes":
+      s.motes(e, COLORS.candle, 1, (e.radius || 90) * 0.7);
       break;
-    }
     case "soothed":
-      s.rise(e, "plus", COLORS.heal, 1, 14);
-      s.flash(e, COLORS.heal, 60, 40, 0.2);
+      s.motes(e, COLORS.heal, 2, 12);
+      s.flash(e, COLORS.heal, 60, 40, 0.3);
       break;
     case "flash": {
       const { range } = CLASSES[HeroClass.Cleric].skills[2];
-      s.shape(e, "wave", range, Math.PI, 0, COLORS.light, 0.35);
-      s.shape(e, "ring", range * 0.6, Math.PI, 0, COLORS.white, 0.3);
-      s.flash(e, COLORS.white, 380, 40, 0.2);
-      s.sparks(e, COLORS.light, 18, { speed: 290, up: 60, z: 40, ring: 10, gravity: 200 });
-      s.debris(e, "star", COLORS.white, 5, 16, 40);
-      s.mark(e, "scorch", range * 0.6, DARK, 1.8, 0.35);
+      s.shape(e, "window", range, Math.PI, 0, COLORS.light, 1.1);
+      s.shape(e, "fork", range, Math.PI, 40, COLORS.light, 0.38);
+      s.flash(e, COLORS.light, 330, 40, 0.26);
+      s.flash(e, COLORS.white, 130, 40, 0.3);
+      s.sparks(e, COLORS.light, 10, { speed: 270, up: 60, z: 40, ring: 10, gravity: 260 });
+      s.mark(e, "branch", range * 0.6, DARK, 1.6, 0.7);
+      s.smoke(e, 3, 26, 30);
       break;
     }
     case "burn":
-      s.flash(e, COLORS.white, 110, chest, 0.2);
-      s.sparks(e, COLORS.light, 6, { z: chest, angle: e.angle, half: 0.9, speed: 230 });
+      s.flash(e, COLORS.light, 110, chest, 0.2);
+      s.sparks(e, COLORS.light, 5, { z: chest, angle: e.angle, half: 0.9, speed: 230 });
       break;
 
     // The Ranger.
     case "shot":
     case "volley": {
       const volley = e.kind === "volley";
+      // Wisps off the feathers.
       s.burst(e, {
-        sprite: "puff",
-        tint: COLORS.white,
+        sprite: "feather",
+        tint: COLORS.feather,
         count: volley ? 7 : 2,
-        speed: volley ? 130 : 90,
-        up: 8,
-        gravity: 0,
-        life: 0.2,
-        from: 5,
-        to: 11,
+        speed: volley ? 90 : 50,
+        up: 14,
+        gravity: 40,
+        life: volley ? 0.5 : 0.35,
+        from: 10,
+        to: 5,
         z: 44,
         ring: 14,
         angle: e.angle,
-        half: volley ? 0.5 : 0.2,
-        alpha: 0.6,
+        half: volley ? 0.7 : 0.5,
+        alpha: 0.75,
       });
       if (!volley) break;
-      s.flash({ ...e, ...ahead(e, 16) }, COLORS.shade, 130, 44);
-      s.sparks(e, COLORS.white, 8, { z: 44, angle: e.angle, half: 0.5, speed: 260, up: 15 });
+      s.flash({ ...e, ...ahead(e, 14) }, COLORS.shade, 110, 44);
+      s.sparks(e, COLORS.silver, 9, {
+        z: 44,
+        angle: e.angle,
+        half: 0.36,
+        speed: 330,
+        up: 8,
+        gravity: 0,
+        ring: 16,
+        life: 0.26,
+        from: 34,
+        to: 20,
+      });
       break;
     }
     case "arrowTrail":
       s.burst(e, {
-        sprite: "bead",
-        tint: COLORS.white,
-        count: 0.5,
-        speed: 6,
-        up: 4,
-        gravity: 0,
-        life: 0.2,
-        from: 3,
-        to: 1,
+        sprite: "feather",
+        tint: COLORS.feather,
+        count: 1,
+        speed: 14,
+        up: 6,
+        gravity: 30,
+        life: 0.3,
+        from: 5,
+        to: 2,
         z: 45,
-        alpha: 0.35,
+        angle: e.angle,
+        half: 0.8,
+        alpha: 0.5,
       });
       break;
     case "pierce":
-      s.flash(e, COLORS.white, 60, chest, 0.1);
+      s.flash(e, COLORS.silver, 60, chest, 0.12);
       // On through the body, and splinters back.
-      s.sparks(e, COLORS.spark, 4, { z: chest, angle: e.angle, half: 0.35, speed: 250, up: 60 });
+      s.sparks(e, COLORS.silver, 4, { z: chest, angle: e.angle, half: 0.3, speed: 260, up: 50 });
       s.debris(e, "chip", COLORS.wood, 2, 5, chest);
       break;
     case "wall":
       if (e.type === Missile.Light) {
         s.flash(e, COLORS.light, 110, 44, 0.18);
-        s.sparks(e, COLORS.light, 7, { z: 44, angle: e.angle + Math.PI, half: 1.3 });
+        s.sparks(e, COLORS.light, 6, { z: 44, angle: e.angle + Math.PI, half: 1.3 });
+        s.mark(e, "branch", 18, DARK, 0.9, 0.7);
       } else {
         s.debris(e, "chip", COLORS.wood, 2, 5, 44);
         s.sparks(e, COLORS.spark, 3, { z: 44, angle: e.angle + Math.PI, half: 1, speed: 110 });
@@ -261,89 +271,114 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       }
       break;
     case "snare":
-      s.dust(e, 3, 50, 18);
-      s.sparks(e, COLORS.rope, 4, { z: 44, angle: e.angle, half: 0.4, up: 60 });
+      s.dust(e, 2, 40, 16);
+      s.sparks(e, COLORS.spark, 3, { z: 44, angle: e.angle, half: 0.4, up: 60 });
       break;
     case "netLands": {
       const radius = e.radius || 80;
-      s.shape(e, "ring", radius, Math.PI, 0, COLORS.rope, 0.3);
-      s.dust(e, 12, 60, 26, radius * 0.7);
-      s.debris(e, "bead", COLORS.rope, 6, 6, 6);
+      s.shape(e, "snap", radius, Math.PI, 0, COLORS.rope, 0.45);
+      // Iron on stone, all round the rim.
+      s.sparks(e, COLORS.spark, 10, { ring: radius, speed: 60, up: 110, z: 2, life: 0.35 });
+      s.debris(e, "hook", COLORS.iron, 4, 9, 6);
+      s.dust(e, 6, 30, 20, radius * 0.9);
       break;
     }
     case "stealth":
+      s.shape(e, "swirl", 70, Math.PI, 0, COLORS.shade, 0.75);
+      // Ink from all around closes over the hero.
+      s.burst(e, {
+        sprite: "puff",
+        tint: COLORS.ink,
+        count: 14,
+        speed: 62,
+        up: 30,
+        gravity: 0,
+        life: 0.75,
+        from: 34,
+        to: 20,
+        z: 8,
+        ring: 52,
+        turn: Math.PI,
+        alpha: 0.95,
+      });
+      s.motes(e, 0xd9c4ff, 4, 28, 20);
+      break;
     case "appear":
       s.burst(e, {
         sprite: "puff",
-        tint: COLORS.shade,
-        count: e.kind === "stealth" ? 11 : 6,
-        speed: 45,
-        up: 40,
+        tint: COLORS.ink,
+        count: 7,
+        speed: 60,
+        up: 24,
         gravity: 0,
-        life: 0.6,
-        from: 14,
-        to: 34,
+        life: 0.55,
+        from: 16,
+        to: 32,
         z: 20,
-        alpha: 0.7,
+        alpha: 0.9,
       });
-      s.flash(e, COLORS.shade, 150, 40, 0.25);
-      s.sparks(e, COLORS.shade, 6, { ring: 26, speed: 90, turn: QUARTER, up: 70, gravity: 60 });
+      s.motes(e, 0xd9c4ff, 3, 16, 24);
       break;
 
     // Every hero.
     case "dodge":
-      s.dust(e, 6, 60, 24);
-      s.sparks(e, color, 4, { angle: e.angle + Math.PI, half: 0.5, z: 18, up: 30 });
+      s.dust(e, 4, 50, 20);
       break;
     case "dodgeTrail":
-      // Little beads in the player's colour mark where the hop went.
+      // Strips of a cloak in the player's colour mark where the hop went.
       s.burst(e, {
-        sprite: "bead",
+        sprite: "cloth",
         tint: color,
-        count: 2,
-        speed: 10,
+        cool: COLORS.ink,
+        count: 1,
+        speed: 24,
         up: 0,
-        gravity: 0,
-        life: 0.22,
-        from: 10,
-        to: 2,
-        z: 26,
-        ring: 6,
+        gravity: 30,
+        life: 0.4,
+        from: 40,
+        to: 30,
+        z: 32,
+        angle: e.angle,
+        half: 0.12,
+        alpha: 0.85,
       });
       break;
     case "dodgeEnd":
-      s.shape(e, "ring", 26, Math.PI, 0, COLORS.dust, 0.22, 0.6);
-      s.dust(e, 5, 90, 20, 6);
-      s.debris(e, "chip", COLORS.stone, 2, 5, 2);
+      s.shape(e, "ring", 24, Math.PI, 0, COLORS.dust, 0.22, 0.6);
+      s.dust(e, 4, 70, 18, 6);
       break;
     case "potion":
-      s.shape(e, "ring", 38, Math.PI, 0, COLORS.heal, 0.5);
-      s.flash(e, COLORS.heal, 130, 44, 0.25);
-      s.rise(e, "plus", COLORS.heal, 6, 14);
-      s.rise(e, "bead", COLORS.white, 2, 10);
+      s.shape(e, "ring", 34, Math.PI, 0, COLORS.heal, 0.5);
+      s.flash(e, COLORS.heal, 130, 44, 0.4);
+      s.beams(e, COLORS.heal, 3, 12, 90);
+      s.motes(e, COLORS.gold, 6, 13);
       break;
     case "hurt":
-      s.flash(e, COLORS.white, e.big ? 150 : 80, 44, 0.12);
-      s.sparks(e, COLORS.spark, e.big ? 9 : 4, { z: 44 });
-      s.debris(e, "star", e.big ? color : COLORS.spark, e.big ? 5 : 2, 13, 44);
-      if (e.big) s.dust(e, 5, 90, 22, 8);
+      s.flash(e, COLORS.spark, e.big ? 140 : 75, 44, 0.12);
+      s.sparks(e, COLORS.spark, e.big ? 11 : 5, { z: 44 });
+      if (e.big) {
+        s.smoke(e, 3, 22, 36);
+        s.dust(e, 3, 70, 20, 8);
+      }
       break;
     case "downed":
-      s.dust(e, 9, 80, 30, 8);
-      s.flash(e, color, 160, 30, 0.25);
-      s.debris(e, "star", color, 5, 14, 50);
+      s.dust(e, 7, 65, 28, 8);
+      s.smoke(e, 4, 30, 30);
+      s.flash(e, color, 150, 30, 0.3);
+      s.sparks(e, color, 6, { z: 40 });
       s.mark(e, "cracks", 30, DARK, 2);
       break;
     case "reviving":
-      s.rise(e, "plus", COLORS.heal, 1, 18);
-      s.sparks(e, COLORS.gold, 1, { ring: 30, speed: 5, up: 120, gravity: 0, z: 0, life: 0.5 });
+      s.motes(e, COLORS.candle, 1, 20, 4);
+      s.beams(e, COLORS.gold, 1, 16, 70);
       break;
     case "revived":
-      s.shape(e, "ring", 40, Math.PI, 0, color, 0.4);
-      s.shape(e, "wave", 70, Math.PI, 0, COLORS.gold, 0.5);
-      s.flash(e, COLORS.gold, 260, 50, 0.35);
-      s.rise(e, "star", COLORS.gold, 10, 16);
-      s.sparks(e, COLORS.gold, 12, { ring: 24, speed: 8, up: 260, gravity: 160, z: 0, life: 0.6 });
+      s.shape(e, "ring", 40, Math.PI, 0, color, 0.5);
+      s.shape(e, "rays", 26, Math.PI, 0, COLORS.gold, 0.9);
+      s.shape(e, "wave", 66, Math.PI, 0, COLORS.gold, 0.55);
+      s.flash(e, COLORS.gold, 100, 50, 0.45);
+      s.beams(e, COLORS.gold, 4, 24, 130);
+      s.motes(e, COLORS.candle, 12, 20);
       break;
 
     // The fiends.
@@ -352,7 +387,7 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       break;
     case "hit":
       s.debris(e, "bead", s.fiendTint(e.type), e.boss ? 4 : 2, 8, chest);
-      s.debris(e, "star", COLORS.spark, 1, 14, chest);
+      s.sparks(e, COLORS.spark, 1, { z: chest });
       break;
     case "death": {
       const big = e.type === EnemyType.Boulderback;
@@ -474,7 +509,7 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       s.shape(e, "ring", radius * 0.7, Math.PI, 0, COLORS.white, 0.3);
       s.dust(e, 18, radius * 1.4, 36, 20);
       s.debris(e, "chip", COLORS.stone, 14, 12, 6);
-      s.debris(e, e.boss === EnemyType.Hog ? "shard" : "star", bits, 8, 15, 10);
+      s.debris(e, e.boss === EnemyType.Hog ? "shard" : "chip", bits, 8, 12, 10);
       s.sparks(e, glow, 16, { speed: 300, ring: 24, up: 150, z: 6, life: 0.45 });
       s.mark(e, "cracks", radius * 0.9, DARK, 3.2, 0.6);
       if (e.kind === "hammer") s.mark(e, "scorch", radius * 0.6, DARK, 3.2, 0.5);
@@ -498,7 +533,7 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       s.shape(e, "ring", 140, Math.PI, 0, COLORS.white, 0.6);
       s.dust(e, 22, 150, 44, 20);
       s.debris(e, "chip", bits, 18, 14, 50);
-      s.debris(e, "star", COLORS.gold, 12, 18, 60);
+      s.motes(e, COLORS.gold, 14, 40, 20);
       s.sparks(e, glow, 26, { speed: 340, up: 260, z: 50, life: 0.8, over: 0.3 });
       s.mark(e, "cracks", 110, DARK, 5, 0.6);
       break;

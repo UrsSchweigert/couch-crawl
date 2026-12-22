@@ -5,6 +5,9 @@
 import Phaser from "phaser";
 import { Missile } from "@couch-crawl/sim";
 import { fit, sprite } from "./art";
+import { around, castWindow } from "./effectsBrush";
+import { COLORS } from "./effectsColors";
+import { HEALING_GLASS } from "./roseWindow";
 import { toScreen } from "./view";
 
 export interface MissileView {
@@ -31,19 +34,21 @@ const ARROW = 15;
 /** The Cleric's lightning: world units it trails behind its head, and how often it changes shape. */
 const FORK = 46;
 const FLICKER_MS = 45;
-const HEAL = 0x9bff3d;
+/** The share of its time that is left once a net is tight, and the hooks that hold it. */
+const SNAPPED = 0.95;
+const HOOKS = 10;
 /** The picture of a patch, and the world units it was painted for. */
 const PATCH_PAGE = "moss";
 const PATCH_RADIUS = 40;
 const PATCH_GLOW = 0x707070;
-/** Rope: neither the green of healing nor the red of the warnings. */
-const ROPE = 0xe0c08a;
 
 export class MissileRenderer {
   private readonly floor: Phaser.GameObjects.Graphics;
   private readonly air: Phaser.GameObjects.Graphics;
   /** Added to what is under it, for what shines. */
   private readonly glow: Phaser.GameObjects.Graphics;
+  /** The same, on the floor. */
+  private readonly cast: Phaser.GameObjects.Graphics;
   private readonly patches: Phaser.GameObjects.Image[] = [];
 
   constructor(
@@ -51,6 +56,10 @@ export class MissileRenderer {
     private readonly lit: () => boolean,
   ) {
     this.floor = scene.add.graphics().setDepth(FLOOR_DEPTH);
+    this.cast = scene.add
+      .graphics()
+      .setDepth(FLOOR_DEPTH + 0.01)
+      .setBlendMode(Phaser.BlendModes.ADD);
     this.air = scene.add.graphics().setDepth(AIR_DEPTH);
     this.glow = scene.add
       .graphics()
@@ -60,6 +69,7 @@ export class MissileRenderer {
 
   draw(missiles: readonly MissileView[], time: number): void {
     this.floor.clear();
+    this.cast.clear();
     this.air.clear();
     this.glow.clear();
     for (const image of this.patches) image.setVisible(false);
@@ -82,16 +92,17 @@ export class MissileRenderer {
 
   private arrow(m: MissileView): void {
     const [tip, tail] = [this.behind(m, 0), this.behind(m, ARROW)];
-    const trail = this.behind(m, ARROW * 2.2);
-    this.air.lineStyle(1.5, 0xffffff, 0.25);
-    this.air.lineBetween(tail.x, tail.y, trail.x, trail.y);
-    this.air.lineStyle(3.5, 0x14121c, 1);
+    // A thin streak of silver with violet feathers.
+    const trail = this.behind(m, ARROW * 2.6);
+    this.glow.lineStyle(1.5, 0xc8c0e0, 0.35);
+    this.glow.lineBetween(tail.x, tail.y, trail.x, trail.y);
+    this.air.lineStyle(3, COLORS.smoke, 0.9);
     this.air.lineBetween(tip.x, tip.y, tail.x, tail.y);
-    this.air.lineStyle(1.5, 0xf0dcae, 1);
+    this.air.lineStyle(1.2, 0xd6dce4, 1);
     this.air.lineBetween(tip.x, tip.y, tail.x, tail.y);
-    this.air.fillStyle(0xeef2ff, 1);
-    this.air.fillPoints([this.behind(m, -4), this.behind(m, 2, 3), this.behind(m, 2, -3)], true);
-    this.air.fillStyle(0xb070ff, 1);
+    this.air.fillStyle(0xffffff, 1);
+    this.air.fillPoints([this.behind(m, -4), this.behind(m, 2, 2), this.behind(m, 2, -2)], true);
+    this.air.fillStyle(COLORS.feather, 1);
     this.air.fillPoints(
       [this.behind(m, ARROW - 4), this.behind(m, ARROW + 2, 3), this.behind(m, ARROW + 2, -3)],
       true,
@@ -142,20 +153,16 @@ export class MissileRenderer {
     }
   }
 
+  /** A church window's light on the floor. Fades in its last fifth: nobody should rely on it then. */
   private circle(m: MissileView, time: number): void {
-    // Fades in its last fifth, so that nobody relies on it any longer.
     const alpha = Math.min(m.left * 5, 1);
-    const { radius } = m;
-    this.floor.fillStyle(HEAL, 0.14 * alpha);
-    this.floor.fillPoints(ring(m, radius), true);
-    this.floor.lineStyle(4, HEAL, 0.85 * alpha);
-    this.floor.strokePoints(ring(m, radius), true, true);
-    const wave = (time / 1200) % 1;
-    this.floor.lineStyle(3, HEAL, 0.5 * alpha * (1 - wave));
-    this.floor.strokePoints(ring(m, radius * wave), true, true);
+    // A darker floor under it, so that it reads on any place's tiles.
+    this.floor.fillStyle(COLORS.smoke, 0.35 * alpha);
+    this.floor.fillPoints(ring(m, m.radius), true);
+    castWindow(this.cast, m, m.radius, HEALING_GLASS, 0.9 * alpha, time / 1000);
     // A cross in the middle, for whoever does not see the green.
-    const [long, wide] = [22, 7];
-    this.floor.fillStyle(0xffffff, 0.7 * alpha);
+    const [long, wide] = [14, 4];
+    this.floor.fillStyle(0xfff6dc, 0.85 * alpha);
     for (const [w, h] of [
       [long, wide],
       [wide, long],
@@ -202,23 +209,44 @@ export class MissileRenderer {
     }
   }
 
+  /** A rope net that snaps tight and is held by iron hooks. */
   private net(m: MissileView): void {
     const alpha = Math.min(m.left * 5, 1);
-    const { radius } = m;
-    this.floor.fillStyle(ROPE, 0.08 * alpha);
-    this.floor.fillPoints(ring(m, radius), true);
-    this.floor.lineStyle(3, ROPE, 0.9 * alpha);
-    this.floor.strokePoints(ring(m, radius), true, true);
-    this.floor.lineStyle(2, ROPE, 0.65 * alpha);
-    for (let offset = 20 - radius; offset < radius; offset += 20) {
-      const half = Math.sqrt(radius * radius - offset * offset);
-      for (const [a, b] of [
-        [point(m.x + offset, m.y - half), point(m.x + offset, m.y + half)],
-        [point(m.x - half, m.y + offset), point(m.x + half, m.y + offset)],
-      ] as const) {
-        this.floor.lineBetween(a.x, a.y, b.x, b.y);
+    const slack = Math.max(0, (m.left - SNAPPED) / (1 - SNAPPED));
+    const radius = m.radius * (1 + 0.5 * slack);
+    const g = this.floor;
+    const rope = (draw: () => void, width: number): void => {
+      g.lineStyle(width + 3, COLORS.smoke, 0.7 * alpha);
+      draw();
+      g.lineStyle(width, COLORS.rope, 0.9 * alpha);
+      draw();
+    };
+    g.fillStyle(COLORS.smoke, 0.3 * alpha);
+    g.fillPoints(ring(m, radius), true);
+    rope(() => {
+      for (let offset = 20 - radius; offset < radius; offset += 20) {
+        const half = Math.sqrt(radius * radius - offset * offset);
+        const [a, b] = [point(m.x + offset, m.y - half), point(m.x + offset, m.y + half)];
+        const [c, d] = [point(m.x - half, m.y + offset), point(m.x + half, m.y + offset)];
+        g.lineBetween(a.x, a.y, b.x, b.y);
+        g.lineBetween(c.x, c.y, d.x, d.y);
       }
-    }
+    }, 1.5);
+    rope(() => g.strokePoints(ring(m, radius), true, true), 3);
+    for (let i = 0; i < HOOKS; i++) this.hook(m, (i / HOOKS) * Math.PI * 2, radius, alpha);
+  }
+
+  /** An iron hook through the rim, its point in the floor. */
+  private hook(m: MissileView, angle: number, radius: number, alpha: number): void {
+    const at = (far: number, side: number, lift: number): Phaser.Math.Vector2 => {
+      const p = around(m, angle + side / radius, radius + far, lift);
+      return new Phaser.Math.Vector2(p.x, p.y);
+    };
+    const shape = [at(-3, 0, 3), at(4, 0, 9), at(10, 1, 9), at(13, 3, 4), at(11, 5, -2)];
+    this.floor.lineStyle(5.5, COLORS.smoke, 0.9 * alpha);
+    this.floor.strokePoints(shape, false);
+    this.floor.lineStyle(2.5, COLORS.iron, alpha);
+    this.floor.strokePoints(shape, false);
   }
 }
 
