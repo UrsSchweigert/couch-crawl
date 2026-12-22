@@ -420,6 +420,11 @@
         "name": "finale",
         "seconds": 64,
         "prompt": "Instrumental grand final battle of a fantasy adventure, full orchestra, pounding timpani, soaring strings and bells, triumphant and tense, game background, steady intensity from start to end, no intro, no ending, no vocals, 130 BPM"
+      },
+      {
+        "name": "lantern-king",
+        "seconds": 96,
+        "prompt": "Instrumental final boss theme of a fallen king of lanterns, gothic candlelight fantasy, deep pipe organ drone, tolling cathedral bell, relentless timpani and hand drums, urgent low strings in a minor key, a cold music box motif returning between waves of brass, grand, ominous and thrilling but not horror, game background, steady intensity from start to end, no intro, no ending, no vocals, 126 BPM"
       }
     ]
   }
