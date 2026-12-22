@@ -1,0 +1,125 @@
+# Onboarding: the first minute and the story
+
+You arrive in the yard, read why you are there in two lines, and a small card asks you to do one thing at a time: walk, hit a barrel, try your three skills, hop, find the stairs. Whoever knows the game does it in ten seconds or presses Skip. After that the story comes in short captions, at camps, at bosses and at the end, and it never stops anybody.
+
+Issue #50. Extends `run.md`. All text works with sound off; no new sound is needed.
+
+## The story
+
+The Lantern King was the town's night watchman. For thirty years he lit every lamp, and nobody said thank you. Now he has taken all the lights downstairs, made himself a crown and hired staff. The party goes down to get the lights back. Players learn this piece by piece.
+
+| Key | When | Speaker | Final text |
+| --- | --- | --- | --- |
+| `yard1` | On first arrival on the surface | | Every lamp in town has gone out. The Lantern King took the lights downstairs. The mayor asked for volunteers: you. |
+| `yard2` | After the guide or its skip | | Below: an old cellar full of wet things, a garden of moss, an ice house. And at the bottom, one very cross King. |
+| `late` | Joined on floor 1 or deeper | | The Lantern King has taken every light in town. Your team is getting them back. Welcome, you are just in time. |
+| `camp2` | Camp, floor 2 | | A note on the wall: "Whoever keeps touching my lamps: stop. Signed, the King." |
+| `camp3` | Camp, floor 3 | | Somewhere below, a bell is ringing for supper. There is no supper. |
+| `camp4` | Camp, floor 4 | | The first lamps are on their way home. The air smells of moss and someone else's soup. |
+| `camp5` | Camp, floor 5 | | Another note: "My staff are very loyal. I pay them in candle ends." |
+| `camp6` | Camp, floor 6 | | Somebody has set the table for ten. The mushrooms insist you stay for soup. |
+| `camp7` | Camp, floor 7 | | It is cold enough to see your own complaints. More lamps are going home. |
+| `camp8` | Camp, floor 8 | | A diary page: "Thirty years I lit their street. Not one of them looked up." |
+| `camp9` | Camp, floor 9 | | Hoofprints in the snow, very large, mostly in circles. |
+| `camp10` | Camp, floor 10 | | The last door. Behind it: every light in town, and the man who used to look after them. |
+| `clapper` | Old Clapper wakes | Old Clapper | DONG. Supper is at six. You are not on the list. DONG. |
+| `clapperDown` | Exit opens on floor 3 | Old Clapper | Dong. Fine. Tell him I want my afternoons back. |
+| `morel` | Mother Morel wakes | Mother Morel | Look at you, all skin and armour. Sit down! You will eat or you will regret it. |
+| `morelDown` | Exit opens on floor 6 | Mother Morel | All right, off you go. Take a scarf. He never eats properly either. |
+| `hog` | The Hoarfrost Hog wakes | The Hoarfrost Hog | (Came second at the winter fair. Has not got over it. Is looking at you.) |
+| `hogDown` | Exit opens on floor 9 | The Hoarfrost Hog | (Accepts that you are, narrowly, the winners. Lies down in a sulk.) |
+| `king` | The Lantern King wakes | The Lantern King | Visitors! Thirty years, and NOW people come to see me? |
+| `won` | End screen, run won | | The King sniffs. "You came all this way. For the lamps?" Somebody says thank you. He is quiet for a long time, then asks for his old job back. Tonight the whole town looks up. |
+| `wiped` | End screen, run lost | | The King sends you home with a note: "Nice try. Bring snacks next time." The lamps can wait one more night. |
+
+The `won` text gives the team lead a wrap-up question: who keeps our lights on without being thanked?
+
+## The guided first minute
+
+A card above the skill bar, only on the own screen, one step at a time. An action done before its step ticks it silently, so people who play ahead skip through. Target: under 60 s for a first-timer.
+
+| Step | Text | Done when |
+| --- | --- | --- |
+| `walk` | Walk: click the ground, or use W A S D or the arrow keys. | Own hero has moved 150 units in total |
+| `attack` | Attack: click a barrel, or stand by it and press Space. | Own input has Attack |
+| `skill1` | by class, below | Own input has Skill1 |
+| `skill2` | by class, below | Own input has Skill2 |
+| `skill3` | by class, below | Own input has Skill3 |
+| `dodge` | Hop: press Shift. While you hop, nothing can hurt you. | Own input has Dodge |
+| `stairs` (surface) | The stairs lead down. Walk to them. The party leaves together: click them or press E once everyone is near. | Own hero within 190 of the stairs |
+| `friends` (deeper) | The coloured dots on the map are your team. Stay with them: nobody does this alone. | 8 s |
+| `done` | That is it. Q drinks a potion, H shows all controls. Down you go. | 6 s, then the card closes |
+
+| Class | `skill1` | `skill2` | `skill3` |
+| --- | --- | --- | --- |
+| Warrior | Press 1: you spin and hit everything around you. | Press 2: you shove fiends away. | Press 3: you shout, and fiends near you come for you instead of your friends. |
+| Cleric | Press 1: heal a hurt friend. If nobody is hurt, nothing happens. | Press 2: a healing circle, for when friends are hurt. | Press 3: a flash of light pushes fiends away. |
+| Ranger | Press 1: a fan of arrows. | Press 2: a net that slows fiends. It waits until there is one. | Press 3: fiends cannot see you, until you attack. |
+
+Under `skill1`, small: "A right click uses your last skill."
+
+- **Judged by the press, not the effect.** Mend, Healing Circle, Taunt and the net do nothing without a target, so no practice dummies are needed. After such a press the card shows "Good." for 1 s.
+- **Buttons on the card:** "Next" (this step) and "Skip practice (X)". Nobody can get stuck.
+- **Changing class** in the yard rewrites the skill steps and unticks them.
+- **If the party goes down** before the card is done, it carries on below, with `friends` in place of `stairs`.
+- **Remembered:** finished or skipped sets `cc.guide = "done"` in the browser, and the card does not come back. Help (H) gets the option "Practice again". `?watch` and `?stress` never show it.
+
+### Tips when it happens
+
+One line in the same card, once per browser (`cc.tips`), shown for 6 s even after a skip.
+
+| Key | Trigger | Text |
+| --- | --- | --- |
+| `revive` | Another hero is down on screen | A friend is down. Stand next to them to help them up. |
+| `potion` | Own health below half | Hurt? Press Q to drink a potion. |
+
+## Screen rules
+
+| Element | Place | Stays | Hidden while |
+| --- | --- | --- | --- |
+| Guide card | Bottom centre, above the skill bar; the gear card moves above it | Until done | Camp, own hero down, run over, join form, help open |
+| Story caption | Top centre, below the boss bar; speaker in bold, at most 2 lines | `3 s + 50 ms per character`, at most 10 s; click closes | Camp, run over, help open |
+| Camp line | In the camp panel, above the cards | The whole camp | |
+| End line | End screen, under the title, above the reward | Until restart | |
+
+- Text is at least 16 px DOM text on a dark panel. Names use the colour and fonts of `interface.md`.
+- **Ten heroes:** nothing is added over other heroes. One small arrow, own screen only, points at the nearest whole barrel (`attack`) or the stairs (`stairs`). The card covers at most 520 x 90 px of 1280 x 720 and takes no clicks outside its buttons. It is the same for 1 to 10 players.
+- **One caption at a time;** a new one replaces the old. A boss line outranks a yard line.
+- **Delay:** steps are judged from own inputs and the predicted own position, so they react at once. Captions follow server state and may be one round trip late, which does not matter. Each key shows once per run (seed); a restart shows them again.
+
+## Late joiners
+
+A late joiner already drops in beside a teammate. They get `late` and the same card; the world does not pause. The one change on the server: whoever joins a run on floor 1 or deeper is **settling** and has `hero.away = true`, so the stairs, the boss waking and the King's puzzle do not wait for them. Settling ends after 3600 ticks, when they press Use, or when a camp starts (so their boon pick is waited for). They play, take damage and get loot as usual. It is not shown in the roster.
+
+## Data, server and protocol
+
+| Where | Fields |
+| --- | --- |
+| Client, stored | `cc.guide` ("done" or absent), `cc.tips` (keys seen) |
+| Client, guide | `step`, `ticked` (set of step ids), `travelled`, `lastPosition`, `stepTicks`, `heroClass` |
+| Client, story | `runSeed`, `shown` (keys), `current {key, until}`, `exitWasOpen` |
+| Client reads (exists) | own input buttons and position, `room.level`, `floor.camp`, boss `type` and `state`, `exitOpen`, `summary.won`, own and others' health, containers and broken |
+| Server only | `settlingTicks` per player in `Session`; sets the existing `hero.away` |
+
+No protocol change, no version bump, no change to `packages/sim`. All text lives in `apps/game/src/storyText.ts`, keyed as above, ready for German.
+
+## Build order
+
+1. `storyText.ts` and `story.ts` (which key is due, no DOM); captions, camp line, end line.
+2. `guide.ts` (step state, no DOM) and its card, Skip, Next, "Practice again".
+3. Arrow marker, tips.
+4. Settling in `services/game`.
+
+The existing class panel (`GuideView`) stays as the reference; name the new files so they are not confused with it (`practice.ts` is fine).
+
+## Acceptance criteria (headless)
+
+1. Every key above has its text; all `camp2` to `camp10` exist; none is over 200 characters.
+2. For each class, feeding walk, Attack, the three skills, Dodge and a position at the stairs finishes the steps in order; in reverse order it finishes just the same.
+3. A Mend press with nobody hurt completes its step. Skip and finish both store `done`; with `done` stored no step is shown; "Practice again" clears it.
+4. A class change unticks only the three skill steps. A change of floor level replaces `stairs` with `friends`.
+5. Story picker: each key once per run, again after a new seed; the four boss wake and fall keys fire on their states; a join on floor 4 gives `late` and never `yard1`.
+6. Session: with two heroes at the open stairs, ready, and a new joiner far away, the party leaves; after 3600 ticks or after the joiner's Use it waits for them. A camp that starts clears settling. A join in the lobby never settles.
+7. Browser smoke test with `?online`: the card appears for a new browser, X closes it, a reload does not bring it back.
+
+Whether it is under a minute and clear to non-gamers needs a human play test.
