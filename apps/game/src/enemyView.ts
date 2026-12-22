@@ -1,5 +1,5 @@
 /**
- * Placeholder drawing of enemies, their spore shots and the orange warnings that show where
+ * Drawing of enemies, their spore shots and the orange warnings that show where
  * an attack will land (docs/specs/enemies.md, "Readability").
  */
 import Phaser from "phaser";
@@ -13,8 +13,19 @@ import {
   SHOT_FUSE,
   SHOT_RADIUS,
 } from "@couch-crawl/sim";
+import {
+  type EnemyMemory,
+  type Figure,
+  type Pose,
+  enemyPose,
+  facing,
+  fiend,
+  frameName,
+  newEnemy,
+} from "./anim";
+import { FIEND_GLOW } from "./art";
 import type { Scenery } from "./scenery";
-import { VIEW_SCALE, toScreen } from "./view";
+import { toScreen } from "./view";
 
 /** An enemy as the renderer needs it, from the local world or from the server. */
 export interface EnemyView {
@@ -39,10 +50,12 @@ export interface ShotView {
 const WARNING = 0xff1f4b;
 const FLASH_MS = 100;
 const BURST_MS = 200;
-const LOOKS: Record<number, { frame: string; height: number }> = {
-  [EnemyType.Mudling]: { frame: "mudling", height: 32 },
-  [EnemyType.Puffcap]: { frame: "puffcap", height: 36 },
-  [EnemyType.Boulderback]: { frame: "boulderback", height: 52 },
+/** Size of the shadow, and the height of the figure for its health bar. */
+const LOOKS: Record<Figure, { shadow: number; height: number }> = {
+  warrior: { shadow: 0.6, height: 90 },
+  mudling: { shadow: 0.6, height: 40 },
+  puffcap: { shadow: 0.55, height: 70 },
+  boulderback: { shadow: 0.95, height: 84 },
 };
 
 /** Screen points of an arc of a circle on the floor. */
@@ -72,6 +85,7 @@ interface Memory {
   health: number;
   flashUntil: number;
   attack: Attack | undefined;
+  pose: EnemyMemory;
 }
 
 export class EnemyRenderer {
@@ -116,6 +130,7 @@ export class EnemyRenderer {
         health: enemy.health,
         flashUntil: 0,
         attack: undefined,
+        pose: newEnemy(enemy.x, enemy.y),
       };
       this.seen.set(enemy.id, memory);
       if (enemy.health < memory.health) memory.flashUntil = now + FLASH_MS;
@@ -125,9 +140,11 @@ export class EnemyRenderer {
         memory.attack ??= { x: enemy.x, y: enemy.y, facing: enemy.facing, from: tick };
       } else if (enemy.state !== EnemyState.Charge) memory.attack = undefined;
       if (memory.attack) this.telegraph(enemy.type, memory.attack, tick - memory.attack.from);
+      const look = toScreen(Math.cos(enemy.facing), Math.sin(enemy.facing));
+      const pose = enemyPose(memory.pose, enemy, facing(look.x, look.y), tick, now);
       return {
         key: enemy.x + enemy.y,
-        paint: (depth: number) => this.body(i, enemy, depth, memory.flashUntil > now),
+        paint: (depth: number) => this.body(i, enemy, pose, depth, memory.flashUntil > now),
       };
     });
     for (const id of this.seen.keys()) if (!present.has(id)) this.seen.delete(id);
@@ -194,20 +211,23 @@ export class EnemyRenderer {
     }
   }
 
-  private body(index: number, enemy: EnemyView, depth: number, flash: boolean): void {
-    const look = LOOKS[enemy.type];
-    if (!look) return;
-    const image = (this.pool[index] ??= this.scenery.figure(look.frame));
+  private body(index: number, enemy: EnemyView, pose: Pose, depth: number, flash: boolean): void {
+    const figure = fiend(enemy.type);
+    if (!figure) return;
+    const look = LOOKS[figure];
+    const frame = frameName(figure, pose);
+    const image = (this.pool[index] ??= this.scenery.figure(frame, FIEND_GLOW, look.shadow));
+    this.scenery.widen(image, look.shadow);
     const feet = toScreen(enemy.x, enemy.y);
-    const faded = enemy.state === EnemyState.Spawning || enemy.state === EnemyState.Dying;
-    const dying = enemy.state === EnemyState.Dying;
+    const faded = enemy.state === EnemyState.Spawning;
+    // The last frames of dying fade away.
+    const gone = enemy.state === EnemyState.Dying && pose.index === 3;
     image
-      .setFrame(look.frame)
+      .setFrame(frame)
       .setPosition(feet.x, feet.y)
-      .setScale((VIEW_SCALE / 2) * (dying ? 0.6 : 1))
       .setDepth(depth)
       // Without WebGL there is no tint: a hit blinks instead.
-      .setAlpha(faded ? 0.45 : flash && !this.scenery.possible ? 0.5 : 1)
+      .setAlpha(faded ? 0.45 : gone ? 0.5 : flash && !this.scenery.possible ? 0.5 : 1)
       // A flash stays white in the dark.
       .setLighting(this.scenery.lit && !flash)
       .setTint(0xffffff)

@@ -1,5 +1,7 @@
 # Animated heroes and fiends: research (2026-12-22)
 
+**Built (M1-16):** the Warrior and the three M1 fiends, with all motion written in code and no CC0 files; see "The pipeline" in `README.md`. The research below is as it was before that.
+
 **Recommendation:** build heroes and fiends in Blender by script from separate solid parts, in the dungeon's own material recipe. Move two-legged figures with CC0 motion files and odd-shaped fiends with motion written in code. Render to sprites as today. This costs nothing in fees, keeps decision D6, and a trial of it already looked at home in the game.
 
 The PixelLab route the owner asked about is possible, but only its still images help. Its animation cannot be moved onto a Blender model in any useful way (see "PixelLab first, then Blender").

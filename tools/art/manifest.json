@@ -1,4 +1,79 @@
 {
-  "version": 1,
-  "assets": []
+  "version": 2,
+  "assets": [
+    {
+      "id": "crypt",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "crypt.py",
+      "prompt": "low warm-brown dungeon: flagstones, walls of hewn blocks, doors, braziers, torches, decoration, barrels, crates, finds and spike traps",
+      "status": "done"
+    },
+    {
+      "id": "warrior",
+      "kind": "character",
+      "milestone": "M1",
+      "script": "warrior.py",
+      "prompt": "barrel-chested knight in steel: pot helm with a tall comb, wide shoulder plates, round shield, broad sword, cloak; comb, surcoat, shoulder caps, shield and cloak in the player's colour",
+      "scale": 0.55,
+      "samples": 32,
+      "directions": 8,
+      "animations": {
+        "idle": 4,
+        "run": 8,
+        "swing": 6,
+        "down": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "mudling",
+      "kind": "enemy",
+      "milestone": "M1",
+      "script": "fiends.py",
+      "prompt": "small and wide: a round clod of teal bog clay with slate tiles on its back, heavy fists, amber eyes, three pale teeth",
+      "scale": 0.68,
+      "samples": 32,
+      "directions": 8,
+      "animations": {
+        "walk": 8,
+        "attack": 8,
+        "die": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "puffcap",
+      "kind": "enemy",
+      "milestone": "M1",
+      "script": "fiends.py",
+      "prompt": "tall under a wide dome: a pale stalk with a crooked violet bell cap, a ragged rim and lime spore pods, stubby feet, a round mouth that spits spores",
+      "scale": 0.72,
+      "samples": 32,
+      "directions": 8,
+      "animations": {
+        "walk": 8,
+        "attack": 8,
+        "die": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "boulderback",
+      "kind": "enemy",
+      "milestone": "M1",
+      "script": "fiends.py",
+      "prompt": "big, low and four-legged: a shell of indigo rocks with cyan crystals, a pale bone brow with two horns, cyan eyes",
+      "scale": 0.88,
+      "samples": 32,
+      "directions": 8,
+      "animations": {
+        "walk": 8,
+        "attack": 8,
+        "charge": 4,
+        "die": 4
+      },
+      "status": "done"
+    }
+  ]
 }

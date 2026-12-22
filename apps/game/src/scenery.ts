@@ -108,10 +108,11 @@ const LIGHT_PATCHES = [
     "finalColor += (attenuation * diffuse) * light.intensity;",
     "finalColor += attenuation * mix(vec3(1.0, 0.76, 0.5), vec3(1.0), attenuation) * diffuse * light.intensity;",
   ],
-  // Strong light bends towards a limit instead of washing the colours out.
+  // Strong light bends towards a limit instead of washing the colours out. Figures also have a
+  // floor under their light, carried in the second tint (art.ts); it is black on all else.
   [
     "vec4 colorOutput = vec4(uAmbientLightColor + finalColor, 1.0);",
-    "vec4 colorOutput = vec4(uAmbientLightColor + finalColor / (1.0 + 0.3 * finalColor), 1.0);",
+    "vec4 colorOutput = vec4(max(uAmbientLightColor + finalColor / (1.0 + 0.3 * finalColor), outTintEffect.bgr), 1.0);",
   ],
 ] as const;
 
@@ -151,8 +152,13 @@ export class Scenery {
   private doors: Swing[] = [];
   private swungAt = 0;
   private blocks = new Map<string, Block>();
-  /** The figures, each with the soft shadow at its feet. */
-  private readonly figures = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Image>();
+  /** The figures, each with the soft shadow at its feet and that shadow's size. */
+  private readonly figures = new Map<
+    Phaser.GameObjects.Image,
+    { shadow: Phaser.GameObjects.Image; wide: number }
+  >();
+  /** The cloth in the player's colour that lies over each hero. */
+  private readonly cloths: Phaser.GameObjects.Image[] = [];
   private burning: Burning[] = [];
   private heroLight: Phaser.GameObjects.Light | undefined;
   /** False without WebGL: no lighting and no tint. */
@@ -410,19 +416,31 @@ export class Scenery {
     texture.refresh();
   }
 
-  /** A figure that is lit like the room. Characters stay a little brighter than the floor. */
-  figure(frame: string): Phaser.GameObjects.Image {
-    const image = sprite(this.scene, frame).setLighting(this.lit);
+  /** A figure that is lit like the room, never darker than `glow`, on a soft shadow. */
+  figure(frame: string, glow: number, wide: number): Phaser.GameObjects.Image {
+    const image = sprite(this.scene, frame).setLighting(this.lit).setTint2(glow);
     const shadow = sprite(this.scene, "shade").setDepth(SHADE_DEPTH).setLighting(this.lit);
-    this.figures.set(image, shadow.setVisible(false));
+    this.figures.set(image, { shadow: shadow.setVisible(false), wide });
+    return image;
+  }
+
+  /** For a figure that shows another kind of creature now. */
+  widen(image: Phaser.GameObjects.Image, wide: number): void {
+    const figure = this.figures.get(image);
+    if (figure) figure.wide = wide;
+  }
+
+  /** A second picture over a figure, tinted by the caller. */
+  cloth(frame: string, glow: number): Phaser.GameObjects.Image {
+    const image = sprite(this.scene, frame).setLighting(this.lit).setTint2(glow);
+    this.cloths.push(image);
     return image;
   }
 
   private groundFigures(): void {
-    for (const [figure, shadow] of this.figures) {
+    for (const [figure, { shadow, wide }] of this.figures) {
       shadow.setVisible(figure.visible);
       if (!figure.visible) continue;
-      const wide = Math.min((figure.frame.width / 60) * 0.55, 0.95);
       shadow.setPosition(figure.x, figure.y).setScale(wide).setAlpha(figure.alpha);
     }
   }
@@ -436,7 +454,11 @@ export class Scenery {
       const unlit = image.frame.name.startsWith("flame") ? NO_TINT : UNLIT_ROOM_TINT;
       image.setLighting(this.lit).setTint(this.lit ? tint : unlit);
     }
-    for (const pair of this.figures) for (const image of pair) image.setLighting(this.lit);
+    for (const [figure, { shadow }] of this.figures) {
+      figure.setLighting(this.lit);
+      shadow.setLighting(this.lit);
+    }
+    for (const image of this.cloths) image.setLighting(this.lit);
     for (const block of this.blocks.values()) this.show(block, block.visible);
   }
 

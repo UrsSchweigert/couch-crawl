@@ -1,14 +1,105 @@
-import { describe, expect, it, vi } from "vitest";
+import { Action, DYING_TICKS, ENEMY_KINDS, EnemyState, EnemyType } from "@couch-crawl/sim";
+import { describe, expect, it } from "vitest";
+import { CLIPS, enemyPose, facing, frameName, heroPose, newEnemy, newHero } from "../src/anim";
 
-vi.mock("phaser", () => ({ default: {} }));
-const { heroFrame } = await import("../src/art");
+describe("sprite directions", () => {
+  it("face the way somebody aims on screen", () => {
+    expect(facing(0, 1)).toBe(0);
+    expect(facing(1, 0)).toBe(2);
+    expect(facing(0, -1)).toBe(4);
+    expect(facing(-1, 0)).toBe(6);
+    expect(facing(-1, 1)).toBe(7);
+  });
 
-describe("hero sprites", () => {
-  it("face the way the hero aims on screen", () => {
-    expect(heroFrame(0, 1)).toBe("hero0");
-    expect(heroFrame(1, 0)).toBe("hero2");
-    expect(heroFrame(0, -1)).toBe("hero4");
-    expect(heroFrame(-1, 0)).toBe("hero6");
-    expect(heroFrame(-1, 1)).toBe("hero7");
+  it("name their frames as the atlas does", () => {
+    expect(frameName("warrior", { clip: "run", direction: 3, index: 5 })).toBe("warrior_run_3_05");
+  });
+});
+
+const still = { slot: 0, x: 100, y: 100, action: 0, health: 100, aim: 2 };
+
+describe("the Warrior's picture", () => {
+  it("idles while standing and runs where it goes, not where it aims", () => {
+    const memory = newHero(100, 100);
+    expect(heroPose(memory, still, 1000)).toMatchObject({ clip: "idle", direction: 2 });
+    const run = heroPose(memory, { ...still, x: 103, heading: 7 }, 1016);
+    expect(run).toMatchObject({ clip: "run", direction: 7 });
+    // A frame that repeats the position is still running, the same way.
+    expect(heroPose(memory, { ...still, x: 103 }, 1033)).toMatchObject({
+      clip: "run",
+      direction: 7,
+    });
+    expect(heroPose(memory, { ...still, x: 103 }, 1300).clip).toBe("idle");
+  });
+
+  it("steps with the distance covered", () => {
+    const memory = newHero(0, 0);
+    const frames = new Set<number>();
+    for (let i = 1; i <= 30; i++) {
+      frames.add(heroPose(memory, { ...still, x: i * 3, y: 0, heading: 1 }, i * 16).index);
+    }
+    expect(frames.size).toBe(CLIPS.warrior.run);
+  });
+
+  it("starts a Swing at the strike and ends it within a quarter second", () => {
+    const memory = newHero(100, 100);
+    const swing = { ...still, action: Action.Swing };
+    expect(heroPose(memory, swing, 1000)).toMatchObject({ clip: "swing", index: 0, direction: 2 });
+    expect(heroPose(memory, swing, 1200).index).toBeGreaterThan(3);
+    expect(heroPose(memory, swing, 1250).clip).toBe("idle");
+  });
+
+  it("turns once round for the sweep", () => {
+    const memory = newHero(100, 100);
+    const sweep = { ...still, action: Action.BigSweep };
+    const seen = new Set<number>();
+    for (let t = 0; t < 230; t += 8) seen.add(heroPose(memory, sweep, 1000 + t).direction);
+    expect(seen.size).toBe(8);
+  });
+
+  it("falls once and stays down", () => {
+    const memory = newHero(100, 100);
+    const down = { ...still, health: 0 };
+    expect(heroPose(memory, down, 1000)).toMatchObject({ clip: "down", index: 0 });
+    expect(heroPose(memory, down, 9000).index).toBe(CLIPS.warrior.down - 1);
+    expect(heroPose(memory, still, 9016).clip).toBe("idle");
+  });
+});
+
+describe("a fiend's picture", () => {
+  const at = (type: number, state: number) => ({ type, x: 0, y: 0, state });
+  const mudling = EnemyType.Mudling;
+  const windup = ENEMY_KINDS[1].windup;
+
+  it("raises early, holds, and strikes on the hit", () => {
+    const memory = newEnemy(0, 0);
+    const pose = (state: number, tick: number) =>
+      enemyPose(memory, at(mudling, state), 0, tick, tick * 16);
+    expect(pose(EnemyState.Windup, 0)).toMatchObject({ clip: "attack", index: 0 });
+    expect(pose(EnemyState.Windup, windup / 2).index).toBe(2);
+    expect(pose(EnemyState.Windup, windup - 1).index).toBe(3);
+    expect(pose(EnemyState.Recover, windup)).toMatchObject({ clip: "attack", index: 4 });
+    expect(pose(EnemyState.Recover, windup + 40)).toMatchObject({ clip: "walk", index: 0 });
+  });
+
+  it("does not strike when the windup was cut short", () => {
+    const memory = newEnemy(0, 0);
+    enemyPose(memory, at(mudling, EnemyState.Windup), 0, 0, 0);
+    expect(enemyPose(memory, at(mudling, EnemyState.Recover), 0, 5, 80).clip).toBe("walk");
+  });
+
+  it("charges and then stands dazed", () => {
+    const memory = newEnemy(0, 0);
+    const rock = EnemyType.Boulderback;
+    expect(enemyPose(memory, at(rock, EnemyState.Charge), 0, 0, 0).clip).toBe("charge");
+    expect(enemyPose(memory, at(rock, EnemyState.Recover), 0, 30, 500).index).toBe(4);
+    expect(enemyPose(memory, at(rock, EnemyState.Recover), 0, 80, 1300).index).toBeGreaterThan(5);
+  });
+
+  it("dies through all its frames in the time it has", () => {
+    const memory = newEnemy(0, 0);
+    const dying = at(mudling, EnemyState.Dying);
+    expect(enemyPose(memory, dying, 0, 100, 0)).toMatchObject({ clip: "die", index: 0 });
+    expect(enemyPose(memory, dying, 0, 100 + DYING_TICKS, 300).index).toBe(3);
   });
 });

@@ -1,0 +1,232 @@
+/**
+ * Which picture of a hero or fiend to show: clip, direction and frame, from what the snapshot
+ * says and what was seen before. Nothing here changes the simulation. No Phaser.
+ */
+import { Action, DYING_TICKS, ENEMY_KINDS, EnemyState, EnemyType } from "@couch-crawl/sim";
+
+/** Frames of every clip, as rendered (tools/art/manifest.json; a test keeps them equal). */
+export const CLIPS = {
+  warrior: { idle: 4, run: 8, swing: 6, down: 4 },
+  mudling: { walk: 8, attack: 8, die: 4 },
+  puffcap: { walk: 8, attack: 8, die: 4 },
+  boulderback: { walk: 8, attack: 8, charge: 4, die: 4 },
+} as const;
+export type Figure = keyof typeof CLIPS;
+
+export interface Pose {
+  clip: string;
+  /** 0 faces down the screen, each next one an eighth of a turn further through the right. */
+  direction: number;
+  index: number;
+}
+
+/** The sprite direction that looks along a screen direction. */
+export function facing(screenX: number, screenY: number): number {
+  const eighths = Math.round((Math.PI / 2 - Math.atan2(screenY, screenX)) / (Math.PI / 4));
+  return ((eighths % 8) + 8) % 8;
+}
+
+export function frameName(figure: Figure, pose: Pose): string {
+  const index = String(pose.index).padStart(2, "0");
+  return `${figure}_${pose.clip}_${pose.direction}_${index}`;
+}
+
+/** World units covered by one round of the step cycle. */
+const STRIDE: Record<Figure, number> = {
+  warrior: 60,
+  mudling: 34,
+  puffcap: 32,
+  boulderback: 48,
+};
+/** Longer jumps are a respawn or a new floor, not steps. */
+const JUMP = 60;
+/** Without a step for this long a figure stands: snapshots can repeat a position. */
+const STILL_MS = 100;
+
+/** What is remembered of a figure to tell whether, and how far, it has walked. */
+export interface Steps {
+  x: number;
+  y: number;
+  walked: number;
+  movedAt: number;
+}
+
+export function newSteps(x: number, y: number): Steps {
+  return { x, y, walked: 0, movedAt: -Infinity };
+}
+
+/** Takes in a new position. The frame of the walk, or undefined when standing. */
+export function walk(
+  steps: Steps,
+  figure: Figure,
+  x: number,
+  y: number,
+  now: number,
+): number | undefined {
+  const distance = Math.hypot(x - steps.x, y - steps.y);
+  steps.x = x;
+  steps.y = y;
+  if (distance > 0.05 && distance < JUMP) {
+    steps.walked += distance;
+    steps.movedAt = now;
+  }
+  if (now - steps.movedAt > STILL_MS) return undefined;
+  return Math.floor((steps.walked / STRIDE[figure]) * 8) % 8;
+}
+
+export const SWING_MS = 230;
+const IDLE_MS = 260;
+const FALL_MS = 120;
+
+export interface HeroMemory extends Steps {
+  action: number;
+  /** When the running blow started. */
+  struckAt: number;
+  /** When the hero went down, or undefined while up. */
+  downAt: number | undefined;
+  direction: number;
+  /** The last way the hero was seen to move. */
+  heading: number | undefined;
+}
+
+export function newHero(x: number, y: number): HeroMemory {
+  return {
+    ...newSteps(x, y),
+    action: 0,
+    struckAt: -Infinity,
+    downAt: undefined,
+    direction: 0,
+    heading: undefined,
+  };
+}
+
+export interface HeroNow {
+  slot: number;
+  x: number;
+  y: number;
+  action: number;
+  health: number;
+  /** Sprite direction of the aim. */
+  aim: number;
+  /** Sprite direction of the way the hero is moving, if the caller knows it moves. */
+  heading?: number;
+}
+
+/**
+ * A Swing hits the moment it is pressed, so the picture starts at the strike. The sweep turns
+ * once round. A running hero faces where they run, a standing or striking one where they aim.
+ */
+export function heroPose(memory: HeroMemory, hero: HeroNow, now: number): Pose {
+  const step = walk(memory, "warrior", hero.x, hero.y, now);
+  const strikes = hero.action !== Action.None && hero.action !== Action.Dodge;
+  if (strikes && hero.action !== Action.PepTalk && hero.action !== memory.action) {
+    memory.struckAt = now;
+  }
+  memory.action = hero.action;
+  memory.heading = hero.heading ?? memory.heading;
+
+  if (hero.health <= 0) {
+    memory.downAt ??= now;
+    const index = Math.min(Math.floor((now - memory.downAt) / FALL_MS), CLIPS.warrior.down - 1);
+    return { clip: "down", direction: memory.direction, index };
+  }
+  memory.downAt = undefined;
+
+  const since = now - memory.struckAt;
+  if (since < SWING_MS) {
+    const share = since / SWING_MS;
+    const spin = hero.action === Action.BigSweep ? Math.floor(share * 8) : 0;
+    memory.direction = hero.aim;
+    return {
+      clip: "swing",
+      direction: (hero.aim + spin) % 8,
+      index: Math.floor(share * CLIPS.warrior.swing),
+    };
+  }
+  if (step === undefined) memory.heading = hero.heading;
+  if (step !== undefined) {
+    memory.direction = memory.heading ?? hero.aim;
+    return { clip: "run", direction: memory.direction, index: step };
+  }
+  memory.direction = hero.aim;
+  const index = (Math.floor(now / IDLE_MS) + hero.slot) % CLIPS.warrior.idle;
+  return { clip: "idle", direction: hero.aim, index };
+}
+
+export interface EnemyMemory extends Steps {
+  state: number;
+  /** Tick on which this state was first seen. */
+  since: number;
+  /** How the last attack went before recovering: run its course, cut short, or a charge. */
+  after: "strike" | "cut" | "charge" | undefined;
+}
+
+export function newEnemy(x: number, y: number): EnemyMemory {
+  return { ...newSteps(x, y), state: EnemyState.Walk, since: 0, after: undefined };
+}
+
+const FIENDS: Record<number, Figure> = {
+  [EnemyType.Mudling]: "mudling",
+  [EnemyType.Puffcap]: "puffcap",
+  [EnemyType.Boulderback]: "boulderback",
+};
+
+export function fiend(type: number): Figure | undefined {
+  return FIENDS[type];
+}
+
+/** Ticks after the hit at which each strike and settle frame of an attack ends. */
+const STRIKE_ENDS = [6, 12, 20, 32];
+
+/**
+ * The windup raises early and holds, so that the strike falls on the hit; the strike and the
+ * settling play during the recovery.
+ */
+export function enemyPose(
+  memory: EnemyMemory,
+  enemy: { type: number; x: number; y: number; state: number },
+  direction: number,
+  tick: number,
+  now: number,
+): Pose {
+  const figure = FIENDS[enemy.type] ?? "mudling";
+  const step = walk(memory, figure, enemy.x, enemy.y, now);
+  const windup = ENEMY_KINDS[enemy.type as 1 | 2 | 3]?.windup ?? 1;
+  if (enemy.state !== memory.state) {
+    if (enemy.state === EnemyState.Recover) {
+      if (memory.state === EnemyState.Charge) memory.after = "charge";
+      else if (memory.state !== EnemyState.Windup) memory.after = undefined;
+      else memory.after = tick - memory.since >= windup * 0.75 ? "strike" : "cut";
+    }
+    memory.state = enemy.state;
+    memory.since = tick;
+  }
+  const ticks = tick - memory.since;
+  const pose = (clip: string, index: number): Pose => ({ clip, direction, index });
+
+  switch (enemy.state) {
+    case EnemyState.Dying:
+      return pose("die", Math.min(Math.floor((ticks * 4) / DYING_TICKS), 3));
+    case EnemyState.Windup: {
+      const share = ticks / windup;
+      return pose("attack", share < 0.15 ? 0 : share < 0.35 ? 1 : share < 0.85 ? 2 : 3);
+    }
+    case EnemyState.Charge:
+      return pose("charge", Math.floor(ticks / 4) % CLIPS.boulderback.charge);
+    case EnemyState.Recover: {
+      // A Boulderback stands dazed after its charge, swaying.
+      if (memory.after === "charge") {
+        if (ticks < 10) return pose("attack", 4);
+        if (ticks < 20) return pose("attack", 5);
+        return pose("attack", 6 + (Math.floor(ticks / 15) % 2));
+      }
+      const stage = STRIKE_ENDS.findIndex((end) => ticks < end);
+      if (memory.after === "strike" && stage >= 0) return pose("attack", 4 + stage);
+      return pose("walk", 0);
+    }
+    case EnemyState.Spawning:
+      return pose("walk", 0);
+    default:
+      return pose("walk", step ?? 0);
+  }
+}

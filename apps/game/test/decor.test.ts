@@ -1,6 +1,6 @@
 import { DOOR_REACH, HERO_RADIUS, generateFloor, isSolidAt } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
-import atlas from "../public/assets/spike/atlas.json";
+import atlas from "../public/assets/atlas/atlas.json";
 import { decorations, fires, floorFrame, floorShade, wallFrame } from "../src/decor";
 import { isDrawn } from "../src/wallShape";
 

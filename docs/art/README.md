@@ -9,17 +9,33 @@ The owner chose look **D**: a lit toy diorama, rendered from Blender into isomet
 | `mock_comparison.png` | A to D: pixel art and pre-rendered looks compared |
 | `mock_comparison_nonpixel.png` | D to G: toy, clay, toon and flat looks compared |
 
-The mock scenes are composed outside the game, and their torch light is simulated. The same look was then tried in the game (below). The scripts that made them are in `tools/blender/study/`. They are experiments, not the asset pipeline (task M1-16).
+The mock scenes are composed outside the game, and their torch light is simulated. The same look was then tried in the game (below). The scripts that made them are in `tools/blender/study/`. They are experiments; the asset pipeline is described below (`study/gen.py` also gives the pipeline its camera and builders).
 
 ## Lighting in the game (M1-10a)
 
-- One atlas and one matching normal atlas (`tools/blender/spike_tiles.py` with the builders in `stonework.py`, then `pack_spike.py`), stored as WebP. With lighting on, Phaser draws one texture per call, so everything lit must share an atlas.
+- One atlas and one matching normal atlas for the room and the figures (see "The pipeline"), stored as WebP. With lighting on, Phaser draws one texture per call, so everything lit must share an atlas.
 - The client patches four lines of Phaser's light shader (`LIGHT_PATCHES` in `apps/game/src/scenery.ts`): the vertical distance counts twice, which gives elliptical pools on the floor; light reaches a little round edges; the rim of a pool is redder than its middle; strong light bends towards a limit instead of washing out. Check them when Phaser is updated; the console warns if a line is gone.
 - Canvas 1280 by 720, linear filtering, tiles 160 pixels wide.
 - Lighting goes off by itself when the mean frame time of 120 frames is over 22 ms, and the L key or `?lights=off` switches it by hand. `?stress` fills the room with 10 heroes and 100 enemies; `?perf` shows frame times.
 - Known limits of the spike: a browser that caps itself at 30 frames a second (energy saver) also switches lighting off. Without WebGL the unlit room is not toned down.
 - Enemy sprites are not mirrored: a flipped sprite is lit from the wrong side, so M1-16 renders the directions.
-- Open for M1-16: figures in dark corners are hard to see; characters should stay partly unlit, as in the mock.
+- Figures have a minimum brightness, so heroes are found beyond the own hero's light: a second tint (`setTint2`, unused by the normal tint mode) carries the floor value into the patched light shader (`HERO_GLOW`, `FIEND_GLOW` in `apps/game/src/art.ts`). The room has none.
+
+## The pipeline (M1-16)
+
+`tools/art/manifest.json` lists what is rendered, in the order it is needed; `tools/art/style.json` is the style lock. All of it is Blender by script, with no paid service and no third-party model or motion.
+
+```
+blender -b --factory-startup -P tools/blender/render.py -- 160   # out/<id>/, not in git
+python3 tools/blender/pack.py                                    # apps/game/public/assets/atlas/
+```
+
+`render.py` skips an entry whose description and scripts have not changed; `ONLY='mudling_attack_.*'` renders some frames again, `ID=warrior` one entry, `FORCE=1` everything. Run one Blender at a time. `stage.py` holds camera, lights and materials for all, `crypt.py` the room's pictures (builders in `stonework.py`), `parts.py` the building blocks of figures, `warrior.py` and `fiends.py` the figures and their motion. `pack.py` needs Pillow and numpy, prints the atlas size and fails over 4096 pixels. `tools/art/test/atlas.test.ts` checks the packed atlas against the manifest.
+
+- **Figures** are separate solid parts on joints, moved by formulas. Frames are named `<id>_<clip>_<direction>_<index>`; `apps/game/src/anim.ts` picks them from the snapshot (state, action, movement), so nothing in the simulation or protocol changed.
+- **Player colour.** A hero's cloth (comb, shoulder caps, surcoat, shield, cloak) is rendered a second time by itself in white (`..._c`) and drawn over the figure, tinted.
+- **Fiends** wear hues the crypt does not have, with a pale rim and glowing eyes: a teal Mudling (small and wide), a violet Puffcap (tall under a crooked bell cap), an indigo Boulderback with cyan crystals and a bone brow (big and low).
+- **Timing.** A Swing's picture starts at the strike and lasts 230 ms. A windup raises early and holds; the strike frames play at the start of the recovery, on the hit.
 
 ## Biomes and their life
 

@@ -19,7 +19,8 @@
     "dev": "concurrently -k -n server,game,admin \"npm run dev -w @couch-crawl/game-server\" \"npm run dev -w @couch-crawl/game\" \"npm run dev -w @couch-crawl/admin\"",
     "build": "npm run build -w @couch-crawl/game -w @couch-crawl/admin",
     "e2e": "playwright test",
-    "soak": "tsx tools/playtest/run.ts"
+    "soak": "tsx tools/playtest/run.ts",
+    "audio:check": "tsx tools/audio/check.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

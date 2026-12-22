@@ -1,0 +1,45 @@
+"""Renders what tools/art/manifest.json lists, into tools/blender/out/<id>/. An entry whose
+description and scripts have not changed since its last full render is skipped.
+
+Run one at a time:  blender -b --factory-startup -P tools/blender/render.py -- 160
+ONLY=<regular expression> renders the matching frames of the matching entries again, ID=<id>
+one entry, FORCE=1 everything. Then: python3 tools/blender/pack.py"""
+import hashlib
+import json
+import os
+import re
+import time
+
+from mathutils import Euler
+
+STAGE_FILE = __file__
+_here = os.path.dirname(os.path.abspath(__file__))
+exec(compile(open(os.path.join(_here, "stage.py")).read(), "stage.py", "exec"), globals())
+include("parts.py")
+
+manifest = json.load(open(os.path.join(HERE, "..", "art", "manifest.json")))
+style = json.load(open(os.path.join(HERE, "..", "art", "style.json")))
+assert W == style["tileWidth"], f"render with -- {style['tileWidth']}"
+SHARED = ["stage.py", "parts.py", "stonework.py", "study/gen.py"]
+only = re.compile(os.environ["ONLY"]) if os.environ.get("ONLY") else None
+
+for entry in manifest["assets"]:
+    if os.environ.get("ID") and entry["id"] != os.environ["ID"]:
+        continue
+    out = os.path.join(HERE, "out", entry["id"])
+    os.makedirs(out, exist_ok=True)
+    stamp = hashlib.sha256(json.dumps([entry, style], sort_keys=True).encode())
+    for name in SHARED + [entry["script"]]:
+        stamp.update(open(os.path.join(HERE, name), "rb").read())
+    stamp_file = os.path.join(out, "stamp")
+    if not (only or os.environ.get("FORCE")) and os.path.exists(stamp_file):
+        if open(stamp_file).read() == stamp.hexdigest():
+            print("UNCHANGED", entry["id"])
+            continue
+    started = time.time()
+    clear()
+    include(entry["script"])
+    render_entry(entry, out, only)
+    if not only:
+        open(stamp_file, "w").write(stamp.hexdigest())
+    print("RENDERED", entry["id"], round(time.time() - started), "s", flush=True)

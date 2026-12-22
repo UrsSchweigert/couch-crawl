@@ -27,7 +27,8 @@ import {
   type Room,
   type World,
 } from "@couch-crawl/sim";
-import { heroFrame, preloadArt } from "./art";
+import { type HeroMemory, facing, frameName, heroPose, newHero } from "./anim";
+import { HERO_GLOW, preloadArt } from "./art";
 import { wantsOnline } from "./connect";
 import { EnemyRenderer, type EnemyView, type ShotView } from "./enemyView";
 import { LootView, type LootState } from "./lootView";
@@ -35,6 +36,9 @@ import { announcement, reviveProgress, timeWarning } from "./downed";
 import { FrameMeter } from "./frameMeter";
 import { Hud, type OwnState } from "./hud";
 import { joinFromAddress } from "./join";
+import { GameAudio } from "./sound";
+import { Effects } from "./effects";
+import { HudIcons } from "./effectsIcons";
 import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
 import { isGameKey, sampleInput } from "./input";
@@ -77,6 +81,8 @@ class GameScene extends Phaser.Scene {
   private exit!: Phaser.GameObjects.Graphics;
   /** One per slot. */
   private bodies: Phaser.GameObjects.Image[] = [];
+  private cloths: Phaser.GameObjects.Image[] = [];
+  private heroMemory: (HeroMemory | undefined)[] = [];
   /** The line that shows where each hero aims. */
   private aims: Phaser.GameObjects.Graphics[] = [];
   private scenery!: Scenery;
@@ -105,6 +111,9 @@ class GameScene extends Phaser.Scene {
   private botSlots: number[] = [];
   private online = false;
   private net: ClientNet | undefined;
+  private audio!: GameAudio;
+  private effects!: Effects;
+  private icons!: HudIcons;
   private connectError = "";
 
   constructor() {
@@ -116,6 +125,8 @@ class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.audio = new GameAudio();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.audio.dispose());
     const seed = Date.now() >>> 0;
     this.world = createWorld(seed, generateFloor(seed));
     this.online = wantsOnline();
@@ -148,7 +159,12 @@ class GameScene extends Phaser.Scene {
     this.rings = this.add.graphics().setDepth(MARK_DEPTH);
     this.enemies = new EnemyRenderer(this, this.scenery, MARK_DEPTH + 1);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
-      this.bodies.push(this.scenery.figure("hero0").setVisible(false));
+      const frame = "warrior_idle_0_00";
+      this.bodies.push(this.scenery.figure(frame, HERO_GLOW, 0.6).setVisible(false));
+      const color = PLAYER_COLORS[slot] ?? 0xffffff;
+      this.cloths.push(
+        this.scenery.cloth(`${frame}_c`, HERO_GLOW).setTint(color).setVisible(false),
+      );
       this.aims.push(this.add.graphics());
     }
     this.minimap = this.add
@@ -189,6 +205,8 @@ class GameScene extends Phaser.Scene {
     const scout = new URLSearchParams(location.search).has("scout") && import.meta.env.DEV;
     this.loot = new LootView(this, () => this.scenery.lit, scout);
     this.hud = new Hud(this, SCREEN_WIDTH, SCREEN_HEIGHT, HUD_DEPTH);
+    this.effects = new Effects(this);
+    this.icons = new HudIcons(this, SCREEN_WIDTH, SCREEN_HEIGHT, HUD_DEPTH);
 
     this.banner = this.add
       .text(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 4, "", {
@@ -294,7 +312,7 @@ class GameScene extends Phaser.Scene {
     this.overTicks = 0;
     const seed = (this.world.seed + 1) >>> 0;
     const old = this.world;
-    this.world = createWorld(seed, generateFloor(seed));
+    this.world = createWorld(seed, generateFloor(seed), this.world.difficulty);
     this.world.spawnPacks = old.spawnPacks;
     for (const hero of old.heroes) if (hero) addHero(this.world, hero.slot);
   }
@@ -501,12 +519,31 @@ class GameScene extends Phaser.Scene {
 
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
       this.bodies[slot]?.setVisible(false);
+      this.cloths[slot]?.setVisible(false);
       this.aims[slot]?.clear();
       this.labels[slot]?.setVisible(false);
       this.names[slot]?.setVisible(false);
     }
     // Further down the screen is nearer to the viewer, so it is drawn later.
     const { enemies, shots } = this.enemyViews();
+    const { gold, items } = this.lootState();
+    this.audio.frame({
+      floor: this.room().walls,
+      ownSlot,
+      heroes: views,
+      enemies,
+      gold,
+      items,
+      exitOpen: this.exitOpen(),
+      cleared: this.cleared(),
+      over: this.over(),
+    });
+    this.effects.frame(
+      { floor: this.room().walls, ownSlot, heroes: views, enemies, shots, over: this.over() },
+      this.online ? (this.net?.timerTick() ?? 0) : this.world.tick,
+      time,
+      this.scenery.lit ? 1 : 0.5,
+    );
     const drawables = [
       ...this.enemies.draw(
         enemies,
@@ -518,7 +555,7 @@ class GameScene extends Phaser.Scene {
         paint: (depth: number) => {
           this.drawAction(hero, hero.slot === ownSlot);
           if (hero.health === 0) this.drawRevive(hero);
-          this.drawHero(hero, depth);
+          this.drawHero(hero, depth, time);
         },
       })),
     ];
@@ -558,6 +595,7 @@ class GameScene extends Phaser.Scene {
         ? "  the exit is open"
         : "  clear the packs";
     this.hud.draw(this.ownState());
+    this.icons.draw(this.ownState());
     this.info.setText(
       `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}${phase}${goal}${timeWarning(net?.secondsLeft())}\n` +
         "click or WASD: move   click an enemy or Space: attack   click a door or E: shut or open   right click: skill at the pointer" +
@@ -568,7 +606,7 @@ class GameScene extends Phaser.Scene {
   }
 
   private perf(): string {
-    const light = `lighting ${this.scenery.lit ? "on" : "off"} (L)`;
+    const light = `sound ${this.audio.muted ? "off" : "on"} (M)  lighting ${this.scenery.lit ? "on" : "off"} (L)`;
     const stats = this.meter.stats();
     if (!stats || !(this.stress || window.location.search.includes("perf"))) return light;
     return (
@@ -679,7 +717,7 @@ class GameScene extends Phaser.Scene {
   }
 
   /** A ring on the floor in the player's colour, the figure, its aim and labels. */
-  private drawHero(hero: HeroView, depth: number): void {
+  private drawHero(hero: HeroView, depth: number, time: number): void {
     const body = this.bodies[hero.slot];
     const g = this.aims[hero.slot];
     if (!body || !g) return;
@@ -691,11 +729,20 @@ class GameScene extends Phaser.Scene {
     this.rings.lineStyle(3, color, 1);
     this.rings.strokeEllipse(feet.x, feet.y, width, width / 2);
     const look = toScreen(hero.aimX, hero.aimY);
-    body
-      .setFrame(heroFrame(look.x, look.y))
+    const memory = (this.heroMemory[hero.slot] ??= newHero(hero.x, hero.y));
+    // The way it has moved since the last frame, on screen.
+    const moved = toScreen(hero.x - memory.x, hero.y - memory.y);
+    const heading = moved.x || moved.y ? facing(moved.x, moved.y) : undefined;
+    const aimed = facing(look.x, look.y);
+    const pose = heroPose(memory, { ...hero, aim: aimed, heading }, time);
+    const frame = frameName("warrior", pose);
+    body.setFrame(frame).setPosition(feet.x, feet.y).setDepth(depth).setVisible(true);
+    this.cloths[hero.slot]
+      ?.setFrame(`${frame}_c`)
       .setPosition(feet.x, feet.y)
-      .setDepth(depth)
-      .setVisible(true);
+      .setDepth(depth + 0.0001)
+      // Without WebGL there is no tint, and untinted cloth would make all heroes alike.
+      .setVisible(this.scenery.possible);
     const reach = HERO_RADIUS * 2.5;
     const aim = toScreen(hero.x + hero.aimX * reach, hero.y + hero.aimY * reach);
     g.setDepth(depth - 0.5);
@@ -703,20 +750,20 @@ class GameScene extends Phaser.Scene {
     g.lineBetween(feet.x, feet.y, aim.x, aim.y);
     if (hero.health < HERO_MAX_HEALTH) {
       // Above the name, and only when there is something to worry about.
-      const top = feet.y - 118;
+      const top = feet.y - 144;
       g.fillStyle(0x000000, 0.75);
       g.fillRect(feet.x - 25, top - 1, 50, 8);
       g.fillStyle(hero.health > HERO_MAX_HEALTH / 3 ? 0x7ddc5a : 0xff5555, 1);
       g.fillRect(feet.x - 24, top, (48 * hero.health) / HERO_MAX_HEALTH, 6);
     }
     this.labels[hero.slot]
-      ?.setPosition(feet.x, feet.y - 84)
+      ?.setPosition(feet.x, feet.y - 110)
       .setDepth(depth + 0.5)
       .setVisible(true);
     const entry = this.net?.roster.find((p) => p.slot === hero.slot);
     if (entry) this.names[hero.slot]?.setText(entry.away ? `${entry.name} (away)` : entry.name);
     this.names[hero.slot]
-      ?.setPosition(feet.x, feet.y - 94)
+      ?.setPosition(feet.x, feet.y - 120)
       .setDepth(depth + 0.5)
       .setVisible(true);
   }

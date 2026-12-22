@@ -1,4 +1,4 @@
-"""Stone, wood and props of the crypt, as builders on top of study/gen.py (spike_tiles.py runs both
+"""Stone, wood and props of the crypt, as builders on top of study/gen.py (stage.py runs both
 in one namespace). Lengths are in floor tiles: a tile is 1, a wall cell 0.5.
 
 Walls run along `s`, show their face towards `t` and rise along `z`. A run along sim x has
@@ -407,7 +407,7 @@ def flagstone(i, j, w, h, seed):
 
 
 def floor_tile(u, v):
-    """Tile (u, v) of the patch with what lies around it; pack_spike.py cuts out the diamond."""
+    """Tile (u, v) of the patch with what lies around it; pack.py cuts out the diamond."""
     n = PATCH * 2
     box((3, 3, 0.06), (0, 0, -0.06), (0.11, 0.095, 0.08))
     cx, cy = u + 0.5, v + 0.5
