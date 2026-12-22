@@ -19,3 +19,11 @@ export function announcement(state: {
   if (state.down) return "YOU ARE DOWN\na teammate revives you by standing next to you";
   return state.cleared ? "FLOOR CLEARED" : "";
 }
+
+/** The last ten minutes of a session, for the line at the top. */
+export function timeWarning(secondsLeft: number | undefined): string {
+  if (secondsLeft === undefined || secondsLeft > 600) return "";
+  return secondsLeft > 60
+    ? `  THE SESSION ENDS IN ${Math.ceil(secondsLeft / 60)} MINUTES`
+    : `  THE SESSION ENDS IN ${secondsLeft} SECONDS`;
+}

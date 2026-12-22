@@ -4,5 +4,7 @@ const server = await startGameServer({
   // Not `PORT`: tools that start `npm run dev` set that for the web app.
   port: Number(process.env.GAME_PORT ?? 8787),
   host: process.env.HOST ?? "127.0.0.1",
+  // There is no payment yet: whoever runs the server says what its sessions may do.
+  plan: process.env.SESSION_PLAN === "team" ? "team" : "trial",
 });
 console.log(`game server listening on port ${server.port}`);

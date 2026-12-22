@@ -16,6 +16,8 @@ export class AdminClient {
   phase: Phase = "lobby";
   locked = false;
   roster: RosterEntry[] = [];
+  /** When the session's time is up, as a `Date.now` time. */
+  endsAt: number | undefined;
   onChange: () => void = () => {};
 
   constructor(
@@ -28,6 +30,8 @@ export class AdminClient {
         this.status = "ready";
         this.phase = message.phase;
         this.locked = message.locked;
+      } else if (message?.type === "timeLeft") {
+        this.endsAt = Date.now() + message.seconds * 1000;
       } else if (message?.type === "roster") this.roster = message.players;
       else if (message?.type === "denied") this.status = "denied";
       else return;

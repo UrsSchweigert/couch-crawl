@@ -37,6 +37,7 @@ import {
   type HeroInput,
   type World,
 } from "@couch-crawl/sim";
+import { PLANS, WARNING_SECONDS, type Plan } from "./limits";
 
 /** Inputs held back to even out network jitter. More than this and the oldest are dropped. */
 export const MAX_QUEUED_INPUTS = 6;
@@ -101,6 +102,17 @@ function takeInput(queue: InputPacket[]): InputPacket | undefined {
 export class Session {
   world: World;
   phase: Phase = "lobby";
+  /** Set by the server when the session is created. */
+  plan: Plan = "team";
+  /**
+   * Milliseconds, for the time limit. The server gives its clock: time passes for a session
+   * that is not ticked, too. Without one, the session's own ticks are counted.
+   */
+  now: () => number = () => (this.ticksRun * 1000) / TICK_RATE;
+  private ticksRun = 0;
+  /** From the first start; restarts, pauses and an empty session do not move it. */
+  private endsAt: number | undefined;
+  private warned = false;
   /** Whether enemies come once the run has started; the server turns this on. */
   spawnPacks = false;
   /** No new players; those who were in can come back. */
@@ -160,8 +172,10 @@ export class Session {
         this.transport.disconnectPeer(peer);
         return;
       }
+      this.checkTime();
       this.admins.add(peer);
       this.sendState(peer);
+      this.sendTimeLeft(peer);
       this.sendRoster();
     } else if (this.admins.has(peer) && message?.type === "admin") {
       this.command(message.command, message.slot);
@@ -199,6 +213,36 @@ export class Session {
     for (const { member } of this.away.values()) addHero(this.world, member.slot);
     for (const member of this.gone.values()) member.left = undefined;
     this.phase = "running";
+    if (this.endsAt === undefined) {
+      this.endsAt = this.now() + PLANS[this.plan].seconds * 1000;
+      this.sendTimeLeft();
+    }
+  }
+
+  private sendTimeLeft(only?: number): void {
+    if (this.endsAt === undefined) return;
+    const seconds = Math.max(Math.ceil((this.endsAt - this.now()) / 1000), 0);
+    const message = encodeMessage({ type: "timeLeft", seconds });
+    const peers = only === undefined ? [...this.players.keys(), ...this.admins] : [only];
+    for (const peer of peers) this.transport.sendReliable(message, peer);
+  }
+
+  /** Warns before the session's time is up, and ends it then. */
+  checkTime(): void {
+    if (this.endsAt === undefined || this.phase === "ended") return;
+    const left = this.endsAt - this.now();
+    if (left <= 0) {
+      this.end();
+      this.sendState();
+    } else if (!this.warned && left <= WARNING_SECONDS * 1000) {
+      this.warned = true;
+      this.sendTimeLeft();
+    }
+  }
+
+  private get full(): boolean {
+    const present = this.world.heroes.filter((hero) => hero !== undefined).length;
+    return present >= PLANS[this.plan].players;
   }
 
   private end(): void {
@@ -239,6 +283,7 @@ export class Session {
       this.refuse(peer, "outdated");
       return;
     }
+    this.checkTime();
     if (this.phase === "ended") {
       this.refuse(peer, "ended");
       return;
@@ -276,6 +321,7 @@ export class Session {
       peer,
     );
     this.sendState(peer);
+    this.sendTimeLeft(peer);
     this.sendRoster();
   }
 
@@ -285,7 +331,7 @@ export class Session {
   }
 
   private newMember(name: string): Member | undefined {
-    const slot = addHero(this.world);
+    const slot = this.full ? -1 : addHero(this.world);
     if (slot === -1) return undefined;
     // Drop in beside the party, not in the middle of the floor.
     const friend = this.players.values().next().value;
@@ -321,7 +367,7 @@ export class Session {
       return waiting.member;
     }
     const member = this.gone.get(token!);
-    if (!member) return undefined;
+    if (!member || this.full) return undefined;
     // The old colour and number if still free, otherwise the next one.
     let slot = addHero(this.world, member.slot);
     if (slot === -1) slot = addHero(this.world);
@@ -433,6 +479,8 @@ export class Session {
       this.pending.delete(peer);
       this.transport.disconnectPeer(peer);
     }
+    this.ticksRun++;
+    this.checkTime();
     if (this.phase === "paused") this.stand();
     else this.advance();
     if (this.world.over && this.phase === "running") {

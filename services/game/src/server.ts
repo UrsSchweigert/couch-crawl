@@ -10,6 +10,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { createServer } from "node:http";
 import { TICK_RATE } from "@couch-crawl/sim";
 import { WebSocketServer } from "ws";
+import type { Plan } from "./limits";
 import { Session } from "./session";
 import { SessionSockets } from "./socketServer";
 
@@ -30,6 +31,8 @@ export interface GameServerOptions {
   emptySessionMs?: number;
   /** Time between pings; a peer that misses one is dropped. */
   heartbeatMs?: number;
+  /** The plan of the sessions created here; a trial until there are credits to check. */
+  plan?: Plan;
 }
 
 export interface GameServer {
@@ -58,6 +61,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     const adminKey = makeToken();
     const session = new Session(code, transport, randomInt(2 ** 32), makeToken, adminKey);
     session.spawnPacks = true;
+    session.plan = options.plan ?? "trial";
+    session.now = () => performance.now();
     sessions.set(code, session);
     emptySince.set(code, performance.now());
     return { code, adminKey };
@@ -117,6 +122,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     last = now;
     for (; owed >= tickMs; owed -= tickMs) {
       for (const [code, session] of sessions) {
+        session.checkTime();
         if (!session.active) continue;
         try {
           session.tick();

@@ -85,6 +85,8 @@ export class ClientNet {
   exitOpen = false;
   cleared = false;
   self: SelfState | undefined;
+  /** Local time at which the session's time is up. */
+  private endsAt: number | undefined;
   private snapshots: Snapshot[] = [];
   /** Local time of server tick 0, smoothed over the arrival times of the snapshots. */
   private clockOffset: number | undefined;
@@ -99,7 +101,8 @@ export class ClientNet {
     transport.onReliable((text) => {
       const message = decodeServerMessage(text);
       if (!message || message.type === "denied") return;
-      if (message.type === "floor") this.setFloor(message);
+      if (message.type === "timeLeft") this.endsAt = this.now() + message.seconds * 1000;
+      else if (message.type === "floor") this.setFloor(message);
       else if (message.type === "state") this.setPhase(message.phase);
       else if (message.type === "roster") this.roster = message.players;
       else if (message.type === "self") this.self = message;
@@ -140,6 +143,12 @@ export class ClientNet {
       if (this.own) this.own.dodgeTicks = 0;
     }
     this.phase = phase;
+  }
+
+  /** Seconds until the session ends, once it has started. */
+  secondsLeft(): number | undefined {
+    if (this.endsAt === undefined) return undefined;
+    return Math.max(Math.ceil((this.endsAt - this.now()) / 1000), 0);
   }
 
   /** The tick cooldowns are counted against. */

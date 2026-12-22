@@ -31,7 +31,7 @@ import { heroFrame, preloadArt } from "./art";
 import { wantsOnline } from "./connect";
 import { EnemyRenderer, type EnemyView, type ShotView } from "./enemyView";
 import { LootView, type LootState } from "./lootView";
-import { announcement, reviveProgress } from "./downed";
+import { announcement, reviveProgress, timeWarning } from "./downed";
 import { FrameMeter } from "./frameMeter";
 import { Hud, type OwnState } from "./hud";
 import { joinFromAddress } from "./join";
@@ -555,7 +555,7 @@ class GameScene extends Phaser.Scene {
         : "  clear the packs";
     this.hud.draw(this.ownState());
     this.info.setText(
-      `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}${phase}${goal}\n` +
+      `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}${phase}${goal}${timeWarning(net?.secondsLeft())}\n` +
         "click or WASD: move   click an enemy or Space: attack   click a door or E: shut or open   right click: skill at the pointer" +
         (this.online ? "" : "   B / N: add or remove bot") +
         `\ngold ${this.lootState().gold}   items ${this.lootState().items}` +

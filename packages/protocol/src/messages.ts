@@ -58,6 +58,8 @@ export type ServerMessage =
   | { type: "welcome"; code: string; slot: number; token: string }
   /** The floor to generate and what has changed on it; sent on joining and on every change. */
   | ({ type: "floor" } & FloorState)
+  /** How long the session still runs; sent once it has started, and again as a warning. */
+  | { type: "timeLeft"; seconds: number }
   /** Sent to everyone when somebody joins, drops or leaves. */
   | { type: "roster"; players: RosterEntry[] }
   /** Sent to one player on every change. */
@@ -153,6 +155,11 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   const refusal = REFUSALS.find((r) => r === m.type);
   if (refusal) return { type: refusal };
   if (m.type === "denied") return { type: "denied" };
+  if (m.type === "timeLeft") {
+    const { seconds } = m;
+    if (!Number.isInteger(seconds) || (seconds as number) < 0) return undefined;
+    return { type: "timeLeft", seconds: seconds as number };
+  }
   if (m.type === "floor") {
     const { seed, open, broken, traps, drops, gold, items } = m;
     const ints = (v: unknown, length?: number): v is number[] =>

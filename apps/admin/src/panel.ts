@@ -76,9 +76,11 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
       over: "Run over: everyone is down",
       ended: "Ended",
     };
+    const minutes = Math.ceil(((client.endsAt ?? Infinity) - Date.now()) / 60_000);
+    const ending = phase !== "ended" && minutes <= 10 ? ` · ends in ${minutes} min` : "";
     header.textContent =
       status === "ready"
-        ? `${words[phase]}${locked ? " · locked" : ""}`
+        ? `${words[phase]}${locked ? " · locked" : ""}${ending}`
         : status === "denied"
           ? "This browser may not control the session."
           : unanswered >= MAX_UNANSWERED
@@ -121,4 +123,8 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
     render();
   }
   open();
+  // The minutes left change without any message.
+  setInterval(() => {
+    if (client.endsAt !== undefined) render();
+  }, 30_000);
 }
