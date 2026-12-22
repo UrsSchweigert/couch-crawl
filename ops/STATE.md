@@ -2,11 +2,11 @@
 
 Updated at the end of every agent run. Keep it under one screen.
 
-- **Current milestone:** M0 Foundation
+- **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
 - **Last completed task:** M1-02 game server (#6)
 - **Next task:** M1-03 snapshot message (#7)
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
-- **Blockers:** none for M1 until the AWS account (M1-18 and the human gate). The M0 gate can be checked once M0-05 (#1) is closed. No `~/.config/couch-crawl/env` yet, so art tasks use placeholders
+- **Blockers:** none for M1 until the AWS account (M1-18 and the human gate). No `~/.config/couch-crawl/env` yet, so art tasks use placeholders
 
 ## Premise change on 2026-12-21
 
