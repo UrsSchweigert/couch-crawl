@@ -13,15 +13,21 @@ import {
   TRAP_WARN_TICKS,
 } from "./constants";
 import { POTION_HEAL, damageHero, heal } from "./abilities";
+import { leaveGear, stepGear } from "./gear";
 import { maxHealth } from "./strength";
 import type { Point } from "./room";
 import type { Hero, World } from "./world";
 
-export const DropKind = { Potion: 0, Gold: 1, Item: 2 } as const;
+export const DropKind = { Potion: 0, Gold: 1, Gear: 2 } as const;
 export type DropKindValue = (typeof DropKind)[keyof typeof DropKind];
 
 export interface Drop extends Point {
   kind: DropKindValue;
+  /** Gear only: whose it is, what it is, and how long until it flies to them. */
+  owner?: number;
+  slot?: number;
+  rarity?: number;
+  ticks?: number;
 }
 
 export const TrapPhase = { Armed: 0, Warning: 1, Up: 2, Resting: 3 } as const;
@@ -39,15 +45,17 @@ export function breakContainer(world: World, index: number, breaker?: Hero): voi
   world.broken[index] = true;
   if (breaker) breaker.stats.barrels++;
   const roll = world.rng.next();
-  const kind =
-    roll < 0.3 ? DropKind.Gold : roll < 0.5 ? DropKind.Potion : roll < 0.6 ? DropKind.Item : -1;
-  if (kind !== -1) world.drops.push({ x: container.x, y: container.y, kind });
+  const { x, y } = container;
+  if (roll < 0.3) world.drops.push({ x, y, kind: DropKind.Gold });
+  else if (roll < 0.5) world.drops.push({ x, y, kind: DropKind.Potion });
+  else if (roll < 0.6 && breaker) leaveGear(world, breaker, container);
 }
 
 /** Heroes pick up what they walk over; a potion waits for somebody who is hurt. */
 export function stepLoot(world: World): void {
   const living = world.heroes.filter((h): h is Hero => h !== undefined && h.health > 0);
   world.drops = world.drops.filter((drop) => {
+    if (drop.kind === DropKind.Gear) return !stepGear(world, drop);
     const taker = living.find(
       (h) =>
         Math.hypot(h.x - drop.x, h.y - drop.y) <= PICKUP_RANGE &&
@@ -55,8 +63,7 @@ export function stepLoot(world: World): void {
     );
     if (!taker) return true;
     if (drop.kind === DropKind.Potion) heal(taker, POTION_HEAL);
-    else if (drop.kind === DropKind.Gold) world.gold += world.rng.int(GOLD_MIN, GOLD_MAX);
-    else world.items++;
+    else world.gold += world.rng.int(GOLD_MIN, GOLD_MAX);
     return false;
   });
 }

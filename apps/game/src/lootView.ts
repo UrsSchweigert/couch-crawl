@@ -1,6 +1,7 @@
 /** Barrels, crates, what lay in them and the traps, on top of the scenery. */
 import Phaser from "phaser";
 import { TrapPhase, TRAP_HALF, type Room } from "@couch-crawl/sim";
+import { RARITY_COLORS } from "./gearText";
 import { sprite } from "./art";
 import { floorShade } from "./decor";
 import { LITTER_DEPTH, STONE_TINT, dim } from "./scenery";
@@ -10,7 +11,8 @@ export interface LootState {
   broken: ReadonlySet<number>;
   /** Phase by trap index; armed ones are left out. */
   traps: ReadonlyMap<number, number>;
-  drops: readonly { x: number; y: number; kind: number }[];
+  /** Those of others are left out. */
+  drops: readonly { x: number; y: number; kind: number; rarity?: number }[];
 }
 
 const DROP_FRAMES = ["dropPotion", "dropGold", "dropItem"];
@@ -88,7 +90,14 @@ export class LootView {
         .setFrame(DROP_FRAMES[drop.kind]!)
         .setPosition(at.x, at.y - 3 + Math.sin(time / 200 + drop.x) * 2)
         .setDepth(drop.x + drop.y)
+        .setTint(drop.rarity ? RARITY_COLORS[drop.rarity]! : 0xffffff)
         .setVisible(true);
+      // As many pips as the rarity counts, for those who cannot tell the colours apart.
+      const rarity = drop.rarity ?? 0;
+      this.marks.fillStyle(RARITY_COLORS[rarity] ?? 0xffffff, 1);
+      for (let pip = 0; pip < rarity; pip++) {
+        this.marks.fillCircle(at.x + (pip - (rarity - 1) / 2) * 9, at.y + 12, 3);
+      }
     });
     for (let i = state.drops.length; i < this.drops.length; i++) this.drops[i]!.setVisible(false);
   }

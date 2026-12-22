@@ -35,7 +35,8 @@ export interface SoundFrame {
     state: number;
   }[];
   gold: number;
-  items: number;
+  /** Rarities of the own gear, added up. */
+  gear: number;
   exitOpen: boolean;
   cleared: boolean;
   over: boolean;
@@ -164,7 +165,7 @@ export class SoundWatcher {
     }
 
     if (frame.gold > before.gold) cue("coin");
-    if (frame.items > before.items) cue("item");
+    if (frame.gear > before.gear) cue("item");
     if (frame.over && !before.over) cue("over");
     if (frame.cleared && !before.cleared) cue("cleared");
     else if (frame.exitOpen && !before.exitOpen) cue("exit");

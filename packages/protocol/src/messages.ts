@@ -14,6 +14,16 @@ export interface RosterEntry {
   color: number;
 }
 
+/** Gear has an owner, a slot and a rarity; for anything else the last three are -1. */
+export type DropRow = [
+  x: number,
+  y: number,
+  kind: number,
+  owner: number,
+  slot: number,
+  rarity: number,
+];
+
 export interface FloorState {
   seed: number;
   /** 0 is the surface. */
@@ -24,9 +34,8 @@ export interface FloorState {
   /** Traps that are not armed, as [index, phase]. */
   traps: [number, number][];
   /** What lies on the floor, as [x, y, kind]. */
-  drops: [number, number, number][];
+  drops: DropRow[];
   gold: number;
-  items: number;
   /** The server tick at which the camp ends in which everybody picks a boon; 0: no camp. */
   camp: number;
 }
@@ -68,6 +77,8 @@ export interface SelfState {
   boons: number[];
   offer: number[];
   picked: number;
+  /** Rarity of weapon, armour and charm; 0: none. */
+  gear: number[];
   /** Percent of the usual speed. */
   speed: number;
 }
@@ -290,11 +301,11 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "timeLeft", seconds: seconds as number };
   }
   if (m.type === "floor") {
-    const { seed, level, open, broken, traps, drops, gold, items, camp } = m;
+    const { seed, level, open, broken, traps, drops, gold, camp } = m;
     if (!Number.isInteger(seed) || !ints(open) || !ints(broken)) return undefined;
     if (!Number.isInteger(level) || (level as number) < 0) return undefined;
-    if (!rows(traps, 2) || !rows(drops, 3)) return undefined;
-    if (![gold, items, camp].every(Number.isInteger)) return undefined;
+    if (!rows(traps, 2) || !rows(drops, 6)) return undefined;
+    if (![gold, camp].every(Number.isInteger)) return undefined;
     return {
       type: "floor",
       seed: seed as number,
@@ -302,9 +313,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       open,
       broken,
       traps: traps as [number, number][],
-      drops: drops as [number, number, number][],
+      drops: drops as DropRow[],
       gold: gold as number,
-      items: items as number,
       camp: camp as number,
     };
   }
@@ -317,8 +327,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "explored", seed: seed as number, all, runs: runs as number[] };
   }
   if (m.type === "self") {
-    const { resource, ready, stealthUntil, windUntil, boons, offer, picked, speed } = m;
-    if (!ints(boons) || !ints(offer) || !ints([picked, speed])) return undefined;
+    const { resource, ready, stealthUntil, windUntil, boons, offer, picked, gear, speed } = m;
+    if (!ints(boons) || !ints(offer) || !ints(gear, 3) || !ints([picked, speed])) return undefined;
     if (typeof resource !== "number" || typeof stealthUntil !== "number") return undefined;
     if (typeof windUntil !== "number") return undefined;
     if (!Array.isArray(ready) || ready.length !== 5) return undefined;
@@ -332,6 +342,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       boons,
       offer,
       picked: picked as number,
+      gear,
       speed: speed as number,
     };
   }

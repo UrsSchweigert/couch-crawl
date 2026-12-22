@@ -4,6 +4,7 @@
  */
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { TICK_RATE } from "./constants";
+import { outfit } from "./gear";
 import { heroSpeed, maxHealth } from "./strength";
 import type { Rng } from "./rng";
 import type { Hero, World } from "./world";
@@ -69,12 +70,13 @@ export function gainBoon(hero: Hero, boon: number): void {
 /** How many camps the party has had, so how many boons everybody should hold. */
 const camps = (world: World): number => Math.max(world.deepest - 1, 0);
 
-/** Gives a hero who was not there for it what the others have had: the first card each time. */
+/** Gives a hero who was not there for it what the others have had: the first card each time, and gear. */
 export function catchUp(world: World, hero: Hero): void {
   let held = hero.boons.reduce((sum, n) => sum + n, 0);
   for (; held < camps(world); held++) gainBoon(hero, rollOffer(hero, world.rng)[0]!);
   hero.offer = [];
   hero.picked = -1;
+  outfit(world, hero);
 }
 
 export function startCamp(world: World): void {

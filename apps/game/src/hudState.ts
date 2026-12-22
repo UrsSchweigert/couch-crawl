@@ -7,6 +7,7 @@ import {
   STEALTH_COOLDOWN,
   STEALTH_TICKS,
   TICK_RATE,
+  cooldownOf,
 } from "@couch-crawl/sim";
 
 export const ICONS = [
@@ -91,16 +92,21 @@ export interface SlotState {
   ready: readonly number[];
   /** Ticks left of Stealth. */
   stealth: number;
+  /** A charm shortens the cooldowns. */
+  gear?: readonly number[];
 }
 
-export function hudSlots({ heroClass, resource, ready, stealth }: SlotState): Slot[] {
+export function hudSlots({ heroClass, resource, ready, stealth, gear }: SlotState): Slot[] {
   const { skills } = CLASSES[heroClass];
   const slots = [
     ...LOOKS[heroClass].skills.map(([icon, name], i) => ({
       key: String(i + 1),
       icon,
       name,
-      cooldown: icon === "stealth" ? STEALTH_COOLDOWN : skills[i]!.cooldown,
+      cooldown: cooldownOf(
+        { heroClass, gear },
+        icon === "stealth" ? STEALTH_COOLDOWN : skills[i]!.cooldown,
+      ),
       cost: skills[i]!.cost,
     })),
     { key: "Q", icon: "potion", name: "potion", cooldown: POTION_COOLDOWN, cost: 0 } as const,

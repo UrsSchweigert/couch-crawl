@@ -20,6 +20,7 @@ import {
   armour,
   boltDamage,
   circleSize,
+  cooldownOf,
   keenEvery,
   maxHealth,
   mendHeal,
@@ -272,7 +273,7 @@ function cast(world: World, hero: Hero, index: number): boolean {
       }
   }
   hero.resource -= skill.cost;
-  hero.skillCooldown[index] = skill.cooldown;
+  hero.skillCooldown[index] = cooldownOf(hero, skill.cooldown);
   hero.queuedSkill = 0;
   hero.queuedTicks = 0;
   start(hero, skill.action);

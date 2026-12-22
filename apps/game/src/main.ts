@@ -43,6 +43,7 @@ import {
 } from "@couch-crawl/sim";
 import { type HeroMemory, facing, frameName, heroPose, newHero } from "./anim";
 import { HERO_GLOW, heroArt, preloadArt } from "./art";
+import { RARITY_COLORS, gearCard, gearLine } from "./gearText";
 import { GuideView } from "./guideView";
 import { HeroPanel } from "./heroPanel";
 import { colorIndex, colorOf, cssColor, setColors, setOwnColor } from "./playerColors";
@@ -92,6 +93,8 @@ const MINIMAP_X = SCREEN_WIDTH - MINIMAP_WIDTH - 12;
 const MINIMAP_Y = 44;
 /** Local play starts over by itself after this long, or at once with Enter. */
 const RESTART_TICKS = 20 * TICK_RATE;
+/** How long the card about new gear stands. */
+const GEAR_NOTE_MS = 5000;
 /** Explored squares before the server has told any. */
 const NOTHING: ReadonlySet<number> = new Set();
 
@@ -182,6 +185,9 @@ class GameScene extends Phaser.Scene {
   private banner!: Phaser.GameObjects.Text;
   private readonly mouse = new MouseControl();
   private overTicks = 0;
+  private gearNote!: Phaser.GameObjects.Text;
+  private gearBefore: number[] | undefined;
+  private gearUntil = 0;
   /** 0, the surface, unless the address says otherwise on the dev server. */
   private firstLevel = 0;
   /** The walls the scenery was built from. */
@@ -343,6 +349,19 @@ class GameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(HUD_DEPTH);
+    this.gearNote = this.add
+      .text(SCREEN_WIDTH / 2, SCREEN_HEIGHT - 190, "", {
+        fontFamily: "monospace",
+        fontSize: "16px",
+        color: "#ffffff",
+        backgroundColor: "#1a1a28e0",
+        padding: { x: 12, y: 8 },
+        align: "center",
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(HUD_DEPTH)
+      .setVisible(false);
     this.listenForKeys();
     this.listenForMouse();
     this.input.mouse?.disableContextMenu();
@@ -660,25 +679,41 @@ class GameScene extends Phaser.Scene {
   }
 
   /** What has changed on the floor: from the world, or from what the server told. */
-  private lootState(): LootState & { gold: number; items: number } {
+  private lootState(): LootState & { gold: number } {
     if (!this.online) {
-      const { broken, traps, drops, gold, items } = this.world;
+      const { broken, traps, drops, gold } = this.world;
       return {
         broken: new Set(broken.flatMap((b, i) => (b ? [i] : []))),
         traps: new Map(traps.map((t, i) => [i, t.phase])),
-        drops,
+        drops: drops.filter((d) => d.owner === undefined || d.owner === 0),
         gold,
-        items,
       };
     }
     const floor = this.net?.floor;
     return {
       broken: new Set(floor?.broken),
       traps: new Map(floor?.traps),
-      drops: (floor?.drops ?? []).map(([x, y, kind]) => ({ x, y, kind })),
+      drops: (floor?.drops ?? [])
+        .filter(([, , , owner]) => owner === -1 || owner === this.net?.slot)
+        .map(([x, y, kind, , , rarity]) => ({ x, y, kind, rarity: Math.max(rarity, 0) })),
       gold: floor?.gold ?? 0,
-      items: floor?.items ?? 0,
     };
+  }
+
+  private ownGear(): readonly number[] {
+    return (this.online ? this.net?.self?.gear : this.world.heroes[0]?.gear) ?? [0, 0, 0];
+  }
+
+  /** Something better was found: what it gives, for a few seconds over the skills. */
+  private showGear(gear: readonly number[]): void {
+    // What one starts with further down is no find.
+    const card = this.gearBefore && gearCard(this.gearBefore, gear);
+    this.gearBefore = [...gear];
+    if (card) {
+      this.gearNote.setText(card.text).setColor(cssColor(RARITY_COLORS[card.rarity]!));
+      this.gearUntil = this.time.now + GEAR_NOTE_MS;
+    }
+    this.gearNote.setVisible(this.time.now < this.gearUntil);
   }
 
   private listenForMouse(): void {
@@ -940,7 +975,9 @@ class GameScene extends Phaser.Scene {
       own,
       enemies.filter((e) => e.elite && e.state !== EnemyState.Dying),
     );
-    const { gold, items } = this.lootState();
+    const { gold } = this.lootState();
+    const gear = this.ownGear();
+    this.showGear(gear);
     this.audio.floor(this.room().level);
     this.audio.frame({
       floor: this.room().walls,
@@ -948,7 +985,7 @@ class GameScene extends Phaser.Scene {
       heroes: views,
       enemies,
       gold,
-      items,
+      gear: gear.reduce((sum, rarity) => sum + rarity, 0),
       exitOpen: this.exitOpen(),
       cleared: this.cleared(),
       over: this.over(),
@@ -1031,7 +1068,7 @@ class GameScene extends Phaser.Scene {
     this.icons.draw(this.ownState());
     this.info.setText(
       `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}${phase}${goal}${timeWarning(net?.secondsLeft())}\n` +
-        `gold ${this.lootState().gold}   items ${this.lootState().items}${this.perf()}`,
+        `gold ${this.lootState().gold}   ${gearLine(this.ownGear())}${this.perf()}`,
     );
   }
 
@@ -1052,7 +1089,16 @@ class GameScene extends Phaser.Scene {
       if (!hero) return undefined;
       const ready = [...hero.skillCooldown, hero.potionCooldown, hero.dodgeCooldown];
       const { health, heroClass, resource, stealthTicks: stealth } = hero;
-      return { health, most: maxHealth(hero), heroClass, resource, ready, stealth, right };
+      return {
+        health,
+        most: maxHealth(hero),
+        heroClass,
+        resource,
+        ready,
+        stealth,
+        right,
+        gear: hero.gear,
+      };
     }
     const net = this.net;
     if (!net?.self) return undefined;
@@ -1064,6 +1110,7 @@ class GameScene extends Phaser.Scene {
       heroClass: net.heroClass,
       resource: net.self.resource,
       ready,
+      gear: net.self.gear,
       stealth: this.ownStealth(),
       right,
     };

@@ -3,6 +3,7 @@
  * docs/specs/enemies.md.
  */
 import { MAX_PLAYERS } from "@couch-crawl/protocol";
+import { shareGear } from "./gear";
 import { ENEMY_WALL_RADIUS, HERO_RADIUS, RELAXED_DAMAGE_PERCENT } from "./constants";
 import { Difficulty } from "./recovery";
 import {
@@ -339,6 +340,7 @@ function stepEnemy(world: World, enemy: Enemy, attackers: number[], ways: Ways):
   if (enemy.health <= 0 && enemy.state !== EnemyState.Dying) {
     enter(enemy, EnemyState.Dying, DYING_TICKS);
     fall(world, enemy);
+    if (enemy.elite) shareGear(world, enemy);
     return;
   }
   if (enemy.cooldown > 0) enemy.cooldown--;

@@ -481,6 +481,7 @@ describe("own state and actions", () => {
         boons: Array(13).fill(0),
         offer: [],
         picked: -1,
+        gear: [0, 0, 0],
         speed: 100,
       },
     ]);
@@ -599,7 +600,8 @@ describe("classes", () => {
 
 describe("decoding own state", () => {
   it("rejects anything but five ready ticks", () => {
-    const rest = '"stealthUntil":0,"windUntil":0,"boons":[0,1],"offer":[],"picked":-1,"speed":105';
+    const rest =
+      '"stealthUntil":0,"windUntil":0,"boons":[0,1],"offer":[],"picked":-1,"gear":[0,3,1],"speed":105';
     const good = `{"type":"self","resource":3,"ready":[1,2,3,4,5],${rest}}`;
     expect(decodeServerMessage(good)).toEqual(JSON.parse(good));
     for (const bad of ['"ready":[1]', '"ready":[1,2,3,4,"5"]', '"ready":7']) {

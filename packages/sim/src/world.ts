@@ -12,11 +12,12 @@ import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
 import { stepExplore } from "./explore";
 import { noBoons, startCamp, stepCamp } from "./boons";
-import { heroSpeed, maxHealth } from "./strength";
+import { noGear, stepGear } from "./gear";
+import { cooldownOf, heroSpeed, maxHealth } from "./strength";
 import { hasSecondWind, stepRevive } from "./revive";
 import { LAST_FLOOR, RunResult, newStats, type HeroStats, type RunResultValue } from "./run";
 import { Difficulty, stepRecovery, type DifficultyValue } from "./recovery";
-import { stepLoot, stepTraps, TrapPhase, type Drop, type TrapState } from "./loot";
+import { stepLoot, stepTraps, TrapPhase, type Drop, type TrapState, DropKind } from "./loot";
 import { collide, lineOfSight, openRoom, type Point, type Room } from "./room";
 
 import {
@@ -91,6 +92,8 @@ export interface Hero {
   stats: HeroStats;
   /** How many of each boon (boons.ts), the three on offer in a camp and which one was taken. */
   boons: number[];
+  /** Rarity of weapon, armour and charm (gear.ts); 0: none. */
+  gear: number[];
   offer: number[];
   picked: number;
   /** Percent of `HERO_SPEED`. */
@@ -141,7 +144,6 @@ export interface World {
   drops: Drop[];
   /** Shared by the party and kept from floor to floor. */
   gold: number;
-  items: number;
   /** Whether packs appear; off in tests and in the lobby. */
   spawnPacks: boolean;
   /** By index of the room's pack spots: its pack has appeared. */
@@ -204,7 +206,6 @@ export function createWorld(
     traps: room.traps.map(() => ({ phase: TrapPhase.Armed, ticks: 0 })),
     drops: [],
     gold: 0,
-    items: 0,
     spawnPacks: false,
     packsSpawned: room.packs.map(() => false),
     exitOpen: false,
@@ -271,6 +272,7 @@ export function addHero(
     secondWindUsed: false,
     stats: newStats(),
     boons: noBoons(),
+    gear: noGear(),
     offer: [],
     picked: -1,
     speed: CLASSES[heroClass].speed,
@@ -358,7 +360,8 @@ export function step(world: World, inputs: Inputs): void {
     moveHero(hero, input, world.room);
     // Nothing heard from the player is not a key let go: it would count as pressed anew later.
     if (!given) hero.strikesHeld = strikesHeld;
-    if (hidden && hero.stealthTicks === 0) hero.skillCooldown[2] = STEALTH_COOLDOWN;
+    if (hidden && hero.stealthTicks === 0)
+      hero.skillCooldown[2] = cooldownOf(hero, STEALTH_COOLDOWN);
     applyAim(hero, input, world.enemies, world.room);
     confirmStairs(hero, input.buttons, world.room);
     act(world, hero, input);
@@ -466,6 +469,7 @@ function resetRoom(world: World): void {
   world.broken = floor.containers.map((_, i) => cleared || (returning && !!world.deepBroken[i]));
   if (returning) world.deepBroken = [];
   world.traps = floor.traps.map(() => ({ phase: TrapPhase.Armed, ticks: 0 }));
+  for (const drop of world.drops) if (drop.kind === DropKind.Gear) stepGear(world, drop, true);
   world.drops = [];
   world.packsSpawned = floor.packs.map(() => cleared);
   world.exitOpen = world.spawnPacks;
@@ -476,7 +480,7 @@ function resetRoom(world: World): void {
   for (const hero of world.heroes) {
     if (!hero) continue;
     // The stairs end Stealth like anything else does: with its wait.
-    if (hero.stealthTicks > 0) hero.skillCooldown[2] = STEALTH_COOLDOWN;
+    if (hero.stealthTicks > 0) hero.skillCooldown[2] = cooldownOf(hero, STEALTH_COOLDOWN);
     Object.assign(hero, spawnPoint(world), {
       health: maxHealth(hero),
       dodgeTicks: 0,
@@ -610,7 +614,7 @@ export function hashWorld(world: World): number {
     mix(hero.windTicks);
     mix(hero.secondWindUsed ? 1 : 0);
     for (const value of Object.values(hero.stats)) mix(value);
-    for (const list of [hero.boons, hero.offer]) for (const value of list) mix(value);
+    for (const list of [hero.boons, hero.gear, hero.offer]) for (const value of list) mix(value);
     mix(hero.picked);
     mix(hero.shoutTicks);
     mix(hero.attackQueued ? 1 : 0);
@@ -694,9 +698,9 @@ export function hashWorld(world: World): number {
     mix(drop.x);
     mix(drop.y);
     mix(drop.kind);
+    for (const value of [drop.owner, drop.slot, drop.rarity, drop.ticks]) mix(value ?? -1);
   }
   mix(world.gold);
-  mix(world.items);
   for (const cell of world.explored) mix(cell);
   return hash >>> 0;
 }

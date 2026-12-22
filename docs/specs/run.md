@@ -126,7 +126,7 @@ Rarity colours are white, green, blue, violet and gold, with 1 to 5 pips for col
 | Mossworks | 20 | 40 | 30 | 10 | 0 |
 | Icehouse | 0 | 25 | 40 | 25 | 10 |
 
-Loot is **personal**: a drop has an owner, only that player sees it. It is taken within 40 units, or flies to its owner after 8 s. A small card says "Better armour: +9% health (was +3%)". The slot is chosen at random, evenly.
+Loot is **personal**: a drop has an owner, only that player sees it. It is taken within 40 units, or flies to its owner after 8 s or when the party leaves the floor. A small card says "Better armour: +9% health (was +3%)". The slot is chosen at random, evenly.
 
 ## Boons
 
@@ -175,7 +175,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 ## Ten heroes and network delay
 
 - Boss and elite warnings are the existing red shapes, only larger; the client draws size and time from `kind` and `radius`. One boss health bar at the top, with the boss's name.
-- Gear cards, offers and numbers are shown only to their owner. Others see a short glint over a hero who got Epic or better.
+- Gear cards, offers and numbers are shown only to their owner. A glint over a hero who got Epic or better, for the others to see, comes later.
 - With 60 ticks of warning, a 200 ms round trip still leaves 48 to step out. Boon picks are reliable messages and cannot be lost; the server picks at 30 s regardless.
 - A slow applies in `moveHero`, so it is predicted; a late `self` is eased like other corrections.
 

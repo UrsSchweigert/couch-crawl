@@ -1,4 +1,4 @@
-/** What a hero's boons add up to. Percentages of one kind are added, not multiplied. */
+/** What a hero's boons and gear add up to. Percentages of one kind are added, not multiplied. */
 import type { HeroClassValue } from "@couch-crawl/protocol";
 import { Boon, type BoonValue } from "./boons";
 import {
@@ -11,12 +11,15 @@ import {
   VOLLEY_ARROWS,
   kitOf,
 } from "./classes";
+import { GEAR_PERCENT } from "./gear";
 import { REVIVE_HEALTH, TICK_RATE } from "./constants";
 
 export interface Build {
   heroClass: HeroClassValue;
   /** How many of each boon; none when left out. */
   boons?: readonly number[];
+  /** Rarity by slot; none when left out. */
+  gear?: readonly number[];
 }
 
 /** What fits in the snapshot's byte, with a little to spare. */
@@ -24,17 +27,25 @@ export const HEALTH_CAP = 252;
 
 const held = (hero: Build, boon: BoonValue): number => hero.boons?.[boon] ?? 0;
 
+/** What a piece of gear gives, in percent; the numbers are in gear.ts. */
+const worn = (hero: Build, slot: 0 | 1 | 2): number =>
+  GEAR_PERCENT[slot][hero.gear?.[slot] ?? 0] ?? 0;
+
 export function maxHealth(hero: Build): number {
-  const percent = 100 + 8 * held(hero, Boon.Hearty);
+  const percent = 100 + 8 * held(hero, Boon.Hearty) + worn(hero, 1);
   return Math.min(Math.round((kitOf(hero).maxHealth * percent) / 100), HEALTH_CAP);
 }
 
 /** Percent of the damage and healing of the class. */
 export const might = (hero: Build): number =>
-  100 + 8 * held(hero, Boon.Sharp) + 5 * held(hero, Boon.WideSwing);
+  100 + 8 * held(hero, Boon.Sharp) + 5 * held(hero, Boon.WideSwing) + worn(hero, 0);
 
 export const mighty = (hero: Build, amount: number): number =>
   Math.round((amount * might(hero)) / 100);
+
+/** A skill's cooldown as this hero has it. */
+export const cooldownOf = (hero: Build, ticks: number): number =>
+  Math.round((ticks * (100 - worn(hero, 2))) / 100);
 
 /** Percent of `HERO_SPEED`, whole so that server and client step alike. */
 export const heroSpeed = (hero: Build): number =>

@@ -48,7 +48,7 @@ const start: SoundFrame = {
   heroes: [hero, mate],
   enemies: [enemy],
   gold: 0,
-  items: 0,
+  gear: 0,
   exitOpen: false,
   cleared: false,
   over: false,
@@ -156,7 +156,7 @@ describe("sound events", () => {
   });
 
   it("hears pickups and the run's turns", () => {
-    expect(heard({ gold: 5, items: 1 })).toEqual(["coin", "item"]);
+    expect(heard({ gold: 5, gear: 1 })).toEqual(["coin", "item"]);
     expect(heard({ exitOpen: true })).toEqual(["exit"]);
     expect(heard({ cleared: true }, { exitOpen: true })).toEqual(["cleared"]);
     expect(heard({ over: true })).toEqual(["over"]);
@@ -450,7 +450,7 @@ describe("quiet changes in health", () => {
     heroes: [{ slot: 0, x: 0, y: 0, health, action: 0 }],
     enemies: [],
     gold: 0,
-    items: 0,
+    gear: 0,
     exitOpen: false,
     cleared: false,
     over: false,

@@ -478,11 +478,11 @@ export class Session {
     member.color = this.freeColor(member.color, member);
     const hero = this.world.heroes[slot]!;
     if (member.left) {
-      const { boons, speed, stats } = member.left;
+      const { boons, gear, speed, stats } = member.left;
       // On another floor the others have been whole again since, and stand somewhere else.
       if (member.leftFloor === this.world.room.seed) Object.assign(hero, member.left, { slot });
       else {
-        Object.assign(hero, { boons, speed, stats });
+        Object.assign(hero, { boons, gear, speed, stats });
         hero.health = maxHealth(hero);
       }
     }
@@ -609,7 +609,7 @@ export class Session {
   private floorMessage(): string | undefined {
     const { room, doorsOpen } = this.world;
     if (room.seed === undefined) return undefined;
-    const { broken, traps, drops, gold, items, campTicks, tick } = this.world;
+    const { broken, traps, drops, gold, campTicks, tick } = this.world;
     const set = (flags: boolean[]): number[] => flags.flatMap((flag, i) => (flag ? [i] : []));
     return encodeMessage({
       type: "floor",
@@ -618,9 +618,15 @@ export class Session {
       open: set(doorsOpen),
       broken: set(broken),
       traps: traps.flatMap((t, i): [number, number][] => (t.phase ? [[i, t.phase]] : [])),
-      drops: drops.map((d) => [Math.round(d.x), Math.round(d.y), d.kind]),
+      drops: drops.map((d) => [
+        Math.round(d.x),
+        Math.round(d.y),
+        d.kind,
+        d.owner ?? -1,
+        d.slot ?? -1,
+        d.rarity ?? -1,
+      ]),
       gold,
-      items,
       camp: campTicks > 0 ? tick + campTicks : 0,
     });
   }
@@ -696,6 +702,7 @@ export class Session {
         boons: hero.boons,
         offer: hero.offer,
         picked: hero.picked,
+        gear: hero.gear,
         speed: hero.speed,
       };
       // Timers stand still in a camp, so the ticks at which they end move all the time.
