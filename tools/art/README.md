@@ -3,7 +3,7 @@
 Pixel art is generated from `manifest.json` with PixelLab (sprites, tiles) and fal.ai (key art), using the style lock in `style.json`. See the `generate-art` skill and `docs/06-asset-generation.md`. No human cleans up the results (decision D18); a cleanup script does.
 
 - Keys come from the environment: `PIXELLAB_API_KEY`, `FAL_KEY` (GitHub Actions secrets). Never commit them.
-- Outputs go to `apps/host/public/assets/` with one atlas JSON per sheet.
+- Outputs go to `apps/game/public/assets/` with one atlas JSON per sheet.
 - Every paid batch is recorded in `ops/SPEND.md`.
 - Without keys, the game uses placeholder shapes drawn in code and assets stay `pending` in the manifest.
 

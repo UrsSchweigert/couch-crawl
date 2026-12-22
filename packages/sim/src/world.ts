@@ -1,5 +1,5 @@
-import { MAX_PLAYERS, clampStick, type InputPacket } from '@couch-crawl/protocol';
-import { Rng } from './rng';
+import { MAX_PLAYERS, clampStick, type InputPacket } from "@couch-crawl/protocol";
+import { Rng } from "./rng";
 
 /** Simulation updates per second. Rendering interpolates between ticks. */
 export const TICK_RATE = 60;
@@ -32,7 +32,7 @@ export interface World {
   heroes: (Hero | undefined)[];
 }
 
-export type Inputs = ReadonlyMap<number, Pick<InputPacket, 'stickX' | 'stickY' | 'buttons'>>;
+export type Inputs = ReadonlyMap<number, Pick<InputPacket, "stickX" | "stickY" | "buttons">>;
 
 export function createWorld(seed: number): World {
   return {
@@ -45,7 +45,7 @@ export function createWorld(seed: number): World {
 
 /** Adds a hero in the first free slot, or the requested one. Returns the slot, or -1 when full. */
 export function addHero(world: World, requestedSlot?: number): number {
-  let slot = -1;
+  let slot: number;
   if (requestedSlot !== undefined) {
     if (requestedSlot < 0 || requestedSlot >= MAX_PLAYERS) return -1;
     if (world.heroes[requestedSlot] !== undefined) return -1;
@@ -85,8 +85,16 @@ export function step(world: World, inputs: Inputs): void {
       hero.facingX = stick.x / length;
       hero.facingY = stick.y / length;
     }
-    hero.x = clamp(hero.x + stick.x * HERO_SPEED * TICK_SECONDS, HERO_RADIUS, ARENA_WIDTH - HERO_RADIUS);
-    hero.y = clamp(hero.y + stick.y * HERO_SPEED * TICK_SECONDS, HERO_RADIUS, ARENA_HEIGHT - HERO_RADIUS);
+    hero.x = clamp(
+      hero.x + stick.x * HERO_SPEED * TICK_SECONDS,
+      HERO_RADIUS,
+      ARENA_WIDTH - HERO_RADIUS,
+    );
+    hero.y = clamp(
+      hero.y + stick.y * HERO_SPEED * TICK_SECONDS,
+      HERO_RADIUS,
+      ARENA_HEIGHT - HERO_RADIUS,
+    );
   }
   world.tick++;
 }

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { MAX_PLAYERS } from '@couch-crawl/protocol';
+import { describe, expect, it } from "vitest";
+import { MAX_PLAYERS } from "@couch-crawl/protocol";
 import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
@@ -14,7 +14,7 @@ import {
   removeHero,
   step,
   type Inputs,
-} from '../src/index';
+} from "../src/index";
 
 function scriptedInputs(rng: Rng, slots: number[]): Inputs {
   const inputs = new Map<number, { stickX: number; stickY: number; buttons: number }>();
@@ -33,8 +33,8 @@ function runSession(seed: number, players: number, ticks: number): number {
   return hashWorld(world);
 }
 
-describe('Rng', () => {
-  it('is deterministic for a seed and differs between seeds', () => {
+describe("Rng", () => {
+  it("is deterministic for a seed and differs between seeds", () => {
     const a = new Rng(42);
     const b = new Rng(42);
     const c = new Rng(43);
@@ -45,7 +45,7 @@ describe('Rng', () => {
     expect(seqA).not.toEqual(seqC);
   });
 
-  it('stays inside its ranges', () => {
+  it("stays inside its ranges", () => {
     const rng = new Rng(7);
     for (let i = 0; i < 1000; i++) {
       const f = rng.next();
@@ -58,15 +58,15 @@ describe('Rng', () => {
   });
 });
 
-describe('world', () => {
-  it('holds at most 10 heroes', () => {
+describe("world", () => {
+  it("holds at most 10 heroes", () => {
     const world = createWorld(1);
     for (let i = 0; i < MAX_PLAYERS; i++) expect(addHero(world)).toBe(i);
     expect(addHero(world)).toBe(-1);
     expect(heroCount(world)).toBe(MAX_PLAYERS);
   });
 
-  it('frees and reuses slots when players drop out', () => {
+  it("frees and reuses slots when players drop out", () => {
     const world = createWorld(1);
     addHero(world);
     addHero(world);
@@ -77,7 +77,7 @@ describe('world', () => {
     expect(addHero(world, 99)).toBe(-1);
   });
 
-  it('moves a hero at HERO_SPEED and no faster on diagonals', () => {
+  it("moves a hero at HERO_SPEED and no faster on diagonals", () => {
     const world = createWorld(1);
     const slot = addHero(world);
     const hero = world.heroes[slot]!;
@@ -92,7 +92,7 @@ describe('world', () => {
     expect(hero.facingY).toBeCloseTo(Math.SQRT1_2, 5);
   });
 
-  it('keeps heroes inside the arena', () => {
+  it("keeps heroes inside the arena", () => {
     const world = createWorld(1);
     const slot = addHero(world);
     const inputs: Inputs = new Map([[slot, { stickX: -1, stickY: -1, buttons: 0 }]]);
@@ -104,14 +104,14 @@ describe('world', () => {
     expect(hero.y).toBeLessThan(ARENA_HEIGHT);
   });
 
-  it('is deterministic: same seed and inputs give the same state hash', () => {
+  it("is deterministic: same seed and inputs give the same state hash", () => {
     for (const players of [1, 4, 10]) {
       expect(runSession(1234, players, 600)).toBe(runSession(1234, players, 600));
     }
     expect(runSession(1234, 4, 600)).not.toBe(runSession(1235, 4, 600));
   });
 
-  it('simulates 10 players for a minute of game time quickly', () => {
+  it("simulates 10 players for a minute of game time quickly", () => {
     const started = performance.now();
     runSession(99, 10, TICK_RATE * 60);
     expect(performance.now() - started).toBeLessThan(1000);
