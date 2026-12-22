@@ -2,6 +2,8 @@
 
 The agent must stay inside these caps and record every paid batch. Caps are set by the owner; the agent may lower its own usage but never raise a cap.
 
+**Every new cost is confirmed with the owner first** (rule set 2026-12-22). Before anything new that costs money (a resource, a service, a subscription, a first batch with a paid API), the agent presents a plan: what, why, one-off and monthly estimate, and the cap it would need. The owner confirms, the cap is raised by that amount, and only then is it created. This also applies where a cap below still has room.
+
 | Service | Cap | Notes |
 | --- | --- | --- |
 | PixelLab | The smallest paid subscription, and nothing beyond what it includes (owner, 2026-12-21) | No top-ups and no upgrade without the owner. The plan's price and included credits are not recorded yet: the agent could not reach pixellab.ai on 2026-12-21. Read the current plan and credit balance before the first batch, record them here, and estimate cost before every batch |
