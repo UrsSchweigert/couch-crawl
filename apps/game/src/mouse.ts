@@ -5,6 +5,7 @@
  */
 import { Button } from "@couch-crawl/protocol";
 import {
+  DOOR_REACH,
   EARLY_PRESS_TICKS,
   HERO_RADIUS,
   SWING,
@@ -17,6 +18,16 @@ import {
   type Room,
 } from "@couch-crawl/sim";
 
+export interface DoorTarget {
+  index: number;
+  /** The middle of the doorway. */
+  x: number;
+  y: number;
+  /** Its leaf as it stands now. */
+  leaf: { hinge: Point; end: Point };
+  open: boolean;
+}
+
 export interface Target extends Point {
   id: number;
   radius: number;
@@ -24,6 +35,8 @@ export interface Target extends Point {
 
 /** A click this close to an enemy's edge means the enemy, in world units. */
 const PICK_MARGIN = 16;
+/** And this close to a door's leaf means the door. */
+const DOOR_MARGIN = 10;
 /** Close enough to the place clicked. */
 const ARRIVED = 5;
 /** A click is sent for this many ticks, so that one lost packet does not swallow it. */
@@ -41,6 +54,9 @@ export class MouseControl {
   destination: Point | undefined;
   /** The enemy the hero is after. */
   target: number | undefined;
+  /** The door the hero is off to use. */
+  private door: DoorTarget | undefined;
+  private using = 0;
   private leftDown = false;
   private pointer: Point = { x: 0, y: 0 };
   private fresh = 0;
@@ -70,12 +86,30 @@ export class MouseControl {
   }
 
   /** `body`: where the click lands at chest height, which is what one aims at on a figure. */
-  leftPress(at: Point, enemies: readonly Target[], body: Point = at): void {
+  leftPress(
+    at: Point,
+    enemies: readonly Target[],
+    body: Point = at,
+    doors: readonly DoorTarget[] = [],
+    hero?: Point,
+  ): void {
     this.move(at);
     this.leftDown = true;
     const hit = pick(body, enemies) ?? pick(at, enemies);
     this.target = hit?.id;
     this.destination = hit ? undefined : at;
+    this.door = undefined;
+    const door = hit
+      ? undefined
+      : doors.find((d) => Math.min(toLeaf(at, d), toLeaf(body, d)) <= DOOR_MARGIN);
+    if (door) {
+      // A click on a door is not a walk that follows the held button.
+      this.leftDown = false;
+      this.destination = { x: door.x, y: door.y };
+      const atHand = hero && Math.hypot(door.x - hero.x, door.y - hero.y) <= DOOR_REACH;
+      // A shut door further off opens by itself as the hero arrives.
+      if (door.open || atHand) this.door = door;
+    }
     this.stuck = 0;
   }
 
@@ -94,6 +128,8 @@ export class MouseControl {
     this.destination = undefined;
     this.target = undefined;
     this.leftDown = false;
+    this.door = undefined;
+    this.using = 0;
     this.casting = 0;
     this.castAim = 0;
   }
@@ -110,6 +146,7 @@ export class MouseControl {
     // Keys that move take over from the mouse.
     const walking = keys.stickX !== 0 || keys.stickY !== 0;
     if (walking) {
+      this.door = undefined;
       this.destination = undefined;
       this.target = undefined;
     } else if (this.leftDown && this.target === undefined) {
@@ -142,6 +179,17 @@ export class MouseControl {
       else Object.assign(input, heading(room, hero, this.destination));
     }
 
+    if (this.door && Math.hypot(this.door.x - hero.x, this.door.y - hero.y) <= DOOR_REACH - 4) {
+      this.door = undefined;
+      this.destination = undefined;
+      this.using = 1;
+      input.stickX = input.stickY = 0;
+    }
+    if (this.using > 0) {
+      this.using--;
+      input.buttons |= Button.Use;
+    }
+
     if (this.casting > 0) {
       this.casting--;
       input.buttons |= this.skill;
@@ -167,6 +215,14 @@ export class MouseControl {
   }
 }
 
+/** How far a place is from a door's leaf. */
+function toLeaf(at: Point, { leaf: { hinge, end } }: DoorTarget): number {
+  const [dx, dy] = [end.x - hinge.x, end.y - hinge.y];
+  const along = ((at.x - hinge.x) * dx + (at.y - hinge.y) * dy) / (dx * dx + dy * dy);
+  const t = Math.min(Math.max(along, 0), 1);
+  return Math.hypot(at.x - hinge.x - t * dx, at.y - hinge.y - t * dy);
+}
+
 /** The nearest enemy the click means, if any. */
 function pick(at: Point, enemies: readonly Target[]): Target | undefined {
   let best: Target | undefined;
@@ -181,7 +237,9 @@ function pick(at: Point, enemies: readonly Target[]): Target | undefined {
 /** The stick towards a place, around walls. */
 function heading(room: Room, from: Point, to: Point): { stickX: number; stickY: number } {
   let goal = to;
-  if (!lineOfSight(room, from, to)) goal = nextStep(room, distanceMap(room, to), from) ?? to;
+  // Doors do not stop the way: walking up to one opens it.
+  const paths = { ...room, solid: room.walls as boolean[] };
+  if (!lineOfSight(room, from, to)) goal = nextStep(paths, distanceMap(paths, to), from) ?? to;
   const x = goal.x - from.x;
   const y = goal.y - from.y;
   const length = Math.hypot(x, y);

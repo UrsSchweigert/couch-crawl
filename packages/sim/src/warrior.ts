@@ -3,6 +3,7 @@
  * docs/specs/warrior.md. The dodge moves the hero and so lives in `moveHero`.
  */
 import { Button, type ButtonMask } from "@couch-crawl/protocol";
+import { useDoor } from "./doors";
 import { interrupt, type Enemy } from "./enemies";
 import { HERO_MAX_HEALTH, HERO_RADIUS } from "./constants";
 import { collide, lineOfSight, type Room } from "./room";
@@ -62,6 +63,8 @@ export function act(world: World, hero: Hero, buttons: ButtonMask): void {
   const pressed = buttons & ~hero.prevButtons;
   hero.prevButtons = buttons;
   if (hero.health <= 0) return;
+
+  if (pressed & Button.Use) useDoor(world, hero);
 
   if (pressed & Button.Potion && hero.potionCooldown === 0 && hero.health < HERO_MAX_HEALTH) {
     heal(hero, POTION_HEAL);

@@ -24,7 +24,10 @@ import {
   TICK_RATE,
   addHero,
   createWorld,
-  FIRST_ROOM,
+  generateFloor,
+  distanceMap,
+  lineOfSight,
+  nextStep,
   type Room,
   removeHero,
   step,
@@ -61,6 +64,8 @@ interface Member {
   slot: number;
   /** The hero as it left, to be restored. */
   left: Hero | undefined;
+  /** The floor it stood on: its place means nothing on another one. */
+  leftFloor?: number;
 }
 
 export interface Player {
@@ -75,6 +80,7 @@ export interface Player {
   appliedSeq: number | undefined;
   /** The last `self` message sent, to send only changes. */
   toldSelf: string;
+  toldFloor: string;
 }
 
 /** The next input to apply. A skipped one passes its buttons on, so no key press is lost. */
@@ -116,7 +122,7 @@ export class Session {
     private readonly makeToken: () => string,
     /** Whoever shows this controls the session. */
     private readonly adminKey: string,
-    room: Room = FIRST_ROOM,
+    room: Room = generateFloor(seed),
   ) {
     this.world = createWorld(seed, room);
     transport.onPeerConnected((peer, role) => {
@@ -179,7 +185,9 @@ export class Session {
   /** A fresh world with the same players in the same colours. */
   private startRun(): void {
     const { tick, seed, room } = this.world;
-    this.world = createWorld((seed + 1) >>> 0, room);
+    const next = ((room.seed ?? seed) + 1) >>> 0;
+    // A new run is a new floor.
+    this.world = createWorld(next, room.seed === undefined ? room : generateFloor(next));
     // The tick goes on: clients discard snapshots older than the newest they have.
     this.world.tick = tick;
     this.world.spawnPacks = this.spawnPacks;
@@ -256,6 +264,7 @@ export class Session {
       ticksWithoutInput: 0,
       appliedSeq: undefined,
       toldSelf: "",
+      toldFloor: "",
     });
     const { slot, token } = joined;
     this.transport.sendReliable(
@@ -309,7 +318,10 @@ export class Session {
     if (slot === -1) return undefined;
     this.gone.delete(token!);
     member.slot = slot;
-    Object.assign(this.world.heroes[slot]!, member.left, { slot });
+    const hero = this.world.heroes[slot]!;
+    const spawned = { x: hero.x, y: hero.y };
+    Object.assign(hero, member.left, { slot });
+    if (member.leftFloor !== this.world.room.seed) Object.assign(hero, spawned);
     return member;
   }
 
@@ -327,6 +339,7 @@ export class Session {
     const hero = this.world.heroes[member.slot];
     if (hero) {
       member.left = { ...hero };
+      member.leftFloor = this.world.room.seed;
       removeHero(this.world, member.slot);
     }
     this.away.delete(member.token);
@@ -363,6 +376,18 @@ export class Session {
       const distance = Math.hypot(dx, dy);
       if (distance < best.distance) best = { dx, dy, distance };
     }
+    // Round the walls, not into them; doors open for the hero on the way.
+    const { room } = this.world;
+    const to = { x: own.x + best.dx, y: own.y + best.dy };
+    if (best.distance < Infinity && room.columns > 0 && !lineOfSight(room, own, to)) {
+      const paths = { ...room, solid: room.walls as boolean[] };
+      const step = nextStep(paths, distanceMap(paths, to), own);
+      if (step) {
+        const length = Math.hypot(step.x - own.x, step.y - own.y) || 1;
+        best.dx = ((step.x - own.x) / length) * best.distance;
+        best.dy = ((step.y - own.y) / length) * best.distance;
+      }
+    }
     const follow = best.distance > FOLLOW_DISTANCE && best.distance < Infinity;
     return {
       stickX: follow ? best.dx / best.distance : 0,
@@ -394,8 +419,27 @@ export class Session {
     if (this.phase === "paused") this.stand();
     else this.advance();
     if (this.world.tick % TICKS_PER_SNAPSHOT === 0) {
+      this.sendFloor();
       this.sendSelf();
       this.sendSnapshots();
+    }
+  }
+
+  private floorMessage(): string | undefined {
+    const { room, doorsOpen } = this.world;
+    if (room.seed === undefined) return undefined;
+    const open = doorsOpen.flatMap((isOpen, i) => (isOpen ? [i] : []));
+    return encodeMessage({ type: "floor", seed: room.seed, open });
+  }
+
+  /** Before the snapshots, so a client has the walls its hero is predicted against. */
+  private sendFloor(): void {
+    const message = this.floorMessage();
+    if (message === undefined) return;
+    for (const player of this.players.values()) {
+      if (message === player.toldFloor) continue;
+      player.toldFloor = message;
+      this.transport.sendReliable(message, player.peer);
     }
   }
 

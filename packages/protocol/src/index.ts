@@ -23,6 +23,8 @@ export const Button = {
   Dodge: 1 << 4,
   Potion: 1 << 5,
   Talk: 1 << 6,
+  /** Opens or closes the door at hand. */
+  Use: 1 << 7,
 } as const;
 
 export type ButtonMask = number;

@@ -3,7 +3,7 @@
  * stays flat; only drawing and controls know about the projection. No Phaser, so it is
  * tested in Node.
  */
-import { FIRST_ROOM, type HeroInput } from "@couch-crawl/sim";
+import type { HeroInput } from "@couch-crawl/sim";
 
 export interface Point {
   x: number;
@@ -35,10 +35,8 @@ export function screenDirToWorld(x: number, y: number): Point {
   return { x: world.x * scale, y: world.y * scale };
 }
 
-const ROOM = { width: FIRST_ROOM.width, height: FIRST_ROOM.height };
-
 /** The room's corners on screen: top, right, bottom, left. */
-export function roomCorners(room: { width: number; height: number } = ROOM): Point[] {
+export function roomCorners(room: { width: number; height: number }): Point[] {
   return [
     toScreen(0, 0),
     toScreen(room.width, 0),
@@ -48,8 +46,13 @@ export function roomCorners(room: { width: number; height: number } = ROOM): Poi
 }
 
 /** Where a world position lands on a minimap of the given width, from its top left. */
-export function minimapPoint(x: number, y: number, width: number): Point {
-  const [top, right, , left] = roomCorners() as [Point, Point, Point, Point];
+export function minimapPoint(
+  x: number,
+  y: number,
+  width: number,
+  room: { width: number; height: number },
+): Point {
+  const [top, right, , left] = roomCorners(room) as [Point, Point, Point, Point];
   const point = toScreen(x, y);
   const scale = width / (right.x - left.x);
   return { x: (point.x - left.x) * scale, y: (point.y - top.y) * scale };

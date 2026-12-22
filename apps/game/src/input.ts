@@ -18,6 +18,7 @@ const BUTTON_KEYS: ReadonlyArray<readonly [string, number]> = [
   ["ShiftLeft", Button.Dodge],
   ["ShiftRight", Button.Dodge],
   ["KeyQ", Button.Potion],
+  ["KeyE", Button.Use],
 ];
 
 const GAME_KEYS = new Set([...UP, ...DOWN, ...LEFT, ...RIGHT, ...BUTTON_KEYS.map(([k]) => k)]);

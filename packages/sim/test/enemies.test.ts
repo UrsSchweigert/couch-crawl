@@ -165,8 +165,8 @@ describe("crowds", () => {
 const PACKS: Room = {
   ...ARENA,
   packs: [
-    { x: 160, y: 110, kind: "swarm" },
-    { x: 800, y: 430, kind: "heavy" },
+    { x: 160, y: 110, kind: "swarm", guard: true },
+    { x: 800, y: 430, kind: "heavy", guard: true },
   ],
 };
 
@@ -215,8 +215,8 @@ describe("separate packs", () => {
       ...ARENA,
       width: 1400,
       packs: [
-        { x: 160, y: 270, kind: "swarm" },
-        { x: 640, y: 270, kind: "swarm" },
+        { x: 160, y: 270, kind: "swarm", guard: true },
+        { x: 640, y: 270, kind: "swarm", guard: true },
       ],
     };
     world.spawnPacks = true;

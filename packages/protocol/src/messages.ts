@@ -42,6 +42,8 @@ export interface SelfState {
 export type ServerMessage =
   /** Sent once to a player who got a hero. The token lets the same browser take it up again. */
   | { type: "welcome"; code: string; slot: number; token: string }
+  /** The floor to generate and its open doors; sent on joining and on every change. */
+  | { type: "floor"; seed: number; open: number[] }
   /** Sent to everyone when somebody joins, drops or leaves. */
   | { type: "roster"; players: RosterEntry[] }
   /** Sent to one player on every change. */
@@ -137,6 +139,13 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   const refusal = REFUSALS.find((r) => r === m.type);
   if (refusal) return { type: refusal };
   if (m.type === "denied") return { type: "denied" };
+  if (m.type === "floor") {
+    const { seed, open } = m;
+    if (!Number.isInteger(seed) || !Array.isArray(open) || !open.every(Number.isInteger)) {
+      return undefined;
+    }
+    return { type: "floor", seed: seed as number, open: open as number[] };
+  }
   if (m.type === "self") {
     const { grit, ready } = m;
     if (typeof grit !== "number" || !Array.isArray(ready) || ready.length !== 5) return undefined;

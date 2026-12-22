@@ -20,7 +20,9 @@ import {
   type Transport,
 } from "@couch-crawl/protocol";
 import {
-  FIRST_ROOM,
+  ARENA,
+  generateFloor,
+  setDoor,
   TICK_RATE,
   moveHero,
   type HeroInput,
@@ -74,6 +76,7 @@ export class ClientNet {
   /** Dodge state after each sent input, by `seq`; the server only confirms positions. */
   private dodges = new Map<number, DodgeState>();
   /** From the newest snapshot. */
+  room: Room;
   health = 100;
   action = 0;
   exitOpen = false;
@@ -86,13 +89,15 @@ export class ClientNet {
   constructor(
     private readonly transport: Transport,
     private readonly now: () => number,
-    /** The walls the prediction stops at: the server's room. */
-    private readonly room: Room = FIRST_ROOM,
+    /** The walls the prediction stops at, until the server names its floor. */
+    room: Room = ARENA,
   ) {
+    this.room = room;
     transport.onReliable((text) => {
       const message = decodeServerMessage(text);
       if (!message || message.type === "denied") return;
-      if (message.type === "state") this.setPhase(message.phase);
+      if (message.type === "floor") this.setFloor(message.seed, message.open);
+      else if (message.type === "state") this.setPhase(message.phase);
       else if (message.type === "roster") this.roster = message.players;
       else if (message.type === "self") this.self = message;
       else if (message.type === "welcome") {
@@ -110,6 +115,12 @@ export class ClientNet {
       // A refusal explains the disconnect better than the disconnect does.
       if (this.status === "connecting" || this.status === "playing") this.status = "disconnected";
     });
+  }
+
+  private setFloor(seed: number, open: readonly number[]): void {
+    if (this.room.seed !== seed) this.room = generateFloor(seed);
+    const state = this.room.doors.map(() => false);
+    this.room.doors.forEach((_, i) => setDoor(this.room, state, i, open.includes(i)));
   }
 
   /** The server's tick at the pause, for timers that must stand still with it. */

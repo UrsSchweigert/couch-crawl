@@ -35,3 +35,7 @@ Rules for decoration:
 - It runs on each client only, placed from the dungeon seed so that everybody sees the same room. It never touches the simulation or the network.
 - Hazards are gameplay: they belong in the simulation, only their picture is decoration.
 - Each effect is small (a changing light value, one scrolling fog texture, plants of a few frames, critters without collision). Cap particles and visible lights, and lower the detail when frames get slow.
+
+## Walls, doors and the light radius
+
+Walls are sixteen autotiled pieces (post plus arms) and a pillar; which one stands on a cell is in `apps/game/src/wallShape.ts`. A door leaf is rendered at 0, 30, 60 and 90 degrees from its hinge. The room is almost dark (ambient) beyond the own hero's light; braziers make their own pools and are not placed by doors. With lighting off (L, or a slow machine) there is no light radius.

@@ -8,6 +8,9 @@ const GAP = 8;
 const BAR_WIDTH = 5 * SLOT + 4 * GAP;
 const BAR_HEIGHT = 18;
 
+/** The bar of a class resource (owner, 2026-12-22): Grit is yellow, Mana blue. */
+export const RESOURCE_COLORS = { grit: 0xf2c21b, mana: 0x2f7bff } as const;
+
 export interface OwnState {
   health: number;
   grit: number;
@@ -72,7 +75,7 @@ export class Hud {
     };
     const low = state.health <= HERO_MAX_HEALTH / 3;
     bar(this.top, state.health / HERO_MAX_HEALTH, low ? 0xc23b3b : 0x3f9b3a);
-    bar(this.top + BAR_HEIGHT + GAP, state.grit / GRIT_MAX, 0xb8860b);
+    bar(this.top + BAR_HEIGHT + GAP, state.grit / GRIT_MAX, RESOURCE_COLORS.grit);
     this.health.setText(`health ${state.health}`);
     this.grit.setText(`grit ${state.grit}`);
 

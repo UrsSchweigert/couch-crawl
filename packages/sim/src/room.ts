@@ -13,6 +13,32 @@ export interface Point {
 
 export interface PackSpot extends Point {
   kind: "swarm" | "heavy";
+  /** The exit stays shut until the guards are beaten. */
+  guard: boolean;
+}
+
+/** Where a door's leaf stands: from its hinge to its free end, closed or swung open. */
+export function doorLeaf(room: Room, door: Door, open: boolean): { hinge: Point; end: Point } {
+  const [first, second] = [door.cells[0]!, door.cells[1]!];
+  const alongX = second - first === 1;
+  const column = first % room.columns;
+  const row = Math.floor(first / room.columns);
+  const hinge = {
+    x: (column + (alongX ? 0 : 0.5)) * room.tile,
+    y: (row + (alongX ? 0.5 : 0)) * room.tile,
+  };
+  const length = door.cells.length * room.tile;
+  // It swings a quarter turn: from along the doorway to along the jamb.
+  const towardsX = alongX !== open;
+  return {
+    hinge,
+    end: { x: hinge.x + (towardsX ? length : 0), y: hinge.y + (towardsX ? 0 : length) },
+  };
+}
+
+/** Solid until a hero comes to it; x and y are its middle. */
+export interface Door extends Point {
+  cells: readonly number[];
 }
 
 export interface Room {
@@ -22,8 +48,15 @@ export interface Room {
   /** Tiles per row and column; 0 in a room without walls. */
   columns: number;
   rows: number;
-  /** Row by row. */
-  solid: readonly boolean[];
+  /** World units per cell of the grid. */
+  tile: number;
+  /** Row by row: walls and closed doors. A world works on its own copy. */
+  solid: boolean[];
+  /** The walls alone: where a hero can get to, since heroes open doors. */
+  walls: readonly boolean[];
+  doors: readonly Door[];
+  /** Set on generated floors: what they were generated from. */
+  seed?: number;
   /** Where heroes appear. */
   spawn: Point;
   exit: Point | undefined;
@@ -37,7 +70,10 @@ export function openRoom(width: number, height: number): Room {
     height,
     columns: 0,
     rows: 0,
+    tile: TILE_SIZE,
     solid: [],
+    walls: [],
+    doors: [],
     spawn: { x: width / 2, y: height / 2 },
     exit: undefined,
     packs: [],
@@ -62,8 +98,8 @@ export function parseRoom(lines: readonly string[]): Room {
       solid.push(char === "#");
       if (char === "H") spawn = centre;
       else if (char === "E") exit = centre;
-      else if (char === "S") packs.push({ ...centre, kind: "swarm" });
-      else if (char === "B") packs.push({ ...centre, kind: "heavy" });
+      else if (char === "S") packs.push({ ...centre, kind: "swarm", guard: true });
+      else if (char === "B") packs.push({ ...centre, kind: "heavy", guard: true });
       else if (char !== "#" && char !== ".") throw new Error(`unknown room tile "${char}"`);
     });
   });
@@ -73,7 +109,10 @@ export function parseRoom(lines: readonly string[]): Room {
     height: rows * TILE_SIZE,
     columns,
     rows,
+    tile: TILE_SIZE,
     solid,
+    walls: solid.slice(),
+    doors: [],
     spawn,
     exit,
     packs,
@@ -88,7 +127,7 @@ export function isSolidTile(room: Room, column: number, row: number): boolean {
 }
 
 export function isSolidAt(room: Room, x: number, y: number): boolean {
-  return isSolidTile(room, Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE));
+  return isSolidTile(room, Math.floor(x / room.tile), Math.floor(y / room.tile));
 }
 
 /**
@@ -99,16 +138,17 @@ export function collide(room: Room, x: number, y: number, radius: number): Point
   let px = Math.min(Math.max(x, radius), room.width - radius);
   let py = Math.min(Math.max(y, radius), room.height - radius);
   if (room.columns === 0) return { x: px, y: py };
+  const size = room.tile;
   // The deepest overlap first: a flat wall of tiles then pushes straight out, never snags.
   for (let pass = 0; pass < 4; pass++) {
     let best = radius - 1e-7;
     let push: Point | undefined;
-    const last = { column: Math.floor((px + radius) / TILE_SIZE), row: (py + radius) / TILE_SIZE };
-    for (let row = Math.floor((py - radius) / TILE_SIZE); row <= Math.floor(last.row); row++) {
-      for (let c = Math.floor((px - radius) / TILE_SIZE); c <= last.column; c++) {
+    const last = { column: Math.floor((px + radius) / size), row: (py + radius) / size };
+    for (let row = Math.floor((py - radius) / size); row <= Math.floor(last.row); row++) {
+      for (let c = Math.floor((px - radius) / size); c <= last.column; c++) {
         if (!isSolidTile(room, c, row)) continue;
-        const nx = Math.min(Math.max(px, c * TILE_SIZE), (c + 1) * TILE_SIZE);
-        const ny = Math.min(Math.max(py, row * TILE_SIZE), (row + 1) * TILE_SIZE);
+        const nx = Math.min(Math.max(px, c * size), (c + 1) * size);
+        const ny = Math.min(Math.max(py, row * size), (row + 1) * size);
         const distance = Math.hypot(px - nx, py - ny);
         if (distance >= best) continue;
         best = distance;
@@ -128,7 +168,7 @@ export function collide(room: Room, x: number, y: number, radius: number): Point
 /** Whether no wall stands between two points. */
 export function lineOfSight(room: Room, from: Point, to: Point): boolean {
   if (room.columns === 0) return true;
-  const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / (TILE_SIZE / 4));
+  const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / (room.tile / 4));
   for (let i = 1; i < steps; i++) {
     const t = i / steps;
     if (isSolidAt(room, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t)) return false;
@@ -136,11 +176,11 @@ export function lineOfSight(room: Room, from: Point, to: Point): boolean {
   return true;
 }
 
-/** Steps to `target` from every floor tile; -1 where there is no way. */
-export function distanceMap(room: Room, target: Point): Int32Array {
+/** Steps to `target` from every floor cell up to `reach` steps away; -1 elsewhere. */
+export function distanceMap(room: Room, target: Point, reach = Infinity): Int32Array {
   const distance = new Int32Array(room.columns * room.rows).fill(-1);
-  const toColumn = Math.floor(target.x / TILE_SIZE);
-  const toRow = Math.floor(target.y / TILE_SIZE);
+  const toColumn = Math.floor(target.x / room.tile);
+  const toRow = Math.floor(target.y / room.tile);
   // Outside the room there is no way; the index would wrap into another row.
   if (toColumn < 0 || toRow < 0 || toColumn >= room.columns || toRow >= room.rows) return distance;
   const start = toRow * room.columns + toColumn;
@@ -148,6 +188,7 @@ export function distanceMap(room: Room, target: Point): Int32Array {
   const queue = [start];
   for (let head = 0; head < queue.length; head++) {
     const tile = queue[head]!;
+    if (distance[tile]! >= reach) continue;
     const column = tile % room.columns;
     const row = (tile - column) / room.columns;
     for (const [c, r] of neighbours(column, row)) {
@@ -160,10 +201,10 @@ export function distanceMap(room: Room, target: Point): Int32Array {
   return distance;
 }
 
-/** The centre of the neighbouring tile one step closer to the map's target, if any. */
+/** The centre of the neighbouring cell one step closer to the map's target, if any. */
 export function nextStep(room: Room, map: Int32Array, from: Point): Point | undefined {
-  const column = Math.floor(from.x / TILE_SIZE);
-  const row = Math.floor(from.y / TILE_SIZE);
+  const column = Math.floor(from.x / room.tile);
+  const row = Math.floor(from.y / room.tile);
   let best = map[row * room.columns + column] ?? -1;
   let step: Point | undefined;
   for (const [c, r] of neighbours(column, row)) {
@@ -171,7 +212,7 @@ export function nextStep(room: Room, map: Int32Array, from: Point): Point | unde
     const distance = map[r * room.columns + c]!;
     if (distance === -1 || (best !== -1 && distance >= best)) continue;
     best = distance;
-    step = { x: (c + 0.5) * TILE_SIZE, y: (r + 0.5) * TILE_SIZE };
+    step = { x: (c + 0.5) * room.tile, y: (r + 0.5) * room.tile };
   }
   return step;
 }
@@ -184,37 +225,3 @@ function neighbours(column: number, row: number): [number, number][] {
     [column, row - 1],
   ];
 }
-
-/** The first hand-built room: four packs between the spawn (south-west) and the exit. */
-export const FIRST_ROOM: Room = parseRoom([
-  "############################################",
-  "#.............#............................#",
-  "#.............#............................#",
-  "#.............#............................#",
-  "#.............#.........................E..#",
-  "#.............#...................B........#",
-  "#.......S.....#............................#",
-  "#.............#......##....................#",
-  "#.....##.............##....................#",
-  "#.....##................B.....#####....#####",
-  "#.............................#............#",
-  "#.............................#............#",
-  "#.............#......##....................#",
-  "#.............#......##....................#",
-  "#.............#......................##....#",
-  "#.....##......#...............#......##....#",
-  "#.....##......#...............#............#",
-  "#.............#...............#............#",
-  "#.............######....#######............#",
-  "#..........................................#",
-  "#..........................................#",
-  "#..........................................#",
-  "#........##.......................##.......#",
-  "#........##................S......##.......#",
-  "#..........................................#",
-  "#....H.....................................#",
-  "#.................................##.......#",
-  "#.................................##.......#",
-  "#..........................................#",
-  "############################################",
-]);

@@ -3,7 +3,7 @@
  * docs/specs/enemies.md.
  */
 import { MAX_PLAYERS } from "@couch-crawl/protocol";
-import { HERO_RADIUS } from "./constants";
+import { ENEMY_WALL_RADIUS, HERO_RADIUS } from "./constants";
 import {
   collide,
   distanceMap,
@@ -12,6 +12,7 @@ import {
   nextStep,
   type PackSpot,
   type Point,
+  type Room,
 } from "./room";
 import { damageHero } from "./warrior";
 import type { Hero, World } from "./world";
@@ -118,6 +119,11 @@ export const MAX_ENEMIES = 100;
 export const MAX_SHOTS = 8;
 /** A pack appears when a living hero comes this close to its spot. */
 export const PACK_TRIGGER_RANGE = 360;
+/** And no further than this on foot, so a closed door keeps a pack away. */
+export const PACK_TRIGGER_WALK = 640;
+const PACK_CHECK_TICKS = 6;
+/** How far an enemy looks for a way around walls. */
+const CHASE_REACH = 1200;
 export const MAX_ATTACKERS = 3;
 const PUFF_RETREAT_AT = 110;
 const PUFF_RETREAT_SPEED = 0.75;
@@ -189,7 +195,7 @@ export function addEnemy(
   if (world.enemies.length >= MAX_ENEMIES) return undefined;
   const kind = ENEMY_KINDS[type];
   const health = Math.round((kind.health * healthPercent) / 100);
-  const at = collide(world.room, x, y, kind.radius);
+  const at = collide(world.room, x, y, Math.min(kind.radius, ENEMY_WALL_RADIUS));
   const enemy: Enemy = {
     ...dummyEnemy(nextId(world), at.x, at.y, health, kind.radius),
     type,
@@ -290,21 +296,39 @@ function stepEnemy(world: World, enemy: Enemy, attackers: number[], ways: Ways):
   walk(world, enemy, attackers, ways);
 }
 
+/** Whether the enemy's body, not just its eyes, gets straight to the target. */
+function fits(room: Room, enemy: Enemy, target: Point): boolean {
+  const length = Math.hypot(target.x - enemy.x, target.y - enemy.y) || 1;
+  const half = Math.min(enemy.radius, ENEMY_WALL_RADIUS) - 1;
+  const [sx, sy] = [
+    (-(target.y - enemy.y) / length) * half,
+    ((target.x - enemy.x) / length) * half,
+  ];
+  return [-1, 0, 1].every((side) =>
+    lineOfSight(
+      room,
+      { x: enemy.x + side * sx, y: enemy.y + side * sy },
+      { x: target.x + side * sx, y: target.y + side * sy },
+    ),
+  );
+}
+
 /** Where to head for a target behind a wall: the next tile on the way there. */
 function around(world: World, enemy: Enemy, target: Hero, ways: Ways): Point {
   let way = ways.get(target.slot);
   if (!way) {
-    way = distanceMap(world.room, target);
+    way = distanceMap(world.room, target, CHASE_REACH / world.room.tile);
     ways.set(target.slot, way);
   }
-  return nextStep(world.room, way, enemy) ?? target;
+  // No way at all, a closed door for one: it waits.
+  return nextStep(world.room, way, enemy) ?? enemy;
 }
 
 function walk(world: World, enemy: Enemy, attackers: number[], ways: Ways): void {
   const target = chooseTarget(world, enemy);
   if (!target) return;
   const kind = ENEMY_KINDS[enemy.type as 1 | 2 | 3];
-  const sees = lineOfSight(world.room, enemy, target);
+  const sees = fits(world.room, enemy, target);
   const goal = sees ? target : around(world, enemy, target, ways);
   const gx = goal.x - enemy.x;
   const gy = goal.y - enemy.y;
@@ -378,7 +402,12 @@ function charge(world: World, enemy: Enemy): void {
 }
 
 function move(world: World, enemy: Enemy, dx: number, dy: number): void {
-  const at = collide(world.room, enemy.x + dx, enemy.y + dy, enemy.radius);
+  const at = collide(
+    world.room,
+    enemy.x + dx,
+    enemy.y + dy,
+    Math.min(enemy.radius, ENEMY_WALL_RADIUS),
+  );
   enemy.x = at.x;
   enemy.y = at.y;
 }
@@ -445,14 +474,30 @@ function separate(world: World): void {
 
 /** A pack appears once, when the first living hero comes near its spot. */
 function stepPacks(world: World): void {
-  if (!world.spawnPacks || world.clearedTicks > 0) return;
+  if (!world.spawnPacks || world.clearedTicks > 0 || world.tick % PACK_CHECK_TICKS !== 0) return;
   const heroes = world.heroes.filter((h): h is Hero => h !== undefined && h.health > 0);
   world.room.packs.forEach((spot, i) => {
     if (world.packsSpawned & (1 << i)) return;
-    if (!heroes.some((h) => Math.hypot(h.x - spot.x, h.y - spot.y) <= PACK_TRIGGER_RANGE)) return;
+    const near = heroes.filter((h) => Math.hypot(h.x - spot.x, h.y - spot.y) <= PACK_TRIGGER_RANGE);
+    if (near.length === 0) return;
+    if (world.room.columns > 0) {
+      const { columns, tile } = world.room;
+      const way = distanceMap(world.room, spot, PACK_TRIGGER_WALK / tile);
+      const cell = (h: Hero): number => Math.floor(h.y / tile) * columns + Math.floor(h.x / tile);
+      if (!near.some((h) => way[cell(h)]! >= 0)) return;
+    }
     world.packsSpawned |= 1 << i;
     spawnPack(world, spot, heroes);
   });
+}
+
+/** Guards always appear: at the cap, the enemies furthest from their spot go. */
+function makeRoom(world: World, spot: Point, needed: number): void {
+  const over = world.enemies.length + needed - MAX_ENEMIES;
+  if (over <= 0) return;
+  const distance = (e: Enemy): number => Math.hypot(e.x - spot.x, e.y - spot.y);
+  const gone = new Set([...world.enemies].sort((a, b) => distance(b) - distance(a)).slice(0, over));
+  world.enemies = world.enemies.filter((e) => !gone.has(e));
 }
 
 /** The pack's size and toughness follow the living heroes near it (D13). */
@@ -463,6 +508,7 @@ function spawnPack(world: World, spot: PackSpot, heroes: Hero[]): void {
     spot.kind === "swarm" ? [SWARM_PACK, 2 as const] : [HEAVY_PACK, 3 as const];
   const [mudlings, others] = table[n - 1]!;
   const percent = 100 + 10 * (n - 1);
+  if (spot.guard) makeRoom(world, spot, mudlings + others);
   const place = (type: 1 | 2 | 3): void => {
     const x = spot.x + world.rng.range(-60, 60);
     const y = spot.y + world.rng.range(-60, 60);

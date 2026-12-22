@@ -1,0 +1,204 @@
+/**
+ * A dungeon floor put together at random from square sections: chambers and narrow passages,
+ * joined by doorways. The same seed gives the same floor, on the server and in every tab.
+ */
+import { Rng } from "./rng";
+import type { Door, PackSpot, Point, Room } from "./room";
+
+/** World units per cell: walls are one cell thick. */
+export const FLOOR_CELL = 20;
+/** Cells from one section wall to the next. */
+export const SECTION = 16;
+export const SECTIONS_ACROSS = 6;
+export const SECTIONS_DOWN = 5;
+/** Cells across a doorway and a passage. */
+const OPENING = 4;
+const OPENING_FROM = (SECTION - OPENING) / 2 + 1;
+const EXTRA_WAYS = 5;
+const DOOR_WIDTH = 2;
+const DOOR_FROM = 1;
+const DOOR_CHANCE = 0.65;
+const MAX_PACKS = 14;
+
+const COLUMNS = SECTIONS_ACROSS * SECTION + 1;
+const ROWS = SECTIONS_DOWN * SECTION + 1;
+
+/** What stands in a chamber, as [column, row, columns, rows] inside its walls. */
+const FURNISHINGS: ReadonlyArray<ReadonlyArray<readonly [number, number, number, number]>> = [
+  [],
+  // Single cells are drawn as pillars.
+  [
+    [4, 4, 1, 1],
+    [12, 4, 1, 1],
+    [4, 12, 1, 1],
+    [12, 12, 1, 1],
+  ],
+  [
+    [3, 3, 4, 1],
+    [3, 3, 1, 4],
+    [10, 13, 4, 1],
+    [13, 10, 1, 4],
+  ],
+  [
+    [4, 4, 1, 9],
+    [12, 4, 1, 9],
+  ],
+];
+
+interface Way {
+  from: number;
+  to: number;
+}
+
+const column = (section: number): number => section % SECTIONS_ACROSS;
+const row = (section: number): number => Math.floor(section / SECTIONS_ACROSS);
+
+function neighbours(section: number): number[] {
+  const c = column(section);
+  const r = row(section);
+  const found: number[] = [];
+  if (c > 0) found.push(section - 1);
+  if (c < SECTIONS_ACROSS - 1) found.push(section + 1);
+  if (r > 0) found.push(section - SECTIONS_ACROSS);
+  if (r < SECTIONS_DOWN - 1) found.push(section + SECTIONS_ACROSS);
+  return found;
+}
+
+/** A tree that reaches every section (depth first, so ways are long), and a few loops. */
+function layWays(rng: Rng, start: number): { ways: Way[]; depth: number[] } {
+  const ways: Way[] = [];
+  const depth = new Array<number>(SECTIONS_ACROSS * SECTIONS_DOWN).fill(-1);
+  depth[start] = 0;
+  const path = [start];
+  while (path.length > 0) {
+    const here = path.at(-1)!;
+    const open = neighbours(here).filter((n) => depth[n] === -1);
+    if (open.length === 0) {
+      path.pop();
+      continue;
+    }
+    const next = open[rng.int(0, open.length - 1)]!;
+    depth[next] = depth[here]! + 1;
+    ways.push({ from: here, to: next });
+    path.push(next);
+  }
+  const walls: Way[] = [];
+  depth.forEach((_, from) => {
+    for (const to of neighbours(from)) {
+      if (to < from) continue;
+      const used = ways.some(
+        (w) => (w.from === from && w.to === to) || (w.from === to && w.to === from),
+      );
+      if (!used) walls.push({ from, to });
+    }
+  });
+  for (let i = 0; i < EXTRA_WAYS && walls.length > 0; i++) {
+    ways.push(...walls.splice(rng.int(0, walls.length - 1), 1));
+  }
+  return { ways, depth };
+}
+
+export function generateFloor(seed: number): Room {
+  const rng = new Rng(seed);
+  const walls = new Array<boolean>(COLUMNS * ROWS).fill(true);
+  const carve = (c: number, r: number, wide: number, high: number, solid = false): void => {
+    for (let y = r; y < r + high; y++) {
+      for (let x = c; x < c + wide; x++) walls[y * COLUMNS + x] = solid;
+    }
+  };
+  const start = rng.int(0, SECTIONS_ACROSS * SECTIONS_DOWN - 1);
+  const { ways, depth } = layWays(rng, start);
+  const goal = depth.indexOf(Math.max(...depth));
+  const links = (section: number): number[] =>
+    ways.flatMap((w) => (w.from === section ? [w.to] : w.to === section ? [w.from] : []));
+
+  const chambers = new Set<number>([start, goal]);
+  depth.forEach((_, section) => {
+    // A passage with one end would be a corridor to nowhere.
+    if (links(section).length === 1 || rng.next() < 0.6) chambers.add(section);
+  });
+
+  const centre = (section: number): Point => ({
+    x: (column(section) * SECTION + SECTION / 2 + 0.5) * FLOOR_CELL,
+    y: (row(section) * SECTION + SECTION / 2 + 0.5) * FLOOR_CELL,
+  });
+
+  depth.forEach((_, section) => {
+    const left = column(section) * SECTION;
+    const top = row(section) * SECTION;
+    if (chambers.has(section)) {
+      carve(left + 1, top + 1, SECTION - 1, SECTION - 1);
+      const things = FURNISHINGS[rng.int(0, FURNISHINGS.length - 1)]!;
+      for (const [c, r, wide, high] of things) carve(left + c, top + r, wide, high, true);
+      return;
+    }
+    carve(left + OPENING_FROM - 1, top + OPENING_FROM - 1, OPENING + 1, OPENING + 1);
+    for (const other of links(section)) {
+      const dx = column(other) - column(section);
+      const dy = row(other) - row(section);
+      if (dx !== 0) {
+        const from = dx < 0 ? 1 : OPENING_FROM - 1;
+        const length = dx < 0 ? OPENING_FROM + OPENING - 1 : SECTION - OPENING_FROM + 1;
+        carve(left + from, top + OPENING_FROM - 1, length, OPENING + 1);
+      } else if (dy !== 0) {
+        const from = dy < 0 ? 1 : OPENING_FROM - 1;
+        const length = dy < 0 ? OPENING_FROM + OPENING - 1 : SECTION - OPENING_FROM + 1;
+        carve(left + OPENING_FROM - 1, top + from, OPENING + 1, length);
+      }
+    }
+  });
+
+  const doors: Door[] = [];
+  for (const { from, to } of ways) {
+    const first = Math.min(from, to);
+    const sideways = row(from) === row(to);
+    const line = (sideways ? column(first) + 1 : row(first) + 1) * SECTION;
+    const along = (sideways ? row(first) : column(first)) * SECTION + OPENING_FROM - 1;
+    const span: number[] = [];
+    for (let i = 0; i <= OPENING; i++) {
+      const c = sideways ? line : along + i;
+      const r = sideways ? along + i : line;
+      walls[r * COLUMNS + c] = false;
+      span.push(r * COLUMNS + c);
+    }
+    if (!(chambers.has(from) || chambers.has(to)) || rng.next() >= DOOR_CHANCE) continue;
+    // A door is one hero wide; wall fills the rest of the doorway.
+    const cells = span.slice(DOOR_FROM, DOOR_FROM + DOOR_WIDTH);
+    for (const cell of span) walls[cell] = !cells.includes(cell);
+    const half = (values: number[]): number =>
+      (values.reduce((a, b) => a + b, 0) / values.length + 0.5) * FLOOR_CELL;
+    doors.push({
+      cells,
+      x: half(cells.map((cell) => cell % COLUMNS)),
+      y: half(cells.map((cell) => Math.floor(cell / COLUMNS))),
+    });
+  }
+
+  const packs: PackSpot[] = [
+    { ...centre(goal), kind: "swarm", guard: true },
+    { ...centre(goal), kind: "heavy", guard: true },
+  ];
+  const rooms = [...chambers].filter((s) => s !== start && s !== goal && !links(s).includes(start));
+  while (packs.length < MAX_PACKS && rooms.length > 0) {
+    const [section] = rooms.splice(rng.int(0, rooms.length - 1), 1);
+    const kind = packs.length % 2 === 0 ? "swarm" : "heavy";
+    packs.push({ ...centre(section!), kind, guard: false });
+  }
+
+  const solid = walls.slice();
+  for (const door of doors) for (const cell of door.cells) solid[cell] = true;
+  return {
+    seed,
+    tile: FLOOR_CELL,
+    width: COLUMNS * FLOOR_CELL,
+    height: ROWS * FLOOR_CELL,
+    columns: COLUMNS,
+    rows: ROWS,
+    solid,
+    walls,
+    doors,
+    spawn: centre(start),
+    exit: centre(goal),
+    packs,
+  };
+}

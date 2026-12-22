@@ -1,6 +1,8 @@
 import { Button, MAX_PLAYERS, clampStick, type InputPacket } from "@couch-crawl/protocol";
 import { assistAim, type Target } from "./aim";
 import { Rng } from "./rng";
+import { generateFloor } from "./floor";
+import { stepDoors } from "./doors";
 import { collide, lineOfSight, openRoom, type Point, type Room } from "./room";
 
 import {
@@ -8,6 +10,7 @@ import {
   ARENA_WIDTH,
   CLEARED_TICKS,
   EXIT_RADIUS,
+  EXIT_GUARD_RANGE,
   DODGE_COOLDOWN,
   DODGE_INVULNERABLE_TICKS,
   DODGE_STEP,
@@ -68,14 +71,20 @@ export interface World {
   shots: Shot[];
   /** Last id given to an enemy or shot. */
   nextId: number;
-  /** Walls, spawn, exit and pack spots. Never changes during a run. */
+  /** Walls, doors, spawn, exit and pack spots. Opening a door changes its cells. */
   room: Room;
+  /** By index of the room's doors. */
+  doorsOpen: boolean[];
+  /** Shut by hand: does not open again just because a hero stands by. */
+  doorsHeld: boolean[];
   /** Whether packs appear; off in tests and in the lobby. */
   spawnPacks: boolean;
   /** Bit per pack spot of the room: its pack has appeared. */
   packsSpawned: number;
   /** Every pack has appeared and is beaten. */
   exitOpen: boolean;
+  /** The pause running is after a wipe, not a cleared floor. */
+  wiped: boolean;
   /** Ticks left of the pause after a hero reached the open exit; 0 otherwise. */
   clearedTicks: number;
 }
@@ -95,11 +104,14 @@ export function createWorld(seed: number, room: Room = ARENA): World {
     enemies: [],
     shots: [],
     nextId: 0,
-    room,
+    room: { ...room, solid: room.solid.slice() },
+    doorsOpen: room.doors.map(() => false),
+    doorsHeld: room.doors.map(() => false),
     spawnPacks: false,
     packsSpawned: 0,
     exitOpen: false,
     clearedTicks: 0,
+    wiped: false,
   };
 }
 
@@ -178,6 +190,10 @@ export function step(world: World, inputs: Inputs): void {
     applyAim(hero, input, world.enemies, world.room);
     act(world, hero, input.buttons);
   }
+  stepDoors(world, (hero, to) => {
+    const input = inputs.get(world.heroes.indexOf(hero));
+    return !!input && input.stickX * (to.x - hero.x) + input.stickY * (to.y - hero.y) > 0;
+  });
   stepEnemies(world);
   stepExit(world);
   world.tick++;
@@ -198,12 +214,13 @@ function stepExit(world: World): void {
   // Nobody is left to revive anybody: without this the room would stand still for good.
   if (world.spawnPacks && present.length > 0 && present.every((h) => h.health === 0)) {
     world.clearedTicks = CLEARED_TICKS;
+    world.wiped = true;
     return;
   }
   world.exitOpen =
     world.spawnPacks &&
-    world.packsSpawned === (1 << packs.length) - 1 &&
-    world.enemies.length === 0;
+    packs.every((spot, i) => !spot.guard || (world.packsSpawned & (1 << i)) !== 0) &&
+    !world.enemies.some((e) => Math.hypot(e.x - exit.x, e.y - exit.y) <= EXIT_GUARD_RANGE);
   if (!world.exitOpen) return;
   const reached = present.some(
     (h) => h.health > 0 && Math.hypot(h.x - exit.x, h.y - exit.y) <= EXIT_RADIUS,
@@ -211,8 +228,19 @@ function stepExit(world: World): void {
   if (reached) world.clearedTicks = CLEARED_TICKS;
 }
 
-/** Heroes back to the spawn with full health, packs back to their spots. */
+/**
+ * Heroes to the spawn with full health and packs back to their spots. After a cleared
+ * generated floor comes the next one; after a wipe the same one, doors shut again.
+ */
 function resetRoom(world: World): void {
+  const { room } = world;
+  if (room.seed !== undefined) {
+    const next = generateFloor(world.wiped ? room.seed : (room.seed + 1) >>> 0);
+    world.room = next;
+    world.doorsOpen = next.doors.map(() => false);
+    world.doorsHeld = next.doors.map(() => false);
+  }
+  world.wiped = false;
   world.packsSpawned = 0;
   world.exitOpen = false;
   world.enemies = [];
@@ -328,6 +356,10 @@ export function hashWorld(world: World): number {
   mix(world.packsSpawned);
   mix(world.exitOpen ? 1 : 0);
   mix(world.clearedTicks);
+  mix(world.wiped ? 1 : 0);
+  mix(world.room.seed ?? 0);
+  for (const open of world.doorsOpen) mix(open ? 1 : 0);
+  for (const held of world.doorsHeld) mix(held ? 1 : 0);
   return hash >>> 0;
 }
 

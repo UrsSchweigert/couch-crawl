@@ -22,3 +22,9 @@ export const DODGE_INVULNERABLE_TICKS = 18;
 export const EXIT_RADIUS = 32;
 /** Pause between clearing the room and starting it over, until there are floors. */
 export const CLEARED_TICKS = 300;
+/** A living hero this close to the middle of a door opens it. */
+export const DOOR_REACH = 50;
+/** No enemy may be left this close to the exit for it to open. */
+export const EXIT_GUARD_RANGE = 400;
+/** How far an enemy keeps from a wall, whatever its size: its way leads through cell middles. */
+export const ENEMY_WALL_RADIUS = 10;

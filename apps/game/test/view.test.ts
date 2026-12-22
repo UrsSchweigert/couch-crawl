@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { FIRST_ROOM } from "@couch-crawl/sim";
+import { generateFloor } from "@couch-crawl/sim";
+
+const ROOM = generateFloor(1);
 import {
   roomCorners,
   inputToWorld,
@@ -47,14 +49,14 @@ describe("isometric view", () => {
     const width = 180;
     const points = [
       [0, 0],
-      [FIRST_ROOM.width, 0],
-      [FIRST_ROOM.width, FIRST_ROOM.height],
-      [0, FIRST_ROOM.height],
-    ].map(([x, y]) => minimapPoint(x!, y!, width));
+      [ROOM.width, 0],
+      [ROOM.width, ROOM.height],
+      [0, ROOM.height],
+    ].map(([x, y]) => minimapPoint(x!, y!, width, ROOM));
     expect(Math.min(...points.map((p) => p.x))).toBeCloseTo(0);
     expect(Math.max(...points.map((p) => p.x))).toBeCloseTo(width);
     expect(Math.min(...points.map((p) => p.y))).toBeCloseTo(0);
     expect(Math.max(...points.map((p) => p.y))).toBeCloseTo(width / 2);
-    expect(roomCorners()).toHaveLength(4);
+    expect(roomCorners(ROOM)).toHaveLength(4);
   });
 });

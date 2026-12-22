@@ -1,24 +1,26 @@
 import Phaser from "phaser";
 import { EntityKind, MAX_PLAYERS, PLAYER_COLORS } from "@couch-crawl/protocol";
 import {
+  ARENA,
+  doorLeaf,
   Action,
   ENEMY_KINDS,
   EXIT_RADIUS,
   EnemyState,
-  FIRST_ROOM,
+  generateFloor,
   HERO_MAX_HEALTH,
   HERO_RADIUS,
   SKILLS,
   SWING,
   TICK_SECONDS,
-  TILE_SIZE,
   addEnemy,
   addHero,
   createWorld,
-  isSolidTile,
   removeHero,
   step,
   type HeroInput,
+  type Point,
+  type Room,
   type World,
 } from "@couch-crawl/sim";
 import { heroFrame, preloadArt } from "./art";
@@ -30,8 +32,8 @@ import { joinFromAddress } from "./join";
 import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
 import { isGameKey, sampleInput } from "./input";
-import { MouseControl, type Target } from "./mouse";
-import { VIEW_SCALE, inputToWorld, minimapPoint, toScreen, toWorld } from "./view";
+import { type DoorTarget, MouseControl, type Target } from "./mouse";
+import { VIEW_SCALE, inputToWorld, minimapPoint, roomCorners, toScreen, toWorld } from "./view";
 
 const SCREEN_WIDTH = 1280;
 const SCREEN_HEIGHT = 720;
@@ -78,6 +80,7 @@ class GameScene extends Phaser.Scene {
   private frameStart = 0;
   private workMs = 0;
   private minimap!: Phaser.GameObjects.Graphics;
+  private minimapGround: Phaser.GameObjects.Image | undefined;
   private enemies!: EnemyRenderer;
   private names: Phaser.GameObjects.Text[] = [];
   private labels: Phaser.GameObjects.Text[] = [];
@@ -86,6 +89,8 @@ class GameScene extends Phaser.Scene {
   /** Big words in the middle: down, or cleared. */
   private banner!: Phaser.GameObjects.Text;
   private readonly mouse = new MouseControl();
+  /** The walls the scenery was built from. */
+  private laid: readonly boolean[] | undefined;
   private pressed = new Set<string>();
   private botSlots: number[] = [];
   private online = false;
@@ -101,7 +106,8 @@ class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.world = createWorld(Date.now() >>> 0, FIRST_ROOM);
+    const seed = Date.now() >>> 0;
+    this.world = createWorld(seed, generateFloor(seed));
     this.online = wantsOnline();
     if (this.online) {
       joinFromAddress().then(
@@ -131,7 +137,6 @@ class GameScene extends Phaser.Scene {
       this.bodies.push(this.scenery.figure("hero0").setVisible(false));
       this.aims.push(this.add.graphics());
     }
-    this.drawMinimapGround(this.add.graphics().setScrollFactor(0).setDepth(HUD_DEPTH));
     this.minimap = this.add
       .graphics()
       .setScrollFactor(0)
@@ -264,12 +269,35 @@ class GameScene extends Phaser.Scene {
     this.draw(time);
   }
 
+  /** The floor as it is now: the local world's, or the one the server named. */
+  private room(): Room {
+    return this.online ? (this.net?.room ?? ARENA) : this.world.room;
+  }
+
+  /** A new floor (other walls) means new scenery, a new minimap and no old destination. */
+  private layOut(): void {
+    const room = this.room();
+    if (room.walls === this.laid) return;
+    this.laid = room.walls;
+    this.scenery.build(room);
+    this.drawMinimapGround(room);
+    this.mouse.stop();
+  }
+
+  private doorTargets(): DoorTarget[] {
+    const room = this.room();
+    return room.doors.map((door, index) => {
+      const open = !room.solid[door.cells[0]!];
+      return { index, x: door.x, y: door.y, open, leaf: doorLeaf(room, door, open) };
+    });
+  }
+
   private listenForMouse(): void {
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       if (this.hud.covers(pointer.x, pointer.y)) return;
       const { ground, body } = this.pointed(pointer);
       if (pointer.button === 2) this.mouse.rightPress(ground);
-      else this.mouse.leftPress(ground, this.targets(), body);
+      else this.mouse.leftPress(ground, this.targets(), body, this.doorTargets(), this.ownPlace());
     });
     this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
       this.mouse.move(this.pointed(pointer).ground);
@@ -301,6 +329,10 @@ class GameScene extends Phaser.Scene {
       }));
   }
 
+  private ownPlace(): Point | undefined {
+    return this.online ? this.net?.view() : this.world.heroes[0];
+  }
+
   /** Keys as the player means them on screen, turned into world directions, plus the mouse. */
   private ownInput(hero: { x: number; y: number } | undefined): HeroInput {
     const keys = inputToWorld(sampleInput(this.pressed));
@@ -309,7 +341,7 @@ class GameScene extends Phaser.Scene {
     if (this.ownHealth() === 0) this.mouse.stop();
     const pointer = this.input.activePointer;
     if (pointer.moveTime || pointer.downTime) this.mouse.track(this.pointed(pointer).ground);
-    return this.mouse.input(keys, hero, this.targets(), FIRST_ROOM);
+    return this.mouse.input(keys, hero, this.targets(), this.room());
   }
 
   private collectInputs(): Map<number, HeroInput> {
@@ -393,8 +425,10 @@ class GameScene extends Phaser.Scene {
     const views = this.heroViews();
     const ownSlot = this.online ? this.net?.slot : 0;
     const own = views.find((view) => view.slot === ownSlot);
-    const focus = toScreen(own?.x ?? FIRST_ROOM.spawn.x, own?.y ?? FIRST_ROOM.spawn.y);
+    const focus = toScreen(own?.x ?? this.room().spawn.x, own?.y ?? this.room().spawn.y);
     this.cameras.main.centerOn(focus.x, focus.y);
+    this.layOut();
+    this.scenery.view(own ?? this.room().spawn, time);
     this.scenery.update(time, own);
 
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
@@ -450,7 +484,7 @@ class GameScene extends Phaser.Scene {
     this.hud.draw(this.ownState());
     this.info.setText(
       `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}${phase}${goal}\n` +
-        "click or WASD: move   click an enemy or Space: attack   right click: skill at the pointer" +
+        "click or WASD: move   click an enemy or Space: attack   click a door or E: shut or open   right click: skill at the pointer" +
         (this.online ? "" : "   B / N: add or remove bot") +
         `\n${this.perf()}`,
     );
@@ -535,7 +569,7 @@ class GameScene extends Phaser.Scene {
 
   /** A square on the floor: dim while packs are left, bright once the exit is open. */
   private drawExit(): void {
-    const { exit } = FIRST_ROOM;
+    const { exit } = this.room();
     if (!exit) return;
     const open = this.exitOpen() || this.cleared();
     const corners = vectors([
@@ -594,34 +628,48 @@ class GameScene extends Phaser.Scene {
       .setVisible(true);
   }
 
-  private drawMinimapGround(g: Phaser.GameObjects.Graphics): void {
-    const onMap = (p: { x: number; y: number }): { x: number; y: number } => {
-      const at = minimapPoint(p.x, p.y, MINIMAP_WIDTH);
-      return { x: at.x + MINIMAP_X, y: at.y + MINIMAP_Y };
-    };
-    const { width, height } = FIRST_ROOM;
-    const corners = [
-      { x: 0, y: 0 },
-      { x: width, y: 0 },
-      { x: width, y: height },
-      { x: 0, y: height },
-    ].map(onMap);
-    g.fillStyle(0x000000, 0.6);
-    g.fillPoints(vectors(corners), true);
-    g.fillStyle(0x55557a, 1);
-    for (let row = 0; row < FIRST_ROOM.rows; row++) {
-      for (let column = 0; column < FIRST_ROOM.columns; column++) {
-        if (!isSolidTile(FIRST_ROOM, column, row)) continue;
-        const centre = { x: (column + 0.5) * TILE_SIZE, y: (row + 0.5) * TILE_SIZE };
-        const at = onMap(centre);
-        g.fillRect(at.x - 2, at.y - 1, 4, 2);
+  /** Drawn once per floor into a picture: thousands of shapes are too dear every frame. */
+  private drawMinimapGround(room: Room): void {
+    const g = this.make.graphics({}, false);
+    const height = MINIMAP_WIDTH / 2 + 4;
+    if (room.columns > 0) {
+      g.fillStyle(0x000000, 0.6);
+      g.fillPoints(vectors(roomCorners(room).map((_, i) => this.corner(room, i))), true);
+      g.fillStyle(0x6a6a8a, 1);
+      for (let row = 0; row < room.rows; row++) {
+        for (let column = 0; column < room.columns; column++) {
+          if (room.walls[row * room.columns + column]) continue;
+          const x = (column + 0.5) * room.tile;
+          const y = (row + 0.5) * room.tile;
+          const at = minimapPoint(x, y, MINIMAP_WIDTH, room);
+          g.fillRect(at.x - 1, at.y - 0.5, 2, 1);
+        }
       }
     }
-    if (FIRST_ROOM.exit) {
-      const at = onMap(FIRST_ROOM.exit);
+    if (room.exit) {
+      const at = minimapPoint(room.exit.x, room.exit.y, MINIMAP_WIDTH, room);
       g.lineStyle(1, 0x9bff3d, 1);
       g.strokeRect(at.x - 3, at.y - 3, 6, 6);
     }
+    this.minimapGround?.destroy();
+    if (this.textures.exists("minimap")) this.textures.remove("minimap");
+    g.generateTexture("minimap", MINIMAP_WIDTH, height);
+    g.destroy();
+    this.minimapGround = this.add
+      .image(MINIMAP_X, MINIMAP_Y, "minimap")
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setDepth(HUD_DEPTH);
+  }
+
+  private corner(room: Room, i: number): Point {
+    const [x, y] = [
+      [0, 0],
+      [room.width, 0],
+      [room.width, room.height],
+      [0, room.height],
+    ][i]!;
+    return minimapPoint(x!, y!, MINIMAP_WIDTH, room);
   }
 
   private drawMinimapDots(views: HeroView[], ownSlot: number | undefined): void {
@@ -632,7 +680,7 @@ class GameScene extends Phaser.Scene {
       (a, b) => Number(a.slot === ownSlot) - Number(b.slot === ownSlot),
     );
     for (const hero of ordered) {
-      const p = minimapPoint(hero.x, hero.y, MINIMAP_WIDTH);
+      const p = minimapPoint(hero.x, hero.y, MINIMAP_WIDTH, this.room());
       const mine = hero.slot === ownSlot;
       g.fillStyle(PLAYER_COLORS[hero.slot] ?? 0xffffff, 1);
       g.fillCircle(p.x + MINIMAP_X, p.y + MINIMAP_Y, mine ? 4 : 3);

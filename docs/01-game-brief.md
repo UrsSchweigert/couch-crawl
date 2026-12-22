@@ -36,7 +36,7 @@ A party of 1 to 10 heroes fights through procedurally generated dungeon floors. 
 | Loot | Colour-coded rarity (common to legendary), random affixes, set items. Loot is personal, so nobody steals drops. |
 | Builds | Skill runes and item affixes combine into builds within a single run. |
 | Enemies | Packs with elite modifiers, champions, floor bosses. Count and health scale with the number of heroes near the pack, so a split party stays playable. |
-| Resources | Health, one class resource, potions on cooldown. |
+| Resources | Health, one class resource (Grit has a yellow bar, Mana a blue one), potions on cooldown. |
 | Death | A downed hero can be revived by a teammate. The run ends when all are down. |
 | Progress between sessions | None for players in 1.0. The team lead's account keeps a team record: past runs, how far the team got, the summaries. It gives a returning team something to beat. |
 

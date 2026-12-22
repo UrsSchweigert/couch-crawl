@@ -3,6 +3,7 @@ export { Rng } from "./rng";
 export {
   CLEARED_TICKS,
   EXIT_RADIUS,
+  DOOR_REACH,
   ARENA_HEIGHT,
   ARENA_WIDTH,
   DODGE_COOLDOWN,
@@ -53,6 +54,7 @@ export {
   SWARM_PACK,
   HEAVY_PACK,
   PACK_TRIGGER_RANGE,
+  PACK_TRIGGER_WALK,
   addEnemy,
   dummyEnemy,
   type Enemy,
@@ -61,7 +63,6 @@ export {
   type Shot,
 } from "./enemies";
 export {
-  FIRST_ROOM,
   TILE_SIZE,
   collide,
   distanceMap,
@@ -71,7 +72,11 @@ export {
   nextStep,
   openRoom,
   parseRoom,
+  doorLeaf,
+  type Door,
   type PackSpot,
   type Point,
   type Room,
 } from "./room";
+export { FLOOR_CELL, SECTION, generateFloor } from "./floor";
+export { openDoor, setDoor, useDoor } from "./doors";

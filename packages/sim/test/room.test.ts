@@ -2,8 +2,11 @@ import { Button } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
   CLEARED_TICKS,
-  FIRST_ROOM,
+  DOOR_REACH,
+  FLOOR_CELL,
   HERO_RADIUS,
+  MAX_ENEMIES,
+  generateFloor,
   TILE_SIZE,
   addEnemy,
   addHero,
@@ -11,6 +14,7 @@ import {
   createWorld,
   isSolidAt,
   lineOfSight,
+  openDoor,
   parseRoom,
   step,
   type HeroInput,
@@ -112,7 +116,7 @@ describe("the exit", () => {
     expect(world.exitOpen).toBe(false);
 
     hero.x = room.packs[0]!.x - 300;
-    run(world, 1);
+    run(world, 6);
     expect(world.enemies.length).toBeGreaterThan(0);
     const count = world.enemies.length;
     run(world, 1);
@@ -137,7 +141,7 @@ describe("the exit", () => {
     world.spawnPacks = true;
     const hero = world.heroes[0]!;
     hero.x = room.packs[0]!.x - 300;
-    run(world, 1);
+    run(world, 6);
     hero.health = 0;
     run(world, 1);
     expect(world.clearedTicks).toBe(CLEARED_TICKS);
@@ -152,19 +156,182 @@ describe("the exit", () => {
   });
 });
 
-describe("the first room", () => {
-  it("can be walked from the spawn to the exit and every pack", () => {
-    const map = distanceMap(FIRST_ROOM, FIRST_ROOM.spawn);
-    const at = (p: { x: number; y: number }): number =>
-      map[Math.floor(p.y / TILE_SIZE) * FIRST_ROOM.columns + Math.floor(p.x / TILE_SIZE)]!;
-    for (const place of [FIRST_ROOM.exit!, ...FIRST_ROOM.packs])
-      expect(at(place)).toBeGreaterThan(0);
+describe("a generated floor", () => {
+  const SEEDS = Array.from({ length: 40 }, (_, i) => i * 7919 + 1);
+
+  it("is the same for the same seed and different for another", () => {
+    expect(generateFloor(5)).toEqual(generateFloor(5));
+    expect(generateFloor(5).walls).not.toEqual(generateFloor(6).walls);
   });
 
-  it("lets a new hero stand around before the first pack appears", () => {
-    const world = withHero(FIRST_ROOM);
+  it("can be walked from the spawn to the exit, every pack and every door", () => {
+    for (const seed of SEEDS) {
+      const floor = generateFloor(seed);
+      const paths = { ...floor, solid: floor.walls as boolean[] };
+      const map = distanceMap(paths, floor.spawn);
+      const at = (p: { x: number; y: number }): number =>
+        map[Math.floor(p.y / floor.tile) * floor.columns + Math.floor(p.x / floor.tile)]!;
+      for (const place of [floor.exit!, ...floor.packs, ...floor.doors]) {
+        expect(at(place), `seed ${seed}`).toBeGreaterThan(0);
+      }
+      // Every floor cell belongs to the one dungeon.
+      expect(floor.walls.every((wall, i) => wall || map[i]! >= 0)).toBe(true);
+      expect(floor.doors.length).toBeGreaterThan(5);
+      expect(floor.packs.filter((p) => p.guard)).toHaveLength(2);
+    }
+  });
+
+  it("has doors one hero wide", () => {
+    for (const door of generateFloor(4).doors) {
+      expect(door.cells.length * FLOOR_CELL).toBeGreaterThanOrEqual(2 * HERO_RADIUS);
+      expect(door.cells.length * FLOOR_CELL).toBeLessThan(4 * HERO_RADIUS);
+    }
+  });
+
+  it("opens a door for a hero, never for an enemy", () => {
+    const floor = generateFloor(11);
+    const world = createWorld(11, floor);
+    const door = floor.doors[0]!;
+    const cell = door.cells[1]!;
+    const enemy = addEnemy(world, 1, door.x, door.y)!;
+    run(world, 120);
+    expect(world.doorsOpen[0]).toBe(false);
+    expect(world.room.solid[cell]).toBe(true);
+    world.enemies = [];
+    expect(enemy.health).toBeGreaterThan(0);
+
+    addHero(world, 0);
+    const hero = world.heroes[0]!;
+    [hero.x, hero.y] = [door.x + DOOR_REACH - 1, door.y];
+    run(world, 1);
+    expect(world.doorsOpen[0]).toBe(true);
+    expect(world.room.solid[cell]).toBe(false);
+    // The floor it was generated from is untouched.
+    expect(floor.solid[cell]).toBe(true);
+  });
+
+  it("shuts a door by hand and keeps it shut until the hero walks into it", () => {
+    const floor = generateFloor(11);
+    const world = createWorld(11, floor);
+    const door = floor.doors[0]!;
+    const cell = door.cells[0]!;
+    const alongX = door.cells[1]! - cell === 1;
+    addHero(world, 0);
+    const hero = world.heroes[0]!;
+    const [ax, ay] = alongX ? [0, 1] : [1, 0];
+    [hero.x, hero.y] = [door.x - ax * 30, door.y - ay * 30];
+    const press = (buttons: number, stickX = 0, stickY = 0): void =>
+      step(world, new Map([[0, { stickX, stickY, buttons }]]));
+    press(0);
+    expect(world.doorsOpen[0]).toBe(true);
+    press(Button.Use);
+    for (let t = 0; t < 30; t++) press(0);
+    expect([world.doorsOpen[0], world.room.solid[cell]]).toEqual([false, true]);
+    for (let t = 0; t < 30; t++) press(0, ax, ay);
+    expect(world.doorsOpen[0]).toBe(true);
+
+    // Nobody is shut in the doorway.
+    [hero.x, hero.y] = [door.x, door.y];
+    press(0);
+    press(Button.Use);
+    expect(world.doorsOpen[0]).toBe(true);
+  });
+
+  it("spawns its guards even at the enemy cap", () => {
+    const floor = generateFloor(5);
+    const world = createWorld(5, floor);
+    addHero(world, 0);
     world.spawnPacks = true;
-    run(world, 60);
-    expect(world.enemies).toHaveLength(0);
+    for (let i = 0; i < MAX_ENEMIES; i++) addEnemy(world, 1, floor.spawn.x, floor.spawn.y);
+    const hero = world.heroes[0]!;
+    [hero.x, hero.y] = [floor.exit!.x, floor.exit!.y];
+    run(world, 6);
+    expect(world.enemies.length).toBeLessThanOrEqual(MAX_ENEMIES);
+    expect(world.exitOpen).toBe(false);
+  });
+
+  it("is followed by the next floor once cleared, and repeated after a wipe", () => {
+    const world = createWorld(3, generateFloor(3));
+    addHero(world, 0);
+    world.spawnPacks = true;
+    const hero = world.heroes[0]!;
+    hero.health = 0;
+    run(world, CLEARED_TICKS + 1);
+    expect([world.room.seed, hero.health]).toEqual([3, 100]);
+
+    world.packsSpawned = 0b11;
+    [hero.x, hero.y] = [world.room.exit!.x, world.room.exit!.y];
+    run(world, CLEARED_TICKS + 1);
+    expect(world.room.seed).toBe(4);
+    expect(Math.hypot(hero.x - world.room.spawn.x, hero.y - world.room.spawn.y)).toBeLessThan(60);
+  });
+
+  it("lets enemies of every size chase a hero through a doorway", () => {
+    for (const type of [1, 2, 3] as const) {
+      for (const seed of SEEDS.slice(0, 8)) {
+        const floor = generateFloor(seed);
+        const world = createWorld(seed, floor);
+        const door = floor.doors[0]!;
+        openDoor(world.room, world.doorsOpen, 0);
+        addHero(world, 0);
+        const hero = world.heroes[0]!;
+        const sideways = door.cells[1]! - door.cells[0]! !== 1;
+        const [dx, dy] = sideways ? [100, 0] : [0, 100];
+        [hero.x, hero.y] = [door.x + dx, door.y + dy];
+        const enemy = addEnemy(world, type, door.x - dx, door.y - dy)!;
+        hero.invulnTicks = 100000;
+        let closest = Infinity;
+        for (let t = 0; t < 900; t++) {
+          hero.invulnTicks = 100;
+          run(world, 1);
+          closest = Math.min(closest, Math.hypot(enemy.x - hero.x, enemy.y - hero.y));
+        }
+        expect(closest, `type ${type}, seed ${seed}`).toBeLessThan(type === 2 ? 270 : 60);
+      }
+    }
+  });
+
+  it("brings large enemies round corners from anywhere nearby", () => {
+    let stuck = 0;
+    for (const seed of SEEDS.slice(0, 20)) {
+      const floor = generateFloor(seed);
+      const paths = { ...floor, solid: floor.walls as boolean[] };
+      const map = distanceMap(paths, floor.spawn);
+      const cells = [...map.keys()].filter((i) => map[i]! > 12 && map[i]! < 28);
+      for (let n = 0; n < 5; n++) {
+        const world = createWorld(seed, floor);
+        floor.doors.forEach((_, i) => openDoor(world.room, world.doorsOpen, i));
+        addHero(world, 0);
+        const cell = cells[(n * 97) % cells.length]!;
+        const enemy = addEnemy(
+          world,
+          3,
+          ((cell % floor.columns) + 0.5) * floor.tile,
+          (Math.floor(cell / floor.columns) + 0.5) * floor.tile,
+        )!;
+        const hero = world.heroes[0]!;
+        let closest = Infinity;
+        for (let t = 0; t < 1500 && closest > 120; t++) {
+          hero.invulnTicks = 100;
+          run(world, 1);
+          closest = Math.min(closest, Math.hypot(enemy.x - hero.x, enemy.y - hero.y));
+        }
+        if (closest > 120) stuck++;
+      }
+    }
+    expect(stuck).toBe(0);
+  });
+
+  it("stays under 4 ms a tick with 10 heroes and 100 enemies", () => {
+    const floor = generateFloor(9);
+    const world = createWorld(9, floor);
+    for (let i = 0; i < 10; i++) addHero(world, i);
+    for (let i = 0; i < 100; i++) {
+      const spot = floor.packs[i % floor.packs.length]!;
+      addEnemy(world, ((i % 3) + 1) as 1 | 2 | 3, spot.x + (i % 5) * 8, spot.y);
+    }
+    const start = performance.now();
+    run(world, 600);
+    expect((performance.now() - start) / 600).toBeLessThan(4);
   });
 });
