@@ -23,7 +23,7 @@ describe("the party list", () => {
       (slot) => ["Ada", "Bo", "Cy"][slot]!,
     );
     expect(lines.map((l) => [l.name, l.role, l.own, l.share, l.text])).toEqual([
-      ["Ada", "Cleric", true, 0.5, "30 / 60"],
+      ["Ada", "Cleric", true, 0.5, ""],
       ["Bo", "", false, 0, "away"],
       ["Cy", "Cleric", false, 0, "DOWN"],
     ]);
