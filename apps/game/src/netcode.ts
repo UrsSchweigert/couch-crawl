@@ -117,7 +117,8 @@ export class ClientNet {
 
   private setPhase(phase: Phase): void {
     if (phase === "paused" && this.phase !== "paused") {
-      this.pausedAt = this.serverTick();
+      // A newcomer hears of the pause before the first snapshot: that one sets the tick.
+      this.pausedAt = this.clockOffset === undefined ? -1 : this.serverTick();
       // As on the server: a dodge in progress ends here.
       for (const dodge of this.dodges.values()) dodge.dodgeTicks = 0;
       if (this.own) this.own.dodgeTicks = 0;
@@ -184,6 +185,7 @@ export class ClientNet {
     const newest = this.snapshots.at(-1);
     if (!snapshot || (newest && snapshot.tick <= newest.tick)) return;
     this.snapshots.push(snapshot);
+    if (this.pausedAt < 0) this.pausedAt = snapshot.tick;
     this.exitOpen = snapshot.exitOpen ?? false;
     this.cleared = snapshot.cleared ?? false;
     if (this.snapshots.length > BUFFERED_SNAPSHOTS) this.snapshots.shift();

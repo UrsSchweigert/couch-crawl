@@ -3,8 +3,8 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** M1-10 room (#14), M1-10a lighting spike (#38), M1-10b mouse controls (#39)
-- **Next task:** M1-11 HUD in the game window (#15)
+- **Last completed task:** M1-11 HUD (#15)
+- **Next task:** M1-11a random floors with doors (#40, asked by the owner), then M1-12 (#16)
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
 - **Blockers:** none for M1 until the AWS spend cap (M1-18 and the human gate)
 

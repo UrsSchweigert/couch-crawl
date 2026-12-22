@@ -25,6 +25,7 @@ import { heroFrame, preloadArt } from "./art";
 import { wantsOnline } from "./connect";
 import { EnemyRenderer, type EnemyView, type ShotView } from "./enemyView";
 import { FrameMeter } from "./frameMeter";
+import { Hud, type OwnState } from "./hud";
 import { joinFromAddress } from "./join";
 import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
@@ -80,7 +81,8 @@ class GameScene extends Phaser.Scene {
   private enemies!: EnemyRenderer;
   private names: Phaser.GameObjects.Text[] = [];
   private labels: Phaser.GameObjects.Text[] = [];
-  private hud!: Phaser.GameObjects.Text;
+  private info!: Phaser.GameObjects.Text;
+  private hud!: Hud;
   /** Big words in the middle: down, or cleared. */
   private banner!: Phaser.GameObjects.Text;
   private readonly mouse = new MouseControl();
@@ -159,12 +161,13 @@ class GameScene extends Phaser.Scene {
         .setVisible(false);
       this.names.push(name);
     }
-    this.hud = this.add.text(8, 8, "", {
+    this.info = this.add.text(8, 8, "", {
       fontFamily: "monospace",
       fontSize: "12px",
       color: "#c8c8d8",
     });
-    this.hud.setScrollFactor(0).setDepth(HUD_DEPTH);
+    this.info.setScrollFactor(0).setDepth(HUD_DEPTH);
+    this.hud = new Hud(this, SCREEN_WIDTH, SCREEN_HEIGHT, HUD_DEPTH);
 
     this.banner = this.add
       .text(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 4, "", {
@@ -263,6 +266,7 @@ class GameScene extends Phaser.Scene {
 
   private listenForMouse(): void {
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      if (this.hud.covers(pointer.x, pointer.y)) return;
       const { ground, body } = this.pointed(pointer);
       if (pointer.button === 2) this.mouse.rightPress(ground);
       else this.mouse.leftPress(ground, this.targets(), body);
@@ -443,11 +447,12 @@ class GameScene extends Phaser.Scene {
       : this.exitOpen()
         ? "  the exit is open"
         : "  clear the packs";
-    this.hud.setText(
+    this.hud.draw(this.ownState());
+    this.info.setText(
       `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}${phase}${goal}\n` +
         "click or WASD: move   click an enemy or Space: attack   right click: skill at the pointer" +
         (this.online ? "" : "   B / N: add or remove bot") +
-        `\n${this.status()}\n${this.perf()}`,
+        `\n${this.perf()}`,
     );
   }
 
@@ -461,23 +466,20 @@ class GameScene extends Phaser.Scene {
     );
   }
 
-  /** Health, Grit and what is ready, in words until there is a HUD (M1-11). */
-  private status(): string {
-    const hero = this.online ? undefined : this.world.heroes[0];
+  /** The own hero's numbers: from the world, or from what the server told this player. */
+  private ownState(): OwnState | undefined {
+    const right = this.mouse.rightSkill;
+    if (!this.online) {
+      const hero = this.world.heroes[0];
+      if (!hero) return undefined;
+      const ready = [...hero.skillCooldown, hero.potionCooldown, hero.dodgeCooldown];
+      return { health: hero.health, grit: hero.grit, ready, right };
+    }
     const net = this.net;
-    const tick = hero ? 0 : (net?.timerTick() ?? 0);
-    const health = hero ? hero.health : net?.health;
-    const grit = hero ? hero.grit : net?.self?.grit;
-    const ready = hero
-      ? [...hero.skillCooldown, hero.potionCooldown, hero.dodgeCooldown]
-      : net?.self?.ready.map((at) => Math.max(at - tick, 0));
-    if (health === undefined || grit === undefined || !ready) return "";
-    const names = ["1 sweep", "2 back off", "3 pep talk", "Q potion", "Shift dodge"];
-    const list = names.map((name, i) => {
-      const left = ready[i] ?? 0;
-      return left > 0 ? `${name} ${Math.ceil(left / 60)}s` : name;
-    });
-    return `health ${health}  grit ${grit}   ${list.join("   ")}`;
+    if (!net?.self) return undefined;
+    const tick = net.timerTick();
+    const ready = net.self.ready.map((at) => Math.max(at - tick, 0));
+    return { health: net.health, grit: net.self.grit, ready, right };
   }
 
   /** The arc or ring of an attack, on the floor; others' are faint so the own one reads. */

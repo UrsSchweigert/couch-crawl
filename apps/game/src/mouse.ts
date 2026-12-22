@@ -53,6 +53,11 @@ export class MouseControl {
   /** The skill of the right button: the last one used from the keys. */
   private skill: number = Button.Skill1;
 
+  /** Which skill the right button uses, 0 to 2. */
+  get rightSkill(): number {
+    return SKILLS.indexOf(this.skill as (typeof SKILLS)[number]);
+  }
+
   /** The pointer is at this world position. */
   move(at: Point): void {
     this.pointer = at;

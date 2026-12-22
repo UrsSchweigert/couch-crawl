@@ -563,3 +563,28 @@ describe("packs in a session", () => {
     expect(entities[2]!.facing).toBeCloseTo(Math.PI / 2, 2);
   });
 });
+
+describe("self state in a pause", () => {
+  it("is not sent again while a cooldown stands still", () => {
+    const { network, session, client } = setup();
+    const lead = network.connect("admin");
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    network.advance(1);
+    const run = (ticks: number): void => {
+      for (let t = 0; t < ticks; t++) session.tick();
+      network.advance(1);
+    };
+    lead.sendReliable(encodeMessage({ type: "admin", command: "start" }));
+    network.advance(1);
+    session.world.heroes[0]!.potionCooldown = 900;
+    run(6);
+    lead.sendReliable(encodeMessage({ type: "admin", command: "pause" }));
+    network.advance(1);
+    let told = 0;
+    client.onReliable((text) => {
+      if (decodeServerMessage(text)?.type === "self") told++;
+    });
+    run(30);
+    expect(told).toBe(0);
+  });
+});

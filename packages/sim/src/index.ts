@@ -18,6 +18,7 @@ export {
   Action,
   EARLY_PRESS_TICKS,
   GRIT_MAX,
+  POTION_COOLDOWN,
   SKILLS,
   SWING,
   damageHero,

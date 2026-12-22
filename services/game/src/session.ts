@@ -357,8 +357,6 @@ export class Session {
     const own = this.world.heroes[slot]!;
     let best = { dx: 0, dy: 0, distance: Infinity };
     for (const player of this.players.values()) {
-      // While paused the ready ticks move with every tick; only newcomers need telling.
-      if (this.phase === "paused" && player.toldSelf !== "") continue;
       const hero = this.world.heroes[player.slot]!;
       const dx = hero.x - own.x;
       const dy = hero.y - own.y;
@@ -404,6 +402,8 @@ export class Session {
   private sendSelf(): void {
     const { tick } = this.world;
     for (const player of this.players.values()) {
+      // While paused the ready ticks move with every tick; only newcomers need telling.
+      if (this.phase === "paused" && player.toldSelf !== "") continue;
       const hero = this.world.heroes[player.slot]!;
       const at = (ticks: number): number => (ticks > 0 ? tick + ticks : 0);
       const message = encodeMessage({
