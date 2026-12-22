@@ -147,6 +147,14 @@ describe("sound events", () => {
     expect(heard({ heroes: [hero, { ...mate, action: Action.Taunt }] })).toEqual(["taunt"]);
   });
 
+  it("has a sound for every action of the Cleric and the Ranger", () => {
+    const acting = (action: number) => heard({ heroes: [{ ...hero, action }, mate] });
+    const { Bolt, Mend, HealingCircle, Flash, Shot, Volley, Snare, Stealth } = Action;
+    const all = [Bolt, Mend, HealingCircle, Flash, Shot, Volley, Snare, Stealth].flatMap(acting);
+    expect(all).toHaveLength(8);
+    expect(new Set(all).size).toBe(8);
+  });
+
   it("hears pickups and the run's turns", () => {
     expect(heard({ gold: 5, items: 1 })).toEqual(["coin", "item"]);
     expect(heard({ exitOpen: true })).toEqual(["exit"]);
@@ -309,6 +317,26 @@ describe("clips", () => {
       audio.play("swing");
     }
     expect(played).toEqual([0, 1, 2, 0].map((v) => clipPath("sword-slash", v)));
+  });
+
+  it("goes round the three screams whichever Warrior taunts, also two at once", async () => {
+    const { make, played, press, context } = setup(bytes);
+    const audio = make();
+    press("KeyW");
+    await loaded();
+    const taunting = (...slots: number[]) => ({
+      ...start,
+      heroes: [hero, mate].map((h) => ({
+        ...h,
+        action: slots.includes(h.slot) ? Action.Taunt : Action.None,
+      })),
+    });
+    audio.frame(taunting());
+    for (const slots of [[0, 1], [], [0], [], [1]]) {
+      context.currentTime++;
+      audio.frame(taunting(...slots));
+    }
+    expect(played).toEqual([0, 1, 2, 0].map((v) => clipPath("taunt", v)));
   });
 
   it("synthesises while a clip loads and when its file fails", async () => {

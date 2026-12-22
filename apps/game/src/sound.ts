@@ -61,7 +61,7 @@ export class GameAudio {
   /** Decoded clips by path. */
   private readonly clips = new Map<string, AudioBuffer>();
   private readonly started = new Map<string, number>();
-  /** How often each family played, to take its variants in turn. */
+  /** How often each family played, to take its variants in turn, whoever made the sound. */
   private readonly turns = new Map<ClipFamily, number>();
   private voices: { end: number; fiend: boolean }[] = [];
   private readonly watcher = new SoundWatcher();
@@ -128,7 +128,10 @@ export class GameAudio {
       ? CALL_REPEAT_SECONDS[name]
       : name === "roar"
         ? ROAR_REPEAT_SECONDS
-        : REPEAT_SECONDS;
+        : // Two Warriors may taunt at once: the clips go round, so they do not sound the same.
+          name === "taunt"
+          ? 0
+          : REPEAT_SECONDS;
     if (now - (this.started.get(key) ?? -Infinity) < repeat) return;
     const isFiend = FIEND_SOUNDS.includes(name);
     this.voices = this.voices.filter((voice) => voice.end > now);

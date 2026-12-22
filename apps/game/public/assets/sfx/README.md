@@ -1,7 +1,7 @@
 # Combat sound clips
 
-Two sources: the fiend clips (`mudling-`, `puffcap-`, `boulderback-`), generated for this game,
-and the rest, from another project of the owner.
+Two sources: the fiend clips (`mudling-`, `puffcap-`, `boulderback-`) and the `taunt-` screams,
+generated for this game, and the rest, from another project of the owner.
 
 ## Fiend clips
 
@@ -12,6 +12,15 @@ and the rest, from another project of the owner.
   a -2 dBFS peak ceiling, mono, re-encoded with LAME at 80 kbit/s. `npm run audio:check` measures
   them on macOS. Nobody has listened to them yet.
 - Licence: to be confirmed before the game is sold (fal.ai and ElevenLabs terms; see below)
+
+## Taunt screams
+
+- `taunt-1` to `taunt-3`: the Warrior's angry scream, chosen by the owner, 1.2 s each
+- Generator: ElevenLabs Sound Effects v2 through fal.ai, endpoint `fal-ai/elevenlabs/sound-effects/v2`
+- Generated: 2026-12-22; prompt and settings in `tools/fal/prompts.json`; input was text only
+- Louder than the other clips (peak at full scale), so the game plays them at half gain
+- The three take turns across all Warriors one hears, so two tanks do not sound the same
+- Licence: to be confirmed before the game is sold, as for the fiend clips
 
 ## The owner's other clips
 
@@ -33,7 +42,7 @@ non-commercial only. The plan of that account has not been confirmed (`ops/HUMAN
 ## Use in the game
 
 `apps/game/src/soundClips.ts` maps sounds to families: `sword-slash` own attack, `hero-hurt`
-own hero hurt, `heal-bloom` own hero healed, `win-pop` floor cleared, `game-over` party down,
+own hero hurt, `heal-bloom` own hero healed, `taunt` a Warrior taunting (own or near), `win-pop` floor cleared, `game-over` party down,
 and per fiend `-notice`, `-windup`, `-attack`, `-hit`, `-death`, plus `boulderback-charge`.
 Files are `<family>-<variant>.mp3`.
 

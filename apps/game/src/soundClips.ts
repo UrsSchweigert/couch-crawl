@@ -6,11 +6,13 @@
 import { EnemyType } from "@couch-crawl/sim";
 import type { SoundName } from "./soundSynth";
 
-/** `gain` sets the families against each other; the files are all equally loud. */
+/** `gain` sets the families against each other; the files are equally loud but for the taunt. */
 export const CLIP_FAMILIES = {
   "sword-slash": { variants: 3, gain: 0.45 },
   "hero-hurt": { variants: 3, gain: 1 },
   "heal-bloom": { variants: 3, gain: 0.7 },
+  /** Louder files than the others. */
+  taunt: { variants: 3, gain: 0.5 },
   "win-pop": { variants: 1, gain: 0.8 },
   "game-over": { variants: 1, gain: 0.9 },
   "mudling-notice": { variants: 3, gain: 0.4 },
@@ -44,6 +46,7 @@ const SOUNDS: Partial<Record<SoundName, ClipFamily>> = {
   hurt: "hero-hurt",
   heal: "heal-bloom",
   roar: "boulderback-charge",
+  taunt: "taunt",
   cleared: "win-pop",
   over: "game-over",
 };
