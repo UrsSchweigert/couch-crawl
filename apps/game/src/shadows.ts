@@ -331,15 +331,16 @@ export class CastShadows {
 
   /** For a picture that is gone, or casts none any longer. */
   forget(figure: Phaser.GameObjects.Image): void {
-    for (const image of this.figures.get(figure)?.images ?? []) image.destroy();
+    // Not for ... of here and in hide(): the second shadow may be there without the first.
+    this.figures.get(figure)?.images.forEach((image) => image.destroy());
     this.figures.delete(figure);
   }
 
   private hide(shadowed: Shadowed): void {
     shadowed.shown = false;
-    for (const image of shadowed.images) {
+    shadowed.images.forEach((image) => {
       image.setVisible(false).setTexture(this.rest.page, this.rest.frame);
-    }
+    });
   }
 
   private image(): Phaser.GameObjects.Image {
