@@ -48,9 +48,8 @@ describe("decoration", () => {
             isSolidAt(room, x, y + side * HERO_RADIUS),
         );
         expect(near).toBe(true);
-        for (const door of room.doors) {
-          expect(Math.hypot(door.x - x, door.y - y)).toBeGreaterThan(DOOR_REACH / 2);
-        }
+        const doorway = Math.min(...room.doors.map((d) => Math.hypot(d.x - x, d.y - y)));
+        expect(doorway).toBeGreaterThan(DOOR_REACH / 2);
       }
     }
   });
@@ -61,11 +60,10 @@ describe("decoration", () => {
       const lights = fires(room);
       expect(lights.some((l) => l.kind === "brazier")).toBe(true);
       expect(lights.some((l) => l.kind === "torch")).toBe(true);
-      for (const [i, a] of lights.entries()) {
-        for (const b of lights.slice(i + 1)) {
-          expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(room.tile * 7.5);
-        }
-      }
+      const gaps = lights.flatMap((a, i) =>
+        lights.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)),
+      );
+      expect(Math.min(...gaps)).toBeGreaterThanOrEqual(room.tile * 7.5);
     }
   });
 

@@ -110,6 +110,7 @@ function faces(room: Room, isOpen: (c: number, r: number) => boolean): Face[] {
     isDrawn(room, c, r) && wallMask(room, c, r, doorCells) === mask;
   for (let row = 0; row < room.rows; row++) {
     for (let column = 0; column < room.columns; column++) {
+      if (!room.walls[row * room.columns + column]) continue;
       for (const axis of ["x", "y"] as const) {
         const [dx, dy] = axis === "x" ? [1, 0] : [0, 1];
         const mask = axis === "x" ? ALONG_X : ALONG_Y;
@@ -202,6 +203,7 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
   const seen = faces(room, isOpen);
 
   const hung: Point[] = [];
+  const braziers = lights.filter((l) => l.kind === "brazier");
   for (const face of seen) {
     const { column, row, axis } = face;
     const cell = row * room.columns + column;
@@ -217,7 +219,6 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
     if (chance(room, column, row, 6) >= (inCorner ? 0.5 : 0.05)) continue;
     const thing = pick(STANDING, chance(room, column, row, 7));
     const at = before(face, WALL_FACE + thing.out, (chance(room, column, row, 8) - 0.5) * 5);
-    const braziers = lights.filter((l) => l.kind === "brazier");
     if (!far(at, braziers, tile * 1.2) || !far(at, room.doors, tile * 3.5)) continue;
     found.push({ ...at, frame: thing.frame, flat: false });
   }
@@ -235,6 +236,7 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
   }
 
   const upright = found.filter((d) => d.cell === undefined);
+  const clear = [...braziers, ...upright, ...room.doors];
   for (let row = 0; row < room.rows; row += LITTER_STEP) {
     for (let column = 0; column < room.columns; column += LITTER_STEP) {
       if (chance(room, column, row, 10) >= 0.6) continue;
@@ -246,7 +248,6 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
       }
       if (!isOpen(c, r)) continue;
       const at = { x: (c + 0.5) * tile, y: (r + 0.5) * tile };
-      const clear = [...lights.filter((l) => l.kind === "brazier"), ...upright, ...room.doors];
       if (!far(at, clear, tile * 1.6)) continue;
       const kinds = walls > 0 ? BY_WALLS : LYING;
       found.push({ ...at, frame: pick(kinds, chance(room, column, row, 13)), flat: true });
