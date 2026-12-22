@@ -101,7 +101,10 @@ import { Effects } from "./effects";
 import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
 import { spreadNames } from "./nameTags";
-import { gathering, stairsSign, stepHeight } from "./stairs";
+import { Onboarding } from "./onboarding";
+import { pointer } from "./practice";
+import { STAIRS_NEAR, gathering, stairsSign, stepHeight } from "./stairs";
+import { campLine } from "./storyText";
 import { HeldKeys, isGameKey, isTyping, sampleInput } from "./input";
 import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
 import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
@@ -110,8 +113,15 @@ import { inputToWorld, toScreen, toWorld } from "./view";
 /** Drawn under the figures and over the floor. */
 const MARK_DEPTH = -5;
 const HUD_DEPTH = 100000;
-/** The sign at the stairs shows within this many world units of the own hero. */
-const SIGN_RANGE = 190;
+/** The colour of the arrow of the guided first minute. */
+const POINTER_COLOR = 0xf0c766;
+/** Its shape, pointing right: a dart, so that no other corner looks like the tip. */
+const POINTER = vectors([
+  { x: 24, y: 0 },
+  { x: -14, y: -14 },
+  { x: -5, y: 0 },
+  { x: -14, y: 14 },
+]);
 const MINIMAP_X = SCREEN_WIDTH - MINIMAP_WIDTH - 12;
 const MINIMAP_Y = 44;
 /** Local play starts over by itself after this long, or at once with Enter. */
@@ -209,6 +219,11 @@ class GameScene extends Phaser.Scene {
   private help!: HelpView;
   private party!: PartyList;
   private chat!: ChatView;
+  private onboarding!: Onboarding;
+  /** Another hero lies on the ground, in the picture. */
+  private fallenNear = false;
+  /** Shows where the practice leads. */
+  private pointer!: Phaser.GameObjects.Graphics;
   private readonly keys = new HeldKeys();
   /** Seconds left of the own Stealth, over the hero. */
   private stealthTime!: Phaser.GameObjects.Text;
@@ -222,6 +237,7 @@ class GameScene extends Phaser.Scene {
   private gearBefore: number[] | undefined;
   private gearOf: number | undefined;
   private gearUntil = 0;
+  private gearNoteUp = GEAR_NOTE_UP.framed;
   /** 0, the surface, unless the address says otherwise on the dev server. */
   private firstLevel = 0;
   /** The walls the scenery was built from. */
@@ -357,6 +373,15 @@ class GameScene extends Phaser.Scene {
       if (watching) watching.follow(slot);
       else this.mendRow(this.friends().find((f) => f.id === slot));
     });
+    this.onboarding = new Onboarding(!watching && !this.stress);
+    this.pointer = this.add
+      .graphics()
+      .setDepth(HUD_DEPTH - 2)
+      .fillStyle(POINTER_COLOR)
+      .lineStyle(3, 0x0a080b)
+      .fillPoints(POINTER, true)
+      .strokePoints(POINTER, true, true)
+      .setVisible(false);
     this.help = this.helpPanel();
     this.summary = new SummaryView();
     this.camp = new CampView((index) => this.chooseBoon(index));
@@ -415,8 +440,7 @@ class GameScene extends Phaser.Scene {
     this.scale.refresh();
     const { around, width } = page.frame;
     this.guide.fit(around === "both" || (around === "none" && width >= SCREEN_WIDTH));
-    const up = around === "none" ? GEAR_NOTE_UP.covered : GEAR_NOTE_UP.framed;
-    this.gearNote.setY(SCREEN_HEIGHT - up);
+    this.gearNoteUp = around === "none" ? GEAR_NOTE_UP.covered : GEAR_NOTE_UP.framed;
     this.meter.reset();
   }
 
@@ -526,6 +550,16 @@ class GameScene extends Phaser.Scene {
           toggle: () => this.guide.toggle(),
           shown: surface,
         },
+        {
+          name: "Practice again",
+          state: () => onOff(this.onboarding.practising),
+          toggle: () => {
+            this.onboarding.toggle();
+            // The card is behind the help.
+            if (this.onboarding.practising) this.help.toggle(false);
+          },
+          shown: () => !watching && !this.stress,
+        },
       ],
       !this.online,
     );
@@ -570,6 +604,8 @@ class GameScene extends Phaser.Scene {
       } else if (event.code === "Escape") {
         this.help.toggle(false);
         this.chat.close();
+      } else if (event.code === "KeyX") {
+        this.onboarding.skip();
       } else if (event.code === "KeyL") {
         this.toggleLights();
       } else if (this.online) {
@@ -648,6 +684,7 @@ class GameScene extends Phaser.Scene {
       if (watching && performance.now() - begun > WATCH_BUDGET_MS) this.accumulator = 0;
     }
     this.draw(time);
+    this.drawOnboarding(time);
   }
 
   /** Local play has no team lead to restart a run that is over. */
@@ -701,12 +738,13 @@ class GameScene extends Phaser.Scene {
       const hero = this.localHero;
       const { campTicks } = this.world;
       if (!hero || campTicks === 0) return undefined;
-      return { ...hero, seconds: Math.ceil(campTicks / TICK_RATE) };
+      const story = campLine(this.room().level ?? 0);
+      return { ...hero, story, seconds: Math.ceil(campTicks / TICK_RATE) };
     }
     const net = this.net;
     if (!net?.self || net.status !== "playing" || !net.floor?.camp) return undefined;
     const seconds = Math.max(Math.ceil((net.floor.camp - net.timerTick()) / TICK_RATE), 0);
-    return { ...net.self, seconds };
+    return { ...net.self, story: campLine(net.floor.level), seconds };
   }
 
   /** Ticks left of the own Stealth. */
@@ -801,6 +839,12 @@ class GameScene extends Phaser.Scene {
       this.gearUntil = this.time.now + GEAR_NOTE_MS;
     }
     this.gearNote.setVisible(this.time.now < this.gearUntil);
+    if (!this.gearNote.visible) return;
+    // Above the card of the practice, if that is there.
+    const { y, height } = page.frame;
+    const covered = ((this.onboarding.cardTop ?? Infinity) - y) * (SCREEN_HEIGHT / height);
+    const lowest = covered - this.gearNote.height / 2 - 8;
+    this.gearNote.setY(Math.min(SCREEN_HEIGHT - this.gearNoteUp, lowest));
   }
 
   private listenForMouse(): void {
@@ -916,7 +960,72 @@ class GameScene extends Phaser.Scene {
       this.mouse.track(ground, body);
     }
     this.mouse.as(this.ownClass() ?? HeroClass.Warrior, this.ownStealth() > 0);
-    return this.mouse.input(keys, hero, this.targets(), this.room(), this.friends());
+    const input = this.mouse.input(keys, hero, this.targets(), this.room(), this.friends());
+    this.practise(input, hero);
+    return input;
+  }
+
+  /** The card of the guided first minute can be seen. */
+  private get cardVisible(): boolean {
+    const joined = !this.online || (this.net?.status === "playing" && !!this.net.floor);
+    return joined && (this.ownHealth() ?? 0) > 0 && !this.covered && !this.over();
+  }
+
+  /** Something lies over the middle of the game. */
+  private get covered(): boolean {
+    const beside = page.cramped && (this.chat.open || this.guide.open);
+    return this.help.open || beside || this.campState() !== undefined;
+  }
+
+  /** What the own input means for the guided first minute. */
+  private practise({ buttons }: HeroInput, at: Point): void {
+    const { level, exit } = this.room();
+    // Nobody acts in a pause or a camp, whatever is pressed.
+    const still = this.net?.phase === "paused" || this.campState() !== undefined;
+    const heroClass = this.ownClass();
+    if (still || level === undefined || heroClass === undefined || !this.ownHealth()) return;
+    this.onboarding.tick(
+      { buttons, at, heroClass, level, stairs: exit, visible: this.cardVisible },
+      {
+        revive: () => this.fallenNear,
+        potion: () => this.ownHealth()! * 2 < (this.ownState()?.most ?? 0),
+      },
+    );
+  }
+
+  /** The card, the caption, and the arrow to where the card leads. */
+  private drawOnboarding(time: number): void {
+    if (this.stress) return;
+    const room = this.room();
+    const { level, seed } = room;
+    const known = !this.online || (this.net?.status === "playing" && !!this.net.floor);
+    const state =
+      known && level !== undefined && seed !== undefined
+        ? {
+            run: seed - level,
+            level,
+            lobby: this.online && this.net?.phase === "lobby",
+            covered: this.covered || this.over(),
+            // Only a boss has something to say.
+            enemies: room.arena ? this.enemyViews().enemies : [],
+            exitOpen: this.exitOpen(),
+          }
+        : undefined;
+    this.onboarding.draw(this.cardVisible, state, this.game.loop.rawDelta);
+
+    const own = this.ownPlace();
+    const whole = (): Point[] => {
+      const { broken } = this.lootState();
+      return room.containers.filter((_, i) => !broken.has(i));
+    };
+    const target = own && this.onboarding.target(whole, room.exit, own);
+    this.pointer.setVisible(!!target);
+    if (!own || !target) return;
+    const at = pointer(toScreen(own.x, own.y), toScreen(target.x, target.y));
+    const swing = Math.sin(time / 180) * 5;
+    this.pointer
+      .setPosition(at.x + Math.cos(at.angle) * swing, at.y + Math.sin(at.angle) * swing)
+      .setRotation(at.angle);
   }
 
   private collectInputs(): Map<number, HeroInput> {
@@ -1069,6 +1178,11 @@ class GameScene extends Phaser.Scene {
     const views = this.heroViews();
     const ownSlot = this.ownSlot();
     const own = views.find((view) => view.slot === ownSlot);
+    this.fallenNear = views.some((hero) => {
+      if (!own || hero === own || hero.health > 0) return false;
+      const { x, y } = toScreen(hero.x - own.x, hero.y - own.y);
+      return Math.abs(x) < SCREEN_WIDTH / 2 && Math.abs(y) < SCREEN_HEIGHT / 2;
+    });
     const middle = this.watched(views) ?? own ?? this.room().spawn;
     const focus = toScreen(middle.x, middle.y);
     this.sharpness.centerOn(focus.x, focus.y);
@@ -1427,7 +1541,7 @@ class GameScene extends Phaser.Scene {
     for (const way of ["up", "down"] as const) {
       const at = way === "up" ? room.up : room.exit;
       const sign = this.signs[way];
-      const near = at && own && Math.hypot(own.x - at.x, own.y - at.y) < SIGN_RANGE;
+      const near = at && own && Math.hypot(own.x - at.x, own.y - at.y) < STAIRS_NEAR;
       sign.setVisible(!!near && !fighting);
       if (!at) continue;
       const usable = way === "up" || open;

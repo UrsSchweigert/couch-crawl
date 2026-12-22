@@ -7,10 +7,13 @@ export interface CampState {
   /** Which card was taken; -1: none yet. */
   picked: number;
   seconds: number;
+  /** A line of the story. */
+  story: string;
 }
 
 export class CampView {
   private readonly panel = document.querySelector<HTMLElement>("#camp")!;
+  private readonly story = this.panel.querySelector<HTMLElement>(".story")!;
   private readonly cards = this.panel.querySelector<HTMLElement>(".cards")!;
   private readonly note = this.panel.querySelector<HTMLElement>(".note")!;
   private shown = "";
@@ -21,7 +24,8 @@ export class CampView {
   show(state: CampState | undefined): void {
     this.panel.hidden = state === undefined;
     if (!state) return;
-    const { boons, offer, picked, seconds } = state;
+    const { boons, offer, picked, seconds, story } = state;
+    if (this.story.textContent !== story) this.story.textContent = story;
     const wait = picked >= 0 || offer.length === 0 ? "Waiting for the others" : "Pick one";
     const held = boonList(boons);
     this.note.textContent = `${wait} (${seconds} s)${held ? `. You have: ${held}` : ""}`;

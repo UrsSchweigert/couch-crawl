@@ -46,6 +46,9 @@ export function stepHeight(room: Room, open: boolean, { x, y }: Point): number {
   return 0;
 }
 
+/** At the stairs: the sign shows, and the practice is content. World units. */
+export const STAIRS_NEAR = 190;
+
 export interface Gathering {
   /** Standing heroes near the stairs, and how many there are: all have to be near. */
   near: number;

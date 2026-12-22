@@ -1,0 +1,114 @@
+/** Every word of the story and of the guided first minute; docs/specs/onboarding.md has the rules. */
+import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
+
+export interface Line {
+  /** Who says it; absent: nobody in particular. */
+  speaker?: string;
+  text: string;
+}
+
+export const STORY = {
+  yard1: {
+    text: "Every lamp in town has gone out. The Lantern King took the lights downstairs. The mayor asked for volunteers: you.",
+  },
+  yard2: {
+    text: "Below: an old cellar full of wet things, a garden of moss, an ice house. And at the bottom, one very cross King.",
+  },
+  late: {
+    text: "The Lantern King has taken every light in town. Your team is getting them back. Welcome, you are just in time.",
+  },
+  camp2: {
+    text: 'A note on the wall: "Whoever keeps touching my lamps: stop. Signed, the King."',
+  },
+  camp3: { text: "Somewhere below, a bell is ringing for supper. There is no supper." },
+  camp4: {
+    text: "The first lamps are on their way home. The air smells of moss and someone else's soup.",
+  },
+  camp5: { text: 'Another note: "My staff are very loyal. I pay them in candle ends."' },
+  camp6: {
+    text: "Somebody has set the table for ten. The mushrooms insist you stay for soup.",
+  },
+  camp7: { text: "It is cold enough to see your own complaints. More lamps are going home." },
+  camp8: {
+    text: 'A diary page: "Thirty years I lit their street. Not one of them looked up."',
+  },
+  camp9: { text: "Hoofprints in the snow, very large, mostly in circles." },
+  camp10: {
+    text: "The last door. Behind it: every light in town, and the man who used to look after them.",
+  },
+  clapper: {
+    speaker: "Old Clapper",
+    text: "DONG. Supper is at six. You are not on the list. DONG.",
+  },
+  clapperDown: { speaker: "Old Clapper", text: "Dong. Fine. Tell him I want my afternoons back." },
+  morel: {
+    speaker: "Mother Morel",
+    text: "Look at you, all skin and armour. Sit down! You will eat or you will regret it.",
+  },
+  morelDown: {
+    speaker: "Mother Morel",
+    text: "All right, off you go. Take a scarf. He never eats properly either.",
+  },
+  hog: {
+    speaker: "The Hoarfrost Hog",
+    text: "(Came second at the winter fair. Has not got over it. Is looking at you.)",
+  },
+  hogDown: {
+    speaker: "The Hoarfrost Hog",
+    text: "(Accepts that you are, narrowly, the winners. Lies down in a sulk.)",
+  },
+  king: {
+    speaker: "The Lantern King",
+    text: "Visitors! Thirty years, and NOW people come to see me?",
+  },
+  won: {
+    text: 'The King sniffs. "You came all this way. For the lamps?" Somebody says thank you. He is quiet for a long time, then asks for his old job back. Tonight the whole town looks up.',
+  },
+  wiped: {
+    text: 'The King sends you home with a note: "Nice try. Bring snacks next time." The lamps can wait one more night.',
+  },
+} satisfies Record<string, Line>;
+export type StoryKey = keyof typeof STORY;
+
+/** What is read in the camp on this floor. */
+export function campLine(level: number): string {
+  return (STORY as Record<string, Line>)[`camp${level}`]?.text ?? "";
+}
+
+export const STEP_TEXT = {
+  walk: "Walk: click the ground, or use W A S D or the arrow keys.",
+  attack: "Attack: click a barrel, or stand by it and press Space.",
+  dodge: "Hop: press Shift. While you hop, nothing can hurt you.",
+  stairs:
+    "The stairs lead down. Walk to them. The party leaves together: click them or press E once everyone is near.",
+  friends: "The coloured dots on the map are your team. Stay with them: nobody does this alone.",
+  done: "That is it. Q drinks a potion, H shows all controls. Down you go.",
+} as const;
+
+export const SKILL_TEXT: Record<HeroClassValue, readonly [string, string, string]> = {
+  [HeroClass.Warrior]: [
+    "Press 1: you spin and hit everything around you.",
+    "Press 2: you shove fiends away.",
+    "Press 3: you shout, and fiends near you come for you instead of your friends.",
+  ],
+  [HeroClass.Cleric]: [
+    "Press 1: heal a hurt friend. If nobody is hurt, nothing happens.",
+    "Press 2: a healing circle, for when friends are hurt.",
+    "Press 3: a flash of light pushes fiends away.",
+  ],
+  [HeroClass.Ranger]: [
+    "Press 1: a fan of arrows.",
+    "Press 2: a net that slows fiends. It waits until there is one.",
+    "Press 3: fiends cannot see you, until you attack.",
+  ],
+};
+/** Small, under the first skill. */
+export const RIGHT_CLICK = "A right click uses your last skill.";
+/** After the press of a skill, which may well have had no effect to be seen. */
+export const GOOD = "Good.";
+
+export const TIP_TEXT = {
+  revive: "A friend is down. Stand next to them to help them up.",
+  potion: "Hurt? Press Q to drink a potion.",
+} as const;
+export type TipKey = keyof typeof TIP_TEXT;

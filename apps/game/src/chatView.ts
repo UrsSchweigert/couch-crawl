@@ -95,6 +95,10 @@ export class ChatView {
     this.toggle(false);
   }
 
+  get open(): boolean {
+    return this.panel.classList.contains("open");
+  }
+
   /** Once per drawn frame. */
   show(state: ChatState): void {
     if (state === this.state) return;

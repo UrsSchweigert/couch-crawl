@@ -73,13 +73,29 @@
       <h2>Options</h2>
       <div class="options"></div>
     </section>
-    <section id="boss" aria-live="polite" hidden>
-      <b></b>
-      <div><i></i></div>
-      <p></p>
+    <div id="top">
+      <section id="boss" aria-live="polite" hidden>
+        <b></b>
+        <div><i></i></div>
+        <p></p>
+      </section>
+      <section id="story" aria-label="The story" aria-live="polite" title="Click to close" hidden>
+        <b></b><span></span>
+      </section>
+    </div>
+    <section id="practice" aria-label="Your first minute" hidden>
+      <div aria-live="polite">
+        <p></p>
+        <small></small>
+      </div>
+      <div class="buttons">
+        <button type="button" class="next">Next</button>
+        <button type="button" class="skip">Skip practice (X)</button>
+      </div>
     </section>
     <section id="camp" hidden>
       <h1>A quiet moment. What have you learned?</h1>
+      <p class="story"></p>
       <div class="cards"></div>
       <div class="note"></div>
     </section>

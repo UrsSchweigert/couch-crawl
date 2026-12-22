@@ -23,6 +23,14 @@ export function write(storage: () => Storage, key: string, value: string): void 
   }
 }
 
+export function forget(storage: () => Storage, key: string): void {
+  try {
+    storage().removeItem(key);
+  } catch {
+    // Nothing to do.
+  }
+}
+
 export const nameIn = (storage: () => Storage): string => cleanName(read(storage, NAME_KEY) ?? "");
 export const rememberName = (storage: () => Storage, name: string): void =>
   write(storage, NAME_KEY, name);

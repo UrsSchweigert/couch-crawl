@@ -2,7 +2,7 @@
 
 You arrive in the yard, read why you are there in two lines, and a small card asks you to do one thing at a time: walk, hit a barrel, try your three skills, hop, find the stairs. Whoever knows the game does it in ten seconds or presses Skip. After that the story comes in short captions, at camps, at bosses and at the end, and it never stops anybody.
 
-Issue #50. Extends `run.md`. All text works with sound off; no new sound is needed.
+Issue #50, built on 2026-12-22. Extends `run.md`. All text works with sound off; no new sound is needed.
 
 ## The story
 
@@ -111,6 +111,27 @@ No protocol change, no version bump, no change to `packages/sim`. All text lives
 4. Settling in `services/game`.
 
 The existing class panel (`GuideView`) stays as the reference; name the new files so they are not confused with it (`practice.ts` is fine).
+
+## As built
+
+| What | File in `apps/game/src` |
+| --- | --- |
+| Every word | `storyText.ts` |
+| Which caption is due | `story.ts` |
+| Steps, tips, place of the arrow | `practice.ts` |
+| Page and browser storage | `onboarding.ts`, `onboardingView.ts` |
+
+Settling is in `services/game/src/session.ts`. Where the table above leaves room:
+
+- The run gets a new seed when the lead starts it. What was read in the lobby is not shown again then.
+- `yard2` waits until `yard1` has gone, and comes on the surface or floor 1 only, to those who have seen `yard1`. A new floor ends the caption under way.
+- A boss speaks only to those who have seen it asleep: who joins in the middle of the fight gets `late`.
+- Captions, `friends`, `done` and tips do not run out while something covers them. Where the panels lie over the game and the window is under 560 px high or 1040 px wide, that includes the open chat and class guide.
+- Whoever has found the stairs before going down is not told of `friends` below.
+- "Good." comes after every skill of every class, without a Next button. X closes a tip first, then skips the practice.
+- `?watch` shows the captions but no card; `?stress` shows neither.
+- On phones captions take up to four lines, since the text stays at 16 px.
+- Settling is kept with the player, so a reload neither starts nor ends it; coming back after the hero has left (30 s) counts as joining. Joining during a camp is not settling. When everybody connected is settling it ends at once, or nobody could wake a boss. The sign at the stairs still counts the newcomer, as the roster does not tell.
 
 ## Acceptance criteria (headless)
 

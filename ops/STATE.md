@@ -3,7 +3,7 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** M2-01 text chat (#45), ahead of its milestone as the owner asked; protocol 22
+- **Last completed task:** M2-05 onboarding and story (#50), ahead of its milestone as the owner asked; protocol still 22
 - **Next task:** the open `task` issue with the lowest id in M1
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
 - **Blockers:** none for M1 until the AWS spend cap (M1-18 and the human gate)
@@ -46,5 +46,7 @@ Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprite
 **Deployed to AWS (2026-12-22):** https://couchcrawl.derschweigert.de/ (admin under /admin/), server at game.couchcrawl.derschweigert.de. Redeploy with `python3 -I infra/aws/create.py` (profile crawl-agent); the server takes a new program at its next start. The "Deploy to AWS" workflow has no secrets or variables set yet. Open: the M1 gate (the owner plays), the final balance pass, floor secrets (#43, parked).
 
 **Text chat (#45, 2026-12-22):** in the right column, or behind a button in small windows; `docs/03-system-design.md`. Not deployed: the server and both pages on AWS are still at protocol 21 and must go up together.
+
+**Onboarding and story (#50, 2026-12-22):** story captions, a guided first minute, two tips, and late joiners the party need not wait for (`docs/specs/onboarding.md`). Not deployed. Needs people: whether it takes under a minute and is clear to non-gamers.
 
 **Invitation mails (#52, 2026-12-22):** built and tested with a faked sender; nothing has been sent yet and #52 stays open. Not deployed. Waits for the owner's go-ahead to run `infra/aws/setup_mail.py`, then for AWS to end the SES test mode (`ops/HUMAN_TODO.md`).

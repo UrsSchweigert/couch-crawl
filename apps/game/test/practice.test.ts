@@ -1,0 +1,185 @@
+import { describe, expect, it } from "vitest";
+import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
+import { Practice, TIP_TICKS, Tips, pointer, type PracticeTick } from "../src/practice";
+import { GOOD, SKILL_TEXT, STEP_TEXT, TIP_TEXT } from "../src/storyText";
+
+const STAIRS = { x: 1000, y: 0 };
+
+function setup(heroClass: HeroClassValue = HeroClass.Warrior, done = false) {
+  const stored: boolean[] = [];
+  const practice = new Practice(done, (d) => stored.push(d));
+  const now: PracticeTick = {
+    buttons: 0,
+    at: { x: 0, y: 0 },
+    heroClass,
+    level: 0,
+    stairs: STAIRS,
+    visible: true,
+  };
+  const tick = (change: Partial<PracticeTick> = {}, times = 1): void => {
+    Object.assign(now, change);
+    for (let i = 0; i < times; i++) practice.tick(now);
+    now.buttons = 0;
+  };
+  const walk = (): void => {
+    for (let i = 0; i <= 20; i++) tick({ at: { x: i * 8, y: 0 } });
+  };
+  return { practice, stored, tick, walk };
+}
+const press = (buttons: number) => (s: ReturnType<typeof setup>) => s.tick({ buttons });
+const DEEDS = [
+  ["walk", (s) => s.walk()],
+  ["attack", press(Button.Attack)],
+  ["skill1", press(Button.Skill1)],
+  ["skill2", press(Button.Skill2)],
+  ["skill3", press(Button.Skill3)],
+  ["dodge", press(Button.Dodge)],
+  ["stairs", (s) => s.tick({ at: { x: STAIRS.x - 150, y: 0 } })],
+] satisfies [string, (s: ReturnType<typeof setup>) => void][];
+
+describe("the guided first minute", () => {
+  it.each(Object.entries(HeroClass))("is done step by step by a %s", (_, heroClass) => {
+    const s = setup(heroClass);
+    for (const [step, deed] of DEEDS) {
+      expect(s.practice.step).toBe(step);
+      deed(s);
+    }
+    expect(s.practice.step).toBe("done");
+    expect(s.practice.running).toBe(true);
+    s.tick({}, 6 * 60);
+    expect(s.practice.running).toBe(false);
+    expect(s.stored).toEqual([true]);
+  });
+
+  it.each(Object.entries(HeroClass))("takes the steps of a %s in any order", (_, heroClass) => {
+    const s = setup(heroClass);
+    for (const [, deed] of [...DEEDS].reverse()) {
+      expect(s.practice.step).toBe("walk");
+      deed(s);
+    }
+    expect(s.practice.step).toBe("done");
+  });
+
+  it("counts steps walked, not a jump", () => {
+    const s = setup();
+    s.tick();
+    s.tick({ at: { x: 500, y: 0 } });
+    expect(s.practice.step).toBe("walk");
+  });
+
+  it("praises the press of a Mend that heals nobody", () => {
+    const s = setup(HeroClass.Cleric);
+    s.walk();
+    s.tick({ buttons: Button.Attack });
+    expect(s.practice.card).toMatchObject({ text: SKILL_TEXT[HeroClass.Cleric][0], kind: "step" });
+    s.tick({ buttons: Button.Skill1 });
+    expect(s.practice.card).toEqual({ text: GOOD, kind: "good" });
+    s.tick({}, 60);
+    expect(s.practice.card?.text).toBe(SKILL_TEXT[HeroClass.Cleric][1]);
+  });
+
+  it("can be skipped, is not shown again, and starts over when asked", () => {
+    const s = setup();
+    s.practice.finish();
+    expect(s.stored).toEqual([true]);
+    expect(setup(HeroClass.Warrior, true).practice.card).toBeUndefined();
+    s.walk();
+    expect(s.practice.card).toBeUndefined();
+    s.practice.again();
+    expect(s.stored).toEqual([true, false]);
+    expect(s.practice.card?.text).toBe(STEP_TEXT.walk);
+  });
+
+  it("goes to the end with Next alone", () => {
+    const s = setup();
+    for (let i = 0; i < DEEDS.length; i++) s.practice.next();
+    expect(s.practice.step).toBe("done");
+    s.practice.next();
+    expect(s.practice.running).toBe(false);
+    expect(s.stored).toEqual([true]);
+  });
+
+  it("asks for the skills again after a change of class, and for nothing else", () => {
+    const s = setup();
+    for (const [, deed] of DEEDS) deed(s);
+    s.tick({ heroClass: HeroClass.Ranger });
+    for (const [skill, button] of [
+      ["skill1", Button.Skill1],
+      ["skill2", Button.Skill2],
+      ["skill3", Button.Skill3],
+    ] as const) {
+      expect(s.practice.step).toBe(skill);
+      s.tick({ buttons: button });
+    }
+    expect(s.practice.step).toBe("done");
+  });
+
+  it("tells of the friends further down in place of the stairs, while it can be read", () => {
+    const s = setup();
+    for (const [step, deed] of DEEDS) if (step !== "stairs") deed(s);
+    expect(s.practice.step).toBe("stairs");
+    s.tick({ level: 1 });
+    expect(s.practice.step).toBe("friends");
+    s.tick({ visible: false }, 1000);
+    expect(s.practice.step).toBe("friends");
+    s.tick({ visible: true }, 8 * 60);
+    expect(s.practice.step).toBe("done");
+  });
+});
+
+describe("going down with the card still open", () => {
+  it("does not bring a step back once the stairs were found", () => {
+    const s = setup();
+    for (const [, deed] of DEEDS) deed(s);
+    s.tick({}, 100);
+    s.tick({ level: 1 });
+    expect(s.practice.step).toBe("done");
+  });
+
+  it("gives the friends their whole time", () => {
+    const s = setup();
+    for (const [step, deed] of DEEDS) if (step !== "stairs") deed(s);
+    s.tick({ level: 1 }, 8 * 60 - 1);
+    expect(s.practice.step).toBe("friends");
+    s.tick();
+    expect(s.practice.step).toBe("done");
+    s.tick({}, 6 * 60 - 1);
+    expect(s.practice.step).toBe("done");
+    s.tick();
+    expect(s.practice.running).toBe(false);
+  });
+});
+
+describe("tips", () => {
+  it("come once each, one at a time", () => {
+    let stored = "";
+    const tips = new Tips("", (seen) => (stored = seen));
+    tips.tick({ revive: () => false, potion: () => false });
+    expect(tips.card).toBeUndefined();
+    const both = { revive: () => true, potion: () => true };
+    tips.tick(both);
+    expect(tips.card?.text).toBe(TIP_TEXT.revive);
+    for (let i = 0; i < TIP_TICKS; i++) tips.tick(both);
+    expect(tips.card).toBeUndefined();
+    tips.tick(both);
+    expect(tips.card?.text).toBe(TIP_TEXT.potion);
+    tips.close();
+    tips.tick(both);
+    expect(tips.card).toBeUndefined();
+    const later = new Tips(stored, () => {});
+    later.tick(both);
+    expect(later.card).toBeUndefined();
+  });
+});
+
+describe("the arrow", () => {
+  it("stands over what is in sight and points to what is not", () => {
+    expect(pointer({ x: 0, y: 0 }, { x: 100, y: 50 })).toMatchObject({
+      x: 100,
+      angle: Math.PI / 2,
+    });
+    const far = pointer({ x: 0, y: 0 }, { x: 2000, y: 0 });
+    expect(far.angle).toBe(0);
+    expect(Math.hypot(far.x, far.y)).toBeLessThan(150);
+  });
+});

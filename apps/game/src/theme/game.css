@@ -730,11 +730,100 @@ body[data-around="none"] #guide-open {
   gap: 8px;
 }
 
-#boss {
+/* The boss, and below it what somebody says. */
+#top {
   position: fixed;
   top: calc(var(--y) + 12px);
-  left: calc(var(--x) + var(--w) / 2);
-  transform: translateX(-50%);
+  left: var(--x);
+  width: var(--w);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+/* Where the left panels and the open ones on the right end: captions and the card stay between. */
+body {
+  --from: calc(var(--w) * 0.27 + 14px);
+  --to: calc(360px * var(--k) + 16px);
+  --card-from: 8px;
+  --card-to: 8px;
+}
+body[data-around="none"]:has(#hero:not([hidden])) {
+  --from: max(var(--w) * 0.27 + 14px, min(270px, 30vw) + 16px);
+  --card-from: calc(min(270px, 30vw) + 16px);
+}
+body:not([data-around="both"]):has(:is(#chat.open, #guide:not([hidden]))) {
+  --to: calc(min(340px, 32vw) + 16px);
+  --card-to: calc(min(340px, 32vw) + 16px);
+}
+body[data-around="none"]:has(#chat.open) {
+  --to: calc(min(340px, 45vw) + 16px);
+  --card-to: calc(min(340px, 45vw) + 16px);
+}
+#story {
+  box-sizing: border-box;
+  max-width: min(560px, var(--w) - var(--from) - var(--to));
+  margin: 0 var(--to) 0 var(--from);
+  padding: 6px 10px;
+  font-size: 16px;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  background: #0c0a0de0;
+  border: 1px solid #6e5430;
+  cursor: pointer;
+  pointer-events: auto;
+}
+#story b {
+  color: var(--gold);
+}
+
+/* The guided first minute, over the lower edge of the game. */
+#practice {
+  position: fixed;
+  left: calc(var(--x) + var(--card-from));
+  right: calc(100vw - var(--x) - var(--w) + var(--card-to));
+  bottom: calc(100vh - var(--y) - var(--h) + 10px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 520px;
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 6px 8px 6px 14px;
+  font-size: 17px;
+  line-height: 1.2;
+  background: #0c0a0de8;
+  border: 1px solid var(--gold);
+  /* Only its buttons take clicks. */
+  pointer-events: none;
+}
+body[data-around="none"] #practice {
+  /* Above the skills. */
+  bottom: calc(100vh - var(--y) - var(--h) + 150px * var(--k));
+}
+#practice > div:first-child {
+  flex: 1;
+}
+#practice small {
+  font-size: 16px;
+  color: var(--dim);
+}
+#practice .buttons {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#practice button {
+  padding: 3px 8px;
+  font-size: 15px;
+  pointer-events: auto;
+}
+
+#boss {
   /* Between the name of the place and the map. */
   width: min(560px, var(--w) * 0.38);
   text-align: center;
@@ -789,6 +878,11 @@ body[data-around="none"] #guide-open {
 #camp {
   width: min(760px, 94vw);
   text-align: center;
+}
+#camp .story,
+#summary .story {
+  color: var(--gold);
+  text-wrap: balance;
 }
 #camp .cards {
   display: flex;
@@ -884,6 +978,21 @@ body[data-around="none"] #guide-open {
     width: auto;
     height: calc(var(--y) - 16px);
   }
+  /* The card and the captions go below it, where nothing else is. */
+  body[data-around="none"] #practice {
+    left: 8px;
+    right: 8px;
+    top: calc(var(--y) + var(--h) + 8px);
+    bottom: auto;
+  }
+  body[data-around="none"] #story {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    top: calc(var(--y) + var(--h) + 116px);
+    max-width: none;
+    margin: 0;
+  }
 }
 
 /*
@@ -891,6 +1000,14 @@ body[data-around="none"] #guide-open {
  * colours only, and ends above the skills. What the classes do is behind the button on the right.
  */
 @media (max-height: 560px) {
+  body[data-around="none"]:has(#hero:not([hidden])) {
+    --from: 216px;
+    --card-from: 216px;
+  }
+  /* The help panel opens the class guide too. */
+  body:has(#practice:not([hidden])) #guide-open {
+    display: none;
+  }
   body[data-around="none"] #chat {
     top: calc(var(--y) + 4px);
     height: min(var(--h) - 4px - 150px * var(--k), var(--seen, 100vh) - var(--y) - 8px);

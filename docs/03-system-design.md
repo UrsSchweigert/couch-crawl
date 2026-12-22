@@ -117,9 +117,10 @@ Voice is separate from the game traffic, so a problem in one does not break the 
 2. The game server creates the session and returns an invite link.
 3. The team lead opens the link on a computer to play, and shares it with the team. The admin controls stay open on the phone, or in a panel next to the game for a team lead without a phone at hand.
 4. A player opens the link in a desktop browser, enters a name, checks the microphone (optional), picks a class and spawns next to the party. Team members need no account.
-5. If a player's tab closes or drops, the hero follows the party on autopilot for 30 seconds, then leaves. Reopening the link in the same browser restores it.
-6. If the team lead's tab or phone drops, the session goes on. Admin controls return when the team lead reconnects.
-7. The session ends when the team lead ends it or its time limit is reached; players get a warning 10 minutes before.
+5. Whoever joins a started run on floor 1 or deeper is settling in: for 60 seconds, or until they press Use or a camp starts, the simulation counts them as away, so stairs, bosses and the King's puzzle do not wait for them. It is not in the roster; a reload neither starts nor ends it, but whoever comes back after their hero has left joins anew.
+6. If a player's tab closes or drops, the hero follows the party on autopilot for 30 seconds, then leaves. Reopening the link in the same browser restores it.
+7. If the team lead's tab or phone drops, the session goes on. Admin controls return when the team lead reconnects.
+8. The session ends when the team lead ends it or its time limit is reached; players get a warning 10 minutes before.
 
 ## Invitation mails
 

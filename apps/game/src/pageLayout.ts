@@ -4,6 +4,8 @@ import { SCREEN_WIDTH } from "./pixelScale";
 import { browser, read, write } from "./profile";
 
 const SIZE_STORE = "cc.size";
+/** The hero panel, the card of the practice and the open chat side by side. */
+const CRAMPED_WIDTH = 1040;
 const NAMES: Record<Size, string> = {
   auto: "Auto",
   small: "Small",
@@ -23,6 +25,16 @@ export class PageLayout {
     window.addEventListener("resize", () => this.place());
     this.watchDensity();
     this.place();
+  }
+
+  /**
+   * The panels lie over so small a game that nothing fits beside an open one. Held upright a phone
+   * has room above and below the game.
+   */
+  get cramped(): boolean {
+    const { innerWidth, innerHeight } = window;
+    if (this.frame.around !== "none" || innerWidth * 4 <= innerHeight * 3) return false;
+    return innerHeight <= 560 || innerWidth <= CRAMPED_WIDTH;
   }
 
   /** For the help panel. */

@@ -24,6 +24,8 @@ export class SummaryView {
       node.textContent = text;
       return node;
     };
+    const story = element("p", screen.story);
+    story.className = "story";
     const list = document.createElement("ul");
     screen.awards.forEach(({ slot, name, reason }, i) => {
       const item = document.createElement("li");
@@ -34,6 +36,7 @@ export class SummaryView {
     });
     this.panel.replaceChildren(
       element("h1", screen.title),
+      story,
       ...(screen.reward ? [element("h2", "Your reward"), element("strong", screen.reward)] : []),
       ...screen.lines.map((line) => element("p", line)),
       list,

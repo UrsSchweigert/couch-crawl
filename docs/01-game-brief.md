@@ -69,7 +69,8 @@ Keyboard and mouse work side by side; there is no mode to switch.
 - **Play area.** The game is a frame in the page, smaller than the window, so that it is sharper on dense screens. The party is on its left, help and the chat on its right, the own health and skills below. In a small window the right column goes first; when even the left one does not fit, the panels lie over the game. The help panel has the size: Auto, Small, Large or Fill window. The browser remembers it. The name of the place and the goal stand in the upper left corner of the game, gold and gear below it. The look is a chapel by candlelight (`docs/specs/interface.md`).
 - **Text chat.** Enter starts a message to everybody in the session, Enter sends it, Esc goes back to the game. While somebody types their hero stands still and no key works the game. In a small window a button opens the chat over the game, or above it on a phone held upright, and counts what is new; it never covers the skills. The team lead can mute a player, who can then still read.
 - **Party list.** On the left: everybody's name, colour, class and health, down and away included. A Cleric can click a row to Mend.
-- **First minute.** A short guided start teaches moving, attacking and reviving while the lobby fills.
+- **First minute.** A card over the skills asks for one thing at a time: walk, attack, the three skills, hop, find the stairs. Doing it is enough, X skips it, and the browser remembers. Whoever joins further down gets the same card, and the party need not wait for them for a minute. Reviving and the potion are explained when they are first needed.
+- **Story.** Short captions in the yard and at bosses, a line in each camp and one on the end screen (`docs/specs/onboarding.md`). They stop nobody and need no sound.
 - **Accessibility.** Rebindable keys, auto-attack for those who cannot hold a button, colour-blind safe player colours.
 - **Gamepads** are not planned for 1.0.
 

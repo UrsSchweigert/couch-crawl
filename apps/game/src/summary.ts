@@ -1,6 +1,7 @@
 /** The words of the end screen. No DOM, so they are tested in Node. */
 import type { RunSummary } from "@couch-crawl/protocol";
 import { FINAL_FLOOR, LAST_FLOOR } from "@couch-crawl/sim";
+import { STORY } from "./storyText";
 
 export const BOSS_NAMES = [
   "Old Clapper",
@@ -24,6 +25,8 @@ const AWARDS: readonly (readonly [name: string, reason: (n: number) => string])[
 
 export interface EndScreen {
   title: string;
+  /** How the story ends. */
+  story: string;
   /** What the team lead has promised; only after a win. */
   reward: string | undefined;
   lines: string[];
@@ -36,6 +39,7 @@ export function endScreen(summary: RunSummary): EndScreen {
   const minutes = Math.floor(seconds / 60);
   return {
     title: won ? "You did it: the dungeon is yours" : "The party is down",
+    story: STORY[won ? "won" : "wiped"].text,
     reward: won ? summary.reward : undefined,
     lines: [
       won

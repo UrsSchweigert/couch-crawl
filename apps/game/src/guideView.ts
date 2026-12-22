@@ -28,6 +28,11 @@ export class GuideView {
     return this.wanted ?? this.roomy;
   }
 
+  /** Whether it is on the page now, which it is on the surface only. */
+  get open(): boolean {
+    return !this.panel.hidden;
+  }
+
   toggle(): void {
     this.wanted = !this.visible;
     this.reveal();

@@ -3,6 +3,7 @@
  * `Transport` interface, so it runs over WebSockets and over the in-memory network.
  */
 import {
+  Button,
   EntityKind,
   PROTOCOL_VERSION,
   DEFAULT_REWARD,
@@ -84,6 +85,11 @@ const MAX_BOLTS_SENT = 16;
 export const AUTOPILOT_TICKS = 30 * TICK_RATE;
 /** A connection that has not asked to join by then is closed. */
 export const JOIN_TIMEOUT_TICKS = 10 * TICK_RATE;
+/**
+ * So long the party need not wait for somebody who has joined further down: neither at the stairs
+ * nor at a boss.
+ */
+export const SETTLING_TICKS = 60 * TICK_RATE;
 /** The autopilot stops this close to the hero it follows. */
 const FOLLOW_DISTANCE = 60;
 /** How far the autopilot goes out of its way for a fallen teammate. */
@@ -104,6 +110,8 @@ interface Member {
   muted: boolean;
   /** Lines they may still write in the chat, as of a time; a reload does not fill it up. */
   chat: { left: number; at: number };
+  /** Ticks left in which nobody waits for them; a reload does not end it. */
+  settlingTicks: number;
   /** The hero as it left, to be restored. */
   left: Hero | undefined;
   /** The floor it stood on: its place means nothing on another one. */
@@ -348,6 +356,7 @@ export class Session {
     this.world.spawnPacks = this.spawnPacks;
     this.world.puzzle = this.puzzle;
     for (const { member } of [...this.players.values(), ...this.away.values()]) {
+      member.settlingTicks = 0;
       addHero(this.world, member.slot, member.heroClass);
       catchUp(this.world, this.world.heroes[member.slot]!);
     }
@@ -520,8 +529,15 @@ export class Session {
       color: this.freeColor(color ?? slot),
       muted: false,
       chat: { left: CHAT_BURST, at: this.now() },
+      settlingTicks: this.settling(),
       left: undefined,
     };
+  }
+
+  /** For somebody who joins now: nobody has to find their way about on the surface. */
+  private settling(): number {
+    const below = (this.world.room.level ?? 0) > 0;
+    return this.phase !== "lobby" && below ? SETTLING_TICKS : 0;
   }
 
   /** Whoever arrives in a run that is over lies down with the others until the restart. */
@@ -567,6 +583,7 @@ export class Session {
     }
     catchUp(this.world, hero);
     this.fallIfOver(slot);
+    member.settlingTicks = this.settling();
     return member;
   }
 
@@ -843,7 +860,23 @@ export class Session {
       const hero = this.world.heroes[member.slot];
       if (hero) hero.away = true;
     }
+    this.settle();
     step(this.world, inputs);
+  }
+
+  /** Late joiners get their bearings: to the simulation they are away, to the others they play. */
+  private settle(): void {
+    const players = [...this.players.values()];
+    // In a camp their choice is waited for. With nobody else there is nobody to go ahead.
+    const over =
+      this.world.campTicks > 0 || players.every(({ member }) => member.settlingTicks > 0);
+    for (const { member, current } of players) {
+      if (member.settlingTicks === 0) continue;
+      const uses = ((current?.buttons ?? 0) & Button.Use) !== 0;
+      member.settlingTicks = over || uses ? 0 : member.settlingTicks - 1;
+      const hero = this.world.heroes[member.slot];
+      if (hero && member.settlingTicks > 0) hero.away = true;
+    }
   }
 
   private sendSnapshots(): void {
