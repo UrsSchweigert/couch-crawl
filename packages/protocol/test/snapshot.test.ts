@@ -40,6 +40,15 @@ describe("snapshot", () => {
     ).toBeUndefined();
   });
 
+  it("tells an elite from its followers", () => {
+    const entities = [{ ...entity(1), elite: true }, entity(2)];
+    const decoded = decodeSnapshot(encodeSnapshot({ tick: 1, ackSeq: 1, entities }))!.entities;
+    expect(decoded.map((e) => [e.variant, e.elite])).toEqual([
+      [2, true],
+      [2, undefined],
+    ]);
+  });
+
   it("fits 10 heroes and 100 enemies and never exceeds the limit", () => {
     const size = (n: number): number =>
       encodeSnapshot({

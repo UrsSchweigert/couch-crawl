@@ -7,6 +7,7 @@ export const ATLAS = "atlas";
 const ORIGIN = { x: 0.5, y: 204 / 320 };
 /** Tiles were rendered for this view scale. */
 const RENDERED_SCALE = 2;
+export const SPRITE_SCALE = VIEW_SCALE / RENDERED_SCALE;
 /**
  * How dark a figure can get, whatever the lights: heroes must be found beyond the own hero's
  * light, and fiends keep a cold cast that the warm stone does not have. Applied by the patched
@@ -25,8 +26,5 @@ export function preloadArt(load: Phaser.Loader.LoaderPlugin): void {
 }
 
 export function sprite(scene: Phaser.Scene, frame: string, x = 0, y = 0): Phaser.GameObjects.Image {
-  return scene.add
-    .image(x, y, ATLAS, frame)
-    .setOrigin(ORIGIN.x, ORIGIN.y)
-    .setScale(VIEW_SCALE / RENDERED_SCALE);
+  return scene.add.image(x, y, ATLAS, frame).setOrigin(ORIGIN.x, ORIGIN.y).setScale(SPRITE_SCALE);
 }

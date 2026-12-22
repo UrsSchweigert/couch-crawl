@@ -9,7 +9,7 @@ import { sprite } from "./art";
 import { type Fire, decorations, fires, floorFrame, floorShade, wallFrame } from "./decor";
 import { DOOR_HALF, WALL_HALF, hidesHero } from "./seeThrough";
 import { OUTSIDE, isTree, meadowFrame, surfaceDecorations } from "./surface";
-import { VIEW_SCALE, toScreen } from "./view";
+import { VIEW_SCALE, nearest, toScreen } from "./view";
 import { isDrawn } from "./wallShape";
 
 export const FLOOR_DEPTH = -10;
@@ -47,6 +47,12 @@ const UNLIT_SURFACE_TINT = 0xfff0dc;
 /** A light over the open stairs down, and daylight from the archway of the stairs up. */
 const WAY_DOWN = { color: 0xc6ff6a, radius: 230, intensity: 1.0, height: 60 };
 const WAY_UP = { color: 0xffdc9a, radius: 250, intensity: 1.15, height: 70 };
+/**
+ * The pool an elite fiend carries: cold, unlike any fire, so it is told from afar. Only the
+ * nearest few are lit, since every light costs frame time.
+ */
+const ELITE_LIGHT = { color: 0x7898ff, radius: 330, intensity: 3.4, height: 80 };
+export const MAX_ELITE_LIGHTS = 3;
 /** World units from the middle of the stairs up to their archway, and half its width. */
 const ARCH_BACK = 25;
 const ARCH_HALF = 24;
@@ -185,6 +191,8 @@ export class Scenery {
   private readonly cloths: Phaser.GameObjects.Image[] = [];
   private burning: Burning[] = [];
   private heroLight: Phaser.GameObjects.Light | undefined;
+  /** Made as needed, and used again for other elites. */
+  private readonly eliteLights: Phaser.GameObjects.Light[] = [];
   /** The stairs down of this floor, with what shows that they are open. */
   private wayDown:
     | {
@@ -654,9 +662,10 @@ export class Scenery {
     });
   }
 
-  /** Flicker, and a soft light that goes with the own hero. */
-  update(time: number, hero: { x: number; y: number } | undefined): void {
+  /** Flicker, and the lights that go with the own hero and with elite fiends. */
+  update(time: number, hero: Point | undefined, elites: readonly Point[] = []): void {
     if (!this.lit) return;
+    this.lightElites(time, hero, elites);
     const t = time / 1000;
     this.burning.forEach(({ fire, light }, i) => {
       const flicker = 1 + 0.08 * Math.sin(t * 13 + i * 2) + 0.05 * Math.sin(t * 31 + i * 5);
@@ -669,5 +678,20 @@ export class Scenery {
     this.heroLight.setPosition(at.x + look.x, at.y + look.y);
     this.heroLight.setRadius(look.radius).setColor(look.color).setIntensity(look.intensity);
     this.heroLight.z = look.height;
+  }
+
+  private lightElites(time: number, hero: Point | undefined, elites: readonly Point[]): void {
+    const near = nearest(elites, hero, MAX_ELITE_LIGHTS);
+    near.forEach((elite, i) => {
+      const { color, radius, intensity, height } = ELITE_LIGHT;
+      const light = (this.eliteLights[i] ??= this.scene.lights.addLight());
+      const at = toScreen(elite.x, elite.y);
+      light.setPosition(at.x, at.y).setRadius(radius).setColor(color).setVisible(true);
+      light.setIntensity(intensity * (1 + 0.08 * Math.sin(time / 260 + i * 2)));
+      light.z = height;
+    });
+    for (let i = near.length; i < this.eliteLights.length; i++) {
+      this.eliteLights[i]!.setVisible(false);
+    }
   }
 }

@@ -282,7 +282,8 @@ class GameScene extends Phaser.Scene {
     const { spawn } = this.world.room;
     for (let i = 0; i < 100; i++) {
       const type = ((i % 3) + 1) as 1 | 2 | 3;
-      addEnemy(this.world, type, spawn.x - 160 + (i % 10) * 40, spawn.y - 260 + (i / 10) * 30);
+      const [x, y] = [spawn.x - 160 + (i % 10) * 40, spawn.y - 260 + (i / 10) * 30];
+      addEnemy(this.world, type, x, y, 100, i % 14 === 0);
     }
   }
 
@@ -568,6 +569,7 @@ class GameScene extends Phaser.Scene {
         enemies: this.world.enemies.map((e) => ({
           id: e.id,
           type: e.type,
+          elite: e.elite,
           x: e.x,
           y: e.y,
           facing: Math.atan2(e.facingY, e.facingX),
@@ -584,6 +586,7 @@ class GameScene extends Phaser.Scene {
         .map((e) => ({
           id: e.id,
           type: e.variant ?? 0,
+          elite: e.elite ?? false,
           x: e.x,
           y: e.y,
           facing: e.facing,
@@ -606,7 +609,6 @@ class GameScene extends Phaser.Scene {
     this.layOut();
     this.scenery.view(own ?? this.room().spawn, time);
     this.loot.view(this.room(), this.lootState(), time);
-    this.scenery.update(time, own);
 
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
       this.bodies[slot]?.setVisible(false);
@@ -617,6 +619,11 @@ class GameScene extends Phaser.Scene {
     }
     // Further down the screen is nearer to the viewer, so it is drawn later.
     const { enemies, shots } = this.enemyViews();
+    this.scenery.update(
+      time,
+      own,
+      enemies.filter((e) => e.elite && e.state !== EnemyState.Dying),
+    );
     const { gold, items } = this.lootState();
     this.audio.echo = (this.room().level ?? 1) > 0;
     this.audio.frame({

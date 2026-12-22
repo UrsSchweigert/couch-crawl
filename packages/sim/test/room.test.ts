@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CLEARED_TICKS,
   DOOR_REACH,
+  ELITE_PACKS,
   FLOOR_CELL,
   HERO_RADIUS,
   MAX_ENEMIES,
@@ -174,6 +175,15 @@ describe("a generated floor", () => {
       expect(floor.walls.every((wall, i) => wall || map[i]! >= 0)).toBe(true);
       expect(floor.doors.length).toBeGreaterThan(5);
       expect(floor.packs.filter((p) => p.guard)).toHaveLength(2);
+    }
+  });
+
+  it("has a few elite packs of every kind, never at the exit", () => {
+    for (const seed of SEEDS) {
+      const elites = generateFloor(seed).packs.filter((p) => p.elite);
+      expect(elites).toHaveLength(ELITE_PACKS);
+      expect(new Set(elites.map((p) => p.elite))).toEqual(new Set([1, 2, 3]));
+      expect(elites.some((p) => p.guard)).toBe(false);
     }
   });
 

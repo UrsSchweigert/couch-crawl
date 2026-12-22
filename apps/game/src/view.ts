@@ -58,6 +58,17 @@ export function minimapPoint(
   return { x: (point.x - left.x) * scale, y: (point.y - top.y) * scale };
 }
 
+/** The `limit` places nearest to `from`, nearest first; without `from` just the first ones. */
+export function nearest<T extends Point>(
+  places: readonly T[],
+  from: Point | undefined,
+  limit: number,
+): T[] {
+  if (!from || places.length <= limit) return places.slice(0, limit);
+  const away = (p: T): number => Math.hypot(p.x - from.x, p.y - from.y);
+  return [...places].sort((a, b) => away(a) - away(b)).slice(0, limit);
+}
+
 /** Controls as sampled on screen (stick and aim) turned into world directions. */
 export function inputToWorld(input: HeroInput): HeroInput {
   const stick = screenDirToWorld(input.stickX, input.stickY);

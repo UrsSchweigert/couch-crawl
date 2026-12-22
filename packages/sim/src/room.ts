@@ -15,6 +15,8 @@ export interface PackSpot extends Point {
   kind: "swarm" | "heavy";
   /** The exit stays shut until the guards are beaten. */
   guard: boolean;
+  /** Led by an elite of this enemy type. */
+  elite?: 1 | 2 | 3;
 }
 
 export interface Container extends Point {

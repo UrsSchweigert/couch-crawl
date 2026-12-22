@@ -38,6 +38,8 @@ export interface Enemy {
   radius: number;
   health: number;
   maxHealth: number;
+  /** Leads its pack: `ELITE_HEALTH` times the health, else the same as its kind. */
+  elite: boolean;
   type: EnemyTypeValue;
   facingX: number;
   facingY: number;
@@ -112,6 +114,7 @@ export const ENEMY_KINDS: Record<1 | 2 | 3, EnemyKind> = {
   },
 };
 
+export const ELITE_HEALTH = 3;
 export const SPAWN_TICKS = 60;
 export const DYING_TICKS = 18;
 export const INTERRUPT_TICKS = 30;
@@ -173,6 +176,7 @@ export function dummyEnemy(id: number, x: number, y: number, health = 36, radius
     radius,
     health,
     maxHealth: health,
+    elite: false,
     type: EnemyType.Dummy,
     facingX: 0,
     facingY: 1,
@@ -198,14 +202,17 @@ export function addEnemy(
   x: number,
   y: number,
   healthPercent = 100,
+  elite = false,
 ): Enemy | undefined {
   if (world.enemies.length >= MAX_ENEMIES) return undefined;
   const kind = ENEMY_KINDS[type];
-  const health = Math.round((kind.health * healthPercent) / 100);
+  // Rounded first, so an elite has exactly the multiple of its followers.
+  const health = Math.round((kind.health * healthPercent) / 100) * (elite ? ELITE_HEALTH : 1);
   const at = collide(world.room, x, y, Math.min(kind.radius, ENEMY_WALL_RADIUS));
   const enemy: Enemy = {
     ...dummyEnemy(nextId(world), at.x, at.y, health, kind.radius),
     type,
+    elite,
     state: EnemyState.Spawning,
     stateTicks: SPAWN_TICKS,
   };
@@ -534,13 +541,15 @@ function spawnPack(world: World, spot: PackSpot, heroes: Hero[]): void {
   const [mudlings, others] = table[n - 1]!;
   const percent = 100 + 10 * (n - 1);
   if (spot.guard) makeRoom(world, spot, mudlings + others);
-  const place = (type: 1 | 2 | 3): void => {
+  const place = (type: 1 | 2 | 3, elite = false): void => {
     const x = spot.x + world.rng.range(-60, 60);
     const y = spot.y + world.rng.range(-60, 60);
     // Inside a wall: at the spot itself, and separation spreads them out.
     const wall = isSolidAt(world.room, x, y);
-    addEnemy(world, type, wall ? spot.x : x, wall ? spot.y : y, percent);
+    addEnemy(world, type, wall ? spot.x : x, wall ? spot.y : y, percent, elite);
   };
-  for (let i = 0; i < mudlings; i++) place(1);
-  for (let i = 0; i < others; i++) place(other);
+  // The elite stands in for one of its kind, and comes first in case the world is full.
+  if (spot.elite) place(spot.elite, true);
+  for (let i = spot.elite === 1 ? 1 : 0; i < mudlings; i++) place(1);
+  for (let i = spot.elite === other ? 1 : 0; i < others; i++) place(other);
 }

@@ -430,6 +430,7 @@ export function hashWorld(world: World): number {
     mix(Math.round(enemy.y * 1000));
     mix(enemy.health);
     mix(enemy.maxHealth);
+    mix(enemy.elite ? 1 : 0);
     mix(enemy.type);
     mix(Math.round(enemy.facingX * 1000));
     mix(Math.round(enemy.facingY * 1000));

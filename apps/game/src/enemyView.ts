@@ -23,7 +23,7 @@ import {
   frameName,
   newEnemy,
 } from "./anim";
-import { FIEND_GLOW } from "./art";
+import { FIEND_GLOW, SPRITE_SCALE } from "./art";
 import type { Scenery } from "./scenery";
 import { toScreen } from "./view";
 
@@ -31,6 +31,8 @@ import { toScreen } from "./view";
 export interface EnemyView {
   id: number;
   type: number;
+  /** Leads its pack: bigger, tougher, and with a light of its own. */
+  elite: boolean;
   x: number;
   y: number;
   facing: number;
@@ -57,6 +59,8 @@ const SHOVE_FROM = 18;
 const SHOVE_TO = 140;
 /** Screen pixels a shoved figure hops. */
 const HOP = 22;
+/** An elite is drawn this much bigger; what it can hit and be hit by stays the same. */
+const ELITE_SIZE = 1.25;
 /** Size of the shadow, and the height of the figure for its health bar. */
 const LOOKS: Record<Figure, { shadow: number; height: number }> = {
   warrior: { shadow: 0.6, height: 90 },
@@ -274,7 +278,8 @@ export class EnemyRenderer {
     const look = LOOKS[figure];
     const frame = frameName(figure, pose);
     const image = (this.pool[index] ??= this.scenery.figure(frame, FIEND_GLOW, look.shadow));
-    this.scenery.widen(image, look.shadow);
+    const size = enemy.elite ? ELITE_SIZE : 1;
+    this.scenery.widen(image, look.shadow * size);
     const feet = toScreen(enemy.x + slide.x, enemy.y + slide.y);
     const faded = enemy.state === EnemyState.Spawning;
     // The last frames of dying fade away.
@@ -283,6 +288,7 @@ export class EnemyRenderer {
       .setFrame(frame)
       .setPosition(feet.x, feet.y - slide.hop)
       .setRotation(slide.tilt)
+      .setScale(SPRITE_SCALE * size)
       .setDepth(depth)
       // Without WebGL there is no tint: a hit blinks instead.
       .setAlpha(faded ? 0.45 : gone ? 0.5 : flash && !this.scenery.possible ? 0.5 : 1)
@@ -291,8 +297,8 @@ export class EnemyRenderer {
       .setTint(0xffffff)
       .setTintMode(flash ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY)
       .setVisible(true);
-    if (enemy.type === EnemyType.Boulderback && enemy.health < 1) {
-      const top = feet.y - look.height - 16;
+    if ((enemy.elite || enemy.type === EnemyType.Boulderback) && enemy.health < 1) {
+      const top = feet.y - look.height * size - 16;
       this.bars.fillStyle(0x000000, 0.7);
       this.bars.fillRect(feet.x - 24, top, 48, 6);
       this.bars.fillStyle(0xff5555, 1);

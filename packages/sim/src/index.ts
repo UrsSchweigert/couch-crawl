@@ -50,6 +50,7 @@ export {
   CHARGE_STEP,
   CHARGE_TICKS,
   DYING_TICKS,
+  ELITE_HEALTH,
   ENEMY_KINDS,
   EnemyState,
   EnemyType,
@@ -85,7 +86,7 @@ export {
   type Point,
   type Room,
 } from "./room";
-export { FLOOR_CELL, SECTION, generateFloor } from "./floor";
+export { ELITE_PACKS, FLOOR_CELL, SECTION, generateFloor } from "./floor";
 export { openDoor, setDoor, useDoor } from "./doors";
 export { DropKind, TrapPhase, breakContainer, type Drop, type TrapPhaseValue } from "./loot";
 export { CONTAINER_RADIUS, TRAP_HALF, TRAP_WARN_TICKS } from "./constants";

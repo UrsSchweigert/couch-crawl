@@ -40,6 +40,12 @@ Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 6 by 5 gr
 - **Back Off** on a windup or charge cancels it: state recover for 30 ticks. A shot already placed still bursts. Other hits do not interrupt.
 - All attack damage goes through `damageHero(hero, amount)`, so a dodge avoids it. Damage does not scale with hero count.
 
+## Elites
+
+A few packs on every dungeon floor (`ELITE_PACKS`) are led by one elite Mudling, Puffcap or Boulderback, which stands in for one regular of its kind. It has exactly 3 times the health that a regular of the same pack has; speed, damage, warnings and hit radius are the same. The two packs at the exit never have one, so the way down gets no harder.
+
+The client draws it 25 percent larger, with a health bar once hurt, and with a cold blue pool of light that shows from afar. Only the 3 elites nearest to the own hero are lit, to protect the frame time. With lighting off (L) or without WebGL the size and the health bar tell it apart.
+
 ## Rules
 
 - **Targets.** Only heroes with health > 0. Each enemy picks the nearest (tie: lower slot) on spawn, when its target dies or leaves, and on ticks where `(tick + id) % 30 = 0`; it switches only if the new one is more than 40 nearer. A taunted enemy (`warrior.md`) goes for the taunter instead. No target: stand still.
@@ -76,7 +82,7 @@ Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 6 by 5 gr
 
 | Where | Fields |
 | --- | --- |
-| Enemy (extends `Target`) | `id`, `x`, `y`, `radius`, `health`, `type` (0 = test dummy with no behaviour), `maxHealth`, `facingX`, `facingY`, `state`, `stateTicks`, `cooldown`, `targetSlot` (-1 none), `hitMask` (slots hit by this charge), `tauntTicks`, `taunter` |
+| Enemy (extends `Target`) | `id`, `x`, `y`, `radius`, `health`, `type` (0 = test dummy with no behaviour), `maxHealth`, `elite`, `facingX`, `facingY`, `state`, `stateTicks`, `cooldown`, `targetSlot` (-1 none), `hitMask` (slots hit by this charge), `tauntTicks`, `taunter` |
 | Shot | `id`, `x`, `y`, `fuse`, `targetSlot` |
 | World | `enemies`, `shots`, `nextId` (u16, shared by both, skips 0), `room`, `spawnPacks`, `packsSpawned`, `exitOpen`, `clearedTicks` |
 
@@ -85,10 +91,10 @@ Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 6 by 5 gr
 ## Snapshot and client
 
 - Entities stay 10 bytes; protocol version goes up. Order: heroes, shots, enemies (10 + 8 + 100 = 118, exactly the limit).
-- Enemy: `kind` Enemy, byte 8 (aim, unused by enemies) carries `type` as a raw integer, exposed as `variant`. `health` = `ceil(255 * health / maxHealth)`. `action` = 0 walk or stand, 1 spawning, 2 windup, 3 charge, 4 recover, 5 dying.
+- Enemy: `kind` Enemy, byte 8 (aim, unused by enemies) carries `type` as a raw integer, exposed as `variant`; its top bit marks an elite. `health` = `ceil(255 * health / maxHealth)`. `action` = 0 walk or stand, 1 spawning, 2 windup, 3 charge, 4 recover, 5 dying.
 - Shot: `kind` Projectile, position = landing spot, `health` = `fuse` (60 down to 1). A removed shot means the burst: play it there.
 - The client draws wedge and lane from position and facing, and fills them from the first snapshot that shows windup using the table durations.
-- **Readability.** All warnings are one red (no player has it), outlined and filling up, drawn on the floor above hero arcs and under characters; no other effect uses it. The three silhouettes differ in size and shape. White flash on damage; health bar only on a hurt Boulderback; dying is a soft puff, no gore.
+- **Readability.** All warnings are one red (no player has it), outlined and filling up, drawn on the floor above hero arcs and under characters; no other effect uses it. The three silhouettes differ in size and shape. White flash on damage; health bar only on a hurt Boulderback or elite; dying is a soft puff, no gore.
 - **Delay.** Enemies are interpolated, the own hero is predicted, hits are judged by the server without rewind. At 200 ms round trip a warning loses about 20 ticks, so the shortest (36) still leaves time to step 16 units out. Health changes only when the server says so.
 
 ## Acceptance criteria (headless)

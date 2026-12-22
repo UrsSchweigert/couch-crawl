@@ -1,6 +1,7 @@
 import { Button, MAX_PLAYERS } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
+  ELITE_HEALTH,
   EnemyState,
   HEAVY_PACK,
   SWARM_PACK,
@@ -241,6 +242,30 @@ describe("packs", () => {
         HEAVY_PACK[n - 1]![1],
       ]);
       expect(world.enemies[0]!.maxHealth).toBe(Math.round((36 * (100 + 10 * (n - 1))) / 100));
+    }
+  });
+
+  it("puts one elite of its kind, three times as tough, at the head of an elite pack", () => {
+    for (const [kind, elite] of [
+      ["swarm", 1],
+      ["swarm", 2],
+      ["heavy", 3],
+    ] as const) {
+      for (const n of [1, 4, 10]) {
+        const { world } = setup(Array.from({ length: n }, () => [480, 270]));
+        const spot = { x: 480, y: 270, kind, guard: false };
+        world.spawnPacks = true;
+        world.room = { ...ARENA, packs: [{ ...spot, elite }] };
+        run(world, 1);
+        const [table, other] = kind === "swarm" ? [SWARM_PACK, 2] : [HEAVY_PACK, 3];
+        const count = (type: number): number => world.enemies.filter((e) => e.type === type).length;
+        expect([count(1), count(other)]).toEqual([...table[n - 1]!]);
+        const leaders = world.enemies.filter((e) => e.elite);
+        expect(leaders.map((e) => e.type)).toEqual([elite]);
+        const regular = addEnemy(world, elite, 480, 270, 100 + 10 * (n - 1))!;
+        expect(leaders[0]!.maxHealth).toBe(ELITE_HEALTH * regular.maxHealth);
+        expect(leaders[0]!.health).toBe(leaders[0]!.maxHealth);
+      }
     }
   });
 

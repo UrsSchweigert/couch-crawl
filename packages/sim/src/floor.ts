@@ -20,6 +20,8 @@ const DOOR_FROM = 1;
 const TRAP_CHANCE = 0.5;
 const DOOR_CHANCE = 0.65;
 const MAX_PACKS = 14;
+/** So many of the packs off the way to the exit are led by an elite. */
+export const ELITE_PACKS = 3;
 
 const COLUMNS = SECTIONS_ACROSS * SECTION + 1;
 const ROWS = SECTIONS_DOWN * SECTION + 1;
@@ -243,7 +245,16 @@ export function generateFloor(seed: number, level = 1): Room {
   while (packs.length < MAX_PACKS && rooms.length > 0) {
     const [section] = rooms.splice(rng.int(0, rooms.length - 1), 1);
     const kind = packs.length % 2 === 0 ? "swarm" : "heavy";
-    packs.push({ ...centre(section!), kind, guard: false });
+    // The rooms come in random order, so the first ones are as good as any.
+    const place = packs.length - 2;
+    const swarmElite = place % 4 === 0 ? 2 : 1;
+    const elite = kind === "heavy" ? 3 : swarmElite;
+    packs.push({
+      ...centre(section!),
+      kind,
+      guard: false,
+      ...(place < ELITE_PACKS ? { elite } : {}),
+    });
   }
 
   // Barrels and crates along chamber walls, traps in the open; neither near spawn or doors.

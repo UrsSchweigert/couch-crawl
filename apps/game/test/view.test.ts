@@ -6,6 +6,7 @@ import {
   roomCorners,
   inputToWorld,
   minimapPoint,
+  nearest,
   screenDirToWorld,
   toScreen,
   toWorld,
@@ -43,6 +44,13 @@ describe("isometric view", () => {
     const seen = toScreen(mouse.aimX!, mouse.aimY!);
     expect(seen.x).toBeGreaterThan(0);
     expect(seen.y).toBeCloseTo(0);
+  });
+
+  it("picks the nearest few places, for the lights that elites carry", () => {
+    const places = [900, 100, 500, 300].map((x) => ({ x, y: 0 }));
+    expect(nearest(places, { x: 0, y: 0 }, 3).map((p) => p.x)).toEqual([100, 300, 500]);
+    expect(nearest(places, undefined, 1)).toEqual([places[0]]);
+    expect(nearest([], { x: 0, y: 0 }, 3)).toEqual([]);
   });
 
   it("keeps the whole room inside the minimap", () => {

@@ -641,6 +641,7 @@ export class Session {
           health: Math.ceil((255 * enemy.health) / enemy.maxHealth),
           action: enemy.state,
           variant: enemy.type,
+          elite: enemy.elite,
         }));
       const snapshot = encodeSnapshot({
         tick: this.world.tick,
