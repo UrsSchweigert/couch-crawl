@@ -1,8 +1,8 @@
 /// <reference types="node" />
 /**
- * Candidates for the fiend sounds and ability icons from fal.ai, as listed in `prompts.json`.
+ * Candidates for the fiend sounds, ability icons and music loops from fal.ai, as listed in `prompts.json`.
  *
- *   npx tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=sounds|icons]
+ *   npx tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=sounds|icons|music]
  *
  * Reads FAL_KEY from the environment. A file that is there is not asked for again, and a
  * request that was sent but not fetched is fetched, not sent (and paid) a second time.
@@ -19,7 +19,7 @@ const POLL_MS = 2000;
 const TIMEOUT_MS = 10 * 60 * 1000;
 
 interface Job {
-  kind: "sounds" | "icons";
+  kind: "sounds" | "icons" | "music";
   file: string;
   model: string;
   input: Record<string, unknown>;
@@ -32,7 +32,7 @@ interface Pending {
 }
 
 function jobs(): Job[] {
-  const { sounds, icons } = prompts;
+  const { sounds, icons, music } = prompts;
   const list: Job[] = [];
   for (const clip of sounds.clips) {
     for (let v = 1; v <= sounds.variants; v++) {
@@ -65,6 +65,22 @@ function jobs(): Job[] {
           num_images: 1,
         },
         usd: icons.usdPerImage,
+      });
+    }
+  }
+  for (const clip of music.clips) {
+    for (let v = 1; v <= music.candidates; v++) {
+      list.push({
+        kind: "music",
+        file: `music/${clip.name}-${v}.wav`,
+        model: music.model,
+        input: {
+          prompt: clip.prompt,
+          negative_prompt: music.negative,
+          duration: clip.seconds,
+          output_format: "wav",
+        },
+        usd: music.usdPerClip,
       });
     }
   }
@@ -140,7 +156,7 @@ async function run(job: Job, dir: string, key: string): Promise<void> {
     throw await failure("result", result);
   }
   const output = (await result.json()) as { audio?: { url: string }; images?: { url: string }[] };
-  const url = job.kind === "sounds" ? output.audio?.url : output.images?.[0]?.url;
+  const url = job.kind === "icons" ? output.images?.[0]?.url : output.audio?.url;
   if (!url?.startsWith("https://")) throw new Error("no file in the result");
   const file = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   if (!file.ok) throw new Error(`download: HTTP ${file.status}`);
@@ -152,10 +168,10 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const flags = args.filter((a) => a.startsWith("--"));
   const paths = args.filter((a) => !a.startsWith("--"));
-  const known = ["--dry-run", "--only=sounds", "--only=icons"];
+  const known = ["--dry-run", "--only=sounds", "--only=icons", "--only=music"];
   if (paths.length !== 1 || flags.some((f) => !known.includes(f))) {
     throw new Fatal(
-      "usage: tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=sounds|icons]",
+      "usage: tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=sounds|icons|music]",
     );
   }
   const dir = resolve(paths[0]!);
@@ -176,7 +192,7 @@ async function main(): Promise<void> {
   const key = process.env.FAL_KEY;
   if (!key) throw new Fatal("FAL_KEY is not set in the environment");
   console.log(summary);
-  for (const sub of ["sounds", "icons"]) mkdirSync(join(dir, sub), { recursive: true });
+  for (const sub of ["sounds", "icons", "music"]) mkdirSync(join(dir, sub), { recursive: true });
 
   let failed = 0;
   let inARow = 0;

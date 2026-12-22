@@ -118,5 +118,23 @@
         "prompt": "A chunky brown toy leather boot hopping sideways, with three thick cyan speed streaks behind it."
       }
     ]
+  },
+  "music": {
+    "model": "fal-ai/stable-audio-3/medium/text-to-audio",
+    "usdPerClip": 0.0376,
+    "candidates": 3,
+    "negative": "vocals, choir, speech, lyrics, sudden hits, big crescendo, fade in, fade out",
+    "clips": [
+      {
+        "name": "dungeon",
+        "seconds": 64,
+        "prompt": "Instrumental dark ambient underground crypt, slow low string drone, distant soft frame drum, sparse hollow bell, faint stone reverb, mysterious but not frightening, fantasy game background, steady intensity from start to end, no melody hook, no intro, no ending, no vocals, 60 BPM"
+      },
+      {
+        "name": "surface",
+        "seconds": 49,
+        "prompt": "Instrumental calm outdoor fantasy village morning, gentle fingerpicked lute and soft wooden flute, warm light strings, airy and hopeful, relaxed game background, steady intensity from start to end, no drums, no intro, no ending, no vocals, 72 BPM"
+      }
+    ]
   }
 }
