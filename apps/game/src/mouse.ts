@@ -76,6 +76,8 @@ export class MouseControl {
   /** The door the hero is off to use. */
   private door: DoorTarget | undefined;
   private using = 0;
+  /** The walk under way leads to a door, whose own tile is solid while it is shut. */
+  private toDoor = false;
   /** With `auto` off: whether the click has led to its attack, and what is still to be sent. */
   private struck = false;
   private strike = 0;
@@ -179,6 +181,7 @@ export class MouseControl {
     const door = hit
       ? undefined
       : doors.find((d) => Math.min(toLeaf(at, d), toLeaf(body, d)) <= (d.margin ?? DOOR_MARGIN));
+    this.toDoor = door !== undefined;
     if (door) {
       // A click on a door is not a walk that follows the held button.
       this.leftDown = false;
@@ -262,7 +265,8 @@ export class MouseControl {
       isSolidAt(room, this.destination.x, this.destination.y);
     // A click into the void or a wall means the nearest place one can stand.
     if (this.destination && !straight) {
-      const { x, y } = short(room, hero, this.destination);
+      // Not short of a door: from the side, the way to it runs inside the wall.
+      const { x, y } = this.toDoor ? this.destination : short(room, hero, this.destination);
       this.destination = collide(room, x, y, HERO_RADIUS);
     }
 

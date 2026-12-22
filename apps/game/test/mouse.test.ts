@@ -6,6 +6,7 @@ import {
   parseRoom,
   type HeroInput,
   type Movable,
+  DOOR_REACH,
 } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import { CAST_TICKS, MouseControl, POINTER_FRESH_TICKS } from "../src/mouse";
@@ -62,6 +63,23 @@ describe("click to walk", () => {
       expect(me.x).toBeGreaterThan(last);
       last = me.x;
     }
+  });
+
+  it("walks up to a shut door clicked from far off to one side", () => {
+    // The tile in the middle of the lower wall stands for the shut door.
+    const room = parseRoom([
+      "##############",
+      "#.H..........#",
+      "#............#",
+      "##############",
+    ]);
+    const mouse = new MouseControl();
+    const me = hero(440, 60);
+    const [x, y] = [180, 140];
+    const leaf = { hinge: { x: x - 20, y }, end: { x: x + 20, y } };
+    mouse.leftPress({ x, y }, [], { x, y }, [{ index: 0, x, y, leaf, open: false }], me);
+    for (let t = 0; t < 400; t++) moveHero(me, mouse.input(still, me, [], room), room);
+    expect(Math.hypot(me.x - x, me.y - y)).toBeLessThan(DOOR_REACH);
   });
 
   it("ends at the edge for a click outside the room or on a wall", () => {
