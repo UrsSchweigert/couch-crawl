@@ -6,6 +6,8 @@ import {
   HeroClass,
   MAX_PLAYERS,
   MAX_SNAPSHOT_BYTES,
+  DEFAULT_REWARD,
+  MAX_REWARD_LENGTH,
   MemoryNetwork,
   cleanName,
   decodeServerMessage,
@@ -19,7 +21,14 @@ import {
   type MemoryTransport,
   type ServerMessage,
 } from "@couch-crawl/protocol";
-import { ARENA, ARENA_WIDTH, STAIR_TICKS, generateFloor } from "@couch-crawl/sim";
+import {
+  ARENA,
+  ARENA_WIDTH,
+  EnemyState,
+  FINAL_FLOOR,
+  STAIR_TICKS,
+  generateFloor,
+} from "@couch-crawl/sim";
 import {
   AUTOPILOT_TICKS,
   JOIN_TIMEOUT_TICKS,
@@ -882,5 +891,107 @@ describe("the explored floor", () => {
     expect(decode({ seed: 1, all: true, runs: [4, 1e9] })).toBeUndefined();
     expect(toRuns([7, 3, 4, 5])).toEqual([3, 3, 7, 1]);
     expect(fromRuns([3, 3, 7, 1])).toEqual([3, 4, 5, 7]);
+  });
+});
+
+describe("the last hall", () => {
+  function hall() {
+    const network = new MemoryNetwork();
+    const room = generateFloor(5, FINAL_FLOOR);
+    const session = new Session("TEST", network.server, 5, makeToken, "key", room);
+    session.spawnPacks = true;
+    session.puzzle = 3;
+    const { messages } = joined(network, "Ada");
+    const lead = network.connect("admin");
+    const told: ServerMessage[] = [];
+    lead.onReliable((text) => told.push(decodeServerMessage(text)!));
+    const send = (message: Parameters<typeof encodeMessage>[0]): void => {
+      lead.sendReliable(encodeMessage(message));
+      network.advance(1);
+      network.advance(1);
+    };
+    const run = (ticks: number): void => {
+      for (let t = 0; t < ticks; t++) {
+        session.tick();
+        network.advance(1);
+      }
+    };
+    send({ type: "auth", key: "key" });
+    send({ type: "admin", command: "start" });
+    const win = (): void => {
+      const { world } = session;
+      Object.assign(world.heroes[0]!, { x: 380, y: 480, health: 100 });
+      run(3);
+      const king = world.enemies.find((e) => e.id === world.boss!.id)!;
+      Object.assign(king, { state: EnemyState.Walk, health: 0 });
+      run(3);
+    };
+    const summary = () => messages.filter((m) => m.type === "summary").at(-1);
+    return { session, messages, told, send, run, win, summary };
+  }
+
+  it("tells the players the puzzle, and only on a change", () => {
+    const { session, messages, run } = hall();
+    Object.assign(session.world.heroes[0]!, { x: 380, y: 480 });
+    run(12);
+    const states = messages.filter((m) => m.type === "hall");
+    expect(states).toHaveLength(1);
+    expect(states[0]).toMatchObject({ puzzle: 3, round: 1, until: 0, done: 0, need: 2 });
+  });
+
+  it("says no more about the puzzle once he is beaten", () => {
+    const { session, messages, run, win } = hall();
+    Object.assign(session.world.heroes[0]!, { x: 380, y: 480 });
+    run(6);
+    session.world.boss!.hall!.window = 500;
+    win();
+    const before = messages.length;
+    run(120);
+    expect(messages.slice(before).filter((m) => m.type === "hall")).toHaveLength(0);
+  });
+
+  it("keeps the reward from the players until they have won", () => {
+    const { messages, told, send, run, win, summary } = hall();
+    send({ type: "reward", text: `  <b>Pizza</b>\n\u202e for\u0000 all ${"!".repeat(200)}` });
+    const { text } = told.filter((m) => m.type === "reward").at(-1)!;
+    expect(text.startsWith("<b>Pizza</b> for all !!!")).toBe(true);
+    expect([...text]).toHaveLength(MAX_REWARD_LENGTH);
+    run(6);
+    expect(JSON.stringify(messages)).not.toContain("Pizza");
+    win();
+    expect(summary()).toMatchObject({ won: true, reward: text });
+    // Won is won: no other promise afterwards. The next run may have another.
+    send({ type: "reward", text: "Nothing" });
+    expect(told.filter((m) => m.type === "reward").at(-1)!.text).toBe(text);
+    send({ type: "admin", command: "restart" });
+    win();
+    expect(summary()).toMatchObject({ reward: text });
+  });
+
+  it("has a reward even if nobody has set one, and none for the defeated", () => {
+    const won = hall();
+    won.win();
+    expect(won.summary()).toMatchObject({ reward: DEFAULT_REWARD });
+    const lost = hall();
+    lost.send({ type: "reward", text: "Pizza" });
+    Object.assign(lost.session.world.heroes[0]!, { health: 0, secondWindUsed: true });
+    lost.run(3);
+    expect(lost.summary()).toMatchObject({ won: false });
+    expect(JSON.stringify(lost.messages)).not.toContain("Pizza");
+  });
+
+  it("takes a reward from the admin controls only", () => {
+    const { network, session, client } = setup();
+    client.sendReliable(encodeMessage({ type: "reward", text: "Mine" }));
+    network.advance(1);
+    const told: string[] = [];
+    const lead = network.connect("admin");
+    lead.onReliable((text) => told.push(text));
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    network.advance(1);
+    network.advance(1);
+    session.tick();
+    expect(told.some((text) => text.includes('"reward"'))).toBe(true);
+    expect(told.join()).not.toContain("Mine");
   });
 });

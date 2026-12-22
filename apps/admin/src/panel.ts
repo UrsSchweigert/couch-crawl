@@ -3,7 +3,10 @@
  * text, never as HTML. Ending, restarting and removing take a second tap.
  */
 import {
+  DEFAULT_REWARD,
   MAX_PLAYERS,
+  MAX_REWARD_LENGTH,
+  cleanReward,
   PLAYER_COLORS,
   webSocketTransport,
   type AdminCommand,
@@ -42,7 +45,27 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
   invite.value = link;
   invite.onfocus = () => invite.select();
   const body = element("div");
-  root.replaceChildren(header, invite, body);
+  // Also kept, so that nothing typed is lost when somebody joins.
+  const reward = element("form");
+  const prize = element("input");
+  prize.maxLength = MAX_REWARD_LENGTH;
+  prize.placeholder = DEFAULT_REWARD;
+  const label = element("label", "Special reward for beating the last boss");
+  label.append(prize);
+  const save = element("button", "Save reward");
+  const saved = element("span");
+  reward.append(label, save, saved);
+  let told = 0;
+  let sent: string | undefined;
+  prize.oninput = () => (saved.textContent = "");
+  reward.onsubmit = (event) => {
+    event.preventDefault();
+    prize.blur();
+    save.blur();
+    sent = cleanReward(prize.value);
+    client.setReward(prize.value);
+  };
+  root.replaceChildren(header, invite, body, reward);
 
   function button(label: string, command: AdminCommand, slot?: number, confirm = false) {
     // The name too: the slot may have passed to somebody else since the first tap.
@@ -89,6 +112,20 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
             ? "This session no longer exists."
             : "Connecting to the server…";
     body.replaceChildren();
+    reward.hidden = status !== "ready" || phase === "ended";
+    // The first answer fills the field, later ones say what became of what was sent.
+    if (client.rewardsTold !== told) {
+      told = client.rewardsTold;
+      const kept = client.reward ?? "";
+      const refused = sent !== undefined && sent !== kept;
+      if (document.activeElement !== prize) prize.value = kept;
+      sent = undefined;
+      saved.textContent = refused
+        ? " Not changed: this run is won. Restart first."
+        : kept
+          ? " Saved. The players see it when they have won."
+          : " Empty: the text in grey is shown.";
+    }
     if (status !== "ready" || phase === "ended") return;
 
     const run = element("div", "", "row");
@@ -114,6 +151,7 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
   function open(): void {
     const socket = new WebSocket(`${gameServer().ws}/s/${encodeURIComponent(code)}?role=admin`);
     client = new AdminClient(webSocketTransport(socket, "admin"), key);
+    told = 0;
     client.onChange = () => {
       if (client.status === "ready") unanswered = 0;
       // The session goes on without the controls; come back when the network does.

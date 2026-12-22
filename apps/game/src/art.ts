@@ -19,15 +19,35 @@ export const SPRITE_SCALE = VIEW_SCALE / RENDERED_SCALE;
 export const HERO_GLOW = 0x77747c;
 export const FIEND_GLOW = 0x4c6066;
 
+function addPage(load: Phaser.Loader.LoaderPlugin, key: string): void {
+  load.atlas({
+    key,
+    textureURL: `assets/atlas/${key}.webp`,
+    normalMap: `assets/atlas/${key}_n.webp`,
+    atlasURL: `assets/atlas/${key}.json`,
+  });
+}
+
 export function preloadArt(load: Phaser.Loader.LoaderPlugin): void {
-  for (const key of [ATLAS, HEROES]) {
-    load.atlas({
-      key,
-      textureURL: `assets/atlas/${key}.webp`,
-      normalMap: `assets/atlas/${key}_n.webp`,
-      atlasURL: `assets/atlas/${key}.json`,
-    });
+  for (const key of [ATLAS, HEROES]) addPage(load, key);
+}
+
+const asked = new Set<string>();
+
+/**
+ * Whether the page of a place is there; the first call for one starts loading it, and gives the
+ * graphics memory of the place before back. Nothing may show that one any more.
+ */
+export function loadPage(scene: Phaser.Scene, key: string): boolean {
+  if (scene.textures.exists(key)) return true;
+  if (!asked.has(key)) {
+    for (const old of asked) if (scene.textures.exists(old)) scene.textures.remove(old);
+    asked.clear();
+    asked.add(key);
+    addPage(scene.load, key);
+    scene.load.start();
   }
+  return false;
 }
 
 const FIGURES = {

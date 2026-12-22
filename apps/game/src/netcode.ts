@@ -17,6 +17,7 @@ import {
   type Phase,
   type Refusal,
   type PartyRow,
+  type HallState,
   type RunSummary,
   type RosterEntry,
   type SelfState,
@@ -113,6 +114,8 @@ export class ClientNet {
   self: SelfState | undefined;
   /** What the snapshots leave out of every hero. */
   party: PartyRow[] = [];
+  /** The last boss's puzzle, in his hall. */
+  hall: HallState | undefined;
   /** Of the last run that ended. */
   summary: RunSummary | undefined;
   /** Local time at which the session's time is up. */
@@ -130,7 +133,7 @@ export class ClientNet {
     this.room = room;
     transport.onReliable((text) => {
       const message = decodeServerMessage(text);
-      if (!message || message.type === "denied") return;
+      if (!message || message.type === "denied" || message.type === "reward") return;
       if (message.type === "timeLeft") this.endsAt = this.now() + message.seconds * 1000;
       else if (message.type === "floor") this.setFloor(message);
       else if (message.type === "explored") {
@@ -142,6 +145,7 @@ export class ClientNet {
       else if (message.type === "self") this.self = message;
       else if (message.type === "party") this.party = message.heroes;
       else if (message.type === "summary") this.summary = message;
+      else if (message.type === "hall") this.hall = message;
       else if (message.type === "welcome") {
         this.slot = message.slot;
         this.status = "playing";
@@ -165,6 +169,7 @@ export class ClientNet {
     if (this.room.seed !== seed || this.room.level !== level) {
       this.room = generateFloor(seed, level);
       this.explored = new Set();
+      this.hall = undefined;
     }
     const state = this.room.doors.map(() => false);
     this.room.doors.forEach((_, i) => setDoor(this.room, state, i, open.includes(i)));

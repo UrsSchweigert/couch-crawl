@@ -12,10 +12,11 @@ import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
 import { stepExplore } from "./explore";
 import { noBoons, startCamp, stepCamp } from "./boons";
+import { barred, bossOf, type Boss } from "./bosses";
 import { noGear, stepGear } from "./gear";
 import { cooldownOf, heroSpeed, maxHealth } from "./strength";
 import { hasSecondWind, stepRevive } from "./revive";
-import { LAST_FLOOR, RunResult, newStats, type HeroStats, type RunResultValue } from "./run";
+import { RunResult, newStats, type HeroStats, type RunResultValue } from "./run";
 import { Difficulty, stepRecovery, type DifficultyValue } from "./recovery";
 import { stepLoot, stepTraps, TrapPhase, type Drop, type TrapState, DropKind } from "./loot";
 import { collide, lineOfSight, openRoom, type Point, type Room } from "./room";
@@ -100,6 +101,8 @@ export interface Hero {
   speed: number;
   /** An attack was pressed while it could not start yet: it comes as soon as it can. */
   attackQueued: boolean;
+  /** While above 0 the hero walks at half speed. */
+  slowTicks: number;
   /** Left of the own Taunt, and arrows shot so far: some boons count them. */
   shoutTicks: number;
   arrows: number;
@@ -114,7 +117,7 @@ export type Movable = Pick<
   Hero,
   "x" | "y" | "facingX" | "facingY" | "dodgeTicks" | "dodgeCooldown" | "dodgeHeld" | "invulnTicks"
 > &
-  Partial<Pick<Hero, "health" | "stealthTicks" | "strikesHeld" | "speed">>;
+  Partial<Pick<Hero, "health" | "stealthTicks" | "strikesHeld" | "speed" | "slowTicks">>;
 
 export interface World {
   seed: number;
@@ -160,6 +163,10 @@ export interface World {
   fallen: number;
   revives: number;
   bossesBeaten: number;
+  /** The boss of this floor, once it is there. */
+  boss: Boss | undefined;
+  /** Which puzzle the last boss sets, 1 to 5; 0: as the seed says. */
+  puzzle: number;
   /** Ticks left of the pause after a hero reached the open exit; 0 otherwise. */
   clearedTicks: number;
   /** Which way that pause leads: 1 down, -1 up. */
@@ -220,7 +227,10 @@ export function createWorld(
     runTicks: 0,
     fallen: 0,
     revives: 0,
-    bossesBeaten: 0,
+    // Whoever starts further down has them behind them.
+    bossesBeaten: Math.max(bossOf(room.level ?? 1) - 1, 0),
+    boss: undefined,
+    puzzle: 0,
   };
 }
 
@@ -277,6 +287,7 @@ export function addHero(
     picked: -1,
     speed: CLASSES[heroClass].speed,
     attackQueued: false,
+    slowTicks: 0,
     shoutTicks: 0,
     arrows: 0,
     away: false,
@@ -421,8 +432,9 @@ function stepExit(world: World): void {
   const { up, level } = world.room;
   if (up && gathered(up)) return leave(-1, STAIR_TICKS);
   if (!exit) return;
-  // Whoever finds the way down may take it; before the run starts nobody leaves.
-  world.exitOpen = world.spawnPacks;
+  // Whoever finds the way down may take it, unless a boss sleeps before it; before the run starts
+  // nobody leaves.
+  world.exitOpen = world.spawnPacks && !barred(world);
   if (!world.exitOpen) return;
   // A hand-made map has no floors and no stairs to click: walking onto its exit is enough.
   if (level === undefined) {
@@ -444,11 +456,6 @@ function resetRoom(world: World): void {
   let found = false;
   if (room.seed !== undefined) {
     const level = (room.level ?? 1) + world.travel;
-    if (level > LAST_FLOOR) {
-      world.result = RunResult.Won;
-      world.enemies = [];
-      return;
-    }
     found = level > world.deepest;
     if (found) {
       for (const hero of world.heroes) if (hero) hero.secondWindUsed = false;
@@ -472,7 +479,8 @@ function resetRoom(world: World): void {
   for (const drop of world.drops) if (drop.kind === DropKind.Gear) stepGear(world, drop, true);
   world.drops = [];
   world.packsSpawned = floor.packs.map(() => cleared);
-  world.exitOpen = world.spawnPacks;
+  world.boss = undefined;
+  world.exitOpen = world.spawnPacks && !barred(world);
   world.enemies = [];
   world.shots = [];
   world.bolts = [];
@@ -487,12 +495,17 @@ function resetRoom(world: World): void {
       stealthTicks: 0,
       windTicks: 0,
       attackQueued: false,
+      slowTicks: 0,
       reviveTicks: 0,
       ready: false,
     });
   }
   if (found && floor.level! > 1) startCamp(world);
 }
+
+/** Percent of `HERO_SPEED` right now. */
+export const paceOf = (hero: Pick<Movable, "speed" | "slowTicks">): number =>
+  Math.round((hero.speed ?? 100) * (hero.slowTicks ? 0.5 : 1));
 
 /** What ends Stealth: the third skill is Stealth itself. */
 const STRIKES = Button.Attack | Button.Skill1 | Button.Skill2;
@@ -551,7 +564,7 @@ export function moveHero(
     hero.invulnTicks = Math.max(hero.invulnTicks, DODGE_INVULNERABLE_TICKS);
   }
   hero.dodgeHeld = held;
-  const speed = (HERO_SPEED * (hero.speed ?? 100)) / 100;
+  const speed = (HERO_SPEED * paceOf(hero)) / 100;
   let dx = stick.x * speed * TICK_SECONDS;
   let dy = stick.y * speed * TICK_SECONDS;
   if (hero.dodgeTicks > 0) {
@@ -593,6 +606,7 @@ export function hashWorld(world: World): number {
     mix(Math.round(hero.aimY * 1000));
     mix(hero.health);
     mix(hero.dodgeTicks);
+    mix(hero.slowTicks);
     mix(hero.dodgeCooldown);
     mix(hero.dodgeHeld ? 1 : 0);
     mix(hero.invulnTicks);
@@ -641,6 +655,8 @@ export function hashWorld(world: World): number {
     mix(enemy.tauntTicks);
     mix(enemy.taunter);
     mix(enemy.hitBy);
+    mix(enemy.immune ? 1 : 0);
+    mix(enemy.least);
   }
   for (const shot of world.shots) {
     mix(shot.id);
@@ -649,6 +665,9 @@ export function hashWorld(world: World): number {
     mix(shot.fuse);
     mix(shot.targetSlot);
     mix(shot.power);
+    mix(shot.damage ?? -1);
+    mix(shot.radius ?? -1);
+    mix((shot.patch ? 1 : 0) | (shot.hammer ? 2 : 0));
   }
   for (const bolt of world.bolts) {
     mix(bolt.id);
@@ -686,6 +705,9 @@ export function hashWorld(world: World): number {
   mix(world.fallen);
   mix(world.revives);
   mix(world.bossesBeaten);
+  mix(world.puzzle);
+  // Bosses are rare and their state small: as text, so that nothing is forgotten.
+  if (world.boss) for (const char of JSON.stringify(world.boss)) mix(char.charCodeAt(0));
   mix(world.room.seed ?? 0);
   for (const open of world.doorsOpen) mix(open ? 1 : 0);
   for (const held of world.doorsHeld) mix(held ? 1 : 0);

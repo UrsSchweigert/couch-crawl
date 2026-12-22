@@ -236,6 +236,54 @@
       #summary[hidden] {
         display: none;
       }
+      #summary h2 {
+        margin: 12px 0 4px;
+        font-size: 14px;
+      }
+      #summary strong {
+        display: block;
+        margin-bottom: 14px;
+        font-size: 28px;
+        line-height: 1.25;
+        color: #ffffff;
+        overflow-wrap: anywhere;
+      }
+      #boss {
+        position: fixed;
+        top: 56px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(560px, 50vw);
+        color: #ffffff;
+        font: 16px monospace;
+        text-align: center;
+        text-shadow: 0 0 4px #000000;
+        pointer-events: none;
+      }
+      #boss[hidden],
+      #boss p[hidden] {
+        display: none;
+      }
+      #boss div {
+        height: 14px;
+        margin-top: 6px;
+        background: #000000b0;
+        border: 2px solid #3a3a55;
+      }
+      #boss i {
+        display: block;
+        height: 100%;
+        background: #ff5555;
+      }
+      #boss.shielded i {
+        background: #a8d8ff;
+      }
+      #boss p {
+        margin: 8px 0 0;
+        padding: 8px 12px;
+        font-size: 18px;
+        background: #1a1a28d0;
+      }
       #summary h1 {
         margin: 0 0 12px;
         font-size: 20px;
@@ -375,6 +423,11 @@
       <dl></dl>
       <h1>Options</h1>
       <div class="options"></div>
+    </section>
+    <section id="boss" aria-live="polite" hidden>
+      <b></b>
+      <div><i></i></div>
+      <p></p>
     </section>
     <section id="camp" hidden>
       <h1>A quiet moment. What have you learned?</h1>

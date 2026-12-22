@@ -3,16 +3,25 @@
  * boons and gear as if the party had walked down; `&class=cleric` picks the class of local play,
  * which cannot be changed below the surface.
  */
-import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
-import { LAST_FLOOR } from "@couch-crawl/sim";
+import { DEFAULT_REWARD, HeroClass, cleanReward, type HeroClassValue } from "@couch-crawl/protocol";
+import { FINAL_FLOOR, PUZZLES } from "@couch-crawl/sim";
 
 const param = (name: string): string | null =>
   import.meta.env.DEV ? new URLSearchParams(window.location.search).get(name) : null;
 
 export function startFloor(): number {
   const floor = Number(param("floor"));
-  return Number.isInteger(floor) && floor > 0 && floor <= LAST_FLOOR ? floor : 0;
+  return Number.isInteger(floor) && floor > 0 && floor <= FINAL_FLOOR ? floor : 0;
 }
+
+/** `&puzzle=3`: the last boss's puzzle; 0: as the run says. */
+export function startPuzzle(): number {
+  const puzzle = Number(param("puzzle"));
+  return Number.isInteger(puzzle) && puzzle > 0 && puzzle <= PUZZLES ? puzzle : 0;
+}
+
+/** `&reward=...`: what local play promises, where there is no team lead to set it. */
+export const startReward = (): string => cleanReward(param("reward") ?? "") || DEFAULT_REWARD;
 
 export function startClass(): HeroClassValue {
   const name = param("class")?.toLowerCase();

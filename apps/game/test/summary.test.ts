@@ -24,6 +24,9 @@ describe("the end screen", () => {
   });
 
   it("tells a win from a defeat", () => {
-    expect(endScreen({ ...run, won: true, awards: [] }).title).toContain("did it");
+    const won = endScreen({ ...run, won: true, awards: [], reward: "Pizza" });
+    expect(won.title).toContain("did it");
+    expect(won.reward).toBe("Pizza");
+    expect(endScreen({ ...run, awards: [], reward: "Pizza" }).reward).toBeUndefined();
   });
 });

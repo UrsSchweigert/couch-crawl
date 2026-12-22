@@ -16,6 +16,10 @@ export class AdminClient {
   phase: Phase = "lobby";
   locked = false;
   roster: RosterEntry[] = [];
+  /** The special reward as the server has it; undefined until it has said. */
+  reward: string | undefined;
+  /** How often it has said. */
+  rewardsTold = 0;
   /** When the session's time is up, as a `Date.now` time. */
   endsAt: number | undefined;
   onChange: () => void = () => {};
@@ -33,7 +37,10 @@ export class AdminClient {
       } else if (message?.type === "timeLeft") {
         this.endsAt = Date.now() + message.seconds * 1000;
       } else if (message?.type === "roster") this.roster = message.players;
-      else if (message?.type === "denied") this.status = "denied";
+      else if (message?.type === "reward") {
+        this.reward = message.text;
+        this.rewardsTold++;
+      } else if (message?.type === "denied") this.status = "denied";
       else return;
       this.onChange();
     });
@@ -42,6 +49,10 @@ export class AdminClient {
       this.onChange();
     });
     transport.sendReliable(encodeMessage({ type: "auth", key }));
+  }
+
+  setReward(text: string): void {
+    this.transport.sendReliable(encodeMessage({ type: "reward", text }));
   }
 
   send(command: AdminCommand, slot?: number): void {

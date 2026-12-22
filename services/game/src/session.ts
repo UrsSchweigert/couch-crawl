@@ -5,6 +5,7 @@
 import {
   EntityKind,
   PROTOCOL_VERSION,
+  DEFAULT_REWARD,
   decodeAdminMessage,
   PLAYER_COLORS,
   decodeBoonMessage,
@@ -41,6 +42,10 @@ import {
   createWorld,
   HeroWays,
   generateFloor,
+  hallState,
+  isBoss,
+  paceOf,
+  SHOT_RADIUS,
   REVIVE_TICKS,
   RunResult,
   SECOND_WIND_TICKS,
@@ -112,6 +117,7 @@ export interface Player {
   toldSelf: string;
   toldFloor: string;
   toldParty: string;
+  toldHall: string;
   /** The squares of the floor already sent: how many of which set. */
   toldExplored: { of: Set<number> | undefined; count: number };
 }
@@ -143,6 +149,10 @@ export class Session {
   private warned = false;
   /** Whether enemies come once the run has started; the server turns this on. */
   spawnPacks = false;
+  /** Which puzzle the last boss sets; 0: as the run's seed says. */
+  puzzle = 0;
+  /** What the team lead promises for a won run; empty: the default. Only admins are told. */
+  private reward = "";
   /** No new players; those who were in can come back. */
   locked = false;
   /** Connected players by peer. */
@@ -220,10 +230,20 @@ export class Session {
       this.admins.add(peer);
       this.sendState(peer);
       this.sendTimeLeft(peer);
+      this.sendReward();
       this.sendRoster();
+    } else if (this.admins.has(peer) && message?.type === "reward") {
+      // What has been won stays as it was promised.
+      if (this.world.result !== RunResult.Won) this.reward = message.text;
+      this.sendReward();
     } else if (this.admins.has(peer) && message?.type === "admin") {
       this.command(message.command, message.slot);
     }
+  }
+
+  private sendReward(): void {
+    const message = encodeMessage({ type: "reward", text: this.reward });
+    for (const peer of this.admins) this.transport.sendReliable(message, peer);
   }
 
   private changeClass(member: Member, heroClass: HeroClassValue): void {
@@ -285,6 +305,7 @@ export class Session {
     // The tick goes on: clients discard snapshots older than the newest they have.
     this.world.tick = tick;
     this.world.spawnPacks = this.spawnPacks;
+    this.world.puzzle = this.puzzle;
     for (const { member } of [...this.players.values(), ...this.away.values()]) {
       addHero(this.world, member.slot, member.heroClass);
       catchUp(this.world, this.world.heroes[member.slot]!);
@@ -351,7 +372,11 @@ export class Session {
   }
 
   private sendSummary(only?: number): void {
-    const message = encodeMessage({ type: "summary", ...summarise(this.world) });
+    const message = encodeMessage({
+      type: "summary",
+      ...summarise(this.world),
+      ...(this.world.result === RunResult.Won ? { reward: this.reward || DEFAULT_REWARD } : {}),
+    });
     for (const peer of only === undefined ? this.players.keys() : [only]) {
       this.transport.sendReliable(message, peer);
     }
@@ -401,6 +426,7 @@ export class Session {
       toldSelf: "",
       toldFloor: "",
       toldParty: "",
+      toldHall: "",
       toldExplored: { of: undefined, count: 0 },
     });
     const { slot, token } = joined;
@@ -600,6 +626,7 @@ export class Session {
     if (this.world.tick % TICKS_PER_SNAPSHOT === 0) {
       this.sendFloor();
       this.sendParty();
+      this.sendHall();
       this.sendExplored();
       this.sendSelf();
       this.sendSnapshots();
@@ -656,6 +683,18 @@ export class Session {
     }
   }
 
+  private sendHall(): void {
+    const state = hallState(this.world);
+    if (!state) return;
+    const message = encodeMessage({ type: "hall", ...state });
+    for (const player of this.players.values()) {
+      // In a pause only the end of the window moves.
+      if (message === player.toldHall || (this.phase === "paused" && player.toldHall)) continue;
+      player.toldHall = message;
+      this.transport.sendReliable(message, player.peer);
+    }
+  }
+
   /** After the floor they belong to: what the party has seen since the last time. */
   private sendExplored(): void {
     const { explored, room } = this.world;
@@ -703,7 +742,7 @@ export class Session {
         offer: hero.offer,
         picked: hero.picked,
         gear: hero.gear,
-        speed: hero.speed,
+        speed: paceOf(hero),
       };
       // Timers stand still in a camp, so the ticks at which they end move all the time.
       const key = JSON.stringify(campTicks > 0 ? { ...state, ready: hero.skillCooldown } : state);
@@ -777,6 +816,7 @@ export class Session {
       aim: 0,
       health: shot.fuse,
       action: Missile.Spore,
+      radius: shot.radius ?? SHOT_RADIUS,
     }));
     const zones = this.world.zones.map((zone): SnapshotEntity => ({
       kind: EntityKind.Projectile,
@@ -807,7 +847,11 @@ export class Session {
           action: bolt.kind,
         }));
       const near = this.world.enemies
-        .map((enemy) => ({ enemy, distance: Math.hypot(enemy.x - own.x, enemy.y - own.y) }))
+        .map((enemy) => ({
+          enemy,
+          // Always the boss, before anything else.
+          distance: isBoss(enemy.type) ? 0 : Math.hypot(enemy.x - own.x, enemy.y - own.y),
+        }))
         .filter(({ distance }) => distance <= VIEW_RADIUS)
         // Nearest first: if the snapshot is full, the furthest are left out.
         .sort((a, b) => a.distance - b.distance)

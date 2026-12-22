@@ -2,7 +2,7 @@
 import { gameServer } from "@couch-crawl/admin/config";
 import { mountControls } from "@couch-crawl/admin/panel";
 import { webSocketTransport } from "@couch-crawl/protocol";
-import { startFloor } from "./start";
+import { startFloor, startPuzzle } from "./start";
 import { ClientNet } from "./netcode";
 
 /** True with `?online` or `?code=` in the address; otherwise the app runs in local mode. */
@@ -33,7 +33,7 @@ export async function sessionFromAddress(): Promise<string> {
   const existing = url.searchParams.get("code");
   if (existing !== null) return existing;
   const floor = startFloor();
-  const from = floor > 0 ? `?floor=${floor}` : "";
+  const from = floor > 0 ? `?floor=${floor}&puzzle=${startPuzzle()}` : "";
   const response = await fetch(`${gameServer().http}/sessions${from}`, { method: "POST" });
   if (!response.ok) throw new Error(`no session: ${response.status}`);
   const { code, adminKey } = (await response.json()) as { code: string; adminKey: string };
@@ -45,6 +45,7 @@ export async function sessionFromAddress(): Promise<string> {
   }
   url.searchParams.delete("online");
   url.searchParams.delete("floor");
+  url.searchParams.delete("puzzle");
   url.searchParams.set("code", code);
   window.history.replaceState(null, "", url);
   return code;

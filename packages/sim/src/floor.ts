@@ -2,6 +2,7 @@
  * A dungeon floor put together at random from square sections: chambers and narrow passages,
  * joined by doorways. The same seed gives the same floor, on the server and in every tab.
  */
+import { FINAL_FLOOR, isBossFloor } from "./run";
 import { Rng } from "./rng";
 import type { Container, Door, PackSpot, Point, Room } from "./room";
 
@@ -23,6 +24,8 @@ const DOOR_CHANCE = 0.65;
 const MAX_PACKS = 36;
 /** So many of the packs off the way to the exit are led by an elite. */
 export const ELITE_PACKS = 5;
+export const BOSS_FLOOR_PACKS = 16;
+export const BOSS_FLOOR_ELITES = 2;
 
 const COLUMNS = SECTIONS_ACROSS * SECTION + 1;
 const ROWS = SECTIONS_DOWN * SECTION + 1;
@@ -172,9 +175,61 @@ function generateSurface(seed: number): Room {
   };
 }
 
+const HALL = 38;
+
+/** The hall of the last boss: four walls, the stairs up, and nothing else. */
+function generateHall(seed: number): Room {
+  const solid = Array.from({ length: HALL * HALL }, (_, i) => {
+    const [c, r] = [i % HALL, Math.floor(i / HALL)];
+    return c === 0 || r === 0 || c === HALL - 1 || r === HALL - 1;
+  });
+  const size = HALL * FLOOR_CELL;
+  const up = { x: size / 2, y: size - 110 };
+  return {
+    seed,
+    level: FINAL_FLOOR,
+    tile: FLOOR_CELL,
+    width: size,
+    height: size,
+    columns: HALL,
+    rows: HALL,
+    solid,
+    walls: solid.slice(),
+    doors: [],
+    containers: [],
+    traps: [],
+    spawn: up,
+    up,
+    exit: undefined,
+    packs: [],
+    // Smaller than the hall, so that he does not wake while the party still stands on the stairs.
+    arena: { x: size / 2, y: size / 2, half: 290, boss: 13 },
+  };
+}
+
+/**
+ * The square of two by two sections that becomes a boss's arena, and the section of it furthest
+ * from the start, where the stairs down are.
+ */
+function placeArena(far: readonly number[], start: number): { goal: number; sections: number[] } {
+  const byWay = far.map((_, i) => i).sort((a, b) => far[b]! - far[a]! || a - b);
+  for (const goal of byWay) {
+    for (const left of [column(goal) - 1, column(goal)]) {
+      for (const top of [row(goal) - 1, row(goal)]) {
+        if (left < 0 || top < 0 || left > SECTIONS_ACROSS - 2 || top > SECTIONS_DOWN - 2) continue;
+        const first = top * SECTIONS_ACROSS + left;
+        const sections = [first, first + 1, first + SECTIONS_ACROSS, first + SECTIONS_ACROSS + 1];
+        if (!sections.includes(start)) return { goal, sections };
+      }
+    }
+  }
+  throw new Error("no room for an arena");
+}
+
 /** Level 0 is the surface, every other one a dungeon floor with stairs both ways. */
 export function generateFloor(seed: number, level = 1): Room {
   if (level === 0) return generateSurface(seed);
+  if (level === FINAL_FLOOR) return generateHall(seed);
   const rng = new Rng(seed);
   const walls = new Array<boolean>(COLUMNS * ROWS).fill(true);
   const carve = (c: number, r: number, wide: number, high: number, solid = false): void => {
@@ -184,11 +239,13 @@ export function generateFloor(seed: number, level = 1): Room {
   };
   const start = rng.int(0, SECTIONS_ACROSS * SECTIONS_DOWN - 1);
   const { ways, far } = layWays(rng, start);
-  const goal = far.indexOf(Math.max(...far));
+  const placed = isBossFloor(level) ? placeArena(far, start) : undefined;
+  const arena = new Set(placed?.sections);
+  const goal = placed?.goal ?? far.indexOf(Math.max(...far));
   const links = (section: number): number[] =>
     ways.flatMap((w) => (w.from === section ? [w.to] : w.to === section ? [w.from] : []));
 
-  const chambers = new Set<number>([start, goal]);
+  const chambers = new Set<number>([start, goal, ...arena]);
   far.forEach((_, section) => {
     // A passage with one end would be a corridor to nowhere.
     if (links(section).length === 1 || rng.next() < 0.6) chambers.add(section);
@@ -204,6 +261,7 @@ export function generateFloor(seed: number, level = 1): Room {
     const top = row(section) * SECTION;
     if (chambers.has(section)) {
       carve(left + 1, top + 1, SECTION - 1, SECTION - 1);
+      if (arena.has(section)) return;
       const things = FURNISHINGS[rng.int(0, FURNISHINGS.length - 1)]!;
       for (const [c, r, wide, high] of things) carve(left + c, top + r, wide, high, true);
       return;
@@ -224,8 +282,16 @@ export function generateFloor(seed: number, level = 1): Room {
     }
   });
 
+  const first = placed?.sections[0];
+  if (first !== undefined) {
+    // One open square: what stood between its four sections is gone.
+    const size = 2 * SECTION - 1;
+    carve(column(first) * SECTION + 1, row(first) * SECTION + 1, size, size);
+  }
+
   const doors: Door[] = [];
   for (const { from, to } of ways) {
+    if (arena.has(from) && arena.has(to)) continue;
     const first = Math.min(from, to);
     const sideways = row(from) === row(to);
     const line = (sideways ? column(first) + 1 : row(first) + 1) * SECTION;
@@ -250,22 +316,29 @@ export function generateFloor(seed: number, level = 1): Room {
     });
   }
 
-  const packs: PackSpot[] = [
-    { ...centre(goal), kind: "swarm" },
-    { ...centre(goal), kind: "heavy" },
-  ];
-  const rooms = [...chambers].filter((s) => s !== start && s !== goal && !links(s).includes(start));
-  while (packs.length < MAX_PACKS && rooms.length > 0) {
+  // Two at the stairs; where a boss guards them, none.
+  const packs: PackSpot[] = placed
+    ? []
+    : [
+        { ...centre(goal), kind: "swarm" },
+        { ...centre(goal), kind: "heavy" },
+      ];
+  const guards = packs.length;
+  const [most, elites] = placed ? [BOSS_FLOOR_PACKS, BOSS_FLOOR_ELITES] : [MAX_PACKS, ELITE_PACKS];
+  const rooms = [...chambers]
+    .filter((s) => s !== start && s !== goal && !links(s).includes(start))
+    .filter((s) => !arena.has(s) && !links(s).some((next) => arena.has(next)));
+  while (packs.length < most && rooms.length > 0) {
     const [section] = rooms.splice(rng.int(0, rooms.length - 1), 1);
     const kind = packs.length % 2 === 0 ? "swarm" : "heavy";
     // The rooms come in random order, so the first ones are as good as any.
-    const place = packs.length - 2;
+    const place = packs.length - guards;
     const swarmElite = place % 4 === 0 ? 2 : 1;
     const elite = kind === "heavy" ? 3 : swarmElite;
     packs.push({
       ...centre(section!),
       kind,
-      ...(place < ELITE_PACKS ? { elite } : {}),
+      ...(place < elites ? { elite } : {}),
     });
   }
 
@@ -278,7 +351,7 @@ export function generateFloor(seed: number, level = 1): Room {
     [...containers, ...traps].every((o) => Math.hypot(o.x - p.x, o.y - p.y) > 60) &&
     [centre(start), centre(goal)].every((o) => Math.hypot(o.x - p.x, o.y - p.y) > 90);
   for (const section of chambers) {
-    if (section === start) continue;
+    if (section === start || arena.has(section)) continue;
     const left = column(section) * SECTION;
     const top = row(section) * SECTION;
     const cell = (): [number, number] => [
@@ -335,5 +408,15 @@ export function generateFloor(seed: number, level = 1): Room {
     up: centre(start),
     exit: centre(goal),
     packs,
+    ...(first === undefined
+      ? {}
+      : {
+          arena: {
+            x: ((column(first) + 1) * SECTION + 0.5) * FLOOR_CELL,
+            y: ((row(first) + 1) * SECTION + 0.5) * FLOOR_CELL,
+            half: (SECTION - 0.5) * FLOOR_CELL,
+            boss: 9 + level / 3,
+          },
+        }),
   };
 }

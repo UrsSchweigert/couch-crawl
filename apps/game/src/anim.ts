@@ -2,7 +2,15 @@
  * Which picture of a hero or fiend to show: clip, direction and frame, from what the snapshot
  * says and what was seen before. Nothing here changes the simulation. No Phaser.
  */
-import { Action, DYING_TICKS, ENEMY_KINDS, EnemyState, EnemyType } from "@couch-crawl/sim";
+import {
+  Action,
+  DYING_TICKS,
+  ENEMY_KINDS,
+  EnemyState,
+  EnemyType,
+  SHOT_FUSE,
+  isBoss,
+} from "@couch-crawl/sim";
 
 /** Frames of every clip, as rendered (tools/art/manifest.json; a test keeps them equal). */
 export const CLIPS = {
@@ -198,8 +206,12 @@ const FIENDS: Record<number, Figure> = {
   [EnemyType.Boulderback]: "boulderback",
 };
 
+/** Which creature's voice and effects a type has: the bosses borrow theirs. */
+export const voiceOf = (type: number): number =>
+  !isBoss(type) ? type : type === EnemyType.Morel ? EnemyType.Puffcap : EnemyType.Boulderback;
+
 export function fiend(type: number): Figure | undefined {
-  return FIENDS[type];
+  return FIENDS[voiceOf(type)];
 }
 
 /** Ticks after the hit at which each strike and settle frame of an attack ends. */
@@ -216,9 +228,9 @@ export function enemyPose(
   tick: number,
   now: number,
 ): Pose {
-  const figure = FIENDS[enemy.type] ?? "mudling";
+  const figure = fiend(enemy.type) ?? "mudling";
   const step = walk(memory, figure, enemy.x, enemy.y, now);
-  const windup = ENEMY_KINDS[enemy.type as 1 | 2 | 3]?.windup ?? 1;
+  const windup = ENEMY_KINDS[enemy.type as 1 | 2 | 3]?.windup ?? SHOT_FUSE;
   if (enemy.state !== memory.state) {
     if (enemy.state === EnemyState.Recover) {
       if (memory.state === EnemyState.Charge) memory.after = "charge";
@@ -234,6 +246,7 @@ export function enemyPose(
   switch (enemy.state) {
     case EnemyState.Dying:
       return pose("die", Math.min(Math.floor((ticks * 4) / DYING_TICKS), 3));
+    case EnemyState.Cast:
     case EnemyState.Windup: {
       const share = ticks / windup;
       return pose("attack", share < 0.15 ? 0 : share < 0.35 ? 1 : share < 0.85 ? 2 : 3);

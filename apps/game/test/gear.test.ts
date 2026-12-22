@@ -10,6 +10,6 @@ describe("gear in words", () => {
     expect(gearCard([0, 0, 0], [0, 0, 2])?.text).toBe("New charm ●● fine\nskills ready 8% sooner");
     expect(gearCard([1, 1, 1], [1, 1, 1])).toBeUndefined();
     expect(gearCard([4, 1, 1], [0, 0, 0])).toBeUndefined();
-    expect(gearLine([5, 0, 1])).toBe("weapon ●●●●● legendary, no armour, charm ● common");
+    expect(gearLine([5, 0, 1])).toBe("weapon ●●●●●  armour -  charm ●");
   });
 });

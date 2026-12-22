@@ -48,6 +48,7 @@ export class MissileRenderer {
       else if (missile.kind === Missile.Light) this.light(missile, time);
       else if (missile.kind === Missile.Circle) this.circle(missile, time);
       else if (missile.kind === Missile.Net) this.net(missile);
+      else if (missile.kind === Missile.Patch) this.patch(missile, time);
     }
   }
 
@@ -117,6 +118,25 @@ export class MissileRenderer {
         [-w, h],
       ].map(([x, y]) => point(m.x + x!, m.y + y!));
       this.floor.fillPoints(corners, true);
+    }
+  }
+
+  /** Brown and bubbling: walking is slow there. */
+  private patch(m: MissileView, time: number): void {
+    const alpha = Math.min(m.left * 5, 1);
+    this.floor.fillStyle(0x5a3d22, 0.7 * alpha);
+    this.floor.fillPoints(ring(m, m.radius), true);
+    this.floor.lineStyle(3, 0x8a6238, 0.9 * alpha);
+    this.floor.strokePoints(ring(m, m.radius), true, true);
+    for (let i = 0; i < 5; i++) {
+      const rise = (time / 900 + i / 5) % 1;
+      const angle = i * 2.4 + m.id;
+      const at = point(
+        m.x + Math.cos(angle) * m.radius * 0.6,
+        m.y + Math.sin(angle) * m.radius * 0.6,
+      );
+      this.floor.lineStyle(2, 0xb08a58, (1 - rise) * alpha);
+      this.floor.strokeCircle(at.x, at.y, 2 + 7 * rise);
     }
   }
 

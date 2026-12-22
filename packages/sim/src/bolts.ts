@@ -1,6 +1,6 @@
 /**
  * What heroes send out: light and arrows in flight, and what lies on the floor for a while, the
- * healing circle and the snare's net.
+ * healing circle, the snare's net and a boss's patch.
  */
 import { CIRCLE_EVERY, CIRCLE_HEAL } from "./classes";
 import { CONTAINER_RADIUS } from "./constants";
@@ -10,7 +10,7 @@ import { isSolidAt, type Point } from "./room";
 import type { World } from "./world";
 
 /** What a projectile of the snapshot is; 0 is a Puffcap's spore. */
-export const Missile = { Spore: 0, Light: 1, Arrow: 2, Circle: 3, Net: 4 } as const;
+export const Missile = { Spore: 0, Light: 1, Arrow: 2, Circle: 3, Net: 4, Patch: 5 } as const;
 export type MissileValue = (typeof Missile)[keyof typeof Missile];
 
 export interface Bolt {
@@ -30,7 +30,7 @@ export interface Bolt {
 
 export interface Zone {
   id: number;
-  kind: typeof Missile.Circle | typeof Missile.Net;
+  kind: typeof Missile.Circle | typeof Missile.Net | typeof Missile.Patch;
   x: number;
   y: number;
   /** Left, and at the start. */
@@ -48,6 +48,8 @@ const BOLT_RADIUS = 7;
 /** No wall is thinner than two of these. */
 const STEP = 6;
 export const MAX_BOLTS = 60;
+/** How long a patch slows after one has left it. */
+const SLOW_TICKS = 20;
 
 /** Whether an enemy is caught in a net. */
 export function snared(world: World, at: Point): boolean {
@@ -80,7 +82,9 @@ function strike(world: World, bolt: Bolt): boolean {
     }
   });
   const target = world.enemies.find(
-    (e) => e.health > 0 && Math.hypot(e.x - bolt.x, e.y - bolt.y) <= e.radius + BOLT_RADIUS,
+    // Past a shield, so that he in the middle is no cover for the fiends behind him.
+    (e) =>
+      e.health > 0 && !e.immune && Math.hypot(e.x - bolt.x, e.y - bolt.y) <= e.radius + BOLT_RADIUS,
   );
   if (!target) return false;
   damageTarget(target, bolt.damage, bolt.owner);
@@ -98,6 +102,13 @@ export function stepZones(world: World): void {
         if (!hero || hero.health <= 0) continue;
         if (Math.hypot(hero.x - zone.x, hero.y - zone.y) > zone.radius) continue;
         heal(hero, amount, world.heroes[zone.owner]);
+      }
+    }
+    if (zone.kind === Missile.Patch) {
+      for (const hero of world.heroes) {
+        if (hero && Math.hypot(hero.x - zone.x, hero.y - zone.y) <= zone.radius) {
+          hero.slowTicks = SLOW_TICKS;
+        }
       }
     }
     return --zone.ticks > 0;

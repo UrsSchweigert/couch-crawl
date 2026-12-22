@@ -6,6 +6,8 @@ export interface Target {
   y: number;
   radius: number;
   health: number;
+  /** Nothing hurts it now, so nobody aims at it by themselves. */
+  immune?: boolean;
 }
 
 /** World units a target may be away to be picked. */
@@ -33,7 +35,7 @@ export function assistAim(
     const dx = target.x - from.x;
     const dy = target.y - from.y;
     const distance = Math.hypot(dx, dy);
-    if (target.health <= 0) continue;
+    if (target.health <= 0 || target.immune) continue;
     if (distance === 0 || distance > (shot ?? AIM_ASSIST_RANGE) || distance >= bestDistance)
       continue;
     if ((dx * from.facingX + dy * from.facingY) / distance < MIN_COSINE) {

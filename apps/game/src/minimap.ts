@@ -70,6 +70,8 @@ export class Minimap {
     explored: ReadonlySet<number>,
     heroes: readonly (Point & { slot: number })[],
     ownSlot: number | undefined,
+    /** Other places of note. */
+    places: readonly (Point & { color: number })[] = [],
   ): void {
     if (room.walls !== this.laid || explored !== this.shown) {
       this.clear(room);
@@ -78,6 +80,10 @@ export class Minimap {
     if (explored.size !== this.painted) this.paint(room, explored);
     this.marks.clear();
     this.stairs(room, explored);
+    for (const place of places) {
+      const at = this.place(place, room);
+      this.marks.lineStyle(2, place.color, 1).strokeEllipse(at.x, at.y, 14, 7);
+    }
     // The own dot last, so a crowd cannot hide it.
     const ordered = [...heroes].sort(
       (a, b) => Number(a.slot === ownSlot) - Number(b.slot === ownSlot),

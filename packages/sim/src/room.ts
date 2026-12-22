@@ -17,6 +17,13 @@ export interface PackSpot extends Point {
   elite?: 1 | 2 | 3;
 }
 
+/** Where a boss sleeps: a square around its middle. */
+export interface Arena extends Point {
+  /** From the middle to each side. */
+  half: number;
+  boss: number;
+}
+
 export interface Container extends Point {
   kind: "barrel" | "crate";
 }
@@ -72,6 +79,7 @@ export interface Room {
   up?: Point;
   exit: Point | undefined;
   packs: readonly PackSpot[];
+  arena?: Arena;
 }
 
 /** A rectangle without walls, packs or exit. */

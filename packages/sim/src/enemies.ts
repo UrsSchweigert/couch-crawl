@@ -3,7 +3,9 @@
  * docs/specs/enemies.md.
  */
 import { MAX_PLAYERS } from "@couch-crawl/protocol";
+import { bossPatch, inArena, isBoss, placeBoss, stepBoss } from "./bosses";
 import { shareGear } from "./gear";
+import { hammerFell, leaveEmber } from "./king";
 import { ENEMY_WALL_RADIUS, HERO_RADIUS, RELAXED_DAMAGE_PERCENT } from "./constants";
 import { Difficulty } from "./recovery";
 import {
@@ -22,7 +24,17 @@ import { SNARE_SLOW } from "./classes";
 import { floorDamage, floorHealth } from "./run";
 import type { Hero, World } from "./world";
 
-export const EnemyType = { Dummy: 0, Mudling: 1, Puffcap: 2, Boulderback: 3 } as const;
+export const EnemyType = {
+  Dummy: 0,
+  Mudling: 1,
+  Puffcap: 2,
+  Boulderback: 3,
+  /** The bosses (bosses.ts). */
+  Clapper: 10,
+  Morel: 11,
+  Hog: 12,
+  King: 13,
+} as const;
 export type EnemyTypeValue = (typeof EnemyType)[keyof typeof EnemyType];
 
 export const EnemyState = {
@@ -32,6 +44,10 @@ export const EnemyState = {
   Charge: 3,
   Recover: 4,
   Dying: 5,
+  /** Bosses only: until the party has come; sitting without a shield; a warning elsewhere. */
+  Asleep: 6,
+  Dazed: 7,
+  Cast: 8,
 } as const;
 export type EnemyStateValue = (typeof EnemyState)[keyof typeof EnemyState];
 
@@ -61,6 +77,9 @@ export interface Enemy {
   taunter: number;
   /** The slot of whoever hurt it last, or -1: that hero has beaten it. */
   hitBy: number;
+  /** Nothing hurts it, and what does never takes it below `least`. */
+  immune: boolean;
+  least: number;
 }
 
 export interface Shot {
@@ -69,8 +88,14 @@ export interface Shot {
   y: number;
   fuse: number;
   targetSlot: number;
-  /** Of the Puffcap that spat it. */
+  /** Of whoever sent it. */
   power: number;
+  /** Left out: as a Puffcap's. */
+  damage?: number;
+  radius?: number;
+  /** Leaves a patch that slows; is the King's hammer. */
+  patch?: boolean | undefined;
+  hammer?: boolean;
 }
 
 export interface EnemyKind {
@@ -202,6 +227,8 @@ export function dummyEnemy(id: number, x: number, y: number, health = 36, radius
     tauntTicks: 0,
     taunter: -1,
     hitBy: -1,
+    immune: false,
+    least: 0,
   };
 }
 
@@ -239,6 +266,7 @@ export function addEnemy(
 
 /** Cancels a windup or charge. */
 export function interrupt(enemy: Enemy): void {
+  if (isBoss(enemy.type)) return;
   if (enemy.state !== EnemyState.Windup && enemy.state !== EnemyState.Charge) return;
   enter(enemy, EnemyState.Recover, INTERRUPT_TICKS);
 }
@@ -251,6 +279,7 @@ export function taunt(enemy: Enemy, slot: number, ticks: number): void {
 
 /** Shots, enemies in array order, separation, removal and new packs: one tick. */
 export function stepEnemies(world: World): void {
+  placeBoss(world);
   stepShots(world);
   const attackers = new Array<number>(MAX_PLAYERS).fill(0);
   for (const enemy of world.enemies) {
@@ -268,32 +297,38 @@ export function stepEnemies(world: World): void {
   stepPacks(world);
 }
 
-function hit(world: World, hero: Hero, type: 1 | 2 | 3, power: number): void {
+const hit = (world: World, hero: Hero, type: 1 | 2 | 3, power: number): void =>
+  hurt(world, hero, ENEMY_KINDS[type].damage, power);
+
+function hurt(world: World, hero: Hero, damage: number, power: number): void {
   const percent = world.difficulty === Difficulty.Relaxed ? RELAXED_DAMAGE_PERCENT : 100;
-  damageHero(hero, Math.round((ENEMY_KINDS[type].damage * percent * power) / 10000));
+  damageHero(hero, Math.round((damage * percent * power) / 10000));
 }
 
 function stepShots(world: World): void {
   world.shots = world.shots.filter((shot) => {
     if (--shot.fuse > 0) return true;
+    const { radius = SHOT_RADIUS, damage = ENEMY_KINDS[2].damage } = shot;
     for (const hero of world.heroes) {
       // Whoever it was meant for has slipped away unseen.
       if (hero?.slot === shot.targetSlot && hero.stealthTicks > 0) continue;
-      if (hero && hero.health > 0 && Math.hypot(hero.x - shot.x, hero.y - shot.y) <= SHOT_RADIUS) {
-        hit(world, hero, 2, shot.power);
+      if (hero && hero.health > 0 && Math.hypot(hero.x - shot.x, hero.y - shot.y) <= radius) {
+        hurt(world, hero, damage, shot.power);
       }
     }
+    if (shot.patch) bossPatch(world, shot, radius);
+    if (shot.hammer) hammerFell(world, shot);
     return false;
   });
 }
 
-function enter(enemy: Enemy, state: EnemyStateValue, ticks: number): void {
+export function enter(enemy: Enemy, state: EnemyStateValue, ticks: number): void {
   enemy.state = state;
   enemy.stateTicks = ticks;
 }
 
 /** On their feet and not in Stealth: the heroes an enemy knows of. */
-const inSight = (hero: Hero | undefined): hero is Hero =>
+export const inSight = (hero: Hero | undefined): hero is Hero =>
   hero !== undefined && hero.health > 0 && hero.stealthTicks === 0;
 
 function living(world: World, slot: number): Hero | undefined {
@@ -305,7 +340,7 @@ function living(world: World, slot: number): Hero | undefined {
 const lostSight = (world: World, enemy: Enemy): boolean =>
   (world.heroes[enemy.targetSlot]?.stealthTicks ?? 0) > 0;
 
-function chooseTarget(world: World, enemy: Enemy): Hero | undefined {
+export function chooseTarget(world: World, enemy: Enemy): Hero | undefined {
   if (enemy.tauntTicks > 0) {
     enemy.targetSlot = enemy.taunter;
     return living(world, enemy.taunter);
@@ -327,7 +362,8 @@ function chooseTarget(world: World, enemy: Enemy): Hero | undefined {
 }
 
 /** An enemy has been beaten. */
-function fall(world: World, enemy: Enemy): void {
+export function fall(world: World, enemy: Enemy): void {
+  if (!isBoss(enemy.type)) leaveEmber(world, enemy);
   world.fallen++;
   const victor = world.heroes[enemy.hitBy];
   if (victor) victor.stats.kills++;
@@ -337,6 +373,10 @@ type Ways = Map<number, Int32Array>;
 
 function stepEnemy(world: World, enemy: Enemy, attackers: number[], ways: Ways): void {
   if (enemy.type === EnemyType.Dummy) return;
+  if (isBoss(enemy.type)) {
+    stepBoss(world, enemy);
+    return;
+  }
   if (enemy.health <= 0 && enemy.state !== EnemyState.Dying) {
     enter(enemy, EnemyState.Dying, DYING_TICKS);
     fall(world, enemy);
@@ -460,7 +500,14 @@ function resolveWindup(world: World, enemy: Enemy): void {
   enter(enemy, EnemyState.Recover, kind.recover);
 }
 
-function charge(world: World, enemy: Enemy): void {
+/** The lane of a charge: how far to each side it hits, how fast and how long it runs. */
+export const chargeOf = (type: number): { side: number; ticks: number; damage: number } =>
+  isBoss(type)
+    ? { side: 46, ticks: 50, damage: 18 }
+    : { side: CHARGE_HIT_DISTANCE, ticks: CHARGE_TICKS, damage: ENEMY_KINDS[3].damage };
+
+export function charge(world: World, enemy: Enemy): void {
+  const { side, damage } = chargeOf(enemy.type);
   if (lostSight(world, enemy)) {
     enter(enemy, EnemyState.Recover, ENEMY_KINDS[3].recover);
     return;
@@ -470,15 +517,22 @@ function charge(world: World, enemy: Enemy): void {
   move(world, enemy, enemy.facingX * CHARGE_STEP, enemy.facingY * CHARGE_STEP);
   for (const hero of world.heroes) {
     if (!hero || hero.health <= 0 || enemy.hitMask & (1 << hero.slot)) continue;
-    if (Math.hypot(hero.x - enemy.x, hero.y - enemy.y) > CHARGE_HIT_DISTANCE) continue;
+    if (Math.hypot(hero.x - enemy.x, hero.y - enemy.y) > side) continue;
     enemy.hitMask |= 1 << hero.slot;
-    hit(world, hero, 3, enemy.power);
+    hurt(world, hero, damage, enemy.power);
   }
   const stopped = enemy.x !== x || enemy.y !== y;
-  if (--enemy.stateTicks <= 0 || stopped) enter(enemy, EnemyState.Recover, ENEMY_KINDS[3].recover);
+  // A boss stops at the edge of its arena.
+  const { arena } = world.room;
+  const leaves =
+    isBoss(enemy.type) &&
+    arena &&
+    !inArena({ ...arena, half: arena.half - enemy.radius - CHARGE_STEP }, enemy);
+  if (--enemy.stateTicks <= 0 || stopped || leaves)
+    enter(enemy, EnemyState.Recover, ENEMY_KINDS[3].recover);
 }
 
-function move(world: World, enemy: Enemy, dx: number, dy: number): void {
+export function move(world: World, enemy: Enemy, dx: number, dy: number): void {
   const at = collide(
     world.room,
     enemy.x + dx,
@@ -542,7 +596,7 @@ function separate(world: World): void {
   });
 
   live.forEach((e, i) => {
-    if (e.state === EnemyState.Charge) return;
+    if (e.state === EnemyState.Charge || isBoss(e.type)) return;
     const length = Math.hypot(movedX[i]!, movedY[i]!);
     const scale = length > SEPARATION_MAX ? SEPARATION_MAX / length : 1;
     move(world, e, movedX[i]! * scale, movedY[i]! * scale);

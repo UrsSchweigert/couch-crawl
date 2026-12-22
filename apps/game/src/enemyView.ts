@@ -4,14 +4,16 @@
  */
 import Phaser from "phaser";
 import {
-  CHARGE_HIT_DISTANCE,
   CHARGE_STEP,
-  CHARGE_TICKS,
   ENEMY_KINDS,
   EnemyState,
+  HAMMER_FUSE,
+  HAMMER_RADIUS,
   EnemyType,
   SHOT_FUSE,
   SHOT_RADIUS,
+  chargeOf,
+  isBoss,
 } from "@couch-crawl/sim";
 import {
   type EnemyMemory,
@@ -23,7 +25,8 @@ import {
   frameName,
   newEnemy,
 } from "./anim";
-import { FIEND_GLOW, SPRITE_SCALE } from "./art";
+import { BOSS_LOOKS, bossPose } from "./bossArt";
+import { ATLAS, FIEND_GLOW, SPRITE_SCALE, loadPage } from "./art";
 import type { Scenery } from "./scenery";
 import { toScreen } from "./view";
 
@@ -46,6 +49,7 @@ export interface ShotView {
   x: number;
   y: number;
   fuse: number;
+  radius?: number;
 }
 
 /** Red, and no player's colour, so a warning is never mistaken for somebody's attack. */
@@ -130,7 +134,7 @@ export class EnemyRenderer {
   /** What is remembered between frames, by enemy id. */
   private seen = new Map<number, Memory>();
   private shots = new Map<number, ShotView>();
-  private bursts: Array<{ x: number; y: number; until: number }> = [];
+  private bursts: Array<{ x: number; y: number; radius: number; until: number }> = [];
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -159,7 +163,11 @@ export class EnemyRenderer {
   ): Array<{ key: number; paint(depth: number): void }> {
     const now = this.scene.time.now;
     this.warnings.clear();
-    for (const image of this.pool) image.setVisible(false);
+    for (const image of this.pool) {
+      image.setVisible(false);
+      // A boss's page may go at any time (loadPage).
+      if (image.texture.key !== ATLAS) image.setTexture(ATLAS);
+    }
     this.bars.clear();
     this.drawShots(shots, now);
 
@@ -196,7 +204,18 @@ export class EnemyRenderer {
       } else if (enemy.state !== EnemyState.Charge) memory.attack = undefined;
       if (memory.attack) this.telegraph(enemy.type, memory.attack, tick - memory.attack.from);
       const look = toScreen(Math.cos(enemy.facing), Math.sin(enemy.facing));
-      const pose = enemyPose(memory.pose, enemy, facing(look.x, look.y), tick, now);
+      const direction = facing(look.x, look.y);
+      const pose = enemyPose(memory.pose, enemy, direction, tick, now);
+      if (isBoss(enemy.type)) {
+        const { since, walked } = memory.pose;
+        const own = bossPose(enemy.type, enemy.state, tick - since, walked, direction, now);
+        const place = slideLeft(undefined, now);
+        return {
+          key: enemy.x + enemy.y,
+          paint: (depth: number) =>
+            this.body(i, enemy, pose, depth, memory.flashUntil > now, place, own),
+        };
+      }
       return {
         key: enemy.x + enemy.y,
         paint: (depth: number) =>
@@ -211,19 +230,28 @@ export class EnemyRenderer {
   private drawShots(shots: ShotView[], now: number): void {
     const present = new Set(shots.map((shot) => shot.id));
     for (const [id, shot] of this.shots) {
-      if (!present.has(id)) this.bursts.push({ x: shot.x, y: shot.y, until: now + BURST_MS });
+      if (!present.has(id))
+        this.bursts.push({
+          x: shot.x,
+          y: shot.y,
+          radius: shot.radius ?? SHOT_RADIUS,
+          until: now + BURST_MS,
+        });
     }
     this.shots = new Map(shots.map((shot) => [shot.id, { ...shot }]));
     this.bursts = this.bursts.filter((burst) => burst.until > now);
     for (const burst of this.bursts) {
       this.warnings.fillStyle(0xffffff, 0.35);
-      this.warnings.fillPoints(arc(burst.x, burst.y, SHOT_RADIUS, 0, Math.PI * 2), true);
+      this.warnings.fillPoints(arc(burst.x, burst.y, burst.radius, 0, Math.PI * 2), true);
     }
     for (const shot of shots) {
-      const done = Phaser.Math.Clamp(1 - shot.fuse / SHOT_FUSE, 0, 1);
+      // The King's hammer takes longer, and only its size tells it from the others.
+      const fuse = shot.radius === HAMMER_RADIUS ? HAMMER_FUSE : SHOT_FUSE;
+      const done = Phaser.Math.Clamp(1 - shot.fuse / fuse, 0, 1);
+      const radius = shot.radius ?? SHOT_RADIUS;
       this.warn(
-        arc(shot.x, shot.y, SHOT_RADIUS, 0, Math.PI * 2),
-        arc(shot.x, shot.y, SHOT_RADIUS * done, 0, Math.PI * 2),
+        arc(shot.x, shot.y, radius, 0, Math.PI * 2),
+        arc(shot.x, shot.y, radius * done, 0, Math.PI * 2),
       );
     }
   }
@@ -247,12 +275,13 @@ export class EnemyRenderer {
         ...arc(x, y, 0, 0, 0).slice(0, 1),
       ];
       this.warn(wedge(44), wedge(44 * done));
-    } else if (type === EnemyType.Boulderback) {
-      const done = Phaser.Math.Clamp(ticks / ENEMY_KINDS[3].windup, 0, 1);
+    } else if (type === EnemyType.Boulderback || isBoss(type)) {
+      const windup = isBoss(type) ? SHOT_FUSE : ENEMY_KINDS[3].windup;
+      const done = Phaser.Math.Clamp(ticks / windup, 0, 1);
       const [ux, uy] = [Math.cos(facing), Math.sin(facing)];
       // Everywhere a hero's centre can be hit: the swept circle of the charge.
-      const side = CHARGE_HIT_DISTANCE;
-      const length = CHARGE_STEP * CHARGE_TICKS + side;
+      const { side, ticks: runs } = chargeOf(type);
+      const length = CHARGE_STEP * runs + side;
       const lane = (to: number): Phaser.Math.Vector2[] =>
         [
           [-side, side],
@@ -274,20 +303,31 @@ export class EnemyRenderer {
     depth: number,
     flash: boolean,
     slide: { x: number; y: number; hop: number; tilt: number },
+    bossOwn?: Pose,
   ): void {
     const figure = fiend(enemy.type);
     if (!figure) return;
     const look = LOOKS[figure];
-    const frame = frameName(figure, pose);
-    const image = (this.pool[index] ??= this.scenery.figure(frame, FIEND_GLOW, look.shadow));
-    const size = enemy.elite ? ELITE_SIZE : 1;
-    this.scenery.widen(image, look.shadow * size);
+    const boss = BOSS_LOOKS[enemy.type];
+    // Its own figure once the page is there.
+    const own = boss && bossOwn && loadPage(this.scene, boss.page) ? boss : undefined;
+    const frame =
+      own && bossOwn
+        ? `${own.figure}_${bossOwn.clip}_${bossOwn.direction}_${String(bossOwn.index).padStart(2, "0")}`
+        : frameName(figure, pose);
+    const image = (this.pool[index] ??= this.scenery.figure(
+      frameName(figure, pose),
+      FIEND_GLOW,
+      look.shadow,
+    ));
+    const size = own ? 1 : boss ? boss.standIn.size : enemy.elite ? ELITE_SIZE : 1;
+    this.scenery.widen(image, own ? 1.6 : look.shadow * size);
     const feet = toScreen(enemy.x + slide.x, enemy.y + slide.y);
     const faded = enemy.state === EnemyState.Spawning;
     // The last frames of dying fade away.
     const gone = enemy.state === EnemyState.Dying && pose.index === 3;
     image
-      .setFrame(frame)
+      .setTexture(own ? own.page : ATLAS, frame)
       .setPosition(feet.x, feet.y - slide.hop)
       .setRotation(slide.tilt)
       .setScale(SPRITE_SCALE * size)
@@ -296,7 +336,7 @@ export class EnemyRenderer {
       .setAlpha(faded ? 0.45 : gone ? 0.5 : flash && !this.scenery.possible ? 0.5 : 1)
       // A flash stays white in the dark.
       .setLighting(this.scenery.lit && !flash)
-      .setTint(0xffffff)
+      .setTint(boss && !own && !flash ? boss.standIn.tint : 0xffffff)
       .setTintMode(flash ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY)
       .setVisible(true);
     if ((enemy.elite || enemy.type === EnemyType.Boulderback) && enemy.health < 1) {

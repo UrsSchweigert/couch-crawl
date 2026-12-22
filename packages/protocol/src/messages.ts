@@ -4,6 +4,9 @@ import { isColor } from "./colors";
 import { PROTOCOL_VERSION } from "./version";
 
 export const MAX_NAME_LENGTH = 16;
+/** Of the special reward the team lead sets. */
+export const MAX_REWARD_LENGTH = 80;
+export const DEFAULT_REWARD = "Eternal glory, and the next round is on the team lead";
 
 export interface RosterEntry {
   slot: number;
@@ -57,7 +60,10 @@ export type AdminCommand = (typeof ADMIN_COMMANDS)[number];
 
 /** The first message of the admin controls, then one per action. */
 export type AdminMessage =
-  { type: "auth"; key: string } | { type: "admin"; command: AdminCommand; slot?: number };
+  | { type: "auth"; key: string }
+  | { type: "admin"; command: AdminCommand; slot?: number }
+  /** What the party gets for beating the last boss; empty: the default. */
+  | { type: "reward"; text: string };
 
 /** Why a player gets no hero, or loses it. */
 export const REFUSALS = ["full", "outdated", "locked", "removed", "ended"] as const;
@@ -98,6 +104,24 @@ export interface RunSummary {
   revives: number;
   /** One for every player: slot, award (`AWARDS` in packages/sim) and the number behind it. */
   awards: [slot: number, award: number, value: number][];
+  /** Only in a won run: until then players are not told that there is one. */
+  reward?: string;
+}
+
+/** The Lantern King's puzzle as it stands. */
+export interface HallState {
+  /** 1 to 5. */
+  puzzle: number;
+  round: number;
+  /** The tick at which his shield is back; 0 while it is up. */
+  until: number;
+  done: number;
+  need: number;
+  /** `PlateLook` in packages/sim; the class it asks for, or -1. */
+  plates: [spot: number, look: number, wants: number][];
+  embers: [id: number, x: number, y: number][];
+  /** Slots of those who carry an ember. */
+  hands: number[];
 }
 
 export type ServerMessage =
@@ -120,6 +144,10 @@ export type ServerMessage =
   | ({ type: "summary" } & RunSummary)
   /** Sent to everyone on joining and on every change. */
   | { type: "party"; heroes: PartyRow[] }
+  /** In the last hall only, on every change. */
+  | ({ type: "hall" } & HallState)
+  /** Only to the admin controls: the reward as it is set. */
+  | { type: "reward"; text: string }
   /** Sent to everyone on joining and on every change. */
   | { type: "state"; phase: Phase; locked: boolean }
   /**
@@ -175,6 +203,19 @@ export function cleanName(name: string): string {
     .replace(/\s+/g, " ")
     .trim();
   return [...cleaned].slice(0, MAX_NAME_LENGTH).join("").trim();
+}
+
+/**
+ * One line of plain text, at most 80 characters: control and invisible characters go. It may
+ * still hold anything else, so it is only ever shown as text, never as HTML.
+ */
+export function cleanReward(text: string): string {
+  const cleaned = text
+    .normalize("NFC")
+    .replace(/[\p{C}\p{Zl}\p{Zp}]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return [...cleaned].slice(0, MAX_REWARD_LENGTH).join("").trim();
 }
 
 export function encodeMessage(
@@ -277,6 +318,9 @@ export function joinMessage(
 export function decodeAdminMessage(text: string): AdminMessage | undefined {
   const m = parseObject(text);
   if (m?.type === "auth" && typeof m.key === "string") return { type: "auth", key: m.key };
+  if (m?.type === "reward" && typeof m.text === "string") {
+    return { type: "reward", text: cleanReward(m.text) };
+  }
   const command = ADMIN_COMMANDS.find((c) => c === m?.command);
   if (m?.type !== "admin" || !command) return undefined;
   if (command !== "remove") return { type: "admin", command };
@@ -355,9 +399,21 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     const numbers = [floor, bosses, seconds, beaten, revives];
     if (typeof won !== "boolean" || !numbers.every(Number.isInteger)) return undefined;
     if (!rows(awards, 3)) return undefined;
-    return { type: "summary", won, floor, bosses, seconds, beaten, revives, awards } as {
+    const reward = typeof m.reward === "string" ? { reward: cleanReward(m.reward) } : {};
+    return { type: "summary", won, floor, bosses, seconds, beaten, revives, awards, ...reward } as {
       type: "summary";
     } & RunSummary;
+  }
+  if (m.type === "reward") {
+    return typeof m.text === "string" ? { type: "reward", text: cleanReward(m.text) } : undefined;
+  }
+  if (m.type === "hall") {
+    const { puzzle, round, until, done, need, plates, embers, hands } = m;
+    if (!ints([puzzle, round, until, done, need]) || !ints(hands)) return undefined;
+    if (!rows(plates, 3) || !rows(embers, 3)) return undefined;
+    return { type: "hall", puzzle, round, until, done, need, plates, embers, hands } as {
+      type: "hall";
+    } & HallState;
   }
   if (m.type === "state" && typeof m.locked === "boolean") {
     const phase = (["lobby", "running", "paused", "over", "ended"] as const).find(

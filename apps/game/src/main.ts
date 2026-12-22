@@ -6,6 +6,7 @@ import {
   isHeroClass,
   neededClass,
   type HeroClassValue,
+  type RunSummary,
 } from "@couch-crawl/protocol";
 import {
   ARENA,
@@ -16,6 +17,11 @@ import {
   TICK_RATE,
   hasSecondWind,
   summarise,
+  BOSSES,
+  EnemyType,
+  FINAL_FLOOR,
+  hallState,
+  isBoss,
   CONTAINER_RADIUS,
   doorLeaf,
   Action,
@@ -41,7 +47,7 @@ import {
   type Room,
   type World,
 } from "@couch-crawl/sim";
-import { type HeroMemory, facing, frameName, heroPose, newHero } from "./anim";
+import { type HeroMemory, facing, frameName, heroPose, newHero, voiceOf } from "./anim";
 import { HERO_GLOW, heroArt, preloadArt } from "./art";
 import { RARITY_COLORS, gearCard, gearLine } from "./gearText";
 import { GuideView } from "./guideView";
@@ -58,7 +64,10 @@ import {
   write,
 } from "./profile";
 import { SCREEN_HEIGHT, SCREEN_WIDTH, Sharpness } from "./sharpness";
-import { startFloor, startClass } from "./start";
+import { BossView } from "./bossView";
+import { bossPanel } from "./bossText";
+import { HallRenderer, plateMarks } from "./hallView";
+import { startClass, startFloor, startPuzzle, startReward } from "./start";
 import { HelpView } from "./helpView";
 import { PartyList } from "./partyList";
 import { partyLines } from "./partyRows";
@@ -185,6 +194,8 @@ class GameScene extends Phaser.Scene {
   private banner!: Phaser.GameObjects.Text;
   private readonly mouse = new MouseControl();
   private overTicks = 0;
+  private hall!: HallRenderer;
+  private readonly boss = new BossView();
   private gearNote!: Phaser.GameObjects.Text;
   private gearBefore: number[] | undefined;
   private gearUntil = 0;
@@ -232,8 +243,11 @@ class GameScene extends Phaser.Scene {
       addHero(this.world, 0, startClass());
       catchUp(this.world, this.world.heroes[0]!);
       this.world.spawnPacks = true;
+      this.world.puzzle = startPuzzle();
     }
 
+    // To look at any moment of a run from the console; not in the built game.
+    if (import.meta.env.DEV) Object.assign(window, { couchScene: this });
     this.scenery = new Scenery(this);
     const params = new URLSearchParams(window.location.search);
     this.chosen = params.get("lights") === "off";
@@ -349,6 +363,7 @@ class GameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(HUD_DEPTH);
+    this.hall = new HallRenderer(this);
     this.gearNote = this.add
       .text(SCREEN_WIDTH / 2, SCREEN_HEIGHT - 190, "", {
         fontFamily: "monospace",
@@ -591,6 +606,7 @@ class GameScene extends Phaser.Scene {
     const old = this.world;
     this.world = createWorld(seed, generateFloor(seed, this.firstLevel), old.difficulty);
     this.world.spawnPacks = old.spawnPacks;
+    this.world.puzzle = old.puzzle;
     for (const hero of old.heroes) {
       if (!hero) continue;
       addHero(this.world, hero.slot, hero.heroClass);
@@ -764,14 +780,18 @@ class GameScene extends Phaser.Scene {
   }
 
   private enemyTargets(): Target[] {
-    return this.enemyViews()
-      .enemies.filter((e) => e.state !== EnemyState.Dying)
-      .map((e) => ({
-        id: e.id,
-        x: e.x,
-        y: e.y,
-        radius: ENEMY_KINDS[e.type as 1 | 2 | 3]?.radius ?? 12,
-      }));
+    return (
+      this.enemyViews()
+        .enemies.filter((e) => e.state !== EnemyState.Dying && e.state !== EnemyState.Asleep)
+        // Behind his shield there is no point in shooting at the King.
+        .filter((e) => e.type !== EnemyType.King || e.state === EnemyState.Dazed)
+        .map((e) => ({
+          id: e.id,
+          x: e.x,
+          y: e.y,
+          radius: (ENEMY_KINDS[e.type as 1 | 2 | 3] ?? BOSSES[e.type])?.radius ?? 12,
+        }))
+    );
   }
 
   /** Enemies, and barrels and crates still whole: negative ids. */
@@ -923,7 +943,13 @@ class GameScene extends Phaser.Scene {
         })),
       shots: others
         .filter((e) => e.kind === EntityKind.Projectile && e.action === Missile.Spore)
-        .map((e) => ({ id: e.id, x: e.x, y: e.y, fuse: e.health })),
+        .map((e) => ({
+          id: e.id,
+          x: e.x,
+          y: e.y,
+          fuse: e.health,
+          ...(e.radius ? { radius: e.radius } : {}),
+        })),
     };
   }
 
@@ -973,17 +999,23 @@ class GameScene extends Phaser.Scene {
     this.scenery.update(
       time,
       own,
-      enemies.filter((e) => e.elite && e.state !== EnemyState.Dying),
+      enemies.filter((e) => (e.elite || isBoss(e.type)) && e.state !== EnemyState.Dying),
     );
     const { gold } = this.lootState();
     const gear = this.ownGear();
     this.showGear(gear);
+    // The bosses have no voice of their own yet: they borrow one, and warn with it.
+    const voices = enemies.map((e) => ({
+      ...e,
+      type: voiceOf(e.type),
+      state: e.state === EnemyState.Cast ? EnemyState.Windup : e.state,
+    }));
     this.audio.floor(this.room().level);
     this.audio.frame({
       floor: this.room().walls,
       ownSlot,
       heroes: views,
-      enemies,
+      enemies: voices,
       gold,
       gear: gear.reduce((sum, rarity) => sum + rarity, 0),
       exitOpen: this.exitOpen(),
@@ -991,12 +1023,25 @@ class GameScene extends Phaser.Scene {
       over: this.over(),
     });
     this.effects.frame(
-      { floor: this.room().walls, ownSlot, heroes: views, enemies, shots, over: this.over() },
+      {
+        floor: this.room().walls,
+        ownSlot,
+        heroes: views,
+        enemies: voices,
+        shots,
+        over: this.over(),
+      },
       this.online ? (this.net?.timerTick() ?? 0) : this.world.tick,
       time,
       this.scenery.lit ? 1 : 0.5,
     );
     this.missiles.draw(this.missileViews(), time);
+    const played = this.online ? this.net?.hall : hallState(this.world);
+    const hall = this.over() ? undefined : played;
+    const king = enemies.find((e) => e.type === EnemyType.King && e.state !== EnemyState.Dying);
+    this.hall.draw(this.room(), hall, views, king, time);
+    const now = this.online ? (this.net?.timerTick() ?? 0) : this.world.tick;
+    this.boss.show(this.over() ? undefined : bossPanel(enemies, hall, now));
     this.help.refresh();
     this.party.draw(
       partyLines(views, this.net?.roster ?? [], ownSlot, (slot) => this.nameOf(slot)),
@@ -1035,14 +1080,14 @@ class GameScene extends Phaser.Scene {
     );
     this.camp.show(this.campState());
     this.summary.show(
-      this.over() ? (this.online ? this.net?.summary : summarise(this.world)) : undefined,
+      this.over() ? (this.online ? this.net?.summary : this.localSummary()) : undefined,
       (slot) => this.nameOf(slot),
       this.online
         ? "Your team lead can start a new run."
         : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press Enter.`,
     );
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
-    this.minimap.draw(this.room(), explored, views, ownSlot);
+    this.minimap.draw(this.room(), explored, views, ownSlot, plateMarks(this.room(), hall));
 
     const net = this.net;
     const mode = !this.online
@@ -1063,7 +1108,11 @@ class GameScene extends Phaser.Scene {
       ? "  on the stairs"
       : level === 0
         ? "  the surface: click the stairs to go down"
-        : `  floor ${level}: find the stairs down`;
+        : level === FINAL_FLOOR
+          ? "  the last hall"
+          : this.bossName() && !this.exitOpen()
+            ? `  floor ${level}: find and beat ${this.bossName()}`
+            : `  floor ${level}: find the stairs down`;
     this.hud.draw(this.ownState());
     this.icons.draw(this.ownState());
     this.info.setText(
@@ -1164,11 +1213,21 @@ class GameScene extends Phaser.Scene {
     return Math.ceil((SECOND_WIND_TICKS - hero.windTicks) / TICK_RATE);
   }
 
+  private localSummary(): RunSummary {
+    const summary = summarise(this.world);
+    return summary.won ? { ...summary, reward: startReward() } : summary;
+  }
+
   private nameOf(slot: number): string {
     return (
       this.net?.roster.find((p) => p.slot === slot)?.name ??
       ((slot === this.ownSlot() && this.ownName) || `Player ${slot + 1}`)
     );
+  }
+
+  private bossName(): string | undefined {
+    const { arena } = this.room();
+    return arena && BOSSES[arena.boss]?.name;
   }
 
   private exitOpen(): boolean {
@@ -1236,7 +1295,7 @@ class GameScene extends Phaser.Scene {
       const middle = toScreen(at.x, at.y);
       if (near)
         sign
-          .setText(stairsSign(way, usable, party, !!own?.ready))
+          .setText(stairsSign(way, usable, party, !!own?.ready, this.bossName()))
           .setPosition(middle.x, middle.y + 62);
       if (!usable) continue;
       const color = way === "up" ? WAY_UP_COLOR : WAY_DOWN_COLOR;

@@ -55,6 +55,7 @@ export {
   hashWorld,
   heroCount,
   moveHero,
+  paceOf,
   removeHero,
   setClass,
   step,
@@ -68,6 +69,7 @@ export {
   CHARGE_HIT_DISTANCE,
   CHARGE_STEP,
   CHARGE_TICKS,
+  chargeOf,
   DYING_TICKS,
   ELITE_HEALTH,
   ENEMY_KINDS,
@@ -106,13 +108,39 @@ export {
   type Point,
   type Room,
 } from "./room";
-export { ELITE_PACKS, FLOOR_CELL, SECTION, generateFloor } from "./floor";
+export {
+  BOSS_FLOOR_ELITES,
+  BOSS_FLOOR_PACKS,
+  ELITE_PACKS,
+  FLOOR_CELL,
+  SECTION,
+  generateFloor,
+} from "./floor";
 export { EXPLORE_CELL, exploreCell, exploreColumns } from "./explore";
 export { HeroWays } from "./ways";
 export { openDoor, setDoor, useDoor } from "./doors";
 export { DropKind, TrapPhase, breakContainer, type Drop, type TrapPhaseValue } from "./loot";
 export { CONTAINER_RADIUS, TRAP_HALF, TRAP_WARN_TICKS } from "./constants";
 export { REVIVE_HEALTH, REVIVE_RANGE, REVIVE_TICKS, SECOND_WIND_TICKS } from "./constants";
+export { BOSSES, barred, bossFactor, bossOf, inArena, isBoss, type Boss } from "./bosses";
+export {
+  EMBER_TICKS,
+  HAMMER_FUSE,
+  HAMMER_RADIUS,
+  PLATE_RADIUS,
+  PLATES,
+  PUZZLES,
+  PlateLook,
+  Puzzle,
+  WINDOW_TICKS,
+  hallState,
+  plateAt,
+  puzzleOf,
+  solvers,
+  type Ember,
+  type Hall,
+  type Plate,
+} from "./king";
 export {
   GEAR_GOLD,
   GEAR_PERCENT,
@@ -140,7 +168,9 @@ export {
   AWARDS,
   FLOOR_DAMAGE,
   FLOOR_HEALTH,
+  FINAL_FLOOR,
   LAST_FLOOR,
+  isBossFloor,
   RunResult,
   giveAwards,
   newStats,

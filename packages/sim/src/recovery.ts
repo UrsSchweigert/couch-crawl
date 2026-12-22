@@ -18,6 +18,7 @@ export function outOfCombat(world: World, hero: Hero): boolean {
     (e) =>
       e.health > 0 &&
       e.state !== EnemyState.Dying &&
+      e.state !== EnemyState.Asleep &&
       Math.hypot(e.x - hero.x, e.y - hero.y) <= REST_RANGE,
   );
 }

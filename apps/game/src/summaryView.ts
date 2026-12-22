@@ -34,6 +34,7 @@ export class SummaryView {
     });
     this.panel.replaceChildren(
       element("h1", screen.title),
+      ...(screen.reward ? [element("h2", "Your reward"), element("strong", screen.reward)] : []),
       ...screen.lines.map((line) => element("p", line)),
       list,
       element("p", next),

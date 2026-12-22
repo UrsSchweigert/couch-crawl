@@ -30,9 +30,9 @@ export function gearCard(before: readonly number[], now: readonly number[]): Gea
   return { text: `${text}\n${gives(slot, rarity)}${was}`, rarity };
 }
 
-/** For the info line: "weapon ●● fine, no armour, no charm". */
+/** For the info line: "weapon ●●  armour -  charm ●". */
 export const gearLine = (gear: readonly number[]): string =>
   SLOTS.map((slot, i) => {
     const rarity = gear[i] ?? 0;
-    return rarity > 0 ? `${slot} ${pips(rarity)} ${RARITIES[rarity]}` : `no ${slot}`;
-  }).join(", ");
+    return `${slot} ${rarity > 0 ? pips(rarity) : "-"}`;
+  }).join("  ");

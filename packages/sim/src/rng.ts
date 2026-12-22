@@ -37,3 +37,9 @@ export class Rng {
     this.state = state >>> 0;
   }
 }
+
+/** A copy in random order. */
+export function shuffled<T>(rng: Rng, list: readonly T[]): T[] {
+  const rest = [...list];
+  return list.map(() => rest.splice(rng.int(0, rest.length - 1), 1)[0]!);
+}

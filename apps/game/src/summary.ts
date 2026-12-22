@@ -1,8 +1,13 @@
 /** The words of the end screen. No DOM, so they are tested in Node. */
 import type { RunSummary } from "@couch-crawl/protocol";
-import { LAST_FLOOR } from "@couch-crawl/sim";
+import { FINAL_FLOOR, LAST_FLOOR } from "@couch-crawl/sim";
 
-export const BOSS_NAMES = ["Old Clapper", "Mother Morel", "the Hoarfrost Hog"] as const;
+export const BOSS_NAMES = [
+  "Old Clapper",
+  "Mother Morel",
+  "the Hoarfrost Hog",
+  "the Lantern King",
+] as const;
 
 const some = (n: number, one: string, more: string): string => `${n} ${n === 1 ? one : more}`;
 
@@ -19,6 +24,8 @@ const AWARDS: readonly (readonly [name: string, reason: (n: number) => string])[
 
 export interface EndScreen {
   title: string;
+  /** What the team lead has promised; only after a win. */
+  reward: string | undefined;
   lines: string[];
   awards: { slot: number; name: string; reason: string }[];
 }
@@ -29,8 +36,13 @@ export function endScreen(summary: RunSummary): EndScreen {
   const minutes = Math.floor(seconds / 60);
   return {
     title: won ? "You did it: the dungeon is yours" : "The party is down",
+    reward: won ? summary.reward : undefined,
     lines: [
-      won ? `All ${LAST_FLOOR} floors in one run` : `Reached floor ${floor} of ${LAST_FLOOR}`,
+      won
+        ? `All ${LAST_FLOOR} floors and the Lantern King in one run`
+        : floor === FINAL_FLOOR
+          ? "Reached the hall of the Lantern King"
+          : `Reached floor ${floor} of ${LAST_FLOOR}`,
       fallen.length > 0 ? `Beaten: ${fallen.join(", ")}` : "No boss beaten yet",
       `Time ${minutes}:${String(seconds % 60).padStart(2, "0")}`,
       `${some(beaten, "fiend", "fiends")} beaten, ${some(revives, "hero", "heroes")} helped up`,

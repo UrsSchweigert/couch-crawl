@@ -1,0 +1,353 @@
+/**
+ * The bosses: asleep in their arena until most of the party is inside, then one attack after
+ * another in a fixed order. What is special about the last one is in king.ts. The design is in
+ * docs/specs/run.md.
+ */
+import {
+  DYING_TICKS,
+  EnemyState,
+  PACK_POWER,
+  SHOT_FUSE,
+  addEnemy,
+  charge,
+  chargeOf,
+  chooseTarget,
+  dummyEnemy,
+  enter,
+  fall,
+  inSight,
+  move,
+  nextId,
+  type Enemy,
+} from "./enemies";
+import { shareGear } from "./gear";
+import { HAMMER_FUSE, hammerTarget, newHall, stepHall, type Hall } from "./king";
+import { Missile } from "./bolts";
+import { shuffled } from "./rng";
+import type { Arena, Point } from "./room";
+import { FINAL_FLOOR, RunResult, floorDamage, floorHealth } from "./run";
+import type { Hero, World } from "./world";
+
+interface Move {
+  /** ring: around itself; circles: on heroes; rush: a charge; hammer: only the King's. */
+  do: "ring" | "circles" | "rush" | "hammer";
+  damage: number;
+  radius: number;
+  /** Circles: on so many heroes; `fill`: always so many, the rest near them. */
+  count?: number;
+  fill?: boolean;
+  /** Leaves a patch that slows. */
+  patch?: boolean;
+  /** Ticks to the next attack, if not as always. */
+  then?: number;
+}
+
+export interface BossKind {
+  name: string;
+  health: number;
+  radius: number;
+  speed: number;
+  /** Ticks from one attack to the next, and below a third of its health. */
+  every: number;
+  angry: number;
+  cycle: readonly Move[];
+}
+
+// By number and not by `EnemyType`: this file and enemies.ts need each other.
+export const BOSSES: Record<number, BossKind> = {
+  10: {
+    name: "Old Clapper",
+    health: 2400,
+    radius: 34,
+    speed: 0.6,
+    every: 150,
+    angry: 120,
+    cycle: [
+      { do: "ring", damage: 16, radius: 140 },
+      { do: "circles", damage: 10, radius: 40, count: 3 },
+      { do: "circles", damage: 10, radius: 40, count: 3 },
+    ],
+  },
+  11: {
+    name: "Mother Morel",
+    health: 3600,
+    radius: 34,
+    speed: 0.5,
+    every: 150,
+    angry: 120,
+    cycle: [
+      { do: "circles", damage: 10, radius: 50, count: 5, fill: true, patch: true },
+      { do: "rush", damage: 18, radius: 0 },
+      { do: "ring", damage: 14, radius: 120 },
+    ],
+  },
+  12: {
+    name: "The Hoarfrost Hog",
+    health: 5200,
+    radius: 36,
+    speed: 0.75,
+    every: 150,
+    angry: 120,
+    cycle: [
+      { do: "rush", damage: 18, radius: 0, then: 120 },
+      { do: "rush", damage: 18, radius: 0, then: 120 },
+      { do: "rush", damage: 18, radius: 0 },
+      { do: "circles", damage: 10, radius: 40, count: 8 },
+      { do: "ring", damage: 16, radius: 160 },
+    ],
+  },
+  13: {
+    name: "The Lantern King",
+    health: 2600,
+    radius: 36,
+    // He stays in the middle, so that the plates around him stay in reach.
+    speed: 0,
+    every: 180,
+    angry: 180,
+    cycle: [
+      { do: "circles", damage: 12, radius: 40, count: 3 },
+      { do: "ring", damage: 16, radius: 100 },
+    ],
+  },
+};
+const HAMMER: Move = { do: "hammer", damage: 16, radius: 60, then: 150 };
+
+export const isBoss = (type: number): boolean => type in BOSSES;
+
+export interface Boss {
+  id: number;
+  /** Attacks made so far, and ticks to the next. */
+  step: number;
+  wait: number;
+  /** How often it has called for help. */
+  calls: number;
+  /** The number of heroes its health is made for. */
+  scaledFor: number;
+  lastTarget: number;
+  /** The King's puzzle. */
+  hall?: Hall;
+}
+
+const FIRST_ATTACK = 90;
+const RECOVER = 30;
+const STOP_AT = 70;
+const PATCH_TICKS = 240;
+/** Fiends called by a boss alive at the same time. */
+const MAX_CALLED = 12;
+/** Every hero gets so many pieces, at least this good, by boss. */
+const BOSS_GEAR = 2;
+const LEAST_RARITY = [3, 4, 4];
+
+export const bossOf = (level: number): number => Math.ceil(level / 3);
+export const bossFactor = (heroes: number): number => 1 + 0.7 * (Math.max(heroes, 1) - 1);
+
+/** Whether the way on is still barred by the boss of this floor. */
+export const barred = (world: World): boolean =>
+  world.room.arena !== undefined && world.bossesBeaten < bossOf(world.room.level ?? 1);
+
+export const inArena = (arena: Arena, at: Point): boolean =>
+  Math.abs(at.x - arena.x) <= arena.half && Math.abs(at.y - arena.y) <= arena.half;
+
+/** Puts the boss of the floor to sleep in the middle of its arena, once. */
+export function placeBoss(world: World): void {
+  const { arena } = world.room;
+  if (!arena || world.boss || !world.spawnPacks || !barred(world)) return;
+  const kind = BOSSES[arena.boss]!;
+  const id = nextId(world);
+  world.enemies.push({
+    ...dummyEnemy(id, arena.x, arena.y, kind.health, kind.radius),
+    type: arena.boss as Enemy["type"],
+    state: EnemyState.Asleep,
+    immune: true,
+  });
+  world.boss = {
+    id,
+    step: 0,
+    wait: FIRST_ATTACK,
+    calls: 0,
+    scaledFor: 0,
+    lastTarget: -1,
+    ...(world.room.level === FINAL_FLOOR ? { hall: newHall(world) } : {}),
+  };
+}
+
+/** More heroes, more health; it keeps its share and never gets less. */
+function scale(boss: Boss, enemy: Enemy, heroes: number): void {
+  if (heroes <= boss.scaledFor) return;
+  boss.scaledFor = heroes;
+  const most = Math.round(BOSSES[enemy.type]!.health * bossFactor(heroes));
+  const grown = most / enemy.maxHealth;
+  enemy.health = Math.round(enemy.health * grown);
+  enemy.least = Math.round(enemy.least * grown);
+  enemy.maxHealth = most;
+}
+
+const powerOf = (world: World, heroes: number): number =>
+  Math.round((PACK_POWER[heroes - 1]! * floorDamage(world.room.level)) / 100);
+
+/** Small fiends of the place, all around. */
+export function callFiends(world: World, count: number): void {
+  const { arena, level } = world.room;
+  const heroes = Math.max(world.boss?.scaledFor ?? 1, 1);
+  const percent = ((100 + 10 * (heroes - 1)) * floorHealth(level)) / 100;
+  const alive = world.enemies.filter((e) => e.health > 0 && !isBoss(e.type)).length;
+  for (let i = 0; i < Math.min(count, MAX_CALLED - alive); i++) {
+    const angle = world.rng.range(0, Math.PI * 2);
+    const far = world.rng.range(0.55, 0.85) * arena!.half;
+    const [x, y] = [arena!.x + Math.cos(angle) * far, arena!.y + Math.sin(angle) * far];
+    addEnemy(world, 1, x, y, percent, false, powerOf(world, heroes));
+  }
+}
+
+export function stepBoss(world: World, enemy: Enemy): void {
+  const { boss } = world;
+  const { arena } = world.room;
+  if (!boss || !arena) return;
+  const kind = BOSSES[enemy.type]!;
+  const inside = world.heroes.filter((h): h is Hero => !!h && h.health > 0 && inArena(arena, h));
+  if (enemy.state === EnemyState.Asleep) {
+    const standing = world.heroes.filter((h) => h && h.health > 0 && !h.away).length;
+    if (inside.filter((h) => !h.away).length * 2 <= standing) return;
+    scale(boss, enemy, inside.length);
+    enter(enemy, EnemyState.Recover, RECOVER);
+    return;
+  }
+  if (enemy.state === EnemyState.Dying) {
+    enemy.stateTicks--;
+    return;
+  }
+  if (enemy.health <= 0) {
+    enter(enemy, EnemyState.Dying, DYING_TICKS);
+    fall(world, enemy);
+    beaten(world, enemy);
+    return;
+  }
+  scale(boss, enemy, inside.length);
+  // Nobody shoots it from the doorway in safety.
+  enemy.immune = inside.length === 0;
+  if (enemy.tauntTicks > 0)
+    enemy.tauntTicks = inSight(world.heroes[enemy.taunter]) ? enemy.tauntTicks - 1 : 0;
+  if (boss.hall && stepHall(world, enemy, boss.hall)) return;
+
+  if (enemy.state === EnemyState.Charge) {
+    charge(world, enemy);
+    return;
+  }
+  if (boss.wait > 0) boss.wait--;
+  if (enemy.state !== EnemyState.Walk) {
+    if (--enemy.stateTicks > 0) return;
+    if (enemy.state === EnemyState.Windup) {
+      enemy.hitMask = 0;
+      enter(enemy, EnemyState.Charge, chargeOf(enemy.type).ticks);
+      return;
+    }
+    if (enemy.state === EnemyState.Cast) enter(enemy, EnemyState.Recover, RECOVER);
+    else enter(enemy, EnemyState.Walk, 0);
+    return;
+  }
+  if (inside.length === 0) return;
+  const share = enemy.health / enemy.maxHealth;
+  if (!boss.hall && boss.calls < 2 && share < (2 - boss.calls) / 3) {
+    boss.calls++;
+    callFiends(world, Math.max(3, boss.scaledFor));
+  }
+  if (boss.wait === 0) {
+    const next = boss.hall?.puzzle === 5 ? HAMMER : kind.cycle[boss.step % kind.cycle.length]!;
+    boss.step++;
+    boss.wait = next.then ?? (share < 1 / 3 ? kind.angry : kind.every);
+    attack(world, enemy, boss, next, inside);
+    return;
+  }
+  const target = chooseTarget(world, enemy);
+  if (!target) return;
+  const [dx, dy] = [target.x - enemy.x, target.y - enemy.y];
+  const distance = Math.hypot(dx, dy) || 1;
+  [enemy.facingX, enemy.facingY] = [dx / distance, dy / distance];
+  const pace = Math.min(kind.speed, Math.max(distance - STOP_AT, 0));
+  const to = { x: enemy.x + enemy.facingX * pace, y: enemy.y + enemy.facingY * pace };
+  // It guards its arena and does not follow anybody out; one step towards the middle always goes.
+  const nearer =
+    Math.hypot(to.x - arena.x, to.y - arena.y) < Math.hypot(enemy.x - arena.x, enemy.y - arena.y);
+  if (nearer || inArena({ ...arena, half: arena.half - kind.radius }, to)) {
+    move(world, enemy, to.x - enemy.x, to.y - enemy.y);
+  }
+}
+
+function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero[]): void {
+  const power = powerOf(world, boss.scaledFor);
+  const { damage, radius, patch } = next;
+  const drop = (at: Point, targetSlot: number, fuse = SHOT_FUSE): void => {
+    const hammer = next.do === "hammer";
+    const { x, y } = at;
+    world.shots.push({
+      id: nextId(world),
+      x,
+      y,
+      fuse,
+      targetSlot,
+      power,
+      damage,
+      radius,
+      patch,
+      hammer,
+    });
+  };
+  const seen = inside.filter(inSight);
+  if (next.do === "rush") {
+    const taunter = enemy.tauntTicks > 0 ? seen.find((h) => h.slot === enemy.taunter) : undefined;
+    const others = seen.filter((h) => h.slot !== boss.lastTarget);
+    const target = taunter ?? shuffled(world.rng, others.length > 0 ? others : seen)[0];
+    if (!target) return;
+    boss.lastTarget = enemy.targetSlot = target.slot;
+    const distance = Math.hypot(target.x - enemy.x, target.y - enemy.y) || 1;
+    enemy.facingX = (target.x - enemy.x) / distance;
+    enemy.facingY = (target.y - enemy.y) / distance;
+    enter(enemy, EnemyState.Windup, SHOT_FUSE);
+    return;
+  }
+  enter(enemy, EnemyState.Cast, SHOT_FUSE);
+  if (next.do === "ring") {
+    drop(enemy, -1);
+  } else if (next.do === "hammer") {
+    const target = hammerTarget(world, enemy, boss.hall!, seen);
+    if (target) drop(target, target.slot, HAMMER_FUSE);
+  } else {
+    const targets = shuffled(world.rng, seen).slice(0, next.count);
+    for (const hero of targets) drop(hero, hero.slot);
+    for (let i = targets.length; next.fill && i < next.count! && seen.length > 0; i++) {
+      const near = seen[i % seen.length]!;
+      const angle = world.rng.range(0, Math.PI * 2);
+      drop({ x: near.x + Math.cos(angle) * 110, y: near.y + Math.sin(angle) * 110 }, -1);
+    }
+  }
+}
+
+function beaten(world: World, enemy: Enemy): void {
+  const { level = 1 } = world.room;
+  world.bossesBeaten = Math.max(world.bossesBeaten, bossOf(level));
+  // Whoever it called goes with it, and nothing it threw lands any more.
+  for (const other of world.enemies) {
+    if (other !== enemy && inArena(world.room.arena!, other)) other.health = 0;
+  }
+  world.shots = [];
+  world.zones = world.zones.filter((z) => z.kind !== Missile.Patch);
+  if (level === FINAL_FLOOR) {
+    if (world.result === RunResult.None) world.result = RunResult.Won;
+    return;
+  }
+  for (let i = 0; i < BOSS_GEAR; i++) shareGear(world, enemy, LEAST_RARITY[bossOf(level) - 1]);
+}
+
+export const bossPatch = (world: World, at: Point, radius: number): void => {
+  world.zones.push({
+    id: nextId(world),
+    kind: Missile.Patch,
+    x: at.x,
+    y: at.y,
+    ticks: PATCH_TICKS,
+    total: PATCH_TICKS,
+    radius,
+    might: 0,
+    owner: -1,
+  });
+};

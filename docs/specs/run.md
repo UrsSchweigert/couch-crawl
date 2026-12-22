@@ -62,13 +62,13 @@ No green glow or patch may look like the healing circle (patches are brown with 
 
 ## Bosses
 
-The boss sleeps in its arena and wakes when more than half of the standing, steered heroes are inside. It runs a **fixed cycle**, one attack every 150 ticks (120 below a third of its health), with 60 ticks of warning. Below two thirds and one third it calls 1 small fiend of its place per hero (at least 3). It cannot be pushed, interrupted or netted; Taunt turns it. The arena does not lock.
+The boss sleeps in its arena and wakes when more than half of the standing, steered heroes are inside. It runs a **fixed cycle**, one attack every 150 ticks (120 below a third of its health), with 60 ticks of warning. Below two thirds and one third it calls 1 small fiend of its place per hero (at least 3). It cannot be pushed, interrupted or netted; Taunt turns it. The arena does not lock, but the boss stays in it and nothing hurts it while nobody is inside. Damage also grows with the party (`PACK_POWER`), like that of all fiends. What it has called goes with it.
 
 | Boss (floor) | Cycle, then repeat | Damage (before floor) |
 | --- | --- | --- |
 | Old Clapper (3), a walking bell | **Toll**: ring of radius 140 around itself. **Little bells**: circles of 40 on up to 3 heroes. Little bells again | 16, 10 |
 | Mother Morel (6), a mushroom matron | **Spore rain**: 5 circles of 50 that leave slow patches. **Root rush**: charge lane. **Stamp**: ring 120 | 10, 18, 14 |
-| The Hoarfrost Hog (9) | **Rush** three times, 60 ticks apart, each at another hero. **Icefall**: circles on every hero (max 8). **Stomp**: ring 160 | 18, 10, 16 |
+| The Hoarfrost Hog (9) | **Rush** three times, 120 ticks from one to the next, each at another hero. **Icefall**: circles on every hero (max 8). **Stomp**: ring 160 | 18, 10, 16 |
 
 `health = base x (1 + 0.7 x (N - 1))`, bases 2400 / 3600 / 5200. The floor health percent does not apply. N = living heroes in the arena at waking; it only rises when more arrive (current health keeps its share). Ring and circle damage hits everyone inside once.
 
@@ -82,11 +82,11 @@ Six heroes (2 of each class) should need 2 to 3 min per boss.
 
 Floor 10 is one plain square room of 720 x 720 units with nothing in it: no walls, doors, barrels, traps or packs, only the stairs up at its south end and the King asleep in the middle. He wakes like the other bosses and carries a shield of light. **While the shield is up nothing hurts him.** A puzzle takes it down while the fight goes on. The puzzle itself never hurts anybody, and a mistake costs a little time, not the round.
 
-**Five puzzles, one per run,** picked by the seed of the run. Eight round plates of radius 44 lie in a ring of radius 250 around the middle; which of them are used changes every round. The line stands at the top of the screen while the shield is up:
+**Five puzzles, one per run,** picked by the seed of the run. Eight round plates of radius 40 lie in a ring of radius 150 around him, so that all of them fit on the screen of somebody beside him (the minimap shows them too); which of them are used changes every round. The line stands at the top of the screen while the shield is up:
 
 | No. | Puzzle | The line on screen | Rule |
 | --- | --- | --- | --- |
-| 1 | Echo | Watch the plates light up, then step on them in the same order | `2 + round` plates light one after another, 45 ticks each. Then any hero steps on them in that order. A wrong plate goes back one step and shows the order again. It counts once per step onto it, after 20 ticks of standing there, so running across is no mistake |
+| 1 | Echo | Watch the plates light up, then step on them in the same order | `2 + round` plates light one after another, 45 ticks each. Then any hero steps on them in that order. A wrong plate goes back one step and shows the order again. It counts once per step onto it, after 48 ticks of standing there, longer than anybody takes to walk across |
 | 2 | Together | Stand on all glowing plates at the same time | `P` plates, held together for 90 ticks. Stepping off drains the progress, it is not lost at once |
 | 3 | Callings | Each glowing plate wants the class written on it | `P + 1` plates, each with the name and colour of a class that stands in the party. A hero of that class on it for 45 ticks lights it for good. When the last one of a class goes down, its plates ask for another class |
 | 4 | Embers | Beaten fiends drop embers: carry them to the glowing bowls before they go out | `P + round` embers to any of 3 bowls. Walk over an ember to take it, one per hero; it burns 900 ticks on the floor or in the hand. Whoever goes down drops theirs. More fiends come when neither fiend nor ember is left |
@@ -95,10 +95,11 @@ Floor 10 is one plain square room of 720 x 720 units with nothing in it: no wall
 `P = 1, 1, 2, 2, 3, 3, 4, 4, 5, 5` for 1 to 10 standing, steered heroes: about half the party solves, the other half fights. It follows the party at once when somebody goes down.
 
 - **The window.** When solved, the shield is down for 720 ticks (12 s): "His shield is broken: hit him!". The King sits dazed and does not attack. Then the next round starts. His health never drops past the end of a third (2/3, 1/3, 0) in one window; when it gets there early, the window ends at once. So there are always at least three rounds and a strong party cannot skip the puzzle.
-- **While the shield is up** he follows a cycle, one attack every 180 ticks: **Lantern fall** (circles of radius 40 on up to 3 heroes) and **Sweep** (a ring of radius 130 around himself). With puzzle 5 the hammer takes the place of both. Damage before the floor: 12, 16, hammer 16. Every 600 ticks he calls 1 small fiend per 2 heroes, at least 2, never more than 12 alive.
+- **While the shield is up** he follows a cycle, one attack every 180 ticks: **Lantern fall** (circles of radius 40 on up to 3 heroes) and **Sweep** (a ring of radius 100 around himself). With puzzle 5 the hammer takes the place of both. Damage before the floor: 12, 16, hammer 16. Every 600 ticks he calls 1 small fiend per 2 heroes, at least 2, never more than 12 alive.
 - **What each class is for.** Warriors taunt the fiends (and the hammer) away from the plates, Clerics keep those who stand still alive, Rangers thin out the fiends from a plate. None is needed: every class can do every part of every puzzle.
 - **Alone** there is one plate, two fiends and the second wind.
-- `health = 4200 x (1 + 0.7 x (N - 1))`, `N` as for the other bosses. Six heroes should need 3 to 6 min.
+- `health = 2600 x (1 + 0.7 x (N - 1))`, `N` as for the other bosses. Six heroes should need 3 to 6 min; bots need about six rounds.
+- Rounds get harder up to the third and stay there.
 
 **The special reward.** The team lead types it on the admin page (at most 80 characters, plain text: line breaks and control characters are taken out, and it is only ever shown as text). It can be changed until the run is won and holds for the whole session. Players are not told what it is until they have won: then it stands large on the end screen. The server sends it to players only in the `summary` of a won run. Empty: "Eternal glory, and the next round is on the team lead". Local play sets it with `?reward=...` in the address.
 
@@ -168,9 +169,9 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 | Drop | `owner`, `slot`, `rarity`, `ticks` |
 | Shot | `radius`, `kind` (spore, ring, patch), `damage` |
 | Kind tables | `behaviour`, per floor `health %`, `damage %` |
-| Messages | input: `boonChoice`; `self`: gear, boons, offer, speed, slow; `floor`: camp ticks, patches, own drops; `summary` |
+| Messages | `boon`; `self`: gear, boons, offer, speed (halved in a patch); `floor`: camp, drops; `hall`: the puzzle; `reward` (admin only); `summary` |
 
-`hashWorld` includes all of it; the protocol version goes up. Offers and drops come from the world's seeded generator. `MAX_SHOTS` rises to 16; the boss is listed first in the snapshot.
+`hashWorld` includes all of it; the protocol version goes up. Offers and drops come from the world's seeded generator. Puffcaps still stop at 8 shots, a boss's come on top; the boss is listed first in the snapshot.
 
 ## Ten heroes and network delay
 

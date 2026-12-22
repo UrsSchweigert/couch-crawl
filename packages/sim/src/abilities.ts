@@ -31,6 +31,7 @@ import {
   tauntTicks,
   volleyArrows,
 } from "./strength";
+import { isBoss } from "./bosses";
 import { useDoor } from "./doors";
 import { breakContainer } from "./loot";
 import { interrupt, nextId, taunt, type Enemy } from "./enemies";
@@ -49,6 +50,7 @@ export function tickTimers(hero: Hero): void {
   const down = (value: number): number => (value > 0 ? value - 1 : 0);
   hero.attackCooldown = down(hero.attackCooldown);
   hero.potionCooldown = down(hero.potionCooldown);
+  hero.slowTicks = down(hero.slowTicks);
   hero.shoutTicks = down(hero.shoutTicks);
   hero.actionTicks = down(hero.actionTicks);
   if (hero.actionTicks === 0) hero.action = Action.None;
@@ -307,11 +309,13 @@ function targetsHit(world: World, hero: Hero, range: number, cos: number): Enemy
 
 export function damageTarget(target: Enemy, amount: number, by: number): void {
   target.hitBy = by;
-  target.health = Math.max(target.health - amount, 0);
+  if (target.immune) return;
+  target.health = Math.max(target.health - amount, Math.min(target.least, target.health));
 }
 
 /** In steps shorter than the smallest radius, so a wall stops the push. */
 function push(room: Room, hero: Hero, target: Enemy): void {
+  if (isBoss(target.type)) return;
   const dx = target.x - hero.x;
   const dy = target.y - hero.y;
   const distance = Math.hypot(dx, dy);

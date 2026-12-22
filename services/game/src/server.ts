@@ -10,7 +10,7 @@
  */
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
-import { LAST_FLOOR, TICK_RATE, generateFloor } from "@couch-crawl/sim";
+import { FINAL_FLOOR, PUZZLES, TICK_RATE, generateFloor } from "@couch-crawl/sim";
 import { WebSocketServer } from "ws";
 import type { Plan } from "./limits";
 import { Session } from "./session";
@@ -42,7 +42,7 @@ export interface GameServerOptions {
    * session, one without it a trial.
    */
   createKey?: string;
-  /** Whether `POST /sessions?floor=N` may start on another floor than the surface. */
+  /** Whether `POST /sessions?floor=N&puzzle=N` may choose where the run starts. */
   devFloors?: boolean;
   /** Milliseconds, for the idle time in `/health`. */
   now?: () => number;
@@ -72,7 +72,11 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       .reduce((sum, session) => sum + session.players.size, 0);
   const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
 
-  const createSession = (plan: Plan, floor: number): { code: string; adminKey: string } => {
+  const createSession = (
+    plan: Plan,
+    floor: number,
+    puzzle: number,
+  ): { code: string; adminKey: string } => {
     let code: string;
     do {
       code = Array.from(
@@ -89,6 +93,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     const session = new Session(code, transport, seed, makeToken, adminKey, room);
     session.spawnPacks = true;
     session.plan = plan;
+    session.puzzle = puzzle;
     session.now = () => performance.now();
     sessions.set(code, session);
     emptySince.set(code, performance.now());
@@ -118,8 +123,11 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const idle = players > 0 ? 0 : Math.max(0, now() - lastBusy);
       json(200, { idleSeconds: Math.floor(idle / 1000), players });
     } else if (request.method === "POST" && request.url?.split("?")[0] === "/sessions") {
-      const wanted = Number(new URLSearchParams(request.url.split("?")[1]).get("floor"));
-      const known = Number.isInteger(wanted) && wanted > 0 && wanted <= LAST_FLOOR;
+      const params = new URLSearchParams(request.url.split("?")[1]);
+      const wanted = Number(params.get("floor"));
+      const asked = Number(params.get("puzzle"));
+      const puzzle = options.devFloors && asked >= 1 && asked <= PUZZLES ? Math.floor(asked) : 0;
+      const known = Number.isInteger(wanted) && wanted > 0 && wanted <= FINAL_FLOOR;
       const floor = options.devFloors && known ? wanted : 0;
       const given = request.headers["x-create-key"];
       let plan = options.plan ?? "trial";
@@ -139,7 +147,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         response.writeHead(503).end();
         return;
       }
-      const created = createSession(plan, floor);
+      const created = createSession(plan, floor, puzzle);
       if (isKeyless) keyless.add(created.code);
       json(201, created);
     } else {

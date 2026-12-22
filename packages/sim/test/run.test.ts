@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   ARENA,
+  EnemyState,
+  FINAL_FLOOR,
   LAST_FLOOR,
   RunResult,
   SECOND_WIND_TICKS,
@@ -93,11 +95,18 @@ describe("second wind", () => {
 });
 
 describe("the end of a run", () => {
-  it("is won behind the last floor", () => {
+  it("is won when the last boss is beaten, below the last floor", () => {
     const world = on(LAST_FLOOR);
+    world.bossesBeaten = 3;
     descend(world);
+    expect([world.room.level, world.result]).toEqual([FINAL_FLOOR, RunResult.None]);
+    world.campTicks = 0;
+    run(world, 1);
+    const king = world.enemies.find((e) => e.id === world.boss?.id)!;
+    Object.assign(king, { state: EnemyState.Walk, health: 0 });
+    run(world, 1);
     expect(world.result).toBe(RunResult.Won);
-    expect(summarise(world)).toMatchObject({ won: true, floor: 9, seconds: 1 });
+    expect(summarise(world)).toMatchObject({ won: true, floor: 10, bosses: 4 });
   });
 
   it("gives everybody an award of their own while there are some that fit", () => {
