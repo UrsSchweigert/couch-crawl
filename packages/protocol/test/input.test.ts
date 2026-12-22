@@ -11,7 +11,7 @@ import {
 } from "../src/index";
 
 describe("input packet", () => {
-  it("is exactly 16 bytes", () => {
+  it("is exactly 18 bytes", () => {
     const buffer = encodeInput({ seq: 1, stickX: 0, stickY: 0, buttons: 0 });
     expect(buffer.byteLength).toBe(INPUT_PACKET_BYTES);
   });
@@ -25,6 +25,31 @@ describe("input packet", () => {
     expect(result.packet.stickX).toBeCloseTo(0.5, 5);
     expect(result.packet.stickY).toBeCloseTo(-0.25, 5);
     expect(result.packet.buttons).toBe(buttons);
+  });
+
+  it("round-trips the aim direction and leaves it zero without one", () => {
+    for (const [aimX, aimY] of [
+      [1, 0],
+      [0, -1],
+      [-3, -4],
+    ] as const) {
+      const result = decodeInput(
+        encodeInput({ seq: 1, stickX: 0, stickY: 0, buttons: 0, aimX, aimY }),
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.packet.aimX).toBeCloseTo(aimX / Math.hypot(aimX, aimY), 3);
+      expect(result.packet.aimY).toBeCloseTo(aimY / Math.hypot(aimX, aimY), 3);
+    }
+    const none = decodeInput(encodeInput({ seq: 1, stickX: 1, stickY: 0, buttons: 0 }));
+    expect(none.ok && none.packet.aimX === 0 && none.packet.aimY === 0).toBe(true);
+  });
+
+  it("ignores the angle bytes when the aim flag is clear", () => {
+    const buffer = encodeInput({ seq: 1, stickX: 0, stickY: 0, buttons: 0 });
+    new DataView(buffer).setUint16(16, 12345, true);
+    const result = decodeInput(buffer);
+    expect(result.ok && result.packet.aimX === 0 && result.packet.aimY === 0).toBe(true);
   });
 
   it("clamps an oversized stick to the unit circle", () => {

@@ -4,6 +4,11 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-22 | Protocol 2: input packet is 18 bytes; the reserved byte became flags (bit 0: aim set) and a u16 aim angle was appended. Without aim the simulation applies aim assist | Aim needs only a direction | Low |
+| 2026-12-22 | Aim assist: nearest target within 240 units and 60 degrees of the facing direction | First balance guess, constants in `packages/sim/src/aim.ts` | Low |
+| 2026-12-22 | Controls use physical key codes; M switches keyboard and mouse scheme until there is a settings screen | Same key positions on QWERTZ and AZERTY | Low |
+| 2026-12-22 | M1 work started while M0-05 was blocked | The block was a repository setting, not code | Low |
+| 2026-12-22 | With the owner's go-ahead the agent enabled the CI, Deploy and mentions workflows, Dependabot alerts and approval for all outside contributors' workflow runs | Owner: "you can switch things on in github" and asked to protect the repo | Low |
 | 2026-12-22 | The agent may run `scripts/ship.sh` but not `git push`; `ship.sh` refuses to run if it differs from `origin/main`, and edits to it are denied in the agent settings | Owner asked the agent to ship by itself; the gate stays outside the agent's control | Low |
 | 2026-12-22 | Interactive sessions start in `acceptEdits` mode: file edits run without asking, other commands outside the allow list ask | The owner may be watching on their own computer; adjustable with `AGENT_PERMISSION_MODE` | Low |
 | 2026-12-22 | Scheduled cloud runs are off; `drive.yml` stays as a manual fallback without Blender | Two agents pushing to `main` at once would conflict | Low |

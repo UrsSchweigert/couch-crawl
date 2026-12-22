@@ -5,9 +5,9 @@
 
 export * from "./transport";
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 export const MAX_PLAYERS = 10;
-export const INPUT_PACKET_BYTES = 16;
+export const INPUT_PACKET_BYTES = 18;
 
 /** Button bit flags carried in every input packet. */
 export const Button = {
@@ -29,6 +29,9 @@ export interface InputPacket {
   stickX: number;
   stickY: number;
   buttons: ButtonMask;
+  /** Aim direction of the mouse scheme. Zero vector or absent: the simulation aims. */
+  aimX?: number;
+  aimY?: number;
 }
 
 export const NEUTRAL_INPUT: Readonly<InputPacket> = Object.freeze({
@@ -38,25 +41,36 @@ export const NEUTRAL_INPUT: Readonly<InputPacket> = Object.freeze({
   buttons: 0,
 });
 
+const FLAG_AIM = 1 << 0;
+const ANGLE_STEPS = 0x10000;
+
 /**
- * Binary layout (little endian, 16 bytes):
+ * Binary layout (little endian, 18 bytes):
  *   0  u8   protocol version
- *   1  u8   reserved (0)
+ *   1  u8   flags (bit 0: aim angle is set)
  *   2  u16  buttons
  *   4  u32  seq
  *   8  f32  stickX
  *   12 f32  stickY
+ *   16 u16  aim angle, full turn = 65536
  */
 export function encodeInput(packet: InputPacket): ArrayBuffer {
   const buffer = new ArrayBuffer(INPUT_PACKET_BYTES);
   const view = new DataView(buffer);
   const stick = clampStick(packet.stickX, packet.stickY);
+  const aimX = packet.aimX ?? 0;
+  const aimY = packet.aimY ?? 0;
+  const hasAim = Number.isFinite(aimX) && Number.isFinite(aimY) && (aimX !== 0 || aimY !== 0);
   view.setUint8(0, PROTOCOL_VERSION);
-  view.setUint8(1, 0);
+  view.setUint8(1, hasAim ? FLAG_AIM : 0);
   view.setUint16(2, packet.buttons & 0xffff, true);
   view.setUint32(4, packet.seq >>> 0, true);
   view.setFloat32(8, stick.x, true);
   view.setFloat32(12, stick.y, true);
+  if (hasAim) {
+    const turns = Math.atan2(aimY, aimX) / (Math.PI * 2);
+    view.setUint16(16, Math.round(turns * ANGLE_STEPS) & 0xffff, true);
+  }
   return buffer;
 }
 
@@ -72,6 +86,8 @@ export function decodeInput(buffer: ArrayBuffer): DecodeResult {
   const rawY = view.getFloat32(12, true);
   if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) return { ok: false, reason: "nan" };
   const stick = clampStick(rawX, rawY);
+  const hasAim = (view.getUint8(1) & FLAG_AIM) !== 0;
+  const angle = (view.getUint16(16, true) / ANGLE_STEPS) * Math.PI * 2;
   return {
     ok: true,
     packet: {
@@ -79,6 +95,8 @@ export function decodeInput(buffer: ArrayBuffer): DecodeResult {
       stickX: stick.x,
       stickY: stick.y,
       buttons: view.getUint16(2, true),
+      aimX: hasAim ? Math.cos(angle) : 0,
+      aimY: hasAim ? Math.sin(angle) : 0,
     },
   };
 }

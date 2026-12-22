@@ -3,10 +3,10 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M0 Foundation
-- **Last completed task:** M0-08 rename to apps/game
-- **Next task:** M0-05 (#1): verify workflows after this run is pushed; then the M0 gate
-- **Playtest URL:** not deployed yet (GitHub Pages; see `ops/HUMAN_TODO.md`)
-- **Blockers:** GitHub Pages is not enabled (deploy fails). Otherwise none for M0. Later: AWS account (needed for the M1 human gate), PixelLab and fal.ai secrets, payment account, Apple and Google Play setup (see `ops/HUMAN_TODO.md`)
+- **Last completed task:** M1-01 input schemes and aim assist (#5)
+- **Next task:** M1-02 game server (#6)
+- **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
+- **Blockers:** none for M1 until the AWS account (M1-18 and the human gate). The M0 gate can be checked once M0-05 (#1) is closed. No `~/.config/couch-crawl/env` yet, so art tasks use placeholders
 
 ## Premise change on 2026-12-21
 
@@ -14,7 +14,7 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 
 ## What exists
 
-- `packages/protocol`: 16-byte input packet, button flags, player colours, tests
+- `packages/protocol`: 18-byte input packet (protocol 2, with aim direction), button flags, player colours, tests
 - `packages/sim`: seeded RNG, fixed-tick world, up to 10 heroes moving in an arena, determinism tests
 - `packages/protocol`: also the `Transport` interface with an in-memory network (M0-07)
 - `apps/game`: Phaser 4 page that runs and draws the simulation; keyboard hero plus bots. Becomes the game app (client of the game server, plus local mode)

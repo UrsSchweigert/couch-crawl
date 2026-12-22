@@ -1,4 +1,5 @@
 import { MAX_PLAYERS, clampStick, type InputPacket } from "@couch-crawl/protocol";
+import { assistAim, type Target } from "./aim";
 import { Rng } from "./rng";
 
 /** Simulation updates per second. Rendering interpolates between ticks. */
@@ -21,6 +22,9 @@ export interface Hero {
   /** Unit vector of the last non-zero move direction. */
   facingX: number;
   facingY: number;
+  /** Unit vector attacks and skills go towards: the mouse aim, or aim assist. */
+  aimX: number;
+  aimY: number;
   health: number;
 }
 
@@ -30,9 +34,12 @@ export interface World {
   rng: Rng;
   /** Indexed by slot; `undefined` means the slot is free. */
   heroes: (Hero | undefined)[];
+  /** What aim assist can lock onto. Filled once enemies exist (M1-09). */
+  enemies: Target[];
 }
 
-export type Inputs = ReadonlyMap<number, Pick<InputPacket, "stickX" | "stickY" | "buttons">>;
+export type HeroInput = Pick<InputPacket, "stickX" | "stickY" | "buttons" | "aimX" | "aimY">;
+export type Inputs = ReadonlyMap<number, HeroInput>;
 
 export function createWorld(seed: number): World {
   return {
@@ -40,6 +47,7 @@ export function createWorld(seed: number): World {
     tick: 0,
     rng: new Rng(seed),
     heroes: new Array<Hero | undefined>(MAX_PLAYERS).fill(undefined),
+    enemies: [],
   };
 }
 
@@ -57,7 +65,16 @@ export function addHero(world: World, requestedSlot?: number): number {
   // Spawn near the centre with a small seeded offset so heroes do not stack.
   const x = ARENA_WIDTH / 2 + world.rng.range(-40, 40);
   const y = ARENA_HEIGHT / 2 + world.rng.range(-40, 40);
-  world.heroes[slot] = { slot, x, y, facingX: 0, facingY: 1, health: HERO_MAX_HEALTH };
+  world.heroes[slot] = {
+    slot,
+    x,
+    y,
+    facingX: 0,
+    facingY: 1,
+    aimX: 0,
+    aimY: 1,
+    health: HERO_MAX_HEALTH,
+  };
   return slot;
 }
 
@@ -73,12 +90,13 @@ export function heroCount(world: World): number {
   return count;
 }
 
+const NEUTRAL: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
+
 /** Advances the world by exactly one tick. Missing inputs count as a neutral stick. */
 export function step(world: World, inputs: Inputs): void {
   for (const hero of world.heroes) {
     if (hero === undefined) continue;
-    const input = inputs.get(hero.slot);
-    if (input === undefined) continue;
+    const input = inputs.get(hero.slot) ?? NEUTRAL;
     const stick = clampStick(input.stickX, input.stickY);
     const length = Math.hypot(stick.x, stick.y);
     if (length > 0) {
@@ -95,6 +113,7 @@ export function step(world: World, inputs: Inputs): void {
       HERO_RADIUS,
       ARENA_HEIGHT - HERO_RADIUS,
     );
+    applyAim(hero, input, world.enemies);
   }
   world.tick++;
 }
@@ -121,9 +140,28 @@ export function hashWorld(world: World): number {
     mix(Math.round(hero.y * 1000));
     mix(Math.round(hero.facingX * 1000));
     mix(Math.round(hero.facingY * 1000));
+    mix(Math.round(hero.aimX * 1000));
+    mix(Math.round(hero.aimY * 1000));
     mix(hero.health);
   }
+  for (const enemy of world.enemies) {
+    mix(enemy.id);
+    mix(Math.round(enemy.x * 1000));
+    mix(Math.round(enemy.y * 1000));
+  }
   return hash >>> 0;
+}
+
+function applyAim(hero: Hero, input: HeroInput, targets: readonly Target[]): void {
+  const x = input.aimX ?? 0;
+  const y = input.aimY ?? 0;
+  const length = Math.hypot(x, y);
+  const aim =
+    length > 0 && Number.isFinite(length)
+      ? { x: x / length, y: y / length }
+      : assistAim(hero, targets);
+  hero.aimX = aim.x;
+  hero.aimY = aim.y;
 }
 
 function clamp(value: number, min: number, max: number): number {

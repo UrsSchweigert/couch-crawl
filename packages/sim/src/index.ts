@@ -1,3 +1,4 @@
+export { AIM_ASSIST_HALF_ANGLE, AIM_ASSIST_RANGE, assistAim, type Target } from "./aim";
 export { Rng } from "./rng";
 export {
   ARENA_HEIGHT,
@@ -14,6 +15,7 @@ export {
   removeHero,
   step,
   type Hero,
+  type HeroInput,
   type Inputs,
   type World,
 } from "./world";

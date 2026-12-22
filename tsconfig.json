@@ -14,5 +14,5 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["packages/*/src", "packages/*/test", "apps/*/src", "tools/**/*.ts"]
+  "include": ["packages/*/src", "packages/*/test", "apps/*/src", "apps/*/test", "tools/**/*.ts"]
 }
