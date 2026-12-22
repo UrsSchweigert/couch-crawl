@@ -22,8 +22,14 @@ else
 fi
 export VITE_SERVER_URL="${VITE_SERVER_URL:-https://game.$SITE}"
 
-npm run build -w @couch-crawl/game -- --outDir "$out/site" --emptyOutDir
+# The game's build is two vite runs, so an --outDir would reach only the second: copy instead.
+npm run build -w @couch-crawl/game
+mkdir -p "$out/site"
+cp -R apps/game/dist/. "$out/site/"
 npm run build -w @couch-crawl/admin -- --outDir "$out/site/admin" --emptyOutDir
+for page in index.html gallery.html admin/index.html; do
+  [ -f "$out/site/$page" ] || { echo "the build has no $page" >&2; exit 1; }
+done
 
 # The server as one file: nothing to install on the machine. esbuild comes with vite and tsx.
 mkdir -p "$out/server"
