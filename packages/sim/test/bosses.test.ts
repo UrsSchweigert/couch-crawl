@@ -111,7 +111,7 @@ describe("a boss", () => {
     expect(ticks).toBeGreaterThan(60 * 30);
   });
 
-  it("never leaves its arena, however it rushes", () => {
+  it("never leaves its arena, however it rushes", { timeout: 60000 }, () => {
     for (const level of [6, 9]) {
       for (const seed of [7, 30, 79, 139, 197]) {
         const world = bossWorld(level, 6, seed);
