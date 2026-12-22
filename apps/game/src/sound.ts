@@ -1,9 +1,10 @@
 /**
- * Plays the sound effects with the Web Audio API. The game calls `frame` once per drawn
+ * Plays the sound effects and the music with the Web Audio API. The game calls `frame` once per drawn
  * frame; everything else it does itself: audio starts with the first click or key (browsers
  * allow nothing earlier), M mutes and is remembered, and buttons on the page click. Recorded
  * clips load then too; until one is there, or if it fails, the synthesised sound plays.
  */
+import { Music } from "./music";
 import {
   CALLS,
   CLIP_FAMILIES,
@@ -53,6 +54,9 @@ export class GameAudio {
   private reverb: AudioNode | undefined;
   private context: AudioContext | undefined;
   private output: AudioNode | undefined;
+  private music: Music | undefined;
+  /** Mutes the music, of which some is always scheduled ahead. */
+  private musicSwitch: GainNode | undefined;
   private readonly buffers = new Map<SoundName, AudioBuffer>();
   /** Decoded clips by path. */
   private readonly clips = new Map<string, AudioBuffer>();
@@ -89,11 +93,23 @@ export class GameAudio {
     void this.context?.close();
     this.context = undefined;
     this.reverb = undefined;
+    this.music = undefined;
+    this.musicSwitch = undefined;
     this.buffers.clear();
     this.clips.clear();
     this.started.clear();
     this.turns.clear();
     this.voices = [];
+  }
+
+  /**
+   * Call once per drawn frame with the floor the party is on; undefined before there is one.
+   * Someone who has muted the game does not load the music either.
+   */
+  floor(level: number | undefined): void {
+    this.echo = (level ?? 1) > 0;
+    if (level === undefined || this.muted || this.context?.state !== "running") return;
+    this.music?.update(level);
   }
 
   /** Call once per drawn frame with what the screen shows. */
@@ -144,6 +160,7 @@ export class GameAudio {
 
   toggleMute(): void {
     this.muted = !this.muted;
+    if (this.musicSwitch) this.musicSwitch.gain.value = this.muted ? 0 : 1;
     try {
       this.storage().setItem(MUTED_STORE, this.muted ? "1" : "0");
     } catch {
@@ -189,6 +206,10 @@ export class GameAudio {
         this.output = master;
         this.reverb = stoneRoom(this.context, master);
         this.loadClips(this.context);
+        this.musicSwitch = this.context.createGain();
+        this.musicSwitch.gain.value = this.muted ? 0 : 1;
+        this.musicSwitch.connect(master);
+        this.music = new Music(this.context, this.musicSwitch, this.load);
       }
       // Also after the system interrupted it: every gesture tries again.
       if (this.context.state !== "running") void this.context.resume().catch(() => {});

@@ -620,7 +620,7 @@ class GameScene extends Phaser.Scene {
       enemies.filter((e) => e.elite && e.state !== EnemyState.Dying),
     );
     const { gold, items } = this.lootState();
-    this.audio.echo = (this.room().level ?? 1) > 0;
+    this.audio.floor(this.room().level);
     this.audio.frame({
       floor: this.room().walls,
       ownSlot,

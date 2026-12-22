@@ -4,6 +4,7 @@ import { Action, EnemyState, EnemyType } from "@couch-crawl/sim";
 import manifest from "../../../tools/audio/manifest.json" with { type: "json" };
 import { checkAll, measure, problems } from "../../../tools/audio/loudness";
 import { CALL_REPEAT_SECONDS, GameAudio, MAX_FIEND_VOICES, MAX_VOICES } from "../src/sound";
+import { musicPath, trackFor } from "../src/music";
 import { CLIP_FAMILIES, type ClipFamily, clipFamily, clipPath } from "../src/soundClips";
 import { HEARING_RANGE, SoundWatcher, type SoundFrame } from "../src/soundEvents";
 import { SOUND_NAMES, renderSound } from "../src/soundSynth";
@@ -159,7 +160,10 @@ function fakeContext() {
   /** The length in samples of each sound, or the path of each clip. */
   const played: (number | string)[] = [];
   const gains: { gain: { value: number } }[] = [];
-  const node = () => ({ gain: { value: 1 }, connect: (to: unknown) => to });
+  const node = () => ({
+    gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {} },
+    connect: (to: unknown) => to,
+  });
   const context = {
     state: "suspended",
     currentTime: 0,
@@ -175,8 +179,10 @@ function fakeContext() {
       gains.push(made);
       return made;
     },
-    decodeAudioData: (bytes: ArrayBuffer) =>
-      Promise.resolve({ path: new TextDecoder().decode(bytes), duration: 0.5 }),
+    decodeAudioData: (bytes: ArrayBuffer) => {
+      const path = new TextDecoder().decode(bytes);
+      return Promise.resolve({ path, duration: path.includes("music") ? 60 : 0.5 });
+    },
     createDynamicsCompressor: node,
     createBuffer: (_: number, length: number) => {
       const data = new Float32Array(length);
@@ -187,6 +193,7 @@ function fakeContext() {
         ...node(),
         buffer: undefined as { length?: number; path?: string } | undefined,
         start: () => played.push(source.buffer!.path ?? source.buffer!.length!),
+        stop() {},
       };
       return source;
     },
@@ -368,6 +375,43 @@ describe("clips", () => {
     await loaded();
     audio.play("swing");
     expect(played).toHaveLength(0);
+  });
+});
+
+describe("music in the game", () => {
+  it("starts with the first key and a floor, and M silences what is scheduled", async () => {
+    const { make, played, press, gains } = setup(bytes);
+    const audio = make();
+    audio.floor(0);
+    press("KeyW");
+    audio.floor(undefined);
+    await loaded();
+    expect(played).toHaveLength(0);
+    audio.floor(0);
+    await loaded();
+    audio.floor(0);
+    expect(played).toEqual([musicPath(trackFor(0))]);
+    expect(audio.echo).toBe(false);
+    // Made on unlock, before the gain of any round: the only one that M turns off.
+    expect(gains.filter((g) => g.gain.value === 0)).toHaveLength(0);
+    press("KeyM");
+    expect(gains.filter((g) => g.gain.value === 0)).toHaveLength(1);
+    press("KeyM");
+    expect(gains.filter((g) => g.gain.value === 0)).toHaveLength(0);
+  });
+
+  it("is not loaded for someone who has muted the game", async () => {
+    const asked: string[] = [];
+    const { make, press } = setup((path) => (asked.push(path), bytes(path)));
+    const audio = make();
+    press("KeyM");
+    audio.floor(1);
+    expect(audio.echo).toBe(true);
+    await loaded();
+    expect(asked).not.toContain(musicPath(trackFor(1)));
+    press("KeyM");
+    audio.floor(1);
+    expect(asked).toContain(musicPath(trackFor(1)));
   });
 });
 
