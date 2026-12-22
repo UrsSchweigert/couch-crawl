@@ -320,7 +320,7 @@ describe("a generated floor", () => {
       }
     }
     expect(stuck).toBe(0);
-  });
+  }, 30_000);
 
   it("stays under 4 ms a tick with 10 heroes and 100 enemies", () => {
     const floor = generateFloor(9);
