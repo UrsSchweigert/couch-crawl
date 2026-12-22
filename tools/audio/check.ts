@@ -17,20 +17,24 @@ for (const r of reports) {
 }
 let failed = reports.some((r) => r.problems.length > 0);
 
-/** The longest fiend clip, in seconds. */
+/** The longest clip of a fiend and of a boss, in seconds. */
 const MAX_CLIP_SECONDS = 1.5;
-// Only the fiend clips; the older ones are as they came. Decoding needs macOS `afconvert`.
+const MAX_BOSS_SECONDS = 2.8;
+// Only the clips of fiends and bosses; the older ones are as they came. Decoding needs macOS `afconvert`.
 if (process.platform === "darwin") {
   const scratch = mkdtempSync(join(tmpdir(), "cc-audio-"));
   const wav = join(scratch, "clip.wav");
   for (const [family, { variants }] of Object.entries(CLIP_FAMILIES)) {
-    if (!/^(mudling|puffcap|boulderback)-/.test(family)) continue;
+    const voice =
+      /^(mudling|puffcap|boulderback|bramblet|bogbelly|stumphorn|frostling|rimespitter|snowroller)-/;
+    const boss = /^(clapper|morel|hog|finalboss)-/.test(family);
+    if (!boss && !voice.test(family)) continue;
     for (let variant = 0; variant < variants; variant++) {
       const path = clipPath(family as ClipFamily, variant);
       const file = fileURLToPath(new URL(`../../apps/game/public/${path}`, import.meta.url));
       execFileSync("afconvert", ["-f", "WAVE", "-d", "LEI16", "-c", "1", file, wav]);
       const { samples, rate } = readWav(readFileSync(wav));
-      const found = problems(measure(samples, rate), MAX_CLIP_SECONDS);
+      const found = problems(measure(samples, rate), boss ? MAX_BOSS_SECONDS : MAX_CLIP_SECONDS);
       if (found.length === 0) continue;
       console.log(`${path}  ${found.join(", ")}`);
       failed = true;

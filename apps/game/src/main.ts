@@ -1023,7 +1023,7 @@ class GameScene extends Phaser.Scene {
     const { gold } = this.lootState();
     const gear = this.ownGear();
     this.showGear(gear);
-    // The bosses have no voice of their own yet: they borrow one, and warn with it.
+    // The effects know the fiends of the Crypt only: the others borrow their shapes.
     const voices = enemies.map((e) => ({
       ...e,
       type: voiceOf(e.type),
@@ -1034,7 +1034,7 @@ class GameScene extends Phaser.Scene {
       floor: this.room().walls,
       ownSlot,
       heroes: views,
-      enemies: voices,
+      enemies,
       gold,
       gear: gear.reduce((sum, rarity) => sum + rarity, 0),
       exitOpen: this.exitOpen(),

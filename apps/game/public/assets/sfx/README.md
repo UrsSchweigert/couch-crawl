@@ -1,15 +1,18 @@
 # Combat sound clips
 
-Two sources: the fiend clips (`mudling-`, `puffcap-`, `boulderback-`) and the `taunt-` screams,
+Two sources: the clips of the fiends (`mudling-`, `puffcap-`, `boulderback-`, `bramblet-`,
+`bogbelly-`, `stumphorn-`, `frostling-`, `rimespitter-`, `snowroller-`) and bosses (`clapper-`,
+`morel-`, `hog-`, `finalboss-`) and the `taunt-` screams,
 generated for this game, and the rest, from another project of the owner.
 
-## Fiend clips
+## Fiend and boss clips
 
 - Generator: ElevenLabs Sound Effects v2 through fal.ai, endpoint `fal-ai/elevenlabs/sound-effects/v2`
 - Generated: 2026-12-22
 - Prompts and settings: `tools/fal/prompts.json` (`prompt_influence` 0.6, `mp3_44100_128`); input was text only
 - Processing: silence trimmed at both ends, short fades, loudest 50 ms set to about -16 dBFS with
-  a -2 dBFS peak ceiling, mono, re-encoded with LAME at 80 kbit/s. `npm run audio:check` measures
+  a -2 dBFS peak ceiling, mono, re-encoded with LAME at 80 kbit/s. In the clips of the newer fiends and of the bosses the
+  peaks are bent softly under the ceiling, so that they reach the same loudness. `npm run audio:check` measures
   them on macOS. Nobody has listened to them yet.
 - Licence: to be confirmed before the game is sold (fal.ai and ElevenLabs terms; see below)
 
@@ -43,7 +46,10 @@ non-commercial only. The plan of that account has not been confirmed (`ops/HUMAN
 
 `apps/game/src/soundClips.ts` maps sounds to families: `sword-slash` own attack, `hero-hurt`
 own hero hurt, `heal-bloom` own hero healed, `taunt` a Warrior taunting (own or near), `win-pop` floor cleared, `game-over` party down,
-and per fiend `-notice`, `-windup`, `-attack`, `-hit`, `-death`, plus `boulderback-charge`.
+and per fiend `-notice`, `-windup`, `-attack`, `-hit`, `-death`, plus `-charge` for the three that
+charge. Bosses have `-notice` (wakes), `-windup`, `-attack` and `-death`, `morel` and `hog` also
+`-charge`, `finalboss` also `-shield` (his shield goes up again); a blow on a boss is synthesised.
+Boss clips are loaded only when the boss is there.
 Files are `<family>-<variant>.mp3`.
 
 ## Prompts

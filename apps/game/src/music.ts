@@ -1,6 +1,6 @@
 /**
- * The background music: one track per floor, looped by cross-fading its end into its start,
- * and faded over when the floor changes. No Phaser, so it is tested in Node.
+ * The background music: one track per place, looped by cross-fading its end into its start,
+ * and faded over when the place changes or a boss fight starts and ends. No Phaser, so it is tested in Node.
  */
 
 /** Seconds over which a track meets its own start, or gives way to the next one. */
@@ -12,9 +12,14 @@ const AHEAD = 2;
 
 const DUNGEON = ["dungeon-3", "dungeon-1", "dungeon-2"] as const;
 
-/** The track of a floor; 0 is the surface. */
-export function trackFor(level: number): string {
-  return level <= 0 ? "surface-3" : DUNGEON[(level - 1) % DUNGEON.length]!;
+/** A boss that is awake and alive: the King has music of his own. */
+export type Fight = "boss" | "final";
+const FIGHTS: Record<Fight, string> = { boss: "boss-1", final: "finale-1" };
+
+/** The track of a floor, three floors to a place; 0 is the surface. */
+export function trackFor(level: number, fight?: Fight): string {
+  if (fight) return FIGHTS[fight];
+  return level <= 0 ? "surface-3" : DUNGEON[Math.floor((level - 1) / 3) % DUNGEON.length]!;
 }
 
 export const musicPath = (track: string): string => `assets/music/${track}.m4a`;
@@ -39,9 +44,9 @@ export class Music {
     private readonly load: (path: string) => Promise<ArrayBuffer>,
   ) {}
 
-  /** Call once per drawn frame with the floor the party is on. */
-  update(level: number): void {
-    this.wanted = trackFor(level);
+  /** Call once per drawn frame with the floor the party is on and the fight there, if any. */
+  update(level: number, fight?: Fight): void {
+    this.wanted = trackFor(level, fight);
     const now = this.context.currentTime;
     const buffer = this.buffer(this.wanted);
     // The old track plays on until the new one has loaded.

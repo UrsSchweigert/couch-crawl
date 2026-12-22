@@ -4,14 +4,17 @@
  * allow nothing earlier), M mutes and is remembered, and buttons on the page click. Recorded
  * clips load then too; until one is there, or if it fails, the synthesised sound plays.
  */
-import { Music } from "./music";
+import { EnemyState, EnemyType, isBoss } from "@couch-crawl/sim";
+import { type Fight, Music } from "./music";
 import {
   CALLS,
   CLIP_FAMILIES,
+  bossFamilies,
   type ClipFamily,
   clipFamily,
   clipPath,
   type CueName,
+  isBossFamily,
   isCall,
 } from "./soundClips";
 import { SoundWatcher, type SoundFrame } from "./soundEvents";
@@ -25,7 +28,7 @@ const REPEAT_SECONDS = 0.06;
 /** Roars are long: a pack of Boulderbacks roars once. */
 const ROAR_REPEAT_SECONDS = 1.2;
 /** A hundred fiends notice, wind up and strike: each kind is heard this often at most. */
-export const CALL_REPEAT_SECONDS = { notice: 1.5, windup: 0.5, attack: 0.15 } as const;
+export const CALL_REPEAT_SECONDS = { notice: 1.5, windup: 0.5, attack: 0.15, shield: 1 } as const;
 /** Sounds at once; a further one is left out, so that a big fight does not become noise. */
 export const MAX_VOICES = 10;
 /** Of those, at most this many from fiends: the players' own sounds stay audible. */
@@ -65,6 +68,9 @@ export class GameAudio {
   private readonly turns = new Map<ClipFamily, number>();
   private voices: { end: number; fiend: boolean }[] = [];
   private readonly watcher = new SoundWatcher();
+  private fight: Fight | undefined;
+  /** Paths of clips asked for already. */
+  private readonly asked = new Set<string>();
   private readonly target: EventTarget;
   private readonly createContext: () => AudioContext;
   private readonly storage: NonNullable<SoundSetup["storage"]>;
@@ -97,6 +103,7 @@ export class GameAudio {
     this.musicSwitch = undefined;
     this.buffers.clear();
     this.clips.clear();
+    this.asked.clear();
     this.started.clear();
     this.turns.clear();
     this.voices = [];
@@ -109,11 +116,19 @@ export class GameAudio {
   floor(level: number | undefined): void {
     this.echo = (level ?? 1) > 0;
     if (level === undefined || this.muted || this.context?.state !== "running") return;
-    this.music?.update(level);
+    this.music?.update(level, this.fight);
   }
 
   /** Call once per drawn frame with what the screen shows. */
   frame(frame: SoundFrame): void {
+    this.fight = undefined;
+    for (const { type, state } of frame.enemies) {
+      if (!isBoss(type)) continue;
+      // It sleeps until the party comes: time enough to load its voice.
+      if (this.context) this.loadClips(this.context, bossFamilies(type));
+      if (frame.over || state === EnemyState.Asleep || state === EnemyState.Dying) continue;
+      this.fight = type === EnemyType.King ? "final" : "boss";
+    }
     for (const { name, gain, fiend } of this.watcher.watch(frame)) this.play(name, gain, fiend);
   }
 
@@ -135,7 +150,10 @@ export class GameAudio {
     if (now - (this.started.get(key) ?? -Infinity) < repeat) return;
     const isFiend = FIEND_SOUNDS.includes(name);
     this.voices = this.voices.filter((voice) => voice.end > now);
-    if (!VITAL_SOUNDS.includes(name)) {
+    // What a boss does is never left out, but for the blows it takes.
+    const vital =
+      VITAL_SOUNDS.includes(name) || (name !== "hit" && fiend !== undefined && isBoss(fiend));
+    if (!vital) {
       if (this.voices.length >= MAX_VOICES) return;
       if (isFiend && this.voices.filter((v) => v.fiend).length >= MAX_FIEND_VOICES) return;
     }
@@ -171,10 +189,12 @@ export class GameAudio {
     }
   }
 
-  private loadClips(context: AudioContext): void {
-    for (const [family, { variants }] of Object.entries(CLIP_FAMILIES)) {
-      for (let variant = 0; variant < variants; variant++) {
-        const path = clipPath(family as ClipFamily, variant);
+  private loadClips(context: AudioContext, families: readonly ClipFamily[]): void {
+    for (const family of families) {
+      for (let variant = 0; variant < CLIP_FAMILIES[family].variants; variant++) {
+        const path = clipPath(family, variant);
+        if (this.asked.has(path)) continue;
+        this.asked.add(path);
         this.load(path)
           .then((bytes) => context.decodeAudioData(bytes))
           .then((buffer) => {
@@ -208,7 +228,11 @@ export class GameAudio {
         master.connect(limiter).connect(this.context.destination);
         this.output = master;
         this.reverb = stoneRoom(this.context, master);
-        this.loadClips(this.context);
+        const families = Object.keys(CLIP_FAMILIES) as ClipFamily[];
+        this.loadClips(
+          this.context,
+          families.filter((family) => !isBossFamily(family)),
+        );
         this.musicSwitch = this.context.createGain();
         this.musicSwitch.gain.value = this.muted ? 0 : 1;
         this.musicSwitch.connect(master);

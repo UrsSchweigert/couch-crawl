@@ -37,16 +37,18 @@ function fake(): {
 const settled = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
 
 describe("music", () => {
-  it("has a track for every floor, and the file is there", () => {
+  it("has a track for every place, and the file is there", () => {
     expect(trackFor(0)).toBe("surface-3");
-    expect([1, 2, 3, 4].map(trackFor)).toEqual([
-      "dungeon-3",
-      "dungeon-1",
-      "dungeon-2",
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((level) => trackFor(level))).toEqual([
+      ...Array(3).fill("dungeon-3"),
+      ...Array(3).fill("dungeon-1"),
+      ...Array(3).fill("dungeon-2"),
       "dungeon-3",
     ]);
-    for (let level = 0; level < 4; level++) {
-      expect(existsSync(`apps/game/public/${musicPath(trackFor(level))}`)).toBe(true);
+    expect(trackFor(3, "boss")).toBe("boss-1");
+    expect(trackFor(10, "final")).toBe("finale-1");
+    for (const track of [0, 1, 4, 7].map((l) => trackFor(l)).concat("boss-1", "finale-1")) {
+      expect(existsSync(`apps/game/public/${musicPath(track)}`)).toBe(true);
     }
   });
 

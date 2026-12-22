@@ -3,11 +3,45 @@
  * licence in the README there). A sound without a family is always synthesised, and so is one
  * whose clip is not loaded; a fiend's calls (`CALLS`) are silent then. No DOM or Phaser imports, so it is tested in Node.
  */
-import { EnemyType } from "@couch-crawl/sim";
+import { EnemyType, isBoss } from "@couch-crawl/sim";
 import type { SoundName } from "./soundSynth";
 
 /** `gain` sets the families against each other; the files are equally loud but for the taunt. */
-export const CLIP_FAMILIES = {
+/** A fiend's six-or-five sounds, at the same gains for all of them. */
+const GAINS = {
+  notice: 0.4,
+  windup: 0.45,
+  attack: 0.55,
+  hit: 0.6,
+  death: 0.7,
+  charge: 0.55,
+  /** The bosses are louder than what they call. */
+  shield: 0.7,
+} as const;
+type Deed = keyof typeof GAINS;
+
+const FIEND_DEEDS = ["notice", "windup", "attack", "hit", "death"] as const;
+const BOSS_DEEDS = ["notice", "windup", "attack", "death"] as const;
+
+/** The voice of each fiend and boss, by `EnemyType`, and what it is heard doing. */
+const VOICES = {
+  [EnemyType.Mudling]: ["mudling", FIEND_DEEDS],
+  [EnemyType.Puffcap]: ["puffcap", FIEND_DEEDS],
+  [EnemyType.Boulderback]: ["boulderback", [...FIEND_DEEDS, "charge"]],
+  [EnemyType.Bramblet]: ["bramblet", FIEND_DEEDS],
+  [EnemyType.Bogbelly]: ["bogbelly", FIEND_DEEDS],
+  [EnemyType.Stumphorn]: ["stumphorn", [...FIEND_DEEDS, "charge"]],
+  [EnemyType.Frostling]: ["frostling", FIEND_DEEDS],
+  [EnemyType.RimeSpitter]: ["rimespitter", FIEND_DEEDS],
+  [EnemyType.Snowroller]: ["snowroller", [...FIEND_DEEDS, "charge"]],
+  [EnemyType.Clapper]: ["clapper", BOSS_DEEDS],
+  [EnemyType.Morel]: ["morel", [...BOSS_DEEDS, "charge"]],
+  [EnemyType.Hog]: ["hog", [...BOSS_DEEDS, "charge"]],
+  [EnemyType.King]: ["finalboss", [...BOSS_DEEDS, "shield"]],
+} as const;
+type Voice = (typeof VOICES)[keyof typeof VOICES][0];
+
+const OWN_FAMILIES = {
   "sword-slash": { variants: 3, gain: 0.45 },
   "hero-hurt": { variants: 3, gain: 1 },
   "heal-bloom": { variants: 3, gain: 0.7 },
@@ -15,27 +49,31 @@ export const CLIP_FAMILIES = {
   taunt: { variants: 3, gain: 0.5 },
   "win-pop": { variants: 1, gain: 0.8 },
   "game-over": { variants: 1, gain: 0.9 },
-  "mudling-notice": { variants: 3, gain: 0.4 },
-  "mudling-windup": { variants: 3, gain: 0.45 },
-  "mudling-attack": { variants: 3, gain: 0.55 },
-  "mudling-hit": { variants: 3, gain: 0.6 },
-  "mudling-death": { variants: 3, gain: 0.7 },
-  "puffcap-notice": { variants: 3, gain: 0.4 },
-  "puffcap-windup": { variants: 3, gain: 0.45 },
-  "puffcap-attack": { variants: 3, gain: 0.55 },
-  "puffcap-hit": { variants: 3, gain: 0.6 },
-  "puffcap-death": { variants: 3, gain: 0.7 },
-  "boulderback-notice": { variants: 3, gain: 0.4 },
-  "boulderback-windup": { variants: 3, gain: 0.45 },
-  "boulderback-attack": { variants: 3, gain: 0.55 },
-  "boulderback-hit": { variants: 3, gain: 0.6 },
-  "boulderback-death": { variants: 3, gain: 0.7 },
-  "boulderback-charge": { variants: 3, gain: 0.55 },
-} as const;
-export type ClipFamily = keyof typeof CLIP_FAMILIES;
+};
+
+export type ClipFamily = keyof typeof OWN_FAMILIES | `${Voice}-${Deed}`;
+
+/** `gain` sets the families against each other; the files are equally loud but for the taunt. */
+export const CLIP_FAMILIES = {
+  ...OWN_FAMILIES,
+  ...Object.fromEntries(
+    Object.values(VOICES).flatMap(([voice, deeds]) =>
+      deeds.map((deed) => [`${voice}-${deed}`, { variants: 3, gain: GAINS[deed] }]),
+    ),
+  ),
+} as Readonly<Record<ClipFamily, { variants: number; gain: number }>>;
+
+/** The families of a boss are large and heard on four floors only: loaded when it is there. */
+export const bossFamilies = (type: number): ClipFamily[] => {
+  if (!isBoss(type)) return [];
+  const [voice, deeds] = VOICES[type as keyof typeof VOICES];
+  return deeds.map((deed): ClipFamily => `${voice}-${deed}`);
+};
+export const isBossFamily = (family: ClipFamily): boolean =>
+  Object.values(EnemyType).some((type) => bossFamilies(type).includes(family));
 
 /** What a fiend does that is only heard from a clip: nothing is synthesised for these. */
-export const CALLS = ["notice", "windup", "attack"] as const;
+export const CALLS = ["notice", "windup", "attack", "shield"] as const;
 export type CallName = (typeof CALLS)[number];
 export type CueName = SoundName | CallName;
 export const isCall = (name: CueName): name is CallName =>
@@ -51,18 +89,20 @@ const SOUNDS: Partial<Record<SoundName, ClipFamily>> = {
   over: "game-over",
 };
 
-/** The voice of each fiend, by `EnemyType`. */
-const FIENDS: Record<number, "mudling" | "puffcap" | "boulderback"> = {
-  [EnemyType.Mudling]: "mudling",
-  [EnemyType.Puffcap]: "puffcap",
-  [EnemyType.Boulderback]: "boulderback",
-};
-
 /** `fiend` is the `EnemyType` of the enemy that makes the sound. */
 export function clipFamily(name: CueName, fiend?: number): ClipFamily | undefined {
-  if (name !== "hit" && name !== "kill" && !isCall(name)) return SOUNDS[name];
-  const voice = fiend === undefined ? undefined : FIENDS[fiend];
-  return voice && `${voice}-${name === "kill" ? "death" : name}`;
+  const deed: Deed | undefined =
+    name === "kill"
+      ? "death"
+      : name === "hit" || isCall(name)
+        ? name
+        : name === "roar" && fiend !== undefined
+          ? "charge"
+          : undefined;
+  if (!deed) return SOUNDS[name as SoundName];
+  const voice = fiend === undefined ? undefined : VOICES[fiend as keyof typeof VOICES];
+  if (!voice || !(voice[1] as readonly Deed[]).includes(deed)) return undefined;
+  return `${voice[0]}-${deed}`;
 }
 
 /** Relative, like the atlas, so it works under any base path. `variant` counts from 0. */

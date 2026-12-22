@@ -114,6 +114,20 @@ describe("sound events", () => {
     expect(heard({ enemies: [{ ...rock, state: EnemyState.Recover }] }, before)).toEqual([]);
   });
 
+  it("hears a boss wake, warn, strike, raise its shield and die", () => {
+    const boss = (type: number, state: number) => ({ enemies: [{ ...enemy, type, state }] });
+    const step = (type: number, from: number, to: number) =>
+      heard(boss(type, to), boss(type, from));
+    const { Asleep, Recover, Walk, Cast, Windup, Charge, Dazed, Dying } = EnemyState;
+    expect(step(EnemyType.Clapper, Asleep, Recover)).toEqual(["notice"]);
+    expect(step(EnemyType.Clapper, Walk, Cast)).toEqual(["windup"]);
+    expect(step(EnemyType.Clapper, Cast, Recover)).toEqual(["attack"]);
+    expect(step(EnemyType.Morel, Walk, Windup)).toEqual(["windup"]);
+    expect(step(EnemyType.Morel, Windup, Charge)).toEqual(["roar"]);
+    expect(step(EnemyType.King, Dazed, Recover)).toEqual(["shield"]);
+    expect(step(EnemyType.Hog, Walk, Dying)).toEqual(["kill"]);
+  });
+
   it("notices changes of live objects that the caller reuses", () => {
     const live = { ...enemy };
     const watcher = new SoundWatcher();
@@ -299,12 +313,29 @@ describe("clips", () => {
     expect(listed.sort()).toEqual(files.map((f) => `assets/sfx/${f}`).sort());
   });
 
-  it("gives each fiend its own voice", () => {
-    const kinds = [EnemyType.Mudling, EnemyType.Puffcap, EnemyType.Boulderback];
-    expect(new Set(kinds.map((k) => clipFamily("hit", k))).size).toBe(3);
-    expect(new Set(kinds.map((k) => clipFamily("kill", k))).size).toBe(3);
+  it("gives each fiend and boss its own voice", () => {
+    const kinds = Object.values(EnemyType).filter((t) => t !== EnemyType.Dummy);
+    expect(new Set(kinds.map((k) => clipFamily("kill", k))).size).toBe(kinds.length);
+    expect(new Set(kinds.map((k) => clipFamily("windup", k))).size).toBe(kinds.length);
+    expect(clipFamily("roar", EnemyType.Snowroller)).toBe("snowroller-charge");
+    expect(clipFamily("shield", EnemyType.King)).toBe("finalboss-shield");
+    // A blow on a boss is synthesised.
+    expect(clipFamily("hit", EnemyType.Hog)).toBeUndefined();
     expect(clipFamily("hit", EnemyType.Dummy)).toBeUndefined();
     expect(clipFamily("coin")).toBeUndefined();
+  });
+
+  it("loads the voice of a boss only once it is there", async () => {
+    const asked: string[] = [];
+    const { make, press } = setup((path) => (asked.push(path), bytes(path)));
+    const audio = make();
+    press("KeyW");
+    expect(asked.filter((p) => /clapper|morel|hog|finalboss/.test(p))).toEqual([]);
+    const boss = { ...enemy, type: EnemyType.Hog, state: EnemyState.Asleep };
+    audio.frame({ ...start, enemies: [boss] });
+    audio.frame({ ...start, enemies: [boss] });
+    expect(asked.filter((p) => p.includes("hog-"))).toHaveLength(15);
+    expect(asked.filter((p) => /clapper|morel|finalboss/.test(p))).toEqual([]);
   });
 
   it("takes the variants in turn", async () => {
@@ -407,6 +438,25 @@ describe("clips", () => {
 });
 
 describe("music in the game", () => {
+  it("plays the boss track while a boss is awake, and the floor's again after", async () => {
+    const asked: string[] = [];
+    const { make, press } = setup((path) => (asked.push(path), bytes(path)));
+    const audio = make();
+    press("KeyW");
+    const at = (type: number, state: number, over = false) => {
+      audio.frame({ ...start, enemies: [{ ...enemy, type, state }], over });
+      asked.length = 0;
+      audio.floor(3);
+      return asked.filter((p) => p.includes("music"));
+    };
+    expect(at(EnemyType.Clapper, EnemyState.Asleep)).toEqual([musicPath("dungeon-3")]);
+    expect(at(EnemyType.Clapper, EnemyState.Walk)).toEqual([musicPath("boss-1")]);
+    expect(at(EnemyType.King, EnemyState.Dazed)).toEqual([musicPath("finale-1")]);
+    // Dead or lost, the floor's track is wanted again, which is loaded already.
+    expect(at(EnemyType.King, EnemyState.Dying)).toEqual([]);
+    expect(at(EnemyType.King, EnemyState.Walk, true)).toEqual([]);
+  });
+
   it("starts with the first key and a floor, and M silences what is scheduled", async () => {
     const { make, played, press, gains } = setup(bytes);
     const audio = make();
