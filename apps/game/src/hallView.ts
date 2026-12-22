@@ -49,7 +49,8 @@ export class HallRenderer {
   ): void {
     this.floor.clear();
     this.air.clear();
-    for (const label of this.labels) label.setVisible(false);
+    // Not `for of`: only plates with something to say have a label, so there are gaps in the list.
+    this.labels.forEach((label) => label.setVisible(false));
     for (const image of [...this.plates, ...this.bowls]) image.setVisible(false);
     if (!hall || !room.arena) return;
     const painted = this.scene.textures.exists(PAGE);
