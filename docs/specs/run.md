@@ -45,12 +45,14 @@ Each new fiend is a base behaviour (`swipe`, `lob`, `charge`) with other numbers
 | Type | Name | Place | Behaviour | Health | Damage | Difference |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1, 2, 3 | Mudling, Puffcap, Boulderback | Crypt | as built | 36, 48, 144 | 6, 10, 18 | |
-| 4 | Bramblet, a walking thorn ball | Mossworks | swipe | 30 | 6 | speed 1.8 |
+| 4 | Bramblet, a walking thorn ball | Mossworks | swipe | 30 | 6 | speed 1.35, a fifth faster than a Mudling |
 | 5 | Bogbelly, a fat toad | Mossworks | lob | 56 | 8 | leaves a slow patch (radius 40, 4 s) |
 | 6 | Stumphorn, a mossy stump with horns | Mossworks | charge | 156 | 18 | |
 | 7 | Frostling, a snowball imp | Icehouse | swipe | 44 | 7 | |
-| 8 | Rime Spitter, a puffin-like bird | Icehouse | lob | 48 | 8 | 2 circles: at the target and 70 ahead of its movement |
-| 9 | Snowroller | Icehouse | charge | 168 | 18 | lane 352 long |
+| 8 | Rime Spitter, a puffin-like bird | Icehouse | lob | 48 | 8 | 2 circles: at the target and 70 ahead of the way it last walked, unless a wall is there |
+| 9 | Snowroller | Icehouse | charge | 168 | 18 | lane 350 long |
+
+The last hall is no place of its own: the King calls Mudlings. New fiends borrow the voice of the one they fight like.
 
 | Place | Floor and walls | Light | Props (3 each) | Trap plate |
 | --- | --- | --- | --- | --- |
@@ -58,7 +60,7 @@ Each new fiend is a base behaviour (`swipe`, `lob`, `charge`) with other numbers
 | Mossworks | dark olive flagstones, wet brick | soft teal glow-lamps | ferns, broken planters, giant mushrooms | bog: slows to 50% for 3 s, 8 damage |
 | Icehouse | blue-grey slabs, packed snow | white-blue lanterns | ice blocks, frozen crates, icicle pillars | frost vent: 14 damage, slows to 50% for 2 s |
 
-No green glow or patch may look like the healing circle (patches are brown with bubbles), and no scenery uses warning red.
+A dodge out of a trap escapes its damage and its slow. No green glow or patch may look like the healing circle (patches are brown with bubbles), and no scenery uses warning red.
 
 ## Bosses
 
@@ -189,7 +191,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 ## Acceptance criteria (headless)
 
 1. A floor has 36 (boss floor 16) packs; the stairs down are open from the start, on a boss floor when the boss is beaten.
-2. A Mudling with one hero near has 36, 56 (rounded) and 68 health on floors 1, 6 and 9.
+2. A Mudling with one hero near has 36 health on floor 1; a Bramblet 47 (rounded) on floor 6, a Frostling 84 on floor 9.
 3. Camp starts only on a new deepest floor, freezes all timers, ends when all picked or after 1800 ticks; offers hold 3 different boons with at least 1 of the class, none at 3 stacks.
 4. A higher rarity replaces the slot; an equal or lower one adds 10 gold. Nobody can take another's drop. Health never exceeds 252.
 5. Each boss follows its cycle; health matches the factor for N = 1 to 10 and rises, never falls, as heroes arrive; killing the boss of floor 10 sets `result = won`. He takes no damage while his shield is up, one window never takes more than a third, and bots solve each of the five puzzles with 1, 6 and 10 heroes.
