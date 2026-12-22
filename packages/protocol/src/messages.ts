@@ -2,6 +2,7 @@
 import { isHeroClass, type HeroClassValue } from "./classes";
 import { isColor } from "./colors";
 import { isHoliday, type Holiday } from "./holidays";
+import { MAX_PLAYERS } from "./index";
 import { PROTOCOL_VERSION } from "./version";
 
 export const MAX_NAME_LENGTH = 16;
@@ -52,6 +53,53 @@ export interface ShopState {
   needed: number;
 }
 
+/** Quests there are (`Quest` in packages/sim): bits of what is done, all their things, the whole. */
+export const QUEST_LIMITS = [
+  { nodes: 18, things: 18, total: 50 },
+  { nodes: 3, things: 15, total: 3 },
+] as const;
+/** One bit for every quest. */
+export const ALL_QUESTS = (1 << QUEST_LIMITS.length) - 1;
+/** The keys to the sealed doors. */
+const DOOR_KEYS = 12;
+
+/**
+ * What the party has done of the quests that are on (packages/sim, quests.ts). Where their things
+ * are and which key fits follows from the seed of the floor.
+ */
+export interface QuestState {
+  /** One bit for every quest that is on; with none the rest is empty. */
+  active: number;
+  /** By quest, one bit for every cage opened and every sealed door. */
+  done: [number, number];
+  /** On this floor: how far a cage or door is, or the swap for another key, in tenths. */
+  work: [quest: number, node: number, tenths: number][];
+  /** Winches held and locks turned: how much is left of the time they stay so. */
+  turned: [quest: number, node: number, part: number, tenths: number][];
+  cageKeys: number;
+  /** By key: a slot, -1 where it lies, -2 used. Empty without that quest. */
+  keyHolder: number[];
+  /** Packs with a key that have not been met, by index, while keys are wanted. */
+  elitesAhead: number[];
+  /** Gold from those freed, in this floor's camp. */
+  gift: number;
+  /** One bit for every place whose door the merchant has told about. */
+  rubbed: number;
+}
+
+/** With none switched on. */
+export const NO_QUESTS: QuestState = {
+  active: 0,
+  done: [0, 0],
+  work: [],
+  turned: [],
+  cageKeys: 0,
+  keyHolder: [],
+  elitesAhead: [],
+  gift: 0,
+  rubbed: 0,
+};
+
 export interface FloorState {
   seed: number;
   /** 0 is the surface. */
@@ -67,6 +115,7 @@ export interface FloorState {
   /** The server tick at which the camp ends in which everybody picks a boon; 0: no camp. */
   camp: number;
   shop: ShopState;
+  quest: QuestState;
   /** Whose surprise is on it; "": nobody's, or the lead has switched them off. */
   holiday: Holiday | "";
 }
@@ -95,7 +144,9 @@ export type AdminMessage =
   /** What the party gets for beating the last boss; empty: the default. */
   | { type: "reward"; text: string }
   /** Whether floors have holiday surprises. */
-  | { type: "decorations"; on: boolean };
+  | { type: "decorations"; on: boolean }
+  /** Which quests the next run has, one bit for each. */
+  | { type: "quests"; mask: number };
 
 /** Why a player gets no hero, or loses it. */
 export const REFUSALS = ["full", "outdated", "locked", "removed", "ended"] as const;
@@ -140,6 +191,8 @@ export interface RunSummary {
   revives: number;
   /** One for every player: slot, award (`AWARDS` in packages/sim) and the number behind it. */
   awards: [slot: number, award: number, value: number][];
+  /** What was done of each quest that was on. */
+  quests: [quest: number, done: number, total: number][];
   /** Only in a won run: until then players are not told that there is one. */
   reward?: string;
 }
@@ -188,8 +241,11 @@ export type ServerMessage =
   | { type: "chatRefused"; reason: ChatRefusal; text: string }
   /** Only to the admin controls: the reward as it is set. */
   | { type: "reward"; text: string }
-  /** Sent to everyone on joining and on every change. */
-  | { type: "state"; phase: Phase; locked: boolean; decorations: boolean }
+  /**
+   * Sent to everyone on joining and on every change. `quests`: those the team lead has ticked for
+   * the next start, which need not be those of this run.
+   */
+  | { type: "state"; phase: Phase; locked: boolean; decorations: boolean; quests: number }
   /**
    * full: all 10 hero slots are taken. outdated: reload for the current protocol version.
    * locked, removed, ended: by the team lead.
@@ -413,12 +469,16 @@ export function decodeAdminMessage(text: string): AdminMessage | undefined {
   if (m?.type === "decorations" && typeof m.on === "boolean") {
     return { type: "decorations", on: m.on };
   }
+  if (m?.type === "quests" && within(m.mask, 0, ALL_QUESTS))
+    return { type: "quests", mask: m.mask };
   const command = ADMIN_COMMANDS.find((c) => c === m?.command);
   if (m?.type !== "admin" || !command) return undefined;
   if (!["remove", "mute", "unmute"].includes(command)) return { type: "admin", command };
   return Number.isInteger(m.slot) ? { type: "admin", command, slot: m.slot as number } : undefined;
 }
 
+const within = (v: unknown, least: number, most: number): v is number =>
+  Number.isInteger(v) && (v as number) >= least && (v as number) <= most;
 const ints = (v: unknown, length?: number): v is number[] =>
   Array.isArray(v) && v.every(Number.isInteger) && (length === undefined || v.length === length);
 const rows = (v: unknown, length: number): v is number[][] =>
@@ -430,6 +490,44 @@ function shopOf(value: unknown): ShopState | undefined {
   if (!rows(offers, 5) || !rows(proposals, 4) || !rows(bought, 3)) return undefined;
   if (!ints([shopped, needed])) return undefined;
   return { offers, proposals, bought, shopped, needed } as ShopState;
+}
+
+function questOf(value: unknown): QuestState | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const { active, done, work, turned, cageKeys, keyHolder, elitesAhead, gift, rubbed } =
+    value as Record<string, unknown>;
+  const node = (quest: number, n: number): boolean =>
+    within(quest, 0, QUEST_LIMITS.length - 1) && within(n, 0, QUEST_LIMITS[quest]!.things - 1);
+  const good =
+    within(active, 0, ALL_QUESTS) &&
+    ints(done, QUEST_LIMITS.length) &&
+    done.every((mask, quest) => within(mask, 0, (1 << QUEST_LIMITS[quest]!.nodes) - 1)) &&
+    rows(work, 3) &&
+    work.every(([quest, n, tenths]) => node(quest!, n!) && within(tenths, 0, 10)) &&
+    rows(turned, 4) &&
+    turned.every(
+      ([quest, n, part, tenths]) => node(quest!, n!) && within(part, 0, 1) && within(tenths, 0, 10),
+    ) &&
+    within(cageKeys, 0, QUEST_LIMITS[0].nodes) &&
+    ints(keyHolder) &&
+    (keyHolder.length === 0 || keyHolder.length === DOOR_KEYS) &&
+    keyHolder.every((slot) => within(slot, -2, MAX_PLAYERS - 1)) &&
+    ints(elitesAhead) &&
+    elitesAhead.every((pack) => within(pack, 0, 255)) &&
+    within(gift, 0, 0xffff) &&
+    within(rubbed, 0, 7);
+  if (!good) return undefined;
+  return {
+    active,
+    done,
+    work,
+    turned,
+    cageKeys,
+    keyHolder,
+    elitesAhead,
+    gift,
+    rubbed,
+  } as QuestState;
 }
 
 /** Returns undefined for anything that is not a well-formed server message. */
@@ -452,7 +550,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     if (![gold, camp].every(Number.isInteger)) return undefined;
     if (holiday !== "" && !isHoliday(holiday)) return undefined;
     const shop = shopOf(m.shop);
-    if (!shop) return undefined;
+    const quest = questOf(m.quest);
+    if (!shop || !quest) return undefined;
     return {
       type: "floor",
       seed: seed as number,
@@ -464,6 +563,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       gold: gold as number,
       camp: camp as number,
       shop,
+      quest,
       holiday,
     };
   }
@@ -500,14 +600,20 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "party", heroes: m.heroes as PartyRow[] };
   }
   if (m.type === "summary") {
-    const { won, floor, bosses, seconds, beaten, revives, awards } = m;
+    const { won, floor, bosses, seconds, beaten, revives, awards, quests } = m;
     const numbers = [floor, bosses, seconds, beaten, revives];
     if (typeof won !== "boolean" || !numbers.every(Number.isInteger)) return undefined;
-    if (!rows(awards, 3)) return undefined;
+    if (!rows(awards, 3) || !rows(quests, 3)) return undefined;
+    const counted = quests.every(([quest, done, total]) => {
+      const limit = QUEST_LIMITS[quest!]?.total;
+      return limit !== undefined && total === limit && within(done, 0, limit);
+    });
+    if (!counted) return undefined;
     const reward = typeof m.reward === "string" ? { reward: cleanReward(m.reward) } : {};
-    return { type: "summary", won, floor, bosses, seconds, beaten, revives, awards, ...reward } as {
-      type: "summary";
-    } & RunSummary;
+    return {
+      ...{ type: "summary", won, floor, bosses, seconds, beaten, revives, awards, quests },
+      ...reward,
+    } as { type: "summary" } & RunSummary;
   }
   if (m.type === "reward") {
     return typeof m.text === "string" ? { type: "reward", text: cleanReward(m.text) } : undefined;
@@ -530,12 +636,17 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       type: "hall";
     } & HallState;
   }
-  const { locked, decorations } = m;
-  if (m.type === "state" && typeof locked === "boolean" && typeof decorations === "boolean") {
+  const { locked, decorations, quests } = m;
+  if (
+    m.type === "state" &&
+    typeof locked === "boolean" &&
+    typeof decorations === "boolean" &&
+    within(quests, 0, ALL_QUESTS)
+  ) {
     const phase = (["lobby", "running", "paused", "over", "ended"] as const).find(
       (p) => p === m.phase,
     );
-    return phase ? { type: "state", phase, locked, decorations } : undefined;
+    return phase ? { type: "state", phase, locked, decorations, quests } : undefined;
   }
   if (
     m.type === "welcome" &&

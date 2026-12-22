@@ -1,0 +1,137 @@
+{
+  "frames": {
+    "questArch": {
+      "frame": {
+        "h": 318,
+        "w": 244,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 318,
+        "w": 244,
+        "x": 199,
+        "y": 149
+      },
+      "trimmed": true
+    },
+    "questArchOpen": {
+      "frame": {
+        "h": 318,
+        "w": 247,
+        "x": 250,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 318,
+        "w": 247,
+        "x": 196,
+        "y": 149
+      },
+      "trimmed": true
+    },
+    "questCage": {
+      "frame": {
+        "h": 268,
+        "w": 188,
+        "x": 502,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 188,
+        "x": 226,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "questCageOpen": {
+      "frame": {
+        "h": 268,
+        "w": 188,
+        "x": 694,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 188,
+        "x": 226,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "questKey": {
+      "frame": {
+        "h": 101,
+        "w": 73,
+        "x": 318,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 73,
+        "x": 281,
+        "y": 346
+      },
+      "trimmed": true
+    },
+    "questLock": {
+      "frame": {
+        "h": 192,
+        "w": 125,
+        "x": 188,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 125,
+        "x": 258,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "questWinch": {
+      "frame": {
+        "h": 218,
+        "w": 181,
+        "x": 2,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 218,
+        "w": 181,
+        "x": 221,
+        "y": 230
+      },
+      "trimmed": true
+    }
+  }
+}

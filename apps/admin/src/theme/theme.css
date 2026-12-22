@@ -121,6 +121,26 @@ input:is([type="radio"], [type="checkbox"]) {
   height: 1.25em;
   margin: 0;
 }
+.controls .quests {
+  margin-inline: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--edge);
+}
+.controls .quests label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+  padding: 4px 0;
+}
+.controls .quests b {
+  display: block;
+}
+.controls .quests input {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  margin: 0;
+}
 .controls ul {
   list-style: none;
   padding: 0;

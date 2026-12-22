@@ -97,6 +97,10 @@ body[data-around="none"] #left {
   width: auto;
   align-items: flex-start;
 }
+body[data-around="none"]:has(#quests:not([hidden])) #left {
+  /* Its lines may break. */
+  top: calc(var(--y) + 146px * var(--k));
+}
 body[data-around="none"] #right {
   bottom: calc(100vh - var(--y) - var(--h) + 64px);
 }
@@ -158,6 +162,38 @@ h1 {
 #place .notice {
   font-weight: 700;
   color: var(--gold);
+}
+/* The quests: a click walks to where something can be done. */
+#quests button {
+  display: block;
+  margin: 2px 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.2;
+  text-align: left;
+  color: var(--bone);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-shadow: var(--outline);
+  pointer-events: auto;
+}
+#quests button:hover {
+  color: var(--gold);
+}
+#news {
+  box-sizing: border-box;
+  max-width: min(520px, var(--w) - var(--from) - var(--to));
+  margin: 0 var(--to) 0 var(--from);
+  padding: 6px 14px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--gold);
+  background: #0c0a0de0;
+  border: 1px solid var(--gold);
 }
 body[data-around="none"] #place {
   zoom: var(--k);
@@ -1017,6 +1053,11 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
   color: var(--gold);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+#camp .gift {
+  margin: 0 0 8px;
+  font-weight: 700;
+  color: var(--gold);
 }
 #camp .receipt {
   visibility: hidden;

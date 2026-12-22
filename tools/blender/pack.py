@@ -1,7 +1,8 @@
 """Packs everything render.py wrote into atlas pages, each with its normal atlas: with lighting
 on, Phaser draws everything that shares a texture in one call, so there are as few pages as
 possible. `atlas` holds the room: the crypt's tiles are under every floor; `living` its small plants
-and critters, drawn in a layer of their own; `fest-...` one holiday surprise each. Each hero, fiend and boss
+and critters, drawn in a layer of their own; `quests` the things of the
+quests; `fest-...` one holiday surprise each. Each hero, fiend and boss
 has a page of its own, or two if it is too large (`hog`, `hog2`); `surface` (floor 0), `moss`, `ice`
 and `final` hold the tiles and props of a place. The game loads what the floors around the party
 need (apps/game/src/pages.ts).
@@ -21,10 +22,11 @@ MANIFEST = os.path.join(HERE, "..", "art", "manifest.json")
 # The pages of tiles, and the figures' for each kind of entry: width, then the WebP quality of
 # colour and normals (download limits: tools/art/test/atlas.test.ts).
 PAGES = {"atlas": (4096, 90, 85), "surface": (4096, 90, 85),
-         "living": (512, 90, 85), "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85)}
+         "living": (512, 90, 85), "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85),
+         "quests": (1024, 90, 85)}
 FIGURES = {"character": (4096, 82, 78), "enemy": (4096, 80, 76)}
 TILES = {"crypt": "atlas", "stairs": "atlas", "surface": "surface", "living": "living", "mossworks": "moss", "icehouse": "ice",
-         "finale": "final"}
+         "finale": "final", "quests": "quests"}
 # Normals are stored at half the size, to spare graphics memory; the texture coordinates of both
 # are shares of the page, so the game need not know.
 GAP = 2  # round every sprite

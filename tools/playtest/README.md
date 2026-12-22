@@ -17,6 +17,8 @@ That is the simulation and encoding only, not sockets or TLS, so take the sessio
 
 ## Gold and the merchant
 
+`runs.ts --quests fifty,doors --seek` turns the quests on and lets the bots do them (`questBots.ts`); without `--seek` they walk past. It prints prisoners freed and doors opened for each run. Numbers: `docs/specs/quests.md`. In the browser: `?watch&safe&quests=fifty,doors`.
+
 `runs.ts --loot 50` lets the bots break half of the barrels they see and pick up the gold, `--shop` lets them buy in the camps, `--safe` keeps every run going to its end. The table then has the gold found, for gear and spent, the share broken, and how often each ware was bought. Numbers: `docs/specs/merchant.md`.
 
 ## Watching the bots

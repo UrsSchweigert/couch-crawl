@@ -25,6 +25,15 @@ describe("the party of bots to be watched", () => {
     }
   });
 
+  it("opens cages when the run has that quest", { timeout: 60_000 }, () => {
+    const world = watchedWorld(4, 1, 0, 1);
+    const party = new BotParty(world, { profile: PROFILES["practised"]!, safe: true });
+    for (let t = 0; t < 900 * SECOND && world.questDone[0] !== 3; t++) party.step();
+    expect(world.questDone[0]).toBe(3);
+    expect(world.gifts).toBe(5);
+    expect(party.helped).toEqual([]);
+  });
+
   it("is not wiped in safe mode, whatever hits it", () => {
     const world = watchedWorld(3, FINAL_FLOOR);
     const party = new BotParty(world, { profile: PROFILES["new"]!, safe: true });

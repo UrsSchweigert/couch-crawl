@@ -323,6 +323,15 @@
       "status": "done"
     },
     {
+      "id": "quests",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "quests.py",
+      "prompt": "the things of the quests, pale stone and gold, slim: a round cage with a townsperson in linen, the same open and empty, a winch with a wheel, a pillar with a lock, a round arch with gold leaves shut and open, a large key on the floor",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
       "id": "mossworks",
       "kind": "tile",
       "milestone": "M1",

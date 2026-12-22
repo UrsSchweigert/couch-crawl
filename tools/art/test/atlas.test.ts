@@ -12,6 +12,7 @@ import {
   FIGURE_PAGES,
   FLOOR_PAGES,
   HOLIDAY_PAGE,
+  QUEST_PAGE,
   floorPages,
   keptPages,
 } from "../../../apps/game/src/pages";
@@ -39,7 +40,7 @@ const CORE = ["atlas", "living", ...HEROES];
 const LEVELS = Array.from({ length: 11 }, (_, level) => level);
 /** One at a time, and only in its season. */
 const HOLIDAY_PAGES = HOLIDAYS.map((holiday) => `${HOLIDAY_PAGE}${holiday}`);
-const PAGES = [...CORE, ...FLOOR_PAGES, ...HOLIDAY_PAGES];
+const PAGES = [...CORE, ...FLOOR_PAGES, ...HOLIDAY_PAGES, QUEST_PAGE];
 const frames: Record<string, Frame> = Object.assign({}, ...PAGES.map(read));
 
 /** Width and height from the header of a WebP file. */
@@ -95,7 +96,9 @@ describe("the atlas", () => {
     expect(holiday).toBeLessThan(2 * 2 ** 20);
     for (const level of LEVELS) {
       const pages = [...CORE, ...keptPages(level)];
-      expect(sum(pages.map(memory)) + holiday, `floor ${level}`).toBeLessThan(MOST_MIB * 2 ** 20);
+      expect(sum(pages.map(memory)) + holiday + memory(QUEST_PAGE), `floor ${level}`).toBeLessThan(
+        MOST_MIB * 2 ** 20,
+      );
     }
   });
 

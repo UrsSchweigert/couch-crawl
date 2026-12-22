@@ -456,6 +456,7 @@ describe("team lead controls", () => {
       phase: "ended",
       locked: false,
       decorations: true,
+      quests: 0,
     });
     lead.send("start");
     expect(s.phase).toBe("ended");
@@ -1132,5 +1133,65 @@ describe("holiday surprises", () => {
     const { holiday, turn, client } = decorated();
     turn(false, client);
     expect(holiday()).toBe("newyear");
+  });
+});
+
+describe("the quests of the team lead", () => {
+  function led() {
+    const network = new MemoryNetwork();
+    const session = new Session("TEST", network.server, 5, makeToken, "key", generateFloor(5, 2));
+    session.spawnPacks = false;
+    const player = joined(network);
+    const lead = network.connect("admin");
+    const heard: ServerMessage[] = [];
+    lead.onReliable((text) => heard.push(decodeServerMessage(text)!));
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    const run = (ticks = 4): void => {
+      for (let i = 0; i < ticks; i++) {
+        network.advance(1);
+        session.tick();
+      }
+      network.advance(1);
+    };
+    const choose = (mask: number, by = lead): void => {
+      by.sendReliable(encodeMessage({ type: "quests", mask }));
+      run();
+    };
+    const command = (name: AdminCommand): void => {
+      lead.sendReliable(encodeMessage({ type: "admin", command: name }));
+      run();
+    };
+    run();
+    const quest = () => player.messages.filter((m) => m.type === "floor").at(-1)!.quest;
+    const ticked = () => heard.filter((m) => m.type === "state").at(-1)!.quests;
+    return { network, session, player, choose, command, quest, ticked };
+  }
+
+  it("begin with the next start, stay over a restart, and are told to late joiners", () => {
+    const { network, session, choose, command, quest, ticked } = led();
+    expect([ticked(), quest().active]).toEqual([0, 0]);
+    choose(3);
+    expect([ticked(), quest().active]).toEqual([3, 0]);
+    command("start");
+    expect(quest()).toMatchObject({ active: 3, done: [0, 0], cageKeys: 0 });
+    choose(1);
+    expect([ticked(), quest().active]).toEqual([1, 3]);
+    session.world.questDone = [1, 0];
+    session.world.cageKeys = 4;
+    const late = joined(network);
+    for (let i = 0; i < 4; i++) session.tick();
+    network.advance(1);
+    const told = late.messages.filter((m) => m.type === "floor").at(-1)!.quest;
+    expect(told).toMatchObject({ active: 3, done: [1, 0], cageKeys: 4 });
+    command("restart");
+    expect(quest()).toMatchObject({ active: 1, done: [0, 0], cageKeys: 0, keyHolder: [] });
+  });
+
+  it("are not for a player to choose, nor any there are not", () => {
+    const { player, choose, ticked, session } = led();
+    choose(3, player.client);
+    expect(ticked()).toBe(0);
+    choose(7);
+    expect(session.quests).toBe(0);
   });
 });

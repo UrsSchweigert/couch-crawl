@@ -6,6 +6,7 @@ import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { TICK_RATE } from "./constants";
 import { outfit } from "./gear";
 import { SHOP_TICKS, canShop, settleShop, shareSoup } from "./merchant";
+import { payGifts } from "./quests";
 import { heroSpeed, maxHealth } from "./strength";
 import type { Rng } from "./rng";
 import type { Hero, World } from "./world";
@@ -85,6 +86,7 @@ export function catchUp(world: World, hero: Hero): void {
 export function startCamp(world: World): void {
   // The barrow is only there in a camp, so this comes before looking at it.
   world.campTicks = CAMP_TICKS;
+  payGifts(world);
   const shopping = canShop(world);
   if (shopping) world.campTicks = SHOP_TICKS;
   for (const hero of world.heroes) {

@@ -15,6 +15,7 @@ import { noBoons, startCamp, stepCamp } from "./boons";
 import { barred, bossOf, type Boss } from "./bosses";
 import { noGear, stepGear } from "./gear";
 import { clearShop, leaveShop, type Proposal, type Purchase } from "./merchant";
+import { DOOR_KEYS, KEY_LIES, enterQuests, stepQuests } from "./quests";
 import { cooldownOf, heroSpeed, maxHealth } from "./strength";
 import { hasSecondWind, stepRevive } from "./revive";
 import { RunResult, newStats, type HeroStats, type RunResultValue } from "./run";
@@ -176,6 +177,22 @@ export interface World {
   boss: Boss | undefined;
   /** Which puzzle the last boss sets, 1 to 5; 0: as the seed says. */
   puzzle: number;
+  /** Which quests are on (quests.ts), one bit for each; set before the run and then left alone. */
+  quests: number;
+  /** By quest: one bit for every cage opened and every sealed door. */
+  questDone: [number, number];
+  /** Of this floor, by index of `questSpots`: ticks of work, and how long a winch or lock holds. */
+  questWork: number[];
+  questLatch: number[];
+  /** The party's keys to cages. */
+  cageKeys: number;
+  /** Who has each key to the sealed doors: a slot, `KEY_LIES` or `KEY_USED`. */
+  keyHolder: number[];
+  /** Prisoners freed since the last camp, and the gold that came of it in this floor's. */
+  gifts: number;
+  giftGold: number;
+  /** One bit for every place whose door the merchant has told about. */
+  rubbed: number;
   /** Ticks left of the pause after a hero reached the open exit; 0 otherwise. */
   clearedTicks: number;
   /** Which way that pause leads: 1 down, -1 up. */
@@ -243,6 +260,15 @@ export function createWorld(
     bossesBeaten: Math.max(bossOf(room.level ?? 1) - 1, 0),
     boss: undefined,
     puzzle: 0,
+    quests: 0,
+    questDone: [0, 0],
+    questWork: [],
+    questLatch: [],
+    cageKeys: 0,
+    keyHolder: new Array<number>(DOOR_KEYS).fill(KEY_LIES),
+    gifts: 0,
+    giftGold: 0,
+    rubbed: 0,
   };
 }
 
@@ -399,6 +425,7 @@ export function step(world: World, inputs: Inputs): void {
     return !!input && input.stickX * (to.x - hero.x) + input.stickY * (to.y - hero.y) > 0;
   });
   stepRevive(world);
+  stepQuests(world);
   stepLoot(world);
   stepTraps(world);
   stepEnemies(world);
@@ -501,6 +528,7 @@ function resetRoom(world: World): void {
   world.bolts = [];
   world.zones = [];
   clearShop(world);
+  enterQuests(world);
   for (const hero of world.heroes) {
     if (!hero) continue;
     // The stairs end Stealth like anything else does: with its wait.
@@ -731,6 +759,14 @@ export function hashWorld(world: World): number {
   mix(world.revives);
   mix(world.bossesBeaten);
   mix(world.puzzle);
+  if (world.quests) {
+    const { quests, cageKeys, gifts, giftGold, rubbed } = world;
+    for (const value of [quests, cageKeys, gifts, giftGold, rubbed]) mix(value);
+    for (const list of [world.questDone, world.questWork, world.questLatch, world.keyHolder]) {
+      mix(list.length);
+      for (const value of list) mix(value);
+    }
+  }
   // Bosses are rare and their state small: as text, so that nothing is forgotten.
   if (world.boss) for (const char of JSON.stringify(world.boss)) mix(char.charCodeAt(0));
   mix(world.room.seed ?? 0);

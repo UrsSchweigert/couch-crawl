@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  NO_QUESTS,
   SHOP_ACTS,
   decodeServerMessage,
   decodeShopMessage,
@@ -52,6 +53,7 @@ describe("messages about the camp merchant", () => {
       gold: 70,
       camp: 5000,
       shop,
+      quest: NO_QUESTS,
       holiday: "",
     };
     expect(decodeServerMessage(encodeMessage(floor))).toEqual(floor);

@@ -192,6 +192,32 @@ export {
   type Purchase,
   type WareValue,
 } from "./merchant";
+export {
+  CAGES,
+  DOOR_KEYS,
+  FIRST_KEY,
+  KEYS_PER_PLACE,
+  KEY_LIES,
+  KEY_USED,
+  LATCH_TICKS,
+  MARK_COUNT,
+  PARTNER_AWAY,
+  PRISONERS,
+  QUESTS,
+  QUEST_RANGE,
+  Quest,
+  freed,
+  keyMark,
+  markOf,
+  nodeOf,
+  placeKeys,
+  questElite,
+  questSpots,
+  questState,
+  type QuestNode,
+  type QuestSpot,
+  type QuestValue,
+} from "./quests";
 export { hasSecondWind, windLeft } from "./revive";
 export {
   AWARDS,

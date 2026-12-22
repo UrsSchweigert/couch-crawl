@@ -1,7 +1,7 @@
 /** The atlas pages of the room and its figures (tools/blender/render.py and pack.py). */
 import Phaser from "phaser";
 import { HeroClass, type HeroClassValue, type Holiday } from "@couch-crawl/protocol";
-import { FIRST_PAGE, HOLIDAY_PAGE, floorPages, keptPages } from "./pages";
+import { FIRST_PAGE, HOLIDAY_PAGE, QUEST_PAGE, floorPages, keptPages } from "./pages";
 import { loadPage, pageFiles } from "./pageLoader";
 import { holidayFrames } from "./surprise";
 import { VIEW_SCALE } from "./view";
@@ -85,6 +85,12 @@ export function holidayPage(scene: Phaser.Scene, holiday: Holiday | undefined): 
   return page && pageWith(scene, [page], holidayFrames(holiday)[0]!);
 }
 
+/** The page of the quests, once it is there; it stays for the runs to come. */
+export function questPage(scene: Phaser.Scene, wanted: boolean): string | undefined {
+  if (wanted && !hasPage(scene, QUEST_PAGE)) request(scene, [QUEST_PAGE]);
+  return hasPage(scene, QUEST_PAGE) ? QUEST_PAGE : undefined;
+}
+
 /** Where a picture is among pages, which are loaded if need be; undefined until all are there. */
 export function pageWith(
   scene: Phaser.Scene,
@@ -118,7 +124,7 @@ export function loadFloor(
     ...(level === 0 || !party.length ? HEROES : party),
   ];
   for (const old of asked) {
-    if (kept.includes(old) || old.startsWith(HOLIDAY_PAGE)) continue;
+    if (kept.includes(old) || old === QUEST_PAGE || old.startsWith(HOLIDAY_PAGE)) continue;
     // One still on its way is dropped when it arrives.
     asked.delete(old);
     if (hasPage(scene, old)) scene.textures.remove(old);

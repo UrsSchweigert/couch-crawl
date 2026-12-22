@@ -27,6 +27,7 @@ import {
   TICK_RATE,
   addHero,
   catchUp,
+  freed,
   createWorld,
   doneShopping,
   generateFloor,
@@ -111,6 +112,10 @@ export interface Run {
   broken: number;
   /** The wares bought in the camp after this floor. */
   bought: number[];
+  /** Of the dungeon, from 1. */
+  level: number;
+  /** Prisoners freed and sealed doors opened by the end of the last visit. */
+  quests: [prisoners: number, doors: number];
 }
 
 /** Gold is counted where it comes in; what is swept up on the stairs belongs to the floor left. */
@@ -177,6 +182,8 @@ export interface Options extends PlanOptions {
   safe?: boolean;
   /** Buy at the merchant's (whole runs only). */
   shop?: boolean;
+  /** One bit for each quest (whole runs only); the bots do them with `seek`. */
+  quests?: number;
 }
 
 const newRun = (room: Room, players: number): Run => ({
@@ -197,6 +204,8 @@ const newRun = (room: Room, players: number): Run => ({
   gold: { found: 0, gear: 0, spent: 0 },
   broken: 0,
   bought: [],
+  level: room.level ?? 1,
+  quests: [0, 0],
 });
 
 export function play(options: Options): Run {
@@ -221,17 +230,22 @@ export function playRun(options: Omit<Options, "level">): Run[] {
   const { players, party = MIXED, floor, difficulty } = options;
   const world = createWorld(floor * 1000 + players, generateFloor(floor * 100, 1), difficulty);
   world.spawnPacks = true;
+  world.quests = options.quests ?? 0;
   const floors: Run[] = [];
   let run: Run | undefined;
-  watchGold(world, () => floors.at(-1)!);
+  let last: Run | undefined;
+  watchGold(world, () => last!);
   const bots: Bot[] = [];
   for (let i = 0; i < players; i++) {
     watch(world.heroes[addHero(world, i, party[i % party.length])]!, () => run);
     bots.push(newBot(floor * 7919 + players * 131 + i + 1));
   }
   for (;;) {
-    run = newRun(world.room, players);
-    floors.push(run);
+    // Back up for a door: the same floor again, and what it takes adds up.
+    const { level } = world.room;
+    run = floors.find((f) => f.level === level);
+    if (!run) floors.push((run = newRun(world.room, players)));
+    last = run;
     playFloor(world, bots, run, options);
     if (run.outcome !== "cleared" || world.result !== RunResult.None) return floors;
     run = undefined;
@@ -239,7 +253,7 @@ export function playRun(options: Omit<Options, "level">): Run[] {
     // No plan in it: one of the three cards.
     for (const bot of bots) pickBoon(world, bots.indexOf(bot), bot.rng.int(0, 2));
     if (options.shop) while (botShops(world));
-    floors.at(-1)!.bought = world.bought.map(({ ware }) => ware);
+    if (world.campTicks > 0) last.bought.push(...world.bought.map(({ ware }) => ware));
     for (const bot of bots) doneShopping(world, bots.indexOf(bot));
     while (world.campTicks > 0) step(world, new Map());
   }
@@ -249,6 +263,7 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
   const { players, limit = 2400 } = options;
   const plan = new FloorPlan(world, bots, options);
   let fight = 0;
+  const { seconds } = run;
 
   const before = new Array<number>(players).fill(0);
   for (let tick = 0; tick < limit * TICK_RATE; tick++) {
@@ -268,7 +283,7 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
       run.fights.push(fight);
       fight = 0;
     }
-    run.seconds = (tick + 1) / TICK_RATE;
+    run.seconds = seconds + (tick + 1) / TICK_RATE;
     if (world.result === RunResult.Won) {
       run.outcome = "cleared";
       break;
@@ -283,6 +298,7 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
     }
   }
   if (fight > 0) run.fights.push(fight);
+  run.quests = [freed(world.questDone[0]), world.questDone[1].toString(2).split("1").length - 1];
   run.broken = (100 * world.broken.filter(Boolean).length) / (world.broken.length || 1);
   const count = world.packsSpawned.filter(Boolean).length;
   run.packsBeaten = world.enemies.some(alive) ? Math.max(count - 1, 0) : count;

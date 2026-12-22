@@ -44,10 +44,11 @@ export interface PartyOptions {
 }
 
 /** A new run with the party in it, from floor 0 or further down. */
-export function watchedWorld(seed: number, level: number, puzzle = 0): World {
+export function watchedWorld(seed: number, level: number, puzzle = 0, quests = 0): World {
   const world = createWorld(seed, generateFloor(seed, level));
   world.spawnPacks = true;
   world.puzzle = puzzle;
+  world.quests = quests;
   WATCHED.forEach((heroClass, slot) => {
     addHero(world, slot, heroClass);
     catchUp(world, world.heroes[slot]!);
@@ -89,7 +90,8 @@ export class BotParty {
       this.room = world.room;
       const players = world.heroes.filter(Boolean).length;
       const { profile } = this.options;
-      this.plan = new FloorPlan(world, this.bots, { players, profile, route: "full" });
+      const seek = world.quests !== 0;
+      this.plan = new FloorPlan(world, this.bots, { players, profile, route: "full", seek });
       this.since = world.tick;
     }
     if (this.options.safe) guard(world);
@@ -122,6 +124,8 @@ export class BotParty {
       hall ? `${hall.round} ${hall.done}` : world.fallen,
       world.explored.size,
       this.standing().length,
+      world.questDone,
+      world.keyHolder,
     ].join();
     if (news !== this.news) {
       this.news = news;

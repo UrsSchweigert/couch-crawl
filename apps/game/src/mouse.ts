@@ -217,6 +217,14 @@ export class MouseControl {
     this.castFriend = friend;
   }
 
+  /** Off to a place that was not clicked on the floor. */
+  walkTo({ x, y }: Point): void {
+    this.stop();
+    this.toDoor = false;
+    this.destination = { x, y };
+    this.stuck = 0;
+  }
+
   stop(): void {
     this.destination = undefined;
     this.target = undefined;

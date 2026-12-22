@@ -5,6 +5,7 @@
  */
 import type { ShopState } from "@couch-crawl/protocol";
 import { TICK_RATE } from "./constants";
+import { buyRubbing, canBuyKey, canBuyRubbing } from "./quests";
 import { maxHealth } from "./strength";
 import type { Hero, World } from "./world";
 
@@ -58,13 +59,6 @@ const polished = (hero: Hero): number => Math.min(...hero.gear) + 1;
 const forParty = (each: number, base: number) => (world: World) =>
   base + each * heroesOf(world).length;
 
-/** For secrets (#43) and quests (#49), which are not built: never on the barrow until they are. */
-const later = (price: number): WareKind => ({
-  price: () => price,
-  available: () => false,
-  apply: () => {},
-});
-
 export const WARES: Record<WareValue, WareKind> = {
   [Ware.Soup]: {
     price: forParty(15, 20),
@@ -89,9 +83,18 @@ export const WARES: Record<WareValue, WareKind> = {
       if (hero.health > 0) hero.health += maxHealth(hero) - before;
     },
   },
-  [Ware.ChalkNote]: later(40),
-  [Ware.CageKey]: later(60),
-  [Ware.DoorRubbing]: later(40),
+  // For secrets (#43), which are not built: never on the barrow until they are.
+  [Ware.ChalkNote]: { price: () => 40, available: () => false, apply: () => {} },
+  [Ware.CageKey]: {
+    price: () => 60,
+    available: (world, target) => target === EVERYBODY && canBuyKey(world),
+    apply: (world) => void world.cageKeys++,
+  },
+  [Ware.DoorRubbing]: {
+    price: () => 40,
+    available: (world, target) => target === EVERYBODY && canBuyRubbing(world),
+    apply: buyRubbing,
+  },
 };
 const NUMBERS = Object.values(Ware);
 

@@ -1,5 +1,7 @@
 # Quests (issue #49): the framework, Free the Fifty, The Sealed Doors
 
+Built on 2026-12-22, protocol 24. What differs from the first draft is under "As built".
+
 The team lead ticks up to two quests on the admin page, and the way down gets something extra to do together: fifty prisoners to let out, and old doors whose keys have to be found and matched. One player holds the winch while another opens the cage; one reads a lock while another holds the key. A quest never blocks the way down, and a failed one costs only its reward.
 
 Extends `run.md`. Units: ticks (60 per second), world units.
@@ -97,6 +99,42 @@ A tall arch stands alone in a chamber on floors 2, 5 and 8. It has two locks, 12
 | `summary` | adds `quests: [quest, done, total][]` |
 
 The decoder checks all ranges; snapshot and inputs are unchanged. `Session` keeps the mask across restarts. Client: `questView.ts`, `questText.ts` (all texts, ready for German), tracker in `placeView.ts`, `MouseControl.walkTo(point)`; admin `panel.ts`, `client.ts`.
+
+## As built
+
+**Simulation and messages**
+
+- The `floor` message carries one object `quest`: `active`, `done`, `work`, `turned`, `cageKeys`, `keyHolder`, `elitesAhead`, `gift`, `rubbed`. The hash of a world mixes the quest fields only when a quest is on, so a run without quests is the same as before, bit for bit.
+- **Swapping keys takes one second** of standing on the other key; and never happens with a fiend within 320; with empty hands a key is taken at once. Bots showed why: keys lie where packs stand, and whoever fought there or crossed the chamber lost the right key. The key given back lies where it was found, which may be another floor.
+- An opened door uses up all four keys of its place.
+- Spots keep clear of traps and barrels, and nothing stands between the two halves of a pair.
+- The merchant sells the **Spare Cage Key** (60 gold) while cages outnumber keys and the **Door Rubbing** (40 gold) while this place's door is shut. The rubbing lasts for the place: the tracker names the two marks, the minimap shows only the keys that fit.
+
+**What players see**
+
+- Lock marks are also shown to somebody whose key belongs to another place's door.
+- The tracker names the floor of the door when it is not this one: "Moon (floor 2)".
+- A click on the tracker says "First a key: the big fiends have them." without a cage key. With a door key in hand it does not lead to another key, which would only swap them: it names the door's floor, or says "Your key may not fit. Ask the others what the locks show."
+- Alone with one of the two keys a lock says "It fits! Now find the key for the other lock."; with both "It fits! It stays turned for ten seconds: now the other lock."
+- "Your {mark} key does not fit this lock." replaces "here", since it may fit the other one.
+- Long lines stand longer than 3 s (60 ms a letter). What just happened comes before the lines about the start and the floor, and is dropped when older than 8 s.
+- Others' keys are a plain key sign by the name, the own one shows its mark.
+- Cage, winch and arch are Blender renders (`tools/blender/quests.py`), sorted by depth like other props and see-through when they hide the own hero. Their page is loaded only when a quest is on: 0.1 MiB to download, 3 MiB of graphics memory.
+- `?quests=fifty,doors` also works with `?watch`.
+
+**Measured with bots** (10 seeds for each size, casual, `--safe`, which means nobody can lose; the bots know which keys fit, people have to find out):
+
+| Heroes (N) | 1 | 3 | 6 | 10 |
+| --- | --- | --- | --- | --- |
+| Both quests finished | 10 of 10 | 10 of 10 | 10 of 10 | 10 of 10 |
+| Whole run, median minutes | 112 | 104 | 94 | 93 |
+| Gold found / for gear | 195 / 432 | 545 / 1185 | 1036 / 2138 | 1703 / 3270 |
+
+Without quests six heroes take 86 minutes: the quests add about 8, or 1 a floor. They pay 960 gold in a run with six, 600 for prisoners and 360 for doors.
+
+```
+npx tsx tools/playtest/runs.ts --runs 10 --sizes 1,3,6,10 --safe --quests fifty,doors --seek
+```
 
 ## Build order
 

@@ -13,6 +13,7 @@ import {
 } from "@couch-crawl/protocol";
 import { AdminClient } from "./client";
 import { gameServer } from "./config";
+import { QUEST_CHOICES } from "./quests";
 
 const RECONNECT_MS = 2000;
 /** A forgotten first tap must not fire much later. */
@@ -73,7 +74,23 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
     client.setDecorations(decorations.checked);
   };
   extras.append(decorations, " Small holiday decorations in the dungeon");
-  root.replaceChildren(header, invite, body, reward, extras);
+  const quests = element("fieldset", "", "quests");
+  quests.append(element("legend", "Quests (from the next start)"));
+  const ticks = QUEST_CHOICES.map(({ name, text }) => {
+    const choice = element("label");
+    const tick = element("input");
+    tick.type = "checkbox";
+    tick.onchange = () => {
+      tick.blur();
+      client.setQuests(ticks.reduce((mask, t, i) => (t.checked ? mask | (1 << i) : mask), 0));
+    };
+    const about = element("span");
+    about.append(element("b", name), ` ${text}`);
+    choice.append(tick, about);
+    quests.append(choice);
+    return tick;
+  });
+  root.replaceChildren(header, invite, body, quests, reward, extras);
 
   function button(label: string, command: AdminCommand, slot?: number, confirm = false) {
     // The name too: the slot may have passed to somebody else since the first tap.
@@ -123,6 +140,10 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
     reward.hidden = status !== "ready" || phase === "ended";
     extras.hidden = reward.hidden;
     decorations.checked = client.decorations;
+    quests.hidden = reward.hidden;
+    ticks.forEach((tick, i) => {
+      tick.checked = (client.quests & (1 << i)) !== 0;
+    });
     // The first answer fills the field, later ones say what became of what was sent.
     if (client.rewardsTold !== told) {
       told = client.rewardsTold;

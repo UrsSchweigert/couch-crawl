@@ -49,6 +49,7 @@ import {
   doneShopping,
   propose,
   shopState,
+  questState,
   vote,
   HeroWays,
   generateFloor,
@@ -177,6 +178,8 @@ export class Session {
   spawnPacks = false;
   /** Which puzzle the last boss sets; 0: as the run's seed says. */
   puzzle = 0;
+  /** Which quests the next run has, by the team lead; those of the running one are the world's. */
+  quests = 0;
   /** What the team lead promises for a won run; empty: the default. Only admins are told. */
   private reward = "";
   /** No new players; those who were in can come back. */
@@ -270,6 +273,9 @@ export class Session {
       this.decorations = message.on;
       // Seen at once, in a pause too.
       for (const player of this.players.values()) player.toldFloor = "";
+      this.sendState();
+    } else if (this.admins.has(peer) && message?.type === "quests") {
+      this.quests = message.mask;
       this.sendState();
     } else if (this.admins.has(peer) && message?.type === "admin") {
       this.command(message.command, message.slot);
@@ -368,6 +374,7 @@ export class Session {
     this.world.tick = tick;
     this.world.spawnPacks = this.spawnPacks;
     this.world.puzzle = this.puzzle;
+    this.world.quests = this.quests;
     for (const { member } of [...this.players.values(), ...this.away.values()]) {
       member.settlingTicks = 0;
       addHero(this.world, member.slot, member.heroClass);
@@ -456,6 +463,7 @@ export class Session {
       phase: this.phase,
       locked: this.locked,
       decorations: this.decorations,
+      quests: this.quests,
     });
     const peers = only === undefined ? [...this.players.keys(), ...this.admins] : [only];
     for (const peer of peers) this.transport.sendReliable(message, peer);
@@ -747,6 +755,7 @@ export class Session {
       gold,
       camp: campTicks > 0 ? tick + campTicks : 0,
       shop: shopState(this.world),
+      quest: questState(this.world),
       holiday: this.holiday(),
     });
   }

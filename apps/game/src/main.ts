@@ -10,6 +10,7 @@ import {
   type Holiday,
   type ShopAct,
   type RunSummary,
+  NO_QUESTS,
 } from "@couch-crawl/protocol";
 import {
   ARENA,
@@ -46,6 +47,7 @@ import {
   shopState,
   vote,
   placeOf,
+  questState,
   chooseClass,
   maxHealth,
   createWorld,
@@ -79,7 +81,9 @@ import { SCREEN_HEIGHT, SCREEN_WIDTH, Sharpness } from "./sharpness";
 import { BossView } from "./bossView";
 import { bossPanel } from "./bossText";
 import { HallRenderer, plateMarks } from "./hallView";
-import { startClass, startDay, startFloor, startPuzzle, startReward } from "./start";
+import { startClass, startDay, startFloor, startPuzzle, startQuests, startReward } from "./start";
+import { giftLine, nextStep, type QuestSight } from "./questText";
+import { QuestView, questMarks } from "./questView";
 import { HelpView } from "./helpView";
 import { PageLayout } from "./pageLayout";
 import { goal, notice, placeName } from "./placeText";
@@ -239,6 +243,7 @@ class GameScene extends Phaser.Scene {
   private readonly mouse = new MouseControl();
   private overTicks = 0;
   private hall!: HallRenderer;
+  private quests!: QuestView;
   private readonly boss = new BossView();
   private gearNote!: Phaser.GameObjects.Text;
   private gearBefore: number[] | undefined;
@@ -275,7 +280,7 @@ class GameScene extends Phaser.Scene {
     // The stress test needs a dungeon floor; every other run starts on the surface.
     this.firstLevel = new URLSearchParams(window.location.search).has("stress") ? 1 : startFloor();
     this.world =
-      watching?.newWorld(this.firstLevel, startPuzzle()) ??
+      watching?.newWorld(this.firstLevel, startPuzzle(), startQuests()) ??
       createWorld(seed, generateFloor(seed, this.firstLevel));
     this.online = wantsOnline();
     this.chat = new ChatView((text) => this.net?.say(text));
@@ -296,6 +301,7 @@ class GameScene extends Phaser.Scene {
       this.world.spawnPacks = true;
       this.world.puzzle = startPuzzle();
     }
+    if (!this.online) this.world.quests = startQuests();
 
     // To look at any moment of a run from the console; not in the built game.
     if (import.meta.env.DEV) Object.assign(window, { couchScene: this });
@@ -420,6 +426,12 @@ class GameScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(HUD_DEPTH);
     this.hall = new HallRenderer(this, () => this.scenery.lit);
+    this.quests = new QuestView(
+      this,
+      () => this.scenery.lit,
+      (image, on) => this.scenery.stand(image, 0.8, on),
+      (quest) => this.followQuest(quest),
+    );
     this.gearNote = this.add
       .text(SCREEN_WIDTH / 2, 0, "", {
         fontFamily: FONT,
@@ -710,6 +722,7 @@ class GameScene extends Phaser.Scene {
     this.world = createWorld(seed, generateFloor(seed, this.firstLevel), old.difficulty);
     this.world.spawnPacks = old.spawnPacks;
     this.world.puzzle = old.puzzle;
+    this.world.quests = old.quests;
     for (const hero of old.heroes) {
       if (!hero) continue;
       addHero(this.world, hero.slot, hero.heroClass);
@@ -772,13 +785,40 @@ class GameScene extends Phaser.Scene {
       const { campTicks } = this.world;
       if (!hero || campTicks === 0) return undefined;
       const story = campLine(this.room().level ?? 0);
-      return { ...hero, story, seconds: Math.ceil(campTicks / TICK_RATE) };
+      const gift = giftLine(this.world.giftGold);
+      return { ...hero, story, gift, seconds: Math.ceil(campTicks / TICK_RATE) };
     }
     const net = this.net;
     if (!net?.self || net.status !== "playing" || !net.floor?.camp) return undefined;
     const seconds = Math.max(Math.ceil((net.floor.camp - net.timerTick()) / TICK_RATE), 0);
     const shopped = (net.floor.shop.shopped & (1 << (net.slot ?? 0))) !== 0;
-    return { ...net.self, shopped, story: campLine(net.floor.level), seconds };
+    const gift = giftLine(net.floor.quest.gift);
+    return { ...net.self, shopped, story: campLine(net.floor.level), gift, seconds };
+  }
+
+  /** What this player knows of the quests; undefined before there is a floor. */
+  private questSight(heroes: readonly HeroView[]): QuestSight | undefined {
+    const known = !this.online || (this.net?.status === "playing" && !!this.net.floor);
+    if (!known || this.stress) return undefined;
+    const away = (slot: number): boolean =>
+      this.online
+        ? !!this.net?.roster.find((p) => p.slot === slot)?.away
+        : !!this.world.heroes[slot]?.away;
+    return {
+      room: this.room(),
+      quest: this.online ? (this.net?.floor?.quest ?? NO_QUESTS) : questState(this.world),
+      own: watching ? undefined : heroes.find((h) => h.slot === this.ownSlot()),
+      able: heroes.filter((h) => h.health > 0 && !away(h.slot)).map((h) => h.slot),
+    };
+  }
+
+  /** A click on a quest's line: off to where something can be done for it. */
+  private followQuest(quest: number): void {
+    const sight = this.questSight(this.heroViews());
+    if (!sight?.own || !this.ownHealth() || this.covered || this.over()) return;
+    const next = nextStep(sight, quest);
+    if (typeof next === "string") this.quests.say(next);
+    else this.mouse.walkTo(next);
   }
 
   /** Ticks left of the own Stealth. */
@@ -1324,6 +1364,15 @@ class GameScene extends Phaser.Scene {
     for (const [order, drawable] of drawables.entries())
       drawable.paint(drawable.key + order / 1000);
     this.spreadNameTags();
+    const sight = this.over() ? undefined : this.questSight(views);
+    this.quests.draw(
+      sight && { sight, covered: this.covered, ms: Math.min(this.game.loop.rawDelta, 250) },
+    );
+    if (sight) {
+      this.names.forEach((name, slot) => {
+        if (name.visible) this.quests.carried(sight, slot, name);
+      });
+    }
     // In the fight with the King nobody is going anywhere: no sign over it.
     const fighting = !!king && king.state !== EnemyState.Asleep;
     this.drawStairs(views, own, fighting);
@@ -1352,7 +1401,10 @@ class GameScene extends Phaser.Scene {
           : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press Enter.`,
     );
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
-    this.minimap.draw(this.room(), explored, views, ownSlot, plateMarks(this.room(), hall));
+    this.minimap.draw(this.room(), explored, views, ownSlot, [
+      ...plateMarks(this.room(), hall),
+      ...(sight ? questMarks(sight) : []),
+    ]);
 
     this.hud.draw(this.ownState());
     this.showPlace();

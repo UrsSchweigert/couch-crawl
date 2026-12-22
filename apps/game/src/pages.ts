@@ -59,10 +59,15 @@ export const FLOOR_PAGES: readonly string[] = [
 /** One small page for each holiday, loaded only while its surprise is on the floor. */
 export const HOLIDAY_PAGE = "fest-";
 
+/** The things of the quests: loaded only in a run that has some. */
+export const QUEST_PAGE = "quests";
+
 /** The pages to load at the start, from the names of the files. */
 export const atlasPages = (files: readonly string[]): string[] =>
   files
     .filter((file) => file.endsWith(".json"))
     .map((file) => file.slice(0, -".json".length))
-    .filter((page) => !FLOOR_PAGES.includes(page) && !page.startsWith(HOLIDAY_PAGE))
+    .filter(
+      (page) => ![...FLOOR_PAGES, QUEST_PAGE].includes(page) && !page.startsWith(HOLIDAY_PAGE),
+    )
     .sort();

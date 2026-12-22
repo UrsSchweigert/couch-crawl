@@ -1,7 +1,11 @@
+import type { RunSummary } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import { endScreen } from "../src/summary";
 
-const run = { won: false, floor: 4, bosses: 1, seconds: 605, beaten: 210, revives: 1 };
+const run = {
+  ...{ won: false, floor: 4, bosses: 1, seconds: 605, beaten: 210, revives: 1 },
+  quests: [] as RunSummary["quests"],
+};
 
 describe("the end screen", () => {
   it("says how far the party came and what everybody did best", () => {
@@ -20,6 +24,17 @@ describe("the end screen", () => {
     expect(screen.awards).toEqual([
       { slot: 0, name: "Lifesaver", reason: "helped up 1 teammate" },
       { slot: 3, name: "Good company", reason: "was there" },
+    ]);
+  });
+
+  it("counts what was done of the quests that were on", () => {
+    const quests: RunSummary["quests"] = [
+      [0, 45, 50],
+      [1, 2, 3],
+    ];
+    expect(endScreen({ ...run, awards: [], quests }).lines.slice(-2)).toEqual([
+      "Prisoners freed: 45 of 50",
+      "Sealed doors: 2 of 3",
     ]);
   });
 

@@ -3,6 +3,7 @@
  * and what is told about it afterwards. The design is in docs/specs/run.md.
  */
 import type { RunSummary } from "@couch-crawl/protocol";
+import { questResults } from "./quests";
 import type { Hero, World } from "./world";
 
 export const LAST_FLOOR = 9;
@@ -107,5 +108,6 @@ export function summarise(world: World): RunSummary {
     beaten: world.fallen,
     revives: world.revives,
     awards: giveAwards(heroes),
+    quests: questResults(world),
   };
 }

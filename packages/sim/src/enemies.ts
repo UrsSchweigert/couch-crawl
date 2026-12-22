@@ -7,6 +7,7 @@ import { bossPatch, inArena, isBoss, placeBoss, stepBoss } from "./bosses";
 import { shareGear } from "./gear";
 import { hammerFell, leaveEmber } from "./king";
 import { ENEMY_WALL_RADIUS, HERO_RADIUS, RELAXED_DAMAGE_PERCENT } from "./constants";
+import { questElite } from "./quests";
 import { Difficulty } from "./recovery";
 import {
   collide,
@@ -437,7 +438,10 @@ function stepEnemy(world: World, enemy: Enemy, attackers: number[], ways: Ways):
   if (enemy.health <= 0 && enemy.state !== EnemyState.Dying) {
     enter(enemy, EnemyState.Dying, DYING_TICKS);
     fall(world, enemy);
-    if (enemy.elite) shareGear(world, enemy);
+    if (enemy.elite) {
+      shareGear(world, enemy);
+      questElite(world);
+    }
     return;
   }
   if (enemy.cooldown > 0) enemy.cooldown--;

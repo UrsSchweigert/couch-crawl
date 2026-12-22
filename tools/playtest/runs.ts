@@ -4,15 +4,18 @@
  *
  *   npx tsx tools/playtest/runs.ts [--runs 20] [--sizes 6] [--party wcr] [--profiles casual]
  *       [--route full|rush] [--difficulty relaxed|normal] [--jobs 6] [--safe] [--shop] [--loot 40]
+ *       [--quests fifty,doors] [--seek]
  *
  * `--safe`: the last one standing takes no damage, so that every run gets to the end.
  * `--shop`: the bots buy at the camp merchant's. `--loot`: percent of the barrels they go for.
+ *
+ * `--quests`: which quests are on; `--seek`: the bots do them, and go back up for a door.
  *
  * The bots and what they can and cannot do: bots.ts and docs/playtests/m1-balance.md.
  */
 import { fork } from "node:child_process";
 import type { HeroClassValue } from "@couch-crawl/protocol";
-import type { DifficultyValue } from "@couch-crawl/sim";
+import { PRISONERS, QUESTS, type DifficultyValue } from "@couch-crawl/sim";
 import { median, playRun, sum, type Run } from "./balance";
 import { PROFILES } from "./bots";
 
@@ -26,6 +29,8 @@ interface Job {
   safe: boolean;
   shop: boolean;
   loot: number;
+  quests: number;
+  seek: boolean;
 }
 
 const simulate = (job: Job): Run[] =>
@@ -39,6 +44,8 @@ const simulate = (job: Job): Run[] =>
     safe: job.safe,
     shop: job.shop,
     loot: job.loot,
+    quests: job.quests,
+    seek: job.seek,
   });
 
 function report(title: string, runs: Run[][]): void {
@@ -85,6 +92,13 @@ function report(title: string, runs: Run[][]): void {
       Math.round(sum(runs.flat().map((f) => f.gold[of])) / runs.length),
     ]),
   );
+  const ends = runs.map((r) => r.at(-1)!.quests);
+  if (ends.some(([prisoners, doors]) => prisoners + doors > 0)) {
+    console.log(
+      `freed by run: ${ends.map(([n]) => n).join(" ")}; doors: ${ends.map(([, n]) => n).join(" ")}; ` +
+        `both finished ${ends.filter(([n, d]) => n === PRISONERS && d === 3).length}/${ends.length}`,
+    );
+  }
   console.log(`gold a run: ${found} found, ${gear} for gear, ${spent} spent`);
 }
 
@@ -94,6 +108,8 @@ async function main(): Promise<void> {
     const at = args.indexOf(`--${name}`);
     return at >= 0 ? args[at + 1]! : fallback;
   };
+  const ids = arg("quests", "").split(",");
+  const quests = QUESTS.reduce((mask, { id }, i) => (ids.includes(id) ? mask | (1 << i) : mask), 0);
   const groups: Job[][] = [];
   for (const profile of arg("profiles", "casual").split(",")) {
     if (!PROFILES[profile]) throw new Error(`unknown profile ${profile}`);
@@ -111,6 +127,8 @@ async function main(): Promise<void> {
             safe: args.includes("--safe"),
             shop: args.includes("--shop"),
             loot: Number(arg("loot", "0")),
+            quests,
+            seek: args.includes("--seek"),
           })),
         );
       }

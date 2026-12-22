@@ -2,7 +2,7 @@
 
 At every camp Mrs. Tallow is there with her barrow. Anybody can point at a ware and say "shall we?", everybody sees what it is, for whom and what it costs, and with more than half agreeing it is bought from the party's gold. Nobody has to buy anything, and the camp never waits longer than 45 seconds.
 
-Built on 2026-12-22 but for wares 3 to 5, which wait for #43 and #49. What differs from the first draft is under "As built".
+Built on 2026-12-22; wares 4 and 5 came with the quests (#49), ware 3 waits for #43. What differs from the first draft is under "As built".
 
 Extends `run.md` (camp, gold). Units: ticks (60 per second). Gold stays **one shared pot**, as today.
 

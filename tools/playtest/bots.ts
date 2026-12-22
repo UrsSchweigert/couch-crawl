@@ -37,6 +37,7 @@ import {
   type Room,
   type World,
 } from "@couch-crawl/sim";
+import { CHORE_TICKS, backForDoor, chores, type Chore } from "./questBots";
 
 export interface Profile {
   /** Chance that a warning on the floor is seen at all. */
@@ -124,7 +125,13 @@ export function guard(world: World): void {
 }
 
 /** What the bots want from the merchant, the first first, once each in a camp. */
-const WISHES: readonly number[] = [Ware.Polish, Ware.Wick, Ware.Soup];
+const WISHES: readonly number[] = [
+  Ware.Polish,
+  Ware.Wick,
+  Ware.Soup,
+  Ware.CageKey,
+  Ware.DoorRubbing,
+];
 
 /**
  * One step of the bots at the merchant's: somebody proposes the first thing they can pay, the
@@ -301,6 +308,8 @@ function decide(
   errand?: Point,
   /** A barrel to break or gold to pick up on the way, when there is nothing to fight. */
   loot?: Loot,
+  /** Where a quest wants this hero to stand, when there is nothing to fight. */
+  post?: Point,
 ): HeroInput {
   const still: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
   if (hero.health <= 0) return still;
@@ -320,7 +329,7 @@ function decide(
   // The unarmoured stay by the nearest Warrior, if there is one.
   // Not around the last boss, where they would trample on the plates.
   const friend =
-    kit.ranged && !world.boss?.hall
+    kit.ranged && !world.boss?.hall && !post
       ? world.heroes
           .filter((h): h is Hero => !!h && h.health > 0 && h.heroClass === HeroClass.Warrior)
           .sort((a, b) => distance(a, hero) - distance(b, hero))[0]
@@ -351,6 +360,8 @@ function decide(
   } else if (near && nearest < 320) {
     const reach = kit.ranged ? kit.attack.range - 60 : 30 + near.radius;
     if (nearest > reach) walkTo = ways.towards(hero, near);
+  } else if (post) {
+    if (distance(hero, post) > 4) walkTo = ways.towards(hero, post);
   } else if (loot) {
     if (distance(hero, loot) > (loot.gold ? 4 : kit.ranged ? 90 : 30))
       walkTo = ways.towards(hero, loot);
@@ -475,6 +486,8 @@ export interface PlanOptions {
    * bots break only what stands in the way of a fight, which is next to nothing.
    */
   loot?: number;
+  /** Do what the quests of the run ask for. */
+  seek?: boolean;
 }
 
 type Loot = Point & { gold: boolean };
@@ -496,6 +509,11 @@ export class FloorPlan {
   /** By slot, with the ticks left to get it; and what nobody could get. */
   private readonly after = new Map<number, { loot: Loot; ticks: number }>();
   private readonly given = new Set<string>();
+  /** What the first group does for a quest, since when, and what it has given up. */
+  private chore: Chore | undefined;
+  private choreSince = 0;
+  private readonly left = new Set<string>();
+  private open = false;
 
   constructor(
     private readonly world: World,
@@ -519,17 +537,22 @@ export class FloorPlan {
     const { players, profile, split } = this.options;
     const size = split ?? players;
     const appeared = world.packsSpawned.filter(Boolean).length;
-    if (appeared !== this.spawned || tick % TICK_RATE === 0) {
+    // Also as soon as a boss has fallen: its party often stands on the stairs by then.
+    if (appeared !== this.spawned || world.exitOpen !== this.open || tick % TICK_RATE === 0) {
       this.spawned = appeared;
+      this.open = world.exitOpen;
       this.choose(size);
     }
+    const posts = this.chore?.posts(
+      world.heroes.filter((h): h is Hero => !!h && h.health > 0 && !h.away),
+    );
     const inputs = new Map<number, HeroInput>();
     for (const hero of world.heroes) {
       if (!hero) continue;
       const group = Math.floor(hero.slot / size);
       // Stragglers and leftovers: with nothing to do at the goal, hunt down what is left.
       let goal = hall ? this.post(hall, hero.slot) : this.goals[group];
-      if (goal === room.exit) {
+      if (goal && (goal === room.exit || goal === room.up)) {
         const left = world.enemies.filter(alive);
         if (left.length > 0) {
           goal = left.sort((a, b) => ways.length(hero, a) - ways.length(hero, b))[0];
@@ -538,11 +561,14 @@ export class FloorPlan {
       const able = world.heroes.filter((h): h is Hero => !!h && h.health > 0);
       const task = hero.health > 0 ? errand(world, hero, able) : undefined;
       const loot = this.loot(hero);
-      const input = decide(world, hero, this.bots[hero.slot]!, profile, ways, goal, task, loot);
+      const bot = this.bots[hero.slot]!;
+      const post = posts?.get(hero.slot);
+      const input = decide(world, hero, bot, profile, ways, goal, task, loot, post);
       // Arrived at the open stairs: click them, letting go every other tick.
-      const { exit } = room;
-      const leaving = this.goals[group] === exit && world.exitOpen;
-      if (leaving && exit && Math.hypot(hero.x - exit.x, hero.y - exit.y) <= STAIR_RADIUS) {
+      const up = this.goals[group] === room.up;
+      const stairs = up ? room.up : this.goals[group] === room.exit ? room.exit : undefined;
+      const leaving = up || world.exitOpen;
+      if (leaving && stairs && distance(hero, stairs) <= STAIR_RADIUS) {
         if (tick % 2 === 0) input.buttons |= Button.Use;
       }
       inputs.set(hero.slot, input);
@@ -591,6 +617,9 @@ export class FloorPlan {
     const { world, room, ways } = this;
     const { players, route } = this.options;
     const open = room.packs.filter((_, i) => !world.packsSpawned[i]);
+    const todo = this.options.seek ? this.todo() : [];
+    const before = this.chore?.id;
+    this.chore = undefined;
     const wanted: Point[] = route === "full" ? open : [];
     const taken = new Set<Point>();
     this.goals = [];
@@ -604,8 +633,29 @@ export class FloorPlan {
         .map((p) => ({ p, d: ways.length(lead, p) }))
         .sort((a, b) => a.d - b.d)[0]?.p;
       if (pick) taken.add(pick);
+      // Whatever is nearer, a pack or something for a quest; what was begun is finished first.
+      const next = (todo.find((c) => c.id === before) ??
+        todo.sort((a, b) => ways.length(lead, a) - ways.length(lead, b))[0]) as Chore | undefined;
+      const begun = next?.id === before;
+      if (
+        group === 0 &&
+        next &&
+        (begun || !pick || ways.length(lead, next) < ways.length(lead, pick))
+      ) {
+        if (!begun) this.choreSince = this.tick;
+        this.chore = next;
+        this.goals[0] = next;
+        continue;
+      }
       // A pack appears within 360: with none left to find, on to the exit.
-      this.goals[group] = pick ?? room.exit ?? this.hall;
+      const back = this.options.seek && !pick && !this.left.has("up") && backForDoor(world);
+      this.goals[group] = pick ?? (back ? room.up : undefined) ?? room.exit ?? this.hall;
     }
+  }
+
+  private todo(): Chore[] {
+    const { chore } = this;
+    if (chore && this.tick - this.choreSince > CHORE_TICKS) this.left.add(chore.id);
+    return chores(this.world).filter((c) => !this.left.has(c.id));
   }
 }

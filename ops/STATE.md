@@ -3,7 +3,7 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** M2-06 camp merchant (#51), ahead of its milestone as the owner asked; protocol 23
+- **Last completed task:** quests (#49), ahead of its milestone as the owner asked; protocol 24
 - **Next task:** the open `task` issue with the lowest id in M1
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
 - **Blockers:** none for M1 until the AWS spend cap (M1-18 and the human gate)
@@ -53,4 +53,6 @@ Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprite
 
 **Invitation mails live (2026-12-22):** SES domain and DNS set up with `infra/aws/setup_mail.py` (root, once, owner approved); the account could already send to anybody. A test mail to the SES simulator was accepted by the live server. Not yet seen in a real mailbox.
 
-**Camp merchant (#51, 2026-12-22):** soup, wick and polish for the shared gold, by vote (`docs/specs/merchant.md`); prices set with bots so that a camp affords about two of three wares. Secret hint and quest clues are data only until #43 and #49. Not deployed: protocol 23, so server and pages must go up together. Needs people: whether ten agree in 45 s, and how many barrels they break.
+**Camp merchant (#51, 2026-12-22):** soup, wick and polish for the shared gold, by vote (`docs/specs/merchant.md`); prices set with bots so that a camp affords about two of three wares. The secret hint is data only until #43. Not deployed. Needs people: whether ten agree in 45 s, and how many barrels they break.
+
+**Quests (#49, 2026-12-22):** the team lead ticks "Free the Fifty" and "The Sealed Doors" on the admin page or in the game's host panel, from the next start (`docs/specs/quests.md`). Off by default, and then nothing changes. Bots finish both (numbers in the spec). Not deployed: protocol 24, so server and pages must go up together. Needs people: whether they find out by themselves that one reads the lock and another turns.

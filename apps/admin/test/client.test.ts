@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { MemoryNetwork } from "@couch-crawl/protocol";
+import { MemoryNetwork, QUEST_LIMITS } from "@couch-crawl/protocol";
 import { Session } from "../../../services/game/src/session";
 import { AdminClient } from "../src/client";
+import { QUEST_CHOICES } from "../src/quests";
 
 function setup(key: string) {
   const network = new MemoryNetwork();
@@ -35,6 +36,18 @@ describe("admin client", () => {
       network.advance(1);
       expect(client.decorations).toBe(on);
     }
+  });
+
+  it("ticks quests, of which there are none at first", () => {
+    const { network, session, client } = setup("key");
+    expect(client.quests).toBe(0);
+    for (const mask of [3, 2, 0]) {
+      client.setQuests(mask);
+      network.advance(1);
+      network.advance(1);
+      expect([client.quests, session.quests]).toEqual([mask, mask]);
+    }
+    expect(QUEST_CHOICES).toHaveLength(QUEST_LIMITS.length);
   });
 
   it("says when the key is wrong", () => {

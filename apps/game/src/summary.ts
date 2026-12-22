@@ -23,6 +23,9 @@ const AWARDS: readonly (readonly [name: string, reason: (n: number) => string])[
   ["Good company", () => "was there"],
 ];
 
+/** By the number of the quest. */
+const QUEST_RESULTS = ["Prisoners freed", "Sealed doors"] as const;
+
 export interface EndScreen {
   title: string;
   /** How the story ends. */
@@ -34,7 +37,7 @@ export interface EndScreen {
 }
 
 export function endScreen(summary: RunSummary): EndScreen {
-  const { won, floor, bosses, seconds, beaten, revives, awards } = summary;
+  const { won, floor, bosses, seconds, beaten, revives, awards, quests } = summary;
   const fallen = BOSS_NAMES.slice(0, bosses);
   const minutes = Math.floor(seconds / 60);
   return {
@@ -50,6 +53,7 @@ export function endScreen(summary: RunSummary): EndScreen {
       fallen.length > 0 ? `Beaten: ${fallen.join(", ")}` : "No boss beaten yet",
       `Time ${minutes}:${String(seconds % 60).padStart(2, "0")}`,
       `${some(beaten, "fiend", "fiends")} beaten, ${some(revives, "hero", "heroes")} helped up`,
+      ...quests.map(([quest, done, total]) => `${QUEST_RESULTS[quest]}: ${done} of ${total}`),
     ],
     awards: awards.map(([slot, award, value]) => {
       const [name, reason] = AWARDS[award] ?? AWARDS.at(-1)!;

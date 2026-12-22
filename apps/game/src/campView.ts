@@ -14,11 +14,14 @@ export interface CampState {
   shopped: boolean;
   /** A line of the story. */
   story: string;
+  /** What those the party has freed have left, in words. */
+  gift: string;
 }
 
 export class CampView {
   private readonly panel = document.querySelector<HTMLElement>("#camp")!;
   private readonly story = this.panel.querySelector<HTMLElement>(".story")!;
+  private readonly gift = this.panel.querySelector<HTMLElement>(".gift")!;
   private readonly cards = this.panel.querySelector<HTMLElement>(".cards")!;
   private readonly note = this.panel.querySelector<HTMLElement>(".note")!;
   private shown = "";
@@ -29,8 +32,10 @@ export class CampView {
   show(state: CampState | undefined): void {
     this.panel.hidden = state === undefined;
     if (!state) return;
-    const { boons, offer, picked, seconds, shopped, story } = state;
+    const { boons, offer, picked, seconds, shopped, story, gift } = state;
     if (this.story.textContent !== story) this.story.textContent = story;
+    if (this.gift.textContent !== gift) this.gift.textContent = gift;
+    this.gift.hidden = gift === "";
     const chosen = picked >= 0 || offer.length === 0;
     // In a low window the cards then make room for the merchant.
     this.panel.classList.toggle("chosen", chosen);

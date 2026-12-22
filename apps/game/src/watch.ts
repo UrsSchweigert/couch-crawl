@@ -2,7 +2,7 @@
  * `?watch`: six bots play the run and whoever opens the page looks on. On the dev server only:
  * main.ts loads this file there and nowhere else, so neither it nor the bots are in the built
  * game. `&safe` keeps the party from being wiped, `&bots=strong` (or `new`) takes other bots than
- * the casual ones, `&seed=7` plays the same run again, and `&floor=` and `&puzzle=` work as ever.
+ * the casual ones, `&seed=7` plays the same run again, and `&floor=`, `&puzzle=` and `&quests=` work as ever.
  */
 import { RunResult, type Point, type World } from "@couch-crawl/sim";
 import { PROFILES } from "../../../tools/playtest/bots";
@@ -101,8 +101,8 @@ export class Watch {
     Object.assign(window, { couchWatch: this });
   }
 
-  newWorld(level: number, puzzle: number): World {
-    return watchedWorld(this.seed, level, puzzle);
+  newWorld(level: number, puzzle: number, quests: number): World {
+    return watchedWorld(this.seed, level, puzzle, quests);
   }
 
   /** How often the bots of this run had to be set down where they were going, and where. */

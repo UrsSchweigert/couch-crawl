@@ -16,6 +16,7 @@ The game always has `atlas` (the room), `living` (small plants and critters) and
 | Download at the start (with `surface`) | under 10 MB | 8.3 MB |
 | Download a floor adds to the one before | under 7 MB | 5.2 MB (floors 6 and 9) |
 | Graphics memory: three floors and all three heroes | under 600 MiB | 579 MiB (floors 9 and 10) |
+| Of that, the quest page (`quests`), only with a quest on; not in the 579 | under 4 MiB | 3 MiB |
 | Of that, one holiday page (`fest-...`), only in its season | under 2 MiB | 0.8 MiB at most (`fest-lunarnewyear`) |
 | Each page | at most 4096 pixels either way | 4096 x 4018 (`stumphorn`) |
 
