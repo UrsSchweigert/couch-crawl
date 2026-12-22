@@ -70,7 +70,7 @@ export class ClientNet {
   /** What is left of past corrections: drawn position minus predicted position. */
   private offset = { x: 0, y: 0 };
   /** Aim the server last reported for the own hero. */
-  private serverAim: number | undefined;
+  serverAim: number | undefined;
   /** Aim sent with the last input; zero when the simulation aims. */
   private aim = { x: 0, y: 0 };
   private pending: InputPacket[] = [];

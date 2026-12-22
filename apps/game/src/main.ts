@@ -2,6 +2,9 @@ import Phaser from "phaser";
 import { EntityKind, MAX_PLAYERS, PLAYER_COLORS } from "@couch-crawl/protocol";
 import {
   ARENA,
+  CLEARED_TICKS,
+  REVIVE_RANGE,
+  REVIVE_TICKS,
   CONTAINER_RADIUS,
   doorLeaf,
   Action,
@@ -28,6 +31,7 @@ import { heroFrame, preloadArt } from "./art";
 import { wantsOnline } from "./connect";
 import { EnemyRenderer, type EnemyView, type ShotView } from "./enemyView";
 import { LootView, type LootState } from "./lootView";
+import { announcement, reviveProgress } from "./downed";
 import { FrameMeter } from "./frameMeter";
 import { Hud, type OwnState } from "./hud";
 import { joinFromAddress } from "./join";
@@ -55,6 +59,8 @@ interface HeroView {
   aimY: number;
   action: number;
   health: number;
+  /** 0 to 1, for a downed hero. */
+  revive: number;
 }
 
 /**
@@ -92,6 +98,7 @@ class GameScene extends Phaser.Scene {
   /** Big words in the middle: down, or cleared. */
   private banner!: Phaser.GameObjects.Text;
   private readonly mouse = new MouseControl();
+  private overTicks = 0;
   /** The walls the scenery was built from. */
   private laid: readonly boolean[] | undefined;
   private pressed = new Set<string>();
@@ -266,12 +273,26 @@ class GameScene extends Phaser.Scene {
     this.accumulator = Math.min(this.accumulator + deltaMs / 1000, 0.25);
     while (this.accumulator >= TICK_SECONDS) {
       if (this.online) this.net?.sendInput(this.ownInput(this.net.own));
-      else step(this.world, this.collectInputs());
+      else {
+        step(this.world, this.collectInputs());
+        this.restartWhenOver();
+      }
       // Nobody falls while frame time is measured.
       if (this.stress) for (const hero of this.world.heroes) if (hero) hero.health = 100;
       this.accumulator -= TICK_SECONDS;
     }
     this.draw(time);
+  }
+
+  /** Local play has no team lead to restart a run that is over. */
+  private restartWhenOver(): void {
+    if (!this.world.over || ++this.overTicks < CLEARED_TICKS) return;
+    this.overTicks = 0;
+    const seed = (this.world.seed + 1) >>> 0;
+    const old = this.world;
+    this.world = createWorld(seed, generateFloor(seed));
+    this.world.spawnPacks = old.spawnPacks;
+    for (const hero of old.heroes) if (hero) addHero(this.world, hero.slot);
   }
 
   /** The floor as it is now: the local world's, or the one the server named. */
@@ -399,7 +420,11 @@ class GameScene extends Phaser.Scene {
     if (!this.online) {
       return this.world.heroes
         .filter((hero) => hero !== undefined)
-        .map((hero) => ({ ...hero, action: hero.dodgeTicks > 0 ? Action.Dodge : hero.action }));
+        .map((hero) => ({
+          ...hero,
+          action: hero.dodgeTicks > 0 ? Action.Dodge : hero.action,
+          revive: hero.reviveTicks / REVIVE_TICKS,
+        }));
     }
     const net = this.net;
     if (!net) return [];
@@ -414,10 +439,12 @@ class GameScene extends Phaser.Scene {
         aimY: Math.sin(e.aim),
         action: e.action,
         health: e.health,
+        revive: e.health === 0 ? reviveProgress(e.aim) : 0,
       }));
     const own = net.view();
     if (own && net.slot !== undefined) {
-      views.push({ slot: net.slot, action: net.action, health: net.health, ...own });
+      const revive = net.health === 0 ? reviveProgress(net.serverAim ?? 0) : 0;
+      views.push({ slot: net.slot, action: net.action, health: net.health, revive, ...own });
     }
     return views;
   }
@@ -486,6 +513,7 @@ class GameScene extends Phaser.Scene {
         key: hero.x + hero.y,
         paint: (depth: number) => {
           this.drawAction(hero, hero.slot === ownSlot);
+          if (hero.health === 0) this.drawRevive(hero);
           this.drawHero(hero, depth);
         },
       })),
@@ -496,7 +524,14 @@ class GameScene extends Phaser.Scene {
       drawable.paint(drawable.key + order / 1000);
     this.drawExit();
     this.drawDestination();
-    this.banner.setText(this.announcement());
+    this.banner.setText(
+      announcement({
+        down: this.ownHealth() === 0,
+        over: this.over(),
+        cleared: this.cleared(),
+        online: this.online,
+      }),
+    );
     this.drawMinimapDots(views, ownSlot);
 
     const net = this.net;
@@ -590,11 +625,27 @@ class GameScene extends Phaser.Scene {
     return this.online ? this.net?.health : this.world.heroes[0]?.health;
   }
 
-  private announcement(): string {
-    if (this.ownHealth() === 0) {
-      return this.cleared() ? "YOU ARE DOWN\nthe room starts over" : "YOU ARE DOWN";
-    }
-    return this.cleared() ? "ROOM CLEARED" : "";
+  private over(): boolean {
+    return this.online ? this.net?.phase === "over" : this.world.over;
+  }
+
+  /** Around a downed hero: where to stand, and how far they are on the way up. */
+  private drawRevive(hero: HeroView): void {
+    const ring = (share: number): Phaser.Math.Vector2[] =>
+      vectors(
+        Array.from({ length: Math.ceil(32 * share) + 1 }, (_, i) => {
+          const angle = (Math.min(i / 32, share) - 0.25) * Math.PI * 2;
+          return toScreen(
+            hero.x + Math.cos(angle) * REVIVE_RANGE,
+            hero.y + Math.sin(angle) * REVIVE_RANGE,
+          );
+        }),
+      );
+    this.rings.lineStyle(2, 0xff5a4a, 0.5);
+    this.rings.strokePoints(ring(1), false);
+    if (hero.revive <= 0) return;
+    this.rings.lineStyle(5, 0x9bff3d, 1);
+    this.rings.strokePoints(ring(hero.revive), false);
   }
 
   /** A small mark where the hero is walking to. */

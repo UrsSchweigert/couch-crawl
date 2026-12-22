@@ -6,7 +6,7 @@ Units: ticks (60 per second) and world units. Health and damage are integers. "D
 
 ## Floors and doors (M1-11a)
 
-Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 6 by 5 grid of sections, each a chamber or a passage, joined by doorways, about two thirds of those next to a chamber narrowed to a wooden door one hero wide (40 units). Cells are 20 units, walls one cell, passages four. A door opens for a living hero within 50 units; a hero can shut it again (E, or a click on the leaf), and it then stays shut until the heroes leave, walk into it or use it. It does not shut on anyone. Enemies cannot open it, and a pack only appears when a hero can walk to it within 640 units. The exit, in the section furthest from the spawn, opens once its two guard packs have appeared and no enemy is within 400 units of it. The own hero carries a light radius; beyond it only braziers light the floor. A cleared floor leads to the next seed; after a wipe the same floor starts again. Where this differs from the single room described below, this section wins.
+Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 6 by 5 grid of sections, each a chamber or a passage, joined by doorways, about two thirds of those next to a chamber narrowed to a wooden door one hero wide (40 units). Cells are 20 units, walls one cell, passages four. A door opens for a living hero within 50 units; a hero can shut it again (E, or a click on the leaf), and it then stays shut until the heroes leave, walk into it or use it. It does not shut on anyone. Enemies cannot open it, and a pack only appears when a hero can walk to it within 640 units. The exit, in the section furthest from the spawn, opens once its two guard packs have appeared and no enemy is within 400 units of it. The own hero carries a light radius; beyond it only braziers light the floor. A cleared floor leads to the next seed; when every hero is down the run is over (`revive.md`). Where this differs from the single room described below, this section wins.
 
 ## Types
 
@@ -54,7 +54,7 @@ Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 6 by 5 gr
 - Swing, the skills and aim assist only reach enemies the hero can see.
 - An enemy that cannot see its target walks tile by tile towards it (breadth-first from the target's tile) and starts no attack.
 - The exit opens when all four packs have appeared and no enemy is left. A living hero within 32 of its centre clears the room. 300 ticks later the room starts over: packs back, heroes at the spawn with full health. This stands in for floors until there are more rooms.
-- When every hero is down the room starts over the same way (flag "room cleared", health 0 tells the two apart). M1-12 replaces this with revive and run end.
+- When every hero is down the run is over; see `revive.md`.
 - Snapshot header flags: bit 1 exit open, bit 2 room cleared.
 
 ## Simulation data

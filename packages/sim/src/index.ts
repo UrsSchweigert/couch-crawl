@@ -83,3 +83,4 @@ export { FLOOR_CELL, SECTION, generateFloor } from "./floor";
 export { openDoor, setDoor, useDoor } from "./doors";
 export { DropKind, TrapPhase, breakContainer, type Drop, type TrapPhaseValue } from "./loot";
 export { CONTAINER_RADIUS, TRAP_HALF, TRAP_WARN_TICKS } from "./constants";
+export { REVIVE_HEALTH, REVIVE_RANGE, REVIVE_TICKS } from "./constants";

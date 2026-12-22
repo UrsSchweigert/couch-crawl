@@ -1,7 +1,6 @@
 import { Button } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
-  CLEARED_TICKS,
   DropKind,
   TRAP_WARN_TICKS,
   TrapPhase,
@@ -67,18 +66,6 @@ describe("barrels, crates and drops", () => {
     run(world, 1);
     expect(hero.health).toBeGreaterThan(50);
     expect(world.drops).toEqual([]);
-  });
-});
-
-describe("a wipe", () => {
-  it("takes back what was found on the floor", () => {
-    const world = setup();
-    world.spawnPacks = true;
-    world.gold = 50;
-    world.broken[0] = true;
-    world.heroes[0]!.health = 0;
-    run(world, CLEARED_TICKS + 1);
-    expect([world.gold, world.broken[0]]).toEqual([0, false]);
   });
 });
 

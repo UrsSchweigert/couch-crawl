@@ -136,17 +136,13 @@ describe("the exit", () => {
     expect(Math.hypot(hero.x - room.spawn.x, hero.y - room.spawn.y)).toBeLessThan(60);
   });
 
-  it("starts the room over when every hero is down", () => {
+  it("ends the run when every hero is down", () => {
     const world = withHero(room);
     world.spawnPacks = true;
     const hero = world.heroes[0]!;
-    hero.x = room.packs[0]!.x - 300;
-    run(world, 6);
     hero.health = 0;
-    run(world, 1);
-    expect(world.clearedTicks).toBe(CLEARED_TICKS);
-    run(world, CLEARED_TICKS);
-    expect([hero.health, world.enemies.length, world.packsSpawned]).toEqual([100, 0, 0]);
+    run(world, CLEARED_TICKS * 2);
+    expect([world.over, world.clearedTicks, hero.health]).toEqual([true, 0, 0]);
   });
 
   it("stays shut while packs are off", () => {
@@ -250,15 +246,11 @@ describe("a generated floor", () => {
     expect(world.exitOpen).toBe(false);
   });
 
-  it("is followed by the next floor once cleared, and repeated after a wipe", () => {
+  it("is followed by the next floor once cleared", () => {
     const world = createWorld(3, generateFloor(3));
     addHero(world, 0);
     world.spawnPacks = true;
     const hero = world.heroes[0]!;
-    hero.health = 0;
-    run(world, CLEARED_TICKS + 1);
-    expect([world.room.seed, hero.health]).toEqual([3, 100]);
-
     world.packsSpawned = 0b11;
     [hero.x, hero.y] = [world.room.exit!.x, world.room.exit!.y];
     run(world, CLEARED_TICKS + 1);

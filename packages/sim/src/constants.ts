@@ -41,3 +41,9 @@ export const TRAP_DAMAGE = 20;
 export const TRAP_WARN_TICKS = 36;
 export const TRAP_UP_TICKS = 45;
 export const TRAP_REST_TICKS = 90;
+
+/** A living hero this close to a downed one brings them back, only by standing there. */
+export const REVIVE_RANGE = 48;
+export const REVIVE_TICKS = 180;
+export const REVIVE_HEALTH = 40;
+export const REVIVE_INVULNERABLE_TICKS = 120;

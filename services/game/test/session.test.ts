@@ -588,3 +588,30 @@ describe("self state in a pause", () => {
     expect(told).toBe(0);
   });
 });
+
+describe("a run that is over", () => {
+  it("tells everyone and starts again on the lead's restart", () => {
+    const { network, session, client } = setup();
+    let phase = "";
+    client.onReliable((text) => {
+      const message = decodeServerMessage(text);
+      if (message?.type === "state") phase = message.phase;
+    });
+    const lead = network.connect("admin");
+    const admin = (command: "start" | "restart"): void => {
+      lead.sendReliable(encodeMessage({ type: "admin", command }));
+      network.advance(1);
+    };
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    network.advance(1);
+    admin("start");
+    session.world.spawnPacks = true;
+    for (const hero of session.world.heroes) if (hero) hero.health = 0;
+    session.tick();
+    network.advance(1);
+    expect(phase).toBe("over");
+    admin("restart");
+    expect(phase).toBe("running");
+    expect(session.world.over).toBe(false);
+  });
+});

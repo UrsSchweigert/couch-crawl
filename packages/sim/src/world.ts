@@ -3,6 +3,7 @@ import { assistAim, type Target } from "./aim";
 import { Rng } from "./rng";
 import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
+import { stepRevive } from "./revive";
 import { stepLoot, stepTraps, TrapPhase, type Drop, type TrapState } from "./loot";
 import { collide, lineOfSight, openRoom, type Point, type Room } from "./room";
 
@@ -53,6 +54,8 @@ export interface Hero {
   action: ActionValue;
   /** Until this is 0, Pep Talk does not heal this hero again. */
   pepTicks: number;
+  /** How far a downed hero is on the way back up. */
+  reviveTicks: number;
 }
 
 /** What `moveHero` reads and writes; a client predicts exactly this. */
@@ -85,16 +88,14 @@ export interface World {
   /** Shared by the party and kept from floor to floor. */
   gold: number;
   items: number;
-  /** What the party had when it reached this floor: a wipe takes it back to that. */
-  atFloorStart: { gold: number; items: number };
   /** Whether packs appear; off in tests and in the lobby. */
   spawnPacks: boolean;
   /** Bit per pack spot of the room: its pack has appeared. */
   packsSpawned: number;
   /** Every pack has appeared and is beaten. */
   exitOpen: boolean;
-  /** The pause running is after a wipe, not a cleared floor. */
-  wiped: boolean;
+  /** Every hero is down: the run is over and only a restart helps. */
+  over: boolean;
   /** Ticks left of the pause after a hero reached the open exit; 0 otherwise. */
   clearedTicks: number;
 }
@@ -122,12 +123,11 @@ export function createWorld(seed: number, room: Room = ARENA): World {
     drops: [],
     gold: 0,
     items: 0,
-    atFloorStart: { gold: 0, items: 0 },
     spawnPacks: false,
     packsSpawned: 0,
     exitOpen: false,
     clearedTicks: 0,
-    wiped: false,
+    over: false,
   };
 }
 
@@ -167,6 +167,7 @@ export function addHero(world: World, requestedSlot?: number): number {
     actionTicks: 0,
     action: Action.None,
     pepTicks: 0,
+    reviveTicks: 0,
   };
   return slot;
 }
@@ -210,6 +211,7 @@ export function step(world: World, inputs: Inputs): void {
     const input = inputs.get(world.heroes.indexOf(hero));
     return !!input && input.stickX * (to.x - hero.x) + input.stickY * (to.y - hero.y) > 0;
   });
+  stepRevive(world);
   stepLoot(world);
   stepTraps(world);
   stepEnemies(world);
@@ -222,19 +224,20 @@ export function step(world: World, inputs: Inputs): void {
  * room over after either.
  */
 function stepExit(world: World): void {
+  if (world.over) return;
   const { exit, packs } = world.room;
-  if (!exit) return;
+  // A floor once cleared stays cleared, whatever happens in the pause after it.
   if (world.clearedTicks > 0) {
     if (--world.clearedTicks === 0) resetRoom(world);
     return;
   }
   const present = world.heroes.filter((h): h is Hero => h !== undefined);
-  // Nobody is left to revive anybody: without this the room would stand still for good.
+  // Nobody is left to revive anybody.
   if (world.spawnPacks && present.length > 0 && present.every((h) => h.health === 0)) {
-    world.clearedTicks = CLEARED_TICKS;
-    world.wiped = true;
+    world.over = true;
     return;
   }
+  if (!exit) return;
   world.exitOpen =
     world.spawnPacks &&
     packs.every((spot, i) => !spot.guard || (world.packsSpawned & (1 << i)) !== 0) &&
@@ -247,21 +250,17 @@ function stepExit(world: World): void {
 }
 
 /**
- * Heroes to the spawn with full health and packs back to their spots. After a cleared
- * generated floor comes the next one; after a wipe the same one, doors shut again.
+ * After a cleared floor: heroes to the spawn with full health, packs back to their spots, and
+ * the next generated floor.
  */
 function resetRoom(world: World): void {
   const { room } = world;
   if (room.seed !== undefined) {
-    const next = generateFloor(world.wiped ? room.seed : (room.seed + 1) >>> 0);
+    const next = generateFloor((room.seed + 1) >>> 0);
     world.room = next;
     world.doorsOpen = next.doors.map(() => false);
     world.doorsHeld = next.doors.map(() => false);
   }
-  // Or wiping on a floor would fill it again and again.
-  if (world.wiped) Object.assign(world, world.atFloorStart);
-  else world.atFloorStart = { gold: world.gold, items: world.items };
-  world.wiped = false;
   const floor = world.room;
   world.broken = floor.containers.map(() => false);
   world.traps = floor.traps.map(() => ({ phase: TrapPhase.Armed, ticks: 0 }));
@@ -298,7 +297,7 @@ export function moveHero(
   if (held && !hero.dodgeHeld && hero.dodgeCooldown === 0 && hero.health !== 0) {
     hero.dodgeTicks = DODGE_TICKS;
     hero.dodgeCooldown = DODGE_COOLDOWN;
-    hero.invulnTicks = DODGE_INVULNERABLE_TICKS;
+    hero.invulnTicks = Math.max(hero.invulnTicks, DODGE_INVULNERABLE_TICKS);
   }
   hero.dodgeHeld = held;
   let dx = stick.x * HERO_SPEED * TICK_SECONDS;
@@ -353,6 +352,7 @@ export function hashWorld(world: World): number {
     mix(hero.actionTicks);
     mix(hero.action);
     mix(hero.pepTicks);
+    mix(hero.reviveTicks);
   }
   for (const enemy of world.enemies) {
     mix(enemy.id);
@@ -381,7 +381,7 @@ export function hashWorld(world: World): number {
   mix(world.packsSpawned);
   mix(world.exitOpen ? 1 : 0);
   mix(world.clearedTicks);
-  mix(world.wiped ? 1 : 0);
+  mix(world.over ? 1 : 0);
   mix(world.room.seed ?? 0);
   for (const open of world.doorsOpen) mix(open ? 1 : 0);
   for (const held of world.doorsHeld) mix(held ? 1 : 0);

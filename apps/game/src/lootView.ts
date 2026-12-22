@@ -57,7 +57,7 @@ export class LootView {
     this.containers.forEach((image, i) => {
       const broken = state.broken.has(i);
       if (broken !== this.wasBroken.has(i)) {
-        // Both ways: after a wipe the same floor has them whole again.
+        // Both ways: a new run or floor has them whole again.
         const { x, y, kind } = room.containers[i]!;
         image.setFrame(broken ? `${kind}Broken` : kind).setDepth(broken ? LITTER_DEPTH : x + y);
         if (broken) this.wasBroken.add(i);

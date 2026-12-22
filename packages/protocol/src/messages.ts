@@ -23,7 +23,8 @@ export interface FloorState {
   items: number;
 }
 
-export type Phase = "lobby" | "running" | "paused" | "ended";
+/** "over": every hero is down; the lead can start a new run. */
+export type Phase = "lobby" | "running" | "paused" | "over" | "ended";
 
 export const ADMIN_COMMANDS = [
   "lock",
@@ -181,7 +182,9 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "self", grit, ready: ready as SelfState["ready"] };
   }
   if (m.type === "state" && typeof m.locked === "boolean") {
-    const phase = (["lobby", "running", "paused", "ended"] as const).find((p) => p === m.phase);
+    const phase = (["lobby", "running", "paused", "over", "ended"] as const).find(
+      (p) => p === m.phase,
+    );
     return phase ? { type: "state", phase, locked: m.locked } : undefined;
   }
   if (

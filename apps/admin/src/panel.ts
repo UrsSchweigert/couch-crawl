@@ -69,7 +69,13 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
 
   function render(): void {
     const { status, phase, locked, roster } = client;
-    const words = { lobby: "In the lobby", running: "Running", paused: "Paused", ended: "Ended" };
+    const words = {
+      lobby: "In the lobby",
+      running: "Running",
+      paused: "Paused",
+      over: "Run over: everyone is down",
+      ended: "Ended",
+    };
     header.textContent =
       status === "ready"
         ? `${words[phase]}${locked ? " · locked" : ""}`

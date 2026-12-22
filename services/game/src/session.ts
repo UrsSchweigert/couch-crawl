@@ -25,6 +25,8 @@ import {
   addHero,
   createWorld,
   generateFloor,
+  REVIVE_TICKS,
+  REVIVE_RANGE,
   distanceMap,
   lineOfSight,
   nextStep,
@@ -53,6 +55,8 @@ export const AUTOPILOT_TICKS = 30 * TICK_RATE;
 export const JOIN_TIMEOUT_TICKS = 10 * TICK_RATE;
 /** The autopilot stops this close to the hero it follows. */
 const FOLLOW_DISTANCE = 60;
+/** How far the autopilot goes out of its way for a fallen teammate. */
+const HELP_DISTANCE = 300;
 /** Players who have left and can still come back as before. */
 const MAX_REMEMBERED = 40;
 
@@ -291,7 +295,13 @@ export class Session {
       own.x = at.x;
       own.y = at.y;
     }
+    this.fallIfOver(slot);
     return { token: this.makeToken(), name, slot, left: undefined };
+  }
+
+  /** Whoever arrives in a run that is over lies down with the others until the restart. */
+  private fallIfOver(slot: number): void {
+    if (this.world.over) this.world.heroes[slot]!.health = 0;
   }
 
   /** The member a token stands for, with a hero in the world again. */
@@ -322,6 +332,7 @@ export class Session {
     const spawned = { x: hero.x, y: hero.y };
     Object.assign(hero, member.left, { slot });
     if (member.leftFloor !== this.world.room.seed) Object.assign(hero, spawned);
+    this.fallIfOver(slot);
     return member;
   }
 
@@ -368,13 +379,19 @@ export class Session {
   /** Stick towards the nearest connected player's hero; still when close or alone. */
   private autopilot(slot: number): HeroInput {
     const own = this.world.heroes[slot]!;
-    let best = { dx: 0, dy: 0, distance: Infinity };
-    for (const player of this.players.values()) {
-      const hero = this.world.heroes[player.slot]!;
+    // A fallen teammate nearby comes first; else the nearest one still standing.
+    let best = { dx: 0, dy: 0, distance: Infinity, rank: Infinity, stop: FOLLOW_DISTANCE };
+    for (const hero of this.world.heroes) {
+      if (!hero || hero === own) continue;
       const dx = hero.x - own.x;
       const dy = hero.y - own.y;
       const distance = Math.hypot(dx, dy);
-      if (distance < best.distance) best = { dx, dy, distance };
+      const fallen = hero.health === 0;
+      if (fallen && distance > HELP_DISTANCE) continue;
+      const rank = fallen ? distance : distance + HELP_DISTANCE;
+      // Close enough to a fallen one to stand in their ring.
+      const stop = fallen ? REVIVE_RANGE / 2 : FOLLOW_DISTANCE;
+      if (rank < best.rank) best = { dx, dy, distance, rank, stop };
     }
     // Round the walls, not into them; doors open for the hero on the way.
     const { room } = this.world;
@@ -388,7 +405,7 @@ export class Session {
         best.dy = ((step.y - own.y) / length) * best.distance;
       }
     }
-    const follow = best.distance > FOLLOW_DISTANCE && best.distance < Infinity;
+    const follow = best.distance > best.stop && best.distance < Infinity;
     return {
       stickX: follow ? best.dx / best.distance : 0,
       stickY: follow ? best.dy / best.distance : 0,
@@ -418,6 +435,10 @@ export class Session {
     }
     if (this.phase === "paused") this.stand();
     else this.advance();
+    if (this.world.over && this.phase === "running") {
+      this.phase = "over";
+      this.sendState();
+    }
     if (this.world.tick % TICKS_PER_SNAPSHOT === 0) {
       this.sendFloor();
       this.sendSelf();
@@ -520,7 +541,11 @@ export class Session {
         x: hero.x,
         y: hero.y,
         facing: Math.atan2(hero.facingY, hero.facingX),
-        aim: Math.atan2(hero.aimY, hero.aimX),
+        // A downed hero aims nowhere: the angle carries how far the revive is.
+        aim:
+          hero.health === 0
+            ? (hero.reviveTicks / REVIVE_TICKS) * Math.PI * 2
+            : Math.atan2(hero.aimY, hero.aimX),
         health: hero.health,
         action: hero.dodgeTicks > 0 ? Action.Dodge : hero.action,
       });
