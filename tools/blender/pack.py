@@ -1,6 +1,8 @@
-"""Packs everything render.py wrote into one atlas and one normal atlas: with lighting on, Phaser
-draws everything that shares a texture in one call. Adds what needs no 3D: the soft
-shadows and the flames. Prints the size and the graphics memory it takes. Run: python3 tools/blender/pack.py"""
+"""Packs everything render.py wrote into atlas pages, each with its normal atlas: with lighting
+on, Phaser draws everything that shares a texture in one call, so there are as few pages as
+possible. `atlas` holds the room, the Warrior and the fiends; `heroes` the other heroes, which
+no longer fit on it (PAGES). Adds what needs no 3D: the soft shadows and the flames. Prints the
+size and the graphics memory it takes. Run: python3 tools/blender/pack.py"""
 import glob
 import json
 import os
@@ -12,7 +14,10 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(HERE, "..", "..", "apps", "game", "public", "assets", "atlas")
 MANIFEST = os.path.join(HERE, "..", "art", "manifest.json")
-WIDTH = 4096
+# The pages and their widths; a manifest entry whose script is named here goes to that page.
+# Each: width, then the WebP quality of colour and normals (the download must stay under 8 MB).
+PAGES = {"atlas": (4096, 90, 85), "heroes": (2048, 70, 65)}
+SCRIPT_PAGE = {"heroes.py": "heroes"}
 LIMIT = 4096  # the largest texture to count on, both ways
 SIZE, FOOT = 320, (160, 204)  # the canvas of every sprite and the place of its ground point
 TILE = (80, 40)  # half a floor tile
@@ -101,36 +106,41 @@ def rendered(entry):
 
 
 def main():
-    items = []  # name, colour and normals, both trimmed, and the box they were cut from
+    pages = {page: [] for page in PAGES}  # name, colour and normals, both trimmed, and their box
 
-    def add(name, color, normal):
+    def add(page, name, color, normal):
         # Faint specks of anti-aliasing would make the box much larger than the picture.
         box = color.getchannel("A").point(lambda a: 255 if a > 3 else 0).getbbox() or (0, 0, 1, 1)
-        items.append((name, color.crop(box), normal.crop(box), box))
+        pages[page].append((name, color.crop(box), normal.crop(box), box))
 
     with open(MANIFEST) as file:
         for entry in json.load(file)["assets"]:
+            page = SCRIPT_PAGE.get(entry["script"], "atlas")
             for name, color, normal in rendered(entry):
-                add(name, color, normal)
+                add(page, name, color, normal)
     flat = Image.new("RGBA", (SIZE, SIZE), UP)
     for name, color in [("shade", shade()), ("cast", cast())] + [(f"flame{i}", flame(i)) for i in range(FLAMES)]:
-        add(name, color, flat)
-    items.sort(key=lambda i: (-i[1].height, i[0]))
+        add("atlas", name, color, flat)
+    for page, items in pages.items():
+        write(page, *PAGES[page], items)
 
+
+def write(page, width, quality, normal_quality, items):
+    items.sort(key=lambda i: (-i[1].height, i[0]))
     x = y = row = 0
     places = []
     for name, color, _, _ in items:
         w, h = color.size
-        if x + w + 2 > WIDTH:
+        if x + w + 2 > width:
             x, y, row = 0, y + row, 0
         places.append((x + 1, y + 1))
         x, row = x + w + 2, max(row, h + 2)
     height = y + row
     if height > LIMIT:
-        sys.exit(f"the atlas would be {WIDTH} by {height}: over {LIMIT}")
+        sys.exit(f"{page} would be {width} by {height}: over {LIMIT}")
 
-    atlas = Image.new("RGBA", (WIDTH, height))
-    normals = Image.new("RGBA", (WIDTH, height), UP)
+    atlas = Image.new("RGBA", (width, height))
+    normals = Image.new("RGBA", (width, height), UP)
     frames = {}
     for (name, color, normal, box), (px, py) in zip(items, places):
         w, h = color.size
@@ -143,13 +153,14 @@ def main():
             "sourceSize": {"w": SIZE, "h": SIZE},
         }
     os.makedirs(FOLDER, exist_ok=True)
-    atlas.save(os.path.join(FOLDER, "atlas.webp"), quality=90, method=6)
-    normals.convert("RGB").save(os.path.join(FOLDER, "atlas_n.webp"), quality=85, method=6)
-    with open(os.path.join(FOLDER, "atlas.json"), "w") as out:
+    atlas.save(os.path.join(FOLDER, f"{page}.webp"), quality=quality, method=6)
+    normals.convert("RGB").save(os.path.join(FOLDER, f"{page}_n.webp"), quality=normal_quality, method=6)
+    with open(os.path.join(FOLDER, f"{page}.json"), "w") as out:
         json.dump({"frames": frames}, out, indent=2, sort_keys=True)
         out.write("\n")
-    sizes = {name: os.path.getsize(os.path.join(FOLDER, name)) for name in ("atlas.webp", "atlas_n.webp", "atlas.json")}
-    print(len(frames), "frames", f"{WIDTH}x{height}", f"graphics memory {WIDTH * height * 8 / 2**20:.0f} MiB",
+    names = (f"{page}.webp", f"{page}_n.webp", f"{page}.json")
+    sizes = {name: os.path.getsize(os.path.join(FOLDER, name)) for name in names}
+    print(page, len(frames), "frames", f"{width}x{height}", f"graphics memory {width * height * 8 / 2**20:.0f} MiB",
           "download", {k: f"{v / 2**20:.2f} MiB" for k, v in sizes.items()})
 
 

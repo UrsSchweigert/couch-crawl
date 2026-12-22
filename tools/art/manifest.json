@@ -43,6 +43,40 @@
       "status": "done"
     },
     {
+      "id": "cleric",
+      "kind": "character",
+      "milestone": "M1",
+      "script": "heroes.py",
+      "prompt": "slight healer in a floor-long ivory robe: bare head with long dark hair and a gold circlet, a staff taller than the head with a ringed, glowing tip; mantle, stole and hem in the player's colour",
+      "scale": 0.55,
+      "samples": 32,
+      "directions": 8,
+      "animations": {
+        "idle": 4,
+        "run": 8,
+        "swing": 8,
+        "down": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "ranger",
+      "kind": "character",
+      "milestone": "M1",
+      "script": "heroes.py",
+      "prompt": "lean hunter in moss and tan leather: pointed hood, a long pale bow, a quiver with fletched arrows over the right shoulder; hood, collar and sash in the player's colour",
+      "scale": 0.55,
+      "samples": 32,
+      "directions": 8,
+      "animations": {
+        "idle": 4,
+        "run": 8,
+        "swing": 8,
+        "down": 4
+      },
+      "status": "done"
+    },
+    {
       "id": "mudling",
       "kind": "enemy",
       "milestone": "M1",

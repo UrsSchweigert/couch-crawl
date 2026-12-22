@@ -7,6 +7,8 @@ import { Action, DYING_TICKS, ENEMY_KINDS, EnemyState, EnemyType } from "@couch-
 /** Frames of every clip, as rendered (tools/art/manifest.json; a test keeps them equal). */
 export const CLIPS = {
   warrior: { idle: 4, run: 8, swing: 8, down: 4 },
+  cleric: { idle: 4, run: 8, swing: 8, down: 4 },
+  ranger: { idle: 4, run: 8, swing: 8, down: 4 },
   mudling: { walk: 8, attack: 8, die: 4 },
   puffcap: { walk: 8, attack: 8, die: 4 },
   boulderback: { walk: 8, attack: 8, charge: 4, die: 4 },
@@ -34,6 +36,8 @@ export function frameName(figure: Figure, pose: Pose): string {
 /** World units covered by one round of the step cycle. */
 const STRIDE: Record<Figure, number> = {
   warrior: 60,
+  cleric: 60,
+  ranger: 60,
   mudling: 34,
   puffcap: 32,
   boulderback: 48,

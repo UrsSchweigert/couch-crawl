@@ -64,6 +64,8 @@ const ELITE_SIZE = 1.25;
 /** Size of the shadow, and the height of the figure for its health bar. */
 const LOOKS: Record<Figure, { shadow: number; height: number }> = {
   warrior: { shadow: 0.6, height: 90 },
+  cleric: { shadow: 0.6, height: 90 },
+  ranger: { shadow: 0.6, height: 90 },
   mudling: { shadow: 0.6, height: 40 },
   puffcap: { shadow: 0.55, height: 70 },
   boulderback: { shadow: 0.95, height: 84 },
