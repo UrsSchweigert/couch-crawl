@@ -50,6 +50,24 @@ describe("Warrior", () => {
     expect(behind.health).toBe(1000);
   });
 
+  it("swings once per press, also one that comes early, and not after release", () => {
+    const { world, target } = setup();
+    const ahead = target(50);
+    run(world, hold(Button.Attack), 4);
+    run(world, hold(0), 100);
+    expect(ahead.health).toBe(1000 - 12);
+    run(world, hold(Button.Attack), 1);
+    for (let i = 0; i < 3; i++) {
+      run(world, hold(0), 1);
+      run(world, hold(Button.Attack), 1);
+    }
+    run(world, hold(0), 200);
+    expect(ahead.health).toBe(1000 - 36);
+    run(world, hold(Button.Attack), 40);
+    run(world, hold(0), 100);
+    expect(ahead.health).toBe(1000 - 60);
+  });
+
   it("gains Grit once per swing that hits, up to 100", () => {
     const { world, hero, target } = setup();
     target(50);

@@ -306,6 +306,24 @@ function makeIcons(scene: Phaser.Scene): void {
   }
 }
 
+/** The same picture for the page: the rendered one, or the drawn one. */
+export function iconImage(name: IconName): HTMLElement {
+  if (RENDERED.includes(name)) {
+    const image = document.createElement("img");
+    image.src = iconPath(name);
+    image.alt = "";
+    return image;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = SIZE;
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.lineJoin = "round";
+    DRAW[name](context);
+  }
+  return canvas;
+}
+
 export class HudIcons {
   private readonly images: Phaser.GameObjects.Image[];
 

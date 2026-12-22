@@ -1,6 +1,6 @@
 /**
- * Mouse controls: click the ground to walk, click an enemy to walk up and attack it, right
- * click to use a skill at the pointer. It only produces the same input a keyboard would, so
+ * Mouse controls: click the ground to walk, click an enemy to walk up and attack it once,
+ * hold to go on attacking (with `auto` a click is enough), right click to use a skill at the pointer. It only produces the same input a keyboard would, so
  * the simulation and the server know nothing about it. No Phaser, so it is tested in Node.
  */
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
@@ -16,6 +16,7 @@ import {
   type Point,
   type Room,
 } from "@couch-crawl/sim";
+import { TAP_TICKS } from "./input";
 
 export interface DoorTarget {
   index: number;
@@ -55,7 +56,9 @@ const DOOR_MARGIN = 10;
 /** Close enough to the place clicked. */
 const ARRIVED = 5;
 /** A click is sent for this many ticks, so that one lost packet does not swallow it. */
-export const CAST_TICKS = 4;
+export const CAST_TICKS = TAP_TICKS;
+/** An attack that has to wait for the last one keeps its aim this long. */
+export const STRIKE_AIM_TICKS = 48;
 /** Attack and aimed skill keys aim at the pointer if it moved within this many ticks, else by themselves. */
 export const POINTER_FRESH_TICKS = 180;
 /** A walking hero who has not moved for this long has run into something. */
@@ -72,6 +75,13 @@ export class MouseControl {
   /** The door the hero is off to use. */
   private door: DoorTarget | undefined;
   private using = 0;
+  /** With `auto` off: whether the click has led to its attack, and what is still to be sent. */
+  private struck = false;
+  private strike = 0;
+  private strikeAim = 0;
+  private strikeAt: Point = { x: 0, y: 0 };
+  /** The buttons of the last tick. */
+  private sent = 0;
   private readonly ways = new HeroWays();
   private leftDown = false;
   private pointer: Point = { x: 0, y: 0 };
@@ -92,6 +102,18 @@ export class MouseControl {
   /** The skill of the right button: the last one used from the keys. */
   private skill: number = Button.Skill1;
 
+  private goesOn = false;
+
+  /** Whether one click on an enemy is enough to attack it until it falls. */
+  get auto(): boolean {
+    return this.goesOn;
+  }
+
+  set auto(on: boolean) {
+    this.goesOn = on;
+    if (!on && !this.leftDown) this.target = undefined;
+  }
+
   /** Which skill the right button uses, 0 to 2. */
   get rightSkill(): number {
     return SKILLS.indexOf(this.skill as (typeof SKILLS)[number]);
@@ -99,7 +121,10 @@ export class MouseControl {
 
   /** The own hero's class, and whether it is in Stealth, which ends the attack under way. */
   as(heroClass: HeroClassValue, hidden: boolean): void {
-    if (hidden && !this.hidden) this.target = undefined;
+    if (hidden && !this.hidden) {
+      this.target = undefined;
+      this.strike = this.strikeAim = 0;
+    }
     this.heroClass = heroClass;
     this.hidden = hidden;
   }
@@ -135,6 +160,7 @@ export class MouseControl {
       return;
     }
     this.leftDown = true;
+    this.struck = false;
     this.target = hit?.id;
     this.destination = hit ? undefined : at;
     this.door = undefined;
@@ -154,11 +180,17 @@ export class MouseControl {
 
   leftRelease(): void {
     this.leftDown = false;
+    if (!this.auto && this.struck) this.target = undefined;
   }
 
   rightPress(at: Point, body: Point = at, friends: readonly Friend[] = []): void {
     this.move(at, body);
     this.cast(this.skill, at, (pick(body, friends) ?? pick(at, friends))?.id);
+  }
+
+  /** Heals this friend: a click on their row in the party list. */
+  mend(friend: Friend): void {
+    if (this.heroClass === HeroClass.Cleric) this.cast(Button.Skill1, friend, friend.id);
   }
 
   private cast(skill: number, at: Point, friend: number | undefined): void {
@@ -178,6 +210,7 @@ export class MouseControl {
     this.using = 0;
     this.casting = 0;
     this.castAim = 0;
+    this.strike = this.strikeAim = 0;
   }
 
   /** Once per simulation tick: what the hero does, keys and mouse together. */
@@ -211,6 +244,7 @@ export class MouseControl {
     }
 
     let aimAt: Point | undefined;
+    let gap = false;
     const enemy = enemies.find((e) => e.id === this.target);
     if (this.target !== undefined && !enemy) this.target = undefined;
     if (enemy) {
@@ -220,8 +254,17 @@ export class MouseControl {
         Math.hypot(enemy.x - hero.x, enemy.y - hero.y) <= reach &&
         lineOfSight(room, hero, enemy)
       ) {
-        input.buttons |= Button.Attack;
         aimAt = enemy;
+        if (this.auto || this.struck) input.buttons |= Button.Attack;
+        // A press that follows another at once needs a tick without in between.
+        else if (this.sent & Button.Attack) gap = true;
+        else {
+          this.struck = true;
+          this.strike = CAST_TICKS;
+          this.strikeAim = STRIKE_AIM_TICKS;
+          this.strikeAt = { x: enemy.x, y: enemy.y };
+          if (!this.leftDown) this.target = undefined;
+        }
       } else {
         Object.assign(input, heading(this.ways, room, hero, enemy));
       }
@@ -254,10 +297,24 @@ export class MouseControl {
       friend = this.castFriend;
     }
     if (friend !== undefined) input.target = friend;
+    if (gap) this.strike = 0;
+    if (this.strike > 0) {
+      this.strike--;
+      input.buttons |= Button.Attack;
+    }
+    const aimed = this.fresh > 0;
+    if (aimed && keys.buttons & Button.Attack && !(this.sent & Button.Attack)) {
+      this.strikeAim = STRIKE_AIM_TICKS;
+      this.strikeAt = this.pointer;
+    }
+    if (this.strikeAim > 0) {
+      this.strikeAim--;
+      aimAt ??= this.strikeAt;
+    }
     if (this.castAim > 0) {
       this.castAim--;
       aimAt = this.castAt;
-    } else if (this.fresh > 0 && keys.buttons & (Button.Attack | AIMED[this.heroClass])) {
+    } else if (aimed && keys.buttons & (Button.Attack | AIMED[this.heroClass])) {
       aimAt = this.pointer;
     }
     if (aimAt) {
@@ -268,6 +325,8 @@ export class MouseControl {
         input.aimY = y;
       }
     }
+    if (gap) input.buttons &= ~Button.Attack;
+    this.sent = input.buttons;
     return input;
   }
 }

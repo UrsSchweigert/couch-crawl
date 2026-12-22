@@ -72,7 +72,10 @@ export function act(
   const { buttons } = input;
   const pressed = buttons & ~hero.prevButtons;
   hero.prevButtons = buttons;
-  if (hero.health <= 0) return;
+  if (hero.health <= 0) {
+    hero.attackQueued = false;
+    return;
+  }
   const hidden = hero.stealthTicks > 0;
 
   // Whoever is unseen passes doors and leaves them as they are.
@@ -89,6 +92,8 @@ export function act(
     // Whom the player pointed at when pressing, however long the skill has to wait.
     hero.queuedTarget = input.target ?? -1;
   }
+  // One press is one attack, even if it comes a little early; held, they go on.
+  if (pressed & Button.Attack) hero.attackQueued = true;
   // A new press of an attack has ended Stealth in `moveHero`; one still held from before waits.
   if (hero.actionTicks > 0 || hidden) return;
   if (hero.queuedSkill > 0 && cast(world, hero, hero.queuedSkill - 1)) return;
@@ -97,7 +102,8 @@ export function act(
   // press could run out. So the skill goes first.
   if (skillIsDue(world, hero)) return;
 
-  if (buttons & Button.Attack && hero.attackCooldown === 0) {
+  if ((buttons & Button.Attack || hero.attackQueued) && hero.attackCooldown === 0) {
+    hero.attackQueued = false;
     const { attack, ranged } = kitOf(hero);
     hero.attackCooldown = attack.cooldown;
     start(hero, attack.action);

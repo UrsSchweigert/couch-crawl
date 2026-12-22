@@ -46,6 +46,9 @@ import { type HeroMemory, facing, frameName, heroPose, newHero } from "./anim";
 import { HERO_GLOW, heroArt, preloadArt } from "./art";
 import { ClassPicker, nextClass } from "./classPicker";
 import { startFloor, startClass } from "./start";
+import { HelpView } from "./helpView";
+import { PartyList } from "./partyList";
+import { partyLines } from "./partyRows";
 import { CampView, type CampState } from "./campView";
 import { SummaryView } from "./summaryView";
 import { LOOKS } from "./hudState";
@@ -63,7 +66,7 @@ import { HudIcons } from "./effectsIcons";
 import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
 import { gathering, stairsSign, stepHeight } from "./stairs";
-import { isGameKey, sampleInput } from "./input";
+import { KeyTaps, isGameKey, sampleInput } from "./input";
 import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
 import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
 import { VIEW_SCALE, inputToWorld, toScreen, toWorld } from "./view";
@@ -105,6 +108,7 @@ interface HeroView {
 /** A hero in Stealth: the party still sees where they are. */
 const HIDDEN_ALPHA = 0.45;
 const MARKS_STORE = "cc.marks";
+const AUTO_STORE = "cc.auto";
 
 /** A setting kept in the browser; storage can be blocked, the game then only forgets. */
 function remember(key: string, value: string): void {
@@ -167,6 +171,9 @@ class GameScene extends Phaser.Scene {
   private picker!: ClassPicker;
   private summary!: SummaryView;
   private camp!: CampView;
+  private help!: HelpView;
+  private party!: PartyList;
+  private readonly taps = new KeyTaps();
   /** Keys that picked a boon: no skill until they are let go. */
   private swallowed = new Set<string>();
   /** Seconds left of the own Stealth, over the hero. */
@@ -294,7 +301,13 @@ class GameScene extends Phaser.Scene {
     this.hud = new Hud(this, SCREEN_WIDTH, SCREEN_HEIGHT, HUD_DEPTH);
     this.effects = new Effects(this);
     this.missiles = new MissileRenderer(this);
-    this.picker = new ClassPicker((heroClass) => this.chooseClass(heroClass));
+    this.picker = new ClassPicker(
+      (heroClass) => this.chooseClass(heroClass),
+      () => this.toggleAuto(),
+    );
+    this.mouse.auto = recall(AUTO_STORE) === "1";
+    this.party = new PartyList(this, HUD_DEPTH);
+    this.help = this.helpPanel();
     this.summary = new SummaryView();
     this.camp = new CampView((index) => this.chooseBoon(index));
     this.stealthTime = this.add
@@ -327,6 +340,76 @@ class GameScene extends Phaser.Scene {
     this.input.mouse?.disableContextMenu();
   }
 
+  private toggleAuto(): void {
+    this.mouse.auto = !this.mouse.auto;
+    remember(AUTO_STORE, this.mouse.auto ? "1" : "0");
+  }
+
+  private toggleMarks(): void {
+    this.marks = !this.marks;
+    remember(MARKS_STORE, this.marks ? "1" : "0");
+    this.enemies.setMarks(this.marks);
+  }
+
+  private toggleLights(): void {
+    this.chosen = true;
+    this.scenery.setLit(!this.scenery.lit);
+    this.meter.reset();
+  }
+
+  private otherClass(): void {
+    const own = this.ownClass();
+    if (own !== undefined) this.chooseClass(nextClass(own));
+  }
+
+  private helpPanel(): HelpView {
+    const onOff = (on: boolean): string => (on ? "on" : "off");
+    const surface = (): boolean => this.room().level === 0 && this.ownClass() !== undefined;
+    return new HelpView(
+      [
+        {
+          key: "F",
+          name: "Auto-attack",
+          state: () => onOff(this.mouse.auto),
+          toggle: () => this.toggleAuto(),
+        },
+        {
+          key: "T",
+          name: "Attack warnings on the floor",
+          state: () => onOff(this.marks),
+          toggle: () => this.toggleMarks(),
+        },
+        {
+          key: "M",
+          name: "Sound",
+          state: () => onOff(!this.audio.muted),
+          toggle: () => this.audio.toggleMute(),
+        },
+        {
+          key: "L",
+          name: "Lighting",
+          state: () => onOff(this.scenery.lit),
+          toggle: () => this.toggleLights(),
+        },
+        {
+          key: "C",
+          name: "Your class",
+          state: () => LOOKS[this.ownClass() ?? HeroClass.Warrior].name,
+          toggle: () => this.otherClass(),
+          shown: surface,
+        },
+        {
+          key: "G",
+          name: "About the classes",
+          state: () => "show or hide",
+          toggle: () => this.picker.toggle(),
+          shown: surface,
+        },
+      ],
+      !this.online,
+    );
+  }
+
   /** Nine wandering bots and a hundred enemies around the spawn. */
   private fillRoom(): void {
     this.world.spawnPacks = false;
@@ -356,17 +439,21 @@ class GameScene extends Phaser.Scene {
       if (this.swallowed.has(event.code)) return;
       this.pressed.add(event.code);
       if (event.repeat) return;
+      this.taps.down(event.code);
       if (event.code === "KeyT") {
-        this.marks = !this.marks;
-        remember(MARKS_STORE, this.marks ? "1" : "0");
-        this.enemies.setMarks(this.marks);
+        this.toggleMarks();
+      } else if (event.code === "KeyF") {
+        this.toggleAuto();
+      } else if (event.code === "KeyH") {
+        this.help.toggle();
+      } else if (event.code === "Escape") {
+        this.help.toggle(false);
+      } else if (event.code === "KeyG") {
+        if (this.room().level === 0) this.picker.toggle();
       } else if (event.code === "KeyC") {
-        const own = this.ownClass();
-        if (own !== undefined) this.chooseClass(nextClass(own));
+        this.otherClass();
       } else if (event.code === "KeyL") {
-        this.chosen = true;
-        this.scenery.setLit(!this.scenery.lit);
-        this.meter.reset();
+        this.toggleLights();
       } else if (this.online) {
         return;
       } else if (event.code === "Enter") {
@@ -392,6 +479,7 @@ class GameScene extends Phaser.Scene {
     const blur = (): void => {
       this.pressed.clear();
       this.swallowed.clear();
+      this.taps.clear();
       this.mouse.stop();
     };
     // Phaser stops the canvas from taking focus, so a click on the game gives it back.
@@ -555,6 +643,15 @@ class GameScene extends Phaser.Scene {
       if (this.hud.covers(pointer.x, pointer.y)) return;
       const { ground, body } = this.pointed(pointer);
       const friends = this.friends();
+      if (this.hud.coversAuto(pointer.x, pointer.y)) {
+        this.toggleAuto();
+        return;
+      }
+      const row = this.party.at(pointer.x, pointer.y);
+      if (row !== undefined) {
+        this.mendRow(friends.find((f) => f.id === row));
+        return;
+      }
       if (pointer.button === 2) this.mouse.rightPress(ground, body, friends);
       else {
         // A click at one's own feet is a walk, not a wish to be healed.
@@ -572,6 +669,14 @@ class GameScene extends Phaser.Scene {
     };
     this.input.on("pointerup", release);
     this.input.on("pointerupoutside", release);
+  }
+
+  /** Only within reach: otherwise the Mend would go to somebody else. */
+  private mendRow(friend: Friend | undefined): void {
+    const own = this.ownPlace();
+    if (!friend?.hurt || !own) return;
+    const [mend] = CLASSES[HeroClass.Cleric].skills;
+    if (Math.hypot(friend.x - own.x, friend.y - own.y) <= mend.range) this.mouse.mend(friend);
   }
 
   /** The world position under the pointer: on the floor, and at chest height. */
@@ -626,7 +731,7 @@ class GameScene extends Phaser.Scene {
 
   /** Keys as the player means them on screen, turned into world directions, plus the mouse. */
   private ownInput(hero: { x: number; y: number } | undefined): HeroInput {
-    const keys = inputToWorld(sampleInput(this.pressed));
+    const keys = inputToWorld(sampleInput(this.taps.sample(this.pressed)));
     if (!hero) return keys;
     // A hero who is down forgets where they were going.
     if (this.ownHealth() === 0) this.mouse.stop();
@@ -814,7 +919,12 @@ class GameScene extends Phaser.Scene {
       this.scenery.lit ? 1 : 0.5,
     );
     this.missiles.draw(this.missileViews(), time);
-    this.picker.show(this.room().level === 0 && !this.stress ? this.ownClass() : undefined);
+    this.picker.show(
+      this.room().level === 0 && !this.stress ? this.ownClass() : undefined,
+      this.mouse.auto,
+    );
+    this.help.refresh();
+    this.party.draw(partyLines(views, this.net?.roster ?? [], ownSlot));
     this.drawStealth(own);
     const drawables = [
       ...this.enemies.draw(
@@ -878,23 +988,19 @@ class GameScene extends Phaser.Scene {
       : level === 0
         ? "  the surface: click the stairs to go down"
         : `  floor ${level}: find the stairs down`;
-    this.hud.draw(this.ownState());
+    this.hud.draw(this.ownState(), this.mouse.auto);
     this.icons.draw(this.ownState());
     this.info.setText(
       `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}${phase}${goal}${timeWarning(net?.secondsLeft())}\n` +
-        "click or WASD: move   click an enemy or Space: attack   click a door or E: shut or open   right click: skill at the pointer" +
-        (this.online ? "" : "   B / N: add or remove bot") +
-        `\ngold ${this.lootState().gold}   items ${this.lootState().items}` +
-        `\n${this.perf()}`,
+        `gold ${this.lootState().gold}   items ${this.lootState().items}   auto-attack ${this.mouse.auto ? "on" : "off"}${this.perf()}`,
     );
   }
 
   private perf(): string {
-    const light = `warnings ${this.marks ? "on" : "off"} (T)  sound ${this.audio.muted ? "off" : "on"} (M)  lighting ${this.scenery.lit ? "on" : "off"} (L)`;
     const stats = this.meter.stats();
-    if (!stats || !(this.stress || window.location.search.includes("perf"))) return light;
+    if (!stats || !(this.stress || window.location.search.includes("perf"))) return "";
     return (
-      `${light}  frame ${stats.mean.toFixed(1)} ms (p95 ${stats.p95.toFixed(1)})` +
+      `   frame ${stats.mean.toFixed(1)} ms (p95 ${stats.p95.toFixed(1)})` +
       `  work ${this.workMs.toFixed(1)} ms`
     );
   }

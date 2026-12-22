@@ -28,6 +28,32 @@ export function isGameKey(code: string): boolean {
   return GAME_KEYS.has(code);
 }
 
+/** A tap counts for this many ticks, so that neither a short one nor a lost packet swallows it. */
+export const TAP_TICKS = 4;
+
+/** The keys as they are down, short taps of a button made long enough to be seen. */
+export class KeyTaps {
+  private readonly left = new Map<string, number>();
+
+  down(code: string): void {
+    if (BUTTON_KEYS.some(([key]) => key === code)) this.left.set(code, TAP_TICKS);
+  }
+
+  clear(): void {
+    this.left.clear();
+  }
+
+  /** Once per simulation tick. */
+  sample(pressed: ReadonlySet<string>): Set<string> {
+    const keys = new Set([...pressed, ...this.left.keys()]);
+    for (const [code, ticks] of this.left) {
+      if (ticks > 1) this.left.set(code, ticks - 1);
+      else this.left.delete(code);
+    }
+    return keys;
+  }
+}
+
 /** Movement and buttons from the keys; `mouse.ts` adds what the mouse means. */
 export function sampleInput(pressed: ReadonlySet<string>): HeroInput {
   const held = (codes: string[]): number => (codes.some((c) => pressed.has(c)) ? 1 : 0);

@@ -83,15 +83,68 @@ describe("click to walk", () => {
 describe("clicking an enemy", () => {
   const enemy = { id: 4, x: 300, y: 100, radius: 12 };
 
-  it("walks up to it, then attacks it until it is gone", () => {
+  const near = { x: 260, y: 100 };
+  /** In how many of these ticks an attack is sent. */
+  const attacks = (mouse: MouseControl, ticks: number): number => {
+    let sent = 0;
+    for (let t = 0; t < ticks; t++) {
+      if (mouse.input(still, near, [enemy], ARENA).buttons & Button.Attack) sent++;
+    }
+    return sent;
+  };
+
+  it("without auto-attack walks up to it and attacks once", () => {
     const mouse = new MouseControl();
+    mouse.leftPress(enemy, [enemy]);
+    mouse.leftRelease();
+    expect(mouse.input(still, { x: 180, y: 100 }, [enemy], ARENA).stickX).toBe(1);
+    const first = mouse.input(still, near, [enemy], ARENA);
+    expect([first.stickX, first.buttons, first.aimX]).toEqual([0, Button.Attack, 40]);
+    expect(attacks(mouse, 200)).toBe(CAST_TICKS - 1);
+    expect(mouse.target).toBeUndefined();
+  });
+
+  it("without auto-attack goes on while the button is held, and stops at once", () => {
+    const mouse = new MouseControl();
+    mouse.leftPress(enemy, [enemy]);
+    expect(attacks(mouse, 100)).toBe(100);
+    mouse.leftRelease();
+    expect(attacks(mouse, 100)).toBe(0);
+  });
+
+  it("makes a second click a press of its own", () => {
+    const mouse = new MouseControl();
+    const click = (): void => {
+      mouse.leftPress(enemy, [enemy]);
+      mouse.leftRelease();
+    };
+    click();
+    mouse.input(still, near, [enemy], ARENA);
+    click();
+    expect(mouse.input(still, near, [enemy], ARENA).buttons).toBe(0);
+    expect(attacks(mouse, 100)).toBe(CAST_TICKS);
+  });
+
+  it("stops an attack that went on by itself when auto-attack is switched off", () => {
+    const mouse = new MouseControl();
+    mouse.auto = true;
+    mouse.leftPress(enemy, [enemy]);
+    mouse.leftRelease();
+    expect(attacks(mouse, 50)).toBe(50);
+    mouse.auto = false;
+    expect(attacks(mouse, 50)).toBe(0);
+  });
+
+  it("with auto-attack walks up to it, then attacks it until it is gone", () => {
+    const mouse = new MouseControl();
+    mouse.auto = true;
     mouse.leftPress({ x: 305, y: 104 }, [enemy]);
     mouse.leftRelease();
     const far = mouse.input(still, { x: 180, y: 100 }, [enemy], ARENA);
     expect([far.stickX, far.buttons]).toEqual([1, 0]);
-    const near = mouse.input(still, { x: 260, y: 100 }, [enemy], ARENA);
-    expect([near.stickX, near.buttons]).toEqual([0, Button.Attack]);
-    expect([near.aimX, near.aimY]).toEqual([40, 0]);
+    const close = mouse.input(still, near, [enemy], ARENA);
+    expect([close.stickX, close.buttons]).toEqual([0, Button.Attack]);
+    expect([close.aimX, close.aimY]).toEqual([40, 0]);
     expect(mouse.input(still, { x: 260, y: 100 }, [], ARENA)).toEqual(still);
   });
 });

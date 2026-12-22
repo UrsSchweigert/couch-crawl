@@ -23,6 +23,8 @@ export class Hud {
     label: Phaser.GameObjects.Text;
     time: Phaser.GameObjects.Text;
   }> = [];
+  /** Beside the slots: what F switches. */
+  private readonly auto: Phaser.GameObjects.Text;
   private readonly left: number;
   private readonly top: number;
 
@@ -45,6 +47,7 @@ export class Hud {
         .setDepth(depth + 1);
     this.health = text(width / 2, this.top + BAR_HEIGHT / 2, 13);
     this.resource = text(width / 2, this.top + BAR_HEIGHT * 1.5 + GAP, 13);
+    this.auto = text(this.left + BAR_WIDTH + GAP + SLOT / 2, height - GAP - SLOT / 2, 12);
     for (let i = 0; i < 5; i++) {
       const x = this.left + i * (SLOT + GAP) + SLOT / 2;
       const y = this.top + 2 * BAR_HEIGHT + 2 * GAP + SLOT / 2;
@@ -57,10 +60,21 @@ export class Hud {
     return y >= this.top && x >= this.left && x <= this.left + BAR_WIDTH;
   }
 
-  draw(state: OwnState | undefined): void {
+  /** The button for auto-attack. */
+  coversAuto(x: number, y: number): boolean {
+    const left = this.left + BAR_WIDTH + GAP;
+    return y >= this.top + 2 * (BAR_HEIGHT + GAP) && x >= left && x <= left + SLOT;
+  }
+
+  draw(state: OwnState | undefined, auto: boolean): void {
     const g = this.shapes;
     g.clear();
-    const texts = [this.health, this.resource, ...this.slots.flatMap((s) => [s.label, s.time])];
+    const texts = [
+      this.auto,
+      this.health,
+      this.resource,
+      ...this.slots.flatMap((s) => [s.label, s.time]),
+    ];
     for (const t of texts) t.setVisible(state !== undefined);
     if (!state) return;
     const bar = (y: number, share: number, color: number): void => {
@@ -78,6 +92,12 @@ export class Hud {
     this.resource.setText(`${LOOKS[state.heroClass].resource} ${state.resource}`);
 
     const top = this.top + 2 * (BAR_HEIGHT + GAP);
+    const beside = this.left + BAR_WIDTH + GAP;
+    g.fillStyle(0x1a1a28, 0.9);
+    g.fillRect(beside, top, SLOT, SLOT);
+    g.lineStyle(2, auto ? 0xffd45a : 0x55557a, 1);
+    g.strokeRect(beside, top, SLOT, SLOT);
+    this.auto.setText(`F\nauto-\nattack\n${auto ? "on" : "off"}`);
     hudSlots(state).forEach((slot, i) => {
       const x = this.left + i * (SLOT + GAP);
       g.fillStyle(slot.starved ? 0x3a2020 : 0x1a1a28, 0.9);

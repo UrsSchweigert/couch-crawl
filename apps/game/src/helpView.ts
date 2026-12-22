@@ -1,0 +1,81 @@
+/** H: every control and every option in one panel. The game goes on behind it. */
+
+export interface Option {
+  key: string;
+  name: string;
+  /** "on", "off" or whatever it stands at. */
+  state: () => string;
+  /** Undefined: it cannot be changed right now, and is not shown. */
+  toggle: () => void;
+  shown?: () => boolean;
+}
+
+const CONTROLS: readonly (readonly [string, string])[] = [
+  ["Click the ground, or WASD / arrow keys", "walk; hold the button to steer"],
+  ["Click a fiend, or Space", "attack once; hold to keep attacking"],
+  ["1, 2, 3", "your three skills"],
+  ["Right click", "the skill you used last, at the pointer"],
+  ["Click a hurt friend, or their name on the left", "heal them (Cleric)"],
+  ["Click a door, or E", "open or shut it"],
+  ["Click the stairs, or E on them", "ready to take them"],
+  ["Q", "drink the potion"],
+  ["Shift", "dodge"],
+  ["Stand beside a fallen friend", "help them up"],
+];
+
+export class HelpView {
+  private readonly panel = document.querySelector<HTMLElement>("#help")!;
+  private readonly hint = document.querySelector<HTMLButtonElement>("#help-hint")!;
+  private readonly rows: { option: Option; button: HTMLButtonElement }[];
+
+  constructor(options: readonly Option[], local: boolean) {
+    const list = this.panel.querySelector("dl")!;
+    const controls = local
+      ? [...CONTROLS, ["B / N", "add or remove a bot (local play)"] as const]
+      : CONTROLS;
+    for (const [keys, text] of controls) {
+      const term = document.createElement("dt");
+      const what = document.createElement("dd");
+      term.textContent = keys;
+      what.textContent = text;
+      list.append(term, what);
+    }
+    this.rows = options.map((option) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.onclick = () => {
+        option.toggle();
+        button.blur();
+        this.refresh();
+      };
+      return { option, button };
+    });
+    this.panel.querySelector(".options")!.append(...this.rows.map((r) => r.button));
+    const close = this.panel.querySelector<HTMLButtonElement>(".close")!;
+    for (const button of [this.hint, close]) {
+      button.onclick = () => {
+        this.toggle();
+        button.blur();
+      };
+    }
+  }
+
+  get open(): boolean {
+    return !this.panel.hidden;
+  }
+
+  toggle(open = !this.open): void {
+    this.panel.hidden = !open;
+    this.refresh();
+  }
+
+  /** Once per drawn frame: keys change the options too. */
+  refresh(): void {
+    if (!this.open) return;
+    for (const { option, button } of this.rows) {
+      const text = `${option.name}: ${option.state()} (${option.key})`;
+      if (button.textContent !== text) button.textContent = text;
+      button.hidden = option.shown?.() === false;
+    }
+  }
+}

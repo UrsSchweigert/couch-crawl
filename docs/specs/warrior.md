@@ -34,7 +34,7 @@ The reference is a party of two of each (owner, 2026-12-22). Who does not choose
 
 - **Hit test.** With `d` = centre distance and `u` = unit vector hero to target: hit if `d <= range + target.radius` and (`dot(u, aim) >= cos` or `d <= 12 + target.radius`). Targets at health 0 are ignored, also by aim assist. Damage floors health at 0.
 - **Push.** Move the target 96 along `u` (along `aim` if `d = 0`) at once, clamped to the arena by its radius. Survivors only.
-- **Holding.** Swing repeats every 30 ticks while held. Skills, Dodge and Potion fire once per press (bit set now, not on the previous input).
+- **Holding.** Swing repeats every 30 ticks while held and stops on release. One press is one Swing: pressed while the last one still cools down, it waits and comes as soon as it can (`attackQueued`, one at most). Skills, Dodge and Potion fire once per press (bit set now, not on the previous input).
 - **Movement.** Full speed during Swing, skills and Potion. Only Dodge changes movement.
 - **One at a time.** Swing and skills set `actionTicks = 12`; neither can start while it is above 0.
 - **Early press.** A skill press is kept for 20 ticks (`queuedSkill`, newest press wins, lowest key on a tie) and fires as soon as lock, cooldown and Grit allow. A waiting skill does not block Swing.

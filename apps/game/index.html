@@ -64,30 +64,108 @@
         position: fixed;
         left: 8px;
         bottom: 8px;
-        width: min(230px, 40vw);
+        width: min(340px, 40vw);
+        max-height: 58vh;
+        overflow: auto;
+        box-sizing: border-box;
         padding: 8px;
         background: #1a1a28dd;
         color: #e8e8f0;
         border: 1px solid #3a3a55;
         font: 12px monospace;
       }
-      #classes[hidden] {
-        display: none;
-      }
-      #classes button {
-        display: block;
-        width: 100%;
-        margin-top: 6px;
+      #classes button,
+      #classes-open,
+      #help button,
+      #help-hint {
         padding: 6px 8px;
-        text-align: left;
-        font: inherit;
-        color: inherit;
+        font: 12px monospace;
+        color: #e8e8f0;
         background: #2a2a40;
-        border: 2px solid transparent;
+        border: 1px solid #4a4a68;
         cursor: pointer;
       }
-      #classes button[aria-pressed="true"] {
-        border-color: #ffd45a;
+      #classes .close,
+      #help .close {
+        float: right;
+      }
+      #classes details {
+        margin-top: 6px;
+        padding: 6px 8px;
+        background: #22223a;
+      }
+      #classes details:first-child {
+        border: 1px solid #ffd45a;
+      }
+      #classes summary {
+        cursor: pointer;
+      }
+      #classes .row {
+        display: flex;
+        gap: 8px;
+        margin: 6px 0;
+      }
+      #classes .row > :first-child {
+        flex: none;
+        width: 28px;
+        height: 28px;
+      }
+      #classes .auto {
+        margin-top: 8px;
+      }
+      #classes-open {
+        position: fixed;
+        left: 8px;
+        bottom: 8px;
+      }
+      #help-hint {
+        position: fixed;
+        top: 8px;
+        right: 8px;
+        background: #1a1a28cc;
+      }
+      #help {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 1;
+        width: min(620px, 92vw);
+        max-height: 86vh;
+        overflow: auto;
+        box-sizing: border-box;
+        padding: 16px 20px;
+        background: #1a1a28f2;
+        color: #e8e8f0;
+        border: 1px solid #3a3a55;
+        font: 13px monospace;
+      }
+      #help h1 {
+        margin: 0 0 10px;
+        font-size: 18px;
+      }
+      #help dl {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 16px;
+        margin: 0 0 14px;
+      }
+      #help dt {
+        color: #ffd45a;
+      }
+      #help dd {
+        margin: 0;
+      }
+      #help .options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      #classes[hidden],
+      #classes-open[hidden],
+      #help[hidden],
+      #help button[hidden] {
+        display: none;
       }
       #summary {
         position: fixed;
@@ -224,8 +302,23 @@
       <div class="controls"></div>
     </details>
     <section id="classes" aria-label="Your class" hidden>
-      Your class (C). Fixed once you go down.
-      <div></div>
+      <button type="button" class="close">Close (G)</button>
+      The classes. C changes yours; it is fixed once you go down.
+      <div class="cards"></div>
+      <button type="button" class="auto"></button>
+      <div>
+        Off: one click or press is one attack, hold to go on. On: click a fiend once and you fight
+        it until it falls.
+      </div>
+    </section>
+    <button id="classes-open" type="button" hidden>The classes (G)</button>
+    <button id="help-hint" type="button">Help: press H</button>
+    <section id="help" aria-label="Help" hidden>
+      <button type="button" class="close">Close (H)</button>
+      <h1>Controls</h1>
+      <dl></dl>
+      <h1>Options</h1>
+      <div class="options"></div>
     </section>
     <section id="camp" hidden>
       <h1>A quiet moment. What have you learned?</h1>

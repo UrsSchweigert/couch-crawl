@@ -1,0 +1,56 @@
+/** What the list of players in the upper left says. No Phaser, so it is tested in Node. */
+import type { HeroClassValue, RosterEntry } from "@couch-crawl/protocol";
+import { LOOKS } from "./hudState";
+
+export interface PartyMember {
+  slot: number;
+  heroClass: HeroClassValue;
+  health: number;
+  most: number;
+}
+
+export interface PartyLine {
+  slot: number;
+  name: string;
+  /** Empty for somebody whose hero is not in the game. */
+  role: string;
+  own: boolean;
+  away: boolean;
+  down: boolean;
+  /** 0 to 1. */
+  share: number;
+  /** On the bar. */
+  text: string;
+}
+
+/** Everybody with a hero, and those the roster still knows, in the order they joined. */
+export function partyLines(
+  heroes: readonly PartyMember[],
+  roster: readonly RosterEntry[],
+  ownSlot: number | undefined,
+): PartyLine[] {
+  const slots = new Set([...heroes.map((h) => h.slot), ...roster.map((p) => p.slot)]);
+  return [...slots]
+    .sort((a, b) => a - b)
+    .map((slot) => {
+      const hero = heroes.find((h) => h.slot === slot);
+      const entry = roster.find((p) => p.slot === slot);
+      const away = entry?.away ?? false;
+      const down = hero?.health === 0;
+      return {
+        slot,
+        name: entry?.name || `Player ${slot + 1}`,
+        role: hero ? LOOKS[hero.heroClass].name : "",
+        own: slot === ownSlot,
+        away,
+        down,
+        share: hero ? Math.min(hero.health / Math.max(hero.most, 1), 1) : 0,
+        text: [
+          away ? "away" : "",
+          down ? "DOWN" : hero && !away ? `${hero.health} / ${hero.most}` : "",
+        ]
+          .filter(Boolean)
+          .join(", "),
+      };
+    });
+}

@@ -95,6 +95,8 @@ export interface Hero {
   picked: number;
   /** Percent of `HERO_SPEED`. */
   speed: number;
+  /** An attack was pressed while it could not start yet: it comes as soon as it can. */
+  attackQueued: boolean;
   /** Left of the own Taunt, and arrows shot so far: some boons count them. */
   shoutTicks: number;
   arrows: number;
@@ -272,6 +274,7 @@ export function addHero(
     offer: [],
     picked: -1,
     speed: 100,
+    attackQueued: false,
     shoutTicks: 0,
     arrows: 0,
     away: false,
@@ -478,6 +481,7 @@ function resetRoom(world: World): void {
       dodgeTicks: 0,
       stealthTicks: 0,
       windTicks: 0,
+      attackQueued: false,
       reviveTicks: 0,
       ready: false,
     });
@@ -608,6 +612,7 @@ export function hashWorld(world: World): number {
     for (const list of [hero.boons, hero.offer]) for (const value of list) mix(value);
     mix(hero.picked);
     mix(hero.shoutTicks);
+    mix(hero.attackQueued ? 1 : 0);
     mix(hero.arrows);
     mix(hero.away ? 1 : 0);
     mix(hero.ready ? 1 : 0);

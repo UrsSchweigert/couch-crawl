@@ -18,9 +18,17 @@ export {
   TICK_RATE,
   TICK_SECONDS,
 } from "./constants";
-export { ACTION_TICKS, EARLY_PRESS_TICKS, POTION_COOLDOWN, damageHero } from "./abilities";
+export {
+  ACTION_TICKS,
+  EARLY_PRESS_TICKS,
+  POTION_COOLDOWN,
+  POTION_HEAL,
+  damageHero,
+} from "./abilities";
 export {
   Action,
+  CIRCLE_EVERY,
+  CIRCLE_HEAL,
   CIRCLE_RADIUS,
   CIRCLE_TICKS,
   CLASSES,
@@ -28,11 +36,13 @@ export {
   RESOURCE_MAX,
   SKILLS,
   SNARE_RADIUS,
+  SNARE_SLOW,
   SNARE_TICKS,
   STEALTH_COOLDOWN,
   STEALTH_TICKS,
   SWING,
   TAUNT_TICKS,
+  VOLLEY_ARROWS,
   type ActionValue,
   type ClassKit,
 } from "./classes";
