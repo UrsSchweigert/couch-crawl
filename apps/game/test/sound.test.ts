@@ -519,3 +519,30 @@ describe("quiet changes in health", () => {
     }
   });
 });
+
+describe("the dungeon itself", () => {
+  const frame = (open: boolean, broken: boolean) => ({
+    floor: 1,
+    ownSlot: 0,
+    heroes: [{ slot: 0, x: 0, y: 0, health: 10, action: 0 }],
+    enemies: [],
+    doors: [{ x: 40, y: 0, open }],
+    containers: [
+      { x: 40, y: 0, broken },
+      { x: 5000, y: 0, broken },
+    ],
+    gold: 0,
+    gear: 0,
+    exitOpen: false,
+    cleared: false,
+    over: false,
+  });
+
+  it("creaks for a door and smashes for a barrel nearby", () => {
+    const watcher = new SoundWatcher();
+    expect(watcher.watch(frame(false, false))).toEqual([]);
+    expect(watcher.watch(frame(true, false)).map((c) => c.name)).toEqual(["creak"]);
+    expect(watcher.watch(frame(true, true)).map((c) => c.name)).toEqual(["smash"]);
+    expect(watcher.watch(frame(true, true))).toEqual([]);
+  });
+});

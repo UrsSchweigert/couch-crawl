@@ -35,6 +35,9 @@ export interface SoundFrame {
     health: number;
     state: number;
   }[];
+  /** The doors and the barrels of the floor, where the caller knows them. */
+  doors?: readonly { x: number; y: number; open: boolean }[];
+  containers?: readonly { x: number; y: number; broken: boolean }[];
   gold: number;
   /** Rarities of the own gear, added up. */
   gear: number;
@@ -102,6 +105,8 @@ export class SoundWatcher {
       ...frame,
       heroes: frame.heroes.map((h) => ({ ...h })),
       enemies: frame.enemies.map((e) => ({ ...e })),
+      doors: frame.doors?.map((d) => ({ ...d })),
+      containers: frame.containers?.map((c) => ({ ...c })),
     };
     if (!before || before.floor !== frame.floor || before.ownSlot !== frame.ownSlot) return [];
 
@@ -185,6 +190,15 @@ export class SoundWatcher {
       for (const e of charging) {
         if (Math.hypot(e.x - hero.x, e.y - hero.y) <= RAM_RANGE) cue("attack", near(hero), e.type);
       }
+    }
+
+    for (const [i, door] of (frame.doors ?? []).entries()) {
+      const was = before.doors?.[i];
+      if (was && was.open !== door.open && near(door) > 0) cue("creak", near(door));
+    }
+    for (const [i, barrel] of (frame.containers ?? []).entries()) {
+      const was = before.containers?.[i];
+      if (was && !was.broken && barrel.broken && near(barrel) > 0) cue("smash", near(barrel));
     }
 
     if (frame.gold > before.gold) cue("coin");

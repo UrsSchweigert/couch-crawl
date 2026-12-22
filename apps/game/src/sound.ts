@@ -16,6 +16,8 @@ import {
   type CueName,
   isBossFamily,
   isCall,
+  isClipOnly,
+  type PlaceSound,
 } from "./soundClips";
 import { SoundWatcher, type SoundFrame } from "./soundEvents";
 import { renderSound, type SoundName } from "./soundSynth";
@@ -40,6 +42,10 @@ const GESTURES = ["pointerdown", "keydown", "touchend"];
 /** The echo of a stone room: how long it rings, and how loud it is beside the sound itself. */
 const ECHO_SECONDS = 1.8;
 const ECHO_LEVEL = 0.5;
+/** What a place is heard to do now and then: the Crypt, the Mossworks, the Icehouse. */
+const AMBIENCE: readonly PlaceSound[] = ["drip", "bubble", "wind"];
+/** Seconds between two of those, at least and at most. */
+export const AMBIENCE_GAP = [6, 16] as const;
 
 export interface SoundSetup {
   /** `window` in the game. */
@@ -48,6 +54,8 @@ export interface SoundSetup {
   /** The bytes of a clip file. */
   load?: (path: string) => Promise<ArrayBuffer>;
   storage?: () => Pick<Storage, "getItem" | "setItem">;
+  /** 0 to 1, for when the next sound of the place is due. */
+  random?: () => number;
 }
 
 export class GameAudio {
@@ -69,6 +77,9 @@ export class GameAudio {
   private voices: { end: number; fiend: boolean }[] = [];
   private readonly watcher = new SoundWatcher();
   private fight: Fight | undefined;
+  /** When the place is heard next, and which floor that was set for. */
+  private ambient: { level: number; at: number } | undefined;
+  private readonly random: () => number;
   /** Paths of clips asked for already. */
   private readonly asked = new Set<string>();
   private readonly target: EventTarget;
@@ -81,6 +92,7 @@ export class GameAudio {
     this.createContext = setup.createContext ?? (() => new AudioContext());
     this.storage = setup.storage ?? (() => window.localStorage);
     this.load = setup.load ?? fetchBytes;
+    this.random = setup.random ?? Math.random;
     try {
       this.muted = this.storage().getItem(MUTED_STORE) === "1";
     } catch {
@@ -117,6 +129,18 @@ export class GameAudio {
     this.echo = (level ?? 1) > 0;
     if (level === undefined || this.muted || this.context?.state !== "running") return;
     this.music?.update(level, this.fight);
+    this.place(level, this.context.currentTime);
+  }
+
+  /** Drips, bubbles and gusts, on the nine floors of the three places. */
+  private place(level: number, now: number): void {
+    const sound = level >= 1 && level <= 9 ? AMBIENCE[Math.floor((level - 1) / 3)] : undefined;
+    if (!sound) return;
+    const [least, most] = AMBIENCE_GAP;
+    const due = this.ambient?.level === level && now >= this.ambient.at;
+    if (due) this.play(sound, 0.4 + 0.4 * this.random());
+    if (due || this.ambient?.level !== level)
+      this.ambient = { level, at: now + least + (most - least) * this.random() };
   }
 
   /** Call once per drawn frame with what the screen shows. */
@@ -166,7 +190,7 @@ export class GameAudio {
       this.turns.set(family, turn + 1);
       if (clip) level *= familyGain;
     }
-    const sound = clip ?? (isCall(name) ? undefined : this.buffer(context, name));
+    const sound = clip ?? (isClipOnly(name) ? undefined : this.buffer(context, name));
     if (!sound) return;
     this.started.set(key, now);
     const source = context.createBufferSource();

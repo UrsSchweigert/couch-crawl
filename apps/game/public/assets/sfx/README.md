@@ -63,3 +63,9 @@ Of the owner's other clips; the fiend prompts are in `tools/fal/prompts.json`.
 | `heal-bloom` | Warm healing bloom: soft bell bloom with an airy rising swell and a gentle sparkle, 1 second, cartoon fantasy, no voices | Soft magical restoration chime, warm glassy bloom swelling upward, gentle, dry, game heal sound | Light green shimmer of energy blooming with a soft low thump and a warm chime, cartoon heal, no voices |
 | `win-pop` | Big confetti cannon pop with a bright crack and paper flutter, celebration, loud, short | — | — |
 | `game-over` | Slow sad descending sting, three low notes over a dark drone, loss screen, cartoon, no voices | — | — |
+
+## Sounds of the dungeon
+
+`door-creak`, `barrel-break`, `rat-scurry`, `water-drip`, `bog-bubble` and `frost-wind`, three
+variants each: the same model, generated 2026-12-22 (not normalised; the family gains even them
+out). Prompts in `tools/fal/prompts.json`.

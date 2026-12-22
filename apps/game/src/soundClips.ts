@@ -49,6 +49,13 @@ const OWN_FAMILIES = {
   taunt: { variants: 3, gain: 0.5 },
   "win-pop": { variants: 1, gain: 0.8 },
   "game-over": { variants: 1, gain: 0.9 },
+  // The dungeon itself. The files differ in loudness, so the gains even them out.
+  "door-creak": { variants: 3, gain: 0.9 },
+  "barrel-break": { variants: 3, gain: 0.6 },
+  "rat-scurry": { variants: 3, gain: 0.4 },
+  "water-drip": { variants: 3, gain: 5 },
+  "bog-bubble": { variants: 3, gain: 0.3 },
+  "frost-wind": { variants: 3, gain: 0.2 },
 };
 
 export type ClipFamily = keyof typeof OWN_FAMILIES | `${Voice}-${Deed}`;
@@ -75,11 +82,22 @@ export const isBossFamily = (family: ClipFamily): boolean =>
 /** What a fiend does that is only heard from a clip: nothing is synthesised for these. */
 export const CALLS = ["notice", "windup", "attack", "shield"] as const;
 export type CallName = (typeof CALLS)[number];
-export type CueName = SoundName | CallName;
+/** Heard from a clip only, as the calls are: doors, barrels, small animals and the place itself. */
+export const PLACE_SOUNDS = ["creak", "smash", "scurry", "drip", "bubble", "wind"] as const;
+export type PlaceSound = (typeof PLACE_SOUNDS)[number];
+export type CueName = SoundName | CallName | PlaceSound;
+export const isClipOnly = (name: CueName): name is CallName | PlaceSound =>
+  isCall(name) || (PLACE_SOUNDS as readonly string[]).includes(name);
 export const isCall = (name: CueName): name is CallName =>
   (CALLS as readonly string[]).includes(name);
 
-const SOUNDS: Partial<Record<SoundName, ClipFamily>> = {
+const SOUNDS: Partial<Record<CueName, ClipFamily>> = {
+  creak: "door-creak",
+  smash: "barrel-break",
+  scurry: "rat-scurry",
+  drip: "water-drip",
+  bubble: "bog-bubble",
+  wind: "frost-wind",
   swing: "sword-slash",
   hurt: "hero-hurt",
   heal: "heal-bloom",
@@ -99,7 +117,7 @@ export function clipFamily(name: CueName, fiend?: number): ClipFamily | undefine
         : name === "roar" && fiend !== undefined
           ? "charge"
           : undefined;
-  if (!deed) return SOUNDS[name as SoundName];
+  if (!deed) return SOUNDS[name];
   const voice = fiend === undefined ? undefined : VOICES[fiend as keyof typeof VOICES];
   if (!voice || !(voice[1] as readonly Deed[]).includes(deed)) return undefined;
   return `${voice[0]}-${deed}`;

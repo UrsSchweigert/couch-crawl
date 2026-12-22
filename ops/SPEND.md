@@ -26,3 +26,4 @@ Model usage for the agent itself is limited by the workflow: schedule, `timeout-
 | 2026-12-22 | AWS | floor 0 tiles at double resolution, three short spot renders | about 0.10 USD (estimate) | Sharper tiles, owner asked |
 | 2026-12-22 | AWS | the other floors at double resolution, one spot c7i.8xlarge for 10 min | about 0.15 USD (estimate) | Sharper tiles, owner asked |
 | 2026-12-22 | AWS | all fiends and bosses at double resolution, one spot c7i.8xlarge for 35 min | about 0.45 USD (estimate) | Sharper bosses, owner asked |
+| 2026-12-22 | fal.ai | 18 dungeon sound clips (owner authorized; run by the owner) | about 0.05 USD | Door, barrel, drip, rat, bog bubble, frost wind |
