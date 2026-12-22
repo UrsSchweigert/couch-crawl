@@ -1,10 +1,11 @@
 name: Drive (autonomous agent)
 
-# One autonomous development session: the agent takes backlog tasks, implements,
-# tests and commits them. This workflow then re-runs the checks and pushes.
+# Cloud fallback for an agent session, started by hand only. Since 2026-12-22 the
+# agent normally runs on the owner's computer (scripts/agent-start.sh, then
+# scripts/ship.sh), where it can use Blender. Do not run this while a local
+# session is working: both push to main.
 #
 # Pause:   repository variable AGENT_PAUSED = true
-# Cadence: the cron line below (UTC)
 # Budget:  timeout-minutes and --max-turns below
 
 on:
@@ -14,8 +15,6 @@ on:
         description: Optional focus for this run (free text)
         required: false
         default: ''
-  schedule:
-    - cron: '17 5,11,17 * * *'
 
 concurrency:
   group: drive
