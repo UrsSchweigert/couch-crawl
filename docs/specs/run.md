@@ -15,13 +15,12 @@ Units: ticks (60 per second) and world units. Extends `enemies.md` and `loot.md`
 | | Normal floor | Boss floor |
 | --- | --- | --- |
 | Sections | 12 x 10, as built | 12 x 10, the goal is an open arena of 2 x 2 sections |
-| Packs / elite packs | 30 / 4, incl. 2 exit guards, as built | 16 / 2, no exit guards |
-| Seals (packs to beat before the stairs open) | 21 (70%), guards included | 8, then the boss |
-| Target time | 6 to 9 min | 7 to 10 min |
+| Packs / elite packs | 36 / 5, incl. 2 at the stairs | 16 / 2 |
+| Stairs down open | as soon as they are found | when the boss is beaten |
+| Time for a full clear | 6 to 11 min | 7 to 10 min |
 
-Target total: **60 to 90 min** (owner: the floors stay their size, a run can take 90 min). These are estimates from bot runs (a full clear of 30 packs takes bots 4 to 5 min, and people are slower); tune with `SEAL_PERCENT` only.
+Target total: up to **90 min** (owner: the floors stay their size, a run can take 90 min). A party that heads straight for the stairs is much faster; clearing packs pays in gear.
 
-- **Seals.** The HUD shows "Seals 7/11". A pack counts when it has appeared and none of its enemies lives. With 2 or fewer seals to go, the minimap marks the nearest unbeaten packs. The stairs open at the full count with no enemy within 400 of them.
 - **Stairs** work as now (gather, more than half click), in both directions. Cleared floors stay empty.
 - **Camp.** The first time the party reaches floors 2 to 9, the world waits (no enemies, no timers) while each player picks a boon: 30 s at most, ends when all have picked. Unpicked: the first card.
 
@@ -62,7 +61,7 @@ No green glow or patch may look like the healing circle (patches are brown with 
 
 ## Bosses
 
-The boss sleeps in its arena and wakes when more than half of the standing, steered heroes are inside and the seals are done. It runs a **fixed cycle**, one attack every 150 ticks (120 below a third of its health), with 60 ticks of warning. Below two thirds and one third it calls 1 small fiend of its place per hero (at least 3). It cannot be pushed, interrupted or netted; Taunt turns it. The arena does not lock.
+The boss sleeps in its arena and wakes when more than half of the standing, steered heroes are inside. It runs a **fixed cycle**, one attack every 150 ticks (120 below a third of its health), with 60 ticks of warning. Below two thirds and one third it calls 1 small fiend of its place per hero (at least 3). It cannot be pushed, interrupted or netted; Taunt turns it. The arena does not lock.
 
 | Boss (floor) | Cycle, then repeat | Damage (before floor) |
 | --- | --- | --- |
@@ -139,13 +138,13 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 
 | Where | Fields |
 | --- | --- |
-| World | `floor`, `seals`, `sealsNeeded`, `campTicks`, `runTicks`, `result` (none, won, wiped) |
+| World | `floor`, `campTicks`, `runTicks`, `result` (none, won, wiped) |
 | Hero | `gear {weapon, armour, charm}` (0 to 5), `boons` (count by id), `offer[3]`, `picked`, `secondWindUsed`, `slowTicks`, `stats {kills, healing, revives, damageTaken, barrels, explored}` |
 | Enemy | `pack` (index, -1 for called), `type` 1 to 9, bosses 10 to 12, `bossStep`, `bossTicks`, `calls`, `scaledFor` |
 | Drop | `owner`, `slot`, `rarity`, `ticks` |
 | Shot | `radius`, `kind` (spore, ring, patch), `damage` |
 | Kind tables | `behaviour`, per floor `health %`, `damage %` |
-| Messages | input: `boonChoice`; `self`: gear, boons, offer, speed, slow; `floor`: seals, camp ticks, patches, own drops; `summary` |
+| Messages | input: `boonChoice`; `self`: gear, boons, offer, speed, slow; `floor`: camp ticks, patches, own drops; `summary` |
 
 `hashWorld` includes all of it; the protocol version goes up. Offers and drops come from the world's seeded generator. `MAX_SHOTS` rises to 16; the boss is listed first in the snapshot.
 
@@ -158,13 +157,13 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 
 ## First cut (for the owner's play test) and later
 
-**First cut**, in this order: 1. nine floors with strength table, seals, win/wipe screen, restart, Second wind; 2. boons and camp; 3. gear; 4. three bosses; 5. the two new places (tints and 3 props first, fiends 4 to 9 as recoloured base models first). Dev server only: `?floor=N` starts there, with auto-picked boons and gear.
+**First cut**, in this order: 1. nine floors with strength table, win/wipe screen, restart, Second wind; 2. boons and camp; 3. gear; 4. three bosses; 5. the two new places (tints and 3 props first, fiends 4 to 9 as recoloured base models first). Dev server only: `?floor=N` starts there, with auto-picked boons and gear.
 
 **Later:** affixes, sets and named legendary effects, somewhere to spend gold, path vote, run length (3, 6, 9 floors) and difficulty for the lead, daily seed, Sorcerer and Rogue boons, biome-specific boss models and sounds, more fiends.
 
 ## Acceptance criteria (headless)
 
-1. A floor has 18 (boss floor 10) packs; stairs stay shut at 10 seals and open at 11 with no enemy within 400.
+1. A floor has 36 (boss floor 16) packs; the stairs down are open from the start, on a boss floor when the boss is beaten.
 2. A Mudling with one hero near has 36, 56 (rounded) and 68 health on floors 1, 6 and 9.
 3. Camp starts only on a new deepest floor, freezes all timers, ends when all picked or after 1800 ticks; offers hold 3 different boons with at least 1 of the class, none at 3 stacks.
 4. A higher rarity replaces the slot; an equal or lower one adds 10 gold. Nobody can take another's drop. Health never exceeds 252.
