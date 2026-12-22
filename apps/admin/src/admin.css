@@ -37,3 +37,9 @@ form button {
 #problem {
   color: var(--gold);
 }
+
+.logo {
+  display: block;
+  width: min(260px, 80%);
+  margin: 0 auto 8px;
+}

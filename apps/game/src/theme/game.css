@@ -944,3 +944,14 @@ body[data-around="none"] #guide-open {
     padding: 0;
   }
 }
+
+/* The logo over the join form; a short window has no room for it. */
+#join .logo {
+  align-self: center;
+  width: min(260px, 70%);
+}
+@media (max-height: 560px) {
+  #join .logo {
+    display: none;
+  }
+}
