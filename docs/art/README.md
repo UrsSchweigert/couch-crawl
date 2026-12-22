@@ -13,8 +13,8 @@ The mock scenes are composed outside the game, and their torch light is simulate
 
 ## Lighting in the game (M1-10a)
 
-- One atlas and one matching normal atlas (`tools/blender/spike_tiles.py`, then `pack_spike.py`). With lighting on, Phaser draws one texture per call, so everything lit must share an atlas.
-- Phaser's lights are round on screen. The client patches the light shader so that the vertical distance counts twice, which gives elliptical pools on the floor (`apps/game/src/scenery.ts`). Check this patch when Phaser is updated.
+- One atlas and one matching normal atlas (`tools/blender/spike_tiles.py` with the builders in `stonework.py`, then `pack_spike.py`), stored as WebP. With lighting on, Phaser draws one texture per call, so everything lit must share an atlas.
+- The client patches four lines of Phaser's light shader (`LIGHT_PATCHES` in `apps/game/src/scenery.ts`): the vertical distance counts twice, which gives elliptical pools on the floor; light reaches a little round edges; the rim of a pool is redder than its middle; strong light bends towards a limit instead of washing out. Check them when Phaser is updated; the console warns if a line is gone.
 - Canvas 1280 by 720, linear filtering, tiles 160 pixels wide.
 - Lighting goes off by itself when the mean frame time of 120 frames is over 22 ms, and the L key or `?lights=off` switches it by hand. `?stress` fills the room with 10 heroes and 100 enemies; `?perf` shows frame times.
 - Known limits of the spike: a browser that caps itself at 30 frames a second (energy saver) also switches lighting off. Without WebGL the unlit room is not toned down.
@@ -38,4 +38,21 @@ Rules for decoration:
 
 ## Walls, doors and the light radius
 
-Walls are sixteen autotiled pieces (post plus arms) and a pillar; which one stands on a cell is in `apps/game/src/wallShape.ts`. A door leaf is rendered at 0, 30, 60 and 90 degrees from its hinge. The room is almost dark (ambient) beyond the own hero's light; braziers make their own pools and are not placed by doors. With lighting off (L, or a slow machine) there is no light radius.
+Which piece stands on a cell follows from the walls around it (`apps/game/src/wallShape.ts`, `wallFrame` in `decor.ts`):
+
+- Straight walls are cut from a run of masonry eight cells long, one run for each direction, so stones lie across the edges of cells. Each cell of a run has two looks with the same joints, the second more ruined; which one a stretch of wall gets is drawn from the floor's seed.
+- Corners, junctions and ends are dressed stones laid crosswise, with a cap. The cell beside a door ends in a post. A single cell is a pillar.
+- Every wall cell puts a round soft shadow on the floor; together they make an even band. Figures and standing things use the same shadow.
+- A door leaf is rendered every 15 degrees from its hinge.
+
+The floor is a patch of five by five tiles whose flagstones lie across the edges of tiles. Slow changes of brightness, stains, moss and litter hide that it repeats.
+
+A wall or door turns see-through only if its sprite covers the own hero's figure (`seeThrough.ts`); what hangs on it fades with it.
+
+The room is almost dark (ambient) beyond the own hero's light. Braziers in corners and torches on walls make their own pools and are not placed by doors. With lighting off (L, or a slow machine) there is no light radius.
+
+## Decoration of the crypt
+
+`apps/game/src/decor.ts` places everything from the walls and the floor's seed, so all players see the same: torches, banners (a gold armchair on red, the dungeon's own sign), chains and cobwebs on walls; casks, crates and urns against walls, closer than a hero can get, so nobody walks through them; stains, moss, rubble, bones and drains flat on the floor. None of it stops anybody.
+
+To change a sprite, edit its builder in `tools/blender/stonework.py`, render only that one with `ONLY='cask|urn.'` before the Blender command, and pack again. The rendered sprites in `tools/blender/out/` are not in git, so the first run on a computer must render everything (a few minutes).

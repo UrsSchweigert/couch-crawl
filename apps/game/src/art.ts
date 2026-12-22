@@ -11,8 +11,8 @@ const RENDERED_SCALE = 2;
 export function preloadArt(load: Phaser.Loader.LoaderPlugin): void {
   load.atlas({
     key: ATLAS,
-    textureURL: "assets/spike/atlas.png",
-    normalMap: "assets/spike/atlas_n.png",
+    textureURL: "assets/spike/atlas.webp",
+    normalMap: "assets/spike/atlas_n.webp",
     atlasURL: "assets/spike/atlas.json",
   });
 }

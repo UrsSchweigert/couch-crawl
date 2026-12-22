@@ -701,7 +701,7 @@ new Phaser.Game({
   parent: "game",
   width: SCREEN_WIDTH,
   height: SCREEN_HEIGHT,
-  backgroundColor: "#12121c",
+  backgroundColor: "#050508",
   render: { antialias: true, maxLights: 16 },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [GameScene],
