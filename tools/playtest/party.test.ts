@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { FINAL_FLOOR, RunResult, generateFloor } from "@couch-crawl/sim";
+import { PROFILES } from "./bots";
+import { BotParty, STUCK_TICKS, WATCHED, watchedWorld } from "./party";
+
+const SECOND = 60;
+
+describe("the party of bots to be watched", () => {
+  it("walks from the surface down to floor 2 and picks its boons", { timeout: 60_000 }, () => {
+    const world = watchedWorld(7, 0);
+    const party = new BotParty(world, { profile: PROFILES["practised"]!, safe: true });
+    let camped = 0;
+    for (let t = 0; t < 1200 * SECOND && (world.room.level! < 2 || world.campTicks > 0); t++) {
+      party.step();
+      if (world.campTicks > 0) camped++;
+    }
+    expect(world.room.level).toBe(2);
+    // Long enough to read the cards, and not until the time is up.
+    expect(camped).toBeGreaterThan(3 * SECOND);
+    expect(camped).toBeLessThan(10 * SECOND);
+    for (const hero of world.heroes.slice(0, WATCHED.length)) {
+      expect(hero!.boons.reduce((a, b) => a + b)).toBe(1);
+    }
+  });
+
+  it("is not wiped in safe mode, whatever hits it", () => {
+    const world = watchedWorld(3, FINAL_FLOOR);
+    const party = new BotParty(world, { profile: PROFILES["new"]!, safe: true });
+    for (let t = 0; t < 120 * SECOND; t++) {
+      // Everybody one blow from falling.
+      for (const hero of world.heroes) if (hero && hero.health > 1) hero.health = 1;
+      party.step();
+      expect(world.result).toBe(RunResult.None);
+    }
+  });
+
+  it("is set down where it was going when it does not get on", () => {
+    const world = watchedWorld(5, 1);
+    const party = new BotParty(world, { profile: PROFILES["casual"]!, safe: false });
+    const { x, y } = generateFloor(5, 1).spawn;
+    for (let t = 0; t < STUCK_TICKS + SECOND; t++) {
+      // As if there were no way out of the first corner.
+      if (party.helped.length === 0) {
+        for (const hero of world.heroes) if (hero) Object.assign(hero, { x, y });
+      }
+      party.step();
+    }
+    expect(party.helped).toHaveLength(1);
+    for (const hero of world.heroes) {
+      if (hero) expect(Math.hypot(hero.x - x, hero.y - y)).toBeGreaterThan(100);
+    }
+  });
+});

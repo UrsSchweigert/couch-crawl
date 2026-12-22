@@ -2,26 +2,20 @@
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
   FINAL_FLOOR,
-  PlateLook,
-  Puzzle,
   addHero,
   catchUp,
   createWorld,
   generateFloor,
   isBoss,
-  plateAt,
-  solvers,
   step,
   type Hero,
   type HeroInput,
   type Point,
   type World,
 } from "../src/index";
+import { distance, errand, nearest } from "../../../tools/playtest/bots";
 
 const PARTY: HeroClassValue[] = [HeroClass.Warrior, HeroClass.Cleric, HeroClass.Ranger];
-const gap = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
-const nearest = <T extends Point>(to: Point, all: readonly T[]): T | undefined =>
-  [...all].sort((a, b) => gap(a, to) - gap(b, to))[0];
 
 /** A party on a boss floor, beside its boss, with what it would have by then. */
 export function bossWorld(level: number, players: number, seed = 1, puzzle = 0): World {
@@ -39,44 +33,6 @@ export function bossWorld(level: number, players: number, seed = 1, puzzle = 0):
   return world;
 }
 
-/** Where the puzzle wants this hero, if it does. */
-export function errand(world: World, hero: Hero, able: Hero[]): Point | undefined {
-  const hall = world.boss?.hall;
-  if (!hall || hall.window > 0) return undefined;
-  const at = (spot: number): Point => plateAt(world.room, spot);
-  const open = hall.plates.filter((p) => p.look !== PlateLook.Done);
-  const rank = able.indexOf(hero);
-  switch (hall.puzzle) {
-    case Puzzle.Echo: {
-      if (rank !== 0) return undefined;
-      const showing = hall.clock < 45 + hall.order.length * 45;
-      return showing ? world.room.arena : at(hall.order[hall.done]!);
-    }
-    case Puzzle.Together:
-      return rank < solvers(able.length) && hall.plates[rank]
-        ? at(hall.plates[rank].spot)
-        : undefined;
-    case Puzzle.Callings: {
-      const own = able.filter((h) => h.heroClass === hero.heroClass).indexOf(hero);
-      const plate = open.filter((p) => p.wants === hero.heroClass)[own];
-      return plate && at(plate.spot);
-    }
-    case Puzzle.Embers:
-      if (hall.hands[hero.slot]! > 0)
-        return nearest(
-          hero,
-          hall.plates.map((p) => at(p.spot)),
-        );
-      return nearest(hero, hall.embers);
-    default: {
-      if (rank !== 0 || !open[0]) return undefined;
-      const spot = at(open[0].spot);
-      const coming = world.shots.some((s) => s.hammer && gap(s, spot) < 40);
-      return coming ? world.room.arena : spot;
-    }
-  }
-}
-
 export function think(world: World, hero: Hero): HeroInput {
   const able = world.heroes.filter((h): h is Hero => !!h && h.health > 0);
   const foes = world.enemies.filter((e) => e.health > 0);
@@ -91,12 +47,12 @@ export function think(world: World, hero: Hero): HeroInput {
     world.heroes.filter((h): h is Hero => !!h && h.health === 0),
   );
   const melee = hero.heroClass === HeroClass.Warrior;
-  const danger = world.shots.find((s) => s.fuse < 45 && gap(s, hero) < (s.radius ?? 40) + 14);
+  const danger = world.shots.find((s) => s.fuse < 45 && distance(s, hero) < (s.radius ?? 40) + 14);
   const goal = errand(world, hero, able);
   let to: Point = hero;
   let stop = 6;
   if (danger) {
-    const away = gap(danger, hero) || 1;
+    const away = distance(danger, hero) || 1;
     to = {
       x: hero.x + ((hero.x - danger.x) / away || 1) * 100,
       y: hero.y + ((hero.y - danger.y) / away) * 100,
@@ -105,7 +61,7 @@ export function think(world: World, hero: Hero): HeroInput {
   else if (down) to = down;
   else if (prey) [to, stop] = [prey, melee ? prey.radius + 30 : 170];
   else if (boss) [to, stop] = [boss, 150];
-  const far = gap(to, hero);
+  const far = distance(to, hero);
   const go = far > stop;
   const aim = prey ?? hero;
   // Skills on and off: only a new press counts.

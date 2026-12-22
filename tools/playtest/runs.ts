@@ -5,12 +5,13 @@
  *   npx tsx tools/playtest/runs.ts [--runs 20] [--sizes 6] [--party wcr] [--profiles casual]
  *       [--route full|rush] [--difficulty relaxed|normal] [--jobs 6]
  *
- * The bots and what they can and cannot do: balance.ts and docs/playtests/m1-balance.md.
+ * The bots and what they can and cannot do: bots.ts and docs/playtests/m1-balance.md.
  */
 import { fork } from "node:child_process";
 import type { HeroClassValue } from "@couch-crawl/protocol";
 import type { DifficultyValue } from "@couch-crawl/sim";
-import { PROFILES, median, playRun, sum, type Run } from "./balance";
+import { median, playRun, sum, type Run } from "./balance";
+import { PROFILES } from "./bots";
 
 interface Job {
   size: number;

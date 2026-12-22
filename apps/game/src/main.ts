@@ -46,6 +46,7 @@ import {
   removeHero,
   step,
   type FiendType,
+  type Hero,
   type HeroInput,
   type Point,
   type Room,
@@ -91,6 +92,7 @@ import { FrameMeter } from "./frameMeter";
 import { Hud, type OwnState } from "./hud";
 import { joinFromAddress } from "./join";
 import { GameAudio } from "./sound";
+import type { Watch } from "./watch";
 import { Effects } from "./effects";
 import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
@@ -113,6 +115,8 @@ const RESTART_TICKS = 20 * TICK_RATE;
 const GEAR_NOTE_MS = 5000;
 /** Its distance from the lower edge: there, or over the skills where they lie over the game. */
 const GEAR_NOTE_UP = { framed: 60, covered: 190 };
+/** Time in a frame for the bots and the simulation in `?watch`. */
+const WATCH_BUDGET_MS = 25;
 /** Explored squares before the server has told any. */
 const NOTHING: ReadonlySet<number> = new Set();
 
@@ -138,6 +142,9 @@ interface HeroView {
 
 /** Before the game, which takes its size from the page. */
 const page = new PageLayout();
+
+/** `?watch` on the dev server: bots play and this tab looks on. */
+let watching: Watch | undefined;
 
 /** A hero in Stealth: the party still sees where they are. */
 const HIDDEN_ALPHA = 0.45;
@@ -210,6 +217,7 @@ class GameScene extends Phaser.Scene {
   private readonly boss = new BossView();
   private gearNote!: Phaser.GameObjects.Text;
   private gearBefore: number[] | undefined;
+  private gearOf: number | undefined;
   private gearUntil = 0;
   /** 0, the surface, unless the address says otherwise on the dev server. */
   private firstLevel = 0;
@@ -236,10 +244,12 @@ class GameScene extends Phaser.Scene {
     this.sharpness.sharp = read(browser, SHARP_STORE) !== "0";
     this.audio = new GameAudio();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.audio.dispose());
-    const seed = Date.now() >>> 0;
+    const seed = watching?.seed ?? Date.now() >>> 0;
     // The stress test needs a dungeon floor; every other run starts on the surface.
     this.firstLevel = new URLSearchParams(window.location.search).has("stress") ? 1 : startFloor();
-    this.world = createWorld(seed, generateFloor(seed, this.firstLevel));
+    this.world =
+      watching?.newWorld(this.firstLevel, startPuzzle()) ??
+      createWorld(seed, generateFloor(seed, this.firstLevel));
     this.online = wantsOnline();
     if (this.online) {
       joinFromAddress().then(
@@ -250,7 +260,7 @@ class GameScene extends Phaser.Scene {
         },
         () => (this.unreachable = true),
       );
-    } else {
+    } else if (!watching) {
       addHero(this.world, 0, startClass());
       catchUp(this.world, this.world.heroes[0]!);
       this.world.spawnPacks = true;
@@ -347,10 +357,13 @@ class GameScene extends Phaser.Scene {
     );
     if (!this.online) {
       this.ownName = nameIn(browser);
-      setOwnColor(wishedColor() ?? 0);
+      setOwnColor(watching ? 0 : (wishedColor() ?? 0));
     }
     this.mouse.auto = read(browser, AUTO_STORE) === "1";
-    this.party = new PartyList((slot) => this.mendRow(this.friends().find((f) => f.id === slot)));
+    this.party = new PartyList((slot) => {
+      if (watching) watching.follow(slot);
+      else this.mendRow(this.friends().find((f) => f.id === slot));
+    });
     this.help = this.helpPanel();
     this.summary = new SummaryView();
     this.camp = new CampView((index) => this.chooseBoon(index));
@@ -396,7 +409,7 @@ class GameScene extends Phaser.Scene {
       .setDepth(HUD_DEPTH)
       .setVisible(false);
     this.listenForKeys();
-    this.listenForMouse();
+    if (!watching) this.listenForMouse();
     page.onChange = () => this.fitPage();
     this.fitPage();
     this.input.mouse?.disableContextMenu();
@@ -446,7 +459,8 @@ class GameScene extends Phaser.Scene {
       this.labels[slot]?.setBackgroundColor(cssColor(color));
     });
     const slot = this.ownSlot();
-    const heroClass = this.room().level === 0 && !this.stress ? this.ownClass() : undefined;
+    const heroClass =
+      this.room().level === 0 && !this.stress && !watching ? this.ownClass() : undefined;
     const taken = new Map(roster.filter((p) => p.slot !== slot).map((p) => [p.color, p.name]));
     this.heroPanel.show(
       heroClass === undefined || slot === undefined
@@ -544,6 +558,7 @@ class GameScene extends Phaser.Scene {
       // Typing a name must not move the hero.
       if (event.target instanceof HTMLInputElement) return;
       if (event.target instanceof Element && event.target.closest("#join")) return;
+      if (watching?.key(event)) return;
       if (isGameKey(event.code)) event.preventDefault();
       const card = ["Digit1", "Digit2", "Digit3"].indexOf(event.code);
       if (card >= 0 && this.campState()) {
@@ -620,17 +635,22 @@ class GameScene extends Phaser.Scene {
       this.meter.reset();
     }
     // Fixed-step simulation; clamp the backlog so a background tab does not spiral.
-    this.accumulator = Math.min(this.accumulator + deltaMs / 1000, 0.25);
+    const pace = watching?.pace(this.world) ?? 1;
+    this.accumulator = Math.min(this.accumulator + (deltaMs / 1000) * pace, 0.25 * pace);
+    const begun = performance.now();
     while (this.accumulator >= TICK_SECONDS) {
       if (this.online) this.net?.sendInput(this.ownInput(this.net.own));
       else {
-        step(this.world, this.collectInputs());
+        if (watching) watching.step(this.world);
+        else step(this.world, this.collectInputs());
         this.restartWhenOver();
       }
       // Nobody falls while frame time is measured.
       if (this.stress)
         for (const hero of this.world.heroes) if (hero) hero.health = maxHealth(hero);
       this.accumulator -= TICK_SECONDS;
+      // Eight times the speed is more than some computers can do: then as fast as it goes.
+      if (watching && performance.now() - begun > WATCH_BUDGET_MS) this.accumulator = 0;
     }
     this.draw(time);
   }
@@ -638,7 +658,8 @@ class GameScene extends Phaser.Scene {
   /** Local play has no team lead to restart a run that is over. */
   private restartWhenOver(): void {
     if (this.world.result === RunResult.None) this.overTicks = 0;
-    else this.overTicks++;
+    // Whoever has watched a run to its good end may look at it for as long as they like.
+    else if (!watching || this.world.result === RunResult.Wiped) this.overTicks++;
     if (this.overTicks < RESTART_TICKS) return;
     this.overTicks = 0;
     const seed = (this.world.seed + 1) >>> 0;
@@ -658,8 +679,13 @@ class GameScene extends Phaser.Scene {
     return this.online ? (this.net?.room ?? ARENA) : this.world.room;
   }
 
+  /** In local play: the own hero, or the one being watched. */
+  private get localHero(): Hero | undefined {
+    return this.world.heroes[watching?.slot ?? 0];
+  }
+
   private ownClass(): HeroClassValue | undefined {
-    if (!this.online) return this.world.heroes[0]?.heroClass;
+    if (!this.online) return this.localHero?.heroClass;
     return this.net?.own ? this.net.heroClass : undefined;
   }
 
@@ -671,13 +697,13 @@ class GameScene extends Phaser.Scene {
 
   private chooseBoon(index: number): void {
     if (this.online) this.net?.chooseBoon(index);
-    else pickBoon(this.world, 0, index);
+    else if (!watching) pickBoon(this.world, 0, index);
   }
 
   /** The boons on offer while the party camps. */
   private campState(): CampState | undefined {
     if (!this.online) {
-      const hero = this.world.heroes[0];
+      const hero = this.localHero;
       const { campTicks } = this.world;
       if (!hero || campTicks === 0) return undefined;
       return { ...hero, seconds: Math.ceil(campTicks / TICK_RATE) };
@@ -690,7 +716,7 @@ class GameScene extends Phaser.Scene {
 
   /** Ticks left of the own Stealth. */
   private ownStealth(): number {
-    if (!this.online) return this.world.heroes[0]?.stealthTicks ?? 0;
+    if (!this.online) return this.localHero?.stealthTicks ?? 0;
     return this.net?.own?.stealthTicks ?? 0;
   }
 
@@ -743,7 +769,7 @@ class GameScene extends Phaser.Scene {
       return {
         broken: new Set(broken.flatMap((b, i) => (b ? [i] : []))),
         traps: new Map(traps.map((t, i) => [i, t.phase])),
-        drops: drops.filter((d) => d.owner === undefined || d.owner === 0),
+        drops: drops.filter((d) => d.owner === undefined || d.owner === this.ownSlot()),
         gold,
       };
     }
@@ -759,13 +785,15 @@ class GameScene extends Phaser.Scene {
   }
 
   private ownGear(): readonly number[] {
-    return (this.online ? this.net?.self?.gear : this.world.heroes[0]?.gear) ?? [0, 0, 0];
+    return (this.online ? this.net?.self?.gear : this.localHero?.gear) ?? [0, 0, 0];
   }
 
   /** Something better was found: what it gives, for a few seconds. */
   private showGear(gear: readonly number[]): void {
     // What one starts with further down is no find.
-    const card = this.gearBefore && gearCard(this.gearBefore, gear);
+    const other = this.gearOf !== this.ownSlot();
+    this.gearOf = this.ownSlot();
+    const card = !other && this.gearBefore && gearCard(this.gearBefore, gear);
     this.gearBefore = [...gear];
     if (card) {
       this.gearNote.setText(card.text).setColor(cssColor(RARITY_COLORS[card.rarity]!));
@@ -868,11 +896,11 @@ class GameScene extends Phaser.Scene {
   }
 
   private ownSlot(): number | undefined {
-    return this.online ? this.net?.slot : 0;
+    return this.online ? this.net?.slot : (watching?.slot ?? 0);
   }
 
   private ownPlace(): Point | undefined {
-    return this.online ? this.net?.view() : this.world.heroes[0];
+    return this.online ? this.net?.view() : this.localHero;
   }
 
   /** Keys as the player means them on screen, turned into world directions, plus the mouse. */
@@ -896,7 +924,7 @@ class GameScene extends Phaser.Scene {
     // Placeholder bots: they follow the player, so the party can gather on the stairs, and
     // mill about when close. In the stress test they only circle.
     const t = this.world.tick / 60;
-    const leader = this.world.heroes[0];
+    const leader = this.localHero;
     for (const slot of this.botSlots) {
       const bot = this.world.heroes[slot];
       // Bots do not count on stairs: one stuck behind a wall must not hold the player back.
@@ -1026,16 +1054,25 @@ class GameScene extends Phaser.Scene {
       }));
   }
 
+  /** Where the camera looks while bots play. */
+  private watched(heroes: readonly HeroView[]): Point | undefined {
+    const awake = (state: number): boolean =>
+      state !== EnemyState.Asleep && state !== EnemyState.Dying;
+    const boss = this.world.enemies.find((e) => isBoss(e.type) && awake(e.state));
+    return watching?.look(heroes, boss, this.game.loop.delta / 1000);
+  }
+
   private draw(time: number): void {
     this.rings.clear();
     this.showProfile();
     const views = this.heroViews();
     const ownSlot = this.ownSlot();
     const own = views.find((view) => view.slot === ownSlot);
-    const focus = toScreen(own?.x ?? this.room().spawn.x, own?.y ?? this.room().spawn.y);
+    const middle = this.watched(views) ?? own ?? this.room().spawn;
+    const focus = toScreen(middle.x, middle.y);
     this.sharpness.centerOn(focus.x, focus.y);
     this.layOut();
-    this.scenery.view(own ?? this.room().spawn, time);
+    this.scenery.view(middle, time);
     this.loot.view(this.room(), this.lootState(), time);
 
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
@@ -1130,7 +1167,7 @@ class GameScene extends Phaser.Scene {
     this.drawDestination();
     this.banner.setText(
       announcement({
-        down: this.ownHealth() === 0,
+        down: !watching && this.ownHealth() === 0,
         over: this.over(),
         cleared: this.cleared(),
         level: this.room().level,
@@ -1144,7 +1181,9 @@ class GameScene extends Phaser.Scene {
       (slot) => this.nameOf(slot),
       this.online
         ? "Your team lead can start a new run."
-        : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press Enter.`,
+        : watching && this.world.result === RunResult.Won
+          ? "Press Enter to watch another run."
+          : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press Enter.`,
     );
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
     this.minimap.draw(this.room(), explored, views, ownSlot, plateMarks(this.room(), hall));
@@ -1192,7 +1231,7 @@ class GameScene extends Phaser.Scene {
   private ownState(): OwnState | undefined {
     const right = this.mouse.rightSkill;
     if (!this.online) {
-      const hero = this.world.heroes[0];
+      const hero = this.localHero;
       if (!hero) return undefined;
       const ready = [...hero.skillCooldown, hero.potionCooldown, hero.dodgeCooldown];
       const { health, heroClass, resource, stealthTicks: stealth } = hero;
@@ -1266,7 +1305,7 @@ class GameScene extends Phaser.Scene {
       if (until === 0) return undefined;
       return Math.max(Math.ceil((until - this.net!.timerTick()) / TICK_RATE), 0);
     }
-    const hero = this.world.heroes[0];
+    const hero = this.localHero;
     if (!hero || hero.health > 0 || !hasSecondWind(this.world, hero)) return undefined;
     return Math.ceil((SECOND_WIND_TICKS - hero.windTicks) / TICK_RATE);
   }
@@ -1277,6 +1316,7 @@ class GameScene extends Phaser.Scene {
   }
 
   private nameOf(slot: number): string {
+    if (watching) return watching.nameOf(slot);
     return (
       this.net?.roster.find((p) => p.slot === slot)?.name ??
       ((slot === this.ownSlot() && this.ownName) || `Player ${slot + 1}`)
@@ -1297,7 +1337,7 @@ class GameScene extends Phaser.Scene {
   }
 
   private ownHealth(): number | undefined {
-    return this.online ? this.net?.health : this.world.heroes[0]?.health;
+    return this.online ? this.net?.health : this.localHero?.health;
   }
 
   private over(): boolean {
@@ -1439,7 +1479,14 @@ function vectors(points: ReadonlyArray<{ x: number; y: number }>): Phaser.Math.V
   return points.map((p) => new Phaser.Math.Vector2(p.x, p.y));
 }
 
-void loadFonts().then(
+/** The bots come only with the dev server: the build leaves out what is behind `DEV`. */
+async function loadWatch(): Promise<void> {
+  if (!import.meta.env.DEV || wantsOnline()) return;
+  if (!new URLSearchParams(window.location.search).has("watch")) return;
+  watching = new (await import("./watch")).Watch();
+}
+
+void Promise.all([loadFonts(), loadWatch()]).then(
   () =>
     new Phaser.Game({
       type: Phaser.AUTO,

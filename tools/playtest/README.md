@@ -14,3 +14,13 @@ prints server tick time, snapshot size, prediction error and how many sessions o
 | 100 enemies | 0.38 / 0.68 ms | 1112 bytes | 21.7 KiB/s | 0.1 / 12 units | 44 / 24 |
 
 That is the simulation and encoding only, not sockets or TLS, so take the session counts as an upper bound. Server tick times vary from run to run; bytes and prediction error do not.
+
+## Watching the bots
+
+`npm run dev`, then open the game with `?watch&safe`: two Warriors, two Clerics and two Rangers play from floor 0 to the end screen, about 85 minutes at normal speed. The keys are listed on the page: 1 to 6 or Tab follow a hero, 0 the party, Left and Right change the speed up to 8x, Space pauses.
+
+- `&safe`: the last one standing takes no damage until somebody is up again, so the party is never wiped. Without it a wiped party starts over with the next seed.
+- `&bots=strong` or `&bots=new`: other bots than the casual ones.
+- `&seed=7`: the same run every time. `&floor=N` and `&puzzle=N` work as in local play.
+
+The bots are in `bots.ts`, shared with `balance.ts` and `runs.ts`; `party.ts` leads them through a whole run, and sets the party down at its goal when nothing has happened for a minute. The game loads both on the dev server only.
