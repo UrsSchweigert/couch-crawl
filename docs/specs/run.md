@@ -1,6 +1,6 @@
 # The run (game loop)
 
-Your team walks down from the yard through nine floors in three places, each ending in a boss. On every new floor you pick one of three boons, and better gear puts itself on. Beat the third boss to win; if everybody is down at once, the run is over and the lead starts a new one.
+Your team walks down from the yard through nine floors in three places, each ending in a boss. On every new floor you pick one of three boons, and better gear puts itself on. Behind the third boss waits the last one, the Lantern King, in a bare arena: beat him to win the run and the special reward the team lead has set. If everybody is down at once, the run is over and the lead starts a new one.
 
 Units: ticks (60 per second) and world units. Extends `enemies.md` and `loot.md`; where they differ (items, floor size, pack count, exit rule), this spec wins.
 
@@ -11,18 +11,19 @@ Units: ticks (60 per second) and world units. Extends `enemies.md` and `loot.md`
 | 1 to 3 | Crypt (as built) | 3 | dungeon-3 |
 | 4 to 6 | Mossworks | 6 | dungeon-1 |
 | 7 to 9 | Icehouse | 9 | dungeon-2 |
+| 10 | The last hall: one bare arena | 10 | dungeon-3 |
 
 | | Normal floor | Boss floor |
 | --- | --- | --- |
 | Sections | 12 x 10, as built | 12 x 10, the goal is an open arena of 2 x 2 sections |
-| Packs / elite packs | 36 / 5, incl. 2 at the stairs | 16 / 2 |
+| Packs / elite packs | 36 / 5, two ordinary ones at the stairs | 16 / 2, none in the arena |
 | Stairs down open | as soon as they are found | when the boss is beaten |
 | Time for a full clear | 6 to 11 min | 7 to 10 min |
 
 Target total: up to **90 min** (owner: the floors stay their size, a run can take 90 min). A party that heads straight for the stairs is much faster; clearing packs pays in gear.
 
 - **Stairs** work as now (gather, more than half click), in both directions. Cleared floors stay empty.
-- **Camp.** The first time the party reaches floors 2 to 9, the world waits (no enemies, no timers) while each player picks a boon: 30 s at most, ends when all have picked. Unpicked: the first card.
+- **Camp.** The first time the party reaches floors 2 to 10, the world waits (no enemies, no timers) while each player picks a boon: 30 s at most, ends when all have picked. Unpicked: the first card.
 
 ## Strength of the enemies
 
@@ -77,6 +78,30 @@ The boss sleeps in its arena and wakes when more than half of the standing, stee
 
 Six heroes (2 of each class) should need 2 to 3 min per boss.
 
+## The last boss: the Lantern King
+
+Floor 10 is one plain square room of 720 x 720 units with nothing in it: no walls, doors, barrels, traps or packs, only the stairs up at its south end and the King asleep in the middle. He wakes like the other bosses and carries a shield of light. **While the shield is up nothing hurts him.** A puzzle takes it down while the fight goes on. The puzzle itself never hurts anybody, and a mistake costs a little time, not the round.
+
+**Five puzzles, one per run,** picked by the seed of the run. Eight round plates of radius 44 lie in a ring of radius 250 around the middle; which of them are used changes every round. The line stands at the top of the screen while the shield is up:
+
+| No. | Puzzle | The line on screen | Rule |
+| --- | --- | --- | --- |
+| 1 | Echo | Watch the plates light up, then step on them in the same order | `2 + round` plates light one after another, 45 ticks each. Then any hero steps on them in that order. A wrong plate goes back one step and shows the order again. It counts once per step onto it, after 20 ticks of standing there, so running across is no mistake |
+| 2 | Together | Stand on all glowing plates at the same time | `P` plates, held together for 90 ticks. Stepping off drains the progress, it is not lost at once |
+| 3 | Callings | Each glowing plate wants the class written on it | `P + 1` plates, each with the name and colour of a class that stands in the party. A hero of that class on it for 45 ticks lights it for good. When the last one of a class goes down, its plates ask for another class |
+| 4 | Embers | Beaten fiends drop embers: carry them to the glowing bowls before they go out | `P + round` embers to any of 3 bowls. Walk over an ember to take it, one per hero; it burns 900 ticks on the floor or in the hand. Whoever goes down drops theirs. More fiends come when neither fiend nor ember is left |
+| 5 | Hammer | Lure his hammer onto the glowing plates, then run | `1 + round` plates. Every 150 ticks a hammer circle (radius 60, 90 ticks of warning) falls on a hero: the taunter, else somebody on a glowing plate, else the nearest. A glowing plate under its middle breaks |
+
+`P = 1, 1, 2, 2, 3, 3, 4, 4, 5, 5` for 1 to 10 standing, steered heroes: about half the party solves, the other half fights. It follows the party at once when somebody goes down.
+
+- **The window.** When solved, the shield is down for 720 ticks (12 s): "His shield is broken: hit him!". The King sits dazed and does not attack. Then the next round starts. His health never drops past the end of a third (2/3, 1/3, 0) in one window; when it gets there early, the window ends at once. So there are always at least three rounds and a strong party cannot skip the puzzle.
+- **While the shield is up** he follows a cycle, one attack every 180 ticks: **Lantern fall** (circles of radius 40 on up to 3 heroes) and **Sweep** (a ring of radius 130 around himself). With puzzle 5 the hammer takes the place of both. Damage before the floor: 12, 16, hammer 16. Every 600 ticks he calls 1 small fiend per 2 heroes, at least 2, never more than 12 alive.
+- **What each class is for.** Warriors taunt the fiends (and the hammer) away from the plates, Clerics keep those who stand still alive, Rangers thin out the fiends from a plate. None is needed: every class can do every part of every puzzle.
+- **Alone** there is one plate, two fiends and the second wind.
+- `health = 4200 x (1 + 0.7 x (N - 1))`, `N` as for the other bosses. Six heroes should need 3 to 6 min.
+
+**The special reward.** The team lead types it on the admin page (at most 80 characters, plain text: line breaks and control characters are taken out, and it is only ever shown as text). It can be changed until the run is won and holds for the whole session. Players are not told what it is until they have won: then it stands large on the end screen. The server sends it to players only in the `summary` of a won run. Empty: "Eternal glory, and the next round is on the team lead". Local play sets it with `?reward=...` in the address.
+
 ## Gear
 
 Three slots, one number each, so "better" is never a question: **better gear is put on at once, anything else turns into 10 gold**. No inventory, no screen to manage.
@@ -93,7 +118,6 @@ Rarity colours are white, green, blue, violet and gold, with 1 to 5 pips for col
 | --- | --- |
 | Elite | 1 |
 | Barrel or crate item (10%) | 1, for the breaker only |
-| Exit guards, both beaten | 1 |
 | Boss | 2, at least Rare (floor 3), Epic (floor 6) |
 
 | Rarity odds % | Common | Fine | Rare | Epic | Legendary |
@@ -129,7 +153,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 ## Down, win, lose, again
 
 - Downed and revive as in `revive.md`. A wipe (nobody standing, no Second wind left) ends the run.
-- Killing the Hoarfrost Hog wins the run.
+- Beating the Lantern King (floor 10) wins the run and shows the special reward.
 - **End screen** (won or lost): floor reached and boss fallen, run time, fiends beaten, revives, and one friendly award per player, each different where the numbers allow (Lifesaver: revives; Medic: healing; Bulwark: damage taken; Pest control: kills; Demolition: barrels; Trailblazer: most ground seen). No damage ranking, no death count.
 - **Again:** the lead's Restart goes to the yard with a new seed; gear, boons and gold are gone, classes can be changed. Local mode: Enter, or 20 s.
 - **Late join:** one auto-picked boon per camp held, and gear of the rarity rolled for the current place in all slots. A rejoin keeps its own.
@@ -157,7 +181,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 
 ## First cut (for the owner's play test) and later
 
-**First cut**, in this order: 1. nine floors with strength table, win/wipe screen, restart, Second wind; 2. boons and camp; 3. gear; 4. three bosses; 5. the two new places (tints and 3 props first, fiends 4 to 9 as recoloured base models first). Dev server only: `?floor=N` starts there, with auto-picked boons and gear.
+**First cut**, in this order: 1. nine floors with strength table, win/wipe screen, restart, Second wind; 2. boons and camp; 3. gear; 4. three bosses, then the Lantern King; 5. the two new places (tints and 3 props first, fiends 4 to 9 as recoloured base models first). Dev server only: `?floor=N` (1 to 10) starts there, with auto-picked boons and gear; `&puzzle=1` to `5` picks the last boss's puzzle, and in local play `&class=warrior`, `cleric` or `ranger` the class.
 
 **Later:** affixes, sets and named legendary effects, somewhere to spend gold, path vote, run length (3, 6, 9 floors) and difficulty for the lead, daily seed, Sorcerer and Rogue boons, biome-specific boss models and sounds, more fiends.
 
@@ -167,7 +191,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 2. A Mudling with one hero near has 36, 56 (rounded) and 68 health on floors 1, 6 and 9.
 3. Camp starts only on a new deepest floor, freezes all timers, ends when all picked or after 1800 ticks; offers hold 3 different boons with at least 1 of the class, none at 3 stacks.
 4. A higher rarity replaces the slot; an equal or lower one adds 10 gold. Nobody can take another's drop. Health never exceeds 252.
-5. Each boss follows its cycle; health matches the factor for N = 1 to 10 and rises, never falls, as heroes arrive; killing boss 9 sets `result = won`.
+5. Each boss follows its cycle; health matches the factor for N = 1 to 10 and rises, never falls, as heroes arrive; killing the boss of floor 10 sets `result = won`. He takes no damage while his shield is up, one window never takes more than a third, and bots solve each of the five puzzles with 1, 6 and 10 heroes.
 6. All down sets `wiped`, except that Second wind raises a hero once per floor when the session has 1 or 2.
 7. Restart clears floor, gear, boons, gold and stats.
 8. Same seed and inputs give the same `hashWorld`; 10 heroes and 100 enemies step below 4 ms and fit 1200 bytes.
