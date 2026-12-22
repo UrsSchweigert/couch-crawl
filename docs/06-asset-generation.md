@@ -67,6 +67,8 @@ tools/media        Screenshot, video and gallery scripts
 apps/game/public/assets   Generated outputs, committed
 ```
 
+The gallery page is `gallery.html` on the playtest site (`apps/game/src/gallery/`, built by `apps/game/vite.gallery.config.ts`). It lists the files in `public/assets/`, the frames of the atlases and the game's own lists, so a new asset file shows up without a change to the page. Effects drawn in code while the game runs (missiles, bursts, floor marks) are not played there; only their particle pieces are shown.
+
 ## Order of work
 
 1. **M1.** A lighting test in Phaser first (with a switch to turn it off, measured on a weak laptop); then the style lock, the shared Blender camera, the crypt tileset with its living details, the Warrior and 3 enemies; sound effects synthesised in code; the gallery page.

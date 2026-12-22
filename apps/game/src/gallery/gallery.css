@@ -1,0 +1,110 @@
+body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 8px 16px;
+  background: var(--stone);
+  border-bottom: 1px solid var(--edge);
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+h1 {
+  font-size: 20px;
+}
+nav,
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+a {
+  color: var(--gold);
+}
+select {
+  color: var(--bone);
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  font: inherit;
+}
+main {
+  padding: 0 16px 48px;
+}
+section {
+  scroll-margin-top: 80px;
+  min-height: 120px;
+}
+h2 {
+  margin-top: 32px;
+  color: var(--gold);
+  border-bottom: 1px solid var(--edge);
+}
+h3 {
+  margin: 16px 0 8px;
+}
+h3::first-letter {
+  text-transform: uppercase;
+}
+article {
+  border-bottom: 1px solid var(--stone);
+}
+figure {
+  margin: 0 0 12px;
+}
+figcaption {
+  color: var(--dim);
+}
+/* The floors the sprites stand on are mid-dark: judge them on such a ground. */
+canvas,
+.pieces img {
+  display: block;
+  background: #3a302c;
+}
+canvas {
+  max-width: 100%;
+  height: auto;
+  min-height: 24px;
+}
+.pieces,
+.variants {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 12px;
+}
+.pieces img {
+  width: 64px;
+  height: 64px;
+}
+.pieces img.theme {
+  width: 160px;
+  height: 160px;
+  object-fit: contain;
+}
+.sounds {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.sounds li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--stone);
+}
+.sounds span {
+  min-width: 240px;
+}

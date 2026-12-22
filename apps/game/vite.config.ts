@@ -1,5 +1,6 @@
 import { readdirSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
+import { galleryFiles } from "./gallery.vite";
 import { atlasPages } from "./src/pages";
 
 /**
@@ -24,6 +25,7 @@ function pages(): Plugin {
 // Relative base so the build works on GitHub Pages under /<repo>/ and on any static host.
 export default defineConfig({
   base: "./",
-  plugins: [pages()],
+  // The gallery's plugin is for the development server; its build is vite.gallery.config.ts.
+  plugins: [pages(), galleryFiles()],
   build: { outDir: "dist", chunkSizeWarningLimit: 2500 },
 });
