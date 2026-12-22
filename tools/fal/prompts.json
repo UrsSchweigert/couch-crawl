@@ -366,6 +366,42 @@
         "seconds": 2.5,
         "prompt": "An ancient ghostly lantern king is defeated: a long fading wail, glass breaking and the flame going out.",
         "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "door-creak",
+        "seconds": 1.6,
+        "prompt": "A heavy old wooden door swings on iron hinges with a low creak.",
+        "style": "Realistic, in a stone dungeon, gentle. One single sound, starts at once, no music, no words, no voices."
+      },
+      {
+        "name": "barrel-break",
+        "seconds": 1.0,
+        "prompt": "A wooden barrel smashes apart, staves clattering on stone.",
+        "style": "Realistic, in a stone dungeon, gentle. One single sound, starts at once, no music, no words, no voices."
+      },
+      {
+        "name": "water-drip",
+        "seconds": 1.0,
+        "prompt": "A single drop of water falls into a puddle in a quiet cave.",
+        "style": "Realistic, in a stone dungeon, gentle. One single sound, starts at once, no music, no words, no voices."
+      },
+      {
+        "name": "rat-scurry",
+        "seconds": 1.0,
+        "prompt": "A small rat squeaks once and scurries away over stone.",
+        "style": "Realistic, in a stone dungeon, gentle. One single sound, starts at once, no music, no words, no voices."
+      },
+      {
+        "name": "bog-bubble",
+        "seconds": 1.2,
+        "prompt": "A thick swamp bubble rises and bursts softly.",
+        "style": "Realistic, in a stone dungeon, gentle. One single sound, starts at once, no music, no words, no voices."
+      },
+      {
+        "name": "frost-wind",
+        "seconds": 2.5,
+        "prompt": "A short cold gust of wind through an icy cave, with faint tinkling ice.",
+        "style": "Realistic, in a stone dungeon, gentle. One single sound, starts at once, no music, no words, no voices."
       }
     ]
   },
