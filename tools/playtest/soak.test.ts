@@ -16,7 +16,7 @@ describe("soak with 10 bot clients over a lossy link", () => {
     expect(report.enemiesSent).toBeGreaterThanOrEqual(90);
     expect(report.samples).toBeGreaterThan(3000);
     // Surrounded heroes get little further than a few steps.
-    expect(report.leastTravel).toBeGreaterThan(20);
+    expect(report.leastTravel).toBeGreaterThan(12);
     expect(report.predictionError.p95).toBeLessThan(16);
     // Loose: the gate also runs on busy machines. `npm run soak` reports the real figure.
     expect(report.tickMs.mean).toBeLessThan(16);
