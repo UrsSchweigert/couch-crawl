@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EntityKind,
   MemoryNetwork,
+  Button,
   encodeMessage,
   type ServerMessage,
 } from "@couch-crawl/protocol";
@@ -172,14 +173,84 @@ describe("team lead states", () => {
     };
     network.advance(1);
     tell({ type: "welcome", code: "TEST", slot: 0, token: "t" });
-    client.own = { x: 100, y: 100, facingX: 0, facingY: 1 };
+    client.own = {
+      x: 100,
+      y: 100,
+      facingX: 0,
+      facingY: 1,
+      dodgeTicks: 0,
+      dodgeCooldown: 0,
+      dodgeHeld: false,
+      invulnTicks: 0,
+    };
     tell({ type: "state", phase: "paused", locked: false });
     client.sendInput({ stickX: 1, stickY: 0, buttons: 0 });
-    expect(client.own.x).toBe(100);
+    expect(client.own!.x).toBe(100);
     tell({ type: "removed" });
     network.server.disconnectPeer(1);
     network.advance(1);
     expect(client.status).toBe("removed");
     expect(removed).toBe(true);
+  });
+});
+
+describe("dodge prediction", () => {
+  it("matches the server on every input through dodges at 100 ms round trip", () => {
+    const network = new MemoryNetwork();
+    const session = new Session("TEST", network.server, 1, () => `t${++tokens}`, "key");
+    let now = 0;
+    const link = { latencyMs: 50 };
+    const client = new ClientNet(network.connect("client", link), () => now);
+    client.join("");
+    /** Where the client put its hero right after each input. */
+    const predicted = new Map<number, { x: number; y: number }>();
+    let seq = 0;
+    let worst = 0;
+    let midDodge = 0;
+    for (let t = 0; t < 160; t++) {
+      const buttons = (t >= 40 && t < 45) || (t >= 110 && t < 115) ? Button.Dodge : 0;
+      client.sendInput({ stickX: t < 80 ? 1 : -1, stickY: 0, buttons });
+      if (client.status === "playing" && client.own) {
+        predicted.set(++seq, { x: client.own.x, y: client.own.y });
+      } else if (client.status === "playing") seq++;
+      now += TICK_MS;
+      network.advance(TICK_MS);
+      session.tick();
+      const player = [...session.players.values()][0];
+      if (!player || player.appliedSeq === undefined) continue;
+      const hero = session.world.heroes[player.slot]!;
+      const then = predicted.get(player.appliedSeq);
+      // Until the input queue has settled after joining, the two differ by one tick.
+      if (!then || t < 30) continue;
+      if (hero.dodgeTicks > 0) midDodge++;
+      worst = Math.max(worst, Math.hypot(then.x - hero.x, then.y - hero.y));
+    }
+    expect(midDodge).toBeGreaterThan(10);
+    expect(worst).toBeLessThan(3);
+  });
+
+  it("drops a dodge in progress when the game is paused", () => {
+    const network = new MemoryNetwork();
+    const client = new ClientNet(network.connect("client"), () => 0);
+    network.advance(1);
+    const tell = (message: ServerMessage): void => {
+      network.server.sendReliable(encodeMessage(message), 1);
+      network.advance(1);
+    };
+    tell({ type: "welcome", code: "TEST", slot: 0, token: "t" });
+    client.own = {
+      x: 100,
+      y: 100,
+      facingX: 1,
+      facingY: 0,
+      dodgeTicks: 9,
+      dodgeCooldown: 50,
+      dodgeHeld: false,
+      invulnTicks: 0,
+    };
+    tell({ type: "state", phase: "paused", locked: false });
+    tell({ type: "state", phase: "running", locked: false });
+    client.sendInput({ stickX: 0, stickY: 0, buttons: 0 });
+    expect(client.own.x).toBe(100);
   });
 });

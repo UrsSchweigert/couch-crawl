@@ -16,6 +16,7 @@ const entity = (id: number): SnapshotEntity => ({
   facing: Math.PI / 2,
   aim: -Math.PI / 2,
   health: 87,
+  action: 3,
 });
 
 describe("snapshot", () => {

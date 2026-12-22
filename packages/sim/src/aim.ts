@@ -4,6 +4,8 @@ export interface Target {
   id: number;
   x: number;
   y: number;
+  radius: number;
+  health: number;
 }
 
 /** World units a target may be away to be picked. */
@@ -27,6 +29,7 @@ export function assistAim(
     const dx = target.x - from.x;
     const dy = target.y - from.y;
     const distance = Math.hypot(dx, dy);
+    if (target.health <= 0) continue;
     if (distance === 0 || distance > AIM_ASSIST_RANGE || distance >= bestDistance) continue;
     if ((dx * from.facingX + dy * from.facingY) / distance < MIN_COSINE) continue;
     best = { x: dx / distance, y: dy / distance };

@@ -3,11 +3,17 @@ export { Rng } from "./rng";
 export {
   ARENA_HEIGHT,
   ARENA_WIDTH,
+  DODGE_COOLDOWN,
+  DODGE_STEP,
+  DODGE_TICKS,
   HERO_MAX_HEALTH,
   HERO_RADIUS,
   HERO_SPEED,
   TICK_RATE,
   TICK_SECONDS,
+} from "./constants";
+export { Action, GRIT_MAX, SKILLS, SWING, damageHero, type ActionValue } from "./warrior";
+export {
   addHero,
   createWorld,
   hashWorld,
@@ -18,5 +24,6 @@ export {
   type Hero,
   type HeroInput,
   type Inputs,
+  type Movable,
   type World,
 } from "./world";

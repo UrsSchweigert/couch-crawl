@@ -13,12 +13,13 @@ import {
   type Phase,
   type Refusal,
   type RosterEntry,
+  type SelfState,
   type InputPacket,
   type Snapshot,
   type SnapshotEntity,
   type Transport,
 } from "@couch-crawl/protocol";
-import { TICK_RATE, moveHero, type HeroInput } from "@couch-crawl/sim";
+import { TICK_RATE, moveHero, type HeroInput, type Movable } from "@couch-crawl/sim";
 
 /** Others are shown this far behind the newest server time: two snapshot intervals. */
 export const INTERPOLATION_TICKS = 6;
@@ -31,11 +32,16 @@ const CORRECTION_DECAY = 0.85;
 const SNAP_DISTANCE = 120;
 const TICK_MS = 1000 / TICK_RATE;
 
-export interface Predicted {
-  x: number;
-  y: number;
-  facingX: number;
-  facingY: number;
+/** The own hero's movement state, as `moveHero` keeps it. */
+export type Predicted = Omit<Movable, "health">;
+
+/** The part of the prediction that the snapshot does not carry. */
+type DodgeState = Pick<Predicted, "dodgeTicks" | "dodgeCooldown" | "dodgeHeld" | "invulnTicks">;
+
+const NO_DODGE: DodgeState = { dodgeTicks: 0, dodgeCooldown: 0, dodgeHeld: false, invulnTicks: 0 };
+
+function dodgeState({ dodgeTicks, dodgeCooldown, dodgeHeld, invulnTicks }: Predicted): DodgeState {
+  return { dodgeTicks, dodgeCooldown, dodgeHeld, invulnTicks };
 }
 
 export class ClientNet {
@@ -58,6 +64,12 @@ export class ClientNet {
   /** Aim sent with the last input; zero when the simulation aims. */
   private aim = { x: 0, y: 0 };
   private pending: InputPacket[] = [];
+  /** Dodge state after each sent input, by `seq`; the server only confirms positions. */
+  private dodges = new Map<number, DodgeState>();
+  /** From the newest snapshot. */
+  health = 100;
+  action = 0;
+  self: SelfState | undefined;
   private snapshots: Snapshot[] = [];
   /** Local time of server tick 0, smoothed over the arrival times of the snapshots. */
   private clockOffset: number | undefined;
@@ -69,8 +81,9 @@ export class ClientNet {
     transport.onReliable((text) => {
       const message = decodeServerMessage(text);
       if (!message || message.type === "denied") return;
-      if (message.type === "state") this.phase = message.phase;
+      if (message.type === "state") this.setPhase(message.phase);
       else if (message.type === "roster") this.roster = message.players;
+      else if (message.type === "self") this.self = message;
       else if (message.type === "welcome") {
         this.slot = message.slot;
         this.status = "playing";
@@ -88,6 +101,24 @@ export class ClientNet {
     });
   }
 
+  /** The server's tick at the pause, for timers that must stand still with it. */
+  private pausedAt = 0;
+
+  private setPhase(phase: Phase): void {
+    if (phase === "paused" && this.phase !== "paused") {
+      this.pausedAt = this.serverTick();
+      // As on the server: a dodge in progress ends here.
+      for (const dodge of this.dodges.values()) dodge.dodgeTicks = 0;
+      if (this.own) this.own.dodgeTicks = 0;
+    }
+    this.phase = phase;
+  }
+
+  /** The tick cooldowns are counted against. */
+  timerTick(): number {
+    return this.phase === "paused" ? this.pausedAt : this.serverTick();
+  }
+
   /** Asks for a hero. Call once, right after connecting. */
   join(name: string, token?: string, takeover?: boolean): void {
     this.transport.sendReliable(encodeMessage(joinMessage(name, token, takeover)));
@@ -101,11 +132,22 @@ export class ClientNet {
     const packet: InputPacket = { ...applied, seq: ++this.seq };
     this.transport.sendUnreliable(new Uint8Array(encodeInput(packet)));
     this.pending.push(packet);
-    if (this.pending.length > MAX_PENDING) this.pending.shift();
+    if (this.pending.length > MAX_PENDING) {
+      this.dodges.delete(this.pending.shift()!.seq);
+    }
     this.aim = { x: packet.aimX ?? 0, y: packet.aimY ?? 0 };
     this.offset.x *= CORRECTION_DECAY;
     this.offset.y *= CORRECTION_DECAY;
-    if (this.own) moveHero(this.own, packet);
+    if (this.own) {
+      this.predict(this.own, packet);
+      this.dodges.set(packet.seq, dodgeState(this.own));
+    }
+  }
+
+  private predict(own: Predicted, packet: InputPacket): void {
+    // While paused nothing moves, a started dodge included.
+    if (this.phase === "paused") return;
+    moveHero(Object.assign(own, { health: this.health }), packet);
   }
 
   /** The own hero as it should be drawn: the prediction, with corrections eased in. */
@@ -145,20 +187,32 @@ export class ClientNet {
     const server = snapshot.entities.find((e) => e.kind === EntityKind.Hero && e.id === this.slot);
     if (!server) return;
     this.serverAim = server.aim;
+    this.health = server.health;
+    this.action = server.action;
     const drawn = this.view();
     const ack = snapshot.ackSeq;
-    if (ack !== undefined) this.pending = this.pending.filter((p) => p.seq > ack);
+    const dodge = (ack === undefined ? undefined : this.dodges.get(ack)) ?? NO_DODGE;
+    if (ack !== undefined) {
+      this.pending = this.pending.filter((p) => p.seq > ack);
+      for (const seq of this.dodges.keys()) if (seq < ack) this.dodges.delete(seq);
+    }
     this.own = {
       x: server.x,
       y: server.y,
       facingX: Math.cos(server.facing),
       facingY: Math.sin(server.facing),
+      ...dodge,
     };
-    for (const packet of this.pending) moveHero(this.own, packet);
+    for (const packet of this.pending) this.predict(this.own, packet);
     if (!drawn) return;
     const x = drawn.x - this.own.x;
     const y = drawn.y - this.own.y;
     this.offset = Math.hypot(x, y) > SNAP_DISTANCE ? { x: 0, y: 0 } : { x, y };
+  }
+
+  /** The server's tick now, as estimated from the snapshots. */
+  serverTick(): number {
+    return this.clockOffset === undefined ? 0 : (this.now() - this.clockOffset) / TICK_MS;
   }
 
   /** Everything but the own hero, as it was `INTERPOLATION_TICKS` ago. */

@@ -1,19 +1,20 @@
-import { MAX_PLAYERS, clampStick, type InputPacket } from "@couch-crawl/protocol";
+import { Button, MAX_PLAYERS, clampStick, type InputPacket } from "@couch-crawl/protocol";
 import { assistAim, type Target } from "./aim";
 import { Rng } from "./rng";
 
-/** Simulation updates per second. Rendering interpolates between ticks. */
-export const TICK_RATE = 60;
-export const TICK_SECONDS = 1 / TICK_RATE;
-
-/** Arena size in world units. Placeholder until dungeon rooms exist. */
-export const ARENA_WIDTH = 960;
-export const ARENA_HEIGHT = 540;
-
-export const HERO_RADIUS = 12;
-/** World units per second at full stick deflection. */
-export const HERO_SPEED = 180;
-export const HERO_MAX_HEALTH = 100;
+import {
+  ARENA_HEIGHT,
+  ARENA_WIDTH,
+  DODGE_COOLDOWN,
+  DODGE_INVULNERABLE_TICKS,
+  DODGE_STEP,
+  DODGE_TICKS,
+  HERO_MAX_HEALTH,
+  HERO_RADIUS,
+  HERO_SPEED,
+  TICK_SECONDS,
+} from "./constants";
+import { Action, GRIT_MAX, act, tickTimers, type ActionValue } from "./warrior";
 
 export interface Hero {
   slot: number;
@@ -26,7 +27,31 @@ export interface Hero {
   aimX: number;
   aimY: number;
   health: number;
+  dodgeTicks: number;
+  dodgeCooldown: number;
+  dodgeHeld: boolean;
+  invulnTicks: number;
+  grit: number;
+  gritRegenTicks: number;
+  prevButtons: number;
+  attackCooldown: number;
+  /** Skills 1 to 3. */
+  skillCooldown: number[];
+  potionCooldown: number;
+  /** A skill pressed early: 1 to 3, or 0. */
+  queuedSkill: number;
+  queuedTicks: number;
+  actionTicks: number;
+  action: ActionValue;
+  /** Until this is 0, Pep Talk does not heal this hero again. */
+  pepTicks: number;
 }
+
+/** What `moveHero` reads and writes; a client predicts exactly this. */
+export type Movable = Pick<
+  Hero,
+  "x" | "y" | "facingX" | "facingY" | "dodgeTicks" | "dodgeCooldown" | "dodgeHeld" | "invulnTicks"
+> & { health?: number };
 
 export interface World {
   seed: number;
@@ -34,7 +59,7 @@ export interface World {
   rng: Rng;
   /** Indexed by slot; `undefined` means the slot is free. */
   heroes: (Hero | undefined)[];
-  /** What aim assist can lock onto. Filled once enemies exist (M1-09). */
+  /** What heroes can hit and aim assist can lock onto. Filled once enemies exist (M1-09). */
   enemies: Target[];
 }
 
@@ -74,6 +99,21 @@ export function addHero(world: World, requestedSlot?: number): number {
     aimX: 0,
     aimY: 1,
     health: HERO_MAX_HEALTH,
+    dodgeTicks: 0,
+    dodgeCooldown: 0,
+    dodgeHeld: false,
+    invulnTicks: 0,
+    grit: GRIT_MAX,
+    gritRegenTicks: 0,
+    prevButtons: 0,
+    attackCooldown: 0,
+    skillCooldown: [0, 0, 0],
+    potionCooldown: 0,
+    queuedSkill: 0,
+    queuedTicks: 0,
+    actionTicks: 0,
+    action: Action.None,
+    pepTicks: 0,
   };
   return slot;
 }
@@ -97,29 +137,46 @@ export function step(world: World, inputs: Inputs): void {
   for (const hero of world.heroes) {
     if (hero === undefined) continue;
     const input = inputs.get(hero.slot) ?? NEUTRAL;
+    tickTimers(hero);
     moveHero(hero, input);
     applyAim(hero, input, world.enemies);
+    act(world, hero, input.buttons);
   }
   world.tick++;
 }
 
 /**
- * One tick of a hero's own movement. The server runs it in `step`, and a client runs the
- * same code to predict its hero.
+ * One tick of a hero's own movement, dodge included. The server runs it in `step`, and a
+ * client runs the same code to predict its hero.
  */
 export function moveHero(
-  hero: Pick<Hero, "x" | "y" | "facingX" | "facingY">,
-  input: Pick<InputPacket, "stickX" | "stickY">,
+  hero: Movable,
+  input: Pick<InputPacket, "stickX" | "stickY"> & { buttons?: number },
 ): void {
   const stick = clampStick(input.stickX, input.stickY);
   const length = Math.hypot(stick.x, stick.y);
-  if (length > 0) {
+  if (hero.dodgeCooldown > 0) hero.dodgeCooldown--;
+  // No steering during a dodge.
+  if (hero.dodgeTicks === 0 && length > 0) {
     hero.facingX = stick.x / length;
     hero.facingY = stick.y / length;
   }
-  const distance = HERO_SPEED * TICK_SECONDS;
-  hero.x = clamp(hero.x + stick.x * distance, HERO_RADIUS, ARENA_WIDTH - HERO_RADIUS);
-  hero.y = clamp(hero.y + stick.y * distance, HERO_RADIUS, ARENA_HEIGHT - HERO_RADIUS);
+  const held = ((input.buttons ?? 0) & Button.Dodge) !== 0;
+  if (held && !hero.dodgeHeld && hero.dodgeCooldown === 0 && hero.health !== 0) {
+    hero.dodgeTicks = DODGE_TICKS;
+    hero.dodgeCooldown = DODGE_COOLDOWN;
+    hero.invulnTicks = DODGE_INVULNERABLE_TICKS;
+  }
+  hero.dodgeHeld = held;
+  let dx = stick.x * HERO_SPEED * TICK_SECONDS;
+  let dy = stick.y * HERO_SPEED * TICK_SECONDS;
+  if (hero.dodgeTicks > 0) {
+    dx = hero.facingX * DODGE_STEP;
+    dy = hero.facingY * DODGE_STEP;
+    hero.dodgeTicks--;
+  }
+  hero.x = clamp(hero.x + dx, HERO_RADIUS, ARENA_WIDTH - HERO_RADIUS);
+  hero.y = clamp(hero.y + dy, HERO_RADIUS, ARENA_HEIGHT - HERO_RADIUS);
 }
 
 /**
@@ -147,11 +204,27 @@ export function hashWorld(world: World): number {
     mix(Math.round(hero.aimX * 1000));
     mix(Math.round(hero.aimY * 1000));
     mix(hero.health);
+    mix(hero.dodgeTicks);
+    mix(hero.dodgeCooldown);
+    mix(hero.dodgeHeld ? 1 : 0);
+    mix(hero.invulnTicks);
+    mix(hero.grit);
+    mix(hero.gritRegenTicks);
+    mix(hero.prevButtons);
+    mix(hero.attackCooldown);
+    for (const cooldown of hero.skillCooldown) mix(cooldown);
+    mix(hero.potionCooldown);
+    mix(hero.queuedSkill);
+    mix(hero.queuedTicks);
+    mix(hero.actionTicks);
+    mix(hero.action);
+    mix(hero.pepTicks);
   }
   for (const enemy of world.enemies) {
     mix(enemy.id);
     mix(Math.round(enemy.x * 1000));
     mix(Math.round(enemy.y * 1000));
+    mix(enemy.health);
   }
   return hash >>> 0;
 }

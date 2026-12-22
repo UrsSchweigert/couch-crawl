@@ -32,11 +32,20 @@ export type AdminMessage =
 export const REFUSALS = ["full", "outdated", "locked", "removed", "ended"] as const;
 export type Refusal = (typeof REFUSALS)[number];
 
+/** What a player's HUD needs about the own hero; ticks are server ticks. */
+export interface SelfState {
+  grit: number;
+  /** When skills 1 to 3, the potion and the dodge are ready. */
+  ready: [number, number, number, number, number];
+}
+
 export type ServerMessage =
   /** Sent once to a player who got a hero. The token lets the same browser take it up again. */
   | { type: "welcome"; code: string; slot: number; token: string }
   /** Sent to everyone when somebody joins, drops or leaves. */
   | { type: "roster"; players: RosterEntry[] }
+  /** Sent to one player on every change. */
+  | ({ type: "self" } & SelfState)
   /** Sent to everyone on joining and on every change. */
   | { type: "state"; phase: Phase; locked: boolean }
   /**
@@ -128,6 +137,12 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   const refusal = REFUSALS.find((r) => r === m.type);
   if (refusal) return { type: refusal };
   if (m.type === "denied") return { type: "denied" };
+  if (m.type === "self") {
+    const { grit, ready } = m;
+    if (typeof grit !== "number" || !Array.isArray(ready) || ready.length !== 5) return undefined;
+    if (!ready.every((tick) => typeof tick === "number")) return undefined;
+    return { type: "self", grit, ready: ready as SelfState["ready"] };
+  }
   if (m.type === "state" && typeof m.locked === "boolean") {
     const phase = (["lobby", "running", "paused", "ended"] as const).find((p) => p === m.phase);
     return phase ? { type: "state", phase, locked: m.locked } : undefined;

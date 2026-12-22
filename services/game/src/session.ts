@@ -20,6 +20,7 @@ import {
   type Transport,
 } from "@couch-crawl/protocol";
 import {
+  Action,
   TICK_RATE,
   addHero,
   createWorld,
@@ -70,6 +71,8 @@ export interface Player {
   lastReceivedSeq: number | undefined;
   ticksWithoutInput: number;
   appliedSeq: number | undefined;
+  /** The last `self` message sent, to send only changes. */
+  toldSelf: string;
 }
 
 /** The next input to apply. A skipped one passes its buttons on, so no key press is lost. */
@@ -157,8 +160,11 @@ export class Session {
     else if (command === "unlock") this.locked = false;
     else if (command === "start" && phase === "lobby") this.startRun();
     else if (command === "restart" && phase !== "lobby") this.startRun();
-    else if (command === "pause" && phase === "running") this.phase = "paused";
-    else if (command === "resume" && phase === "paused") this.phase = "running";
+    else if (command === "pause" && phase === "running") {
+      this.phase = "paused";
+      // A dodge is over once the game stops; the clients drop theirs too.
+      for (const hero of this.world.heroes) if (hero) hero.dodgeTicks = 0;
+    } else if (command === "resume" && phase === "paused") this.phase = "running";
     else if (command === "end") this.end();
     else if (command === "remove" && slot !== undefined) this.remove(slot);
     else return;
@@ -243,6 +249,7 @@ export class Session {
       lastReceivedSeq: undefined,
       ticksWithoutInput: 0,
       appliedSeq: undefined,
+      toldSelf: "",
     });
     const { slot, token } = joined;
     this.transport.sendReliable(
@@ -344,6 +351,8 @@ export class Session {
     const own = this.world.heroes[slot]!;
     let best = { dx: 0, dy: 0, distance: Infinity };
     for (const player of this.players.values()) {
+      // While paused the ready ticks move with every tick; only newcomers need telling.
+      if (this.phase === "paused" && player.toldSelf !== "") continue;
       const hero = this.world.heroes[player.slot]!;
       const dx = hero.x - own.x;
       const dy = hero.y - own.y;
@@ -380,7 +389,32 @@ export class Session {
     }
     if (this.phase === "paused") this.stand();
     else this.advance();
-    if (this.world.tick % TICKS_PER_SNAPSHOT === 0) this.sendSnapshots();
+    if (this.world.tick % TICKS_PER_SNAPSHOT === 0) {
+      this.sendSelf();
+      this.sendSnapshots();
+    }
+  }
+
+  private sendSelf(): void {
+    const { tick } = this.world;
+    for (const player of this.players.values()) {
+      const hero = this.world.heroes[player.slot]!;
+      const at = (ticks: number): number => (ticks > 0 ? tick + ticks : 0);
+      const message = encodeMessage({
+        type: "self",
+        grit: hero.grit,
+        ready: [
+          at(hero.skillCooldown[0]!),
+          at(hero.skillCooldown[1]!),
+          at(hero.skillCooldown[2]!),
+          at(hero.potionCooldown),
+          at(hero.dodgeCooldown),
+        ],
+      });
+      if (message === player.toldSelf) continue;
+      player.toldSelf = message;
+      this.transport.sendReliable(message, player.peer);
+    }
   }
 
   /** A paused tick: nothing moves and no timer runs; inputs are acknowledged and dropped. */
@@ -423,6 +457,7 @@ export class Session {
         facing: Math.atan2(hero.facingY, hero.facingX),
         aim: Math.atan2(hero.aimY, hero.aimX),
         health: hero.health,
+        action: hero.dodgeTicks > 0 ? Action.Dodge : hero.action,
       });
     }
     for (const player of this.players.values()) {
@@ -439,8 +474,8 @@ export class Session {
           y: enemy.y,
           facing: 0,
           aim: 0,
-          // Enemies get health with M1-09.
-          health: 100,
+          health: enemy.health,
+          action: 0,
         }));
       const snapshot = encodeSnapshot({
         tick: this.world.tick,

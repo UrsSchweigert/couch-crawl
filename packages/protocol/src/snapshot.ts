@@ -8,7 +8,8 @@
  *   6  u32  seq of the last input of this player the server applied
  *   10 u16  entity count
  * Entity (10 bytes):
- *   0 u8 kind   1 u16 id   3 u16 x   5 u16 y   7 u8 facing   8 u8 aim   9 u8 health
+ *   0 u8 kind (low 4 bits) and action (high 4 bits: what a hero is doing, 0 for nothing)
+ *   1 u16 id   3 u16 x   5 u16 y   7 u8 facing   8 u8 aim   9 u8 health
  * Positions are in eighths of a world unit, angles in 1/256 of a turn.
  */
 import { PROTOCOL_VERSION } from "./version";
@@ -36,6 +37,7 @@ export interface SnapshotEntity {
   facing: number;
   aim: number;
   health: number;
+  action: number;
 }
 
 export interface Snapshot {
@@ -65,7 +67,7 @@ export function encodeSnapshot(snapshot: Snapshot): Uint8Array {
   for (let i = 0; i < count; i++) {
     const e = snapshot.entities[i]!;
     const at = SNAPSHOT_HEADER_BYTES + i * SNAPSHOT_ENTITY_BYTES;
-    view.setUint8(at, e.kind);
+    view.setUint8(at, e.kind | (e.action << 4));
     view.setUint16(at + 1, e.id, true);
     view.setUint16(at + 3, fixed(e.x), true);
     view.setUint16(at + 5, fixed(e.y), true);
@@ -86,7 +88,7 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
   const entities: SnapshotEntity[] = [];
   for (let i = 0; i < count; i++) {
     const at = SNAPSHOT_HEADER_BYTES + i * SNAPSHOT_ENTITY_BYTES;
-    const kind = view.getUint8(at);
+    const kind = view.getUint8(at) & 0x0f;
     if (kind > EntityKind.Projectile) return undefined;
     entities.push({
       kind: kind as EntityKindValue,
@@ -96,6 +98,7 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
       facing: (view.getUint8(at + 7) / 256) * TURN,
       aim: (view.getUint8(at + 8) / 256) * TURN,
       health: view.getUint8(at + 9),
+      action: view.getUint8(at) >> 4,
     });
   }
   return {

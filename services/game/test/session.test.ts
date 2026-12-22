@@ -1,3 +1,4 @@
+import { Action } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import {
   Button,
@@ -24,6 +25,7 @@ import {
 } from "../src/session";
 
 let tokens = 0;
+const enemy = (id: number, x: number, y: number) => ({ id, x, y, radius: 12, health: 36 });
 const makeToken = (): string => `token-${++tokens}`;
 
 /** A connected client that has asked to join, with what the server told it. */
@@ -127,10 +129,7 @@ describe("session snapshots", () => {
     const received: Uint8Array[] = [];
     client.onUnreliable((data) => received.push(data));
     const own = session.world.heroes[player.slot]!;
-    session.world.enemies.push(
-      { id: 1, x: own.x + 50, y: own.y },
-      { id: 2, x: own.x + 5000, y: own.y },
-    );
+    session.world.enemies.push(enemy(1, own.x + 50, own.y), enemy(2, own.x + 5000, own.y));
     send(9, 0);
     for (let t = 0; t < 60; t++) session.tick();
     network.advance(1);
@@ -155,7 +154,7 @@ describe("session snapshots", () => {
     }
     network.advance(1);
     const hero = session.world.heroes[0]!;
-    for (let i = 0; i < 100; i++) session.world.enemies.push({ id: i, x: hero.x + i, y: hero.y });
+    for (let i = 0; i < 100; i++) session.world.enemies.push(enemy(i, hero.x + i, hero.y));
     for (let t = 0; t < 3; t++) session.tick();
     network.advance(1);
     expect(sizes).toHaveLength(MAX_PLAYERS);
@@ -178,8 +177,8 @@ describe("session snapshots", () => {
     a.x = 12;
     b.x = ARENA_WIDTH - 12;
     b.y = a.y;
-    for (let i = 0; i < 200; i++) session.world.enemies.push({ id: i, x: a.x + 200 - i, y: a.y });
-    session.world.enemies.push({ id: 999, x: b.x, y: b.y });
+    for (let i = 0; i < 200; i++) session.world.enemies.push(enemy(i, a.x + 200 - i, a.y));
+    session.world.enemies.push(enemy(999, b.x, b.y));
     for (let t = 0; t < 3; t++) session.tick();
     network.advance(1);
     const [seenByA, seenByB] = inboxes.map((inbox) => decodeSnapshot(inbox[0]!)!.entities);
@@ -451,5 +450,52 @@ describe("team lead controls", () => {
     expect(s.world.heroes[1]).toBeDefined();
     expect(joined(network, "", tokenOf(a.welcome)).welcome).toMatchObject({ slot: 0 });
     expect(s.world.heroes[0]!.health).toBe(100);
+  });
+});
+
+describe("own state and actions", () => {
+  it("tells a player on change only, also a newcomer during a pause", () => {
+    const network = new MemoryNetwork();
+    const s = new Session("TEST", network.server, 1, makeToken, "key");
+    const own = (messages: ServerMessage[]) => messages.filter((m) => m.type === "self");
+    const run = (ticks: number): void => {
+      for (let t = 0; t < ticks; t++) s.tick();
+      network.advance(1);
+    };
+    const a = joined(network);
+    run(60);
+    expect(own(a.messages)).toEqual([{ type: "self", grit: 100, ready: [0, 0, 0, 0, 0] }]);
+    s.phase = "paused";
+    const b = joined(network);
+    run(30);
+    expect(own(b.messages)).toHaveLength(1);
+    expect(own(a.messages)).toHaveLength(1);
+  });
+
+  it("sends the action, the dodge before any other", () => {
+    const network = new MemoryNetwork();
+    const s = new Session("TEST", network.server, 1, makeToken, "key");
+    const inbox: Uint8Array[] = [];
+    joined(network).client.onUnreliable((data) => inbox.push(data));
+    const hero = s.world.heroes[0]!;
+    const sent = (): number => {
+      for (let t = 0; t < 3; t++) s.tick();
+      network.advance(1);
+      return decodeSnapshot(inbox.at(-1)!)!.entities[0]!.action;
+    };
+    Object.assign(hero, { action: Action.Swing, actionTicks: 20 });
+    expect(sent()).toBe(Action.Swing);
+    hero.dodgeTicks = 9;
+    expect(sent()).toBe(Action.Dodge);
+  });
+});
+
+describe("decoding own state", () => {
+  it("rejects anything but five ready ticks", () => {
+    const good = '{"type":"self","grit":3,"ready":[1,2,3,4,5]}';
+    expect(decodeServerMessage(good)).toEqual(JSON.parse(good));
+    for (const bad of ['"ready":[1]', '"ready":[1,2,3,4,"5"]', '"ready":7']) {
+      expect(decodeServerMessage(`{"type":"self","grit":3,${bad}}`)).toBeUndefined();
+    }
   });
 });

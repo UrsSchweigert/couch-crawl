@@ -1,0 +1,82 @@
+# Warrior (M1-08)
+
+Hold Space and your hero keeps swinging while you walk, hitting everything in front. Keys 1 to 3 are three big, obvious moves; Shift hops you out of trouble and Q patches you up. Nothing roots you, and a press that comes a little early still counts.
+
+Units: ticks (60 per second) and world units. Health, damage and Grit are integers.
+
+## Actions
+
+| Action | Key | Effect | Range | Half-angle (cos) | Grit | Cooldown |
+| --- | --- | --- | --- | --- | --- | --- |
+| Swing | Space | 12 damage to every target in the arc | 56 | 60 deg (0.5) | gives 8 | 30 |
+| Big Sweep | 1 | 30 damage all around | 80 | all (-1) | 35 | 240 |
+| Back Off | 2 | 10 damage, pushes 96 away | 96 | 90 deg (0) | 25 | 360 |
+| Pep Talk | 3 | heals 25, self and heroes around | 160 | all (-1) | 50 | 720 |
+| Dodge | Shift | 96 distance in 12 ticks, invulnerable 18 ticks | | | 0 | 60 |
+| Potion | Q | heals 40, self only | | | 0 | 1200 |
+
+- **Grit** (class resource): 0 to 100, starts at 100. +1 every 12 ticks, +8 once per Swing that hits at least one target.
+- Health 100, speed 180/s (3 per tick). Cooldowns count from the tick the action happens.
+- Every effect happens on the tick it starts; there is no wind-up.
+
+## Rules
+
+- **Hit test.** With `d` = centre distance and `u` = unit vector hero to target: hit if `d <= range + target.radius` and (`dot(u, aim) >= cos` or `d <= 12 + target.radius`). Targets at health 0 are ignored, also by aim assist. Damage floors health at 0.
+- **Push.** Move the target 96 along `u` (along `aim` if `d = 0`) at once, clamped to the arena by its radius. Survivors only.
+- **Holding.** Swing repeats every 30 ticks while held. Skills, Dodge and Potion fire once per press (bit set now, not on the previous input).
+- **Movement.** Full speed during Swing, skills and Potion. Only Dodge changes movement.
+- **One at a time.** Swing and skills set `actionTicks = 12`; neither can start while it is above 0.
+- **Early press.** A skill press is kept for 20 ticks (`queuedSkill`, newest press wins, lowest key on a tie) and fires as soon as lock, cooldown and Grit allow. A waiting skill does not block Swing.
+- **No waste.** Potion at health 100 does nothing and costs nothing. Pep Talk does not fire unless a hero in range (self included) is hurt and has `pepTicks = 0`.
+- **Pep Talk limit.** Each healed hero gets `pepTicks = 180` and cannot be healed by Pep Talk until it is 0, so ten Warriors do not make the party unkillable.
+- **Damage to heroes** goes through one function: no effect while `invulnTicks > 0`, floor 0.
+- **Health 0:** no actions, no Grit gain, no healing from Potion or Pep Talk. Downed and revive are a later spec.
+
+## Dodge and prediction
+
+Dodge lives in `moveHero`, so server and client share it. The input passed to it now includes `buttons`.
+
+1. `dodgeCooldown` counts down. The stick sets `facing`, unless `dodgeTicks > 0`.
+2. On a new Dodge press with `dodgeCooldown = 0`: `dodgeTicks = 12`, `dodgeCooldown = 60`, `invulnTicks = 18`.
+3. If `dodgeTicks > 0`: move 8 along `facing`, ignore stick speed, then `dodgeTicks - 1`. Otherwise walk. Clamp to the arena as now.
+
+- There is no steering during a dodge. It goes where the hero is moving, or faces when standing.
+- The snapshot does not carry dodge state. The client records `dodgeTicks`, `dodgeCooldown`, `dodgeHeld` per input `seq`, restores the record of the acked `seq`, then replays. Server-side skipped or repeated inputs cause small errors that the normal easing absorbs.
+- While paused the client must not call `moveHero`, or a predicted dodge would keep moving.
+- No other Warrior action moves a hero.
+
+## Simulation data
+
+| Where | Fields |
+| --- | --- |
+| Hero, used by `moveHero` | `x`, `y`, `facingX`, `facingY`, `dodgeTicks`, `dodgeCooldown`, `dodgeHeld`, `invulnTicks` (set here, counted down by `step`; a client ignores it) |
+| Hero, server only | `health`, `aimX`, `aimY`, `grit`, `gritRegenTicks`, `prevButtons`, `attackCooldown`, `skillCooldown[3]`, `potionCooldown`, `queuedSkill` (0 to 3), `queuedTicks`, `actionTicks`, `action`, `pepTicks` |
+| Target | `id`, `x`, `y`, `radius`, `health` (`world.enemies`) |
+
+**Order in `step`**, per hero in slot order: count down timers (not those `moveHero` owns) and regenerate Grit; `moveHero`; aim; Potion; store a new skill press; cast the queued skill; else Swing; save `prevButtons`. A timer set to N allows the action again N ticks later. `world.tick` then advances. `hashWorld` includes all new fields and target health.
+
+## Ten heroes and network delay
+
+| Heroes | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Hero values (above) | same | same | same | same | same | same | same | same | same | same |
+| Party Swing damage per second on one target | 24 | 48 | 72 | 96 | 120 | 144 | 168 | 192 | 216 | 240 |
+
+Enemy health scaling belongs to M1-09. Guide: a basic enemy with 36 health (radius 12) falls to 3 swings.
+
+- Own effects are drawn at full strength; other heroes' arcs and rings at 35 percent in their player colour, under all characters. Damage numbers only for own hits. Pep Talk is the only green ring. No screen shake from others.
+- Snapshot entity gets an `action` byte (0 none, 1 Swing, 2 Big Sweep, 3 Back Off, 4 Pep Talk, 5 Dodge), held for `actionTicks` (Dodge: `dodgeTicks`, which takes priority). It shares a byte with the entity kind, so entities stay 10 bytes (118 per packet); protocol version goes up.
+- A reliable `self` message, sent on change, carries `grit` and the server ticks at which the three skills, Potion and Dodge are ready, for the HUD.
+- The own hero animates on the key press if the last `self` state allows it; damage, healing and pushes appear when the server confirms. The server never rewinds: it uses positions at the tick the input is applied. Wide arcs, the early-press window and 18 ticks of invulnerability give room for delay.
+
+## Acceptance criteria (headless)
+
+1. Holding Attack for 120 ticks deals exactly 48 damage to a target in range ahead; a target behind the hero takes none.
+2. Two targets in the arc both lose 12; Grit rises by 8 once, plus regeneration, capped at 100.
+3. Each skill applies its table damage or healing, cost and cooldown; holding its key casts once.
+4. A press 19 ticks or less before the cooldown ends fires; 20 ticks before does not.
+5. Back Off moves a target 96 away and never outside the arena.
+6. Dodge moves 96 in 12 ticks; damage is ignored for 18 ticks and applies on the 19th; a second press before 60 ticks does nothing.
+7. Potion and Pep Talk with nothing to heal consume nothing; a second Pep Talk within 180 ticks heals that hero 0.
+8. Same seed and inputs give the same `hashWorld`.
+9. Over the in-memory network at 100 ms latency without loss, the predicted position after a dodge matches the server within 3 units.

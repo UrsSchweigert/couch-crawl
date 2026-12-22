@@ -3,7 +3,10 @@ import { EntityKind, MAX_PLAYERS, PLAYER_COLORS } from "@couch-crawl/protocol";
 import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
+  Action,
   HERO_RADIUS,
+  SKILLS,
+  SWING,
   TICK_SECONDS,
   addHero,
   createWorld,
@@ -32,6 +35,7 @@ interface HeroView {
   y: number;
   aimX: number;
   aimY: number;
+  action: number;
 }
 
 /**
@@ -198,15 +202,26 @@ class GameScene extends Phaser.Scene {
   }
 
   private heroViews(): HeroView[] {
-    if (!this.online) return this.world.heroes.filter((hero) => hero !== undefined);
+    if (!this.online) {
+      return this.world.heroes
+        .filter((hero) => hero !== undefined)
+        .map((hero) => ({ ...hero, action: hero.dodgeTicks > 0 ? Action.Dodge : hero.action }));
+    }
     const net = this.net;
     if (!net) return [];
     const views: HeroView[] = net
       .others()
       .filter((e) => e.kind === EntityKind.Hero)
-      .map((e) => ({ slot: e.id, x: e.x, y: e.y, aimX: Math.cos(e.aim), aimY: Math.sin(e.aim) }));
+      .map((e) => ({
+        slot: e.id,
+        x: e.x,
+        y: e.y,
+        aimX: Math.cos(e.aim),
+        aimY: Math.sin(e.aim),
+        action: e.action,
+      }));
     const own = net.view();
-    if (own && net.slot !== undefined) views.push({ slot: net.slot, ...own });
+    if (own && net.slot !== undefined) views.push({ slot: net.slot, action: net.action, ...own });
     return views;
   }
 
@@ -225,6 +240,7 @@ class GameScene extends Phaser.Scene {
     }
     // Further down the screen is nearer to the viewer, so it is drawn later.
     for (const [order, hero] of [...views].sort((a, b) => a.x + a.y - (b.x + b.y)).entries()) {
+      this.drawAction(hero, hero.slot === ownSlot);
       this.drawHero(hero, 1 + order);
     }
     this.drawMinimapDots(views, ownSlot);
@@ -247,8 +263,52 @@ class GameScene extends Phaser.Scene {
       `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}${phase}\n` +
         `controls: ${this.scheme} (M switches)   WASD or arrows: move   ` +
         `${this.scheme === "mouse" ? "click" : "Space"}: attack` +
-        (this.online ? "" : "   B / N: add or remove bot"),
+        (this.online ? "" : "   B / N: add or remove bot") +
+        `\n${this.status()}`,
     );
+  }
+
+  /** Health, Grit and what is ready, in words until there is a HUD (M1-11). */
+  private status(): string {
+    const hero = this.online ? undefined : this.world.heroes[0];
+    const net = this.net;
+    const tick = hero ? 0 : (net?.timerTick() ?? 0);
+    const health = hero ? hero.health : net?.health;
+    const grit = hero ? hero.grit : net?.self?.grit;
+    const ready = hero
+      ? [...hero.skillCooldown, hero.potionCooldown, hero.dodgeCooldown]
+      : net?.self?.ready.map((at) => Math.max(at - tick, 0));
+    if (health === undefined || grit === undefined || !ready) return "";
+    const names = ["1 sweep", "2 back off", "3 pep talk", "Q potion", "Shift dodge"];
+    const list = names.map((name, i) => {
+      const left = ready[i] ?? 0;
+      return left > 0 ? `${name} ${Math.ceil(left / 60)}s` : name;
+    });
+    return `health ${health}  grit ${grit}   ${list.join("   ")}`;
+  }
+
+  /** The arc or ring of an attack, on the floor; others' are faint so the own one reads. */
+  private drawAction(hero: HeroView, own: boolean): void {
+    const skill = SKILLS.find((s) => s.action === hero.action);
+    const shape = hero.action === Action.Swing ? SWING : skill;
+    if (!shape) return;
+    const heals = hero.action === Action.PepTalk;
+    const color = heals ? 0x9bff3d : (PLAYER_COLORS[hero.slot] ?? 0xffffff);
+    const half = Math.acos(shape.cos);
+    const aim = Math.atan2(hero.aimY, hero.aimX);
+    const steps = 24;
+    const points = Array.from({ length: steps + 1 }, (_, i) => {
+      const angle = aim - half + (2 * half * i) / steps;
+      return toScreen(
+        hero.x + Math.cos(angle) * shape.range,
+        hero.y + Math.sin(angle) * shape.range,
+      );
+    });
+    if (shape.cos > -1) points.push(toScreen(hero.x, hero.y));
+    this.rings.fillStyle(color, own ? 0.3 : 0.1);
+    this.rings.fillPoints(vectors(points), true);
+    this.rings.lineStyle(2, color, own ? 1 : 0.35);
+    this.rings.strokePoints(vectors(points), true, true);
   }
 
   private drawFloor(g: Phaser.GameObjects.Graphics): void {
