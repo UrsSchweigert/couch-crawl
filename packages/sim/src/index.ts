@@ -85,8 +85,13 @@ export {
   PACK_TRIGGER_RANGE,
   PACK_TRIGGER_WALK,
   addEnemy,
+  baseOf,
+  fiendAt,
   dummyEnemy,
+  type BaseType,
   type Enemy,
+  type EnemyKind,
+  type FiendType,
   type EnemyStateValue,
   type EnemyTypeValue,
   type Shot,
@@ -120,7 +125,7 @@ export { EXPLORE_CELL, exploreCell, exploreColumns } from "./explore";
 export { HeroWays } from "./ways";
 export { openDoor, setDoor, useDoor } from "./doors";
 export { DropKind, TrapPhase, breakContainer, type Drop, type TrapPhaseValue } from "./loot";
-export { CONTAINER_RADIUS, TRAP_HALF, TRAP_WARN_TICKS } from "./constants";
+export { CONTAINER_RADIUS, TRAP_HALF, TRAPS, TRAP_WARN_TICKS } from "./constants";
 export { REVIVE_HEALTH, REVIVE_RANGE, REVIVE_TICKS, SECOND_WIND_TICKS } from "./constants";
 export { BOSSES, barred, bossFactor, bossOf, inArena, isBoss, type Boss } from "./bosses";
 export {

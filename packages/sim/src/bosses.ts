@@ -17,6 +17,7 @@ import {
   fall,
   inSight,
   move,
+  fiendAt,
   nextId,
   type Enemy,
 } from "./enemies";
@@ -195,7 +196,7 @@ export function callFiends(world: World, count: number): void {
     const angle = world.rng.range(0, Math.PI * 2);
     const far = world.rng.range(0.55, 0.85) * arena!.half;
     const [x, y] = [arena!.x + Math.cos(angle) * far, arena!.y + Math.sin(angle) * far];
-    addEnemy(world, 1, x, y, percent, false, powerOf(world, heroes));
+    addEnemy(world, fiendAt(level, 1), x, y, percent, false, powerOf(world, heroes));
   }
 }
 

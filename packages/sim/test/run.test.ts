@@ -9,6 +9,7 @@ import {
   STAIR_TICKS,
   addHero,
   createWorld,
+  fiendAt,
   generateFloor,
   giveAwards,
   maxHealth,
@@ -40,16 +41,16 @@ function descend(world: World): void {
 describe("the strength of a floor", () => {
   it.each([
     [1, 36, 70],
-    [6, 56, 91],
-    [9, 68, 105],
-  ])("on floor %i a Mudling has %i health for one hero", (level, health, power) => {
+    [6, 47, 91],
+    [9, 84, 105],
+  ])("on floor %i the small fiend has %i health for one hero", (level, health, power) => {
     const spot = { x: 300, y: 270, kind: "swarm" as const };
     const world = createWorld(1, { ...ARENA, level, packs: [spot] });
     world.spawnPacks = true;
     addHero(world, 0);
     run(world, 1);
-    const mudling = world.enemies.find((e) => e.type === 1)!;
-    expect([mudling.maxHealth, mudling.power]).toEqual([health, power]);
+    const small = world.enemies.find((e) => e.type === fiendAt(level, 1))!;
+    expect([small.maxHealth, small.power]).toEqual([health, power]);
   });
 
   it("knows three places of three floors", () => {

@@ -13,7 +13,7 @@ export interface Point {
 
 export interface PackSpot extends Point {
   kind: "swarm" | "heavy";
-  /** Led by an elite of this enemy type. */
+  /** Led by an elite: the small one, the one that throws or the big one of the place. */
   elite?: 1 | 2 | 3;
 }
 

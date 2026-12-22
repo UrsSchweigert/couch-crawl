@@ -1,6 +1,6 @@
 /**
- * The first three enemy types, their spore shots and the packs. Numbers and rules are in
- * docs/specs/enemies.md.
+ * The fiends, their spore shots and the packs. Numbers and rules are in docs/specs/enemies.md and,
+ * for those of the Mossworks and the Icehouse, docs/specs/run.md.
  */
 import { MAX_PLAYERS } from "@couch-crawl/protocol";
 import { bossPatch, inArena, isBoss, placeBoss, stepBoss } from "./bosses";
@@ -21,7 +21,7 @@ import {
 import { damageHero } from "./abilities";
 import { snared } from "./bolts";
 import { SNARE_SLOW } from "./classes";
-import { floorDamage, floorHealth } from "./run";
+import { FINAL_FLOOR, floorDamage, floorHealth, placeOf } from "./run";
 import type { Hero, World } from "./world";
 
 export const EnemyType = {
@@ -29,6 +29,14 @@ export const EnemyType = {
   Mudling: 1,
   Puffcap: 2,
   Boulderback: 3,
+  /** Mossworks. */
+  Bramblet: 4,
+  Bogbelly: 5,
+  Stumphorn: 6,
+  /** Icehouse. */
+  Frostling: 7,
+  RimeSpitter: 8,
+  Snowroller: 9,
   /** The bosses (bosses.ts). */
   Clapper: 10,
   Morel: 11,
@@ -98,7 +106,20 @@ export interface Shot {
   hammer?: boolean;
 }
 
+export type FiendType = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+/** Small, one that throws, and a big one: every place has these three. */
+export type BaseType = 1 | 2 | 3;
+export type Behaviour = "swipe" | "lob" | "charge";
+
+/** The fiend of the Crypt that this one fights like. */
+export const baseOf = (type: FiendType): BaseType => (((type - 1) % 3) + 1) as BaseType;
+
+/** The fiend of a floor's place. The last hall borrows those of the Crypt. */
+export const fiendAt = (level: number | undefined, base: BaseType): FiendType =>
+  (level === FINAL_FLOOR ? base : base + 3 * placeOf(level)) as FiendType;
+
 export interface EnemyKind {
+  behaviour: Behaviour;
   radius: number;
   health: number;
   speed: number;
@@ -111,10 +132,17 @@ export interface EnemyKind {
   cooldown: number;
   /** On normal difficulty; relaxed takes `RELAXED_DAMAGE_PERCENT` of it. */
   damage: number;
+  /** What it throws leaves a patch that slows. */
+  patch?: boolean;
+  /** It throws a second one this far ahead of where the target is heading. */
+  lead?: number;
+  /** Left out: `CHARGE_TICKS`. */
+  chargeTicks?: number;
 }
 
-export const ENEMY_KINDS: Record<1 | 2 | 3, EnemyKind> = {
+const CRYPT: Record<BaseType, EnemyKind> = {
   1: {
+    behaviour: "swipe",
     radius: 12,
     health: 36,
     speed: 1.125,
@@ -126,6 +154,7 @@ export const ENEMY_KINDS: Record<1 | 2 | 3, EnemyKind> = {
     damage: 6,
   },
   2: {
+    behaviour: "lob",
     radius: 12,
     health: 48,
     speed: 0.75,
@@ -137,6 +166,7 @@ export const ENEMY_KINDS: Record<1 | 2 | 3, EnemyKind> = {
     damage: 10,
   },
   3: {
+    behaviour: "charge",
     radius: 20,
     health: 144,
     speed: 0.5625,
@@ -147,6 +177,16 @@ export const ENEMY_KINDS: Record<1 | 2 | 3, EnemyKind> = {
     cooldown: 300,
     damage: 18,
   },
+};
+
+export const ENEMY_KINDS: Record<FiendType, EnemyKind> = {
+  ...CRYPT,
+  4: { ...CRYPT[1], health: 30, speed: 1.35 },
+  5: { ...CRYPT[2], health: 56, damage: 8, patch: true },
+  6: { ...CRYPT[3], health: 156 },
+  7: { ...CRYPT[1], health: 44, damage: 7 },
+  8: { ...CRYPT[2], damage: 8, lead: 70 },
+  9: { ...CRYPT[3], health: 168, chargeTicks: 53 },
 };
 
 export const ELITE_HEALTH = 3;
@@ -177,7 +217,7 @@ const SEPARATION_CELL = 48;
 const SEPARATION_MAX = 2;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
-/** Per pack size 1 to 10: [Mudlings, Puffcaps] and [Mudlings, Boulderbacks]. */
+/** Per pack size 1 to 10: [Mudlings, Puffcaps] and [Mudlings, Boulderbacks], or their like. */
 export const SWARM_PACK = [
   [4, 1],
   [6, 1],
@@ -240,7 +280,7 @@ export function nextId(world: World): number {
 /** Adds an enemy in its spawning state, or nothing when the world is full. */
 export function addEnemy(
   world: World,
-  type: 1 | 2 | 3,
+  type: FiendType,
   x: number,
   y: number,
   healthPercent = 100,
@@ -296,9 +336,6 @@ export function stepEnemies(world: World): void {
   );
   stepPacks(world);
 }
-
-const hit = (world: World, hero: Hero, type: 1 | 2 | 3, power: number): void =>
-  hurt(world, hero, ENEMY_KINDS[type].damage, power);
 
 function hurt(world: World, hero: Hero, damage: number, power: number): void {
   const percent = world.difficulty === Difficulty.Relaxed ? RELAXED_DAMAGE_PERCENT : 100;
@@ -435,7 +472,7 @@ function around(world: World, enemy: Enemy, target: Hero, ways: Ways): Point {
 function walk(world: World, enemy: Enemy, attackers: number[], ways: Ways): void {
   const target = chooseTarget(world, enemy);
   if (!target) return;
-  const kind = ENEMY_KINDS[enemy.type as 1 | 2 | 3];
+  const kind = ENEMY_KINDS[enemy.type as FiendType];
   const caught = snared(world, enemy);
   const fastest = kind.speed * (caught ? SNARE_SLOW : 1);
   const sees = fits(world.room, enemy, target);
@@ -451,50 +488,65 @@ function walk(world: World, enemy: Enemy, attackers: number[], ways: Ways): void
   }
   const distance = Math.hypot(target.x - enemy.x, target.y - enemy.y);
 
-  const puff = enemy.type === EnemyType.Puffcap;
+  const lobs = kind.behaviour === "lob";
+  const throws = kind.lead ? 2 : 1;
   const free =
     // Nobody charges out of a net.
-    !(caught && enemy.type === EnemyType.Boulderback) &&
+    !(caught && kind.behaviour === "charge") &&
     attackers[target.slot]! < MAX_ATTACKERS &&
-    (!puff ||
-      (world.shots.length < MAX_SHOTS && !world.shots.some((s) => s.targetSlot === target.slot)));
+    (!lobs ||
+      (world.shots.length + throws <= MAX_SHOTS &&
+        !world.shots.some((s) => s.targetSlot === target.slot)));
   if (enemy.cooldown === 0 && distance <= kind.attackRange && free) {
     attackers[target.slot]!++;
     enemy.cooldown = kind.cooldown;
     enter(enemy, EnemyState.Windup, kind.windup);
-    if (puff) {
-      world.shots.push({
-        id: nextId(world),
-        x: target.x,
-        y: target.y,
-        fuse: SHOT_FUSE,
-        targetSlot: target.slot,
-        power: enemy.power,
-      });
-    }
+    if (lobs) lob(world, enemy, target, kind);
     return;
   }
   let speed = 0;
   if (distance > kind.stopAt) speed = Math.min(fastest, distance - kind.stopAt);
-  else if (puff && distance < PUFF_RETREAT_AT) speed = -PUFF_RETREAT_SPEED;
+  else if (lobs && distance < PUFF_RETREAT_AT) speed = -PUFF_RETREAT_SPEED;
   move(world, enemy, enemy.facingX * speed, enemy.facingY * speed);
 }
 
+function lob(world: World, enemy: Enemy, target: Hero, kind: EnemyKind): void {
+  const { damage, patch, lead = 0 } = kind;
+  const spots: Point[] = [target];
+  // Whoever walks on walks into the second one, unless a wall is there.
+  const ahead = { x: target.x + target.facingX * lead, y: target.y + target.facingY * lead };
+  if (lead > 0 && !isSolidAt(world.room, ahead.x, ahead.y)) spots.push(ahead);
+  for (const { x, y } of spots) {
+    world.shots.push({
+      id: nextId(world),
+      x,
+      y,
+      fuse: SHOT_FUSE,
+      targetSlot: target.slot,
+      power: enemy.power,
+      damage,
+      patch,
+    });
+  }
+}
+
 function resolveWindup(world: World, enemy: Enemy): void {
-  const kind = ENEMY_KINDS[enemy.type as 1 | 2 | 3];
-  if (enemy.type === EnemyType.Boulderback && !lostSight(world, enemy)) {
+  const kind = ENEMY_KINDS[enemy.type as FiendType];
+  if (kind.behaviour === "charge" && !lostSight(world, enemy)) {
     enemy.hitMask = 0;
-    enter(enemy, EnemyState.Charge, CHARGE_TICKS);
+    enter(enemy, EnemyState.Charge, chargeOf(enemy.type).ticks);
     return;
   }
-  if (enemy.type === EnemyType.Mudling) {
+  if (kind.behaviour === "swipe") {
     const hero = living(world, enemy.targetSlot);
     if (hero) {
       const dx = hero.x - enemy.x;
       const dy = hero.y - enemy.y;
       const distance = Math.hypot(dx, dy);
       const ahead = distance > 0 ? (dx * enemy.facingX + dy * enemy.facingY) / distance : 1;
-      if (distance <= 24 || (distance <= 44 && ahead >= 0.5)) hit(world, hero, 1, enemy.power);
+      if (distance <= 24 || (distance <= 44 && ahead >= 0.5)) {
+        hurt(world, hero, kind.damage, enemy.power);
+      }
     }
   }
   enter(enemy, EnemyState.Recover, kind.recover);
@@ -504,7 +556,11 @@ function resolveWindup(world: World, enemy: Enemy): void {
 export const chargeOf = (type: number): { side: number; ticks: number; damage: number } =>
   isBoss(type)
     ? { side: 46, ticks: 50, damage: 18 }
-    : { side: CHARGE_HIT_DISTANCE, ticks: CHARGE_TICKS, damage: ENEMY_KINDS[3].damage };
+    : {
+        side: CHARGE_HIT_DISTANCE,
+        ticks: ENEMY_KINDS[type as FiendType].chargeTicks ?? CHARGE_TICKS,
+        damage: ENEMY_KINDS[type as FiendType].damage,
+      };
 
 export function charge(world: World, enemy: Enemy): void {
   const { side, damage } = chargeOf(enemy.type);
@@ -629,19 +685,27 @@ function spawnPack(world: World, spot: PackSpot, heroes: Hero[]): void {
   const n = Math.min(Math.max(near.length, 1), MAX_PLAYERS);
   const [table, other] =
     spot.kind === "swarm" ? [SWARM_PACK, 2 as const] : [HEAVY_PACK, 3 as const];
-  const [mudlings, others] = table[n - 1]!;
+  const [small, others] = table[n - 1]!;
   const { level } = world.room;
   const percent = ((100 + 10 * (n - 1)) * floorHealth(level)) / 100;
   const power = Math.round((PACK_POWER[n - 1]! * floorDamage(level)) / 100);
-  const place = (type: 1 | 2 | 3, elite = false): void => {
+  const place = (base: BaseType, elite = false): void => {
     const x = spot.x + world.rng.range(-60, 60);
     const y = spot.y + world.rng.range(-60, 60);
     // Inside a wall: at the spot itself, and separation spreads them out.
     const wall = isSolidAt(world.room, x, y);
-    addEnemy(world, type, wall ? spot.x : x, wall ? spot.y : y, percent, elite, power);
+    addEnemy(
+      world,
+      fiendAt(level, base),
+      wall ? spot.x : x,
+      wall ? spot.y : y,
+      percent,
+      elite,
+      power,
+    );
   };
   // The elite stands in for one of its kind, and comes first in case the world is full.
   if (spot.elite) place(spot.elite, true);
-  for (let i = spot.elite === 1 ? 1 : 0; i < mudlings; i++) place(1);
+  for (let i = spot.elite === 1 ? 1 : 0; i < small; i++) place(1);
   for (let i = spot.elite === other ? 1 : 0; i < others; i++) place(other);
 }

@@ -107,7 +107,7 @@ export function stepZones(world: World): void {
     if (zone.kind === Missile.Patch) {
       for (const hero of world.heroes) {
         if (hero && Math.hypot(hero.x - zone.x, hero.y - zone.y) <= zone.radius) {
-          hero.slowTicks = SLOW_TICKS;
+          hero.slowTicks = Math.max(hero.slowTicks, SLOW_TICKS);
         }
       }
     }

@@ -12,6 +12,7 @@
  * `--levels`: how deep the floors lie; the bots start there with the strength they would have by then.
  *
  * Floors 3, 6 and 9 end with their boss; what it throws counts as Puffcap, its rush as Boulderback.
+ * The fiends of the Mossworks and the Icehouse count as the one of the Crypt they fight like.
  *
  * The bots are a measuring stick, not people. What they can and cannot do is written in
  * docs/playtests/m1-balance.md. Variants change numbers in memory only, never in the game.
@@ -23,7 +24,6 @@ import {
   Difficulty,
   ENEMY_KINDS,
   EnemyState,
-  EnemyType,
   HEAVY_PACK,
   HeroWays,
   Rng,
@@ -43,6 +43,8 @@ import {
   step,
   type DifficultyValue,
   type Enemy,
+  type EnemyKind,
+  type FiendType,
   type Hero,
   type HeroInput,
   type Point,
@@ -265,13 +267,14 @@ function escape(world: World, hero: Hero, bot: Bot, profile: Profile): Point | u
     if (enemy.state !== EnemyState.Windup && enemy.state !== EnemyState.Charge) continue;
     const dx = hero.x - enemy.x;
     const dy = hero.y - enemy.y;
+    const kind = ENEMY_KINDS[enemy.type as FiendType] as EnemyKind | undefined;
     // One key per attack: the tick it started on.
-    const cooldown = ENEMY_KINDS[enemy.type as 1 | 2 | 3]?.cooldown;
+    const cooldown = kind?.cooldown;
     const start = cooldown ? world.tick - (cooldown - enemy.cooldown) : (world.boss?.step ?? 0);
     const key = `windup ${enemy.id} ${start}`;
-    if (enemy.type === EnemyType.Mudling) {
+    if (kind?.behaviour === "swipe") {
       if (Math.hypot(dx, dy) <= 46 && noticed(key)) return away(dx, dy);
-    } else if (enemy.type === EnemyType.Boulderback || isBoss(enemy.type)) {
+    } else if (kind?.behaviour === "charge" || isBoss(enemy.type)) {
       const lane = chargeOf(enemy.type);
       const reach = lane.ticks * CHARGE_STEP + lane.side;
       const along = dx * enemy.facingX + dy * enemy.facingY;

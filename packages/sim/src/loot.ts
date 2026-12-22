@@ -6,7 +6,7 @@ import {
   GOLD_MAX,
   GOLD_MIN,
   PICKUP_RANGE,
-  TRAP_DAMAGE,
+  TRAPS,
   TRAP_HALF,
   TRAP_REST_TICKS,
   TRAP_UP_TICKS,
@@ -16,6 +16,7 @@ import { POTION_HEAL, damageHero, heal } from "./abilities";
 import { leaveGear, stepGear } from "./gear";
 import { maxHealth } from "./strength";
 import type { Point } from "./room";
+import { placeOf } from "./run";
 import type { Hero, World } from "./world";
 
 export const DropKind = { Potion: 0, Gold: 1, Gear: 2 } as const;
@@ -76,6 +77,7 @@ export function stepTraps(world: World): void {
   const living = world.heroes.filter(
     (h): h is Hero => h !== undefined && h.health > 0 && h.stealthTicks === 0,
   );
+  const { damage, slow } = TRAPS[placeOf(world.room.level)]!;
   world.room.traps.forEach((trap, i) => {
     const state = world.traps[i]!;
     if (state.phase === TrapPhase.Armed) {
@@ -86,7 +88,12 @@ export function stepTraps(world: World): void {
       if (state.phase === TrapPhase.Warning) {
         state.phase = TrapPhase.Up;
         state.ticks = TRAP_UP_TICKS;
-        for (const hero of living) if (on(hero, trap)) damageHero(hero, TRAP_DAMAGE);
+        for (const hero of living) {
+          // A dodge out of it escapes the mud and the cold as well.
+          if (!on(hero, trap) || hero.invulnTicks > 0) continue;
+          damageHero(hero, damage);
+          hero.slowTicks = Math.max(hero.slowTicks, slow);
+        }
       } else if (state.phase === TrapPhase.Up) {
         state.phase = TrapPhase.Resting;
         state.ticks = TRAP_REST_TICKS;
