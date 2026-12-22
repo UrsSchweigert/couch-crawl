@@ -15,6 +15,7 @@ const CONTROLS: readonly (readonly [string, string])[] = [
   ["Click the ground, or WASD / arrow keys", "walk; hold the button to steer"],
   ["Click a fiend, or Space", "attack once; hold to keep attacking"],
   ["1, 2, 3", "your three skills"],
+  ["Ctrl / Cmd + click", "attack towards the pointer without walking; hold to go on"],
   ["Right click", "the skill you used last, at the pointer"],
   ["Click a hurt friend, or their name on the left", "heal them (Cleric)"],
   ["Click a door, or E", "open or shut it"],

@@ -1,6 +1,6 @@
 /**
  * Mouse controls: click the ground to walk, click an enemy to walk up and attack it once,
- * hold to go on attacking (with `auto` a click is enough), right click to use a skill at the pointer. It only produces the same input a keyboard would, so
+ * hold to go on attacking (with `auto` a click is enough), Ctrl or Cmd with the left button to attack towards the pointer without walking, right click to use a skill at the pointer. It only produces the same input a keyboard would, so
  * the simulation and the server know nothing about it. No Phaser, so it is tested in Node.
  */
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
@@ -80,6 +80,8 @@ export class MouseControl {
   private strike = 0;
   private strikeAim = 0;
   private strikeAt: Point = { x: 0, y: 0 };
+  /** Whether Ctrl or Cmd is down: the left button then attacks where the hero stands. */
+  stand = false;
   /** The buttons of the last tick. */
   private sent = 0;
   private readonly ways = new HeroWays();
@@ -160,6 +162,15 @@ export class MouseControl {
       return;
     }
     this.leftDown = true;
+    if (this.stand) {
+      // One attack even if the button is up again before the next tick.
+      this.destination = this.target = this.door = undefined;
+      this.struck = true;
+      this.strike = CAST_TICKS;
+      this.strikeAim = STRIKE_AIM_TICKS;
+      this.strikeAt = hit ?? at;
+      return;
+    }
     this.struck = false;
     this.target = hit?.id;
     this.destination = hit ? undefined : at;
@@ -234,7 +245,11 @@ export class MouseControl {
       this.door = undefined;
       this.destination = undefined;
       this.target = undefined;
-    } else if (this.leftDown && this.target === undefined) {
+    }
+    const standing = this.stand && this.leftDown;
+    if (standing) {
+      this.destination = this.target = this.door = undefined;
+    } else if (!walking && this.leftDown && this.target === undefined) {
       this.destination = this.pointer;
     }
     // A click into the void or a wall means the nearest place one can stand.
@@ -315,6 +330,10 @@ export class MouseControl {
       this.castAim--;
       aimAt = this.castAt;
     } else if (aimed && keys.buttons & (Button.Attack | AIMED[this.heroClass])) {
+      aimAt = this.pointer;
+    }
+    if (standing) {
+      input.buttons |= Button.Attack;
       aimAt = this.pointer;
     }
     if (aimAt) {

@@ -746,7 +746,10 @@ class GameScene extends Phaser.Scene {
         this.mendRow(friends.find((f) => f.id === row));
         return;
       }
-      if (pointer.button === 2) this.mouse.rightPress(ground, body, friends);
+      this.standFrom(pointer);
+      // On a Mac a Ctrl click may arrive as the right button: it is meant as the left.
+      const { ctrlKey } = pointer.event as MouseEvent;
+      if (pointer.button === 2 && !ctrlKey) this.mouse.rightPress(ground, body, friends);
       else {
         // A click at one's own feet is a walk, not a wish to be healed.
         const others = friends.filter((f) => f.id !== this.ownSlot());
@@ -756,6 +759,7 @@ class GameScene extends Phaser.Scene {
     });
     this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
       const { ground, body } = this.pointed(pointer);
+      this.standFrom(pointer);
       this.mouse.move(ground, body);
     });
     const release = (pointer: Phaser.Input.Pointer): void => {
@@ -763,6 +767,18 @@ class GameScene extends Phaser.Scene {
     };
     this.input.on("pointerup", release);
     this.input.on("pointerupoutside", release);
+    // Pressed or let go with the pointer at rest.
+    const key = (event: KeyboardEvent): void => {
+      this.mouse.stand = event.ctrlKey || event.metaKey;
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("keyup", key);
+    window.addEventListener("blur", () => (this.mouse.stand = false));
+  }
+
+  private standFrom(pointer: Phaser.Input.Pointer): void {
+    const { ctrlKey, metaKey } = pointer.event as MouseEvent;
+    this.mouse.stand = ctrlKey || metaKey;
   }
 
   /** Only within reach: otherwise the Mend would go to somebody else. */

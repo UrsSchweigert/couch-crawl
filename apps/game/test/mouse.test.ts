@@ -234,3 +234,34 @@ describe("the mouse of a Cleric and a Ranger", () => {
     expect(mouse.input(still, me, [enemy], ARENA)).toEqual(still);
   });
 });
+
+describe("standing attack with Ctrl or Cmd", () => {
+  const enemy = { id: 1, x: 400, y: 100, radius: 12 };
+
+  it("attacks towards the pointer without a step, as long as the button is held", () => {
+    const mouse = new MouseControl();
+    const me = hero(100, 100);
+    mouse.stand = true;
+    mouse.leftPress({ x: 400, y: 100 }, [enemy]);
+    for (let t = 0; t < 120; t++) {
+      const input = mouse.input(still, me, [enemy], ARENA);
+      expect(input.stickX).toBe(0);
+      expect(input.stickY).toBe(0);
+      expect(input.buttons & Button.Attack).toBeTruthy();
+      expect(input.aimX).toBeGreaterThan(0);
+    }
+    mouse.leftRelease();
+    for (let t = 0; t < CAST_TICKS; t++) mouse.input(still, me, [enemy], ARENA);
+    expect(mouse.input(still, me, [enemy], ARENA).buttons).toBe(0);
+  });
+
+  it("gives one attack for a quick click", () => {
+    const mouse = new MouseControl();
+    mouse.stand = true;
+    mouse.leftPress({ x: 100, y: 300 }, []);
+    mouse.leftRelease();
+    const input = mouse.input(still, hero(100, 100), [], ARENA);
+    expect(input.buttons & Button.Attack).toBeTruthy();
+    expect(input.stickY).toBe(0);
+  });
+});
