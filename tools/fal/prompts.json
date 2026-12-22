@@ -1,0 +1,122 @@
+{
+  "sounds": {
+    "model": "fal-ai/elevenlabs/sound-effects/v2",
+    "usdPerSecond": 0.002,
+    "variants": 3,
+    "promptInfluence": 0.6,
+    "outputFormat": "mp3_44100_128",
+    "style": "Friendly toy-like cartoon creature, weighty. One single sound, starts at once, short, dry close-up, no reverb, no echo, no music, no words, no gore.",
+    "clips": [
+      {
+        "name": "mudling-notice",
+        "seconds": 0.8,
+        "prompt": "Small mud creature spots someone: a curious rising squelchy chirp with a gooey bubble."
+      },
+      {
+        "name": "mudling-windup",
+        "seconds": 0.6,
+        "prompt": "Small mud creature winds up a swipe: wet clay stretching, a rising gurgle that holds."
+      },
+      {
+        "name": "mudling-attack",
+        "seconds": 0.5,
+        "prompt": "Small mud creature swipes: a quick heavy wet slap with a squishy swish."
+      },
+      {
+        "name": "mudling-hit",
+        "seconds": 0.5,
+        "prompt": "Small mud creature gets bonked: a plump squelch thud with a tiny surprised blorp."
+      },
+      {
+        "name": "mudling-death",
+        "seconds": 1.0,
+        "prompt": "Small mud creature collapses into a puddle: a soft wet splat and a last fading bubble."
+      },
+      {
+        "name": "puffcap-notice",
+        "seconds": 0.8,
+        "prompt": "Soft mushroom creature wakes and spots someone: a rubbery squeak and a puzzled hollow hoot."
+      },
+      {
+        "name": "puffcap-windup",
+        "seconds": 0.6,
+        "prompt": "Soft mushroom creature inflates to spit: a squeaky rubber stretch with air drawn in, rising."
+      },
+      {
+        "name": "puffcap-attack",
+        "seconds": 0.5,
+        "prompt": "Mushroom creature spits spores: a plump hollow pop and an airy puff."
+      },
+      {
+        "name": "puffcap-hit",
+        "seconds": 0.5,
+        "prompt": "Soft mushroom creature gets bonked: a padded spongy thump with a short squeak."
+      },
+      {
+        "name": "puffcap-death",
+        "seconds": 1.0,
+        "prompt": "Soft mushroom creature deflates: a falling squeaky sigh, then a gentle powdery poof."
+      },
+      {
+        "name": "boulderback-notice",
+        "seconds": 1.0,
+        "prompt": "Big rock-backed beast spots someone: a low questioning grunt with a heavy snort and small stones shifting."
+      },
+      {
+        "name": "boulderback-windup",
+        "seconds": 0.9,
+        "prompt": "Big rock-backed beast lowers its head to charge: hoof scraping stone and a low growl that builds."
+      },
+      {
+        "name": "boulderback-charge",
+        "seconds": 1.2,
+        "prompt": "Big rock-backed beast charging: fast heavy galloping thuds on stone, rocks rattling, a bellow."
+      },
+      {
+        "name": "boulderback-attack",
+        "seconds": 0.6,
+        "prompt": "Big rock-backed beast rams into someone: a deep solid wooden-block and stone wallop."
+      },
+      {
+        "name": "boulderback-hit",
+        "seconds": 0.5,
+        "prompt": "Blow on a big rock-backed beast: a dull stone knock with a deep short grunt."
+      },
+      {
+        "name": "boulderback-death",
+        "seconds": 1.4,
+        "prompt": "Big rock-backed beast slumps down: a low tired groan, a heavy thud and pebbles settling."
+      }
+    ]
+  },
+  "icons": {
+    "model": "fal-ai/ideogram/v3/generate-transparent",
+    "usdPerImage": 0.06,
+    "renderingSpeed": "BALANCED",
+    "candidates": 4,
+    "style": "Game ability icon as a lit toy diorama miniature: chunky rounded stylised 3D, smooth toy materials, warm key light from the top left, pale rim light, isometric three-quarter view. One centred object filling most of the frame, bold simple silhouette, thick shapes, high contrast, bright colours that stand out on a dark navy button, readable at 40 pixels. Original design. Transparent background.",
+    "negative": "text, letters, numbers, watermark, logo, frame, border, background scenery, thin lines, fine detail, photorealism, blood, hands, faces",
+    "clips": [
+      {
+        "name": "sweep",
+        "prompt": "A stubby toy steel sword with a brass hilt, circled by one thick golden swoosh arc showing a full round swing."
+      },
+      {
+        "name": "backOff",
+        "prompt": "A chunky sky-blue toy shield shoving forward, with three thick white push streaks bursting from its front."
+      },
+      {
+        "name": "pepTalk",
+        "prompt": "A puffy cream-white toy speech bubble holding one big glossy green heart."
+      },
+      {
+        "name": "potion",
+        "prompt": "A round glass flask full of glossy red liquid with a big cork stopper."
+      },
+      {
+        "name": "dodge",
+        "prompt": "A chunky brown toy leather boot hopping sideways, with three thick cyan speed streaks behind it."
+      }
+    ]
+  }
+}
