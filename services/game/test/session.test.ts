@@ -8,6 +8,7 @@ import {
   decodeSnapshot,
   encodeInput,
 } from "@couch-crawl/protocol";
+import { ARENA_WIDTH } from "@couch-crawl/sim";
 import { MAX_QUEUED_INPUTS, STALE_INPUT_TICKS, Session } from "../src/session";
 
 function setup() {
@@ -152,7 +153,10 @@ describe("session snapshots", () => {
     });
     network.advance(1);
     const [a, b] = [session.world.heroes[0]!, session.world.heroes[1]!];
-    b.x = a.x + 3000;
+    // Opposite ends of the arena, which is wider than the view radius.
+    a.x = 12;
+    b.x = ARENA_WIDTH - 12;
+    b.y = a.y;
     for (let i = 0; i < 200; i++) session.world.enemies.push({ id: i, x: a.x + 200 - i, y: a.y });
     session.world.enemies.push({ id: 999, x: b.x, y: b.y });
     for (let t = 0; t < 3; t++) session.tick();
