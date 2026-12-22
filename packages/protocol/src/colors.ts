@@ -1,10 +1,10 @@
 /**
- * The colours players choose from. The first ten are safe for the colour-blind (Okabe-Ito based) and
- * go to the slots in order when nobody chooses.
+ * The colours players choose from, muted to suit the dungeon. The first ten follow the hues of the
+ * colour-blind safe Okabe-Ito set and go to the slots in order when nobody chooses.
  */
 export const PLAYER_COLORS: readonly number[] = [
-  0xe69f00, 0x56b4e9, 0x009e73, 0xf0e442, 0x0072b2, 0xd55e00, 0xcc79a7, 0xffffff, 0x999999,
-  0x8b5cf6, 0xe5383b, 0xa3e635, 0x2dd4bf, 0xff8fc7, 0xa0622d, 0xc4b5fd,
+  0xb8741a, 0x5b8fae, 0x2f7a5c, 0xbfa93a, 0x2b5684, 0x9c4318, 0x8f5576, 0xcfc6b0, 0x6b6e70,
+  0x63479c, 0x99262b, 0x718f2c, 0x2a8c85, 0xbb7286, 0x6b4526, 0x948ab3,
 ];
 
 /** Players choose by number: nothing else is taken from them. */

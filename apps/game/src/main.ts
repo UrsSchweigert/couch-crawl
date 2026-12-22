@@ -299,7 +299,9 @@ class GameScene extends Phaser.Scene {
         .text(0, 0, String(slot + 1), {
           fontFamily: "monospace",
           fontSize: "12px",
-          color: "#000000",
+          color: "#ffffff",
+          stroke: "#000000",
+          strokeThickness: 2,
           backgroundColor: cssColor(colorOf(slot)),
           padding: { x: 4, y: 1 },
         })
