@@ -146,7 +146,9 @@ describe("sound events", () => {
     const down = { heroes: [hero, { ...mate, health: 0 }] };
     expect(heard(down)).toEqual(["downed"]);
     // A revive gives little health; a restart raises the fallen to full.
-    expect(heard({ heroes: [hero, { ...mate, health: REVIVE_HEALTH }] }, down)).toEqual(["revived"]);
+    expect(heard({ heroes: [hero, { ...mate, health: REVIVE_HEALTH }] }, down)).toEqual([
+      "revived",
+    ]);
     expect(heard({ heroes: [hero, mate] }, { ...down, over: true })).toEqual([]);
   });
 

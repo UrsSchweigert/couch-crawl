@@ -48,6 +48,7 @@ npx tsx tools/playtest/runs.ts --runs 40
 - With 40 runs the share won is known to about 15 points either way.
 - The Clerics fall most on floors 9 and 10 (6.6 and 10.5 of the downs), the Warriors before that.
 - **Bots now need time to see that somebody is hurt** (`healReaction`: new 1.5 s, casual 1 s, practised a third of a second). The tables below had Clerics who missed nothing (`casual+alert`).
+- **Other sizes, 10 runs each:** 3 heroes (one of each class) won 8, wiped on floors 7 and 9, 0.1 to 2 downs a floor and 4 at the King. 10 heroes won all 10: 0.5 to 7 downs up to floor 8, 16 on floor 9, 41 at the King, but always somebody left to help. Ten are too safe for the aim of 50 to 70 percent; not changed yet.
 - The stuck run is one in which the bots did not finish floor 7 within 40 minutes; why has not been looked into.
 
 ## With three classes, 36 packs and open stairs (2026-12-22)
