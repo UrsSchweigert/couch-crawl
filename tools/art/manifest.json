@@ -10,6 +10,22 @@
       "status": "done"
     },
     {
+      "id": "surface",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "surface.py",
+      "prompt": "floor 0 in warm evening light: olive meadow, broken pale paving, pale ruined walls of uneven height with moss, round green trees, a dark cone of a pine, bushes, boulders, white and orange flowers",
+      "status": "done"
+    },
+    {
+      "id": "stairs",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "stairs.py",
+      "prompt": "stairs down: a long opening with a pale stone rim and steps sinking into the dark, once open, once under an iron grate; stairs up: broad pale steps rising to a round archway full of daylight",
+      "status": "done"
+    },
+    {
       "id": "warrior",
       "kind": "character",
       "milestone": "M1",
@@ -21,7 +37,7 @@
       "animations": {
         "idle": 4,
         "run": 8,
-        "swing": 6,
+        "swing": 8,
         "down": 4
       },
       "status": "done"

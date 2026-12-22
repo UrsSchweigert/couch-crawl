@@ -1,6 +1,7 @@
 /**
- * A picture on each HUD button: chunky toy shapes drawn in code, laid over the slots of
- * hud.ts. The layout numbers are the same as there.
+ * A picture on each HUD button, laid over the slots of hud.ts: the rendered ones in
+ * `public/assets/icons/`, and until one is loaded (or if it fails) chunky toy shapes drawn in
+ * code. The layout numbers are the same as in hud.ts.
  */
 import Phaser from "phaser";
 import { hudSlots } from "./hudState";
@@ -167,8 +168,26 @@ const DRAW: Record<IconName, (c: C) => void> = {
   },
 };
 
+/** The key of the drawn picture. */
 export function iconKey(name: IconName): string {
   return `icon-${name}`;
+}
+
+/** Relative, like the atlas, so it works under any base path. */
+export const iconPath = (name: IconName): string => `assets/icons/${name}.png`;
+
+/** Fetches the rendered pictures and puts each on its button when it arrives. */
+function loadIcons(scene: Phaser.Scene, images: readonly Phaser.GameObjects.Image[]): void {
+  ICONS.forEach((name, i) => {
+    const key = `${iconKey(name)}-rendered`;
+    const show = (): void => {
+      images[i]!.setTexture(key).setDisplaySize(SHOWN, SHOWN);
+    };
+    if (scene.textures.exists(key)) return show();
+    scene.load.once(`filecomplete-image-${key}`, show);
+    scene.load.image(key, iconPath(name));
+  });
+  scene.load.start();
 }
 
 function makeIcons(scene: Phaser.Scene): void {
@@ -198,6 +217,7 @@ export class HudIcons {
         // Over the button, under its words and seconds.
         .setDepth(depth + 0.5),
     );
+    loadIcons(scene, this.images);
   }
 
   draw(state: OwnState | undefined): void {

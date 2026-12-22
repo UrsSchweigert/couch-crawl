@@ -17,4 +17,4 @@ Model usage for the agent itself is limited by the workflow: schedule, `timeout-
 
 | Date | Service | Calls | Estimated cost | Task |
 | --- | --- | --- | --- | --- |
-| 2026-12-22 | fal.ai | confirmed by the owner, not yet run | up to 3 EUR | Fiend sounds and ability icons |
+| 2026-12-22 | fal.ai | 68 (48 sound clips, 20 icons), run by the owner | about 1.27 USD | Fiend sounds and ability icons |

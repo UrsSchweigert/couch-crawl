@@ -1,6 +1,12 @@
 /// <reference types="node" />
 /** `npm run audio:check`: the measured values of every effect; fails when one is off. */
-import { checkAll } from "./loudness";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { CLIP_FAMILIES, clipPath, type ClipFamily } from "../../apps/game/src/soundClips";
+import { checkAll, measure, problems } from "./loudness";
 
 const reports = checkAll();
 for (const r of reports) {
@@ -9,4 +15,46 @@ for (const r of reports) {
       `  loudest ${r.loudestDb.toFixed(1)} dBFS  ${r.problems.join(", ") || "ok"}`,
   );
 }
-if (reports.some((r) => r.problems.length > 0)) process.exitCode = 1;
+let failed = reports.some((r) => r.problems.length > 0);
+
+/** The longest fiend clip, in seconds. */
+const MAX_CLIP_SECONDS = 1.5;
+// Only the fiend clips; the older ones are as they came. Decoding needs macOS `afconvert`.
+if (process.platform === "darwin") {
+  const scratch = mkdtempSync(join(tmpdir(), "cc-audio-"));
+  const wav = join(scratch, "clip.wav");
+  for (const [family, { variants }] of Object.entries(CLIP_FAMILIES)) {
+    if (!/^(mudling|puffcap|boulderback)-/.test(family)) continue;
+    for (let variant = 0; variant < variants; variant++) {
+      const path = clipPath(family as ClipFamily, variant);
+      const file = fileURLToPath(new URL(`../../apps/game/public/${path}`, import.meta.url));
+      execFileSync("afconvert", ["-f", "WAVE", "-d", "LEI16", "-c", "1", file, wav]);
+      const { samples, rate } = readWav(readFileSync(wav));
+      const found = problems(measure(samples, rate), MAX_CLIP_SECONDS);
+      if (found.length === 0) continue;
+      console.log(`${path}  ${found.join(", ")}`);
+      failed = true;
+    }
+  }
+  rmSync(scratch, { recursive: true });
+  console.log("fiend clips checked");
+} else console.log("fiend clips not checked: needs macOS afconvert");
+if (failed) process.exitCode = 1;
+
+/** 16-bit mono, as `afconvert` writes it above. */
+function readWav(bytes: Buffer): { samples: Float32Array; rate: number } {
+  let rate = 0;
+  let samples = new Float32Array(0);
+  for (let at = 12; at < bytes.length;) {
+    const id = bytes.toString("ascii", at, at + 4);
+    const size = bytes.readUInt32LE(at + 4);
+    if (id === "fmt ") rate = bytes.readUInt32LE(at + 12);
+    if (id === "data") {
+      samples = Float32Array.from({ length: size / 2 }, (_, i) => {
+        return bytes.readInt16LE(at + 8 + 2 * i) / 32768;
+      });
+    }
+    at += 8 + size + (size & 1);
+  }
+  return { samples, rate };
+}

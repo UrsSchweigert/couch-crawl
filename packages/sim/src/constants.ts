@@ -26,6 +26,8 @@ export const CLEARED_TICKS = 300;
 export const STAIR_TICKS = 90;
 /** Heroes arrive this far in front of a staircase, so arriving does not use it. */
 export const STAIR_ARRIVAL = 60;
+/** This close to a staircase a hero can say they want to take it, and stays counted. */
+export const STAIR_RADIUS = 48;
 /** A living hero this close to the middle of a door opens it. */
 export const DOOR_REACH = 50;
 /** No enemy may be left this close to the exit for it to open. */

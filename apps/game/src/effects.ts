@@ -115,9 +115,12 @@ export class Effects {
       const done = shape.age / shape.life;
       const fade = shape.alpha * 0.6 * (1 - done * done);
       if (shape.kind === "slash") {
-        // A band of one width that runs round the whole arc.
-        const lead = shape.angle - shape.half + 2 * shape.half * Math.min(done * 1.6, 1);
-        const tail = shape.angle - shape.half;
+        // A band of one width that runs round the whole arc with the blade: from the hero's
+        // right to the left, once the pull-back is over.
+        const run = Phaser.Math.Clamp((done - 0.2) / 0.5, 0, 1);
+        if (run === 0) continue;
+        const tail = shape.angle + shape.half;
+        const lead = tail - 2 * shape.half * run;
         g.fillStyle(shape.color, 0.85 * fade);
         g.fillPoints(crescent(shape, tail, lead, shape.radius, 30, false), true);
         g.fillStyle(COLORS.white, 0.9 * fade);

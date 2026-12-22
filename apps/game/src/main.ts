@@ -41,6 +41,7 @@ import { Effects } from "./effects";
 import { HudIcons } from "./effectsIcons";
 import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
+import { gathering, stairsSign, stepHeight } from "./stairs";
 import { isGameKey, sampleInput } from "./input";
 import { type DoorTarget, MouseControl, type Target } from "./mouse";
 import { VIEW_SCALE, inputToWorld, minimapPoint, roomCorners, toScreen, toWorld } from "./view";
@@ -50,6 +51,10 @@ const SCREEN_HEIGHT = 720;
 /** Drawn under the figures and over the floor. */
 const MARK_DEPTH = -5;
 const HUD_DEPTH = 100000;
+/** The sign at the stairs shows within this many world units of the own hero. */
+const SIGN_RANGE = 190;
+const WAY_DOWN_COLOR = 0x9bff3d;
+const WAY_UP_COLOR = 0xffd27a;
 const MINIMAP_WIDTH = 180;
 const MINIMAP_X = SCREEN_WIDTH - MINIMAP_WIDTH - 12;
 const MINIMAP_Y = 44;
@@ -65,6 +70,27 @@ interface HeroView {
   health: number;
   /** 0 to 1, for a downed hero. */
   revive: number;
+  /** Wants to take the stairs. */
+  ready?: boolean;
+}
+
+const MARKS_STORE = "cc.marks";
+
+/** A setting kept in the browser; storage can be blocked, the game then only forgets. */
+function remember(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // As above.
+  }
+}
+
+function recall(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -78,7 +104,12 @@ class GameScene extends Phaser.Scene {
   private world!: World;
   private accumulator = 0;
   private rings!: Phaser.GameObjects.Graphics;
-  private exit!: Phaser.GameObjects.Graphics;
+  /** The ring at each of the stairs, where the party gathers, and the sign below it. */
+  private gather!: Phaser.GameObjects.Graphics;
+  private signs!: Record<"up" | "down", Phaser.GameObjects.Text>;
+  /** The lowest floor this tab has seen; the server does not name the party's. */
+  private deepest = 0;
+  private run: number | undefined;
   /** One per slot. */
   private bodies: Phaser.GameObjects.Image[] = [];
   private cloths: Phaser.GameObjects.Image[] = [];
@@ -91,6 +122,8 @@ class GameScene extends Phaser.Scene {
   private chosen = false;
   /** `?stress`: ten heroes and a hundred enemies, to measure frame time. */
   private stress = false;
+  /** Attack warnings and arcs on the floor; off unless the player turns them on with T. */
+  private marks = false;
   private frameStart = 0;
   private workMs = 0;
   private minimap!: Phaser.GameObjects.Graphics;
@@ -157,9 +190,24 @@ class GameScene extends Phaser.Scene {
       this.workMs += (performance.now() - this.frameStart - this.workMs) * 0.05;
     });
 
-    this.exit = this.add.graphics().setDepth(FLOOR_DEPTH + 1);
+    this.gather = this.add.graphics().setDepth(FLOOR_DEPTH + 1);
+    const sign = (color: string): Phaser.GameObjects.Text =>
+      this.add
+        .text(0, 0, "", {
+          fontFamily: "monospace",
+          fontSize: "14px",
+          color,
+          stroke: "#000000",
+          strokeThickness: 4,
+        })
+        .setOrigin(0.5, 0)
+        .setDepth(HUD_DEPTH - 1)
+        .setVisible(false);
+    this.signs = { up: sign("#ffe2a8"), down: sign("#d2ff9a") };
     this.rings = this.add.graphics().setDepth(MARK_DEPTH);
     this.enemies = new EnemyRenderer(this, this.scenery, MARK_DEPTH + 1);
+    this.marks = recall(MARKS_STORE) === "1";
+    this.enemies.setMarks(this.marks);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
       const frame = "warrior_idle_0_00";
       this.bodies.push(this.scenery.figure(frame, HERO_GLOW, 0.6).setVisible(false));
@@ -248,7 +296,11 @@ class GameScene extends Phaser.Scene {
       if (isGameKey(event.code)) event.preventDefault();
       this.pressed.add(event.code);
       if (event.repeat) return;
-      if (event.code === "KeyL") {
+      if (event.code === "KeyT") {
+        this.marks = !this.marks;
+        remember(MARKS_STORE, this.marks ? "1" : "0");
+        this.enemies.setMarks(this.marks);
+      } else if (event.code === "KeyL") {
         this.chosen = true;
         this.scenery.setLit(!this.scenery.lit);
         this.meter.reset();
@@ -329,6 +381,11 @@ class GameScene extends Phaser.Scene {
     const room = this.room();
     if (room.walls === this.laid) return;
     this.laid = room.walls;
+    // Every floor of a run has the run's seed plus its level.
+    const level = room.level ?? 1;
+    const run = (room.seed ?? 0) - level;
+    this.deepest = run === this.run ? Math.max(this.deepest, level) : level;
+    this.run = run;
     this.scenery.build(room);
     this.drawMinimapGround(room);
     this.mouse.stop();
@@ -336,10 +393,26 @@ class GameScene extends Phaser.Scene {
 
   private doorTargets(): DoorTarget[] {
     const room = this.room();
-    return room.doors.map((door, index) => {
+    const doors = room.doors.map((door, index): DoorTarget => {
       const open = !room.solid[door.cells[0]!];
       return { index, x: door.x, y: door.y, open, leaf: doorLeaf(room, door, open) };
     });
+    // A staircase is clicked like a door: walk there and use it.
+    const stairs = [room.up, room.exit].flatMap((at) =>
+      at && room.level !== undefined
+        ? [
+            {
+              index: -1,
+              x: at.x,
+              y: at.y,
+              open: true,
+              leaf: { hinge: { x: at.x - 20, y: at.y }, end: { x: at.x + 20, y: at.y } },
+              margin: 30,
+            },
+          ]
+        : [],
+    );
+    return [...doors, ...stairs];
   }
 
   /** What has changed on the floor: from the world, or from what the server told. */
@@ -434,6 +507,8 @@ class GameScene extends Phaser.Scene {
     const leader = this.world.heroes[0];
     for (const slot of this.botSlots) {
       const bot = this.world.heroes[slot];
+      // Bots do not count on stairs: one stuck behind a wall must not hold the player back.
+      if (bot) bot.away = true;
       const dx = leader && bot ? leader.x - bot.x : 0;
       const dy = leader && bot ? leader.y - bot.y : 0;
       const far = !this.stress && Math.hypot(dx, dy) > 24;
@@ -469,12 +544,20 @@ class GameScene extends Phaser.Scene {
         aimY: Math.sin(e.aim),
         action: e.action,
         health: e.health,
+        ready: e.ready,
         revive: e.health === 0 ? reviveProgress(e.aim) : 0,
       }));
     const own = net.view();
     if (own && net.slot !== undefined) {
       const revive = net.health === 0 ? reviveProgress(net.serverAim ?? 0) : 0;
-      views.push({ slot: net.slot, action: net.action, health: net.health, revive, ...own });
+      views.push({
+        slot: net.slot,
+        action: net.action,
+        health: net.health,
+        ready: net.ready,
+        revive,
+        ...own,
+      });
     }
     return views;
   }
@@ -562,7 +645,7 @@ class GameScene extends Phaser.Scene {
       ...views.map((hero) => ({
         key: hero.x + hero.y,
         paint: (depth: number) => {
-          this.drawAction(hero, hero.slot === ownSlot);
+          if (this.marks) this.drawAction(hero, hero.slot === ownSlot);
           if (hero.health === 0) this.drawRevive(hero);
           this.drawHero(hero, depth, time);
         },
@@ -572,7 +655,7 @@ class GameScene extends Phaser.Scene {
     drawables.sort((a, b) => a.key - b.key);
     for (const [order, drawable] of drawables.entries())
       drawable.paint(drawable.key + order / 1000);
-    this.drawExit();
+    this.drawStairs(views, own);
     this.drawDestination();
     this.banner.setText(
       announcement({
@@ -604,7 +687,7 @@ class GameScene extends Phaser.Scene {
     const goal = this.cleared()
       ? "  on the stairs"
       : level === 0
-        ? "  the surface: gather on the stairs to go down"
+        ? "  the surface: click the stairs to go down"
         : `  floor ${level}: ${this.exitOpen() ? "the stairs down are open" : "clear the packs"}`;
     this.hud.draw(this.ownState());
     this.icons.draw(this.ownState());
@@ -618,7 +701,7 @@ class GameScene extends Phaser.Scene {
   }
 
   private perf(): string {
-    const light = `sound ${this.audio.muted ? "off" : "on"} (M)  lighting ${this.scenery.lit ? "on" : "off"} (L)`;
+    const light = `warnings ${this.marks ? "on" : "off"} (T)  sound ${this.audio.muted ? "off" : "on"} (M)  lighting ${this.scenery.lit ? "on" : "off"} (L)`;
     const stats = this.meter.stats();
     if (!stats || !(this.stress || window.location.search.includes("perf"))) return light;
     return (
@@ -710,22 +793,47 @@ class GameScene extends Phaser.Scene {
     this.rings.strokeEllipse(at.x, at.y, 24, 12);
   }
 
-  /** A square on the floor: dim while packs are left, bright once the exit is open. */
-  private drawExit(): void {
-    const { exit } = this.room();
-    if (!exit) return;
+  /** At both stairs: the ring to gather in, in as many parts as heroes are needed, and a sign. */
+  private drawStairs(heroes: readonly HeroView[], own: HeroView | undefined): void {
+    const room = this.room();
     const open = this.exitOpen() || this.cleared();
-    const corners = vectors([
-      toScreen(exit.x - EXIT_RADIUS, exit.y - EXIT_RADIUS),
-      toScreen(exit.x + EXIT_RADIUS, exit.y - EXIT_RADIUS),
-      toScreen(exit.x + EXIT_RADIUS, exit.y + EXIT_RADIUS),
-      toScreen(exit.x - EXIT_RADIUS, exit.y + EXIT_RADIUS),
-    ]);
-    this.exit.clear();
-    this.exit.fillStyle(0x9bff3d, open ? 0.45 : 0.06);
-    this.exit.fillPoints(corners, true);
-    this.exit.lineStyle(2, 0x9bff3d, open ? 1 : 0.3);
-    this.exit.strokePoints(corners, true, true);
+    this.scenery.openStairs(open);
+    this.gather.clear();
+    const away = new Set(this.net?.roster.filter((p) => p.away).map((p) => p.slot));
+    // Offline there is no roster: the bots say themselves that they do not count.
+    const present = heroes.filter(
+      (hero) => !away.has(hero.slot) && !(!this.online && this.world.heroes[hero.slot]?.away),
+    );
+    for (const way of ["up", "down"] as const) {
+      const at = way === "up" ? room.up : room.exit;
+      const sign = this.signs[way];
+      const near = at && own && Math.hypot(own.x - at.x, own.y - at.y) < SIGN_RANGE;
+      sign.setVisible(!!near);
+      if (!at) continue;
+      const usable = way === "up" || open;
+      const party = gathering(at, present);
+      const middle = toScreen(at.x, at.y);
+      if (near)
+        sign
+          .setText(stairsSign(way, usable, party, !!own?.ready))
+          .setPosition(middle.x, middle.y + 62);
+      if (!usable) continue;
+      const color = way === "up" ? WAY_UP_COLOR : WAY_DOWN_COLOR;
+      const gap = party.needed > 1 ? 0.12 : 0;
+      for (let part = 0; part < party.needed; part++) {
+        const filled = part < party.here;
+        const points = Array.from({ length: 33 }, (_, i) => {
+          const share = (part + gap / 2 + ((1 - gap) * i) / 32) / party.needed;
+          const angle = (share - 0.25) * Math.PI * 2;
+          return toScreen(
+            at.x + Math.cos(angle) * EXIT_RADIUS,
+            at.y + Math.sin(angle) * EXIT_RADIUS,
+          );
+        });
+        this.gather.lineStyle(filled ? 6 : 3, color, filled ? 1 : near ? 0.6 : 0.35);
+        this.gather.strokePoints(vectors(points), false);
+      }
+    }
   }
 
   /** A ring on the floor in the player's colour, the figure, its aim and labels. */
@@ -735,6 +843,7 @@ class GameScene extends Phaser.Scene {
     if (!body || !g) return;
     const color = PLAYER_COLORS[hero.slot] ?? 0xffffff;
     const feet = toScreen(hero.x, hero.y);
+    feet.y -= stepHeight(this.room(), this.exitOpen() || this.cleared(), hero);
     // A circle on the floor looks like an ellipse twice as wide as high. Rings lie under
     // every body.
     const width = HERO_RADIUS * VIEW_SCALE * 2 * Math.SQRT2;
@@ -756,7 +865,8 @@ class GameScene extends Phaser.Scene {
       // Without WebGL there is no tint, and untinted cloth would make all heroes alike.
       .setVisible(this.scenery.possible);
     const reach = HERO_RADIUS * 2.5;
-    const aim = toScreen(hero.x + hero.aimX * reach, hero.y + hero.aimY * reach);
+    const tip = toScreen(hero.aimX * reach, hero.aimY * reach);
+    const aim = { x: feet.x + tip.x, y: feet.y + tip.y };
     g.setDepth(depth - 0.5);
     g.lineStyle(2, 0xffffff, 0.7);
     g.lineBetween(feet.x, feet.y, aim.x, aim.y);
@@ -798,10 +908,16 @@ class GameScene extends Phaser.Scene {
         }
       }
     }
-    if (room.exit) {
-      const at = minimapPoint(room.exit.x, room.exit.y, MINIMAP_WIDTH, room);
-      g.lineStyle(1, 0x9bff3d, 1);
-      g.strokeRect(at.x - 3, at.y - 3, 6, 6);
+    // An arrow head for each of the stairs, pointing the way they lead.
+    for (const [stairs, color, way] of [
+      [room.exit, WAY_DOWN_COLOR, 1],
+      [room.up, WAY_UP_COLOR, -1],
+    ] as const) {
+      if (!stairs) continue;
+      const { x, y } = minimapPoint(stairs.x, stairs.y, MINIMAP_WIDTH, room);
+      const wide = y - 3 * way;
+      g.fillStyle(color, 1).fillTriangle(x - 5, wide, x + 5, wide, x, y + 4 * way);
+      g.lineStyle(1, 0x000000, 1).strokeTriangle(x - 5, wide, x + 5, wide, x, y + 4 * way);
     }
     this.minimapGround?.destroy();
     if (this.textures.exists("minimap")) this.textures.remove("minimap");

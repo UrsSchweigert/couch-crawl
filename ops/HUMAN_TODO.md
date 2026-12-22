@@ -18,6 +18,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] Look at and listen to the asset gallery on the playtest site from time to time; the agent cannot judge audio by ear
 - [ ] Check the commercial-use terms of PixelLab and of each fal.ai model used (image, sound, music, speech) for a paid product
 - [ ] Before the game is sold: confirm that the account that generated the combat sound clips (ElevenLabs through fal.ai, 2026-11-11, `apps/game/public/assets/sfx/README.md`) was on a paid plan that allows commercial use
+- [ ] Before the game is sold: confirm that the fal.ai account and the terms of ElevenLabs and Ideogram allow commercial use of the fiend sounds and ability icons generated on 2026-12-22 (READMEs in `apps/game/public/assets/sfx/` and `icons/`)
 
 ## Needed for online play between computers (before the M1 gate)
 

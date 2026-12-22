@@ -1,6 +1,6 @@
 """Packs everything render.py wrote into one atlas and one normal atlas: with lighting on, Phaser
-draws everything that shares a texture in one call. Adds what needs no 3D: the soft shadow and
-the flames. Prints the size and the graphics memory it takes. Run: python3 tools/blender/pack.py"""
+draws everything that shares a texture in one call. Adds what needs no 3D: the soft
+shadows and the flames. Prints the size and the graphics memory it takes. Run: python3 tools/blender/pack.py"""
 import glob
 import json
 import os
@@ -41,6 +41,22 @@ def shade():
     return Image.fromarray(pixels)
 
 
+def cast():
+    """The shadow by daylight: from the foot away from the sun, which stands at the top left. Like
+    shade(), it adds up to an even band along a wall."""
+    y, x = np.mgrid[0:SIZE, 0:SIZE] + 0.5
+    dark = np.zeros((SIZE, SIZE))
+    steps = 9
+    for i in range(steps):
+        t = i / (steps - 1)
+        spread = ((x - FOOT[0] - 44 * t) / 20) ** 2 + ((y - FOOT[1] - 30 * t) / 11) ** 2
+        dark += (1 - 0.55 * t) * np.clip(np.exp(-spread / 2) - np.exp(-(2.6**2) / 2), 0, None)
+    pixels = np.zeros((SIZE, SIZE, 4), np.uint8)
+    pixels[..., :3] = (20, 22, 40)
+    pixels[..., 3] = np.round(255 * (1 - np.exp(-0.30 * dark)))
+    return Image.fromarray(pixels)
+
+
 def flame(frame):
     """Three nested tongues that sway in a loop of FLAMES frames; the foot is the ground point."""
     scale, turn = 4, 2 * np.pi * frame / FLAMES
@@ -76,7 +92,7 @@ def rendered(entry):
     for name in names:
         normal = Image.open(os.path.join(folder, name + "_n.png")).convert("RGBA")
         color = Image.open(os.path.join(folder, name + ".png")).convert("RGBA")
-        if name.startswith("floor"):
+        if name.startswith(("floor", "grass")):
             color = diamond(color)
         yield name, color, normal
         cloth = os.path.join(folder, name + "_c.png")
@@ -97,7 +113,7 @@ def main():
             for name, color, normal in rendered(entry):
                 add(name, color, normal)
     flat = Image.new("RGBA", (SIZE, SIZE), UP)
-    for name, color in [("shade", shade())] + [(f"flame{i}", flame(i)) for i in range(FLAMES)]:
+    for name, color in [("shade", shade()), ("cast", cast())] + [(f"flame{i}", flame(i)) for i in range(FLAMES)]:
         add(name, color, flat)
     items.sort(key=lambda i: (-i[1].height, i[0]))
 

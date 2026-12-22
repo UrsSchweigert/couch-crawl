@@ -1,8 +1,10 @@
+import { Button } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
   CLEARED_TICKS,
   EXIT_RADIUS,
   STAIR_TICKS,
+  STAIR_RADIUS,
   addHero,
   createWorld,
   generateFloor,
@@ -19,7 +21,7 @@ function surface(heroes: number): World {
 }
 
 function put(world: World, at: Point, ...slots: number[]): void {
-  for (const slot of slots) Object.assign(world.heroes[slot]!, { x: at.x, y: at.y });
+  for (const slot of slots) Object.assign(world.heroes[slot]!, { x: at.x, y: at.y, ready: true });
 }
 
 function run(world: World, ticks: number): void {
@@ -30,7 +32,7 @@ function run(world: World, ticks: number): void {
 function descend(world: World): void {
   world.packsSpawned = -1;
   world.enemies = [];
-  put(world, world.room.exit!, 0);
+  put(world, world.room.exit!, ...world.heroes.flatMap((h) => (h ? [h.slot] : [])));
   run(world, CLEARED_TICKS + 1);
 }
 
@@ -120,5 +122,18 @@ describe("the surface and the stairs", () => {
     put(world, world.room.exit!, 0);
     run(world, STAIR_TICKS + 1);
     expect(world.room.level).toBe(1);
+  });
+
+  it("takes a click, not a walk across, and forgets it on the way off", () => {
+    const world = surface(1);
+    const exit = world.room.exit!;
+    Object.assign(world.heroes[0]!, { x: exit.x, y: exit.y });
+    run(world, STAIR_TICKS + 2);
+    expect(world.room.level).toBe(0);
+    step(world, new Map([[0, { stickX: 0, stickY: 0, buttons: Button.Use }]]));
+    expect(world.heroes[0]!.ready).toBe(true);
+    Object.assign(world.heroes[0]!, { x: exit.x + STAIR_RADIUS + 20 });
+    step(world, new Map());
+    expect(world.heroes[0]!.ready).toBe(false);
   });
 });

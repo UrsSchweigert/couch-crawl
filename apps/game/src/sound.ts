@@ -4,7 +4,15 @@
  * allow nothing earlier), M mutes and is remembered, and buttons on the page click. Recorded
  * clips load then too; until one is there, or if it fails, the synthesised sound plays.
  */
-import { CLIP_FAMILIES, type ClipFamily, clipFamily, clipPath } from "./soundClips";
+import {
+  CALLS,
+  CLIP_FAMILIES,
+  type ClipFamily,
+  clipFamily,
+  clipPath,
+  type CueName,
+  isCall,
+} from "./soundClips";
 import { SoundWatcher, type SoundFrame } from "./soundEvents";
 import { renderSound, type SoundName } from "./soundSynth";
 
@@ -15,13 +23,15 @@ const VOLUME = 0.7;
 const REPEAT_SECONDS = 0.06;
 /** Roars are long: a pack of Boulderbacks roars once. */
 const ROAR_REPEAT_SECONDS = 1.2;
+/** A hundred fiends notice, wind up and strike: each kind is heard this often at most. */
+export const CALL_REPEAT_SECONDS = { notice: 1.5, windup: 0.5, attack: 0.15 } as const;
 /** Sounds at once; a further one is left out, so that a big fight does not become noise. */
 export const MAX_VOICES = 10;
 /** Of those, at most this many from fiends: the players' own sounds stay audible. */
 export const MAX_FIEND_VOICES = 6;
-const FIEND_SOUNDS: readonly SoundName[] = ["hit", "kill", "roar"];
+const FIEND_SOUNDS: readonly CueName[] = ["hit", "kill", "roar", ...CALLS];
 /** These are heard however full it is. */
-const VITAL_SOUNDS: readonly SoundName[] = ["hurt", "downed", "revived", "cleared", "over", "roar"];
+const VITAL_SOUNDS: readonly CueName[] = ["hurt", "downed", "revived", "cleared", "over", "roar"];
 const GESTURES = ["pointerdown", "keydown", "touchend"];
 /** The echo of a stone room: how long it rings, and how loud it is beside the sound itself. */
 const ECHO_SECONDS = 1.8;
@@ -92,13 +102,17 @@ export class GameAudio {
   }
 
   /** Plays one sound; nothing while muted or before the first gesture. */
-  play(name: SoundName, gain = 1, fiend?: number): void {
+  play(name: CueName, gain = 1, fiend?: number): void {
     const context = this.context;
     if (this.muted || !context || !this.output || context.state !== "running") return;
     const now = context.currentTime;
     const family = clipFamily(name, fiend);
     const key = family ?? name;
-    const repeat = name === "roar" ? ROAR_REPEAT_SECONDS : REPEAT_SECONDS;
+    const repeat = isCall(name)
+      ? CALL_REPEAT_SECONDS[name]
+      : name === "roar"
+        ? ROAR_REPEAT_SECONDS
+        : REPEAT_SECONDS;
     if (now - (this.started.get(key) ?? -Infinity) < repeat) return;
     const isFiend = FIEND_SOUNDS.includes(name);
     this.voices = this.voices.filter((voice) => voice.end > now);
@@ -106,25 +120,26 @@ export class GameAudio {
       if (this.voices.length >= MAX_VOICES) return;
       if (isFiend && this.voices.filter((v) => v.fiend).length >= MAX_FIEND_VOICES) return;
     }
-    this.started.set(key, now);
-
     let clip: AudioBuffer | undefined;
     let level = gain;
     if (family) {
       const { variants, gain: familyGain } = CLIP_FAMILIES[family];
       const turn = this.turns.get(family) ?? 0;
-      this.turns.set(family, turn + 1);
       clip = this.clips.get(clipPath(family, turn % variants));
+      this.turns.set(family, turn + 1);
       if (clip) level *= familyGain;
     }
+    const sound = clip ?? (isCall(name) ? undefined : this.buffer(context, name));
+    if (!sound) return;
+    this.started.set(key, now);
     const source = context.createBufferSource();
-    source.buffer = clip ?? this.buffer(context, name);
+    source.buffer = sound;
     const volume = context.createGain();
     volume.gain.value = level;
     source.connect(volume).connect(this.output);
     if (this.echo && this.reverb && name !== "click") volume.connect(this.reverb);
     source.start();
-    this.voices.push({ end: now + source.buffer.duration, fiend: isFiend });
+    this.voices.push({ end: now + sound.duration, fiend: isFiend });
   }
 
   toggleMute(): void {

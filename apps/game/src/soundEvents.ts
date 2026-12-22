@@ -3,8 +3,14 @@
  * knows in local and in online play, so the simulation and the protocol need no events. No
  * DOM or Phaser imports, so it is tested in Node.
  */
-import { Action, EnemyState, HERO_MAX_HEALTH } from "@couch-crawl/sim";
-import type { SoundName } from "./soundSynth";
+import {
+  Action,
+  CHARGE_HIT_DISTANCE,
+  EnemyState,
+  EnemyType,
+  HERO_MAX_HEALTH,
+} from "@couch-crawl/sim";
+import type { CueName } from "./soundClips";
 
 export interface SoundFrame {
   /** Anything that differs between floors, such as `room.walls`: a new floor is silent. */
@@ -28,10 +34,10 @@ export interface SoundFrame {
 }
 
 export interface Cue {
-  name: SoundName;
+  name: CueName;
   /** 0 to 1: how near it happened. */
   gain: number;
-  /** For `hit` and `kill`: the `EnemyType`, which has its own voice. */
+  /** For what a fiend does or suffers: its `EnemyType`, which has its own voice. */
   fiend?: number;
 }
 
@@ -42,6 +48,8 @@ const TEAM_GAIN = 0.35;
 
 /** Smaller gains are the slow recovery of resting, which makes no sound. */
 const HEAL_STEP = 5;
+/** A charge has hit a hero this near it; wider than the rule, as a client smooths positions. */
+const RAM_RANGE = CHARGE_HIT_DISTANCE * 2;
 
 const SKILL_ACTIONS: readonly number[] = [Action.BigSweep, Action.BackOff, Action.PepTalk];
 
@@ -63,7 +71,7 @@ export class SoundWatcher {
 
     // One cue per sound and fiend voice, as near as the nearest.
     const cues = new Map<string, Cue>();
-    const cue = (name: SoundName, gain = 1, fiend?: number): void => {
+    const cue = (name: CueName, gain = 1, fiend?: number): void => {
       const key = `${name} ${fiend ?? ""}`;
       if (gain <= (cues.get(key)?.gain ?? 0)) return;
       cues.set(key, fiend === undefined ? { name, gain } : { name, gain, fiend });
@@ -100,9 +108,34 @@ export class SoundWatcher {
       if (!was || was.state === EnemyState.Dying) continue;
       if (enemy.state === EnemyState.Dying) cue("kill", near(enemy), enemy.type);
       else if (enemy.health > 0 && enemy.health < was.health) cue("hit", near(enemy), enemy.type);
+      if (enemy.state === EnemyState.Dying) continue;
+      if (was.state === EnemyState.Spawning && enemy.state !== EnemyState.Spawning)
+        cue("notice", near(enemy), enemy.type);
+      if (enemy.state === EnemyState.Windup && was.state !== EnemyState.Windup)
+        cue("windup", near(enemy), enemy.type);
+      // A windup that ends unhurt was carried out; a hurt one was most likely interrupted.
+      // A Boulderback's ends in its charge, and its attack is heard where that hits.
+      if (
+        was.state === EnemyState.Windup &&
+        enemy.state === EnemyState.Recover &&
+        enemy.type !== EnemyType.Boulderback &&
+        enemy.health >= was.health
+      )
+        cue("attack", near(enemy), enemy.type);
       // Only a Boulderback charges.
       if (enemy.state === EnemyState.Charge && was.state !== EnemyState.Charge)
         cue("roar", near(enemy));
+    }
+    const charging = frame.enemies.filter(
+      (e) =>
+        e.type === EnemyType.Boulderback &&
+        (e.state === EnemyState.Charge || enemies.get(e.id)?.state === EnemyState.Charge),
+    );
+    for (const hero of frame.heroes) {
+      const was = heroes.get(hero.slot);
+      if (!was || hero.health >= was.health) continue;
+      if (charging.some((e) => Math.hypot(e.x - hero.x, e.y - hero.y) <= RAM_RANGE))
+        cue("attack", near(hero), EnemyType.Boulderback);
     }
 
     if (frame.gold > before.gold) cue("coin");

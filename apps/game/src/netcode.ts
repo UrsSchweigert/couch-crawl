@@ -82,6 +82,8 @@ export class ClientNet {
   floor: FloorState | undefined;
   health = 100;
   action = 0;
+  /** The server counts the own hero in at the stairs. */
+  ready = false;
   exitOpen = false;
   cleared = false;
   goingUp = false;
@@ -233,6 +235,7 @@ export class ClientNet {
     this.serverAim = server.aim;
     this.health = server.health;
     this.action = server.action;
+    this.ready = server.ready ?? false;
     const drawn = this.view();
     const ack = snapshot.ackSeq;
     const dodge = (ack === undefined ? undefined : this.dodges.get(ack)) ?? NO_DODGE;

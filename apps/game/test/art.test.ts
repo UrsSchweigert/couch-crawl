@@ -1,6 +1,23 @@
-import { Action, DYING_TICKS, ENEMY_KINDS, EnemyState, EnemyType } from "@couch-crawl/sim";
+import {
+  Action,
+  DYING_TICKS,
+  ENEMY_KINDS,
+  EnemyState,
+  EnemyType,
+  SWING,
+  TICK_SECONDS,
+} from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
-import { CLIPS, enemyPose, facing, frameName, heroPose, newEnemy, newHero } from "../src/anim";
+import {
+  CLIPS,
+  SWING_MS,
+  enemyPose,
+  facing,
+  frameName,
+  heroPose,
+  newEnemy,
+  newHero,
+} from "../src/anim";
 
 describe("sprite directions", () => {
   it("face the way somebody aims on screen", () => {
@@ -41,19 +58,33 @@ describe("the Warrior's picture", () => {
     expect(frames.size).toBe(CLIPS.warrior.run);
   });
 
-  it("starts a Swing at the strike and ends it within a quarter second", () => {
+  it("pulls back for a blink, strikes, and ends a Swing before the next one", () => {
     const memory = newHero(100, 100);
     const swing = { ...still, action: Action.Swing };
-    expect(heroPose(memory, swing, 1000)).toMatchObject({ clip: "swing", index: 0, direction: 2 });
-    expect(heroPose(memory, swing, 1200).index).toBeGreaterThan(3);
-    expect(heroPose(memory, swing, 1250).clip).toBe("idle");
+    const at = (t: number, hero = still) => heroPose(memory, hero, 1000 + t);
+    expect(at(0, swing)).toMatchObject({ clip: "swing", index: 0, direction: 2 });
+    expect(at(40, swing).index).toBe(1);
+    expect(at(150, swing).index).toBe(4);
+    // The simulation's action is over after 200 ms; the follow-through is not.
+    expect(at(230)).toMatchObject({ clip: "swing", index: 5 });
+    expect(at(SWING_MS - 1)).toMatchObject({ clip: "swing", index: CLIPS.warrior.swing - 1 });
+    expect(at(SWING_MS).clip).toBe("idle");
+    expect(SWING_MS).toBeLessThan(SWING.cooldown * TICK_SECONDS * 1000);
+  });
+
+  it("breaks off the recovery, but not the blow, to walk on", () => {
+    const memory = newHero(100, 100);
+    heroPose(memory, { ...still, action: Action.Swing }, 1000);
+    const step = (x: number, t: number) => heroPose(memory, { ...still, x }, 1000 + t).clip;
+    expect(step(103, 150)).toBe("swing");
+    expect(step(106, 260)).toBe("run");
   });
 
   it("turns once round for the sweep", () => {
     const memory = newHero(100, 100);
     const sweep = { ...still, action: Action.BigSweep };
     const seen = new Set<number>();
-    for (let t = 0; t < 230; t += 8) seen.add(heroPose(memory, sweep, 1000 + t).direction);
+    for (let t = 0; t < 200; t += 8) seen.add(heroPose(memory, sweep, 1000 + t).direction);
     expect(seen.size).toBe(8);
   });
 

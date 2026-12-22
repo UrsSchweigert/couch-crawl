@@ -3,6 +3,8 @@ round shield, broad sword, cloak. An original design. Built from parts on joints
 moved by the formulas below (D18: the hero's motion is written in code). Cloth is rendered a
 second time by itself, in white, and tinted with the player's colour in the game."""
 
+from mathutils import Quaternion
+
 STEEL, BRASS, LEATHER, DARK = (0.23, 0.245, 0.28), (0.45, 0.26, 0.06), (0.20, 0.105, 0.05), (0.05, 0.045, 0.05)
 UNDER = (0.10, 0.09, 0.09)
 # Grey on the figure, so that no white fringe shows round the tinted cloth; white by itself.
@@ -159,8 +161,30 @@ def way(x, y, z):
     return Vector((x, y, z)).normalized()
 
 
-def pose(model, clip, t):
-    """`t` is 0 to 1 through the clip."""
+def level(degrees, z):
+    """A direction at an angle from straight ahead, growing from the figure's right to its left."""
+    a = math.radians(degrees)
+    return way(math.sin(a), -math.cos(a), z)
+
+
+# The blow, from the right hip's side all the way round to behind the left: a short pull-back,
+# four frames of strike, a held follow-through, two frames of recovery. Each is twist, lean, then
+# angle and height of the upper arm, the forearm and the sword, the sword's size and the stride.
+SWING = (
+    (-0.80, -0.14, (-105, 0.30), (-150, 0.50), (-165, 0.70), 1.10, 0.2),
+    (-0.40, 0.12, (-85, 0.12), (-92, 0.15), (-105, 0.20), 1.25, 0.7),
+    (0.05, 0.28, (-48, 0.00), (-38, 0.02), (-38, 0.05), 1.30, 1.0),
+    (0.45, 0.34, (-18, -0.05), (15, 0.00), (30, 0.00), 1.30, 1.0),
+    (0.80, 0.36, (8, -0.18), (58, -0.05), (92, 0.00), 1.30, 1.0),
+    (1.00, 0.32, (20, -0.35), (88, -0.15), (142, 0.10), 1.20, 0.9),
+    (0.55, 0.16, (0, -0.70), (52, -0.25), (78, 0.45), 1.05, 0.5),
+    (0.15, 0.05, (-40, -1.30), (-5, -0.65), (5, 0.70), 1.00, 0.2),
+)
+
+
+def pose(model, clip, t, camera=None):
+    """`t` is 0 to 1 through the clip; `camera` is the way to the viewer in the figure's space, for
+    a clip that turns the flat of the blade towards it."""
     j, rest, cloak = model
     turn = 2 * math.pi * t
     s, c = math.sin(turn), math.cos(turn)
@@ -171,6 +195,7 @@ def pose(model, clip, t):
     arm_l = [way(0.55, -0.05, -0.83), way(0.25, -0.75, -0.55), way(0.55, -0.80, 0.20)]
     arm_r = [way(-0.55, 0.0, -0.83), way(-0.25, -0.75, -0.55), way(-0.30, -0.75, 0.58)]
     cape = (0.0, 0.05, turn, 0.0)
+    size = 1.0
 
     if clip == "idle":
         hips["bob"] = 0.012 * s
@@ -183,21 +208,20 @@ def pose(model, clip, t):
         cape = (0.55, 0.7, 2 * turn, 0.0)
         head = -0.12
     elif clip == "swing":
-        # The blow lands at once: the first frame is the strike, the rest follows through.
-        keys = [  # twist, lean, upper arm, forearm, sword
-            (-0.55, 0.10, (-0.75, -0.55, 0.30), (-0.45, -0.85, 0.20), (-0.75, -0.55, 0.40)),
-            (0.05, 0.28, (-0.35, -0.90, 0.00), (-0.05, -1.00, -0.05), (-0.10, -1.00, 0.02)),
-            (0.60, 0.30, (-0.05, -0.90, -0.35), (0.50, -0.80, -0.25), (0.75, -0.65, -0.10)),
-            (0.75, 0.22, (-0.10, -0.75, -0.60), (0.60, -0.65, -0.40), (0.95, -0.20, -0.20)),
-            (0.45, 0.12, (-0.40, -0.40, -0.80), (0.10, -0.85, -0.45), (0.45, -0.85, 0.20)),
-            (0.12, 0.03, (-0.55, -0.10, -0.83), (-0.20, -0.80, -0.55), (-0.15, -0.85, 0.50)),
-        ]
-        twist, lean, upper, lower, blade = keys[round(t * (len(keys) - 1))]
-        hips.update(twist=twist, lean=lean, bob=-0.05 * lean / 0.3)
-        arm_r = [way(*upper), way(*lower), way(*blade)]
-        arm_l = [way(0.70, 0.15, -0.70), way(0.55, -0.55, -0.55), way(0.85, -0.45, 0.20)]
-        legs = {"l": [0.45, 0.35], "r": [-0.35, 0.25]}
-        cape = (0.35 * (1 - t), 0.5, turn, 0.0)
+        twist, lean, upper, lower, blade, big, stride = SWING[round(t * (len(SWING) - 1))]
+        hips.update(twist=twist, lean=lean, bob=-0.09 * stride)
+        head = -0.5 * lean
+        # Seen end on a sword is a dot: away from the viewer it points up, towards them down.
+        angle, high = blade
+        ahead = level(angle, 0).dot(Vector((camera.x, camera.y, 0)).normalized())
+        high = mix(high, -0.45, ahead) if ahead > 0 else high - 0.65 * ahead
+        arm_r = [level(*upper), level(*lower), level(angle, high)]
+        size = big
+        back = ease(t * 2)
+        arm_l = [way(0.70, mix(-0.35, 0.45, back), -0.65), way(0.55, mix(-0.75, 0.05, back), -0.60),
+                 way(0.85, mix(-0.55, 0.10, back), 0.25)]
+        legs = {"l": [0.75 * stride, 0.15 + 0.55 * stride], "r": [-0.60 * stride, 0.05 + 0.25 * stride]}
+        cape = (0.55 * math.sin(math.pi * min(1.0, t * 1.2)), 0.7, turn, 0.0)
     elif clip == "down":
         # Sinks to one knee, the sword's point on the floor, the head hanging.
         k = ease(t * 1.15)
@@ -222,6 +246,16 @@ def pose(model, clip, t):
         q_lower = out.rotation_difference(lower)
         # The sword points along -Y at rest, the face of the shield along +Z.
         q_hand = (Vector((0, -1, 0)) if side == "r" else Vector((0, 0, 1))).rotation_difference(held)
+        if side == "r" and camera is not None:
+            # Rolled about its length until the flat of the blade faces the viewer.
+            flat = q_hand @ Vector((1, 0, 0))
+            wanted = (camera - camera.dot(held) * held).normalized()
+            if wanted.dot(flat) < 0:
+                wanted = -wanted
+            q_hand = Quaternion(held, math.atan2(flat.cross(wanted).dot(held), flat.dot(wanted))) @ q_hand
+            j["hand.r"].scale = (size,) * 3
+        elif side == "r":
+            j["hand.r"].scale = (1, 1, 1)
         j["upper." + side].rotation_quaternion = chest.inverted() @ q_upper
         j["lower." + side].rotation_quaternion = q_upper.inverted() @ q_lower
         j["hand." + side].rotation_quaternion = q_lower.inverted() @ q_hand
@@ -240,12 +274,15 @@ def render_entry(entry, out, only):
     others = [o for o in objs if o.type == "MESH" and not o.get("cloth")]
     for clip, count in entry["animations"].items():
         for i in range(count):
-            pose(model, clip, i / (count if clip in ("idle", "run") else count - 1))
+            t = i / (count if clip in ("idle", "run") else count - 1)
+            pose(model, clip, t, Vector(VIEW) if clip == "swing" else None)
             for d_ in range(entry["directions"]):
                 name = f"{entry['id']}_{clip}_{d_}_{i:02d}"
                 if only and not only.fullmatch(name):
                     continue
                 turner.rotation_euler = (0, 0, math.radians(45 + 45 * d_))
+                if clip == "swing":
+                    pose(model, clip, t, turned(z=-math.radians(45 + 45 * d_)) @ Vector(VIEW))
                 colour_shot(os.path.join(out, name + ".png"), entry["samples"])
                 normal_shot(os.path.join(out, name + "_n.png"), 8)
                 for o in cloths:

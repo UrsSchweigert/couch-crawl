@@ -79,7 +79,9 @@ export function wallFrame(
 ): string {
   const mask = wallMask(room, column, row, doorCells);
   if (mask === 0) return "pillar";
-  if (mask !== ALONG_X && mask !== ALONG_Y) return `wall${mask}`;
+  // Above ground the walls have come down to all heights; only corners and ends still stand.
+  const kind = room.level === 0 ? "ruin" : "wall";
+  if (mask !== ALONG_X && mask !== ALONG_Y) return `${kind}${mask}`;
   const alongX = mask === ALONG_X;
   const cell = row * room.columns + column;
   const step = alongX ? 1 : room.columns;
@@ -87,6 +89,7 @@ export function wallFrame(
   if (doorCells.has(cell + step)) return `jamb${axis}0`;
   if (doorCells.has(cell - step)) return `jamb${axis}1`;
   const [along, across] = alongX ? [column, row] : [row, column];
+  if (room.level === 0) return `ruin${axis}${along % WALL_RUN}`;
   const run = Math.floor(along / WALL_RUN);
   return `wall${axis}${along % WALL_RUN}${chance(room, run, across, alongX ? 2 : 3) < 0.5 ? "a" : "b"}`;
 }
@@ -143,6 +146,8 @@ const before = (face: Face, out: number, along = 0): Point =>
 /** Braziers in two opposite corners of most chambers, and torches on the walls between. */
 export function fires(room: Room): Fire[] {
   const found: Fire[] = [];
+  // Above ground it is day.
+  if (room.level === 0) return found;
   const isOpen = openIn(room);
   const solid = (c: number, r: number): boolean => !isOpen(c, r);
   for (let r = 2; r < room.rows - 2; r++) {
@@ -247,7 +252,10 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
       found.push({ ...at, frame: pick(kinds, chance(room, column, row, 13)), flat: true });
     }
   }
-  // Nothing lies or stands where a barrel, a crate or a trap is.
+  // Nothing lies or stands where a barrel, a crate, a trap or a staircase is.
   const taken = [...room.containers, ...room.traps];
-  return found.filter((d) => d.cell !== undefined || far(d, taken, tile * 1.6));
+  const stairs = [room.exit, room.up].filter((at) => at !== undefined);
+  return found.filter(
+    (d) => d.cell !== undefined || (far(d, taken, tile * 1.6) && far(d, stairs, tile * 2.6)),
+  );
 }

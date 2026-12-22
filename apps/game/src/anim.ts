@@ -6,7 +6,7 @@ import { Action, DYING_TICKS, ENEMY_KINDS, EnemyState, EnemyType } from "@couch-
 
 /** Frames of every clip, as rendered (tools/art/manifest.json; a test keeps them equal). */
 export const CLIPS = {
-  warrior: { idle: 4, run: 8, swing: 6, down: 4 },
+  warrior: { idle: 4, run: 8, swing: 8, down: 4 },
   mudling: { walk: 8, attack: 8, die: 4 },
   puffcap: { walk: 8, attack: 8, die: 4 },
   boulderback: { walk: 8, attack: 8, charge: 4, die: 4 },
@@ -74,7 +74,24 @@ export function walk(
   return Math.floor((steps.walked / STRIDE[figure]) * 8) % 8;
 }
 
-export const SWING_MS = 230;
+/**
+ * Milliseconds of each frame of a Swing: a short pull-back, four frames of strike, the
+ * follow-through held for weight, two frames of recovery.
+ */
+const SWING_FRAMES = [35, 25, 25, 30, 45, 80, 70, 60];
+export const SWING_MS = SWING_FRAMES.reduce((sum, ms) => sum + ms, 0);
+/** From here on the blow is over: a hero who walks on breaks off the recovery. */
+const RECOVERY_MS = 240;
+/** The Big Sweep turns once round, the blade held out as in the middle of the strike. */
+const SWEEP_MS = 200;
+const SWEEP_FRAME = 3;
+
+function swingFrame(since: number): number {
+  let end = 0;
+  const index = SWING_FRAMES.findIndex((ms) => since < (end += ms));
+  return index < 0 ? SWING_FRAMES.length - 1 : index;
+}
+
 const IDLE_MS = 260;
 const FALL_MS = 120;
 
@@ -113,8 +130,8 @@ export interface HeroNow {
 }
 
 /**
- * A Swing hits the moment it is pressed, so the picture starts at the strike. The sweep turns
- * once round. A running hero faces where they run, a standing or striking one where they aim.
+ * A Swing hits the moment it is pressed, so the picture pulls back for two screen frames only
+ * and strikes. The sweep turns once round. A running hero faces where they run, a standing or striking one where they aim.
  */
 export function heroPose(memory: HeroMemory, hero: HeroNow, now: number): Pose {
   const step = walk(memory, "warrior", hero.x, hero.y, now);
@@ -133,15 +150,14 @@ export function heroPose(memory: HeroMemory, hero: HeroNow, now: number): Pose {
   memory.downAt = undefined;
 
   const since = now - memory.struckAt;
-  if (since < SWING_MS) {
-    const share = since / SWING_MS;
-    const spin = hero.action === Action.BigSweep ? Math.floor(share * 8) : 0;
+  const walksOn = step !== undefined && since >= RECOVERY_MS;
+  if (since < SWING_MS && !walksOn) {
     memory.direction = hero.aim;
-    return {
-      clip: "swing",
-      direction: (hero.aim + spin) % 8,
-      index: Math.floor(share * CLIPS.warrior.swing),
-    };
+    if (hero.action === Action.BigSweep && since < SWEEP_MS) {
+      const direction = (hero.aim + Math.floor((since / SWEEP_MS) * 8)) % 8;
+      return { clip: "swing", direction, index: SWEEP_FRAME };
+    }
+    return { clip: "swing", direction: hero.aim, index: swingFrame(since) };
   }
   if (step === undefined) memory.heading = hero.heading;
   if (step !== undefined) {

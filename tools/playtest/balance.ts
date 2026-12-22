@@ -20,6 +20,7 @@ import {
   SHOT_RADIUS,
   SKILLS,
   SWARM_PACK,
+  STAIR_RADIUS,
   TICK_RATE,
   addHero,
   createWorld,
@@ -440,7 +441,13 @@ export function play(options: Options): Run {
           goal = left.sort((a, b) => ways.length(hero, a) - ways.length(hero, b))[0];
         }
       }
-      inputs.set(hero.slot, decide(world, hero, bots[hero.slot]!, profile, ways, goal));
+      const input = decide(world, hero, bots[hero.slot]!, profile, ways, goal);
+      // Arrived at the open stairs: click them, letting go every other tick.
+      const { exit } = room;
+      if (world.exitOpen && exit && Math.hypot(hero.x - exit.x, hero.y - exit.y) <= STAIR_RADIUS) {
+        if (tick % 2 === 0) input.buttons |= Button.Use;
+      }
+      inputs.set(hero.slot, input);
       before[hero.slot] = hero.potionCooldown;
     }
     step(world, inputs);

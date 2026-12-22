@@ -3,7 +3,7 @@ import { readdirSync } from "node:fs";
 import { Action, EnemyState, EnemyType } from "@couch-crawl/sim";
 import manifest from "../../../tools/audio/manifest.json" with { type: "json" };
 import { checkAll, measure, problems } from "../../../tools/audio/loudness";
-import { GameAudio, MAX_FIEND_VOICES, MAX_VOICES } from "../src/sound";
+import { CALL_REPEAT_SECONDS, GameAudio, MAX_FIEND_VOICES, MAX_VOICES } from "../src/sound";
 import { CLIP_FAMILIES, type ClipFamily, clipFamily, clipPath } from "../src/soundClips";
 import { HEARING_RANGE, SoundWatcher, type SoundFrame } from "../src/soundEvents";
 import { SOUND_NAMES, renderSound } from "../src/soundSynth";
@@ -95,6 +95,22 @@ describe("sound events", () => {
     const charging = { ...rock, state: EnemyState.Charge };
     expect(heard({ enemies: [charging] }, { enemies: [rock] })).toEqual(["roar"]);
     expect(heard({}, { enemies: [charging] })).toEqual([]);
+  });
+
+  it("hears a fiend notice, wind up and strike", () => {
+    const at = (state: number, health = 1) => ({ enemies: [{ ...enemy, state, health }] });
+    expect(heard(at(EnemyState.Walk), at(EnemyState.Spawning))).toEqual(["notice"]);
+    expect(heard(at(EnemyState.Windup), at(EnemyState.Walk))).toEqual(["windup"]);
+    expect(heard(at(EnemyState.Recover), at(EnemyState.Windup))).toEqual(["attack"]);
+    // Interrupted: hurt as the windup ends.
+    expect(heard(at(EnemyState.Recover, 0.5), at(EnemyState.Windup))).toEqual(["hit"]);
+  });
+
+  it("hears a Boulderback strike only where its charge hits", () => {
+    const rock = { ...enemy, type: EnemyType.Boulderback, state: EnemyState.Charge };
+    const before = { enemies: [rock] };
+    expect(heard({ heroes: [{ ...hero, health: 60 }, mate] }, before)).toEqual(["attack", "hurt"]);
+    expect(heard({ enemies: [{ ...rock, state: EnemyState.Recover }] }, before)).toEqual([]);
   });
 
   it("notices changes of live objects that the caller reuses", () => {
@@ -318,6 +334,28 @@ describe("clips", () => {
     context.currentTime = 10;
     audio.play("hit", 1, EnemyType.Mudling);
     expect(played).toHaveLength(MAX_VOICES + 2);
+  });
+
+  it("says nothing for a call without its clip, and rarely with one", async () => {
+    const silent = setup();
+    silent.make();
+    silent.press("KeyW");
+    await loaded();
+    const { make, played, press, context } = setup(bytes);
+    const audio = make();
+    press("KeyW");
+    await loaded();
+    for (let i = 0; i < 10; i++) {
+      context.currentTime = i * 0.1;
+      audio.play("notice", 1, EnemyType.Puffcap);
+    }
+    expect(CALL_REPEAT_SECONDS.notice).toBeGreaterThan(0.9);
+    expect(played).toEqual([clipPath("puffcap-notice", 0)]);
+    const other = silent.make();
+    silent.press("KeyW");
+    await loaded();
+    other.play("windup", 1, EnemyType.Mudling);
+    expect(silent.played).toHaveLength(0);
   });
 
   it("stays silent while muted", async () => {

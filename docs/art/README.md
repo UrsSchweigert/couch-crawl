@@ -35,7 +35,7 @@ python3 tools/blender/pack.py                                    # apps/game/pub
 - **Figures** are separate solid parts on joints, moved by formulas. Frames are named `<id>_<clip>_<direction>_<index>`; `apps/game/src/anim.ts` picks them from the snapshot (state, action, movement), so nothing in the simulation or protocol changed.
 - **Player colour.** A hero's cloth (comb, shoulder caps, surcoat, shield, cloak) is rendered a second time by itself in white (`..._c`) and drawn over the figure, tinted.
 - **Fiends** wear hues the crypt does not have, with a pale rim and glowing eyes: a teal Mudling (small and wide), a violet Puffcap (tall under a crooked bell cap), an indigo Boulderback with cyan crystals and a bone brow (big and low).
-- **Timing.** A Swing's picture starts at the strike and lasts 230 ms. A windup raises early and holds; the strike frames play at the start of the recovery, on the hit.
+- **Timing.** A Swing hits when it is pressed, so its picture pulls back for 35 ms only, strikes in four frames, holds the follow-through and recovers: 370 ms in all, less than the 500 ms between blows; walking on cuts the recovery. The flat of the blade is turned towards the camera in every direction, and the arc effect runs with the blade, from the hero's right to the left. A windup raises early and holds; the strike frames play at the start of the recovery, on the hit.
 
 ## Biomes and their life
 
@@ -66,6 +66,12 @@ The floor is a patch of five by five tiles whose flagstones lie across the edges
 A wall or door turns see-through only if its sprite covers the own hero's figure (`seeThrough.ts`); what hangs on it fades with it.
 
 The room is almost dark (ambient) beyond the own hero's light. Braziers in corners and torches on walls make their own pools and are not placed by doors. With lighting off (L, or a slow machine) there is no light radius.
+
+## Floor 0 and the stairs
+
+Floor 0 is a walled yard above ground in warm afternoon light (`surface.py`, `apps/game/src/surface.ts`): meadow, an old paved way to the stairs, walls come down to all heights, and trees, bushes and rocks around it. There is no light radius: a bright sky colour and one sun at the top left of the view (`SKY`, `SUN` in `scenery.ts`), and shadows (`cast`) fall away from it. Trees stay well away from the walls on the viewer's side, or they would hide the yard.
+
+The stairs (`stairs.py`, `apps/game/src/stairs.ts`) stop nobody; figures are drawn higher or lower on them. The way down is a long opening, under an iron grate and dim while packs guard it, open with a green light and rising motes after. The way up climbs to an archway full of daylight. A ring marks where to stand, in as many parts as heroes are needed, one lit for each who is there; a sign close by says the same. On the minimap an arrow head points down (green) or up (gold).
 
 ## Decoration of the crypt
 

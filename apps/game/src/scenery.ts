@@ -8,12 +8,15 @@ import { doorLeaf, type Door, type Point, type Room } from "@couch-crawl/sim";
 import { sprite } from "./art";
 import { type Fire, decorations, fires, floorFrame, floorShade, wallFrame } from "./decor";
 import { DOOR_HALF, WALL_HALF, hidesHero } from "./seeThrough";
+import { OUTSIDE, isTree, meadowFrame, surfaceDecorations } from "./surface";
 import { VIEW_SCALE, toScreen } from "./view";
 import { isDrawn } from "./wallShape";
 
 export const FLOOR_DEPTH = -10;
 /** On the floor, but under every mark and ring: stains and litter, then soft shadows. */
 export const LITTER_DEPTH = FLOOR_DEPTH + 0.2;
+/** Steps lie under every figure and mark; only the archway of the stairs up stands. */
+const STAIRS_DEPTH = FLOOR_DEPTH + 0.3;
 const SHADE_DEPTH = FLOOR_DEPTH + 0.4;
 /**
  * Halos and embers lie over the whole room, like glare: together they are one draw call, while
@@ -24,8 +27,29 @@ const GLARE_DEPTH = 40000;
 const AMBIENT = 0x11141f;
 const AMBIENT_OFF = 0xffffff;
 /** How far the own hero sees, on screen. */
-const HERO_LIGHT_RADIUS = 620;
+const HERO_LIGHT_RADIUS = 465;
 const HERO_LIGHT_COLOR = 0xffdcb4;
+const HERO_LIGHT = {
+  x: 0,
+  y: 0,
+  radius: HERO_LIGHT_RADIUS,
+  color: HERO_LIGHT_COLOR,
+  intensity: 1.6,
+  height: 180,
+};
+/**
+ * Floor 0 lies in a warm late afternoon: a bright sky, and instead of the hero's light a sun that
+ * stands at the top left of whatever is in view.
+ */
+const SKY = 0xa8a8ac;
+const SUN = { x: -1500, y: -500, radius: 5200, color: 0xffdca4, intensity: 1.35, height: 1500 };
+const UNLIT_SURFACE_TINT = 0xfff0dc;
+/** A light over the open stairs down, and daylight from the archway of the stairs up. */
+const WAY_DOWN = { color: 0xc6ff6a, radius: 230, intensity: 1.0, height: 60 };
+const WAY_UP = { color: 0xffdc9a, radius: 250, intensity: 1.15, height: 70 };
+/** World units from the middle of the stairs up to their archway, and half its width. */
+const ARCH_BACK = 25;
+const ARCH_HALF = 24;
 /** Unlit sprites are flat and bright; the room is toned down so the figures stand out. */
 const UNLIT_ROOM_TINT = 0x74748a;
 /** The stone is darker than rendered: the dark should feel deep. */
@@ -161,6 +185,18 @@ export class Scenery {
   private readonly cloths: Phaser.GameObjects.Image[] = [];
   private burning: Burning[] = [];
   private heroLight: Phaser.GameObjects.Light | undefined;
+  /** The stairs down of this floor, with what shows that they are open. */
+  private wayDown:
+    | {
+        image: Phaser.GameObjects.Image;
+        light: Phaser.GameObjects.Light;
+        halo: Phaser.GameObjects.Image;
+        motes: Phaser.GameObjects.Particles.ParticleEmitter;
+        open: boolean;
+      }
+    | undefined;
+  private wayUp: Phaser.GameObjects.Light | undefined;
+  private trees: Phaser.GameObjects.Image[] = [];
   /** False without WebGL: no lighting and no tint. */
   readonly possible: boolean;
 
@@ -180,6 +216,14 @@ export class Scenery {
   build(room: Room): void {
     for (const block of this.blocks.values()) for (const thing of block.things) thing.destroy();
     for (const { light } of this.burning) this.scene.lights.removeLight(light);
+    for (const light of [this.wayDown?.light, this.wayUp]) {
+      if (light) this.scene.lights.removeLight(light);
+    }
+    this.wayDown?.halo.destroy();
+    this.wayDown?.motes.destroy();
+    this.wayDown = undefined;
+    this.wayUp = undefined;
+    this.trees = [];
     this.blocks = new Map();
     this.tiles.length = 0;
     this.burning = [];
@@ -191,12 +235,18 @@ export class Scenery {
     this.walls(room);
     const lights = fires(room);
     for (const fire of lights) this.light(fire);
-    for (const thing of decorations(room, lights)) {
+    const things = this.outdoors ? surfaceDecorations(room) : decorations(room, lights);
+    for (const thing of things) {
       const { frame, x, y, flat, cell } = thing;
       if (cell !== undefined) this.hang(frame, thing, cell);
-      else this.tile(frame, x, y, flat ? LITTER_DEPTH : x + y);
-      if (!flat && cell === undefined) this.shade(x, y).setScale(0.6);
+      else {
+        const image = this.tile(frame, x, y, flat ? LITTER_DEPTH : x + y);
+        if (isTree(frame)) this.trees.push(image);
+      }
+      if (!flat && cell === undefined) this.shade(x, y).setScale(isTree(frame) ? 1.7 : 0.6);
     }
+    this.stairs(room);
+    for (const { shadow } of this.figures.values()) shadow.setFrame(this.shadeFrame());
     this.setLit(this.lit);
   }
 
@@ -226,9 +276,90 @@ export class Scenery {
     return image;
   }
 
+  /** Floor 0, under the open sky. */
+  private get outdoors(): boolean {
+    return this.room?.level === 0;
+  }
+
+  /** Under the sun shadows are long. */
+  private shadeFrame(): string {
+    return this.outdoors ? "cast" : "shade";
+  }
+
   /** A soft shadow where something meets the floor. */
   private shade(x: number, y: number): Phaser.GameObjects.Image {
-    return this.tile("shade", x, y, SHADE_DEPTH);
+    return this.tile(this.shadeFrame(), x, y, SHADE_DEPTH);
+  }
+
+  /** Both stairs. Those down are barred until openStairs(). */
+  private stairs(room: Room): void {
+    const { exit, up } = room;
+    if (exit) {
+      const image = this.tile("stairsShut", exit.x, exit.y, STAIRS_DEPTH);
+      const at = toScreen(exit.x, exit.y);
+      const { radius, color, intensity, height } = WAY_DOWN;
+      const light = this.scene.lights.addLight(at.x, at.y, radius, color, intensity, height);
+      const halo = this.scene.add
+        .image(at.x, at.y + 6, "glow")
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(color)
+        .setAlpha(0.3)
+        .setScale(1.7, 0.85)
+        .setDepth(STAIRS_DEPTH + 0.05);
+      const motes = this.scene.add
+        .particles(at.x, at.y, "glow", {
+          x: { min: -70, max: 70 },
+          y: { min: -22, max: 22 },
+          lifespan: { min: 900, max: 1700 },
+          speedY: { min: -46, max: -20 },
+          scale: { start: 0.07, end: 0 },
+          alpha: { start: 0.9, end: 0 },
+          tint: [0xe6ffb0, 0xc6ff6a],
+          frequency: 110,
+          blendMode: "ADD",
+        })
+        .setDepth(exit.x + exit.y);
+      this.wayDown = { image, light, halo, motes, open: true };
+      this.openStairs(false);
+    }
+    if (up) {
+      this.tile("stairsUp", up.x, up.y, STAIRS_DEPTH);
+      const back = { x: up.x, y: up.y - ARCH_BACK };
+      const arch = this.tile("stairsArch", up.x, up.y, back.x + back.y);
+      // It fades like a wall when it stands before the own hero.
+      const cell = Math.floor(back.y / room.tile) * room.columns + Math.floor(back.x / room.tile);
+      const piece: Upright = { ...back, half: ARCH_HALF, images: [arch], alpha: 1 };
+      this.upright.set(cell, piece);
+      const at = toScreen(up.x, up.y - ARCH_BACK / 2);
+      const { radius, color, intensity, height } = WAY_UP;
+      this.wayUp = this.scene.lights.addLight(at.x, at.y, radius, color, intensity, height);
+      if (!this.possible) return;
+      const glow = toScreen(back.x, back.y);
+      piece.halo = this.scene.add
+        .image(glow.x, glow.y - 86, "glow")
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(0xffc870)
+        .setAlpha(HALO_ALPHA)
+        .setScale(1.2, 1.5)
+        .setDepth(back.x + back.y + 0.1);
+      this.keep(up.x, up.y, piece.halo);
+    }
+  }
+
+  /** Shows the stairs down open and inviting, or dim behind their grate. */
+  openStairs(open: boolean): void {
+    const way = this.wayDown;
+    if (!way || way.open === open) return;
+    way.open = open;
+    way.image.setFrame(open ? "stairsDown" : "stairsShut");
+    way.light.setVisible(open);
+    way.halo.setVisible(open && this.possible);
+    this.showMotes(way);
+  }
+
+  private showMotes(way: NonNullable<Scenery["wayDown"]>): void {
+    way.motes.setVisible(way.open && this.lit);
+    way.motes.emitting = way.open && this.lit;
   }
 
   /** Something on a wall. A cobweb spans to the cells nearer the viewer. */
@@ -241,6 +372,17 @@ export class Scenery {
 
   private floor(room: Room): void {
     const step = TILE_CELLS * room.tile;
+    if (this.outdoors) {
+      const [columns, rows] = [room.columns / TILE_CELLS, room.rows / TILE_CELLS];
+      const out = OUTSIDE / TILE_CELLS;
+      for (let r = -out; r < rows + out; r++) {
+        for (let c = -out; c < columns + out; c++) {
+          const tint = dim(NO_TINT, floorShade(room, c, r));
+          this.tile(meadowFrame(c, r), (c + 0.5) * step, (r + 0.5) * step, FLOOR_DEPTH, tint);
+        }
+      }
+      return;
+    }
     for (let row = 0; row < room.rows; row += TILE_CELLS) {
       for (let column = 0; column < room.columns; column += TILE_CELLS) {
         // Also under walls that stand beside a floor: they are thinner than their cell.
@@ -274,7 +416,8 @@ export class Scenery {
         const x = (column + 0.5) * room.tile;
         const y = (row + 0.5) * room.tile;
         // Sorted against the figures by distance down the screen.
-        const image = this.tile(wallFrame(room, column, row, doorCells), x, y, x + y, STONE_TINT);
+        const tint = this.outdoors ? NO_TINT : STONE_TINT;
+        const image = this.tile(wallFrame(room, column, row, doorCells), x, y, x + y, tint);
         const cell = row * room.columns + column;
         this.upright.set(cell, { x, y, half: WALL_HALF, images: [image], alpha: 1 });
         this.shade(x, y);
@@ -419,7 +562,9 @@ export class Scenery {
   /** A figure that is lit like the room, never darker than `glow`, on a soft shadow. */
   figure(frame: string, glow: number, wide: number): Phaser.GameObjects.Image {
     const image = sprite(this.scene, frame).setLighting(this.lit).setTint2(glow);
-    const shadow = sprite(this.scene, "shade").setDepth(SHADE_DEPTH).setLighting(this.lit);
+    const shadow = sprite(this.scene, this.shadeFrame())
+      .setDepth(SHADE_DEPTH)
+      .setLighting(this.lit);
     this.figures.set(image, { shadow: shadow.setVisible(false), wide });
     return image;
   }
@@ -449,9 +594,11 @@ export class Scenery {
     this.lit = on && this.possible;
     if (this.lit) this.scene.lights.enable();
     else this.scene.lights.disable();
-    this.scene.lights.setAmbientColor(this.lit ? AMBIENT : AMBIENT_OFF);
+    const ambient = this.outdoors ? SKY : AMBIENT;
+    this.scene.lights.setAmbientColor(this.lit ? ambient : AMBIENT_OFF);
+    const flat = this.outdoors ? UNLIT_SURFACE_TINT : UNLIT_ROOM_TINT;
     for (const { image, tint } of this.tiles) {
-      const unlit = image.frame.name.startsWith("flame") ? NO_TINT : UNLIT_ROOM_TINT;
+      const unlit = image.frame.name.startsWith("flame") ? NO_TINT : flat;
       image.setLighting(this.lit).setTint(this.lit ? tint : unlit);
     }
     for (const [figure, { shadow }] of this.figures) {
@@ -459,6 +606,7 @@ export class Scenery {
       shadow.setLighting(this.lit);
     }
     for (const image of this.cloths) image.setLighting(this.lit);
+    if (this.wayDown) this.showMotes(this.wayDown);
     for (const block of this.blocks.values()) this.show(block, block.visible);
   }
 
@@ -495,6 +643,10 @@ export class Scenery {
     }
     const room = this.room;
     if (!room) return;
+    // Trees sway a little, each in its own time.
+    this.trees.forEach((tree, i) => {
+      if (tree.visible) tree.setRotation(0.012 * Math.sin(time / 900 + i * 1.7));
+    });
     this.fade(room, centre, time);
     const beat = Math.floor(time / FLAME_FRAME_MS);
     this.burning.forEach(({ flame }, i) => {
@@ -511,15 +663,11 @@ export class Scenery {
       light.intensity = FIRES[fire.kind].intensity * flicker;
     });
     if (!hero) return;
-    this.heroLight ??= this.scene.lights.addLight(
-      0,
-      0,
-      HERO_LIGHT_RADIUS,
-      HERO_LIGHT_COLOR,
-      1.6,
-      180,
-    );
+    this.heroLight ??= this.scene.lights.addLight();
     const at = toScreen(hero.x, hero.y);
-    this.heroLight.setPosition(at.x, at.y);
+    const look = this.outdoors ? SUN : HERO_LIGHT;
+    this.heroLight.setPosition(at.x + look.x, at.y + look.y);
+    this.heroLight.setRadius(look.radius).setColor(look.color).setIntensity(look.intensity);
+    this.heroLight.z = look.height;
   }
 }

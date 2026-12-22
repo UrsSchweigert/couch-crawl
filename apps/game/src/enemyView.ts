@@ -50,6 +50,13 @@ export interface ShotView {
 const WARNING = 0xff1f4b;
 const FLASH_MS = 100;
 const BURST_MS = 200;
+/** A shove (Back Off) moves an enemy at once; the figure slides there over this long. */
+const SLIDE_MS = 320;
+/** Further in one frame than anything walks is a shove; further still is another enemy. */
+const SHOVE_FROM = 18;
+const SHOVE_TO = 140;
+/** Screen pixels a shoved figure hops. */
+const HOP = 22;
 /** Size of the shadow, and the height of the figure for its health bar. */
 const LOOKS: Record<Figure, { shadow: number; height: number }> = {
   warrior: { shadow: 0.6, height: 90 },
@@ -86,6 +93,28 @@ interface Memory {
   flashUntil: number;
   attack: Attack | undefined;
   pose: EnemyMemory;
+  x: number;
+  y: number;
+  /** How far behind its place a shoved figure still is, and since when. */
+  slide: { x: number; y: number; from: number } | undefined;
+}
+
+/** Where a shoved figure is drawn, relative to where the enemy already stands. */
+function slideLeft(
+  slide: { x: number; y: number; from: number } | undefined,
+  now: number,
+): { x: number; y: number; hop: number; tilt: number } {
+  const t = slide ? (now - slide.from) / SLIDE_MS : 1;
+  if (!slide || t >= 1) return { x: 0, y: 0, hop: 0, tilt: 0 };
+  // Fast off the mark, slowing as it lands.
+  const rest = (1 - t) ** 2;
+  const air = Math.sin(Math.PI * t);
+  return {
+    x: slide.x * rest,
+    y: slide.y * rest,
+    hop: HOP * air,
+    tilt: (slide.x > slide.y ? -0.3 : 0.3) * air,
+  };
 }
 
 export class EnemyRenderer {
@@ -105,6 +134,11 @@ export class EnemyRenderer {
     // Above the hero arcs, under every character.
     this.warnings = scene.add.graphics().setDepth(depth);
     this.bars = scene.add.graphics().setDepth(50000);
+  }
+
+  /** Shows or hides the warnings on the floor. */
+  setMarks(show: boolean): void {
+    this.warnings.setVisible(show);
   }
 
   /**
@@ -131,10 +165,25 @@ export class EnemyRenderer {
         flashUntil: 0,
         attack: undefined,
         pose: newEnemy(enemy.x, enemy.y),
+        x: enemy.x,
+        y: enemy.y,
+        slide: undefined,
       };
       this.seen.set(enemy.id, memory);
       if (enemy.health < memory.health) memory.flashUntil = now + FLASH_MS;
       memory.health = enemy.health;
+      const jump = Math.hypot(enemy.x - memory.x, enemy.y - memory.y);
+      if (enemy.state !== EnemyState.Charge && jump > SHOVE_FROM && jump < SHOVE_TO) {
+        // On top of what is left of a slide under way: online a shove comes in pieces.
+        const left = slideLeft(memory.slide, now);
+        memory.slide = {
+          x: memory.x - enemy.x + left.x,
+          y: memory.y - enemy.y + left.y,
+          from: now,
+        };
+      }
+      memory.x = enemy.x;
+      memory.y = enemy.y;
       // The warning stays where the attack was aimed, also while a charge runs along it.
       if (enemy.state === EnemyState.Windup) {
         memory.attack ??= { x: enemy.x, y: enemy.y, facing: enemy.facing, from: tick };
@@ -144,7 +193,8 @@ export class EnemyRenderer {
       const pose = enemyPose(memory.pose, enemy, facing(look.x, look.y), tick, now);
       return {
         key: enemy.x + enemy.y,
-        paint: (depth: number) => this.body(i, enemy, pose, depth, memory.flashUntil > now),
+        paint: (depth: number) =>
+          this.body(i, enemy, pose, depth, memory.flashUntil > now, slideLeft(memory.slide, now)),
       };
     });
     for (const id of this.seen.keys()) if (!present.has(id)) this.seen.delete(id);
@@ -211,20 +261,28 @@ export class EnemyRenderer {
     }
   }
 
-  private body(index: number, enemy: EnemyView, pose: Pose, depth: number, flash: boolean): void {
+  private body(
+    index: number,
+    enemy: EnemyView,
+    pose: Pose,
+    depth: number,
+    flash: boolean,
+    slide: { x: number; y: number; hop: number; tilt: number },
+  ): void {
     const figure = fiend(enemy.type);
     if (!figure) return;
     const look = LOOKS[figure];
     const frame = frameName(figure, pose);
     const image = (this.pool[index] ??= this.scenery.figure(frame, FIEND_GLOW, look.shadow));
     this.scenery.widen(image, look.shadow);
-    const feet = toScreen(enemy.x, enemy.y);
+    const feet = toScreen(enemy.x + slide.x, enemy.y + slide.y);
     const faded = enemy.state === EnemyState.Spawning;
     // The last frames of dying fade away.
     const gone = enemy.state === EnemyState.Dying && pose.index === 3;
     image
       .setFrame(frame)
-      .setPosition(feet.x, feet.y)
+      .setPosition(feet.x, feet.y - slide.hop)
+      .setRotation(slide.tilt)
       .setDepth(depth)
       // Without WebGL there is no tint: a hit blinks instead.
       .setAlpha(faded ? 0.45 : gone ? 0.5 : flash && !this.scenery.possible ? 0.5 : 1)

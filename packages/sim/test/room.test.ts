@@ -253,6 +253,7 @@ describe("a generated floor", () => {
     const hero = world.heroes[0]!;
     world.packsSpawned = 0b11;
     [hero.x, hero.y] = [world.room.exit!.x, world.room.exit!.y];
+    hero.ready = true;
     run(world, CLEARED_TICKS + 1);
     expect(world.room.seed).toBe(4);
     expect(Math.hypot(hero.x - world.room.spawn.x, hero.y - world.room.spawn.y)).toBeLessThan(60);

@@ -60,7 +60,7 @@ describe("snapshot", () => {
     version[0] = 99;
     expect(decodeSnapshot(version)).toBeUndefined();
     const kind = good.slice();
-    kind[12] = 9;
+    kind[12] = 7;
     expect(decodeSnapshot(kind)).toBeUndefined();
   });
 });

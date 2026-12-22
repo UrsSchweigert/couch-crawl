@@ -1,0 +1,78 @@
+/**
+ * The stairs between floors, as far as they are looks: how high the steps carry a figure, how
+ * much of the party has gathered, and what the sign says. The simulation decides who leaves
+ * (stepExit in packages/sim/src/world.ts). No Phaser.
+ */
+import { STAIR_RADIUS, type Point, type Room } from "@couch-crawl/sim";
+
+/** World units per unit of tools/blender/stairs.py, whose sizes the numbers below repeat. */
+const UNIT = 40;
+/** Pixels on screen per unit of height. */
+const HIGH = 98;
+/** Half the opening of the stairs down. */
+const SHAFT = { x: 0.76 * UNIT, y: 0.52 * UNIT };
+const SLOPE_DOWN = (9 * 0.075 * HIGH) / (2 * SHAFT.x);
+/** Deeper than this a figure's feet would show in front of the rim. */
+const DEEPEST = 24;
+const UP_HALF = 0.46 * UNIT;
+const UP_FOOT = 0.66 * UNIT;
+const UP_HEAD = 0.75 * UNIT;
+const SLOPE_UP = (0.085 * HIGH) / (0.2 * UNIT);
+const HIGHEST = 6 * 0.085 * HIGH;
+/** From the side a figure gets on and off within this many units. */
+const SIDE = 7;
+
+const within = (value: number, low: number, high: number): number =>
+  Math.max(low, Math.min(high, value));
+
+/** Pixels by which whoever stands here is drawn higher (or lower) than the floor. */
+export function stepHeight(room: Room, open: boolean, { x, y }: Point): number {
+  const { exit, up } = room;
+  if (exit && open) {
+    const [dx, dy] = [x - exit.x, y - exit.y];
+    const inside = within((SHAFT.y - Math.abs(dy)) / SIDE, 0, 1);
+    if (inside > 0 && Math.abs(dx) < SHAFT.x) {
+      const end = within((SHAFT.x - dx) / SIDE, 0, 1);
+      return -Math.min((dx + SHAFT.x) * SLOPE_DOWN, DEEPEST) * inside * end;
+    }
+  }
+  if (up) {
+    const [dx, dy] = [x - up.x, y - up.y];
+    const inside = within((UP_HALF + SIDE - Math.abs(dx)) / SIDE, 0, 1);
+    if (inside > 0 && dy < UP_FOOT && dy > -UP_HEAD) {
+      return within((UP_FOOT - dy) * SLOPE_UP, 0, HIGHEST) * inside;
+    }
+  }
+  return 0;
+}
+
+export interface Gathering {
+  here: number;
+  /** How many have to stand here for the party to leave. */
+  needed: number;
+}
+
+/** Who has clicked the stairs, and how many it takes: more than half of those standing. */
+export function gathering(
+  at: Point,
+  heroes: readonly (Point & { health: number; ready?: boolean })[],
+): Gathering {
+  const standing = heroes.filter((h) => h.health > 0);
+  const here = standing.filter(
+    (h) => h.ready && Math.hypot(h.x - at.x, h.y - at.y) <= STAIR_RADIUS,
+  ).length;
+  return { here, needed: Math.floor(standing.length / 2) + 1 };
+}
+
+/** The sign at the stairs. */
+export function stairsSign(
+  way: "up" | "down",
+  open: boolean,
+  { here, needed }: Gathering,
+  joined: boolean,
+): string {
+  if (!open) return "Stairs down: barred while packs guard them";
+  const count = `${Math.min(here, needed)} of ${needed}`;
+  if (joined) return `Stairs ${way}: you are in, waiting (${count})`;
+  return `Stairs ${way}: click them or press E to go (${count})`;
+}

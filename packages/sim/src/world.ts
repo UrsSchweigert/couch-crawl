@@ -22,6 +22,7 @@ import {
   HERO_RADIUS,
   HERO_SPEED,
   STAIR_ARRIVAL,
+  STAIR_RADIUS,
   STAIR_TICKS,
   TICK_SECONDS,
 } from "./constants";
@@ -61,6 +62,8 @@ export interface Hero {
   reviveTicks: number;
   /** Nobody is at the controls: not counted when the party gathers on stairs. */
   away: boolean;
+  /** Has used the stairs they stand at, to say they want to go. */
+  ready: boolean;
 }
 
 /** What `moveHero` reads and writes; a client predicts exactly this. */
@@ -190,6 +193,7 @@ export function addHero(world: World, requestedSlot?: number): number {
     pepTicks: 0,
     reviveTicks: 0,
     away: false,
+    ready: false,
   };
   return slot;
 }
@@ -232,6 +236,7 @@ export function step(world: World, inputs: Inputs): void {
     tickTimers(hero);
     moveHero(hero, input, world.room);
     applyAim(hero, input, world.enemies, world.room);
+    confirmStairs(hero, input.buttons, world.room);
     act(world, hero, input.buttons);
   }
   stepDoors(world, (hero, to) => {
@@ -245,6 +250,15 @@ export function step(world: World, inputs: Inputs): void {
   stepRecovery(world);
   stepExit(world);
   world.tick++;
+}
+
+/** Using a staircase says one wants to take it; walking away takes that back. */
+function confirmStairs(hero: Hero, buttons: number, room: Room): void {
+  const at = [room.up, room.exit].some(
+    (stairs) => stairs && Math.hypot(hero.x - stairs.x, hero.y - stairs.y) <= STAIR_RADIUS,
+  );
+  if (!at || hero.health === 0) hero.ready = false;
+  else if (buttons & ~hero.prevButtons & Button.Use) hero.ready = true;
 }
 
 /**
@@ -268,7 +282,8 @@ function stepExit(world: World): void {
   const standing = present.filter((h) => h.health > 0 && !h.away);
   /** More than half of the standing heroes, so one cannot drag the party along. */
   const gathered = (at: Point): boolean =>
-    standing.filter((h) => Math.hypot(h.x - at.x, h.y - at.y) <= EXIT_RADIUS).length * 2 >
+    standing.filter((h) => h.ready && Math.hypot(h.x - at.x, h.y - at.y) <= STAIR_RADIUS).length *
+      2 >
     standing.length;
   const leave = (travel: 1 | -1, ticks: number): void => {
     world.travel = travel;
@@ -282,13 +297,14 @@ function stepExit(world: World): void {
     packs.every((spot, i) => !spot.guard || (world.packsSpawned & (1 << i)) !== 0) &&
     !world.enemies.some((e) => Math.hypot(e.x - exit.x, e.y - exit.y) <= EXIT_GUARD_RANGE);
   if (!world.exitOpen) return;
-  // On a floor cleared before, one hero just arriving must not drag the party back down.
-  if (level !== undefined && level < world.deepest) {
-    if (gathered(exit)) leave(1, STAIR_TICKS);
-  } else if (level === 0) {
-    if (gathered(exit)) leave(1, STAIR_TICKS);
-  } else if (standing.some((h) => Math.hypot(h.x - exit.x, h.y - exit.y) <= EXIT_RADIUS)) {
-    leave(1, CLEARED_TICKS);
+  // A hand-made map has no floors and no stairs to click: walking onto its exit is enough.
+  if (level === undefined) {
+    if (standing.some((h) => Math.hypot(h.x - exit.x, h.y - exit.y) <= EXIT_RADIUS)) {
+      leave(1, CLEARED_TICKS);
+    }
+  } else if (gathered(exit)) {
+    // A floor just cleared gets its moment; the surface and known floors do not.
+    leave(1, level === 0 || level < world.deepest ? STAIR_TICKS : CLEARED_TICKS);
   }
 }
 
@@ -322,7 +338,11 @@ function resetRoom(world: World): void {
   world.shots = [];
   for (const hero of world.heroes) {
     if (!hero) continue;
-    Object.assign(hero, spawnPoint(world), { health: HERO_MAX_HEALTH, dodgeTicks: 0 });
+    Object.assign(hero, spawnPoint(world), {
+      health: HERO_MAX_HEALTH,
+      dodgeTicks: 0,
+      ready: false,
+    });
   }
 }
 
@@ -406,6 +426,7 @@ export function hashWorld(world: World): number {
     mix(hero.pepTicks);
     mix(hero.reviveTicks);
     mix(hero.away ? 1 : 0);
+    mix(hero.ready ? 1 : 0);
   }
   for (const enemy of world.enemies) {
     mix(enemy.id);

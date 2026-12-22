@@ -611,6 +611,7 @@ export class Session {
             : Math.atan2(hero.aimY, hero.aimX),
         health: hero.health,
         action: hero.dodgeTicks > 0 ? Action.Dodge : hero.action,
+        ready: hero.ready,
       });
     }
     const shots = this.world.shots.map((shot): SnapshotEntity => ({

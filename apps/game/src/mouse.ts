@@ -26,6 +26,8 @@ export interface DoorTarget {
   /** Its leaf as it stands now. */
   leaf: { hinge: Point; end: Point };
   open: boolean;
+  /** How close to the line a click has to be; a door's leaf is thin. */
+  margin?: number;
 }
 
 export interface Target extends Point {
@@ -101,7 +103,7 @@ export class MouseControl {
     this.door = undefined;
     const door = hit
       ? undefined
-      : doors.find((d) => Math.min(toLeaf(at, d), toLeaf(body, d)) <= DOOR_MARGIN);
+      : doors.find((d) => Math.min(toLeaf(at, d), toLeaf(body, d)) <= (d.margin ?? DOOR_MARGIN));
     if (door) {
       // A click on a door is not a walk that follows the held button.
       this.leftDown = false;
