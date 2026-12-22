@@ -42,3 +42,5 @@ Later on 2026-12-22: framed page layout with a space kept for chat, new hero mod
 For the final balance pass (owner, 2026-12-22): floor 1 feels empty; ten heroes are too safe.
 
 Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprites and plays sounds and music; effects drawn in code are not played. Dungeon sounds (doors, barrels, rats, drips, bubbles, wind) are in.
+
+**Deployed to AWS (2026-12-22):** https://couchcrawl.derschweigert.de/ (admin under /admin/), server at game.couchcrawl.derschweigert.de. Redeploy with `python3 -I infra/aws/create.py` (profile crawl-agent); the server takes a new program at its next start. The "Deploy to AWS" workflow has no secrets or variables set yet. Open: the M1 gate (the owner plays), the final balance pass, floor secrets (#43, parked).
