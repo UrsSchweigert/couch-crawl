@@ -126,6 +126,8 @@ export class MemoryNetwork {
     this.schedule(ep, true, () => {
       if (!ep.transport.connected) return;
       ep.transport.markClosed();
+      // Like a socket, the dropped end learns of it too.
+      ep.transport.emitDisconnected(this.server.id);
       this.server.emitDisconnected(peerId);
     });
   }

@@ -79,7 +79,7 @@ describe("session input", () => {
     expect(player.queue.length).toBeLessThanOrEqual(1);
   });
 
-  it("stops the hero when a player goes silent", () => {
+  it("stops the hero soon after a player goes silent", () => {
     const { session, player, send } = setup();
     send(1);
     for (let t = 0; t <= STALE_INPUT_TICKS; t++) session.tick();

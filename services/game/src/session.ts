@@ -26,7 +26,7 @@ export const MAX_QUEUED_INPUTS = 6;
 /** A longer queue than this is drained at double speed, so a stall leaves no lasting delay. */
 export const TARGET_QUEUED_INPUTS = 2;
 /** Without a new input for this many ticks the hero stands still (frozen or hidden tab). */
-export const STALE_INPUT_TICKS = 30;
+export const STALE_INPUT_TICKS = 12;
 /** 20 snapshots per second. */
 export const TICKS_PER_SNAPSHOT = 3;
 /** Enemies further than this from a player's hero are not sent to that player. */

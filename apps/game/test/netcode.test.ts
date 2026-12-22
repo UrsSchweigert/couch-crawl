@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest";
+import { EntityKind, MemoryNetwork } from "@couch-crawl/protocol";
+import { Rng, TICK_RATE, type HeroInput } from "@couch-crawl/sim";
+import { Session } from "../../../services/game/src/session";
+import { ClientNet } from "../src/netcode";
+
+const TICK_MS = 1000 / TICK_RATE;
+const HALF_TILE = 16;
+
+/** Server and clients in lockstep over a simulated network. */
+function setup(link: { latencyMs: number; jitterMs: number; loss: number }, players = 1) {
+  const random = new Rng(7);
+  const network = new MemoryNetwork(() => random.next());
+  const session = new Session("TEST", network.server, 1);
+  let now = 0;
+  const clients = Array.from(
+    { length: players },
+    () => new ClientNet(network.connect("client", link), () => now),
+  );
+  let stalled = 0;
+  /** `stall`: nothing gets through in either direction; it all arrives in a burst later. */
+  const tick = (input: (client: number) => HeroInput, stall = false): void => {
+    now += TICK_MS;
+    clients.forEach((client, i) => client.sendInput(input(i)));
+    if (stall) stalled += TICK_MS;
+    else {
+      network.advance(TICK_MS + stalled);
+      stalled = 0;
+    }
+    session.tick();
+  };
+  return { network, session, clients, tick };
+}
+
+const stick = (stickX: number, stickY = 0): HeroInput => ({ stickX, stickY, buttons: 0 });
+
+describe("prediction", () => {
+  it("moves the own hero at once, before the server has heard of it", () => {
+    const { clients, tick } = setup({ latencyMs: 50, jitterMs: 0, loss: 0 });
+    const client = clients[0]!;
+    for (let t = 0; t < 30; t++) tick(() => stick(0));
+    const x = client.own!.x;
+    client.sendInput(stick(1));
+    expect(client.own!.x).toBeGreaterThan(x);
+  });
+
+  it("stays within half a tile of the server at 100 ms round trip and 2% loss", () => {
+    const { session, clients, tick } = setup({ latencyMs: 50, jitterMs: 10, loss: 0.02 });
+    const client = clients[0]!;
+    const predicted = new Map<number, { x: number; y: number }>();
+    let seq = 0;
+    let worst = 0;
+    let compared = 0;
+    for (let t = 0; t < TICK_RATE * 30; t++) {
+      // A turn every half second, well inside the arena.
+      const angle = Math.floor(t / 30) * 2.1;
+      tick(() => stick(Math.cos(angle), Math.sin(angle)));
+      if (client.own) predicted.set(++seq, { x: client.own.x, y: client.own.y });
+      const player = [...session.players.values()][0];
+      const before =
+        player?.appliedSeq === undefined ? undefined : predicted.get(player.appliedSeq);
+      if (!player || !before) continue;
+      const hero = session.world.heroes[player.slot]!;
+      worst = Math.max(worst, Math.hypot(hero.x - before.x, hero.y - before.y));
+      compared++;
+    }
+    expect(compared).toBeGreaterThan(TICK_RATE * 25);
+    expect(worst).toBeLessThan(HALF_TILE);
+  });
+
+  it("settles on the server's position once the hero stops", () => {
+    const { session, clients, tick } = setup({ latencyMs: 50, jitterMs: 20, loss: 0.02 });
+    for (let t = 0; t < 120; t++) tick(() => stick(1, 0.3));
+    for (let t = 0; t < 120; t++) tick(() => stick(0));
+    const hero = session.world.heroes[0]!;
+    expect(clients[0]!.own!.x).toBeCloseTo(hero.x, 0);
+    expect(clients[0]!.own!.y).toBeCloseTo(hero.y, 0);
+  });
+});
+
+describe("interpolation", () => {
+  it("shows other heroes slightly in the past and moving smoothly", () => {
+    const { session, clients, tick } = setup({ latencyMs: 50, jitterMs: 0, loss: 0 }, 2);
+    const [watcher, mover] = clients as [ClientNet, ClientNet];
+    const seen: number[] = [];
+    for (let t = 0; t < 90; t++) {
+      tick((i) => stick(i === 1 ? 1 : 0));
+      const other = watcher.others().find((e) => e.kind === EntityKind.Hero);
+      if (t > 30 && other) seen.push(other.x);
+    }
+    expect(mover.slot).toBe(1);
+    expect(watcher.others().some((e) => e.id === watcher.slot)).toBe(false);
+    expect(seen.at(-1)!).toBeLessThan(session.world.heroes[1]!.x);
+    const steps = seen.slice(1).map((x, i) => x - seen[i]!);
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
+    // 3 units per tick at full speed; a snapshot without interpolation would jump by 9.
+    expect(Math.max(...steps)).toBeLessThan(5);
+  });
+});
+
+describe("bad links", () => {
+  it("eases a correction in after a 300 ms stall and ends up where the server is", () => {
+    const { session, clients, tick } = setup({ latencyMs: 50, jitterMs: 0, loss: 0 });
+    const client = clients[0]!;
+    let previous: { x: number; y: number } | undefined;
+    let worstStep = 0;
+    for (let t = 0; t < 240; t++) {
+      const input = t < 66 ? stick(1) : t < 150 ? stick(0, 1) : stick(0);
+      tick(() => input, t >= 60 && t < 78);
+      const view = client.view();
+      if (view && previous) {
+        worstStep = Math.max(worstStep, Math.hypot(view.x - previous.x, view.y - previous.y));
+      }
+      previous = view;
+    }
+    expect(worstStep).toBeLessThan(12);
+    const hero = session.world.heroes[0]!;
+    expect(client.view()!.x).toBeCloseTo(hero.x, 0);
+    expect(client.view()!.y).toBeCloseTo(hero.y, 0);
+  });
+
+  it("keeps 10 players within half a tile of the server", () => {
+    const { session, clients, tick } = setup({ latencyMs: 50, jitterMs: 10, loss: 0.02 }, 10);
+    for (let t = 0; t < 240; t++) tick((i) => stick(Math.cos(i), Math.sin(i)));
+    for (let t = 0; t < 60; t++) tick(() => stick(0));
+    for (const client of clients) {
+      const hero = session.world.heroes[client.slot!]!;
+      expect(Math.hypot(client.own!.x - hero.x, client.own!.y - hero.y)).toBeLessThan(HALF_TILE);
+      expect(client.others()).toHaveLength(9);
+    }
+  });
+
+  it("never moves other heroes backwards under jitter and loss", () => {
+    const { clients, tick } = setup({ latencyMs: 50, jitterMs: 30, loss: 0.05 }, 2);
+    const seen: number[] = [];
+    for (let t = 0; t < 120; t++) {
+      tick((i) => stick(i === 1 ? 1 : 0));
+      const other = clients[0]!.others()[0];
+      if (t > 30 && other) seen.push(other.x);
+    }
+    const steps = seen.slice(1).map((x, i) => x - seen[i]!);
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(-0.5);
+    expect(seen.at(-1)!).toBeGreaterThan(seen[0]!);
+  });
+
+  it("reports a full session and a lost connection", () => {
+    const { network, session, clients, tick } = setup({ latencyMs: 0, jitterMs: 0, loss: 0 }, 11);
+    for (let t = 0; t < 5; t++) tick(() => stick(0));
+    expect(clients[10]!.status).toBe("full");
+    session.players.forEach((player) => network.server.disconnectPeer(player.peer));
+    for (let t = 0; t < 5; t++) tick(() => stick(0));
+    expect(clients[0]!.status).toBe("disconnected");
+  });
+});

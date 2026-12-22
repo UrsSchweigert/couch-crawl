@@ -97,25 +97,29 @@ export function step(world: World, inputs: Inputs): void {
   for (const hero of world.heroes) {
     if (hero === undefined) continue;
     const input = inputs.get(hero.slot) ?? NEUTRAL;
-    const stick = clampStick(input.stickX, input.stickY);
-    const length = Math.hypot(stick.x, stick.y);
-    if (length > 0) {
-      hero.facingX = stick.x / length;
-      hero.facingY = stick.y / length;
-    }
-    hero.x = clamp(
-      hero.x + stick.x * HERO_SPEED * TICK_SECONDS,
-      HERO_RADIUS,
-      ARENA_WIDTH - HERO_RADIUS,
-    );
-    hero.y = clamp(
-      hero.y + stick.y * HERO_SPEED * TICK_SECONDS,
-      HERO_RADIUS,
-      ARENA_HEIGHT - HERO_RADIUS,
-    );
+    moveHero(hero, input);
     applyAim(hero, input, world.enemies);
   }
   world.tick++;
+}
+
+/**
+ * One tick of a hero's own movement. The server runs it in `step`, and a client runs the
+ * same code to predict its hero.
+ */
+export function moveHero(
+  hero: Pick<Hero, "x" | "y" | "facingX" | "facingY">,
+  input: Pick<InputPacket, "stickX" | "stickY">,
+): void {
+  const stick = clampStick(input.stickX, input.stickY);
+  const length = Math.hypot(stick.x, stick.y);
+  if (length > 0) {
+    hero.facingX = stick.x / length;
+    hero.facingY = stick.y / length;
+  }
+  const distance = HERO_SPEED * TICK_SECONDS;
+  hero.x = clamp(hero.x + stick.x * distance, HERO_RADIUS, ARENA_WIDTH - HERO_RADIUS);
+  hero.y = clamp(hero.y + stick.y * distance, HERO_RADIUS, ARENA_HEIGHT - HERO_RADIUS);
 }
 
 /**

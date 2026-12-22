@@ -1,0 +1,156 @@
+/**
+ * Client netcode: the own hero is predicted from the own input, everything else is drawn a
+ * little in the past and interpolated between snapshots. Knows only the `Transport`
+ * interface, so it is tested over the in-memory network.
+ */
+import {
+  EntityKind,
+  decodeServerMessage,
+  decodeSnapshot,
+  encodeInput,
+  type InputPacket,
+  type Snapshot,
+  type SnapshotEntity,
+  type Transport,
+} from "@couch-crawl/protocol";
+import { TICK_RATE, moveHero, type HeroInput } from "@couch-crawl/sim";
+
+/** Others are shown this far behind the newest server time: two snapshot intervals. */
+export const INTERPOLATION_TICKS = 6;
+/** Inputs kept for replay. Two seconds; a server silent for longer is gone anyway. */
+const MAX_PENDING = TICK_RATE * 2;
+const BUFFERED_SNAPSHOTS = 20;
+/** Share of a correction still visible one tick later: most of it is gone after 200 ms. */
+const CORRECTION_DECAY = 0.85;
+/** Corrections further than this (a respawn, a long outage) are shown at once. */
+const SNAP_DISTANCE = 120;
+const TICK_MS = 1000 / TICK_RATE;
+
+export interface Predicted {
+  x: number;
+  y: number;
+  facingX: number;
+  facingY: number;
+}
+
+export class ClientNet {
+  status: "connecting" | "playing" | "full" | "disconnected" = "connecting";
+  slot: number | undefined;
+  /** The own hero as it will be once the server has seen every input sent so far. */
+  own: Predicted | undefined;
+  private seq = 0;
+  /** What is left of past corrections: drawn position minus predicted position. */
+  private offset = { x: 0, y: 0 };
+  /** Aim the server last reported for the own hero. */
+  private serverAim: number | undefined;
+  /** Aim sent with the last input; zero when the simulation aims. */
+  private aim = { x: 0, y: 0 };
+  private pending: InputPacket[] = [];
+  private snapshots: Snapshot[] = [];
+  /** Local time of server tick 0, smoothed over the arrival times of the snapshots. */
+  private clockOffset: number | undefined;
+
+  constructor(
+    private readonly transport: Transport,
+    private readonly now: () => number,
+  ) {
+    transport.onReliable((text) => {
+      const message = decodeServerMessage(text);
+      if (message?.type === "full") this.status = "full";
+      if (message?.type === "welcome") {
+        this.slot = message.slot;
+        this.status = "playing";
+      }
+    });
+    transport.onUnreliable((data) => this.receive(data));
+    transport.onPeerDisconnected(() => {
+      if (this.status !== "full") this.status = "disconnected";
+    });
+  }
+
+  /** Call once per simulation tick with the current controls. */
+  sendInput(input: HeroInput): void {
+    if (this.status !== "playing") return;
+    const packet: InputPacket = { ...input, seq: ++this.seq };
+    this.transport.sendUnreliable(new Uint8Array(encodeInput(packet)));
+    this.pending.push(packet);
+    if (this.pending.length > MAX_PENDING) this.pending.shift();
+    this.aim = { x: packet.aimX ?? 0, y: packet.aimY ?? 0 };
+    this.offset.x *= CORRECTION_DECAY;
+    this.offset.y *= CORRECTION_DECAY;
+    if (this.own) moveHero(this.own, packet);
+  }
+
+  /** The own hero as it should be drawn: the prediction, with corrections eased in. */
+  view(): { x: number; y: number; aimX: number; aimY: number } | undefined {
+    if (!this.own) return undefined;
+    const length = Math.hypot(this.aim.x, this.aim.y);
+    const angle = this.serverAim;
+    const assisted =
+      angle === undefined
+        ? { x: this.own.facingX, y: this.own.facingY }
+        : { x: Math.cos(angle), y: Math.sin(angle) };
+    const aim = length > 0 ? { x: this.aim.x / length, y: this.aim.y / length } : assisted;
+    return {
+      x: this.own.x + this.offset.x,
+      y: this.own.y + this.offset.y,
+      aimX: aim.x,
+      aimY: aim.y,
+    };
+  }
+
+  private receive(data: Uint8Array): void {
+    const snapshot = decodeSnapshot(data);
+    const newest = this.snapshots.at(-1);
+    if (!snapshot || (newest && snapshot.tick <= newest.tick)) return;
+    this.snapshots.push(snapshot);
+    if (this.snapshots.length > BUFFERED_SNAPSHOTS) this.snapshots.shift();
+
+    const offset = this.now() - snapshot.tick * TICK_MS;
+    this.clockOffset =
+      this.clockOffset === undefined ? offset : this.clockOffset * 0.95 + offset * 0.05;
+
+    this.reconcile(snapshot);
+  }
+
+  /** Takes the server's position and replays the inputs it has not applied yet. */
+  private reconcile(snapshot: Snapshot): void {
+    const server = snapshot.entities.find((e) => e.kind === EntityKind.Hero && e.id === this.slot);
+    if (!server) return;
+    this.serverAim = server.aim;
+    const drawn = this.view();
+    const ack = snapshot.ackSeq;
+    if (ack !== undefined) this.pending = this.pending.filter((p) => p.seq > ack);
+    this.own = {
+      x: server.x,
+      y: server.y,
+      facingX: Math.cos(server.facing),
+      facingY: Math.sin(server.facing),
+    };
+    for (const packet of this.pending) moveHero(this.own, packet);
+    if (!drawn) return;
+    const x = drawn.x - this.own.x;
+    const y = drawn.y - this.own.y;
+    this.offset = Math.hypot(x, y) > SNAP_DISTANCE ? { x: 0, y: 0 } : { x, y };
+  }
+
+  /** Everything but the own hero, as it was `INTERPOLATION_TICKS` ago. */
+  others(): SnapshotEntity[] {
+    if (this.clockOffset === undefined) return [];
+    const tick = (this.now() - this.clockOffset) / TICK_MS - INTERPOLATION_TICKS;
+    let after = this.snapshots.findIndex((s) => s.tick >= tick);
+    if (after === -1) after = this.snapshots.length - 1;
+    const to = this.snapshots[after]!;
+    const from = this.snapshots[after - 1] ?? to;
+    const span = to.tick - from.tick;
+    const t = span > 0 ? Math.min(Math.max((tick - from.tick) / span, 0), 1) : 1;
+
+    const before = new Map(from.entities.map((e) => [`${e.kind}:${e.id}`, e]));
+    return to.entities
+      .filter((e) => !(e.kind === EntityKind.Hero && e.id === this.slot))
+      .map((e) => {
+        const a = before.get(`${e.kind}:${e.id}`) ?? e;
+        return { ...e, x: a.x + (e.x - a.x) * t, y: a.y + (e.y - a.y) * t };
+      });
+  }
+}

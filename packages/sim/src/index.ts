@@ -12,6 +12,7 @@ export {
   createWorld,
   hashWorld,
   heroCount,
+  moveHero,
   removeHero,
   step,
   type Hero,

@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { MAX_PLAYERS, PLAYER_COLORS } from "@couch-crawl/protocol";
+import { EntityKind, MAX_PLAYERS, PLAYER_COLORS } from "@couch-crawl/protocol";
 import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
@@ -7,18 +7,30 @@ import {
   TICK_SECONDS,
   addHero,
   createWorld,
-  heroCount,
   removeHero,
   step,
   type HeroInput,
   type World,
 } from "@couch-crawl/sim";
+import { connectFromAddress, wantsOnline } from "./connect";
+import type { ClientNet } from "./netcode";
 import { isGameKey, sampleInput, type ControlScheme } from "./input";
 
+/** A hero as the renderer needs it, from the local world or from the server. */
+interface HeroView {
+  slot: number;
+  x: number;
+  y: number;
+  aimX: number;
+  aimY: number;
+}
+
 /**
- * Minimal game app (local mode): runs the headless simulation at a fixed tick and draws it.
- * Slot 0 is driven by this computer (controls in `input.ts`) until the game server exists.
- * Press M to switch between the keyboard and the mouse scheme. Press B to add a wandering bot hero, N to remove the newest one.
+ * Minimal game app. Local mode (the default) runs the simulation in the tab for one player;
+ * online mode (`?online`, then open the resulting address in more tabs on this computer) is a
+ * client of the game server.
+ * Controls are in `input.ts`. M switches between the keyboard and the mouse scheme; in local
+ * mode B adds a wandering bot hero and N removes the newest one.
  */
 class GameScene extends Phaser.Scene {
   private world!: World;
@@ -29,6 +41,9 @@ class GameScene extends Phaser.Scene {
   private scheme: ControlScheme = "keyboard";
   private pressed = new Set<string>();
   private botSlots: number[] = [];
+  private online = false;
+  private net: ClientNet | undefined;
+  private connectError = "";
 
   constructor() {
     super("game");
@@ -36,7 +51,15 @@ class GameScene extends Phaser.Scene {
 
   create(): void {
     this.world = createWorld(Date.now() >>> 0);
-    addHero(this.world, 0);
+    this.online = wantsOnline();
+    if (this.online) {
+      connectFromAddress().then(
+        (net) => (this.net = net),
+        () => (this.connectError = "no game server reachable"),
+      );
+    } else {
+      addHero(this.world, 0);
+    }
 
     this.graphics = this.add.graphics();
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
@@ -69,6 +92,8 @@ class GameScene extends Phaser.Scene {
       if (event.repeat) return;
       if (event.code === "KeyM") {
         this.scheme = this.scheme === "keyboard" ? "mouse" : "keyboard";
+      } else if (this.online) {
+        return;
       } else if (event.code === "KeyB") {
         const slot = addHero(this.world);
         if (slot !== -1) this.botSlots.push(slot);
@@ -98,27 +123,27 @@ class GameScene extends Phaser.Scene {
     // Fixed-step simulation; clamp the backlog so a background tab does not spiral.
     this.accumulator = Math.min(this.accumulator + deltaMs / 1000, 0.25);
     while (this.accumulator >= TICK_SECONDS) {
-      step(this.world, this.collectInputs());
+      if (this.online) this.net?.sendInput(this.ownInput(this.net.own));
+      else step(this.world, this.collectInputs());
       this.accumulator -= TICK_SECONDS;
     }
     this.draw();
   }
 
+  private ownInput(hero: { x: number; y: number } | undefined): HeroInput {
+    const pointer = this.input.activePointer;
+    // Until the pointer has been over the game it reads (0,0): leave the aim to assist.
+    const seen = hero !== undefined && (pointer.moveTime || pointer.downTime);
+    return sampleInput(this.scheme, this.pressed, {
+      x: seen ? pointer.worldX - hero.x : 0,
+      y: seen ? pointer.worldY - hero.y : 0,
+      leftDown: pointer.leftButtonDown(),
+    });
+  }
+
   private collectInputs(): Map<number, HeroInput> {
     const inputs = new Map<number, HeroInput>();
-    const hero = this.world.heroes[0];
-    if (hero) {
-      const pointer = this.input.activePointer;
-      inputs.set(
-        0,
-        sampleInput(this.scheme, this.pressed, {
-          // Until the pointer has been over the game it reads (0,0): leave the aim to assist.
-          x: pointer.moveTime || pointer.downTime ? pointer.worldX - hero.x : 0,
-          y: pointer.moveTime || pointer.downTime ? pointer.worldY - hero.y : 0,
-          leftDown: pointer.leftButtonDown(),
-        }),
-      );
-    }
+    inputs.set(0, this.ownInput(this.world.heroes[0]));
     // Placeholder bots: walk in slow circles so 10 heroes can be seen on screen.
     const t = this.world.tick / 60;
     for (const slot of this.botSlots) {
@@ -131,14 +156,28 @@ class GameScene extends Phaser.Scene {
     return inputs;
   }
 
+  private heroViews(): HeroView[] {
+    if (!this.online) return this.world.heroes.filter((hero) => hero !== undefined);
+    const net = this.net;
+    if (!net) return [];
+    const views: HeroView[] = net
+      .others()
+      .filter((e) => e.kind === EntityKind.Hero)
+      .map((e) => ({ slot: e.id, x: e.x, y: e.y, aimX: Math.cos(e.aim), aimY: Math.sin(e.aim) }));
+    const own = net.view();
+    if (own && net.slot !== undefined) views.push({ slot: net.slot, ...own });
+    return views;
+  }
+
   private draw(): void {
     const g = this.graphics;
     g.clear();
     g.lineStyle(2, 0x2a2a3a, 1);
     g.strokeRect(1, 1, ARENA_WIDTH - 2, ARENA_HEIGHT - 2);
 
+    const views = this.heroViews();
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
-      const hero = this.world.heroes[slot];
+      const hero = views.find((view) => view.slot === slot);
       const label = this.labels[slot];
       if (!label) continue;
       if (!hero) {
@@ -158,10 +197,17 @@ class GameScene extends Phaser.Scene {
       label.setPosition(hero.x, hero.y).setVisible(true);
     }
 
+    const net = this.net;
+    const mode = !this.online
+      ? "local"
+      : net
+        ? `online: ${net.status}${net.slot === undefined ? "" : ` as player ${net.slot + 1}`}`
+        : this.connectError || "online: connecting";
     this.hud.setText(
-      `Couch Crawl prototype  heroes ${heroCount(this.world)}/${MAX_PLAYERS}  tick ${this.world.tick}\n` +
+      `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}\n` +
         `controls: ${this.scheme} (M switches)   WASD or arrows: move   ` +
-        `${this.scheme === "mouse" ? "click" : "Space"}: attack   B / N: add or remove bot`,
+        `${this.scheme === "mouse" ? "click" : "Space"}: attack` +
+        (this.online ? "" : "   B / N: add or remove bot"),
     );
   }
 }

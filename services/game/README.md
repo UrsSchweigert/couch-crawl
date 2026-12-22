@@ -9,5 +9,5 @@ npm run dev -w @couch-crawl/game-server
 
 - `POST /sessions` creates a session and returns `{"code"}`.
 - `ws://host:8787/s/<code>?role=client` joins it. Text frames are reliable messages, binary frames are input packets.
-- `PORT` and `HOST` change where it listens (default `127.0.0.1:8787`).
+- `GAME_PORT` and `HOST` change where it listens (default `127.0.0.1:8787`).
 - Not there yet: authentication and session limits (M1-13), rejoin (M1-06).
