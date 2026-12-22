@@ -799,3 +799,58 @@ body[data-around="none"] #guide-open {
 #host summary {
   cursor: pointer;
 }
+
+/*
+ * A small window, such as a phone held sideways: the hero panel shows the three classes and the
+ * colours only, and ends above the skills. What the classes do is behind the button on the right.
+ */
+@media (max-height: 560px) {
+  body[data-around="none"] #left {
+    bottom: calc(100vh - var(--y) - var(--h) + 150px * var(--k));
+  }
+  body[data-around="none"] #hero {
+    width: 200px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px 4px;
+    font-size: 13px;
+  }
+  body[data-around="none"] #hero p,
+  body[data-around="none"] #hero br {
+    display: none;
+  }
+  body[data-around="none"] #hero label {
+    font-size: 0;
+  }
+  body[data-around="none"] #hero input {
+    font-size: 14px;
+    padding: 2px 6px;
+  }
+  body[data-around="none"] #hero .classes {
+    display: flex;
+    flex-direction: row;
+    gap: 2px;
+    margin: 4px 0;
+  }
+  /* The name of the class stays; the words about it go. */
+  body[data-around="none"] #hero .classes button {
+    flex: 1;
+    padding: 3px 0;
+    font-size: 0;
+    text-align: center;
+  }
+  body[data-around="none"] #hero .classes b {
+    font-size: 14px;
+  }
+  body[data-around="none"] #hero .colors {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 3px;
+  }
+  body[data-around="none"] #hero .colors button {
+    width: auto;
+    height: 18px;
+    min-width: 0;
+    padding: 0;
+  }
+}
