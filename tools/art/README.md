@@ -1,6 +1,6 @@
 # Art pipeline
 
-Pixel art is generated from `manifest.json` with PixelLab (sprites, tiles) and fal.ai (key art), using the style lock in `style.json`. See the `generate-art` skill and `docs/06-asset-generation.md`. No human cleans up the results (decision D18); a cleanup script does.
+Sprites are rendered from Blender by script (`tools/blender/`), listed in `manifest.json`, using the style lock in `style.json`; fal.ai is used for key art. The look is described in `docs/art/`. See the `generate-art` skill and `docs/06-asset-generation.md`. No human cleans up the results (decision D18); a cleanup script does.
 
 - Keys come from the environment: `PIXELLAB_API_KEY`, `FAL_KEY` (GitHub Actions secrets). Never commit them.
 - Outputs go to `apps/game/public/assets/` with one atlas JSON per sheet.

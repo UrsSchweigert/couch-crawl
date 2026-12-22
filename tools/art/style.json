@@ -1,9 +1,8 @@
 {
+  "look": "lit toy diorama: rounded stylised 3D rendered to sprites (D6)",
   "view": "isometric, 2:1 dimetric",
-  "tileSize": 32,
-  "characterSize": 48,
-  "paletteColors": 32,
-  "outline": "single dark outline, no anti-aliasing",
-  "light": "top-left",
-  "notes": "Readable on a laptop screen: strong silhouettes, heroes brighter than enemies, floor tiles low contrast."
+  "tileWidth": 96,
+  "light": "soft key from top-left; warm point lights added in the game",
+  "outline": "none",
+  "notes": "Readable on a laptop screen: strong silhouettes, heroes brighter than enemies, floor tiles low contrast. Tile size is a starting value until the lighting test."
 }

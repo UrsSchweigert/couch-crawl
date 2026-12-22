@@ -33,7 +33,6 @@ Each has a default the agent uses until the owner answers. See `ops/QUESTIONS.md
 | Question | Default until answered |
 | --- | --- |
 | Final name; "Couch Crawl" is a placeholder and no longer fits | Keep the placeholder; keep the name in one constant |
-| Pixel art tile size and palette | 32 px isometric tiles, 32-colour palette |
 | Which browsers to support | Current Chrome, Edge, Firefox and Safari on desktop |
 | Trial, session length and refunds | Trial once per team lead account; a paid session is valid 4 hours from its start; a session lost through our fault returns the credit |
 

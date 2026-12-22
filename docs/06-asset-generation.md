@@ -7,22 +7,22 @@ Tool names, prices and licence terms change quickly. The lists below come from a
 ## Principles
 
 - **Code first, model second.** Whatever can be drawn or synthesised by code is: it is free, repeatable and has no licence question. A model is used where code cannot reach the quality.
-- **Blender, then two providers.** Blender on the owner's computer for anything that can be modelled, PixelLab for pixel art, fal.ai for everything else. fal.ai hosts many models behind one key (`FAL_KEY`), so a new kind of asset rarely needs a new account.
+- **Blender, then two providers.** Blender on the owner's computer for anything that can be modelled, PixelLab only where Blender does not reach, fal.ai for everything else. fal.ai hosts many models behind one key (`FAL_KEY`), so a new kind of asset rarely needs a new account.
 - **Everything through the manifest.** Each asset has an entry with prompt, tool, parameters and status. Re-running generates only what changed. Outputs are committed like code.
 - **Automatic checks, then a gallery.** Every asset passes technical checks in CI. The agent looks at every image. A gallery page on the playtest site shows and plays all assets, so the owner can review in minutes when they want to.
-- **Inside the spend caps** in `ops/SPEND.md`, with every paid batch recorded. PixelLab starts on its smallest subscription.
+- **Inside the spend caps** in `ops/SPEND.md`, with every paid batch recorded. The look is a lit toy diorama rendered from Blender (D6, `docs/art/`).
 
 ## What is made how
 
 | Asset | Made with | Free fallback | Automatic check |
 | --- | --- | --- | --- |
-| Hero and enemy sprites with animations | Blender: models and rigs built by Python scripts, animated, rendered from the fixed isometric camera in 8 directions, then reduced to pixel art by our scripts. Or [PixelLab API](https://api.pixellab.ai/v2/llms.txt): characters in 8 directions, animation, skeleton-based poses | Shapes drawn in code | Size, frame count, palette, transparent background; the agent views a contact sheet |
-| Tiles, walls, map objects | Blender renders of modelled pieces, or PixelLab tileset and isometric tile endpoints | Flat tiles drawn in code | Tile size, seamless edges compared pixel by pixel, palette |
-| Item and skill icons | PixelLab, or a fal.ai image model followed by our own pixelation step | Coloured glyphs from a pixel font | Size, palette, readable at 1x in a screenshot |
-| Cleanup of sprites | Own scripts: reduce to the locked palette, remove stray pixels, fix outlines, pack atlases | Same | Runs on every asset; replaces the human cleanup pass |
+| Hero and enemy sprites with animations | Blender: models and rigs built by Python scripts, or CC0 packs for creatures (D18), rendered from the fixed isometric camera in 8 directions (or 5 and mirrored) | Shapes drawn in code | Size, frame count, transparent background; the agent views a contact sheet |
+| Tiles, walls, map objects | Blender renders of modelled pieces, with a normal map for the lighting in the game | Flat tiles drawn in code | Tile size, seamless edges compared pixel by pixel |
+| Item and skill icons | Blender renders or SVG from code; a fal.ai image model where that falls short | Coloured glyphs | Size, readable at 1x in a screenshot |
+| Sprite processing | Own scripts: trim, pack atlases per biome, check transparency | Same | Runs on every asset |
 | Visual effects (hits, spells, auras) | Particle effects in code | Same | Frame time in the performance test |
-| HUD, menus, admin controls | Layout and styling in code; panel and button art as pixel art from the pipeline | Plain styled panels | Playwright screenshots at several window sizes, viewed by the agent; contrast and minimum text size checked by script |
-| Fonts | Open-licence pixel fonts (not generated) | Same | Licence file committed next to the font |
+| HUD, menus, admin controls | Layout and styling in code; smooth panel and button art where needed | Plain styled panels | Playwright screenshots at several window sizes, viewed by the agent; contrast and minimum text size checked by script |
+| Fonts | Open-licence fonts (not generated) | Same | Licence file committed next to the font |
 | Sound effects | First synthesised in code with the Web Audio API (hits, pickups, UI clicks). Richer ones (monsters, spells, ambience) from a sound-effect model on fal.ai; candidates: ElevenLabs sound effects, Stable Audio 3 SFX, Mirelo SFX, Sonilo | Code synthesis only | Length, loudness normalised, no clipping, no silence at the start |
 | Music | A music model on fal.ai, generated as loops per biome plus boss and lobby themes. Stable Audio is the first candidate because its licence is described as allowing commercial use without limits on the kind of product; this is the vendor's own statement and must be verified | Short loops composed in code (chiptune style) | Length, loudness, loop seam without a click |
 | Spoken lines (guided first minute, announcer in the team summary), English and German | A text-to-speech model on fal.ai; candidates: ElevenLabs, MiniMax Speech, Kokoro | Text only | Length, loudness; transcribed back by a speech-to-text model and compared with the script |
@@ -39,7 +39,7 @@ Tool names, prices and licence terms change quickly. The lists below come from a
 
 - **The agent cannot hear.** It can check a sound file's length, loudness and format, and it can transcribe speech, but it cannot judge whether a sound fits or a melody is pleasant. Audio is the part where the owner's ear on the gallery page matters most.
 - **Animation quality.** Attack and death animations need the most retries, and generation sizes are capped, so large bosses are assembled from parts.
-- **Consistency.** Models drift in style between calls. The style lock (one palette, one tile size, reference sprites passed to every call) and the palette-reduction script hold it together; they do not guarantee it.
+- **Consistency.** One camera, light set-up and material set in Blender keep assets alike. Model-made images drift in style and are kept to what Blender cannot do.
 - **Copyright.** Whether purely generated art, sound and music are protected by copyright, and what each provider's terms allow in a paid product, is unverified and differs by country. The owner checks the terms of each tool before launch (`ops/HUMAN_TODO.md`). One search result says that ElevenLabs' self-serve music licence excludes some game uses, and that the commercial terms for Google's Lyria are unclear; both need checking before either is used.
 - **Not generated.** Legal texts and their sign-off, the name and trademark check, accounts with stores and providers, and the judgement whether a session is fun. These stay with the owner and with human test sessions.
 
@@ -47,9 +47,9 @@ Tool names, prices and licence terms change quickly. The lists below come from a
 
 Since 2026-12-22 the agent runs on the owner's computer (decision D11) and can call Blender in the background (`"$BLENDER_PATH" -b -P script.py`). Blender is free and every result comes from a script in the repository, so it is repeatable and costs nothing per asset.
 
-- **How.** A Python script per asset builds the model from primitives or simple meshes, adds a rig and keyframed animations, sets a fixed orthographic camera at the isometric angle and the locked light, and renders each direction and frame at low resolution without anti-aliasing. Our cleanup script then reduces the frames to the locked palette, adds the outline and packs the atlas.
+- **How.** A Python script per asset builds the model from rounded primitives or simple meshes, adds a rig and keyframed animations, sets a fixed orthographic camera at the isometric angle and the locked light, and renders each direction and frame with anti-aliasing. Environment pieces also get a normal map; characters stay mostly unlit so team colours read.
 - **Why.** The camera, light and palette are exactly the same for every asset, so style drift between assets largely disappears, and every direction of a character matches by construction.
-- **Where it fits.** First candidate for tiles, walls, props, enemies with simple shapes and all 8-direction turnarounds. PixelLab stays the first candidate where a hand-drawn pixel look matters more than consistency, and for anything Blender results do not reach.
+- **Where it fits.** Everything that can be modelled. CC0 packs (Quaternius, KayKit, Kenney) are imported for creature animation where scripted rigs are too stiff, and rendered through the same camera and materials. Each pack's licence is read before use and committed next to it; packs that are not CC0 are not used.
 - **Limits.** Modelling organic characters from scripts is hard; expect simple, stylised shapes. Blender exists only on the owner's computer, so tasks that need it cannot run in the cloud fallback. The agent cannot look at a 3D scene, only at rendered images.
 - **Layout.** Blender scripts in `tools/blender/`, shared camera and light set-up in one module, outputs through the same manifest and cleanup as everything else.
 
@@ -69,7 +69,7 @@ apps/game/public/assets   Generated outputs, committed
 
 ## Order of work
 
-1. **M1.** Style lock and palette; cleanup and atlas scripts; the shared Blender camera and a first Blender-rendered tileset and enemy, compared with PixelLab results; Warrior, 3 enemies and one tileset from whichever looks better; sound effects synthesised in code; the gallery page.
+1. **M1.** A lighting test in Phaser first (with a switch to turn it off, measured on a weak laptop); then the style lock, the shared Blender camera, the crypt tileset with its living details, the Warrior and 3 enemies; sound effects synthesised in code; the gallery page.
 2. **M2.** Second class, biome, boss, icons; first music loops and model-made sound effects; spoken lines for the guided start; the open-weights experiment.
 3. **M3.** All remaining content in batches inside the monthly caps; German texts.
 4. **M4 and M5.** Store images and screenshots, landing page images, clips and trailer.
