@@ -24,7 +24,7 @@ export const SPACE = 8;
 const COLUMN = 216;
 const WIDEST_COLUMN = 340;
 /** The bars and skills under the play area, with the space around them. */
-const BELOW = 140;
+const BELOW = 152;
 const SMALL = 800;
 /** Below this width the words in the game get hard to read; panels rather go over it. */
 const READABLE = 960;

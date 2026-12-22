@@ -3,6 +3,7 @@ import Phaser from "phaser";
 import { HeroClass, type HallState } from "@couch-crawl/protocol";
 import { PLATE_RADIUS, PlateLook, Puzzle, plateAt, type Point, type Room } from "@couch-crawl/sim";
 import { fit, sprite } from "./art";
+import { FONT } from "./fonts";
 import { toScreen } from "./view";
 
 /** Over the floor, under the healing circle and every warning. */
@@ -75,8 +76,9 @@ export class HallRenderer {
       if (!text) return;
       const label = (this.labels[i] ??= this.scene.add
         .text(0, 0, "", {
-          fontFamily: "monospace",
-          fontSize: "18px",
+          fontFamily: FONT,
+          fontStyle: "bold",
+          fontSize: "20px",
           color: "#ffffff",
           stroke: "#000000",
           strokeThickness: 5,

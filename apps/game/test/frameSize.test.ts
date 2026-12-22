@@ -36,7 +36,7 @@ describe("the place of the play area", () => {
           expect(width / height).toBeCloseTo(16 / 9, 1);
           const left = around === "none" ? 0 : column + 16;
           const right = around === "both" ? column + 16 : 0;
-          const below = around === "none" ? 0 : 132;
+          const below = around === "none" ? 0 : 144;
           expect(x).toBeGreaterThanOrEqual(left);
           expect(x + width + right).toBeLessThanOrEqual(w);
           expect(y).toBeGreaterThanOrEqual(0);

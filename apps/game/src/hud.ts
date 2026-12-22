@@ -13,7 +13,6 @@ export interface OwnState extends SlotState {
 
 interface SlotView {
   slot: HTMLElement;
-  shade: HTMLElement;
   picture: HTMLElement;
   icon?: IconName;
   time: HTMLElement;
@@ -39,9 +38,9 @@ export class Hud {
         slot.append(element);
         return element;
       };
+      part("shade");
       return {
         slot,
-        shade: part("shade"),
         picture: part("picture"),
         time: part("time"),
         key: part("key"),
@@ -62,7 +61,7 @@ export class Hud {
     this.shown = key;
     const look = LOOKS[heroClass];
     const color = cssColor(look.color);
-    fill(this.health, health / most, `${look.name}  health ${health} / ${most}`);
+    fill(this.health, health / most, `Health ${health} / ${most}`);
     this.health.classList.toggle("low", health <= most / 3);
     fill(this.resource, resource / RESOURCE_MAX, `${look.resource} ${resource}`);
     this.resource.querySelector("i")!.style.background = color;
@@ -74,12 +73,14 @@ export class Hud {
       }
       view.slot.classList.toggle("starved", slot.starved);
       view.slot.classList.toggle("cooling", slot.cooling > 0);
-      // The shade drains from the top as the cooldown runs, and in the colour of the class what
-      // is going on.
-      view.shade.style.height = percent(slot.active || slot.cooling);
-      view.shade.style.background = slot.active > 0 ? color : "";
+      view.slot.classList.toggle("active", slot.active > 0);
+      // The window fills with light as the cooldown runs, and drains while a skill goes on.
+      const lit = slot.active || (slot.cooling > 0 ? 1 - slot.cooling : 0);
+      view.slot.style.setProperty("--fill", String(lit));
       view.time.textContent = slot.seconds > 0 ? String(slot.seconds) : "";
-      view.key.textContent = `${slot.key}${i === right ? " / RMB" : ""}`;
+      view.key.textContent = slot.key;
+      view.key.classList.toggle("right", i === right);
+      view.slot.title = i === right ? "Also on the right mouse button" : "";
       view.name.textContent = slot.name;
     });
   }

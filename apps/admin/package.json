@@ -6,7 +6,8 @@
   "exports": {
     "./client": "./src/client.ts",
     "./config": "./src/config.ts",
-    "./panel": "./src/panel.ts"
+    "./panel": "./src/panel.ts",
+    "./theme.css": "./src/theme/theme.css"
   },
   "scripts": {
     "dev": "vite",

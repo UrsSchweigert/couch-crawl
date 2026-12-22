@@ -1,0 +1,125 @@
+/*
+ * What the game page and the admin page share: the colours, the font for reading and the controls
+ * of the team lead. Fonts from the npm package @fontsource/alegreya-sans 5.3.1, SIL Open Font
+ * License (alegreya-sans-OFL.txt); latin-ext for the names of colleagues.
+ */
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./alegreya-sans-latin-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./alegreya-sans-latin-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./alegreya-sans-latin-ext-400.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./alegreya-sans-latin-ext-700.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+20A0-20AB, U+20AD-20C0;
+}
+
+:root {
+  --ink: #0c0a0d;
+  --stone: #231c1f;
+  --bone: #ece0c6;
+  --dim: #b3a58c;
+  --brass: #c79a4a;
+  --gold: #f0c766;
+  /* Lines and edges: brass in the shade. */
+  --edge: #7d6036;
+  /* Low health. The red of attacks, #ff1f4b, is on no panel. */
+  --ember: #d8602f;
+  --body: "Alegreya Sans", system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+body {
+  color: var(--bone);
+  background: var(--ink);
+  font-family: var(--body);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+button {
+  padding: 6px 10px;
+  color: var(--bone);
+  background: linear-gradient(#3a2d28, #241b1b);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  box-shadow: inset 0 1px #ffffff14;
+  font: inherit;
+  cursor: pointer;
+}
+button:hover:enabled {
+  border-color: var(--gold);
+}
+button:disabled {
+  cursor: default;
+}
+input {
+  color: var(--bone);
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  font: inherit;
+}
+input::placeholder {
+  color: var(--dim);
+}
+input[type="radio"] {
+  accent-color: var(--brass);
+}
+:is(button, input, summary):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.controls button {
+  padding: 10px 14px;
+}
+.controls input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+}
+.controls .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.controls > * + *,
+.controls .row {
+  margin-top: 8px;
+}
+.controls ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.controls li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.controls .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

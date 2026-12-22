@@ -1,0 +1,34 @@
+# The interface: a chapel by candlelight
+
+The owner asked for a gothic look (2026-12-22). Everything is drawn in code, original and free: no picture, font or shape comes from another game, and there are no orbs, demons or pentagrams.
+
+## Rules
+
+- **Reading comes first.** Alegreya Sans, 400 and 700, for everything, at least 13 px on a 1280 by 720 window (words in the game are drawn at 18 of 1280 by 720, since the play area is shown at 75% or more). Grenze Gotisch 600 is for the names of places, the names of bosses and the titles of screens only: never for buttons, numbers, player names or anything the team lead types.
+- **Red means attack.** `#ff1f4b` belongs to attack warnings. Low health is ember orange, trouble with the session candle gold.
+- **Green means health**, yellow Grit, blue Mana, violet Focus, slightly muted.
+- **Names are untrusted**: `textContent` only.
+- Colour never says something alone: tubes have numbers, gear its rarity in words, a skill that cools its seconds.
+
+## Where it is
+
+| What | File |
+| --- | --- |
+| Colours, body font, buttons, fields, the team lead's controls; shared with the admin page | `apps/admin/src/theme/theme.css` |
+| Everything on the game page | `apps/game/src/theme/game.css` |
+| Edge of the panels (cut in nine), stone, window lit and cold | `frame.svg`, `stone.svg`, `window.svg`, `window-cold.svg` beside it |
+| The eleven skills as leaded glass | `apps/game/src/effectsIcons.ts` |
+| Place, goal and notices | `apps/game/src/placeText.ts`, `placeView.ts` |
+| Font of the words in the game itself | `apps/game/src/fonts.ts`; the game starts when it is loaded |
+
+Palette: ink `#0c0a0d`, stone `#231c1f`, bone `#ece0c6`, dim `#b3a58c`, brass `#c79a4a`, candle gold `#f0c766`, edge `#7d6036`, ember `#d8602f`.
+
+The fonts are served by the site itself, under the SIL Open Font License, with the licence beside the files. They come from the npm packages `@fontsource/alegreya-sans` and `@fontsource/grenze-gotisch` 5.3.1 (latin; Alegreya Sans also latin-ext, for the names of colleagues).
+
+## Parts
+
+- **Upper left of the game**: the name of the place, the goal in one line, and only when needed a notice (waiting for the start, paused, the last ten minutes, connection lost).
+- **Below the game**: gold and gear on the left (from floor 1 on), health and resource as two glass tubes with a mark at each tenth, five windows for the skills, help on the right.
+- **Windows**: ready is lit with a brass edge; cooling is dark, fills with light from below and shows the seconds; too little of the resource is cold blue-grey; Stealth under way stays lit and drains. The key is on a brass tag; the little mouse marks the skill that is also on the right button.
+- **Party**: a pennant in the player's colour, name, class, health. On the surface the health is left out, so that ten rows and the panel of the own hero fit a 768 px high window (at 720 px that panel may scroll a little).
+- **Window too small for a frame**: the same parts lie over the game and shrink with it.

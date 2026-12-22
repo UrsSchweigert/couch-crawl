@@ -26,11 +26,3 @@ export function announcement(state: {
   if (state.goingUp) return "UP THE STAIRS";
   return state.level === 0 ? "THE DESCENT BEGINS" : "DOWN THE STAIRS";
 }
-
-/** The last ten minutes of a session, for the line at the top. */
-export function timeWarning(secondsLeft: number | undefined): string {
-  if (secondsLeft === undefined || secondsLeft > 600) return "";
-  return secondsLeft > 60
-    ? `  THE SESSION ENDS IN ${Math.ceil(secondsLeft / 60)} MINUTES`
-    : `  THE SESSION ENDS IN ${secondsLeft} SECONDS`;
-}

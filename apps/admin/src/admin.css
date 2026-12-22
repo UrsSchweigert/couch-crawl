@@ -1,0 +1,39 @@
+@import "./theme/theme.css";
+
+body {
+  margin: 0 auto;
+  max-width: 480px;
+  padding: 16px;
+  font-size: 17px;
+  line-height: 1.35;
+}
+h1 {
+  margin: 0 0 16px;
+  padding-bottom: 8px;
+  font-size: 26px;
+  color: var(--gold);
+  border-bottom: 1px solid var(--edge);
+}
+[hidden] {
+  display: none !important;
+}
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+form input,
+#key,
+#create,
+form button {
+  padding: 10px;
+}
+#key-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+#problem {
+  color: var(--gold);
+}

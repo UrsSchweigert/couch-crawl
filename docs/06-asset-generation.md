@@ -18,7 +18,7 @@ Tool names, prices and licence terms change quickly. The lists below come from a
 | --- | --- | --- | --- |
 | Hero and enemy sprites with animations | Blender: models and rigs built by Python scripts, or CC0 packs for creatures (D18), rendered from the fixed isometric camera in 8 directions (or 5 and mirrored) | Shapes drawn in code | Size, frame count, transparent background; the agent views a contact sheet |
 | Tiles, walls, map objects | Blender renders of modelled pieces, with a normal map for the lighting in the game | Flat tiles drawn in code | Tile size, seamless edges compared pixel by pixel |
-| Item and skill icons | Blender renders or SVG from code; a fal.ai image model where that falls short | Coloured glyphs | Size, readable at 1x in a screenshot |
+| Item and skill icons | SVG from code: leaded glass (`docs/specs/interface.md`) | Coloured glyphs | Size, readable at 1x in a screenshot |
 | Sprite processing | Own scripts: trim, pack atlases per biome, check transparency | Same | Runs on every asset |
 | Visual effects (hits, spells, auras) | Particle effects in code | Same | Frame time in the performance test |
 | HUD, menus, admin controls | Layout and styling in code; smooth panel and button art where needed | Plain styled panels | Playwright screenshots at several window sizes, viewed by the agent; contrast and minimum text size checked by script |

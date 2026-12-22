@@ -53,7 +53,8 @@ import {
 } from "@couch-crawl/sim";
 import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voiceOf } from "./anim";
 import { HERO_GLOW, fit, heroArt, preloadArt } from "./art";
-import { RARITY_COLORS, gearCard, gearLine } from "./gearText";
+import { FONT, loadFonts } from "./fonts";
+import { RARITY_COLORS, gearCard } from "./gearText";
 import { GuideView } from "./guideView";
 import { HeroPanel } from "./heroPanel";
 import { colorIndex, colorOf, cssColor, setColors, setOwnColor } from "./playerColors";
@@ -74,6 +75,8 @@ import { HallRenderer, plateMarks } from "./hallView";
 import { startClass, startFloor, startPuzzle, startReward } from "./start";
 import { HelpView } from "./helpView";
 import { PageLayout } from "./pageLayout";
+import { goal, notice, placeName } from "./placeText";
+import { PlaceView } from "./placeView";
 import { PartyList } from "./partyList";
 import { partyLines } from "./partyRows";
 import { CampView, type CampState } from "./campView";
@@ -83,7 +86,7 @@ import { MissileRenderer, type MissileView } from "./missiles";
 import { wantsOnline } from "./connect";
 import { EnemyRenderer, type EnemyView, type ShotView } from "./enemyView";
 import { LootView, type LootState } from "./lootView";
-import { announcement, reviveProgress, timeWarning } from "./downed";
+import { announcement, reviveProgress } from "./downed";
 import { FrameMeter } from "./frameMeter";
 import { Hud, type OwnState } from "./hud";
 import { joinFromAddress } from "./join";
@@ -179,7 +182,7 @@ class GameScene extends Phaser.Scene {
   private enemies!: EnemyRenderer;
   private names: Phaser.GameObjects.Text[] = [];
   private labels: Phaser.GameObjects.Text[] = [];
-  private info!: Phaser.GameObjects.Text;
+  private readonly place = new PlaceView();
   private hud!: Hud;
   private loot!: LootView;
   private missiles!: MissileRenderer;
@@ -218,7 +221,7 @@ class GameScene extends Phaser.Scene {
   private net: ClientNet | undefined;
   private audio!: GameAudio;
   private effects!: Effects;
-  private connectError = "";
+  private unreachable = false;
 
   constructor() {
     super("game");
@@ -245,7 +248,7 @@ class GameScene extends Phaser.Scene {
           // For the end-to-end test; not in the built game.
           if (import.meta.env.DEV) Object.assign(window, { couchNet: net });
         },
-        () => (this.connectError = "no game server reachable"),
+        () => (this.unreachable = true),
       );
     } else {
       addHero(this.world, 0, startClass());
@@ -271,8 +274,9 @@ class GameScene extends Phaser.Scene {
     const sign = (color: string): Phaser.GameObjects.Text =>
       this.add
         .text(0, 0, "", {
-          fontFamily: "monospace",
-          fontSize: "14px",
+          fontFamily: FONT,
+          fontStyle: "bold",
+          fontSize: "18px",
           color,
           stroke: "#000000",
           strokeThickness: 4,
@@ -299,8 +303,9 @@ class GameScene extends Phaser.Scene {
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
       const label = this.add
         .text(0, 0, String(slot + 1), {
-          fontFamily: "monospace",
-          fontSize: "12px",
+          fontFamily: FONT,
+          fontStyle: "bold",
+          fontSize: "15px",
           color: "#ffffff",
           stroke: "#000000",
           strokeThickness: 2,
@@ -313,22 +318,17 @@ class GameScene extends Phaser.Scene {
       // Online the roster replaces this with the name the player typed.
       const name = this.add
         .text(0, 0, `Player ${slot + 1}`, {
-          fontFamily: "monospace",
-          fontSize: "12px",
+          fontFamily: FONT,
+          fontStyle: "bold",
+          fontSize: "18px",
           color: "#ffffff",
           stroke: "#000000",
-          strokeThickness: 3,
+          strokeThickness: 4,
         })
         .setOrigin(0.5, 1)
         .setVisible(false);
       this.names.push(name);
     }
-    this.info = this.add.text(8, 8, "", {
-      fontFamily: "monospace",
-      fontSize: "12px",
-      color: "#c8c8d8",
-    });
-    this.info.setScrollFactor(0).setDepth(HUD_DEPTH);
     const scout = new URLSearchParams(location.search).has("scout") && import.meta.env.DEV;
     this.loot = new LootView(
       this,
@@ -356,8 +356,9 @@ class GameScene extends Phaser.Scene {
     this.camp = new CampView((index) => this.chooseBoon(index));
     this.stealthTime = this.add
       .text(0, 0, "", {
-        fontFamily: "monospace",
-        fontSize: "18px",
+        fontFamily: FONT,
+        fontStyle: "bold",
+        fontSize: "20px",
         color: "#d9b8ff",
         stroke: "#000000",
         strokeThickness: 4,
@@ -368,8 +369,9 @@ class GameScene extends Phaser.Scene {
 
     this.banner = this.add
       .text(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 4, "", {
-        fontFamily: "monospace",
-        fontSize: "32px",
+        fontFamily: FONT,
+        fontStyle: "bold",
+        fontSize: "36px",
         color: "#ffffff",
         stroke: "#000000",
         strokeThickness: 6,
@@ -381,10 +383,11 @@ class GameScene extends Phaser.Scene {
     this.hall = new HallRenderer(this, () => this.scenery.lit);
     this.gearNote = this.add
       .text(SCREEN_WIDTH / 2, 0, "", {
-        fontFamily: "monospace",
-        fontSize: "16px",
+        fontFamily: FONT,
+        fontStyle: "bold",
+        fontSize: "19px",
         color: "#ffffff",
-        backgroundColor: "#1a1a28e0",
+        backgroundColor: "#1a1316e8",
         padding: { x: 12, y: 8 },
         align: "center",
       })
@@ -1146,34 +1149,33 @@ class GameScene extends Phaser.Scene {
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
     this.minimap.draw(this.room(), explored, views, ownSlot, plateMarks(this.room(), hall));
 
-    const net = this.net;
-    const mode = !this.online
-      ? "local"
-      : net
-        ? `online: ${net.status}${net.slot === undefined ? "" : ` as player ${net.slot + 1}`}`
-        : this.connectError || "online: connecting";
-    const phase =
-      net?.status !== "playing"
-        ? ""
-        : net.phase === "paused"
-          ? "  PAUSED by the team lead"
-          : net.phase === "lobby"
-            ? "  lobby: waiting for the start"
-            : "";
-    const level = this.room().level ?? 1;
-    const goal = this.cleared()
-      ? "  on the stairs"
-      : level === 0
-        ? "  the surface: click the stairs to go down"
-        : level === FINAL_FLOOR
-          ? "  the last hall"
-          : this.bossName() && !this.exitOpen()
-            ? `  floor ${level}: find and beat ${this.bossName()}`
-            : `  floor ${level}: find the stairs down`;
     this.hud.draw(this.ownState());
-    this.info.setText(
-      `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}${phase}${goal}${timeWarning(net?.secondsLeft())}\n` +
-        `gold ${this.lootState().gold}   ${gearLine(this.ownGear())}${this.perf()}`,
+    this.showPlace();
+  }
+
+  private showPlace(): void {
+    const { net } = this;
+    const known = !this.online || net?.slot !== undefined;
+    const level = this.room().level ?? 1;
+    const leaving = this.cleared();
+    const goingUp = this.online ? net?.goingUp : this.world.travel === -1;
+    const words = goal({
+      level,
+      boss: this.bossName(),
+      exitOpen: this.exitOpen(),
+      leaving,
+      goingUp,
+    });
+    // Nothing to say while the join screen is up.
+    const status = this.unreachable ? "unreachable" : (net?.status ?? "playing");
+    this.place.show(
+      {
+        name: known ? placeName(level) : "",
+        goal: known ? words + this.perf() : "",
+        notice: this.online ? notice(status, net?.phase, net?.secondsLeft()) : "",
+      },
+      // Above ground there is nothing to be found.
+      known && level > 0 ? { gold: this.lootState().gold, gear: this.ownGear() } : undefined,
     );
   }
 
@@ -1181,7 +1183,7 @@ class GameScene extends Phaser.Scene {
     const stats = this.meter.stats();
     if (!stats || !(this.stress || window.location.search.includes("perf"))) return "";
     return (
-      `   frame ${stats.mean.toFixed(1)} ms (p95 ${stats.p95.toFixed(1)})` +
+      `. Frame ${stats.mean.toFixed(1)} ms (p95 ${stats.p95.toFixed(1)})` +
       `  work ${this.workMs.toFixed(1)} ms`
     );
   }
@@ -1314,7 +1316,7 @@ class GameScene extends Phaser.Scene {
           );
         }),
       );
-    this.rings.lineStyle(2, 0xff5a4a, 0.5);
+    this.rings.lineStyle(2, 0xf0c766, 0.6);
     this.rings.strokePoints(ring(1), false);
     if (hero.revive <= 0) return;
     this.rings.lineStyle(5, 0x9bff3d, 1);
@@ -1408,10 +1410,10 @@ class GameScene extends Phaser.Scene {
     // A Cleric always sees how everybody is.
     if (hero.health < most || this.ownClass() === HeroClass.Cleric) {
       // Above the name, and only when there is something to worry about.
-      const top = feet.y - 144;
+      const top = feet.y - 152;
       g.fillStyle(0x000000, 0.75);
       g.fillRect(feet.x - 25, top - 1, 50, 8);
-      g.fillStyle(hero.health > most / 3 ? 0x7ddc5a : 0xff5555, 1);
+      g.fillStyle(hero.health > most / 3 ? 0x7ddc5a : 0xd8602f, 1);
       g.fillRect(feet.x - 24, top, (48 * hero.health) / most, 6);
     }
     this.labels[hero.slot]
@@ -1424,7 +1426,7 @@ class GameScene extends Phaser.Scene {
     const role = this.room().level === 0 ? `, ${LOOKS[hero.heroClass].name}` : "";
     this.names[hero.slot]?.setText(`${name}${role}${entry?.away ? " (away)" : ""}`);
     this.names[hero.slot]
-      ?.setPosition(feet.x, feet.y - 120)
+      ?.setPosition(feet.x, feet.y - 121)
       .setDepth(depth + 0.5)
       .setVisible(true);
   }
@@ -1437,13 +1439,16 @@ function vectors(points: ReadonlyArray<{ x: number; y: number }>): Phaser.Math.V
   return points.map((p) => new Phaser.Math.Vector2(p.x, p.y));
 }
 
-new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: "game",
-  width: SCREEN_WIDTH,
-  height: SCREEN_HEIGHT,
-  backgroundColor: "#050508",
-  render: { antialias: true, maxLights: 16 },
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [GameScene],
-});
+void loadFonts().then(
+  () =>
+    new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: "game",
+      width: SCREEN_WIDTH,
+      height: SCREEN_HEIGHT,
+      backgroundColor: "#050508",
+      render: { antialias: true, maxLights: 16 },
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      scene: [GameScene],
+    }),
+);

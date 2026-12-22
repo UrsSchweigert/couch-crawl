@@ -23,6 +23,7 @@ export interface Lamp {
 }
 
 export interface PlaceLook {
+  name: string;
   /** Where its own pictures are; none for the Crypt, whose are always loaded. */
   page?: string;
   /** Multiplied with the tint of the stone. */
@@ -45,6 +46,7 @@ const SPIKES = { armed: "trapSpikesArmed", up: "trapSpikesUp" };
 
 /** Nothing here looks as if it held loot: barrels and crates are the simulation's. */
 const CRYPT: PlaceLook = {
+  name: "The Crypt",
   floor: 0xffffff,
   wall: 0xffffff,
   standing: [
@@ -63,6 +65,7 @@ const CRYPT: PlaceLook = {
 };
 
 const MOSSWORKS: PlaceLook = {
+  name: "The Mossworks",
   page: "moss",
   floor: 0x9cb470,
   wall: 0xc0826c,
@@ -91,6 +94,7 @@ const MOSSWORKS: PlaceLook = {
 };
 
 const ICEHOUSE: PlaceLook = {
+  name: "The Icehouse",
   page: "ice",
   floor: 0x9ac0ff,
   wall: 0xc8e0ff,
@@ -110,6 +114,7 @@ const ICEHOUSE: PlaceLook = {
 
 const LAST_HALL: PlaceLook = {
   ...CRYPT,
+  name: "The Last Hall",
   page: "final",
   floor: 0xc0b0e0,
   wall: 0xb0a0d8,

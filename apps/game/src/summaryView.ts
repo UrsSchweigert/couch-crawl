@@ -27,9 +27,9 @@ export class SummaryView {
     const list = document.createElement("ul");
     screen.awards.forEach(({ slot, name, reason }, i) => {
       const item = document.createElement("li");
-      const who = element("b", names[i]!);
-      who.style.color = cssColor(colorOf(slot));
-      item.append(who, ` ${name}: ${reason}`);
+      const pennant = element("i", "");
+      pennant.style.background = cssColor(colorOf(slot));
+      item.append(pennant, element("b", names[i]!), ` ${name}: ${reason}`);
       list.append(item);
     });
     this.panel.replaceChildren(

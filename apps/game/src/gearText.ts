@@ -29,10 +29,3 @@ export function gearCard(before: readonly number[], now: readonly number[]): Gea
   const text = `${old > 0 ? "Better" : "New"} ${SLOTS[slot]} ${pips(rarity)} ${RARITIES[rarity]}`;
   return { text: `${text}\n${gives(slot, rarity)}${was}`, rarity };
 }
-
-/** For the info line: "weapon ●●  armour -  charm ●". */
-export const gearLine = (gear: readonly number[]): string =>
-  SLOTS.map((slot, i) => {
-    const rarity = gear[i] ?? 0;
-    return `${slot} ${rarity > 0 ? pips(rarity) : "-"}`;
-  }).join("  ");

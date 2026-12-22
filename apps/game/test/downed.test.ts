@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcement, reviveProgress, timeWarning } from "../src/downed";
+import { announcement, reviveProgress } from "../src/downed";
 
 describe("downed heroes", () => {
   it("reads the revive progress back from the angle", () => {
@@ -14,14 +14,5 @@ describe("downed heroes", () => {
     expect(announcement({ ...base, over: true })).toBe("");
     expect(announcement({ ...base, wind: 3 })).toContain("get up in 3");
     expect(announcement({ ...base, down: false })).toBe("");
-  });
-});
-
-describe("session time", () => {
-  it("is only mentioned in the last ten minutes", () => {
-    expect(timeWarning(undefined)).toBe("");
-    expect(timeWarning(601)).toBe("");
-    expect(timeWarning(600)).toContain("10 MINUTES");
-    expect(timeWarning(45)).toContain("45 SECONDS");
   });
 });

@@ -12,7 +12,9 @@ export function mountClassChoice(field: HTMLElement): () => HeroClassValue | und
     Object.assign(input, { type: "radio", name: "class", value, checked: value === "" });
     const title = document.createElement("b");
     title.textContent = name;
-    label.append(input, title, ` ${role}`);
+    const text = document.createElement("span");
+    text.textContent = role;
+    label.append(input, title, text);
     return label;
   };
   field.replaceChildren(
