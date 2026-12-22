@@ -40,3 +40,5 @@ Built and pushed. `npm run e2e` (10 players and the lead) passed locally on the 
 Later on 2026-12-22: framed page layout with a space kept for chat, new hero models, all art at double resolution with three floors streamed (peak about 578 MiB, office laptops untested), cast shadows, particles and impacts for all abilities, gothic interface and effects, hero speed 82, harder balance (`docs/playtests/m1-balance.md`). Backlog added: #43 floor secrets, #44 holiday surprises.
 
 For the final balance pass (owner, 2026-12-22): floor 1 feels empty; ten heroes are too safe.
+
+Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprites and plays sounds and music; effects drawn in code are not played. Dungeon sounds (doors, barrels, rats, drips, bubbles, wind) are in.
