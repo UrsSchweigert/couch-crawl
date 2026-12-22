@@ -14,12 +14,12 @@ Units: ticks (60 per second) and world units. Extends `enemies.md` and `loot.md`
 
 | | Normal floor | Boss floor |
 | --- | --- | --- |
-| Sections | 9 x 8 (was 12 x 10), 24 extra ways | 9 x 8, the goal is an open arena of 2 x 2 sections |
-| Packs / elite packs | 18 / 3, incl. 2 exit guards | 10 / 1, no exit guards |
-| Seals (packs to beat before the stairs open) | 11 (60%), guards included | 5, then the boss |
-| Target time | 3 to 4 min | 4 to 5 min |
+| Sections | 12 x 10, as built | 12 x 10, the goal is an open arena of 2 x 2 sections |
+| Packs / elite packs | 30 / 4, incl. 2 exit guards, as built | 16 / 2, no exit guards |
+| Seals (packs to beat before the stairs open) | 21 (70%), guards included | 8, then the boss |
+| Target time | 6 to 9 min | 7 to 10 min |
 
-Target total: about **40 min** (surface 1, six floors 22, three boss floors 14, eight camps 4). These are estimates from bot runs (30 packs took 4 to 5 min); tune with `SEAL_PERCENT` only.
+Target total: **60 to 90 min** (owner: the floors stay their size, a run can take 90 min). These are estimates from bot runs (a full clear of 30 packs takes bots 4 to 5 min, and people are slower); tune with `SEAL_PERCENT` only.
 
 - **Seals.** The HUD shows "Seals 7/11". A pack counts when it has appeared and none of its enemies lives. With 2 or fewer seals to go, the minimap marks the nearest unbeaten packs. The stairs open at the full count with no enemy within 400 of them.
 - **Stairs** work as now (gather, more than half click), in both directions. Cleared floors stay empty.

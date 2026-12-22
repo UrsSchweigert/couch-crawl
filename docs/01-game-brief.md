@@ -1,6 +1,6 @@
 # Game brief
 
-Couch Crawl (working title; the name no longer fits, see question Q1) is a run-based isometric action RPG played online in the browser. Up to 10 players join a session by link, each on their own computer with their own view. One player, the team lead, books the session and controls it from a phone. Combat, loot and character builds follow the Diablo formula; each session is a 30 to 45 minute roguelike run. The look is an isometric toy diorama: stylised 3D rendered to sprites, warm torch light, and rooms that feel alive.
+Couch Crawl (working title; the name no longer fits, see question Q1) is a run-based isometric action RPG played online in the browser. Up to 10 players join a session by link, each on their own computer with their own view. One player, the team lead, books the session and controls it from a phone. Combat, loot and character builds follow the Diablo formula; each session is a 60 to 90 minute roguelike run. The look is an isometric toy diorama: stylised 3D rendered to sprites, warm torch light, and rooms that feel alive.
 
 The game is made for team building in distributed teams: a team lead in a large company is the admin, the team members are the players, and many of them do not usually play games (see the business proposal).
 
@@ -87,7 +87,7 @@ The game goes on when the phone is locked or offline; only the admin controls ar
 | Biomes | 3, each with 3 floors and a boss |
 | Enemy types | About 30, plus elite modifiers |
 | Items | About 200 base items, 60 affixes, 6 sets |
-| Run length | 30 to 45 minutes |
+| Run length | 60 to 90 minutes |
 | Modes | Team run with adjustable length and difficulty, daily seeded run |
 | Languages | English, German at launch |
 | Platforms | Web game in desktop browsers; admin controls as web page and as app on iPhone and Android |
