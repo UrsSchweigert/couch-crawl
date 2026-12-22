@@ -79,6 +79,7 @@ The team lead's game tab is a client like any other. All players have the same n
 | Input | Client to server | Sequence number, move vector, aim direction, button bitmask | 60 per second |
 | Snapshot | Server to client | Positions and states of all heroes (for the minimap) and of enemies and projectiles near the client's hero; last input sequence applied; a hero's current action, so its attack can be drawn | 20 per second |
 | Private state | Server to client | Own health, resource, cooldowns, loot, inventory changes | On change |
+| Explored | Server to client | Squares of the floor that anybody of the party has seen, for the minimap; all of them on joining and on a new floor, then only new ones | On change, at most 4 per second |
 | Control | Client to server | Join, hero choice, equip, spend point, shop, vote | On action |
 | Admin | Admin controls to server and back | Lock, remove or mute a player, start, pause, restart, settings; lobby and run state | On action or change |
 

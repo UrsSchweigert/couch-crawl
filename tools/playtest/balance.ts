@@ -16,6 +16,7 @@ import {
   EnemyState,
   EnemyType,
   HEAVY_PACK,
+  HeroWays,
   Rng,
   SHOT_RADIUS,
   SKILLS,
@@ -24,10 +25,8 @@ import {
   TICK_RATE,
   addHero,
   createWorld,
-  distanceMap,
   generateFloor,
   lineOfSight,
-  nextStep,
   step,
   type DifficultyValue,
   type Enemy,
@@ -172,25 +171,18 @@ function watch(hero: Hero, run: Run): void {
 
 const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** Ways across a floor for a hero: doors count as open, since heroes open them. */
+/** Ways across one floor, with many targets kept: every enemy and pack is one. */
 class Ways {
   private readonly room: Room;
-  private readonly maps = new Map<number, Int32Array>();
+  private readonly maps = new HeroWays(300);
   constructor(room: Room) {
     this.room = { ...room, solid: room.walls.slice() };
-  }
-  private map(to: Point): Int32Array {
-    const { tile, columns } = this.room;
-    const key = Math.floor(to.y / tile) * columns + Math.floor(to.x / tile);
-    let map = this.maps.get(key);
-    if (!map) this.maps.set(key, (map = distanceMap(this.room, to)));
-    return map;
   }
   /** Steps on foot, for choosing what is nearest. */
   length(from: Point, to: Point): number {
     const { tile, columns } = this.room;
     const at = Math.floor(from.y / tile) * columns + Math.floor(from.x / tile);
-    const found = this.map(to)[at]!;
+    const found = this.maps.map(this.room, to)[at]!;
     return found < 0 ? Infinity : found * tile;
   }
   /** The point to walk at now. */
@@ -205,7 +197,7 @@ class Ways {
         { x: to.x + side * sx, y: to.y + side * sy },
       ),
     );
-    return straight ? to : (nextStep(this.room, this.map(to), from) ?? to);
+    return straight ? to : (this.maps.next(this.room, from, to) ?? to);
   }
 }
 
@@ -369,7 +361,7 @@ export interface Options {
 }
 
 export function play(options: Options): Run {
-  const { players, floor, profile, route, split, difficulty, limit = 600 } = options;
+  const { players, floor, profile, route, split, difficulty, limit = 2400 } = options;
   const room = generateFloor(floor);
   const world = createWorld(floor * 1000 + players, room, difficulty);
   world.spawnPacks = true;
@@ -404,7 +396,7 @@ export function play(options: Options): Run {
   let fight = 0;
 
   const choose = (): void => {
-    const open = room.packs.filter((_, i) => !(world.packsSpawned & (1 << i)));
+    const open = room.packs.filter((_, i) => !world.packsSpawned[i]);
     const side = open.filter((p) => !p.guard);
     const wanted: Point[] =
       route === "full" && side.length > 0 ? side : open.filter((p) => p.guard);
@@ -427,8 +419,9 @@ export function play(options: Options): Run {
 
   const before = new Array<number>(players).fill(0);
   for (let tick = 0; tick < limit * TICK_RATE; tick++) {
-    if (world.packsSpawned !== spawned || tick % TICK_RATE === 0) {
-      spawned = world.packsSpawned;
+    const appeared = world.packsSpawned.filter(Boolean).length;
+    if (appeared !== spawned || tick % TICK_RATE === 0) {
+      spawned = appeared;
       choose();
     }
     const inputs = new Map<number, HeroInput>();
@@ -476,7 +469,7 @@ export function play(options: Options): Run {
     }
   }
   if (fight > 0) run.fights.push(fight);
-  const count = room.packs.filter((_, i) => world.packsSpawned & (1 << i)).length;
+  const count = world.packsSpawned.filter(Boolean).length;
   run.packsBeaten = world.enemies.some(alive) ? Math.max(count - 1, 0) : count;
   return run;
 }

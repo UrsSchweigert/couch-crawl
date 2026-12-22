@@ -60,6 +60,11 @@ export type ServerMessage =
   | { type: "welcome"; code: string; slot: number; token: string }
   /** The floor to generate and what has changed on it; sent on joining and on every change. */
   | ({ type: "floor" } & FloorState)
+  /**
+   * Squares of the floor that somebody of the party has seen, as pairs of first square and count:
+   * those found since the last such message, or with `all` every one, in place of earlier ones.
+   */
+  | { type: "explored"; seed: number; all: boolean; runs: number[] }
   /** How long the session still runs; sent once it has started, and again as a warning. */
   | { type: "timeLeft"; seconds: number }
   /** Sent to everyone when somebody joins, drops or leaves. */
@@ -113,6 +118,24 @@ function parseObject(text: string): Record<string, unknown> | undefined {
   return typeof value === "object" && value !== null
     ? (value as Record<string, unknown>)
     : undefined;
+}
+
+/** Numbers as pairs of a first one and how many follow on from it, itself included. */
+export function toRuns(numbers: Iterable<number>): number[] {
+  const runs: number[] = [];
+  for (const n of [...numbers].sort((a, b) => a - b)) {
+    if (runs.length > 0 && runs.at(-2)! + runs.at(-1)! === n) runs[runs.length - 1]!++;
+    else runs.push(n, 1);
+  }
+  return runs;
+}
+
+export function fromRuns(runs: readonly number[]): number[] {
+  const numbers: number[] = [];
+  for (let i = 0; i < runs.length; i += 2) {
+    for (let n = 0; n < runs[i + 1]!; n++) numbers.push(runs[i]! + n);
+  }
+  return numbers;
 }
 
 /** Returns undefined for anything that is not a well-formed join request. */
@@ -185,6 +208,14 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       gold: gold as number,
       items: items as number,
     };
+  }
+  if (m.type === "explored") {
+    const { seed, all, runs } = m;
+    if (typeof all !== "boolean") return undefined;
+    if (!Number.isInteger(seed) || !Array.isArray(runs) || runs.length % 2 !== 0) return undefined;
+    // A run never reaches past the largest floor a snapshot can describe.
+    if (!runs.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffff)) return undefined;
+    return { type: "explored", seed: seed as number, all, runs: runs as number[] };
   }
   if (m.type === "self") {
     const { grit, ready } = m;

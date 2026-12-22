@@ -264,10 +264,13 @@ export class Scenery {
     const key = `${column}:${row}`;
     let block = this.blocks.get(key);
     if (!block) {
-      block = { x: (column + 0.5) * BLOCK, y: (row + 0.5) * BLOCK, things: [], visible: true };
+      block = { x: (column + 0.5) * BLOCK, y: (row + 0.5) * BLOCK, things: [], visible: false };
       this.blocks.set(key, block);
     }
     block.things.push(thing);
+    // Off the display list until it comes into view: Phaser sorts and walks the whole list every
+    // frame, and a floor has tens of thousands of pieces.
+    if (!block.visible) thing.setVisible(false).removeFromDisplayList();
   }
 
   private tile(
@@ -621,6 +624,8 @@ export class Scenery {
   private show(block: Block, visible: boolean): void {
     block.visible = visible;
     for (const thing of block.things) {
+      if (visible) thing.addToDisplayList();
+      else thing.removeFromDisplayList();
       thing.setVisible(visible);
       if (thing instanceof Phaser.GameObjects.Particles.ParticleEmitter) {
         thing.setVisible(visible && this.lit);

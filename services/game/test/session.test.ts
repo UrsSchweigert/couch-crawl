@@ -10,12 +10,14 @@ import {
   decodeSnapshot,
   encodeInput,
   encodeMessage,
+  fromRuns,
   joinMessage,
+  toRuns,
   type AdminCommand,
   type MemoryTransport,
   type ServerMessage,
 } from "@couch-crawl/protocol";
-import { ARENA, ARENA_WIDTH } from "@couch-crawl/sim";
+import { ARENA, ARENA_WIDTH, generateFloor } from "@couch-crawl/sim";
 import {
   AUTOPILOT_TICKS,
   JOIN_TIMEOUT_TICKS,
@@ -616,5 +618,57 @@ describe("a run that is over", () => {
     admin("restart");
     expect(phase).toBe("running");
     expect(session.world.over).toBe(false);
+  });
+});
+
+describe("the explored floor", () => {
+  const told = (messages: ServerMessage[]) => messages.filter((m) => m.type === "explored");
+  const squares = (messages: ServerMessage[]): number[] =>
+    told(messages)
+      .flatMap((m) => fromRuns(m.runs))
+      .sort((a, b) => a - b);
+
+  it("is sent bit by bit, and whole to a late joiner", () => {
+    const network = new MemoryNetwork();
+    const session = new Session("TEST", network.server, 1, makeToken, "key", generateFloor(5));
+    const ticks = (n: number): void => {
+      for (let i = 0; i < n; i++) {
+        session.tick();
+        network.advance(1);
+      }
+    };
+    const early = joined(network);
+    ticks(30);
+    const { world } = session;
+    const first = told(early.messages).length;
+    expect(first).toBeGreaterThan(0);
+    // Nothing new, nothing sent.
+    ticks(60);
+    expect(told(early.messages)).toHaveLength(first);
+
+    const { x, y } = world.room.exit!;
+    Object.assign(world.heroes[0]!, { x, y });
+    ticks(30);
+    expect(
+      told(early.messages)
+        .slice(1)
+        .every((m) => !m.all),
+    ).toBe(true);
+    const late = joined(network);
+    ticks(30);
+    const all = [...world.explored].sort((a, b) => a - b);
+    expect(squares(early.messages)).toEqual(all);
+    expect(told(late.messages)[0]!.all).toBe(true);
+    expect(squares(late.messages)).toEqual(all);
+  });
+
+  it("is rejected when malformed", () => {
+    const decode = (m: object) => decodeServerMessage(JSON.stringify({ type: "explored", ...m }));
+    expect(decode({ seed: 1, all: true, runs: [4, 2] })).toBeDefined();
+    expect(decode({ seed: 1, runs: [4, 2] })).toBeUndefined();
+    expect(decode({ seed: 1, all: true, runs: [4] })).toBeUndefined();
+    expect(decode({ seed: 1, all: true, runs: [4, 1e9] })).toBeUndefined();
+    expect(toRuns([7, 3, 4, 5])).toEqual([3, 3, 7, 1]);
+    expect(fromRuns([3, 3, 7, 1])).toEqual([3, 4, 5, 7]);
   });
 });

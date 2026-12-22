@@ -39,6 +39,9 @@ export interface SoakReport {
   predictionError: Stats;
   /** Snapshot bytes per second to one player. */
   bytesPerSecond: number;
+  /** Bytes of one reliable message (floor, explored, self), and of all per second to a player. */
+  reliable: Stats;
+  reliablePerSecond: number;
   /** How many predictions were compared, and how far the least travelled hero walked. */
   samples: number;
   leastTravel: number;
@@ -76,6 +79,7 @@ export function soak({ players, seconds, link, enemies, seed = 1 }: SoakOptions)
 
   let now = 0;
   const sizes: number[] = [];
+  const reliable: number[] = [];
   const errors: number[] = [];
   /** Nothing is measured before the run is on and every client is on its floor. */
   let measuring = false;
@@ -85,6 +89,13 @@ export function soak({ players, seconds, link, enemies, seed = 1 }: SoakOptions)
   network.server.sendUnreliable = (data, to) => {
     if (measuring) sizes.push(data.byteLength);
     send(data, to);
+  };
+
+  const tell = network.server.sendReliable.bind(network.server);
+  network.server.sendReliable = (text, to) => {
+    // Everything sent is plain ASCII but the names.
+    if (measuring) reliable.push(text.length);
+    tell(text, to);
   };
 
   const bots = Array.from({ length: players }, (_, i) => {
@@ -205,6 +216,8 @@ export function soak({ players, seconds, link, enemies, seed = 1 }: SoakOptions)
     predictionError: stats(errors),
     // Every player gets 20 snapshots a second.
     bytesPerSecond: (stats(sizes).mean * TICK_RATE) / TICKS_PER_SNAPSHOT,
+    reliable: stats(reliable),
+    reliablePerSecond: reliable.reduce((a, b) => a + b, 0) / seconds / players,
     samples: errors.length,
     leastTravel: Math.min(...bots.map((b) => b.travel.total)),
     restarts,

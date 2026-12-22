@@ -200,19 +200,27 @@ export function distanceMap(room: Room, target: Point, reach = Infinity): Int32A
   const toRow = Math.floor(target.y / room.tile);
   // Outside the room there is no way; the index would wrap into another row.
   if (toColumn < 0 || toRow < 0 || toColumn >= room.columns || toRow >= room.rows) return distance;
-  const start = toRow * room.columns + toColumn;
+  const { columns, rows, solid } = room;
+  const start = toRow * columns + toColumn;
   distance[start] = 0;
-  const queue = [start];
-  for (let head = 0; head < queue.length; head++) {
+  // Plain numbers all through: this runs for many a hero in every tick, over a large floor.
+  const queue = new Int32Array(distance.length);
+  queue[0] = start;
+  let count = 1;
+  for (let head = 0; head < count; head++) {
     const tile = queue[head]!;
-    if (distance[tile]! >= reach) continue;
-    const column = tile % room.columns;
-    const row = (tile - column) / room.columns;
-    for (const [c, r] of neighbours(column, row)) {
-      const next = r * room.columns + c;
-      if (isSolidTile(room, c, r) || distance[next] !== -1) continue;
-      distance[next] = distance[tile]! + 1;
-      queue.push(next);
+    const steps = distance[tile]! + 1;
+    if (steps > reach) break;
+    const column = tile % columns;
+    for (let side = 0; side < 4; side++) {
+      let next: number;
+      if (side === 0) next = column + 1 < columns ? tile + 1 : tile;
+      else if (side === 1) next = column > 0 ? tile - 1 : tile;
+      else if (side === 2) next = tile + columns < columns * rows ? tile + columns : tile;
+      else next = tile >= columns ? tile - columns : tile;
+      if (solid[next] || distance[next] !== -1) continue;
+      distance[next] = steps;
+      queue[count++] = next;
     }
   }
   return distance;

@@ -43,8 +43,9 @@ import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
 import { gathering, stairsSign, stepHeight } from "./stairs";
 import { isGameKey, sampleInput } from "./input";
+import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
 import { type DoorTarget, MouseControl, type Target } from "./mouse";
-import { VIEW_SCALE, inputToWorld, minimapPoint, roomCorners, toScreen, toWorld } from "./view";
+import { VIEW_SCALE, inputToWorld, toScreen, toWorld } from "./view";
 
 const SCREEN_WIDTH = 1280;
 const SCREEN_HEIGHT = 720;
@@ -53,11 +54,10 @@ const MARK_DEPTH = -5;
 const HUD_DEPTH = 100000;
 /** The sign at the stairs shows within this many world units of the own hero. */
 const SIGN_RANGE = 190;
-const WAY_DOWN_COLOR = 0x9bff3d;
-const WAY_UP_COLOR = 0xffd27a;
-const MINIMAP_WIDTH = 180;
 const MINIMAP_X = SCREEN_WIDTH - MINIMAP_WIDTH - 12;
 const MINIMAP_Y = 44;
+/** Explored squares before the server has told any. */
+const NOTHING: ReadonlySet<number> = new Set();
 
 /** A hero as the renderer needs it, from the local world or from the server. */
 interface HeroView {
@@ -126,8 +126,7 @@ class GameScene extends Phaser.Scene {
   private marks = false;
   private frameStart = 0;
   private workMs = 0;
-  private minimap!: Phaser.GameObjects.Graphics;
-  private minimapGround: Phaser.GameObjects.Image | undefined;
+  private minimap!: Minimap;
   private enemies!: EnemyRenderer;
   private names: Phaser.GameObjects.Text[] = [];
   private labels: Phaser.GameObjects.Text[] = [];
@@ -217,10 +216,7 @@ class GameScene extends Phaser.Scene {
       );
       this.aims.push(this.add.graphics());
     }
-    this.minimap = this.add
-      .graphics()
-      .setScrollFactor(0)
-      .setDepth(HUD_DEPTH + 1);
+    this.minimap = new Minimap(this, MINIMAP_X, MINIMAP_Y, HUD_DEPTH);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
       const label = this.add
         .text(0, 0, String(slot + 1), {
@@ -377,7 +373,7 @@ class GameScene extends Phaser.Scene {
     return this.online ? (this.net?.room ?? ARENA) : this.world.room;
   }
 
-  /** A new floor (other walls) means new scenery, a new minimap and no old destination. */
+  /** A new floor (other walls) means new scenery and no old destination. */
   private layOut(): void {
     const room = this.room();
     if (room.walls === this.laid) return;
@@ -388,7 +384,6 @@ class GameScene extends Phaser.Scene {
     this.deepest = run === this.run ? Math.max(this.deepest, level) : level;
     this.run = run;
     this.scenery.build(room);
-    this.drawMinimapGround(room);
     this.mouse.stop();
   }
 
@@ -674,7 +669,8 @@ class GameScene extends Phaser.Scene {
         online: this.online,
       }),
     );
-    this.drawMinimapDots(views, ownSlot);
+    const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
+    this.minimap.draw(this.room(), explored, views, ownSlot);
 
     const net = this.net;
     const mode = !this.online
@@ -894,75 +890,6 @@ class GameScene extends Phaser.Scene {
       ?.setPosition(feet.x, feet.y - 120)
       .setDepth(depth + 0.5)
       .setVisible(true);
-  }
-
-  /** Drawn once per floor into a picture: thousands of shapes are too dear every frame. */
-  private drawMinimapGround(room: Room): void {
-    const g = this.make.graphics({}, false);
-    const height = MINIMAP_WIDTH / 2 + 4;
-    if (room.columns > 0) {
-      g.fillStyle(0x000000, 0.6);
-      g.fillPoints(vectors(roomCorners(room).map((_, i) => this.corner(room, i))), true);
-      g.fillStyle(0x6a6a8a, 1);
-      for (let row = 0; row < room.rows; row++) {
-        for (let column = 0; column < room.columns; column++) {
-          if (room.walls[row * room.columns + column]) continue;
-          const x = (column + 0.5) * room.tile;
-          const y = (row + 0.5) * room.tile;
-          const at = minimapPoint(x, y, MINIMAP_WIDTH, room);
-          g.fillRect(at.x - 1, at.y - 0.5, 2, 1);
-        }
-      }
-    }
-    // An arrow head for each of the stairs, pointing the way they lead.
-    for (const [stairs, color, way] of [
-      [room.exit, WAY_DOWN_COLOR, 1],
-      [room.up, WAY_UP_COLOR, -1],
-    ] as const) {
-      if (!stairs) continue;
-      const { x, y } = minimapPoint(stairs.x, stairs.y, MINIMAP_WIDTH, room);
-      const wide = y - 3 * way;
-      g.fillStyle(color, 1).fillTriangle(x - 5, wide, x + 5, wide, x, y + 4 * way);
-      g.lineStyle(1, 0x000000, 1).strokeTriangle(x - 5, wide, x + 5, wide, x, y + 4 * way);
-    }
-    this.minimapGround?.destroy();
-    if (this.textures.exists("minimap")) this.textures.remove("minimap");
-    g.generateTexture("minimap", MINIMAP_WIDTH, height);
-    g.destroy();
-    this.minimapGround = this.add
-      .image(MINIMAP_X, MINIMAP_Y, "minimap")
-      .setOrigin(0)
-      .setScrollFactor(0)
-      .setDepth(HUD_DEPTH);
-  }
-
-  private corner(room: Room, i: number): Point {
-    const [x, y] = [
-      [0, 0],
-      [room.width, 0],
-      [room.width, room.height],
-      [0, room.height],
-    ][i]!;
-    return minimapPoint(x!, y!, MINIMAP_WIDTH, room);
-  }
-
-  private drawMinimapDots(views: HeroView[], ownSlot: number | undefined): void {
-    const g = this.minimap;
-    g.clear();
-    // The own dot last, so a crowd cannot hide it.
-    const ordered = [...views].sort(
-      (a, b) => Number(a.slot === ownSlot) - Number(b.slot === ownSlot),
-    );
-    for (const hero of ordered) {
-      const p = minimapPoint(hero.x, hero.y, MINIMAP_WIDTH, this.room());
-      const mine = hero.slot === ownSlot;
-      g.fillStyle(PLAYER_COLORS[hero.slot] ?? 0xffffff, 1);
-      g.fillCircle(p.x + MINIMAP_X, p.y + MINIMAP_Y, mine ? 4 : 3);
-      if (mine) {
-        g.lineStyle(1, 0xffffff, 1);
-        g.strokeCircle(p.x + MINIMAP_X, p.y + MINIMAP_Y, 6);
-      }
-    }
   }
 }
 

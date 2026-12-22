@@ -1,0 +1,157 @@
+/**
+ * The map at the top right: only what somebody of the party has seen, the stairs once found, and
+ * every hero. The ground is painted into one picture, a few squares at a time as they are found,
+ * because thousands of shapes are too dear every frame.
+ */
+import type Phaser from "phaser";
+import { PLAYER_COLORS } from "@couch-crawl/protocol";
+import { EXPLORE_CELL, exploreCell, exploreColumns, type Point, type Room } from "@couch-crawl/sim";
+import { minimapPoint } from "./view";
+
+export const MINIMAP_WIDTH = 360;
+const HEIGHT = MINIMAP_WIDTH / 2 + 4;
+/** The game shows through the ground; the heroes and stairs on it have to stay readable. */
+const GROUND_ALPHA = 0.5;
+const MARKS_ALPHA = 0.85;
+const TEXTURE = "minimap";
+const FLOOR_COLOR = "#7c7ca2";
+const BACK_COLOR = "rgba(0, 0, 0, 0.45)";
+export const WAY_DOWN_COLOR = 0x9bff3d;
+export const WAY_UP_COLOR = 0xffd27a;
+
+/** The middles of the open floor cells in one explored square. */
+export function openCells(room: Room, square: number): Point[] {
+  const across = EXPLORE_CELL / room.tile;
+  const columns = exploreColumns(room);
+  const left = (square % columns) * across;
+  const top = Math.floor(square / columns) * across;
+  const found: Point[] = [];
+  for (let row = top; row < Math.min(top + across, room.rows); row++) {
+    for (let column = left; column < Math.min(left + across, room.columns); column++) {
+      if (room.walls[row * room.columns + column]) continue;
+      found.push({ x: (column + 0.5) * room.tile, y: (row + 0.5) * room.tile });
+    }
+  }
+  return found;
+}
+
+export class Minimap {
+  private readonly ground: Phaser.Textures.CanvasTexture | null;
+  private readonly marks: Phaser.GameObjects.Graphics;
+  private laid: readonly boolean[] | undefined;
+  private shown: ReadonlySet<number> | undefined;
+  /** How many of the explored squares are painted. */
+  private painted = 0;
+
+  constructor(
+    scene: Phaser.Scene,
+    private readonly x: number,
+    private readonly y: number,
+    depth: number,
+  ) {
+    if (scene.textures.exists(TEXTURE)) scene.textures.remove(TEXTURE);
+    this.ground = scene.textures.createCanvas(TEXTURE, MINIMAP_WIDTH, HEIGHT);
+    scene.add
+      .image(x, y, TEXTURE)
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setDepth(depth)
+      .setAlpha(GROUND_ALPHA);
+    this.marks = scene.add
+      .graphics()
+      .setScrollFactor(0)
+      .setDepth(depth + 1)
+      .setAlpha(MARKS_ALPHA);
+  }
+
+  /** Once per frame. A set only ever grows; another one means to start over. */
+  draw(
+    room: Room,
+    explored: ReadonlySet<number>,
+    heroes: readonly (Point & { slot: number })[],
+    ownSlot: number | undefined,
+  ): void {
+    if (room.walls !== this.laid || explored !== this.shown) {
+      this.clear(room);
+      this.shown = explored;
+    }
+    if (explored.size !== this.painted) this.paint(room, explored);
+    this.marks.clear();
+    this.stairs(room, explored);
+    // The own dot last, so a crowd cannot hide it.
+    const ordered = [...heroes].sort(
+      (a, b) => Number(a.slot === ownSlot) - Number(b.slot === ownSlot),
+    );
+    for (const hero of ordered) {
+      const at = this.place(hero, room);
+      const mine = hero.slot === ownSlot;
+      this.marks.fillStyle(PLAYER_COLORS[hero.slot] ?? 0xffffff, 1);
+      this.marks.fillCircle(at.x, at.y, mine ? 5 : 4);
+      if (mine) this.marks.lineStyle(1, 0xffffff, 1).strokeCircle(at.x, at.y, 7);
+    }
+  }
+
+  private place(at: Point, room: Room): Point {
+    const { x, y } = minimapPoint(at.x, at.y, MINIMAP_WIDTH, room);
+    return { x: x + this.x, y: y + this.y };
+  }
+
+  /** The dark lozenge of a floor nobody has seen yet. */
+  private clear(room: Room): void {
+    this.laid = room.walls;
+    this.painted = 0;
+    if (!this.ground) return;
+    const c = this.ground.context;
+    c.clearRect(0, 0, MINIMAP_WIDTH, HEIGHT);
+    if (room.columns > 0) {
+      c.fillStyle = BACK_COLOR;
+      c.beginPath();
+      for (const [x, y] of [
+        [0, 0],
+        [room.width, 0],
+        [room.width, room.height],
+        [0, room.height],
+      ] as const) {
+        const at = minimapPoint(x, y, MINIMAP_WIDTH, room);
+        c.lineTo(at.x, at.y);
+      }
+      c.fill();
+    }
+    this.ground.refresh();
+  }
+
+  private paint(room: Room, explored: ReadonlySet<number>): void {
+    const c = this.ground?.context;
+    if (!c || room.columns === 0) return;
+    // A cell is a lozenge twice as wide as high; a box of half its size each way, a little
+    // over, fills the floor without gaps.
+    const across = minimapPoint(room.tile, 0, MINIMAP_WIDTH, room).x;
+    const wide = 2 * (across - minimapPoint(0, 0, MINIMAP_WIDTH, room).x);
+    c.fillStyle = FLOOR_COLOR;
+    let i = 0;
+    for (const square of explored) {
+      if (i++ < this.painted) continue;
+      for (const cell of openCells(room, square)) {
+        const at = minimapPoint(cell.x, cell.y, MINIMAP_WIDTH, room);
+        c.fillRect(at.x - wide / 2, at.y - wide / 4, wide, wide / 2);
+      }
+    }
+    this.painted = explored.size;
+    this.ground!.refresh();
+  }
+
+  /** An arrow head for each of the stairs that somebody has found, pointing the way they lead. */
+  private stairs(room: Room, explored: ReadonlySet<number>): void {
+    const g = this.marks;
+    for (const [stairs, color, way] of [
+      [room.exit, WAY_DOWN_COLOR, 1],
+      [room.up, WAY_UP_COLOR, -1],
+    ] as const) {
+      if (!stairs || !explored.has(exploreCell(room, stairs.x, stairs.y))) continue;
+      const { x, y } = this.place(stairs, room);
+      const wide = y - 4 * way;
+      g.fillStyle(color, 1).fillTriangle(x - 7, wide, x + 7, wide, x, y + 6 * way);
+      g.lineStyle(1, 0x000000, 1).strokeTriangle(x - 7, wide, x + 7, wide, x, y + 6 * way);
+    }
+  }
+}

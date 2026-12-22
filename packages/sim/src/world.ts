@@ -3,6 +3,7 @@ import { assistAim, type Target } from "./aim";
 import { Rng } from "./rng";
 import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
+import { stepExplore } from "./explore";
 import { stepRevive } from "./revive";
 import { Difficulty, stepRecovery, type DifficultyValue } from "./recovery";
 import { stepLoot, stepTraps, TrapPhase, type Drop, type TrapState } from "./loot";
@@ -99,8 +100,8 @@ export interface World {
   items: number;
   /** Whether packs appear; off in tests and in the lobby. */
   spawnPacks: boolean;
-  /** Bit per pack spot of the room: its pack has appeared. */
-  packsSpawned: number;
+  /** By index of the room's pack spots: its pack has appeared. */
+  packsSpawned: boolean[];
   /** Every pack has appeared and is beaten. */
   exitOpen: boolean;
   /** Every hero is down: the run is over and only a restart helps. */
@@ -113,6 +114,10 @@ export interface World {
   deepest: number;
   /** What was broken on the deepest floor when the party went back up from it. */
   deepBroken: boolean[];
+  /** Squares of this floor that any hero has seen (explore.ts), in the order they were found. */
+  explored: Set<number>;
+  /** The same of the floors the party has left, by level. */
+  exploredBefore: Map<number, Set<number>>;
 }
 
 export type HeroInput = Pick<InputPacket, "stickX" | "stickY" | "buttons" | "aimX" | "aimY">;
@@ -144,12 +149,14 @@ export function createWorld(
     gold: 0,
     items: 0,
     spawnPacks: false,
-    packsSpawned: 0,
+    packsSpawned: room.packs.map(() => false),
     exitOpen: false,
     clearedTicks: 0,
     travel: 1,
     deepest: room.level ?? 1,
     deepBroken: [],
+    explored: new Set(),
+    exploredBefore: new Map(),
     over: false,
   };
 }
@@ -246,6 +253,7 @@ export function step(world: World, inputs: Inputs): void {
   stepTraps(world);
   stepEnemies(world);
   stepRecovery(world);
+  stepExplore(world);
   stepExit(world);
   world.tick++;
 }
@@ -291,7 +299,7 @@ function stepExit(world: World): void {
   if (!exit) return;
   world.exitOpen =
     world.spawnPacks &&
-    packs.every((spot, i) => !spot.guard || (world.packsSpawned & (1 << i)) !== 0) &&
+    packs.every((spot, i) => !spot.guard || world.packsSpawned[i]) &&
     !world.enemies.some((e) => Math.hypot(e.x - exit.x, e.y - exit.y) <= EXIT_GUARD_RANGE);
   if (!world.exitOpen) return;
   // A hand-made map has no floors and no stairs to click: walking onto its exit is enough.
@@ -317,6 +325,8 @@ function resetRoom(world: World): void {
     if (world.travel === -1 && room.level === world.deepest) world.deepBroken = world.broken;
     cleared = level < world.deepest;
     world.deepest = Math.max(world.deepest, level);
+    world.exploredBefore.set(room.level ?? 1, world.explored);
+    world.explored = world.exploredBefore.get(level) ?? new Set();
     const next = generateFloor((room.seed + world.travel) >>> 0, level);
     world.room = next;
     world.doorsOpen = next.doors.map(() => false);
@@ -329,7 +339,7 @@ function resetRoom(world: World): void {
   if (returning) world.deepBroken = [];
   world.traps = floor.traps.map(() => ({ phase: TrapPhase.Armed, ticks: 0 }));
   world.drops = [];
-  world.packsSpawned = cleared ? (1 << floor.packs.length) - 1 : 0;
+  world.packsSpawned = floor.packs.map(() => cleared);
   world.exitOpen = false;
   world.enemies = [];
   world.shots = [];
@@ -451,7 +461,7 @@ export function hashWorld(world: World): number {
   }
   mix(world.nextId);
   mix(world.spawnPacks ? 1 : 0);
-  mix(world.packsSpawned);
+  for (const spawned of world.packsSpawned) mix(spawned ? 1 : 0);
   mix(world.exitOpen ? 1 : 0);
   mix(world.clearedTicks);
   mix(world.travel);
@@ -474,6 +484,7 @@ export function hashWorld(world: World): number {
   }
   mix(world.gold);
   mix(world.items);
+  for (const cell of world.explored) mix(cell);
   return hash >>> 0;
 }
 

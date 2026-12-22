@@ -132,7 +132,7 @@ describe("the exit", () => {
     expect(world.clearedTicks).toBe(CLEARED_TICKS);
     run(world, CLEARED_TICKS);
     expect(world.exitOpen).toBe(false);
-    expect(world.packsSpawned).toBe(0);
+    expect(world.packsSpawned).toEqual([false]);
     expect(hero.health).toBe(100);
     expect(Math.hypot(hero.x - room.spawn.x, hero.y - room.spawn.y)).toBeLessThan(60);
   });
@@ -261,7 +261,7 @@ describe("a generated floor", () => {
     addHero(world, 0);
     world.spawnPacks = true;
     const hero = world.heroes[0]!;
-    world.packsSpawned = 0b11;
+    world.packsSpawned[0] = world.packsSpawned[1] = true;
     [hero.x, hero.y] = [world.room.exit!.x, world.room.exit!.y];
     hero.ready = true;
     run(world, CLEARED_TICKS + 1);

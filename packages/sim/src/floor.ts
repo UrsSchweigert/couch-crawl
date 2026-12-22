@@ -9,19 +9,20 @@ import type { Container, Door, PackSpot, Point, Room } from "./room";
 export const FLOOR_CELL = 20;
 /** Cells from one section wall to the next. */
 export const SECTION = 16;
-export const SECTIONS_ACROSS = 6;
-export const SECTIONS_DOWN = 5;
+export const SECTIONS_ACROSS = 12;
+export const SECTIONS_DOWN = 10;
 /** Cells across a doorway and a passage. */
 const OPENING = 4;
 const OPENING_FROM = (SECTION - OPENING) / 2 + 1;
-const EXTRA_WAYS = 5;
+/** Loops, so that a wrong turn on so large a floor is not a long way back. */
+const EXTRA_WAYS = 40;
 const DOOR_WIDTH = 2;
 const DOOR_FROM = 1;
 const TRAP_CHANCE = 0.5;
 const DOOR_CHANCE = 0.65;
-const MAX_PACKS = 14;
+const MAX_PACKS = 50;
 /** So many of the packs off the way to the exit are led by an elite. */
-export const ELITE_PACKS = 3;
+export const ELITE_PACKS = 6;
 
 const COLUMNS = SECTIONS_ACROSS * SECTION + 1;
 const ROWS = SECTIONS_DOWN * SECTION + 1;
@@ -68,7 +69,7 @@ function neighbours(section: number): number[] {
 }
 
 /** A tree that reaches every section (depth first, so ways are long), and a few loops. */
-function layWays(rng: Rng, start: number): { ways: Way[]; depth: number[] } {
+function layWays(rng: Rng, start: number): { ways: Way[]; far: number[] } {
   const ways: Way[] = [];
   const depth = new Array<number>(SECTIONS_ACROSS * SECTIONS_DOWN).fill(-1);
   depth[start] = 0;
@@ -98,7 +99,19 @@ function layWays(rng: Rng, start: number): { ways: Way[]; depth: number[] } {
   for (let i = 0; i < EXTRA_WAYS && walls.length > 0; i++) {
     ways.push(...walls.splice(rng.int(0, walls.length - 1), 1));
   }
-  return { ways, depth };
+  // How many doorways every section is from the start, the shortest way.
+  const far = new Array<number>(depth.length).fill(-1);
+  far[start] = 0;
+  const queue = [start];
+  for (const here of queue) {
+    for (const { from, to } of ways) {
+      const next = from === here ? to : to === here ? from : here;
+      if (far[next] !== -1) continue;
+      far[next] = far[here]! + 1;
+      queue.push(next);
+    }
+  }
+  return { ways, far };
 }
 
 /** The yard above the dungeon: nothing to fight, a few things to break, the stairs down. */
@@ -170,13 +183,13 @@ export function generateFloor(seed: number, level = 1): Room {
     }
   };
   const start = rng.int(0, SECTIONS_ACROSS * SECTIONS_DOWN - 1);
-  const { ways, depth } = layWays(rng, start);
-  const goal = depth.indexOf(Math.max(...depth));
+  const { ways, far } = layWays(rng, start);
+  const goal = far.indexOf(Math.max(...far));
   const links = (section: number): number[] =>
     ways.flatMap((w) => (w.from === section ? [w.to] : w.to === section ? [w.from] : []));
 
   const chambers = new Set<number>([start, goal]);
-  depth.forEach((_, section) => {
+  far.forEach((_, section) => {
     // A passage with one end would be a corridor to nowhere.
     if (links(section).length === 1 || rng.next() < 0.6) chambers.add(section);
   });
@@ -186,7 +199,7 @@ export function generateFloor(seed: number, level = 1): Room {
     y: (row(section) * SECTION + SECTION / 2 + 0.5) * FLOOR_CELL,
   });
 
-  depth.forEach((_, section) => {
+  far.forEach((_, section) => {
     const left = column(section) * SECTION;
     const top = row(section) * SECTION;
     if (chambers.has(section)) {

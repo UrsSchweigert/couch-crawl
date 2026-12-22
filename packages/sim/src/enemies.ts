@@ -509,7 +509,7 @@ function stepPacks(world: World): void {
   if (!world.spawnPacks || world.clearedTicks > 0 || world.tick % PACK_CHECK_TICKS !== 0) return;
   const heroes = world.heroes.filter((h): h is Hero => h !== undefined && h.health > 0);
   world.room.packs.forEach((spot, i) => {
-    if (world.packsSpawned & (1 << i)) return;
+    if (world.packsSpawned[i]) return;
     const near = heroes.filter((h) => Math.hypot(h.x - spot.x, h.y - spot.y) <= PACK_TRIGGER_RANGE);
     if (near.length === 0) return;
     if (world.room.columns > 0) {
@@ -518,7 +518,7 @@ function stepPacks(world: World): void {
       const cell = (h: Hero): number => Math.floor(h.y / tile) * columns + Math.floor(h.x / tile);
       if (!near.some((h) => way[cell(h)]! >= 0)) return;
     }
-    world.packsSpawned |= 1 << i;
+    world.packsSpawned[i] = true;
     spawnPack(world, spot, heroes);
   });
 }

@@ -15,7 +15,11 @@ function print(title: string, r: SoakReport): void {
   console.log(line("server tick", r.tickMs, "ms"));
   console.log(line("snapshot", r.snapshot, "bytes"));
   console.log(line("prediction error", r.predictionError, "units"));
-  console.log(`  per player         ${(r.bytesPerSecond / 1024).toFixed(1)} KiB/s`);
+  console.log(line("reliable message", r.reliable, "bytes"));
+  console.log(
+    `  per player         ${(r.bytesPerSecond / 1024).toFixed(1)} KiB/s snapshots,` +
+      ` ${(r.reliablePerSecond / 1024).toFixed(1)} KiB/s reliable`,
+  );
   console.log(
     `  sessions per core  about ${Math.floor(budget / r.tickMs.mean)} by the mean tick,` +
       ` ${Math.floor(budget / r.tickMs.p95)} by the 95th percentile`,

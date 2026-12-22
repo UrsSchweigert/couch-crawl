@@ -11,6 +11,7 @@ import {
   encodeMessage,
   encodeSnapshot,
   isNewerSeq,
+  toRuns,
   type AdminCommand,
   type InputPacket,
   type JoinMessage,
@@ -24,12 +25,11 @@ import {
   TICK_RATE,
   addHero,
   createWorld,
+  HeroWays,
   generateFloor,
   REVIVE_TICKS,
   REVIVE_RANGE,
-  distanceMap,
   lineOfSight,
-  nextStep,
   type Room,
   removeHero,
   step,
@@ -86,6 +86,8 @@ export interface Player {
   /** The last `self` message sent, to send only changes. */
   toldSelf: string;
   toldFloor: string;
+  /** The squares of the floor already sent: how many of which set. */
+  toldExplored: { of: Set<number> | undefined; count: number };
 }
 
 /** The next input to apply. A skipped one passes its buttons on, so no key press is lost. */
@@ -129,6 +131,8 @@ export class Session {
   private readonly admins = new Set<number>();
   /** Connections that have not said who they are yet: ticks left to do so. */
   private readonly pending = new Map<number, { admin: boolean; ticksLeft: number }>();
+
+  private readonly ways = new HeroWays();
 
   /** Where every run starts: the surface, unless a test hands in a dungeon floor. */
   private readonly firstLevel: number;
@@ -323,6 +327,7 @@ export class Session {
       appliedSeq: undefined,
       toldSelf: "",
       toldFloor: "",
+      toldExplored: { of: undefined, count: 0 },
     });
     const { slot, token } = joined;
     this.transport.sendReliable(
@@ -452,8 +457,7 @@ export class Session {
     const { room } = this.world;
     const to = { x: own.x + best.dx, y: own.y + best.dy };
     if (best.distance < Infinity && room.columns > 0 && !lineOfSight(room, own, to)) {
-      const paths = { ...room, solid: room.walls as boolean[] };
-      const step = nextStep(paths, distanceMap(paths, to), own);
+      const step = this.ways.next(room, own, to);
       if (step) {
         const length = Math.hypot(step.x - own.x, step.y - own.y) || 1;
         best.dx = ((step.x - own.x) / length) * best.distance;
@@ -498,6 +502,7 @@ export class Session {
     }
     if (this.world.tick % TICKS_PER_SNAPSHOT === 0) {
       this.sendFloor();
+      this.sendExplored();
       this.sendSelf();
       this.sendSnapshots();
     }
@@ -528,6 +533,27 @@ export class Session {
     for (const player of this.players.values()) {
       if (message === player.toldFloor) continue;
       player.toldFloor = message;
+      this.transport.sendReliable(message, player.peer);
+    }
+  }
+
+  /** After the floor they belong to: what the party has seen since the last time. */
+  private sendExplored(): void {
+    const { explored, room } = this.world;
+    if (room.seed === undefined) return;
+    // Mostly everybody lacks the same squares.
+    const messages = new Map<number, string>();
+    for (const player of this.players.values()) {
+      const { toldExplored: told } = player;
+      const known = told.of === explored ? told.count : 0;
+      if (known === explored.size) continue;
+      let message = messages.get(known);
+      if (message === undefined) {
+        const runs = toRuns([...explored].slice(known));
+        message = encodeMessage({ type: "explored", seed: room.seed, all: known === 0, runs });
+        messages.set(known, message);
+      }
+      player.toldExplored = { of: explored, count: explored.size };
       this.transport.sendReliable(message, player.peer);
     }
   }

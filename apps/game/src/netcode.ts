@@ -9,6 +9,7 @@ import {
   decodeSnapshot,
   encodeInput,
   encodeMessage,
+  fromRuns,
   joinMessage,
   type Phase,
   type Refusal,
@@ -80,6 +81,8 @@ export class ClientNet {
   room: Room;
   /** What has changed on the floor, as the server last told it. */
   floor: FloorState | undefined;
+  /** Squares of the floor that anybody of the party has seen. */
+  explored = new Set<number>();
   health = 100;
   action = 0;
   /** The server counts the own hero in at the stairs. */
@@ -106,7 +109,11 @@ export class ClientNet {
       if (!message || message.type === "denied") return;
       if (message.type === "timeLeft") this.endsAt = this.now() + message.seconds * 1000;
       else if (message.type === "floor") this.setFloor(message);
-      else if (message.type === "state") this.setPhase(message.phase);
+      else if (message.type === "explored") {
+        if (message.seed !== this.room.seed) return;
+        if (message.all) this.explored = new Set();
+        for (const cell of fromRuns(message.runs)) this.explored.add(cell);
+      } else if (message.type === "state") this.setPhase(message.phase);
       else if (message.type === "roster") this.roster = message.players;
       else if (message.type === "self") this.self = message;
       else if (message.type === "welcome") {
@@ -131,6 +138,7 @@ export class ClientNet {
     this.floor = floor;
     if (this.room.seed !== seed || this.room.level !== level) {
       this.room = generateFloor(seed, level);
+      this.explored = new Set();
     }
     const state = this.room.doors.map(() => false);
     this.room.doors.forEach((_, i) => setDoor(this.room, state, i, open.includes(i)));

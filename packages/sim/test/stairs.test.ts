@@ -31,7 +31,7 @@ function run(world: World, ticks: number): void {
 
 /** Clears the way down of the floor the world is on, and sends one hero down it. */
 function descend(world: World): void {
-  world.packsSpawned = -1;
+  world.packsSpawned.fill(true);
   world.enemies = [];
   put(world, world.room.exit!, ...world.heroes.flatMap((h) => (h ? [h.slot] : [])));
   run(world, CLEARED_TICKS + 1);
@@ -90,7 +90,7 @@ describe("the surface and the stairs", () => {
     put(world, world.room.exit!, 0, 1);
     run(world, STAIR_TICKS + 1);
     expect(world.room.level).toBe(2);
-    expect(world.packsSpawned).toBe(0);
+    expect(world.packsSpawned.some(Boolean)).toBe(false);
   });
 
   it("does not let one hero drag the party down from a floor cleared before", () => {

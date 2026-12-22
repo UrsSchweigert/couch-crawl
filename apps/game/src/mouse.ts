@@ -8,11 +8,10 @@ import {
   DOOR_REACH,
   EARLY_PRESS_TICKS,
   HERO_RADIUS,
+  HeroWays,
   SWING,
   collide,
-  distanceMap,
   lineOfSight,
-  nextStep,
   type HeroInput,
   type Point,
   type Room,
@@ -59,6 +58,7 @@ export class MouseControl {
   /** The door the hero is off to use. */
   private door: DoorTarget | undefined;
   private using = 0;
+  private readonly ways = new HeroWays();
   private leftDown = false;
   private pointer: Point = { x: 0, y: 0 };
   private fresh = 0;
@@ -173,13 +173,13 @@ export class MouseControl {
         input.buttons |= Button.Attack;
         aimAt = enemy;
       } else {
-        Object.assign(input, heading(room, hero, enemy));
+        Object.assign(input, heading(this.ways, room, hero, enemy));
       }
     } else if (this.destination) {
       const left = Math.hypot(this.destination.x - hero.x, this.destination.y - hero.y);
       const blocked = this.stuck > STUCK_TICKS && !this.leftDown;
       if (left <= ARRIVED || blocked) this.destination = undefined;
-      else Object.assign(input, heading(room, hero, this.destination));
+      else Object.assign(input, heading(this.ways, room, hero, this.destination));
     }
 
     if (this.door && Math.hypot(this.door.x - hero.x, this.door.y - hero.y) <= DOOR_REACH - 4) {
@@ -235,11 +235,15 @@ function pick(at: Point, enemies: readonly Target[]): Target | undefined {
 }
 
 /** The stick towards a place, around walls. */
-function heading(room: Room, from: Point, to: Point): { stickX: number; stickY: number } {
+function heading(
+  ways: HeroWays,
+  room: Room,
+  from: Point,
+  to: Point,
+): { stickX: number; stickY: number } {
   let goal = to;
   // Doors do not stop the way: walking up to one opens it.
-  const paths = { ...room, solid: room.walls as boolean[] };
-  if (!lineOfSight(room, from, to)) goal = nextStep(paths, distanceMap(paths, to), from) ?? to;
+  if (!lineOfSight(room, from, to)) goal = ways.next(room, from, to) ?? to;
   const x = goal.x - from.x;
   const y = goal.y - from.y;
   const length = Math.hypot(x, y);
