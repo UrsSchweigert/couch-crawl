@@ -515,6 +515,17 @@ describe("classes", () => {
     expect(classes(s)[6]).toBe(HeroClass.Ranger);
   });
 
+  it("gives who does not choose what the party has the fewest of", () => {
+    const { network, s } = surface();
+    for (const heroClass of [HeroClass.Warrior, HeroClass.Warrior, HeroClass.Ranger]) {
+      const client = network.connect("client");
+      client.sendReliable(encodeMessage(joinMessage("", undefined, undefined, heroClass)));
+      network.advance(1);
+    }
+    joined(network);
+    expect(classes(s)[3]).toBe(HeroClass.Cleric);
+  });
+
   it("changes on the surface only, and keeps the choice for the next run", () => {
     const { network, s } = surface();
     const { client } = joined(network);

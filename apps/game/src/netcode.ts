@@ -293,7 +293,9 @@ export class ClientNet {
 
   /** The message with the end of a Stealth may come after the first snapshot that shows it. */
   private stealthLeft(tick: number): number {
-    const left = (this.self?.stealthUntil ?? 0) - tick;
+    // In a pause the snapshots count on, but no timer runs.
+    const at = this.phase === "paused" ? Math.round(this.pausedAt) : tick;
+    const left = (this.self?.stealthUntil ?? 0) - at;
     return left > 0 ? left : STEALTH_TICKS;
   }
 

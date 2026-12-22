@@ -293,6 +293,46 @@ describe("Stealth", () => {
     expect(own.health).toBe(100);
   });
 
+  it("breaks off a spore and a charge aimed at the Ranger, not at others beside them", () => {
+    for (const [type, x] of [
+      [2, 400],
+      [3, 350],
+    ] as const) {
+      const { world, own } = party(Ranger, Warrior);
+      const other = world.heroes[1]!;
+      Object.assign(other, { x: 200, y: 520 });
+      const fiend = Object.assign(addEnemy(world, type, x, 100)!, { state: EnemyState.Walk });
+      run(world, press(), 5);
+      expect([fiend.state, fiend.targetSlot]).toEqual([EnemyState.Windup, 0]);
+      run(world, press(Button.Skill3));
+      Object.assign(other, { x: 200, y: 110 });
+      run(world, press(), 62);
+      expect(own.health).toBe(100);
+      // The spore was on its way; the charge has not begun.
+      expect(other.health).toBe(type === 2 ? 170 : 180);
+    }
+  });
+
+  it("goes on through ticks without input while the attack key is held", () => {
+    const { world, own } = party(Ranger);
+    run(world, press(Button.Attack));
+    run(world, press(Button.Attack | Button.Skill3), 30);
+    for (let t = 0; t < 20; t++) step(world, new Map());
+    run(world, press(Button.Attack), 5);
+    expect(own.stealthTicks).toBeGreaterThan(0);
+  });
+
+  it("has its wait after the stairs too", () => {
+    const world = createWorld(1, generateFloor(1, 0));
+    world.spawnPacks = true;
+    addHero(world, 0, Ranger);
+    const hero = world.heroes[0]!;
+    Object.assign(hero, world.room.exit!, { ready: true, stealthTicks: 900 });
+    for (let t = 0; t < 91; t++) step(world, new Map());
+    expect(world.room.level).toBe(1);
+    expect([hero.stealthTicks, hero.skillCooldown[2]]).toEqual([0, STEALTH_COOLDOWN]);
+  });
+
   it("wakes no pack and sets off no trap", () => {
     const room = generateFloor(8);
     const world = createWorld(8, room, "normal");

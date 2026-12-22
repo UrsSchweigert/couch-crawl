@@ -8,7 +8,9 @@ export function isHeroClass(value: unknown): value is HeroClassValue {
   return Number.isInteger(value) && (value as number) >= 0 && (value as number) < COUNT;
 }
 
-/** Two of each for a party of six: whoever does not choose gets the class of their slot. */
-export function classForSlot(slot: number): HeroClassValue {
-  return (slot % COUNT) as HeroClassValue;
+/** What a party has the fewest of; on a tie Warrior, then Cleric, then Ranger. */
+export function neededClass(party: readonly HeroClassValue[]): HeroClassValue {
+  const counts = new Array<number>(COUNT).fill(0);
+  for (const heroClass of party) counts[heroClass]!++;
+  return counts.indexOf(Math.min(...counts)) as HeroClassValue;
 }

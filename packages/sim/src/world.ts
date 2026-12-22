@@ -299,10 +299,14 @@ const NEUTRAL: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
 export function step(world: World, inputs: Inputs): void {
   for (const hero of world.heroes) {
     if (hero === undefined) continue;
-    const input = inputs.get(hero.slot) ?? NEUTRAL;
+    const given = inputs.get(hero.slot);
+    const input = given ?? NEUTRAL;
     tickTimers(hero);
     const hidden = hero.stealthTicks > 0;
+    const { strikesHeld } = hero;
     moveHero(hero, input, world.room);
+    // Nothing heard from the player is not a key let go: it would count as pressed anew later.
+    if (!given) hero.strikesHeld = strikesHeld;
     if (hidden && hero.stealthTicks === 0) hero.skillCooldown[2] = STEALTH_COOLDOWN;
     applyAim(hero, input, world.enemies, world.room);
     confirmStairs(hero, input.buttons, world.room);
@@ -409,6 +413,8 @@ function resetRoom(world: World): void {
   world.zones = [];
   for (const hero of world.heroes) {
     if (!hero) continue;
+    // The stairs end Stealth like anything else does: with its wait.
+    if (hero.stealthTicks > 0) hero.skillCooldown[2] = STEALTH_COOLDOWN;
     Object.assign(hero, spawnPoint(world), {
       health: maxHealth(hero),
       dodgeTicks: 0,

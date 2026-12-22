@@ -279,6 +279,28 @@ describe("Stealth", () => {
     return { ...room, walls, doors: [door] };
   }
 
+  it("stands still in a pause", () => {
+    const { network, session, clients, tick } = setup({ latencyMs: 20, jitterMs: 0, loss: 0 });
+    const client = clients[0]!;
+    const lead = network.connect("admin");
+    const command = (name: "start" | "pause"): void => {
+      lead.sendReliable(encodeMessage({ type: "admin", command: name }));
+    };
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    command("start");
+    for (let t = 0; t < 10; t++) tick(() => stick(0));
+    const hero = session.world.heroes[0]!;
+    Object.assign(hero, { heroClass: HeroClass.Ranger, stealthTicks: 200 });
+    for (let t = 0; t < 20; t++) tick(() => stick(0));
+    command("pause");
+    for (let t = 0; t < 10; t++) tick(() => stick(0));
+    const left = client.own!.stealthTicks!;
+    expect(client.phase).toBe("paused");
+    expect(Math.abs(left - hero.stealthTicks)).toBeLessThan(5);
+    for (let t = 0; t < 300; t++) tick(() => stick(0));
+    expect(client.own!.stealthTicks).toBe(left);
+  });
+
   it("leads through a shut door and out of it without a jump on the own screen", () => {
     const { session, clients, tick } = setup({ latencyMs: 50, jitterMs: 10, loss: 0.02 });
     const client = clients[0]!;

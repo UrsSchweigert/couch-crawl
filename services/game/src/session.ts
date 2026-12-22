@@ -5,7 +5,6 @@
 import {
   EntityKind,
   PROTOCOL_VERSION,
-  classForSlot,
   decodeAdminMessage,
   decodeClassMessage,
   decodeInput,
@@ -13,6 +12,7 @@ import {
   encodeMessage,
   encodeSnapshot,
   isNewerSeq,
+  neededClass,
   toRuns,
   type AdminCommand,
   type HeroClassValue,
@@ -378,7 +378,8 @@ export class Session {
       own.x = at.x;
       own.y = at.y;
     }
-    const given = heroClass ?? classForSlot(slot);
+    const others = this.world.heroes.filter((h): h is Hero => !!h && h.slot !== slot);
+    const given = heroClass ?? neededClass(others.map((h) => h.heroClass));
     setClass(this.world.heroes[slot]!, given);
     this.fallIfOver(slot);
     return { token: this.makeToken(), name, slot, heroClass: given, left: undefined };

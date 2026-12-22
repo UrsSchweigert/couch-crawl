@@ -4,8 +4,8 @@ import {
   HeroClass,
   MAX_PLAYERS,
   PLAYER_COLORS,
-  classForSlot,
   isHeroClass,
+  neededClass,
   type HeroClassValue,
 } from "@couch-crawl/protocol";
 import {
@@ -28,7 +28,6 @@ import {
   addHero,
   chooseClass,
   maxHealth,
-  setClass,
   zoneTicks,
   createWorld,
   removeHero,
@@ -343,9 +342,9 @@ class GameScene extends Phaser.Scene {
       } else if (this.online) {
         return;
       } else if (event.code === "KeyB") {
-        const slot = addHero(this.world);
+        const party = this.world.heroes.flatMap((h) => (h ? [h.heroClass] : []));
+        const slot = addHero(this.world, undefined, neededClass(party));
         if (slot === -1) return;
-        setClass(this.world.heroes[slot]!, classForSlot(slot));
         this.botSlots.push(slot);
       } else if (event.code === "KeyN") {
         const slot = this.botSlots.pop();

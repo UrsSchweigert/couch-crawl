@@ -272,6 +272,8 @@ function stepShots(world: World): void {
   world.shots = world.shots.filter((shot) => {
     if (--shot.fuse > 0) return true;
     for (const hero of world.heroes) {
+      // Whoever it was meant for has slipped away unseen.
+      if (hero?.slot === shot.targetSlot && hero.stealthTicks > 0) continue;
       if (hero && hero.health > 0 && Math.hypot(hero.x - shot.x, hero.y - shot.y) <= SHOT_RADIUS) {
         hit(world, hero, 2, shot.power);
       }
@@ -293,6 +295,10 @@ function living(world: World, slot: number): Hero | undefined {
   const hero = world.heroes[slot];
   return inSight(hero) ? hero : undefined;
 }
+
+/** The hero an attack was meant for has gone into Stealth: it is broken off. */
+const lostSight = (world: World, enemy: Enemy): boolean =>
+  (world.heroes[enemy.targetSlot]?.stealthTicks ?? 0) > 0;
 
 function chooseTarget(world: World, enemy: Enemy): Hero | undefined {
   if (enemy.tauntTicks > 0) {
@@ -422,7 +428,7 @@ function walk(world: World, enemy: Enemy, attackers: number[], ways: Ways): void
 
 function resolveWindup(world: World, enemy: Enemy): void {
   const kind = ENEMY_KINDS[enemy.type as 1 | 2 | 3];
-  if (enemy.type === EnemyType.Boulderback) {
+  if (enemy.type === EnemyType.Boulderback && !lostSight(world, enemy)) {
     enemy.hitMask = 0;
     enter(enemy, EnemyState.Charge, CHARGE_TICKS);
     return;
@@ -441,6 +447,10 @@ function resolveWindup(world: World, enemy: Enemy): void {
 }
 
 function charge(world: World, enemy: Enemy): void {
+  if (lostSight(world, enemy)) {
+    enter(enemy, EnemyState.Recover, ENEMY_KINDS[3].recover);
+    return;
+  }
   const x = enemy.x + enemy.facingX * CHARGE_STEP;
   const y = enemy.y + enemy.facingY * CHARGE_STEP;
   move(world, enemy, enemy.facingX * CHARGE_STEP, enemy.facingY * CHARGE_STEP);
