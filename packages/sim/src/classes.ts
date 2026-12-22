@@ -37,6 +37,8 @@ export interface Skill extends Attack {
 
 export interface ClassKit {
   maxHealth: number;
+  /** Percent of `HERO_SPEED`. */
+  speed: number;
   /** Ticks for 1 health with no enemy near, and in a fight; 0: none. */
   restTicks: number;
   fightTicks: number;
@@ -89,6 +91,7 @@ export const STEALTH_COOLDOWN = 1800;
 export const CLASSES: Record<HeroClassValue, ClassKit> = {
   [HeroClass.Warrior]: {
     maxHealth: 180,
+    speed: 100,
     restTicks: 60,
     fightTicks: 0,
     resourceTicks: 12,
@@ -98,6 +101,7 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
   },
   [HeroClass.Cleric]: {
     maxHealth: 60,
+    speed: 90,
     restTicks: 6,
     fightTicks: 15,
     resourceTicks: 7,
@@ -111,6 +115,7 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
   },
   [HeroClass.Ranger]: {
     maxHealth: 100,
+    speed: 110,
     restTicks: 20,
     fightTicks: 60,
     resourceTicks: 9,

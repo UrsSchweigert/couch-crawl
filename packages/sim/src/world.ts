@@ -12,7 +12,7 @@ import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
 import { stepExplore } from "./explore";
 import { noBoons, startCamp, stepCamp } from "./boons";
-import { maxHealth } from "./strength";
+import { heroSpeed, maxHealth } from "./strength";
 import { hasSecondWind, stepRevive } from "./revive";
 import { LAST_FLOOR, RunResult, newStats, type HeroStats, type RunResultValue } from "./run";
 import { Difficulty, stepRecovery, type DifficultyValue } from "./recovery";
@@ -273,7 +273,7 @@ export function addHero(
     boons: noBoons(),
     offer: [],
     picked: -1,
-    speed: 100,
+    speed: CLASSES[heroClass].speed,
     attackQueued: false,
     shoutTicks: 0,
     arrows: 0,
@@ -287,6 +287,7 @@ export function addHero(
 export function setClass(hero: Hero, heroClass: HeroClassValue): void {
   hero.heroClass = heroClass;
   if (hero.health > 0) hero.health = maxHealth(hero);
+  hero.speed = heroSpeed(hero);
   hero.stealthTicks = 0;
   hero.resource = RESOURCE_MAX;
   hero.resourceTicks = 0;

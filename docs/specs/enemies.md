@@ -28,15 +28,15 @@ Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 12 by 10 
 | | Mudling (type 1) | Puffcap (type 2) | Boulderback (type 3) |
 | --- | --- | --- | --- |
 | Radius / base health (Swings) | 12 / 36 (3) | 12 / 48 (4) | 20 / 144 (12) |
-| Speed per tick | 1.5 | 1.0 | 0.75 |
+| Speed per tick | 1.125 | 0.75 | 0.5625 |
 | Starts attack when | distance <= 34 | distance <= 260 | distance <= 200 |
 | Warning (windup) | 36 ticks, small wedge | 60 ticks, circle radius 40 on the ground | 54 ticks, lane showing everywhere the charge hits (64 wide, 32 behind to 272 ahead) |
 | Damage | 6, target only | 10, every hero in the circle | 18, every hero in the lane, once each |
 | Recover / cooldown from windup start | 60 / 96 | 30 (after 30 of windup) / 180 | 90 / 300 |
 
 - **Mudling** walks straight at its target and stops at distance 28. Its facing locks at windup start. When the windup ends it hits if the target's distance <= 24, or <= 44 and `dot(u, facing) >= 0.5`.
-- **Puffcap** walks closer when farther than 220, backs away at 0.75 per tick when nearer than 110, else stands. Firing creates a shot at the target's position. The shot bursts 60 ticks later (hit: distance <= 40), even if the Puffcap has died. The Puffcap shows windup for 30 ticks, then recover.
-- **Boulderback** locks its direction at windup start, then charges 8 per tick for 30 ticks and hits heroes within distance 32. The charge ends early at a wall. Then it stands dazed (recover).
+- **Puffcap** walks closer when farther than 220, backs away at 0.5625 per tick when nearer than 110, else stands. Firing creates a shot at the target's position. The shot bursts 60 ticks later (hit: distance <= 40), even if the Puffcap has died. The Puffcap shows windup for 30 ticks, then recover.
+- **Boulderback** locks its direction at windup start, then charges 6 per tick for 40 ticks and hits heroes within distance 32. The charge ends early at a wall. Then it stands dazed (recover).
 - **Back Off** on a windup or charge cancels it: state recover for 30 ticks. A shot already placed still bursts. Other hits do not interrupt.
 - All attack damage goes through `damageHero(hero, amount)`, so a dodge avoids it. Damage scales with the party, see `PACK_POWER` below.
 

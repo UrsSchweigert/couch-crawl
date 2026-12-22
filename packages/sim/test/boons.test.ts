@@ -169,7 +169,7 @@ describe("what boons do", () => {
     for (let t = 0; t < TICK_RATE; t++) {
       step(world, new Map([[0, { stickX: 1, stickY: 0, buttons: 0 }]]));
     }
-    expect(hero.x - 200).toBeCloseTo(HERO_SPEED * 1.1, 5);
+    expect(hero.x - 200).toBeCloseTo(HERO_SPEED * 1.21, 5);
   });
 
   it("a longer and harder Swing", () => {

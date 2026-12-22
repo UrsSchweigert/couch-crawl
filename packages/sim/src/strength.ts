@@ -36,8 +36,9 @@ export const might = (hero: Build): number =>
 export const mighty = (hero: Build, amount: number): number =>
   Math.round((amount * might(hero)) / 100);
 
-/** Percent of `HERO_SPEED`. */
-export const heroSpeed = (hero: Build): number => 100 + 5 * held(hero, Boon.Fleet);
+/** Percent of `HERO_SPEED`, whole so that server and client step alike. */
+export const heroSpeed = (hero: Build): number =>
+  Math.round((kitOf(hero).speed * (100 + 5 * held(hero, Boon.Fleet))) / 100);
 
 /** Percent of damage that is kept off; `shouting`: while the own Taunt lasts. */
 export const armour = (hero: Build, shouting: boolean): number =>

@@ -91,7 +91,7 @@ export const ENEMY_KINDS: Record<1 | 2 | 3, EnemyKind> = {
   1: {
     radius: 12,
     health: 36,
-    speed: 1.5,
+    speed: 1.125,
     attackRange: 34,
     stopAt: 28,
     windup: 36,
@@ -102,7 +102,7 @@ export const ENEMY_KINDS: Record<1 | 2 | 3, EnemyKind> = {
   2: {
     radius: 12,
     health: 48,
-    speed: 1,
+    speed: 0.75,
     attackRange: 260,
     stopAt: 220,
     windup: 30,
@@ -113,7 +113,7 @@ export const ENEMY_KINDS: Record<1 | 2 | 3, EnemyKind> = {
   3: {
     radius: 20,
     health: 144,
-    speed: 0.75,
+    speed: 0.5625,
     attackRange: 200,
     stopAt: 120,
     windup: 54,
@@ -129,8 +129,8 @@ export const DYING_TICKS = 18;
 export const INTERRUPT_TICKS = 30;
 export const SHOT_FUSE = 60;
 export const SHOT_RADIUS = 40;
-export const CHARGE_TICKS = 30;
-export const CHARGE_STEP = 8;
+export const CHARGE_TICKS = 40;
+export const CHARGE_STEP = 6;
 export const CHARGE_HIT_DISTANCE = 32;
 export const MAX_ENEMIES = 100;
 export const MAX_SHOTS = 8;
@@ -143,7 +143,7 @@ const PACK_CHECK_TICKS = 6;
 const CHASE_REACH = 1200;
 export const MAX_ATTACKERS = 3;
 const PUFF_RETREAT_AT = 110;
-const PUFF_RETREAT_SPEED = 0.75;
+const PUFF_RETREAT_SPEED = 0.5625;
 const RETARGET_TICKS = 30;
 const RETARGET_MARGIN = 40;
 const SCALING_RANGE = 480;

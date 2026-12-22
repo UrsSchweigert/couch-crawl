@@ -27,7 +27,7 @@ The reference is a party of two of each (owner, 2026-12-22). Who does not choose
 | Potion | Q | heals 40, self only | | | 0 | 1200 |
 
 - **Grit** (class resource): 0 to 100, starts at 100. +1 every 12 ticks, +8 once per Swing that hits at least one target.
-- Health 180, speed 180/s (3 per tick). Cooldowns count from the tick the action happens.
+- Health 180, speed 135/s (2.25 per tick); the Ranger walks 10 percent faster, the Cleric 10 percent slower (`ClassKit.speed`). A dodge covers the same 96 for everybody. Cooldowns count from the tick the action happens.
 - Every effect happens on the tick it starts; there is no wind-up.
 
 ## Rules

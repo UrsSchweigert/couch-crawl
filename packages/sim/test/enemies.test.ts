@@ -115,7 +115,7 @@ describe("Boulderback", () => {
     boulder.targetSlot = 0;
     run(world, 1);
     expect(boulder.state).toBe(EnemyState.Windup);
-    run(world, 54 + 30);
+    run(world, 54 + 40);
     expect(boulder.state).toBe(EnemyState.Recover);
     expect(450 - boulder.x).toBeCloseTo(240, 0);
     expect(heroes.map((h) => h.health)).toEqual([82, 82, 100]);

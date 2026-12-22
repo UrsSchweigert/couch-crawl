@@ -21,6 +21,7 @@ import {
   hashWorld,
   moveHero,
   parseRoom,
+  setClass,
   step,
   type Hero,
   type HeroInput,
@@ -349,6 +350,23 @@ describe("Stealth", () => {
     hero.stealthTicks = 1;
     run(world, press(), 7);
     expect(world.traps[0]!.phase).toBe(TrapPhase.Warning);
+  });
+});
+
+describe("walking", () => {
+  it("is quickest for the Ranger and slowest for the Cleric, also after a change of class", () => {
+    const walked = [HeroClass.Ranger, HeroClass.Warrior, HeroClass.Cleric].map((heroClass) => {
+      const world = createWorld(1, ARENA);
+      addHero(world, 0, HeroClass.Warrior);
+      const hero = world.heroes[0]!;
+      setClass(hero, heroClass);
+      Object.assign(hero, { x: 200, y: 200 });
+      for (let t = 0; t < 60; t++) {
+        step(world, new Map([[0, { stickX: 1, stickY: 0, buttons: 0 }]]));
+      }
+      return Math.round((hero.x - 200) * 10) / 10;
+    });
+    expect(walked).toEqual([148.5, 135, 121.5]);
   });
 });
 

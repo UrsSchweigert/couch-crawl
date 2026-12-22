@@ -4,10 +4,12 @@
  *
  *   npx tsx tools/playtest/balance.ts [--sizes 1,2,4,7,10] [--seeds 1,2,3]
  *       [--profiles new,casual,practised] [--route full|rush] [--variant name] [--split n]
- *       [--difficulty relaxed|normal] [--party wcr]
+ *       [--difficulty relaxed|normal] [--party wcr] [--levels 1,5,9]
  *
  * `--party` names the classes by slot, Warrior, Cleric or Ranger, and is repeated for larger
  * parties: `wcr` (as in the game, two of each for six), `w`, `wwr`.
+ *
+ * `--levels`: how deep the floors lie; the bots start there with the strength they would have by then.
  *
  * The bots are a measuring stick, not people. What they can and cannot do is written in
  * docs/playtests/m1-balance.md. Variants change numbers in memory only, never in the game.
@@ -28,6 +30,7 @@ import {
   STAIR_RADIUS,
   TICK_RATE,
   addHero,
+  catchUp,
   createWorld,
   generateFloor,
   lineOfSight,
@@ -440,6 +443,8 @@ export interface Options {
   route: "full" | "rush";
   /** Heroes per group; each group takes its own packs. Everybody together by default. */
   split?: number;
+  /** How deep the floor lies, from 1. */
+  level?: number;
   /** The game's default when left out. */
   difficulty?: DifficultyValue;
   /** Give up after this many simulated seconds. */
@@ -455,9 +460,10 @@ export function play(options: Options): Run {
     route,
     split,
     difficulty,
+    level = 1,
     limit = 2400,
   } = options;
-  const room = generateFloor(floor);
+  const room = generateFloor(floor, level);
   const world = createWorld(floor * 1000 + players, room, difficulty);
   world.spawnPacks = true;
   const ways = new Ways(room);
@@ -480,6 +486,7 @@ export function play(options: Options): Run {
   const bots: Bot[] = [];
   for (let i = 0; i < players; i++) {
     const slot = addHero(world, i, party[i % party.length]);
+    catchUp(world, world.heroes[slot]!);
     watch(world.heroes[slot]!, run);
     bots.push({
       rng: new Rng(floor * 7919 + players * 131 + i + 1),
@@ -632,6 +639,7 @@ function main(): void {
   const route = arg("route", "full") as "full" | "rush";
   const variant = arg("variant", "base");
   const split = Number(arg("split", "0")) || undefined;
+  const levels = list("levels", "1").map(Number);
   const letters = arg("party", "wcr");
   const party = [...letters].map((letter): HeroClassValue => {
     const found = "wcr".indexOf(letter);
@@ -651,10 +659,12 @@ function main(): void {
     if (!profile) throw new Error(`unknown profile ${name}`);
     console.log(`\nbots: ${name}`);
     for (const players of sizes) {
-      const runs = floors.map((floor) =>
-        play({ players, party, floor, profile, route, split, difficulty }),
-      );
-      console.log(JSON.stringify(summarise(players, runs)));
+      for (const level of levels) {
+        const runs = floors.map((floor) =>
+          play({ players, party, floor, level, profile, route, split, difficulty }),
+        );
+        console.log(JSON.stringify({ level, ...summarise(players, runs) }));
+      }
     }
   }
 }

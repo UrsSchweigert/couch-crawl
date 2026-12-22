@@ -9,8 +9,8 @@ export const ARENA_WIDTH = 960;
 export const ARENA_HEIGHT = 540;
 
 export const HERO_RADIUS = 12;
-/** World units per second at full stick deflection. */
-export const HERO_SPEED = 180;
+/** World units per second at full stick deflection, for the Warrior; `ClassKit.speed` is on top. */
+export const HERO_SPEED = 135;
 
 export const DODGE_TICKS = 12;
 export const DODGE_STEP = 8;

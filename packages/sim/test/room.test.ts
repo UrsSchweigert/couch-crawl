@@ -287,7 +287,7 @@ describe("a generated floor", () => {
         const enemy = addEnemy(world, type, door.x - dx, door.y - dy)!;
         hero.invulnTicks = 100000;
         let closest = Infinity;
-        for (let t = 0; t < 900; t++) {
+        for (let t = 0; t < 1200; t++) {
           hero.invulnTicks = 100;
           run(world, 1);
           closest = Math.min(closest, Math.hypot(enemy.x - hero.x, enemy.y - hero.y));
@@ -295,7 +295,7 @@ describe("a generated floor", () => {
         expect(closest, `type ${type}, seed ${seed}`).toBeLessThan(type === 2 ? 270 : 60);
       }
     }
-  });
+  }, 20_000);
 
   it("brings large enemies round corners from anywhere nearby", () => {
     let stuck = 0;

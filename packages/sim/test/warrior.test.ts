@@ -132,10 +132,10 @@ describe("Warrior", () => {
     expect(hero.health).toBe(170);
     const x = hero.x;
     run(world, hold(Button.Dodge, 1), 1);
-    expect(hero.x).toBeCloseTo(x + 3);
+    expect(hero.x).toBeCloseTo(x + 2.25);
     run(world, hold(), 41);
     run(world, hold(Button.Dodge, 1), 1);
-    expect(hero.x).toBeCloseTo(x + 3 + 8);
+    expect(hero.x).toBeCloseTo(x + 2.25 + 8);
   });
 
   it("wastes neither potion nor Taunt", () => {

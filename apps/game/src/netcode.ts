@@ -34,6 +34,7 @@ import {
   TICK_RATE,
   moveHero,
   type HeroInput,
+  heroSpeed,
   type Movable,
   type Room,
 } from "@couch-crawl/sim";
@@ -312,7 +313,7 @@ export class ClientNet {
       facingX: Math.cos(server.facing),
       facingY: Math.sin(server.facing),
       ...dodge,
-      speed: this.self?.speed ?? 100,
+      speed: this.self?.speed ?? heroSpeed(this),
       stealthTicks: this.hidden ? this.stealthLeft(snapshot.tick) : 0,
     };
     for (const packet of this.pending) this.predict(this.own, packet);
