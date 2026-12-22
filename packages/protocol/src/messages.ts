@@ -10,15 +10,42 @@ export interface RosterEntry {
   away: boolean;
 }
 
+export type Phase = "lobby" | "running" | "paused" | "ended";
+
+export const ADMIN_COMMANDS = [
+  "lock",
+  "unlock",
+  "start",
+  "pause",
+  "resume",
+  "restart",
+  "end",
+  "remove",
+] as const;
+export type AdminCommand = (typeof ADMIN_COMMANDS)[number];
+
+/** The first message of the admin controls, then one per action. */
+export type AdminMessage =
+  { type: "auth"; key: string } | { type: "admin"; command: AdminCommand; slot?: number };
+
+/** Why a player gets no hero, or loses it. */
+export const REFUSALS = ["full", "outdated", "locked", "removed", "ended"] as const;
+export type Refusal = (typeof REFUSALS)[number];
+
 export type ServerMessage =
   /** Sent once to a player who got a hero. The token lets the same browser take it up again. */
   | { type: "welcome"; code: string; slot: number; token: string }
   /** Sent to everyone when somebody joins, drops or leaves. */
   | { type: "roster"; players: RosterEntry[] }
-  /** All 10 hero slots are taken. */
-  | { type: "full" }
-  /** The client speaks another protocol version and must reload. */
-  | { type: "outdated" };
+  /** Sent to everyone on joining and on every change. */
+  | { type: "state"; phase: Phase; locked: boolean }
+  /**
+   * full: all 10 hero slots are taken. outdated: reload for the current protocol version.
+   * locked, removed, ended: by the team lead.
+   */
+  | { type: Refusal }
+  /** The admin key was wrong. */
+  | { type: "denied" };
 
 export interface JoinMessage {
   type: "join";
@@ -43,7 +70,7 @@ export function cleanName(name: string): string {
   return [...cleaned].slice(0, MAX_NAME_LENGTH).join("").trim();
 }
 
-export function encodeMessage(message: ServerMessage | JoinMessage): string {
+export function encodeMessage(message: ServerMessage | JoinMessage | AdminMessage): string {
   return JSON.stringify(message);
 }
 
@@ -84,11 +111,27 @@ export function joinMessage(name: string, token?: string, takeover?: boolean): J
   };
 }
 
+/** Returns undefined for anything that is not a well-formed admin message. */
+export function decodeAdminMessage(text: string): AdminMessage | undefined {
+  const m = parseObject(text);
+  if (m?.type === "auth" && typeof m.key === "string") return { type: "auth", key: m.key };
+  const command = ADMIN_COMMANDS.find((c) => c === m?.command);
+  if (m?.type !== "admin" || !command) return undefined;
+  if (command !== "remove") return { type: "admin", command };
+  return Number.isInteger(m.slot) ? { type: "admin", command, slot: m.slot as number } : undefined;
+}
+
 /** Returns undefined for anything that is not a well-formed server message. */
 export function decodeServerMessage(text: string): ServerMessage | undefined {
   const m = parseObject(text);
   if (!m) return undefined;
-  if (m.type === "full" || m.type === "outdated") return { type: m.type };
+  const refusal = REFUSALS.find((r) => r === m.type);
+  if (refusal) return { type: refusal };
+  if (m.type === "denied") return { type: "denied" };
+  if (m.type === "state" && typeof m.locked === "boolean") {
+    const phase = (["lobby", "running", "paused", "ended"] as const).find((p) => p === m.phase);
+    return phase ? { type: "state", phase, locked: m.locked } : undefined;
+  }
   if (
     m.type === "welcome" &&
     typeof m.code === "string" &&

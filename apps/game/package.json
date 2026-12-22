@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@couch-crawl/admin": "*",
     "@couch-crawl/protocol": "*",
     "@couch-crawl/sim": "*",
     "phaser": "^4.0.0"

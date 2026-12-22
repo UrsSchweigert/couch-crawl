@@ -48,10 +48,58 @@
         font: inherit;
         padding: 8px;
       }
+      #host {
+        position: fixed;
+        right: 8px;
+        bottom: 8px;
+        width: min(320px, 90vw);
+        max-height: 80vh;
+        overflow: auto;
+        padding: 8px 12px;
+        background: #1a1a28ee;
+        color: #e8e8f0;
+        border: 1px solid #3a3a55;
+        font: 13px monospace;
+      }
+      .controls button {
+        font: inherit;
+        padding: 10px 14px;
+      }
+      .controls input {
+        font: inherit;
+        padding: 8px;
+        width: 100%;
+        box-sizing: border-box;
+      }
+      .controls .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .controls ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      .controls li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 0;
+      }
+      .controls .name {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <details id="host" hidden>
+      <summary>Host controls</summary>
+      <div class="controls"></div>
+    </details>
     <form id="join" hidden>
       <h1>Join the party</h1>
       <label>Your name <input name="name" autocomplete="nickname" /></label>

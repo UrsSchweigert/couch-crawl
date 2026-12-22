@@ -10,6 +10,8 @@ import {
   encodeInput,
   encodeMessage,
   joinMessage,
+  type Phase,
+  type Refusal,
   type RosterEntry,
   type InputPacket,
   type Snapshot,
@@ -37,11 +39,14 @@ export interface Predicted {
 }
 
 export class ClientNet {
-  status: "connecting" | "playing" | "full" | "outdated" | "disconnected" = "connecting";
+  status: "connecting" | "playing" | "disconnected" | Refusal = "connecting";
+  phase: Phase = "lobby";
   roster: RosterEntry[] = [];
   /** Set by the welcome; keep it to take the same hero up again. */
   token: string | undefined;
   onWelcome: (token: string) => void = () => {};
+  /** The team lead removed this player. */
+  onRemoved: () => void = () => {};
   slot: number | undefined;
   /** The own hero as it will be once the server has seen every input sent so far. */
   own: Predicted | undefined;
@@ -63,18 +68,23 @@ export class ClientNet {
   ) {
     transport.onReliable((text) => {
       const message = decodeServerMessage(text);
-      if (message?.type === "full" || message?.type === "outdated") this.status = message.type;
-      if (message?.type === "roster") this.roster = message.players;
-      if (message?.type === "welcome") {
+      if (!message || message.type === "denied") return;
+      if (message.type === "state") this.phase = message.phase;
+      else if (message.type === "roster") this.roster = message.players;
+      else if (message.type === "welcome") {
         this.slot = message.slot;
         this.status = "playing";
         this.token = message.token;
         this.onWelcome(message.token);
+      } else {
+        this.status = message.type;
+        if (message.type === "removed") this.onRemoved();
       }
     });
     transport.onUnreliable((data) => this.receive(data));
     transport.onPeerDisconnected(() => {
-      if (this.status !== "full" && this.status !== "outdated") this.status = "disconnected";
+      // A refusal explains the disconnect better than the disconnect does.
+      if (this.status === "connecting" || this.status === "playing") this.status = "disconnected";
     });
   }
 
@@ -86,7 +96,9 @@ export class ClientNet {
   /** Call once per simulation tick with the current controls. */
   sendInput(input: HeroInput): void {
     if (this.status !== "playing") return;
-    const packet: InputPacket = { ...input, seq: ++this.seq };
+    // While paused the server moves nothing, so neither does the prediction.
+    const applied = this.phase === "paused" ? { stickX: 0, stickY: 0, buttons: 0 } : input;
+    const packet: InputPacket = { ...applied, seq: ++this.seq };
     this.transport.sendUnreliable(new Uint8Array(encodeInput(packet)));
     this.pending.push(packet);
     if (this.pending.length > MAX_PENDING) this.pending.shift();

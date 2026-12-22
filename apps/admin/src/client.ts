@@ -1,0 +1,47 @@
+/**
+ * The team lead's side of the protocol: show the key, follow state and lobby, send commands.
+ * Knows only the `Transport` interface; used by the admin page and the panel in the game.
+ */
+import {
+  decodeServerMessage,
+  encodeMessage,
+  type AdminCommand,
+  type Phase,
+  type RosterEntry,
+  type Transport,
+} from "@couch-crawl/protocol";
+
+export class AdminClient {
+  status: "connecting" | "ready" | "denied" | "disconnected" = "connecting";
+  phase: Phase = "lobby";
+  locked = false;
+  roster: RosterEntry[] = [];
+  onChange: () => void = () => {};
+
+  constructor(
+    private readonly transport: Transport,
+    key: string,
+  ) {
+    transport.onReliable((text) => {
+      const message = decodeServerMessage(text);
+      if (message?.type === "state") {
+        this.status = "ready";
+        this.phase = message.phase;
+        this.locked = message.locked;
+      } else if (message?.type === "roster") this.roster = message.players;
+      else if (message?.type === "denied") this.status = "denied";
+      else return;
+      this.onChange();
+    });
+    transport.onPeerDisconnected(() => {
+      if (this.status !== "denied") this.status = "disconnected";
+      this.onChange();
+    });
+    transport.sendReliable(encodeMessage({ type: "auth", key }));
+  }
+
+  send(command: AdminCommand, slot?: number): void {
+    const message = { type: "admin", command, ...(slot === undefined ? {} : { slot }) } as const;
+    this.transport.sendReliable(encodeMessage(message));
+  }
+}

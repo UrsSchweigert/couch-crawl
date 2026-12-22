@@ -118,6 +118,7 @@ class GameScene extends Phaser.Scene {
     const down = (event: KeyboardEvent): void => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       // Typing a name must not move the hero.
+      if (event.target instanceof HTMLInputElement) return;
       if (event.target instanceof Element && event.target.closest("#join")) return;
       if (isGameKey(event.code)) event.preventDefault();
       this.pressed.add(event.code);
@@ -141,6 +142,10 @@ class GameScene extends Phaser.Scene {
     };
     // A key released while the tab has no focus sends no keyup.
     const blur = (): void => this.pressed.clear();
+    // Phaser stops the canvas from taking focus, so a click on the game gives it back.
+    this.game.canvas.addEventListener("pointerdown", () => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    });
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
@@ -230,8 +235,16 @@ class GameScene extends Phaser.Scene {
       : net
         ? `online: ${net.status}${net.slot === undefined ? "" : ` as player ${net.slot + 1}`}`
         : this.connectError || "online: connecting";
+    const phase =
+      net?.status !== "playing"
+        ? ""
+        : net.phase === "paused"
+          ? "  PAUSED by the team lead"
+          : net.phase === "lobby"
+            ? "  lobby: waiting for the start"
+            : "";
     this.hud.setText(
-      `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}\n` +
+      `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}${phase}\n` +
         `controls: ${this.scheme} (M switches)   WASD or arrows: move   ` +
         `${this.scheme === "mouse" ? "click" : "Space"}: attack` +
         (this.online ? "" : "   B / N: add or remove bot"),

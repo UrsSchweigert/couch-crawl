@@ -77,7 +77,7 @@ Requires Node 22.
 ```
 npm ci
 npm run check    # typecheck + tests
-npm run dev      # game at http://localhost:5173 (WASD moves hero 1, B adds a bot, N removes one)
+npm run dev      # server, game at http://localhost:5173, team lead page at http://localhost:5174 (WASD moves, B adds a bot, N removes one)
 npm run build
 ```
 

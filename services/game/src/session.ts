@@ -5,13 +5,17 @@
 import {
   EntityKind,
   PROTOCOL_VERSION,
+  decodeAdminMessage,
   decodeInput,
   decodeJoinMessage,
   encodeMessage,
   encodeSnapshot,
   isNewerSeq,
+  type AdminCommand,
   type InputPacket,
   type JoinMessage,
+  type Phase,
+  type Refusal,
   type SnapshotEntity,
   type Transport,
 } from "@couch-crawl/protocol";
@@ -80,15 +84,22 @@ function takeInput(queue: InputPacket[]): InputPacket | undefined {
 }
 
 export class Session {
-  readonly world: World;
+  world: World;
+  phase: Phase = "lobby";
+  /** No new players; those who were in can come back. */
+  locked = false;
   /** Connected players by peer. */
   readonly players = new Map<number, Player>();
   /** Dropped players whose hero is still here, by token. */
   private readonly away = new Map<string, { member: Member; ticksLeft: number }>();
   /** Players whose hero has left, by token. */
   private readonly gone = new Map<string, Member>();
-  /** Connections that have not asked to join yet: ticks left to do so. */
-  private readonly pending = new Map<number, number>();
+  /** Tokens the team lead has removed. */
+  private readonly removed = new Set<string>();
+  /** Connected admin controls that have shown the key. */
+  private readonly admins = new Set<number>();
+  /** Connections that have not said who they are yet: ticks left to do so. */
+  private readonly pending = new Map<number, { admin: boolean; ticksLeft: number }>();
 
   constructor(
     readonly code: string,
@@ -96,16 +107,16 @@ export class Session {
     seed: number,
     /** Secret and unguessable; the server passes a cryptographic generator. */
     private readonly makeToken: () => string,
+    /** Whoever shows this controls the session. */
+    private readonly adminKey: string,
   ) {
     this.world = createWorld(seed);
     transport.onPeerConnected((peer, role) => {
-      if (role === "client") this.pending.set(peer, JOIN_TIMEOUT_TICKS);
+      if (role === "server") return;
+      this.pending.set(peer, { admin: role === "admin", ticksLeft: JOIN_TIMEOUT_TICKS });
     });
     transport.onPeerDisconnected((peer) => this.drop(peer));
-    transport.onReliable((text, from) => {
-      const message = decodeJoinMessage(text);
-      if (message && this.pending.delete(from)) this.join(from, message);
-    });
+    transport.onReliable((text, from) => this.receive(from, text));
     transport.onUnreliable((data, from) => this.receiveInput(from, data));
   }
 
@@ -114,12 +125,109 @@ export class Session {
     return this.players.size > 0 || this.away.size > 0 || this.pending.size > 0;
   }
 
+  private receive(peer: number, text: string): void {
+    const waiting = this.pending.get(peer);
+    if (waiting && !waiting.admin) {
+      const message = decodeJoinMessage(text);
+      if (!message) return;
+      this.pending.delete(peer);
+      this.join(peer, message);
+      return;
+    }
+    const message = decodeAdminMessage(text);
+    if (waiting && message?.type === "auth") {
+      this.pending.delete(peer);
+      if (message.key !== this.adminKey) {
+        this.transport.sendReliable(encodeMessage({ type: "denied" }), peer);
+        this.transport.disconnectPeer(peer);
+        return;
+      }
+      this.admins.add(peer);
+      this.sendState(peer);
+      this.sendRoster();
+    } else if (this.admins.has(peer) && message?.type === "admin") {
+      this.command(message.command, message.slot);
+    }
+  }
+
+  private command(command: AdminCommand, slot?: number): void {
+    const { phase } = this;
+    if (phase === "ended") return;
+    if (command === "lock") this.locked = true;
+    else if (command === "unlock") this.locked = false;
+    else if (command === "start" && phase === "lobby") this.startRun();
+    else if (command === "restart" && phase !== "lobby") this.startRun();
+    else if (command === "pause" && phase === "running") this.phase = "paused";
+    else if (command === "resume" && phase === "paused") this.phase = "running";
+    else if (command === "end") this.end();
+    else if (command === "remove" && slot !== undefined) this.remove(slot);
+    else return;
+    this.sendState();
+  }
+
+  /** A fresh world with the same players in the same colours. */
+  private startRun(): void {
+    const { tick, seed } = this.world;
+    this.world = createWorld((seed + 1) >>> 0);
+    // The tick goes on: clients discard snapshots older than the newest they have.
+    this.world.tick = tick;
+    for (const player of this.players.values()) addHero(this.world, player.slot);
+    for (const { member } of this.away.values()) addHero(this.world, member.slot);
+    for (const member of this.gone.values()) member.left = undefined;
+    this.phase = "running";
+  }
+
+  private end(): void {
+    this.phase = "ended";
+    for (const peer of [...this.players.keys()]) {
+      this.players.delete(peer);
+      this.refuse(peer, "ended");
+    }
+    this.away.clear();
+    this.gone.clear();
+    this.world = createWorld(this.world.seed);
+    this.sendRoster();
+  }
+
+  private remove(slot: number): void {
+    const player = [...this.players.values()].find((p) => p.slot === slot);
+    const waiting = [...this.away.values()].find((a) => a.member.slot === slot);
+    const member = player?.member ?? waiting?.member;
+    if (!member) return;
+    this.removed.add(member.token);
+    removeHero(this.world, slot);
+    this.away.delete(member.token);
+    if (player) {
+      this.players.delete(player.peer);
+      this.refuse(player.peer, "removed");
+    }
+    this.sendRoster();
+  }
+
+  private sendState(only?: number): void {
+    const message = encodeMessage({ type: "state", phase: this.phase, locked: this.locked });
+    const peers = only === undefined ? [...this.players.keys(), ...this.admins] : [only];
+    for (const peer of peers) this.transport.sendReliable(message, peer);
+  }
+
   private join(peer: number, message: JoinMessage): void {
     if (message.version !== PROTOCOL_VERSION) {
       this.refuse(peer, "outdated");
       return;
     }
+    if (this.phase === "ended") {
+      this.refuse(peer, "ended");
+      return;
+    }
+    if (message.token !== undefined && this.removed.has(message.token)) {
+      this.refuse(peer, "removed");
+      return;
+    }
     const member = message.token === undefined ? undefined : this.reclaim(message);
+    if (!member && this.locked) {
+      this.refuse(peer, "locked");
+      return;
+    }
     const joined = member ?? this.newMember(message.name);
     if (!joined) {
       this.refuse(peer, "full");
@@ -141,10 +249,11 @@ export class Session {
       encodeMessage({ type: "welcome", code: this.code, slot, token }),
       peer,
     );
+    this.sendState(peer);
     this.sendRoster();
   }
 
-  private refuse(peer: number, type: "full" | "outdated"): void {
+  private refuse(peer: number, type: Refusal): void {
     this.transport.sendReliable(encodeMessage({ type }), peer);
     this.transport.disconnectPeer(peer);
   }
@@ -193,6 +302,7 @@ export class Session {
 
   private drop(peer: number): void {
     this.pending.delete(peer);
+    this.admins.delete(peer);
     const player = this.players.get(peer);
     if (!player) return;
     this.players.delete(peer);
@@ -224,7 +334,9 @@ export class Session {
       }))
       .sort((a, b) => a.slot - b.slot);
     const message = encodeMessage({ type: "roster", players });
-    for (const peer of this.players.keys()) this.transport.sendReliable(message, peer);
+    for (const peer of [...this.players.keys(), ...this.admins]) {
+      this.transport.sendReliable(message, peer);
+    }
   }
 
   /** Stick towards the nearest connected player's hero; still when close or alone. */
@@ -261,13 +373,27 @@ export class Session {
 
   /** Advances the session by one simulation tick. */
   tick(): void {
-    for (const [peer, ticksLeft] of this.pending) {
-      if (ticksLeft > 1) this.pending.set(peer, ticksLeft - 1);
-      else {
-        this.pending.delete(peer);
-        this.transport.disconnectPeer(peer);
-      }
+    for (const [peer, waiting] of this.pending) {
+      if (--waiting.ticksLeft > 0) continue;
+      this.pending.delete(peer);
+      this.transport.disconnectPeer(peer);
     }
+    if (this.phase === "paused") this.stand();
+    else this.advance();
+    if (this.world.tick % TICKS_PER_SNAPSHOT === 0) this.sendSnapshots();
+  }
+
+  /** A paused tick: nothing moves and no timer runs; inputs are acknowledged and dropped. */
+  private stand(): void {
+    for (const player of this.players.values()) {
+      player.queue = [];
+      player.current = undefined;
+      player.appliedSeq = player.lastReceivedSeq;
+    }
+    this.world.tick++;
+  }
+
+  private advance(): void {
     const inputs = new Map<number, HeroInput>();
     for (const waiting of this.away.values()) {
       if (--waiting.ticksLeft <= 0) this.leave(waiting.member);
@@ -282,7 +408,6 @@ export class Session {
       if (player.current) inputs.set(player.slot, player.current);
     }
     step(this.world, inputs);
-    if (this.world.tick % TICKS_PER_SNAPSHOT === 0) this.sendSnapshots();
   }
 
   private sendSnapshots(): void {

@@ -4,6 +4,7 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-22 | Team lead controls: the creator of a session gets an admin key; phases lobby, running, paused, ended; heroes can move in the lobby; restart is a fresh world. Known limits until accounts exist (M2): the key stays in the browser that created the session (phone page or in-game panel, not both); a player gone for over 30 s cannot be removed; a client that clears its storage can rejoin unless locked; idle sockets could crowd out a reconnect | M1-07 | Low |
 | 2026-12-22 | Join flow: rejoin token per tab and per browser, with a browser lock telling a reload from a second tab; join within 10 s; autopilot walks towards the nearest connected hero; the last 40 departed players are remembered (someone with the link could push them out); an away hero keeps its slot, so a full session stays full for 30 s | M1-06 | Low |
 | 2026-12-22 | Isometric view only in the client (2:1, 1.5 px per unit, 960x540, camera centred on the own hero); controls are screen relative and converted to world directions; heroes are labelled "Player N" until the join flow | The simulation stays flat | Low |
 | 2026-12-22 | Owner's rule: every new cost is planned and confirmed first, and the cap is raised step by step (`ops/SPEND.md`) | Said by the owner | Owner only |

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { EntityKind, MemoryNetwork } from "@couch-crawl/protocol";
+import {
+  EntityKind,
+  MemoryNetwork,
+  encodeMessage,
+  type ServerMessage,
+} from "@couch-crawl/protocol";
 import { Rng, TICK_RATE, type HeroInput } from "@couch-crawl/sim";
 import { Session } from "../../../services/game/src/session";
 import { ClientNet } from "../src/netcode";
@@ -12,7 +17,7 @@ let tokens = 0;
 function setup(link: { latencyMs: number; jitterMs: number; loss: number }, players = 1) {
   const random = new Rng(7);
   const network = new MemoryNetwork(() => random.next());
-  const session = new Session("TEST", network.server, 1, () => `t${++tokens}`);
+  const session = new Session("TEST", network.server, 1, () => `t${++tokens}`, "key");
   let now = 0;
   const clients = Array.from({ length: players }, () => {
     const client = new ClientNet(network.connect("client", link), () => now);
@@ -152,5 +157,29 @@ describe("bad links", () => {
     session.players.forEach((player) => network.server.disconnectPeer(player.peer));
     for (let t = 0; t < 5; t++) tick(() => stick(0));
     expect(clients[0]!.status).toBe("disconnected");
+  });
+});
+
+describe("team lead states", () => {
+  it("stands still while paused and keeps the reason after a removal", () => {
+    const network = new MemoryNetwork();
+    const client = new ClientNet(network.connect("client"), () => 0);
+    let removed = false;
+    client.onRemoved = () => (removed = true);
+    const tell = (message: ServerMessage): void => {
+      network.server.sendReliable(encodeMessage(message), 1);
+      network.advance(1);
+    };
+    network.advance(1);
+    tell({ type: "welcome", code: "TEST", slot: 0, token: "t" });
+    client.own = { x: 100, y: 100, facingX: 0, facingY: 1 };
+    tell({ type: "state", phase: "paused", locked: false });
+    client.sendInput({ stickX: 1, stickY: 0, buttons: 0 });
+    expect(client.own.x).toBe(100);
+    tell({ type: "removed" });
+    network.server.disconnectPeer(1);
+    network.advance(1);
+    expect(client.status).toBe("removed");
+    expect(removed).toBe(true);
   });
 });

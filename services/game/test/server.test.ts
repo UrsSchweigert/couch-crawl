@@ -122,3 +122,18 @@ describe("game server", () => {
     await until(() => session.players.size === 0);
   });
 });
+
+describe("admin over WebSocket", () => {
+  it("obeys the key from the session's creation", async () => {
+    server = await startGameServer({ port: 0 });
+    const response = await fetch(`http://127.0.0.1:${server.port}/sessions`, { method: "POST" });
+    const { code, adminKey } = (await response.json()) as { code: string; adminKey: string };
+    const socket = new WebSocket(`ws://127.0.0.1:${server.port}/s/${code}?role=admin`);
+    socket.on("open", () => {
+      socket.send(encodeMessage({ type: "auth", key: adminKey }));
+      socket.send(encodeMessage({ type: "admin", command: "lock" }));
+    });
+    await until(() => server!.sessions.get(code)!.locked);
+    socket.close();
+  });
+});

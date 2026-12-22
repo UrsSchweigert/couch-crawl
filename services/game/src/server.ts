@@ -2,8 +2,9 @@
  * The game server: creates sessions by code, accepts peers over WebSocket and runs every
  * session at the simulation's tick rate.
  *
- *   POST /sessions            -> 201 {"code": "..."}
+ *   POST /sessions            -> 201 {"code": "...", "adminKey": "..."}
  *   WS   /s/<code>?role=client
+ *   WS   /s/<code>?role=admin    then the admin key as the first message
  */
 import { randomBytes, randomInt } from "node:crypto";
 import { createServer } from "node:http";
@@ -16,8 +17,8 @@ import { SessionSockets } from "./socketServer";
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const CODE_LENGTH = 8;
 const MAX_SESSIONS = 100;
-/** Ten players, the admin controls and one spare for a reconnect. */
-const MAX_PEERS = 12;
+/** Ten players, two sets of admin controls (phone and panel) and two spares for reconnects. */
+const MAX_PEERS = 14;
 const MAX_MESSAGE_BYTES = 4096;
 /** After a stall, at most this many ticks are caught up at once. */
 const MAX_CATCH_UP_TICKS = 6;
@@ -43,7 +44,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const sockets = new Map<string, SessionSockets>();
   const emptySince = new Map<string, number>();
 
-  const createSession = (): string => {
+  const createSession = (): { code: string; adminKey: string } => {
     let code: string;
     do {
       code = Array.from(
@@ -54,9 +55,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     const transport = new SessionSockets();
     sockets.set(code, transport);
     const makeToken = (): string => randomBytes(16).toString("hex");
-    sessions.set(code, new Session(code, transport, randomInt(2 ** 32), makeToken));
+    const adminKey = makeToken();
+    sessions.set(code, new Session(code, transport, randomInt(2 ** 32), makeToken, adminKey));
     emptySince.set(code, performance.now());
-    return code;
+    return { code, adminKey };
   };
 
   const http = createServer((request, response) => {
@@ -68,7 +70,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         return;
       }
       response.writeHead(201, { "Content-Type": "application/json" });
-      response.end(JSON.stringify({ code: createSession() }));
+      response.end(JSON.stringify(createSession()));
     } else {
       response.writeHead(404).end();
     }
