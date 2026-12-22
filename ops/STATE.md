@@ -56,3 +56,5 @@ Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprite
 **Camp merchant (#51, 2026-12-22):** soup, wick and polish for the shared gold, by vote (`docs/specs/merchant.md`); prices set with bots so that a camp affords about two of three wares. The secret hint is data only until #43. Not deployed. Needs people: whether ten agree in 45 s, and how many barrels they break.
 
 **Quests (#49, 2026-12-22):** the team lead ticks "Free the Fifty" and "The Sealed Doors" on the admin page or in the game's host panel, from the next start (`docs/specs/quests.md`). Off by default, and then nothing changes. Bots finish both (numbers in the spec). Not deployed: protocol 24, so server and pages must go up together. Needs people: whether they find out by themselves that one reads the lock and another turns.
+
+**Website draft (2026-12-22):** `apps/site/` (#48), not published. Open for the owner: trial contact, imprint and privacy texts, offer wording, name. Look with `npx vite apps/site --port 5290`.
