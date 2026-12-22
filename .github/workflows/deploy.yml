@@ -1,6 +1,6 @@
 name: Deploy playtest site
 
-# Publishes the web host to GitHub Pages so it can be opened on a TV or laptop.
+# Publishes the web host to GitHub Pages so it can be opened in a browser.
 # Requires: Settings > Pages > Source: GitHub Actions.
 
 on:
@@ -38,6 +38,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/host/dist
+          path: apps/game/dist
       - id: deployment
         uses: actions/deploy-pages@v4

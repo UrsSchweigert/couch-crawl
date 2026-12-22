@@ -64,7 +64,7 @@ tools/art          Manifest, style lock, generation and cleanup scripts for imag
 tools/blender      Blender scripts: models, rigs, animations, the shared isometric camera
 tools/audio        Manifest and scripts for sound effects, music and speech
 tools/media        Screenshot, video and gallery scripts
-apps/host/public/assets   Generated outputs, committed
+apps/game/public/assets   Generated outputs, committed
 ```
 
 ## Order of work

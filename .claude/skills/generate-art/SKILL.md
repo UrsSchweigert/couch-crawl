@@ -11,7 +11,7 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, WebFetch
 3. Add or change entries in `tools/art/manifest.json`. Every entry has an id, kind (`character`, `enemy`, `tile`, `object`, `icon`), prompt, size, directions and animations.
 4. Before the first call of a kind, read the current API reference: `https://api.pixellab.ai/v2/llms.txt`. Do not rely on remembered endpoints.
 5. Always pass the style lock (palette, tile size, view, reference image) from `tools/art/style.json`.
-6. Generate only entries whose content hash changed. Write outputs to `apps/host/public/assets/` with an atlas JSON per sheet.
+6. Generate only entries whose content hash changed. Write outputs to `apps/game/public/assets/` with an atlas JSON per sheet.
 7. Look at the result (read the PNG). Reject and retry at most twice per asset; after that keep the best one and mark it `needs-cleanup`.
 8. Record the batch in `ops/SPEND.md`: date, number of calls, estimated cost.
 9. Never print or log the API keys.

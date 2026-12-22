@@ -58,7 +58,7 @@ When in doubt between asking and deciding, decide, log it, and keep the change s
 npm ci                 install
 npm run check          typecheck + all tests (the gate)
 npm test               tests only
-npm run dev            host dev server (apps/host)
+npm run dev            game dev server (apps/game)
 npm run build          production build of the web apps
 scripts/agent-start.sh start an agent session in a terminal (owner)
 scripts/ship.sh        gate and push local main (end of every session)
