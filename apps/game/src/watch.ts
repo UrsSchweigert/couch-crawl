@@ -14,7 +14,7 @@ const CATCH_UP = 4;
 /** Further away than this the camera jumps, as on a new floor. */
 const JUMP = 500;
 /** Heroes this close to one another are in the picture together. */
-const TOGETHER = 200;
+const TOGETHER = 260;
 const BOSS_NEAR = 400;
 
 const STYLE = `
@@ -83,8 +83,6 @@ export class Watch {
   private paused = false;
   private party: BotParty | undefined;
   private camera: Point | undefined;
-  /** Whom the picture of the party is around. */
-  private anchor = 0;
   private readonly profile;
   private readonly safe: boolean;
   private readonly note = document.createElement("p");
@@ -159,14 +157,20 @@ export class Watch {
     boss: Point | undefined,
     seconds: number,
   ): Point {
-    const seen = this.together ? this.most(heroes) : [];
     const one = heroes.find((h) => h.slot === this.slot);
-    const mean = (of: (p: Point) => number): number =>
-      seen.reduce((sum, h) => sum + of(h), 0) / seen.length;
-    let goal = seen.length > 0 ? { x: mean((h) => h.x), y: mean((h) => h.y) } : one;
-    if (!goal) return this.camera ?? { x: 0, y: 0 };
+    const up = heroes.filter((h) => h.health > 0);
+    // Around the hero who carries the light, who is in front, or else the first one standing.
+    const lead = this.together && !one?.health ? (up[0] ?? one) : one;
+    if (!lead) return this.camera ?? { x: 0, y: 0 };
+    let goal: Point = lead;
+    if (this.together) {
+      const near = up.filter((h) => Math.hypot(h.x - lead.x, h.y - lead.y) <= TOGETHER);
+      const mean = (of: (p: Point) => number): number =>
+        near.length > 0 ? near.reduce((sum, h) => sum + of(h), 0) / near.length : of(lead);
+      goal = { x: (lead.x + mean((h) => h.x)) / 2, y: (lead.y + mean((h) => h.y)) / 2 };
+    }
     // A fight with a boss is about both sides.
-    if (seen.length > 0 && boss && Math.hypot(boss.x - goal.x, boss.y - goal.y) < BOSS_NEAR)
+    if (this.together && boss && Math.hypot(boss.x - goal.x, boss.y - goal.y) < BOSS_NEAR)
       goal = { x: (goal.x + boss.x) / 2, y: (goal.y + boss.y) / 2 };
     const at = this.camera;
     const jump = !at || Math.hypot(goal.x - at.x, goal.y - at.y) > JUMP;
@@ -178,24 +182,6 @@ export class Watch {
       y: from.y + (goal.y - from.y) * share,
     };
     return this.camera;
-  }
-
-  /** Where most of the party is: the middle between two halves of it would show neither. */
-  private most<T extends Point & { slot: number; health: number }>(heroes: readonly T[]): T[] {
-    const up = heroes.filter((h) => h.health > 0);
-    const all = up.length > 0 ? up : heroes;
-    const around = (hero: T): T[] =>
-      all.filter((h) => Math.hypot(h.x - hero.x, h.y - hero.y) <= TOGETHER);
-    // It stays with the same hero until another one clearly has more company.
-    let middle = all.find((h) => h.slot === this.anchor) ?? all[0];
-    if (!middle) return [];
-    let best = around(middle);
-    for (const hero of all) {
-      const others = around(hero);
-      if (others.length > best.length + 1) [middle, best] = [hero, others];
-    }
-    this.anchor = middle.slot;
-    return best;
   }
 
   private showParty(): void {
