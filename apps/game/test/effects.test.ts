@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { Action, EnemyState, EnemyType, SKILLS } from "@couch-crawl/sim";
+import { Action, EnemyState, EnemyType, Missile, SKILLS, TrapPhase } from "@couch-crawl/sim";
 import {
   type Effect,
   type EffectFrame,
   type EffectKind,
   EffectWatcher,
 } from "../src/effectsEvents";
-import { COLORS, EffectStore, MAX_PARTICLES, MAX_SHAPES } from "../src/effectsParticles";
+import { joltOf } from "../src/effectsLooks";
+import { COLORS, EffectStore, MAX_MARKS, MAX_PARTICLES, MAX_SHAPES } from "../src/effectsParticles";
 
 const hero = { slot: 0, x: 0, y: 0, aimX: 1, aimY: 0, action: 0, health: 60, revive: 0 };
 const fiend = {
@@ -64,7 +65,7 @@ describe("watching frames", () => {
     ] as const;
     for (const [action, kind] of actions) {
       const heroes = [{ ...hero, action }];
-      expect(after({ heroes })).toEqual([kind]);
+      expect(after({ heroes }, { enemies: [] })).toEqual([kind]);
       expect(after({ heroes }, { heroes })).toEqual([]);
     }
   });
@@ -122,6 +123,175 @@ describe("watching frames", () => {
   });
 });
 
+describe("impacts", () => {
+  /** Plays the frames 50 ms apart and gives back everything after the first. */
+  function play(...frames: Partial<EffectFrame>[]): Effect[] {
+    const watcher = new EffectWatcher();
+    return frames.flatMap((frame, i) => watcher.watch({ ...base, ...frame }, i * 3, i * 50));
+  }
+  const find = (effects: Effect[], kind: EffectKind): Effect[] =>
+    effects.filter((e) => e.kind === kind);
+  const doing = (action: number, more = {}) => [{ ...hero, action, ...more }];
+  const hurt = [{ ...fiend, health: 0.5 }];
+  const arrow = { id: 5, kind: Missile.Arrow, x: 0, y: 0, angle: 0, radius: 0 };
+  const king = { ...fiend, type: EnemyType.Boulderback, boss: EnemyType.King, x: 50 };
+
+  it("lands each blow on whom it hit, also when the health follows later", () => {
+    const blows = [
+      [Action.Swing, "cut"],
+      [Action.BigSweep, "crush"],
+      [Action.BackOff, "shove"],
+      [Action.Flash, "burn"],
+    ] as const;
+    for (const [action, kind] of blows) {
+      const heroes = doing(action);
+      expect(find(play({}, { heroes, enemies: hurt }), kind)).toMatchObject([{ own: true }]);
+      expect(find(play({}, { heroes }, { heroes, enemies: hurt }), kind)).toHaveLength(1);
+      const dead = [{ ...fiend, health: 0, state: EnemyState.Dying }];
+      const last = play({}, { heroes, enemies: dead }).map((e) => e.kind);
+      expect(last).toContain(kind);
+      expect(last).toContain("death");
+    }
+  });
+
+  it("does not credit a swing with an enemy behind the hero or far away", () => {
+    for (const x of [-50, 200]) {
+      const enemies = [{ ...fiend, x }];
+      const effects = play(
+        { enemies },
+        { heroes: doing(Action.Swing), enemies: [{ ...enemies[0]!, health: 0.5 }] },
+      );
+      expect(find(effects, "cut")).toEqual([]);
+      expect(find(effects, "hit")).toHaveLength(1);
+    }
+  });
+
+  it("strikes a boss at once, but not through the shield or its sleep", () => {
+    const swing = (state: number): Effect[] => {
+      const enemies = [{ ...king, state }];
+      return find(play({ enemies }, { heroes: doing(Action.Swing), enemies }), "cut");
+    };
+    expect(swing(EnemyState.Dazed)).toMatchObject([{ boss: EnemyType.King }]);
+    expect(swing(EnemyState.Walk)).toEqual([]);
+    expect(swing(EnemyState.Asleep)).toEqual([]);
+  });
+
+  it("ends a missile in an enemy, a wall or nothing, for the hero who sent it", () => {
+    const heroes = doing(Action.Shot);
+    const far = [{ ...fiend, x: 100 }];
+    const flight = (x: number, more: Partial<EffectFrame>): Effect[] =>
+      play(
+        { enemies: far, ...more },
+        { heroes, enemies: far, ...more, missiles: [arrow] },
+        { heroes, enemies: far, ...more, missiles: [{ ...arrow, x }] },
+        { heroes, enemies: far, ...more, missiles: [] },
+      );
+    expect(find(flight(70, {}), "pierce")).toMatchObject([{ own: true, slot: 0 }]);
+    expect(find(flight(20, {}), "fizzle")).toHaveLength(1);
+    expect(find(flight(20, { solid: (x) => x > 40 }), "wall")).toHaveLength(1);
+    // The loss of health it causes is not somebody's blow on top.
+    const light = { ...arrow, kind: Missile.Light, x: 25 };
+    const zapped = play(
+      {},
+      { heroes: doing(Action.Bolt), missiles: [light] },
+      { heroes: doing(Action.Bolt), missiles: [], enemies: hurt },
+    );
+    expect(find(zapped, "zap")).toHaveLength(1);
+  });
+
+  it("shows a point-blank shot that nobody saw fly", () => {
+    const effects = play({}, { heroes: doing(Action.Shot), enemies: hurt });
+    expect(find(effects, "pierce")).toHaveLength(1);
+  });
+
+  it("sends a Mend from the healer to the hurt, and tells it from a potion", () => {
+    const friend = { ...hero, slot: 1, x: 80, health: 20 };
+    const effects = play(
+      { heroes: [hero, friend], enemies: [] },
+      { heroes: [...doing(Action.Mend), { ...friend, health: 65 }], enemies: [] },
+    );
+    expect(find(effects, "mended")).toMatchObject([{ slot: 1, x: 80 }]);
+    expect(find(effects, "stream")).toMatchObject([{ x: 0, to: { x: 80, y: 0 }, own: true }]);
+    expect(find(effects, "potion")).toEqual([]);
+  });
+
+  it("sends the light of a Mend after health that was there first", () => {
+    const [hurtHero, cleric] = [
+      { ...hero, health: 20 },
+      { ...hero, slot: 1, x: 80 },
+    ];
+    const effects = play(
+      { heroes: [hurtHero, cleric], enemies: [] },
+      { heroes: [hero, cleric], enemies: [] },
+      { heroes: [hero, { ...cleric, action: Action.Mend }], enemies: [] },
+    );
+    expect(find(effects, "stream")).toMatchObject([{ slot: 1, x: 80, to: { x: 0, y: 0 } }]);
+  });
+
+  it("does not end the furthest missile when the server has sent all it can", () => {
+    const missiles = Array.from({ length: 16 }, (_, i) => ({ ...arrow, id: i, x: 200 + i * 10 }));
+    const gone = (id: number): Effect[] =>
+      play({ missiles, enemies: [] }, { missiles: missiles.filter((m) => m.id !== id) });
+    expect(find(gone(15), "fizzle")).toEqual([]);
+    expect(find(gone(3), "fizzle")).toHaveLength(1);
+  });
+
+  it("sees circles, nets and patches land once", () => {
+    const zones = [
+      [Missile.Circle, Action.HealingCircle, "circleLaid"],
+      [Missile.Net, Action.Snare, "netLands"],
+      [Missile.Patch, Action.None, "patchLands"],
+    ] as const;
+    for (const [kind, action, effect] of zones) {
+      const next = { heroes: doing(action), missiles: [{ ...arrow, kind, x: 90, radius: 80 }] };
+      expect(find(play({}, next, next), effect)).toMatchObject([{ radius: 80, x: 90 }]);
+    }
+  });
+
+  it("tells a boss's slam and hammer from a spore", () => {
+    const land = (radius: number, enemy: typeof king): EffectKind[] => {
+      const shot = { id: 9, x: 0, y: 0, fuse: 2, radius };
+      const enemies = [enemy];
+      return play({ enemies, shots: [shot] }, { enemies, shots: [] }).map((e) => e.kind);
+    };
+    expect(land(140, king)).toContain("slam");
+    expect(land(60, king)).toContain("hammer");
+    expect(land(40, king)).toContain("burst");
+  });
+
+  it("sees a boss wake, lose its shield and fall", () => {
+    const at = (state: number) => ({ enemies: [{ ...king, state }] });
+    const { Asleep, Recover, Dazed, Dying } = EnemyState;
+    const kinds = play(at(Asleep), at(Recover), at(Dazed), at(Dying)).map((e) => e.kind);
+    expect(kinds).toEqual(["wake", "shieldBreak", "bossDeath"]);
+  });
+
+  it("sees traps click and strike, barrels break, a dodge end and Stealth end", () => {
+    const trap = (phase: number) => ({ traps: [{ x: 0, y: 0, phase }] });
+    const traps = play(trap(TrapPhase.Armed), trap(TrapPhase.Warning), trap(TrapPhase.Up));
+    expect(traps.map((e) => e.kind)).toEqual(["trapClick", "trapStrike"]);
+    const containers = [{ x: 5, y: 5 }];
+    const barrels = play(
+      { containers, broken: new Set() },
+      { containers, broken: new Set([0]) },
+      { containers, broken: new Set([0]) },
+    );
+    expect(barrels.map((e) => e.kind)).toEqual(["smash"]);
+    const rest = play({ heroes: doing(Action.Dodge, { hidden: true }) }, {});
+    expect(rest.map((e) => e.kind)).toEqual(["dodgeEnd", "appear"]);
+  });
+
+  it("shakes the screen for the own hero and the bosses only", () => {
+    const effect = { x: 0, y: 0, angle: 0, slot: 1, type: 0, own: false };
+    expect(joltOf({ ...effect, kind: "sweep", own: true })).toBeGreaterThan(0);
+    expect(joltOf({ ...effect, kind: "sweep" })).toBe(0);
+    expect(joltOf({ ...effect, kind: "chargeEnd" })).toBe(0);
+    expect(joltOf({ ...effect, kind: "chargeEnd", boss: EnemyType.Hog })).toBeGreaterThan(0);
+    expect(joltOf({ ...effect, kind: "hurt", own: true })).toBe(0);
+    expect(joltOf({ ...effect, kind: "hurt", own: true, big: true })).toBeGreaterThan(0);
+  });
+});
+
 describe("pools", () => {
   const effect = (kind: EffectKind, own: boolean, slot = own ? 0 : -1): Effect => ({
     kind,
@@ -144,6 +314,29 @@ describe("pools", () => {
     expect(store.count).toBe(MAX_PARTICLES);
     expect(store.particles.some((p) => p.important)).toBe(true);
     expect(store.shapes.at(-1)).toMatchObject({ color: 0x123456, alpha: 1 });
+  });
+
+  it("keeps a few marks, the own ones longest", () => {
+    const store = new EffectStore();
+    store.emit(effect("sweep", true), 0xffffff);
+    for (let i = 0; i < 50; i++) store.emit(effect("slam", false), 0xffffff);
+    expect(store.marks).toHaveLength(MAX_MARKS);
+    expect(store.marks[0]!.own).toBe(true);
+    for (let i = 0; i < 100; i++) store.update(0.05);
+    expect(store.marks).toEqual([]);
+  });
+
+  it("makes less of everything but the own hero's effects when much is going on", () => {
+    const made = (store: EffectStore, own: boolean): number => {
+      const before = store.count;
+      store.emit(effect("death", own), 0xffffff);
+      return store.count - before;
+    };
+    const quiet = made(new EffectStore(), false);
+    const store = new EffectStore();
+    while (store.count < MAX_PARTICLES / 2) store.emit(effect("death", false), 0xffffff);
+    expect(made(store, false)).toBeLessThan(quiet * 0.7);
+    expect(made(store, true)).toBe(quiet);
   });
 
   it("empties itself and uses the same objects again", () => {

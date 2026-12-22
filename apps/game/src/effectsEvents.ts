@@ -2,7 +2,17 @@
  * Which effects are due, from what changed between two frames. Like soundEvents.ts it reads
  * only what a client knows in local and in online play. No DOM or Phaser imports.
  */
-import { Action, ENEMY_KINDS, EnemyState, EnemyType } from "@couch-crawl/sim";
+import {
+  Action,
+  ENEMY_KINDS,
+  EnemyState,
+  EnemyType,
+  HAMMER_RADIUS,
+  Missile,
+  SHOT_RADIUS,
+  TrapPhase,
+} from "@couch-crawl/sim";
+import { HitFinder, type Impact } from "./effectsHits";
 
 export interface EffectHero {
   slot: number;
@@ -14,6 +24,10 @@ export interface EffectHero {
   health: number;
   /** 0 to 1, for a downed hero. */
   revive: number;
+  /** Full health; left out, no hit counts as a heavy one. */
+  most?: number;
+  /** In Stealth. */
+  hidden?: boolean;
 }
 
 export interface EffectEnemy {
@@ -24,6 +38,8 @@ export interface EffectEnemy {
   facing: number;
   health: number;
   state: number;
+  /** Its own `EnemyType` if it is a boss: `type` is then the fiend it moves like. */
+  boss?: number;
 }
 
 export interface EffectShot {
@@ -31,6 +47,22 @@ export interface EffectShot {
   x: number;
   y: number;
   fuse: number;
+  radius?: number;
+}
+
+/** What heroes send out and what lies on the floor. */
+export interface EffectMissile {
+  id: number;
+  kind: number;
+  x: number;
+  y: number;
+  angle: number;
+  radius: number;
+}
+
+interface Place {
+  x: number;
+  y: number;
 }
 
 export interface EffectFrame {
@@ -43,6 +75,13 @@ export interface EffectFrame {
   over: boolean;
   /** Of the run: the colours of its fiends. Left out: the Crypt. */
   place?: number;
+  missiles?: readonly EffectMissile[];
+  /** Always the same traps and containers in the same order. */
+  traps?: readonly (Place & { phase: number })[];
+  containers?: readonly Place[];
+  broken?: ReadonlySet<number>;
+  /** Whether there is a wall. */
+  solid?: (x: number, y: number) => boolean;
 }
 
 export type EffectKind =
@@ -74,7 +113,38 @@ export type EffectKind =
   | "burst"
   | "scrape"
   | "chargeTrail"
-  | "chargeEnd";
+  | "chargeEnd"
+  // Where a hero's blow or missile lands.
+  | "cut"
+  | "crush"
+  | "shove"
+  | "burn"
+  | "zap"
+  | "pierce"
+  | "wall"
+  | "fizzle"
+  | "taunted"
+  // What goes from one to another, and what arrives.
+  | "stream"
+  | "mended"
+  | "circleLaid"
+  | "circleMotes"
+  | "netLands"
+  | "patchLands"
+  | "arrowTrail"
+  | "dodgeEnd"
+  | "appear"
+  // Bosses.
+  | "gather"
+  | "slam"
+  | "hammer"
+  | "wake"
+  | "shieldBreak"
+  | "bossDeath"
+  // The room.
+  | "trapClick"
+  | "trapStrike"
+  | "smash";
 
 export interface Effect {
   kind: EffectKind;
@@ -84,10 +154,18 @@ export interface Effect {
   angle: number;
   /** For hero effects. */
   slot: number;
-  /** For fiend effects: the `EnemyType`. */
+  /** For what concerns a fiend: the `EnemyType`; for a missile or what it leaves: the `Missile`. */
   type: number;
   /** The own hero's effects are drawn at full strength and never dropped first. */
   own: boolean;
+  /** The boss it comes from or hits, as its own `EnemyType`. */
+  boss?: number;
+  /** What it covers on the floor. */
+  radius?: number;
+  /** A heavy hit on a hero. */
+  big?: boolean;
+  /** Where a stream ends. */
+  to?: Place;
 }
 
 /** Milliseconds between two puffs of anything that goes on: trails, scraping, reviving. */
@@ -114,11 +192,40 @@ const ACTIONS: Record<number, EffectKind> = {
 };
 /** A shot gone with more fuse than this left only went out of view. */
 const BURST_FUSE = 10;
+/** A shot this wide comes down around the boss itself. */
+export const SLAM_RADIUS = 90;
+/** The share of a hero's health that makes a hit a heavy one. */
+const HEAVY = 0.15;
+/** Online others are drawn this much later than the own health, at most. */
+const LATE_MS = 250;
+/** The server sends each player only so many missiles, the nearest ones. */
+const SENT = 16;
+/** A Taunt is heard this far. */
+const TAUNT_RANGE = 200;
+
+/** Where a shot was sent from: the boss, the nearest Puffcap, or straight above it. */
+export function spitter(frame: EffectFrame, shot: EffectShot): Place {
+  const boss = frame.enemies.find((e) => e.boss && e.state === EnemyState.Cast);
+  if (boss) return { x: boss.x, y: boss.y };
+  let best: Place = { x: shot.x, y: shot.y };
+  let nearest = 320;
+  for (const enemy of frame.enemies) {
+    if (enemy.type !== EnemyType.Puffcap || enemy.boss) continue;
+    const distance = Math.hypot(enemy.x - shot.x, enemy.y - shot.y);
+    if (distance >= nearest) continue;
+    nearest = distance;
+    best = { x: enemy.x, y: enemy.y };
+  }
+  return best;
+}
 
 export class EffectWatcher {
   private last: EffectFrame | undefined;
   /** By enemy id: the tick the running windup was first seen. */
   private windups = new Map<number, number>();
+  private readonly hits = new HitFinder();
+  /** By slot: when a hero got much health with no healer in sight. */
+  private readonly gains = new Map<number, number>();
   private trailAt = -Infinity;
   private slowAt = -Infinity;
 
@@ -137,6 +244,8 @@ export class EffectWatcher {
     };
     if (!before || before.floor !== frame.floor || before.ownSlot !== frame.ownSlot) {
       this.windups.clear();
+      this.hits.clear();
+      this.gains.clear();
       return [];
     }
     const effects: Effect[] = [];
@@ -144,45 +253,173 @@ export class EffectWatcher {
     if (trail) this.trailAt = now;
     const slow = now - this.slowAt >= SLOW_MS;
     if (slow) this.slowAt = now;
-    this.heroes(before, frame, trail, slow, effects);
-    this.enemies(before, frame, tick, trail, slow, effects);
+    this.actions(before, frame, trail, now, effects);
+    this.missiles(before, frame, trail, slow, now, effects);
+    this.health(before, frame, slow, now, effects);
+    this.enemies(before, frame, tick, trail, slow, now, effects);
     this.shots(before, frame, effects);
+    this.room(before, frame, effects);
+    this.hits.tidy(now);
     return effects;
   }
 
-  private heroes(
+  /** An impact as an effect of the hero who caused it. */
+  private impact({ kind, slot, x, y, angle, enemy }: Impact, frame: EffectFrame, type = 0): Effect {
+    return {
+      kind,
+      x,
+      y,
+      angle,
+      slot,
+      type: enemy?.type ?? type,
+      own: slot >= 0 && slot === frame.ownSlot,
+      ...(enemy?.boss ? { boss: enemy.boss } : {}),
+    };
+  }
+
+  private actions(
     before: EffectFrame,
     frame: EffectFrame,
     trail: boolean,
-    slow: boolean,
+    now: number,
     effects: Effect[],
   ): void {
     const was = new Map(before.heroes.map((h) => [h.slot, h]));
-    const add = (kind: EffectKind, hero: EffectHero, angle: number): void => {
-      const { x, y, slot } = hero;
-      effects.push({ kind, x, y, angle, slot, type: 0, own: slot === frame.ownSlot });
-    };
     for (const hero of frame.heroes) {
       const old = was.get(hero.slot);
       if (!old) continue;
       const aim = Math.atan2(hero.aimY, hero.aimX);
       const moved = Math.hypot(hero.x - old.x, hero.y - old.y);
       const heading = moved > 0.05 ? Math.atan2(hero.y - old.y, hero.x - old.x) : aim;
+      const add = (kind: EffectKind, angle: number): void => {
+        effects.push(heroEffect(kind, hero, angle, frame));
+      };
       if (hero.action !== old.action) {
         const kind = ACTIONS[hero.action];
-        if (kind) add(kind, hero, aim);
-        else if (hero.action === Action.Dodge) add("dodge", hero, heading);
+        if (kind) {
+          add(kind, aim);
+          for (const hit of this.hits.strike(hero, frame.enemies, now)) {
+            effects.push(this.impact(hit, frame));
+          }
+          if (hero.action === Action.Taunt) this.taunt(hero, frame, effects);
+          if (hero.action === Action.Mend) this.lateMend(hero, frame, now, effects);
+        } else if (hero.action === Action.Dodge) add("dodge", heading);
+        if (old.action === Action.Dodge && hero.health > 0) add("dodgeEnd", heading);
       }
-      if (hero.action === Action.Dodge && trail && moved > 0.05) add("dodgeTrail", hero, heading);
+      if (hero.action === Action.Dodge && trail && moved > 0.05) add("dodgeTrail", heading);
+      if (old.hidden && !hero.hidden && hero.health > 0) add("appear", aim);
+    }
+  }
 
-      if (old.health > 0 && hero.health === 0) add("downed", hero, aim);
+  /**
+   * Online the own health is newer than what others are seen doing: the light of a Mend follows
+   * the health it gave.
+   */
+  private lateMend(healer: EffectHero, frame: EffectFrame, now: number, effects: Effect[]): void {
+    for (const [slot, at] of this.gains) {
+      const hero = frame.heroes.find((h) => h.slot === slot);
+      if (!hero || slot === healer.slot || now - at > LATE_MS) continue;
+      effects.push(stream(healer, hero, Missile.Circle, frame));
+      this.gains.delete(slot);
+    }
+  }
+
+  /** Whoever hears it is provoked. */
+  private taunt(hero: EffectHero, frame: EffectFrame, effects: Effect[]): void {
+    for (const enemy of frame.enemies) {
+      const away = Math.hypot(enemy.x - hero.x, enemy.y - hero.y);
+      const deaf = enemy.state === EnemyState.Dying || enemy.state === EnemyState.Asleep;
+      if (away > TAUNT_RANGE || deaf) continue;
+      const { x, y } = enemy;
+      effects.push(this.impact({ kind: "taunted", slot: hero.slot, x, y, angle: 0, enemy }, frame));
+    }
+  }
+
+  private health(
+    before: EffectFrame,
+    frame: EffectFrame,
+    slow: boolean,
+    now: number,
+    effects: Effect[],
+  ): void {
+    const was = new Map(before.heroes.map((h) => [h.slot, h]));
+    for (const hero of frame.heroes) {
+      const old = was.get(hero.slot);
+      if (!old) continue;
+      const aim = Math.atan2(hero.aimY, hero.aimX);
+      const add = (kind: EffectKind, more: Partial<Effect> = {}): void => {
+        effects.push({ ...heroEffect(kind, hero, aim, frame), ...more });
+      };
+      const gain = hero.health - old.health;
+      if (old.health > 0 && hero.health === 0) add("downed");
       else if (old.health === 0 && hero.health > 0) {
-        if (!before.over) add("revived", hero, aim);
-      } else if (hero.health < old.health) add("hurt", hero, aim);
-      else if (hero.health > old.health + REGEN_GAIN) {
-        add(hero.health > old.health + CIRCLE_GAIN ? "potion" : "soothed", hero, aim);
+        if (!before.over) add("revived");
+      } else if (gain < 0) {
+        add("hurt", -gain >= HEAVY * (hero.most ?? Infinity) ? { big: true } : {});
+      } else if (gain > REGEN_GAIN) {
+        const healer = this.hits.caster(Action.Mend, now);
+        if (gain <= CIRCLE_GAIN) add("soothed");
+        else if (!healer) {
+          add("potion");
+          this.gains.set(hero.slot, now);
+        } else {
+          add("mended");
+          if (healer.slot !== hero.slot) {
+            effects.push(stream(healer, hero, Missile.Circle, frame));
+          }
+        }
       }
-      if (hero.health === 0 && hero.revive > 0 && slow) add("reviving", hero, aim);
+      if (hero.health === 0 && hero.revive > 0 && slow) add("reviving");
+    }
+  }
+
+  private missiles(
+    before: EffectFrame,
+    frame: EffectFrame,
+    trail: boolean,
+    slow: boolean,
+    now: number,
+    effects: Effect[],
+  ): void {
+    const old = new Set(before.missiles?.map((m) => m.id));
+    const present = new Set(frame.missiles?.map((m) => m.id));
+    const flies = (m: EffectMissile): boolean =>
+      m.kind === Missile.Arrow || m.kind === Missile.Light;
+    for (const m of frame.missiles ?? []) {
+      const { kind: type, x, y, angle, radius } = m;
+      const add = (kind: EffectKind, slot: number): void => {
+        const own = slot >= 0 && slot === frame.ownSlot;
+        effects.push({ kind, x, y, angle, slot, type, own, radius });
+      };
+      if (flies(m)) {
+        if (!old.has(m.id)) this.hits.claim(m, now);
+        // The lightning throws sparks by itself (missiles.ts).
+        if (trail && m.kind === Missile.Arrow) add("arrowTrail", this.hits.ownerOf(m));
+        continue;
+      }
+      if (m.kind === Missile.Circle && slow) add("circleMotes", -1);
+      if (old.has(m.id)) continue;
+      if (m.kind === Missile.Patch) {
+        add("patchLands", -1);
+        continue;
+      }
+      const net = m.kind === Missile.Net;
+      const caster = this.hits.caster(net ? Action.Snare : Action.HealingCircle, now);
+      add(net ? "netLands" : "circleLaid", caster?.slot ?? -1);
+      if (caster) effects.push(stream(caster, m, m.kind, frame));
+    }
+    const own = frame.heroes.find((h) => h.slot === frame.ownSlot);
+    const away = (m: EffectMissile): number => (own ? Math.hypot(m.x - own.x, m.y - own.y) : 0);
+    const flew = (before.missiles ?? []).filter(flies);
+    // With that many, one beyond the furthest still here may only have been left out.
+    const seen =
+      flew.length < SENT
+        ? Infinity
+        : Math.max(0, ...(frame.missiles ?? []).filter(flies).map(away));
+    for (const m of flew) {
+      if (present.has(m.id) || away(m) >= seen) continue;
+      const hit = this.hits.ended(m, before.enemies, frame.solid, now);
+      effects.push(this.impact(hit, frame, m.kind));
     }
   }
 
@@ -192,6 +429,7 @@ export class EffectWatcher {
     tick: number,
     trail: boolean,
     slow: boolean,
+    now: number,
     effects: Effect[],
   ): void {
     const was = new Map(before.enemies.map((e) => [e.id, e]));
@@ -199,8 +437,9 @@ export class EffectWatcher {
     for (const enemy of frame.enemies) {
       present.add(enemy.id);
       const add = (kind: EffectKind): void => {
-        const { x, y, type, facing } = enemy;
-        effects.push({ kind, x, y, angle: facing, slot: -1, type, own: false });
+        const { x, y, type, facing, boss } = enemy;
+        const own = { slot: -1, own: false, ...(boss ? { boss } : {}) };
+        effects.push({ kind, x, y, angle: facing, type, ...own });
       };
       const old = was.get(enemy.id);
       if (enemy.state === EnemyState.Windup && old?.state !== EnemyState.Windup) {
@@ -211,11 +450,19 @@ export class EffectWatcher {
         continue;
       }
       if (old.state === EnemyState.Dying) continue;
-      if (enemy.state === EnemyState.Dying) {
-        add("death");
-        continue;
+      const dead = enemy.state === EnemyState.Dying;
+      if (dead || enemy.health < old.health) {
+        // A boss that beats its fiends with it did not strike them.
+        const by = enemy.health < old.health && this.hits.blame(enemy, old, frame.ownSlot, now);
+        if (by) effects.push(this.impact(by, frame));
+        add(!dead ? "hit" : enemy.boss ? "bossDeath" : "death");
+        if (dead) continue;
       }
-      if (enemy.health < old.health) add("hit");
+      if (enemy.boss && enemy.state !== old.state) {
+        if (old.state === EnemyState.Asleep) add("wake");
+        else if (enemy.state === EnemyState.Dazed) add("shieldBreak");
+      }
+      if (enemy.state === EnemyState.Cast && slow) add("gather");
 
       if (enemy.state === EnemyState.Windup) {
         if (enemy.type === EnemyType.Boulderback && slow) add("scrape");
@@ -234,15 +481,62 @@ export class EffectWatcher {
   }
 
   private shots(before: EffectFrame, frame: EffectFrame, effects: Effect[]): void {
-    const add = (kind: EffectKind, shot: EffectShot): void => {
-      const { x, y } = shot;
-      effects.push({ kind, x, y, angle: 0, slot: -1, type: EnemyType.Puffcap, own: false });
+    const boss = frame.enemies.find((e) => e.boss)?.boss;
+    const add = (kind: EffectKind, { x, y, radius = SHOT_RADIUS }: EffectShot): void => {
+      const from = { slot: -1, type: EnemyType.Puffcap, own: false, ...(boss ? { boss } : {}) };
+      effects.push({ kind, x, y, angle: 0, radius, ...from });
     };
     const old = new Set(before.shots.map((s) => s.id));
     const now = new Set(frame.shots.map((s) => s.id));
     for (const shot of before.shots) {
-      if (!now.has(shot.id) && shot.fuse <= BURST_FUSE) add("burst", shot);
+      if (!now.has(shot.id) && shot.fuse <= BURST_FUSE) add(landing(shot, boss), shot);
     }
-    for (const shot of frame.shots) if (!old.has(shot.id)) add("spit", shot);
+    for (const shot of frame.shots) {
+      if (!old.has(shot.id)) add("spit", { ...shot, ...spitter(frame, shot) });
+    }
   }
+
+  /** Traps and what breaks. */
+  private room(before: EffectFrame, frame: EffectFrame, effects: Effect[]): void {
+    const add = (kind: EffectKind, { x, y }: Place): void => {
+      effects.push({ kind, x, y, angle: 0, slot: -1, type: 0, own: false });
+    };
+    frame.traps?.forEach((trap, i) => {
+      if (trap.phase === (before.traps?.[i]?.phase ?? trap.phase)) return;
+      if (trap.phase === TrapPhase.Warning) add("trapClick", trap);
+      else if (trap.phase === TrapPhase.Up) add("trapStrike", trap);
+    });
+    for (const i of frame.broken ?? []) {
+      const container = frame.containers?.[i];
+      if (container && before.broken && !before.broken.has(i)) add("smash", container);
+    }
+  }
+}
+
+function landing(shot: EffectShot, boss: number | undefined): EffectKind {
+  const { radius = SHOT_RADIUS } = shot;
+  if (radius >= SLAM_RADIUS) return "slam";
+  return boss === EnemyType.King && radius === HAMMER_RADIUS ? "hammer" : "burst";
+}
+
+function heroEffect(
+  kind: EffectKind,
+  { x, y, slot }: EffectHero,
+  angle: number,
+  frame: EffectFrame,
+): Effect {
+  return { kind, x, y, angle, slot, type: 0, own: slot === frame.ownSlot };
+}
+
+/** Light or rope on its way from the hero who sent it. */
+function stream(
+  from: Place & { slot: number },
+  { x, y }: Place,
+  type: number,
+  frame: EffectFrame,
+): Effect {
+  const angle = Math.atan2(y - from.y, x - from.x);
+  const { slot } = from;
+  const own = slot === frame.ownSlot;
+  return { kind: "stream", x: from.x, y: from.y, angle, slot, type, own, to: { x, y } };
 }

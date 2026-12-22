@@ -22,6 +22,7 @@ import {
   FINAL_FLOOR,
   hallState,
   isBoss,
+  isSolidAt,
   CONTAINER_RADIUS,
   doorLeaf,
   Action,
@@ -33,6 +34,7 @@ import {
   CLASSES,
   Missile,
   TICK_SECONDS,
+  TrapPhase,
   addEnemy,
   addHero,
   catchUp,
@@ -1039,15 +1041,17 @@ class GameScene extends Phaser.Scene {
       own,
       enemies.filter((e) => (e.elite || isBoss(e.type)) && e.state !== EnemyState.Dying),
     );
-    const { gold } = this.lootState();
+    const { gold, traps, broken } = this.lootState();
     const gear = this.ownGear();
     this.showGear(gear);
     // The effects know the fiends of the Crypt only: the others borrow their shapes.
     const voices = enemies.map((e) => ({
       ...e,
       type: voiceOf(e.type),
-      state: e.state === EnemyState.Cast ? EnemyState.Windup : e.state,
+      ...(isBoss(e.type) ? { boss: e.type } : {}),
     }));
+    const missiles = this.missileViews();
+    const room = this.room();
     this.audio.floor(this.room().level);
     this.audio.frame({
       floor: this.room().walls,
@@ -1069,12 +1073,17 @@ class GameScene extends Phaser.Scene {
         shots,
         over: this.over(),
         place: this.room().level === FINAL_FLOOR ? 0 : placeOf(this.room().level),
+        missiles,
+        traps: room.traps.map(({ x, y }, i) => ({ x, y, phase: traps.get(i) ?? TrapPhase.Armed })),
+        containers: room.containers,
+        broken,
+        solid: (x, y) => isSolidAt(room, x, y),
       },
       this.online ? (this.net?.timerTick() ?? 0) : this.world.tick,
       time,
       this.scenery.lit ? 1 : 0.5,
     );
-    this.missiles.draw(this.missileViews(), time);
+    this.missiles.draw(missiles, time);
     const played = this.online ? this.net?.hall : hallState(this.world);
     const hall = this.over() ? undefined : played;
     const king = enemies.find((e) => e.type === EnemyType.King && e.state !== EnemyState.Dying);

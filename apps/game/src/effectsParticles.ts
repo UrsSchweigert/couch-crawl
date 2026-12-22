@@ -1,21 +1,30 @@
 /**
- * What each effect looks like: particles (toy beads, chips, shards) and short-lived shapes
- * (slashes, rings, claw marks), in fixed pools. No Phaser, so it is tested in Node.
+ * The particles (beads, chips, sparks, glows), the short-lived shapes (slashes, rings, claw marks)
+ * and the marks on the floor, in fixed pools. What an effect is made of is in effectsLooks.ts. No Phaser, so it is tested in Node.
  * None of it may use the red of the warnings (enemyView.ts).
  */
-import { HeroClass } from "@couch-crawl/protocol";
-import { CLASSES, EnemyType, SKILLS, SWING } from "@couch-crawl/sim";
+import { EnemyType } from "@couch-crawl/sim";
+import { COLORS, FIEND_COLORS } from "./effectsColors";
 import type { Effect } from "./effectsEvents";
+import { look } from "./effectsLooks";
 
-export const MAX_PARTICLES = 420;
+export { COLORS, FIEND_COLORS } from "./effectsColors";
+
+export const MAX_PARTICLES = 640;
 /** How much bigger, more and faster than life: the fighting should feel mighty. */
 const SIZE = 1.9;
 const AMOUNT = 1.6;
 const PUSH = 1.4;
 export const MAX_SHAPES = 40;
+export const MAX_MARKS = 14;
+/** Above this many alive, only the own hero's effects still come with all their particles. */
+const BUSY = MAX_PARTICLES * 0.45;
 
-export const SPRITES = ["puff", "bead", "chip", "shard", "plus", "star"] as const;
+export const SPRITES = ["puff", "bead", "chip", "shard", "plus", "star", "glow", "streak"] as const;
 export type SpriteName = (typeof SPRITES)[number];
+
+/** Added to what is behind them, so that they shine. */
+export const SHINING: ReadonlySet<SpriteName> = new Set(["glow", "streak"]);
 
 export interface Particle {
   sprite: SpriteName;
@@ -29,6 +38,7 @@ export interface Particle {
   vy: number;
   vz: number;
   gravity: number;
+  /** Below 0 it has yet to appear. */
   age: number;
   life: number;
   /** Width in screen pixels at birth and at death. */
@@ -57,41 +67,27 @@ export interface Shape {
   life: number;
 }
 
-export const COLORS = {
-  white: 0xffffff,
-  spark: 0xffe9a8,
-  dust: 0xb9a890,
-  heal: 0x9bff3d,
-  gold: 0xffd45a,
-  /** Neither the green of healing nor the red of the warnings. */
-  shout: 0xffbf38,
-  mudling: 0x3fd6c0,
-  puffcap: 0xb06cf0,
-  spore: 0xd9a8ff,
-  boulderback: 0x5a62c8,
-  crystal: 0x7ff0ff,
-  bone: 0xe8dfc4,
-  light: 0x8fd0ff,
-  shade: 0x8a6ad0,
-} as const;
-
-/** Of the small fiend, the one that throws, what it throws, the big one and its splinters, by place. */
-export const FIEND_COLORS = [
-  {
-    small: COLORS.mudling,
-    lobber: COLORS.puffcap,
-    spore: COLORS.spore,
-    big: COLORS.boulderback,
-    shard: COLORS.crystal,
-  },
-  { small: 0xa83c74, lobber: 0x2f9c98, spore: 0x9a6c3c, big: 0x7a5478, shard: 0xe8dfc4 },
-  { small: 0x8fd0f0, lobber: 0x4a5a98, spore: 0xe0f4ff, big: 0xd4ecfa, shard: 0xa8e8ff },
-] as const;
-
 /** Others' slashes and rings are faint so the own one reads (warrior.md). */
 export const OTHERS_ALPHA = 0.35;
 
-interface Burst {
+export type MarkKind = "cracks" | "scorch" | "splat";
+
+/** What a blow leaves on the floor for a while. */
+export interface Mark {
+  kind: MarkKind;
+  x: number;
+  y: number;
+  radius: number;
+  color: number;
+  alpha: number;
+  age: number;
+  life: number;
+  /** Makes its outline its own. */
+  seed: number;
+  own: boolean;
+}
+
+export interface Burst {
   sprite: SpriteName;
   tint: number;
   count: number;
@@ -111,6 +107,10 @@ interface Burst {
   angle?: number;
   half?: number;
   alpha?: number;
+  /** Turns the way it flies away from outward: a quarter turn runs along the ring. */
+  turn?: number;
+  /** Seconds from the first to the last, which start one after the other. */
+  over?: number;
 }
 
 export class EffectStore {
@@ -118,6 +118,7 @@ export class EffectStore {
   readonly particles: Particle[] = [];
   count = 0;
   shapes: Shape[] = [];
+  marks: Mark[] = [];
   /** 1, or less on a slow machine: the share of particles that is made. */
   detail = 1;
   /** Of the run, for the colours of its fiends. */
@@ -137,8 +138,14 @@ export class EffectStore {
     return this.particles.find((p) => !p.important);
   }
 
-  private burst(effect: Effect, b: Burst): void {
-    const share = this.detail * (effect.slot >= 0 && !effect.own ? 0.5 : 1);
+  /** Below 1 for others' effects, on a slow machine and when there is much going on already. */
+  private share(effect: Effect): number {
+    const crowd = !effect.own && this.count > BUSY ? 0.5 : 1;
+    return this.detail * crowd * (effect.slot >= 0 && !effect.own ? 0.5 : 1);
+  }
+
+  burst(effect: Effect, b: Burst): void {
+    const share = this.share(effect);
     const count = Math.max(1, Math.round(b.count * AMOUNT * share));
     for (let i = 0; i < count; i++) {
       const p = this.take(effect.own);
@@ -152,11 +159,12 @@ export class EffectStore {
       p.x = effect.x + Math.cos(angle) * at;
       p.y = effect.y + Math.sin(angle) * at;
       p.z = b.z ?? 0;
-      p.vx = Math.cos(angle) * speed;
-      p.vy = Math.sin(angle) * speed;
+      const way = angle + (b.turn ?? 0);
+      p.vx = Math.cos(way) * speed;
+      p.vy = Math.sin(way) * speed;
       p.vz = b.up * 1.2 * (0.6 + 0.4 * this.random());
       p.gravity = b.gravity;
-      p.age = 0;
+      p.age = b.over ? (-b.over * i) / count : 0;
       p.life = b.life * (0.75 + 0.25 * this.random());
       p.from = b.from * SIZE;
       p.to = b.to * SIZE;
@@ -166,7 +174,88 @@ export class EffectStore {
     }
   }
 
-  private shape(
+  /** One soft light that is there at once and gone in a moment. `size` in screen pixels. */
+  flash(e: Effect, tint: number, size: number, z = 30, life = 0.14): void {
+    const p = this.take(e.own);
+    if (!p) return;
+    const alpha = e.slot >= 0 && !e.own ? 0.4 : 0.9;
+    const still = { vx: 0, vy: 0, vz: 0, gravity: 0, age: 0, spin: 0, important: e.own };
+    const { x, y } = e;
+    Object.assign(p, { sprite: "glow", tint, x, y, z, life, alpha, ...still });
+    p.from = size;
+    p.to = size * 0.6;
+  }
+
+  /** A mote left behind by something thrown. `size` in screen pixels. */
+  trail(x: number, y: number, z: number, tint: number, size: number): void {
+    const p = this.count < BUSY ? this.take(false) : undefined;
+    if (!p) return;
+    const still = { vx: 0, vy: 0, vz: -10, gravity: 0, age: 0, spin: 0, important: false };
+    Object.assign(p, { sprite: "glow", tint, x, y, z, life: 0.35, alpha: 0.8, ...still });
+    p.from = size;
+    p.to = size * 0.3;
+  }
+
+  /** Bright lines that shoot away from a blow and fall: all round, or in a cone along `angle`. */
+  sparks(e: Effect, tint: number, count: number, more: Partial<Burst> = {}): void {
+    this.burst(e, {
+      sprite: "streak",
+      tint,
+      count,
+      speed: 170,
+      up: 130,
+      gravity: 520,
+      life: 0.32,
+      from: 22,
+      to: 8,
+      z: 28,
+      ...more,
+    });
+  }
+
+  mark(e: Effect, kind: MarkKind, radius: number, color: number, life = 2.4, alpha = 0.8): void {
+    if (this.marks.length >= MAX_MARKS) {
+      const old = this.marks.findIndex((m) => !m.own);
+      if (old < 0 && !e.own) return;
+      this.marks.splice(Math.max(old, 0), 1);
+    }
+    const { x, y, own } = e;
+    const faint = e.slot >= 0 && !own ? 0.5 : 1;
+    const seed = this.random() * 100;
+    this.marks.push({ kind, x, y, radius, color, alpha: alpha * faint, age: 0, life, seed, own });
+  }
+
+  /** Motes from one place to another, the last ones leaving `over` seconds after the first. */
+  stream(e: Effect, sprite: SpriteName, tint: number, count: number): void {
+    if (!e.to) return;
+    const [dx, dy] = [e.to.x - e.x, e.to.y - e.y];
+    const flight = 0.22;
+    const n = Math.max(2, Math.round(count * this.share(e)));
+    for (let i = 0; i < n; i++) {
+      const p = this.take(e.own);
+      if (!p) return;
+      const [off, side] = [(this.random() - 0.5) * 14, (this.random() - 0.5) * 14];
+      p.sprite = sprite;
+      p.tint = tint;
+      p.x = e.x + off;
+      p.y = e.y + side;
+      p.z = 40;
+      p.vx = dx / flight;
+      p.vy = dy / flight;
+      // Up and down again to the height it left from.
+      p.gravity = 700;
+      p.vz = (700 * flight) / 2;
+      p.age = (-0.14 * i) / n;
+      p.life = flight;
+      p.from = 26;
+      p.to = 14;
+      p.alpha = e.slot >= 0 && !e.own ? 0.5 : 1;
+      p.spin = 6;
+      p.important = e.own;
+    }
+  }
+
+  shape(
     effect: Effect,
     kind: ShapeKind,
     radius: number,
@@ -197,7 +286,7 @@ export class EffectStore {
     });
   }
 
-  private dust(e: Effect, count: number, speed: number, size: number, ring = 0): void {
+  dust(e: Effect, count: number, speed: number, size: number, ring = 0): void {
     this.burst(e, {
       sprite: "puff",
       tint: COLORS.dust,
@@ -215,14 +304,7 @@ export class EffectStore {
   }
 
   /** Bits that fly up and fall: sparks, stars, chips and crystals. */
-  private debris(
-    e: Effect,
-    sprite: SpriteName,
-    tint: number,
-    count: number,
-    size: number,
-    z = 24,
-  ): void {
+  debris(e: Effect, sprite: SpriteName, tint: number, count: number, size: number, z = 24): void {
     this.burst(e, {
       sprite,
       tint,
@@ -237,7 +319,7 @@ export class EffectStore {
     });
   }
 
-  private rise(e: Effect, sprite: SpriteName, tint: number, count: number, ring: number): void {
+  rise(e: Effect, sprite: SpriteName, tint: number, count: number, ring: number): void {
     this.burst(e, {
       sprite,
       tint,
@@ -253,206 +335,17 @@ export class EffectStore {
     });
   }
 
-  private get fiends(): (typeof FIEND_COLORS)[number] {
+  get fiends(): (typeof FIEND_COLORS)[number] {
     return FIEND_COLORS[this.place]!;
   }
 
-  private fiendTint(type: number): number {
+  fiendTint(type: number): number {
     if (type === EnemyType.Puffcap) return this.fiends.lobber;
     return type === EnemyType.Boulderback ? this.fiends.big : this.fiends.small;
   }
 
   emit(e: Effect, color: number): void {
-    const [sweep, backOff, taunt] = SKILLS;
-    switch (e.kind) {
-      case "swing":
-        this.shape(e, "slash", SWING.range * 0.85, Math.acos(SWING.cos), 34, color, 0.17);
-        break;
-      case "sweep":
-        this.shape(e, "slash", sweep.range * 0.9, Math.PI, 30, color, 0.28);
-        this.shape(e, "ring", sweep.range, Math.PI, 0, COLORS.white, 0.35);
-        this.dust(e, 14, 170, 30, 24);
-        this.debris(e, "star", color, 10, 16, 30);
-        break;
-      case "backOff":
-        this.shape(e, "wave", backOff.range, Math.acos(backOff.cos), 0, color, 0.3);
-        this.burst(e, {
-          sprite: "puff",
-          tint: COLORS.white,
-          count: 5,
-          speed: 220,
-          up: 10,
-          gravity: 0,
-          life: 0.25,
-          from: 8,
-          to: 16,
-          z: 16,
-          ring: 16,
-          angle: e.angle,
-          half: Math.PI / 2,
-          alpha: 0.8,
-        });
-        this.debris(e, "star", color, 6, 15, 30);
-        break;
-      case "taunt":
-        // Two rings one after the other, like a shout; never the green of healing.
-        this.shape(e, "ring", taunt.range, Math.PI, 0, COLORS.shout, 0.55);
-        this.shape(e, "ring", taunt.range * 0.6, Math.PI, 0, COLORS.shout, 0.7);
-        this.debris(e, "star", COLORS.shout, 7, 15, 60);
-        break;
-      case "dodge":
-        this.dust(e, 6, 60, 24);
-        break;
-      case "dodgeTrail":
-        // Little beads in the player's colour mark where the hop went.
-        this.burst(e, {
-          sprite: "bead",
-          tint: color,
-          count: 2,
-          speed: 10,
-          up: 0,
-          gravity: 0,
-          life: 0.22,
-          from: 10,
-          to: 2,
-          z: 26,
-          ring: 6,
-        });
-        break;
-      case "bolt":
-        this.debris(e, "star", COLORS.light, 2, 9, 50);
-        break;
-      case "shot":
-      case "volley":
-        this.burst(e, {
-          sprite: "puff",
-          tint: COLORS.white,
-          count: e.kind === "volley" ? 6 : 2,
-          speed: 90,
-          up: 8,
-          gravity: 0,
-          life: 0.2,
-          from: 5,
-          to: 11,
-          z: 44,
-          ring: 14,
-          angle: e.angle,
-          half: e.kind === "volley" ? 0.5 : 0.2,
-          alpha: 0.6,
-        });
-        break;
-      case "mend":
-      case "circle":
-        this.rise(e, "star", COLORS.heal, 4, 12);
-        break;
-      case "flash": {
-        const { range } = CLASSES[HeroClass.Cleric].skills[2];
-        this.shape(e, "wave", range, Math.PI, 0, COLORS.light, 0.35);
-        this.shape(e, "ring", range * 0.6, Math.PI, 0, COLORS.white, 0.3);
-        this.debris(e, "star", COLORS.white, 9, 16, 40);
-        break;
-      }
-      case "snare":
-        this.dust(e, 3, 50, 18);
-        break;
-      case "stealth":
-        this.burst(e, {
-          sprite: "puff",
-          tint: COLORS.shade,
-          count: 10,
-          speed: 40,
-          up: 40,
-          gravity: 0,
-          life: 0.6,
-          from: 14,
-          to: 34,
-          z: 20,
-          alpha: 0.7,
-        });
-        break;
-      case "soothed":
-        this.rise(e, "plus", COLORS.heal, 1, 14);
-        break;
-      case "potion":
-        this.shape(e, "ring", 38, Math.PI, 0, COLORS.heal, 0.5);
-        this.rise(e, "plus", COLORS.heal, 6, 14);
-        this.rise(e, "bead", COLORS.white, 4, 10);
-        break;
-      case "hurt":
-        this.debris(e, "star", COLORS.spark, 4, 13, 44);
-        break;
-      case "downed":
-        this.dust(e, 9, 80, 30, 8);
-        this.debris(e, "star", color, 5, 14, 50);
-        break;
-      case "reviving":
-        this.rise(e, "plus", COLORS.heal, 1, 18);
-        break;
-      case "revived":
-        this.shape(e, "ring", 40, Math.PI, 0, color, 0.4);
-        this.rise(e, "star", COLORS.gold, 10, 16);
-        break;
-      case "spawn":
-        this.dust(e, 4, 45, 22, 8);
-        break;
-      case "hit":
-        this.debris(e, "star", COLORS.spark, 3, 18);
-        this.debris(e, "bead", this.fiendTint(e.type), 2, 8);
-        break;
-      case "death": {
-        const big = e.type === EnemyType.Boulderback;
-        this.burst(e, {
-          sprite: "puff",
-          tint: this.fiendTint(e.type),
-          count: big ? 10 : 5,
-          speed: big ? 70 : 45,
-          up: 45,
-          gravity: 0,
-          life: 0.5,
-          from: big ? 22 : 16,
-          to: big ? 46 : 30,
-          z: 14,
-          alpha: 0.75,
-        });
-        if (e.type === EnemyType.Puffcap) this.debris(e, "bead", this.fiends.spore, 6, 9);
-        else if (big) this.debris(e, "shard", this.fiends.shard, 8, 17);
-        else this.debris(e, "bead", this.fiends.small, 4, 11);
-        break;
-      }
-      case "swipe":
-        this.shape(e, "claw", 36, Math.PI / 3, 16, COLORS.bone, 0.18);
-        break;
-      case "spit":
-        break;
-      case "burst":
-        this.burst(e, {
-          sprite: "puff",
-          tint: this.place === 0 ? COLORS.puffcap : this.fiends.spore,
-          count: 10,
-          speed: 75,
-          up: 30,
-          gravity: 0,
-          life: 0.6,
-          from: 16,
-          to: 40,
-          z: 8,
-          ring: 10,
-          alpha: 0.65,
-        });
-        this.debris(e, "bead", this.fiends.spore, 8, 8, 6);
-        break;
-      case "scrape":
-        this.dust(e, 2, 40, 18, 18);
-        break;
-      case "chargeTrail":
-        this.dust(e, 2, 30, 30, 14);
-        this.debris(e, "shard", this.fiends.shard, 1, 10, 36);
-        break;
-      case "chargeEnd":
-        this.dust(e, 9, 100, 34, 16);
-        this.debris(e, "chip", COLORS.dust, 7, 11, 6);
-        break;
-    }
+    look(this, e, color);
   }
 
   /** Moves everything on by `seconds` and drops what has run out. */
@@ -460,6 +353,7 @@ export class EffectStore {
     for (let i = this.count - 1; i >= 0; i--) {
       const p = this.particles[i]!;
       p.age += seconds;
+      if (p.age < 0) continue;
       if (p.age >= p.life) {
         // The last living one takes its place; the dead object is used again later.
         const last = --this.count;
@@ -480,10 +374,13 @@ export class EffectStore {
     }
     for (const shape of this.shapes) shape.age += seconds;
     this.shapes = this.shapes.filter((shape) => shape.age < shape.life);
+    for (const mark of this.marks) mark.age += seconds;
+    this.marks = this.marks.filter((mark) => mark.age < mark.life);
   }
 
   clear(): void {
     this.count = 0;
     this.shapes = [];
+    this.marks = [];
   }
 }
