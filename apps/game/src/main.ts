@@ -93,7 +93,7 @@ import { gathering, stairsSign, stepHeight } from "./stairs";
 import { KeyTaps, isGameKey, sampleInput } from "./input";
 import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
 import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
-import { VIEW_SCALE, inputToWorld, toScreen, toWorld } from "./view";
+import { inputToWorld, toScreen, toWorld } from "./view";
 
 /** Drawn under the figures and over the floor. */
 const MARK_DEPTH = -5;
@@ -1353,19 +1353,13 @@ class GameScene extends Phaser.Scene {
     }
   }
 
-  /** A ring on the floor in the player's colour, the figure, its aim and labels. */
+  /** The figure, its cloth in the player's colour, its health and labels. */
   private drawHero(hero: HeroView, depth: number, time: number): void {
     const body = this.bodies[hero.slot];
     const g = this.aims[hero.slot];
     if (!body || !g) return;
-    const color = colorOf(hero.slot);
     const feet = toScreen(hero.x, hero.y);
     feet.y -= stepHeight(this.room(), this.exitOpen() || this.cleared(), hero);
-    // A circle on the floor looks like an ellipse twice as wide as high. Rings lie under
-    // every body.
-    const width = HERO_RADIUS * VIEW_SCALE * 2 * Math.SQRT2;
-    this.rings.lineStyle(3, color, 1);
-    this.rings.strokeEllipse(feet.x, feet.y, width, width / 2);
     const look = toScreen(hero.aimX, hero.aimY);
     const memory = (this.heroMemory[hero.slot] ??= newHero(hero.x, hero.y));
     // The way it has moved since the last frame, on screen.
@@ -1390,12 +1384,7 @@ class GameScene extends Phaser.Scene {
         .setDepth(depth + 0.0001)
         // Without WebGL there is no tint, and untinted cloth would make all heroes alike.
         .setVisible(this.scenery.possible);
-    const reach = HERO_RADIUS * 2.5;
-    const tip = toScreen(hero.aimX * reach, hero.aimY * reach);
-    const aim = { x: feet.x + tip.x, y: feet.y + tip.y };
     g.setDepth(depth - 0.5);
-    g.lineStyle(2, 0xffffff, 0.7);
-    g.lineBetween(feet.x, feet.y, aim.x, aim.y);
     const { most } = hero;
     // A Cleric always sees how everybody is.
     if (hero.health < most || this.ownClass() === HeroClass.Cleric) {
