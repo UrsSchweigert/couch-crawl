@@ -23,3 +23,4 @@ Model usage for the agent itself is limited by the workflow: schedule, `timeout-
 | 2026-12-22 | fal.ai | 3 Taunt screams (owner asked), run by the owner | about 0.01 USD | Warrior Taunt sound |
 | 2026-12-22 | fal.ai | 153 sound clips for six new fiends and four bosses, 6 boss music loops; confirmed by the owner, run by the owner | about 0.53 USD | Fiend and boss audio |
 | 2026-12-22 | AWS | first test render of one fiend on a spot c7i.8xlarge | about 0.20 USD | Render server trial |
+| 2026-12-22 | AWS | floor 0 tiles at double resolution, three short spot renders | about 0.10 USD (estimate) | Sharper tiles, owner asked |

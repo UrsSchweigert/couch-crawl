@@ -41,6 +41,8 @@ curl -fsSLO $BASE/blender-{version}-linux-x64.tar.xz
 curl -fsSL $BASE/blender-{version}.sha256 | grep linux-x64.tar.xz | sha256sum -c -
 tar -xf blender-{version}-linux-x64.tar.xz -C blender --strip-components=1
 aws s3 cp $S3/in.tgz . && tar -xzf in.tgz
+# Blender's kept render data leaves some parts black (seen with redress.py and a pine).
+sed -i 's/use_persistent_data = True/use_persistent_data = False/' tools/blender/stage.py
 # Figures side by side, the cores shared between them.
 JOBS=$(( $(nproc) / 4 ))
 [ $JOBS -gt {count} ] && JOBS={count}
@@ -125,22 +127,32 @@ def main():
         open(data, "w").write(SERVER.format(
             minutes=int(args.hours * 60), bucket=BUCKET, job=job, version=BLENDER,
             series=BLENDER.rsplit(".", 1)[0], ids=" ".join(args.ids), count=len(args.ids), width=width))
-        subnet = aws("ec2", "describe-subnets", "--filters", "Name=tag:Name,Values=crawl-public")
-        started = aws(
+        subnets = [
+            found["Subnets"][0]["SubnetId"]
+            for name in ("crawl-render-c", "crawl-render-b", "crawl-public")
+            if (found := aws("ec2", "describe-subnets", "--filters", f"Name=tag:Name,Values={name}"))["Subnets"]
+        ]
+        group = security_group()
+        launch = (
             "ec2", "run-instances",
             "--image-id", AMI,
             "--instance-type", args.type,
             "--instance-market-options", "MarketType=spot",
             "--instance-initiated-shutdown-behavior", "terminate",
             "--iam-instance-profile", f"Name={ROLE}",
-            "--subnet-id", subnet["Subnets"][0]["SubnetId"],
-            "--security-group-ids", security_group(),
+            "--security-group-ids", group,
             "--block-device-mappings",
             "DeviceName=/dev/xvda,Ebs={VolumeSize=30,VolumeType=gp3,DeleteOnTermination=true}",
             "--metadata-options", "HttpTokens=required",
             "--user-data", f"file://{data}",
             "--tag-specifications", tagged("instance"), tagged("volume"), tagged("network-interface"),
-        )["Instances"][0]["InstanceId"]
+        )
+        # One zone after the other, until one has a machine to spare.
+        for subnet in subnets:
+            answer = aws(*launch, "--subnet-id", subnet, check=subnet == subnets[-1])
+            if answer:
+                break
+        started = answer["Instances"][0]["InstanceId"]
         print(f"server started for job {job}", flush=True)
 
         begun = time.time()

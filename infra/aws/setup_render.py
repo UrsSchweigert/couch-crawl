@@ -115,6 +115,29 @@ def main():
         sys.exit(f"instance profile {ROLE} holds another role: {held}")
     print(f"role {ROLE} ready")
 
+    # A subnet in each of the other zones, beside the game's: spare spot capacity differs by zone.
+    def first(command, key, name):
+        found = aws("ec2", command, "--filters", f"Name=tag:Name,Values={name}",
+                    "Name=tag:Project,Values=crawl")[key]
+        return found[0] if found else None
+
+    vpc = first("describe-vpcs", "Vpcs", "crawl-vpc")["VpcId"]
+    routes = first("describe-route-tables", "RouteTables", "crawl-routes")
+    for number, zone in ((1, "b"), (2, "c")):
+        name = f"crawl-render-{zone}"
+        subnet = first("describe-subnets", "Subnets", name)
+        if not subnet:
+            subnet = aws("ec2", "create-subnet", "--vpc-id", vpc, "--availability-zone", REGION + zone,
+                         "--cidr-block", f"10.42.{number}.0/24", "--tag-specifications",
+                         "ResourceType=subnet,Tags=[{Key=Project,Value=crawl},"
+                         f"{{Key=Name,Value={name}}}]")["Subnet"]
+        aws("ec2", "modify-subnet-attribute", "--subnet-id", subnet["SubnetId"],
+            "--map-public-ip-on-launch", '{"Value":true}')
+        if not any(a.get("SubnetId") == subnet["SubnetId"] for a in routes.get("Associations", [])):
+            aws("ec2", "associate-route-table", "--route-table-id", routes["RouteTableId"],
+                "--subnet-id", subnet["SubnetId"])
+    print("subnets ready")
+
     # Spot needs AWS's own role once per account; "already exists" is fine.
     aws("iam", "create-service-linked-role", "--aws-service-name", "spot.amazonaws.com", check=False)
     print("spot ready")
