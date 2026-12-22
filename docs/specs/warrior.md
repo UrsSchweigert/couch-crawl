@@ -2,7 +2,18 @@
 
 Hold Space and your hero keeps swinging while you walk, hitting everything in front. Keys 1 to 3 are three big, obvious moves: hit all around, shove away, shout the enemies over to you; Shift hops you out of trouble and Q patches you up. Nothing roots you, and a press that comes a little early still counts.
 
-Units: ticks (60 per second) and world units. Health, damage and Grit are integers.
+Units: ticks (60 per second) and world units. Health, damage and Grit are integers. The other classes are in `cleric.md` and `ranger.md`; the rules below hold for them too unless they say otherwise. Numbers are in `packages/sim/src/classes.ts`.
+
+## The classes
+
+| | Warrior | Cleric | Ranger |
+| --- | --- | --- | --- |
+| Health | 180 | 60 | 100 |
+| 1 health every, at rest | 60 ticks | 6 ticks | 20 ticks |
+| 1 health every, with an enemy within 400 | none | 15 ticks | 60 ticks |
+| Resource | Grit, yellow | Mana, blue | Focus, violet |
+
+The reference is a party of two of each (owner, 2026-12-22). Who does not choose on the join screen gets Warrior, Cleric, Ranger in turn by slot. On floor 0 a player can change class (buttons at the lower left, or C); below it is fixed. A change brings full health and resource, but does not raise a downed hero.
 
 ## Actions
 
@@ -16,7 +27,7 @@ Units: ticks (60 per second) and world units. Health, damage and Grit are intege
 | Potion | Q | heals 40, self only | | | 0 | 1200 |
 
 - **Grit** (class resource): 0 to 100, starts at 100. +1 every 12 ticks, +8 once per Swing that hits at least one target.
-- Health 100, speed 180/s (3 per tick). Cooldowns count from the tick the action happens.
+- Health 180, speed 180/s (3 per tick). Cooldowns count from the tick the action happens.
 - Every effect happens on the tick it starts; there is no wind-up.
 
 ## Rules
@@ -27,10 +38,10 @@ Units: ticks (60 per second) and world units. Health, damage and Grit are intege
 - **Movement.** Full speed during Swing, skills and Potion. Only Dodge changes movement.
 - **One at a time.** Swing and skills set `actionTicks = 12`; neither can start while it is above 0.
 - **Early press.** A skill press is kept for 20 ticks (`queuedSkill`, newest press wins, lowest key on a tie) and fires as soon as lock, cooldown and Grit allow. A waiting skill does not block Swing.
-- **Relaxed difficulty** (the default, `enemies.md`): the potion also drinks itself at 35 health, and health comes back out of combat.
-- **No waste.** Potion at health 100 does nothing and costs nothing. Taunt does not fire unless an enemy that the hero can see is in range; until then it only waits as an early press and does not hold up a Swing.
+- **Relaxed difficulty** (the default, `enemies.md`): the potion also drinks itself at 35 percent of health.
+- **No waste.** Potion at full health does nothing and costs nothing. Taunt does not fire unless an enemy that the hero can see is in range; until then it only waits as an early press and does not hold up a Swing.
 - **Taunt.** All kinds of enemy, spawning ones too. A taunted enemy targets the taunter even if somebody else is nearer; an attack already under way is finished first. It ends early when the taunter goes down or leaves. The newest Taunt wins. At most 3 enemies still attack one hero at a time (`enemies.md`), so a Taunt takes pressure off the others without swamping the taunter.
-- **No healing.** The Warrior heals nobody (owner, 2026-12-22): healing comes from potions and, later, the healer class. Health out of combat and full health on a new floor stay.
+- **No healing.** The Warrior heals nobody (owner, 2026-12-22): healing comes from potions and the Cleric. The Warrior's own recovery is very slow and stops in a fight; full health on a new floor stays.
 - **Damage to heroes** goes through one function: no effect while `invulnTicks > 0`, floor 0.
 - **Health 0:** no actions, no Grit gain, no healing from a Potion. Downed and revive are a later spec.
 
@@ -51,8 +62,8 @@ Dodge lives in `moveHero`, so server and client share it. The input passed to it
 
 | Where | Fields |
 | --- | --- |
-| Hero, used by `moveHero` | `x`, `y`, `facingX`, `facingY`, `dodgeTicks`, `dodgeCooldown`, `dodgeHeld`, `invulnTicks` (set here, counted down by `step`; a client ignores it) |
-| Hero, server only | `health`, `aimX`, `aimY`, `grit`, `gritRegenTicks`, `prevButtons`, `attackCooldown`, `skillCooldown[3]`, `potionCooldown`, `queuedSkill` (0 to 3), `queuedTicks`, `actionTicks`, `action` |
+| Hero, used by `moveHero` | `x`, `y`, `facingX`, `facingY`, `dodgeTicks`, `dodgeCooldown`, `dodgeHeld`, `stealthTicks`, `strikesHeld`, `invulnTicks` (set here, counted down by `step`; a client ignores it) |
+| Hero, server only | `health`, `heroClass`, `aimX`, `aimY`, `resource`, `resourceTicks`, `queuedTarget`, `prevButtons`, `attackCooldown`, `skillCooldown[3]`, `potionCooldown`, `queuedSkill` (0 to 3), `queuedTicks`, `actionTicks`, `action` |
 | Target | `id`, `x`, `y`, `radius`, `health` (`world.enemies`) |
 
 **Order in `step`**, per hero in slot order: count down timers (not those `moveHero` owns) and regenerate Grit; `moveHero`; aim; Potion; store a new skill press; cast the queued skill; else Swing; save `prevButtons`. A timer set to N allows the action again N ticks later. `world.tick` then advances. `hashWorld` includes all new fields and target health.
@@ -66,9 +77,9 @@ Dodge lives in `moveHero`, so server and client share it. The input passed to it
 
 Enemy health scaling belongs to M1-09. Guide: a basic enemy with 36 health (radius 12) falls to 3 swings.
 
-- Own effects are drawn at full strength; other heroes' arcs and rings at 35 percent in their player colour, under all characters. Damage numbers only for own hits. Taunt is a double golden ring; green stays for healing and red for warnings. Everybody near hears it. No screen shake from others.
-- Snapshot entity gets an `action` byte (0 none, 1 Swing, 2 Big Sweep, 3 Back Off, 4 Taunt, 5 Dodge), held for `actionTicks` (Dodge: `dodgeTicks`, which takes priority). It shares a byte with the entity kind, so entities stay 10 bytes (118 per packet); protocol version goes up.
-- A reliable `self` message, sent on change, carries `grit` and the server ticks at which the three skills, Potion and Dodge are ready, for the HUD.
+- Own effects are drawn at full strength; other heroes' arcs and rings at 35 percent in their player colour, under all characters. Damage numbers only for own hits. Taunt is a double golden ring; green stays for healing and red for warnings. Everybody near hears it: three recorded screams take turns across all Warriors. No screen shake from others.
+- Snapshot entity gets an `action` byte (0 none, 1 Swing, 2 Big Sweep, 3 Back Off, 4 Taunt, 5 Dodge, 6 to 9 the Cleric's, 10 to 13 the Ranger's), held for `actionTicks` (Dodge: `dodgeTicks`, which takes priority). It shares a byte with the entity kind, so entities stay 10 bytes (118 per packet); protocol version goes up.
+- A reliable `self` message, sent on change, carries `resource`, the server ticks at which the three skills, Potion and Dodge are ready, and the tick Stealth ends, for the HUD.
 - The own hero animates on the key press if the last `self` state allows it; damage, healing and pushes appear when the server confirms. The server never rewinds: it uses positions at the tick the input is applied. Wide arcs, the early-press window and 18 ticks of invulnerability give room for delay.
 
 ## Acceptance criteria (headless)

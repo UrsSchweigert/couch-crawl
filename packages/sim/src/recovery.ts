@@ -1,7 +1,11 @@
-/** Relaxed difficulty: health comes back between fights and the potion drinks itself. */
-import { AUTO_POTION_AT, HERO_MAX_HEALTH, REST_RANGE, REST_TICKS } from "./constants";
+/**
+ * Health comes back by itself: how fast depends on the class and on enemies being near. On
+ * relaxed difficulty the potion also drinks itself.
+ */
+import { AUTO_POTION_PERCENT, REST_RANGE } from "./constants";
 import { EnemyState } from "./enemies";
-import { drinkPotion } from "./warrior";
+import { drinkPotion } from "./abilities";
+import { kitOf, maxHealth } from "./classes";
 import type { Hero, World } from "./world";
 
 export const Difficulty = { Relaxed: "relaxed", Normal: "normal" } as const;
@@ -19,11 +23,15 @@ export function outOfCombat(world: World, hero: Hero): boolean {
 
 /** After all damage of the tick. A downed hero gets nothing: only a revive helps. */
 export function stepRecovery(world: World): void {
-  if (world.difficulty !== Difficulty.Relaxed) return;
-  const rest = world.tick % REST_TICKS === 0;
+  const relaxed = world.difficulty === Difficulty.Relaxed;
   for (const hero of world.heroes) {
     if (!hero || hero.health <= 0) continue;
-    if (hero.health <= AUTO_POTION_AT) drinkPotion(hero);
-    if (rest && hero.health < HERO_MAX_HEALTH && outOfCombat(world, hero)) hero.health++;
+    const most = maxHealth(hero);
+    if (relaxed && hero.health * 100 <= most * AUTO_POTION_PERCENT) drinkPotion(hero);
+    if (hero.health >= most) continue;
+    const { restTicks, fightTicks } = kitOf(hero);
+    const rests = (world.tick + 1) % restTicks === 0;
+    const fights = fightTicks > 0 && (world.tick + 1) % fightTicks === 0;
+    if ((rests || fights) && (outOfCombat(world, hero) ? rests : fights)) hero.health++;
   }
 }

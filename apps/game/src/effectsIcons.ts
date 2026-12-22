@@ -4,11 +4,8 @@
  * drawn in code. The layout numbers are the same as in hud.ts.
  */
 import Phaser from "phaser";
-import { hudSlots } from "./hudState";
+import { ICONS, hudSlots, type IconName } from "./hudState";
 import type { OwnState } from "./hud";
-
-export const ICONS = ["sweep", "backOff", "taunt", "potion", "dodge"] as const;
-export type IconName = (typeof ICONS)[number];
 
 const SIZE = 64;
 /** Screen pixels: between the slot's top edge and its label. */
@@ -170,7 +167,110 @@ const DRAW: Record<IconName, (c: C) => void> = {
       ]);
     }
   },
+  // A heart with a cross on it.
+  mend: (c) => {
+    piece(c, "#7ddc5a", () => {
+      c.moveTo(32, 58);
+      c.bezierCurveTo(-4, 34, 6, 4, 24, 8);
+      c.quadraticCurveTo(30, 10, 32, 18);
+      c.quadraticCurveTo(34, 10, 40, 8);
+      c.bezierCurveTo(58, 4, 68, 34, 32, 58);
+    });
+    cross(c, 32, 31, 11);
+  },
+  // A ring on the floor with a cross in it.
+  circle: (c) => {
+    piece(c, "#7ddc5a", () => c.ellipse(32, 40, 29, 18, 0, 0, Math.PI * 2));
+    piece(c, "#2c5a24", () => c.ellipse(32, 40, 20, 11, 0, 0, Math.PI * 2));
+    cross(c, 32, 26, 14);
+  },
+  // A burst of light.
+  flash: (c) => {
+    piece(c, "#8fd0ff", () => {
+      for (let i = 0; i < 16; i++) {
+        const angle = (i / 16) * Math.PI * 2;
+        const r = i % 2 === 0 ? 29 : 15;
+        c.lineTo(32 + Math.cos(angle) * r, 32 + Math.sin(angle) * r);
+      }
+    });
+    piece(c, "#ffffff", () => c.arc(32, 32, 9, 0, Math.PI * 2));
+  },
+  // Three arrows fanning out.
+  volley: (c) => {
+    for (const angle of [-0.5, 0.5, 0]) {
+      c.save();
+      c.translate(32, 60);
+      c.rotate(angle);
+      polygon(c, "#f0dcae", [
+        [-2, 0],
+        [2, 0],
+        [2, -40],
+        [-2, -40],
+      ]);
+      polygon(c, "#eef2ff", [
+        [0, -56],
+        [8, -38],
+        [-8, -38],
+      ]);
+      c.restore();
+    }
+  },
+  // A net of rope.
+  snare: (c) => {
+    c.strokeStyle = OUTLINE;
+    for (const [width, color] of [
+      [9, OUTLINE],
+      [4, "#e0c08a"],
+    ] as const) {
+      c.lineWidth = width;
+      c.strokeStyle = color;
+      c.beginPath();
+      c.arc(32, 32, 25, 0, Math.PI * 2);
+      for (const at of [-12, 0, 12]) {
+        const half = Math.sqrt(25 * 25 - at * at);
+        c.moveTo(32 + at, 32 - half);
+        c.lineTo(32 + at, 32 + half);
+        c.moveTo(32 - half, 32 + at);
+        c.lineTo(32 + half, 32 + at);
+      }
+      c.stroke();
+    }
+  },
+  // A hood with nobody in it.
+  stealth: (c) => {
+    piece(c, "#b070ff", () => {
+      c.moveTo(32, 3);
+      c.quadraticCurveTo(58, 16, 55, 58);
+      c.lineTo(9, 58);
+      c.quadraticCurveTo(6, 16, 32, 3);
+    });
+    piece(c, "#14121c", () => c.ellipse(32, 36, 14, 18, 0, 0, Math.PI * 2));
+    c.fillStyle = "#ffffff";
+    for (const x of [26, 38]) {
+      c.beginPath();
+      c.arc(x, 34, 3, 0, Math.PI * 2);
+      c.fill();
+    }
+  },
 };
+
+function cross(c: C, x: number, y: number, size: number): void {
+  const wide = size * 0.38;
+  polygon(c, "#ffffff", [
+    [x - wide, y - size],
+    [x + wide, y - size],
+    [x + wide, y - wide],
+    [x + size, y - wide],
+    [x + size, y + wide],
+    [x + wide, y + wide],
+    [x + wide, y + size],
+    [x - wide, y + size],
+    [x - wide, y + wide],
+    [x - size, y + wide],
+    [x - size, y - wide],
+    [x - wide, y - wide],
+  ]);
+}
 
 /** The key of the drawn picture. */
 export function iconKey(name: IconName): string {
@@ -183,18 +283,15 @@ export const iconPath = (name: IconName): string => `assets/icons/${name}.png`;
 /** These have a rendered picture; the others keep the drawn one. */
 const RENDERED: readonly IconName[] = ["sweep", "backOff", "potion", "dodge"];
 
-/** Fetches the rendered pictures and puts each on its button when it arrives. */
-function loadIcons(scene: Phaser.Scene, images: readonly Phaser.GameObjects.Image[]): void {
-  ICONS.forEach((name, i) => {
-    if (!RENDERED.includes(name)) return;
-    const key = `${iconKey(name)}-rendered`;
-    const show = (): void => {
-      images[i]!.setTexture(key).setDisplaySize(SHOWN, SHOWN);
-    };
-    if (scene.textures.exists(key)) return show();
-    scene.load.once(`filecomplete-image-${key}`, show);
-    scene.load.image(key, iconPath(name));
-  });
+const renderedKey = (name: IconName): string => `${iconKey(name)}-rendered`;
+
+/** Fetches the rendered pictures; each takes the place of the drawn one when it arrives. */
+function loadIcons(scene: Phaser.Scene): void {
+  for (const name of RENDERED) {
+    if (!scene.textures.exists(renderedKey(name))) {
+      scene.load.image(renderedKey(name), iconPath(name));
+    }
+  }
   scene.load.start();
 }
 
@@ -213,27 +310,36 @@ export class HudIcons {
   private readonly images: Phaser.GameObjects.Image[];
 
   /** Same arguments as `Hud`, and created after it. */
-  constructor(scene: Phaser.Scene, width: number, height: number, depth: number) {
+  constructor(
+    private readonly scene: Phaser.Scene,
+    width: number,
+    height: number,
+    depth: number,
+  ) {
     makeIcons(scene);
     const left = (width - (5 * SLOT + 4 * GAP)) / 2;
     const top = height - SLOT - GAP;
-    this.images = ICONS.map((name, i) =>
+    this.images = Array.from({ length: 5 }, (_, i) =>
       scene.add
-        .image(left + i * (SLOT + GAP) + SLOT / 2, top + 4 + SHOWN / 2, iconKey(name))
+        .image(left + i * (SLOT + GAP) + SLOT / 2, top + 4 + SHOWN / 2, iconKey(ICONS[i]!))
         .setDisplaySize(SHOWN, SHOWN)
         .setScrollFactor(0)
         // Over the button, under its words and seconds.
         .setDepth(depth + 0.5),
     );
-    loadIcons(scene, this.images);
+    loadIcons(scene);
   }
 
   draw(state: OwnState | undefined): void {
-    const slots = state ? hudSlots(state.grit, state.ready) : [];
+    const slots = state ? hudSlots(state) : [];
     this.images.forEach((image, i) => {
       const slot = slots[i];
       image.setVisible(slot !== undefined);
-      if (slot) image.setAlpha(slot.cooling > 0 || slot.starved ? 0.35 : 1);
+      if (!slot) return;
+      const rendered = renderedKey(slot.icon);
+      const key = this.scene.textures.exists(rendered) ? rendered : iconKey(slot.icon);
+      if (image.texture.key !== key) image.setTexture(key).setDisplaySize(SHOWN, SHOWN);
+      image.setAlpha(slot.cooling > 0 || slot.starved ? 0.35 : 1);
     });
   }
 }

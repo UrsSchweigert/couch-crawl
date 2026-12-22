@@ -4,13 +4,17 @@
  *
  *   npx tsx tools/playtest/balance.ts [--sizes 1,2,4,7,10] [--seeds 1,2,3]
  *       [--profiles new,casual,practised] [--route full|rush] [--variant name] [--split n]
- *       [--difficulty relaxed|normal]
+ *       [--difficulty relaxed|normal] [--party wcr]
+ *
+ * `--party` names the classes by slot, Warrior, Cleric or Ranger, and is repeated for larger
+ * parties: `wcr` (as in the game, two of each for six), `w`, `wwr`.
  *
  * The bots are a measuring stick, not people. What they can and cannot do is written in
  * docs/playtests/m1-balance.md. Variants change numbers in memory only, never in the game.
  */
-import { Button } from "@couch-crawl/protocol";
+import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
+  CLASSES,
   Difficulty,
   ENEMY_KINDS,
   EnemyState,
@@ -19,7 +23,6 @@ import {
   HeroWays,
   Rng,
   SHOT_RADIUS,
-  SKILLS,
   SWARM_PACK,
   STAIR_RADIUS,
   TICK_RATE,
@@ -27,6 +30,7 @@ import {
   createWorld,
   generateFloor,
   lineOfSight,
+  maxHealth,
   step,
   type DifficultyValue,
   type Enemy,
@@ -47,8 +51,10 @@ export interface Profile {
   /** Skill keys the bot knows. */
   skills: readonly (1 | 2 | 3)[];
   dodge: boolean;
-  /** Potion at or below this health; 0: never. */
+  /** Potion at or below this percent of health; 0: never. */
   potionAt: number;
+  /** A Cleric heals whoever is at or below this percent. */
+  healAt: number;
   /** A downed teammate this close gets help. */
   reviveWithin: number;
   /** Teammates closer than this are stepped away from; 0: bots may stand on each other. */
@@ -63,6 +69,7 @@ export const PROFILES: Record<string, Profile> = {
     skills: [],
     dodge: false,
     potionAt: 0,
+    healAt: 40,
     reviveWithin: 300,
   },
   casual: {
@@ -72,6 +79,7 @@ export const PROFILES: Record<string, Profile> = {
     skills: [1],
     dodge: false,
     potionAt: 35,
+    healAt: 65,
     reviveWithin: 500,
   },
   practised: {
@@ -81,6 +89,7 @@ export const PROFILES: Record<string, Profile> = {
     skills: [1, 2, 3],
     dodge: true,
     potionAt: 50,
+    healAt: 75,
     reviveWithin: 700,
   },
 };
@@ -145,6 +154,10 @@ export interface Run {
   downs: number;
   revives: number;
   damage: Record<Source, number>;
+  /** By class: health lost, times gone down, health given by Clerics. */
+  lost: number[];
+  fell: number[];
+  healed: number;
   potions: number;
   /** Lowest number of heroes on their feet. */
   fewestUp: number;
@@ -162,8 +175,16 @@ function watch(hero: Hero, run: Run): void {
         const caller = Object.keys(SOURCE_OF).find((name) => stack.includes(`at ${name} `));
         if (!caller) throw new Error(`unknown damage source: ${stack}`);
         run.damage[SOURCE_OF[caller]!] += health - value;
-        if (value === 0) run.downs++;
+        run.lost[hero.heroClass]! += health - value;
+        if (value === 0) {
+          run.downs++;
+          run.fell[hero.heroClass]!++;
+        }
       } else if (health === 0 && value > 0) run.revives++;
+      else if (value > health + 1) {
+        const stack = new Error().stack ?? "";
+        if (/at (cast|stepZones) /.test(stack)) run.healed += value - health;
+      }
       health = value;
     },
   });
@@ -250,6 +271,10 @@ function escape(world: World, hero: Hero, bot: Bot, profile: Profile): Point | u
   return undefined;
 }
 
+/** The unarmoured let nobody come closer than this, and stay this near to a Warrior. */
+const KEEP_AWAY = 90;
+const FOLLOW = 170;
+
 /** One tick of one bot: get off the red shape, help the fallen, fight, or walk on. */
 function decide(
   world: World,
@@ -272,6 +297,15 @@ function decide(
     if (d < nearest && lineOfSight(world.room, hero, foe)) [near, nearest] = [foe, d];
   }
 
+  const kit = CLASSES[hero.heroClass];
+  const full = maxHealth(hero);
+  // The unarmoured stay by the nearest Warrior, if there is one.
+  const friend = kit.ranged
+    ? world.heroes
+        .filter((h): h is Hero => !!h && h.health > 0 && h.heroClass === HeroClass.Warrior)
+        .sort((a, b) => distance(a, hero) - distance(b, hero))[0]
+    : undefined;
+
   let buttons = 0;
   let walkTo: Point | undefined;
   const flee = escape(world, hero, bot, profile);
@@ -285,8 +319,17 @@ function decide(
     if (profile.dodge) buttons |= Button.Dodge;
   } else if (fallen) {
     if (distance(hero, fallen) > 36) walkTo = ways.towards(hero, fallen);
+  } else if (near && kit.ranged && nearest < KEEP_AWAY) {
+    // Back off, and shoot on the way.
+    const d = nearest || 1;
+    walkTo = { x: hero.x - ((near.x - hero.x) / d) * 60, y: hero.y - ((near.y - hero.y) / d) * 60 };
+  } else if (friend && distance(hero, friend) > FOLLOW) {
+    walkTo = ways.towards(hero, friend);
   } else if (near && nearest < 320) {
-    if (nearest > 30 + near.radius) walkTo = ways.towards(hero, near);
+    const reach = kit.ranged ? kit.attack.range - 60 : 30 + near.radius;
+    if (nearest > reach) walkTo = ways.towards(hero, near);
+  } else if (friend && foes.length > 0) {
+    // Stays with the others while they fight out of sight.
   } else if (goal) {
     // Arriving in a loose ring, so the heroes do not stand in one spot.
     const angle = hero.slot * 2.4;
@@ -298,27 +341,64 @@ function decide(
 
   let aimX = 0;
   let aimY = 0;
-  if (near && nearest < 200) {
+  if (near && nearest < Math.max(200, kit.attack.range)) {
     const d = nearest || 1;
     aimX = (near.x - hero.x) / d;
     aimY = (near.y - hero.y) / d;
-    if (nearest <= 56 + near.radius) buttons |= Button.Attack;
+    if (nearest <= kit.attack.range + near.radius) buttons |= Button.Attack;
   }
 
   const ready = (key: 1 | 2 | 3): boolean =>
     profile.skills.includes(key) &&
     hero.skillCooldown[key - 1] === 0 &&
-    hero.grit >= SKILLS[key - 1]!.cost;
+    hero.resource >= kit.skills[key - 1]!.cost;
   const within = (range: number): number => foes.filter((f) => distance(hero, f) <= range).length;
-  // Takes enemies off a hurt teammate, while healthy enough to bear them.
-  const rescue = foes.some((f) => {
-    const prey = f.targetSlot === hero.slot ? undefined : world.heroes[f.targetSlot];
-    return !!prey && prey.health > 0 && prey.health <= 50 && distance(hero, f) <= SKILLS[2].range;
-  });
-  if (ready(3) && rescue && hero.health > 60) buttons |= Button.Skill3;
-  else if (ready(1) && within(80) >= 2) buttons |= Button.Skill1;
-  else if (ready(2) && within(90) >= 3) buttons |= Button.Skill2;
-  if (hero.health <= profile.potionAt && hero.potionCooldown === 0) buttons |= Button.Potion;
+  if (hero.heroClass === HeroClass.Warrior) buttons |= warrior();
+  else if (hero.heroClass === HeroClass.Cleric) buttons |= cleric();
+  else buttons |= ranger();
+  if (hero.health <= (full * profile.potionAt) / 100 && hero.potionCooldown === 0) {
+    buttons |= Button.Potion;
+  }
+  // Hidden to get away: no shot until the wounds have closed, which takes a while.
+  if (hero.stealthTicks > 0 && hero.health < full * 0.7) {
+    buttons &= ~(Button.Attack | Button.Skill1 | Button.Skill2);
+  }
+
+  function warrior(): number {
+    // Takes enemies off a hurt teammate, while healthy enough to bear them.
+    const rescue = foes.some((f) => {
+      const prey = f.targetSlot === hero.slot ? undefined : world.heroes[f.targetSlot];
+      return (
+        !!prey && prey.health > 0 && prey.health <= maxHealth(prey) / 2 && distance(hero, f) <= 200
+      );
+    });
+    if (ready(3) && rescue && hero.health > full / 3) return Button.Skill3;
+    if (ready(1) && within(80) >= 2) return Button.Skill1;
+    if (ready(2) && within(90) >= 3) return Button.Skill2;
+    return 0;
+  }
+
+  function cleric(): number {
+    const hurt = world.heroes.filter(
+      (h): h is Hero =>
+        !!h &&
+        h.health > 0 &&
+        distance(h, hero) <= 360 &&
+        h.health * 100 <= maxHealth(h) * profile.healAt,
+    );
+    if (ready(2) && hurt.length >= 2) return Button.Skill2;
+    // Everybody finds the key with the heart on it, also those who know no other.
+    if (hurt.length > 0 && hero.skillCooldown[0] === 0 && hero.resource >= kit.skills[0].cost) {
+      return Button.Skill1;
+    }
+    return ready(3) && within(70) >= 2 ? Button.Skill3 : 0;
+  }
+
+  function ranger(): number {
+    if (ready(3) && hero.health < full * 0.3 && within(200) > 0) return Button.Skill3;
+    if (ready(1) && near && within(240) >= 2) return Button.Skill1;
+    return ready(2) && within(200) >= 3 ? Button.Skill2 : 0;
+  }
 
   // Skills, potion and dodge act on the press: let go for a tick in between.
   const edge = Button.Skill1 | Button.Skill2 | Button.Skill3 | Button.Potion | Button.Dodge;
@@ -346,8 +426,13 @@ function decide(
   return { stickX: dx, stickY: dy, buttons, aimX, aimY };
 }
 
+/** Classes by slot, repeated. */
+export type Party = readonly HeroClassValue[];
+export const MIXED: Party = [HeroClass.Warrior, HeroClass.Cleric, HeroClass.Ranger];
+
 export interface Options {
   players: number;
+  party?: Party;
   floor: number;
   profile: Profile;
   /** `rush` goes straight for the exit; `full` beats every pack first. */
@@ -361,7 +446,16 @@ export interface Options {
 }
 
 export function play(options: Options): Run {
-  const { players, floor, profile, route, split, difficulty, limit = 2400 } = options;
+  const {
+    players,
+    party = MIXED,
+    floor,
+    profile,
+    route,
+    split,
+    difficulty,
+    limit = 2400,
+  } = options;
   const room = generateFloor(floor);
   const world = createWorld(floor * 1000 + players, room, difficulty);
   world.spawnPacks = true;
@@ -376,12 +470,15 @@ export function play(options: Options): Run {
     downs: 0,
     revives: 0,
     damage: { Mudling: 0, Puffcap: 0, Boulderback: 0, trap: 0 },
+    lost: [0, 0, 0],
+    fell: [0, 0, 0],
+    healed: 0,
     potions: 0,
     fewestUp: players,
   };
   const bots: Bot[] = [];
   for (let i = 0; i < players; i++) {
-    const slot = addHero(world);
+    const slot = addHero(world, i, party[i % party.length]);
     watch(world.heroes[slot]!, run);
     bots.push({
       rng: new Rng(floor * 7919 + players * 131 + i + 1),
@@ -397,9 +494,7 @@ export function play(options: Options): Run {
 
   const choose = (): void => {
     const open = room.packs.filter((_, i) => !world.packsSpawned[i]);
-    const side = open.filter((p) => !p.guard);
-    const wanted: Point[] =
-      route === "full" && side.length > 0 ? side : open.filter((p) => p.guard);
+    const wanted: Point[] = route === "full" ? open : [];
     const taken = new Set<Point>();
     goals = [];
     for (let group = 0; group * size < players; group++) {
@@ -439,7 +534,8 @@ export function play(options: Options): Run {
       const input = decide(world, hero, bots[hero.slot]!, profile, ways, goal);
       // Arrived at the open stairs: click them, letting go every other tick.
       const { exit } = room;
-      if (world.exitOpen && exit && Math.hypot(hero.x - exit.x, hero.y - exit.y) <= STAIR_RADIUS) {
+      const leaving = goals[group] === exit && world.exitOpen;
+      if (leaving && exit && Math.hypot(hero.x - exit.x, hero.y - exit.y) <= STAIR_RADIUS) {
         if (tick % 2 === 0) input.buttons |= Button.Use;
       }
       inputs.set(hero.slot, input);
@@ -505,6 +601,17 @@ export function summarise(players: number, runs: Run[]): Record<string, string |
     ).toFixed(1)}`,
     "dmg/hero/min": Math.round(sum(damage) / heroMinutes),
     "Mud/Puff/Boul/trap %": damage.map((d) => Math.round((100 * d) / total)).join("/"),
+    "lost W/C/R per min": [0, 1, 2]
+      .map((c) =>
+        Math.round((60 * sum(runs.map((r) => r.lost[c]!))) / sum(runs.map((r) => r.seconds))),
+      )
+      .join("/"),
+    "downs W/C/R": [0, 1, 2]
+      .map((c) => (sum(runs.map((r) => r.fell[c]!)) / runs.length).toFixed(1))
+      .join("/"),
+    "healed/min": Math.round(
+      (60 * sum(runs.map((r) => r.healed))) / sum(runs.map((r) => r.seconds)),
+    ),
     "downs/run": Number((sum(runs.map((r) => r.downs)) / runs.length).toFixed(1)),
     "revives/run": Number((sum(runs.map((r) => r.revives)) / runs.length).toFixed(1)),
     "potions/hero": Number((sum(runs.map((r) => r.potions)) / runs.length / players).toFixed(1)),
@@ -524,13 +631,19 @@ function main(): void {
   const route = arg("route", "full") as "full" | "rush";
   const variant = arg("variant", "base");
   const split = Number(arg("split", "0")) || undefined;
+  const letters = arg("party", "wcr");
+  const party = [...letters].map((letter): HeroClassValue => {
+    const found = "wcr".indexOf(letter);
+    if (found < 0) throw new Error(`unknown class ${letter}`);
+    return found as HeroClassValue;
+  });
   const difficulty = arg("difficulty", "relaxed") as DifficultyValue;
   if (!Object.values(Difficulty).includes(difficulty)) throw new Error(`unknown ${difficulty}`);
   if (!VARIANTS[variant]) throw new Error(`unknown variant ${variant}`);
   VARIANTS[variant]();
   console.log(
     `floor seeds ${floors.join(",")}; route ${route}; variant ${variant}; ` +
-      `split ${split ?? "none"}; difficulty ${difficulty}`,
+      `split ${split ?? "none"}; difficulty ${difficulty}; party ${letters}`,
   );
   for (const name of profiles) {
     const profile = PROFILES[name];
@@ -538,7 +651,7 @@ function main(): void {
     console.log(`\nbots: ${name}`);
     for (const players of sizes) {
       const runs = floors.map((floor) =>
-        play({ players, floor, profile, route, split, difficulty }),
+        play({ players, party, floor, profile, route, split, difficulty }),
       );
       console.log(JSON.stringify(summarise(players, runs)));
     }

@@ -5,7 +5,6 @@
 import {
   GOLD_MAX,
   GOLD_MIN,
-  HERO_MAX_HEALTH,
   PICKUP_RANGE,
   TRAP_DAMAGE,
   TRAP_HALF,
@@ -13,7 +12,8 @@ import {
   TRAP_UP_TICKS,
   TRAP_WARN_TICKS,
 } from "./constants";
-import { damageHero, POTION_HEAL } from "./warrior";
+import { POTION_HEAL, damageHero, heal } from "./abilities";
+import { maxHealth } from "./classes";
 import type { Point } from "./room";
 import type { Hero, World } from "./world";
 
@@ -50,12 +50,11 @@ export function stepLoot(world: World): void {
     const taker = living.find(
       (h) =>
         Math.hypot(h.x - drop.x, h.y - drop.y) <= PICKUP_RANGE &&
-        (drop.kind !== DropKind.Potion || h.health < HERO_MAX_HEALTH),
+        (drop.kind !== DropKind.Potion || h.health < maxHealth(h)),
     );
     if (!taker) return true;
-    if (drop.kind === DropKind.Potion) {
-      taker.health = Math.min(taker.health + POTION_HEAL, HERO_MAX_HEALTH);
-    } else if (drop.kind === DropKind.Gold) world.gold += world.rng.int(GOLD_MIN, GOLD_MAX);
+    if (drop.kind === DropKind.Potion) heal(taker, POTION_HEAL);
+    else if (drop.kind === DropKind.Gold) world.gold += world.rng.int(GOLD_MIN, GOLD_MAX);
     else world.items++;
     return false;
   });
@@ -65,7 +64,10 @@ const on = (hero: Point, trap: Point): boolean =>
   Math.abs(hero.x - trap.x) <= TRAP_HALF && Math.abs(hero.y - trap.y) <= TRAP_HALF;
 
 export function stepTraps(world: World): void {
-  const living = world.heroes.filter((h): h is Hero => h !== undefined && h.health > 0);
+  // Stealth is light on its feet.
+  const living = world.heroes.filter(
+    (h): h is Hero => h !== undefined && h.health > 0 && h.stealthTicks === 0,
+  );
   world.room.traps.forEach((trap, i) => {
     const state = world.traps[i]!;
     if (state.phase === TrapPhase.Armed) {

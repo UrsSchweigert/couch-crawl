@@ -1,4 +1,11 @@
-import { Button, MAX_PLAYERS, clampStick, type InputPacket } from "@couch-crawl/protocol";
+import {
+  Button,
+  HeroClass,
+  MAX_PLAYERS,
+  clampStick,
+  type HeroClassValue,
+  type InputPacket,
+} from "@couch-crawl/protocol";
 import { assistAim, type Target } from "./aim";
 import { Rng } from "./rng";
 import { generateFloor } from "./floor";
@@ -14,12 +21,10 @@ import {
   ARENA_WIDTH,
   CLEARED_TICKS,
   EXIT_RADIUS,
-  EXIT_GUARD_RANGE,
   DODGE_COOLDOWN,
   DODGE_INVULNERABLE_TICKS,
   DODGE_STEP,
   DODGE_TICKS,
-  HERO_MAX_HEALTH,
   HERO_RADIUS,
   HERO_SPEED,
   STAIR_ARRIVAL,
@@ -29,10 +34,21 @@ import {
   TICK_SECONDS,
 } from "./constants";
 import { stepEnemies, type Enemy, type Shot } from "./enemies";
-import { Action, GRIT_MAX, act, tickTimers, type ActionValue } from "./warrior";
+import { act, tickTimers } from "./abilities";
+import { stepBolts, stepZones, type Bolt, type Zone } from "./bolts";
+import {
+  Action,
+  CLASSES,
+  RESOURCE_MAX,
+  STEALTH_COOLDOWN,
+  kitOf,
+  maxHealth,
+  type ActionValue,
+} from "./classes";
 
 export interface Hero {
   slot: number;
+  heroClass: HeroClassValue;
   x: number;
   y: number;
   /** Unit vector of the last non-zero move direction. */
@@ -46,8 +62,13 @@ export interface Hero {
   dodgeCooldown: number;
   dodgeHeld: boolean;
   invulnTicks: number;
-  grit: number;
-  gritRegenTicks: number;
+  /** While above 0 enemies do not see the hero, and closed doors do not stop them. */
+  stealthTicks: number;
+  /** Attack buttons that were down in the last tick: only a new press ends Stealth. */
+  strikesHeld: number;
+  /** Grit, Mana or Focus: 0 to `RESOURCE_MAX`. */
+  resource: number;
+  resourceTicks: number;
   prevButtons: number;
   attackCooldown: number;
   /** Skills 1 to 3. */
@@ -56,6 +77,8 @@ export interface Hero {
   /** A skill pressed early: 1 to 3, or 0. */
   queuedSkill: number;
   queuedTicks: number;
+  /** The slot the player pointed at with that press, or -1. */
+  queuedTarget: number;
   actionTicks: number;
   action: ActionValue;
   /** How far a downed hero is on the way back up. */
@@ -70,7 +93,8 @@ export interface Hero {
 export type Movable = Pick<
   Hero,
   "x" | "y" | "facingX" | "facingY" | "dodgeTicks" | "dodgeCooldown" | "dodgeHeld" | "invulnTicks"
-> & { health?: number };
+> &
+  Partial<Pick<Hero, "health" | "stealthTicks" | "strikesHeld">>;
 
 export interface World {
   seed: number;
@@ -83,7 +107,10 @@ export interface World {
   enemies: Enemy[];
   /** Spore shots on their way down. */
   shots: Shot[];
-  /** Last id given to an enemy or shot. */
+  /** Light and arrows of the heroes in flight, and circles and nets on the floor. */
+  bolts: Bolt[];
+  zones: Zone[];
+  /** Last id given to an enemy, shot, bolt or zone. */
   nextId: number;
   /** Walls, doors, spawn, exit and pack spots. Opening a door changes its cells. */
   room: Room;
@@ -110,7 +137,7 @@ export interface World {
   clearedTicks: number;
   /** Which way that pause leads: 1 down, -1 up. */
   travel: 1 | -1;
-  /** The lowest floor reached; every floor above it has been cleared. */
+  /** The lowest floor reached; the floors above it stay empty from then on. */
   deepest: number;
   /** What was broken on the deepest floor when the party went back up from it. */
   deepBroken: boolean[];
@@ -120,7 +147,10 @@ export interface World {
   exploredBefore: Map<number, Set<number>>;
 }
 
-export type HeroInput = Pick<InputPacket, "stickX" | "stickY" | "buttons" | "aimX" | "aimY">;
+export type HeroInput = Pick<
+  InputPacket,
+  "stickX" | "stickY" | "buttons" | "aimX" | "aimY" | "target"
+>;
 export type Inputs = ReadonlyMap<number, HeroInput>;
 
 /** The default room for tests: no walls, no packs. */
@@ -139,6 +169,8 @@ export function createWorld(
     heroes: new Array<Hero | undefined>(MAX_PLAYERS).fill(undefined),
     enemies: [],
     shots: [],
+    bolts: [],
+    zones: [],
     nextId: 0,
     room: { ...room, solid: room.solid.slice() },
     doorsOpen: room.doors.map(() => false),
@@ -162,7 +194,11 @@ export function createWorld(
 }
 
 /** Adds a hero in the first free slot, or the requested one. Returns the slot, or -1 when full. */
-export function addHero(world: World, requestedSlot?: number): number {
+export function addHero(
+  world: World,
+  requestedSlot?: number,
+  heroClass: HeroClassValue = HeroClass.Warrior,
+): number {
   let slot: number;
   if (requestedSlot !== undefined) {
     if (requestedSlot < 0 || requestedSlot >= MAX_PLAYERS) return -1;
@@ -175,25 +211,29 @@ export function addHero(world: World, requestedSlot?: number): number {
   const { x, y } = spawnPoint(world);
   world.heroes[slot] = {
     slot,
+    heroClass,
     x,
     y,
     facingX: 0,
     facingY: 1,
     aimX: 0,
     aimY: 1,
-    health: HERO_MAX_HEALTH,
+    health: CLASSES[heroClass].maxHealth,
     dodgeTicks: 0,
     dodgeCooldown: 0,
     dodgeHeld: false,
     invulnTicks: 0,
-    grit: GRIT_MAX,
-    gritRegenTicks: 0,
+    stealthTicks: 0,
+    strikesHeld: 0,
+    resource: RESOURCE_MAX,
+    resourceTicks: 0,
     prevButtons: 0,
     attackCooldown: 0,
     skillCooldown: [0, 0, 0],
     potionCooldown: 0,
     queuedSkill: 0,
     queuedTicks: 0,
+    queuedTarget: -1,
     actionTicks: 0,
     action: Action.None,
     reviveTicks: 0,
@@ -201,6 +241,28 @@ export function addHero(world: World, requestedSlot?: number): number {
     ready: false,
   };
   return slot;
+}
+
+/** Makes a hero one of another class, fresh as at the start; a downed one stays down. */
+export function setClass(hero: Hero, heroClass: HeroClassValue): void {
+  hero.heroClass = heroClass;
+  if (hero.health > 0) hero.health = maxHealth(hero);
+  hero.stealthTicks = 0;
+  hero.resource = RESOURCE_MAX;
+  hero.resourceTicks = 0;
+  hero.attackCooldown = 0;
+  hero.skillCooldown = [0, 0, 0];
+  hero.queuedSkill = 0;
+  hero.actionTicks = 0;
+  hero.action = Action.None;
+}
+
+/** The player's own wish, which is granted only on the surface. */
+export function chooseClass(world: World, slot: number, heroClass: HeroClassValue): boolean {
+  const hero = world.heroes[slot];
+  if (!hero || world.room.level !== 0) return false;
+  if (hero.heroClass !== heroClass) setClass(hero, heroClass);
+  return true;
 }
 
 /** Near the room's spawn or stairs with a small seeded offset so heroes do not stack. */
@@ -239,11 +301,15 @@ export function step(world: World, inputs: Inputs): void {
     if (hero === undefined) continue;
     const input = inputs.get(hero.slot) ?? NEUTRAL;
     tickTimers(hero);
+    const hidden = hero.stealthTicks > 0;
     moveHero(hero, input, world.room);
+    if (hidden && hero.stealthTicks === 0) hero.skillCooldown[2] = STEALTH_COOLDOWN;
     applyAim(hero, input, world.enemies, world.room);
     confirmStairs(hero, input.buttons, world.room);
-    act(world, hero, input.buttons);
+    act(world, hero, input);
   }
+  stepBolts(world);
+  stepZones(world);
   stepDoors(world, (hero, to) => {
     const input = inputs.get(world.heroes.indexOf(hero));
     return !!input && input.stickX * (to.x - hero.x) + input.stickY * (to.y - hero.y) > 0;
@@ -268,13 +334,12 @@ function confirmStairs(hero: Hero, buttons: number, room: Room): void {
 }
 
 /**
- * Opens the exit, notices a hero reaching it or the whole party going down, and starts the
- * room over after either.
+ * Notices the party leaving by the stairs, or all of it going down, and brings the next floor.
  */
 function stepExit(world: World): void {
   if (world.over) return;
-  const { exit, packs } = world.room;
-  // A floor once cleared stays cleared, whatever happens in the pause after it.
+  const { exit } = world.room;
+  // The party is on its way, whatever happens in the pause before it arrives.
   if (world.clearedTicks > 0) {
     if (--world.clearedTicks === 0) resetRoom(world);
     return;
@@ -297,10 +362,8 @@ function stepExit(world: World): void {
   const { up, level } = world.room;
   if (up && gathered(up)) return leave(-1, STAIR_TICKS);
   if (!exit) return;
-  world.exitOpen =
-    world.spawnPacks &&
-    packs.every((spot, i) => !spot.guard || world.packsSpawned[i]) &&
-    !world.enemies.some((e) => Math.hypot(e.x - exit.x, e.y - exit.y) <= EXIT_GUARD_RANGE);
+  // Whoever finds the way down may take it; before the run starts nobody leaves.
+  world.exitOpen = world.spawnPacks;
   if (!world.exitOpen) return;
   // A hand-made map has no floors and no stairs to click: walking onto its exit is enough.
   if (level === undefined) {
@@ -308,14 +371,13 @@ function stepExit(world: World): void {
       leave(1, CLEARED_TICKS);
     }
   } else if (gathered(exit)) {
-    // A floor just cleared gets its moment; the surface and known floors do not.
-    leave(1, level === 0 || level < world.deepest ? STAIR_TICKS : CLEARED_TICKS);
+    leave(1, STAIR_TICKS);
   }
 }
 
 /**
  * After the pause on the stairs: the next floor down or up, heroes beside the stairs with full
- * health, and packs back to their spots unless that floor has been cleared before.
+ * health, and packs back to their spots unless the party has been below that floor before.
  */
 function resetRoom(world: World): void {
   const { room } = world;
@@ -340,21 +402,55 @@ function resetRoom(world: World): void {
   world.traps = floor.traps.map(() => ({ phase: TrapPhase.Armed, ticks: 0 }));
   world.drops = [];
   world.packsSpawned = floor.packs.map(() => cleared);
-  world.exitOpen = false;
+  world.exitOpen = world.spawnPacks;
   world.enemies = [];
   world.shots = [];
+  world.bolts = [];
+  world.zones = [];
   for (const hero of world.heroes) {
     if (!hero) continue;
     Object.assign(hero, spawnPoint(world), {
-      health: HERO_MAX_HEALTH,
+      health: maxHealth(hero),
       dodgeTicks: 0,
+      stealthTicks: 0,
       ready: false,
     });
   }
 }
 
+/** What ends Stealth: the third skill is Stealth itself. */
+const STRIKES = Button.Attack | Button.Skill1 | Button.Skill2;
+
+/** Counts Stealth down, and ends it with a new press of an attack or a fall. */
+function stepStealth(hero: Movable, buttons: number, room: Room): void {
+  const strikes = buttons & STRIKES;
+  const struck = (strikes & ~(hero.strikesHeld ?? 0)) !== 0;
+  hero.strikesHeld = strikes;
+  if (!hero.stealthTicks) return;
+  hero.stealthTicks = struck || hero.health === 0 ? 0 : hero.stealthTicks - 1;
+  if (hero.stealthTicks === 0) leaveDoor(room, hero);
+}
+
+/** Out of a closed door, to the side the hero's middle is nearer to; south or east on a tie. */
+function leaveDoor(room: Room, hero: Point): void {
+  const reach = room.tile / 2 + HERO_RADIUS;
+  for (const door of room.doors) {
+    if (!room.solid[door.cells[0]!]) continue;
+    const alongX = door.cells[1]! - door.cells[0]! === 1;
+    const [across, along] = alongX
+      ? [hero.y - door.y, hero.x - door.x]
+      : [hero.x - door.x, hero.y - door.y];
+    if (Math.abs(across) >= reach || Math.abs(along) >= (door.cells.length * room.tile) / 2) {
+      continue;
+    }
+    const out = across < 0 ? -reach : reach;
+    if (alongX) hero.y = door.y + out;
+    else hero.x = door.x + out;
+  }
+}
+
 /**
- * One tick of a hero's own movement, dodge included. The server runs it in `step`, and a
+ * One tick of a hero's own movement, dodge and Stealth included. The server runs it in `step`, and a
  * client runs the same code to predict its hero.
  */
 export function moveHero(
@@ -362,6 +458,7 @@ export function moveHero(
   input: Pick<InputPacket, "stickX" | "stickY"> & { buttons?: number },
   room: Room = ARENA,
 ): void {
+  stepStealth(hero, input.buttons ?? 0, room);
   // A hero who is down stays where they fell.
   const stick = hero.health === 0 ? { x: 0, y: 0 } : clampStick(input.stickX, input.stickY);
   const length = Math.hypot(stick.x, stick.y);
@@ -385,7 +482,9 @@ export function moveHero(
     dy = hero.facingY * DODGE_STEP;
     hero.dodgeTicks--;
   }
-  const at = collide(room, hero.x + dx, hero.y + dy, HERO_RADIUS);
+  // Unseen, only walls stop a hero, not closed doors.
+  const way = hero.stealthTicks ? { ...room, solid: room.walls as boolean[] } : room;
+  const at = collide(way, hero.x + dx, hero.y + dy, HERO_RADIUS);
   hero.x = at.x;
   hero.y = at.y;
 }
@@ -420,14 +519,18 @@ export function hashWorld(world: World): number {
     mix(hero.dodgeCooldown);
     mix(hero.dodgeHeld ? 1 : 0);
     mix(hero.invulnTicks);
-    mix(hero.grit);
-    mix(hero.gritRegenTicks);
+    mix(hero.heroClass);
+    mix(hero.stealthTicks);
+    mix(hero.strikesHeld);
+    mix(hero.resource);
+    mix(hero.resourceTicks);
     mix(hero.prevButtons);
     mix(hero.attackCooldown);
     for (const cooldown of hero.skillCooldown) mix(cooldown);
     mix(hero.potionCooldown);
     mix(hero.queuedSkill);
     mix(hero.queuedTicks);
+    mix(hero.queuedTarget);
     mix(hero.actionTicks);
     mix(hero.action);
     mix(hero.reviveTicks);
@@ -441,6 +544,7 @@ export function hashWorld(world: World): number {
     mix(enemy.health);
     mix(enemy.maxHealth);
     mix(enemy.elite ? 1 : 0);
+    mix(enemy.power);
     mix(enemy.type);
     mix(Math.round(enemy.facingX * 1000));
     mix(Math.round(enemy.facingY * 1000));
@@ -458,6 +562,24 @@ export function hashWorld(world: World): number {
     mix(Math.round(shot.y * 1000));
     mix(shot.fuse);
     mix(shot.targetSlot);
+    mix(shot.power);
+  }
+  for (const bolt of world.bolts) {
+    mix(bolt.id);
+    mix(bolt.kind);
+    mix(Math.round(bolt.x * 1000));
+    mix(Math.round(bolt.y * 1000));
+    mix(Math.round(bolt.dx * 1000));
+    mix(Math.round(bolt.dy * 1000));
+    mix(bolt.ticks);
+    mix(bolt.damage);
+  }
+  for (const zone of world.zones) {
+    mix(zone.id);
+    mix(zone.kind);
+    mix(Math.round(zone.x * 1000));
+    mix(Math.round(zone.y * 1000));
+    mix(zone.ticks);
   }
   mix(world.nextId);
   mix(world.spawnPacks ? 1 : 0);
@@ -503,6 +625,7 @@ function applyAim(
       : assistAim(
           hero,
           targets.filter((t) => lineOfSight(room, hero, t)),
+          kitOf(hero).ranged ? kitOf(hero).attack.range : undefined,
         );
   hero.aimX = aim.x;
   hero.aimY = aim.y;

@@ -9,6 +9,7 @@ import {
   createWorld,
   generateFloor,
   isSolidAt,
+  maxHealth,
   step,
   type World,
 } from "../src/index";
@@ -16,9 +17,10 @@ import {
 const IDLE = { stickX: 0, stickY: 0, buttons: 0 };
 
 function setup(seed = 8): World {
-  // Normal difficulty: no health comes back, so damage can be read exactly.
+  // Normal difficulty and a Warrior: hardly any health comes back, so damage can be read exactly.
   const world = createWorld(seed, generateFloor(seed), "normal");
   addHero(world, 0);
+  world.heroes[0]!.health = 100;
   return world;
 }
 
@@ -56,6 +58,7 @@ describe("barrels, crates and drops", () => {
     const world = setup();
     const hero = world.heroes[0]!;
     const { x, y } = hero;
+    hero.health = maxHealth(hero);
     world.drops = [
       { x, y, kind: DropKind.Gold },
       { x, y, kind: DropKind.Potion },

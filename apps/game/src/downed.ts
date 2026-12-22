@@ -22,7 +22,7 @@ export function announcement(state: {
   if (state.down) return "YOU ARE DOWN\na teammate revives you by standing next to you";
   if (!state.cleared) return "";
   if (state.goingUp) return "UP THE STAIRS";
-  return state.level === 0 ? "THE DESCENT BEGINS" : "FLOOR CLEARED";
+  return state.level === 0 ? "THE DESCENT BEGINS" : "DOWN THE STAIRS";
 }
 
 /** The last ten minutes of a session, for the line at the top. */

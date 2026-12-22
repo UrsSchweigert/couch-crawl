@@ -5,7 +5,9 @@
 import {
   EntityKind,
   PROTOCOL_VERSION,
+  classForSlot,
   decodeAdminMessage,
+  decodeClassMessage,
   decodeInput,
   decodeJoinMessage,
   encodeMessage,
@@ -13,6 +15,7 @@ import {
   isNewerSeq,
   toRuns,
   type AdminCommand,
+  type HeroClassValue,
   type InputPacket,
   type JoinMessage,
   type Phase,
@@ -22,8 +25,11 @@ import {
 } from "@couch-crawl/protocol";
 import {
   Action,
+  Missile,
+  zoneTicks,
   TICK_RATE,
   addHero,
+  chooseClass,
   createWorld,
   HeroWays,
   generateFloor,
@@ -32,6 +38,7 @@ import {
   lineOfSight,
   type Room,
   removeHero,
+  setClass,
   step,
   type Hero,
   type HeroInput,
@@ -50,6 +57,9 @@ export const TICKS_PER_SNAPSHOT = 3;
 /** Enemies further than this from a player's hero are not sent to that player. */
 export const VIEW_RADIUS = 640;
 
+/** Arrows and light sent to one player, the nearest: enemies need the room in the snapshot. */
+const MAX_BOLTS_SENT = 16;
+
 /** How long a dropped player's hero follows the party before it leaves. */
 export const AUTOPILOT_TICKS = 30 * TICK_RATE;
 /** A connection that has not asked to join by then is closed. */
@@ -67,6 +77,7 @@ interface Member {
   /** Empty: shown as "Player <number>". */
   name: string;
   slot: number;
+  heroClass: HeroClassValue;
   /** The hero as it left, to be restored. */
   left: Hero | undefined;
   /** The floor it stood on: its place means nothing on another one. */
@@ -172,6 +183,12 @@ export class Session {
       this.join(peer, message);
       return;
     }
+    const player = this.players.get(peer);
+    if (player) {
+      const wish = decodeClassMessage(text);
+      if (wish) this.changeClass(player.member, wish.heroClass);
+      return;
+    }
     const message = decodeAdminMessage(text);
     if (waiting && message?.type === "auth") {
       this.pending.delete(peer);
@@ -188,6 +205,10 @@ export class Session {
     } else if (this.admins.has(peer) && message?.type === "admin") {
       this.command(message.command, message.slot);
     }
+  }
+
+  private changeClass(member: Member, heroClass: HeroClassValue): void {
+    if (chooseClass(this.world, member.slot, heroClass)) member.heroClass = heroClass;
   }
 
   private command(command: AdminCommand, slot?: number): void {
@@ -222,8 +243,9 @@ export class Session {
     // The tick goes on: clients discard snapshots older than the newest they have.
     this.world.tick = tick;
     this.world.spawnPacks = this.spawnPacks;
-    for (const player of this.players.values()) addHero(this.world, player.slot);
-    for (const { member } of this.away.values()) addHero(this.world, member.slot);
+    for (const { member } of [...this.players.values(), ...this.away.values()]) {
+      addHero(this.world, member.slot, member.heroClass);
+    }
     for (const member of this.gone.values()) member.left = undefined;
     this.phase = "running";
     if (this.endsAt === undefined) {
@@ -310,12 +332,13 @@ export class Session {
       this.refuse(peer, "locked");
       return;
     }
-    const joined = member ?? this.newMember(message.name);
+    const joined = member ?? this.newMember(message);
     if (!joined) {
       this.refuse(peer, "full");
       return;
     }
     if (message.name) joined.name = message.name;
+    if (member && message.heroClass !== undefined) this.changeClass(member, message.heroClass);
     this.players.set(peer, {
       peer,
       slot: joined.slot,
@@ -344,7 +367,7 @@ export class Session {
     this.transport.disconnectPeer(peer);
   }
 
-  private newMember(name: string): Member | undefined {
+  private newMember({ name, heroClass }: JoinMessage): Member | undefined {
     const slot = this.full ? -1 : addHero(this.world);
     if (slot === -1) return undefined;
     // Drop in beside the party, not in the middle of the floor.
@@ -355,8 +378,10 @@ export class Session {
       own.x = at.x;
       own.y = at.y;
     }
+    const given = heroClass ?? classForSlot(slot);
+    setClass(this.world.heroes[slot]!, given);
     this.fallIfOver(slot);
-    return { token: this.makeToken(), name, slot, left: undefined };
+    return { token: this.makeToken(), name, slot, heroClass: given, left: undefined };
   }
 
   /** Whoever arrives in a run that is over lies down with the others until the restart. */
@@ -383,8 +408,8 @@ export class Session {
     const member = this.gone.get(token!);
     if (!member || this.full) return undefined;
     // The old colour and number if still free, otherwise the next one.
-    let slot = addHero(this.world, member.slot);
-    if (slot === -1) slot = addHero(this.world);
+    let slot = addHero(this.world, member.slot, member.heroClass);
+    if (slot === -1) slot = addHero(this.world, undefined, member.heroClass);
     if (slot === -1) return undefined;
     this.gone.delete(token!);
     member.slot = slot;
@@ -567,7 +592,7 @@ export class Session {
       const at = (ticks: number): number => (ticks > 0 ? tick + ticks : 0);
       const message = encodeMessage({
         type: "self",
-        grit: hero.grit,
+        resource: hero.resource,
         ready: [
           at(hero.skillCooldown[0]!),
           at(hero.skillCooldown[1]!),
@@ -575,6 +600,7 @@ export class Session {
           at(hero.potionCooldown),
           at(hero.dodgeCooldown),
         ],
+        stealthUntil: at(hero.stealthTicks),
       });
       if (message === player.toldSelf) continue;
       player.toldSelf = message;
@@ -638,6 +664,8 @@ export class Session {
         health: hero.health,
         action: hero.dodgeTicks > 0 ? Action.Dodge : hero.action,
         ready: hero.ready,
+        variant: hero.heroClass,
+        hidden: hero.stealthTicks > 0,
       });
     }
     const shots = this.world.shots.map((shot): SnapshotEntity => ({
@@ -648,10 +676,35 @@ export class Session {
       facing: 0,
       aim: 0,
       health: shot.fuse,
-      action: 0,
+      action: Missile.Spore,
+    }));
+    const zones = this.world.zones.map((zone): SnapshotEntity => ({
+      kind: EntityKind.Projectile,
+      id: zone.id,
+      x: zone.x,
+      y: zone.y,
+      facing: 0,
+      aim: 0,
+      health: Math.ceil((255 * zone.ticks) / zoneTicks(zone.kind)),
+      action: zone.kind,
     }));
     for (const player of this.players.values()) {
       const own = this.world.heroes[player.slot]!;
+      const bolts = this.world.bolts
+        .map((bolt) => ({ bolt, distance: Math.hypot(bolt.x - own.x, bolt.y - own.y) }))
+        .filter(({ distance }) => distance <= VIEW_RADIUS)
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, MAX_BOLTS_SENT)
+        .map(({ bolt }): SnapshotEntity => ({
+          kind: EntityKind.Projectile,
+          id: bolt.id,
+          x: bolt.x,
+          y: bolt.y,
+          facing: Math.atan2(bolt.dy, bolt.dx),
+          aim: 0,
+          health: 0,
+          action: bolt.kind,
+        }));
       const near = this.world.enemies
         .map((enemy) => ({ enemy, distance: Math.hypot(enemy.x - own.x, enemy.y - own.y) }))
         .filter(({ distance }) => distance <= VIEW_RADIUS)
@@ -675,7 +728,7 @@ export class Session {
         exitOpen: this.world.exitOpen,
         cleared: this.world.clearedTicks > 0,
         goingUp: this.world.clearedTicks > 0 && this.world.travel === -1,
-        entities: [...heroes, ...shots, ...near],
+        entities: [...heroes, ...shots, ...zones, ...bolts, ...near],
       });
       this.transport.sendUnreliable(snapshot, player.peer);
     }

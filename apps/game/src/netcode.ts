@@ -5,12 +5,15 @@
  */
 import {
   EntityKind,
+  HeroClass,
   decodeServerMessage,
   decodeSnapshot,
   encodeInput,
   encodeMessage,
   fromRuns,
+  isHeroClass,
   joinMessage,
+  type HeroClassValue,
   type Phase,
   type Refusal,
   type RosterEntry,
@@ -25,6 +28,7 @@ import {
   ARENA,
   generateFloor,
   setDoor,
+  STEALTH_TICKS,
   TICK_RATE,
   moveHero,
   type HeroInput,
@@ -47,12 +51,22 @@ const TICK_MS = 1000 / TICK_RATE;
 export type Predicted = Omit<Movable, "health">;
 
 /** The part of the prediction that the snapshot does not carry. */
-type DodgeState = Pick<Predicted, "dodgeTicks" | "dodgeCooldown" | "dodgeHeld" | "invulnTicks">;
+type DodgeState = Pick<
+  Predicted,
+  "dodgeTicks" | "dodgeCooldown" | "dodgeHeld" | "invulnTicks" | "strikesHeld"
+>;
 
-const NO_DODGE: DodgeState = { dodgeTicks: 0, dodgeCooldown: 0, dodgeHeld: false, invulnTicks: 0 };
+const NO_DODGE: DodgeState = {
+  dodgeTicks: 0,
+  dodgeCooldown: 0,
+  dodgeHeld: false,
+  invulnTicks: 0,
+  strikesHeld: 0,
+};
 
-function dodgeState({ dodgeTicks, dodgeCooldown, dodgeHeld, invulnTicks }: Predicted): DodgeState {
-  return { dodgeTicks, dodgeCooldown, dodgeHeld, invulnTicks };
+function dodgeState(own: Predicted): DodgeState {
+  const { dodgeTicks, dodgeCooldown, dodgeHeld, invulnTicks, strikesHeld } = own;
+  return { dodgeTicks, dodgeCooldown, dodgeHeld, invulnTicks, strikesHeld };
 }
 
 export class ClientNet {
@@ -85,6 +99,9 @@ export class ClientNet {
   explored = new Set<number>();
   health = 100;
   action = 0;
+  heroClass: HeroClassValue = HeroClass.Warrior;
+  /** In Stealth, as the server last said. */
+  hidden = false;
   /** The server counts the own hero in at the stairs. */
   ready = false;
   exitOpen = false;
@@ -170,8 +187,14 @@ export class ClientNet {
   }
 
   /** Asks for a hero. Call once, right after connecting. */
-  join(name: string, token?: string, takeover?: boolean): void {
-    this.transport.sendReliable(encodeMessage(joinMessage(name, token, takeover)));
+  join(name: string, token?: string, takeover?: boolean, heroClass?: HeroClassValue): void {
+    this.transport.sendReliable(encodeMessage(joinMessage(name, token, takeover, heroClass)));
+  }
+
+  /** Asks for another class; the next snapshot shows whether it was granted. */
+  chooseClass(heroClass: HeroClassValue): void {
+    if (this.status !== "playing") return;
+    this.transport.sendReliable(encodeMessage({ type: "class", heroClass }));
   }
 
   /** Call once per simulation tick with the current controls. */
@@ -244,6 +267,8 @@ export class ClientNet {
     this.health = server.health;
     this.action = server.action;
     this.ready = server.ready ?? false;
+    if (isHeroClass(server.variant)) this.heroClass = server.variant;
+    this.hidden = server.hidden ?? false;
     const drawn = this.view();
     const ack = snapshot.ackSeq;
     const dodge = (ack === undefined ? undefined : this.dodges.get(ack)) ?? NO_DODGE;
@@ -257,12 +282,19 @@ export class ClientNet {
       facingX: Math.cos(server.facing),
       facingY: Math.sin(server.facing),
       ...dodge,
+      stealthTicks: this.hidden ? this.stealthLeft(snapshot.tick) : 0,
     };
     for (const packet of this.pending) this.predict(this.own, packet);
     if (!drawn) return;
     const x = drawn.x - this.own.x;
     const y = drawn.y - this.own.y;
     this.offset = Math.hypot(x, y) > SNAP_DISTANCE ? { x: 0, y: 0 } : { x, y };
+  }
+
+  /** The message with the end of a Stealth may come after the first snapshot that shows it. */
+  private stealthLeft(tick: number): number {
+    const left = (this.self?.stealthUntil ?? 0) - tick;
+    return left > 0 ? left : STEALTH_TICKS;
   }
 
   /** The server's tick now, as estimated from the snapshots. */

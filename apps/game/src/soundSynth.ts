@@ -23,6 +23,14 @@ export const SOUND_NAMES = [
   "over",
   "roar",
   "taunt",
+  "bolt",
+  "mend",
+  "circle",
+  "flash",
+  "shot",
+  "volley",
+  "snare",
+  "stealth",
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 
@@ -138,6 +146,51 @@ const RECIPES: Record<SoundName, { level: number; layers: Layer[] }> = {
     layers: [
       { wave: "square", from: 110, to: 65, seconds: 0.6, level: 0.5, decay: 2, attack: 0.08 },
       { wave: "noise", from: 700, to: 200, seconds: 0.6, level: 1, decay: 2, attack: 0.1 },
+    ],
+  },
+  bolt: {
+    level: -23,
+    layers: [
+      { wave: "sine", from: 620, to: 1240, seconds: 0.16, level: 1, decay: 3, attack: 0.01 },
+      { wave: "noise", from: 5000, to: 2000, seconds: 0.12, level: 0.3, decay: 4 },
+    ],
+  },
+  mend: { level: -20, layers: notes([587, 880], 0.07, 0.3, "sine") },
+  circle: { level: -19, layers: notes([392, 494, 587, 784], 0.09, 0.4, "sine") },
+  flash: {
+    level: -17,
+    layers: [
+      { wave: "noise", from: 6000, to: 700, seconds: 0.3, level: 0.9, decay: 3 },
+      { wave: "triangle", from: 1200, to: 300, seconds: 0.25, level: 0.6, decay: 3 },
+    ],
+  },
+  // The string, then the arrow through the air.
+  shot: {
+    level: -22,
+    layers: [
+      { wave: "triangle", from: 240, to: 150, seconds: 0.09, level: 1, decay: 4 },
+      { wave: "noise", from: 4500, to: 1500, at: 0.02, seconds: 0.12, level: 0.6, decay: 3 },
+    ],
+  },
+  volley: {
+    level: -19,
+    layers: [0, 0.035, 0.07].flatMap((at): Layer[] => [
+      { wave: "triangle", from: 250, to: 150, at, seconds: 0.09, level: 1, decay: 4 },
+      { wave: "noise", from: 4500, to: 1300, at, seconds: 0.18, level: 0.7, decay: 3 },
+    ]),
+  },
+  snare: {
+    level: -20,
+    layers: [
+      { wave: "noise", from: 700, to: 2600, seconds: 0.2, level: 0.8, decay: 2, attack: 0.06 },
+      { wave: "noise", from: 900, to: 250, at: 0.18, seconds: 0.15, level: 1, decay: 5 },
+    ],
+  },
+  stealth: {
+    level: -22,
+    layers: [
+      { wave: "noise", from: 3000, to: 300, seconds: 0.5, level: 1, decay: 2, attack: 0.1 },
+      { wave: "sine", from: 500, to: 180, seconds: 0.45, level: 0.5, decay: 2, attack: 0.05 },
     ],
   },
   // "Hey, you!": two barks, the second one longer and falling.

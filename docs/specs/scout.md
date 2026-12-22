@@ -1,5 +1,7 @@
 # Ranger, the scout (M2 vertical slice)
 
+**Not built.** The Ranger in the game follows `ranger.md`; this stays as a store of ideas for spotting traps.
+
 You stand a few steps back and hold Space to pepper enemies with arrows, and you see what nobody else can: the floor traps, and enemies on the minimap. Walk near one and it is chalked for the whole team, so "careful, plate by the door" is how a first-time player helps. Keys 1 to 3 are a spread of arrows, a net that holds enemies still and a flare that makes the party hit harder.
 
 Milestone: **M2 Vertical slice**, as the second of its 2 classes (`docs/02-business-proposal.md`; M1 is one class). It is the brief's Ranger. The passive tree comes later. Units are ticks (60 per second) and world units.

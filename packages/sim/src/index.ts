@@ -13,31 +13,41 @@ export {
   DODGE_COOLDOWN,
   DODGE_STEP,
   DODGE_TICKS,
-  HERO_MAX_HEALTH,
   HERO_RADIUS,
   HERO_SPEED,
   TICK_RATE,
   TICK_SECONDS,
 } from "./constants";
+export { ACTION_TICKS, EARLY_PRESS_TICKS, POTION_COOLDOWN, damageHero } from "./abilities";
 export {
   Action,
-  EARLY_PRESS_TICKS,
-  GRIT_MAX,
-  POTION_COOLDOWN,
+  CIRCLE_RADIUS,
+  CIRCLE_TICKS,
+  CLASSES,
+  MEND_HEAL,
+  RESOURCE_MAX,
   SKILLS,
+  SNARE_RADIUS,
+  SNARE_TICKS,
+  STEALTH_COOLDOWN,
+  STEALTH_TICKS,
   SWING,
   TAUNT_TICKS,
-  damageHero,
+  maxHealth,
   type ActionValue,
-} from "./warrior";
+  type ClassKit,
+} from "./classes";
+export { Missile, zoneRadius, zoneTicks, type Bolt, type MissileValue, type Zone } from "./bolts";
 export {
   ARENA,
   addHero,
+  chooseClass,
   createWorld,
   hashWorld,
   heroCount,
   moveHero,
   removeHero,
+  setClass,
   step,
   type Hero,
   type HeroInput,
@@ -60,6 +70,7 @@ export {
   SHOT_RADIUS,
   SWARM_PACK,
   HEAVY_PACK,
+  PACK_POWER,
   PACK_TRIGGER_RANGE,
   PACK_TRIGGER_WALK,
   addEnemy,
@@ -93,5 +104,5 @@ export { openDoor, setDoor, useDoor } from "./doors";
 export { DropKind, TrapPhase, breakContainer, type Drop, type TrapPhaseValue } from "./loot";
 export { CONTAINER_RADIUS, TRAP_HALF, TRAP_WARN_TICKS } from "./constants";
 export { REVIVE_HEALTH, REVIVE_RANGE, REVIVE_TICKS } from "./constants";
-export { AUTO_POTION_AT, RELAXED_DAMAGE_PERCENT, REST_RANGE, REST_TICKS } from "./constants";
+export { AUTO_POTION_PERCENT, RELAXED_DAMAGE_PERCENT, REST_RANGE } from "./constants";
 export { Difficulty, outOfCombat, type DifficultyValue } from "./recovery";

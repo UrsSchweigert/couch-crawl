@@ -35,6 +35,11 @@ describe("snapshot", () => {
     const hero = { ...entity(1), kind: EntityKind.Hero, variant: undefined };
     const decoded = decodeSnapshot(encodeSnapshot({ tick: 1, ackSeq: 1, entities: [hero] }))!;
     expect(decoded.entities[0]!.aim).toBeCloseTo(Math.PI * 1.5, 2);
+    const ranger = { ...hero, id: 9, variant: 2, hidden: true };
+    const [seen] = decodeSnapshot(
+      encodeSnapshot({ tick: 1, ackSeq: 1, entities: [ranger] }),
+    )!.entities;
+    expect([seen!.id, seen!.variant, seen!.hidden]).toEqual([9, 2, true]);
     expect(
       decodeSnapshot(encodeSnapshot({ tick: 1, ackSeq: undefined, entities: [] }))!.ackSeq,
     ).toBeUndefined();

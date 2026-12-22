@@ -1,8 +1,11 @@
 /** The atlas of the room and its figures (tools/blender/render.py and pack.py). */
 import Phaser from "phaser";
+import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { VIEW_SCALE } from "./view";
 
 export const ATLAS = "atlas";
+/** A page of its own for the Cleric and the Ranger. */
+const HEROES = "heroes";
 /** Every sprite is rendered on a square canvas with its ground point at this place. */
 const ORIGIN = { x: 0.5, y: 204 / 320 };
 /** Tiles were rendered for this view scale. */
@@ -17,12 +20,30 @@ export const HERO_GLOW = 0x77747c;
 export const FIEND_GLOW = 0x4c6066;
 
 export function preloadArt(load: Phaser.Loader.LoaderPlugin): void {
-  load.atlas({
-    key: ATLAS,
-    textureURL: "assets/atlas/atlas.webp",
-    normalMap: "assets/atlas/atlas_n.webp",
-    atlasURL: "assets/atlas/atlas.json",
-  });
+  for (const key of [ATLAS, HEROES]) {
+    load.atlas({
+      key,
+      textureURL: `assets/atlas/${key}.webp`,
+      normalMap: `assets/atlas/${key}_n.webp`,
+      atlasURL: `assets/atlas/${key}.json`,
+    });
+  }
+}
+
+const FIGURES = {
+  [HeroClass.Warrior]: "warrior",
+  [HeroClass.Cleric]: "cleric",
+  [HeroClass.Ranger]: "ranger",
+} as const;
+
+/** The figure of a class and its page; the Warrior's stands in if the other did not load. */
+export function heroArt(
+  scene: Phaser.Scene,
+  heroClass: HeroClassValue,
+): { figure: (typeof FIGURES)[HeroClassValue]; page: string } {
+  const figure = FIGURES[heroClass];
+  if (figure !== "warrior" && scene.textures.exists(HEROES)) return { figure, page: HEROES };
+  return { figure: "warrior", page: ATLAS };
 }
 
 export function sprite(scene: Phaser.Scene, frame: string, x = 0, y = 0): Phaser.GameObjects.Image {

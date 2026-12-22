@@ -13,8 +13,6 @@ export interface Point {
 
 export interface PackSpot extends Point {
   kind: "swarm" | "heavy";
-  /** The exit stays shut until the guards are beaten. */
-  guard: boolean;
   /** Led by an elite of this enemy type. */
   elite?: 1 | 2 | 3;
 }
@@ -113,8 +111,8 @@ export function parseRoom(lines: readonly string[]): Room {
       solid.push(char === "#");
       if (char === "H") spawn = centre;
       else if (char === "E") exit = centre;
-      else if (char === "S") packs.push({ ...centre, kind: "swarm", guard: true });
-      else if (char === "B") packs.push({ ...centre, kind: "heavy", guard: true });
+      else if (char === "S") packs.push({ ...centre, kind: "swarm" });
+      else if (char === "B") packs.push({ ...centre, kind: "heavy" });
       else if (char !== "#" && char !== ".") throw new Error(`unknown room tile "${char}"`);
     });
   });

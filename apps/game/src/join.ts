@@ -1,8 +1,9 @@
 /**
- * The join screen of the online mode: the invite link and the name. A reload of the same tab
+ * The join screen of the online mode: the invite link, the name and the class. A reload of the same tab
  * skips it. The token that restores a hero is kept per tab and per browser; see `identity.ts`.
  */
-import { MAX_NAME_LENGTH, cleanName } from "@couch-crawl/protocol";
+import { MAX_NAME_LENGTH, cleanName, type HeroClassValue } from "@couch-crawl/protocol";
+import { mountClassChoice } from "./classPicker";
 import { connect, mountHostPanel, sessionFromAddress } from "./connect";
 import { chooseIdentity } from "./identity";
 import type { ClientNet } from "./netcode";
@@ -46,7 +47,10 @@ export async function joinFromAddress(): Promise<ClientNet> {
   const own = read(tab, tokenKey(code));
   const stored = read(browser, tokenKey(code));
   // The tab's own name on a reload: another tab may have changed the browser's since.
-  const name = own === undefined ? await askName() : (read(tab, NAME_KEY) ?? "");
+  const { name, heroClass } =
+    own === undefined
+      ? await askPlayer()
+      : { name: read(tab, NAME_KEY) ?? "", heroClass: undefined };
   // After a removal another tab presents the removed token too, and is refused with it.
   const { token, takeover } = read(browser, removedKey(code))
     ? { token: own ?? stored, takeover: false }
@@ -61,16 +65,17 @@ export async function joinFromAddress(): Promise<ClientNet> {
     if (!secondPlayer) write(browser, tokenKey(code), welcomed);
   };
   net.onRemoved = () => write(browser, removedKey(code), "1");
-  net.join(name, token, takeover);
+  net.join(name, token, takeover, heroClass);
   return net;
 }
 
-function askName(): Promise<string> {
+function askPlayer(): Promise<{ name: string; heroClass: HeroClassValue | undefined }> {
   const form = document.querySelector<HTMLFormElement>("#join")!;
   const input = form.querySelector<HTMLInputElement>("input[name=name]")!;
   const link = form.querySelector<HTMLInputElement>("input[name=link]")!;
   input.maxLength = MAX_NAME_LENGTH;
   input.value = read(browser, NAME_KEY) ?? "";
+  const chosen = mountClassChoice(form.querySelector<HTMLElement>(".classes")!);
   link.value = window.location.href;
   link.onfocus = () => link.select();
   form.hidden = false;
@@ -82,7 +87,7 @@ function askName(): Promise<string> {
       write(browser, NAME_KEY, name);
       form.hidden = true;
       input.blur();
-      resolve(name);
+      resolve({ name, heroClass: chosen() });
     };
   });
 }

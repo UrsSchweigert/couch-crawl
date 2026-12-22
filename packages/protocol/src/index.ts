@@ -5,6 +5,7 @@
 
 import { PROTOCOL_VERSION } from "./version";
 
+export * from "./classes";
 export * from "./messages";
 export * from "./snapshot";
 export * from "./transport";
@@ -39,6 +40,8 @@ export interface InputPacket {
   /** Aim direction of a mouse user. Zero vector or absent: the simulation aims. */
   aimX?: number;
   aimY?: number;
+  /** The slot of the hero the player points at, for skills that help one. */
+  target?: number;
 }
 
 export const NEUTRAL_INPUT: Readonly<InputPacket> = Object.freeze({
@@ -49,12 +52,14 @@ export const NEUTRAL_INPUT: Readonly<InputPacket> = Object.freeze({
 });
 
 const FLAG_AIM = 1 << 0;
+/** Bits 1 to 4 of the flags: the slot pointed at plus one, 0 for nobody. */
+const TARGET_SHIFT = 1;
 const ANGLE_STEPS = 0x10000;
 
 /**
  * Binary layout (little endian, 18 bytes):
  *   0  u8   protocol version
- *   1  u8   flags (bit 0: aim angle is set)
+ *   1  u8   flags (bit 0: aim angle is set, bits 1 to 4: slot pointed at plus one)
  *   2  u16  buttons
  *   4  u32  seq
  *   8  f32  stickX
@@ -69,7 +74,9 @@ export function encodeInput(packet: InputPacket): ArrayBuffer {
   const aimY = packet.aimY ?? 0;
   const hasAim = Number.isFinite(aimX) && Number.isFinite(aimY) && (aimX !== 0 || aimY !== 0);
   view.setUint8(0, PROTOCOL_VERSION);
-  view.setUint8(1, hasAim ? FLAG_AIM : 0);
+  const { target = -1 } = packet;
+  const pointed = target >= 0 && target < MAX_PLAYERS ? target + 1 : 0;
+  view.setUint8(1, (hasAim ? FLAG_AIM : 0) | (pointed << TARGET_SHIFT));
   view.setUint16(2, packet.buttons & 0xffff, true);
   view.setUint32(4, packet.seq >>> 0, true);
   view.setFloat32(8, stick.x, true);
@@ -94,6 +101,7 @@ export function decodeInput(buffer: ArrayBuffer): DecodeResult {
   if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) return { ok: false, reason: "nan" };
   const stick = clampStick(rawX, rawY);
   const hasAim = (view.getUint8(1) & FLAG_AIM) !== 0;
+  const pointed = (view.getUint8(1) >> TARGET_SHIFT) & 0xf;
   const angle = (view.getUint16(16, true) / ANGLE_STEPS) * Math.PI * 2;
   return {
     ok: true,
@@ -104,6 +112,7 @@ export function decodeInput(buffer: ArrayBuffer): DecodeResult {
       buttons: view.getUint16(2, true),
       aimX: hasAim ? Math.cos(angle) : 0,
       aimY: hasAim ? Math.sin(angle) : 0,
+      ...(pointed > 0 && pointed <= MAX_PLAYERS ? { target: pointed - 1 } : {}),
     },
   };
 }

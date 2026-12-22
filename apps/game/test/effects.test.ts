@@ -53,6 +53,14 @@ describe("watching frames", () => {
       [Action.BackOff, "backOff"],
       [Action.Taunt, "taunt"],
       [Action.Dodge, "dodge"],
+      [Action.Bolt, "bolt"],
+      [Action.Mend, "mend"],
+      [Action.HealingCircle, "circle"],
+      [Action.Flash, "flash"],
+      [Action.Shot, "shot"],
+      [Action.Volley, "volley"],
+      [Action.Snare, "snare"],
+      [Action.Stealth, "stealth"],
     ] as const;
     for (const [action, kind] of actions) {
       const heroes = [{ ...hero, action }];
@@ -64,6 +72,8 @@ describe("watching frames", () => {
   it("tells a potion from slow recovery", () => {
     expect(after({ heroes: [{ ...hero, health: 100 }] })).toEqual(["potion"]);
     expect(after({ heroes: [{ ...hero, health: 61 }] })).toEqual([]);
+    // A healing circle.
+    expect(after({ heroes: [{ ...hero, health: 64 }] })).toEqual(["soothed"]);
   });
 
   it("sees hurt, downed and revived, but no revival at a restart", () => {

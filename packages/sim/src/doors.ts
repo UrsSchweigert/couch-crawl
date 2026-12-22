@@ -64,7 +64,10 @@ export function useDoor(world: World, hero: Hero): void {
 /** Once per tick, after the heroes have moved. `pushes`: whether a hero walks towards a point. */
 export function stepDoors(world: World, pushes: (hero: Hero, to: Point) => boolean): void {
   const { room, doorsOpen, doorsHeld } = world;
-  const living = world.heroes.filter((h): h is Hero => h !== undefined && h.health > 0);
+  // Somebody in Stealth slips through and leaves them shut.
+  const living = world.heroes.filter(
+    (h): h is Hero => h !== undefined && h.health > 0 && h.stealthTicks === 0,
+  );
   room.doors.forEach((door, i) => {
     if (doorsOpen[i]) return;
     const close = living.filter((h) => near(door, h));

@@ -11,17 +11,17 @@ A world is created `relaxed` (the default, for players who are not gamers) or `n
 | | relaxed | normal |
 | --- | --- | --- |
 | Mudling / Puffcap / Boulderback damage | 3 / 5 / 9 (50%) | 6 / 10 / 18 |
-| Health out of combat | 1 every 12 ticks (5 a second) | none |
-| Potion | drinks itself at 35 health or less; Q still works | Q only |
+| Potion | drinks itself at 35 percent of health or less; Q still works | Q only |
 | Traps | 20 | 20 |
 
+- **Recovery** is the same on both and depends on the class (`warrior.md`).
 - **Out of combat:** no living enemy (spawning ones count, dying ones do not) within 400 units of the hero, centre to centre, walls ignored.
 - **Downed** heroes get neither: only a revive helps.
 - Applied after all damage of the tick (`recovery.ts`), so a hit that takes a hero to 0 is not saved by the potion. The potion's cooldown and no-waste rule are the same either way.
 
 ## Floors and doors (M1-11a)
 
-Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 12 by 10 grid of sections, each a chamber or a passage, joined by doorways, about two thirds of those next to a chamber narrowed to a wooden door one hero wide (40 units). Cells are 20 units, walls one cell, passages four. A door opens for a living hero within 50 units; a hero can shut it again (E, or a click on the leaf), and it then stays shut until the heroes leave, walk into it or use it. It does not shut on anyone. Enemies cannot open it, and a pack only appears when a hero can walk to it within 640 units. The exit, in the section furthest from the spawn, opens once its two guard packs have appeared and no enemy is within 400 units of it. The own hero carries a light radius; beyond it only braziers light the floor. A cleared floor leads to the next seed; when every hero is down the run is over (`revive.md`). Where this differs from the single room described below, this section wins.
+Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 12 by 10 grid of sections, each a chamber or a passage, joined by doorways, about two thirds of those next to a chamber narrowed to a wooden door one hero wide (40 units). Cells are 20 units, walls one cell, passages four. A door opens for a living hero within 50 units; a hero can shut it again (E, or a click on the leaf), and it then stays shut until the heroes leave, walk into it or use it. It does not shut on anyone. Enemies cannot open it, and a pack only appears when a hero can walk to it within 640 units. The exit, in the section furthest from the spawn, has open stairs from the start: whoever finds them may take them, whatever stands around (owner, 2026-12-22). There are 36 packs, 5 of them with an elite; two stand at the stairs as ordinary packs. A floor the party has left downwards is empty when it comes back. The own hero carries a light radius; beyond it only braziers light the floor. Each floor leads to the next seed; when every hero is down the run is over (`revive.md`). Where this differs from the single room described below, this section wins.
 
 ## Types
 
@@ -38,7 +38,7 @@ Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 12 by 10 
 - **Puffcap** walks closer when farther than 220, backs away at 0.75 per tick when nearer than 110, else stands. Firing creates a shot at the target's position. The shot bursts 60 ticks later (hit: distance <= 40), even if the Puffcap has died. The Puffcap shows windup for 30 ticks, then recover.
 - **Boulderback** locks its direction at windup start, then charges 8 per tick for 30 ticks and hits heroes within distance 32. The charge ends early at a wall. Then it stands dazed (recover).
 - **Back Off** on a windup or charge cancels it: state recover for 30 ticks. A shot already placed still bursts. Other hits do not interrupt.
-- All attack damage goes through `damageHero(hero, amount)`, so a dodge avoids it. Damage does not scale with hero count.
+- All attack damage goes through `damageHero(hero, amount)`, so a dodge avoids it. Damage scales with the party, see `PACK_POWER` below.
 
 ## Elites
 
@@ -48,7 +48,7 @@ The client draws it 25 percent larger, with a health bar once hurt, and with a c
 
 ## Rules
 
-- **Targets.** Only heroes with health > 0. Each enemy picks the nearest (tie: lower slot) on spawn, when its target dies or leaves, and on ticks where `(tick + id) % 30 = 0`; it switches only if the new one is more than 40 nearer. A taunted enemy (`warrior.md`) goes for the taunter instead. No target: stand still.
+- **Targets.** Only heroes with health > 0 and not in Stealth (`ranger.md`). Each enemy picks the nearest (tie: lower slot) on spawn, when its target dies or leaves, and on ticks where `(tick + id) % 30 = 0`; it switches only if the new one is more than 40 nearer. A taunted enemy (`warrior.md`) goes for the taunter instead. No target: stand still.
 - **Fairness.** At most 3 enemies may be in windup or charge against one hero; others wait at their stop distance. A Puffcap does not fire while a shot aimed for the same `targetSlot` is pending, or 8 shots exist.
 - **Timers.** A state entered on tick T with `stateTicks = N` resolves on tick T+N. Facing follows the target while walking and is fixed during windup, charge and recover.
 - **Separation.** After movement, living enemies are bucketed in a grid of 48-unit cells. Each overlapping pair (array order) moves apart by half the overlap each; equal centres split in a direction that depends on both ids (splitting along x would leave a pile on one line). An enemy overlapping a hero moves fully out; heroes are never moved (client prediction). Each enemy is corrected at most 2 units per tick, then clamped to the arena by its radius. A charging Boulderback is not moved.
@@ -69,12 +69,15 @@ The client draws it 25 percent larger, with a health bar once hurt, and with a c
 | Swarm: Mudlings / Puffcaps | 4/1 | 6/1 | 8/2 | 10/2 | 12/2 | 14/3 | 16/3 | 18/3 | 20/4 | 22/4 |
 | Heavy: Mudlings / Boulderbacks | 2/1 | 3/1 | 4/1 | 5/2 | 6/2 | 7/2 | 8/3 | 9/3 | 10/3 | 11/4 |
 | Health percent | 100 | 110 | 120 | 130 | 140 | 150 | 160 | 170 | 180 | 190 |
+| Damage percent (`PACK_POWER`) | 70 | 130 | 160 | 190 | 215 | 240 | 240 | 240 | 240 | 240 |
+
+The damage percent is set for a party of two Warriors, two Clerics and two Rangers on relaxed. Traps do not scale.
 
 ## Walls, sight and the exit
 
 - Swing, the skills and aim assist only reach enemies the hero can see.
 - An enemy that cannot see its target walks tile by tile towards it (breadth-first from the target's tile) and starts no attack.
-- The exit opens when all four packs have appeared and no enemy is left. A living hero within 32 of its centre clears the room. 300 ticks later the room starts over: packs back, heroes at the spawn with full health. This stands in for floors until there are more rooms.
+- The exit is open as soon as the run has started. A living hero within 32 of its centre clears the room. 300 ticks later the room starts over: packs back, heroes at the spawn with full health. This stands in for floors until there are more rooms.
 - When every hero is down the run is over; see `revive.md`.
 - Snapshot header flags: bit 1 exit open, bit 2 room cleared.
 
@@ -82,16 +85,19 @@ The client draws it 25 percent larger, with a health bar once hurt, and with a c
 
 | Where | Fields |
 | --- | --- |
-| Enemy (extends `Target`) | `id`, `x`, `y`, `radius`, `health`, `type` (0 = test dummy with no behaviour), `maxHealth`, `elite`, `facingX`, `facingY`, `state`, `stateTicks`, `cooldown`, `targetSlot` (-1 none), `hitMask` (slots hit by this charge), `tauntTicks`, `taunter` |
-| Shot | `id`, `x`, `y`, `fuse`, `targetSlot` |
-| World | `enemies`, `shots`, `nextId` (u16, shared by both, skips 0), `room`, `spawnPacks`, `packsSpawned`, `exitOpen`, `clearedTicks` |
+| Enemy (extends `Target`) | `id`, `x`, `y`, `radius`, `health`, `type` (0 = test dummy with no behaviour), `maxHealth`, `elite`, `facingX`, `facingY`, `state`, `stateTicks`, `cooldown`, `targetSlot` (-1 none), `hitMask` (slots hit by this charge), `tauntTicks`, `taunter`, `power` (damage percent) |
+| Shot | `id`, `x`, `y`, `fuse`, `targetSlot`, `power` |
+| Bolt, zone (of heroes) | see `packages/sim/src/bolts.ts` |
+| World | `enemies`, `shots`, `bolts`, `zones`, `nextId` (u16, shared by both, skips 0), `room`, `spawnPacks`, `packsSpawned`, `exitOpen`, `clearedTicks` |
 
 `hashWorld` includes all of these.
 
 ## Snapshot and client
 
-- Entities stay 10 bytes; protocol version goes up. Order: heroes, shots, enemies (10 + 8 + 100 = 118, exactly the limit).
+- Entities stay 10 bytes; protocol version goes up. Order: heroes, shots, circles and nets, the 16 nearest bolts, enemies by distance. 118 fit; in the fullest fights the furthest enemies are left out.
 - Enemy: `kind` Enemy, byte 8 (aim, unused by enemies) carries `type` as a raw integer, exposed as `variant`; its top bit marks an elite. `health` = `ceil(255 * health / maxHealth)`. `action` = 0 walk or stand, 1 spawning, 2 windup, 3 charge, 4 recover, 5 dying.
+- Hero: the id holds slot, class (`variant`) and Stealth (`hidden`).
+- Bolts, circles and nets: `kind` Projectile, `action` says which (`Missile`), 0 is a spore.
 - Shot: `kind` Projectile, position = landing spot, `health` = `fuse` (60 down to 1). A removed shot means the burst: play it there.
 - The client draws wedge and lane from position and facing, and fills them from the first snapshot that shows windup using the table durations.
 - **Readability.** All warnings are one red (no player has it), outlined and filling up, drawn on the floor above hero arcs and under characters; no other effect uses it. The three silhouettes differ in size and shape. White flash on damage; health bar only on a hurt Boulderback or elite; dying is a soft puff, no gore.

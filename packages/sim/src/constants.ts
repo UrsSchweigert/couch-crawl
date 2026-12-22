@@ -11,7 +11,6 @@ export const ARENA_HEIGHT = 540;
 export const HERO_RADIUS = 12;
 /** World units per second at full stick deflection. */
 export const HERO_SPEED = 180;
-export const HERO_MAX_HEALTH = 100;
 
 export const DODGE_TICKS = 12;
 export const DODGE_STEP = 8;
@@ -32,8 +31,6 @@ export const STAIR_RADIUS = 48;
 export const STAIR_GATHER = 110;
 /** A living hero this close to the middle of a door opens it. */
 export const DOOR_REACH = 50;
-/** No enemy may be left this close to the exit for it to open. */
-export const EXIT_GUARD_RANGE = 400;
 /** How far an enemy keeps from a wall, whatever its size: its way leads through cell middles. */
 export const ENEMY_WALL_RADIUS = 10;
 
@@ -56,11 +53,9 @@ export const REVIVE_TICKS = 180;
 export const REVIVE_HEALTH = 40;
 export const REVIVE_INVULNERABLE_TICKS = 120;
 
-/** Relaxed difficulty, the default (docs/specs/enemies.md). "normal" has none of this. */
+/** Relaxed difficulty, the default (docs/specs/enemies.md): percent of the enemies' damage. */
 export const RELAXED_DAMAGE_PERCENT = 50;
 /** Out of combat: no living enemy this close to the hero, walls or not. */
 export const REST_RANGE = 400;
-/** Out of combat a standing hero gets 1 health this often: 5 a second. */
-export const REST_TICKS = 12;
-/** A standing hero at or below this health drinks the potion without the key. */
-export const AUTO_POTION_AT = 35;
+/** On relaxed, at or below this percent of their health a hero drinks the potion by itself. */
+export const AUTO_POTION_PERCENT = 35;

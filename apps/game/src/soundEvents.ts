@@ -8,7 +8,7 @@ import {
   CHARGE_HIT_DISTANCE,
   EnemyState,
   EnemyType,
-  HERO_MAX_HEALTH,
+  REVIVE_HEALTH,
 } from "@couch-crawl/sim";
 import type { CueName } from "./soundClips";
 
@@ -48,10 +48,26 @@ const TEAM_GAIN = 0.35;
 
 /** Smaller gains are the slow recovery of resting, which makes no sound. */
 const HEAL_STEP = 5;
+/** A revived hero may have recovered a little before the first frame that shows it. */
+const REVIVE_SLACK = 5;
 /** A charge has hit a hero this near it; wider than the rule, as a client smooths positions. */
 const RAM_RANGE = CHARGE_HIT_DISTANCE * 2;
 
-const SKILL_ACTIONS: readonly number[] = [Action.BigSweep, Action.BackOff];
+/** What is heard of the own hero's actions. */
+const OWN_ACTIONS: Record<number, CueName> = {
+  [Action.Swing]: "swing",
+  [Action.BigSweep]: "skill",
+  [Action.BackOff]: "skill",
+  [Action.Dodge]: "dodge",
+  [Action.Bolt]: "bolt",
+  [Action.Mend]: "mend",
+  [Action.HealingCircle]: "circle",
+  [Action.Flash]: "flash",
+  [Action.Shot]: "shot",
+  [Action.Volley]: "volley",
+  [Action.Snare]: "snare",
+  [Action.Stealth]: "stealth",
+};
 
 export class SoundWatcher {
   private last: SoundFrame | undefined;
@@ -69,10 +85,10 @@ export class SoundWatcher {
     };
     if (!before || before.floor !== frame.floor || before.ownSlot !== frame.ownSlot) return [];
 
-    // One cue per sound and fiend voice, as near as the nearest.
+    // One cue per sound and fiend voice, as near as the nearest; one per Warrior who taunts.
     const cues = new Map<string, Cue>();
-    const cue = (name: CueName, gain = 1, fiend?: number): void => {
-      const key = `${name} ${fiend ?? ""}`;
+    const cue = (name: CueName, gain = 1, fiend?: number, slot?: number): void => {
+      const key = `${name} ${fiend ?? ""} ${slot ?? ""}`;
       if (gain <= (cues.get(key)?.gain ?? 0)) return;
       cues.set(key, fiend === undefined ? { name, gain } : { name, gain, fiend });
     };
@@ -90,17 +106,15 @@ export class SoundWatcher {
       // A new floor or restart raises the fallen to full health; a revive does not. Online
       // the teammates arrive later than the floor, so the health is what tells them apart.
       else if (was.health === 0 && hero.health > 0) {
-        if (hero.health < HERO_MAX_HEALTH) cue("revived", team);
+        if (hero.health <= REVIVE_HEALTH + REVIVE_SLACK) cue("revived", team);
       } else if (mine && hero.health < was.health) cue("hurt");
       else if (mine && was.health > 0 && hero.health >= was.health + HEAL_STEP) cue("heal");
 
       if (hero.action === was.action) continue;
       // The party hears who has called the fiends over.
-      if (hero.action === Action.Taunt) cue("taunt", mine ? 1 : near(hero));
-      if (!mine) continue;
-      if (hero.action === Action.Swing) cue("swing");
-      else if (hero.action === Action.Dodge) cue("dodge");
-      else if (SKILL_ACTIONS.includes(hero.action)) cue("skill");
+      if (hero.action === Action.Taunt) cue("taunt", mine ? 1 : near(hero), undefined, hero.slot);
+      const sound = mine ? OWN_ACTIONS[hero.action] : undefined;
+      if (sound) cue(sound);
     }
 
     // An enemy that is merely gone may only have left the view radius of the server, so a

@@ -1,8 +1,9 @@
-import { Button } from "@couch-crawl/protocol";
+import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
   ARENA,
-  AUTO_POTION_AT,
+  AUTO_POTION_PERCENT,
+  CLASSES,
   POTION_COOLDOWN,
   REST_RANGE,
   addEnemy,
@@ -15,9 +16,11 @@ import {
   type World,
 } from "../src/index";
 
-function setup(health: number, difficulty?: DifficultyValue) {
+const { Warrior, Cleric, Ranger } = HeroClass;
+
+function setup(health: number, heroClass: HeroClassValue = Warrior, difficulty?: DifficultyValue) {
   const world = createWorld(5, ARENA, difficulty);
-  const hero = world.heroes[addHero(world)]!;
+  const hero = world.heroes[addHero(world, 0, heroClass)]!;
   Object.assign(hero, { x: 100, y: 270, health });
   return { world, hero };
 }
@@ -27,48 +30,55 @@ function run(world: World, ticks: number, buttons = 0): void {
   for (let i = 0; i < ticks; i++) step(world, new Map([[0, input]]));
 }
 
+describe("recovery by class", () => {
+  it.each([Warrior, Cleric, Ranger])("of class %i at rest and in a fight", (heroClass) => {
+    const { restTicks, fightTicks, maxHealth } = CLASSES[heroClass];
+    // Well above the potion, and for less than it takes to be whole again.
+    const health = Math.ceil(maxHealth * 0.5);
+    const { world, hero } = setup(health, heroClass, "normal");
+    run(world, 120);
+    expect(hero.health).toBe(health + 120 / restTicks);
+    const enemy = dummyEnemy(1, hero.x + REST_RANGE, hero.y);
+    world.enemies.push(enemy);
+    hero.health = health;
+    run(world, 120);
+    expect(hero.health).toBe(health + (fightTicks ? 120 / fightTicks : 0));
+    enemy.health = 0;
+    run(world, 3600 * 3);
+    expect(hero.health).toBe(maxHealth);
+  });
+
+  it("is slow for the Warrior, quick for the Cleric, and in between for the Ranger", () => {
+    const rest = (c: HeroClassValue): number => CLASSES[c].restTicks;
+    const most = (c: HeroClassValue): number => CLASSES[c].maxHealth;
+    expect(rest(Cleric)).toBeLessThan(rest(Ranger));
+    expect(rest(Ranger)).toBeLessThan(rest(Warrior));
+    expect(most(Cleric)).toBeLessThan(most(Ranger));
+    expect(most(Ranger)).toBeLessThan(most(Warrior));
+  });
+});
+
 describe("relaxed difficulty", () => {
   it("is the default", () => {
     expect(createWorld(1).difficulty).toBe("relaxed");
   });
 
-  it.each([
-    ["relaxed", 97],
-    ["normal", 94],
-  ] as const)("a Mudling swipe on %s leaves %i health", (difficulty, left) => {
-    const { world, hero } = setup(100, difficulty);
+  it.each(["relaxed", "normal"] as const)("takes half the damage: %s", (difficulty) => {
+    const { world, hero } = setup(180, Warrior, difficulty);
     addEnemy(world, 1, hero.x + 28, hero.y);
     run(world, 110);
-    expect(hero.health).toBe(left);
+    expect(hero.health).toBe(difficulty === "relaxed" ? 177 : 174);
   });
 
-  it("gives 5 health a second out of combat, up to full", () => {
-    const { world, hero } = setup(50);
-    run(world, 60);
-    expect(hero.health).toBe(55);
-    run(world, 900);
-    expect(hero.health).toBe(100);
-  });
-
-  it("gives nothing with a living enemy within range, and again once it is dead", () => {
-    const { world, hero } = setup(50);
-    const enemy = dummyEnemy(1, hero.x + REST_RANGE, hero.y);
-    world.enemies.push(enemy);
-    run(world, 120);
-    expect(hero.health).toBe(50);
-    enemy.health = 0;
-    run(world, 60);
-    expect(hero.health).toBe(55);
-  });
-
-  it("drinks the potion at the threshold, once per cooldown", () => {
-    const { world, hero } = setup(AUTO_POTION_AT + 1);
+  it("drinks the potion at a share of the class's health, once per cooldown", () => {
+    const at = (180 * AUTO_POTION_PERCENT) / 100;
+    const { world, hero } = setup(at + 1);
     world.enemies.push(dummyEnemy(1, hero.x + 200, hero.y));
     run(world, 1);
-    expect(hero.health).toBe(AUTO_POTION_AT + 1);
-    hero.health = AUTO_POTION_AT;
+    expect(hero.health).toBe(at + 1);
+    hero.health = at;
     run(world, 1);
-    expect([hero.health, hero.potionCooldown]).toEqual([75, POTION_COOLDOWN]);
+    expect([hero.health, hero.potionCooldown]).toEqual([at + 40, POTION_COOLDOWN]);
     hero.health = 10;
     run(world, 1);
     expect(hero.health).toBe(10);
@@ -80,9 +90,9 @@ describe("relaxed difficulty", () => {
     expect([hero.health, hero.potionCooldown]).toEqual([0, 0]);
   });
 
-  it("does none of it on normal", () => {
-    const { world, hero } = setup(AUTO_POTION_AT, "normal");
-    run(world, 600);
-    expect([hero.health, hero.potionCooldown]).toEqual([AUTO_POTION_AT, 0]);
+  it("alone has the potion that drinks itself", () => {
+    const { world, hero } = setup(20, Warrior, "normal");
+    run(world, 59);
+    expect(hero.potionCooldown).toBe(0);
   });
 });

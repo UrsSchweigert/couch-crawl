@@ -3,7 +3,8 @@
  * (slashes, rings, claw marks), in fixed pools. No Phaser, so it is tested in Node.
  * None of it may use the red of the warnings (enemyView.ts).
  */
-import { EnemyType, SKILLS, SWING } from "@couch-crawl/sim";
+import { HeroClass } from "@couch-crawl/protocol";
+import { CLASSES, EnemyType, SKILLS, SWING } from "@couch-crawl/sim";
 import type { Effect } from "./effectsEvents";
 
 export const MAX_PARTICLES = 420;
@@ -70,6 +71,8 @@ export const COLORS = {
   boulderback: 0x5a62c8,
   crystal: 0x7ff0ff,
   bone: 0xe8dfc4,
+  light: 0x8fd0ff,
+  shade: 0x8a6ad0,
 } as const;
 
 /** Others' slashes and rings are faint so the own one reads (warrior.md). */
@@ -297,7 +300,62 @@ export class EffectStore {
           ring: 6,
         });
         break;
+      case "bolt":
+        this.debris(e, "star", COLORS.light, 2, 9, 50);
+        break;
+      case "shot":
+      case "volley":
+        this.burst(e, {
+          sprite: "puff",
+          tint: COLORS.white,
+          count: e.kind === "volley" ? 6 : 2,
+          speed: 90,
+          up: 8,
+          gravity: 0,
+          life: 0.2,
+          from: 5,
+          to: 11,
+          z: 44,
+          ring: 14,
+          angle: e.angle,
+          half: e.kind === "volley" ? 0.5 : 0.2,
+          alpha: 0.6,
+        });
+        break;
+      case "mend":
+      case "circle":
+        this.rise(e, "star", COLORS.heal, 4, 12);
+        break;
+      case "flash": {
+        const { range } = CLASSES[HeroClass.Cleric].skills[2];
+        this.shape(e, "wave", range, Math.PI, 0, COLORS.light, 0.35);
+        this.shape(e, "ring", range * 0.6, Math.PI, 0, COLORS.white, 0.3);
+        this.debris(e, "star", COLORS.white, 9, 16, 40);
+        break;
+      }
+      case "snare":
+        this.dust(e, 3, 50, 18);
+        break;
+      case "stealth":
+        this.burst(e, {
+          sprite: "puff",
+          tint: COLORS.shade,
+          count: 10,
+          speed: 40,
+          up: 40,
+          gravity: 0,
+          life: 0.6,
+          from: 14,
+          to: 34,
+          z: 20,
+          alpha: 0.7,
+        });
+        break;
+      case "soothed":
+        this.rise(e, "plus", COLORS.heal, 1, 14);
+        break;
       case "potion":
+        this.shape(e, "ring", 38, Math.PI, 0, COLORS.heal, 0.5);
         this.rise(e, "plus", COLORS.heal, 6, 14);
         this.rise(e, "bead", COLORS.white, 4, 10);
         break;

@@ -24,7 +24,18 @@
     "cleared": { "use": "floor cleared", "maxSeconds": 1.2 },
     "over": { "use": "the party is down", "maxSeconds": 1.4 },
     "roar": { "use": "a Boulderback charges", "maxSeconds": 0.8 },
-    "taunt": { "use": "a Warrior taunts, own or near", "maxSeconds": 0.6 }
+    "taunt": {
+      "use": "a Warrior taunts, own or near, until the clips are loaded",
+      "maxSeconds": 0.6
+    },
+    "bolt": { "use": "own bolt of light", "maxSeconds": 0.3 },
+    "mend": { "use": "own Mend", "maxSeconds": 0.5 },
+    "circle": { "use": "own healing circle", "maxSeconds": 0.8 },
+    "flash": { "use": "own Flash", "maxSeconds": 0.4 },
+    "shot": { "use": "own arrow", "maxSeconds": 0.3 },
+    "volley": { "use": "own Volley", "maxSeconds": 0.4 },
+    "snare": { "use": "own snare", "maxSeconds": 0.5 },
+    "stealth": { "use": "own Stealth", "maxSeconds": 0.6 }
   },
   "clips": "apps/game/public/assets/sfx/README.md"
 }

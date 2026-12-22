@@ -133,14 +133,21 @@ export interface HeroNow {
   heading?: number;
 }
 
+/** These are no blow and move no weapon. */
+const QUIET: readonly number[] = [Action.None, Action.Dodge, Action.Taunt, Action.Stealth];
+
 /**
  * A Swing hits the moment it is pressed, so the picture pulls back for two screen frames only
  * and strikes. The sweep turns once round. A running hero faces where they run, a standing or striking one where they aim.
  */
-export function heroPose(memory: HeroMemory, hero: HeroNow, now: number): Pose {
-  const step = walk(memory, "warrior", hero.x, hero.y, now);
-  const strikes = hero.action !== Action.None && hero.action !== Action.Dodge;
-  if (strikes && hero.action !== Action.Taunt && hero.action !== memory.action) {
+export function heroPose(
+  memory: HeroMemory,
+  hero: HeroNow,
+  now: number,
+  figure: "warrior" | "cleric" | "ranger" = "warrior",
+): Pose {
+  const step = walk(memory, figure, hero.x, hero.y, now);
+  if (!QUIET.includes(hero.action) && hero.action !== memory.action) {
     memory.struckAt = now;
   }
   memory.action = hero.action;
@@ -148,7 +155,7 @@ export function heroPose(memory: HeroMemory, hero: HeroNow, now: number): Pose {
 
   if (hero.health <= 0) {
     memory.downAt ??= now;
-    const index = Math.min(Math.floor((now - memory.downAt) / FALL_MS), CLIPS.warrior.down - 1);
+    const index = Math.min(Math.floor((now - memory.downAt) / FALL_MS), CLIPS[figure].down - 1);
     return { clip: "down", direction: memory.direction, index };
   }
   memory.downAt = undefined;
@@ -169,7 +176,7 @@ export function heroPose(memory: HeroMemory, hero: HeroNow, now: number): Pose {
     return { clip: "run", direction: memory.direction, index: step };
   }
   memory.direction = hero.aim;
-  const index = (Math.floor(now / IDLE_MS) + hero.slot) % CLIPS.warrior.idle;
+  const index = (Math.floor(now / IDLE_MS) + hero.slot) % CLIPS[figure].idle;
   return { clip: "idle", direction: hero.aim, index };
 }
 

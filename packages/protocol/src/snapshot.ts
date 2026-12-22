@@ -11,6 +11,9 @@
  * Entity (10 bytes):
  *   0 u8 kind (low 3 bits), bit 3: a hero who wants to take the stairs, and action (high 4 bits: what a hero is doing, 0 for nothing)
  *   1 u16 id   3 u16 x   5 u16 y   7 u8 facing   8 u8 aim (enemies: their type, bit 7: an elite)   9 u8 health
+ * A hero's id holds the slot in bits 0 to 3, the class in bits 4 to 7 and Stealth in bit 8. The
+ * action of a projectile says what it is (`Missile` in packages/sim): spore, light, arrow, circle
+ * or net; its facing is the way it flies.
  * Positions are in eighths of a world unit, angles in 1/256 of a turn.
  */
 import { PROTOCOL_VERSION } from "./version";
@@ -37,13 +40,18 @@ export interface SnapshotEntity {
   /** Radians. */
   facing: number;
   aim: number;
-  /** Heroes: points. Enemies: 0 to 255 of their maximum. Shots: ticks until the burst. */
+  /**
+   * Heroes: points. Enemies: 0 to 255 of their maximum. Spores: ticks until the burst. Circles
+   * and nets: 0 to 255 of their time.
+   */
   health: number;
   action: number;
   /** Heroes only: has asked to take the stairs. */
   ready?: boolean;
-  /** Enemies only: their type. */
+  /** Enemies: their type. Heroes: their class. */
   variant?: number;
+  /** Heroes only: in Stealth. */
+  hidden?: boolean;
   elite?: boolean;
 }
 
@@ -63,6 +71,7 @@ const FLAG_CLEARED = 1 << 2;
 const FLAG_UP = 1 << 3;
 const READY = 1 << 3;
 const ELITE = 1 << 7;
+const HIDDEN = 1 << 8;
 const TURN = Math.PI * 2;
 
 const fixed = (v: number): number =>
@@ -89,7 +98,11 @@ export function encodeSnapshot(snapshot: Snapshot): Uint8Array {
     const e = snapshot.entities[i]!;
     const at = SNAPSHOT_HEADER_BYTES + i * SNAPSHOT_ENTITY_BYTES;
     view.setUint8(at, e.kind | (e.ready ? READY : 0) | (e.action << 4));
-    view.setUint16(at + 1, e.id, true);
+    const id =
+      e.kind === EntityKind.Hero
+        ? (e.id & 0xf) | ((e.variant ?? 0) << 4) | (e.hidden ? HIDDEN : 0)
+        : e.id;
+    view.setUint16(at + 1, id, true);
     view.setUint16(at + 3, fixed(e.x), true);
     view.setUint16(at + 5, fixed(e.y), true);
     view.setUint8(at + 7, angle(e.facing));
@@ -114,15 +127,19 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
     const at = SNAPSHOT_HEADER_BYTES + i * SNAPSHOT_ENTITY_BYTES;
     const kind = view.getUint8(at) & 0x07;
     if (kind > EntityKind.Projectile) return undefined;
+    const id = view.getUint16(at + 1, true);
+    const hero = kind === EntityKind.Hero;
     entities.push({
       kind: kind as EntityKindValue,
-      id: view.getUint16(at + 1, true),
+      id: hero ? id & 0xf : id,
       x: view.getUint16(at + 3, true) / 8,
       y: view.getUint16(at + 5, true) / 8,
       facing: (view.getUint8(at + 7) / 256) * TURN,
       aim: kind === EntityKind.Enemy ? 0 : (view.getUint8(at + 8) / 256) * TURN,
       ...(kind === EntityKind.Enemy ? { variant: view.getUint8(at + 8) & ~ELITE } : {}),
       ...(kind === EntityKind.Enemy && view.getUint8(at + 8) & ELITE ? { elite: true } : {}),
+      ...(hero ? { variant: (id >> 4) & 0xf } : {}),
+      ...(hero && id & HIDDEN ? { hidden: true } : {}),
       health: view.getUint8(at + 9),
       action: view.getUint8(at) >> 4,
       ...(view.getUint8(at) & READY ? { ready: true } : {}),

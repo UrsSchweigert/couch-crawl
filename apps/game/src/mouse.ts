@@ -3,13 +3,13 @@
  * click to use a skill at the pointer. It only produces the same input a keyboard would, so
  * the simulation and the server know nothing about it. No Phaser, so it is tested in Node.
  */
-import { Button } from "@couch-crawl/protocol";
+import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
+  CLASSES,
   DOOR_REACH,
   EARLY_PRESS_TICKS,
   HERO_RADIUS,
   HeroWays,
-  SWING,
   collide,
   lineOfSight,
   type HeroInput,
@@ -34,6 +34,20 @@ export interface Target extends Point {
   radius: number;
 }
 
+/** Another hero, who can be pointed at: `id` is the slot. */
+export interface Friend extends Target {
+  hurt: boolean;
+}
+
+/** The skills that go where the pointer is; the others go all round or find somebody. */
+const AIMED: Record<HeroClassValue, number> = {
+  [HeroClass.Warrior]: Button.Skill1 | Button.Skill2,
+  [HeroClass.Cleric]: 0,
+  [HeroClass.Ranger]: Button.Skill1 | Button.Skill2,
+};
+/** How much nearer than its range a clicked enemy is shot at: it may step back. */
+const SHOT_SLACK = 20;
+
 /** A click this close to an enemy's edge means the enemy, in world units. */
 const PICK_MARGIN = 16;
 /** And this close to a door's leaf means the door. */
@@ -42,7 +56,7 @@ const DOOR_MARGIN = 10;
 const ARRIVED = 5;
 /** A click is sent for this many ticks, so that one lost packet does not swallow it. */
 export const CAST_TICKS = 4;
-/** Keys 1 and 2 aim at the pointer if it moved within this many ticks, else by themselves. */
+/** Attack and aimed skill keys aim at the pointer if it moved within this many ticks, else by themselves. */
 export const POINTER_FRESH_TICKS = 180;
 /** A walking hero who has not moved for this long has run into something. */
 const STUCK_TICKS = 30;
@@ -61,11 +75,18 @@ export class MouseControl {
   private readonly ways = new HeroWays();
   private leftDown = false;
   private pointer: Point = { x: 0, y: 0 };
+  /** The pointer at chest height, where a figure is pointed at. */
+  private pointerBody: Point = { x: 0, y: 0 };
+  private heroClass: HeroClassValue = HeroClass.Warrior;
+  private hidden = false;
   private fresh = 0;
   private casting = 0;
   /** A skill pressed during a swing waits in the simulation; it keeps its aim as long. */
   private castAim = 0;
   private castAt: Point = { x: 0, y: 0 };
+  private castSkill: number = Button.Skill1;
+  /** The friend a click meant. */
+  private castFriend: number | undefined;
   private stuck = 0;
   private hero: Point | undefined;
   /** The skill of the right button: the last one used from the keys. */
@@ -76,15 +97,24 @@ export class MouseControl {
     return SKILLS.indexOf(this.skill as (typeof SKILLS)[number]);
   }
 
+  /** The own hero's class, and whether it is in Stealth, which ends the attack under way. */
+  as(heroClass: HeroClassValue, hidden: boolean): void {
+    if (hidden && !this.hidden) this.target = undefined;
+    this.heroClass = heroClass;
+    this.hidden = hidden;
+  }
+
   /** The pointer is at this world position. */
-  move(at: Point): void {
+  move(at: Point, body: Point = at): void {
     this.pointer = at;
+    this.pointerBody = body;
     this.fresh = POINTER_FRESH_TICKS;
   }
 
   /** The world under a resting pointer changes as the camera moves. */
-  track(at: Point): void {
+  track(at: Point, body: Point = at): void {
     this.pointer = at;
+    this.pointerBody = body;
   }
 
   /** `body`: where the click lands at chest height, which is what one aims at on a figure. */
@@ -94,10 +124,17 @@ export class MouseControl {
     body: Point = at,
     doors: readonly DoorTarget[] = [],
     hero?: Point,
+    friends: readonly Friend[] = [],
   ): void {
-    this.move(at);
-    this.leftDown = true;
+    this.move(at, body);
     const hit = pick(body, enemies) ?? pick(at, enemies);
+    const friend = hit ? undefined : (pick(body, friends) ?? pick(at, friends));
+    // A Cleric's click on somebody hurt heals them; the walk or attack under way goes on.
+    if (this.heroClass === HeroClass.Cleric && friend?.hurt) {
+      this.cast(Button.Skill1, at, friend.id);
+      return;
+    }
+    this.leftDown = true;
     this.target = hit?.id;
     this.destination = hit ? undefined : at;
     this.door = undefined;
@@ -119,12 +156,18 @@ export class MouseControl {
     this.leftDown = false;
   }
 
-  rightPress(at: Point): void {
-    this.move(at);
+  rightPress(at: Point, body: Point = at, friends: readonly Friend[] = []): void {
+    this.move(at, body);
+    this.cast(this.skill, at, (pick(body, friends) ?? pick(at, friends))?.id);
+  }
+
+  private cast(skill: number, at: Point, friend: number | undefined): void {
+    this.castSkill = skill;
     this.casting = CAST_TICKS;
-    // A Taunt goes all round: a swing under way keeps its aim.
-    this.castAim = this.skill === Button.Skill3 ? 0 : EARLY_PRESS_TICKS;
+    // What goes all round, like a Taunt, leaves an attack under way its aim.
+    this.castAim = AIMED[this.heroClass] & skill ? EARLY_PRESS_TICKS : 0;
     this.castAt = at;
+    this.castFriend = friend;
   }
 
   stop(): void {
@@ -138,7 +181,13 @@ export class MouseControl {
   }
 
   /** Once per simulation tick: what the hero does, keys and mouse together. */
-  input(keys: HeroInput, hero: Point, enemies: readonly Target[], room: Room): HeroInput {
+  input(
+    keys: HeroInput,
+    hero: Point,
+    enemies: readonly Target[],
+    room: Room,
+    friends: readonly Friend[] = [],
+  ): HeroInput {
     const moved = this.hero ? Math.hypot(hero.x - this.hero.x, hero.y - this.hero.y) : 0;
     this.stuck = moved < 0.5 ? this.stuck + 1 : 0;
     this.hero = { x: hero.x, y: hero.y };
@@ -165,7 +214,8 @@ export class MouseControl {
     const enemy = enemies.find((e) => e.id === this.target);
     if (this.target !== undefined && !enemy) this.target = undefined;
     if (enemy) {
-      const reach = SWING.range + enemy.radius - 4;
+      const { attack, ranged } = CLASSES[this.heroClass];
+      const reach = attack.range + (ranged ? -SHOT_SLACK : enemy.radius - 4);
       if (
         Math.hypot(enemy.x - hero.x, enemy.y - hero.y) <= reach &&
         lineOfSight(room, hero, enemy)
@@ -193,14 +243,21 @@ export class MouseControl {
       input.buttons |= Button.Use;
     }
 
+    // Whom a skill that helps should go to; the simulation chooses if nobody is pointed at.
+    let friend: number | undefined;
+    if (this.fresh > 0) {
+      friend = (pick(this.pointerBody, friends) ?? pick(this.pointer, friends))?.id;
+    }
     if (this.casting > 0) {
       this.casting--;
-      input.buttons |= this.skill;
+      input.buttons |= this.castSkill;
+      friend = this.castFriend;
     }
+    if (friend !== undefined) input.target = friend;
     if (this.castAim > 0) {
       this.castAim--;
       aimAt = this.castAt;
-    } else if (this.fresh > 0 && keys.buttons & (Button.Attack | Button.Skill1 | Button.Skill2)) {
+    } else if (this.fresh > 0 && keys.buttons & (Button.Attack | AIMED[this.heroClass])) {
       aimAt = this.pointer;
     }
     if (aimAt) {
@@ -223,9 +280,9 @@ function toLeaf(at: Point, { leaf: { hinge, end } }: DoorTarget): number {
   return Math.hypot(at.x - hinge.x - t * dx, at.y - hinge.y - t * dy);
 }
 
-/** The nearest enemy the click means, if any. */
-function pick(at: Point, enemies: readonly Target[]): Target | undefined {
-  let best: Target | undefined;
+/** The nearest figure the click means, if any. */
+function pick<T extends Target>(at: Point, enemies: readonly T[]): T | undefined {
+  let best: T | undefined;
   let gap = PICK_MARGIN;
   for (const enemy of enemies) {
     const edge = Math.hypot(enemy.x - at.x, enemy.y - at.y) - enemy.radius;

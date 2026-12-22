@@ -1,4 +1,5 @@
 /** Reliable messages between the game server and its peers, sent as JSON text. */
+import { isHeroClass, type HeroClassValue } from "./classes";
 import { PROTOCOL_VERSION } from "./version";
 
 export const MAX_NAME_LENGTH = 16;
@@ -50,9 +51,12 @@ export type Refusal = (typeof REFUSALS)[number];
 
 /** What a player's HUD needs about the own hero; ticks are server ticks. */
 export interface SelfState {
-  grit: number;
+  /** Grit, Mana or Focus, by class. */
+  resource: number;
   /** When skills 1 to 3, the potion and the dodge are ready. */
   ready: [number, number, number, number, number];
+  /** When Stealth ends; 0 when not in it. */
+  stealthUntil: number;
 }
 
 export type ServerMessage =
@@ -89,6 +93,14 @@ export interface JoinMessage {
   token?: string;
   /** No open tab owns the token, so it may replace a connection still using it. */
   takeover?: boolean;
+  /** Without one the server gives the class of the slot. */
+  heroClass?: HeroClassValue;
+}
+
+/** A player wants another class; the server grants it on the surface. */
+export interface ClassMessage {
+  type: "class";
+  heroClass: HeroClassValue;
 }
 
 /**
@@ -104,7 +116,9 @@ export function cleanName(name: string): string {
   return [...cleaned].slice(0, MAX_NAME_LENGTH).join("").trim();
 }
 
-export function encodeMessage(message: ServerMessage | JoinMessage | AdminMessage): string {
+export function encodeMessage(
+  message: ServerMessage | JoinMessage | ClassMessage | AdminMessage,
+): string {
   return JSON.stringify(message);
 }
 
@@ -150,16 +164,30 @@ export function decodeJoinMessage(text: string): JoinMessage | undefined {
     name: cleanName(m.name),
     ...(typeof m.token === "string" ? { token: m.token } : {}),
     ...(m.takeover === true ? { takeover: true } : {}),
+    ...(isHeroClass(m.heroClass) ? { heroClass: m.heroClass } : {}),
   };
 }
 
-export function joinMessage(name: string, token?: string, takeover?: boolean): JoinMessage {
+/** Returns undefined for anything that is not a well-formed wish for a class. */
+export function decodeClassMessage(text: string): ClassMessage | undefined {
+  const m = parseObject(text);
+  if (m?.type !== "class" || !isHeroClass(m.heroClass)) return undefined;
+  return { type: "class", heroClass: m.heroClass };
+}
+
+export function joinMessage(
+  name: string,
+  token?: string,
+  takeover?: boolean,
+  heroClass?: HeroClassValue,
+): JoinMessage {
   return {
     type: "join",
     version: PROTOCOL_VERSION,
     name,
     ...(token === undefined ? {} : { token }),
     ...(takeover ? { takeover } : {}),
+    ...(heroClass === undefined ? {} : { heroClass }),
   };
 }
 
@@ -218,10 +246,11 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "explored", seed: seed as number, all, runs: runs as number[] };
   }
   if (m.type === "self") {
-    const { grit, ready } = m;
-    if (typeof grit !== "number" || !Array.isArray(ready) || ready.length !== 5) return undefined;
+    const { resource, ready, stealthUntil } = m;
+    if (typeof resource !== "number" || typeof stealthUntil !== "number") return undefined;
+    if (!Array.isArray(ready) || ready.length !== 5) return undefined;
     if (!ready.every((tick) => typeof tick === "number")) return undefined;
-    return { type: "self", grit, ready: ready as SelfState["ready"] };
+    return { type: "self", resource, ready: ready as SelfState["ready"], stealthUntil };
   }
   if (m.type === "state" && typeof m.locked === "boolean") {
     const phase = (["lobby", "running", "paused", "over", "ended"] as const).find(

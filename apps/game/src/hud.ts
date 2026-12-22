@@ -1,20 +1,15 @@
-/** The own hero's health, Grit, skills and potion along the bottom of the game window. */
+/** The own hero's health, class resource, skills and potion along the bottom of the game window. */
 import Phaser from "phaser";
-import { GRIT_MAX, HERO_MAX_HEALTH } from "@couch-crawl/sim";
-import { hudSlots } from "./hudState";
+import { CLASSES, RESOURCE_MAX } from "@couch-crawl/sim";
+import { LOOKS, hudSlots, type SlotState } from "./hudState";
 
 const SLOT = 72;
 const GAP = 8;
 const BAR_WIDTH = 5 * SLOT + 4 * GAP;
 const BAR_HEIGHT = 18;
 
-/** The bar of a class resource (owner, 2026-12-22): Grit is yellow, Mana blue. */
-export const RESOURCE_COLORS = { grit: 0xf2c21b, mana: 0x2f7bff } as const;
-
-export interface OwnState {
+export interface OwnState extends SlotState {
   health: number;
-  grit: number;
-  ready: readonly number[];
   /** The skill on the right mouse button, 0 to 2. */
   right: number;
 }
@@ -22,7 +17,7 @@ export interface OwnState {
 export class Hud {
   private readonly shapes: Phaser.GameObjects.Graphics;
   private readonly health: Phaser.GameObjects.Text;
-  private readonly grit: Phaser.GameObjects.Text;
+  private readonly resource: Phaser.GameObjects.Text;
   private readonly slots: Array<{
     label: Phaser.GameObjects.Text;
     time: Phaser.GameObjects.Text;
@@ -48,7 +43,7 @@ export class Hud {
         .setScrollFactor(0)
         .setDepth(depth + 1);
     this.health = text(width / 2, this.top + BAR_HEIGHT / 2, 13);
-    this.grit = text(width / 2, this.top + BAR_HEIGHT * 1.5 + GAP, 13);
+    this.resource = text(width / 2, this.top + BAR_HEIGHT * 1.5 + GAP, 13);
     for (let i = 0; i < 5; i++) {
       const x = this.left + i * (SLOT + GAP) + SLOT / 2;
       const y = this.top + 2 * BAR_HEIGHT + 2 * GAP + SLOT / 2;
@@ -64,7 +59,7 @@ export class Hud {
   draw(state: OwnState | undefined): void {
     const g = this.shapes;
     g.clear();
-    const texts = [this.health, this.grit, ...this.slots.flatMap((s) => [s.label, s.time])];
+    const texts = [this.health, this.resource, ...this.slots.flatMap((s) => [s.label, s.time])];
     for (const t of texts) t.setVisible(state !== undefined);
     if (!state) return;
     const bar = (y: number, share: number, color: number): void => {
@@ -73,20 +68,27 @@ export class Hud {
       g.fillStyle(color, 1);
       g.fillRect(this.left, y, BAR_WIDTH * Math.min(Math.max(share, 0), 1), BAR_HEIGHT);
     };
-    const low = state.health <= HERO_MAX_HEALTH / 3;
-    bar(this.top, state.health / HERO_MAX_HEALTH, low ? 0xc23b3b : 0x3f9b3a);
-    bar(this.top + BAR_HEIGHT + GAP, state.grit / GRIT_MAX, RESOURCE_COLORS.grit);
-    this.health.setText(`health ${state.health}`);
-    this.grit.setText(`grit ${state.grit}`);
+    const most = CLASSES[state.heroClass].maxHealth;
+    const { name, color } = LOOKS[state.heroClass];
+    const low = state.health <= most / 3;
+    bar(this.top, state.health / most, low ? 0xc23b3b : 0x3f9b3a);
+    bar(this.top + BAR_HEIGHT + GAP, state.resource / RESOURCE_MAX, color);
+    this.health.setText(`${name}  health ${state.health} / ${most}`);
+    this.resource.setText(`${LOOKS[state.heroClass].resource} ${state.resource}`);
 
     const top = this.top + 2 * (BAR_HEIGHT + GAP);
-    hudSlots(state.grit, state.ready).forEach((slot, i) => {
+    hudSlots(state).forEach((slot, i) => {
       const x = this.left + i * (SLOT + GAP);
       g.fillStyle(slot.starved ? 0x3a2020 : 0x1a1a28, 0.9);
       g.fillRect(x, top, SLOT, SLOT);
       // The shade drains from the top as the cooldown runs.
       g.fillStyle(0x6a6a8a, 0.55);
       g.fillRect(x, top + SLOT * (1 - slot.cooling), SLOT, SLOT * slot.cooling);
+      // And what is going on runs out the same way, in the colour of the class.
+      if (slot.active > 0) {
+        g.fillStyle(color, 0.6);
+        g.fillRect(x, top + SLOT * (1 - slot.active), SLOT, SLOT * slot.active);
+      }
       const usable = slot.cooling === 0 && !slot.starved;
       g.lineStyle(2, usable ? 0xffffff : 0x55557a, 1);
       g.strokeRect(x, top, SLOT, SLOT);

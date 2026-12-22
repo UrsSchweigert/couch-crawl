@@ -9,6 +9,7 @@ import {
   addEnemy,
   addHero,
   createWorld,
+  dummyEnemy,
   hashWorld,
   step,
   type Enemy,
@@ -24,7 +25,7 @@ function setup(heroes: Array<[number, number]> = [[300, 270]]) {
   const world = createWorld(5, ARENA, "normal");
   const list = heroes.map(([x, y], slot) => {
     addHero(world, slot);
-    return Object.assign(world.heroes[slot]!, { x, y });
+    return Object.assign(world.heroes[slot]!, { x, y, health: 100 });
   });
   /** An enemy that is already done spawning. */
   const enemy = (type: 1 | 2 | 3, x: number, y: number): Enemy =>
@@ -94,7 +95,8 @@ describe("Puffcap", () => {
     const at = world.shots.filter((s) => s.targetSlot === 0);
     expect(at).toHaveLength(1);
     world.shots = at;
-    world.enemies = [];
+    // Out of reach, but near enough to keep the heroes from resting.
+    world.enemies = [dummyEnemy(9, 600, 270)];
     run(world, 59);
     expect(heroes.map((h) => h.health)).toEqual([100, 100, 100]);
     run(world, 1);
@@ -223,8 +225,8 @@ describe("Taunt", () => {
 const PACKS: Room = {
   ...ARENA,
   packs: [
-    { x: 160, y: 110, kind: "swarm", guard: true },
-    { x: 800, y: 430, kind: "heavy", guard: true },
+    { x: 160, y: 110, kind: "swarm" },
+    { x: 800, y: 430, kind: "heavy" },
   ],
 };
 
@@ -253,7 +255,7 @@ describe("packs", () => {
     ] as const) {
       for (const n of [1, 4, 10]) {
         const { world } = setup(Array.from({ length: n }, () => [480, 270]));
-        const spot = { x: 480, y: 270, kind, guard: false };
+        const spot = { x: 480, y: 270, kind };
         world.spawnPacks = true;
         world.room = { ...ARENA, packs: [{ ...spot, elite }] };
         run(world, 1);
@@ -297,8 +299,8 @@ describe("separate packs", () => {
       ...ARENA,
       width: 1400,
       packs: [
-        { x: 160, y: 270, kind: "swarm", guard: true },
-        { x: 640, y: 270, kind: "swarm", guard: true },
+        { x: 160, y: 270, kind: "swarm" },
+        { x: 640, y: 270, kind: "swarm" },
       ],
     };
     world.spawnPacks = true;

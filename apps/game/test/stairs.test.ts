@@ -14,7 +14,7 @@ describe("the stairs", () => {
     expect(stepHeight(room, true, { x: up.x, y: up.y + 40 })).toBe(0);
   });
 
-  it("carry a figure level over the grate while they are barred", () => {
+  it("carry a figure level over the grate while they are shut", () => {
     expect(stepHeight(room, false, exit)).toBe(0);
   });
 
@@ -41,7 +41,7 @@ describe("the stairs", () => {
 
   it("say what to do", () => {
     const party = { near: 2, party: 4, here: 1, needed: 3 };
-    expect(stairsSign("down", false, party, false)).toContain("barred");
+    expect(stairsSign("down", false, party, false)).toContain("when the run starts");
     expect(stairsSign("up", true, party, false)).toContain("everyone close: 2 of 4");
     expect(stairsSign("up", true, { ...party, near: 4 }, true)).toContain("everyone is here");
   });

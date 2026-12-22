@@ -54,19 +54,19 @@ describe("Warrior", () => {
     const { world, hero, target } = setup();
     target(50);
     target(50, 10);
-    hero.grit = 10;
+    hero.resource = 10;
     run(world, hold(Button.Attack), 1);
-    expect(hero.grit).toBe(18);
-    hero.grit = 99;
+    expect(hero.resource).toBe(18);
+    hero.resource = 99;
     run(world, hold(Button.Attack), 30);
-    expect(hero.grit).toBe(100);
+    expect(hero.resource).toBe(100);
   });
 
   it("casts each skill once per press, with its cost and cooldown", () => {
     const { world, hero, target } = setup();
     const behind = target(-60);
     run(world, hold(Button.Skill1), 1);
-    expect([behind.health, hero.grit, hero.skillCooldown[0]]).toEqual([970, 65, 240]);
+    expect([behind.health, hero.resource, hero.skillCooldown[0]]).toEqual([970, 65, 240]);
     run(world, hold(Button.Skill1), 300);
     expect(behind.health).toBe(970);
 
@@ -108,10 +108,10 @@ describe("Warrior", () => {
     expect(hero.x).toBeCloseTo(296);
     run(world, hold(), 6);
     damageHero(hero, 10);
-    expect(hero.health).toBe(100);
+    expect(hero.health).toBe(180);
     run(world, hold(), 1);
     damageHero(hero, 10);
-    expect(hero.health).toBe(90);
+    expect(hero.health).toBe(170);
     const x = hero.x;
     run(world, hold(Button.Dodge, 1), 1);
     expect(hero.x).toBeCloseTo(x + 3);
@@ -125,7 +125,7 @@ describe("Warrior", () => {
     target(250);
     run(world, hold(Button.Potion), 1);
     run(world, hold(Button.Skill3), 30);
-    expect([hero.potionCooldown, hero.skillCooldown[2], hero.grit]).toEqual([0, 0, 100]);
+    expect([hero.potionCooldown, hero.skillCooldown[2], hero.resource]).toEqual([0, 0, 100]);
     hero.health = 30;
     run(world, hold(Button.Potion), 1);
     expect(hero.health).toBe(70);
@@ -170,7 +170,7 @@ describe("Warrior", () => {
     target(150);
     hero.health = 50;
     run(world, hold(Button.Skill3), 1);
-    expect([hero.grit, hero.skillCooldown[2], hero.health]).toEqual([70, 600, 50]);
+    expect([hero.resource, hero.skillCooldown[2], hero.health]).toEqual([70, 600, 50]);
   });
 
   it("keeps swinging while a Taunt waits for somebody to hear it", () => {

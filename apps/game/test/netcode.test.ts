@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
   EntityKind,
+  HeroClass,
   MemoryNetwork,
   Button,
   encodeMessage,
   type ServerMessage,
 } from "@couch-crawl/protocol";
-import { ARENA, Rng, TICK_RATE, type HeroInput } from "@couch-crawl/sim";
+import {
+  ARENA,
+  STEALTH_TICKS,
+  Rng,
+  TICK_RATE,
+  type HeroInput,
+  type Room,
+  parseRoom,
+} from "@couch-crawl/sim";
 import { Session } from "../../../services/game/src/session";
 import { ClientNet } from "../src/netcode";
 
@@ -252,5 +261,48 @@ describe("dodge prediction", () => {
     tell({ type: "state", phase: "running", locked: false });
     client.sendInput({ stickX: 0, stickY: 0, buttons: 0 });
     expect(client.own.x).toBe(100);
+  });
+});
+
+describe("Stealth", () => {
+  /** A door at x 480 in a wall that parts the arena. */
+  function parted(): Room {
+    const lines = Array.from({ length: 13 }, (_, row) =>
+      row === 0 || row === 12 ? "#".repeat(25) : `#..${row === 6 ? "H" : "."}........#...........#`,
+    );
+    const room = parseRoom(lines);
+    const cell = 6 * room.columns + 12;
+    const walls = room.solid.slice();
+    const cells = [cell, cell + room.columns];
+    for (const c of cells) walls[c] = false;
+    const door = { x: 500, y: 280, cells };
+    return { ...room, walls, doors: [door] };
+  }
+
+  it("leads through a shut door and out of it without a jump on the own screen", () => {
+    const { session, clients, tick } = setup({ latencyMs: 50, jitterMs: 10, loss: 0.02 });
+    const client = clients[0]!;
+    session.world.room = parted();
+    client.room = parted();
+    for (let t = 0; t < 30; t++) tick(() => stick(0));
+    const hero = session.world.heroes[0]!;
+    Object.assign(hero, { heroClass: HeroClass.Ranger, x: 380, y: 280 });
+    for (let t = 0; t < 30; t++) tick(() => ({ ...stick(0), buttons: t < 4 ? Button.Skill3 : 0 }));
+    expect(client.heroClass).toBe(HeroClass.Ranger);
+    expect(client.hidden).toBe(true);
+    expect(client.own!.stealthTicks).toBeGreaterThan(STEALTH_TICKS - 60);
+    let worst = 0;
+    let previous = client.view()!;
+    for (let t = 0; t < 90; t++) {
+      // Shoots on the far side, which ends it.
+      tick(() => ({ ...stick(t < 60 ? 1 : 0), buttons: t > 70 ? Button.Attack : 0 }));
+      const view = client.view()!;
+      worst = Math.max(worst, Math.hypot(view.x - previous.x, view.y - previous.y));
+      previous = view;
+    }
+    expect(hero.x).toBeGreaterThan(520);
+    expect(worst).toBeLessThan(5);
+    expect([hero.stealthTicks, client.hidden]).toEqual([0, false]);
+    expect(client.own!.x).toBeCloseTo(hero.x, 0);
   });
 });

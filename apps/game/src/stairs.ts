@@ -76,7 +76,7 @@ export function stairsSign(
   { near, party, here, needed }: Gathering,
   joined: boolean,
 ): string {
-  if (!open) return "Stairs down: barred while packs guard them";
+  if (!open) return "Stairs down: they open when the run starts";
   const wait = near < party ? `everyone close: ${near} of ${party}` : "everyone is here";
   const count = `${Math.min(here, needed)} of ${needed}`;
   if (joined) return `Stairs ${way}: you are in (${count}), ${wait}`;

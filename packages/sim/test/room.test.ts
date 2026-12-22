@@ -6,7 +6,6 @@ import {
   ELITE_PACKS,
   FLOOR_CELL,
   HERO_RADIUS,
-  MAX_ENEMIES,
   generateFloor,
   TILE_SIZE,
   addEnemy,
@@ -21,6 +20,8 @@ import {
   type HeroInput,
   type Room,
   type World,
+  maxHealth,
+  STAIR_TICKS,
 } from "../src/index";
 import { distanceMap } from "../src/room";
 
@@ -107,14 +108,14 @@ describe("the exit", () => {
     "##############################",
   ]);
 
-  it("opens once every pack has appeared and is beaten, and starts the room over", () => {
+  it("is open from the start, whatever stands around, and starts the room over", () => {
     const world = withHero(room);
     world.spawnPacks = true;
     const hero = world.heroes[0]!;
     const exit = room.exit!;
     run(world, 1);
     expect(world.enemies).toHaveLength(0);
-    expect(world.exitOpen).toBe(false);
+    expect(world.exitOpen).toBe(true);
 
     hero.x = room.packs[0]!.x - 300;
     run(world, 6);
@@ -123,17 +124,15 @@ describe("the exit", () => {
     run(world, 1);
     expect(world.enemies).toHaveLength(count);
 
-    world.enemies = [];
     hero.health = 40;
-    run(world, 1);
-    expect(world.exitOpen).toBe(true);
     [hero.x, hero.y] = [exit.x, exit.y];
     run(world, 1);
     expect(world.clearedTicks).toBe(CLEARED_TICKS);
     run(world, CLEARED_TICKS);
-    expect(world.exitOpen).toBe(false);
+    expect(world.exitOpen).toBe(true);
+    expect(world.enemies).toEqual([]);
     expect(world.packsSpawned).toEqual([false]);
-    expect(hero.health).toBe(100);
+    expect(hero.health).toBe(maxHealth(hero));
     expect(Math.hypot(hero.x - room.spawn.x, hero.y - room.spawn.y)).toBeLessThan(60);
   });
 
@@ -146,7 +145,7 @@ describe("the exit", () => {
     expect([world.over, world.clearedTicks, hero.health]).toEqual([true, 0, 0]);
   });
 
-  it("stays shut while packs are off", () => {
+  it("stays shut until the run starts", () => {
     const world = withHero(room);
     run(world, 5);
     expect(world.exitOpen).toBe(false);
@@ -174,16 +173,17 @@ describe("a generated floor", () => {
       // Every floor cell belongs to the one dungeon.
       expect(floor.walls.every((wall, i) => wall || map[i]! >= 0)).toBe(true);
       expect(floor.doors.length).toBeGreaterThan(5);
-      expect(floor.packs.filter((p) => p.guard)).toHaveLength(2);
+      expect(floor.packs).toHaveLength(36);
     }
   });
 
   it("has a few elite packs of every kind, never at the exit", () => {
     for (const seed of SEEDS) {
-      const elites = generateFloor(seed).packs.filter((p) => p.elite);
+      const { packs, exit } = generateFloor(seed);
+      const elites = packs.filter((p) => p.elite);
       expect(elites).toHaveLength(ELITE_PACKS);
       expect(new Set(elites.map((p) => p.elite))).toEqual(new Set([1, 2, 3]));
-      expect(elites.some((p) => p.guard)).toBe(false);
+      expect(elites.some((p) => p.x === exit!.x && p.y === exit!.y)).toBe(false);
     }
   });
 
@@ -243,17 +243,19 @@ describe("a generated floor", () => {
     expect(world.doorsOpen[0]).toBe(true);
   });
 
-  it("spawns its guards even at the enemy cap", () => {
+  it("lets a party leave by stairs still full of enemies", () => {
     const floor = generateFloor(5);
     const world = createWorld(5, floor);
     addHero(world, 0);
     world.spawnPacks = true;
-    for (let i = 0; i < MAX_ENEMIES; i++) addEnemy(world, 1, floor.spawn.x, floor.spawn.y);
     const hero = world.heroes[0]!;
     [hero.x, hero.y] = [floor.exit!.x, floor.exit!.y];
     run(world, 6);
-    expect(world.enemies.length).toBeLessThanOrEqual(MAX_ENEMIES);
-    expect(world.exitOpen).toBe(false);
+    expect(world.enemies.length).toBeGreaterThan(0);
+    hero.ready = true;
+    run(world, STAIR_TICKS + 1);
+    expect(world.room.level).toBe(2);
+    expect(world.enemies).toEqual([]);
   });
 
   it("is followed by the next floor once cleared", () => {

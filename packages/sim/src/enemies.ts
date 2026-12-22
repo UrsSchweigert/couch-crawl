@@ -15,7 +15,9 @@ import {
   type Point,
   type Room,
 } from "./room";
-import { damageHero } from "./warrior";
+import { damageHero } from "./abilities";
+import { snared } from "./bolts";
+import { SNARE_SLOW } from "./classes";
 import type { Hero, World } from "./world";
 
 export const EnemyType = { Dummy: 0, Mudling: 1, Puffcap: 2, Boulderback: 3 } as const;
@@ -40,6 +42,8 @@ export interface Enemy {
   maxHealth: number;
   /** Leads its pack: `ELITE_HEALTH` times the health, else the same as its kind. */
   elite: boolean;
+  /** Percent of the damage of its kind, by the number of heroes its pack met. */
+  power: number;
   type: EnemyTypeValue;
   facingX: number;
   facingY: number;
@@ -61,6 +65,8 @@ export interface Shot {
   y: number;
   fuse: number;
   targetSlot: number;
+  /** Of the Puffcap that spat it. */
+  power: number;
 }
 
 export interface EnemyKind {
@@ -167,6 +173,9 @@ export const HEAVY_PACK = [
   [10, 3],
   [11, 4],
 ] as const;
+/** Per pack size: percent of an enemy's damage. A party has healers; one or two heroes do not. */
+export const PACK_POWER = [70, 130, 160, 190, 215, 240, 240, 240, 240, 240];
+
 /** A target without behaviour, for tests of what heroes do. */
 export function dummyEnemy(id: number, x: number, y: number, health = 36, radius = 12): Enemy {
   return {
@@ -177,6 +186,7 @@ export function dummyEnemy(id: number, x: number, y: number, health = 36, radius
     health,
     maxHealth: health,
     elite: false,
+    power: 100,
     type: EnemyType.Dummy,
     facingX: 0,
     facingY: 1,
@@ -190,7 +200,7 @@ export function dummyEnemy(id: number, x: number, y: number, health = 36, radius
   };
 }
 
-function nextId(world: World): number {
+export function nextId(world: World): number {
   world.nextId = (world.nextId % 0xffff) + 1;
   return world.nextId;
 }
@@ -203,6 +213,7 @@ export function addEnemy(
   y: number,
   healthPercent = 100,
   elite = false,
+  power = 100,
 ): Enemy | undefined {
   if (world.enemies.length >= MAX_ENEMIES) return undefined;
   const kind = ENEMY_KINDS[type];
@@ -213,6 +224,7 @@ export function addEnemy(
     ...dummyEnemy(nextId(world), at.x, at.y, health, kind.radius),
     type,
     elite,
+    power,
     state: EnemyState.Spawning,
     stateTicks: SPAWN_TICKS,
   };
@@ -251,9 +263,9 @@ export function stepEnemies(world: World): void {
   stepPacks(world);
 }
 
-function hit(world: World, hero: Hero, type: 1 | 2 | 3): void {
+function hit(world: World, hero: Hero, type: 1 | 2 | 3, power: number): void {
   const percent = world.difficulty === Difficulty.Relaxed ? RELAXED_DAMAGE_PERCENT : 100;
-  damageHero(hero, Math.round((ENEMY_KINDS[type].damage * percent) / 100));
+  damageHero(hero, Math.round((ENEMY_KINDS[type].damage * percent * power) / 10000));
 }
 
 function stepShots(world: World): void {
@@ -261,7 +273,7 @@ function stepShots(world: World): void {
     if (--shot.fuse > 0) return true;
     for (const hero of world.heroes) {
       if (hero && hero.health > 0 && Math.hypot(hero.x - shot.x, hero.y - shot.y) <= SHOT_RADIUS) {
-        hit(world, hero, 2);
+        hit(world, hero, 2, shot.power);
       }
     }
     return false;
@@ -273,9 +285,13 @@ function enter(enemy: Enemy, state: EnemyStateValue, ticks: number): void {
   enemy.stateTicks = ticks;
 }
 
+/** On their feet and not in Stealth: the heroes an enemy knows of. */
+const inSight = (hero: Hero | undefined): hero is Hero =>
+  hero !== undefined && hero.health > 0 && hero.stealthTicks === 0;
+
 function living(world: World, slot: number): Hero | undefined {
   const hero = world.heroes[slot];
-  return hero && hero.health > 0 ? hero : undefined;
+  return inSight(hero) ? hero : undefined;
 }
 
 function chooseTarget(world: World, enemy: Enemy): Hero | undefined {
@@ -288,7 +304,7 @@ function chooseTarget(world: World, enemy: Enemy): Hero | undefined {
   let nearest: Hero | undefined;
   let best = Infinity;
   for (const hero of world.heroes) {
-    if (!hero || hero.health <= 0) continue;
+    if (!inSight(hero)) continue;
     const distance = Math.hypot(hero.x - enemy.x, hero.y - enemy.y);
     if (distance < best) [nearest, best] = [hero, distance];
   }
@@ -360,6 +376,8 @@ function walk(world: World, enemy: Enemy, attackers: number[], ways: Ways): void
   const target = chooseTarget(world, enemy);
   if (!target) return;
   const kind = ENEMY_KINDS[enemy.type as 1 | 2 | 3];
+  const caught = snared(world, enemy);
+  const fastest = kind.speed * (caught ? SNARE_SLOW : 1);
   const sees = fits(world.room, enemy, target);
   const goal = sees ? target : around(world, enemy, target, ways);
   const gx = goal.x - enemy.x;
@@ -367,7 +385,7 @@ function walk(world: World, enemy: Enemy, attackers: number[], ways: Ways): void
   const length = Math.hypot(gx, gy);
   if (length > 0) [enemy.facingX, enemy.facingY] = [gx / length, gy / length];
   if (!sees) {
-    const pace = Math.min(kind.speed, length);
+    const pace = Math.min(fastest, length);
     move(world, enemy, enemy.facingX * pace, enemy.facingY * pace);
     return;
   }
@@ -375,6 +393,8 @@ function walk(world: World, enemy: Enemy, attackers: number[], ways: Ways): void
 
   const puff = enemy.type === EnemyType.Puffcap;
   const free =
+    // Nobody charges out of a net.
+    !(caught && enemy.type === EnemyType.Boulderback) &&
     attackers[target.slot]! < MAX_ATTACKERS &&
     (!puff ||
       (world.shots.length < MAX_SHOTS && !world.shots.some((s) => s.targetSlot === target.slot)));
@@ -389,12 +409,13 @@ function walk(world: World, enemy: Enemy, attackers: number[], ways: Ways): void
         y: target.y,
         fuse: SHOT_FUSE,
         targetSlot: target.slot,
+        power: enemy.power,
       });
     }
     return;
   }
   let speed = 0;
-  if (distance > kind.stopAt) speed = Math.min(kind.speed, distance - kind.stopAt);
+  if (distance > kind.stopAt) speed = Math.min(fastest, distance - kind.stopAt);
   else if (puff && distance < PUFF_RETREAT_AT) speed = -PUFF_RETREAT_SPEED;
   move(world, enemy, enemy.facingX * speed, enemy.facingY * speed);
 }
@@ -413,7 +434,7 @@ function resolveWindup(world: World, enemy: Enemy): void {
       const dy = hero.y - enemy.y;
       const distance = Math.hypot(dx, dy);
       const ahead = distance > 0 ? (dx * enemy.facingX + dy * enemy.facingY) / distance : 1;
-      if (distance <= 24 || (distance <= 44 && ahead >= 0.5)) hit(world, hero, 1);
+      if (distance <= 24 || (distance <= 44 && ahead >= 0.5)) hit(world, hero, 1, enemy.power);
     }
   }
   enter(enemy, EnemyState.Recover, kind.recover);
@@ -427,7 +448,7 @@ function charge(world: World, enemy: Enemy): void {
     if (!hero || hero.health <= 0 || enemy.hitMask & (1 << hero.slot)) continue;
     if (Math.hypot(hero.x - enemy.x, hero.y - enemy.y) > CHARGE_HIT_DISTANCE) continue;
     enemy.hitMask |= 1 << hero.slot;
-    hit(world, hero, 3);
+    hit(world, hero, 3, enemy.power);
   }
   const stopped = enemy.x !== x || enemy.y !== y;
   if (--enemy.stateTicks <= 0 || stopped) enter(enemy, EnemyState.Recover, ENEMY_KINDS[3].recover);
@@ -486,7 +507,7 @@ function separate(world: World): void {
       }
     }
     for (const hero of world.heroes) {
-      if (!hero || hero.health <= 0) continue;
+      if (!inSight(hero)) continue;
       const dx = a.x - hero.x;
       const dy = a.y - hero.y;
       const distance = Math.hypot(dx, dy);
@@ -507,7 +528,8 @@ function separate(world: World): void {
 /** A pack appears once, when the first living hero comes near its spot. */
 function stepPacks(world: World): void {
   if (!world.spawnPacks || world.clearedTicks > 0 || world.tick % PACK_CHECK_TICKS !== 0) return;
-  const heroes = world.heroes.filter((h): h is Hero => h !== undefined && h.health > 0);
+  // Nobody in Stealth wakes a pack.
+  const heroes = world.heroes.filter(inSight);
   world.room.packs.forEach((spot, i) => {
     if (world.packsSpawned[i]) return;
     const near = heroes.filter((h) => Math.hypot(h.x - spot.x, h.y - spot.y) <= PACK_TRIGGER_RANGE);
@@ -523,15 +545,6 @@ function stepPacks(world: World): void {
   });
 }
 
-/** Guards always appear: at the cap, the enemies furthest from their spot go. */
-function makeRoom(world: World, spot: Point, needed: number): void {
-  const over = world.enemies.length + needed - MAX_ENEMIES;
-  if (over <= 0) return;
-  const distance = (e: Enemy): number => Math.hypot(e.x - spot.x, e.y - spot.y);
-  const gone = new Set([...world.enemies].sort((a, b) => distance(b) - distance(a)).slice(0, over));
-  world.enemies = world.enemies.filter((e) => !gone.has(e));
-}
-
 /** The pack's size and toughness follow the living heroes near it (D13). */
 function spawnPack(world: World, spot: PackSpot, heroes: Hero[]): void {
   const near = heroes.filter((h) => Math.hypot(h.x - spot.x, h.y - spot.y) <= SCALING_RANGE);
@@ -540,13 +553,13 @@ function spawnPack(world: World, spot: PackSpot, heroes: Hero[]): void {
     spot.kind === "swarm" ? [SWARM_PACK, 2 as const] : [HEAVY_PACK, 3 as const];
   const [mudlings, others] = table[n - 1]!;
   const percent = 100 + 10 * (n - 1);
-  if (spot.guard) makeRoom(world, spot, mudlings + others);
+  const power = PACK_POWER[n - 1]!;
   const place = (type: 1 | 2 | 3, elite = false): void => {
     const x = spot.x + world.rng.range(-60, 60);
     const y = spot.y + world.rng.range(-60, 60);
     // Inside a wall: at the spot itself, and separation spreads them out.
     const wall = isSolidAt(world.room, x, y);
-    addEnemy(world, type, wall ? spot.x : x, wall ? spot.y : y, percent, elite);
+    addEnemy(world, type, wall ? spot.x : x, wall ? spot.y : y, percent, elite, power);
   };
   // The elite stands in for one of its kind, and comes first in case the world is full.
   if (spot.elite) place(spot.elite, true);

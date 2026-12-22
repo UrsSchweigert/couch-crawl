@@ -1,5 +1,13 @@
 import Phaser from "phaser";
-import { EntityKind, MAX_PLAYERS, PLAYER_COLORS } from "@couch-crawl/protocol";
+import {
+  EntityKind,
+  HeroClass,
+  MAX_PLAYERS,
+  PLAYER_COLORS,
+  classForSlot,
+  isHeroClass,
+  type HeroClassValue,
+} from "@couch-crawl/protocol";
 import {
   ARENA,
   CLEARED_TICKS,
@@ -12,13 +20,16 @@ import {
   EXIT_RADIUS,
   EnemyState,
   generateFloor,
-  HERO_MAX_HEALTH,
   HERO_RADIUS,
-  SKILLS,
-  SWING,
+  CLASSES,
+  Missile,
   TICK_SECONDS,
   addEnemy,
   addHero,
+  chooseClass,
+  maxHealth,
+  setClass,
+  zoneTicks,
   createWorld,
   removeHero,
   step,
@@ -28,7 +39,10 @@ import {
   type World,
 } from "@couch-crawl/sim";
 import { type HeroMemory, facing, frameName, heroPose, newHero } from "./anim";
-import { HERO_GLOW, preloadArt } from "./art";
+import { HERO_GLOW, heroArt, preloadArt } from "./art";
+import { ClassPicker, nextClass } from "./classPicker";
+import { LOOKS } from "./hudState";
+import { MissileRenderer, type MissileView } from "./missiles";
 import { wantsOnline } from "./connect";
 import { EnemyRenderer, type EnemyView, type ShotView } from "./enemyView";
 import { LootView, type LootState } from "./lootView";
@@ -44,7 +58,7 @@ import { FLOOR_DEPTH, Scenery } from "./scenery";
 import { gathering, stairsSign, stepHeight } from "./stairs";
 import { isGameKey, sampleInput } from "./input";
 import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
-import { type DoorTarget, MouseControl, type Target } from "./mouse";
+import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
 import { VIEW_SCALE, inputToWorld, toScreen, toWorld } from "./view";
 
 const SCREEN_WIDTH = 1280;
@@ -62,6 +76,9 @@ const NOTHING: ReadonlySet<number> = new Set();
 /** A hero as the renderer needs it, from the local world or from the server. */
 interface HeroView {
   slot: number;
+  heroClass: HeroClassValue;
+  /** In Stealth. */
+  hidden: boolean;
   x: number;
   y: number;
   aimX: number;
@@ -74,6 +91,8 @@ interface HeroView {
   ready?: boolean;
 }
 
+/** A hero in Stealth: the party still sees where they are. */
+const HIDDEN_ALPHA = 0.45;
 const MARKS_STORE = "cc.marks";
 
 /** A setting kept in the browser; storage can be blocked, the game then only forgets. */
@@ -133,6 +152,10 @@ class GameScene extends Phaser.Scene {
   private info!: Phaser.GameObjects.Text;
   private hud!: Hud;
   private loot!: LootView;
+  private missiles!: MissileRenderer;
+  private picker!: ClassPicker;
+  /** Seconds left of the own Stealth, over the hero. */
+  private stealthTime!: Phaser.GameObjects.Text;
   /** Big words in the middle: down, or cleared. */
   private banner!: Phaser.GameObjects.Text;
   private readonly mouse = new MouseControl();
@@ -252,6 +275,19 @@ class GameScene extends Phaser.Scene {
     this.loot = new LootView(this, () => this.scenery.lit, scout);
     this.hud = new Hud(this, SCREEN_WIDTH, SCREEN_HEIGHT, HUD_DEPTH);
     this.effects = new Effects(this);
+    this.missiles = new MissileRenderer(this);
+    this.picker = new ClassPicker((heroClass) => this.chooseClass(heroClass));
+    this.stealthTime = this.add
+      .text(0, 0, "", {
+        fontFamily: "monospace",
+        fontSize: "18px",
+        color: "#d9b8ff",
+        stroke: "#000000",
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(HUD_DEPTH - 1)
+      .setVisible(false);
     this.icons = new HudIcons(this, SCREEN_WIDTH, SCREEN_HEIGHT, HUD_DEPTH);
 
     this.banner = this.add
@@ -297,6 +333,9 @@ class GameScene extends Phaser.Scene {
         this.marks = !this.marks;
         remember(MARKS_STORE, this.marks ? "1" : "0");
         this.enemies.setMarks(this.marks);
+      } else if (event.code === "KeyC") {
+        const own = this.ownClass();
+        if (own !== undefined) this.chooseClass(nextClass(own));
       } else if (event.code === "KeyL") {
         this.chosen = true;
         this.scenery.setLit(!this.scenery.lit);
@@ -305,7 +344,9 @@ class GameScene extends Phaser.Scene {
         return;
       } else if (event.code === "KeyB") {
         const slot = addHero(this.world);
-        if (slot !== -1) this.botSlots.push(slot);
+        if (slot === -1) return;
+        setClass(this.world.heroes[slot]!, classForSlot(slot));
+        this.botSlots.push(slot);
       } else if (event.code === "KeyN") {
         const slot = this.botSlots.pop();
         if (slot !== undefined) removeHero(this.world, slot);
@@ -351,7 +392,8 @@ class GameScene extends Phaser.Scene {
         this.restartWhenOver();
       }
       // Nobody falls while frame time is measured.
-      if (this.stress) for (const hero of this.world.heroes) if (hero) hero.health = 100;
+      if (this.stress)
+        for (const hero of this.world.heroes) if (hero) hero.health = maxHealth(hero);
       this.accumulator -= TICK_SECONDS;
     }
     this.draw(time);
@@ -365,12 +407,29 @@ class GameScene extends Phaser.Scene {
     const old = this.world;
     this.world = createWorld(seed, generateFloor(seed, 0), this.world.difficulty);
     this.world.spawnPacks = old.spawnPacks;
-    for (const hero of old.heroes) if (hero) addHero(this.world, hero.slot);
+    for (const hero of old.heroes) if (hero) addHero(this.world, hero.slot, hero.heroClass);
   }
 
   /** The floor as it is now: the local world's, or the one the server named. */
   private room(): Room {
     return this.online ? (this.net?.room ?? ARENA) : this.world.room;
+  }
+
+  private ownClass(): HeroClassValue | undefined {
+    if (!this.online) return this.world.heroes[0]?.heroClass;
+    return this.net?.own ? this.net.heroClass : undefined;
+  }
+
+  /** The simulation or the server refuses it below the surface. */
+  private chooseClass(heroClass: HeroClassValue): void {
+    if (this.online) this.net?.chooseClass(heroClass);
+    else chooseClass(this.world, 0, heroClass);
+  }
+
+  /** Ticks left of the own Stealth. */
+  private ownStealth(): number {
+    if (!this.online) return this.world.heroes[0]?.stealthTicks ?? 0;
+    return this.net?.own?.stealthTicks ?? 0;
   }
 
   /** A new floor (other walls) means new scenery and no old destination. */
@@ -408,7 +467,8 @@ class GameScene extends Phaser.Scene {
           ]
         : [],
     );
-    return [...doors, ...stairs];
+    // Unseen one walks through doors and leaves them as they are.
+    return this.ownStealth() > 0 ? stairs : [...doors, ...stairs];
   }
 
   /** What has changed on the floor: from the world, or from what the server told. */
@@ -437,11 +497,18 @@ class GameScene extends Phaser.Scene {
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       if (this.hud.covers(pointer.x, pointer.y)) return;
       const { ground, body } = this.pointed(pointer);
-      if (pointer.button === 2) this.mouse.rightPress(ground);
-      else this.mouse.leftPress(ground, this.targets(), body, this.doorTargets(), this.ownPlace());
+      const friends = this.friends();
+      if (pointer.button === 2) this.mouse.rightPress(ground, body, friends);
+      else {
+        // A click at one's own feet is a walk, not a wish to be healed.
+        const others = friends.filter((f) => f.id !== this.ownSlot());
+        const doors = this.doorTargets();
+        this.mouse.leftPress(ground, this.targets(), body, doors, this.ownPlace(), others);
+      }
     });
     this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
-      this.mouse.move(this.pointed(pointer).ground);
+      const { ground, body } = this.pointed(pointer);
+      this.mouse.move(ground, body);
     });
     const release = (pointer: Phaser.Input.Pointer): void => {
       if (!pointer.leftButtonDown()) this.mouse.leftRelease();
@@ -479,6 +546,23 @@ class GameScene extends Phaser.Scene {
     return [...this.enemyTargets(), ...whole];
   }
 
+  /** Everybody standing, for skills that help somebody. */
+  private friends(): Friend[] {
+    return this.heroViews()
+      .filter((h) => h.health > 0)
+      .map((h) => ({
+        id: h.slot,
+        x: h.x,
+        y: h.y,
+        radius: HERO_RADIUS,
+        hurt: h.health < maxHealth(h),
+      }));
+  }
+
+  private ownSlot(): number | undefined {
+    return this.online ? this.net?.slot : 0;
+  }
+
   private ownPlace(): Point | undefined {
     return this.online ? this.net?.view() : this.world.heroes[0];
   }
@@ -490,8 +574,12 @@ class GameScene extends Phaser.Scene {
     // A hero who is down forgets where they were going.
     if (this.ownHealth() === 0) this.mouse.stop();
     const pointer = this.input.activePointer;
-    if (pointer.moveTime || pointer.downTime) this.mouse.track(this.pointed(pointer).ground);
-    return this.mouse.input(keys, hero, this.targets(), this.room());
+    if (pointer.moveTime || pointer.downTime) {
+      const { ground, body } = this.pointed(pointer);
+      this.mouse.track(ground, body);
+    }
+    this.mouse.as(this.ownClass() ?? HeroClass.Warrior, this.ownStealth() > 0);
+    return this.mouse.input(keys, hero, this.targets(), this.room(), this.friends());
   }
 
   private collectInputs(): Map<number, HeroInput> {
@@ -523,6 +611,7 @@ class GameScene extends Phaser.Scene {
         .filter((hero) => hero !== undefined)
         .map((hero) => ({
           ...hero,
+          hidden: hero.stealthTicks > 0,
           action: hero.dodgeTicks > 0 ? Action.Dodge : hero.action,
           revive: hero.reviveTicks / REVIVE_TICKS,
         }));
@@ -534,6 +623,8 @@ class GameScene extends Phaser.Scene {
       .filter((e) => e.kind === EntityKind.Hero)
       .map((e) => ({
         slot: e.id,
+        heroClass: isHeroClass(e.variant) ? e.variant : HeroClass.Warrior,
+        hidden: e.hidden ?? false,
         x: e.x,
         y: e.y,
         aimX: Math.cos(e.aim),
@@ -548,6 +639,8 @@ class GameScene extends Phaser.Scene {
       const revive = net.health === 0 ? reviveProgress(net.serverAim ?? 0) : 0;
       views.push({
         slot: net.slot,
+        heroClass: net.heroClass,
+        hidden: net.hidden,
         action: net.action,
         health: net.health,
         ready: net.ready,
@@ -589,15 +682,36 @@ class GameScene extends Phaser.Scene {
           state: e.action,
         })),
       shots: others
-        .filter((e) => e.kind === EntityKind.Projectile)
+        .filter((e) => e.kind === EntityKind.Projectile && e.action === Missile.Spore)
         .map((e) => ({ id: e.id, x: e.x, y: e.y, fuse: e.health })),
     };
+  }
+
+  /** What the heroes have shot and laid, spores of the fiends excepted. */
+  private missileViews(): MissileView[] {
+    if (!this.online) {
+      const { bolts, zones } = this.world;
+      return [
+        ...zones.map((z) => ({ ...z, angle: 0, left: z.ticks / zoneTicks(z.kind) })),
+        ...bolts.map((b) => ({ ...b, angle: Math.atan2(b.dy, b.dx), left: 1 })),
+      ];
+    }
+    return (this.net?.others() ?? [])
+      .filter((e) => e.kind === EntityKind.Projectile && e.action !== Missile.Spore)
+      .map(({ id, x, y, action, facing, health }) => ({
+        id,
+        x,
+        y,
+        kind: action,
+        angle: facing,
+        left: health / 255,
+      }));
   }
 
   private draw(time: number): void {
     this.rings.clear();
     const views = this.heroViews();
-    const ownSlot = this.online ? this.net?.slot : 0;
+    const ownSlot = this.ownSlot();
     const own = views.find((view) => view.slot === ownSlot);
     const focus = toScreen(own?.x ?? this.room().spawn.x, own?.y ?? this.room().spawn.y);
     this.cameras.main.centerOn(focus.x, focus.y);
@@ -638,6 +752,9 @@ class GameScene extends Phaser.Scene {
       time,
       this.scenery.lit ? 1 : 0.5,
     );
+    this.missiles.draw(this.missileViews(), time);
+    this.picker.show(this.room().level === 0 && !this.stress ? this.ownClass() : undefined);
+    this.drawStealth(own);
     const drawables = [
       ...this.enemies.draw(
         enemies,
@@ -691,7 +808,7 @@ class GameScene extends Phaser.Scene {
       ? "  on the stairs"
       : level === 0
         ? "  the surface: click the stairs to go down"
-        : `  floor ${level}: ${this.exitOpen() ? "the stairs down are open" : "clear the packs"}`;
+        : `  floor ${level}: find the stairs down`;
     this.hud.draw(this.ownState());
     this.icons.draw(this.ownState());
     this.info.setText(
@@ -720,19 +837,29 @@ class GameScene extends Phaser.Scene {
       const hero = this.world.heroes[0];
       if (!hero) return undefined;
       const ready = [...hero.skillCooldown, hero.potionCooldown, hero.dodgeCooldown];
-      return { health: hero.health, grit: hero.grit, ready, right };
+      const { health, heroClass, resource, stealthTicks: stealth } = hero;
+      return { health, heroClass, resource, ready, stealth, right };
     }
     const net = this.net;
     if (!net?.self) return undefined;
     const tick = net.timerTick();
     const ready = net.self.ready.map((at) => Math.max(at - tick, 0));
-    return { health: net.health, grit: net.self.grit, ready, right };
+    return {
+      health: net.health,
+      heroClass: net.heroClass,
+      resource: net.self.resource,
+      ready,
+      stealth: this.ownStealth(),
+      right,
+    };
   }
 
   /** The arc or ring of an attack, on the floor; others' are faint so the own one reads. */
   private drawAction(hero: HeroView, own: boolean): void {
-    const skill = SKILLS.find((s) => s.action === hero.action);
-    const shape = hero.action === Action.Swing ? SWING : skill;
+    const { attack, ranged, skills } = CLASSES[hero.heroClass];
+    // Only what strikes or calls around the hero: the rest shows where it goes by itself.
+    const near = skills.filter((s) => s.damage > 0 || s.action === Action.Taunt);
+    const shape = [...near, ...(ranged ? [] : [attack])].find((s) => s.action === hero.action);
     if (!shape) return;
     const color = PLAYER_COLORS[hero.slot] ?? 0xffffff;
     const half = Math.acos(shape.cos);
@@ -750,6 +877,17 @@ class GameScene extends Phaser.Scene {
     this.rings.fillPoints(vectors(points), true);
     this.rings.lineStyle(2, color, own ? 0.55 : 0.2);
     this.rings.strokePoints(vectors(points), true, true);
+  }
+
+  /** The countdown over the own hero while unseen. */
+  private drawStealth(own: HeroView | undefined): void {
+    const left = this.ownStealth();
+    this.stealthTime.setVisible(!!own && left > 0);
+    if (!own || left <= 0) return;
+    const at = toScreen(own.x, own.y);
+    this.stealthTime
+      .setText(`unseen ${Math.ceil(left * TICK_SECONDS)}`)
+      .setPosition(at.x, at.y - 150);
   }
 
   private exitOpen(): boolean {
@@ -857,12 +995,20 @@ class GameScene extends Phaser.Scene {
     const moved = toScreen(hero.x - memory.x, hero.y - memory.y);
     const heading = moved.x || moved.y ? facing(moved.x, moved.y) : undefined;
     const aimed = facing(look.x, look.y);
-    const pose = heroPose(memory, { ...hero, aim: aimed, heading }, time);
-    const frame = frameName("warrior", pose);
-    body.setFrame(frame).setPosition(feet.x, feet.y).setDepth(depth).setVisible(true);
-    this.cloths[hero.slot]
-      ?.setFrame(`${frame}_c`)
+    const { figure, page } = heroArt(this, hero.heroClass);
+    const pose = heroPose(memory, { ...hero, aim: aimed, heading }, time, figure);
+    const frame = frameName(figure, pose);
+    const alpha = hero.hidden ? HIDDEN_ALPHA : 1;
+    body
+      .setTexture(page, frame)
       .setPosition(feet.x, feet.y)
+      .setDepth(depth)
+      .setAlpha(alpha)
+      .setVisible(true);
+    this.cloths[hero.slot]
+      ?.setTexture(page, `${frame}_c`)
+      .setPosition(feet.x, feet.y)
+      .setAlpha(alpha)
       .setDepth(depth + 0.0001)
       // Without WebGL there is no tint, and untinted cloth would make all heroes alike.
       .setVisible(this.scenery.possible);
@@ -872,20 +1018,25 @@ class GameScene extends Phaser.Scene {
     g.setDepth(depth - 0.5);
     g.lineStyle(2, 0xffffff, 0.7);
     g.lineBetween(feet.x, feet.y, aim.x, aim.y);
-    if (hero.health < HERO_MAX_HEALTH) {
+    const most = maxHealth(hero);
+    // A Cleric always sees how everybody is.
+    if (hero.health < most || this.ownClass() === HeroClass.Cleric) {
       // Above the name, and only when there is something to worry about.
       const top = feet.y - 144;
       g.fillStyle(0x000000, 0.75);
       g.fillRect(feet.x - 25, top - 1, 50, 8);
-      g.fillStyle(hero.health > HERO_MAX_HEALTH / 3 ? 0x7ddc5a : 0xff5555, 1);
-      g.fillRect(feet.x - 24, top, (48 * hero.health) / HERO_MAX_HEALTH, 6);
+      g.fillStyle(hero.health > most / 3 ? 0x7ddc5a : 0xff5555, 1);
+      g.fillRect(feet.x - 24, top, (48 * hero.health) / most, 6);
     }
     this.labels[hero.slot]
       ?.setPosition(feet.x, feet.y - 110)
       .setDepth(depth + 0.5)
       .setVisible(true);
     const entry = this.net?.roster.find((p) => p.slot === hero.slot);
-    if (entry) this.names[hero.slot]?.setText(entry.away ? `${entry.name} (away)` : entry.name);
+    const name = entry?.name ?? `Player ${hero.slot + 1}`;
+    // Where classes are chosen everybody sees what the party still lacks.
+    const role = this.room().level === 0 ? `, ${LOOKS[hero.heroClass].name}` : "";
+    this.names[hero.slot]?.setText(`${name}${role}${entry?.away ? " (away)" : ""}`);
     this.names[hero.slot]
       ?.setPosition(feet.x, feet.y - 120)
       .setDepth(depth + 0.5)

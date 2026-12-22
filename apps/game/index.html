@@ -25,6 +25,8 @@
         flex-direction: column;
         gap: 12px;
         width: min(360px, 90vw);
+        max-height: 85vh;
+        overflow: auto;
         padding: 24px;
         background: #1a1a28;
         color: #e8e8f0;
@@ -47,6 +49,45 @@
       #join button {
         font: inherit;
         padding: 8px;
+      }
+      #join fieldset {
+        margin: 0;
+        padding: 8px;
+        border: 1px solid #3a3a55;
+      }
+      #join fieldset label {
+        display: block;
+        padding: 3px 0;
+        cursor: pointer;
+      }
+      #classes {
+        position: fixed;
+        left: 8px;
+        bottom: 8px;
+        width: min(230px, 40vw);
+        padding: 8px;
+        background: #1a1a28dd;
+        color: #e8e8f0;
+        border: 1px solid #3a3a55;
+        font: 12px monospace;
+      }
+      #classes[hidden] {
+        display: none;
+      }
+      #classes button {
+        display: block;
+        width: 100%;
+        margin-top: 6px;
+        padding: 6px 8px;
+        text-align: left;
+        font: inherit;
+        color: inherit;
+        background: #2a2a40;
+        border: 2px solid transparent;
+        cursor: pointer;
+      }
+      #classes button[aria-pressed="true"] {
+        border-color: #ffd45a;
       }
       #host {
         position: fixed;
@@ -100,9 +141,17 @@
       <summary>Host controls</summary>
       <div class="controls"></div>
     </details>
+    <section id="classes" aria-label="Your class" hidden>
+      Your class (C). Fixed once you go down.
+      <div></div>
+    </section>
     <form id="join" hidden>
       <h1>Join the party</h1>
       <label>Your name <input name="name" autocomplete="nickname" /></label>
+      <fieldset>
+        <legend>Your class</legend>
+        <div class="classes"></div>
+      </fieldset>
       <button type="submit">Join</button>
       <label>Invite link <input name="link" readonly /></label>
     </form>

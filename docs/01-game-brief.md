@@ -32,7 +32,7 @@ A party of 1 to 10 heroes fights through procedurally generated dungeon floors. 
 
 | System | How it works here |
 | --- | --- |
-| Classes | 5 at launch: Warrior, Ranger, Sorcerer, Cleric, Rogue. Each has a basic attack, 3 active skills, a dodge and a passive tree. Healing comes only from the Cleric and from potions; the Warrior draws the enemies with a Taunt. |
+| Classes | 5 at launch: Warrior, Ranger, Sorcerer, Cleric, Rogue. Each has a basic attack, 3 active skills, a dodge and a passive tree. Healing of others comes only from the Cleric, besides potions; the Warrior draws the enemies with a Taunt and has much health that hardly comes back by itself. Warrior, Cleric and Ranger are built; the balance is set for two tanks, two healers and two damage dealers. |
 | Loot | Colour-coded rarity (common to legendary), random affixes, set items. Loot is personal, so nobody steals drops. |
 | Builds | Skill runes and item affixes combine into builds within a single run. |
 | Enemies | Packs with elite modifiers, champions, floor bosses. Count and health scale with the number of heroes near the pack, so a split party stays playable. |

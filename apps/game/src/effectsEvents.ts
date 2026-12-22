@@ -51,6 +51,15 @@ export type EffectKind =
   | "dodge"
   | "dodgeTrail"
   | "potion"
+  | "soothed"
+  | "bolt"
+  | "mend"
+  | "circle"
+  | "flash"
+  | "shot"
+  | "volley"
+  | "snare"
+  | "stealth"
   | "hurt"
   | "downed"
   | "reviving"
@@ -82,8 +91,25 @@ export interface Effect {
 /** Milliseconds between two puffs of anything that goes on: trails, scraping, reviving. */
 export const TRAIL_MS = 50;
 const SLOW_MS = 130;
-/** Health that comes back by itself arrives in ones. */
-const REGEN_GAIN = 1;
+/** Health that comes back by itself arrives in ones; two at most in one snapshot. */
+const REGEN_GAIN = 2;
+/** A healing circle gives a little at a time, a Mend or a potion much. */
+const CIRCLE_GAIN = 8;
+/** What an ability looks like as it starts; the dodge has a way of its own. */
+const ACTIONS: Record<number, EffectKind> = {
+  [Action.Swing]: "swing",
+  [Action.BigSweep]: "sweep",
+  [Action.BackOff]: "backOff",
+  [Action.Taunt]: "taunt",
+  [Action.Bolt]: "bolt",
+  [Action.Mend]: "mend",
+  [Action.HealingCircle]: "circle",
+  [Action.Flash]: "flash",
+  [Action.Shot]: "shot",
+  [Action.Volley]: "volley",
+  [Action.Snare]: "snare",
+  [Action.Stealth]: "stealth",
+};
 /** A shot gone with more fuse than this left only went out of view. */
 const BURST_FUSE = 10;
 
@@ -141,10 +167,8 @@ export class EffectWatcher {
       const moved = Math.hypot(hero.x - old.x, hero.y - old.y);
       const heading = moved > 0.05 ? Math.atan2(hero.y - old.y, hero.x - old.x) : aim;
       if (hero.action !== old.action) {
-        if (hero.action === Action.Swing) add("swing", hero, aim);
-        else if (hero.action === Action.BigSweep) add("sweep", hero, aim);
-        else if (hero.action === Action.BackOff) add("backOff", hero, aim);
-        else if (hero.action === Action.Taunt) add("taunt", hero, aim);
+        const kind = ACTIONS[hero.action];
+        if (kind) add(kind, hero, aim);
         else if (hero.action === Action.Dodge) add("dodge", hero, heading);
       }
       if (hero.action === Action.Dodge && trail && moved > 0.05) add("dodgeTrail", hero, heading);
@@ -153,7 +177,9 @@ export class EffectWatcher {
       else if (old.health === 0 && hero.health > 0) {
         if (!before.over) add("revived", hero, aim);
       } else if (hero.health < old.health) add("hurt", hero, aim);
-      else if (hero.health > old.health + REGEN_GAIN) add("potion", hero, aim);
+      else if (hero.health > old.health + REGEN_GAIN) {
+        add(hero.health > old.health + CIRCLE_GAIN ? "potion" : "soothed", hero, aim);
+      }
       if (hero.health === 0 && hero.revive > 0 && slow) add("reviving", hero, aim);
     }
   }

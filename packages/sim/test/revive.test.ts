@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { REVIVE_HEALTH, REVIVE_TICKS, addHero, createWorld, step, type World } from "../src/index";
+import {
+  ARENA,
+  REVIVE_HEALTH,
+  REVIVE_TICKS,
+  addHero,
+  createWorld,
+  step,
+  type World,
+} from "../src/index";
 
 function team(size: number): World {
-  const world = createWorld(1);
+  const world = createWorld(1, ARENA, "normal");
   for (let i = 0; i < size; i++) addHero(world, i);
   const [first] = world.heroes;
   for (const hero of world.heroes) if (hero) [hero.x, hero.y] = [first!.x, first!.y];
@@ -21,7 +29,9 @@ describe("revive", () => {
     run(world, REVIVE_TICKS - 1);
     expect(downed.health).toBe(0);
     run(world, 1);
-    expect(downed.health).toBe(REVIVE_HEALTH);
+    // The Warrior's own recovery may add its 1.
+    expect(downed.health - REVIVE_HEALTH).toBeLessThanOrEqual(1);
+    expect(downed.health).toBeGreaterThanOrEqual(REVIVE_HEALTH);
     expect(downed.invulnTicks).toBeGreaterThan(0);
   });
 

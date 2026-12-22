@@ -20,9 +20,9 @@ const DOOR_WIDTH = 2;
 const DOOR_FROM = 1;
 const TRAP_CHANCE = 0.5;
 const DOOR_CHANCE = 0.65;
-const MAX_PACKS = 30;
+const MAX_PACKS = 36;
 /** So many of the packs off the way to the exit are led by an elite. */
-export const ELITE_PACKS = 4;
+export const ELITE_PACKS = 5;
 
 const COLUMNS = SECTIONS_ACROSS * SECTION + 1;
 const ROWS = SECTIONS_DOWN * SECTION + 1;
@@ -251,8 +251,8 @@ export function generateFloor(seed: number, level = 1): Room {
   }
 
   const packs: PackSpot[] = [
-    { ...centre(goal), kind: "swarm", guard: true },
-    { ...centre(goal), kind: "heavy", guard: true },
+    { ...centre(goal), kind: "swarm" },
+    { ...centre(goal), kind: "heavy" },
   ];
   const rooms = [...chambers].filter((s) => s !== start && s !== goal && !links(s).includes(start));
   while (packs.length < MAX_PACKS && rooms.length > 0) {
@@ -265,7 +265,6 @@ export function generateFloor(seed: number, level = 1): Room {
     packs.push({
       ...centre(section!),
       kind,
-      guard: false,
       ...(place < ELITE_PACKS ? { elite } : {}),
     });
   }

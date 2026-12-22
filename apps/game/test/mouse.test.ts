@@ -1,4 +1,4 @@
-import { Button } from "@couch-crawl/protocol";
+import { Button, HeroClass } from "@couch-crawl/protocol";
 import {
   ARENA,
   EARLY_PRESS_TICKS,
@@ -130,5 +130,54 @@ describe("skills with the mouse", () => {
     expect(mouse.input(keys, me, [], ARENA).aimX).toBe(100);
     for (let t = 0; t < POINTER_FRESH_TICKS; t++) mouse.input(still, me, [], ARENA);
     expect(mouse.input(keys, me, [], ARENA).aimX).toBeUndefined();
+  });
+});
+
+describe("the mouse of a Cleric and a Ranger", () => {
+  const me = { x: 100, y: 100 };
+  const friend = { id: 3, x: 200, y: 100, radius: 12, hurt: true };
+
+  it("heals the hurt friend a Cleric clicks, and walks on a click beside", () => {
+    const mouse = new MouseControl();
+    mouse.as(HeroClass.Cleric, false);
+    mouse.leftPress(friend, [], friend, [], me, [friend]);
+    const input = mouse.input(still, me, [], ARENA, [friend]);
+    expect([input.buttons, input.target, input.stickX]).toEqual([Button.Skill1, 3, 0]);
+    mouse.leftPress({ x: 300, y: 300 }, [], undefined, [], me, [friend]);
+    expect(mouse.destination).toBeDefined();
+  });
+
+  it("only walks to a friend who is whole, or as another class", () => {
+    for (const [heroClass, hurt] of [
+      [HeroClass.Cleric, false],
+      [HeroClass.Warrior, true],
+    ] as const) {
+      const mouse = new MouseControl();
+      mouse.as(heroClass, false);
+      mouse.leftPress(friend, [], friend, [], me, [{ ...friend, hurt }]);
+      expect(mouse.destination).toBeDefined();
+    }
+  });
+
+  it("names the friend under the pointer for the keys", () => {
+    const mouse = new MouseControl();
+    mouse.as(HeroClass.Cleric, false);
+    mouse.move({ x: 205, y: 100 });
+    const keys = { ...still, buttons: Button.Skill1 };
+    expect(mouse.input(keys, me, [], ARENA, [friend]).target).toBe(3);
+    mouse.move({ x: 400, y: 100 });
+    expect(mouse.input(keys, me, [], ARENA, [friend]).target).toBeUndefined();
+  });
+
+  it("shoots from afar, and stops when Stealth begins", () => {
+    const mouse = new MouseControl();
+    const enemy = { id: 1, x: 350, y: 100, radius: 12 };
+    mouse.as(HeroClass.Ranger, false);
+    mouse.leftPress(enemy, [enemy]);
+    mouse.leftRelease();
+    const input = mouse.input(still, me, [enemy], ARENA);
+    expect([input.stickX, input.buttons]).toEqual([0, Button.Attack]);
+    mouse.as(HeroClass.Ranger, true);
+    expect(mouse.input(still, me, [enemy], ARENA)).toEqual(still);
   });
 });

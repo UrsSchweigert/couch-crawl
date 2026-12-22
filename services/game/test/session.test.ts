@@ -1,8 +1,9 @@
-import { Action, dummyEnemy } from "@couch-crawl/sim";
+import { Action, Missile, dummyEnemy } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import {
   Button,
   EntityKind,
+  HeroClass,
   MAX_PLAYERS,
   MAX_SNAPSHOT_BYTES,
   MemoryNetwork,
@@ -295,7 +296,7 @@ describe("join and leave", () => {
     const a = joined(network);
     const token = (a.welcome as { token: string }).token;
     const hero = s.world.heroes[0]!;
-    hero.health = 50;
+    hero.health = 80;
     // Something close by, or the hero would rest and heal while on autopilot.
     s.world.enemies.push(dummyEnemy(1, hero.x, hero.y));
     a.client.close();
@@ -305,7 +306,7 @@ describe("join and leave", () => {
     expect(newcomer.welcome).toMatchObject({ slot: 0 });
     const back = joined(network, "", token);
     expect(back.welcome).toMatchObject({ slot: 1 });
-    expect(s.world.heroes[1]).toMatchObject({ slot: 1, health: 50 });
+    expect(s.world.heroes[1]).toMatchObject({ slot: 1, health: 80 });
     expect(roster(back.messages).map((p) => p.name)).toEqual(["Player 1", "Player 2"]);
     for (let i = 2; i < MAX_PLAYERS; i++) joined(network);
     expect(joined(network).messages).toEqual([{ type: "full" }]);
@@ -370,7 +371,7 @@ describe("team lead controls", () => {
     s.world.heroes[0]!.health = 3;
     lead.send("start");
     expect(s.phase).toBe("running");
-    expect(s.world.heroes[0]!.health).toBe(100);
+    expect(s.world.heroes[0]!.health).toBe(180);
 
     lead.send("pause");
     const { x } = s.world.heroes[0]!;
@@ -454,7 +455,7 @@ describe("team lead controls", () => {
     expect(s.world.heroes[0]).toBeUndefined();
     expect(s.world.heroes[1]).toBeDefined();
     expect(joined(network, "", tokenOf(a.welcome)).welcome).toMatchObject({ slot: 0 });
-    expect(s.world.heroes[0]!.health).toBe(100);
+    expect(s.world.heroes[0]!.health).toBe(180);
   });
 });
 
@@ -469,7 +470,9 @@ describe("own state and actions", () => {
     };
     const a = joined(network);
     run(60);
-    expect(own(a.messages)).toEqual([{ type: "self", grit: 100, ready: [0, 0, 0, 0, 0] }]);
+    expect(own(a.messages)).toEqual([
+      { type: "self", resource: 100, ready: [0, 0, 0, 0, 0], stealthUntil: 0 },
+    ]);
     s.phase = "paused";
     const b = joined(network);
     run(30);
@@ -495,12 +498,73 @@ describe("own state and actions", () => {
   });
 });
 
+describe("classes", () => {
+  const surface = () => {
+    const network = new MemoryNetwork();
+    return { network, s: new Session("TEST", network.server, 1, makeToken, "key") };
+  };
+  const classes = (s: Session) => s.world.heroes.filter((h) => !!h).map((h) => h.heroClass);
+
+  it("gives two of each to six players who do not choose, and the chosen one to who does", () => {
+    const { network, s } = surface();
+    for (let i = 0; i < 6; i++) joined(network);
+    expect(classes(s)).toEqual([0, 1, 2, 0, 1, 2]);
+    const client = network.connect("client");
+    client.sendReliable(encodeMessage(joinMessage("", undefined, undefined, HeroClass.Ranger)));
+    network.advance(1);
+    expect(classes(s)[6]).toBe(HeroClass.Ranger);
+  });
+
+  it("changes on the surface only, and keeps the choice for the next run", () => {
+    const { network, s } = surface();
+    const { client } = joined(network);
+    const wish = (heroClass: 0 | 1 | 2): void => {
+      client.sendReliable(encodeMessage({ type: "class", heroClass }));
+      network.advance(1);
+    };
+    wish(HeroClass.Cleric);
+    expect(s.world.heroes[0]).toMatchObject({ heroClass: HeroClass.Cleric, health: 60 });
+    client.sendReliable('{"type":"class","heroClass":7}');
+    s.world.room.level = 1;
+    wish(HeroClass.Ranger);
+    expect(classes(s)).toEqual([HeroClass.Cleric]);
+    const lead = network.connect("admin");
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    lead.sendReliable(encodeMessage({ type: "admin", command: "start" }));
+    network.advance(1);
+    expect(classes(s)).toEqual([HeroClass.Cleric]);
+  });
+
+  it("tells everybody the class, Stealth, bolts and circles", () => {
+    const { network, s } = surface();
+    const inbox: Uint8Array[] = [];
+    const { client, messages } = joined(network);
+    client.onUnreliable((data) => inbox.push(data));
+    const hero = s.world.heroes[0]!;
+    Object.assign(hero, { heroClass: HeroClass.Ranger, stealthTicks: 500 });
+    const at = { x: hero.x, y: hero.y };
+    s.world.bolts.push({ id: 900, kind: Missile.Arrow, ...at, dx: 0, dy: 1, ticks: 99, damage: 1 });
+    s.world.zones.push({ id: 901, kind: Missile.Circle, ...at, ticks: 153 });
+    for (let t = 0; t < 3; t++) s.tick();
+    network.advance(1);
+    const { entities, tick } = decodeSnapshot(inbox.at(-1)!)!;
+    expect(entities[0]).toMatchObject({ id: 0, variant: HeroClass.Ranger, hidden: true });
+    expect(entities[1]).toMatchObject({ id: 901, action: Missile.Circle, health: 128 });
+    expect(entities[2]).toMatchObject({ id: 900, action: Missile.Arrow });
+    expect(entities[2]!.facing).toBeCloseTo(Math.PI / 2, 2);
+    const self = messages.filter((m) => m.type === "self").at(-1)!;
+    expect(self.stealthUntil).toBe(tick + 497);
+  });
+});
+
 describe("decoding own state", () => {
   it("rejects anything but five ready ticks", () => {
-    const good = '{"type":"self","grit":3,"ready":[1,2,3,4,5]}';
+    const good = '{"type":"self","resource":3,"ready":[1,2,3,4,5],"stealthUntil":0}';
     expect(decodeServerMessage(good)).toEqual(JSON.parse(good));
     for (const bad of ['"ready":[1]', '"ready":[1,2,3,4,"5"]', '"ready":7']) {
-      expect(decodeServerMessage(`{"type":"self","grit":3,${bad}}`)).toBeUndefined();
+      expect(
+        decodeServerMessage(`{"type":"self","resource":3,"stealthUntil":0,${bad}}`),
+      ).toBeUndefined();
     }
   });
 });
@@ -508,7 +572,7 @@ describe("decoding own state", () => {
 describe("packs in a session", () => {
   it("come only once started, freeze in a pause and start over on restart", () => {
     const network = new MemoryNetwork();
-    const room = { ...ARENA, packs: [{ x: 200, y: 110, kind: "swarm" as const, guard: true }] };
+    const room = { ...ARENA, packs: [{ x: 200, y: 110, kind: "swarm" as const }] };
     const s = new Session("TEST", network.server, 1, makeToken, "key", room);
     s.spawnPacks = true;
     const inbox: Uint8Array[] = [];
@@ -547,7 +611,7 @@ describe("packs in a session", () => {
     const inbox: Uint8Array[] = [];
     joined(network).client.onUnreliable((data) => inbox.push(data));
     const hero = s.world.heroes[0]!;
-    s.world.shots.push({ id: 7, x: hero.x, y: hero.y, fuse: 50, targetSlot: 0 });
+    s.world.shots.push({ id: 7, x: hero.x, y: hero.y, fuse: 50, targetSlot: 0, power: 100 });
     for (let i = 0; i < 100; i++) {
       s.world.enemies.push(dummyEnemy(100 + i, hero.x + i, hero.y));
     }
