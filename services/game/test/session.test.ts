@@ -1,4 +1,4 @@
-import { Action } from "@couch-crawl/sim";
+import { Action, dummyEnemy } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import {
   Button,
@@ -25,7 +25,7 @@ import {
 } from "../src/session";
 
 let tokens = 0;
-const enemy = (id: number, x: number, y: number) => ({ id, x, y, radius: 12, health: 36 });
+const enemy = (id: number, x: number, y: number) => dummyEnemy(id, x, y);
 const makeToken = (): string => `token-${++tokens}`;
 
 /** A connected client that has asked to join, with what the server told it. */
@@ -497,5 +497,68 @@ describe("decoding own state", () => {
     for (const bad of ['"ready":[1]', '"ready":[1,2,3,4,"5"]', '"ready":7']) {
       expect(decodeServerMessage(`{"type":"self","grit":3,${bad}}`)).toBeUndefined();
     }
+  });
+});
+
+describe("waves in a session", () => {
+  it("come only once started, freeze in a pause and start over on restart", () => {
+    const network = new MemoryNetwork();
+    const s = new Session("TEST", network.server, 1, makeToken, "key");
+    s.waves = true;
+    const inbox: Uint8Array[] = [];
+    joined(network).client.onUnreliable((data) => inbox.push(data));
+    const lead = network.connect("admin");
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    network.advance(1);
+    const send = (command: AdminCommand): void => {
+      lead.sendReliable(encodeMessage({ type: "admin", command }));
+      network.advance(1);
+    };
+    const run = (ticks: number): void => {
+      for (let t = 0; t < ticks; t++) s.tick();
+    };
+    run(400);
+    expect(s.world.enemies).toHaveLength(0);
+    send("start");
+    run(200);
+    expect(s.world.enemies.length).toBeGreaterThan(0);
+
+    send("pause");
+    const frozen = JSON.stringify([s.world.enemies, s.world.shots]);
+    run(100);
+    expect(JSON.stringify([s.world.enemies, s.world.shots])).toBe(frozen);
+
+    send("resume");
+    send("restart");
+    expect(s.world.enemies).toHaveLength(0);
+    run(200);
+    expect(s.world.enemies.length).toBeGreaterThan(0);
+  });
+
+  it("sends shots and enemies the way the client reads them", () => {
+    const network = new MemoryNetwork();
+    const s = new Session("TEST", network.server, 1, makeToken, "key");
+    const inbox: Uint8Array[] = [];
+    joined(network).client.onUnreliable((data) => inbox.push(data));
+    const hero = s.world.heroes[0]!;
+    s.world.shots.push({ id: 7, x: hero.x, y: hero.y, fuse: 50, targetSlot: 0 });
+    for (let i = 0; i < 100; i++) {
+      s.world.enemies.push(dummyEnemy(100 + i, hero.x + i, hero.y));
+    }
+    Object.assign(s.world.enemies[0]!, {
+      type: 3,
+      health: 18,
+      facingX: 0,
+      facingY: 1,
+      state: 2,
+      stateTicks: 99,
+    });
+    for (let t = 0; t < 3; t++) s.tick();
+    network.advance(1);
+    const { entities } = decodeSnapshot(inbox.at(-1)!)!;
+    expect(entities).toHaveLength(102);
+    expect(entities[1]).toMatchObject({ kind: EntityKind.Projectile, id: 7, health: 47 });
+    expect(entities[2]).toMatchObject({ id: 100, variant: 3, health: 128, action: 2 });
+    expect(entities[2]!.facing).toBeCloseTo(Math.PI / 2, 2);
   });
 });

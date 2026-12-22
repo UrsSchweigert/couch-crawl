@@ -17,6 +17,7 @@ const entity = (id: number): SnapshotEntity => ({
   aim: -Math.PI / 2,
   health: 87,
   action: 3,
+  variant: 2,
 });
 
 describe("snapshot", () => {
@@ -30,7 +31,10 @@ describe("snapshot", () => {
     const e = snapshot.entities[0]!;
     expect([e.kind, e.id, e.x, e.y, e.health]).toEqual([EntityKind.Enemy, 7, 123.375, 456.5, 87]);
     expect(e.facing).toBeCloseTo(Math.PI / 2, 2);
-    expect(e.aim).toBeCloseTo(Math.PI * 1.5, 2);
+    expect([e.aim, e.variant, e.action]).toEqual([0, 2, 3]);
+    const hero = { ...entity(1), kind: EntityKind.Hero, variant: undefined };
+    const decoded = decodeSnapshot(encodeSnapshot({ tick: 1, ackSeq: 1, entities: [hero] }))!;
+    expect(decoded.entities[0]!.aim).toBeCloseTo(Math.PI * 1.5, 2);
     expect(
       decodeSnapshot(encodeSnapshot({ tick: 1, ackSeq: undefined, entities: [] }))!.ackSeq,
     ).toBeUndefined();

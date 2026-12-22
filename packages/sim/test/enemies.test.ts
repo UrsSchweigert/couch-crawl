@@ -1,0 +1,210 @@
+import { Button, MAX_PLAYERS } from "@couch-crawl/protocol";
+import { describe, expect, it } from "vitest";
+import {
+  EnemyState,
+  HEAVY_PACK,
+  SWARM_PACK,
+  WAVE_DELAY_TICKS,
+  addEnemy,
+  addHero,
+  createWorld,
+  hashWorld,
+  step,
+  type Enemy,
+  type HeroInput,
+  type World,
+} from "../src/index";
+
+const still: HeroInput = { stickX: 0, stickY: 0, buttons: 0, aimX: 1, aimY: 0 };
+
+function setup(heroes: Array<[number, number]> = [[300, 270]]) {
+  const world = createWorld(5);
+  const list = heroes.map(([x, y], slot) => {
+    addHero(world, slot);
+    return Object.assign(world.heroes[slot]!, { x, y });
+  });
+  /** An enemy that is already done spawning. */
+  const enemy = (type: 1 | 2 | 3, x: number, y: number): Enemy =>
+    Object.assign(addEnemy(world, type, x, y)!, { state: EnemyState.Walk, stateTicks: 0 });
+  return { world, heroes: list, hero: list[0]!, enemy };
+}
+
+function run(world: World, ticks: number, input: HeroInput = still): void {
+  for (let t = 0; t < ticks; t++) {
+    step(world, new Map(world.heroes.map((_, slot) => [slot, input])));
+  }
+}
+
+describe("Mudling", () => {
+  it("swipes 36 ticks after the windup starts, then every 96", () => {
+    const { world, hero, enemy } = setup();
+    const mud = enemy(1, 330, 270);
+    run(world, 1);
+    expect(mud.state).toBe(EnemyState.Windup);
+    run(world, 35);
+    expect(hero.health).toBe(100);
+    run(world, 1);
+    expect(hero.health).toBe(94);
+    run(world, 95);
+    expect(hero.health).toBe(94);
+    run(world, 1);
+    expect(hero.health).toBe(88);
+  });
+
+  it("misses a hero who walked away or dodged", () => {
+    const away = { ...still, stickX: -1 };
+    const walker = setup();
+    walker.enemy(1, 330, 270);
+    run(walker.world, 1);
+    run(walker.world, 36, away);
+    expect(walker.hero.health).toBe(100);
+
+    const dodger = setup();
+    dodger.enemy(1, 330, 270);
+    run(dodger.world, 1);
+    run(dodger.world, 28);
+    run(dodger.world, 8, { ...away, buttons: Button.Dodge });
+    expect(dodger.hero.health).toBe(100);
+  });
+
+  it("is stopped by Back Off during the windup", () => {
+    const { world, hero, enemy } = setup();
+    const mud = enemy(1, 330, 270);
+    run(world, 1);
+    run(world, 1, { ...still, buttons: Button.Skill2 });
+    expect(mud.state).toBe(EnemyState.Recover);
+    run(world, 40);
+    expect(hero.health).toBe(100);
+  });
+});
+
+describe("Puffcap", () => {
+  it("bursts where its target stood, on everybody there", () => {
+    const { world, heroes, enemy } = setup([
+      [300, 270],
+      [300, 300],
+      [300, 370],
+    ]);
+    enemy(2, 500, 270);
+    enemy(2, 500, 280);
+    run(world, 1);
+    const at = world.shots.filter((s) => s.targetSlot === 0);
+    expect(at).toHaveLength(1);
+    world.shots = at;
+    world.enemies = [];
+    run(world, 59);
+    expect(heroes.map((h) => h.health)).toEqual([100, 100, 100]);
+    run(world, 1);
+    expect(heroes.map((h) => h.health)).toEqual([90, 90, 100]);
+  });
+});
+
+describe("Boulderback", () => {
+  it("charges 240 in a straight line and hits each hero in it once", () => {
+    const { world, heroes, enemy } = setup([
+      [300, 270],
+      [260, 280],
+      [260, 320],
+    ]);
+    const boulder = enemy(3, 450, 270);
+    boulder.targetSlot = 0;
+    run(world, 1);
+    expect(boulder.state).toBe(EnemyState.Windup);
+    run(world, 54 + 30);
+    expect(boulder.state).toBe(EnemyState.Recover);
+    expect(450 - boulder.x).toBeCloseTo(240, 0);
+    expect(heroes.map((h) => h.health)).toEqual([82, 82, 100]);
+  });
+});
+
+describe("crowds", () => {
+  it("lets at most three attack one hero", () => {
+    const { world, enemy } = setup();
+    for (let i = 0; i < 10; i++) {
+      const angle = (i / 10) * Math.PI * 2;
+      enemy(1, 300 + Math.cos(angle) * 30, 270 + Math.sin(angle) * 30);
+    }
+    let most = 0;
+    for (let t = 0; t < 300; t++) {
+      run(world, 1);
+      most = Math.max(most, world.enemies.filter((e) => e.state === EnemyState.Windup).length);
+    }
+    expect(most).toBe(3);
+  });
+
+  it("spreads a pile without moving heroes, and ignores a hero who is down", () => {
+    const { world, hero, enemy } = setup([[800, 270]]);
+    for (let i = 0; i < 30; i++) enemy(1, 480, 270);
+    hero.health = 0;
+    run(world, 120);
+    const gaps = world.enemies.flatMap((a, i) =>
+      world.enemies.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)),
+    );
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(20);
+    expect([hero.x, hero.y, hero.health]).toEqual([800, 270, 0]);
+    expect(world.enemies.every((e) => e.state === EnemyState.Walk && e.targetSlot === -1)).toBe(
+      true,
+    );
+  });
+
+  it("removes the dead after 18 ticks and no longer hits them", () => {
+    const { world, enemy } = setup();
+    const mud = enemy(1, 340, 270);
+    mud.health = 1;
+    run(world, 1, { ...still, buttons: Button.Attack });
+    expect(mud.state).toBe(EnemyState.Dying);
+    run(world, 17);
+    expect(world.enemies).toHaveLength(1);
+    run(world, 1);
+    expect(world.enemies).toHaveLength(0);
+  });
+});
+
+describe("waves", () => {
+  it("sizes and toughens packs by the living heroes near them", () => {
+    for (let n = 1; n <= MAX_PLAYERS; n++) {
+      const { world } = setup(Array.from({ length: n }, () => [480, 270]));
+      world.waves = true;
+      run(world, WAVE_DELAY_TICKS - 1);
+      expect(world.enemies).toHaveLength(0);
+      run(world, 1);
+      const count = (type: number): number => world.enemies.filter((e) => e.type === type).length;
+      expect([count(1), count(2), count(3)]).toEqual([
+        SWARM_PACK[n - 1]![0] + HEAVY_PACK[n - 1]![0],
+        SWARM_PACK[n - 1]![1],
+        HEAVY_PACK[n - 1]![1],
+      ]);
+      expect(world.enemies[0]!.maxHealth).toBe(Math.round((36 * (100 + 10 * (n - 1))) / 100));
+    }
+  });
+
+  it("stays under 4 ms a tick with 100 enemies and 10 heroes, and is deterministic", () => {
+    const play = (): { hash: number; mean: number } => {
+      const { world, enemy } = setup(
+        Array.from({ length: MAX_PLAYERS }, (_, i) => [200 + i * 60, 270]),
+      );
+      for (let i = 0; i < 100; i++)
+        enemy(((i % 3) + 1) as 1 | 2 | 3, 100 + i * 7, 100 + (i % 9) * 40);
+      const start = performance.now();
+      run(world, 600, { stickX: 0, stickY: 0, buttons: Button.Attack });
+      return { hash: hashWorld(world), mean: (performance.now() - start) / 600 };
+    };
+    const first = play();
+    expect(first.mean).toBeLessThan(4);
+    expect(play().hash).toBe(first.hash);
+  });
+});
+
+describe("separate packs", () => {
+  it("each follow the heroes near them", () => {
+    // Nine heroes by the left edge, one far right: only some are near each anchor.
+    const { world } = setup([
+      ...Array.from({ length: 9 }, (): [number, number] => [20, 270]),
+      [940, 270],
+    ]);
+    world.waves = true;
+    run(world, WAVE_DELAY_TICKS);
+    const health = new Set(world.enemies.filter((e) => e.type === 1).map((e) => e.maxHealth));
+    expect(health.size).toBe(2);
+  });
+});

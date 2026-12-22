@@ -16,6 +16,7 @@ import {
   type World,
 } from "@couch-crawl/sim";
 import { wantsOnline } from "./connect";
+import { EnemyRenderer, type EnemyView, type ShotView } from "./enemyView";
 import { joinFromAddress } from "./join";
 import type { ClientNet } from "./netcode";
 import { isGameKey, sampleInput, type ControlScheme } from "./input";
@@ -52,6 +53,7 @@ class GameScene extends Phaser.Scene {
   /** One per slot, so that a nearer hero covers a farther one, labels included. */
   private bodies: Phaser.GameObjects.Graphics[] = [];
   private minimap!: Phaser.GameObjects.Graphics;
+  private enemies!: EnemyRenderer;
   private names: Phaser.GameObjects.Text[] = [];
   private labels: Phaser.GameObjects.Text[] = [];
   private hud!: Phaser.GameObjects.Text;
@@ -76,13 +78,15 @@ class GameScene extends Phaser.Scene {
       );
     } else {
       addHero(this.world, 0);
+      this.world.waves = true;
     }
 
     this.drawFloor(this.add.graphics().setDepth(-1));
     this.rings = this.add.graphics();
+    this.enemies = new EnemyRenderer(this);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) this.bodies.push(this.add.graphics());
-    this.drawMinimapGround(this.add.graphics().setScrollFactor(0).setDepth(100));
-    this.minimap = this.add.graphics().setScrollFactor(0).setDepth(101);
+    this.drawMinimapGround(this.add.graphics().setScrollFactor(0).setDepth(1000));
+    this.minimap = this.add.graphics().setScrollFactor(0).setDepth(1001);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
       const label = this.add
         .text(0, 0, String(slot + 1), {
@@ -111,7 +115,7 @@ class GameScene extends Phaser.Scene {
       fontSize: "12px",
       color: "#c8c8d8",
     });
-    this.hud.setScrollFactor(0).setDepth(100);
+    this.hud.setScrollFactor(0).setDepth(1000);
 
     this.listenForKeys();
     this.input.mouse?.disableContextMenu();
@@ -225,6 +229,40 @@ class GameScene extends Phaser.Scene {
     return views;
   }
 
+  private enemyViews(): { enemies: EnemyView[]; shots: ShotView[] } {
+    if (!this.online) {
+      return {
+        enemies: this.world.enemies.map((e) => ({
+          id: e.id,
+          type: e.type,
+          x: e.x,
+          y: e.y,
+          facing: Math.atan2(e.facingY, e.facingX),
+          health: e.health / e.maxHealth,
+          state: e.state,
+        })),
+        shots: this.world.shots,
+      };
+    }
+    const others = this.net?.others() ?? [];
+    return {
+      enemies: others
+        .filter((e) => e.kind === EntityKind.Enemy)
+        .map((e) => ({
+          id: e.id,
+          type: e.variant ?? 0,
+          x: e.x,
+          y: e.y,
+          facing: e.facing,
+          health: e.health / 255,
+          state: e.action,
+        })),
+      shots: others
+        .filter((e) => e.kind === EntityKind.Projectile)
+        .map((e) => ({ id: e.id, x: e.x, y: e.y, fuse: e.health })),
+    };
+  }
+
   private draw(): void {
     this.rings.clear();
     const views = this.heroViews();
@@ -239,10 +277,23 @@ class GameScene extends Phaser.Scene {
       this.names[slot]?.setVisible(false);
     }
     // Further down the screen is nearer to the viewer, so it is drawn later.
-    for (const [order, hero] of [...views].sort((a, b) => a.x + a.y - (b.x + b.y)).entries()) {
-      this.drawAction(hero, hero.slot === ownSlot);
-      this.drawHero(hero, 1 + order);
-    }
+    const { enemies, shots } = this.enemyViews();
+    const drawables = [
+      ...this.enemies.draw(
+        enemies,
+        shots,
+        this.online ? (this.net?.timerTick() ?? 0) : this.world.tick,
+      ),
+      ...views.map((hero) => ({
+        key: hero.x + hero.y,
+        paint: (depth: number) => {
+          this.drawAction(hero, hero.slot === ownSlot);
+          this.drawHero(hero, depth);
+        },
+      })),
+    ];
+    drawables.sort((a, b) => a.key - b.key);
+    for (const [order, drawable] of drawables.entries()) drawable.paint(1 + order);
     this.drawMinimapDots(views, ownSlot);
 
     const net = this.net;

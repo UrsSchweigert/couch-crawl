@@ -14,6 +14,7 @@ import {
   HERO_SPEED,
   TICK_SECONDS,
 } from "./constants";
+import { WAVE_DELAY_TICKS, stepEnemies, type Enemy, type Shot } from "./enemies";
 import { Action, GRIT_MAX, act, tickTimers, type ActionValue } from "./warrior";
 
 export interface Hero {
@@ -59,8 +60,14 @@ export interface World {
   rng: Rng;
   /** Indexed by slot; `undefined` means the slot is free. */
   heroes: (Hero | undefined)[];
-  /** What heroes can hit and aim assist can lock onto. Filled once enemies exist (M1-09). */
-  enemies: Target[];
+  enemies: Enemy[];
+  /** Spore shots on their way down. */
+  shots: Shot[];
+  /** Last id given to an enemy or shot. */
+  nextId: number;
+  /** Whether packs spawn; off in tests and in the lobby. */
+  waves: boolean;
+  waveTicks: number;
 }
 
 export type HeroInput = Pick<InputPacket, "stickX" | "stickY" | "buttons" | "aimX" | "aimY">;
@@ -73,6 +80,10 @@ export function createWorld(seed: number): World {
     rng: new Rng(seed),
     heroes: new Array<Hero | undefined>(MAX_PLAYERS).fill(undefined),
     enemies: [],
+    shots: [],
+    nextId: 0,
+    waves: false,
+    waveTicks: WAVE_DELAY_TICKS,
   };
 }
 
@@ -142,6 +153,7 @@ export function step(world: World, inputs: Inputs): void {
     applyAim(hero, input, world.enemies);
     act(world, hero, input.buttons);
   }
+  stepEnemies(world);
   world.tick++;
 }
 
@@ -153,7 +165,8 @@ export function moveHero(
   hero: Movable,
   input: Pick<InputPacket, "stickX" | "stickY"> & { buttons?: number },
 ): void {
-  const stick = clampStick(input.stickX, input.stickY);
+  // A hero who is down stays where they fell.
+  const stick = hero.health === 0 ? { x: 0, y: 0 } : clampStick(input.stickX, input.stickY);
   const length = Math.hypot(stick.x, stick.y);
   if (hero.dodgeCooldown > 0) hero.dodgeCooldown--;
   // No steering during a dodge.
@@ -225,7 +238,26 @@ export function hashWorld(world: World): number {
     mix(Math.round(enemy.x * 1000));
     mix(Math.round(enemy.y * 1000));
     mix(enemy.health);
+    mix(enemy.maxHealth);
+    mix(enemy.type);
+    mix(Math.round(enemy.facingX * 1000));
+    mix(Math.round(enemy.facingY * 1000));
+    mix(enemy.state);
+    mix(enemy.stateTicks);
+    mix(enemy.cooldown);
+    mix(enemy.targetSlot);
+    mix(enemy.hitMask);
   }
+  for (const shot of world.shots) {
+    mix(shot.id);
+    mix(Math.round(shot.x * 1000));
+    mix(Math.round(shot.y * 1000));
+    mix(shot.fuse);
+    mix(shot.targetSlot);
+  }
+  mix(world.nextId);
+  mix(world.waves ? 1 : 0);
+  mix(world.waveTicks);
   return hash >>> 0;
 }
 

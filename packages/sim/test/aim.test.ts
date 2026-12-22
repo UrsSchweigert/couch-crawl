@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AIM_ASSIST_RANGE, addHero, assistAim, createWorld, step } from "../src/index";
+import { AIM_ASSIST_RANGE, addHero, assistAim, createWorld, step, dummyEnemy } from "../src/index";
 
 const facingRight = { x: 0, y: 0, facingX: 1, facingY: 0 };
 
@@ -27,7 +27,7 @@ describe("aim assist", () => {
     const world = createWorld(1);
     const slot = addHero(world);
     const hero = world.heroes[slot]!;
-    world.enemies.push({ id: 1, x: hero.x + 30, y: hero.y + 100, radius: 12, health: 36 });
+    world.enemies.push(dummyEnemy(1, hero.x + 30, hero.y + 100));
     step(world, new Map([[slot, { stickX: 0, stickY: 0, buttons: 0 }]]));
     expect(hero.aimY).toBeGreaterThan(0.9);
     expect(hero.aimX).toBeGreaterThan(0.2);

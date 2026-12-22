@@ -4,6 +4,7 @@ import {
   addHero,
   createWorld,
   damageHero,
+  dummyEnemy,
   hashWorld,
   step,
   type HeroInput,
@@ -24,7 +25,7 @@ function setup() {
   const hero = world.heroes[0]!;
   Object.assign(hero, { x: 200, y: 200 });
   const target = (dx: number, dy = 0, health = 1000) => {
-    const t = { id: world.enemies.length + 1, x: 200 + dx, y: 200 + dy, radius: 12, health };
+    const t = dummyEnemy(world.enemies.length + 1, 200 + dx, 200 + dy, health);
     world.enemies.push(t);
     return t;
   };
@@ -151,7 +152,8 @@ describe("Warrior", () => {
     expect(dead.health).toBe(0);
     const live = target(50);
     hero.health = 0;
-    run(world, hold(Button.Attack | Button.Potion | Button.Dodge), 40);
+    run(world, hold(Button.Attack | Button.Potion | Button.Dodge, 1), 40);
+    expect(hero.x).toBe(200);
     expect([live.health, hero.health, hero.dodgeTicks]).toEqual([1000, 0, 0]);
   });
 

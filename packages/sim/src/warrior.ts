@@ -3,7 +3,7 @@
  * docs/specs/warrior.md. The dodge moves the hero and so lives in `moveHero`.
  */
 import { Button, type ButtonMask } from "@couch-crawl/protocol";
-import type { Target } from "./aim";
+import { interrupt, type Enemy } from "./enemies";
 import { ARENA_HEIGHT, ARENA_WIDTH, HERO_MAX_HEALTH, HERO_RADIUS } from "./constants";
 import type { Hero, World } from "./world";
 
@@ -129,7 +129,10 @@ function cast(world: World, hero: Hero, index: number): boolean {
   } else {
     for (const target of targetsHit(world, hero, skill.range, skill.cos)) {
       damageTarget(target, skill.damage);
-      if (skill.action === Action.BackOff && target.health > 0) push(hero, target);
+      if (skill.action === Action.BackOff && target.health > 0) {
+        interrupt(target);
+        push(hero, target);
+      }
     }
   }
   hero.grit -= skill.cost;
@@ -141,7 +144,7 @@ function cast(world: World, hero: Hero, index: number): boolean {
 }
 
 /** Living targets in an arc around the aim; very close ones count whatever the angle. */
-function targetsHit(world: World, hero: Hero, range: number, cos: number): Target[] {
+function targetsHit(world: World, hero: Hero, range: number, cos: number): Enemy[] {
   return world.enemies.filter((target) => {
     if (target.health <= 0) return false;
     const dx = target.x - hero.x;
@@ -153,11 +156,11 @@ function targetsHit(world: World, hero: Hero, range: number, cos: number): Targe
   });
 }
 
-function damageTarget(target: Target, amount: number): void {
+function damageTarget(target: Enemy, amount: number): void {
   target.health = Math.max(target.health - amount, 0);
 }
 
-function push(hero: Hero, target: Target): void {
+function push(hero: Hero, target: Enemy): void {
   const dx = target.x - hero.x;
   const dy = target.y - hero.y;
   const distance = Math.hypot(dx, dy);

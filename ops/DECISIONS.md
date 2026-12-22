@@ -4,6 +4,7 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-22 | Enemies and waves as in `docs/specs/enemies.md` (protocol 4); Boulderback stops at 120 while waiting. Waves run only once the team lead starts (local mode: at once). Until M1-12 a hero at 0 health stays down until restart | M1-09 | Low |
 | 2026-12-22 | Look D chosen by the owner (D6, D18 changed). Lighting is tested in Phaser (M1-10a) before the art pipeline; study scripts and pictures kept in `tools/blender/study` and `docs/art` | Lighting is unmeasured | Low |
 | 2026-12-22 | Warrior numbers and rules as in `docs/specs/warrior.md`; action packed into the snapshot's kind byte (protocol 3). Deferred: the own swing is drawn when the server confirms (about 100 ms), not on the key press; damage numbers wait for enemies (M1-09), a real HUD for M1-11 | M1-08 | Low |
 | 2026-12-22 | Team lead controls: the creator of a session gets an admin key; phases lobby, running, paused, ended; heroes can move in the lobby; restart is a fresh world. Known limits until accounts exist (M2): the key stays in the browser that created the session (phone page or in-game panel, not both); a player gone for over 30 s cannot be removed; a client that clears its storage can rejoin unless locked; idle sockets could crowd out a reconnect | M1-07 | Low |

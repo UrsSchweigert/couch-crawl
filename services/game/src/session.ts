@@ -89,6 +89,8 @@ function takeInput(queue: InputPacket[]): InputPacket | undefined {
 export class Session {
   world: World;
   phase: Phase = "lobby";
+  /** Whether enemies come once the run has started; the server turns this on. */
+  waves = false;
   /** No new players; those who were in can come back. */
   locked = false;
   /** Connected players by peer. */
@@ -177,6 +179,7 @@ export class Session {
     this.world = createWorld((seed + 1) >>> 0);
     // The tick goes on: clients discard snapshots older than the newest they have.
     this.world.tick = tick;
+    this.world.waves = this.waves;
     for (const player of this.players.values()) addHero(this.world, player.slot);
     for (const { member } of this.away.values()) addHero(this.world, member.slot);
     for (const member of this.gone.values()) member.left = undefined;
@@ -460,6 +463,16 @@ export class Session {
         action: hero.dodgeTicks > 0 ? Action.Dodge : hero.action,
       });
     }
+    const shots = this.world.shots.map((shot): SnapshotEntity => ({
+      kind: EntityKind.Projectile,
+      id: shot.id,
+      x: shot.x,
+      y: shot.y,
+      facing: 0,
+      aim: 0,
+      health: shot.fuse,
+      action: 0,
+    }));
     for (const player of this.players.values()) {
       const own = this.world.heroes[player.slot]!;
       const near = this.world.enemies
@@ -472,15 +485,16 @@ export class Session {
           id: enemy.id,
           x: enemy.x,
           y: enemy.y,
-          facing: 0,
+          facing: Math.atan2(enemy.facingY, enemy.facingX),
           aim: 0,
-          health: enemy.health,
-          action: 0,
+          health: Math.ceil((255 * enemy.health) / enemy.maxHealth),
+          action: enemy.state,
+          variant: enemy.type,
         }));
       const snapshot = encodeSnapshot({
         tick: this.world.tick,
         ackSeq: player.appliedSeq,
-        entities: [...heroes, ...near],
+        entities: [...heroes, ...shots, ...near],
       });
       this.transport.sendUnreliable(snapshot, player.peer);
     }

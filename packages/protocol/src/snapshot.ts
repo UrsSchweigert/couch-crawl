@@ -9,7 +9,7 @@
  *   10 u16  entity count
  * Entity (10 bytes):
  *   0 u8 kind (low 4 bits) and action (high 4 bits: what a hero is doing, 0 for nothing)
- *   1 u16 id   3 u16 x   5 u16 y   7 u8 facing   8 u8 aim   9 u8 health
+ *   1 u16 id   3 u16 x   5 u16 y   7 u8 facing   8 u8 aim (enemies: their type)   9 u8 health
  * Positions are in eighths of a world unit, angles in 1/256 of a turn.
  */
 import { PROTOCOL_VERSION } from "./version";
@@ -36,8 +36,11 @@ export interface SnapshotEntity {
   /** Radians. */
   facing: number;
   aim: number;
+  /** Heroes: points. Enemies: 0 to 255 of their maximum. Shots: ticks until the burst. */
   health: number;
   action: number;
+  /** Enemies only: their type. */
+  variant?: number;
 }
 
 export interface Snapshot {
@@ -72,7 +75,7 @@ export function encodeSnapshot(snapshot: Snapshot): Uint8Array {
     view.setUint16(at + 3, fixed(e.x), true);
     view.setUint16(at + 5, fixed(e.y), true);
     view.setUint8(at + 7, angle(e.facing));
-    view.setUint8(at + 8, angle(e.aim));
+    view.setUint8(at + 8, e.kind === EntityKind.Enemy ? (e.variant ?? 0) : angle(e.aim));
     view.setUint8(at + 9, Math.min(Math.max(Math.ceil(e.health), 0), 0xff));
   }
   return bytes;
@@ -96,7 +99,8 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
       x: view.getUint16(at + 3, true) / 8,
       y: view.getUint16(at + 5, true) / 8,
       facing: (view.getUint8(at + 7) / 256) * TURN,
-      aim: (view.getUint8(at + 8) / 256) * TURN,
+      aim: kind === EntityKind.Enemy ? 0 : (view.getUint8(at + 8) / 256) * TURN,
+      ...(kind === EntityKind.Enemy ? { variant: view.getUint8(at + 8) } : {}),
       health: view.getUint8(at + 9),
       action: view.getUint8(at) >> 4,
     });

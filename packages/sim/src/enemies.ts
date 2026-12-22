@@ -1,0 +1,475 @@
+/**
+ * The first three enemy types, their spore shots and the waves. Numbers and rules are in
+ * docs/specs/enemies.md.
+ */
+import { MAX_PLAYERS } from "@couch-crawl/protocol";
+import { ARENA_HEIGHT, ARENA_WIDTH, HERO_RADIUS } from "./constants";
+import { damageHero } from "./warrior";
+import type { Hero, World } from "./world";
+
+export const EnemyType = { Dummy: 0, Mudling: 1, Puffcap: 2, Boulderback: 3 } as const;
+export type EnemyTypeValue = (typeof EnemyType)[keyof typeof EnemyType];
+
+export const EnemyState = {
+  Walk: 0,
+  Spawning: 1,
+  Windup: 2,
+  Charge: 3,
+  Recover: 4,
+  Dying: 5,
+} as const;
+export type EnemyStateValue = (typeof EnemyState)[keyof typeof EnemyState];
+
+export interface Enemy {
+  id: number;
+  x: number;
+  y: number;
+  radius: number;
+  health: number;
+  maxHealth: number;
+  type: EnemyTypeValue;
+  facingX: number;
+  facingY: number;
+  state: EnemyStateValue;
+  stateTicks: number;
+  cooldown: number;
+  /** -1: nobody. */
+  targetSlot: number;
+  /** Slots already hit by the running charge. */
+  hitMask: number;
+}
+
+export interface Shot {
+  id: number;
+  x: number;
+  y: number;
+  fuse: number;
+  targetSlot: number;
+}
+
+export interface EnemyKind {
+  radius: number;
+  health: number;
+  speed: number;
+  /** An attack starts within this distance of the target. */
+  attackRange: number;
+  /** Walking stops here. */
+  stopAt: number;
+  windup: number;
+  recover: number;
+  cooldown: number;
+  damage: number;
+}
+
+export const ENEMY_KINDS: Record<1 | 2 | 3, EnemyKind> = {
+  1: {
+    radius: 12,
+    health: 36,
+    speed: 1.5,
+    attackRange: 34,
+    stopAt: 28,
+    windup: 36,
+    recover: 60,
+    cooldown: 96,
+    damage: 6,
+  },
+  2: {
+    radius: 12,
+    health: 48,
+    speed: 1,
+    attackRange: 260,
+    stopAt: 220,
+    windup: 30,
+    recover: 30,
+    cooldown: 180,
+    damage: 10,
+  },
+  3: {
+    radius: 20,
+    health: 144,
+    speed: 0.75,
+    attackRange: 200,
+    stopAt: 120,
+    windup: 54,
+    recover: 90,
+    cooldown: 300,
+    damage: 18,
+  },
+};
+
+export const SPAWN_TICKS = 60;
+export const DYING_TICKS = 18;
+export const INTERRUPT_TICKS = 30;
+export const SHOT_FUSE = 60;
+export const SHOT_RADIUS = 40;
+export const CHARGE_TICKS = 30;
+export const CHARGE_STEP = 8;
+export const CHARGE_HIT_DISTANCE = 32;
+export const MAX_ENEMIES = 100;
+export const MAX_SHOTS = 8;
+export const WAVE_DELAY_TICKS = 180;
+export const MAX_ATTACKERS = 3;
+const PUFF_RETREAT_AT = 110;
+const PUFF_RETREAT_SPEED = 0.75;
+const RETARGET_TICKS = 30;
+const RETARGET_MARGIN = 40;
+const SCALING_RANGE = 480;
+const SEPARATION_CELL = 48;
+const SEPARATION_MAX = 2;
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+/** Per pack size 1 to 10: [Mudlings, Puffcaps] and [Mudlings, Boulderbacks]. */
+export const SWARM_PACK = [
+  [4, 1],
+  [6, 1],
+  [8, 2],
+  [10, 2],
+  [12, 2],
+  [14, 3],
+  [16, 3],
+  [18, 3],
+  [20, 4],
+  [22, 4],
+] as const;
+export const HEAVY_PACK = [
+  [2, 1],
+  [3, 1],
+  [4, 1],
+  [5, 2],
+  [6, 2],
+  [7, 2],
+  [8, 3],
+  [9, 3],
+  [10, 3],
+  [11, 4],
+] as const;
+const ANCHORS = [
+  { x: 140, y: 110 },
+  { x: 820, y: 110 },
+  { x: 140, y: 430 },
+  { x: 820, y: 430 },
+] as const;
+
+/** A target without behaviour, for tests of what heroes do. */
+export function dummyEnemy(id: number, x: number, y: number, health = 36, radius = 12): Enemy {
+  return {
+    id,
+    x,
+    y,
+    radius,
+    health,
+    maxHealth: health,
+    type: EnemyType.Dummy,
+    facingX: 0,
+    facingY: 1,
+    state: EnemyState.Walk,
+    stateTicks: 0,
+    cooldown: 0,
+    targetSlot: -1,
+    hitMask: 0,
+  };
+}
+
+function nextId(world: World): number {
+  world.nextId = (world.nextId % 0xffff) + 1;
+  return world.nextId;
+}
+
+/** Adds an enemy in its spawning state, or nothing when the world is full. */
+export function addEnemy(
+  world: World,
+  type: 1 | 2 | 3,
+  x: number,
+  y: number,
+  healthPercent = 100,
+): Enemy | undefined {
+  if (world.enemies.length >= MAX_ENEMIES) return undefined;
+  const kind = ENEMY_KINDS[type];
+  const health = Math.round((kind.health * healthPercent) / 100);
+  const enemy: Enemy = {
+    ...dummyEnemy(
+      nextId(world),
+      clamp(x, kind.radius, ARENA_WIDTH),
+      clamp(y, kind.radius, ARENA_HEIGHT),
+      health,
+      kind.radius,
+    ),
+    type,
+    state: EnemyState.Spawning,
+    stateTicks: SPAWN_TICKS,
+  };
+  world.enemies.push(enemy);
+  return enemy;
+}
+
+/** Cancels a windup or charge. */
+export function interrupt(enemy: Enemy): void {
+  if (enemy.state !== EnemyState.Windup && enemy.state !== EnemyState.Charge) return;
+  enter(enemy, EnemyState.Recover, INTERRUPT_TICKS);
+}
+
+/** Shots, enemies in array order, separation, removal and the spawner: one tick. */
+export function stepEnemies(world: World): void {
+  stepShots(world);
+  const attackers = new Array<number>(MAX_PLAYERS).fill(0);
+  for (const enemy of world.enemies) {
+    if (enemy.state === EnemyState.Windup || enemy.state === EnemyState.Charge) {
+      if (enemy.targetSlot >= 0) attackers[enemy.targetSlot]!++;
+    }
+  }
+  for (const enemy of world.enemies) stepEnemy(world, enemy, attackers);
+  separate(world);
+  world.enemies = world.enemies.filter(
+    (e) => !(e.state === EnemyState.Dying && e.stateTicks === 0),
+  );
+  stepWaves(world);
+}
+
+function stepShots(world: World): void {
+  world.shots = world.shots.filter((shot) => {
+    if (--shot.fuse > 0) return true;
+    for (const hero of world.heroes) {
+      if (hero && hero.health > 0 && Math.hypot(hero.x - shot.x, hero.y - shot.y) <= SHOT_RADIUS) {
+        damageHero(hero, ENEMY_KINDS[2].damage);
+      }
+    }
+    return false;
+  });
+}
+
+function enter(enemy: Enemy, state: EnemyStateValue, ticks: number): void {
+  enemy.state = state;
+  enemy.stateTicks = ticks;
+}
+
+function living(world: World, slot: number): Hero | undefined {
+  const hero = world.heroes[slot];
+  return hero && hero.health > 0 ? hero : undefined;
+}
+
+function chooseTarget(world: World, enemy: Enemy): Hero | undefined {
+  const current = living(world, enemy.targetSlot);
+  if (current && (world.tick + enemy.id) % RETARGET_TICKS !== 0) return current;
+  let nearest: Hero | undefined;
+  let best = Infinity;
+  for (const hero of world.heroes) {
+    if (!hero || hero.health <= 0) continue;
+    const distance = Math.hypot(hero.x - enemy.x, hero.y - enemy.y);
+    if (distance < best) [nearest, best] = [hero, distance];
+  }
+  const keep =
+    current && Math.hypot(current.x - enemy.x, current.y - enemy.y) - best <= RETARGET_MARGIN;
+  const target = keep ? current : nearest;
+  enemy.targetSlot = target ? target.slot : -1;
+  return target;
+}
+
+function stepEnemy(world: World, enemy: Enemy, attackers: number[]): void {
+  if (enemy.type === EnemyType.Dummy) return;
+  if (enemy.health <= 0 && enemy.state !== EnemyState.Dying) {
+    enter(enemy, EnemyState.Dying, DYING_TICKS);
+    return;
+  }
+  if (enemy.cooldown > 0) enemy.cooldown--;
+  if (enemy.state === EnemyState.Charge) {
+    charge(world, enemy);
+    return;
+  }
+  if (enemy.state !== EnemyState.Walk) {
+    if (enemy.stateTicks > 0) enemy.stateTicks--;
+    if (enemy.stateTicks > 0 || enemy.state === EnemyState.Dying) return;
+    if (enemy.state === EnemyState.Windup) {
+      resolveWindup(world, enemy);
+      return;
+    }
+    // Recovered or spawned: it acts again on this very tick.
+    enter(enemy, EnemyState.Walk, 0);
+  }
+  walk(world, enemy, attackers);
+}
+
+function walk(world: World, enemy: Enemy, attackers: number[]): void {
+  const target = chooseTarget(world, enemy);
+  if (!target) return;
+  const kind = ENEMY_KINDS[enemy.type as 1 | 2 | 3];
+  const dx = target.x - enemy.x;
+  const dy = target.y - enemy.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance > 0) [enemy.facingX, enemy.facingY] = [dx / distance, dy / distance];
+
+  const puff = enemy.type === EnemyType.Puffcap;
+  const free =
+    attackers[target.slot]! < MAX_ATTACKERS &&
+    (!puff ||
+      (world.shots.length < MAX_SHOTS && !world.shots.some((s) => s.targetSlot === target.slot)));
+  if (enemy.cooldown === 0 && distance <= kind.attackRange && free) {
+    attackers[target.slot]!++;
+    enemy.cooldown = kind.cooldown;
+    enter(enemy, EnemyState.Windup, kind.windup);
+    if (puff) {
+      world.shots.push({
+        id: nextId(world),
+        x: target.x,
+        y: target.y,
+        fuse: SHOT_FUSE,
+        targetSlot: target.slot,
+      });
+    }
+    return;
+  }
+  let speed = 0;
+  if (distance > kind.stopAt) speed = Math.min(kind.speed, distance - kind.stopAt);
+  else if (puff && distance < PUFF_RETREAT_AT) speed = -PUFF_RETREAT_SPEED;
+  move(enemy, enemy.facingX * speed, enemy.facingY * speed);
+}
+
+function resolveWindup(world: World, enemy: Enemy): void {
+  const kind = ENEMY_KINDS[enemy.type as 1 | 2 | 3];
+  if (enemy.type === EnemyType.Boulderback) {
+    enemy.hitMask = 0;
+    enter(enemy, EnemyState.Charge, CHARGE_TICKS);
+    return;
+  }
+  if (enemy.type === EnemyType.Mudling) {
+    const hero = living(world, enemy.targetSlot);
+    if (hero) {
+      const dx = hero.x - enemy.x;
+      const dy = hero.y - enemy.y;
+      const distance = Math.hypot(dx, dy);
+      const ahead = distance > 0 ? (dx * enemy.facingX + dy * enemy.facingY) / distance : 1;
+      if (distance <= 24 || (distance <= 44 && ahead >= 0.5)) damageHero(hero, kind.damage);
+    }
+  }
+  enter(enemy, EnemyState.Recover, kind.recover);
+}
+
+function charge(world: World, enemy: Enemy): void {
+  const x = enemy.x + enemy.facingX * CHARGE_STEP;
+  const y = enemy.y + enemy.facingY * CHARGE_STEP;
+  move(enemy, enemy.facingX * CHARGE_STEP, enemy.facingY * CHARGE_STEP);
+  for (const hero of world.heroes) {
+    if (!hero || hero.health <= 0 || enemy.hitMask & (1 << hero.slot)) continue;
+    if (Math.hypot(hero.x - enemy.x, hero.y - enemy.y) > CHARGE_HIT_DISTANCE) continue;
+    enemy.hitMask |= 1 << hero.slot;
+    damageHero(hero, ENEMY_KINDS[3].damage);
+  }
+  const stopped = enemy.x !== x || enemy.y !== y;
+  if (--enemy.stateTicks <= 0 || stopped) enter(enemy, EnemyState.Recover, ENEMY_KINDS[3].recover);
+}
+
+function move(enemy: Enemy, dx: number, dy: number): void {
+  enemy.x = clamp(enemy.x + dx, enemy.radius, ARENA_WIDTH);
+  enemy.y = clamp(enemy.y + dy, enemy.radius, ARENA_HEIGHT);
+}
+
+/** Keeps a circle of this radius inside an arena side of this length. */
+function clamp(value: number, radius: number, size: number): number {
+  return Math.min(Math.max(value, radius), size - radius);
+}
+
+/** Living enemies push each other apart and out of heroes, a little per tick. */
+function separate(world: World): void {
+  const live = world.enemies.filter(
+    (e) => e.health > 0 && e.state !== EnemyState.Dying && e.type !== EnemyType.Dummy,
+  );
+  const cell = (v: number): number => Math.floor(v / SEPARATION_CELL);
+  const grid = new Map<number, number[]>();
+  live.forEach((e, i) => {
+    const key = cell(e.x) * 1000 + cell(e.y);
+    const list = grid.get(key);
+    if (list) list.push(i);
+    else grid.set(key, [i]);
+  });
+  const movedX = new Array<number>(live.length).fill(0);
+  const movedY = new Array<number>(live.length).fill(0);
+  const push = (i: number, x: number, y: number): void => {
+    movedX[i]! += x;
+    movedY[i]! += y;
+  };
+
+  live.forEach((a, i) => {
+    for (let gx = cell(a.x) - 1; gx <= cell(a.x) + 1; gx++) {
+      for (let gy = cell(a.y) - 1; gy <= cell(a.y) + 1; gy++) {
+        for (const j of grid.get(gx * 1000 + gy) ?? []) {
+          if (j <= i) continue;
+          const b = live[j]!;
+          let dx = b.x - a.x;
+          let dy = b.y - a.y;
+          let distance = Math.hypot(dx, dy);
+          const overlap = a.radius + b.radius - distance;
+          if (overlap <= 0) continue;
+          if (distance === 0) {
+            // Each pair its own direction, or a pile would only spread along one line.
+            const angle = (a.id + b.id) * GOLDEN_ANGLE;
+            [dx, dy, distance] = [Math.cos(angle), Math.sin(angle), 1];
+          }
+          push(i, (-dx / distance) * (overlap / 2), (-dy / distance) * (overlap / 2));
+          push(j, (dx / distance) * (overlap / 2), (dy / distance) * (overlap / 2));
+        }
+      }
+    }
+    for (const hero of world.heroes) {
+      if (!hero || hero.health <= 0) continue;
+      const dx = a.x - hero.x;
+      const dy = a.y - hero.y;
+      const distance = Math.hypot(dx, dy);
+      const overlap = a.radius + HERO_RADIUS - distance;
+      if (overlap <= 0 || distance === 0) continue;
+      push(i, (dx / distance) * overlap, (dy / distance) * overlap);
+    }
+  });
+
+  live.forEach((e, i) => {
+    if (e.state === EnemyState.Charge) return;
+    const length = Math.hypot(movedX[i]!, movedY[i]!);
+    const scale = length > SEPARATION_MAX ? SEPARATION_MAX / length : 1;
+    move(e, movedX[i]! * scale, movedY[i]! * scale);
+  });
+}
+
+function stepWaves(world: World): void {
+  if (!world.waves) return;
+  const heroes = world.heroes.filter((h): h is Hero => h !== undefined && h.health > 0);
+  if (heroes.length === 0) return;
+  if (world.enemies.length > 0) {
+    world.waveTicks = WAVE_DELAY_TICKS;
+    return;
+  }
+  if (--world.waveTicks > 0) return;
+  world.waveTicks = WAVE_DELAY_TICKS;
+
+  const gap = (a: (typeof ANCHORS)[number]): number =>
+    Math.min(...heroes.map((h) => Math.hypot(h.x - a.x, h.y - a.y)));
+  let open = ANCHORS.filter((a) => gap(a) > 200);
+  if (open.length < 2) open = [...ANCHORS].sort((a, b) => gap(b) - gap(a)).slice(0, 2);
+  const first = world.rng.int(0, open.length - 1);
+  const second = (first + world.rng.int(1, open.length - 1)) % open.length;
+
+  spawnPack(world, open[first]!, heroes, SWARM_PACK, 2);
+  spawnPack(world, open[second]!, heroes, HEAVY_PACK, 3);
+}
+
+/** The pack's size and toughness follow the living heroes near it (D13). */
+function spawnPack(
+  world: World,
+  anchor: { x: number; y: number },
+  heroes: Hero[],
+  table: ReadonlyArray<readonly [number, number]>,
+  other: 2 | 3,
+): void {
+  const near = heroes.filter((h) => Math.hypot(h.x - anchor.x, h.y - anchor.y) <= SCALING_RANGE);
+  const n = Math.min(Math.max(near.length, 1), MAX_PLAYERS);
+  const [mudlings, others] = table[n - 1]!;
+  const percent = 100 + 10 * (n - 1);
+  const place = (type: 1 | 2 | 3): void => {
+    addEnemy(
+      world,
+      type,
+      anchor.x + world.rng.range(-60, 60),
+      anchor.y + world.rng.range(-60, 60),
+      percent,
+    );
+  };
+  for (let i = 0; i < mudlings; i++) place(1);
+  for (let i = 0; i < others; i++) place(other);
+}

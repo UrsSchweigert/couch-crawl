@@ -1,0 +1,78 @@
+# Enemies (M1-09)
+
+Small round Mudlings waddle up and swipe, tall Puffcaps lob spore puffs at where you stand, and the big Boulderback lowers its head and charges in a straight line. Every attack shows where it will land well before it does, so "get off the red shape" is all a new player needs to know.
+
+Units: ticks (60 per second) and world units. Health and damage are integers. "Distance" is centre to centre.
+
+## Types
+
+| | Mudling (type 1) | Puffcap (type 2) | Boulderback (type 3) |
+| --- | --- | --- | --- |
+| Radius / base health (Swings) | 12 / 36 (3) | 12 / 48 (4) | 20 / 144 (12) |
+| Speed per tick | 1.5 | 1.0 | 0.75 |
+| Starts attack when | distance <= 34 | distance <= 260 | distance <= 200 |
+| Warning (windup) | 36 ticks, small wedge | 60 ticks, circle radius 40 on the ground | 54 ticks, lane showing everywhere the charge hits (64 wide, 32 behind to 272 ahead) |
+| Damage | 6, target only | 10, every hero in the circle | 18, every hero in the lane, once each |
+| Recover / cooldown from windup start | 60 / 96 | 30 (after 30 of windup) / 180 | 90 / 300 |
+
+- **Mudling** walks straight at its target and stops at distance 28. Its facing locks at windup start. When the windup ends it hits if the target's distance <= 24, or <= 44 and `dot(u, facing) >= 0.5`.
+- **Puffcap** walks closer when farther than 220, backs away at 0.75 per tick when nearer than 110, else stands. Firing creates a shot at the target's position. The shot bursts 60 ticks later (hit: distance <= 40), even if the Puffcap has died. The Puffcap shows windup for 30 ticks, then recover.
+- **Boulderback** locks its direction at windup start, then charges 8 per tick for 30 ticks and hits heroes within distance 32. The charge ends early at the arena edge. Then it stands dazed (recover).
+- **Back Off** on a windup or charge cancels it: state recover for 30 ticks. A shot already placed still bursts. Other hits do not interrupt.
+- All attack damage goes through `damageHero(hero, amount)`, so a dodge avoids it. Damage does not scale with hero count.
+
+## Rules
+
+- **Targets.** Only heroes with health > 0. Each enemy picks the nearest (tie: lower slot) on spawn, when its target dies or leaves, and on ticks where `(tick + id) % 30 = 0`; it switches only if the new one is more than 40 nearer. No target: stand still.
+- **Fairness.** At most 3 enemies may be in windup or charge against one hero; others wait at their stop distance. A Puffcap does not fire while a shot aimed for the same `targetSlot` is pending, or 8 shots exist.
+- **Timers.** A state entered on tick T with `stateTicks = N` resolves on tick T+N. Facing follows the target while walking and is fixed during windup, charge and recover.
+- **Separation.** After movement, living enemies are bucketed in a grid of 48-unit cells. Each overlapping pair (array order) moves apart by half the overlap each; equal centres split in a direction that depends on both ids (splitting along x would leave a pile on one line). An enemy overlapping a hero moves fully out; heroes are never moved (client prediction). Each enemy is corrected at most 2 units per tick, then clamped to the arena by its radius. A charging Boulderback is not moved.
+- **Death.** At health 0: state dying for 18 ticks, then removed. A dying enemy does not move, attack, collide or block aim.
+- **Order in `step`.** Heroes (as now), shots, enemies in array order, separation, removal, spawner. `tick` advances last.
+
+## Packs and waves (placeholder until M1-10)
+
+- `world.waves` is false by default (tests); the server sets it true. The first wave comes 180 ticks after a living hero exists, the next 180 ticks after the last enemy is removed. No living hero: the countdown holds.
+- A wave is one **swarm pack** (Mudlings, Puffcaps) and one **heavy pack** (Mudlings, Boulderbacks) at two different anchors: (140,110), (820,110), (140,430), (820,430). Draw with the seeded RNG among anchors farther than 200 from every living hero; if fewer than two, take the two farthest from their nearest hero.
+- Members appear at anchor + `rng.range(-60, 60)` per axis, in state spawning for 60 ticks (can be hit, does nothing).
+- **Scaling (D13).** N per pack = living heroes within 480 of its anchor, clamped to 1..10, fixed at spawn. `maxHealth = round(base * (100 + 10 * (N - 1)) / 100)`.
+- `world.enemies` never exceeds 100, dying ones included; surplus members are not spawned.
+
+| N | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Swarm: Mudlings / Puffcaps | 4/1 | 6/1 | 8/2 | 10/2 | 12/2 | 14/3 | 16/3 | 18/3 | 20/4 | 22/4 |
+| Heavy: Mudlings / Boulderbacks | 2/1 | 3/1 | 4/1 | 5/2 | 6/2 | 7/2 | 8/3 | 9/3 | 10/3 | 11/4 |
+| Health percent | 100 | 110 | 120 | 130 | 140 | 150 | 160 | 170 | 180 | 190 |
+
+## Simulation data
+
+| Where | Fields |
+| --- | --- |
+| Enemy (extends `Target`) | `id`, `x`, `y`, `radius`, `health`, `type` (0 = test dummy with no behaviour), `maxHealth`, `facingX`, `facingY`, `state`, `stateTicks`, `cooldown`, `targetSlot` (-1 none), `hitMask` (slots hit by this charge) |
+| Shot | `id`, `x`, `y`, `fuse`, `targetSlot` |
+| World | `enemies`, `shots`, `nextId` (u16, shared by both, skips 0), `waves`, `waveTicks` |
+
+`hashWorld` includes all of these.
+
+## Snapshot and client
+
+- Entities stay 10 bytes; protocol version goes up. Order: heroes, shots, enemies (10 + 8 + 100 = 118, exactly the limit).
+- Enemy: `kind` Enemy, byte 8 (aim, unused by enemies) carries `type` as a raw integer, exposed as `variant`. `health` = `ceil(255 * health / maxHealth)`. `action` = 0 walk or stand, 1 spawning, 2 windup, 3 charge, 4 recover, 5 dying.
+- Shot: `kind` Projectile, position = landing spot, `health` = `fuse` (60 down to 1). A removed shot means the burst: play it there.
+- The client draws wedge and lane from position and facing, and fills them from the first snapshot that shows windup using the table durations.
+- **Readability.** All warnings are one red (no player has it), outlined and filling up, drawn on the floor above hero arcs and under characters; no other effect uses it. The three silhouettes differ in size and shape. White flash on damage; health bar only on a hurt Boulderback; dying is a soft puff, no gore.
+- **Delay.** Enemies are interpolated, the own hero is predicted, hits are judged by the server without rewind. At 200 ms round trip a warning loses about 20 ticks, so the shortest (36) still leaves time to step 16 units out. Health changes only when the server says so.
+
+## Acceptance criteria (headless)
+
+1. A lone Mudling next to a still hero removes 6 health 36 ticks after windup starts, then every 96 ticks; walking out or dodging in time takes 0.
+2. A shot damages every hero within 40 after 60 ticks and nobody outside; no second shot for that target while it is pending.
+3. A charge covers 240 (less at the edge), damages each hero in the lane by 18 once, and misses a hero more than 32 to the side.
+4. Back Off during a windup cancels the damage.
+5. Ten Mudlings around one hero: never more than 3 in windup.
+6. Enemies never target or damage a hero at health 0; with all heroes at 0 they stand still.
+7. 30 Mudlings started on one point, after 120 ticks: no pair centre distance below 20; hero positions are unchanged.
+8. Waves match the table for N = 1 to 10; two packs with different nearby heroes get different sizes and health.
+9. A killed enemy is ignored by Swing and aim assist and is removed after 18 ticks.
+10. 100 enemies and 10 heroes: mean `step` time below 4 ms over 600 ticks; same seed and inputs give the same `hashWorld`.
+11. A snapshot with 10 heroes, 8 shots and 100 enemies keeps all 118 entities within 1200 bytes and round-trips `type` and state.
