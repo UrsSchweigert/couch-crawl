@@ -92,6 +92,7 @@ import { FrameMeter } from "./frameMeter";
 import { Hud, type OwnState } from "./hud";
 import { joinFromAddress } from "./join";
 import { GameAudio } from "./sound";
+import { HEARING_RANGE } from "./soundEvents";
 import type { Watch } from "./watch";
 import { Effects } from "./effects";
 import type { ClientNet } from "./netcode";
@@ -1058,6 +1059,11 @@ class GameScene extends Phaser.Scene {
     this.sharpness.centerOn(focus.x, focus.y);
     this.layOut();
     this.scenery.view(middle, time);
+    const scurrying = this.scenery.live(middle, views, time);
+    for (const at of own ? scurrying : []) {
+      const away = Math.hypot(at.x - own!.x, at.y - own!.y);
+      if (away < HEARING_RANGE) this.audio.play("scurry", 1 - away / HEARING_RANGE);
+    }
     this.loot.view(this.room(), this.lootState(), time);
 
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
@@ -1090,6 +1096,8 @@ class GameScene extends Phaser.Scene {
       ownSlot,
       heroes: views,
       enemies,
+      doors: room.doors.map(({ x, y, cells }) => ({ x, y, open: !room.solid[cells[0]!] })),
+      containers: room.containers.map(({ x, y }, i) => ({ x, y, broken: broken.has(i) })),
       gold,
       gear: gear.reduce((sum, rarity) => sum + rarity, 0),
       exitOpen: this.exitOpen(),

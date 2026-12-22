@@ -7,10 +7,12 @@ import { VIEW_SCALE } from "./view";
 
 /** The room, whose tiles every floor needs. */
 export const ATLAS = "atlas";
+/** Small plants and critters, which lie in a layer of their own. */
+export const LIVING = "living";
 /** All that is loaded at the start: the build lists them (vite.config.ts). */
 const CORE = (
   document.querySelector<HTMLMetaElement>('meta[name="atlas-pages"]')?.content ??
-  "atlas warrior cleric ranger"
+  "atlas living warrior cleric ranger"
 ).split(" ");
 /** Every sprite is rendered on a square canvas with its ground point at this place. */
 const ORIGIN = { x: 0.5, y: 204 / 320 };

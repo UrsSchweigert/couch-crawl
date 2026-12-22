@@ -3,8 +3,8 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** M1-15 browser test with 10 tabs (#19)
-- **Next task:** M1-16 art pipeline (#20)
+- **Last completed task:** M1-16 art pipeline with the living details (#20)
+- **Next task:** the open `task` issue with the lowest id in M1
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
 - **Blockers:** none for M1 until the AWS spend cap (M1-18 and the human gate)
 
@@ -25,7 +25,7 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 
 ## What does not exist yet
 
-Voice chat, accounts, payment, the living details of the crypt (fog, plants, critters), a running server on AWS (only the network, certificate and site address exist), anything native.
+Voice chat, accounts, payment, a running server on AWS (only the network, certificate and site address exist), anything native.
 
 ## Local MVP (owner, 2026-12-22)
 
@@ -35,7 +35,7 @@ Since then, on the owner's wishes: floor 0 and stairs, floors four times as big 
 
 **The game loop (2026-12-22, committed locally, not pushed):** nine floors in three places, a camp with three boons on every new floor, gear in three slots, bosses on floors 3, 6 and 9, and the Lantern King on floor 10 with one of five puzzles and the team lead's reward (`docs/specs/run.md`), protocol 20. Try it on the dev server with `?floor=1` to `10`, `&puzzle=1` to `5`, `&class=ranger`, `&reward=...`. The Mossworks and the Icehouse have their own fiends, props, light and traps; the first cut is complete. Bots clear floors 1, 5 and 9 with six; whole runs and other party sizes are not measured, and nobody has played it.
 
-Built and pushed. `npm run e2e` (10 players and the lead) passed locally on the finished build. Left: the owner plays it and says whether it is ready. Open within M1: fog, plants and critters (#20), and the licence check for the combat sound clips before selling (ops/HUMAN_TODO.md).
+Built and pushed. `npm run e2e` (10 players and the lead) passed locally on the finished build. Left: the owner plays it and says whether it is ready. Open within M1: the licence check for the combat sound clips before selling (ops/HUMAN_TODO.md).
 
 Later on 2026-12-22: framed page layout with a space kept for chat, new hero models, all art at double resolution with three floors streamed (peak about 578 MiB, office laptops untested), cast shadows, particles and impacts for all abilities, gothic interface and effects, hero speed 82, harder balance (`docs/playtests/m1-balance.md`). Backlog added: #43 floor secrets, #44 holiday surprises.
 

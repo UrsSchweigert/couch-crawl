@@ -9,20 +9,20 @@ The server sets the plan when it creates a session; no client can. Until payment
 
 ## Atlas pages
 
-The game always has `atlas` (the room) and the heroes that are played (on floor 0 all three). On top come the pages of three floors: the one the party is on, the one before and the next one, also across places. All else is freed. Lists: `apps/game/src/pages.ts`. `tools/art/test/atlas.test.ts` checks:
+The game always has `atlas` (the room), `living` (small plants and critters) and the heroes that are played (on floor 0 all three). On top come the pages of three floors: the one the party is on, the one before and the next one, also across places. All else is freed. Lists: `apps/game/src/pages.ts`. `tools/art/test/atlas.test.ts` checks:
 
 | Limit | Value | Now |
 | --- | --- | --- |
-| Download at the start (with `surface`) | under 10 MB | 8.1 MB |
+| Download at the start (with `surface`) | under 10 MB | 8.3 MB |
 | Download a floor adds to the one before | under 7 MB | 5.2 MB (floors 6 and 9) |
-| Graphics memory: three floors and all three heroes | under 600 MiB | 578 MiB (floors 9 and 10) |
+| Graphics memory: three floors and all three heroes | under 600 MiB | 579 MiB (floors 9 and 10) |
 | Each page | at most 4096 pixels either way | 4096 x 4018 (`stumphorn`) |
 
 Graphics memory in MiB, normals at half size included, with all three heroes; a party without a Warrior has 63 less, without a Cleric 56, without a Ranger 38:
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MiB | 218 | 242 | 366 | 390 | 417 | 402 | 427 | 453 | 459 | 578 | 578 |
+| MiB | 219 | 244 | 367 | 392 | 419 | 403 | 429 | 454 | 460 | 579 | 579 |
 
 This is what fiends and bosses at twice the canvas cost, and the owner's choice (2026-12-22: "all bosses", "yes. always keep three floors"); before, one place at a time was loaded and the limit was 300 MiB. Not yet tried on an office laptop with shared graphics memory. If it is too much there, the cheapest cuts are the floor before and the bosses' second pages.
 

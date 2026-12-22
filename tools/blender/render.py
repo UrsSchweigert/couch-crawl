@@ -25,6 +25,7 @@ SHARED = ["stage.py", "parts.py", "stonework.py", "study/gen.py"]
 BUILDS_ON = {"warrior.py": ["sculpt.py"], "heroes.py": ["sculpt.py"],
              "clapper.py": ["fiends.py", "redress.py"], "mossworks.py": ["surface.py", "fiends.py", "redress.py"],
              "icehouse.py": ["fiends.py", "redress.py"],
+             "living.py": ["surface.py", "fiends.py", "redress.py"],
              "final.py": ["fiends.py", "redress.py"]}
 only = re.compile(os.environ["ONLY"]) if os.environ.get("ONLY") else None
 

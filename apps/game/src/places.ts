@@ -3,6 +3,8 @@
  * tint of the Crypt's stone, their light, what stands and lies about, and their trap. No Phaser.
  */
 import { FINAL_FLOOR, placeOf } from "@couch-crawl/sim";
+import type { CritterKind } from "./critters";
+import type { SproutName } from "./living";
 
 export interface Standing {
   frame: string;
@@ -20,6 +22,21 @@ export interface Lamp {
   halo: number;
   /** What rises from it, if anything does. */
   motes?: readonly number[];
+}
+
+/** What grows, creeps and drifts about (living.ts), rendered by tools/blender/living.py. */
+export interface PlaceLife {
+  /** Small plants at the foot of walls, and in the open; repeated by how common they are. */
+  byWalls: readonly SproutName[];
+  lying: readonly SproutName[];
+  /** The share of places by a wall, and of squares in the open, where something grows. */
+  often: { byWalls: number; lying: number };
+  critters: readonly CritterKind[];
+  /** Around fires and lamps, or by themselves near the floor. */
+  flyers?: { frame: "moth" | "firefly"; tint: number };
+  /** The colour of the fog on the floor. */
+  fog: number;
+  snow?: boolean;
 }
 
 export interface PlaceLook {
@@ -40,6 +57,7 @@ export interface PlaceLook {
   byWalls: readonly string[];
   cobwebs: boolean;
   trap: { armed: string; up: string };
+  life?: PlaceLife | undefined;
 }
 
 const SPIKES = { armed: "trapSpikesArmed", up: "trapSpikesUp" };
@@ -62,6 +80,14 @@ const CRYPT: PlaceLook = {
   byWalls: ["rubble0", "rubble1", "moss0", "moss1", "damp1", "rubble2"],
   cobwebs: true,
   trap: SPIKES,
+  life: {
+    byWalls: ["roots", "roots", "weeds0", "weeds1", "weeds2", "shrooms0", "shrooms1"],
+    lying: ["weeds0", "weeds1"],
+    often: { byWalls: 0.17, lying: 0.16 },
+    critters: ["rat", "rat", "beetle"],
+    flyers: { frame: "moth", tint: 0xd8c4a0 },
+    fog: 0x8a90a8,
+  },
 };
 
 const MOSSWORKS: PlaceLook = {
@@ -91,6 +117,14 @@ const MOSSWORKS: PlaceLook = {
   byWalls: ["moss0", "moss1", "moss0", "moss1", "damp1", "rubble0"],
   cobwebs: true,
   trap: { armed: "trapBogArmed", up: "trapBogUp" },
+  life: {
+    byWalls: ["roots", "clover0", "clover1", "weeds0", "weeds2", "shrooms0", "shrooms1"],
+    lying: ["clover0", "clover1", "weeds1", "weeds2", "shrooms1"],
+    often: { byWalls: 0.28, lying: 0.4 },
+    critters: ["frog", "frog", "beetle"],
+    flyers: { frame: "firefly", tint: 0xffc860 },
+    fog: 0x88a894,
+  },
 };
 
 const ICEHOUSE: PlaceLook = {
@@ -110,12 +144,23 @@ const ICEHOUSE: PlaceLook = {
   byWalls: ["rubble0", "rubble1", "rubble2", "damp1"],
   cobwebs: false,
   trap: { armed: "trapFrostArmed", up: "trapFrostUp" },
+  life: {
+    byWalls: ["frost", "frost", "frost0", "straw"],
+    lying: ["frost0", "straw"],
+    often: { byWalls: 0.17, lying: 0.12 },
+    critters: ["mouse"],
+    flyers: { frame: "moth", tint: 0xc4d8f0 },
+    fog: 0xa8bcd8,
+    snow: true,
+  },
 };
 
 const LAST_HALL: PlaceLook = {
   ...CRYPT,
   name: "The Last Hall",
   page: "final",
+  // Nothing may distract from the puzzles.
+  life: undefined,
   floor: 0xc0b0e0,
   wall: 0xb0a0d8,
   lamp: {

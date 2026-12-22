@@ -1,6 +1,7 @@
 """Packs everything render.py wrote into atlas pages, each with its normal atlas: with lighting
 on, Phaser draws everything that shares a texture in one call, so there are as few pages as
-possible. `atlas` holds the room: the crypt's tiles are under every floor. Each hero, fiend and boss
+possible. `atlas` holds the room: the crypt's tiles are under every floor; `living` its small plants
+and critters, drawn in a layer of their own. Each hero, fiend and boss
 has a page of its own, or two if it is too large (`hog`, `hog2`); `surface` (floor 0), `moss`, `ice`
 and `final` hold the tiles and props of a place. The game loads what the floors around the party
 need (apps/game/src/pages.ts).
@@ -20,9 +21,9 @@ MANIFEST = os.path.join(HERE, "..", "art", "manifest.json")
 # The pages of tiles, and the figures' for each kind of entry: width, then the WebP quality of
 # colour and normals (download limits: tools/art/test/atlas.test.ts).
 PAGES = {"atlas": (4096, 90, 85), "surface": (4096, 90, 85),
-         "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85)}
+         "living": (512, 90, 85), "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85)}
 FIGURES = {"character": (4096, 82, 78), "enemy": (4096, 80, 76)}
-TILES = {"crypt": "atlas", "stairs": "atlas", "surface": "surface", "mossworks": "moss", "icehouse": "ice",
+TILES = {"crypt": "atlas", "stairs": "atlas", "surface": "surface", "living": "living", "mossworks": "moss", "icehouse": "ice",
          "finale": "final"}
 # Normals are stored at half the size, to spare graphics memory; the texture coordinates of both
 # are shares of the page, so the game need not know.
@@ -32,6 +33,7 @@ SIZE, FOOT = 320, (160, 204)  # the canvas of a sprite (times its `sharp`) and t
 TILE = (80, 40)  # half a floor tile
 FLAMES = 8
 UP = (128, 128, 255, 255)
+LEAVES = ("weeds", "straw", "clover")  # they let light through: lit from behind they would be black
 
 
 def diamond(image, sharp=1):
@@ -106,6 +108,8 @@ def rendered(entry):
     for name in names:
         normal = Image.open(os.path.join(folder, name + "_n.png")).convert("RGBA")
         color = Image.open(os.path.join(folder, name + ".png")).convert("RGBA")
+        if name.startswith(LEAVES):
+            normal = Image.blend(normal, Image.new("RGBA", normal.size, UP), 0.7)
         if name.startswith(("floor", "grass")):
             color = diamond(color, entry.get("sharp", 1))
         yield name, color, normal

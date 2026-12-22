@@ -29,6 +29,15 @@
       "status": "done"
     },
     {
+      "id": "living",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "living.py",
+      "prompt": "living details, small and dull so that nobody takes them for fiends or finds: weeds, clover, brown toadstools, roots, frost and straw; a rat (pale, tinted by the game), a beetle, a frog and a sparrow in eight directions",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
       "id": "warrior",
       "kind": "character",
       "milestone": "M1",

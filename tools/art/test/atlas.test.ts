@@ -26,8 +26,8 @@ const read = (page: string): Record<string, Frame> =>
 /** Measured, plus a little; the owner chose three floors of art at this price. */
 const MOST_MIB = 600;
 const HEROES = ["warrior", "cleric", "ranger"];
-/** Always loaded: `atlas` holds the room. Heroes nobody plays are freed below floor 0. */
-const CORE = ["atlas", ...HEROES];
+/** Always loaded: `atlas` holds the room, `living` its plants and critters. Heroes nobody plays are freed below floor 0. */
+const CORE = ["atlas", "living", ...HEROES];
 const LEVELS = Array.from({ length: 11 }, (_, level) => level);
 const PAGES = [...CORE, ...FLOOR_PAGES];
 const frames: Record<string, Frame> = Object.assign({}, ...PAGES.map(read));

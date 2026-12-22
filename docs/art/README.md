@@ -30,7 +30,7 @@ blender -b --factory-startup -P tools/blender/render.py -- 160   # out/<id>/, no
 python3 tools/blender/pack.py                                    # apps/game/public/assets/atlas/
 ```
 
-`render.py` skips an entry whose description and scripts have not changed; `ONLY='mudling_attack_.*'` renders some frames again, `ID=warrior` one entry, `FORCE=1` everything. Run one Blender at a time. `stage.py` holds camera, lights and materials for all, `crypt.py` the room's pictures (builders in `stonework.py`), `parts.py` the building blocks of figures, `fiends.py` and the scripts of the places the fiends and their motion, `sculpt.py` the toolkit of the heroes, `warrior.py` and `heroes.py` (Cleric, Ranger) the heroes. `pack.py` needs Pillow and numpy, prints the size of each page and fails over 4096 pixels. Each hero, fiend and boss has a page of its own (`pack.py mudling hog` packs only those); one too large for a page goes on in a second (`hog2`). `atlas` (the room, whose tiles lie under every floor) is always loaded. `surface`, `moss`, `ice` and `final` hold what only one place needs. The game keeps the pages of the floor the party is on, the one before and the next one, loads the neighbours' one by one in the background and frees the rest (`loadFloor` in `apps/game/src/art.ts`, lists in `pages.ts`, decoding beside the game in `pageLoader.ts`). Below floor 0 it frees the heroes nobody plays. A fiend whose page is still on its way is a shadow with its warnings. Each has a normal atlas of half its size. A sprite is drawn from the texture of its page. `tools/art/test/atlas.test.ts` checks the pages against the manifest and the limits of `docs/specs/limits.md`.
+`render.py` skips an entry whose description and scripts have not changed; `ONLY='mudling_attack_.*'` renders some frames again, `ID=warrior` one entry, `FORCE=1` everything. Run one Blender at a time. `stage.py` holds camera, lights and materials for all, `crypt.py` the room's pictures (builders in `stonework.py`), `parts.py` the building blocks of figures, `fiends.py` and the scripts of the places the fiends and their motion, `sculpt.py` the toolkit of the heroes, `warrior.py` and `heroes.py` (Cleric, Ranger) the heroes. `pack.py` needs Pillow and numpy, prints the size of each page and fails over 4096 pixels. Each hero, fiend and boss has a page of its own (`pack.py mudling hog` packs only those); one too large for a page goes on in a second (`hog2`). `atlas` (the room, whose tiles lie under every floor) and `living` (small plants and critters) are always loaded. `surface`, `moss`, `ice` and `final` hold what only one place needs. The game keeps the pages of the floor the party is on, the one before and the next one, loads the neighbours' one by one in the background and frees the rest (`loadFloor` in `apps/game/src/art.ts`, lists in `pages.ts`, decoding beside the game in `pageLoader.ts`). Below floor 0 it frees the heroes nobody plays. A fiend whose page is still on its way is a shadow with its warnings. Each has a normal atlas of half its size. A sprite is drawn from the texture of its page. `tools/art/test/atlas.test.ts` checks the pages against the manifest and the limits of `docs/specs/limits.md`.
 
 - **Fiends** are separate solid parts on joints, moved by formulas; heroes are sculpted (below). Frames are named `<id>_<clip>_<direction>_<index>`; `apps/game/src/anim.ts` picks them from the snapshot (state, action, movement), so nothing in the simulation or protocol changed.
 - **Sculpted heroes** (`sculpt.py`; the owner wanted far more detail than the toy look). Bodies, clothes and armour are distance fields in numpy, turned into dense meshes with the OpenVDB that comes with Blender: a plate is the body, a little inflated and cut by planes. One skeleton with soft joints bends them; the feet are placed by a table of a stride and the legs follow; cloaks, robe, sleeves and sashes are hung by a small cloth simulation that runs through each clip. Heroes have their own light (`studio`), taken down again afterwards. `size` and `bright` in `Build` match their height and brightness to each other. A hero takes about 20 minutes.
@@ -69,6 +69,7 @@ Rules for decoration:
 
 - It runs on each client only, placed from the dungeon seed so that everybody sees the same room. It never touches the simulation or the network.
 - Hazards are gameplay: they belong in the simulation, only their picture is decoration.
+- Built so far (`living.ts`, below): the Crypt, the Mossworks and the Icehouse, lightly the yard. The table is the wish list for further places.
 - Each effect is small (a changing light value, one scrolling fog texture, plants of a few frames, critters without collision). Cap particles and visible lights, and lower the detail when frames get slow.
 
 ## Walls, doors and the light radius
@@ -95,6 +96,23 @@ The stairs (`stairs.py`, `apps/game/src/stairs.ts`) stop nobody; figures are dra
 ## Decoration of the crypt
 
 `apps/game/src/decor.ts` places everything from the walls and the floor's seed, so all players see the same: torches, banners (a gold armchair on red, the dungeon's own sign), chains and cobwebs on walls; broken urns, stumps of columns and candles against walls, closer than a hero can get, so nobody walks through them; stains, moss, rubble, bones and drains flat on the floor. None of it stops anybody.
+
+### What lives there
+
+`apps/game/src/living.ts` places it from the floor's seed, for the whole party alike; `critters.ts` moves the animals, on each client by itself; `livingView.ts` draws. Flames, their embers, cobwebs, moss, ferns and giant mushrooms were there before and are not part of it.
+
+| Place | Small plants | Critters | In the air | Fog |
+| --- | --- | --- | --- | --- |
+| Crypt | roots out of the walls, weeds, brown toadstools | rats, beetles | moths at the fires | grey violet |
+| Mossworks | the same and clover, twice as many | frogs, beetles | fireflies | pale green |
+| Icehouse | frost over the floor, frozen straw | white mice | moths at the lanterns, a little snow | pale blue |
+| Yard (floor 0) | the meadow has its own | a few sparrows that fly off | butterflies at the flowers | none |
+| Last hall | nothing: it must not distract from the puzzles | | | |
+
+- Critters sit beside fires and lamps, run to a crack in the wall (sparrows fly off) when a hero is within about 55 to 85 units, and return after 14 quiet seconds. Rats and mice are heard (`scurry`).
+- No plant or home is by a find, trap, door or stairs, no fog over traps and stairs, and critters and fog keep out of the arenas of bosses. All of that lies under every figure, find, mark and warning (`LIVING_DEPTH` in `scenery.ts`). Only moths, fireflies, butterflies and snow, a few pixels each, fly over the room; the insects keep to places without finds.
+- Plants and critters are rendered (`tools/blender/living.py`, page `living`, always loaded, 2 MiB): critters in eight directions, the rat pale so that the game can tint it brown or leave it as a mouse. `pack.py` bends the normals of leaves upwards, or they would be black when lit from behind. Moths, motes and fog are painted in `livingTexture.ts`.
+- Measured on an M1 Pro: 4 to 13 draw calls and 0.05 ms a frame. With lighting off there is no fog, snow, moth or firefly.
 
 To change a sprite, edit its builder in `tools/blender/stonework.py`, render only that one with `ONLY='barrel.*|stump'` before the Blender command, and pack again. The rendered sprites in `tools/blender/out/` are not in git, so the first run on a computer must render everything (a few minutes).
 

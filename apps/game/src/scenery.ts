@@ -6,8 +6,10 @@
 import Phaser from "phaser";
 import type { HeroClassValue } from "@couch-crawl/protocol";
 import { doorLeaf, type Door, type Point, type Room } from "@couch-crawl/sim";
-import { ATLAS, hasPage, loadFloor, sprite } from "./art";
+import { ATLAS, LIVING, fit, hasPage, loadFloor, sprite } from "./art";
 import { type Fire, decorations, fires, floorFrame, floorShade, wallFrame } from "./decor";
+import { type Sprout, living } from "./living";
+import { LivingView } from "./livingView";
 import { FIRST_PAGE } from "./pages";
 import { type PlaceLook, placeLook } from "./places";
 import { DOOR_HALF, WALL_HALF, hidesHero } from "./seeThrough";
@@ -24,6 +26,8 @@ const STAIRS_DEPTH = FLOOR_DEPTH + 0.3;
 const SHADE_DEPTH = FLOOR_DEPTH + 0.4;
 /** The shadows figures cast, over the soft ones and still under every mark and ring. */
 const CAST_DEPTH = FLOOR_DEPTH + 0.45;
+/** Small plants, then critters and fog: over all shadows, under every mark. */
+const LIVING_DEPTH = FLOOR_DEPTH + 0.5;
 /** With a cast shadow the soft one at the feet is only where they touch the floor. */
 const CONTACT = 0.8;
 /** Fires throw shadows a little beyond the light they shed. */
@@ -231,6 +235,7 @@ export class Scenery {
     | undefined;
   private wayUp: Phaser.GameObjects.Light | undefined;
   private trees: Phaser.GameObjects.Image[] = [];
+  private readonly living: LivingView;
   /** False without WebGL: no lighting and no tint. */
   readonly possible: boolean;
 
@@ -245,6 +250,7 @@ export class Scenery {
       this.casts = new CastShadows(scene, CAST_DEPTH, { page: ATLAS, frame: "shade" });
     }
     this.glow();
+    this.living = new LivingView(scene, LIVING_DEPTH + 0.01, GLARE_DEPTH, this.possible);
     // Figures are placed after the room is updated, so their shadows follow last.
     scene.events.on(Phaser.Scenes.Events.PRE_RENDER, () => this.groundFigures());
   }
@@ -291,6 +297,9 @@ export class Scenery {
       }
       if (!flat && cell === undefined) this.shade(x, y).setScale(isTree(frame) ? 1.7 : 0.6);
     }
+    const life = living(room, lights, things);
+    for (const sprout of life.sprouts) this.sprout(sprout);
+    this.living.lay(room, life);
     this.stairs(room);
     this.casts?.enter(
       room,
@@ -343,6 +352,14 @@ export class Scenery {
     this.tiles.push({ image, tint });
     this.keep(x, y, image);
     return image;
+  }
+
+  /** So low that heroes walk over it. */
+  private sprout({ frame, x, y, size }: Sprout): void {
+    const at = toScreen(x, y);
+    const image = fit(sprite(this.scene, frame, at.x, at.y, LIVING), size).setDepth(LIVING_DEPTH);
+    this.tiles.push({ image, tint: NO_TINT });
+    this.keep(x, y, image);
   }
 
   private get look(): PlaceLook {
@@ -780,6 +797,17 @@ export class Scenery {
     const color = this.outdoors ? look.color : (this.look.heroLight ?? look.color);
     this.heroLight.setRadius(look.radius).setColor(color).setIntensity(look.intensity);
     this.heroLight.z = look.height;
+  }
+
+  /**
+   * Critters, fog and moths, once per frame; `heroes` scare what comes in their way. Returns where
+   * rats and mice have just been startled.
+   */
+  live(centre: Point, heroes: readonly Point[], time: number): Point[] {
+    const flat = this.outdoors ? UNLIT_SURFACE_TINT : UNLIT_ROOM_TINT;
+    return this.living.draw(centre, heroes, time, this.lit, (tint) =>
+      this.lit ? tint : multiply(tint, flat),
+    );
   }
 
   private lightElites(time: number, hero: Point | undefined, elites: readonly Point[]): void {
