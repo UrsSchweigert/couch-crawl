@@ -19,7 +19,7 @@ import {
 const still: HeroInput = { stickX: 0, stickY: 0, buttons: 0, aimX: 1, aimY: 0 };
 
 function setup(heroes: Array<[number, number]> = [[300, 270]]) {
-  const world = createWorld(5);
+  const world = createWorld(5, ARENA, "normal");
   const list = heroes.map(([x, y], slot) => {
     addHero(world, slot);
     return Object.assign(world.heroes[slot]!, { x, y });

@@ -4,6 +4,21 @@ Small round Mudlings waddle up and swipe, tall Puffcaps lob spore puffs at where
 
 Units: ticks (60 per second) and world units. Health and damage are integers. "Distance" is centre to centre.
 
+## Difficulty
+
+A world is created `relaxed` (the default, for players who are not gamers) or `normal` (`createWorld(seed, room, difficulty)`, fixed for the world's life; no control for it in the UI yet). The damage and health numbers in this spec are normal's.
+
+| | relaxed | normal |
+| --- | --- | --- |
+| Mudling / Puffcap / Boulderback damage | 3 / 5 / 9 (50%) | 6 / 10 / 18 |
+| Health out of combat | 1 every 12 ticks (5 a second) | none |
+| Potion | drinks itself at 35 health or less; Q still works | Q only |
+| Traps | 20 | 20 |
+
+- **Out of combat:** no living enemy (spawning ones count, dying ones do not) within 400 units of the hero, centre to centre, walls ignored.
+- **Downed** heroes get neither: only a revive helps.
+- Applied after all damage of the tick (`recovery.ts`), so a hit that takes a hero to 0 is not saved by the potion. The potion's cooldown and no-waste rule are the same either way.
+
 ## Floors and doors (M1-11a)
 
 Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 6 by 5 grid of sections, each a chamber or a passage, joined by doorways, about two thirds of those next to a chamber narrowed to a wooden door one hero wide (40 units). Cells are 20 units, walls one cell, passages four. A door opens for a living hero within 50 units; a hero can shut it again (E, or a click on the leaf), and it then stays shut until the heroes leave, walk into it or use it. It does not shut on anyone. Enemies cannot open it, and a pack only appears when a hero can walk to it within 640 units. The exit, in the section furthest from the spawn, opens once its two guard packs have appeared and no enemy is within 400 units of it. The own hero carries a light radius; beyond it only braziers light the floor. A cleared floor leads to the next seed; when every hero is down the run is over (`revive.md`). Where this differs from the single room described below, this section wins.

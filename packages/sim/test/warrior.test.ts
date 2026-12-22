@@ -2,6 +2,7 @@ import { Button } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
   addHero,
+  ARENA,
   createWorld,
   damageHero,
   dummyEnemy,
@@ -20,7 +21,7 @@ const hold = (buttons = 0, stickX = 0): HeroInput => ({
 });
 
 function setup() {
-  const world = createWorld(1);
+  const world = createWorld(1, ARENA, "normal");
   addHero(world, 0);
   const hero = world.heroes[0]!;
   Object.assign(hero, { x: 200, y: 200 });

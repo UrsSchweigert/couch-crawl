@@ -1,0 +1,546 @@
+/**
+ * Balance runs: scripted bots play generated floors in `packages/sim` directly, without the
+ * server or the network. Deterministic: the same arguments print the same numbers.
+ *
+ *   npx tsx tools/playtest/balance.ts [--sizes 1,2,4,7,10] [--seeds 1,2,3]
+ *       [--profiles new,casual,practised] [--route full|rush] [--variant name] [--split n]
+ *       [--difficulty relaxed|normal]
+ *
+ * The bots are a measuring stick, not people. What they can and cannot do is written in
+ * docs/playtests/m1-balance.md. Variants change numbers in memory only, never in the game.
+ */
+import { Button } from "@couch-crawl/protocol";
+import {
+  Difficulty,
+  ENEMY_KINDS,
+  EnemyState,
+  EnemyType,
+  HEAVY_PACK,
+  Rng,
+  SHOT_RADIUS,
+  SKILLS,
+  SWARM_PACK,
+  TICK_RATE,
+  addHero,
+  createWorld,
+  distanceMap,
+  generateFloor,
+  lineOfSight,
+  nextStep,
+  step,
+  type DifficultyValue,
+  type Enemy,
+  type Hero,
+  type HeroInput,
+  type Point,
+  type Room,
+  type World,
+} from "@couch-crawl/sim";
+
+export interface Profile {
+  /** Chance that a warning on the floor is seen at all. */
+  notice: number;
+  /** Ticks from a warning appearing to the bot moving. */
+  reaction: number;
+  /** Chance per second of standing about for that second. */
+  idle: number;
+  /** Skill keys the bot knows. */
+  skills: readonly (1 | 2 | 3)[];
+  dodge: boolean;
+  /** Potion at or below this health; 0: never. */
+  potionAt: number;
+  /** A downed teammate this close gets help. */
+  reviveWithin: number;
+  /** Teammates closer than this are stepped away from; 0: bots may stand on each other. */
+  spread?: number;
+}
+
+export const PROFILES: Record<string, Profile> = {
+  new: {
+    notice: 0,
+    reaction: 36,
+    idle: 0.2,
+    skills: [],
+    dodge: false,
+    potionAt: 0,
+    reviveWithin: 300,
+  },
+  casual: {
+    notice: 0.5,
+    reaction: 30,
+    idle: 0.1,
+    skills: [1],
+    dodge: false,
+    potionAt: 35,
+    reviveWithin: 500,
+  },
+  practised: {
+    notice: 0.9,
+    reaction: 15,
+    idle: 0,
+    skills: [1, 2, 3],
+    dodge: true,
+    potionAt: 50,
+    reviveWithin: 700,
+  },
+};
+
+// The new player with one habit added at a time, to see which one matters.
+PROFILES["new+potion"] = { ...PROFILES["new"]!, potionAt: 35 };
+PROFILES["new+sidestep"] = { ...PROFILES["new"]!, notice: 0.5 };
+PROFILES["new+sweep"] = { ...PROFILES["new"]!, skills: [1] };
+
+// Sensitivity: how much of the damage comes from bots standing on each other.
+for (const name of ["new", "casual"]) {
+  PROFILES[`${name}+spread`] = { ...PROFILES[name]!, spread: 48 };
+}
+
+/** What-ifs: numbers changed in memory, to check a recommendation before it is made. */
+const VARIANTS: Record<string, () => void> = {
+  base: () => {},
+  /** Solo and pair packs smaller. */
+  smallpacks: () => {
+    const swarm = SWARM_PACK as unknown as number[][];
+    const heavy = HEAVY_PACK as unknown as number[][];
+    swarm[0] = [3, 0];
+    swarm[1] = [5, 1];
+    heavy[0] = [1, 1];
+    heavy[1] = [2, 1];
+  },
+  /** Enemy damage two thirds. */
+  softhits: () => {
+    ENEMY_KINDS[1].damage = 4;
+    ENEMY_KINDS[2].damage = 7;
+    ENEMY_KINDS[3].damage = 12;
+  },
+  /** Bigger parties meet more and tougher enemies, to see whether that brings risk back. */
+  morebig: () => {
+    const swarm = SWARM_PACK as unknown as number[][];
+    const heavy = HEAVY_PACK as unknown as number[][];
+    for (let i = 3; i < 10; i++) {
+      swarm[i] = [Math.round(swarm[i]![0]! * 1.3), swarm[i]![1]! + 1];
+      heavy[i] = [Math.round(heavy[i]![0]! * 1.3), heavy[i]![1]! + 1];
+    }
+  },
+};
+
+export const SOURCES = ["Mudling", "Puffcap", "Boulderback", "trap"] as const;
+type Source = (typeof SOURCES)[number];
+const SOURCE_OF: Record<string, Source> = {
+  resolveWindup: "Mudling",
+  stepShots: "Puffcap",
+  charge: "Boulderback",
+  stepTraps: "trap",
+};
+
+export interface Run {
+  outcome: "cleared" | "wiped" | "timeout";
+  seconds: number;
+  /** Seconds with an enemy alive. */
+  fighting: number;
+  /** Stretches with an enemy alive, in seconds. */
+  fights: number[];
+  packs: number;
+  packsBeaten: number;
+  downs: number;
+  revives: number;
+  damage: Record<Source, number>;
+  potions: number;
+  /** Lowest number of heroes on their feet. */
+  fewestUp: number;
+}
+
+/** Health changes are read where they happen; the caller's name says what did it. */
+function watch(hero: Hero, run: Run): void {
+  let health = hero.health;
+  Object.defineProperty(hero, "health", {
+    enumerable: true,
+    get: () => health,
+    set: (value: number) => {
+      if (value < health) {
+        const stack = new Error().stack ?? "";
+        const caller = Object.keys(SOURCE_OF).find((name) => stack.includes(`at ${name} `));
+        if (!caller) throw new Error(`unknown damage source: ${stack}`);
+        run.damage[SOURCE_OF[caller]!] += health - value;
+        if (value === 0) run.downs++;
+      } else if (health === 0 && value > 0) run.revives++;
+      health = value;
+    },
+  });
+}
+
+const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Ways across a floor for a hero: doors count as open, since heroes open them. */
+class Ways {
+  private readonly room: Room;
+  private readonly maps = new Map<number, Int32Array>();
+  constructor(room: Room) {
+    this.room = { ...room, solid: room.walls.slice() };
+  }
+  private map(to: Point): Int32Array {
+    const { tile, columns } = this.room;
+    const key = Math.floor(to.y / tile) * columns + Math.floor(to.x / tile);
+    let map = this.maps.get(key);
+    if (!map) this.maps.set(key, (map = distanceMap(this.room, to)));
+    return map;
+  }
+  /** Steps on foot, for choosing what is nearest. */
+  length(from: Point, to: Point): number {
+    const { tile, columns } = this.room;
+    const at = Math.floor(from.y / tile) * columns + Math.floor(from.x / tile);
+    const found = this.map(to)[at]!;
+    return found < 0 ? Infinity : found * tile;
+  }
+  /** The point to walk at now. */
+  towards(from: Point, to: Point): Point {
+    const length = distance(from, to) || 1;
+    const sx = (-(to.y - from.y) / length) * 11;
+    const sy = ((to.x - from.x) / length) * 11;
+    const straight = [-1, 0, 1].every((side) =>
+      lineOfSight(
+        this.room,
+        { x: from.x + side * sx, y: from.y + side * sy },
+        { x: to.x + side * sx, y: to.y + side * sy },
+      ),
+    );
+    return straight ? to : (nextStep(this.room, this.map(to), from) ?? to);
+  }
+}
+
+interface Bot {
+  rng: Rng;
+  idle: boolean;
+  /** By warning: the tick it was first shown, or -1 when this bot never sees it. */
+  seen: Map<string, number>;
+  pressed: number;
+}
+
+const alive = (e: Enemy): boolean => e.health > 0 && e.state !== EnemyState.Dying;
+
+/** Where to run to when standing in a warning this bot has noticed, if anywhere. */
+function escape(world: World, hero: Hero, bot: Bot, profile: Profile): Point | undefined {
+  const noticed = (key: string): boolean => {
+    let since = bot.seen.get(key);
+    if (since === undefined) {
+      since = bot.rng.next() < profile.notice ? world.tick : -1;
+      bot.seen.set(key, since);
+    }
+    return since >= 0 && world.tick - since >= profile.reaction;
+  };
+  const away = (dx: number, dy: number): Point => {
+    const length = Math.hypot(dx, dy);
+    if (length === 0) return { x: hero.x + 60, y: hero.y };
+    return { x: hero.x + (dx / length) * 60, y: hero.y + (dy / length) * 60 };
+  };
+  for (const shot of world.shots) {
+    if (distance(hero, shot) > SHOT_RADIUS + 4) continue;
+    if (noticed(`shot ${shot.id}`)) return away(hero.x - shot.x, hero.y - shot.y);
+  }
+  for (const enemy of world.enemies) {
+    if (enemy.state !== EnemyState.Windup && enemy.state !== EnemyState.Charge) continue;
+    const dx = hero.x - enemy.x;
+    const dy = hero.y - enemy.y;
+    // One key per attack: the tick it started on.
+    const start = world.tick - (ENEMY_KINDS[enemy.type as 1 | 2 | 3].cooldown - enemy.cooldown);
+    const key = `windup ${enemy.id} ${start}`;
+    if (enemy.type === EnemyType.Mudling) {
+      if (Math.hypot(dx, dy) <= 46 && noticed(key)) return away(dx, dy);
+    } else if (enemy.type === EnemyType.Boulderback) {
+      const along = dx * enemy.facingX + dy * enemy.facingY;
+      const side = dx * -enemy.facingY + dy * enemy.facingX;
+      if (along < -32 || along > 272 || Math.abs(side) > 36) continue;
+      const sign = side >= 0 ? 1 : -1;
+      if (noticed(key)) return away(-enemy.facingY * sign, enemy.facingX * sign);
+    }
+  }
+  return undefined;
+}
+
+/** One tick of one bot: get off the red shape, help the fallen, fight, or walk on. */
+function decide(
+  world: World,
+  hero: Hero,
+  bot: Bot,
+  profile: Profile,
+  ways: Ways,
+  goal: Point | undefined,
+): HeroInput {
+  const still: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
+  if (hero.health <= 0) return still;
+  if (world.tick % TICK_RATE === 0) bot.idle = bot.rng.next() < profile.idle;
+  if (bot.idle) return still;
+
+  const foes = world.enemies.filter(alive);
+  let near: Enemy | undefined;
+  let nearest = Infinity;
+  for (const foe of foes) {
+    const d = distance(hero, foe);
+    if (d < nearest && lineOfSight(world.room, hero, foe)) [near, nearest] = [foe, d];
+  }
+
+  let buttons = 0;
+  let walkTo: Point | undefined;
+  const flee = escape(world, hero, bot, profile);
+  const fallen = world.heroes
+    .filter((h): h is Hero => h !== undefined && h.health === 0)
+    .filter((h) => distance(h, hero) <= profile.reviveWithin)
+    .sort((a, b) => distance(a, hero) - distance(b, hero))[0];
+
+  if (flee) {
+    walkTo = flee;
+    if (profile.dodge) buttons |= Button.Dodge;
+  } else if (fallen) {
+    if (distance(hero, fallen) > 36) walkTo = ways.towards(hero, fallen);
+  } else if (near && nearest < 320) {
+    if (nearest > 30 + near.radius) walkTo = ways.towards(hero, near);
+  } else if (goal) {
+    // Arriving in a loose ring, so the heroes do not stand in one spot.
+    const angle = hero.slot * 2.4;
+    walkTo =
+      distance(hero, goal) > 40
+        ? ways.towards(hero, goal)
+        : { x: goal.x + Math.cos(angle) * 30, y: goal.y + Math.sin(angle) * 30 };
+  }
+
+  let aimX = 0;
+  let aimY = 0;
+  if (near && nearest < 200) {
+    const d = nearest || 1;
+    aimX = (near.x - hero.x) / d;
+    aimY = (near.y - hero.y) / d;
+    if (nearest <= 56 + near.radius) buttons |= Button.Attack;
+  }
+
+  const ready = (key: 1 | 2 | 3): boolean =>
+    profile.skills.includes(key) &&
+    hero.skillCooldown[key - 1] === 0 &&
+    hero.grit >= SKILLS[key - 1]!.cost;
+  const within = (range: number): number => foes.filter((f) => distance(hero, f) <= range).length;
+  const hurt = world.heroes.some(
+    (h) => h && h.health > 0 && h.health <= 70 && h.pepTicks === 0 && distance(h, hero) <= 160,
+  );
+  if (ready(3) && hurt) buttons |= Button.Skill3;
+  else if (ready(1) && within(80) >= 2) buttons |= Button.Skill1;
+  else if (ready(2) && within(90) >= 3) buttons |= Button.Skill2;
+  if (hero.health <= profile.potionAt && hero.potionCooldown === 0) buttons |= Button.Potion;
+
+  // Skills, potion and dodge act on the press: let go for a tick in between.
+  const edge = Button.Skill1 | Button.Skill2 | Button.Skill3 | Button.Potion | Button.Dodge;
+  buttons &= ~(bot.pressed & edge);
+  bot.pressed = buttons;
+
+  let dx = walkTo ? walkTo.x - hero.x : 0;
+  let dy = walkTo ? walkTo.y - hero.y : 0;
+  let length = Math.hypot(dx, dy);
+  if (length > 1) [dx, dy] = [dx / length, dy / length];
+  else [dx, dy] = [0, 0];
+  if (profile.spread && !flee) {
+    for (const other of world.heroes) {
+      if (!other || other === hero || other.health <= 0) continue;
+      const d = distance(hero, other);
+      if (d >= profile.spread) continue;
+      // Heroes on one spot each take their own way out.
+      const angle = d > 0 ? Math.atan2(hero.y - other.y, hero.x - other.x) : hero.slot * 2.4;
+      dx += Math.cos(angle) * (1 - d / profile.spread);
+      dy += Math.sin(angle) * (1 - d / profile.spread);
+    }
+    length = Math.hypot(dx, dy);
+    if (length > 1) [dx, dy] = [dx / length, dy / length];
+  }
+  return { stickX: dx, stickY: dy, buttons, aimX, aimY };
+}
+
+export interface Options {
+  players: number;
+  floor: number;
+  profile: Profile;
+  /** `rush` goes straight for the exit; `full` beats every pack first. */
+  route: "full" | "rush";
+  /** Heroes per group; each group takes its own packs. Everybody together by default. */
+  split?: number;
+  /** The game's default when left out. */
+  difficulty?: DifficultyValue;
+  /** Give up after this many simulated seconds. */
+  limit?: number;
+}
+
+export function play(options: Options): Run {
+  const { players, floor, profile, route, split, difficulty, limit = 600 } = options;
+  const room = generateFloor(floor);
+  const world = createWorld(floor * 1000 + players, room, difficulty);
+  world.spawnPacks = true;
+  const ways = new Ways(room);
+  const run: Run = {
+    outcome: "timeout",
+    seconds: 0,
+    fighting: 0,
+    fights: [],
+    packs: room.packs.length,
+    packsBeaten: 0,
+    downs: 0,
+    revives: 0,
+    damage: { Mudling: 0, Puffcap: 0, Boulderback: 0, trap: 0 },
+    potions: 0,
+    fewestUp: players,
+  };
+  const bots: Bot[] = [];
+  for (let i = 0; i < players; i++) {
+    const slot = addHero(world);
+    watch(world.heroes[slot]!, run);
+    bots.push({
+      rng: new Rng(floor * 7919 + players * 131 + i + 1),
+      idle: false,
+      seen: new Map(),
+      pressed: 0,
+    });
+  }
+  const size = split ?? players;
+  let goals: (Point | undefined)[] = [];
+  let spawned = -1;
+  let fight = 0;
+
+  const choose = (): void => {
+    const open = room.packs.filter((_, i) => !(world.packsSpawned & (1 << i)));
+    const side = open.filter((p) => !p.guard);
+    const wanted: Point[] =
+      route === "full" && side.length > 0 ? side : open.filter((p) => p.guard);
+    const taken = new Set<Point>();
+    goals = [];
+    for (let group = 0; group * size < players; group++) {
+      const lead = world.heroes
+        .slice(group * size, (group + 1) * size)
+        .find((h) => h && h.health > 0);
+      if (!lead) continue;
+      const free = wanted.filter((p) => !taken.has(p));
+      const pick = (free.length > 0 ? free : wanted)
+        .map((p) => ({ p, d: ways.length(lead, p) }))
+        .sort((a, b) => a.d - b.d)[0]?.p;
+      if (pick) taken.add(pick);
+      // A pack appears within 360: with none left to find, on to the exit.
+      goals[group] = pick ?? room.exit;
+    }
+  };
+
+  const before = new Array<number>(players).fill(0);
+  for (let tick = 0; tick < limit * TICK_RATE; tick++) {
+    if (world.packsSpawned !== spawned || tick % TICK_RATE === 0) {
+      spawned = world.packsSpawned;
+      choose();
+    }
+    const inputs = new Map<number, HeroInput>();
+    for (const hero of world.heroes) {
+      if (!hero) continue;
+      const group = Math.floor(hero.slot / size);
+      // Stragglers and leftovers: with nothing to do at the goal, hunt down what is left.
+      let goal = goals[group];
+      if (goal === room.exit) {
+        const left = world.enemies.filter(alive);
+        if (left.length > 0) {
+          goal = left.sort((a, b) => ways.length(hero, a) - ways.length(hero, b))[0];
+        }
+      }
+      inputs.set(hero.slot, decide(world, hero, bots[hero.slot]!, profile, ways, goal));
+      before[hero.slot] = hero.potionCooldown;
+    }
+    step(world, inputs);
+    for (const hero of world.heroes) {
+      if (hero && hero.potionCooldown > before[hero.slot]!) run.potions++;
+    }
+    const up = world.heroes.filter((h) => h && h.health > 0).length;
+    run.fewestUp = Math.min(run.fewestUp, up);
+    if (world.enemies.some(alive)) {
+      run.fighting += 1 / TICK_RATE;
+      fight += 1 / TICK_RATE;
+    } else if (fight > 0) {
+      run.fights.push(fight);
+      fight = 0;
+    }
+    run.seconds = (tick + 1) / TICK_RATE;
+    if (world.over) {
+      run.outcome = "wiped";
+      break;
+    }
+    if (world.clearedTicks > 0) {
+      run.outcome = "cleared";
+      break;
+    }
+  }
+  if (fight > 0) run.fights.push(fight);
+  const count = room.packs.filter((_, i) => world.packsSpawned & (1 << i)).length;
+  run.packsBeaten = world.enemies.some(alive) ? Math.max(count - 1, 0) : count;
+  return run;
+}
+
+const median = (values: number[]): number => {
+  const sorted = [...values].sort((a, b) => a - b);
+  if (sorted.length === 0) return 0;
+  const middle = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+};
+const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
+
+export function summarise(players: number, runs: Run[]): Record<string, string | number> {
+  const cleared = runs.filter((r) => r.outcome === "cleared");
+  const heroMinutes = (sum(runs.map((r) => r.seconds)) * players) / 60;
+  const damage = SOURCES.map((s) => sum(runs.map((r) => r.damage[s])));
+  const total = sum(damage) || 1;
+  return {
+    players,
+    cleared: `${cleared.length}/${runs.length}`,
+    wiped: `${runs.filter((r) => r.outcome === "wiped").length}/${runs.length}`,
+    timeout: runs.filter((r) => r.outcome === "timeout").length,
+    "clear s (median)": Math.round(median(cleared.map((r) => r.seconds))),
+    "s before wipe": Math.round(
+      median(runs.filter((r) => r.outcome === "wiped").map((r) => r.seconds)),
+    ),
+    "fighting %": Math.round(
+      (100 * sum(runs.map((r) => r.fighting))) / sum(runs.map((r) => r.seconds)),
+    ),
+    "fight s": Math.round(median(runs.flatMap((r) => r.fights))),
+    "packs reached": `${(sum(runs.map((r) => r.packsBeaten)) / runs.length).toFixed(1)}/${(
+      sum(runs.map((r) => r.packs)) / runs.length
+    ).toFixed(1)}`,
+    "dmg/hero/min": Math.round(sum(damage) / heroMinutes),
+    "Mud/Puff/Boul/trap %": damage.map((d) => Math.round((100 * d) / total)).join("/"),
+    "downs/run": Number((sum(runs.map((r) => r.downs)) / runs.length).toFixed(1)),
+    "revives/run": Number((sum(runs.map((r) => r.revives)) / runs.length).toFixed(1)),
+    "potions/hero": Number((sum(runs.map((r) => r.potions)) / runs.length / players).toFixed(1)),
+  };
+}
+
+function main(): void {
+  const args = process.argv.slice(2);
+  const arg = (name: string, fallback: string): string => {
+    const at = args.indexOf(`--${name}`);
+    return at >= 0 ? args[at + 1]! : fallback;
+  };
+  const list = (name: string, fallback: string): string[] => arg(name, fallback).split(",");
+  const sizes = list("sizes", "1,2,4,7,10").map(Number);
+  const floors = list("seeds", "1,2,3,4,5,6").map(Number);
+  const profiles = list("profiles", "new,casual,practised");
+  const route = arg("route", "full") as "full" | "rush";
+  const variant = arg("variant", "base");
+  const split = Number(arg("split", "0")) || undefined;
+  const difficulty = arg("difficulty", "relaxed") as DifficultyValue;
+  if (!Object.values(Difficulty).includes(difficulty)) throw new Error(`unknown ${difficulty}`);
+  if (!VARIANTS[variant]) throw new Error(`unknown variant ${variant}`);
+  VARIANTS[variant]();
+  console.log(
+    `floor seeds ${floors.join(",")}; route ${route}; variant ${variant}; ` +
+      `split ${split ?? "none"}; difficulty ${difficulty}`,
+  );
+  for (const name of profiles) {
+    const profile = PROFILES[name];
+    if (!profile) throw new Error(`unknown profile ${name}`);
+    console.log(`\nbots: ${name}`);
+    for (const players of sizes) {
+      const runs = floors.map((floor) =>
+        play({ players, floor, profile, route, split, difficulty }),
+      );
+      console.log(JSON.stringify(summarise(players, runs)));
+    }
+  }
+}
+
+if (process.argv[1]?.endsWith("balance.ts")) main();

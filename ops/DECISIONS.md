@@ -4,6 +4,7 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-22 | Figures (M1-16): own parts and own motion in code, no CC0 pack used; fiends in teal, violet and indigo; hero cloth as a second tinted sprite; figures have a minimum brightness through the second tint in the patched light shader; one atlas for room and figures | D18 keeps hero motion ours; the crypt is warm, so cold hues read; one texture is one draw call | Low |
 | 2026-12-22 | Enemies and waves as in `docs/specs/enemies.md` (protocol 4); Boulderback stops at 120 while waiting. Waves run only once the team lead starts (local mode: at once). Until M1-12 a hero at 0 health stays down until restart | M1-09 | Low |
 | 2026-12-22 | Look D chosen by the owner (D6, D18 changed). Lighting is tested in Phaser (M1-10a) before the art pipeline; study scripts and pictures kept in `tools/blender/study` and `docs/art` | Lighting is unmeasured | Low |
 | 2026-12-22 | Warrior numbers and rules as in `docs/specs/warrior.md`; action packed into the snapshot's kind byte (protocol 3). Deferred: the own swing is drawn when the server confirms (about 100 ms), not on the key press; damage numbers wait for enemies (M1-09), a real HUD for M1-11 | M1-08 | Low |
@@ -58,3 +59,5 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 | 2026-12-22 | Barrels, crates, drops and traps (#41); seeing armed traps belongs to a later scout-type class; a wipe takes back the gold and items found on that floor | Owner asked; no farming by dying | Low |
 | 2026-12-22 | Downed heroes are revived by standing next to them (no key); all down ends the run until the lead restarts. Replaces the restart of the floor and its gold rule after a wipe | Non-gamers need no button; M1-12 | Low |
 | 2026-12-22 | The browser test plays a session but does not clear a floor; `@playwright/test` added; it reads the netcode through a dev-only window hook | Clearing a random floor with scripted keys would be slow and flaky | Low |
+| 2026-12-22 | Relaxed is the default difficulty (owner approved for the local MVP): enemy damage halved, 5 health a second with no enemy within 400, potion drinks itself at 35; downed heroes get neither, trap damage unchanged. "normal" keeps the old numbers, selectable only in code | Players are not gamers; bot runs in `docs/playtests/m1-balance.md` | Low |
+| 2026-12-22 | Nothing more is created on AWS or uploaded until a local MVP is ready (owner). The start-on-demand code is kept | Owner: finish locally first | Low |

@@ -292,7 +292,10 @@ describe("join and leave", () => {
     const { network, session: s } = session();
     const a = joined(network);
     const token = (a.welcome as { token: string }).token;
-    s.world.heroes[0]!.health = 5;
+    const hero = s.world.heroes[0]!;
+    hero.health = 50;
+    // Something close by, or the hero would rest and heal while on autopilot.
+    s.world.enemies.push(dummyEnemy(1, hero.x, hero.y));
     a.client.close();
     network.advance(1);
     run(s, network, AUTOPILOT_TICKS);
@@ -300,7 +303,7 @@ describe("join and leave", () => {
     expect(newcomer.welcome).toMatchObject({ slot: 0 });
     const back = joined(network, "", token);
     expect(back.welcome).toMatchObject({ slot: 1 });
-    expect(s.world.heroes[1]).toMatchObject({ slot: 1, health: 5 });
+    expect(s.world.heroes[1]).toMatchObject({ slot: 1, health: 50 });
     expect(roster(back.messages).map((p) => p.name)).toEqual(["Player 1", "Player 2"]);
     for (let i = 2; i < MAX_PLAYERS; i++) joined(network);
     expect(joined(network).messages).toEqual([{ type: "full" }]);

@@ -1,0 +1,128 @@
+# M1 balance, measured with bots
+
+Measured on 2026-12-22 (commit `735bf4a`, simulation numbers unchanged) with `tools/playtest/balance.ts`: scripted Warriors on generated floors in `packages/sim`, no server, no network. These are bot numbers. They say where the game is likely too hard or too easy; they say nothing about whether it is fun or how it feels. Only people can judge that.
+
+```
+npx tsx tools/playtest/balance.ts --seeds 1,2,3,4,5,6,7,8
+```
+
+Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficulty relaxed|normal`, `--variant softhits|smallpacks|morebig`. Floor seeds are 1 to 8, the bot seeds follow from floor, party size and slot, so the same command prints the same numbers. The full table takes about 80 s.
+
+## The bots
+
+| | new | casual | practised |
+| --- | --- | --- | --- |
+| Stands about (share of seconds) | 20% | 10% | 0% |
+| Sees a red warning; reacts after | never | half of them; 0.5 s | 9 in 10; 0.25 s |
+| Skills | none | Big Sweep | all three |
+| Dodge | no | no | yes |
+| Potion at | never | 35 health | 50 health |
+| Walks to a downed teammate within | 300 | 500 | 700 |
+
+`new` stands for a colleague who holds Space and walks. These profiles are our own assumptions, not measured people.
+
+**Weaker than people:** no talking, no plan, no kiting, no holding a doorway, no retreat at low health, a potion only at a fixed threshold, no breaking of barrels on purpose.
+
+**Stronger than people:** they know where every pack is and walk the shortest way, never get lost, never misclick, aim exactly, and act with no network delay. So the floor times are a lower bound.
+
+**Different from people:** bots with the same goal stand on each other, so one charge or spore burst hits several. Keeping them 48 units apart (`new+spread`) cuts damage to new parties of 4, 7 and 10 by 27 to 42%, and by under 10% to casual ones. Read the group rows for new players as pessimistic. Eight floors is a small sample: 2/8 against 3/8 is noise, 0/8 against 7/8 is not. Warrior only.
+
+## Before: normal difficulty
+
+Measured when this was the only difficulty; `--difficulty normal` selects it now.
+
+Route: beat every pack, then take the exit. A run ends at the exit, at a party wipe, or after 10 minutes.
+
+| Bots | Heroes | Cleared | Floor time, median | Damage per hero per minute | Mudling / Puffcap / Boulderback / trap | Downs per run | Revives per run |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| new | 1 | 0/8 | wiped at 29 s | 215 | 42 / 15 / 43 / 0 | 1 | 0 |
+| new | 2 | 0/8 | wiped at 46 s | 184 | 39 / 27 / 33 / 1 | 4.4 | 2.4 |
+| new | 4 | 2/8 | 73 s | 160 | 17 / 30 / 52 / 1 | 7.3 | 4.3 |
+| new | 7 | 2/8 | 107 s | 143 | 9 / 30 / 59 / 3 | 21.5 | 16.3 |
+| new | 10 | 5/8 | 100 s | 161 | 6 / 33 / 59 / 2 | 42.3 | 38.3 |
+| casual | 1 | 5/8 | 125 s | 121 | 28 / 21 / 49 / 2 | 0.4 | 0 |
+| casual | 2 | 8/8 | 98 s | 77 | 29 / 21 / 49 / 1 | 0 | 0 |
+| casual | 4 | 8/8 | 88 s | 83 | 9 / 25 / 61 / 6 | 0.4 | 0.4 |
+| casual | 7 | 8/8 | 82 s | 91 | 8 / 23 / 60 / 9 | 1.1 | 1.0 |
+| casual | 10 | 8/8 | 80 s | 85 | 6 / 28 / 64 / 1 | 1.9 | 1.9 |
+| practised | 1 | 8/8 | 127 s | 16 | 30 / 18 / 45 / 7 | 0 | 0 |
+| practised | 2 | 8/8 | 92 s | 20 | 10 / 17 / 45 / 29 | 0 | 0 |
+| practised | 4 | 8/8 | 88 s | 18 | 8 / 10 / 48 / 34 | 0 | 0 |
+| practised | 7 | 8/8 | 89 s | 15 | 8 / 25 / 40 / 27 | 0 | 0 |
+| practised | 10 | 8/8 | 87 s | 23 | 7 / 24 / 47 / 22 | 0 | 0 |
+
+A hero has 100 health and gets none back between fights except by potion, Pep Talk, a revive or a new floor.
+
+## Findings
+
+1. **New players alone or in pairs do not finish a floor** (0 of 16). A lone one reaches 2.5 of 14 packs. Even on the shortest way to the exit (`--route rush`), 2 of 8 lone and 4 of 8 pairs get there. The brief calls 1 to 3 players the common case.
+2. **The gap between habits is very large.** At four heroes, `practised` takes 18 damage a minute, `casual` 83, `new` 160. One set of numbers cannot serve both ends. The brief's "relaxed by default" difficulty does not exist yet.
+3. **The potion key matters most.** Adding one habit to `new` at 2 and 4 heroes: potion 4/8 and 6/8 cleared, sidestepping half of the warnings 0/8 and 3/8, Big Sweep 0/8 and 2/8.
+4. **Boulderback is the largest source of damage** (33 to 64% for new and casual), and still 44 to 55% when bots keep apart. Traps hardly matter to anyone who is taking damage elsewhere.
+5. **Revive is common only in big new parties** (16 to 38 per floor at 7 and 10), where it keeps the party alive. Casual parties see one or two, practised ones none. A lone hero has no second chance at all.
+6. **Party size scales evenly for casual bots:** damage 77 to 91 and floor time 98 to 80 s from 2 to 10 heroes. Ten solo heroes spread over the floor (`--split 1`) clear in 48 s with 8/8, so splitting up is faster and, for casual bots, not punished.
+7. **Fights are short.** A stretch with a fiend alive lasts 4 to 9 s in the median at every party size. Whether that is readable is a question for people.
+8. **A floor is short, and most of it is optional.** A full clear takes bots 80 to 130 s; going for the exit takes 17 to 30 s and meets about 4 of 14 packs. Nine floors in a 30 to 45 minute run leave about 3 minutes each. People will be slower than bots, by an unknown factor.
+
+## What was tried
+
+In memory only, on top of normal; game code was unchanged then, and the `rest` and `relaxed` variants have since been replaced by the game's own difficulty. Cleared floors out of 8.
+
+| Change | Bots | 1 | 2 | 4 | 7 | 10 |
+| --- | --- | --- | --- | --- | --- | --- |
+| none | new | 0 | 0 | 2 | 2 | 5 |
+| enemy damage two thirds (`softhits`) | new | 0 | 0 | 4 | 6 | 7 |
+| smaller packs for 1 and 2 heroes (`smallpacks`, rows 4 to 10 unchanged) | new | 0 | 0 | 1 | 3 | 5 |
+| 5 health a second with no enemy within 400 (`rest`) | new | 0 | 3 | 6 | 7 | 6 |
+| half damage and rest (`relaxed`) | new | 2 | 7 | 7 | 8 | 8 |
+| softhits and potion at 35 | new+potion | 0 | 8 | 7 | | |
+| rest and potion at 35 | new+potion | 0 | 4 | 7 | | |
+| **relaxed and potion at 35** | new+potion | **7** | **8** | **8** | **8** | **8** |
+| relaxed | casual | 8 | 8 | 8 | 8 | 8 |
+| relaxed | practised | 8 | 8 | 8 | 8 | 8 |
+| 30% more Mudlings and Boulderbacks or Puffcaps and one extra from 4 heroes (`morebig`) | new | | | 0 | 0 | 3 |
+| the same | casual, practised | | | 8 | 8 | 8 |
+
+## After: relaxed is the default
+
+Changes 1 to 3 below are in `packages/sim`. Same command and seeds, measured on 2026-12-22 on the working tree.
+
+| Bots | Heroes | Cleared | Floor time, median | Damage per hero per minute | Potions per hero | Downs per run |
+| --- | --- | --- | --- | --- | --- | --- |
+| new | 1 | 7/8 | 163 s | 123 | 2.5 | 0.1 |
+| new | 2 | 8/8 | 125 s | 91 | 1.2 | 0.1 |
+| new | 4 | 8/8 | 105 s | 89 | 1 | 0.3 |
+| new | 7 | 8/8 | 90 s | 99 | 1 | 0.3 |
+| new | 10 | 8/8 | 94 s | 103 | 1.1 | 0.8 |
+| casual | 1 | 8/8 | 125 s | 59 | 0.3 | 0 |
+| casual | 2 | 8/8 | 98 s | 39 | 0 | 0 |
+| casual | 4 | 8/8 | 85 s | 47 | 0 | 0 |
+| casual | 7 | 8/8 | 74 s | 48 | 0.1 | 0 |
+| casual | 10 | 8/8 | 79 s | 48 | 0.1 | 0 |
+| practised | 1 | 8/8 | 126 s | 11 | 0 | 0 |
+| practised | 2 | 8/8 | 95 s | 13 | 0 | 0 |
+| practised | 4 | 8/8 | 89 s | 9 | 0 | 0 |
+| practised | 7 | 8/8 | 84 s | 10 | 0 | 0 |
+| practised | 10 | 8/8 | 84 s | 13 | 0 | 0 |
+
+As the trial runs predicted: new bots clear 39 of 40 floors (before: 9 of 40). Casual and practised parties are rarely in danger, which is what `normal` is for.
+
+## Recommended changes
+
+For the designer to decide; in this order.
+
+1. **Add a relaxed difficulty and make it the default**, as the brief says. Enemy damage halved: Mudling 6 to 3, Puffcap 10 to 5, Boulderback 18 to 9. Keep today's numbers as "normal".
+2. **Health comes back between fights** in relaxed: 5 a second while no enemy is within 400.
+3. **The potion drinks itself** at 35 health in relaxed (the key still works). Together with changes 1 and 2 this takes new bots from 0/8 to 7/8 alone and 8/8 in pairs. Casual bots then take about 50 damage a minute and practised ones about 12, so offer "normal" to teams who want a risk.
+4. **Do not raise pack sizes for big parties yet.** It stops new players and barely touches practised ones. If experienced groups find it too easy, change damage or enemy behaviour through the difficulty setting instead.
+5. **Do not start with smaller solo packs.** It did not help; health did.
+6. **Watch the Boulderback charge in the first human test.** If people are hit by it as often as bots, try 18 to 14 on normal (not measured).
+7. **Before M2, decide what side packs are for.** Today a party can skip about two thirds of a floor. Either make them worth visiting or make the exit ask for more than its two guard packs.
+
+Revive numbers (3 s, 40 health, 2 s safe) can stay: nothing here argues for a change. A single self-revive for a lone hero is worth a design thought; it was not measured.
+
+## What to check with people
+
+- Do people who do not play games press Q? Do they step out of the red shapes?
+- How long does a floor take them, and do they find the exit?
+- Is a 4 to 9 s fight readable with 10 heroes on screen?

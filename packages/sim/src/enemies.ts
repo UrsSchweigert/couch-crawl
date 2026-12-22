@@ -3,7 +3,8 @@
  * docs/specs/enemies.md.
  */
 import { MAX_PLAYERS } from "@couch-crawl/protocol";
-import { ENEMY_WALL_RADIUS, HERO_RADIUS } from "./constants";
+import { ENEMY_WALL_RADIUS, HERO_RADIUS, RELAXED_DAMAGE_PERCENT } from "./constants";
+import { Difficulty } from "./recovery";
 import {
   collide,
   distanceMap,
@@ -68,6 +69,7 @@ export interface EnemyKind {
   windup: number;
   recover: number;
   cooldown: number;
+  /** On normal difficulty; relaxed takes `RELAXED_DAMAGE_PERCENT` of it. */
   damage: number;
 }
 
@@ -231,12 +233,17 @@ export function stepEnemies(world: World): void {
   stepPacks(world);
 }
 
+function hit(world: World, hero: Hero, type: 1 | 2 | 3): void {
+  const percent = world.difficulty === Difficulty.Relaxed ? RELAXED_DAMAGE_PERCENT : 100;
+  damageHero(hero, Math.round((ENEMY_KINDS[type].damage * percent) / 100));
+}
+
 function stepShots(world: World): void {
   world.shots = world.shots.filter((shot) => {
     if (--shot.fuse > 0) return true;
     for (const hero of world.heroes) {
       if (hero && hero.health > 0 && Math.hypot(hero.x - shot.x, hero.y - shot.y) <= SHOT_RADIUS) {
-        damageHero(hero, ENEMY_KINDS[2].damage);
+        hit(world, hero, 2);
       }
     }
     return false;
@@ -381,7 +388,7 @@ function resolveWindup(world: World, enemy: Enemy): void {
       const dy = hero.y - enemy.y;
       const distance = Math.hypot(dx, dy);
       const ahead = distance > 0 ? (dx * enemy.facingX + dy * enemy.facingY) / distance : 1;
-      if (distance <= 24 || (distance <= 44 && ahead >= 0.5)) damageHero(hero, kind.damage);
+      if (distance <= 24 || (distance <= 44 && ahead >= 0.5)) hit(world, hero, 1);
     }
   }
   enter(enemy, EnemyState.Recover, kind.recover);
@@ -395,7 +402,7 @@ function charge(world: World, enemy: Enemy): void {
     if (!hero || hero.health <= 0 || enemy.hitMask & (1 << hero.slot)) continue;
     if (Math.hypot(hero.x - enemy.x, hero.y - enemy.y) > CHARGE_HIT_DISTANCE) continue;
     enemy.hitMask |= 1 << hero.slot;
-    damageHero(hero, ENEMY_KINDS[3].damage);
+    hit(world, hero, 3);
   }
   const stopped = enemy.x !== x || enemy.y !== y;
   if (--enemy.stateTicks <= 0 || stopped) enter(enemy, EnemyState.Recover, ENEMY_KINDS[3].recover);

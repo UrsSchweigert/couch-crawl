@@ -44,6 +44,7 @@ export {
   CHARGE_HIT_DISTANCE,
   CHARGE_STEP,
   CHARGE_TICKS,
+  DYING_TICKS,
   ENEMY_KINDS,
   EnemyState,
   EnemyType,
@@ -84,3 +85,5 @@ export { openDoor, setDoor, useDoor } from "./doors";
 export { DropKind, TrapPhase, breakContainer, type Drop, type TrapPhaseValue } from "./loot";
 export { CONTAINER_RADIUS, TRAP_HALF, TRAP_WARN_TICKS } from "./constants";
 export { REVIVE_HEALTH, REVIVE_RANGE, REVIVE_TICKS } from "./constants";
+export { AUTO_POTION_AT, RELAXED_DAMAGE_PERCENT, REST_RANGE, REST_TICKS } from "./constants";
+export { Difficulty, outOfCombat, type DifficultyValue } from "./recovery";

@@ -27,6 +27,7 @@ Units: ticks (60 per second) and world units. Health, damage and Grit are intege
 - **Movement.** Full speed during Swing, skills and Potion. Only Dodge changes movement.
 - **One at a time.** Swing and skills set `actionTicks = 12`; neither can start while it is above 0.
 - **Early press.** A skill press is kept for 20 ticks (`queuedSkill`, newest press wins, lowest key on a tie) and fires as soon as lock, cooldown and Grit allow. A waiting skill does not block Swing.
+- **Relaxed difficulty** (the default, `enemies.md`): the potion also drinks itself at 35 health, and health comes back out of combat.
 - **No waste.** Potion at health 100 does nothing and costs nothing. Pep Talk does not fire unless a hero in range (self included) is hurt and has `pepTicks = 0`.
 - **Pep Talk limit.** Each healed hero gets `pepTicks = 180` and cannot be healed by Pep Talk until it is 0, so ten Warriors do not make the party unkillable.
 - **Damage to heroes** goes through one function: no effect while `invulnTicks > 0`, floor 0.

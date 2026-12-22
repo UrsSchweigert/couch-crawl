@@ -67,10 +67,7 @@ export function act(world: World, hero: Hero, buttons: ButtonMask): void {
 
   if (pressed & Button.Use) useDoor(world, hero);
 
-  if (pressed & Button.Potion && hero.potionCooldown === 0 && hero.health < HERO_MAX_HEALTH) {
-    heal(hero, POTION_HEAL);
-    hero.potionCooldown = POTION_COOLDOWN;
-  }
+  if (pressed & Button.Potion) drinkPotion(hero);
 
   // The newest press wins; of two at once, the lower key.
   const bits = [Button.Skill1, Button.Skill2, Button.Skill3];
@@ -112,6 +109,13 @@ function start(hero: Hero, action: ActionValue): void {
 
 function heal(hero: Hero, amount: number): void {
   hero.health = Math.min(hero.health + amount, HERO_MAX_HEALTH);
+}
+
+/** Nothing happens, and nothing is used up, on cooldown or at full health. */
+export function drinkPotion(hero: Hero): void {
+  if (hero.potionCooldown > 0 || hero.health >= HERO_MAX_HEALTH) return;
+  heal(hero, POTION_HEAL);
+  hero.potionCooldown = POTION_COOLDOWN;
 }
 
 /** True when the skill went off. */

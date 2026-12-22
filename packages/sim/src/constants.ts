@@ -47,3 +47,12 @@ export const REVIVE_RANGE = 48;
 export const REVIVE_TICKS = 180;
 export const REVIVE_HEALTH = 40;
 export const REVIVE_INVULNERABLE_TICKS = 120;
+
+/** Relaxed difficulty, the default (docs/specs/enemies.md). "normal" has none of this. */
+export const RELAXED_DAMAGE_PERCENT = 50;
+/** Out of combat: no living enemy this close to the hero, walls or not. */
+export const REST_RANGE = 400;
+/** Out of combat a standing hero gets 1 health this often: 5 a second. */
+export const REST_TICKS = 12;
+/** A standing hero at or below this health drinks the potion without the key. */
+export const AUTO_POTION_AT = 35;

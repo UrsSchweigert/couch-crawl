@@ -16,7 +16,8 @@ import {
 const IDLE = { stickX: 0, stickY: 0, buttons: 0 };
 
 function setup(seed = 8): World {
-  const world = createWorld(seed, generateFloor(seed));
+  // Normal difficulty: no health comes back, so damage can be read exactly.
+  const world = createWorld(seed, generateFloor(seed), "normal");
   addHero(world, 0);
   return world;
 }

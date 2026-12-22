@@ -4,6 +4,7 @@ import { Rng } from "./rng";
 import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
 import { stepRevive } from "./revive";
+import { Difficulty, stepRecovery, type DifficultyValue } from "./recovery";
 import { stepLoot, stepTraps, TrapPhase, type Drop, type TrapState } from "./loot";
 import { collide, lineOfSight, openRoom, type Point, type Room } from "./room";
 
@@ -66,6 +67,8 @@ export type Movable = Pick<
 
 export interface World {
   seed: number;
+  /** Fixed for the world's life. */
+  difficulty: DifficultyValue;
   tick: number;
   rng: Rng;
   /** Indexed by slot; `undefined` means the slot is free. */
@@ -106,9 +109,14 @@ export type Inputs = ReadonlyMap<number, HeroInput>;
 /** The default room for tests: no walls, no packs. */
 export const ARENA: Room = openRoom(ARENA_WIDTH, ARENA_HEIGHT);
 
-export function createWorld(seed: number, room: Room = ARENA): World {
+export function createWorld(
+  seed: number,
+  room: Room = ARENA,
+  difficulty: DifficultyValue = Difficulty.Relaxed,
+): World {
   return {
     seed,
+    difficulty,
     tick: 0,
     rng: new Rng(seed),
     heroes: new Array<Hero | undefined>(MAX_PLAYERS).fill(undefined),
@@ -215,6 +223,7 @@ export function step(world: World, inputs: Inputs): void {
   stepLoot(world);
   stepTraps(world);
   stepEnemies(world);
+  stepRecovery(world);
   stepExit(world);
   world.tick++;
 }
@@ -323,6 +332,7 @@ export function hashWorld(world: World): number {
     hash = Math.imul(hash, 0x01000193) >>> 0;
   };
   mix(world.tick);
+  mix(world.difficulty === Difficulty.Relaxed ? 1 : 0);
   mix(world.rng.snapshot());
   for (const hero of world.heroes) {
     if (hero === undefined) {

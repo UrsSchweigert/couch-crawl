@@ -205,7 +205,12 @@ export class Session {
     const { tick, seed, room } = this.world;
     const next = ((room.seed ?? seed) + 1) >>> 0;
     // A new run is a new floor.
-    this.world = createWorld(next, room.seed === undefined ? room : generateFloor(next));
+    const { difficulty } = this.world;
+    this.world = createWorld(
+      next,
+      room.seed === undefined ? room : generateFloor(next),
+      difficulty,
+    );
     // The tick goes on: clients discard snapshots older than the newest they have.
     this.world.tick = tick;
     this.world.spawnPacks = this.spawnPacks;
@@ -253,7 +258,7 @@ export class Session {
     }
     this.away.clear();
     this.gone.clear();
-    this.world = createWorld(this.world.seed, this.world.room);
+    this.world = createWorld(this.world.seed, this.world.room, this.world.difficulty);
     this.sendRoster();
   }
 
