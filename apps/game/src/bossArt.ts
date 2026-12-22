@@ -1,42 +1,29 @@
-/**
- * The figures of the bosses. Their pages are large and needed on four floors only, so each is
- * loaded when the party gets there. Until then, or without it, a big tinted fiend stands in. No Phaser.
- */
+/** The figures of the bosses. No Phaser. */
 import { DYING_TICKS, EnemyState, SHOT_FUSE } from "@couch-crawl/sim";
-import type { Figure, Pose } from "./anim";
+import type { Pose } from "./anim";
 
 export interface BossLook {
-  page: string;
   figure: string;
   /** Frames of its clips. */
   clips: Readonly<Record<string, number>>;
-  standIn: { figure: Figure; tint: number; size: number };
 }
 
 export const BOSS_LOOKS: Readonly<Record<number, BossLook>> = {
   10: {
-    page: "crypt",
     figure: "clapper",
     clips: { walk: 6, attack: 6, die: 4 },
-    standIn: { figure: "boulderback", tint: 0xe0c060, size: 1.9 },
   },
   11: {
-    page: "moss",
     figure: "morel",
     clips: { walk: 6, attack: 6, charge: 4, die: 4 },
-    standIn: { figure: "puffcap", tint: 0xc89aff, size: 2.1 },
   },
   12: {
-    page: "ice",
     figure: "hog",
     clips: { walk: 6, attack: 6, charge: 4, die: 4 },
-    standIn: { figure: "boulderback", tint: 0x9ad4ff, size: 2.1 },
   },
   13: {
-    page: "final",
     figure: "finalboss",
     clips: { idle: 4, walk: 6, attack: 6, shielded: 4, down: 4 },
-    standIn: { figure: "boulderback", tint: 0xffa64d, size: 2.4 },
   },
 };
 

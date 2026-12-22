@@ -1,20 +1,20 @@
 /** The atlas pages of the room and its figures (tools/blender/render.py and pack.py). */
 import Phaser from "phaser";
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
-import { FIRST_PAGE } from "./pages";
+import { FIRST_PAGE, floorPages, keptPages } from "./pages";
+import { loadPage, pageFiles } from "./pageLoader";
 import { VIEW_SCALE } from "./view";
 
-/** The room, whose tiles every floor needs, and the fiends of the crypt. */
+/** The room, whose tiles every floor needs. */
 export const ATLAS = "atlas";
-export const FIENDS = "fiends";
 /** All that is loaded at the start: the build lists them (vite.config.ts). */
 const CORE = (
   document.querySelector<HTMLMetaElement>('meta[name="atlas-pages"]')?.content ??
-  "atlas fiends warrior cleric ranger"
+  "atlas warrior cleric ranger"
 ).split(" ");
 /** Every sprite is rendered on a square canvas with its ground point at this place. */
 const ORIGIN = { x: 0.5, y: 204 / 320 };
-/** The canvas of the fiends; heroes and tiles are rendered on a larger one, for detail. */
+/** The canvas a size of 1 stands for. Figures and tiles are rendered on one twice as large. */
 const CANVAS = 320;
 /** Tiles were rendered for this view scale. */
 const RENDERED_SCALE = 2;
@@ -27,35 +27,12 @@ const SPRITE_SCALE = VIEW_SCALE / RENDERED_SCALE;
 export const HERO_GLOW = 0x77747c;
 export const FIEND_GLOW = 0x4c6066;
 
-function addPage(load: Phaser.Loader.LoaderPlugin, key: string): void {
-  load.atlas({
-    key,
-    textureURL: `assets/atlas/${key}.webp`,
-    normalMap: `assets/atlas/${key}_n.webp`,
-    atlasURL: `assets/atlas/${key}.json`,
-  });
-}
-
 export function preloadArt(load: Phaser.Loader.LoaderPlugin): void {
-  for (const key of [...CORE, FIRST_PAGE]) addPage(load, key);
-}
-
-const asked = new Set<string>([FIRST_PAGE]);
-
-/**
- * Whether the page of a place is there; the first call for one starts loading it, and gives the
- * graphics memory of the place before back. Nothing may show that one any more.
- */
-export function loadPage(scene: Phaser.Scene, key: string): boolean {
-  if (scene.textures.exists(key)) return true;
-  if (!asked.has(key)) {
-    for (const old of asked) if (scene.textures.exists(old)) scene.textures.remove(old);
-    asked.clear();
-    asked.add(key);
-    addPage(scene.load, key);
-    scene.load.start();
-  }
-  return false;
+  for (const key of [...CORE, FIRST_PAGE]) load.atlas({ key, ...pageFiles(key) });
+  // Forgotten after a while, so that it is asked for again.
+  load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, ({ key }: Phaser.Loader.File) => {
+    setTimeout(() => asked.delete(key), RETRY_MS);
+  });
 }
 
 const FIGURES = {
@@ -63,6 +40,81 @@ const FIGURES = {
   [HeroClass.Cleric]: "cleric",
   [HeroClass.Ranger]: "ranger",
 } as const;
+const HEROES = Object.values(FIGURES);
+/** Until a page that did not arrive is tried again. */
+const RETRY_MS = 3000;
+
+/** Pages that come and go, as far as they are loaded or on their way. */
+const asked = new Set<string>([FIRST_PAGE, ...HEROES]);
+
+export const hasPage = (scene: Phaser.Scene, key: string): boolean => scene.textures.exists(key);
+
+/** How many pages are on their way. */
+let loading = 0;
+
+function request(scene: Phaser.Scene, pages: readonly string[]): void {
+  for (const page of pages) {
+    if (asked.has(page)) continue;
+    asked.add(page);
+    loading++;
+    loadPage(scene, page, () => asked.has(page))
+      .catch((error: unknown) => {
+        console.warn("page of the atlas not loaded", error);
+        setTimeout(() => {
+          if (!hasPage(scene, page)) asked.delete(page);
+        }, RETRY_MS);
+      })
+      .finally(() => loading--);
+  }
+}
+
+/** Where a picture is among pages, which are loaded if need be; undefined until all are there. */
+export function pageWith(
+  scene: Phaser.Scene,
+  pages: readonly string[],
+  frame: string,
+): string | undefined {
+  if (pages.every((key) => hasPage(scene, key))) {
+    return pages.find((key) => scene.textures.get(key).has(frame));
+  }
+  request(scene, pages);
+  return undefined;
+}
+
+/** A floor's own pages come first; one by one its neighbours' follow, this long after each other. */
+const NEXT_PAGE_MS = 1500;
+let neighbours: ReturnType<typeof setInterval> | undefined;
+
+/**
+ * Loads what a floor needs, then quietly what the next one and the one before need. All else
+ * gives its graphics memory back: other floors, and below floor 0, where nobody changes class,
+ * heroes nobody plays. Nothing may show those any more.
+ */
+export function loadFloor(
+  scene: Phaser.Scene,
+  level: number,
+  classes: readonly HeroClassValue[],
+): void {
+  const party = classes.map((heroClass) => FIGURES[heroClass]);
+  const kept: readonly string[] = [
+    ...keptPages(level),
+    ...(level === 0 || !party.length ? HEROES : party),
+  ];
+  for (const old of asked) {
+    if (kept.includes(old)) continue;
+    // One still on its way is dropped when it arrives.
+    asked.delete(old);
+    if (hasPage(scene, old)) scene.textures.remove(old);
+  }
+  request(scene, [...floorPages(level), ...party]);
+  clearInterval(neighbours);
+  // Goes on all the time: a page that did not arrive is asked for again here.
+  neighbours = setInterval(() => {
+    if (loading) return;
+    const page = kept.find((key) => !asked.has(key));
+    if (page) request(scene, [page]);
+  }, NEXT_PAGE_MS);
+}
 
 export interface HeroArt {
   figure: (typeof FIGURES)[HeroClassValue];
@@ -70,24 +122,15 @@ export interface HeroArt {
   /** Pixels along the canvas its frames were rendered on. */
   canvas: number;
 }
-const heroes = new Map<HeroClassValue, HeroArt>();
 
-/** The figure of a class and where it is; another one stands in if its page did not load. */
+/** The figure of a class; another one stands in while its page is loading. */
 export function heroArt(scene: Phaser.Scene, heroClass: HeroClassValue): HeroArt {
-  const known = heroes.get(heroClass);
-  if (known) return known;
-  const others = Object.values(FIGURES).filter((figure) => figure !== FIGURES[heroClass]);
-  for (const figure of [FIGURES[heroClass], ...others]) {
-    const frame = `${figure}_idle_0_00`;
-    const page = CORE.find(
-      (key) => scene.textures.exists(key) && scene.textures.get(key).has(frame),
-    );
-    if (!page) continue;
-    const art = { figure, page, canvas: scene.textures.getFrame(page, frame)!.realWidth };
-    heroes.set(heroClass, art);
-    return art;
-  }
-  return { figure: "warrior", page: ATLAS, canvas: CANVAS };
+  const own = FIGURES[heroClass];
+  if (!hasPage(scene, own)) request(scene, [own]);
+  const figure = [own, ...HEROES].find((page) => hasPage(scene, page));
+  if (!figure) return { figure: own, page: ATLAS, canvas: CANVAS };
+  const canvas = scene.textures.getFrame(figure, `${figure}_idle_0_00`)!.realWidth;
+  return { figure, page: figure, canvas };
 }
 
 /** Draws an image at its size in the room, whatever canvas its present frame was rendered on. */

@@ -1,0 +1,1562 @@
+{
+  "frames": {
+    "hog_attack_0_00": {
+      "frame": {
+        "h": 420,
+        "w": 267,
+        "x": 2,
+        "y": 1360
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 420,
+        "w": 267,
+        "x": 192,
+        "y": 44
+      },
+      "trimmed": true
+    },
+    "hog_attack_0_03": {
+      "frame": {
+        "h": 434,
+        "w": 293,
+        "x": 2626,
+        "y": 474
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 434,
+        "w": 293,
+        "x": 177,
+        "y": 102
+      },
+      "trimmed": true
+    },
+    "hog_attack_0_04": {
+      "frame": {
+        "h": 439,
+        "w": 281,
+        "x": 1498,
+        "y": 474
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 439,
+        "w": 281,
+        "x": 184,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "hog_attack_0_05": {
+      "frame": {
+        "h": 444,
+        "w": 271,
+        "x": 2,
+        "y": 474
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 444,
+        "w": 271,
+        "x": 190,
+        "y": 65
+      },
+      "trimmed": true
+    },
+    "hog_attack_1_00": {
+      "frame": {
+        "h": 398,
+        "w": 451,
+        "x": 2666,
+        "y": 3032
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 398,
+        "w": 451,
+        "x": 140,
+        "y": 58
+      },
+      "trimmed": true
+    },
+    "hog_attack_1_03": {
+      "frame": {
+        "h": 414,
+        "w": 497,
+        "x": 2534,
+        "y": 1360
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 414,
+        "w": 497,
+        "x": 114,
+        "y": 108
+      },
+      "trimmed": true
+    },
+    "hog_attack_1_04": {
+      "frame": {
+        "h": 411,
+        "w": 484,
+        "x": 3274,
+        "y": 1784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 411,
+        "w": 484,
+        "x": 121,
+        "y": 90
+      },
+      "trimmed": true
+    },
+    "hog_attack_1_05": {
+      "frame": {
+        "h": 411,
+        "w": 470,
+        "x": 2,
+        "y": 2202
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 411,
+        "w": 470,
+        "x": 127,
+        "y": 74
+      },
+      "trimmed": true
+    },
+    "hog_attack_2_02": {
+      "frame": {
+        "h": 395,
+        "w": 510,
+        "x": 2422,
+        "y": 3440
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 395,
+        "w": 510,
+        "x": 90,
+        "y": 69
+      },
+      "trimmed": true
+    },
+    "hog_attack_3_00": {
+      "frame": {
+        "h": 419,
+        "w": 448,
+        "x": 274,
+        "y": 1360
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 419,
+        "w": 448,
+        "x": 143,
+        "y": 67
+      },
+      "trimmed": true
+    },
+    "hog_attack_3_01": {
+      "frame": {
+        "h": 451,
+        "w": 447,
+        "x": 1624,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 451,
+        "w": 447,
+        "x": 140,
+        "y": 35
+      },
+      "trimmed": true
+    },
+    "hog_attack_3_02": {
+      "frame": {
+        "h": 468,
+        "w": 444,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 468,
+        "w": 444,
+        "x": 139,
+        "y": 19
+      },
+      "trimmed": true
+    },
+    "hog_attack_3_05": {
+      "frame": {
+        "h": 397,
+        "w": 465,
+        "x": 3574,
+        "y": 3032
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 397,
+        "w": 465,
+        "x": 131,
+        "y": 87
+      },
+      "trimmed": true
+    },
+    "hog_attack_4_00": {
+      "frame": {
+        "h": 399,
+        "w": 267,
+        "x": 1484,
+        "y": 3032
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 399,
+        "w": 267,
+        "x": 181,
+        "y": 70
+      },
+      "trimmed": true
+    },
+    "hog_attack_4_01": {
+      "frame": {
+        "h": 430,
+        "w": 267,
+        "x": 946,
+        "y": 922
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 430,
+        "w": 267,
+        "x": 181,
+        "y": 40
+      },
+      "trimmed": true
+    },
+    "hog_attack_4_02": {
+      "frame": {
+        "h": 444,
+        "w": 267,
+        "x": 278,
+        "y": 474
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 444,
+        "w": 267,
+        "x": 181,
+        "y": 27
+      },
+      "trimmed": true
+    },
+    "hog_attack_5_00": {
+      "frame": {
+        "h": 419,
+        "w": 451,
+        "x": 726,
+        "y": 1360
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 419,
+        "w": 451,
+        "x": 49,
+        "y": 67
+      },
+      "trimmed": true
+    },
+    "hog_attack_5_01": {
+      "frame": {
+        "h": 452,
+        "w": 447,
+        "x": 1172,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 452,
+        "w": 447,
+        "x": 53,
+        "y": 35
+      },
+      "trimmed": true
+    },
+    "hog_attack_5_02": {
+      "frame": {
+        "h": 468,
+        "w": 445,
+        "x": 450,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 468,
+        "w": 445,
+        "x": 56,
+        "y": 19
+      },
+      "trimmed": true
+    },
+    "hog_attack_5_05": {
+      "frame": {
+        "h": 399,
+        "w": 470,
+        "x": 1756,
+        "y": 3032
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 399,
+        "w": 470,
+        "x": 43,
+        "y": 86
+      },
+      "trimmed": true
+    },
+    "hog_attack_6_02": {
+      "frame": {
+        "h": 394,
+        "w": 509,
+        "x": 2936,
+        "y": 3440
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 394,
+        "w": 509,
+        "x": 40,
+        "y": 69
+      },
+      "trimmed": true
+    },
+    "hog_attack_7_00": {
+      "frame": {
+        "h": 398,
+        "w": 448,
+        "x": 3122,
+        "y": 3032
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 398,
+        "w": 448,
+        "x": 49,
+        "y": 58
+      },
+      "trimmed": true
+    },
+    "hog_attack_7_03": {
+      "frame": {
+        "h": 415,
+        "w": 494,
+        "x": 2036,
+        "y": 1360
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 415,
+        "w": 494,
+        "x": 29,
+        "y": 108
+      },
+      "trimmed": true
+    },
+    "hog_attack_7_04": {
+      "frame": {
+        "h": 411,
+        "w": 480,
+        "x": 476,
+        "y": 2202
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 411,
+        "w": 480,
+        "x": 35,
+        "y": 90
+      },
+      "trimmed": true
+    },
+    "hog_attack_7_05": {
+      "frame": {
+        "h": 411,
+        "w": 465,
+        "x": 960,
+        "y": 2202
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 411,
+        "w": 465,
+        "x": 44,
+        "y": 74
+      },
+      "trimmed": true
+    },
+    "hog_charge_0_00": {
+      "frame": {
+        "h": 456,
+        "w": 267,
+        "x": 900,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 456,
+        "w": 267,
+        "x": 192,
+        "y": 89
+      },
+      "trimmed": true
+    },
+    "hog_charge_0_01": {
+      "frame": {
+        "h": 451,
+        "w": 267,
+        "x": 2076,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 451,
+        "w": 267,
+        "x": 192,
+        "y": 61
+      },
+      "trimmed": true
+    },
+    "hog_charge_0_02": {
+      "frame": {
+        "h": 446,
+        "w": 267,
+        "x": 3170,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 446,
+        "w": 267,
+        "x": 192,
+        "y": 72
+      },
+      "trimmed": true
+    },
+    "hog_charge_0_03": {
+      "frame": {
+        "h": 451,
+        "w": 267,
+        "x": 2348,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 451,
+        "w": 267,
+        "x": 192,
+        "y": 61
+      },
+      "trimmed": true
+    },
+    "hog_charge_1_00": {
+      "frame": {
+        "h": 442,
+        "w": 472,
+        "x": 550,
+        "y": 474
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 442,
+        "w": 472,
+        "x": 123,
+        "y": 90
+      },
+      "trimmed": true
+    },
+    "hog_charge_1_01": {
+      "frame": {
+        "h": 434,
+        "w": 472,
+        "x": 2924,
+        "y": 474
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 434,
+        "w": 472,
+        "x": 127,
+        "y": 63
+      },
+      "trimmed": true
+    },
+    "hog_charge_1_02": {
+      "frame": {
+        "h": 422,
+        "w": 485,
+        "x": 2166,
+        "y": 922
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 422,
+        "w": 485,
+        "x": 115,
+        "y": 78
+      },
+      "trimmed": true
+    },
+    "hog_charge_1_03": {
+      "frame": {
+        "h": 434,
+        "w": 472,
+        "x": 3400,
+        "y": 474
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 434,
+        "w": 472,
+        "x": 127,
+        "y": 63
+      },
+      "trimmed": true
+    },
+    "hog_charge_3_01": {
+      "frame": {
+        "h": 413,
+        "w": 468,
+        "x": 930,
+        "y": 1784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 413,
+        "w": 468,
+        "x": 131,
+        "y": 68
+      },
+      "trimmed": true
+    },
+    "hog_charge_3_02": {
+      "frame": {
+        "h": 407,
+        "w": 496,
+        "x": 970,
+        "y": 2618
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 407,
+        "w": 496,
+        "x": 105,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "hog_charge_4_01": {
+      "frame": {
+        "h": 405,
+        "w": 267,
+        "x": 1470,
+        "y": 2618
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 405,
+        "w": 267,
+        "x": 181,
+        "y": 64
+      },
+      "trimmed": true
+    },
+    "hog_charge_5_01": {
+      "frame": {
+        "h": 419,
+        "w": 471,
+        "x": 1182,
+        "y": 1360
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 419,
+        "w": 471,
+        "x": 41,
+        "y": 68
+      },
+      "trimmed": true
+    },
+    "hog_charge_5_02": {
+      "frame": {
+        "h": 403,
+        "w": 486,
+        "x": 2746,
+        "y": 2618
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 403,
+        "w": 486,
+        "x": 39,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "hog_charge_7_00": {
+      "frame": {
+        "h": 442,
+        "w": 468,
+        "x": 1026,
+        "y": 474
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 442,
+        "w": 468,
+        "x": 45,
+        "y": 90
+      },
+      "trimmed": true
+    },
+    "hog_charge_7_01": {
+      "frame": {
+        "h": 433,
+        "w": 468,
+        "x": 2,
+        "y": 922
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 433,
+        "w": 468,
+        "x": 41,
+        "y": 64
+      },
+      "trimmed": true
+    },
+    "hog_charge_7_02": {
+      "frame": {
+        "h": 422,
+        "w": 496,
+        "x": 2656,
+        "y": 922
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 422,
+        "w": 496,
+        "x": 39,
+        "y": 78
+      },
+      "trimmed": true
+    },
+    "hog_charge_7_03": {
+      "frame": {
+        "h": 433,
+        "w": 468,
+        "x": 474,
+        "y": 922
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 433,
+        "w": 468,
+        "x": 41,
+        "y": 64
+      },
+      "trimmed": true
+    },
+    "hog_die_0_00": {
+      "frame": {
+        "h": 436,
+        "w": 290,
+        "x": 2332,
+        "y": 474
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 436,
+        "w": 290,
+        "x": 175,
+        "y": 79
+      },
+      "trimmed": true
+    },
+    "hog_die_0_01": {
+      "frame": {
+        "h": 416,
+        "w": 373,
+        "x": 1658,
+        "y": 1360
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 416,
+        "w": 373,
+        "x": 133,
+        "y": 115
+      },
+      "trimmed": true
+    },
+    "hog_die_0_02": {
+      "frame": {
+        "h": 399,
+        "w": 432,
+        "x": 2230,
+        "y": 3032
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 399,
+        "w": 432,
+        "x": 104,
+        "y": 148
+      },
+      "trimmed": true
+    },
+    "hog_die_0_03": {
+      "frame": {
+        "h": 394,
+        "w": 457,
+        "x": 3450,
+        "y": 3440
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 394,
+        "w": 457,
+        "x": 91,
+        "y": 165
+      },
+      "trimmed": true
+    },
+    "hog_die_1_00": {
+      "frame": {
+        "h": 414,
+        "w": 474,
+        "x": 3036,
+        "y": 1360
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 414,
+        "w": 474,
+        "x": 125,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "hog_die_1_01": {
+      "frame": {
+        "h": 408,
+        "w": 504,
+        "x": 462,
+        "y": 2618
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 408,
+        "w": 504,
+        "x": 97,
+        "y": 113
+      },
+      "trimmed": true
+    },
+    "hog_die_1_02": {
+      "frame": {
+        "h": 397,
+        "w": 525,
+        "x": 2,
+        "y": 3440
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 397,
+        "w": 525,
+        "x": 70,
+        "y": 140
+      },
+      "trimmed": true
+    },
+    "hog_die_3_00": {
+      "frame": {
+        "h": 396,
+        "w": 463,
+        "x": 1034,
+        "y": 3440
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 396,
+        "w": 463,
+        "x": 131,
+        "y": 104
+      },
+      "trimmed": true
+    },
+    "hog_die_5_00": {
+      "frame": {
+        "h": 409,
+        "w": 474,
+        "x": 2422,
+        "y": 2202
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 409,
+        "w": 474,
+        "x": 41,
+        "y": 91
+      },
+      "trimmed": true
+    },
+    "hog_die_5_01": {
+      "frame": {
+        "h": 414,
+        "w": 504,
+        "x": 3514,
+        "y": 1360
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 414,
+        "w": 504,
+        "x": 39,
+        "y": 110
+      },
+      "trimmed": true
+    },
+    "hog_die_5_02": {
+      "frame": {
+        "h": 411,
+        "w": 526,
+        "x": 1430,
+        "y": 2202
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 411,
+        "w": 526,
+        "x": 44,
+        "y": 131
+      },
+      "trimmed": true
+    },
+    "hog_die_5_03": {
+      "frame": {
+        "h": 404,
+        "w": 531,
+        "x": 1742,
+        "y": 2618
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 404,
+        "w": 531,
+        "x": 50,
+        "y": 143
+      },
+      "trimmed": true
+    },
+    "hog_die_7_00": {
+      "frame": {
+        "h": 404,
+        "w": 463,
+        "x": 2278,
+        "y": 2618
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 404,
+        "w": 463,
+        "x": 46,
+        "y": 92
+      },
+      "trimmed": true
+    },
+    "hog_die_7_01": {
+      "frame": {
+        "h": 397,
+        "w": 498,
+        "x": 532,
+        "y": 3440
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 397,
+        "w": 498,
+        "x": 47,
+        "y": 125
+      },
+      "trimmed": true
+    },
+    "hog_die_7_02": {
+      "frame": {
+        "h": 403,
+        "w": 521,
+        "x": 3236,
+        "y": 2618
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 403,
+        "w": 521,
+        "x": 50,
+        "y": 148
+      },
+      "trimmed": true
+    },
+    "hog_die_7_03": {
+      "frame": {
+        "h": 403,
+        "w": 530,
+        "x": 2,
+        "y": 3032
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 403,
+        "w": 530,
+        "x": 52,
+        "y": 159
+      },
+      "trimmed": true
+    },
+    "hog_walk_0_00": {
+      "frame": {
+        "h": 446,
+        "w": 270,
+        "x": 3442,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 446,
+        "w": 270,
+        "x": 189,
+        "y": 59
+      },
+      "trimmed": true
+    },
+    "hog_walk_0_01": {
+      "frame": {
+        "h": 447,
+        "w": 272,
+        "x": 2620,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 447,
+        "w": 272,
+        "x": 187,
+        "y": 55
+      },
+      "trimmed": true
+    },
+    "hog_walk_0_02": {
+      "frame": {
+        "h": 438,
+        "w": 271,
+        "x": 1784,
+        "y": 474
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 438,
+        "w": 271,
+        "x": 188,
+        "y": 51
+      },
+      "trimmed": true
+    },
+    "hog_walk_0_03": {
+      "frame": {
+        "h": 446,
+        "w": 269,
+        "x": 3716,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 446,
+        "w": 269,
+        "x": 190,
+        "y": 59
+      },
+      "trimmed": true
+    },
+    "hog_walk_0_04": {
+      "frame": {
+        "h": 447,
+        "w": 270,
+        "x": 2896,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 447,
+        "w": 270,
+        "x": 190,
+        "y": 55
+      },
+      "trimmed": true
+    },
+    "hog_walk_0_05": {
+      "frame": {
+        "h": 438,
+        "w": 268,
+        "x": 2060,
+        "y": 474
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 438,
+        "w": 268,
+        "x": 192,
+        "y": 51
+      },
+      "trimmed": true
+    },
+    "hog_walk_1_00": {
+      "frame": {
+        "h": 413,
+        "w": 466,
+        "x": 1402,
+        "y": 1784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 413,
+        "w": 466,
+        "x": 130,
+        "y": 68
+      },
+      "trimmed": true
+    },
+    "hog_walk_1_01": {
+      "frame": {
+        "h": 423,
+        "w": 471,
+        "x": 1218,
+        "y": 922
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 423,
+        "w": 471,
+        "x": 125,
+        "y": 58
+      },
+      "trimmed": true
+    },
+    "hog_walk_1_02": {
+      "frame": {
+        "h": 422,
+        "w": 462,
+        "x": 3156,
+        "y": 922
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 422,
+        "w": 462,
+        "x": 129,
+        "y": 56
+      },
+      "trimmed": true
+    },
+    "hog_walk_1_03": {
+      "frame": {
+        "h": 414,
+        "w": 461,
+        "x": 2,
+        "y": 1784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 414,
+        "w": 461,
+        "x": 131,
+        "y": 67
+      },
+      "trimmed": true
+    },
+    "hog_walk_1_04": {
+      "frame": {
+        "h": 409,
+        "w": 459,
+        "x": 2900,
+        "y": 2202
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 409,
+        "w": 459,
+        "x": 132,
+        "y": 66
+      },
+      "trimmed": true
+    },
+    "hog_walk_1_05": {
+      "frame": {
+        "h": 396,
+        "w": 458,
+        "x": 1502,
+        "y": 3440
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 396,
+        "w": 458,
+        "x": 135,
+        "y": 65
+      },
+      "trimmed": true
+    },
+    "hog_walk_3_00": {
+      "frame": {
+        "h": 410,
+        "w": 458,
+        "x": 1960,
+        "y": 2202
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 410,
+        "w": 458,
+        "x": 134,
+        "y": 78
+      },
+      "trimmed": true
+    },
+    "hog_walk_3_04": {
+      "frame": {
+        "h": 401,
+        "w": 468,
+        "x": 1012,
+        "y": 3032
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 401,
+        "w": 468,
+        "x": 128,
+        "y": 77
+      },
+      "trimmed": true
+    },
+    "hog_walk_3_05": {
+      "frame": {
+        "h": 412,
+        "w": 459,
+        "x": 2810,
+        "y": 1784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 412,
+        "w": 459,
+        "x": 132,
+        "y": 75
+      },
+      "trimmed": true
+    },
+    "hog_walk_5_01": {
+      "frame": {
+        "h": 402,
+        "w": 471,
+        "x": 536,
+        "y": 3032
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 402,
+        "w": 471,
+        "x": 44,
+        "y": 77
+      },
+      "trimmed": true
+    },
+    "hog_walk_5_02": {
+      "frame": {
+        "h": 413,
+        "w": 462,
+        "x": 1872,
+        "y": 1784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 413,
+        "w": 462,
+        "x": 49,
+        "y": 74
+      },
+      "trimmed": true
+    },
+    "hog_walk_5_03": {
+      "frame": {
+        "h": 409,
+        "w": 462,
+        "x": 3364,
+        "y": 2202
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 409,
+        "w": 462,
+        "x": 48,
+        "y": 78
+      },
+      "trimmed": true
+    },
+    "hog_walk_7_00": {
+      "frame": {
+        "h": 414,
+        "w": 458,
+        "x": 468,
+        "y": 1784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 414,
+        "w": 458,
+        "x": 48,
+        "y": 67
+      },
+      "trimmed": true
+    },
+    "hog_walk_7_01": {
+      "frame": {
+        "h": 409,
+        "w": 456,
+        "x": 2,
+        "y": 2618
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 409,
+        "w": 456,
+        "x": 49,
+        "y": 66
+      },
+      "trimmed": true
+    },
+    "hog_walk_7_02": {
+      "frame": {
+        "h": 396,
+        "w": 454,
+        "x": 1964,
+        "y": 3440
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 396,
+        "w": 454,
+        "x": 47,
+        "y": 65
+      },
+      "trimmed": true
+    },
+    "hog_walk_7_03": {
+      "frame": {
+        "h": 413,
+        "w": 468,
+        "x": 2338,
+        "y": 1784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 413,
+        "w": 468,
+        "x": 44,
+        "y": 68
+      },
+      "trimmed": true
+    },
+    "hog_walk_7_04": {
+      "frame": {
+        "h": 423,
+        "w": 467,
+        "x": 1694,
+        "y": 922
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 423,
+        "w": 467,
+        "x": 44,
+        "y": 58
+      },
+      "trimmed": true
+    },
+    "hog_walk_7_05": {
+      "frame": {
+        "h": 421,
+        "w": 459,
+        "x": 3622,
+        "y": 922
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 421,
+        "w": 459,
+        "x": 49,
+        "y": 56
+      },
+      "trimmed": true
+    }
+  }
+}

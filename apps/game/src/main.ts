@@ -330,7 +330,12 @@ class GameScene extends Phaser.Scene {
     });
     this.info.setScrollFactor(0).setDepth(HUD_DEPTH);
     const scout = new URLSearchParams(location.search).has("scout") && import.meta.env.DEV;
-    this.loot = new LootView(this, () => this.scenery.lit, scout);
+    this.loot = new LootView(
+      this,
+      () => this.scenery.lit,
+      scout,
+      (image, on) => this.scenery.stand(image, 0.55, on),
+    );
     this.hud = new Hud();
     this.effects = new Effects(this);
     this.missiles = new MissileRenderer(this, () => this.scenery.lit);
@@ -696,7 +701,10 @@ class GameScene extends Phaser.Scene {
     const run = (room.seed ?? 0) - level;
     this.deepest = run === this.run ? Math.max(this.deepest, level) : level;
     this.run = run;
-    this.scenery.build(room);
+    this.scenery.build(
+      room,
+      this.heroViews().map(({ heroClass }) => heroClass),
+    );
     this.mouse.stop();
   }
 

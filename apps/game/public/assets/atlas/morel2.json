@@ -1,0 +1,346 @@
+{
+  "frames": {
+    "morel_die_0_02": {
+      "frame": {
+        "h": 247,
+        "w": 371,
+        "x": 1984,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 247,
+        "w": 371,
+        "x": 111,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "morel_die_0_03": {
+      "frame": {
+        "h": 215,
+        "w": 399,
+        "x": 1310,
+        "y": 294
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 215,
+        "w": 399,
+        "x": 91,
+        "y": 255
+      },
+      "trimmed": true
+    },
+    "morel_die_1_02": {
+      "frame": {
+        "h": 269,
+        "w": 286,
+        "x": 534,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 269,
+        "w": 286,
+        "x": 178,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "morel_die_1_03": {
+      "frame": {
+        "h": 239,
+        "w": 295,
+        "x": 3282,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 239,
+        "w": 295,
+        "x": 173,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "morel_die_2_02": {
+      "frame": {
+        "h": 269,
+        "w": 251,
+        "x": 824,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 269,
+        "w": 251,
+        "x": 193,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "morel_die_2_03": {
+      "frame": {
+        "h": 249,
+        "w": 263,
+        "x": 1716,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 249,
+        "w": 263,
+        "x": 189,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "morel_die_3_02": {
+      "frame": {
+        "h": 257,
+        "w": 313,
+        "x": 1080,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 257,
+        "w": 313,
+        "x": 185,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "morel_die_3_03": {
+      "frame": {
+        "h": 232,
+        "w": 332,
+        "x": 3582,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 232,
+        "w": 332,
+        "x": 181,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "morel_die_4_02": {
+      "frame": {
+        "h": 246,
+        "w": 371,
+        "x": 2360,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 246,
+        "w": 371,
+        "x": 158,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "morel_die_4_03": {
+      "frame": {
+        "h": 220,
+        "w": 400,
+        "x": 302,
+        "y": 294
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 220,
+        "w": 400,
+        "x": 150,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "morel_die_5_01": {
+      "frame": {
+        "h": 284,
+        "w": 279,
+        "x": 250,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 284,
+        "w": 279,
+        "x": 176,
+        "y": 170
+      },
+      "trimmed": true
+    },
+    "morel_die_5_02": {
+      "frame": {
+        "h": 245,
+        "w": 286,
+        "x": 2736,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 245,
+        "w": 286,
+        "x": 176,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "morel_die_5_03": {
+      "frame": {
+        "h": 222,
+        "w": 295,
+        "x": 2,
+        "y": 294
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 222,
+        "w": 295,
+        "x": 172,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "morel_die_6_01": {
+      "frame": {
+        "h": 288,
+        "w": 244,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 288,
+        "w": 244,
+        "x": 196,
+        "y": 174
+      },
+      "trimmed": true
+    },
+    "morel_die_6_02": {
+      "frame": {
+        "h": 241,
+        "w": 252,
+        "x": 3026,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 241,
+        "w": 252,
+        "x": 195,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "morel_die_6_03": {
+      "frame": {
+        "h": 216,
+        "w": 263,
+        "x": 1042,
+        "y": 294
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 216,
+        "w": 263,
+        "x": 188,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "morel_die_7_02": {
+      "frame": {
+        "h": 252,
+        "w": 313,
+        "x": 1398,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 252,
+        "w": 313,
+        "x": 142,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "morel_die_7_03": {
+      "frame": {
+        "h": 219,
+        "w": 332,
+        "x": 706,
+        "y": 294
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 219,
+        "w": 332,
+        "x": 127,
+        "y": 260
+      },
+      "trimmed": true
+    }
+  }
+}

@@ -44,8 +44,8 @@ for entry in manifest["assets"]:
     started = time.time()
     clear()
     include(entry["script"])
-    # Figures see to it themselves (sculpt.py).
-    bpy.context.scene.render.resolution_percentage = 100 * entry.get("sharp", 1) if entry["kind"] == "tile" else 100
+    # Heroes see to it themselves (sculpt.py).
+    bpy.context.scene.render.resolution_percentage = 100 if entry["kind"] == "character" else 100 * entry.get("sharp", 1)
     render_entry(entry, out, only)
     if not only:
         open(stamp_file, "w").write(stamp.hexdigest())

@@ -27,8 +27,8 @@ import {
   voiceOf,
 } from "./anim";
 import { BOSS_LOOKS, bossPose } from "./bossArt";
-import { FIENDS, FIEND_GLOW, fit, loadPage } from "./art";
-import { placeLook } from "./places";
+import { ATLAS, FIEND_GLOW, fit, pageWith } from "./art";
+import { FIGURE_PAGES } from "./pages";
 import type { Scenery } from "./scenery";
 import { toScreen } from "./view";
 
@@ -82,10 +82,6 @@ const LOOKS: Record<Figure, { shadow: number; height: number }> = {
   rimespitter: { shadow: 0.55, height: 72 },
   snowroller: { shadow: 0.95, height: 92 },
 };
-
-/** The page with a fiend's own figure: types 4 to 6 are at home on floor 4, 7 to 9 on floor 7. */
-const homeOf = (type: number): string | undefined =>
-  isBoss(type) || type < 4 ? undefined : placeLook(type < 7 ? 4 : 7).page;
 
 /** Screen points of an arc of a circle on the floor. */
 function arc(
@@ -177,8 +173,8 @@ export class EnemyRenderer {
     this.warnings.clear();
     this.pool.forEach((image, i) => {
       image.setVisible(false);
-      // The page of a place may go at any time (loadPage).
-      if (i >= enemies.length && image.texture.key !== FIENDS) image.setTexture(FIENDS);
+      // The pages of a floor go with it (loadFloor).
+      if (i >= enemies.length && image.texture.key !== ATLAS) image.setTexture(ATLAS);
     });
     this.bars.clear();
     this.drawShots(shots, now);
@@ -317,27 +313,24 @@ export class EnemyRenderer {
     slide: { x: number; y: number; hop: number; tilt: number },
     bossOwn?: Pose,
   ): void {
-    const home = homeOf(enemy.type);
-    // Until its page is there, the one it moves like stands in.
-    const page = home && loadPage(this.scene, home) ? home : FIENDS;
-    const figure = fiend(home && page === FIENDS ? voiceOf(enemy.type) : enemy.type);
+    const figure = fiend(enemy.type);
     if (!figure) return;
     const look = LOOKS[figure];
     const boss = BOSS_LOOKS[enemy.type];
-    // Its own figure once the page is there.
-    const own = boss && bossOwn && loadPage(this.scene, boss.page) ? boss : undefined;
     const frame =
-      own && bossOwn
-        ? `${own.figure}_${bossOwn.clip}_${bossOwn.direction}_${String(bossOwn.index).padStart(2, "0")}`
+      boss && bossOwn
+        ? `${boss.figure}_${bossOwn.clip}_${bossOwn.direction}_${String(bossOwn.index).padStart(2, "0")}`
         : frameName(figure, pose);
+    // Only a shadow until its pages are there.
+    const page = pageWith(this.scene, FIGURE_PAGES[enemy.type] ?? [], frame);
     const image = (this.pool[index] ??= this.scenery.figure("shade", FIEND_GLOW, look.shadow));
-    const size = own ? 1 : boss ? boss.standIn.size : enemy.elite ? ELITE_SIZE : 1;
-    this.scenery.widen(image, own ? 1.6 : look.shadow * size);
+    const size = enemy.elite && !boss ? ELITE_SIZE : 1;
+    this.scenery.widen(image, boss ? 1.6 : look.shadow * size);
     const feet = toScreen(enemy.x + slide.x, enemy.y + slide.y);
     const faded = enemy.state === EnemyState.Spawning;
     // The last frames of dying fade away.
     const gone = enemy.state === EnemyState.Dying && pose.index === 3;
-    fit(image.setTexture(own ? own.page : page, frame), size)
+    fit(image.setTexture(page ?? ATLAS, page ? frame : "shade"), size)
       .setPosition(feet.x, feet.y - slide.hop)
       .setRotation(slide.tilt)
       .setDepth(depth)
@@ -345,7 +338,7 @@ export class EnemyRenderer {
       .setAlpha(faded ? 0.45 : gone ? 0.5 : flash && !this.scenery.possible ? 0.5 : 1)
       // A flash stays white in the dark.
       .setLighting(this.scenery.lit && !flash)
-      .setTint(boss && !own && !flash ? boss.standIn.tint : 0xffffff)
+      .setTint(0xffffff)
       .setTintMode(flash ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY)
       .setVisible(true);
     if (

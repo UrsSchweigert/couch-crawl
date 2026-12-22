@@ -1,0 +1,73 @@
+/**
+ * Loads a page of the atlas while the game runs. Phaser's loader leaves the decoding of a picture
+ * to the moment it goes to the graphics card, which stops the game for up to a quarter of a second
+ * for a large page. Here the browser decodes it beside the game first.
+ */
+import Phaser from "phaser";
+
+interface Picture {
+  /** Undecoded: what Phaser keeps, in case the graphics card forgets its textures. */
+  image: HTMLImageElement;
+  /** Decoded, for the upload only. */
+  bitmap: ImageBitmap | undefined;
+}
+
+export const pageFiles = (key: string) => ({
+  textureURL: `assets/atlas/${key}.webp`,
+  normalMap: `assets/atlas/${key}_n.webp`,
+  atlasURL: `assets/atlas/${key}.json`,
+});
+
+async function get(url: string): Promise<Response> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return response;
+}
+
+async function picture(url: string, webgl: boolean): Promise<Picture> {
+  const blob = await (await get(url)).blob();
+  const image = new Image();
+  image.src = URL.createObjectURL(blob);
+  await new Promise((loaded, failed) => {
+    image.onload = loaded;
+    image.onerror = () => failed(new Error(`${url}: not a picture`));
+  }).finally(() => URL.revokeObjectURL(image.src));
+  // As Phaser would upload the image. An old browser that cannot do it takes the slow way.
+  const bitmap = webgl
+    ? await createImageBitmap(blob, {
+        imageOrientation: "flipY",
+        premultiplyAlpha: "premultiply",
+      }).catch(() => undefined)
+    : undefined;
+  return { image, bitmap };
+}
+
+/** Adds the page unless `wanted` says no by the time it is here. Rejects if it cannot be loaded. */
+export async function loadPage(
+  scene: Phaser.Scene,
+  key: string,
+  wanted: () => boolean,
+): Promise<void> {
+  const webgl = scene.renderer.type === Phaser.WEBGL;
+  const { textureURL, normalMap, atlasURL } = pageFiles(key);
+  const [color, normal, frames] = await Promise.all([
+    picture(textureURL, webgl),
+    picture(normalMap, webgl),
+    get(atlasURL).then((response) => response.json() as Promise<object>),
+  ]);
+  const pictures = [color, normal];
+  if (wanted() && !scene.textures.exists(key)) {
+    const [source, dataSource] = pictures.map(
+      ({ image, bitmap }) => (bitmap ?? image) as HTMLImageElement,
+    );
+    const texture = scene.textures.addAtlas(key, source!, frames, dataSource);
+    [texture?.source[0], texture?.dataSource[0]].forEach((part, i) => {
+      if (!part) return;
+      const { image } = pictures[i]!;
+      part.source = image;
+      part.image = image;
+      if (part.glTexture) part.glTexture.pixels = image;
+    });
+  }
+  for (const { bitmap } of pictures) bitmap?.close();
+}

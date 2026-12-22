@@ -24,7 +24,7 @@ const LONGEST = 2;
 const DIM = { length: 0.6, alpha: 0.45 };
 /** The way shadows fall without a fire, on the floor as seen: the scenery's (pack.py, cast()). */
 const SUN_WAY = { x: 44, y: 60 };
-const SUN = { length: 1.5, alpha: 0.72 };
+const SUN = { length: 1.5, alpha: 0.45 };
 /** Milliseconds for a shadow to come or go for the most part. */
 const EASE_MS = 110;
 /** World units in one frame that nobody walks: it is another figure, or it was moved. */
@@ -327,6 +327,12 @@ export class CastShadows {
         .setVisible(true);
       this.slant?.laid.set(image, lay(cast, turned));
     });
+  }
+
+  /** For a picture that is gone, or casts none any longer. */
+  forget(figure: Phaser.GameObjects.Image): void {
+    for (const image of this.figures.get(figure)?.images ?? []) image.destroy();
+    this.figures.delete(figure);
   }
 
   private hide(shadowed: Shadowed): void {

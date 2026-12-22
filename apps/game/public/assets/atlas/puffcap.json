@@ -1,0 +1,3044 @@
+{
+  "frames": {
+    "puffcap_attack_0_00": {
+      "frame": {
+        "h": 208,
+        "w": 155,
+        "x": 2912,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 155,
+        "x": 245,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_0_01": {
+      "frame": {
+        "h": 223,
+        "w": 177,
+        "x": 1016,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 223,
+        "w": 177,
+        "x": 234,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_0_02": {
+      "frame": {
+        "h": 233,
+        "w": 196,
+        "x": 816,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 233,
+        "w": 196,
+        "x": 225,
+        "y": 183
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_0_03": {
+      "frame": {
+        "h": 236,
+        "w": 202,
+        "x": 424,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 236,
+        "w": 202,
+        "x": 222,
+        "y": 180
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_0_04": {
+      "frame": {
+        "h": 143,
+        "w": 123,
+        "x": 164,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 143,
+        "w": 123,
+        "x": 258,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_0_05": {
+      "frame": {
+        "h": 146,
+        "w": 123,
+        "x": 3938,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 146,
+        "w": 123,
+        "x": 258,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_0_06": {
+      "frame": {
+        "h": 169,
+        "w": 128,
+        "x": 580,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 128,
+        "x": 258,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_0_07": {
+      "frame": {
+        "h": 184,
+        "w": 133,
+        "x": 3144,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 133,
+        "x": 255,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_1_00": {
+      "frame": {
+        "h": 222,
+        "w": 158,
+        "x": 1198,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 222,
+        "w": 158,
+        "x": 236,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_1_01": {
+      "frame": {
+        "h": 235,
+        "w": 182,
+        "x": 630,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 235,
+        "w": 182,
+        "x": 219,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_1_02": {
+      "frame": {
+        "h": 243,
+        "w": 203,
+        "x": 216,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 243,
+        "w": 203,
+        "x": 204,
+        "y": 178
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_1_03": {
+      "frame": {
+        "h": 245,
+        "w": 210,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 245,
+        "w": 210,
+        "x": 199,
+        "y": 176
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_1_04": {
+      "frame": {
+        "h": 156,
+        "w": 109,
+        "x": 3408,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 156,
+        "w": 109,
+        "x": 289,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_1_05": {
+      "frame": {
+        "h": 167,
+        "w": 116,
+        "x": 1154,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 116,
+        "x": 280,
+        "y": 254
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_1_06": {
+      "frame": {
+        "h": 188,
+        "w": 132,
+        "x": 750,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 188,
+        "w": 132,
+        "x": 264,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_1_07": {
+      "frame": {
+        "h": 201,
+        "w": 142,
+        "x": 630,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 142,
+        "x": 254,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_2_00": {
+      "frame": {
+        "h": 214,
+        "w": 154,
+        "x": 2330,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 214,
+        "w": 154,
+        "x": 234,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_2_01": {
+      "frame": {
+        "h": 219,
+        "w": 170,
+        "x": 1360,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 219,
+        "w": 170,
+        "x": 219,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_2_02": {
+      "frame": {
+        "h": 218,
+        "w": 184,
+        "x": 1534,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 218,
+        "w": 184,
+        "x": 205,
+        "y": 203
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_2_03": {
+      "frame": {
+        "h": 218,
+        "w": 188,
+        "x": 1722,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 218,
+        "w": 188,
+        "x": 201,
+        "y": 203
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_2_04": {
+      "frame": {
+        "h": 180,
+        "w": 113,
+        "x": 728,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 180,
+        "w": 113,
+        "x": 297,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_2_05": {
+      "frame": {
+        "h": 188,
+        "w": 121,
+        "x": 886,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 188,
+        "w": 121,
+        "x": 292,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_2_06": {
+      "frame": {
+        "h": 199,
+        "w": 148,
+        "x": 1058,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 148,
+        "x": 269,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_2_07": {
+      "frame": {
+        "h": 205,
+        "w": 165,
+        "x": 2,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 165,
+        "x": 256,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_3_00": {
+      "frame": {
+        "h": 191,
+        "w": 155,
+        "x": 3446,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 155,
+        "x": 237,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_3_01": {
+      "frame": {
+        "h": 185,
+        "w": 174,
+        "x": 2132,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 174,
+        "x": 223,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_3_02": {
+      "frame": {
+        "h": 175,
+        "w": 193,
+        "x": 2186,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 193,
+        "x": 208,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_3_03": {
+      "frame": {
+        "h": 175,
+        "w": 203,
+        "x": 2384,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 203,
+        "x": 200,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_3_04": {
+      "frame": {
+        "h": 192,
+        "w": 114,
+        "x": 3188,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 114,
+        "x": 288,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_3_05": {
+      "frame": {
+        "h": 195,
+        "w": 123,
+        "x": 2048,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 195,
+        "w": 123,
+        "x": 279,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_3_06": {
+      "frame": {
+        "h": 198,
+        "w": 136,
+        "x": 1350,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 136,
+        "x": 264,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_3_07": {
+      "frame": {
+        "h": 195,
+        "w": 145,
+        "x": 2176,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 195,
+        "w": 145,
+        "x": 255,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_4_00": {
+      "frame": {
+        "h": 166,
+        "w": 155,
+        "x": 1596,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 155,
+        "x": 240,
+        "y": 245
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_4_01": {
+      "frame": {
+        "h": 167,
+        "w": 177,
+        "x": 1274,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 177,
+        "x": 229,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_4_02": {
+      "frame": {
+        "h": 174,
+        "w": 196,
+        "x": 2902,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 196,
+        "x": 219,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_4_03": {
+      "frame": {
+        "h": 182,
+        "w": 202,
+        "x": 3722,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 202,
+        "x": 216,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_4_04": {
+      "frame": {
+        "h": 183,
+        "w": 123,
+        "x": 3594,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 123,
+        "x": 259,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_4_05": {
+      "frame": {
+        "h": 185,
+        "w": 123,
+        "x": 2310,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 123,
+        "x": 259,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_4_06": {
+      "frame": {
+        "h": 182,
+        "w": 127,
+        "x": 3928,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 127,
+        "x": 255,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_4_07": {
+      "frame": {
+        "h": 176,
+        "w": 132,
+        "x": 1694,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 132,
+        "x": 252,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_5_00": {
+      "frame": {
+        "h": 168,
+        "w": 158,
+        "x": 854,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 158,
+        "x": 246,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_5_01": {
+      "frame": {
+        "h": 172,
+        "w": 183,
+        "x": 3716,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 183,
+        "x": 239,
+        "y": 245
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_5_02": {
+      "frame": {
+        "h": 173,
+        "w": 205,
+        "x": 3238,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 205,
+        "x": 232,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_5_03": {
+      "frame": {
+        "h": 176,
+        "w": 211,
+        "x": 1830,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 211,
+        "x": 231,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_5_04": {
+      "frame": {
+        "h": 171,
+        "w": 110,
+        "x": 3904,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 110,
+        "x": 241,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_5_05": {
+      "frame": {
+        "h": 173,
+        "w": 116,
+        "x": 3448,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 116,
+        "x": 244,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_5_06": {
+      "frame": {
+        "h": 174,
+        "w": 132,
+        "x": 3102,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 132,
+        "x": 244,
+        "y": 243
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_5_07": {
+      "frame": {
+        "h": 171,
+        "w": 142,
+        "x": 2,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 142,
+        "x": 244,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_6_00": {
+      "frame": {
+        "h": 181,
+        "w": 154,
+        "x": 428,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 154,
+        "x": 252,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_6_01": {
+      "frame": {
+        "h": 184,
+        "w": 170,
+        "x": 3282,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 170,
+        "x": 251,
+        "y": 237
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_6_02": {
+      "frame": {
+        "h": 189,
+        "w": 185,
+        "x": 142,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 185,
+        "x": 250,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_6_03": {
+      "frame": {
+        "h": 191,
+        "w": 188,
+        "x": 3606,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 188,
+        "x": 251,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_6_04": {
+      "frame": {
+        "h": 163,
+        "w": 114,
+        "x": 2588,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 163,
+        "w": 114,
+        "x": 229,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_6_05": {
+      "frame": {
+        "h": 164,
+        "w": 121,
+        "x": 2174,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 121,
+        "x": 227,
+        "y": 257
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_6_06": {
+      "frame": {
+        "h": 171,
+        "w": 148,
+        "x": 148,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 148,
+        "x": 223,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_6_07": {
+      "frame": {
+        "h": 175,
+        "w": 165,
+        "x": 2592,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 165,
+        "x": 219,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_7_00": {
+      "frame": {
+        "h": 193,
+        "w": 155,
+        "x": 2746,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 155,
+        "x": 248,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_7_01": {
+      "frame": {
+        "h": 203,
+        "w": 174,
+        "x": 452,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 174,
+        "x": 243,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_7_02": {
+      "frame": {
+        "h": 207,
+        "w": 193,
+        "x": 3558,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 193,
+        "x": 239,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_7_03": {
+      "frame": {
+        "h": 208,
+        "w": 203,
+        "x": 3072,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 203,
+        "x": 237,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_7_04": {
+      "frame": {
+        "h": 155,
+        "w": 114,
+        "x": 3522,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 155,
+        "w": 114,
+        "x": 238,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_7_05": {
+      "frame": {
+        "h": 159,
+        "w": 122,
+        "x": 2986,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 122,
+        "x": 238,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_7_06": {
+      "frame": {
+        "h": 166,
+        "w": 135,
+        "x": 1756,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 135,
+        "x": 240,
+        "y": 255
+      },
+      "trimmed": true
+    },
+    "puffcap_attack_7_07": {
+      "frame": {
+        "h": 177,
+        "w": 145,
+        "x": 1406,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 145,
+        "x": 240,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "puffcap_die_0_00": {
+      "frame": {
+        "h": 164,
+        "w": 143,
+        "x": 2300,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 143,
+        "x": 250,
+        "y": 252
+      },
+      "trimmed": true
+    },
+    "puffcap_die_0_01": {
+      "frame": {
+        "h": 124,
+        "w": 160,
+        "x": 948,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 124,
+        "w": 160,
+        "x": 241,
+        "y": 292
+      },
+      "trimmed": true
+    },
+    "puffcap_die_0_02": {
+      "frame": {
+        "h": 105,
+        "w": 177,
+        "x": 2146,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 177,
+        "x": 231,
+        "y": 311
+      },
+      "trimmed": true
+    },
+    "puffcap_die_0_03": {
+      "frame": {
+        "h": 101,
+        "w": 192,
+        "x": 2886,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 192,
+        "x": 222,
+        "y": 330
+      },
+      "trimmed": true
+    },
+    "puffcap_die_1_00": {
+      "frame": {
+        "h": 182,
+        "w": 144,
+        "x": 2,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 144,
+        "x": 246,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "puffcap_die_1_01": {
+      "frame": {
+        "h": 138,
+        "w": 158,
+        "x": 292,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 138,
+        "w": 158,
+        "x": 238,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "puffcap_die_1_02": {
+      "frame": {
+        "h": 108,
+        "w": 170,
+        "x": 1972,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 108,
+        "w": 170,
+        "x": 232,
+        "y": 315
+      },
+      "trimmed": true
+    },
+    "puffcap_die_1_03": {
+      "frame": {
+        "h": 103,
+        "w": 175,
+        "x": 2508,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 175,
+        "x": 230,
+        "y": 331
+      },
+      "trimmed": true
+    },
+    "puffcap_die_2_00": {
+      "frame": {
+        "h": 185,
+        "w": 143,
+        "x": 2438,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 143,
+        "x": 246,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "puffcap_die_2_01": {
+      "frame": {
+        "h": 144,
+        "w": 158,
+        "x": 2,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 144,
+        "w": 158,
+        "x": 238,
+        "y": 277
+      },
+      "trimmed": true
+    },
+    "puffcap_die_2_02": {
+      "frame": {
+        "h": 115,
+        "w": 170,
+        "x": 1274,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 115,
+        "w": 170,
+        "x": 232,
+        "y": 312
+      },
+      "trimmed": true
+    },
+    "puffcap_die_2_03": {
+      "frame": {
+        "h": 99,
+        "w": 175,
+        "x": 3082,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 175,
+        "x": 230,
+        "y": 337
+      },
+      "trimmed": true
+    },
+    "puffcap_die_3_00": {
+      "frame": {
+        "h": 173,
+        "w": 144,
+        "x": 3568,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 144,
+        "x": 247,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "puffcap_die_3_01": {
+      "frame": {
+        "h": 133,
+        "w": 161,
+        "x": 620,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 133,
+        "w": 161,
+        "x": 238,
+        "y": 284
+      },
+      "trimmed": true
+    },
+    "puffcap_die_3_02": {
+      "frame": {
+        "h": 99,
+        "w": 179,
+        "x": 3262,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 179,
+        "x": 229,
+        "y": 318
+      },
+      "trimmed": true
+    },
+    "puffcap_die_3_03": {
+      "frame": {
+        "h": 78,
+        "w": 194,
+        "x": 198,
+        "y": 1166
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 194,
+        "x": 221,
+        "y": 344
+      },
+      "trimmed": true
+    },
+    "puffcap_die_4_00": {
+      "frame": {
+        "h": 151,
+        "w": 143,
+        "x": 3640,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 151,
+        "w": 143,
+        "x": 247,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "puffcap_die_4_01": {
+      "frame": {
+        "h": 110,
+        "w": 160,
+        "x": 1808,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 160,
+        "x": 239,
+        "y": 301
+      },
+      "trimmed": true
+    },
+    "puffcap_die_4_02": {
+      "frame": {
+        "h": 90,
+        "w": 177,
+        "x": 3798,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 90,
+        "w": 177,
+        "x": 232,
+        "y": 326
+      },
+      "trimmed": true
+    },
+    "puffcap_die_4_03": {
+      "frame": {
+        "h": 79,
+        "w": 192,
+        "x": 2,
+        "y": 1166
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 79,
+        "w": 192,
+        "x": 226,
+        "y": 344
+      },
+      "trimmed": true
+    },
+    "puffcap_die_5_00": {
+      "frame": {
+        "h": 150,
+        "w": 145,
+        "x": 3788,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 145,
+        "x": 250,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "puffcap_die_5_01": {
+      "frame": {
+        "h": 122,
+        "w": 158,
+        "x": 1112,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 122,
+        "w": 158,
+        "x": 244,
+        "y": 295
+      },
+      "trimmed": true
+    },
+    "puffcap_die_5_02": {
+      "frame": {
+        "h": 98,
+        "w": 170,
+        "x": 3446,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 98,
+        "w": 170,
+        "x": 238,
+        "y": 319
+      },
+      "trimmed": true
+    },
+    "puffcap_die_5_03": {
+      "frame": {
+        "h": 97,
+        "w": 174,
+        "x": 3620,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 97,
+        "w": 174,
+        "x": 236,
+        "y": 336
+      },
+      "trimmed": true
+    },
+    "puffcap_die_6_00": {
+      "frame": {
+        "h": 157,
+        "w": 143,
+        "x": 3112,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 143,
+        "x": 251,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "puffcap_die_6_01": {
+      "frame": {
+        "h": 127,
+        "w": 158,
+        "x": 786,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 127,
+        "w": 158,
+        "x": 244,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "puffcap_die_6_02": {
+      "frame": {
+        "h": 112,
+        "w": 171,
+        "x": 1448,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 171,
+        "x": 237,
+        "y": 315
+      },
+      "trimmed": true
+    },
+    "puffcap_die_6_03": {
+      "frame": {
+        "h": 105,
+        "w": 175,
+        "x": 2328,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 175,
+        "x": 235,
+        "y": 332
+      },
+      "trimmed": true
+    },
+    "puffcap_die_7_00": {
+      "frame": {
+        "h": 157,
+        "w": 144,
+        "x": 3260,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 144,
+        "x": 249,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "puffcap_die_7_01": {
+      "frame": {
+        "h": 134,
+        "w": 161,
+        "x": 454,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 134,
+        "w": 161,
+        "x": 241,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "puffcap_die_7_02": {
+      "frame": {
+        "h": 112,
+        "w": 179,
+        "x": 1624,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 179,
+        "x": 232,
+        "y": 311
+      },
+      "trimmed": true
+    },
+    "puffcap_die_7_03": {
+      "frame": {
+        "h": 103,
+        "w": 193,
+        "x": 2688,
+        "y": 1018
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 193,
+        "x": 225,
+        "y": 330
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_0_00": {
+      "frame": {
+        "h": 189,
+        "w": 134,
+        "x": 332,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 134,
+        "x": 254,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_0_01": {
+      "frame": {
+        "h": 182,
+        "w": 134,
+        "x": 150,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 134,
+        "x": 262,
+        "y": 231
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_0_02": {
+      "frame": {
+        "h": 189,
+        "w": 135,
+        "x": 470,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 135,
+        "x": 265,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_0_03": {
+      "frame": {
+        "h": 196,
+        "w": 135,
+        "x": 1768,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 135,
+        "x": 263,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_0_04": {
+      "frame": {
+        "h": 196,
+        "w": 136,
+        "x": 1908,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 136,
+        "x": 255,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_0_05": {
+      "frame": {
+        "h": 190,
+        "w": 136,
+        "x": 2,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 136,
+        "x": 247,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_0_06": {
+      "frame": {
+        "h": 192,
+        "w": 136,
+        "x": 3306,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 136,
+        "x": 243,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_0_07": {
+      "frame": {
+        "h": 193,
+        "w": 135,
+        "x": 2906,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 135,
+        "x": 246,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_1_00": {
+      "frame": {
+        "h": 197,
+        "w": 135,
+        "x": 1490,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 135,
+        "x": 254,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_1_01": {
+      "frame": {
+        "h": 204,
+        "w": 135,
+        "x": 172,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 135,
+        "x": 260,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_1_02": {
+      "frame": {
+        "h": 212,
+        "w": 136,
+        "x": 2630,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 212,
+        "w": 136,
+        "x": 262,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_1_03": {
+      "frame": {
+        "h": 213,
+        "w": 137,
+        "x": 2488,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 213,
+        "w": 137,
+        "x": 260,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_1_04": {
+      "frame": {
+        "h": 209,
+        "w": 137,
+        "x": 2770,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 209,
+        "w": 137,
+        "x": 255,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_1_05": {
+      "frame": {
+        "h": 200,
+        "w": 137,
+        "x": 776,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 200,
+        "w": 137,
+        "x": 249,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_1_06": {
+      "frame": {
+        "h": 193,
+        "w": 137,
+        "x": 3046,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 137,
+        "x": 246,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_1_07": {
+      "frame": {
+        "h": 194,
+        "w": 136,
+        "x": 2466,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 136,
+        "x": 248,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_2_00": {
+      "frame": {
+        "h": 208,
+        "w": 134,
+        "x": 3280,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 134,
+        "x": 256,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_2_01": {
+      "frame": {
+        "h": 216,
+        "w": 134,
+        "x": 2054,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 216,
+        "w": 134,
+        "x": 256,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_2_02": {
+      "frame": {
+        "h": 218,
+        "w": 135,
+        "x": 1914,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 218,
+        "w": 135,
+        "x": 256,
+        "y": 203
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_2_03": {
+      "frame": {
+        "h": 215,
+        "w": 134,
+        "x": 2192,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 215,
+        "w": 134,
+        "x": 257,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_2_04": {
+      "frame": {
+        "h": 206,
+        "w": 134,
+        "x": 3756,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 134,
+        "x": 257,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_2_05": {
+      "frame": {
+        "h": 197,
+        "w": 134,
+        "x": 1630,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 134,
+        "x": 257,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_2_06": {
+      "frame": {
+        "h": 194,
+        "w": 135,
+        "x": 2606,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 135,
+        "x": 256,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_2_07": {
+      "frame": {
+        "h": 199,
+        "w": 135,
+        "x": 1210,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 135,
+        "x": 256,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_3_00": {
+      "frame": {
+        "h": 204,
+        "w": 135,
+        "x": 312,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 135,
+        "x": 256,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_3_01": {
+      "frame": {
+        "h": 208,
+        "w": 135,
+        "x": 3418,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 135,
+        "x": 250,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_3_02": {
+      "frame": {
+        "h": 206,
+        "w": 136,
+        "x": 3894,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 136,
+        "x": 247,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_3_03": {
+      "frame": {
+        "h": 200,
+        "w": 135,
+        "x": 918,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 200,
+        "w": 135,
+        "x": 250,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_3_04": {
+      "frame": {
+        "h": 191,
+        "w": 135,
+        "x": 3798,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 135,
+        "x": 255,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_3_05": {
+      "frame": {
+        "h": 189,
+        "w": 135,
+        "x": 610,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 135,
+        "x": 261,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_3_06": {
+      "frame": {
+        "h": 187,
+        "w": 136,
+        "x": 1294,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 187,
+        "w": 136,
+        "x": 263,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_3_07": {
+      "frame": {
+        "h": 195,
+        "w": 135,
+        "x": 2326,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 195,
+        "w": 135,
+        "x": 261,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_4_00": {
+      "frame": {
+        "h": 185,
+        "w": 134,
+        "x": 2586,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 134,
+        "x": 252,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_4_01": {
+      "frame": {
+        "h": 185,
+        "w": 134,
+        "x": 2724,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 134,
+        "x": 244,
+        "y": 231
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_4_02": {
+      "frame": {
+        "h": 182,
+        "w": 135,
+        "x": 288,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 135,
+        "x": 240,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_4_03": {
+      "frame": {
+        "h": 178,
+        "w": 135,
+        "x": 1126,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 135,
+        "x": 242,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_4_04": {
+      "frame": {
+        "h": 186,
+        "w": 136,
+        "x": 1714,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 136,
+        "x": 249,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_4_05": {
+      "frame": {
+        "h": 188,
+        "w": 135,
+        "x": 1012,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 188,
+        "w": 135,
+        "x": 258,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_4_06": {
+      "frame": {
+        "h": 185,
+        "w": 136,
+        "x": 2862,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 136,
+        "x": 261,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_4_07": {
+      "frame": {
+        "h": 180,
+        "w": 135,
+        "x": 846,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 180,
+        "w": 135,
+        "x": 259,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_5_00": {
+      "frame": {
+        "h": 167,
+        "w": 135,
+        "x": 1456,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 135,
+        "x": 251,
+        "y": 245
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_5_01": {
+      "frame": {
+        "h": 164,
+        "w": 135,
+        "x": 2448,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 135,
+        "x": 245,
+        "y": 245
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_5_02": {
+      "frame": {
+        "h": 161,
+        "w": 136,
+        "x": 2846,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 161,
+        "w": 136,
+        "x": 242,
+        "y": 245
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_5_03": {
+      "frame": {
+        "h": 169,
+        "w": 137,
+        "x": 712,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 137,
+        "x": 243,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_5_04": {
+      "frame": {
+        "h": 181,
+        "w": 137,
+        "x": 586,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 137,
+        "x": 248,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_5_05": {
+      "frame": {
+        "h": 188,
+        "w": 137,
+        "x": 1152,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 188,
+        "w": 137,
+        "x": 254,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_5_06": {
+      "frame": {
+        "h": 185,
+        "w": 137,
+        "x": 3002,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 137,
+        "x": 257,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_5_07": {
+      "frame": {
+        "h": 176,
+        "w": 136,
+        "x": 2046,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 136,
+        "x": 256,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_6_00": {
+      "frame": {
+        "h": 175,
+        "w": 135,
+        "x": 2762,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 135,
+        "x": 249,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_6_01": {
+      "frame": {
+        "h": 166,
+        "w": 134,
+        "x": 1896,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 134,
+        "x": 249,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_6_02": {
+      "frame": {
+        "h": 162,
+        "w": 135,
+        "x": 2706,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 135,
+        "x": 249,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_6_03": {
+      "frame": {
+        "h": 168,
+        "w": 134,
+        "x": 1016,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 134,
+        "x": 249,
+        "y": 245
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_6_04": {
+      "frame": {
+        "h": 177,
+        "w": 134,
+        "x": 1556,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 134,
+        "x": 249,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_6_05": {
+      "frame": {
+        "h": 186,
+        "w": 134,
+        "x": 1854,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 134,
+        "x": 249,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_6_06": {
+      "frame": {
+        "h": 187,
+        "w": 135,
+        "x": 1434,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 187,
+        "w": 135,
+        "x": 249,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_6_07": {
+      "frame": {
+        "h": 184,
+        "w": 134,
+        "x": 3456,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 134,
+        "x": 250,
+        "y": 237
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_7_00": {
+      "frame": {
+        "h": 179,
+        "w": 135,
+        "x": 986,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 135,
+        "x": 249,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_7_01": {
+      "frame": {
+        "h": 170,
+        "w": 135,
+        "x": 440,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 135,
+        "x": 255,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_7_02": {
+      "frame": {
+        "h": 165,
+        "w": 135,
+        "x": 2034,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 165,
+        "w": 135,
+        "x": 257,
+        "y": 245
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_7_03": {
+      "frame": {
+        "h": 171,
+        "w": 135,
+        "x": 300,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 135,
+        "x": 255,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_7_04": {
+      "frame": {
+        "h": 178,
+        "w": 136,
+        "x": 1266,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 136,
+        "x": 249,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_7_05": {
+      "frame": {
+        "h": 187,
+        "w": 135,
+        "x": 1574,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 187,
+        "w": 135,
+        "x": 244,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_7_06": {
+      "frame": {
+        "h": 191,
+        "w": 135,
+        "x": 3938,
+        "y": 252
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 135,
+        "x": 242,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "puffcap_walk_7_07": {
+      "frame": {
+        "h": 186,
+        "w": 136,
+        "x": 1992,
+        "y": 462
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 136,
+        "x": 243,
+        "y": 238
+      },
+      "trimmed": true
+    }
+  }
+}

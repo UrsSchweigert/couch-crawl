@@ -1,0 +1,137 @@
+{
+  "frames": {
+    "stumphorn_charge_4_00": {
+      "frame": {
+        "h": 222,
+        "w": 244,
+        "x": 1144,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 222,
+        "w": 244,
+        "x": 198,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "stumphorn_die_1_03": {
+      "frame": {
+        "h": 230,
+        "w": 386,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 230,
+        "w": 386,
+        "x": 176,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "stumphorn_die_2_02": {
+      "frame": {
+        "h": 214,
+        "w": 373,
+        "x": 1786,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 214,
+        "w": 373,
+        "x": 191,
+        "y": 263
+      },
+      "trimmed": true
+    },
+    "stumphorn_die_2_03": {
+      "frame": {
+        "h": 203,
+        "w": 389,
+        "x": 2164,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 389,
+        "x": 188,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "stumphorn_die_3_03": {
+      "frame": {
+        "h": 223,
+        "w": 369,
+        "x": 770,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 223,
+        "w": 369,
+        "x": 177,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "stumphorn_die_6_02": {
+      "frame": {
+        "h": 224,
+        "w": 373,
+        "x": 392,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 224,
+        "w": 373,
+        "x": 76,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "stumphorn_die_6_03": {
+      "frame": {
+        "h": 216,
+        "w": 389,
+        "x": 1392,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 216,
+        "w": 389,
+        "x": 63,
+        "y": 265
+      },
+      "trimmed": true
+    }
+  }
+}

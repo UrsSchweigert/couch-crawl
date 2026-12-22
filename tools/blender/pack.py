@@ -1,11 +1,11 @@
 """Packs everything render.py wrote into atlas pages, each with its normal atlas: with lighting
 on, Phaser draws everything that shares a texture in one call, so there are as few pages as
-possible. `atlas` holds the room: the crypt's tiles are under every floor. `fiends` holds the
-crypt's fiends, which stand in for others; each hero has a page. `surface` (floor 0), `crypt`,
-`moss`, `ice` and `final` each hold what only one place needs, so that the game loads them when the
-party gets there (PAGES). Tiles and heroes are rendered finer than fiends (`sharp` in the manifest).
+possible. `atlas` holds the room: the crypt's tiles are under every floor. Each hero, fiend and boss
+has a page of its own, or two if it is too large (`hog`, `hog2`); `surface` (floor 0), `moss`, `ice`
+and `final` hold the tiles and props of a place. The game loads what the floors around the party
+need (apps/game/src/pages.ts).
 Adds what needs no 3D: the soft shadows and the flames. Prints the
-size and the graphics memory it takes. Run: python3 tools/blender/pack.py"""
+size and the graphics memory it takes. Run: python3 tools/blender/pack.py [page ...]"""
 import glob
 import json
 import os
@@ -17,14 +17,13 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(HERE, "..", "..", "apps", "game", "public", "assets", "atlas")
 MANIFEST = os.path.join(HERE, "..", "art", "manifest.json")
-# The pages and their widths; a manifest entry whose script is named here goes to that page.
-# Each: width, then the WebP quality of colour and normals (download limits: tools/art/test/atlas.test.ts).
-PAGES = {"atlas": (4096, 90, 85), "fiends": (4096, 85, 78),
-         "warrior": (4096, 82, 78), "cleric": (4096, 82, 78), "ranger": (4096, 82, 78),
-         "surface": (4096, 90, 85), "crypt": (2048, 80, 78), "moss": (4096, 78, 76),
-         "ice": (4096, 78, 76), "final": (2048, 80, 78)}
-SCRIPT_PAGE = {"surface.py": "surface", "fiends.py": "fiends", "clapper.py": "crypt", "mossworks.py": "moss", "icehouse.py": "ice",
-               "final.py": "final"}
+# The pages of tiles, and the figures' for each kind of entry: width, then the WebP quality of
+# colour and normals (download limits: tools/art/test/atlas.test.ts).
+PAGES = {"atlas": (4096, 90, 85), "surface": (4096, 90, 85),
+         "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85)}
+FIGURES = {"character": (4096, 82, 78), "enemy": (4096, 80, 76)}
+TILES = {"crypt": "atlas", "stairs": "atlas", "surface": "surface", "mossworks": "moss", "icehouse": "ice",
+         "finale": "final"}
 # Normals are stored at half the size, to spare graphics memory; the texture coordinates of both
 # are shares of the page, so the game need not know.
 GAP = 2  # round every sprite
@@ -91,10 +90,6 @@ def flame(frame):
     return image.resize((SIZE, SIZE), Image.Resampling.LANCZOS).convert("RGBA")
 
 
-def page_of(entry):
-    return entry["id"] if entry["kind"] == "character" else SCRIPT_PAGE.get(entry["script"], "atlas")
-
-
 def rendered(entry):
     """(name, colour, normals) of every frame of a manifest entry. Cloth frames (`_c`) share the
     normals of the figure."""
@@ -119,45 +114,59 @@ def rendered(entry):
             yield name + "_c", Image.open(cloth).convert("RGBA"), normal
 
 
+def trimmed(name, color, normal):
+    """Name, colour and normals, both trimmed, their box and canvas."""
+    # Faint specks of anti-aliasing would make the box much larger than the picture.
+    box = color.getchannel("A").point(lambda a: 255 if a > 3 else 0).getbbox() or (0, 0, 1, 1)
+    return name, color.crop(box), normal.crop(box), box, color.width
+
+
 def main():
-    pages = {page: [] for page in PAGES}  # name, colour and normals, both trimmed, their box and canvas
-
-    def add(page, name, color, normal):
-        # Faint specks of anti-aliasing would make the box much larger than the picture.
-        box = color.getchannel("A").point(lambda a: 255 if a > 3 else 0).getbbox() or (0, 0, 1, 1)
-        pages[page].append((name, color.crop(box), normal.crop(box), box, color.width))
-
+    """Packs everything, or only the pages named on the command line."""
+    wanted = sys.argv[1:]
+    tiles = {page: [] for page in PAGES if not wanted or page in wanted}
     with open(MANIFEST) as file:
         for entry in json.load(file)["assets"]:
-            page = page_of(entry)
-            for name, color, normal in rendered(entry):
-                add(page, name, color, normal)
-    flat = Image.new("RGBA", (SIZE, SIZE), UP)
-    for name, color in [("shade", shade()), ("cast", cast())] + [(f"flame{i}", flame(i)) for i in range(FLAMES)]:
-        add("atlas", name, color, flat)
-    for page, items in pages.items():
+            page = TILES[entry["id"]] if entry["kind"] == "tile" else entry["id"]
+            if entry["kind"] != "tile" and (not wanted or page in wanted):
+                write(page, *FIGURES[entry["kind"]], [trimmed(*frame) for frame in rendered(entry)])
+            elif page in tiles:
+                tiles[page] += [trimmed(*frame) for frame in rendered(entry)]
+    if "atlas" in tiles:
+        flat = Image.new("RGBA", (SIZE, SIZE), UP)
+        drawn = [("shade", shade()), ("cast", cast())] + [(f"flame{i}", flame(i)) for i in range(FLAMES)]
+        tiles["atlas"] += [trimmed(name, color, flat) for name, color in drawn]
+    for page, items in tiles.items():
         write(page, *PAGES[page], items)
 
 
 def write(page, width, quality, normal_quality, items):
+    """Lays the sprites out in rows. Figures that do not fit go on to a second page."""
     items.sort(key=lambda i: (-i[1].height, i[0]))
     x = y = row = 0
-    places = []
-    for _, color, _, _, _ in items:
+    parts, places = [], []
+    for n, (_, color, _, _, _) in enumerate(items):
         w, h = color.size
         w, h = w + w % 2, h + h % 2  # every sprite on whole pixels of the halved normals
         if x + w + 2 * GAP > width:
             x, y, row = 0, y + row, 0
-        places.append((x + GAP, y + GAP))
+        if y + h + 2 * GAP > LIMIT:
+            if page in PAGES:  # the game counts on one page for these
+                sys.exit(f"{page} would be over {LIMIT} pixels high")
+            parts.append((places, y))
+            x, y, row, places = 0, 0, 0, []
+        places.append((items[n], x + GAP, y + GAP))
         x, row = x + w + 2 * GAP, max(row, h + 2 * GAP)
-    height = y + row
-    if height > LIMIT:
-        sys.exit(f"{page} would be {width} by {height}: over {LIMIT}")
+    parts.append((places, y + row))
+    for n, (places, height) in enumerate(parts):
+        write_part(page + (str(n + 1) if n else ""), width, height, quality, normal_quality, places)
 
+
+def write_part(page, width, height, quality, normal_quality, places):
     atlas = Image.new("RGBA", (width, height))
     normals = Image.new("RGBA", (width, height), UP)
     frames = {}
-    for (name, color, normal, box, canvas), (px, py) in zip(items, places):
+    for (name, color, normal, box, canvas), px, py in places:
         w, h = color.size
         atlas.paste(color, (px, py))
         normals.paste(normal, (px, py), color.getchannel("A").point(lambda a: 255 if a else 0))

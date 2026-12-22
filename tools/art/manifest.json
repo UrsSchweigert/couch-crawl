@@ -89,6 +89,7 @@
       "script": "fiends.py",
       "prompt": "small and wide: a round clod of teal bog clay with slate tiles on its back, heavy fists, amber eyes, three pale teeth",
       "scale": 0.68,
+      "sharp": 2,
       "samples": 32,
       "directions": 8,
       "animations": {
@@ -105,6 +106,7 @@
       "script": "fiends.py",
       "prompt": "tall under a wide dome: a pale stalk with a crooked violet bell cap, a ragged rim and lime spore pods, stubby feet, a round mouth that spits spores",
       "scale": 0.72,
+      "sharp": 2,
       "samples": 32,
       "directions": 8,
       "animations": {
@@ -121,6 +123,7 @@
       "script": "fiends.py",
       "prompt": "big, low and four-legged: a shell of indigo rocks with cyan crystals, a pale bone brow with two horns, cyan eyes",
       "scale": 0.88,
+      "sharp": 2,
       "samples": 32,
       "directions": 8,
       "animations": {
@@ -138,6 +141,7 @@
       "script": "clapper.py",
       "prompt": "boss, tall and round: a walking bell of verdigris bronze with gold bands, violet eyes in a dark arch, its clapper swinging between two iron boots, a small gold bell on a chain in each hand",
       "scale": 0.9,
+      "sharp": 2,
       "samples": 24,
       "directions": 8,
       "animations": {
@@ -163,6 +167,7 @@
       "script": "mossworks.py",
       "prompt": "small and spiky: a plum-purple ball of brambles bristling with pale pink thorns, lime eyes; the Mudling's moves",
       "scale": 0.66,
+      "sharp": 2,
       "samples": 24,
       "directions": 8,
       "animations": {
@@ -179,6 +184,7 @@
       "script": "mossworks.py",
       "prompt": "low and wide: a fat teal toad with a yellow belly, violet warts, amber eyes on top and a swelling throat; the Puffcap's moves",
       "scale": 0.8,
+      "sharp": 2,
       "samples": 24,
       "directions": 8,
       "animations": {
@@ -195,6 +201,7 @@
       "script": "mossworks.py",
       "prompt": "big and upright: a broken violet-brown stump on four legs with forked pale branch horns, teal moss, lime eyes; the Boulderback's moves",
       "scale": 0.88,
+      "sharp": 2,
       "samples": 24,
       "directions": 8,
       "animations": {
@@ -212,6 +219,7 @@
       "script": "mossworks.py",
       "prompt": "boss, tall with a wide skirt: a mushroom matron, violet gown, teal shawl, round glasses, a huge ochre honeycomb morel cap, a root for a walking stick",
       "scale": 0.82,
+      "sharp": 2,
       "samples": 24,
       "directions": 8,
       "animations": {
@@ -238,6 +246,7 @@
       "script": "icehouse.py",
       "prompt": "small and round: a pale blue snowball imp with a snow back, icicle horns, pointed ears, violet eyes; the Mudling's moves",
       "scale": 0.68,
+      "sharp": 2,
       "samples": 24,
       "directions": 8,
       "animations": {
@@ -254,6 +263,7 @@
       "script": "icehouse.py",
       "prompt": "upright bird: a navy puffin-like bird with white face and belly, a big orange beak, ice crest, stubby wings; the Puffcap's moves",
       "scale": 0.82,
+      "sharp": 2,
       "samples": 24,
       "directions": 8,
       "animations": {
@@ -270,6 +280,7 @@
       "script": "icehouse.py",
       "prompt": "big and round: a blue four-legged brute carrying a huge snowball studded with icicles; the Boulderback's moves, the ball spins in the charge",
       "scale": 0.86,
+      "sharp": 2,
       "samples": 24,
       "directions": 8,
       "animations": {
@@ -287,6 +298,7 @@
       "script": "icehouse.py",
       "prompt": "boss, huge and long: a deep blue shaggy boar under a mantle of hoarfrost with a crest of ice, ivory tusks, a mauve snout, cyan eyes",
       "scale": 1.1,
+      "sharp": 2,
       "samples": 24,
       "directions": 8,
       "animations": {
@@ -304,6 +316,7 @@
       "script": "final.py",
       "prompt": "final boss, huge, wide above and a point below: a black-violet stone colossus hovering on a spinning top, two floating fists, a gold crescent behind its head, a magenta eye in its chest; shielded by turning pale blue rings and plates",
       "scale": 0.74,
+      "sharp": 2,
       "samples": 24,
       "directions": 8,
       "animations": {

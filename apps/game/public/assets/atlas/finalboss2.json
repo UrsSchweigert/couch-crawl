@@ -1,0 +1,707 @@
+{
+  "frames": {
+    "finalboss_attack_0_05": {
+      "frame": {
+        "h": 310,
+        "w": 296,
+        "x": 1342,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 310,
+        "w": 296,
+        "x": 172,
+        "y": 95
+      },
+      "trimmed": true
+    },
+    "finalboss_attack_3_01": {
+      "frame": {
+        "h": 309,
+        "w": 264,
+        "x": 1918,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 309,
+        "w": 264,
+        "x": 179,
+        "y": 97
+      },
+      "trimmed": true
+    },
+    "finalboss_attack_3_02": {
+      "frame": {
+        "h": 303,
+        "w": 256,
+        "x": 3838,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 303,
+        "w": 256,
+        "x": 172,
+        "y": 103
+      },
+      "trimmed": true
+    },
+    "finalboss_attack_4_00": {
+      "frame": {
+        "h": 297,
+        "w": 318,
+        "x": 1614,
+        "y": 642
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 297,
+        "w": 318,
+        "x": 161,
+        "y": 100
+      },
+      "trimmed": true
+    },
+    "finalboss_attack_4_01": {
+      "frame": {
+        "h": 292,
+        "w": 304,
+        "x": 2196,
+        "y": 642
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 292,
+        "w": 304,
+        "x": 168,
+        "y": 110
+      },
+      "trimmed": true
+    },
+    "finalboss_attack_4_02": {
+      "frame": {
+        "h": 289,
+        "w": 298,
+        "x": 2504,
+        "y": 642
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 289,
+        "w": 298,
+        "x": 171,
+        "y": 116
+      },
+      "trimmed": true
+    },
+    "finalboss_attack_4_05": {
+      "frame": {
+        "h": 309,
+        "w": 296,
+        "x": 2186,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 309,
+        "w": 296,
+        "x": 172,
+        "y": 86
+      },
+      "trimmed": true
+    },
+    "finalboss_attack_5_00": {
+      "frame": {
+        "h": 310,
+        "w": 271,
+        "x": 1642,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 310,
+        "w": 271,
+        "x": 177,
+        "y": 86
+      },
+      "trimmed": true
+    },
+    "finalboss_attack_5_01": {
+      "frame": {
+        "h": 301,
+        "w": 264,
+        "x": 1346,
+        "y": 642
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 301,
+        "w": 264,
+        "x": 197,
+        "y": 97
+      },
+      "trimmed": true
+    },
+    "finalboss_attack_5_02": {
+      "frame": {
+        "h": 295,
+        "w": 256,
+        "x": 1936,
+        "y": 642
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 295,
+        "w": 256,
+        "x": 212,
+        "y": 104
+      },
+      "trimmed": true
+    },
+    "finalboss_down_0_00": {
+      "frame": {
+        "h": 307,
+        "w": 342,
+        "x": 3156,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 307,
+        "w": 342,
+        "x": 149,
+        "y": 106
+      },
+      "trimmed": true
+    },
+    "finalboss_down_0_01": {
+      "frame": {
+        "h": 280,
+        "w": 356,
+        "x": 2806,
+        "y": 642
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 280,
+        "w": 356,
+        "x": 142,
+        "y": 160
+      },
+      "trimmed": true
+    },
+    "finalboss_down_0_02": {
+      "frame": {
+        "h": 264,
+        "w": 366,
+        "x": 3538,
+        "y": 642
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 264,
+        "w": 366,
+        "x": 137,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "finalboss_down_0_03": {
+      "frame": {
+        "h": 265,
+        "w": 368,
+        "x": 3166,
+        "y": 642
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 265,
+        "w": 368,
+        "x": 136,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "finalboss_down_1_02": {
+      "frame": {
+        "h": 312,
+        "w": 317,
+        "x": 338,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 312,
+        "w": 317,
+        "x": 195,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "finalboss_down_1_03": {
+      "frame": {
+        "h": 308,
+        "w": 330,
+        "x": 2822,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 308,
+        "w": 330,
+        "x": 193,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "finalboss_idle_0_00": {
+      "frame": {
+        "h": 314,
+        "w": 332,
+        "x": 2428,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 314,
+        "w": 332,
+        "x": 154,
+        "y": 80
+      },
+      "trimmed": true
+    },
+    "finalboss_idle_3_02": {
+      "frame": {
+        "h": 317,
+        "w": 267,
+        "x": 1346,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 317,
+        "w": 267,
+        "x": 204,
+        "y": 76
+      },
+      "trimmed": true
+    },
+    "finalboss_idle_3_03": {
+      "frame": {
+        "h": 316,
+        "w": 265,
+        "x": 1888,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 316,
+        "w": 265,
+        "x": 206,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "finalboss_idle_4_00": {
+      "frame": {
+        "h": 302,
+        "w": 332,
+        "x": 338,
+        "y": 642
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 302,
+        "w": 332,
+        "x": 154,
+        "y": 91
+      },
+      "trimmed": true
+    },
+    "finalboss_idle_4_01": {
+      "frame": {
+        "h": 302,
+        "w": 332,
+        "x": 674,
+        "y": 642
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 302,
+        "w": 332,
+        "x": 154,
+        "y": 85
+      },
+      "trimmed": true
+    },
+    "finalboss_idle_4_02": {
+      "frame": {
+        "h": 302,
+        "w": 332,
+        "x": 1010,
+        "y": 642
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 302,
+        "w": 332,
+        "x": 154,
+        "y": 91
+      },
+      "trimmed": true
+    },
+    "finalboss_idle_4_03": {
+      "frame": {
+        "h": 306,
+        "w": 332,
+        "x": 3502,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 306,
+        "w": 332,
+        "x": 154,
+        "y": 97
+      },
+      "trimmed": true
+    },
+    "finalboss_idle_5_00": {
+      "frame": {
+        "h": 317,
+        "w": 266,
+        "x": 1618,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 317,
+        "w": 266,
+        "x": 169,
+        "y": 77
+      },
+      "trimmed": true
+    },
+    "finalboss_idle_5_03": {
+      "frame": {
+        "h": 315,
+        "w": 266,
+        "x": 2158,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 315,
+        "w": 266,
+        "x": 169,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "finalboss_shielded_0_00": {
+      "frame": {
+        "h": 311,
+        "w": 342,
+        "x": 996,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 311,
+        "w": 342,
+        "x": 149,
+        "y": 84
+      },
+      "trimmed": true
+    },
+    "finalboss_shielded_4_00": {
+      "frame": {
+        "h": 314,
+        "w": 342,
+        "x": 2764,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 314,
+        "w": 342,
+        "x": 149,
+        "y": 91
+      },
+      "trimmed": true
+    },
+    "finalboss_walk_0_00": {
+      "frame": {
+        "h": 303,
+        "w": 331,
+        "x": 2,
+        "y": 642
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 303,
+        "w": 331,
+        "x": 155,
+        "y": 109
+      },
+      "trimmed": true
+    },
+    "finalboss_walk_0_01": {
+      "frame": {
+        "h": 309,
+        "w": 332,
+        "x": 2486,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 309,
+        "w": 332,
+        "x": 161,
+        "y": 104
+      },
+      "trimmed": true
+    },
+    "finalboss_walk_0_02": {
+      "frame": {
+        "h": 313,
+        "w": 331,
+        "x": 3110,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 313,
+        "w": 331,
+        "x": 162,
+        "y": 104
+      },
+      "trimmed": true
+    },
+    "finalboss_walk_0_03": {
+      "frame": {
+        "h": 313,
+        "w": 332,
+        "x": 3446,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 313,
+        "w": 332,
+        "x": 154,
+        "y": 109
+      },
+      "trimmed": true
+    },
+    "finalboss_walk_0_04": {
+      "frame": {
+        "h": 313,
+        "w": 331,
+        "x": 2,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 313,
+        "w": 331,
+        "x": 147,
+        "y": 103
+      },
+      "trimmed": true
+    },
+    "finalboss_walk_0_05": {
+      "frame": {
+        "h": 312,
+        "w": 332,
+        "x": 660,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 312,
+        "w": 332,
+        "x": 146,
+        "y": 103
+      },
+      "trimmed": true
+    },
+    "finalboss_walk_4_02": {
+      "frame": {
+        "h": 318,
+        "w": 331,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 318,
+        "w": 331,
+        "x": 147,
+        "y": 69
+      },
+      "trimmed": true
+    },
+    "finalboss_walk_4_03": {
+      "frame": {
+        "h": 318,
+        "w": 332,
+        "x": 338,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 318,
+        "w": 332,
+        "x": 154,
+        "y": 73
+      },
+      "trimmed": true
+    },
+    "finalboss_walk_4_04": {
+      "frame": {
+        "h": 318,
+        "w": 331,
+        "x": 674,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 318,
+        "w": 331,
+        "x": 162,
+        "y": 70
+      },
+      "trimmed": true
+    },
+    "finalboss_walk_4_05": {
+      "frame": {
+        "h": 318,
+        "w": 331,
+        "x": 1010,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 318,
+        "w": 331,
+        "x": 162,
+        "y": 70
+      },
+      "trimmed": true
+    }
+  }
+}

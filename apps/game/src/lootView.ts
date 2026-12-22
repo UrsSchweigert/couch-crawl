@@ -31,6 +31,8 @@ export class LootView {
     private readonly lit: () => boolean,
     /** The scout's eye: armed traps are marked. */
     private readonly seesTraps: boolean,
+    /** Barrels and crates cast shadows while they stand. */
+    private readonly stand: (image: Phaser.GameObjects.Image, on: boolean) => void,
   ) {
     this.marks = scene.add.graphics().setDepth(LITTER_DEPTH + 0.5);
   }
@@ -41,10 +43,12 @@ export class LootView {
   }
 
   private lay(room: Room): void {
+    for (const image of this.containers) this.stand(image, false);
     for (const image of [...this.containers, ...this.traps]) image.destroy();
     this.laid = room;
     this.wasBroken = new Set();
     this.containers = room.containers.map((c) => this.image(c.kind, c.x, c.y, c.x + c.y));
+    for (const image of this.containers) this.stand(image, true);
     const stone = placeLook(room.level).page ? 0xffffff : STONE_TINT;
     this.traps = room.traps.map((t) => {
       // Tinted like the floor around it, so that it belongs to it.
@@ -64,6 +68,8 @@ export class LootView {
         // Both ways: a new run or floor has them whole again.
         const { x, y, kind } = room.containers[i]!;
         image.setFrame(broken ? `${kind}Broken` : kind).setDepth(broken ? LITTER_DEPTH : x + y);
+        // What is left of a broken one lies flat.
+        this.stand(image, !broken);
         if (broken) this.wasBroken.add(i);
         else this.wasBroken.delete(i);
       }

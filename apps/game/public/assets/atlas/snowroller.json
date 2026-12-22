@@ -1,0 +1,3652 @@
+{
+  "frames": {
+    "snowroller_attack_0_00": {
+      "frame": {
+        "h": 255,
+        "w": 223,
+        "x": 3602,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 255,
+        "w": 223,
+        "x": 206,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_0_01": {
+      "frame": {
+        "h": 260,
+        "w": 223,
+        "x": 2878,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 260,
+        "w": 223,
+        "x": 206,
+        "y": 203
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_0_02": {
+      "frame": {
+        "h": 261,
+        "w": 223,
+        "x": 632,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 261,
+        "w": 223,
+        "x": 206,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_0_03": {
+      "frame": {
+        "h": 261,
+        "w": 223,
+        "x": 860,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 261,
+        "w": 223,
+        "x": 206,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_0_04": {
+      "frame": {
+        "h": 258,
+        "w": 223,
+        "x": 550,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 258,
+        "w": 223,
+        "x": 206,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_0_05": {
+      "frame": {
+        "h": 263,
+        "w": 223,
+        "x": 3202,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 263,
+        "w": 223,
+        "x": 206,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_0_06": {
+      "frame": {
+        "h": 268,
+        "w": 229,
+        "x": 1176,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 229,
+        "x": 198,
+        "y": 190
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_0_07": {
+      "frame": {
+        "h": 260,
+        "w": 215,
+        "x": 3106,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 260,
+        "w": 215,
+        "x": 215,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_1_00": {
+      "frame": {
+        "h": 285,
+        "w": 298,
+        "x": 3530,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 285,
+        "w": 298,
+        "x": 195,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_1_01": {
+      "frame": {
+        "h": 271,
+        "w": 294,
+        "x": 1260,
+        "y": 876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 271,
+        "w": 294,
+        "x": 196,
+        "y": 195
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_1_02": {
+      "frame": {
+        "h": 265,
+        "w": 291,
+        "x": 926,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 265,
+        "w": 291,
+        "x": 197,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_1_03": {
+      "frame": {
+        "h": 262,
+        "w": 291,
+        "x": 3702,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 262,
+        "w": 291,
+        "x": 197,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_1_04": {
+      "frame": {
+        "h": 290,
+        "w": 268,
+        "x": 2408,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 290,
+        "w": 268,
+        "x": 200,
+        "y": 183
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_1_05": {
+      "frame": {
+        "h": 294,
+        "w": 278,
+        "x": 902,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 294,
+        "w": 278,
+        "x": 198,
+        "y": 182
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_1_06": {
+      "frame": {
+        "h": 292,
+        "w": 294,
+        "x": 1482,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 292,
+        "w": 294,
+        "x": 193,
+        "y": 184
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_1_07": {
+      "frame": {
+        "h": 295,
+        "w": 302,
+        "x": 596,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 295,
+        "w": 302,
+        "x": 199,
+        "y": 181
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_2_00": {
+      "frame": {
+        "h": 270,
+        "w": 315,
+        "x": 2102,
+        "y": 876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 270,
+        "w": 315,
+        "x": 175,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_2_01": {
+      "frame": {
+        "h": 264,
+        "w": 310,
+        "x": 2276,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 264,
+        "w": 310,
+        "x": 176,
+        "y": 190
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_2_02": {
+      "frame": {
+        "h": 261,
+        "w": 305,
+        "x": 1088,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 261,
+        "w": 305,
+        "x": 177,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_2_03": {
+      "frame": {
+        "h": 261,
+        "w": 305,
+        "x": 1398,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 261,
+        "w": 305,
+        "x": 177,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_2_04": {
+      "frame": {
+        "h": 273,
+        "w": 290,
+        "x": 320,
+        "y": 876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 273,
+        "w": 290,
+        "x": 183,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_2_05": {
+      "frame": {
+        "h": 274,
+        "w": 290,
+        "x": 2536,
+        "y": 594
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 274,
+        "w": 290,
+        "x": 179,
+        "y": 190
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_2_06": {
+      "frame": {
+        "h": 268,
+        "w": 333,
+        "x": 1410,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 333,
+        "x": 177,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_2_07": {
+      "frame": {
+        "h": 276,
+        "w": 334,
+        "x": 926,
+        "y": 594
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 276,
+        "w": 334,
+        "x": 176,
+        "y": 183
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_3_00": {
+      "frame": {
+        "h": 268,
+        "w": 301,
+        "x": 1748,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 301,
+        "x": 192,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_3_01": {
+      "frame": {
+        "h": 268,
+        "w": 301,
+        "x": 2054,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 301,
+        "x": 189,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_3_02": {
+      "frame": {
+        "h": 268,
+        "w": 301,
+        "x": 2360,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 301,
+        "x": 187,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_3_03": {
+      "frame": {
+        "h": 268,
+        "w": 301,
+        "x": 2666,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 301,
+        "x": 187,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_3_04": {
+      "frame": {
+        "h": 283,
+        "w": 267,
+        "x": 616,
+        "y": 306
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 283,
+        "w": 267,
+        "x": 201,
+        "y": 175
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_3_05": {
+      "frame": {
+        "h": 278,
+        "w": 276,
+        "x": 3286,
+        "y": 306
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 278,
+        "w": 276,
+        "x": 201,
+        "y": 183
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_3_06": {
+      "frame": {
+        "h": 258,
+        "w": 302,
+        "x": 778,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 258,
+        "w": 302,
+        "x": 199,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_3_07": {
+      "frame": {
+        "h": 262,
+        "w": 290,
+        "x": 2,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 262,
+        "w": 290,
+        "x": 197,
+        "y": 203
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_4_00": {
+      "frame": {
+        "h": 233,
+        "w": 223,
+        "x": 1990,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 233,
+        "w": 223,
+        "x": 211,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_4_01": {
+      "frame": {
+        "h": 233,
+        "w": 223,
+        "x": 2218,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 233,
+        "w": 223,
+        "x": 211,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_4_02": {
+      "frame": {
+        "h": 233,
+        "w": 223,
+        "x": 2446,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 233,
+        "w": 223,
+        "x": 211,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_4_03": {
+      "frame": {
+        "h": 233,
+        "w": 223,
+        "x": 2674,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 233,
+        "w": 223,
+        "x": 211,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_4_04": {
+      "frame": {
+        "h": 254,
+        "w": 223,
+        "x": 296,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 254,
+        "w": 223,
+        "x": 211,
+        "y": 182
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_4_05": {
+      "frame": {
+        "h": 253,
+        "w": 223,
+        "x": 838,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 253,
+        "w": 223,
+        "x": 211,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_4_06": {
+      "frame": {
+        "h": 243,
+        "w": 229,
+        "x": 544,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 243,
+        "w": 229,
+        "x": 213,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_4_07": {
+      "frame": {
+        "h": 243,
+        "w": 214,
+        "x": 778,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 243,
+        "w": 214,
+        "x": 211,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_5_00": {
+      "frame": {
+        "h": 242,
+        "w": 298,
+        "x": 1252,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 242,
+        "w": 298,
+        "x": 147,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_5_01": {
+      "frame": {
+        "h": 238,
+        "w": 294,
+        "x": 3522,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 238,
+        "w": 294,
+        "x": 150,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_5_02": {
+      "frame": {
+        "h": 236,
+        "w": 291,
+        "x": 468,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 236,
+        "w": 291,
+        "x": 152,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_5_03": {
+      "frame": {
+        "h": 236,
+        "w": 291,
+        "x": 764,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 236,
+        "w": 291,
+        "x": 152,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_5_04": {
+      "frame": {
+        "h": 283,
+        "w": 268,
+        "x": 888,
+        "y": 306
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 283,
+        "w": 268,
+        "x": 172,
+        "y": 175
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_5_05": {
+      "frame": {
+        "h": 279,
+        "w": 278,
+        "x": 3004,
+        "y": 306
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 279,
+        "w": 278,
+        "x": 164,
+        "y": 182
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_5_06": {
+      "frame": {
+        "h": 253,
+        "w": 294,
+        "x": 1066,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 253,
+        "w": 294,
+        "x": 153,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_5_07": {
+      "frame": {
+        "h": 252,
+        "w": 302,
+        "x": 1364,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 252,
+        "w": 302,
+        "x": 139,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_6_00": {
+      "frame": {
+        "h": 244,
+        "w": 315,
+        "x": 2296,
+        "y": 2746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 244,
+        "w": 315,
+        "x": 150,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_6_01": {
+      "frame": {
+        "h": 245,
+        "w": 311,
+        "x": 912,
+        "y": 2746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 245,
+        "w": 311,
+        "x": 153,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_6_02": {
+      "frame": {
+        "h": 244,
+        "w": 304,
+        "x": 2616,
+        "y": 2746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 244,
+        "w": 304,
+        "x": 158,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_6_03": {
+      "frame": {
+        "h": 244,
+        "w": 304,
+        "x": 2924,
+        "y": 2746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 244,
+        "w": 304,
+        "x": 158,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_6_04": {
+      "frame": {
+        "h": 255,
+        "w": 290,
+        "x": 2,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 255,
+        "w": 290,
+        "x": 167,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_6_05": {
+      "frame": {
+        "h": 247,
+        "w": 289,
+        "x": 3022,
+        "y": 2490
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 247,
+        "w": 289,
+        "x": 171,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_6_06": {
+      "frame": {
+        "h": 244,
+        "w": 333,
+        "x": 3232,
+        "y": 2746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 244,
+        "w": 333,
+        "x": 130,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_6_07": {
+      "frame": {
+        "h": 248,
+        "w": 334,
+        "x": 1516,
+        "y": 2490
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 248,
+        "w": 334,
+        "x": 130,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_7_00": {
+      "frame": {
+        "h": 274,
+        "w": 301,
+        "x": 2830,
+        "y": 594
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 274,
+        "w": 301,
+        "x": 147,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_7_01": {
+      "frame": {
+        "h": 270,
+        "w": 301,
+        "x": 2422,
+        "y": 876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 270,
+        "w": 301,
+        "x": 150,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_7_02": {
+      "frame": {
+        "h": 268,
+        "w": 301,
+        "x": 2972,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 301,
+        "x": 152,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_7_03": {
+      "frame": {
+        "h": 268,
+        "w": 301,
+        "x": 3278,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 301,
+        "x": 152,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_7_04": {
+      "frame": {
+        "h": 263,
+        "w": 267,
+        "x": 3430,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 263,
+        "w": 267,
+        "x": 172,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_7_05": {
+      "frame": {
+        "h": 269,
+        "w": 275,
+        "x": 598,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 269,
+        "w": 275,
+        "x": 164,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_7_06": {
+      "frame": {
+        "h": 276,
+        "w": 302,
+        "x": 1264,
+        "y": 594
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 276,
+        "w": 302,
+        "x": 139,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "snowroller_attack_7_07": {
+      "frame": {
+        "h": 274,
+        "w": 290,
+        "x": 3136,
+        "y": 594
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 274,
+        "w": 290,
+        "x": 153,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_0_00": {
+      "frame": {
+        "h": 260,
+        "w": 223,
+        "x": 3326,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 260,
+        "w": 223,
+        "x": 206,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_0_01": {
+      "frame": {
+        "h": 260,
+        "w": 223,
+        "x": 3554,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 260,
+        "w": 223,
+        "x": 206,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_0_02": {
+      "frame": {
+        "h": 274,
+        "w": 223,
+        "x": 3430,
+        "y": 594
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 274,
+        "w": 223,
+        "x": 206,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_0_03": {
+      "frame": {
+        "h": 289,
+        "w": 223,
+        "x": 2680,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 289,
+        "w": 223,
+        "x": 206,
+        "y": 173
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_1_00": {
+      "frame": {
+        "h": 261,
+        "w": 310,
+        "x": 1708,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 261,
+        "w": 310,
+        "x": 197,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_1_01": {
+      "frame": {
+        "h": 251,
+        "w": 306,
+        "x": 2778,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 251,
+        "w": 306,
+        "x": 202,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_1_02": {
+      "frame": {
+        "h": 270,
+        "w": 329,
+        "x": 2728,
+        "y": 876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 270,
+        "w": 329,
+        "x": 178,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_1_03": {
+      "frame": {
+        "h": 292,
+        "w": 307,
+        "x": 1780,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 292,
+        "w": 307,
+        "x": 201,
+        "y": 179
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_2_00": {
+      "frame": {
+        "h": 274,
+        "w": 305,
+        "x": 3658,
+        "y": 594
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 274,
+        "w": 305,
+        "x": 205,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_2_01": {
+      "frame": {
+        "h": 251,
+        "w": 314,
+        "x": 3088,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 251,
+        "w": 314,
+        "x": 197,
+        "y": 203
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_2_02": {
+      "frame": {
+        "h": 244,
+        "w": 307,
+        "x": 3570,
+        "y": 2746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 244,
+        "w": 307,
+        "x": 203,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_2_03": {
+      "frame": {
+        "h": 257,
+        "w": 310,
+        "x": 1618,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 257,
+        "w": 310,
+        "x": 201,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_3_00": {
+      "frame": {
+        "h": 248,
+        "w": 308,
+        "x": 1854,
+        "y": 2490
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 248,
+        "w": 308,
+        "x": 199,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_3_01": {
+      "frame": {
+        "h": 260,
+        "w": 313,
+        "x": 2,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 260,
+        "w": 313,
+        "x": 195,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_3_02": {
+      "frame": {
+        "h": 252,
+        "w": 335,
+        "x": 1670,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 252,
+        "w": 335,
+        "x": 172,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_3_03": {
+      "frame": {
+        "h": 248,
+        "w": 313,
+        "x": 2166,
+        "y": 2490
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 248,
+        "w": 313,
+        "x": 195,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_4_00": {
+      "frame": {
+        "h": 222,
+        "w": 223,
+        "x": 1962,
+        "y": 3486
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 222,
+        "w": 223,
+        "x": 211,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_4_01": {
+      "frame": {
+        "h": 257,
+        "w": 223,
+        "x": 1932,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 257,
+        "w": 223,
+        "x": 211,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_4_02": {
+      "frame": {
+        "h": 236,
+        "w": 223,
+        "x": 1060,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 236,
+        "w": 223,
+        "x": 211,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_4_03": {
+      "frame": {
+        "h": 230,
+        "w": 223,
+        "x": 3592,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 230,
+        "w": 223,
+        "x": 211,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_5_00": {
+      "frame": {
+        "h": 226,
+        "w": 309,
+        "x": 564,
+        "y": 3486
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 226,
+        "w": 309,
+        "x": 133,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_5_01": {
+      "frame": {
+        "h": 286,
+        "w": 306,
+        "x": 3220,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 286,
+        "w": 306,
+        "x": 132,
+        "y": 182
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_5_02": {
+      "frame": {
+        "h": 272,
+        "w": 329,
+        "x": 614,
+        "y": 876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 272,
+        "w": 329,
+        "x": 133,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_5_03": {
+      "frame": {
+        "h": 242,
+        "w": 307,
+        "x": 1554,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 242,
+        "w": 307,
+        "x": 132,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_6_00": {
+      "frame": {
+        "h": 251,
+        "w": 305,
+        "x": 3406,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 251,
+        "w": 305,
+        "x": 130,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_6_01": {
+      "frame": {
+        "h": 274,
+        "w": 314,
+        "x": 2,
+        "y": 876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 274,
+        "w": 314,
+        "x": 129,
+        "y": 183
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_6_02": {
+      "frame": {
+        "h": 267,
+        "w": 307,
+        "x": 2,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 267,
+        "w": 307,
+        "x": 130,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_6_03": {
+      "frame": {
+        "h": 254,
+        "w": 310,
+        "x": 524,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 254,
+        "w": 310,
+        "x": 129,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_7_00": {
+      "frame": {
+        "h": 261,
+        "w": 308,
+        "x": 2022,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 261,
+        "w": 308,
+        "x": 133,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_7_01": {
+      "frame": {
+        "h": 261,
+        "w": 313,
+        "x": 2334,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 261,
+        "w": 313,
+        "x": 133,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_7_02": {
+      "frame": {
+        "h": 276,
+        "w": 336,
+        "x": 1570,
+        "y": 594
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 276,
+        "w": 336,
+        "x": 133,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "snowroller_charge_7_03": {
+      "frame": {
+        "h": 291,
+        "w": 312,
+        "x": 2092,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 291,
+        "w": 312,
+        "x": 133,
+        "y": 185
+      },
+      "trimmed": true
+    },
+    "snowroller_die_0_00": {
+      "frame": {
+        "h": 248,
+        "w": 222,
+        "x": 2484,
+        "y": 2490
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 248,
+        "w": 222,
+        "x": 209,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "snowroller_die_0_01": {
+      "frame": {
+        "h": 237,
+        "w": 239,
+        "x": 2,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 237,
+        "w": 239,
+        "x": 201,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "snowroller_die_0_02": {
+      "frame": {
+        "h": 243,
+        "w": 252,
+        "x": 996,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 243,
+        "w": 252,
+        "x": 194,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "snowroller_die_0_03": {
+      "frame": {
+        "h": 249,
+        "w": 258,
+        "x": 620,
+        "y": 2490
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 249,
+        "w": 258,
+        "x": 191,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "snowroller_die_1_00": {
+      "frame": {
+        "h": 275,
+        "w": 308,
+        "x": 2224,
+        "y": 594
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 275,
+        "w": 308,
+        "x": 194,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "snowroller_die_1_01": {
+      "frame": {
+        "h": 239,
+        "w": 331,
+        "x": 3186,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 239,
+        "w": 331,
+        "x": 187,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "snowroller_die_1_02": {
+      "frame": {
+        "h": 226,
+        "w": 345,
+        "x": 878,
+        "y": 3486
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 226,
+        "w": 345,
+        "x": 182,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "snowroller_die_1_03": {
+      "frame": {
+        "h": 223,
+        "w": 350,
+        "x": 1228,
+        "y": 3486
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 223,
+        "w": 350,
+        "x": 179,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "snowroller_die_2_00": {
+      "frame": {
+        "h": 262,
+        "w": 331,
+        "x": 296,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 262,
+        "w": 331,
+        "x": 171,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "snowroller_die_2_01": {
+      "frame": {
+        "h": 235,
+        "w": 358,
+        "x": 1628,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 235,
+        "w": 358,
+        "x": 168,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "snowroller_die_2_02": {
+      "frame": {
+        "h": 208,
+        "w": 375,
+        "x": 2,
+        "y": 3718
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 375,
+        "x": 169,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "snowroller_die_2_03": {
+      "frame": {
+        "h": 194,
+        "w": 381,
+        "x": 1248,
+        "y": 3718
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 381,
+        "x": 170,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "snowroller_die_3_00": {
+      "frame": {
+        "h": 256,
+        "w": 307,
+        "x": 2382,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 256,
+        "w": 307,
+        "x": 191,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "snowroller_die_3_01": {
+      "frame": {
+        "h": 233,
+        "w": 324,
+        "x": 2902,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 233,
+        "w": 324,
+        "x": 183,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "snowroller_die_3_02": {
+      "frame": {
+        "h": 210,
+        "w": 336,
+        "x": 3524,
+        "y": 3486
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 210,
+        "w": 336,
+        "x": 177,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "snowroller_die_3_03": {
+      "frame": {
+        "h": 197,
+        "w": 341,
+        "x": 902,
+        "y": 3718
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 341,
+        "x": 175,
+        "y": 290
+      },
+      "trimmed": true
+    },
+    "snowroller_die_4_00": {
+      "frame": {
+        "h": 227,
+        "w": 221,
+        "x": 338,
+        "y": 3486
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 227,
+        "w": 221,
+        "x": 210,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "snowroller_die_4_01": {
+      "frame": {
+        "h": 217,
+        "w": 239,
+        "x": 2926,
+        "y": 3486
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 217,
+        "w": 239,
+        "x": 200,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "snowroller_die_4_02": {
+      "frame": {
+        "h": 206,
+        "w": 253,
+        "x": 382,
+        "y": 3718
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 253,
+        "x": 193,
+        "y": 255
+      },
+      "trimmed": true
+    },
+    "snowroller_die_4_03": {
+      "frame": {
+        "h": 200,
+        "w": 258,
+        "x": 640,
+        "y": 3718
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 200,
+        "w": 258,
+        "x": 191,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "snowroller_die_5_00": {
+      "frame": {
+        "h": 245,
+        "w": 308,
+        "x": 1228,
+        "y": 2746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 245,
+        "w": 308,
+        "x": 138,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "snowroller_die_5_01": {
+      "frame": {
+        "h": 228,
+        "w": 332,
+        "x": 2,
+        "y": 3486
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 228,
+        "w": 332,
+        "x": 122,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "snowroller_die_5_02": {
+      "frame": {
+        "h": 219,
+        "w": 345,
+        "x": 2576,
+        "y": 3486
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 219,
+        "w": 345,
+        "x": 113,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "snowroller_die_5_03": {
+      "frame": {
+        "h": 215,
+        "w": 349,
+        "x": 3170,
+        "y": 3486
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 215,
+        "w": 349,
+        "x": 111,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "snowroller_die_6_00": {
+      "frame": {
+        "h": 240,
+        "w": 330,
+        "x": 2538,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 240,
+        "w": 330,
+        "x": 138,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "snowroller_die_6_01": {
+      "frame": {
+        "h": 232,
+        "w": 358,
+        "x": 3230,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 232,
+        "w": 358,
+        "x": 114,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "snowroller_die_6_02": {
+      "frame": {
+        "h": 223,
+        "w": 375,
+        "x": 1582,
+        "y": 3486
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 223,
+        "w": 375,
+        "x": 96,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "snowroller_die_6_03": {
+      "frame": {
+        "h": 220,
+        "w": 381,
+        "x": 2190,
+        "y": 3486
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 220,
+        "w": 381,
+        "x": 89,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "snowroller_die_7_00": {
+      "frame": {
+        "h": 265,
+        "w": 307,
+        "x": 1222,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 265,
+        "w": 307,
+        "x": 143,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "snowroller_die_7_01": {
+      "frame": {
+        "h": 242,
+        "w": 324,
+        "x": 1866,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 242,
+        "w": 324,
+        "x": 133,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "snowroller_die_7_02": {
+      "frame": {
+        "h": 236,
+        "w": 336,
+        "x": 1288,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 236,
+        "w": 336,
+        "x": 127,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "snowroller_die_7_03": {
+      "frame": {
+        "h": 242,
+        "w": 340,
+        "x": 2194,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 242,
+        "w": 340,
+        "x": 125,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_0_00": {
+      "frame": {
+        "h": 261,
+        "w": 221,
+        "x": 2652,
+        "y": 1700
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 261,
+        "w": 221,
+        "x": 206,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_0_01": {
+      "frame": {
+        "h": 257,
+        "w": 218,
+        "x": 2160,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 257,
+        "w": 218,
+        "x": 211,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_0_02": {
+      "frame": {
+        "h": 265,
+        "w": 218,
+        "x": 1534,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 265,
+        "w": 218,
+        "x": 212,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_0_03": {
+      "frame": {
+        "h": 265,
+        "w": 221,
+        "x": 1756,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 265,
+        "w": 221,
+        "x": 210,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_0_04": {
+      "frame": {
+        "h": 259,
+        "w": 225,
+        "x": 320,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 259,
+        "w": 225,
+        "x": 206,
+        "y": 195
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_0_05": {
+      "frame": {
+        "h": 258,
+        "w": 227,
+        "x": 1084,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 258,
+        "w": 227,
+        "x": 202,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_0_06": {
+      "frame": {
+        "h": 271,
+        "w": 228,
+        "x": 1558,
+        "y": 876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 271,
+        "w": 228,
+        "x": 200,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_0_07": {
+      "frame": {
+        "h": 270,
+        "w": 226,
+        "x": 3062,
+        "y": 876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 270,
+        "w": 226,
+        "x": 201,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_1_00": {
+      "frame": {
+        "h": 284,
+        "w": 310,
+        "x": 2,
+        "y": 306
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 284,
+        "w": 310,
+        "x": 184,
+        "y": 181
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_1_01": {
+      "frame": {
+        "h": 287,
+        "w": 308,
+        "x": 2908,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 287,
+        "w": 308,
+        "x": 188,
+        "y": 179
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_1_02": {
+      "frame": {
+        "h": 298,
+        "w": 293,
+        "x": 298,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 298,
+        "w": 293,
+        "x": 198,
+        "y": 176
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_1_03": {
+      "frame": {
+        "h": 300,
+        "w": 291,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 300,
+        "w": 291,
+        "x": 197,
+        "y": 176
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_1_04": {
+      "frame": {
+        "h": 293,
+        "w": 294,
+        "x": 1184,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 293,
+        "w": 294,
+        "x": 198,
+        "y": 182
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_1_05": {
+      "frame": {
+        "h": 284,
+        "w": 295,
+        "x": 316,
+        "y": 306
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 284,
+        "w": 295,
+        "x": 196,
+        "y": 181
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_1_06": {
+      "frame": {
+        "h": 281,
+        "w": 291,
+        "x": 1476,
+        "y": 306
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 281,
+        "w": 291,
+        "x": 193,
+        "y": 178
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_1_07": {
+      "frame": {
+        "h": 277,
+        "w": 297,
+        "x": 2,
+        "y": 594
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 277,
+        "w": 297,
+        "x": 188,
+        "y": 178
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_2_00": {
+      "frame": {
+        "h": 278,
+        "w": 318,
+        "x": 3566,
+        "y": 306
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 278,
+        "w": 318,
+        "x": 176,
+        "y": 185
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_2_01": {
+      "frame": {
+        "h": 277,
+        "w": 316,
+        "x": 304,
+        "y": 594
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 277,
+        "w": 316,
+        "x": 178,
+        "y": 179
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_2_02": {
+      "frame": {
+        "h": 280,
+        "w": 307,
+        "x": 2692,
+        "y": 306
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 280,
+        "w": 307,
+        "x": 175,
+        "y": 177
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_2_03": {
+      "frame": {
+        "h": 283,
+        "w": 311,
+        "x": 1160,
+        "y": 306
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 283,
+        "w": 311,
+        "x": 173,
+        "y": 180
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_2_04": {
+      "frame": {
+        "h": 281,
+        "w": 320,
+        "x": 1772,
+        "y": 306
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 281,
+        "w": 320,
+        "x": 174,
+        "y": 184
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_2_05": {
+      "frame": {
+        "h": 270,
+        "w": 317,
+        "x": 3292,
+        "y": 876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 270,
+        "w": 317,
+        "x": 177,
+        "y": 182
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_2_06": {
+      "frame": {
+        "h": 271,
+        "w": 307,
+        "x": 1790,
+        "y": 876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 271,
+        "w": 307,
+        "x": 175,
+        "y": 183
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_2_07": {
+      "frame": {
+        "h": 276,
+        "w": 310,
+        "x": 1910,
+        "y": 594
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 276,
+        "w": 310,
+        "x": 174,
+        "y": 185
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_3_00": {
+      "frame": {
+        "h": 268,
+        "w": 297,
+        "x": 3584,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 297,
+        "x": 195,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_3_01": {
+      "frame": {
+        "h": 264,
+        "w": 296,
+        "x": 2590,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 264,
+        "w": 296,
+        "x": 195,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_3_02": {
+      "frame": {
+        "h": 256,
+        "w": 289,
+        "x": 2694,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 256,
+        "w": 289,
+        "x": 195,
+        "y": 195
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_3_03": {
+      "frame": {
+        "h": 250,
+        "w": 297,
+        "x": 318,
+        "y": 2490
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 250,
+        "w": 297,
+        "x": 188,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_3_04": {
+      "frame": {
+        "h": 256,
+        "w": 310,
+        "x": 2988,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 256,
+        "w": 310,
+        "x": 184,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_3_05": {
+      "frame": {
+        "h": 264,
+        "w": 308,
+        "x": 2890,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 264,
+        "w": 308,
+        "x": 188,
+        "y": 195
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_3_06": {
+      "frame": {
+        "h": 269,
+        "w": 294,
+        "x": 878,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 269,
+        "w": 294,
+        "x": 197,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_3_07": {
+      "frame": {
+        "h": 270,
+        "w": 293,
+        "x": 3614,
+        "y": 876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 270,
+        "w": 293,
+        "x": 195,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_4_00": {
+      "frame": {
+        "h": 245,
+        "w": 221,
+        "x": 1540,
+        "y": 2746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 245,
+        "w": 221,
+        "x": 213,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_4_01": {
+      "frame": {
+        "h": 237,
+        "w": 218,
+        "x": 246,
+        "y": 3244
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 237,
+        "w": 218,
+        "x": 212,
+        "y": 203
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_4_02": {
+      "frame": {
+        "h": 244,
+        "w": 218,
+        "x": 2,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 244,
+        "w": 218,
+        "x": 210,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_4_03": {
+      "frame": {
+        "h": 252,
+        "w": 220,
+        "x": 2010,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 252,
+        "w": 220,
+        "x": 209,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_4_04": {
+      "frame": {
+        "h": 245,
+        "w": 225,
+        "x": 1766,
+        "y": 2746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 245,
+        "w": 225,
+        "x": 209,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_4_05": {
+      "frame": {
+        "h": 238,
+        "w": 227,
+        "x": 3820,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 238,
+        "w": 227,
+        "x": 211,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_4_06": {
+      "frame": {
+        "h": 246,
+        "w": 228,
+        "x": 3640,
+        "y": 2490
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 246,
+        "w": 228,
+        "x": 212,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_4_07": {
+      "frame": {
+        "h": 252,
+        "w": 225,
+        "x": 2234,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 252,
+        "w": 225,
+        "x": 213,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_5_00": {
+      "frame": {
+        "h": 240,
+        "w": 310,
+        "x": 2872,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 240,
+        "w": 310,
+        "x": 146,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_5_01": {
+      "frame": {
+        "h": 246,
+        "w": 308,
+        "x": 2,
+        "y": 2746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 246,
+        "w": 308,
+        "x": 144,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_5_02": {
+      "frame": {
+        "h": 266,
+        "w": 294,
+        "x": 314,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 266,
+        "w": 294,
+        "x": 149,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_5_03": {
+      "frame": {
+        "h": 270,
+        "w": 291,
+        "x": 2,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 270,
+        "w": 291,
+        "x": 152,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_5_04": {
+      "frame": {
+        "h": 256,
+        "w": 295,
+        "x": 3302,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 256,
+        "w": 295,
+        "x": 148,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_5_05": {
+      "frame": {
+        "h": 245,
+        "w": 295,
+        "x": 1996,
+        "y": 2746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 245,
+        "w": 295,
+        "x": 149,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_5_06": {
+      "frame": {
+        "h": 246,
+        "w": 291,
+        "x": 314,
+        "y": 2746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 246,
+        "w": 291,
+        "x": 156,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_5_07": {
+      "frame": {
+        "h": 246,
+        "w": 298,
+        "x": 610,
+        "y": 2746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 246,
+        "w": 298,
+        "x": 154,
+        "y": 203
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_6_00": {
+      "frame": {
+        "h": 251,
+        "w": 318,
+        "x": 3716,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 251,
+        "w": 318,
+        "x": 146,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_6_01": {
+      "frame": {
+        "h": 244,
+        "w": 316,
+        "x": 224,
+        "y": 2996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 244,
+        "w": 316,
+        "x": 146,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_6_02": {
+      "frame": {
+        "h": 248,
+        "w": 308,
+        "x": 2710,
+        "y": 2490
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 248,
+        "w": 308,
+        "x": 157,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_6_03": {
+      "frame": {
+        "h": 251,
+        "w": 311,
+        "x": 2,
+        "y": 2490
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 251,
+        "w": 311,
+        "x": 156,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_6_04": {
+      "frame": {
+        "h": 247,
+        "w": 320,
+        "x": 3316,
+        "y": 2490
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 247,
+        "w": 320,
+        "x": 146,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_6_05": {
+      "frame": {
+        "h": 249,
+        "w": 317,
+        "x": 882,
+        "y": 2490
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 249,
+        "w": 317,
+        "x": 146,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_6_06": {
+      "frame": {
+        "h": 249,
+        "w": 308,
+        "x": 1204,
+        "y": 2490
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 249,
+        "w": 308,
+        "x": 157,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_6_07": {
+      "frame": {
+        "h": 252,
+        "w": 310,
+        "x": 2464,
+        "y": 2230
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 252,
+        "w": 310,
+        "x": 156,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_7_00": {
+      "frame": {
+        "h": 277,
+        "w": 297,
+        "x": 624,
+        "y": 594
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 277,
+        "w": 297,
+        "x": 148,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_7_01": {
+      "frame": {
+        "h": 270,
+        "w": 296,
+        "x": 298,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 270,
+        "w": 296,
+        "x": 149,
+        "y": 195
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_7_02": {
+      "frame": {
+        "h": 265,
+        "w": 289,
+        "x": 1982,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 265,
+        "w": 289,
+        "x": 156,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_7_03": {
+      "frame": {
+        "h": 258,
+        "w": 297,
+        "x": 1316,
+        "y": 1966
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 258,
+        "w": 297,
+        "x": 155,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_7_04": {
+      "frame": {
+        "h": 266,
+        "w": 310,
+        "x": 612,
+        "y": 1428
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 266,
+        "w": 310,
+        "x": 146,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_7_05": {
+      "frame": {
+        "h": 272,
+        "w": 308,
+        "x": 948,
+        "y": 876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 272,
+        "w": 308,
+        "x": 144,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_7_06": {
+      "frame": {
+        "h": 281,
+        "w": 294,
+        "x": 2096,
+        "y": 306
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 281,
+        "w": 294,
+        "x": 149,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "snowroller_walk_7_07": {
+      "frame": {
+        "h": 281,
+        "w": 294,
+        "x": 2394,
+        "y": 306
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 281,
+        "w": 294,
+        "x": 151,
+        "y": 195
+      },
+      "trimmed": true
+    }
+  }
+}

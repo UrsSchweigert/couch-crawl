@@ -9,13 +9,21 @@ The server sets the plan when it creates a session; no client can. Until payment
 
 ## Atlas pages
 
-The game always has `atlas` (the room), `fiends` (those of the crypt) and `warrior`, `cleric` and `ranger`, and on top the page of the place the party is in: `surface` (floor 0, loaded at the start), `crypt` (Old Clapper), `moss`, `ice` or `final`. It removes a place's textures before it loads the next. `tools/art/test/atlas.test.ts` checks:
+The game always has `atlas` (the room) and the heroes that are played (on floor 0 all three). On top come the pages of three floors: the one the party is on, the one before and the next one, also across places. All else is freed. Lists: `apps/game/src/pages.ts`. `tools/art/test/atlas.test.ts` checks:
 
 | Limit | Value | Now |
 | --- | --- | --- |
-| Download at the start (with `surface`) | under 12 MB | 10 MB |
-| Download of each place page | under 6 MB | 3.1 MB (`moss`) |
-| Graphics memory: the start pages and one place page | under 300 MiB | 282 MiB (`ice`) |
-| Each page | at most 4096 pixels either way | 4096 x 3602 (`ice`) |
+| Download at the start (with `surface`) | under 10 MB | 8.1 MB |
+| Download a floor adds to the one before | under 7 MB | 5.2 MB (floors 6 and 9) |
+| Graphics memory: three floors and all three heroes | under 600 MiB | 578 MiB (floors 9 and 10) |
+| Each page | at most 4096 pixels either way | 4096 x 4018 (`stumphorn`) |
 
-Graphics memory in MiB, normals at half size included: `atlas` 25, `fiends` 30, `warrior` 63, `cleric` 56, `ranger` 38; `surface` 14, `crypt` 19, `moss` 58, `ice` 70, `final` 26. The limits were 8 MB and 256 MiB until heroes and tiles were rendered at twice the canvas (owner, 2026-12-22).
+Graphics memory in MiB, normals at half size included, with all three heroes; a party without a Warrior has 63 less, without a Cleric 56, without a Ranger 38:
+
+| Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MiB | 218 | 242 | 366 | 390 | 417 | 402 | 427 | 453 | 459 | 578 | 578 |
+
+This is what fiends and bosses at twice the canvas cost, and the owner's choice (2026-12-22: "all bosses", "yes. always keep three floors"); before, one place at a time was loaded and the limit was 300 MiB. Not yet tried on an office laptop with shared graphics memory. If it is too much there, the cheapest cuts are the floor before and the bosses' second pages.
+
+While the game runs, pictures are decoded beside it (`pageLoader.ts`): on an M1 Pro the largest page stops the game for 30 to 50 ms, seldom 90, instead of 200 to 240 ms.

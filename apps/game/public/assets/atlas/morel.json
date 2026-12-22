@@ -1,0 +1,2702 @@
+{
+  "frames": {
+    "morel_attack_0_00": {
+      "frame": {
+        "h": 429,
+        "w": 318,
+        "x": 2028,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 429,
+        "w": 318,
+        "x": 140,
+        "y": 41
+      },
+      "trimmed": true
+    },
+    "morel_attack_0_01": {
+      "frame": {
+        "h": 442,
+        "w": 328,
+        "x": 1140,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 442,
+        "w": 328,
+        "x": 125,
+        "y": 28
+      },
+      "trimmed": true
+    },
+    "morel_attack_0_02": {
+      "frame": {
+        "h": 449,
+        "w": 295,
+        "x": 280,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 449,
+        "w": 295,
+        "x": 141,
+        "y": 21
+      },
+      "trimmed": true
+    },
+    "morel_attack_0_03": {
+      "frame": {
+        "h": 319,
+        "w": 302,
+        "x": 1518,
+        "y": 3510
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 319,
+        "w": 302,
+        "x": 161,
+        "y": 162
+      },
+      "trimmed": true
+    },
+    "morel_attack_0_04": {
+      "frame": {
+        "h": 347,
+        "w": 277,
+        "x": 2800,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 347,
+        "w": 277,
+        "x": 177,
+        "y": 123
+      },
+      "trimmed": true
+    },
+    "morel_attack_0_05": {
+      "frame": {
+        "h": 389,
+        "w": 266,
+        "x": 3394,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 389,
+        "w": 266,
+        "x": 177,
+        "y": 81
+      },
+      "trimmed": true
+    },
+    "morel_attack_1_00": {
+      "frame": {
+        "h": 434,
+        "w": 265,
+        "x": 1758,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 434,
+        "w": 265,
+        "x": 199,
+        "y": 45
+      },
+      "trimmed": true
+    },
+    "morel_attack_1_01": {
+      "frame": {
+        "h": 444,
+        "w": 272,
+        "x": 864,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 444,
+        "w": 272,
+        "x": 192,
+        "y": 35
+      },
+      "trimmed": true
+    },
+    "morel_attack_1_02": {
+      "frame": {
+        "h": 450,
+        "w": 274,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 450,
+        "w": 274,
+        "x": 190,
+        "y": 29
+      },
+      "trimmed": true
+    },
+    "morel_attack_1_03": {
+      "frame": {
+        "h": 327,
+        "w": 296,
+        "x": 302,
+        "y": 3510
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 327,
+        "w": 296,
+        "x": 186,
+        "y": 152
+      },
+      "trimmed": true
+    },
+    "morel_attack_1_04": {
+      "frame": {
+        "h": 364,
+        "w": 273,
+        "x": 1396,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 364,
+        "w": 273,
+        "x": 191,
+        "y": 115
+      },
+      "trimmed": true
+    },
+    "morel_attack_1_05": {
+      "frame": {
+        "h": 401,
+        "w": 269,
+        "x": 794,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 401,
+        "w": 269,
+        "x": 195,
+        "y": 78
+      },
+      "trimmed": true
+    },
+    "morel_attack_2_00": {
+      "frame": {
+        "h": 403,
+        "w": 240,
+        "x": 3688,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 403,
+        "w": 240,
+        "x": 204,
+        "y": 59
+      },
+      "trimmed": true
+    },
+    "morel_attack_2_01": {
+      "frame": {
+        "h": 409,
+        "w": 259,
+        "x": 1874,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 409,
+        "w": 259,
+        "x": 185,
+        "y": 53
+      },
+      "trimmed": true
+    },
+    "morel_attack_2_02": {
+      "frame": {
+        "h": 413,
+        "w": 271,
+        "x": 262,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 413,
+        "w": 271,
+        "x": 173,
+        "y": 49
+      },
+      "trimmed": true
+    },
+    "morel_attack_2_03": {
+      "frame": {
+        "h": 336,
+        "w": 263,
+        "x": 1222,
+        "y": 3162
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 336,
+        "w": 263,
+        "x": 206,
+        "y": 132
+      },
+      "trimmed": true
+    },
+    "morel_attack_2_04": {
+      "frame": {
+        "h": 358,
+        "w": 238,
+        "x": 244,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 358,
+        "w": 238,
+        "x": 207,
+        "y": 104
+      },
+      "trimmed": true
+    },
+    "morel_attack_2_05": {
+      "frame": {
+        "h": 383,
+        "w": 235,
+        "x": 304,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 383,
+        "w": 235,
+        "x": 209,
+        "y": 79
+      },
+      "trimmed": true
+    },
+    "morel_attack_3_00": {
+      "frame": {
+        "h": 372,
+        "w": 265,
+        "x": 3242,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 372,
+        "w": 265,
+        "x": 205,
+        "y": 70
+      },
+      "trimmed": true
+    },
+    "morel_attack_3_01": {
+      "frame": {
+        "h": 371,
+        "w": 281,
+        "x": 3806,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 371,
+        "w": 281,
+        "x": 194,
+        "y": 70
+      },
+      "trimmed": true
+    },
+    "morel_attack_3_02": {
+      "frame": {
+        "h": 370,
+        "w": 280,
+        "x": 1380,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 370,
+        "w": 280,
+        "x": 184,
+        "y": 71
+      },
+      "trimmed": true
+    },
+    "morel_attack_3_03": {
+      "frame": {
+        "h": 334,
+        "w": 323,
+        "x": 2060,
+        "y": 3162
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 334,
+        "w": 323,
+        "x": 194,
+        "y": 114
+      },
+      "trimmed": true
+    },
+    "morel_attack_3_04": {
+      "frame": {
+        "h": 353,
+        "w": 283,
+        "x": 1988,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 353,
+        "w": 283,
+        "x": 198,
+        "y": 94
+      },
+      "trimmed": true
+    },
+    "morel_attack_3_05": {
+      "frame": {
+        "h": 368,
+        "w": 262,
+        "x": 2710,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 368,
+        "w": 262,
+        "x": 202,
+        "y": 77
+      },
+      "trimmed": true
+    },
+    "morel_attack_4_00": {
+      "frame": {
+        "h": 364,
+        "w": 318,
+        "x": 1674,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 364,
+        "w": 318,
+        "x": 182,
+        "y": 78
+      },
+      "trimmed": true
+    },
+    "morel_attack_4_01": {
+      "frame": {
+        "h": 360,
+        "w": 328,
+        "x": 3386,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 360,
+        "w": 328,
+        "x": 187,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "morel_attack_4_02": {
+      "frame": {
+        "h": 360,
+        "w": 295,
+        "x": 3718,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 360,
+        "w": 295,
+        "x": 204,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "morel_attack_4_03": {
+      "frame": {
+        "h": 326,
+        "w": 301,
+        "x": 602,
+        "y": 3510
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 326,
+        "w": 301,
+        "x": 177,
+        "y": 109
+      },
+      "trimmed": true
+    },
+    "morel_attack_4_04": {
+      "frame": {
+        "h": 349,
+        "w": 277,
+        "x": 2518,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 349,
+        "w": 277,
+        "x": 186,
+        "y": 90
+      },
+      "trimmed": true
+    },
+    "morel_attack_4_05": {
+      "frame": {
+        "h": 364,
+        "w": 266,
+        "x": 1996,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 364,
+        "w": 266,
+        "x": 197,
+        "y": 78
+      },
+      "trimmed": true
+    },
+    "morel_attack_5_00": {
+      "frame": {
+        "h": 366,
+        "w": 265,
+        "x": 278,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 366,
+        "w": 265,
+        "x": 176,
+        "y": 77
+      },
+      "trimmed": true
+    },
+    "morel_attack_5_01": {
+      "frame": {
+        "h": 364,
+        "w": 272,
+        "x": 2266,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 364,
+        "w": 272,
+        "x": 176,
+        "y": 78
+      },
+      "trimmed": true
+    },
+    "morel_attack_5_02": {
+      "frame": {
+        "h": 365,
+        "w": 274,
+        "x": 848,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 365,
+        "w": 274,
+        "x": 176,
+        "y": 76
+      },
+      "trimmed": true
+    },
+    "morel_attack_5_03": {
+      "frame": {
+        "h": 329,
+        "w": 296,
+        "x": 2,
+        "y": 3510
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 329,
+        "w": 296,
+        "x": 158,
+        "y": 119
+      },
+      "trimmed": true
+    },
+    "morel_attack_5_04": {
+      "frame": {
+        "h": 347,
+        "w": 273,
+        "x": 3082,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 347,
+        "w": 273,
+        "x": 176,
+        "y": 99
+      },
+      "trimmed": true
+    },
+    "morel_attack_5_05": {
+      "frame": {
+        "h": 362,
+        "w": 269,
+        "x": 2816,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 362,
+        "w": 269,
+        "x": 176,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "morel_attack_6_00": {
+      "frame": {
+        "h": 396,
+        "w": 239,
+        "x": 2108,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 396,
+        "w": 239,
+        "x": 196,
+        "y": 66
+      },
+      "trimmed": true
+    },
+    "morel_attack_6_01": {
+      "frame": {
+        "h": 402,
+        "w": 258,
+        "x": 2,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 402,
+        "w": 258,
+        "x": 196,
+        "y": 60
+      },
+      "trimmed": true
+    },
+    "morel_attack_6_02": {
+      "frame": {
+        "h": 407,
+        "w": 271,
+        "x": 2384,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 407,
+        "w": 271,
+        "x": 196,
+        "y": 55
+      },
+      "trimmed": true
+    },
+    "morel_attack_6_03": {
+      "frame": {
+        "h": 330,
+        "w": 263,
+        "x": 3256,
+        "y": 3162
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 330,
+        "w": 263,
+        "x": 171,
+        "y": 137
+      },
+      "trimmed": true
+    },
+    "morel_attack_6_04": {
+      "frame": {
+        "h": 352,
+        "w": 238,
+        "x": 2276,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 352,
+        "w": 238,
+        "x": 195,
+        "y": 110
+      },
+      "trimmed": true
+    },
+    "morel_attack_6_05": {
+      "frame": {
+        "h": 378,
+        "w": 235,
+        "x": 3460,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 378,
+        "w": 235,
+        "x": 196,
+        "y": 84
+      },
+      "trimmed": true
+    },
+    "morel_attack_7_00": {
+      "frame": {
+        "h": 429,
+        "w": 265,
+        "x": 2350,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 429,
+        "w": 265,
+        "x": 170,
+        "y": 50
+      },
+      "trimmed": true
+    },
+    "morel_attack_7_01": {
+      "frame": {
+        "h": 440,
+        "w": 281,
+        "x": 1472,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 440,
+        "w": 281,
+        "x": 165,
+        "y": 39
+      },
+      "trimmed": true
+    },
+    "morel_attack_7_02": {
+      "frame": {
+        "h": 446,
+        "w": 280,
+        "x": 580,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 446,
+        "w": 280,
+        "x": 176,
+        "y": 33
+      },
+      "trimmed": true
+    },
+    "morel_attack_7_03": {
+      "frame": {
+        "h": 321,
+        "w": 322,
+        "x": 908,
+        "y": 3510
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 321,
+        "w": 322,
+        "x": 124,
+        "y": 158
+      },
+      "trimmed": true
+    },
+    "morel_attack_7_04": {
+      "frame": {
+        "h": 357,
+        "w": 284,
+        "x": 1390,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 357,
+        "w": 284,
+        "x": 159,
+        "y": 122
+      },
+      "trimmed": true
+    },
+    "morel_attack_7_05": {
+      "frame": {
+        "h": 395,
+        "w": 263,
+        "x": 2352,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 395,
+        "w": 263,
+        "x": 176,
+        "y": 84
+      },
+      "trimmed": true
+    },
+    "morel_charge_0_00": {
+      "frame": {
+        "h": 331,
+        "w": 291,
+        "x": 2960,
+        "y": 3162
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 331,
+        "w": 291,
+        "x": 170,
+        "y": 153
+      },
+      "trimmed": true
+    },
+    "morel_charge_0_01": {
+      "frame": {
+        "h": 309,
+        "w": 292,
+        "x": 2126,
+        "y": 3510
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 309,
+        "w": 292,
+        "x": 164,
+        "y": 157
+      },
+      "trimmed": true
+    },
+    "morel_charge_0_02": {
+      "frame": {
+        "h": 333,
+        "w": 292,
+        "x": 2388,
+        "y": 3162
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 333,
+        "w": 292,
+        "x": 158,
+        "y": 151
+      },
+      "trimmed": true
+    },
+    "morel_charge_0_03": {
+      "frame": {
+        "h": 335,
+        "w": 292,
+        "x": 1764,
+        "y": 3162
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 335,
+        "w": 292,
+        "x": 164,
+        "y": 131
+      },
+      "trimmed": true
+    },
+    "morel_charge_1_00": {
+      "frame": {
+        "h": 340,
+        "w": 315,
+        "x": 902,
+        "y": 3162
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 340,
+        "w": 315,
+        "x": 181,
+        "y": 126
+      },
+      "trimmed": true
+    },
+    "morel_charge_1_01": {
+      "frame": {
+        "h": 343,
+        "w": 315,
+        "x": 312,
+        "y": 3162
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 343,
+        "w": 315,
+        "x": 181,
+        "y": 134
+      },
+      "trimmed": true
+    },
+    "morel_charge_1_02": {
+      "frame": {
+        "h": 354,
+        "w": 305,
+        "x": 1678,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 354,
+        "w": 305,
+        "x": 174,
+        "y": 136
+      },
+      "trimmed": true
+    },
+    "morel_charge_1_03": {
+      "frame": {
+        "h": 344,
+        "w": 305,
+        "x": 2,
+        "y": 3162
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 344,
+        "w": 305,
+        "x": 174,
+        "y": 112
+      },
+      "trimmed": true
+    },
+    "morel_charge_2_00": {
+      "frame": {
+        "h": 380,
+        "w": 296,
+        "x": 2004,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 380,
+        "w": 296,
+        "x": 218,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "morel_charge_2_01": {
+      "frame": {
+        "h": 376,
+        "w": 303,
+        "x": 538,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 376,
+        "w": 303,
+        "x": 222,
+        "y": 86
+      },
+      "trimmed": true
+    },
+    "morel_charge_2_02": {
+      "frame": {
+        "h": 366,
+        "w": 296,
+        "x": 548,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 366,
+        "w": 296,
+        "x": 218,
+        "y": 96
+      },
+      "trimmed": true
+    },
+    "morel_charge_2_03": {
+      "frame": {
+        "h": 371,
+        "w": 287,
+        "x": 2,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 371,
+        "w": 287,
+        "x": 216,
+        "y": 75
+      },
+      "trimmed": true
+    },
+    "morel_charge_3_00": {
+      "frame": {
+        "h": 383,
+        "w": 292,
+        "x": 544,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 383,
+        "w": 292,
+        "x": 209,
+        "y": 46
+      },
+      "trimmed": true
+    },
+    "morel_charge_3_01": {
+      "frame": {
+        "h": 384,
+        "w": 298,
+        "x": 2,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 384,
+        "w": 298,
+        "x": 213,
+        "y": 43
+      },
+      "trimmed": true
+    },
+    "morel_charge_3_02": {
+      "frame": {
+        "h": 383,
+        "w": 298,
+        "x": 840,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 383,
+        "w": 298,
+        "x": 213,
+        "y": 55
+      },
+      "trimmed": true
+    },
+    "morel_charge_3_03": {
+      "frame": {
+        "h": 382,
+        "w": 293,
+        "x": 1142,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 382,
+        "w": 293,
+        "x": 208,
+        "y": 42
+      },
+      "trimmed": true
+    },
+    "morel_charge_4_00": {
+      "frame": {
+        "h": 371,
+        "w": 293,
+        "x": 294,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 371,
+        "w": 293,
+        "x": 178,
+        "y": 37
+      },
+      "trimmed": true
+    },
+    "morel_charge_4_01": {
+      "frame": {
+        "h": 367,
+        "w": 292,
+        "x": 3248,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 367,
+        "w": 292,
+        "x": 184,
+        "y": 28
+      },
+      "trimmed": true
+    },
+    "morel_charge_4_02": {
+      "frame": {
+        "h": 372,
+        "w": 290,
+        "x": 3512,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 372,
+        "w": 290,
+        "x": 191,
+        "y": 36
+      },
+      "trimmed": true
+    },
+    "morel_charge_4_03": {
+      "frame": {
+        "h": 362,
+        "w": 292,
+        "x": 3090,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 362,
+        "w": 292,
+        "x": 184,
+        "y": 29
+      },
+      "trimmed": true
+    },
+    "morel_charge_5_00": {
+      "frame": {
+        "h": 378,
+        "w": 314,
+        "x": 3700,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 378,
+        "w": 314,
+        "x": 144,
+        "y": 59
+      },
+      "trimmed": true
+    },
+    "morel_charge_5_01": {
+      "frame": {
+        "h": 381,
+        "w": 314,
+        "x": 1440,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 381,
+        "w": 314,
+        "x": 144,
+        "y": 46
+      },
+      "trimmed": true
+    },
+    "morel_charge_5_02": {
+      "frame": {
+        "h": 380,
+        "w": 305,
+        "x": 2304,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 380,
+        "w": 305,
+        "x": 161,
+        "y": 49
+      },
+      "trimmed": true
+    },
+    "morel_charge_5_03": {
+      "frame": {
+        "h": 379,
+        "w": 305,
+        "x": 2906,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 379,
+        "w": 305,
+        "x": 161,
+        "y": 45
+      },
+      "trimmed": true
+    },
+    "morel_charge_6_00": {
+      "frame": {
+        "h": 358,
+        "w": 296,
+        "x": 486,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 358,
+        "w": 296,
+        "x": 125,
+        "y": 104
+      },
+      "trimmed": true
+    },
+    "morel_charge_6_01": {
+      "frame": {
+        "h": 358,
+        "w": 304,
+        "x": 786,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 358,
+        "w": 304,
+        "x": 114,
+        "y": 94
+      },
+      "trimmed": true
+    },
+    "morel_charge_6_02": {
+      "frame": {
+        "h": 373,
+        "w": 296,
+        "x": 2152,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 373,
+        "w": 296,
+        "x": 126,
+        "y": 89
+      },
+      "trimmed": true
+    },
+    "morel_charge_6_03": {
+      "frame": {
+        "h": 380,
+        "w": 287,
+        "x": 2614,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 380,
+        "w": 287,
+        "x": 137,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "morel_charge_7_00": {
+      "frame": {
+        "h": 347,
+        "w": 292,
+        "x": 3360,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 347,
+        "w": 292,
+        "x": 139,
+        "y": 143
+      },
+      "trimmed": true
+    },
+    "morel_charge_7_01": {
+      "frame": {
+        "h": 318,
+        "w": 298,
+        "x": 1824,
+        "y": 3510
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 318,
+        "w": 298,
+        "x": 129,
+        "y": 142
+      },
+      "trimmed": true
+    },
+    "morel_charge_7_02": {
+      "frame": {
+        "h": 330,
+        "w": 298,
+        "x": 3524,
+        "y": 3162
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 330,
+        "w": 298,
+        "x": 129,
+        "y": 134
+      },
+      "trimmed": true
+    },
+    "morel_charge_7_03": {
+      "frame": {
+        "h": 358,
+        "w": 292,
+        "x": 1094,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 358,
+        "w": 292,
+        "x": 139,
+        "y": 119
+      },
+      "trimmed": true
+    },
+    "morel_die_0_00": {
+      "frame": {
+        "h": 363,
+        "w": 269,
+        "x": 2542,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 363,
+        "w": 269,
+        "x": 181,
+        "y": 107
+      },
+      "trimmed": true
+    },
+    "morel_die_0_01": {
+      "frame": {
+        "h": 299,
+        "w": 322,
+        "x": 2954,
+        "y": 3510
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 299,
+        "w": 322,
+        "x": 145,
+        "y": 171
+      },
+      "trimmed": true
+    },
+    "morel_die_1_00": {
+      "frame": {
+        "h": 378,
+        "w": 272,
+        "x": 2,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 378,
+        "w": 272,
+        "x": 192,
+        "y": 101
+      },
+      "trimmed": true
+    },
+    "morel_die_1_01": {
+      "frame": {
+        "h": 320,
+        "w": 279,
+        "x": 1234,
+        "y": 3510
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 320,
+        "w": 279,
+        "x": 185,
+        "y": 159
+      },
+      "trimmed": true
+    },
+    "morel_die_2_00": {
+      "frame": {
+        "h": 360,
+        "w": 238,
+        "x": 2,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 360,
+        "w": 238,
+        "x": 206,
+        "y": 102
+      },
+      "trimmed": true
+    },
+    "morel_die_2_01": {
+      "frame": {
+        "h": 309,
+        "w": 244,
+        "x": 2422,
+        "y": 3510
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 309,
+        "w": 244,
+        "x": 200,
+        "y": 153
+      },
+      "trimmed": true
+    },
+    "morel_die_3_00": {
+      "frame": {
+        "h": 343,
+        "w": 265,
+        "x": 632,
+        "y": 3162
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 343,
+        "w": 265,
+        "x": 199,
+        "y": 104
+      },
+      "trimmed": true
+    },
+    "morel_die_3_01": {
+      "frame": {
+        "h": 299,
+        "w": 280,
+        "x": 3280,
+        "y": 3510
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 299,
+        "w": 280,
+        "x": 192,
+        "y": 154
+      },
+      "trimmed": true
+    },
+    "morel_die_4_00": {
+      "frame": {
+        "h": 336,
+        "w": 269,
+        "x": 1490,
+        "y": 3162
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 336,
+        "w": 269,
+        "x": 190,
+        "y": 110
+      },
+      "trimmed": true
+    },
+    "morel_die_4_01": {
+      "frame": {
+        "h": 289,
+        "w": 322,
+        "x": 3564,
+        "y": 3510
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 289,
+        "w": 322,
+        "x": 173,
+        "y": 163
+      },
+      "trimmed": true
+    },
+    "morel_die_5_00": {
+      "frame": {
+        "h": 332,
+        "w": 272,
+        "x": 2684,
+        "y": 3162
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 332,
+        "w": 272,
+        "x": 176,
+        "y": 116
+      },
+      "trimmed": true
+    },
+    "morel_die_6_00": {
+      "frame": {
+        "h": 346,
+        "w": 238,
+        "x": 3656,
+        "y": 2798
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 346,
+        "w": 238,
+        "x": 196,
+        "y": 116
+      },
+      "trimmed": true
+    },
+    "morel_die_7_00": {
+      "frame": {
+        "h": 365,
+        "w": 265,
+        "x": 1126,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 365,
+        "w": 265,
+        "x": 176,
+        "y": 114
+      },
+      "trimmed": true
+    },
+    "morel_die_7_01": {
+      "frame": {
+        "h": 304,
+        "w": 280,
+        "x": 2670,
+        "y": 3510
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 304,
+        "w": 280,
+        "x": 168,
+        "y": 175
+      },
+      "trimmed": true
+    },
+    "morel_walk_0_00": {
+      "frame": {
+        "h": 412,
+        "w": 259,
+        "x": 1074,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 412,
+        "w": 259,
+        "x": 181,
+        "y": 67
+      },
+      "trimmed": true
+    },
+    "morel_walk_0_01": {
+      "frame": {
+        "h": 402,
+        "w": 252,
+        "x": 264,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 402,
+        "w": 252,
+        "x": 193,
+        "y": 63
+      },
+      "trimmed": true
+    },
+    "morel_walk_0_02": {
+      "frame": {
+        "h": 412,
+        "w": 252,
+        "x": 1338,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 412,
+        "w": 252,
+        "x": 191,
+        "y": 62
+      },
+      "trimmed": true
+    },
+    "morel_walk_0_03": {
+      "frame": {
+        "h": 413,
+        "w": 261,
+        "x": 538,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 413,
+        "w": 261,
+        "x": 177,
+        "y": 66
+      },
+      "trimmed": true
+    },
+    "morel_walk_0_04": {
+      "frame": {
+        "h": 402,
+        "w": 270,
+        "x": 520,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 402,
+        "w": 270,
+        "x": 164,
+        "y": 63
+      },
+      "trimmed": true
+    },
+    "morel_walk_0_05": {
+      "frame": {
+        "h": 413,
+        "w": 265,
+        "x": 804,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 413,
+        "w": 265,
+        "x": 167,
+        "y": 61
+      },
+      "trimmed": true
+    },
+    "morel_walk_1_00": {
+      "frame": {
+        "h": 411,
+        "w": 276,
+        "x": 1594,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 411,
+        "w": 276,
+        "x": 201,
+        "y": 62
+      },
+      "trimmed": true
+    },
+    "morel_walk_1_01": {
+      "frame": {
+        "h": 423,
+        "w": 268,
+        "x": 2882,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 423,
+        "w": 268,
+        "x": 202,
+        "y": 53
+      },
+      "trimmed": true
+    },
+    "morel_walk_1_02": {
+      "frame": {
+        "h": 429,
+        "w": 257,
+        "x": 2620,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 429,
+        "w": 257,
+        "x": 200,
+        "y": 54
+      },
+      "trimmed": true
+    },
+    "morel_walk_1_03": {
+      "frame": {
+        "h": 420,
+        "w": 255,
+        "x": 3414,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 420,
+        "w": 255,
+        "x": 196,
+        "y": 66
+      },
+      "trimmed": true
+    },
+    "morel_walk_1_04": {
+      "frame": {
+        "h": 404,
+        "w": 261,
+        "x": 3178,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 404,
+        "w": 261,
+        "x": 196,
+        "y": 67
+      },
+      "trimmed": true
+    },
+    "morel_walk_1_05": {
+      "frame": {
+        "h": 401,
+        "w": 273,
+        "x": 1068,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 401,
+        "w": 273,
+        "x": 198,
+        "y": 64
+      },
+      "trimmed": true
+    },
+    "morel_walk_2_00": {
+      "frame": {
+        "h": 397,
+        "w": 252,
+        "x": 1592,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 397,
+        "w": 252,
+        "x": 210,
+        "y": 65
+      },
+      "trimmed": true
+    },
+    "morel_walk_2_01": {
+      "frame": {
+        "h": 409,
+        "w": 242,
+        "x": 2138,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 409,
+        "w": 242,
+        "x": 211,
+        "y": 53
+      },
+      "trimmed": true
+    },
+    "morel_walk_2_02": {
+      "frame": {
+        "h": 406,
+        "w": 239,
+        "x": 2660,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 406,
+        "w": 239,
+        "x": 214,
+        "y": 56
+      },
+      "trimmed": true
+    },
+    "morel_walk_2_03": {
+      "frame": {
+        "h": 392,
+        "w": 248,
+        "x": 2890,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 392,
+        "w": 248,
+        "x": 215,
+        "y": 70
+      },
+      "trimmed": true
+    },
+    "morel_walk_2_04": {
+      "frame": {
+        "h": 379,
+        "w": 239,
+        "x": 3216,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 379,
+        "w": 239,
+        "x": 214,
+        "y": 72
+      },
+      "trimmed": true
+    },
+    "morel_walk_2_05": {
+      "frame": {
+        "h": 381,
+        "w": 242,
+        "x": 1758,
+        "y": 1280
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 381,
+        "w": 242,
+        "x": 211,
+        "y": 70
+      },
+      "trimmed": true
+    },
+    "morel_walk_3_00": {
+      "frame": {
+        "h": 376,
+        "w": 257,
+        "x": 846,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 376,
+        "w": 257,
+        "x": 202,
+        "y": 65
+      },
+      "trimmed": true
+    },
+    "morel_walk_3_01": {
+      "frame": {
+        "h": 378,
+        "w": 256,
+        "x": 278,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 378,
+        "w": 256,
+        "x": 201,
+        "y": 54
+      },
+      "trimmed": true
+    },
+    "morel_walk_3_02": {
+      "frame": {
+        "h": 373,
+        "w": 266,
+        "x": 2452,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 373,
+        "w": 266,
+        "x": 204,
+        "y": 58
+      },
+      "trimmed": true
+    },
+    "morel_walk_3_03": {
+      "frame": {
+        "h": 375,
+        "w": 269,
+        "x": 1108,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 375,
+        "w": 269,
+        "x": 208,
+        "y": 68
+      },
+      "trimmed": true
+    },
+    "morel_walk_3_04": {
+      "frame": {
+        "h": 375,
+        "w": 262,
+        "x": 1382,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 375,
+        "w": 262,
+        "x": 208,
+        "y": 68
+      },
+      "trimmed": true
+    },
+    "morel_walk_3_05": {
+      "frame": {
+        "h": 374,
+        "w": 256,
+        "x": 1892,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 374,
+        "w": 256,
+        "x": 206,
+        "y": 68
+      },
+      "trimmed": true
+    },
+    "morel_walk_4_00": {
+      "frame": {
+        "h": 369,
+        "w": 257,
+        "x": 1924,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 369,
+        "w": 257,
+        "x": 201,
+        "y": 70
+      },
+      "trimmed": true
+    },
+    "morel_walk_4_01": {
+      "frame": {
+        "h": 371,
+        "w": 252,
+        "x": 592,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 371,
+        "w": 252,
+        "x": 195,
+        "y": 64
+      },
+      "trimmed": true
+    },
+    "morel_walk_4_02": {
+      "frame": {
+        "h": 369,
+        "w": 251,
+        "x": 2186,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 369,
+        "w": 251,
+        "x": 198,
+        "y": 65
+      },
+      "trimmed": true
+    },
+    "morel_walk_4_03": {
+      "frame": {
+        "h": 371,
+        "w": 261,
+        "x": 848,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 371,
+        "w": 261,
+        "x": 202,
+        "y": 68
+      },
+      "trimmed": true
+    },
+    "morel_walk_4_04": {
+      "frame": {
+        "h": 373,
+        "w": 270,
+        "x": 2722,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 373,
+        "w": 270,
+        "x": 206,
+        "y": 62
+      },
+      "trimmed": true
+    },
+    "morel_walk_4_05": {
+      "frame": {
+        "h": 369,
+        "w": 264,
+        "x": 2442,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 369,
+        "w": 264,
+        "x": 209,
+        "y": 66
+      },
+      "trimmed": true
+    },
+    "morel_walk_5_00": {
+      "frame": {
+        "h": 367,
+        "w": 276,
+        "x": 3544,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 367,
+        "w": 276,
+        "x": 163,
+        "y": 75
+      },
+      "trimmed": true
+    },
+    "morel_walk_5_01": {
+      "frame": {
+        "h": 368,
+        "w": 268,
+        "x": 2976,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 368,
+        "w": 268,
+        "x": 170,
+        "y": 75
+      },
+      "trimmed": true
+    },
+    "morel_walk_5_02": {
+      "frame": {
+        "h": 367,
+        "w": 258,
+        "x": 3824,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 367,
+        "w": 258,
+        "x": 183,
+        "y": 75
+      },
+      "trimmed": true
+    },
+    "morel_walk_5_03": {
+      "frame": {
+        "h": 370,
+        "w": 255,
+        "x": 1664,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 370,
+        "w": 255,
+        "x": 189,
+        "y": 71
+      },
+      "trimmed": true
+    },
+    "morel_walk_5_04": {
+      "frame": {
+        "h": 371,
+        "w": 261,
+        "x": 1114,
+        "y": 2050
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 371,
+        "w": 261,
+        "x": 183,
+        "y": 61
+      },
+      "trimmed": true
+    },
+    "morel_walk_5_05": {
+      "frame": {
+        "h": 367,
+        "w": 272,
+        "x": 2,
+        "y": 2426
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 367,
+        "w": 272,
+        "x": 170,
+        "y": 65
+      },
+      "trimmed": true
+    },
+    "morel_walk_6_00": {
+      "frame": {
+        "h": 387,
+        "w": 253,
+        "x": 3664,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 387,
+        "w": 253,
+        "x": 177,
+        "y": 75
+      },
+      "trimmed": true
+    },
+    "morel_walk_6_01": {
+      "frame": {
+        "h": 373,
+        "w": 242,
+        "x": 2996,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 373,
+        "w": 242,
+        "x": 187,
+        "y": 78
+      },
+      "trimmed": true
+    },
+    "morel_walk_6_02": {
+      "frame": {
+        "h": 375,
+        "w": 239,
+        "x": 1648,
+        "y": 1668
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 375,
+        "w": 239,
+        "x": 187,
+        "y": 76
+      },
+      "trimmed": true
+    },
+    "morel_walk_6_03": {
+      "frame": {
+        "h": 392,
+        "w": 248,
+        "x": 3142,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 392,
+        "w": 248,
+        "x": 177,
+        "y": 70
+      },
+      "trimmed": true
+    },
+    "morel_walk_6_04": {
+      "frame": {
+        "h": 404,
+        "w": 239,
+        "x": 3444,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 404,
+        "w": 239,
+        "x": 187,
+        "y": 58
+      },
+      "trimmed": true
+    },
+    "morel_walk_6_05": {
+      "frame": {
+        "h": 401,
+        "w": 241,
+        "x": 1346,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 401,
+        "w": 241,
+        "x": 187,
+        "y": 61
+      },
+      "trimmed": true
+    },
+    "morel_walk_7_00": {
+      "frame": {
+        "h": 414,
+        "w": 256,
+        "x": 2,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 414,
+        "w": 256,
+        "x": 182,
+        "y": 72
+      },
+      "trimmed": true
+    },
+    "morel_walk_7_01": {
+      "frame": {
+        "h": 397,
+        "w": 256,
+        "x": 1848,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 397,
+        "w": 256,
+        "x": 183,
+        "y": 74
+      },
+      "trimmed": true
+    },
+    "morel_walk_7_02": {
+      "frame": {
+        "h": 394,
+        "w": 266,
+        "x": 2620,
+        "y": 874
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 394,
+        "w": 266,
+        "x": 170,
+        "y": 71
+      },
+      "trimmed": true
+    },
+    "morel_walk_7_03": {
+      "frame": {
+        "h": 405,
+        "w": 269,
+        "x": 2904,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 405,
+        "w": 269,
+        "x": 163,
+        "y": 68
+      },
+      "trimmed": true
+    },
+    "morel_walk_7_04": {
+      "frame": {
+        "h": 417,
+        "w": 262,
+        "x": 3674,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 417,
+        "w": 262,
+        "x": 170,
+        "y": 59
+      },
+      "trimmed": true
+    },
+    "morel_walk_7_05": {
+      "frame": {
+        "h": 422,
+        "w": 256,
+        "x": 3154,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 422,
+        "w": 256,
+        "x": 178,
+        "y": 60
+      },
+      "trimmed": true
+    }
+  }
+}

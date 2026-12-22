@@ -4,8 +4,9 @@
  * where is worked out in decor.ts.
  */
 import Phaser from "phaser";
+import type { HeroClassValue } from "@couch-crawl/protocol";
 import { doorLeaf, type Door, type Point, type Room } from "@couch-crawl/sim";
-import { ATLAS, loadPage, sprite } from "./art";
+import { ATLAS, hasPage, loadFloor, sprite } from "./art";
 import { type Fire, decorations, fires, floorFrame, floorShade, wallFrame } from "./decor";
 import { FIRST_PAGE } from "./pages";
 import { type PlaceLook, placeLook } from "./places";
@@ -27,6 +28,8 @@ const CAST_DEPTH = FLOOR_DEPTH + 0.45;
 const CONTACT = 0.8;
 /** Fires throw shadows a little beyond the light they shed. */
 const CAST_REACH = 1.35;
+/** How strong the shadows of things on floor 0 are. */
+const SUN_SHADE = 0.6;
 /**
  * Halos and embers lie over the whole room, like glare: together they are one draw call, while
  * each one sorted between the walls would split the room into two more.
@@ -246,8 +249,8 @@ export class Scenery {
     scene.events.on(Phaser.Scenes.Events.PRE_RENDER, () => this.groundFigures());
   }
 
-  /** Throws the last floor away and lays out this one. */
-  build(room: Room): void {
+  /** Throws the last floor away and lays out this one, for a party of these classes. */
+  build(room: Room, classes?: readonly HeroClassValue[]): void {
     for (const block of this.blocks.values()) for (const thing of block.things) thing.destroy();
     for (const { light } of this.burning) this.scene.lights.removeLight(light);
     for (const light of [this.wayDown?.light, this.wayUp]) {
@@ -265,9 +268,10 @@ export class Scenery {
     this.upright.clear();
     this.faded.clear();
     this.room = room;
-    // Only now, since it removes the page of the place before.
+    // Only now, since it removes the pages of the floor before.
     const { page } = this;
-    this.dressed = !page || loadPage(this.scene, page);
+    if (classes) loadFloor(this.scene, room.level ?? 1, classes);
+    this.dressed = !page || hasPage(this.scene, page);
     // Of floor 0 nearly everything is on its own page: wait for it (view()).
     const ready = this.dressed || !this.outdoors;
     if (ready) {
@@ -362,7 +366,9 @@ export class Scenery {
 
   /** A soft shadow where something meets the floor. */
   private shade(x: number, y: number): Phaser.GameObjects.Image {
-    return this.tile(this.shadeFrame(), x, y, SHADE_DEPTH);
+    const shade = this.tile(this.shadeFrame(), x, y, SHADE_DEPTH);
+    // By daylight the long ones weigh too much at full strength.
+    return shade.setAlpha(this.outdoors ? SUN_SHADE : 1);
   }
 
   /** Both stairs. Those down are barred until openStairs(). */
@@ -650,6 +656,20 @@ export class Scenery {
     return image;
   }
 
+  /** Gives a thing that is not a figure the same shadows, or takes them away again. */
+  stand(image: Phaser.GameObjects.Image, wide: number, on: boolean): void {
+    const there = this.figures.get(image);
+    if (on === !!there) return;
+    if (on) {
+      const shadow = sprite(this.scene, "shade").setDepth(SHADE_DEPTH).setLighting(this.lit);
+      this.figures.set(image, { shadow: shadow.setVisible(false), wide });
+    } else {
+      there!.shadow.destroy();
+      this.figures.delete(image);
+      this.casts?.forget(image);
+    }
+  }
+
   /** For a figure that shows another kind of creature now. */
   widen(image: Phaser.GameObjects.Image, wide: number): void {
     const figure = this.figures.get(image);
@@ -708,7 +728,7 @@ export class Scenery {
 
   /** Once per frame: what is near, which doors are open, flicker and the hero's light. */
   view(centre: { x: number; y: number }, time: number): void {
-    if (this.room && !this.dressed && loadPage(this.scene, this.page!)) {
+    if (this.room && !this.dressed && hasPage(this.scene, this.page!)) {
       this.build(this.room);
     }
     if (this.room) this.swingDoors(this.room, time);

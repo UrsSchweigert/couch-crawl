@@ -4,9 +4,11 @@
  * inside its sheet, clear of its neighbours, and what is loaded at once stays small enough for an
  * office laptop (docs/specs/limits.md, "Atlas pages").
  */
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CLIPS, type Figure } from "../../../apps/game/src/anim";
+import { CLIPS, type Figure, fiend } from "../../../apps/game/src/anim";
+import { BOSS_LOOKS } from "../../../apps/game/src/bossArt";
+import { FIGURE_PAGES, FLOOR_PAGES, floorPages, keptPages } from "../../../apps/game/src/pages";
 import manifest from "../manifest.json";
 import style from "../style.json";
 
@@ -21,12 +23,13 @@ const asset = (name: string): URL =>
 const read = (page: string): Record<string, Frame> =>
   (JSON.parse(readFileSync(asset(`${page}.json`), "utf8")) as { frames: Record<string, Frame> })
     .frames;
+/** Measured, plus a little; the owner chose three floors of art at this price. */
+const MOST_MIB = 600;
 const HEROES = ["warrior", "cleric", "ranger"];
-/** Always loaded: `atlas` holds the room, `fiends` those of the crypt. */
-const CORE = ["atlas", "fiends", ...HEROES];
-/** One at a time, when the party gets there: a place's own sprites and its boss. */
-const PLACES = ["surface", "crypt", "moss", "ice", "final"];
-const PAGES = [...CORE, ...PLACES];
+/** Always loaded: `atlas` holds the room. Heroes nobody plays are freed below floor 0. */
+const CORE = ["atlas", ...HEROES];
+const LEVELS = Array.from({ length: 11 }, (_, level) => level);
+const PAGES = [...CORE, ...FLOOR_PAGES];
 const frames: Record<string, Frame> = Object.assign({}, ...PAGES.map(read));
 
 /** Width and height from the header of a WebP file. */
@@ -46,13 +49,9 @@ const figures = manifest.assets.flatMap((entry) =>
     : [],
 );
 
-/** Heroes and tiles are rendered `sharp` times as fine as fiends. */
-const canvasOf = (name: string): number => {
-  const figure = figures.find(({ id }) => name.startsWith(`${id}_`));
-  const drawn = /^(shade|cast|flame\d)$/.test(name); // by pack.py, soft anyway
-  const sharp = figure ? ((figure as { sharp?: number }).sharp ?? 1) : drawn ? 1 : 2;
-  return style.canvas * sharp;
-};
+/** Everything is rendered `sharp` times as fine but what pack.py draws, which is soft anyway. */
+const canvasOf = (name: string): number =>
+  style.canvas * (/^(shade|cast|flame\d)$/.test(name) ? 1 : 2);
 
 describe("the atlas", () => {
   it("has normal maps of half the size of its pages, none larger than 4096 either way", () => {
@@ -73,14 +72,36 @@ describe("the atlas", () => {
   };
   const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
 
-  it("downloads in under 12 MB at the start, and under 6 MB more for each place", () => {
-    expect(sum([...CORE, "surface"].map(download))).toBeLessThan(12 * 2 ** 20);
-    for (const page of PLACES) expect(download(page), page).toBeLessThan(6 * 2 ** 20);
+  it("downloads in under 10 MB at the start, and under 7 MB for what a floor adds", () => {
+    expect(sum([...CORE, "surface"].map(download))).toBeLessThan(10 * 2 ** 20);
+    for (const level of LEVELS.slice(1)) {
+      const added = floorPages(level).filter((page) => !floorPages(level - 1).includes(page));
+      expect(sum(added.map(download)), `floor ${level}`).toBeLessThan(7 * 2 ** 20);
+    }
   });
 
-  it("takes under 300 MiB of graphics memory with one place loaded", () => {
-    const most = sum(CORE.map(memory)) + Math.max(...PLACES.map(memory));
-    expect(most).toBeLessThan(300 * 2 ** 20);
+  it("keeps to its graphics memory with the floor before and the next one loaded", () => {
+    for (const level of LEVELS) {
+      const pages = [...CORE, ...keptPages(level)];
+      expect(sum(pages.map(memory)), `floor ${level}`).toBeLessThan(MOST_MIB * 2 ** 20);
+    }
+  });
+
+  it("has a page for every fiend and boss, each with only its own frames", () => {
+    for (const [type, pages] of Object.entries(FIGURE_PAGES)) {
+      const names = pages.flatMap((page) => Object.keys(read(page)));
+      const figure = BOSS_LOOKS[Number(type)]?.figure ?? fiend(Number(type));
+      expect(
+        names.filter((name) => !name.startsWith(`${figure}_`)),
+        type,
+      ).toEqual([]);
+    }
+  });
+
+  it("is all there, with no page that nothing uses", () => {
+    const files = readdirSync(asset("")).filter((name) => name.endsWith(".json"));
+    expect(files.sort()).toEqual(PAGES.map((page) => `${page}.json`).sort());
+    expect(new Set(LEVELS.flatMap(floorPages))).toEqual(new Set(FLOOR_PAGES));
   });
 
   it("holds each frame on one page only", () => {

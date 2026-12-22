@@ -1,0 +1,3044 @@
+{
+  "frames": {
+    "rimespitter_attack_0_00": {
+      "frame": {
+        "h": 188,
+        "w": 188,
+        "x": 848,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 188,
+        "w": 188,
+        "x": 226,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_0_01": {
+      "frame": {
+        "h": 193,
+        "w": 210,
+        "x": 3392,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 210,
+        "x": 215,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_0_02": {
+      "frame": {
+        "h": 196,
+        "w": 196,
+        "x": 1210,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 196,
+        "x": 222,
+        "y": 231
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_0_03": {
+      "frame": {
+        "h": 196,
+        "w": 184,
+        "x": 1410,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 184,
+        "x": 228,
+        "y": 231
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_0_04": {
+      "frame": {
+        "h": 153,
+        "w": 170,
+        "x": 3178,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 153,
+        "w": 170,
+        "x": 235,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_0_05": {
+      "frame": {
+        "h": 161,
+        "w": 165,
+        "x": 3008,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 161,
+        "w": 165,
+        "x": 237,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_0_06": {
+      "frame": {
+        "h": 176,
+        "w": 152,
+        "x": 3920,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 152,
+        "x": 244,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_0_07": {
+      "frame": {
+        "h": 184,
+        "w": 142,
+        "x": 2420,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 142,
+        "x": 249,
+        "y": 243
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_1_00": {
+      "frame": {
+        "h": 200,
+        "w": 148,
+        "x": 2322,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 200,
+        "w": 148,
+        "x": 233,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_1_01": {
+      "frame": {
+        "h": 200,
+        "w": 159,
+        "x": 2474,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 200,
+        "w": 159,
+        "x": 220,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_1_02": {
+      "frame": {
+        "h": 198,
+        "w": 158,
+        "x": 3280,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 158,
+        "x": 218,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_1_03": {
+      "frame": {
+        "h": 198,
+        "w": 157,
+        "x": 3442,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 157,
+        "x": 219,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_1_04": {
+      "frame": {
+        "h": 170,
+        "w": 166,
+        "x": 2060,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 166,
+        "x": 254,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_1_05": {
+      "frame": {
+        "h": 178,
+        "w": 170,
+        "x": 2532,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 170,
+        "x": 250,
+        "y": 256
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_1_06": {
+      "frame": {
+        "h": 190,
+        "w": 178,
+        "x": 1994,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 178,
+        "x": 243,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_1_07": {
+      "frame": {
+        "h": 197,
+        "w": 183,
+        "x": 372,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 183,
+        "x": 239,
+        "y": 237
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_2_00": {
+      "frame": {
+        "h": 189,
+        "w": 177,
+        "x": 3638,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 177,
+        "x": 227,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_2_01": {
+      "frame": {
+        "h": 184,
+        "w": 175,
+        "x": 2566,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 175,
+        "x": 221,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_2_02": {
+      "frame": {
+        "h": 178,
+        "w": 171,
+        "x": 2706,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 171,
+        "x": 217,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_2_03": {
+      "frame": {
+        "h": 176,
+        "w": 169,
+        "x": 2,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 169,
+        "x": 216,
+        "y": 252
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_2_04": {
+      "frame": {
+        "h": 190,
+        "w": 189,
+        "x": 2176,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 189,
+        "x": 254,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_2_05": {
+      "frame": {
+        "h": 193,
+        "w": 197,
+        "x": 3606,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 197,
+        "x": 249,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_2_06": {
+      "frame": {
+        "h": 195,
+        "w": 212,
+        "x": 2266,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 195,
+        "w": 212,
+        "x": 240,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_2_07": {
+      "frame": {
+        "h": 194,
+        "w": 221,
+        "x": 2826,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 221,
+        "x": 235,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_3_00": {
+      "frame": {
+        "h": 178,
+        "w": 149,
+        "x": 2882,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 149,
+        "x": 232,
+        "y": 243
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_3_01": {
+      "frame": {
+        "h": 172,
+        "w": 159,
+        "x": 1534,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 159,
+        "x": 220,
+        "y": 254
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_3_02": {
+      "frame": {
+        "h": 177,
+        "w": 158,
+        "x": 3194,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 158,
+        "x": 218,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_3_03": {
+      "frame": {
+        "h": 181,
+        "w": 157,
+        "x": 668,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 157,
+        "x": 219,
+        "y": 257
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_3_04": {
+      "frame": {
+        "h": 201,
+        "w": 173,
+        "x": 1466,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 173,
+        "x": 254,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_3_05": {
+      "frame": {
+        "h": 199,
+        "w": 177,
+        "x": 2638,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 177,
+        "x": 250,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_3_06": {
+      "frame": {
+        "h": 195,
+        "w": 183,
+        "x": 2482,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 195,
+        "w": 183,
+        "x": 243,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_3_07": {
+      "frame": {
+        "h": 190,
+        "w": 187,
+        "x": 2370,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 187,
+        "x": 239,
+        "y": 231
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_4_00": {
+      "frame": {
+        "h": 174,
+        "w": 188,
+        "x": 824,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 188,
+        "x": 226,
+        "y": 245
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_4_01": {
+      "frame": {
+        "h": 177,
+        "w": 210,
+        "x": 3356,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 210,
+        "x": 215,
+        "y": 252
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_4_02": {
+      "frame": {
+        "h": 191,
+        "w": 195,
+        "x": 1794,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 195,
+        "x": 223,
+        "y": 248
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_4_03": {
+      "frame": {
+        "h": 194,
+        "w": 183,
+        "x": 3052,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 183,
+        "x": 229,
+        "y": 248
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_4_04": {
+      "frame": {
+        "h": 197,
+        "w": 170,
+        "x": 560,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 170,
+        "x": 235,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_4_05": {
+      "frame": {
+        "h": 196,
+        "w": 166,
+        "x": 1598,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 166,
+        "x": 237,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_4_06": {
+      "frame": {
+        "h": 188,
+        "w": 153,
+        "x": 1040,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 188,
+        "w": 153,
+        "x": 244,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_4_07": {
+      "frame": {
+        "h": 180,
+        "w": 142,
+        "x": 1166,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 180,
+        "w": 142,
+        "x": 249,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_5_00": {
+      "frame": {
+        "h": 176,
+        "w": 148,
+        "x": 176,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 148,
+        "x": 259,
+        "y": 245
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_5_01": {
+      "frame": {
+        "h": 169,
+        "w": 159,
+        "x": 2388,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 159,
+        "x": 261,
+        "y": 257
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_5_02": {
+      "frame": {
+        "h": 177,
+        "w": 158,
+        "x": 3570,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 158,
+        "x": 264,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_5_03": {
+      "frame": {
+        "h": 181,
+        "w": 158,
+        "x": 830,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 158,
+        "x": 264,
+        "y": 257
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_5_04": {
+      "frame": {
+        "h": 198,
+        "w": 165,
+        "x": 3604,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 165,
+        "x": 221,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_5_05": {
+      "frame": {
+        "h": 196,
+        "w": 170,
+        "x": 1768,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 170,
+        "x": 220,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_5_06": {
+      "frame": {
+        "h": 193,
+        "w": 178,
+        "x": 3808,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 178,
+        "x": 219,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_5_07": {
+      "frame": {
+        "h": 187,
+        "w": 183,
+        "x": 1198,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 187,
+        "w": 183,
+        "x": 218,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_6_00": {
+      "frame": {
+        "h": 184,
+        "w": 177,
+        "x": 2746,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 177,
+        "x": 236,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_6_01": {
+      "frame": {
+        "h": 179,
+        "w": 175,
+        "x": 1796,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 175,
+        "x": 244,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_6_02": {
+      "frame": {
+        "h": 174,
+        "w": 171,
+        "x": 1016,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 171,
+        "x": 252,
+        "y": 254
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_6_03": {
+      "frame": {
+        "h": 172,
+        "w": 169,
+        "x": 1698,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 169,
+        "x": 255,
+        "y": 256
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_6_04": {
+      "frame": {
+        "h": 190,
+        "w": 189,
+        "x": 2562,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 189,
+        "x": 197,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_6_05": {
+      "frame": {
+        "h": 192,
+        "w": 197,
+        "x": 374,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 197,
+        "x": 194,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_6_06": {
+      "frame": {
+        "h": 192,
+        "w": 212,
+        "x": 576,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 212,
+        "x": 188,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_6_07": {
+      "frame": {
+        "h": 190,
+        "w": 221,
+        "x": 2756,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 221,
+        "x": 184,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_7_00": {
+      "frame": {
+        "h": 199,
+        "w": 148,
+        "x": 2820,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 148,
+        "x": 259,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_7_01": {
+      "frame": {
+        "h": 197,
+        "w": 159,
+        "x": 734,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 159,
+        "x": 261,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_7_02": {
+      "frame": {
+        "h": 196,
+        "w": 158,
+        "x": 1942,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 158,
+        "x": 264,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_7_03": {
+      "frame": {
+        "h": 196,
+        "w": 157,
+        "x": 2104,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 157,
+        "x": 264,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_7_04": {
+      "frame": {
+        "h": 176,
+        "w": 173,
+        "x": 328,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 173,
+        "x": 213,
+        "y": 259
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_7_05": {
+      "frame": {
+        "h": 182,
+        "w": 177,
+        "x": 154,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 177,
+        "x": 213,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_7_06": {
+      "frame": {
+        "h": 193,
+        "w": 183,
+        "x": 2,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 183,
+        "x": 214,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "rimespitter_attack_7_07": {
+      "frame": {
+        "h": 198,
+        "w": 186,
+        "x": 3774,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 186,
+        "x": 215,
+        "y": 237
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_0_00": {
+      "frame": {
+        "h": 169,
+        "w": 144,
+        "x": 2552,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 144,
+        "x": 248,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_0_01": {
+      "frame": {
+        "h": 131,
+        "w": 157,
+        "x": 536,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 131,
+        "w": 157,
+        "x": 241,
+        "y": 296
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_0_02": {
+      "frame": {
+        "h": 95,
+        "w": 170,
+        "x": 2936,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 95,
+        "w": 170,
+        "x": 235,
+        "y": 332
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_0_03": {
+      "frame": {
+        "h": 100,
+        "w": 180,
+        "x": 2752,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 180,
+        "x": 230,
+        "y": 338
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_1_00": {
+      "frame": {
+        "h": 180,
+        "w": 152,
+        "x": 1312,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 180,
+        "w": 152,
+        "x": 234,
+        "y": 254
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_1_01": {
+      "frame": {
+        "h": 143,
+        "w": 158,
+        "x": 3884,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 143,
+        "w": 158,
+        "x": 227,
+        "y": 291
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_1_02": {
+      "frame": {
+        "h": 106,
+        "w": 164,
+        "x": 2012,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 106,
+        "w": 164,
+        "x": 220,
+        "y": 328
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_1_03": {
+      "frame": {
+        "h": 92,
+        "w": 175,
+        "x": 3512,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 92,
+        "w": 175,
+        "x": 213,
+        "y": 342
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_2_00": {
+      "frame": {
+        "h": 177,
+        "w": 184,
+        "x": 3732,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 184,
+        "x": 229,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_2_01": {
+      "frame": {
+        "h": 144,
+        "w": 195,
+        "x": 3522,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 144,
+        "w": 195,
+        "x": 221,
+        "y": 284
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_2_02": {
+      "frame": {
+        "h": 120,
+        "w": 201,
+        "x": 1054,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 120,
+        "w": 201,
+        "x": 214,
+        "y": 316
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_2_03": {
+      "frame": {
+        "h": 101,
+        "w": 205,
+        "x": 2362,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 205,
+        "x": 207,
+        "y": 343
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_3_00": {
+      "frame": {
+        "h": 170,
+        "w": 154,
+        "x": 2230,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 154,
+        "x": 234,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_3_01": {
+      "frame": {
+        "h": 142,
+        "w": 165,
+        "x": 2,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 142,
+        "w": 165,
+        "x": 227,
+        "y": 284
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_3_02": {
+      "frame": {
+        "h": 122,
+        "w": 177,
+        "x": 872,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 122,
+        "w": 177,
+        "x": 219,
+        "y": 317
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_3_03": {
+      "frame": {
+        "h": 108,
+        "w": 187,
+        "x": 1614,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 108,
+        "w": 187,
+        "x": 213,
+        "y": 342
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_4_00": {
+      "frame": {
+        "h": 164,
+        "w": 145,
+        "x": 2858,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 145,
+        "x": 248,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_4_01": {
+      "frame": {
+        "h": 144,
+        "w": 158,
+        "x": 3722,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 144,
+        "w": 158,
+        "x": 241,
+        "y": 284
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_4_02": {
+      "frame": {
+        "h": 126,
+        "w": 170,
+        "x": 698,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 126,
+        "w": 170,
+        "x": 235,
+        "y": 316
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_4_03": {
+      "frame": {
+        "h": 112,
+        "w": 180,
+        "x": 1260,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 180,
+        "x": 230,
+        "y": 341
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_5_00": {
+      "frame": {
+        "h": 165,
+        "w": 153,
+        "x": 2700,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 165,
+        "w": 153,
+        "x": 253,
+        "y": 256
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_5_01": {
+      "frame": {
+        "h": 132,
+        "w": 159,
+        "x": 372,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 132,
+        "w": 159,
+        "x": 254,
+        "y": 293
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_5_02": {
+      "frame": {
+        "h": 111,
+        "w": 165,
+        "x": 1444,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 111,
+        "w": 165,
+        "x": 255,
+        "y": 328
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_5_03": {
+      "frame": {
+        "h": 101,
+        "w": 175,
+        "x": 2572,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 175,
+        "x": 251,
+        "y": 349
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_6_00": {
+      "frame": {
+        "h": 172,
+        "w": 184,
+        "x": 1872,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 184,
+        "x": 227,
+        "y": 256
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_6_01": {
+      "frame": {
+        "h": 137,
+        "w": 195,
+        "x": 172,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 137,
+        "w": 195,
+        "x": 224,
+        "y": 291
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_6_02": {
+      "frame": {
+        "h": 108,
+        "w": 202,
+        "x": 1806,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 108,
+        "w": 202,
+        "x": 224,
+        "y": 328
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_6_03": {
+      "frame": {
+        "h": 95,
+        "w": 206,
+        "x": 3110,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 95,
+        "w": 206,
+        "x": 227,
+        "y": 349
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_7_00": {
+      "frame": {
+        "h": 182,
+        "w": 154,
+        "x": 336,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 154,
+        "x": 252,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_7_01": {
+      "frame": {
+        "h": 145,
+        "w": 165,
+        "x": 3352,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 145,
+        "w": 165,
+        "x": 248,
+        "y": 290
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_7_02": {
+      "frame": {
+        "h": 105,
+        "w": 177,
+        "x": 2180,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 177,
+        "x": 243,
+        "y": 330
+      },
+      "trimmed": true
+    },
+    "rimespitter_die_7_03": {
+      "frame": {
+        "h": 93,
+        "w": 187,
+        "x": 3320,
+        "y": 1176
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 93,
+        "w": 187,
+        "x": 239,
+        "y": 342
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_0_00": {
+      "frame": {
+        "h": 192,
+        "w": 157,
+        "x": 792,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 157,
+        "x": 241,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_0_01": {
+      "frame": {
+        "h": 185,
+        "w": 171,
+        "x": 1884,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 171,
+        "x": 237,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_0_02": {
+      "frame": {
+        "h": 189,
+        "w": 175,
+        "x": 3820,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 175,
+        "x": 237,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_0_03": {
+      "frame": {
+        "h": 192,
+        "w": 171,
+        "x": 954,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 171,
+        "x": 237,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_0_04": {
+      "frame": {
+        "h": 189,
+        "w": 157,
+        "x": 2,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 157,
+        "x": 241,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_0_05": {
+      "frame": {
+        "h": 182,
+        "w": 170,
+        "x": 494,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 170,
+        "x": 232,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_0_06": {
+      "frame": {
+        "h": 186,
+        "w": 175,
+        "x": 1704,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 175,
+        "x": 228,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_0_07": {
+      "frame": {
+        "h": 192,
+        "w": 170,
+        "x": 1130,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 170,
+        "x": 232,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_1_00": {
+      "frame": {
+        "h": 189,
+        "w": 149,
+        "x": 164,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 149,
+        "x": 239,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_1_01": {
+      "frame": {
+        "h": 197,
+        "w": 152,
+        "x": 898,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 152,
+        "x": 242,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_1_02": {
+      "frame": {
+        "h": 205,
+        "w": 155,
+        "x": 662,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 155,
+        "x": 243,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_1_03": {
+      "frame": {
+        "h": 208,
+        "w": 154,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 154,
+        "x": 242,
+        "y": 231
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_1_04": {
+      "frame": {
+        "h": 203,
+        "w": 152,
+        "x": 822,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 152,
+        "x": 239,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_1_05": {
+      "frame": {
+        "h": 192,
+        "w": 148,
+        "x": 1304,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 148,
+        "x": 237,
+        "y": 237
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_1_06": {
+      "frame": {
+        "h": 184,
+        "w": 145,
+        "x": 2928,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 145,
+        "x": 236,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_1_07": {
+      "frame": {
+        "h": 183,
+        "w": 147,
+        "x": 3228,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 147,
+        "x": 237,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_2_00": {
+      "frame": {
+        "h": 193,
+        "w": 180,
+        "x": 190,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 180,
+        "x": 235,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_2_01": {
+      "frame": {
+        "h": 202,
+        "w": 180,
+        "x": 1130,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 180,
+        "x": 235,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_2_02": {
+      "frame": {
+        "h": 206,
+        "w": 181,
+        "x": 476,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 181,
+        "x": 235,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_2_03": {
+      "frame": {
+        "h": 201,
+        "w": 181,
+        "x": 1644,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 181,
+        "x": 235,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_2_04": {
+      "frame": {
+        "h": 192,
+        "w": 182,
+        "x": 1456,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 182,
+        "x": 235,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_2_05": {
+      "frame": {
+        "h": 183,
+        "w": 181,
+        "x": 3380,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 181,
+        "x": 235,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_2_06": {
+      "frame": {
+        "h": 179,
+        "w": 181,
+        "x": 1976,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 181,
+        "x": 235,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_2_07": {
+      "frame": {
+        "h": 183,
+        "w": 180,
+        "x": 3566,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 180,
+        "x": 235,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_3_00": {
+      "frame": {
+        "h": 197,
+        "w": 151,
+        "x": 1054,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 151,
+        "x": 239,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_3_01": {
+      "frame": {
+        "h": 203,
+        "w": 147,
+        "x": 978,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 147,
+        "x": 237,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_3_02": {
+      "frame": {
+        "h": 201,
+        "w": 145,
+        "x": 1830,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 145,
+        "x": 236,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_3_03": {
+      "frame": {
+        "h": 194,
+        "w": 147,
+        "x": 3240,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 147,
+        "x": 237,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_3_04": {
+      "frame": {
+        "h": 183,
+        "w": 150,
+        "x": 3750,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 150,
+        "x": 239,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_3_05": {
+      "frame": {
+        "h": 176,
+        "w": 154,
+        "x": 506,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 154,
+        "x": 241,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_3_06": {
+      "frame": {
+        "h": 178,
+        "w": 154,
+        "x": 3036,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 154,
+        "x": 243,
+        "y": 231
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_3_07": {
+      "frame": {
+        "h": 187,
+        "w": 154,
+        "x": 1386,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 187,
+        "w": 154,
+        "x": 241,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_4_00": {
+      "frame": {
+        "h": 189,
+        "w": 156,
+        "x": 318,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 156,
+        "x": 242,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_4_01": {
+      "frame": {
+        "h": 190,
+        "w": 171,
+        "x": 2982,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 171,
+        "x": 232,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_4_02": {
+      "frame": {
+        "h": 185,
+        "w": 176,
+        "x": 2060,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 176,
+        "x": 228,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_4_03": {
+      "frame": {
+        "h": 180,
+        "w": 171,
+        "x": 1468,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 180,
+        "w": 171,
+        "x": 232,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_4_04": {
+      "frame": {
+        "h": 187,
+        "w": 156,
+        "x": 1544,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 187,
+        "w": 156,
+        "x": 242,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_4_05": {
+      "frame": {
+        "h": 190,
+        "w": 170,
+        "x": 3158,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 170,
+        "x": 238,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_4_06": {
+      "frame": {
+        "h": 185,
+        "w": 175,
+        "x": 2240,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 175,
+        "x": 237,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_4_07": {
+      "frame": {
+        "h": 181,
+        "w": 170,
+        "x": 992,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 170,
+        "x": 238,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_5_00": {
+      "frame": {
+        "h": 180,
+        "w": 148,
+        "x": 1644,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 180,
+        "w": 148,
+        "x": 253,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_5_01": {
+      "frame": {
+        "h": 173,
+        "w": 152,
+        "x": 1378,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 152,
+        "x": 246,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_5_02": {
+      "frame": {
+        "h": 175,
+        "w": 155,
+        "x": 664,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 155,
+        "x": 242,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_5_03": {
+      "frame": {
+        "h": 183,
+        "w": 155,
+        "x": 3904,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 155,
+        "x": 243,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_5_04": {
+      "frame": {
+        "h": 195,
+        "w": 152,
+        "x": 2670,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 195,
+        "w": 152,
+        "x": 249,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_5_05": {
+      "frame": {
+        "h": 202,
+        "w": 148,
+        "x": 1314,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 148,
+        "x": 255,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_5_06": {
+      "frame": {
+        "h": 199,
+        "w": 145,
+        "x": 2972,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 145,
+        "x": 259,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_5_07": {
+      "frame": {
+        "h": 190,
+        "w": 147,
+        "x": 3332,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 147,
+        "x": 256,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_6_00": {
+      "frame": {
+        "h": 189,
+        "w": 180,
+        "x": 478,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 180,
+        "x": 225,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_6_01": {
+      "frame": {
+        "h": 179,
+        "w": 180,
+        "x": 2162,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 180,
+        "x": 225,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_6_02": {
+      "frame": {
+        "h": 174,
+        "w": 181,
+        "x": 1192,
+        "y": 996
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 181,
+        "x": 224,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_6_03": {
+      "frame": {
+        "h": 179,
+        "w": 181,
+        "x": 2346,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 181,
+        "x": 224,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_6_04": {
+      "frame": {
+        "h": 189,
+        "w": 182,
+        "x": 662,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 182,
+        "x": 223,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_6_05": {
+      "frame": {
+        "h": 198,
+        "w": 181,
+        "x": 2,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 181,
+        "x": 224,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_6_06": {
+      "frame": {
+        "h": 201,
+        "w": 181,
+        "x": 1980,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 181,
+        "x": 224,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_6_07": {
+      "frame": {
+        "h": 198,
+        "w": 180,
+        "x": 188,
+        "y": 214
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 180,
+        "x": 225,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_7_00": {
+      "frame": {
+        "h": 201,
+        "w": 151,
+        "x": 2166,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 151,
+        "x": 250,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_7_01": {
+      "frame": {
+        "h": 192,
+        "w": 147,
+        "x": 1642,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 147,
+        "x": 256,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_7_02": {
+      "frame": {
+        "h": 184,
+        "w": 145,
+        "x": 3078,
+        "y": 614
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 145,
+        "x": 259,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_7_03": {
+      "frame": {
+        "h": 183,
+        "w": 147,
+        "x": 2,
+        "y": 808
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 147,
+        "x": 256,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_7_04": {
+      "frame": {
+        "h": 190,
+        "w": 150,
+        "x": 3484,
+        "y": 416
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 150,
+        "x": 251,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_7_05": {
+      "frame": {
+        "h": 199,
+        "w": 153,
+        "x": 3122,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 153,
+        "x": 245,
+        "y": 231
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_7_06": {
+      "frame": {
+        "h": 207,
+        "w": 154,
+        "x": 318,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 154,
+        "x": 243,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "rimespitter_walk_7_07": {
+      "frame": {
+        "h": 208,
+        "w": 153,
+        "x": 160,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 153,
+        "x": 245,
+        "y": 231
+      },
+      "trimmed": true
+    }
+  }
+}

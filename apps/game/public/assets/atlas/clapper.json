@@ -1,0 +1,2436 @@
+{
+  "frames": {
+    "clapper_attack_0_00": {
+      "frame": {
+        "h": 325,
+        "w": 438,
+        "x": 2670,
+        "y": 2564
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 325,
+        "w": 438,
+        "x": 126,
+        "y": 105
+      },
+      "trimmed": true
+    },
+    "clapper_attack_0_01": {
+      "frame": {
+        "h": 326,
+        "w": 408,
+        "x": 1888,
+        "y": 2564
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 326,
+        "w": 408,
+        "x": 178,
+        "y": 104
+      },
+      "trimmed": true
+    },
+    "clapper_attack_0_02": {
+      "frame": {
+        "h": 342,
+        "w": 366,
+        "x": 1702,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 342,
+        "w": 366,
+        "x": 221,
+        "y": 88
+      },
+      "trimmed": true
+    },
+    "clapper_attack_0_03": {
+      "frame": {
+        "h": 308,
+        "w": 415,
+        "x": 1130,
+        "y": 3228
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 308,
+        "w": 415,
+        "x": 81,
+        "y": 131
+      },
+      "trimmed": true
+    },
+    "clapper_attack_0_04": {
+      "frame": {
+        "h": 316,
+        "w": 375,
+        "x": 1278,
+        "y": 2898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 316,
+        "w": 375,
+        "x": 147,
+        "y": 114
+      },
+      "trimmed": true
+    },
+    "clapper_attack_0_05": {
+      "frame": {
+        "h": 323,
+        "w": 331,
+        "x": 318,
+        "y": 2898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 323,
+        "w": 331,
+        "x": 150,
+        "y": 107
+      },
+      "trimmed": true
+    },
+    "clapper_attack_1_00": {
+      "frame": {
+        "h": 364,
+        "w": 329,
+        "x": 550,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 364,
+        "w": 329,
+        "x": 187,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "clapper_attack_1_01": {
+      "frame": {
+        "h": 364,
+        "w": 327,
+        "x": 884,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 364,
+        "w": 327,
+        "x": 203,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "clapper_attack_1_02": {
+      "frame": {
+        "h": 382,
+        "w": 316,
+        "x": 1870,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 382,
+        "w": 316,
+        "x": 213,
+        "y": 64
+      },
+      "trimmed": true
+    },
+    "clapper_attack_1_03": {
+      "frame": {
+        "h": 333,
+        "w": 310,
+        "x": 1182,
+        "y": 2224
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 333,
+        "w": 310,
+        "x": 159,
+        "y": 134
+      },
+      "trimmed": true
+    },
+    "clapper_attack_1_04": {
+      "frame": {
+        "h": 355,
+        "w": 292,
+        "x": 1680,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 355,
+        "w": 292,
+        "x": 193,
+        "y": 91
+      },
+      "trimmed": true
+    },
+    "clapper_attack_1_05": {
+      "frame": {
+        "h": 356,
+        "w": 271,
+        "x": 542,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 356,
+        "w": 271,
+        "x": 185,
+        "y": 90
+      },
+      "trimmed": true
+    },
+    "clapper_attack_2_00": {
+      "frame": {
+        "h": 377,
+        "w": 266,
+        "x": 2730,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 377,
+        "w": 266,
+        "x": 187,
+        "y": 65
+      },
+      "trimmed": true
+    },
+    "clapper_attack_2_01": {
+      "frame": {
+        "h": 381,
+        "w": 266,
+        "x": 2190,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 381,
+        "w": 266,
+        "x": 187,
+        "y": 61
+      },
+      "trimmed": true
+    },
+    "clapper_attack_2_02": {
+      "frame": {
+        "h": 401,
+        "w": 256,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 401,
+        "w": 256,
+        "x": 192,
+        "y": 41
+      },
+      "trimmed": true
+    },
+    "clapper_attack_2_03": {
+      "frame": {
+        "h": 356,
+        "w": 282,
+        "x": 818,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 356,
+        "w": 282,
+        "x": 179,
+        "y": 135
+      },
+      "trimmed": true
+    },
+    "clapper_attack_2_04": {
+      "frame": {
+        "h": 367,
+        "w": 272,
+        "x": 2204,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 367,
+        "w": 272,
+        "x": 184,
+        "y": 75
+      },
+      "trimmed": true
+    },
+    "clapper_attack_2_05": {
+      "frame": {
+        "h": 360,
+        "w": 266,
+        "x": 272,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 360,
+        "w": 266,
+        "x": 187,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "clapper_attack_3_00": {
+      "frame": {
+        "h": 353,
+        "w": 328,
+        "x": 2530,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 353,
+        "w": 328,
+        "x": 153,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "clapper_attack_3_01": {
+      "frame": {
+        "h": 353,
+        "w": 304,
+        "x": 2862,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 353,
+        "w": 304,
+        "x": 139,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "clapper_attack_3_02": {
+      "frame": {
+        "h": 371,
+        "w": 288,
+        "x": 2,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 371,
+        "w": 288,
+        "x": 139,
+        "y": 64
+      },
+      "trimmed": true
+    },
+    "clapper_attack_3_03": {
+      "frame": {
+        "h": 328,
+        "w": 316,
+        "x": 314,
+        "y": 2564
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 328,
+        "w": 316,
+        "x": 196,
+        "y": 134
+      },
+      "trimmed": true
+    },
+    "clapper_attack_3_04": {
+      "frame": {
+        "h": 344,
+        "w": 286,
+        "x": 2,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 344,
+        "w": 286,
+        "x": 179,
+        "y": 91
+      },
+      "trimmed": true
+    },
+    "clapper_attack_3_05": {
+      "frame": {
+        "h": 346,
+        "w": 271,
+        "x": 2388,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 346,
+        "w": 271,
+        "x": 191,
+        "y": 89
+      },
+      "trimmed": true
+    },
+    "clapper_attack_4_00": {
+      "frame": {
+        "h": 310,
+        "w": 439,
+        "x": 370,
+        "y": 3228
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 310,
+        "w": 439,
+        "x": 76,
+        "y": 105
+      },
+      "trimmed": true
+    },
+    "clapper_attack_4_01": {
+      "frame": {
+        "h": 316,
+        "w": 408,
+        "x": 1658,
+        "y": 2898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 316,
+        "w": 408,
+        "x": 54,
+        "y": 104
+      },
+      "trimmed": true
+    },
+    "clapper_attack_4_02": {
+      "frame": {
+        "h": 333,
+        "w": 365,
+        "x": 1496,
+        "y": 2224
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 333,
+        "w": 365,
+        "x": 54,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "clapper_attack_4_03": {
+      "frame": {
+        "h": 308,
+        "w": 414,
+        "x": 1550,
+        "y": 3228
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 308,
+        "w": 414,
+        "x": 144,
+        "y": 131
+      },
+      "trimmed": true
+    },
+    "clapper_attack_4_04": {
+      "frame": {
+        "h": 307,
+        "w": 376,
+        "x": 2644,
+        "y": 3228
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 307,
+        "w": 376,
+        "x": 117,
+        "y": 114
+      },
+      "trimmed": true
+    },
+    "clapper_attack_4_05": {
+      "frame": {
+        "h": 308,
+        "w": 330,
+        "x": 1968,
+        "y": 3228
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 308,
+        "w": 330,
+        "x": 159,
+        "y": 107
+      },
+      "trimmed": true
+    },
+    "clapper_attack_5_00": {
+      "frame": {
+        "h": 339,
+        "w": 329,
+        "x": 3178,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 339,
+        "w": 329,
+        "x": 124,
+        "y": 97
+      },
+      "trimmed": true
+    },
+    "clapper_attack_5_01": {
+      "frame": {
+        "h": 363,
+        "w": 327,
+        "x": 1496,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 363,
+        "w": 327,
+        "x": 110,
+        "y": 77
+      },
+      "trimmed": true
+    },
+    "clapper_attack_5_02": {
+      "frame": {
+        "h": 373,
+        "w": 316,
+        "x": 3000,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 373,
+        "w": 316,
+        "x": 111,
+        "y": 63
+      },
+      "trimmed": true
+    },
+    "clapper_attack_5_03": {
+      "frame": {
+        "h": 325,
+        "w": 310,
+        "x": 3112,
+        "y": 2564
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 325,
+        "w": 310,
+        "x": 171,
+        "y": 111
+      },
+      "trimmed": true
+    },
+    "clapper_attack_5_04": {
+      "frame": {
+        "h": 331,
+        "w": 293,
+        "x": 2704,
+        "y": 2224
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 331,
+        "w": 293,
+        "x": 154,
+        "y": 105
+      },
+      "trimmed": true
+    },
+    "clapper_attack_5_05": {
+      "frame": {
+        "h": 352,
+        "w": 270,
+        "x": 3446,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 352,
+        "w": 270,
+        "x": 184,
+        "y": 84
+      },
+      "trimmed": true
+    },
+    "clapper_attack_6_00": {
+      "frame": {
+        "h": 349,
+        "w": 266,
+        "x": 880,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 349,
+        "w": 266,
+        "x": 187,
+        "y": 94
+      },
+      "trimmed": true
+    },
+    "clapper_attack_6_01": {
+      "frame": {
+        "h": 379,
+        "w": 266,
+        "x": 2460,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 379,
+        "w": 266,
+        "x": 187,
+        "y": 69
+      },
+      "trimmed": true
+    },
+    "clapper_attack_6_02": {
+      "frame": {
+        "h": 384,
+        "w": 256,
+        "x": 530,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 384,
+        "w": 256,
+        "x": 192,
+        "y": 60
+      },
+      "trimmed": true
+    },
+    "clapper_attack_6_03": {
+      "frame": {
+        "h": 354,
+        "w": 282,
+        "x": 1976,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 354,
+        "w": 282,
+        "x": 179,
+        "y": 89
+      },
+      "trimmed": true
+    },
+    "clapper_attack_6_04": {
+      "frame": {
+        "h": 350,
+        "w": 272,
+        "x": 272,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 350,
+        "w": 272,
+        "x": 184,
+        "y": 102
+      },
+      "trimmed": true
+    },
+    "clapper_attack_6_05": {
+      "frame": {
+        "h": 371,
+        "w": 266,
+        "x": 294,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 371,
+        "w": 266,
+        "x": 187,
+        "y": 72
+      },
+      "trimmed": true
+    },
+    "clapper_attack_7_00": {
+      "frame": {
+        "h": 350,
+        "w": 328,
+        "x": 548,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 350,
+        "w": 328,
+        "x": 159,
+        "y": 97
+      },
+      "trimmed": true
+    },
+    "clapper_attack_7_01": {
+      "frame": {
+        "h": 356,
+        "w": 304,
+        "x": 1104,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 356,
+        "w": 304,
+        "x": 197,
+        "y": 91
+      },
+      "trimmed": true
+    },
+    "clapper_attack_7_02": {
+      "frame": {
+        "h": 370,
+        "w": 289,
+        "x": 1104,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 370,
+        "w": 289,
+        "x": 212,
+        "y": 77
+      },
+      "trimmed": true
+    },
+    "clapper_attack_7_03": {
+      "frame": {
+        "h": 336,
+        "w": 317,
+        "x": 3512,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 336,
+        "w": 317,
+        "x": 128,
+        "y": 111
+      },
+      "trimmed": true
+    },
+    "clapper_attack_7_04": {
+      "frame": {
+        "h": 342,
+        "w": 287,
+        "x": 2072,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 342,
+        "w": 287,
+        "x": 175,
+        "y": 105
+      },
+      "trimmed": true
+    },
+    "clapper_attack_7_05": {
+      "frame": {
+        "h": 363,
+        "w": 271,
+        "x": 1828,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 363,
+        "w": 271,
+        "x": 178,
+        "y": 84
+      },
+      "trimmed": true
+    },
+    "clapper_die_0_00": {
+      "frame": {
+        "h": 325,
+        "w": 337,
+        "x": 3426,
+        "y": 2564
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 325,
+        "w": 337,
+        "x": 160,
+        "y": 108
+      },
+      "trimmed": true
+    },
+    "clapper_die_0_01": {
+      "frame": {
+        "h": 326,
+        "w": 365,
+        "x": 2300,
+        "y": 2564
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 326,
+        "w": 365,
+        "x": 165,
+        "y": 113
+      },
+      "trimmed": true
+    },
+    "clapper_die_0_02": {
+      "frame": {
+        "h": 328,
+        "w": 368,
+        "x": 634,
+        "y": 2564
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 328,
+        "w": 368,
+        "x": 194,
+        "y": 132
+      },
+      "trimmed": true
+    },
+    "clapper_die_0_03": {
+      "frame": {
+        "h": 330,
+        "w": 363,
+        "x": 3002,
+        "y": 2224
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 330,
+        "w": 363,
+        "x": 210,
+        "y": 143
+      },
+      "trimmed": true
+    },
+    "clapper_die_1_00": {
+      "frame": {
+        "h": 364,
+        "w": 275,
+        "x": 1216,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 364,
+        "w": 275,
+        "x": 191,
+        "y": 87
+      },
+      "trimmed": true
+    },
+    "clapper_die_1_01": {
+      "frame": {
+        "h": 362,
+        "w": 287,
+        "x": 2104,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 362,
+        "w": 287,
+        "x": 197,
+        "y": 97
+      },
+      "trimmed": true
+    },
+    "clapper_die_1_02": {
+      "frame": {
+        "h": 361,
+        "w": 298,
+        "x": 2944,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 361,
+        "w": 298,
+        "x": 203,
+        "y": 107
+      },
+      "trimmed": true
+    },
+    "clapper_die_1_03": {
+      "frame": {
+        "h": 361,
+        "w": 300,
+        "x": 3246,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 361,
+        "w": 300,
+        "x": 205,
+        "y": 111
+      },
+      "trimmed": true
+    },
+    "clapper_die_2_00": {
+      "frame": {
+        "h": 371,
+        "w": 266,
+        "x": 564,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 371,
+        "w": 266,
+        "x": 185,
+        "y": 76
+      },
+      "trimmed": true
+    },
+    "clapper_die_2_01": {
+      "frame": {
+        "h": 371,
+        "w": 266,
+        "x": 834,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 371,
+        "w": 266,
+        "x": 181,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "clapper_die_2_02": {
+      "frame": {
+        "h": 356,
+        "w": 264,
+        "x": 1412,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 356,
+        "w": 264,
+        "x": 178,
+        "y": 107
+      },
+      "trimmed": true
+    },
+    "clapper_die_2_03": {
+      "frame": {
+        "h": 354,
+        "w": 263,
+        "x": 2262,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 354,
+        "w": 263,
+        "x": 177,
+        "y": 112
+      },
+      "trimmed": true
+    },
+    "clapper_die_3_00": {
+      "frame": {
+        "h": 344,
+        "w": 271,
+        "x": 292,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 344,
+        "w": 271,
+        "x": 182,
+        "y": 94
+      },
+      "trimmed": true
+    },
+    "clapper_die_3_01": {
+      "frame": {
+        "h": 327,
+        "w": 273,
+        "x": 1610,
+        "y": 2564
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 327,
+        "w": 273,
+        "x": 173,
+        "y": 114
+      },
+      "trimmed": true
+    },
+    "clapper_die_3_02": {
+      "frame": {
+        "h": 310,
+        "w": 311,
+        "x": 814,
+        "y": 3228
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 310,
+        "w": 311,
+        "x": 128,
+        "y": 136
+      },
+      "trimmed": true
+    },
+    "clapper_die_3_03": {
+      "frame": {
+        "h": 315,
+        "w": 335,
+        "x": 2372,
+        "y": 2898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 315,
+        "w": 335,
+        "x": 109,
+        "y": 145
+      },
+      "trimmed": true
+    },
+    "clapper_die_4_00": {
+      "frame": {
+        "h": 308,
+        "w": 337,
+        "x": 2302,
+        "y": 3228
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 308,
+        "w": 337,
+        "x": 143,
+        "y": 118
+      },
+      "trimmed": true
+    },
+    "clapper_die_4_01": {
+      "frame": {
+        "h": 314,
+        "w": 364,
+        "x": 3084,
+        "y": 2898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 314,
+        "w": 364,
+        "x": 110,
+        "y": 138
+      },
+      "trimmed": true
+    },
+    "clapper_die_4_02": {
+      "frame": {
+        "h": 315,
+        "w": 368,
+        "x": 2712,
+        "y": 2898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 315,
+        "w": 368,
+        "x": 78,
+        "y": 173
+      },
+      "trimmed": true
+    },
+    "clapper_die_4_03": {
+      "frame": {
+        "h": 313,
+        "w": 363,
+        "x": 2,
+        "y": 3228
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 313,
+        "w": 363,
+        "x": 67,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "clapper_die_5_00": {
+      "frame": {
+        "h": 332,
+        "w": 273,
+        "x": 1866,
+        "y": 2224
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 332,
+        "w": 273,
+        "x": 175,
+        "y": 106
+      },
+      "trimmed": true
+    },
+    "clapper_die_5_01": {
+      "frame": {
+        "h": 328,
+        "w": 287,
+        "x": 1006,
+        "y": 2564
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 328,
+        "w": 287,
+        "x": 156,
+        "y": 143
+      },
+      "trimmed": true
+    },
+    "clapper_die_5_02": {
+      "frame": {
+        "h": 316,
+        "w": 298,
+        "x": 2070,
+        "y": 2898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 316,
+        "w": 298,
+        "x": 139,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "clapper_die_5_03": {
+      "frame": {
+        "h": 343,
+        "w": 299,
+        "x": 1398,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 343,
+        "w": 299,
+        "x": 135,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "clapper_die_6_00": {
+      "frame": {
+        "h": 351,
+        "w": 266,
+        "x": 2,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 351,
+        "w": 266,
+        "x": 189,
+        "y": 97
+      },
+      "trimmed": true
+    },
+    "clapper_die_6_01": {
+      "frame": {
+        "h": 352,
+        "w": 265,
+        "x": 3720,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 352,
+        "w": 265,
+        "x": 193,
+        "y": 138
+      },
+      "trimmed": true
+    },
+    "clapper_die_6_02": {
+      "frame": {
+        "h": 362,
+        "w": 265,
+        "x": 2396,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 362,
+        "w": 265,
+        "x": 197,
+        "y": 184
+      },
+      "trimmed": true
+    },
+    "clapper_die_6_03": {
+      "frame": {
+        "h": 391,
+        "w": 263,
+        "x": 262,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 391,
+        "w": 263,
+        "x": 200,
+        "y": 180
+      },
+      "trimmed": true
+    },
+    "clapper_die_7_00": {
+      "frame": {
+        "h": 353,
+        "w": 271,
+        "x": 3170,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 353,
+        "w": 271,
+        "x": 187,
+        "y": 99
+      },
+      "trimmed": true
+    },
+    "clapper_die_7_01": {
+      "frame": {
+        "h": 342,
+        "w": 273,
+        "x": 2364,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 342,
+        "w": 273,
+        "x": 194,
+        "y": 126
+      },
+      "trimmed": true
+    },
+    "clapper_die_7_02": {
+      "frame": {
+        "h": 348,
+        "w": 310,
+        "x": 1734,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 348,
+        "w": 310,
+        "x": 202,
+        "y": 168
+      },
+      "trimmed": true
+    },
+    "clapper_die_7_03": {
+      "frame": {
+        "h": 348,
+        "w": 335,
+        "x": 2048,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 348,
+        "w": 335,
+        "x": 196,
+        "y": 190
+      },
+      "trimmed": true
+    },
+    "clapper_walk_0_00": {
+      "frame": {
+        "h": 330,
+        "w": 313,
+        "x": 3370,
+        "y": 2224
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 330,
+        "w": 313,
+        "x": 165,
+        "y": 113
+      },
+      "trimmed": true
+    },
+    "clapper_walk_0_01": {
+      "frame": {
+        "h": 320,
+        "w": 308,
+        "x": 654,
+        "y": 2898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 320,
+        "w": 308,
+        "x": 175,
+        "y": 103
+      },
+      "trimmed": true
+    },
+    "clapper_walk_0_02": {
+      "frame": {
+        "h": 334,
+        "w": 308,
+        "x": 558,
+        "y": 2224
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 334,
+        "w": 308,
+        "x": 174,
+        "y": 102
+      },
+      "trimmed": true
+    },
+    "clapper_walk_0_03": {
+      "frame": {
+        "h": 330,
+        "w": 312,
+        "x": 3688,
+        "y": 2224
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 330,
+        "w": 312,
+        "x": 163,
+        "y": 113
+      },
+      "trimmed": true
+    },
+    "clapper_walk_0_04": {
+      "frame": {
+        "h": 319,
+        "w": 308,
+        "x": 966,
+        "y": 2898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 319,
+        "w": 308,
+        "x": 157,
+        "y": 104
+      },
+      "trimmed": true
+    },
+    "clapper_walk_0_05": {
+      "frame": {
+        "h": 334,
+        "w": 307,
+        "x": 870,
+        "y": 2224
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 334,
+        "w": 307,
+        "x": 159,
+        "y": 102
+      },
+      "trimmed": true
+    },
+    "clapper_walk_1_00": {
+      "frame": {
+        "h": 349,
+        "w": 288,
+        "x": 1150,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 349,
+        "w": 288,
+        "x": 189,
+        "y": 88
+      },
+      "trimmed": true
+    },
+    "clapper_walk_1_01": {
+      "frame": {
+        "h": 365,
+        "w": 276,
+        "x": 3290,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 365,
+        "w": 276,
+        "x": 195,
+        "y": 77
+      },
+      "trimmed": true
+    },
+    "clapper_walk_1_02": {
+      "frame": {
+        "h": 372,
+        "w": 263,
+        "x": 3588,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 372,
+        "w": 263,
+        "x": 196,
+        "y": 79
+      },
+      "trimmed": true
+    },
+    "clapper_walk_1_03": {
+      "frame": {
+        "h": 365,
+        "w": 265,
+        "x": 3570,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 365,
+        "w": 265,
+        "x": 189,
+        "y": 91
+      },
+      "trimmed": true
+    },
+    "clapper_walk_1_04": {
+      "frame": {
+        "h": 344,
+        "w": 264,
+        "x": 568,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 344,
+        "w": 264,
+        "x": 184,
+        "y": 90
+      },
+      "trimmed": true
+    },
+    "clapper_walk_1_05": {
+      "frame": {
+        "h": 336,
+        "w": 274,
+        "x": 2,
+        "y": 2224
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 336,
+        "w": 274,
+        "x": 184,
+        "y": 89
+      },
+      "trimmed": true
+    },
+    "clapper_walk_2_00": {
+      "frame": {
+        "h": 367,
+        "w": 266,
+        "x": 2480,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 367,
+        "w": 266,
+        "x": 189,
+        "y": 76
+      },
+      "trimmed": true
+    },
+    "clapper_walk_2_01": {
+      "frame": {
+        "h": 383,
+        "w": 266,
+        "x": 1060,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 383,
+        "w": 266,
+        "x": 189,
+        "y": 60
+      },
+      "trimmed": true
+    },
+    "clapper_walk_2_02": {
+      "frame": {
+        "h": 383,
+        "w": 266,
+        "x": 1330,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 383,
+        "w": 266,
+        "x": 189,
+        "y": 60
+      },
+      "trimmed": true
+    },
+    "clapper_walk_2_03": {
+      "frame": {
+        "h": 366,
+        "w": 266,
+        "x": 3020,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 366,
+        "w": 266,
+        "x": 189,
+        "y": 77
+      },
+      "trimmed": true
+    },
+    "clapper_walk_2_04": {
+      "frame": {
+        "h": 344,
+        "w": 266,
+        "x": 836,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 344,
+        "w": 266,
+        "x": 189,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "clapper_walk_2_05": {
+      "frame": {
+        "h": 346,
+        "w": 266,
+        "x": 2664,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 346,
+        "w": 266,
+        "x": 190,
+        "y": 81
+      },
+      "trimmed": true
+    },
+    "clapper_walk_3_00": {
+      "frame": {
+        "h": 361,
+        "w": 265,
+        "x": 3550,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 361,
+        "w": 265,
+        "x": 189,
+        "y": 84
+      },
+      "trimmed": true
+    },
+    "clapper_walk_3_01": {
+      "frame": {
+        "h": 368,
+        "w": 264,
+        "x": 1666,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 368,
+        "w": 264,
+        "x": 184,
+        "y": 72
+      },
+      "trimmed": true
+    },
+    "clapper_walk_3_02": {
+      "frame": {
+        "h": 361,
+        "w": 274,
+        "x": 3820,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 361,
+        "w": 274,
+        "x": 184,
+        "y": 70
+      },
+      "trimmed": true
+    },
+    "clapper_walk_3_03": {
+      "frame": {
+        "h": 344,
+        "w": 288,
+        "x": 1106,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 344,
+        "w": 288,
+        "x": 189,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "clapper_walk_3_04": {
+      "frame": {
+        "h": 332,
+        "w": 275,
+        "x": 2144,
+        "y": 2224
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 332,
+        "w": 275,
+        "x": 195,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "clapper_walk_3_05": {
+      "frame": {
+        "h": 340,
+        "w": 263,
+        "x": 2910,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 340,
+        "w": 263,
+        "x": 196,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "clapper_walk_4_00": {
+      "frame": {
+        "h": 325,
+        "w": 313,
+        "x": 3768,
+        "y": 2564
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 325,
+        "w": 313,
+        "x": 162,
+        "y": 103
+      },
+      "trimmed": true
+    },
+    "clapper_walk_4_01": {
+      "frame": {
+        "h": 329,
+        "w": 308,
+        "x": 2,
+        "y": 2564
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 329,
+        "w": 308,
+        "x": 157,
+        "y": 93
+      },
+      "trimmed": true
+    },
+    "clapper_walk_4_02": {
+      "frame": {
+        "h": 314,
+        "w": 308,
+        "x": 3452,
+        "y": 2898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 314,
+        "w": 308,
+        "x": 158,
+        "y": 94
+      },
+      "trimmed": true
+    },
+    "clapper_walk_4_03": {
+      "frame": {
+        "h": 325,
+        "w": 312,
+        "x": 2,
+        "y": 2898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 325,
+        "w": 312,
+        "x": 165,
+        "y": 103
+      },
+      "trimmed": true
+    },
+    "clapper_walk_4_04": {
+      "frame": {
+        "h": 328,
+        "w": 308,
+        "x": 1298,
+        "y": 2564
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 328,
+        "w": 308,
+        "x": 175,
+        "y": 93
+      },
+      "trimmed": true
+    },
+    "clapper_walk_4_05": {
+      "frame": {
+        "h": 314,
+        "w": 307,
+        "x": 3764,
+        "y": 2898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 314,
+        "w": 307,
+        "x": 174,
+        "y": 94
+      },
+      "trimmed": true
+    },
+    "clapper_walk_5_00": {
+      "frame": {
+        "h": 345,
+        "w": 288,
+        "x": 3204,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 345,
+        "w": 288,
+        "x": 163,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "clapper_walk_5_01": {
+      "frame": {
+        "h": 332,
+        "w": 276,
+        "x": 2424,
+        "y": 2224
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 332,
+        "w": 276,
+        "x": 169,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "clapper_walk_5_02": {
+      "frame": {
+        "h": 341,
+        "w": 263,
+        "x": 2642,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 341,
+        "w": 263,
+        "x": 181,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "clapper_walk_5_03": {
+      "frame": {
+        "h": 361,
+        "w": 265,
+        "x": 2,
+        "y": 1154
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 361,
+        "w": 265,
+        "x": 186,
+        "y": 84
+      },
+      "trimmed": true
+    },
+    "clapper_walk_5_04": {
+      "frame": {
+        "h": 369,
+        "w": 264,
+        "x": 1398,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 369,
+        "w": 264,
+        "x": 192,
+        "y": 72
+      },
+      "trimmed": true
+    },
+    "clapper_walk_5_05": {
+      "frame": {
+        "h": 362,
+        "w": 274,
+        "x": 2666,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 362,
+        "w": 274,
+        "x": 182,
+        "y": 70
+      },
+      "trimmed": true
+    },
+    "clapper_walk_6_00": {
+      "frame": {
+        "h": 367,
+        "w": 266,
+        "x": 2750,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 367,
+        "w": 266,
+        "x": 185,
+        "y": 77
+      },
+      "trimmed": true
+    },
+    "clapper_walk_6_01": {
+      "frame": {
+        "h": 345,
+        "w": 266,
+        "x": 3496,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 345,
+        "w": 266,
+        "x": 185,
+        "y": 82
+      },
+      "trimmed": true
+    },
+    "clapper_walk_6_02": {
+      "frame": {
+        "h": 346,
+        "w": 266,
+        "x": 2934,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 346,
+        "w": 266,
+        "x": 184,
+        "y": 81
+      },
+      "trimmed": true
+    },
+    "clapper_walk_6_03": {
+      "frame": {
+        "h": 368,
+        "w": 265,
+        "x": 1934,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 368,
+        "w": 265,
+        "x": 185,
+        "y": 76
+      },
+      "trimmed": true
+    },
+    "clapper_walk_6_04": {
+      "frame": {
+        "h": 384,
+        "w": 266,
+        "x": 790,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 384,
+        "w": 266,
+        "x": 185,
+        "y": 60
+      },
+      "trimmed": true
+    },
+    "clapper_walk_6_05": {
+      "frame": {
+        "h": 383,
+        "w": 266,
+        "x": 1600,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 383,
+        "w": 266,
+        "x": 184,
+        "y": 60
+      },
+      "trimmed": true
+    },
+    "clapper_walk_7_00": {
+      "frame": {
+        "h": 365,
+        "w": 265,
+        "x": 2,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 365,
+        "w": 265,
+        "x": 186,
+        "y": 91
+      },
+      "trimmed": true
+    },
+    "clapper_walk_7_01": {
+      "frame": {
+        "h": 345,
+        "w": 264,
+        "x": 3766,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 345,
+        "w": 264,
+        "x": 192,
+        "y": 90
+      },
+      "trimmed": true
+    },
+    "clapper_walk_7_02": {
+      "frame": {
+        "h": 336,
+        "w": 274,
+        "x": 280,
+        "y": 2224
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 336,
+        "w": 274,
+        "x": 182,
+        "y": 89
+      },
+      "trimmed": true
+    },
+    "clapper_walk_7_03": {
+      "frame": {
+        "h": 349,
+        "w": 288,
+        "x": 1442,
+        "y": 1520
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 349,
+        "w": 288,
+        "x": 163,
+        "y": 88
+      },
+      "trimmed": true
+    },
+    "clapper_walk_7_04": {
+      "frame": {
+        "h": 365,
+        "w": 274,
+        "x": 272,
+        "y": 784
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 365,
+        "w": 274,
+        "x": 170,
+        "y": 77
+      },
+      "trimmed": true
+    },
+    "clapper_walk_7_05": {
+      "frame": {
+        "h": 373,
+        "w": 263,
+        "x": 3320,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 373,
+        "w": 263,
+        "x": 181,
+        "y": 79
+      },
+      "trimmed": true
+    }
+  }
+}
