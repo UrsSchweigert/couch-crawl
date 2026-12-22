@@ -73,8 +73,8 @@ const SWING_STEP_MS = 30;
 const FLAME_FRAMES = 8;
 const FLAME_FRAME_MS = 85;
 const FIRES = {
-  brazier: { color: 0xff9a4a, radius: 380, intensity: 2.6, height: 80, flame: 1, halo: 1.9 },
-  torch: { color: 0xff9440, radius: 260, intensity: 2.2, height: 70, flame: 0.62, halo: 1.3 },
+  brazier: { color: 0xff9a4a, radius: 266, intensity: 2.6, height: 80, flame: 1, halo: 1.9 },
+  torch: { color: 0xff9440, radius: 182, intensity: 2.2, height: 70, flame: 0.62, halo: 1.3 },
 };
 /** The floor tile's sprite covers this many cells along each side. */
 const TILE_CELLS = 2;
