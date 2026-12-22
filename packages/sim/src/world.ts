@@ -59,6 +59,8 @@ export interface Hero {
   pepTicks: number;
   /** How far a downed hero is on the way back up. */
   reviveTicks: number;
+  /** Nobody is at the controls: not counted when the party gathers on stairs. */
+  away: boolean;
 }
 
 /** What `moveHero` reads and writes; a client predicts exactly this. */
@@ -107,6 +109,8 @@ export interface World {
   travel: 1 | -1;
   /** The lowest floor reached; every floor above it has been cleared. */
   deepest: number;
+  /** What was broken on the deepest floor when the party went back up from it. */
+  deepBroken: boolean[];
 }
 
 export type HeroInput = Pick<InputPacket, "stickX" | "stickY" | "buttons" | "aimX" | "aimY">;
@@ -143,6 +147,7 @@ export function createWorld(
     clearedTicks: 0,
     travel: 1,
     deepest: room.level ?? 1,
+    deepBroken: [],
     over: false,
   };
 }
@@ -184,6 +189,7 @@ export function addHero(world: World, requestedSlot?: number): number {
     action: Action.None,
     pepTicks: 0,
     reviveTicks: 0,
+    away: false,
   };
   return slot;
 }
@@ -259,7 +265,7 @@ function stepExit(world: World): void {
     world.over = true;
     return;
   }
-  const standing = present.filter((h) => h.health > 0);
+  const standing = present.filter((h) => h.health > 0 && !h.away);
   /** More than half of the standing heroes, so one cannot drag the party along. */
   const gathered = (at: Point): boolean =>
     standing.filter((h) => Math.hypot(h.x - at.x, h.y - at.y) <= EXIT_RADIUS).length * 2 >
@@ -276,7 +282,10 @@ function stepExit(world: World): void {
     packs.every((spot, i) => !spot.guard || (world.packsSpawned & (1 << i)) !== 0) &&
     !world.enemies.some((e) => Math.hypot(e.x - exit.x, e.y - exit.y) <= EXIT_GUARD_RANGE);
   if (!world.exitOpen) return;
-  if (level === 0) {
+  // On a floor cleared before, one hero just arriving must not drag the party back down.
+  if (level !== undefined && level < world.deepest) {
+    if (gathered(exit)) leave(1, STAIR_TICKS);
+  } else if (level === 0) {
     if (gathered(exit)) leave(1, STAIR_TICKS);
   } else if (standing.some((h) => Math.hypot(h.x - exit.x, h.y - exit.y) <= EXIT_RADIUS)) {
     leave(1, CLEARED_TICKS);
@@ -292,6 +301,7 @@ function resetRoom(world: World): void {
   let cleared = false;
   if (room.seed !== undefined) {
     const level = (room.level ?? 1) + world.travel;
+    if (world.travel === -1 && room.level === world.deepest) world.deepBroken = world.broken;
     cleared = level < world.deepest;
     world.deepest = Math.max(world.deepest, level);
     const next = generateFloor((room.seed + world.travel) >>> 0, level);
@@ -301,7 +311,9 @@ function resetRoom(world: World): void {
   }
   const floor = world.room;
   // What was broken above stays broken: no gold twice.
-  world.broken = floor.containers.map(() => cleared);
+  const returning = floor.level === world.deepest && world.travel === 1;
+  world.broken = floor.containers.map((_, i) => cleared || (returning && !!world.deepBroken[i]));
+  if (returning) world.deepBroken = [];
   world.traps = floor.traps.map(() => ({ phase: TrapPhase.Armed, ticks: 0 }));
   world.drops = [];
   world.packsSpawned = cleared ? (1 << floor.packs.length) - 1 : 0;
@@ -393,6 +405,7 @@ export function hashWorld(world: World): number {
     mix(hero.action);
     mix(hero.pepTicks);
     mix(hero.reviveTicks);
+    mix(hero.away ? 1 : 0);
   }
   for (const enemy of world.enemies) {
     mix(enemy.id);
@@ -423,6 +436,7 @@ export function hashWorld(world: World): number {
   mix(world.clearedTicks);
   mix(world.travel);
   mix(world.deepest);
+  for (const broken of world.deepBroken) mix(broken ? 1 : 0);
   mix(world.room.level ?? -1);
   mix(world.over ? 1 : 0);
   mix(world.room.seed ?? 0);

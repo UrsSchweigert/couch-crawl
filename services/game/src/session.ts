@@ -580,6 +580,11 @@ export class Session {
       if (next) player.appliedSeq = next.seq;
       if (player.current) inputs.set(player.slot, player.current);
     }
+    for (const hero of this.world.heroes) if (hero) hero.away = false;
+    for (const { member } of this.away.values()) {
+      const hero = this.world.heroes[member.slot];
+      if (hero) hero.away = true;
+    }
     const cleared = this.world.clearedTicks > 0;
     step(this.world, inputs);
     // The room started over: whoever comes back now starts at the spawn like the others.

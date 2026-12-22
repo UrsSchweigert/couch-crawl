@@ -82,9 +82,43 @@ describe("the surface and the stairs", () => {
     expect(world.enemies).toEqual([]);
     expect(world.exitOpen).toBe(true);
 
-    put(world, world.room.exit!, 0);
-    run(world, CLEARED_TICKS + 1);
+    put(world, world.room.exit!, 0, 1);
+    run(world, STAIR_TICKS + 1);
     expect(world.room.level).toBe(2);
     expect(world.packsSpawned).toBe(0);
+  });
+
+  it("does not let one hero drag the party down from a floor cleared before", () => {
+    const world = surface(3);
+    put(world, world.room.exit!, 0, 1, 2);
+    run(world, STAIR_TICKS + 1);
+    descend(world);
+    put(world, world.room.up!, 0, 1);
+    run(world, STAIR_TICKS + 1);
+    put(world, world.room.exit!, 0);
+    run(world, CLEARED_TICKS + 1);
+    expect(world.room.level).toBe(1);
+  });
+
+  it("keeps the deepest floor's barrels broken after a trip up", () => {
+    const world = surface(1);
+    put(world, world.room.exit!, 0);
+    run(world, STAIR_TICKS + 1);
+    world.broken[0] = true;
+    put(world, world.room.up!, 0);
+    run(world, STAIR_TICKS + 1);
+    put(world, world.room.exit!, 0);
+    run(world, STAIR_TICKS + 1);
+    expect(world.room.level).toBe(1);
+    expect(world.broken[0]).toBe(true);
+    expect(world.broken.filter(Boolean)).toHaveLength(1);
+  });
+
+  it("does not wait on the stairs for a hero nobody is steering", () => {
+    const world = surface(2);
+    world.heroes[1]!.away = true;
+    put(world, world.room.exit!, 0);
+    run(world, STAIR_TICKS + 1);
+    expect(world.room.level).toBe(1);
   });
 });
