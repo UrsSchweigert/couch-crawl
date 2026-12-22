@@ -54,8 +54,8 @@ export const TRAP_REST_TICKS = 90;
 
 /** A living hero this close to a downed one brings them back, only by standing there. */
 export const REVIVE_RANGE = 48;
-export const REVIVE_TICKS = 180;
-export const REVIVE_HEALTH = 40;
+export const REVIVE_TICKS = 360;
+export const REVIVE_HEALTH = 30;
 export const REVIVE_INVULNERABLE_TICKS = 120;
 /** Second wind: with at most so many heroes in the session a downed one gets up alone. */
 export const SECOND_WIND_HEROES = 2;
@@ -63,7 +63,7 @@ export const SECOND_WIND_TICKS = 240;
 export const SECOND_WIND_PERCENT = 40;
 
 /** Relaxed difficulty, the default (docs/specs/enemies.md): percent of the enemies' damage. */
-export const RELAXED_DAMAGE_PERCENT = 50;
+export const RELAXED_DAMAGE_PERCENT = 75;
 /** Out of combat: no living enemy this close to the hero, walls or not. */
 export const REST_RANGE = 400;
 /** On relaxed, at or below this percent of their health a hero drinks the potion by itself. */

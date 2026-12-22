@@ -27,9 +27,32 @@ Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficult
 
 **Different from people:** bots with the same goal stand on each other, so one charge or spore burst hits several. Keeping them 48 units apart (`new+spread`) cuts damage to new parties of 4, 7 and 10 by 27 to 42%, and by under 10% to casual ones. Read the group rows for new players as pessimistic. Eight floors is a small sample: 2/8 against 3/8 is noise, 0/8 against 7/8 is not. Warrior only.
 
+## Whole runs, meant to be hard (2026-12-22)
+
+The newest numbers, after the owner's wish for a challenge, with heroes at 82 units a second and one kind of fiend more on every floor of a place (`../specs/run.md`). Two Warriors, two Clerics and two Rangers, casual bots, relaxed, every pack beaten; gear and boons go down with the party. 40 runs:
+
+```
+npx tsx tools/playtest/runs.ts --runs 40
+```
+
+**27 of 40 runs won (68%)**, 12 wiped, 1 stuck; median 85 min of play.
+
+| Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Runs that got there | 40 | 40 | 40 | 40 | 40 | 40 | 40 | 39 | 38 | 36 |
+| Wiped here | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 9 |
+| Downs a run | 0.3 | 0.8 | 1.1 | 2.3 | 2.8 | 2.8 | 2.8 | 5.2 | 10.4 | 19.3 |
+| Runs with a down, % | 23 | 55 | 55 | 85 | 93 | 78 | 98 | 100 | 100 | 100 |
+| Minutes, median | 8.6 | 9.3 | 7.5 | 8.8 | 9.8 | 8.3 | 9.1 | 9.8 | 9.6 | 3.7 |
+
+- With 40 runs the share won is known to about 15 points either way.
+- The Clerics fall most on floors 9 and 10 (6.6 and 10.5 of the downs), the Warriors before that.
+- **Bots now need time to see that somebody is hurt** (`healReaction`: new 1.5 s, casual 1 s, practised a third of a second). The tables below had Clerics who missed nothing (`casual+alert`).
+- The stuck run is one in which the bots did not finish floor 7 within 40 minutes; why has not been looked into.
+
 ## With three classes, 36 packs and open stairs (2026-12-22)
 
-Newer than everything below. `npx tsx tools/playtest/balance.ts --seeds 1,2,3,4,5,6 --party <letters>`: relaxed, everything cleared before leaving, classes by slot (`wcr`: Warrior, Cleric, Ranger in turn). The bot Cleric stays behind a Warrior and mends whoever is below 65 percent (`new`: 40), the Ranger keeps 90 away and uses Stealth only to get away when badly hurt, without shooting until recovered.
+Before the fiends got stronger and the heroes slower; newer than everything below. `npx tsx tools/playtest/balance.ts --seeds 1,2,3,4,5,6 --party <letters>`: relaxed, everything cleared before leaving, classes by slot (`wcr`: Warrior, Cleric, Ranger in turn). The bot Cleric stays behind a Warrior and mends whoever is below 65 percent (`new`: 40), the Ranger keeps 90 away and uses Stealth only to get away when badly hurt, without shooting until recovered.
 
 | Party | Bots | Floors cleared | Median | Lost per minute W / C / R | Healed per minute | Downs a run | Potions a hero |
 | --- | --- | --- | --- | --- | --- | --- | --- |

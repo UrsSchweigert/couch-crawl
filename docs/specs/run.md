@@ -29,12 +29,15 @@ Target total: up to **90 min** (owner: the floors stay their size, a run can tak
 
 Pack size, the party-size health percent and `PACK_POWER` stay as in `enemies.md`. The floor multiplies on top: `health = base x partyPercent x floorHealth`, `damage = base x difficulty x partyPower x floorDamage`.
 
-| Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Health % | 100 | 110 | 120 | 135 | 145 | 155 | 170 | 180 | 190 |
-| Damage % | 100 | 105 | 110 | 120 | 125 | 130 | 140 | 145 | 150 |
+| Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Kinds of fiend | 1 | 2 | 3 | 1 | 2 | 3 | 1 | 2 | 3 | the King's |
+| Health % | 100 | 115 | 125 | 165 | 165 | 165 | 190 | 215 | 215 | 320 |
+| Damage % | 120 | 180 | 150 | 210 | 215 | 140 | 185 | 195 | 235 | 370 |
 
-Heroes reach roughly +70% offence and +30% health by floor 9, so a fight gets a little longer and sharper, not spongy. Relaxed stays the default.
+Heroes reach roughly +70% offence and +30% health by floor 9. Relaxed stays the default, and it is meant to be a challenge (owner, 2026-12-22): somebody goes down on most floors, and a team of casual players may lose from floor 8 on. Measured in `../playtests/m1-balance.md`.
+
+**One kind more on every floor of a place** (owner, 2026-12-22): its first floor has only the small fiend, the second adds the one that throws, the third, with the boss, the big one. Where a kind is missing, others come instead (`packOf`): 2 small ones for a thrower; for a big one 4 small ones, or 2 small ones and a thrower. An elite is then the strongest kind there is. The damage row is uneven for this reason: small fiends alone are the least dangerous, so floors 2, 4, 5 and 7 hit harder.
 
 **One or two heroes** in the session get **Second wind**: once per floor per hero, a downed hero stands up after 4 s with 40% health. It applies before the wipe check. Three or more rely on revives.
 
@@ -44,13 +47,13 @@ Each new fiend is a base behaviour (`swipe`, `lob`, `charge`) with other numbers
 
 | Type | Name | Place | Behaviour | Health | Damage | Difference |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1, 2, 3 | Mudling, Puffcap, Boulderback | Crypt | as built | 36, 48, 144 | 6, 10, 18 | |
-| 4 | Bramblet, a walking thorn ball | Mossworks | swipe | 30 | 6 | speed 1.35, a fifth faster than a Mudling |
+| 1, 2, 3 | Mudling, Puffcap, Boulderback | Crypt | as built | 36, 48, 144 | 9, 10, 16 | |
+| 4 | Bramblet, a walking thorn ball | Mossworks | swipe | 30 | 9 | speed 1.35, a fifth faster than a Mudling |
 | 5 | Bogbelly, a fat toad | Mossworks | lob | 56 | 8 | leaves a slow patch (radius 40, 4 s) |
-| 6 | Stumphorn, a mossy stump with horns | Mossworks | charge | 156 | 18 | |
-| 7 | Frostling, a snowball imp | Icehouse | swipe | 44 | 7 | |
+| 6 | Stumphorn, a mossy stump with horns | Mossworks | charge | 156 | 16 | |
+| 7 | Frostling, a snowball imp | Icehouse | swipe | 44 | 11 | |
 | 8 | Rime Spitter, a puffin-like bird | Icehouse | lob | 48 | 8 | 2 circles: at the target and 70 ahead of the way it last walked, unless a wall is there |
-| 9 | Snowroller | Icehouse | charge | 168 | 18 | lane 350 long |
+| 9 | Snowroller | Icehouse | charge | 168 | 14 | lane 350 long |
 
 The last hall is no place of its own: the King calls Mudlings. New fiends borrow the voice of the one they fight like.
 
@@ -64,15 +67,15 @@ A dodge out of a trap escapes its damage and its slow. No green glow or patch ma
 
 ## Bosses
 
-The boss sleeps in its arena and wakes when more than half of the standing, steered heroes are inside. It runs a **fixed cycle**, one attack every 150 ticks (120 below a third of its health), with 60 ticks of warning. Below two thirds and one third it calls 1 small fiend of its place per hero (at least 3). It cannot be pushed, interrupted or netted; Taunt turns it. The arena does not lock, but the boss stays in it and nothing hurts it while nobody is inside. Damage also grows with the party (`PACK_POWER`), like that of all fiends. What it has called goes with it.
+The boss sleeps in its arena and wakes when more than half of the standing, steered heroes are inside. It runs a **fixed cycle**, one attack every 150 ticks (120 below a third of its health; the Hog 120 and 100), but never before the last one is over: a rush takes 150 to 200 ticks with its recovery, a ring 120. The warning lasts 60 ticks, 75 for circles larger than 40 and 90 for rings (`fuseOf`), so that a Warrior beside the boss can still walk out. Below two thirds and one third it calls 1 small fiend of its place per hero (at least 3). It cannot be pushed, interrupted or netted; Taunt turns it. The arena does not lock, but the boss stays in it and nothing hurts it while nobody is inside. Damage also grows with the party (`PACK_POWER`), like that of all fiends. What it has called goes with it.
 
 | Boss (floor) | Cycle, then repeat | Damage (before floor) |
 | --- | --- | --- |
 | Old Clapper (3), a walking bell | **Toll**: ring of radius 140 around itself. **Little bells**: circles of 40 on up to 3 heroes. Little bells again | 16, 10 |
-| Mother Morel (6), a mushroom matron | **Spore rain**: 5 circles of 50 that leave slow patches. **Root rush**: charge lane. **Stamp**: ring 120 | 10, 18, 14 |
-| The Hoarfrost Hog (9) | **Rush** three times, 120 ticks from one to the next, each at another hero. **Icefall**: circles on every hero (max 8). **Stomp**: ring 160 | 18, 10, 16 |
+| Mother Morel (6), a mushroom matron | **Spore rain**: 5 circles of 50 that leave slow patches. **Root rush**: charge lane. **Stamp**: ring 120 | 10, 14, 14 |
+| The Hoarfrost Hog (9) | **Rush** three times, one right after the other, each at another hero. **Icefall**: circles on every hero (max 8). **Stomp**: ring 160 | 14, 8, 13 |
 
-`health = base x (1 + 0.7 x (N - 1))`, bases 2400 / 3600 / 5200. The floor health percent does not apply. N = living heroes in the arena at waking; it only rises when more arrive (current health keeps its share). Ring and circle damage hits everyone inside once.
+`health = base x (1 + 0.7 x (N - 1))`, bases 2600 / 4000 / 6200. The floor health percent does not apply. N = living heroes in the arena at waking; it only rises when more arrive (current health keeps its share). Ring and circle damage hits everyone inside once.
 
 | N | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -88,19 +91,19 @@ Floor 10 is one plain square room of 720 x 720 units with nothing in it: no wall
 
 | No. | Puzzle | The line on screen | Rule |
 | --- | --- | --- | --- |
-| 1 | Echo | Watch the plates light up, then step on them in the same order | `2 + round` plates light one after another, 45 ticks each. Then any hero steps on them in that order. A wrong plate goes back one step and shows the order again. It counts once per step onto it, after 48 ticks of standing there, longer than anybody takes to walk across |
-| 2 | Together | Stand on all glowing plates at the same time | `P` plates, held together for 90 ticks. Stepping off drains the progress, it is not lost at once |
-| 3 | Callings | Each glowing plate wants the class written on it | `P + 1` plates, each with the name and colour of a class that stands in the party. A hero of that class on it for 45 ticks lights it for good. When the last one of a class goes down, its plates ask for another class |
+| 1 | Echo | Watch the plates light up, then step on them in the same order | `2 + round` plates light one after another, 45 ticks each. Then any hero steps on them in that order. A wrong plate goes back one step and shows the order again. It counts once per step onto it, after 72 ticks of standing there, longer than anybody takes to walk across |
+| 2 | Together | Stand on all glowing plates at the same time | `P` plates, held together for 90 ticks. Stepping off drains the progress at a quarter of the pace, so whoever steps out of a red circle and back loses little |
+| 3 | Callings | Each glowing plate wants the class written on it | `P + 1` plates, each with the name and colour of a class that stands in the party. A hero of that class on it for 90 ticks lights it for good. When the last one of a class goes down, its plates ask for another class |
 | 4 | Embers | Beaten fiends drop embers: carry them to the glowing bowls before they go out | `P + round` embers to any of 3 bowls. Walk over an ember to take it, one per hero; it burns 900 ticks on the floor or in the hand. Whoever goes down drops theirs. More fiends come when neither fiend nor ember is left |
 | 5 | Hammer | Lure his hammer onto the glowing plates, then run | `1 + round` plates. Every 150 ticks a hammer circle (radius 60, 90 ticks of warning) falls on a hero: the taunter, else somebody on a glowing plate, else the nearest. A glowing plate under its middle breaks |
 
 `P = 1, 1, 2, 2, 3, 3, 4, 4, 5, 5` for 1 to 10 standing, steered heroes: about half the party solves, the other half fights. It follows the party at once when somebody goes down.
 
 - **The window.** When solved, the shield is down for 720 ticks (12 s): "His shield is broken: hit him!". The King sits dazed and does not attack. Then the next round starts. His health never drops past the end of a third (2/3, 1/3, 0) in one window; when it gets there early, the window ends at once. So there are always at least three rounds and a strong party cannot skip the puzzle.
-- **While the shield is up** he follows a cycle, one attack every 180 ticks: **Lantern fall** (circles of radius 40 on up to 3 heroes) and **Sweep** (a ring of radius 100 around himself). With puzzle 5 the hammer takes the place of both. Damage before the floor: 12, 16, hammer 16. Every 600 ticks he calls 1 small fiend per 2 heroes, at least 2, never more than 12 alive.
+- **While the shield is up** he follows a cycle, one attack every 130 ticks: **Lantern fall** (circles of radius 40 on up to 3 heroes) and **Sweep** (a ring of radius 100 around himself). With puzzle 5 the hammer takes the place of both. Damage before the floor: 7, 8, hammer 9; his fiends are the main danger. One second into every round and then every 360 ticks he calls 3 small fiends per 2 heroes, at least 1. No boss ever has more than 3 + 2 per hero of them alive, and at most 16.
 - **What each class is for.** Warriors taunt the fiends (and the hammer) away from the plates, Clerics keep those who stand still alive, Rangers thin out the fiends from a plate. None is needed: every class can do every part of every puzzle.
-- **Alone** there is one plate, two fiends and the second wind.
-- `health = 2600 x (1 + 0.7 x (N - 1))`, `N` as for the other bosses. Six heroes should need 3 to 6 min; bots need about six rounds.
+- **Alone** there is one plate, one fiend at a time (two with the embers) and the second wind.
+- `health = 5200 x (1 + 0.7 x (N - 1))`, `N` as for the other bosses. Six heroes should need 3 to 6 min; bots need nine to twelve rounds.
 - Rounds get harder up to the third and stay there.
 
 **The special reward.** The team lead types it on the admin page (at most 80 characters, plain text: line breaks and control characters are taken out, and it is only ever shown as text). It can be changed until the run is won and holds for the whole session. Players are not told what it is until they have won: then it stands large on the end screen. The server sends it to players only in the `summary` of a won run. Empty: "Eternal glory, and the next round is on the team lead". Local play sets it with `?reward=...` in the address.
@@ -191,7 +194,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 ## Acceptance criteria (headless)
 
 1. A floor has 36 (boss floor 16) packs; the stairs down are open from the start, on a boss floor when the boss is beaten.
-2. A Mudling with one hero near has 36 health on floor 1; a Bramblet 47 (rounded) on floor 6, a Frostling 84 on floor 9.
+2. A Mudling with one hero near has 36 health on floor 1; a Bramblet 50 (rounded) on floor 6, a Frostling 95 on floor 9. The first floor of a place has one kind of fiend, the second two, the third three.
 3. Camp starts only on a new deepest floor, freezes all timers, ends when all picked or after 1800 ticks; offers hold 3 different boons with at least 1 of the class, none at 3 stacks.
 4. A higher rarity replaces the slot; an equal or lower one adds 10 gold. Nobody can take another's drop. Health never exceeds 252.
 5. Each boss follows its cycle; health matches the factor for N = 1 to 10 and rises, never falls, as heroes arrive; killing the boss of floor 10 sets `result = won`. He takes no damage while his shield is up, one window never takes more than a third, and bots solve each of the five puzzles with 1, 6 and 10 heroes.

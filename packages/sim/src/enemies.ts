@@ -21,7 +21,7 @@ import {
 import { damageHero } from "./abilities";
 import { snared } from "./bolts";
 import { SNARE_SLOW } from "./classes";
-import { FINAL_FLOOR, floorDamage, floorHealth, placeOf } from "./run";
+import { FINAL_FLOOR, floorDamage, floorHealth, kindsOn, placeOf } from "./run";
 import type { Hero, World } from "./world";
 
 export const EnemyType = {
@@ -151,7 +151,7 @@ const CRYPT: Record<BaseType, EnemyKind> = {
     windup: 36,
     recover: 60,
     cooldown: 96,
-    damage: 6,
+    damage: 9,
   },
   2: {
     behaviour: "lob",
@@ -175,7 +175,7 @@ const CRYPT: Record<BaseType, EnemyKind> = {
     windup: 54,
     recover: 90,
     cooldown: 300,
-    damage: 18,
+    damage: 16,
   },
 };
 
@@ -184,9 +184,9 @@ export const ENEMY_KINDS: Record<FiendType, EnemyKind> = {
   4: { ...CRYPT[1], health: 30, speed: 1.35 },
   5: { ...CRYPT[2], health: 56, damage: 8, patch: true },
   6: { ...CRYPT[3], health: 156 },
-  7: { ...CRYPT[1], health: 44, damage: 7 },
+  7: { ...CRYPT[1], health: 44, damage: 11 },
   8: { ...CRYPT[2], damage: 8, lead: 70 },
-  9: { ...CRYPT[3], health: 168, chargeTicks: 53 },
+  9: { ...CRYPT[3], health: 168, damage: 14, chargeTicks: 53 },
 };
 
 export const ELITE_HEALTH = 3;
@@ -242,8 +242,28 @@ export const HEAVY_PACK = [
   [10, 3],
   [11, 4],
 ] as const;
+/** Who comes instead of one that throws or a big one where a floor has no such kind yet. */
+const SMALL_FOR_THROWER = 2;
+const SMALL_FOR_BIG = 4;
+const FOR_BIG = { small: 2, throwers: 1 };
+
+/** A pack for `heroes`: how many small ones, throwers and big ones, with `kinds` kinds about. */
+export function packOf(
+  kind: PackSpot["kind"],
+  heroes: number,
+  kinds: number,
+): [small: number, throwers: number, big: number] {
+  const [small, others] = (kind === "swarm" ? SWARM_PACK : HEAVY_PACK)[heroes - 1]!;
+  if (kind === "swarm") {
+    return kinds > 1 ? [small, others, 0] : [small + others * SMALL_FOR_THROWER, 0, 0];
+  }
+  if (kinds > 2) return [small, 0, others];
+  if (kinds > 1) return [small + others * FOR_BIG.small, others * FOR_BIG.throwers, 0];
+  return [small + others * SMALL_FOR_BIG, 0, 0];
+}
+
 /** Per pack size: percent of an enemy's damage. A party has healers; one or two heroes do not. */
-export const PACK_POWER = [70, 130, 160, 190, 215, 240, 240, 240, 240, 240];
+export const PACK_POWER = [36, 140, 170, 205, 225, 240, 240, 240, 235, 230];
 
 /** A target without behaviour, for tests of what heroes do. */
 export function dummyEnemy(id: number, x: number, y: number, health = 36, radius = 12): Enemy {
@@ -555,7 +575,7 @@ function resolveWindup(world: World, enemy: Enemy): void {
 /** The lane of a charge: how far to each side it hits, how fast and how long it runs. */
 export const chargeOf = (type: number): { side: number; ticks: number; damage: number } =>
   isBoss(type)
-    ? { side: 46, ticks: 50, damage: 18 }
+    ? { side: 46, ticks: 50, damage: 14 }
     : {
         side: CHARGE_HIT_DISTANCE,
         ticks: ENEMY_KINDS[type as FiendType].chargeTicks ?? CHARGE_TICKS,
@@ -683,10 +703,9 @@ function stepPacks(world: World): void {
 function spawnPack(world: World, spot: PackSpot, heroes: Hero[]): void {
   const near = heroes.filter((h) => Math.hypot(h.x - spot.x, h.y - spot.y) <= SCALING_RANGE);
   const n = Math.min(Math.max(near.length, 1), MAX_PLAYERS);
-  const [table, other] =
-    spot.kind === "swarm" ? [SWARM_PACK, 2 as const] : [HEAVY_PACK, 3 as const];
-  const [small, others] = table[n - 1]!;
   const { level } = world.room;
+  const kinds = kindsOn(level);
+  const counts = packOf(spot.kind, n, kinds);
   const percent = ((100 + 10 * (n - 1)) * floorHealth(level)) / 100;
   const power = Math.round((PACK_POWER[n - 1]! * floorDamage(level)) / 100);
   const place = (base: BaseType, elite = false): void => {
@@ -705,7 +724,9 @@ function spawnPack(world: World, spot: PackSpot, heroes: Hero[]): void {
     );
   };
   // The elite stands in for one of its kind, and comes first in case the world is full.
-  if (spot.elite) place(spot.elite, true);
-  for (let i = spot.elite === 1 ? 1 : 0; i < small; i++) place(1);
-  for (let i = spot.elite === other ? 1 : 0; i < others; i++) place(other);
+  const elite = spot.elite && (Math.min(spot.elite, kinds) as BaseType);
+  if (elite) place(elite, true);
+  for (const base of [1, 2, 3] as const) {
+    for (let i = elite === base ? 1 : 0; i < counts[base - 1]!; i++) place(base);
+  }
 }

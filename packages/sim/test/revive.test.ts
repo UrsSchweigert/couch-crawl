@@ -38,7 +38,9 @@ describe("revive", () => {
   it("is quicker with more helpers and fades when they leave", () => {
     const world = team(3);
     run(world, REVIVE_TICKS / 2);
-    expect(world.heroes[0]!.health).toBe(REVIVE_HEALTH);
+    // The Warrior's own recovery may add its 1.
+    expect(world.heroes[0]!.health - REVIVE_HEALTH).toBeLessThanOrEqual(1);
+    expect(world.heroes[0]!.health).toBeGreaterThanOrEqual(REVIVE_HEALTH);
 
     const other = team(2);
     run(other, 60);

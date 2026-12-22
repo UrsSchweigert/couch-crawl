@@ -20,6 +20,8 @@ import {
   hashWorld,
   isBoss,
   step,
+  packOf,
+  type BaseType,
   type FiendType,
   type Hero,
   type World,
@@ -58,11 +60,17 @@ describe("the fiends of a place", () => {
     }
   });
 
-  it("come in packs of the same make-up", () => {
+  it("come one kind on the first floor of a place, two on the second and three on the third", () => {
     for (const [level, types] of [
-      [2, [1, 2, 3]],
-      [5, [4, 5, 6]],
-      [8, [7, 8, 9]],
+      [1, [1]],
+      [2, [1, 2]],
+      [3, [1, 2, 3]],
+      [4, [4]],
+      [5, [4, 5]],
+      [6, [4, 5, 6]],
+      [7, [7]],
+      [8, [7, 8]],
+      [9, [7, 8, 9]],
     ] as const) {
       const world = createWorld(5, generateFloor(5, level));
       addHero(world, 0);
@@ -75,12 +83,31 @@ describe("the fiends of a place", () => {
         world.tick = 0;
         Object.assign(world.heroes[0]!, { x: spot.x, y: spot.y, health: 100 });
         run(world, 1);
-        const base = spot.elite && fiendAt(level, spot.elite);
+        // Led by the strongest there is, if its own kind is not about yet.
+        const base = spot.elite && fiendAt(level, Math.min(spot.elite, types.length) as BaseType);
         expect(world.enemies.filter((e) => e.elite).map((e) => e.type)).toEqual(base ? [base] : []);
         for (const e of world.enemies) if (!isBoss(e.type)) met.add(e.type);
       });
       expect([...met].sort()).toEqual([...types]);
     }
+  });
+
+  it("make up for a missing kind with more of the others", () => {
+    for (const heroes of [1, 6, 10]) {
+      for (const kind of ["swarm", "heavy"] as const) {
+        const sizes = [1, 2, 3].map((kinds) =>
+          packOf(kind, heroes, kinds).reduce((sum, n) => sum + n, 0),
+        );
+        expect(sizes[0]).toBeGreaterThan(sizes[2]!);
+        expect(sizes[0]).toBeGreaterThanOrEqual(sizes[1]!);
+        expect(sizes[1]).toBeGreaterThanOrEqual(sizes[2]!);
+      }
+    }
+    expect([1, 2, 3].map((kinds) => packOf("heavy", 6, kinds))).toEqual([
+      [15, 0, 0],
+      [11, 2, 0],
+      [7, 0, 2],
+    ]);
   });
 
   it("swipe: a Bramblet and a Frostling hurt as much as their table says", () => {

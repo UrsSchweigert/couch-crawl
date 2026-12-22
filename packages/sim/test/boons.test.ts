@@ -7,6 +7,7 @@ import {
   CAMP_TICKS,
   HEALTH_CAP,
   HERO_SPEED,
+  REVIVE_HEALTH,
   REVIVE_TICKS,
   Rng,
   STAIR_TICKS,
@@ -209,6 +210,6 @@ describe("what boons do", () => {
     const fallen = world.heroes[1]!;
     Object.assign(fallen, { x: hero.x, y: hero.y, health: 0 });
     run(world, REVIVE_TICKS / 1.25);
-    expect(fallen.health).toBe(55);
+    expect(fallen.health).toBe(REVIVE_HEALTH + 15);
   });
 });

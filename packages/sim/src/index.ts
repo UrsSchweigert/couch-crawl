@@ -87,6 +87,7 @@ export {
   addEnemy,
   baseOf,
   fiendAt,
+  packOf,
   dummyEnemy,
   type BaseType,
   type Enemy,
@@ -127,7 +128,7 @@ export { openDoor, setDoor, useDoor } from "./doors";
 export { DropKind, TrapPhase, breakContainer, type Drop, type TrapPhaseValue } from "./loot";
 export { CONTAINER_RADIUS, TRAP_HALF, TRAPS, TRAP_WARN_TICKS } from "./constants";
 export { REVIVE_HEALTH, REVIVE_RANGE, REVIVE_TICKS, SECOND_WIND_TICKS } from "./constants";
-export { BOSSES, barred, bossFactor, bossOf, inArena, isBoss, type Boss } from "./bosses";
+export { BOSSES, barred, bossFactor, bossOf, fuseOf, inArena, isBoss, type Boss } from "./bosses";
 export {
   EMBER_TICKS,
   HAMMER_FUSE,
@@ -179,6 +180,7 @@ export {
   RunResult,
   giveAwards,
   newStats,
+  kindsOn,
   placeOf,
   summarise,
   type HeroStats,

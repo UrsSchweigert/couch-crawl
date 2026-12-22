@@ -8,6 +8,7 @@ import {
   EnemyState,
   PACK_POWER,
   SHOT_FUSE,
+  SHOT_RADIUS,
   addEnemy,
   charge,
   chargeOf,
@@ -22,7 +23,7 @@ import {
   type Enemy,
 } from "./enemies";
 import { shareGear } from "./gear";
-import { HAMMER_FUSE, hammerTarget, newHall, stepHall, type Hall } from "./king";
+import { HAMMER_FUSE, HAMMER_RADIUS, hammerTarget, newHall, stepHall, type Hall } from "./king";
 import { Missile } from "./bolts";
 import { shuffled } from "./rng";
 import type { Arena, Point } from "./room";
@@ -58,7 +59,7 @@ export interface BossKind {
 export const BOSSES: Record<number, BossKind> = {
   10: {
     name: "Old Clapper",
-    health: 2400,
+    health: 2600,
     radius: 34,
     speed: 0.6,
     every: 150,
@@ -71,47 +72,47 @@ export const BOSSES: Record<number, BossKind> = {
   },
   11: {
     name: "Mother Morel",
-    health: 3600,
+    health: 4000,
     radius: 34,
     speed: 0.5,
     every: 150,
     angry: 120,
     cycle: [
       { do: "circles", damage: 10, radius: 50, count: 5, fill: true, patch: true },
-      { do: "rush", damage: 18, radius: 0 },
+      { do: "rush", damage: 14, radius: 0 },
       { do: "ring", damage: 14, radius: 120 },
     ],
   },
   12: {
     name: "The Hoarfrost Hog",
-    health: 5200,
+    health: 6200,
     radius: 36,
     speed: 0.75,
-    every: 150,
-    angry: 120,
+    every: 120,
+    angry: 100,
     cycle: [
-      { do: "rush", damage: 18, radius: 0, then: 120 },
-      { do: "rush", damage: 18, radius: 0, then: 120 },
-      { do: "rush", damage: 18, radius: 0 },
-      { do: "circles", damage: 10, radius: 40, count: 8 },
-      { do: "ring", damage: 16, radius: 160 },
+      { do: "rush", damage: 14, radius: 0 },
+      { do: "rush", damage: 14, radius: 0 },
+      { do: "rush", damage: 14, radius: 0 },
+      { do: "circles", damage: 8, radius: 40, count: 8 },
+      { do: "ring", damage: 13, radius: 160 },
     ],
   },
   13: {
     name: "The Lantern King",
-    health: 2600,
+    health: 5200,
     radius: 36,
     // He stays in the middle, so that the plates around him stay in reach.
     speed: 0,
-    every: 180,
-    angry: 180,
+    every: 130,
+    angry: 130,
     cycle: [
-      { do: "circles", damage: 12, radius: 40, count: 3 },
-      { do: "ring", damage: 16, radius: 100 },
+      { do: "circles", damage: 7, radius: 40, count: 3 },
+      { do: "ring", damage: 8, radius: 100 },
     ],
   },
 };
-const HAMMER: Move = { do: "hammer", damage: 16, radius: 60, then: 150 };
+const HAMMER: Move = { do: "hammer", damage: 9, radius: 60, then: 150 };
 
 export const isBoss = (type: number): boolean => type in BOSSES;
 
@@ -129,12 +130,19 @@ export interface Boss {
   hall?: Hall;
 }
 
+/**
+ * How long a circle warns before it hits, by its radius: whoever stands beside the boss, or in
+ * the middle of a circle, sees it for half a second and can still walk out.
+ */
+export const fuseOf = (radius: number): number =>
+  radius >= HAMMER_RADIUS ? HAMMER_FUSE : radius > SHOT_RADIUS ? 75 : SHOT_FUSE;
+
 const FIRST_ATTACK = 90;
 const RECOVER = 30;
 const STOP_AT = 70;
 const PATCH_TICKS = 240;
-/** Fiends called by a boss alive at the same time. */
-const MAX_CALLED = 12;
+/** Fiends called by a boss alive at the same time, by the number of heroes. */
+const mostCalled = (heroes: number): number => Math.min(3 + 2 * heroes, 16);
 /** Every hero gets so many pieces, at least this good, by boss. */
 const BOSS_GEAR = 2;
 const LEAST_RARITY = [3, 4, 4];
@@ -192,7 +200,7 @@ export function callFiends(world: World, count: number): void {
   const heroes = Math.max(world.boss?.scaledFor ?? 1, 1);
   const percent = ((100 + 10 * (heroes - 1)) * floorHealth(level)) / 100;
   const alive = world.enemies.filter((e) => e.health > 0 && !isBoss(e.type)).length;
-  for (let i = 0; i < Math.min(count, MAX_CALLED - alive); i++) {
+  for (let i = 0; i < Math.min(count, mostCalled(heroes) - alive); i++) {
     const angle = world.rng.range(0, Math.PI * 2);
     const far = world.rng.range(0.55, 0.85) * arena!.half;
     const [x, y] = [arena!.x + Math.cos(angle) * far, arena!.y + Math.sin(angle) * far];
@@ -277,14 +285,14 @@ export function stepBoss(world: World, enemy: Enemy): void {
 function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero[]): void {
   const power = powerOf(world, boss.scaledFor);
   const { damage, radius, patch } = next;
-  const drop = (at: Point, targetSlot: number, fuse = SHOT_FUSE): void => {
+  const drop = (at: Point, targetSlot: number): void => {
     const hammer = next.do === "hammer";
     const { x, y } = at;
     world.shots.push({
       id: nextId(world),
       x,
       y,
-      fuse,
+      fuse: fuseOf(radius),
       targetSlot,
       power,
       damage,
@@ -306,12 +314,12 @@ function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero
     enter(enemy, EnemyState.Windup, SHOT_FUSE);
     return;
   }
-  enter(enemy, EnemyState.Cast, SHOT_FUSE);
+  enter(enemy, EnemyState.Cast, fuseOf(radius));
   if (next.do === "ring") {
     drop(enemy, -1);
   } else if (next.do === "hammer") {
     const target = hammerTarget(world, enemy, boss.hall!, seen);
-    if (target) drop(target, target.slot, HAMMER_FUSE);
+    if (target) drop(target, target.slot);
   } else {
     const targets = shuffled(world.rng, seen).slice(0, next.count);
     for (const hero of targets) drop(hero, hero.slot);

@@ -12,18 +12,25 @@ export const isBossFloor = (level: number): boolean =>
   level > 0 && level <= LAST_FLOOR && level % FLOORS_PER_PLACE === 0;
 const FLOORS_PER_PLACE = 3;
 
-/** Percent of the enemies' health and damage, floors 1 to 9. */
-export const FLOOR_HEALTH = [100, 110, 120, 135, 145, 155, 170, 180, 190] as const;
-export const FLOOR_DAMAGE = [100, 105, 110, 120, 125, 130, 140, 145, 150] as const;
+/** Percent of the enemies' health and damage, floors 1 to 10. */
+export const FLOOR_HEALTH = [100, 115, 125, 165, 165, 165, 190, 215, 215, 320] as const;
+export const FLOOR_DAMAGE = [120, 180, 150, 210, 215, 140, 185, 195, 235, 370] as const;
 
 const row = (level: number | undefined): number =>
-  Math.min(Math.max((level ?? 1) - 1, 0), LAST_FLOOR - 1);
+  Math.min(Math.max((level ?? 1) - 1, 0), FINAL_FLOOR - 1);
 export const floorHealth = (level: number | undefined): number => FLOOR_HEALTH[row(level)]!;
 export const floorDamage = (level: number | undefined): number => FLOOR_DAMAGE[row(level)]!;
 
 /** 0 Crypt, 1 Mossworks, 2 Icehouse. */
 export const placeOf = (level: number | undefined): number =>
-  Math.floor(row(level) / FLOORS_PER_PLACE);
+  Math.min(Math.floor(row(level) / FLOORS_PER_PLACE), 2);
+
+/**
+ * How many kinds of fiend a floor has: every place starts with its small one, adds the one that
+ * throws on its second floor and the big one on its third. Hand-made maps have all.
+ */
+export const kindsOn = (level: number | undefined): number =>
+  level === undefined || level > LAST_FLOOR ? 3 : (Math.max(level - 1, 0) % FLOORS_PER_PLACE) + 1;
 
 export const RunResult = { None: 0, Won: 1, Wiped: 2 } as const;
 export type RunResultValue = (typeof RunResult)[keyof typeof RunResult];

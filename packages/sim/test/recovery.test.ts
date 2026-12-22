@@ -63,12 +63,15 @@ describe("relaxed difficulty", () => {
     expect(createWorld(1).difficulty).toBe("relaxed");
   });
 
-  it.each(["relaxed", "normal"] as const)("takes half the damage: %s", (difficulty) => {
-    const { world, hero } = setup(180, Warrior, difficulty);
-    addEnemy(world, 1, hero.x + 28, hero.y);
-    run(world, 110);
-    expect(hero.health).toBe(difficulty === "relaxed" ? 177 : 174);
-  });
+  it.each(["relaxed", "normal"] as const)(
+    "takes three quarters of the damage: %s",
+    (difficulty) => {
+      const { world, hero } = setup(180, Warrior, difficulty);
+      addEnemy(world, 1, hero.x + 28, hero.y);
+      run(world, 110);
+      expect(hero.health).toBe(difficulty === "relaxed" ? 173 : 171);
+    },
+  );
 
   it("drinks the potion at a share of the class's health, once per cooldown", () => {
     const at = (180 * AUTO_POTION_PERCENT) / 100;

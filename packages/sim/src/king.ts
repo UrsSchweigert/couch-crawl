@@ -25,12 +25,16 @@ export const EMBER_TICKS = 900;
 const ECHO_SHOW = 45;
 const ECHO_LEAD = 45;
 /** Longer than anybody takes to walk across a plate. */
-const ECHO_STAND = 48;
+const ECHO_STAND = 72;
 const TOGETHER_TICKS = 90;
-const CALLING_TICKS = 45;
+/** Whoever steps out of a circle and back loses little: one tick in so many. */
+const TOGETHER_DRAIN = 4;
+const CALLING_TICKS = 90;
 const EMBER_REACH = 34;
 const BOWLS = 3;
-const CALL_EVERY = 600;
+const CALL_EVERY = 360;
+/** Every round begins with a call, so nobody solves the puzzle in peace. */
+const FIRST_CALL = 60;
 /** Later rounds are not harder than this one, for those who need many. */
 const HARDEST_ROUND = 3;
 const PUZZLE_SALT = 0x1a27e2;
@@ -126,7 +130,8 @@ function startRound(world: World, hall: Hall): void {
     Array.from({ length: PLATES }, (_, i) => i),
   );
   hall.order = spots;
-  hall.done = hall.clock = hall.calls = 0;
+  hall.done = hall.clock = 0;
+  hall.calls = CALL_EVERY - FIRST_CALL;
   hall.embers = [];
   hall.hands.fill(0);
   const { Dark, Glowing } = PlateLook;
@@ -176,7 +181,7 @@ export function stepHall(world: World, king: Enemy, hall: Hall): boolean {
   hall.clock++;
   if (++hall.calls >= CALL_EVERY) {
     hall.calls = 0;
-    callFiends(world, Math.max(2, Math.ceil(able(world).length / 2)));
+    callFiends(world, Math.max(1, Math.floor(able(world).length * 1.5)));
   }
   if (!solve(world, hall)) return false;
   hall.window = WINDOW_TICKS;
@@ -261,7 +266,8 @@ function together(world: World, hall: Hall): boolean {
     p.look = heroes.some((h) => on(world, h, p.spot)) ? PlateLook.Done : PlateLook.Glowing;
   }
   const all = hall.plates.every((p) => p.look === PlateLook.Done);
-  hall.done = Math.max(hall.done + (all ? 1 : -1), 0);
+  if (all) hall.done++;
+  else if (hall.clock % TOGETHER_DRAIN === 0) hall.done = Math.max(hall.done - 1, 0);
   return hall.done >= hall.need;
 }
 

@@ -40,7 +40,7 @@ export function bossWorld(level: number, players: number, seed = 1, puzzle = 0):
 }
 
 /** Where the puzzle wants this hero, if it does. */
-function errand(world: World, hero: Hero, able: Hero[]): Point | undefined {
+export function errand(world: World, hero: Hero, able: Hero[]): Point | undefined {
   const hall = world.boss?.hall;
   if (!hall || hall.window > 0) return undefined;
   const at = (spot: number): Point => plateAt(world.room, spot);

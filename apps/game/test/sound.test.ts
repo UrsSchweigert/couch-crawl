@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync } from "node:fs";
-import { Action, EnemyState, EnemyType } from "@couch-crawl/sim";
+import { Action, EnemyState, EnemyType, REVIVE_HEALTH } from "@couch-crawl/sim";
 import manifest from "../../../tools/audio/manifest.json" with { type: "json" };
 import { checkAll, measure, problems } from "../../../tools/audio/loudness";
 import { CALL_REPEAT_SECONDS, GameAudio, MAX_FIEND_VOICES, MAX_VOICES } from "../src/sound";
@@ -145,8 +145,8 @@ describe("sound events", () => {
     expect(heard({ heroes: [hero, mate] }, hurt)).toEqual(["heal"]);
     const down = { heroes: [hero, { ...mate, health: 0 }] };
     expect(heard(down)).toEqual(["downed"]);
-    // A revive gives 40 health; a restart raises the fallen to full.
-    expect(heard({ heroes: [hero, { ...mate, health: 40 }] }, down)).toEqual(["revived"]);
+    // A revive gives little health; a restart raises the fallen to full.
+    expect(heard({ heroes: [hero, { ...mate, health: REVIVE_HEALTH }] }, down)).toEqual(["revived"]);
     expect(heard({ heroes: [hero, mate] }, { ...down, over: true })).toEqual([]);
   });
 

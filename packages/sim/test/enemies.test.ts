@@ -48,11 +48,11 @@ describe("Mudling", () => {
     run(world, 35);
     expect(hero.health).toBe(100);
     run(world, 1);
-    expect(hero.health).toBe(94);
+    expect(hero.health).toBe(91);
     run(world, 95);
-    expect(hero.health).toBe(94);
+    expect(hero.health).toBe(91);
     run(world, 1);
-    expect(hero.health).toBe(88);
+    expect(hero.health).toBe(82);
   });
 
   it("misses a hero who walked away or dodged", () => {
@@ -118,7 +118,7 @@ describe("Boulderback", () => {
     run(world, 54 + 40);
     expect(boulder.state).toBe(EnemyState.Recover);
     expect(450 - boulder.x).toBeCloseTo(240, 0);
-    expect(heroes.map((h) => h.health)).toEqual([82, 82, 100]);
+    expect(heroes.map((h) => h.health)).toEqual([84, 84, 100]);
   });
 });
 

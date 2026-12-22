@@ -38,6 +38,7 @@ import {
   isBoss,
   createWorld,
   generateFloor,
+  pickBoon,
   lineOfSight,
   maxHealth,
   step,
@@ -51,6 +52,7 @@ import {
   type Room,
   type World,
 } from "@couch-crawl/sim";
+import { errand } from "../../packages/sim/test/bossBots";
 
 export interface Profile {
   /** Chance that a warning on the floor is seen at all. */
@@ -66,6 +68,8 @@ export interface Profile {
   potionAt: number;
   /** A Cleric heals whoever is at or below this percent. */
   healAt: number;
+  /** Ticks a Cleric takes to see that somebody is hurt, again after every heal. */
+  healReaction: number;
   /** A downed teammate this close gets help. */
   reviveWithin: number;
   /** Teammates closer than this are stepped away from; 0: bots may stand on each other. */
@@ -81,6 +85,7 @@ export const PROFILES: Record<string, Profile> = {
     dodge: false,
     potionAt: 0,
     healAt: 40,
+    healReaction: 90,
     reviveWithin: 300,
   },
   casual: {
@@ -91,6 +96,7 @@ export const PROFILES: Record<string, Profile> = {
     dodge: false,
     potionAt: 35,
     healAt: 65,
+    healReaction: 60,
     reviveWithin: 500,
   },
   practised: {
@@ -101,6 +107,7 @@ export const PROFILES: Record<string, Profile> = {
     dodge: true,
     potionAt: 50,
     healAt: 75,
+    healReaction: 20,
     reviveWithin: 700,
   },
 };
@@ -109,6 +116,9 @@ export const PROFILES: Record<string, Profile> = {
 PROFILES["new+potion"] = { ...PROFILES["new"]!, potionAt: 35 };
 PROFILES["new+sidestep"] = { ...PROFILES["new"]!, notice: 0.5 };
 PROFILES["new+sweep"] = { ...PROFILES["new"]!, skills: [1] };
+
+// As the bots were at first: a Cleric who misses nothing.
+PROFILES["casual+alert"] = { ...PROFILES["casual"]!, healReaction: 0 };
 
 // Sensitivity: how much of the damage comes from bots standing on each other.
 for (const name of ["new", "casual"]) {
@@ -129,9 +139,9 @@ const VARIANTS: Record<string, () => void> = {
   },
   /** Enemy damage two thirds. */
   softhits: () => {
-    ENEMY_KINDS[1].damage = 4;
+    ENEMY_KINDS[1].damage = 6;
     ENEMY_KINDS[2].damage = 7;
-    ENEMY_KINDS[3].damage = 12;
+    ENEMY_KINDS[3].damage = 11;
   },
   /** Bigger parties meet more and tougher enemies, to see whether that brings risk back. */
   morebig: () => {
@@ -175,12 +185,16 @@ export interface Run {
 }
 
 /** Health changes are read where they happen; the caller's name says what did it. */
-function watch(hero: Hero, run: Run): void {
+export function watch(hero: Hero, current: () => Run | undefined): void {
   let health = hero.health;
   Object.defineProperty(hero, "health", {
     enumerable: true,
     get: () => health,
     set: (value: number) => {
+      const run = current();
+      // On the stairs: whole again, which nobody has healed.
+      if (!run) health = value;
+      if (!run) return;
       if (value < health) {
         const stack = new Error().stack ?? "";
         const caller = Object.keys(SOURCE_OF).find((name) => stack.includes(`at ${name} `));
@@ -204,7 +218,7 @@ function watch(hero: Hero, run: Run): void {
 const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Ways across one floor, with many targets kept: every enemy and pack is one. */
-class Ways {
+export class Ways {
   private readonly room: Room;
   private readonly maps = new HeroWays(300);
   constructor(room: Room) {
@@ -233,16 +247,33 @@ class Ways {
   }
 }
 
-interface Bot {
+export interface Bot {
   rng: Rng;
   idle: boolean;
   /** By warning: the tick it was first shown, or -1 when this bot never sees it. */
   seen: Map<string, number>;
   pressed: number;
+  /** Ticks since somebody in reach was hurt or the last heal. */
+  hurt: number;
+  /** The downed teammate it is on its way to: a way around walls may first lead away. */
+  helps: number;
 }
 
+export const newBot = (seed: number): Bot => ({
+  rng: new Rng(seed),
+  idle: false,
+  seen: new Map(),
+  pressed: 0,
+  hurt: 0,
+  helps: -1,
+});
+
 const alive = (e: Enemy): boolean =>
-  e.health > 0 && e.state !== EnemyState.Dying && e.state !== EnemyState.Asleep;
+  e.health > 0 &&
+  // The King behind his shield, and a boss with nobody in its arena.
+  !e.immune &&
+  e.state !== EnemyState.Dying &&
+  e.state !== EnemyState.Asleep;
 
 /** Where to run to when standing in a warning this bot has noticed, if anywhere. */
 function escape(world: World, hero: Hero, bot: Bot, profile: Profile): Point | undefined {
@@ -299,6 +330,8 @@ function decide(
   profile: Profile,
   ways: Ways,
   goal: Point | undefined,
+  /** Goes before fighting and helping: what the last boss's puzzle wants. */
+  errand?: Point,
 ): HeroInput {
   const still: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
   if (hero.health <= 0) return still;
@@ -316,23 +349,28 @@ function decide(
   const kit = CLASSES[hero.heroClass];
   const full = maxHealth(hero);
   // The unarmoured stay by the nearest Warrior, if there is one.
-  const friend = kit.ranged
-    ? world.heroes
-        .filter((h): h is Hero => !!h && h.health > 0 && h.heroClass === HeroClass.Warrior)
-        .sort((a, b) => distance(a, hero) - distance(b, hero))[0]
-    : undefined;
+  // Not around the last boss, where they would trample on the plates.
+  const friend =
+    kit.ranged && !world.boss?.hall
+      ? world.heroes
+          .filter((h): h is Hero => !!h && h.health > 0 && h.heroClass === HeroClass.Warrior)
+          .sort((a, b) => distance(a, hero) - distance(b, hero))[0]
+      : undefined;
 
   let buttons = 0;
   let walkTo: Point | undefined;
   const flee = escape(world, hero, bot, profile);
   const fallen = world.heroes
     .filter((h): h is Hero => h !== undefined && h.health === 0)
-    .filter((h) => distance(h, hero) <= profile.reviveWithin)
+    .filter((h) => h.slot === bot.helps || distance(h, hero) <= profile.reviveWithin)
     .sort((a, b) => distance(a, hero) - distance(b, hero))[0];
 
+  bot.helps = fallen?.slot ?? -1;
   if (flee) {
     walkTo = flee;
     if (profile.dodge) buttons |= Button.Dodge;
+  } else if (errand) {
+    walkTo = errand;
   } else if (fallen) {
     if (distance(hero, fallen) > 36) walkTo = ways.towards(hero, fallen);
   } else if (near && kit.ranged && nearest < KEEP_AWAY) {
@@ -402,9 +440,15 @@ function decide(
         distance(h, hero) <= 360 &&
         h.health * 100 <= maxHealth(h) * profile.healAt,
     );
-    if (ready(2) && hurt.length >= 2) return Button.Skill2;
+    bot.hurt = hurt.length > 0 ? bot.hurt + 1 : 0;
+    const seen = bot.hurt > profile.healReaction;
+    if (seen && ready(2) && hurt.length >= 2) {
+      bot.hurt = 0;
+      return Button.Skill2;
+    }
     // Everybody finds the key with the heart on it, also those who know no other.
-    if (hurt.length > 0 && hero.skillCooldown[0] === 0 && hero.resource >= kit.skills[0].cost) {
+    if (seen && hero.skillCooldown[0] === 0 && hero.resource >= kit.skills[0].cost) {
+      bot.hurt = 0;
       return Button.Skill1;
     }
     return ready(3) && within(70) >= 2 ? Button.Skill3 : 0;
@@ -463,50 +507,73 @@ export interface Options {
   limit?: number;
 }
 
+const newRun = (room: Room, players: number): Run => ({
+  outcome: "timeout",
+  seconds: 0,
+  fighting: 0,
+  fights: [],
+  packs: room.packs.length,
+  packsBeaten: 0,
+  downs: 0,
+  revives: 0,
+  damage: { Mudling: 0, Puffcap: 0, Boulderback: 0, trap: 0 },
+  lost: [0, 0, 0],
+  fell: [0, 0, 0],
+  healed: 0,
+  potions: 0,
+  fewestUp: players,
+});
+
 export function play(options: Options): Run {
-  const {
-    players,
-    party = MIXED,
-    floor,
-    profile,
-    route,
-    split,
-    difficulty,
-    level = 1,
-    limit = 2400,
-  } = options;
+  const { players, party = MIXED, floor, difficulty, level = 1 } = options;
   const room = generateFloor(floor, level);
   const world = createWorld(floor * 1000 + players, room, difficulty);
   world.spawnPacks = true;
-  const ways = new Ways(room);
-  const run: Run = {
-    outcome: "timeout",
-    seconds: 0,
-    fighting: 0,
-    fights: [],
-    packs: room.packs.length,
-    packsBeaten: 0,
-    downs: 0,
-    revives: 0,
-    damage: { Mudling: 0, Puffcap: 0, Boulderback: 0, trap: 0 },
-    lost: [0, 0, 0],
-    fell: [0, 0, 0],
-    healed: 0,
-    potions: 0,
-    fewestUp: players,
-  };
+  const run = newRun(room, players);
   const bots: Bot[] = [];
   for (let i = 0; i < players; i++) {
     const slot = addHero(world, i, party[i % party.length]);
     catchUp(world, world.heroes[slot]!);
-    watch(world.heroes[slot]!, run);
-    bots.push({
-      rng: new Rng(floor * 7919 + players * 131 + i + 1),
-      idle: false,
-      seen: new Map(),
-      pressed: 0,
-    });
+    watch(world.heroes[slot]!, () => run);
+    bots.push(newBot(floor * 7919 + players * 131 + i + 1));
   }
+  return playFloor(world, bots, run, options);
+}
+
+/** All floors one after another with one party: what they win and pick goes down with them. */
+export function playRun(options: Omit<Options, "level">): Run[] {
+  const { players, party = MIXED, floor, difficulty } = options;
+  const world = createWorld(floor * 1000 + players, generateFloor(floor * 100, 1), difficulty);
+  world.spawnPacks = true;
+  const floors: Run[] = [];
+  let run: Run | undefined;
+  const bots: Bot[] = [];
+  for (let i = 0; i < players; i++) {
+    watch(world.heroes[addHero(world, i, party[i % party.length])]!, () => run);
+    bots.push(newBot(floor * 7919 + players * 131 + i + 1));
+  }
+  for (;;) {
+    run = newRun(world.room, players);
+    floors.push(playFloor(world, bots, run, options));
+    if (run.outcome !== "cleared" || world.result !== RunResult.None) return floors;
+    run = undefined;
+    while (world.clearedTicks > 0) step(world, new Map());
+    // No plan in it: one of the three cards.
+    for (const bot of bots) pickBoon(world, bots.indexOf(bot), bot.rng.int(0, 2));
+    while (world.campTicks > 0) step(world, new Map());
+  }
+}
+
+function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
+  const { players, profile, route, split, limit = 2400 } = options;
+  const { room } = world;
+  const ways = new Ways(room);
+  // The last hall has no way on: whoever has nothing to do stands around, off the plates.
+  const hall = room.arena && !room.exit ? room.arena : undefined;
+  const post = (slot: number): Point => {
+    const angle = ((slot + 0.5) * Math.PI * 2) / players;
+    return { x: hall!.x + Math.cos(angle) * 225, y: hall!.y + Math.sin(angle) * 225 };
+  };
   const size = split ?? players;
   let goals: (Point | undefined)[] = [];
   let spawned = -1;
@@ -528,7 +595,7 @@ export function play(options: Options): Run {
         .sort((a, b) => a.d - b.d)[0]?.p;
       if (pick) taken.add(pick);
       // A pack appears within 360: with none left to find, on to the exit.
-      goals[group] = pick ?? room.exit;
+      goals[group] = pick ?? room.exit ?? hall;
     }
   };
 
@@ -544,14 +611,16 @@ export function play(options: Options): Run {
       if (!hero) continue;
       const group = Math.floor(hero.slot / size);
       // Stragglers and leftovers: with nothing to do at the goal, hunt down what is left.
-      let goal = goals[group];
+      let goal = hall ? post(hero.slot) : goals[group];
       if (goal === room.exit) {
         const left = world.enemies.filter(alive);
         if (left.length > 0) {
           goal = left.sort((a, b) => ways.length(hero, a) - ways.length(hero, b))[0];
         }
       }
-      const input = decide(world, hero, bots[hero.slot]!, profile, ways, goal);
+      const able = world.heroes.filter((h): h is Hero => !!h && h.health > 0);
+      const task = hero.health > 0 ? errand(world, hero, able) : undefined;
+      const input = decide(world, hero, bots[hero.slot]!, profile, ways, goal, task);
       // Arrived at the open stairs: click them, letting go every other tick.
       const { exit } = room;
       const leaving = goals[group] === exit && world.exitOpen;
@@ -575,6 +644,10 @@ export function play(options: Options): Run {
       fight = 0;
     }
     run.seconds = (tick + 1) / TICK_RATE;
+    if (world.result === RunResult.Won) {
+      run.outcome = "cleared";
+      break;
+    }
     if (world.result === RunResult.Wiped) {
       run.outcome = "wiped";
       break;
@@ -590,13 +663,13 @@ export function play(options: Options): Run {
   return run;
 }
 
-const median = (values: number[]): number => {
+export const median = (values: number[]): number => {
   const sorted = [...values].sort((a, b) => a - b);
   if (sorted.length === 0) return 0;
   const middle = sorted.length >> 1;
   return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 };
-const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
+export const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
 
 export function summarise(players: number, runs: Run[]): Record<string, string | number> {
   const cleared = runs.filter((r) => r.outcome === "cleared");

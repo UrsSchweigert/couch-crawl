@@ -10,7 +10,7 @@ A world is created `relaxed` (the default, for players who are not gamers) or `n
 
 | | relaxed | normal |
 | --- | --- | --- |
-| Mudling / Puffcap / Boulderback damage | 3 / 5 / 9 (50%) | 6 / 10 / 18 |
+| Mudling / Puffcap / Boulderback damage | 7 / 8 / 12 (75%) | 9 / 10 / 16 |
 | Potion | drinks itself at 35 percent of health or less; Q still works | Q only |
 | Traps | 20 | 20 |
 
@@ -31,7 +31,7 @@ Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 12 by 10 
 | Speed per tick | 1.125 | 0.75 | 0.5625 |
 | Starts attack when | distance <= 34 | distance <= 260 | distance <= 200 |
 | Warning (windup) | 36 ticks, small wedge | 60 ticks, circle radius 40 on the ground | 54 ticks, lane showing everywhere the charge hits (64 wide, 32 behind to 272 ahead) |
-| Damage | 6, target only | 10, every hero in the circle | 18, every hero in the lane, once each |
+| Damage | 9, target only | 10, every hero in the circle | 16, every hero in the lane, once each |
 | Recover / cooldown from windup start | 60 / 96 | 30 (after 30 of windup) / 180 | 90 / 300 |
 
 - **Mudling** walks straight at its target and stops at distance 28. Its facing locks at windup start. When the windup ends it hits if the target's distance <= 24, or <= 44 and `dot(u, facing) >= 0.5`.
@@ -69,9 +69,9 @@ The client draws it 25 percent larger, with a health bar once hurt, and with a c
 | Swarm: Mudlings / Puffcaps | 4/1 | 6/1 | 8/2 | 10/2 | 12/2 | 14/3 | 16/3 | 18/3 | 20/4 | 22/4 |
 | Heavy: Mudlings / Boulderbacks | 2/1 | 3/1 | 4/1 | 5/2 | 6/2 | 7/2 | 8/3 | 9/3 | 10/3 | 11/4 |
 | Health percent | 100 | 110 | 120 | 130 | 140 | 150 | 160 | 170 | 180 | 190 |
-| Damage percent (`PACK_POWER`) | 70 | 130 | 160 | 190 | 215 | 240 | 240 | 240 | 240 | 240 |
+| Damage percent (`PACK_POWER`) | 36 | 140 | 170 | 205 | 225 | 240 | 240 | 240 | 235 | 230 |
 
-The damage percent is set for a party of two Warriors, two Clerics and two Rangers on relaxed. Traps do not scale.
+The damage percent is set for a party of two Warriors, two Clerics and two Rangers on relaxed; the floor multiplies on top, and the first two floors of a place have fewer kinds of fiend, see `run.md`. Traps do not scale.
 
 ## Walls, sight and the exit
 
@@ -107,7 +107,7 @@ The damage percent is set for a party of two Warriors, two Clerics and two Range
 
 1. A lone Mudling next to a still hero removes 6 health 36 ticks after windup starts, then every 96 ticks; walking out or dodging in time takes 0.
 2. A shot damages every hero within 40 after 60 ticks and nobody outside; no second shot for that target while it is pending.
-3. A charge covers 240 (less at the edge), damages each hero in the lane by 18 once, and misses a hero more than 32 to the side.
+3. A charge covers 240 (less at the edge), damages each hero in the lane by 16 once, and misses a hero more than 32 to the side.
 4. Back Off during a windup cancels the damage.
 5. Ten Mudlings around one hero: never more than 3 in windup.
 6. Enemies never target or damage a hero at health 0; with all heroes at 0 they stand still.

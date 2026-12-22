@@ -40,9 +40,9 @@ function descend(world: World): void {
 
 describe("the strength of a floor", () => {
   it.each([
-    [1, 36, 70],
-    [6, 47, 91],
-    [9, 84, 105],
+    [1, 36, 43],
+    [6, 50, 50],
+    [9, 95, 85],
   ])("on floor %i the small fiend has %i health for one hero", (level, health, power) => {
     const spot = { x: 300, y: 270, kind: "swarm" as const };
     const world = createWorld(1, { ...ARENA, level, packs: [spot] });
