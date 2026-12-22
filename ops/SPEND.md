@@ -9,6 +9,7 @@ The agent must stay inside these caps and record every paid batch. Caps are set 
 | PixelLab | The smallest paid subscription, and nothing beyond what it includes (owner, 2026-12-21) | No top-ups and no upgrade without the owner. The plan's price and included credits are not recorded yet: the agent could not reach pixellab.ai on 2026-12-21. Read the current plan and credit balance before the first batch, record them here, and estimate cost before every batch |
 | fal.ai | 20 EUR per calendar month | Images, sound effects, music and speech (use widened on 2026-12-21 with D18; the amount is unchanged) |
 | AWS | 10 EUR per calendar month, budget alert at 5 EUR (owner, 2026-12-22) | Only what `infra/aws/PLAN-M1.md` names |
+| AWS render server | 5 EUR per calendar month, on top (owner, 2026-12-22) | Spot c7i only, exists while rendering (`infra/aws/render.py`); graphics servers are at quota 0 |
 | Anything else paid | 0 EUR | Open a `needs-human` issue |
 
 Model usage for the agent itself is limited by the workflow: schedule, `timeout-minutes` and `--max-turns` in `.github/workflows/drive.yml`.
@@ -21,3 +22,4 @@ Model usage for the agent itself is limited by the workflow: schedule, `timeout-
 | 2026-12-22 | fal.ai | 6 music loops, confirmed by the owner, run by the owner | about 0.23 USD | Dungeon and surface music |
 | 2026-12-22 | fal.ai | 3 Taunt screams (owner asked), run by the owner | about 0.01 USD | Warrior Taunt sound |
 | 2026-12-22 | fal.ai | 153 sound clips for six new fiends and four bosses, 6 boss music loops; confirmed by the owner, run by the owner | about 0.53 USD | Fiend and boss audio |
+| 2026-12-22 | AWS | first test render of one fiend on a spot c7i.8xlarge | about 0.20 USD | Render server trial |

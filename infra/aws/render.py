@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Renders figures of tools/art/manifest.json on a rented spot server, which ends itself.
+Costs money (ops/SPEND.md: AWS render, 5 EUR a month). Needs setup_render.py once.
+
+    python3 infra/aws/render.py <id> [<id> ...] [--type c7i.8xlarge] [--hours 3]
+
+The frames arrive in tools/blender/out/<id>/, as after a local render. Then, as always:
+python3 tools/blender/pack.py
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+
+PROFILE = "crawl-agent"
+REGION = "eu-central-1"
+BUCKET = "crawl-deploy-couchcrawl"
+ROLE = "crawl-pass-render"
+BLENDER = "5.2.3"
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+AMI = "resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
+
+# Runs on the server. Whatever happens, it ends within the hours given.
+SERVER = """#!/bin/bash
+shutdown -h +{minutes}
+exec > /var/log/render.log 2>&1
+set -x
+S3=s3://{bucket}/render/{job}
+trap 'aws s3 cp /var/log/render.log $S3/log.txt; shutdown -h now' EXIT
+set -e
+dnf install -y -q tar xz libXi libXxf86vm libXfixes libXrender libXext libXrandr libSM libICE libxkbcommon mesa-libGL mesa-libEGL
+mkdir -p /work/blender && cd /work
+BASE=https://download.blender.org/release/Blender{series}
+curl -fsSLO $BASE/blender-{version}-linux-x64.tar.xz
+curl -fsSL $BASE/blender-{version}.sha256 | grep linux-x64.tar.xz | sha256sum -c -
+tar -xf blender-{version}-linux-x64.tar.xz -C blender --strip-components=1
+aws s3 cp $S3/in.tgz . && tar -xzf in.tgz
+# Figures side by side, the cores shared between them.
+JOBS=$(( $(nproc) / 4 ))
+[ $JOBS -gt {count} ] && JOBS={count}
+THREADS=$(( $(nproc) / JOBS ))
+printf '%s\\n' {ids} | xargs -P $JOBS -I X sh -c \\
+  'ID=X FORCE=1 blender/blender -b --factory-startup -t '$THREADS' -P tools/blender/render.py -- {width} > X.log 2>&1 || touch X.failed'
+aws s3 cp . $S3/logs/ --recursive --exclude '*' --include '*.log' --include '*.failed'
+tar -czf out.tgz -C tools/blender/out .
+aws s3 cp out.tgz $S3/out.tgz
+"""
+
+
+def aws(*args, check=True):
+    run = subprocess.run(
+        ["aws", *args, "--profile", PROFILE, "--region", REGION, "--output", "json"],
+        capture_output=True,
+        text=True,
+    )
+    if run.returncode:
+        if check:
+            sys.exit(f"aws {' '.join(args[:2])} failed: {run.stderr.strip()[:600]}")
+        return None
+    return json.loads(run.stdout) if run.stdout.strip().startswith(("{", "[")) else run.stdout
+
+
+def tagged(kind):
+    return f"ResourceType={kind},Tags=[{{Key=Project,Value=crawl}},{{Key=Name,Value=crawl-render}}]"
+
+
+def security_group():
+    """One with no way in."""
+    found = aws("ec2", "describe-security-groups", "--filters", "Name=group-name,Values=crawl-render")
+    if found["SecurityGroups"]:
+        return found["SecurityGroups"][0]["GroupId"]
+    vpc = aws("ec2", "describe-vpcs", "--filters", "Name=tag:Name,Values=crawl-vpc")["Vpcs"][0]["VpcId"]
+    return aws("ec2", "create-security-group", "--group-name", "crawl-render", "--vpc-id", vpc,
+               "--description", "render server, nothing comes in",
+               "--tag-specifications", tagged("security-group"))["GroupId"]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("ids", nargs="+")
+    parser.add_argument("--type", default="c7i.8xlarge")
+    parser.add_argument("--hours", type=float, default=3)
+    parser.add_argument("--double", action="store_true", help="two pixels a side for one, to a folder of its own")
+    parser.add_argument("--out", default=os.path.join(ROOT, "tools/blender/out"))
+    args = parser.parse_args()
+    manifest = json.load(open(os.path.join(ROOT, "tools/art/manifest.json")))
+    known = {entry["id"] for entry in manifest["assets"]}
+    for name in args.ids:
+        if name not in known or not re.fullmatch(r"\w+", name):
+            sys.exit(f"no asset called {name}")
+    style = json.load(open(os.path.join(ROOT, "tools/art/style.json")))
+    if args.double:
+        if args.out == os.path.join(ROOT, "tools/blender/out"):
+            sys.exit("--double wants its own --out: the game's sprites are not that size yet")
+        style["tileWidth"] *= 2
+    width = style["tileWidth"]
+
+    running = aws("ec2", "describe-instances", "--filters", "Name=tag:Name,Values=crawl-render",
+                  "Name=instance-state-name,Values=pending,running")
+    if running["Reservations"]:
+        sys.exit("a render server is running already")
+
+    job = time.strftime("%Y%m%d-%H%M%S")
+    s3 = f"s3://{BUCKET}/render/{job}"
+    with tempfile.TemporaryDirectory() as work:
+        packed = os.path.join(work, "in.tgz")
+        with tarfile.open(packed, "w:gz") as tar:
+            for folder in ("tools/blender", "tools/art"):
+                tar.add(os.path.join(ROOT, folder), folder,
+                        filter=lambda i: None
+                        if re.search(r"/(out|__pycache__|node_modules)(/|$)|tools/art/style\.json$", i.name)
+                        else i)
+            sized = os.path.join(work, "style.json")
+            json.dump(style, open(sized, "w"))
+            tar.add(sized, "tools/art/style.json")
+        aws("s3", "cp", packed, f"{s3}/in.tgz")
+
+        data = os.path.join(work, "server.sh")
+        open(data, "w").write(SERVER.format(
+            minutes=int(args.hours * 60), bucket=BUCKET, job=job, version=BLENDER,
+            series=BLENDER.rsplit(".", 1)[0], ids=" ".join(args.ids), count=len(args.ids), width=width))
+        subnet = aws("ec2", "describe-subnets", "--filters", "Name=tag:Name,Values=crawl-public")
+        started = aws(
+            "ec2", "run-instances",
+            "--image-id", AMI,
+            "--instance-type", args.type,
+            "--instance-market-options", "MarketType=spot",
+            "--instance-initiated-shutdown-behavior", "terminate",
+            "--iam-instance-profile", f"Name={ROLE}",
+            "--subnet-id", subnet["Subnets"][0]["SubnetId"],
+            "--security-group-ids", security_group(),
+            "--block-device-mappings",
+            "DeviceName=/dev/xvda,Ebs={VolumeSize=30,VolumeType=gp3,DeleteOnTermination=true}",
+            "--metadata-options", "HttpTokens=required",
+            "--user-data", f"file://{data}",
+            "--tag-specifications", tagged("instance"), tagged("volume"), tagged("network-interface"),
+        )["Instances"][0]["InstanceId"]
+        print(f"server started for job {job}", flush=True)
+
+        begun = time.time()
+        while True:
+            time.sleep(30)
+            if aws("s3api", "head-object", "--bucket", BUCKET, "--key", f"render/{job}/out.tgz", check=False):
+                break
+            state = aws("ec2", "describe-instances", "--instance-ids", started, check=False)
+            state = state and state["Reservations"][0]["Instances"][0]["State"]["Name"]
+            if state in ("terminated", "stopped") or time.time() - begun > args.hours * 3600 + 600:
+                aws("ec2", "terminate-instances", "--instance-ids", started, check=False)
+                sys.exit(f"the server ended without a result; see {s3}/log.txt")
+        print(f"rendered after {round((time.time() - begun) / 60)} minutes", flush=True)
+
+        result = os.path.join(work, "out.tgz")
+        aws("s3", "cp", f"{s3}/out.tgz", result)
+        with tarfile.open(result) as tar:
+            # Plain files of the figures asked for and nothing else: no links, no way out of the folder.
+            wanted = []
+            for member in tar.getmembers():
+                parts = member.name.removeprefix("./").split("/")
+                if member.isfile() and len(parts) == 2 and parts[0] in args.ids and ".." not in parts:
+                    wanted.append(member)
+            tar.extractall(args.out, members=wanted)
+        print(f"{len(wanted)} files in {args.out}")
+        failed = aws("s3", "ls", f"{s3}/logs/", check=False) or ""
+        for line in str(failed).splitlines():
+            if line.endswith(".failed"):
+                print("FAILED:", line.split()[-1])
+    aws("s3", "rm", s3, "--recursive", check=False)
+
+
+if __name__ == "__main__":
+    main()
