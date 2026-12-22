@@ -17,7 +17,8 @@
     "format": "prettier --write .",
     "check": "npm run typecheck && npm run lint && npm run test",
     "dev": "concurrently -k -n server,game,admin \"npm run dev -w @couch-crawl/game-server\" \"npm run dev -w @couch-crawl/game\" \"npm run dev -w @couch-crawl/admin\"",
-    "build": "npm run build -w @couch-crawl/game -w @couch-crawl/admin"
+    "build": "npm run build -w @couch-crawl/game -w @couch-crawl/admin",
+    "soak": "tsx tools/playtest/run.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
