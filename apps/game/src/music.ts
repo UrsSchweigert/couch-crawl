@@ -14,12 +14,15 @@ const DUNGEON = ["dungeon-3", "dungeon-1", "dungeon-2"] as const;
 
 /** A boss that is awake and alive: the King has music of his own. */
 export type Fight = "boss" | "final";
-const FIGHTS: Record<Fight, string> = { boss: "boss-1", final: "finale-1" };
+/** Each place's boss has a track of its own. */
+const BOSSES = ["boss-1", "boss-2", "boss-3"] as const;
 
 /** The track of a floor, three floors to a place; 0 is the surface. */
 export function trackFor(level: number, fight?: Fight): string {
-  if (fight) return FIGHTS[fight];
-  return level <= 0 ? "surface-3" : DUNGEON[Math.floor((level - 1) / 3) % DUNGEON.length]!;
+  if (fight === "final") return "finale-1";
+  const place = Math.floor(Math.max(level - 1, 0) / 3);
+  if (fight) return BOSSES[place % BOSSES.length]!;
+  return level <= 0 ? "surface-3" : DUNGEON[place % DUNGEON.length]!;
 }
 
 export const musicPath = (track: string): string => `assets/music/${track}.m4a`;
