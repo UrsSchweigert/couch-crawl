@@ -31,6 +31,7 @@ export const SOUND_NAMES = [
   "volley",
   "snare",
   "stealth",
+  "surprise",
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 
@@ -192,6 +193,20 @@ const RECIPES: Record<SoundName, { level: number; layers: Layer[] }> = {
       { wave: "noise", from: 3000, to: 300, seconds: 0.5, level: 1, decay: 2, attack: 0.1 },
       { wave: "sine", from: 500, to: 180, seconds: 0.45, level: 0.5, decay: 2, attack: 0.05 },
     ],
+  },
+  // A small chime for a holiday surprise, soft and high above the noise of a fight.
+  surprise: {
+    level: -25,
+    layers: [784, 988, 1175, 1568].map((pitch, i): Layer => ({
+      wave: "sine",
+      from: pitch,
+      to: pitch,
+      at: i * 0.09,
+      seconds: 0.55,
+      level: 1 - i * 0.12,
+      decay: 4,
+      attack: 0.012,
+    })),
   },
   // "Hey, you!": two barks, the second one longer and falling.
   taunt: {

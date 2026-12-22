@@ -1,0 +1,23 @@
+{
+  "frames": {
+    "carnival": {
+      "frame": {
+        "h": 186,
+        "w": 237,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 237,
+        "x": 202,
+        "y": 280
+      },
+      "trimmed": true
+    }
+  }
+}

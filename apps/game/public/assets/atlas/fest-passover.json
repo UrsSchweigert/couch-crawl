@@ -1,0 +1,23 @@
+{
+  "frames": {
+    "passover": {
+      "frame": {
+        "h": 188,
+        "w": 203,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 188,
+        "w": 203,
+        "x": 224,
+        "y": 282
+      },
+      "trimmed": true
+    }
+  }
+}

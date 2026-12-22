@@ -8,7 +8,15 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CLIPS, type Figure, fiend } from "../../../apps/game/src/anim";
 import { BOSS_LOOKS } from "../../../apps/game/src/bossArt";
-import { FIGURE_PAGES, FLOOR_PAGES, floorPages, keptPages } from "../../../apps/game/src/pages";
+import {
+  FIGURE_PAGES,
+  FLOOR_PAGES,
+  HOLIDAY_PAGE,
+  floorPages,
+  keptPages,
+} from "../../../apps/game/src/pages";
+import { ROCKET, holidayFrames } from "../../../apps/game/src/surprise";
+import { HOLIDAYS } from "../../../packages/protocol/src/holidays";
 import manifest from "../manifest.json";
 import style from "../style.json";
 
@@ -29,7 +37,9 @@ const HEROES = ["warrior", "cleric", "ranger"];
 /** Always loaded: `atlas` holds the room, `living` its plants and critters. Heroes nobody plays are freed below floor 0. */
 const CORE = ["atlas", "living", ...HEROES];
 const LEVELS = Array.from({ length: 11 }, (_, level) => level);
-const PAGES = [...CORE, ...FLOOR_PAGES];
+/** One at a time, and only in its season. */
+const HOLIDAY_PAGES = HOLIDAYS.map((holiday) => `${HOLIDAY_PAGE}${holiday}`);
+const PAGES = [...CORE, ...FLOOR_PAGES, ...HOLIDAY_PAGES];
 const frames: Record<string, Frame> = Object.assign({}, ...PAGES.map(read));
 
 /** Width and height from the header of a WebP file. */
@@ -81,9 +91,11 @@ describe("the atlas", () => {
   });
 
   it("keeps to its graphics memory with the floor before and the next one loaded", () => {
+    const holiday = Math.max(...HOLIDAY_PAGES.map(memory));
+    expect(holiday).toBeLessThan(2 * 2 ** 20);
     for (const level of LEVELS) {
       const pages = [...CORE, ...keptPages(level)];
-      expect(sum(pages.map(memory)), `floor ${level}`).toBeLessThan(MOST_MIB * 2 ** 20);
+      expect(sum(pages.map(memory)) + holiday, `floor ${level}`).toBeLessThan(MOST_MIB * 2 ** 20);
     }
   });
 
@@ -102,6 +114,15 @@ describe("the atlas", () => {
     const files = readdirSync(asset("")).filter((name) => name.endsWith(".json"));
     expect(files.sort()).toEqual(PAGES.map((page) => `${page}.json`).sort());
     expect(new Set(LEVELS.flatMap(floorPages))).toEqual(new Set(FLOOR_PAGES));
+  });
+
+  it("has a small page for every holiday, with the frames of its surprise", () => {
+    for (const holiday of HOLIDAYS) {
+      const page = `${HOLIDAY_PAGE}${holiday}`;
+      const extra = holiday === "newyear" ? [ROCKET] : [];
+      expect(Object.keys(read(page)).sort()).toEqual([...holidayFrames(holiday), ...extra].sort());
+      expect(download(page), page).toBeLessThan(60 * 2 ** 10);
+    }
   });
 
   it("holds each frame on one page only", () => {

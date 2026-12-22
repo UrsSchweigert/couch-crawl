@@ -1,8 +1,9 @@
 /** The atlas pages of the room and its figures (tools/blender/render.py and pack.py). */
 import Phaser from "phaser";
-import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
-import { FIRST_PAGE, floorPages, keptPages } from "./pages";
+import { HeroClass, type HeroClassValue, type Holiday } from "@couch-crawl/protocol";
+import { FIRST_PAGE, HOLIDAY_PAGE, floorPages, keptPages } from "./pages";
 import { loadPage, pageFiles } from "./pageLoader";
+import { holidayFrames } from "./surprise";
 import { VIEW_SCALE } from "./view";
 
 /** The room, whose tiles every floor needs. */
@@ -70,6 +71,20 @@ function request(scene: Phaser.Scene, pages: readonly string[]): void {
   }
 }
 
+/**
+ * The page of a holiday's surprise: undefined until it is there. With another one, or none, the
+ * last one gives its memory back, so nothing may show it any more.
+ */
+export function holidayPage(scene: Phaser.Scene, holiday: Holiday | undefined): string | undefined {
+  const page = holiday && `${HOLIDAY_PAGE}${holiday}`;
+  for (const old of asked) {
+    if (!old.startsWith(HOLIDAY_PAGE) || old === page) continue;
+    asked.delete(old);
+    if (hasPage(scene, old)) scene.textures.remove(old);
+  }
+  return page && pageWith(scene, [page], holidayFrames(holiday)[0]!);
+}
+
 /** Where a picture is among pages, which are loaded if need be; undefined until all are there. */
 export function pageWith(
   scene: Phaser.Scene,
@@ -103,7 +118,7 @@ export function loadFloor(
     ...(level === 0 || !party.length ? HEROES : party),
   ];
   for (const old of asked) {
-    if (kept.includes(old)) continue;
+    if (kept.includes(old) || old.startsWith(HOLIDAY_PAGE)) continue;
     // One still on its way is dropped when it arrives.
     asked.delete(old);
     if (hasPage(scene, old)) scene.textures.remove(old);

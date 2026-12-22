@@ -1,7 +1,7 @@
 """Packs everything render.py wrote into atlas pages, each with its normal atlas: with lighting
 on, Phaser draws everything that shares a texture in one call, so there are as few pages as
 possible. `atlas` holds the room: the crypt's tiles are under every floor; `living` its small plants
-and critters, drawn in a layer of their own. Each hero, fiend and boss
+and critters, drawn in a layer of their own; `fest-...` one holiday surprise each. Each hero, fiend and boss
 has a page of its own, or two if it is too large (`hog`, `hog2`); `surface` (floor 0), `moss`, `ice`
 and `final` hold the tiles and props of a place. The game loads what the floors around the party
 need (apps/game/src/pages.ts).
@@ -128,14 +128,18 @@ def trimmed(name, color, normal):
 def main():
     """Packs everything, or only the pages named on the command line."""
     wanted = sys.argv[1:]
-    tiles = {page: [] for page in PAGES if not wanted or page in wanted}
     with open(MANIFEST) as file:
-        for entry in json.load(file)["assets"]:
-            page = TILES[entry["id"]] if entry["kind"] == "tile" else entry["id"]
-            if entry["kind"] != "tile" and (not wanted or page in wanted):
-                write(page, *FIGURES[entry["kind"]], [trimmed(*frame) for frame in rendered(entry)])
-            elif page in tiles:
-                tiles[page] += [trimmed(*frame) for frame in rendered(entry)]
+        entries = json.load(file)["assets"]
+    for entry in entries:
+        if entry["id"].startswith("fest-"):  # a page for each holiday surprise
+            TILES[entry["id"]], PAGES[entry["id"]] = entry["id"], (512, 90, 85)
+    tiles = {page: [] for page in PAGES if not wanted or page in wanted}
+    for entry in entries:
+        page = TILES[entry["id"]] if entry["kind"] == "tile" else entry["id"]
+        if entry["kind"] != "tile" and (not wanted or page in wanted):
+            write(page, *FIGURES[entry["kind"]], [trimmed(*frame) for frame in rendered(entry)])
+        elif page in tiles:
+            tiles[page] += [trimmed(*frame) for frame in rendered(entry)]
     if "atlas" in tiles:
         flat = Image.new("RGBA", (SIZE, SIZE), UP)
         drawn = [("shade", shade()), ("cast", cast())] + [(f"flame{i}", flame(i)) for i in range(FLAMES)]

@@ -1,0 +1,42 @@
+{
+  "frames": {
+    "pridex": {
+      "frame": {
+        "h": 129,
+        "w": 73,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 129,
+        "w": 73,
+        "x": 262,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "pridey": {
+      "frame": {
+        "h": 129,
+        "w": 73,
+        "x": 80,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 129,
+        "w": 73,
+        "x": 305,
+        "y": 241
+      },
+      "trimmed": true
+    }
+  }
+}

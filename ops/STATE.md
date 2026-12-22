@@ -3,7 +3,7 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** M1-16 art pipeline with the living details (#20)
+- **Last completed task:** M1-21 holiday surprises (#44), `docs/specs/holidays.md`; protocol 21
 - **Next task:** the open `task` issue with the lowest id in M1
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
 - **Blockers:** none for M1 until the AWS spend cap (M1-18 and the human gate)

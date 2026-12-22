@@ -1,0 +1,42 @@
+{
+  "frames": {
+    "halloween0": {
+      "frame": {
+        "h": 144,
+        "w": 80,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 144,
+        "w": 80,
+        "x": 280,
+        "y": 280
+      },
+      "trimmed": true
+    },
+    "halloween1": {
+      "frame": {
+        "h": 144,
+        "w": 80,
+        "x": 86,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 144,
+        "w": 80,
+        "x": 280,
+        "y": 280
+      },
+      "trimmed": true
+    }
+  }
+}

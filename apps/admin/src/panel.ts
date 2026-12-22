@@ -65,7 +65,15 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
     sent = cleanReward(prize.value);
     client.setReward(prize.value);
   };
-  root.replaceChildren(header, invite, body, reward);
+  const extras = element("label", "", "extras");
+  const decorations = element("input");
+  decorations.type = "checkbox";
+  decorations.onchange = () => {
+    decorations.blur();
+    client.setDecorations(decorations.checked);
+  };
+  extras.append(decorations, " Small holiday decorations in the dungeon");
+  root.replaceChildren(header, invite, body, reward, extras);
 
   function button(label: string, command: AdminCommand, slot?: number, confirm = false) {
     // The name too: the slot may have passed to somebody else since the first tap.
@@ -113,6 +121,8 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
             : "Connecting to the server…";
     body.replaceChildren();
     reward.hidden = status !== "ready" || phase === "ended";
+    extras.hidden = reward.hidden;
+    decorations.checked = client.decorations;
     // The first answer fills the field, later ones say what became of what was sent.
     if (client.rewardsTold !== told) {
       told = client.rewardsTold;

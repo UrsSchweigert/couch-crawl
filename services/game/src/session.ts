@@ -16,11 +16,13 @@ import {
   decodeJoinMessage,
   encodeMessage,
   encodeSnapshot,
+  holidayOn,
   isNewerSeq,
   neededClass,
   toRuns,
   type AdminCommand,
   type HeroClassValue,
+  type Holiday,
   type InputPacket,
   type JoinMessage,
   type PartyRow,
@@ -143,6 +145,12 @@ export class Session {
    * that is not ticked, too. Without one, the session's own ticks are counted.
    */
   now: () => number = () => (this.ticksRun * 1000) / TICK_RATE;
+  /** The date, like "2027-02-06", for holiday surprises. Without one there are none. */
+  today: () => string = () => "";
+  /** Whether floors have them; the lead can switch them off. */
+  private decorations = true;
+  /** Whose surprise each floor has, by its seed: midnight changes none that has been seen. */
+  private surprises = new Map<number, Holiday | "">();
   private ticksRun = 0;
   /** From the first start; restarts, pauses and an empty session do not move it. */
   private endsAt: number | undefined;
@@ -236,6 +244,11 @@ export class Session {
       // What has been won stays as it was promised.
       if (this.world.result !== RunResult.Won) this.reward = message.text;
       this.sendReward();
+    } else if (this.admins.has(peer) && message?.type === "decorations") {
+      this.decorations = message.on;
+      // Seen at once, in a pause too.
+      for (const player of this.players.values()) player.toldFloor = "";
+      this.sendState();
     } else if (this.admins.has(peer) && message?.type === "admin") {
       this.command(message.command, message.slot);
     }
@@ -383,7 +396,12 @@ export class Session {
   }
 
   private sendState(only?: number): void {
-    const message = encodeMessage({ type: "state", phase: this.phase, locked: this.locked });
+    const message = encodeMessage({
+      type: "state",
+      phase: this.phase,
+      locked: this.locked,
+      decorations: this.decorations,
+    });
     const peers = only === undefined ? [...this.players.keys(), ...this.admins] : [only];
     for (const peer of peers) this.transport.sendReliable(message, peer);
   }
@@ -633,6 +651,13 @@ export class Session {
     }
   }
 
+  private holiday(): Holiday | "" {
+    const { seed = 0, level } = this.world.room;
+    const known = this.surprises.get(seed) ?? holidayOn(this.today(), level ?? 1) ?? "";
+    this.surprises.set(seed, known);
+    return this.decorations ? known : "";
+  }
+
   private floorMessage(): string | undefined {
     const { room, doorsOpen } = this.world;
     if (room.seed === undefined) return undefined;
@@ -655,6 +680,7 @@ export class Session {
       ]),
       gold,
       camp: campTicks > 0 ? tick + campTicks : 0,
+      holiday: this.holiday(),
     });
   }
 

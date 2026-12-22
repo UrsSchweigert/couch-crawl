@@ -15,6 +15,8 @@ export class AdminClient {
   status: "connecting" | "ready" | "denied" | "disconnected" = "connecting";
   phase: Phase = "lobby";
   locked = false;
+  /** Whether floors have holiday surprises. */
+  decorations = true;
   roster: RosterEntry[] = [];
   /** The special reward as the server has it; undefined until it has said. */
   reward: string | undefined;
@@ -34,6 +36,7 @@ export class AdminClient {
         this.status = "ready";
         this.phase = message.phase;
         this.locked = message.locked;
+        this.decorations = message.decorations;
       } else if (message?.type === "timeLeft") {
         this.endsAt = Date.now() + message.seconds * 1000;
       } else if (message?.type === "roster") this.roster = message.players;
@@ -53,6 +56,10 @@ export class AdminClient {
 
   setReward(text: string): void {
     this.transport.sendReliable(encodeMessage({ type: "reward", text }));
+  }
+
+  setDecorations(on: boolean): void {
+    this.transport.sendReliable(encodeMessage({ type: "decorations", on }));
   }
 
   send(command: AdminCommand, slot?: number): void {

@@ -1,0 +1,23 @@
+{
+  "frames": {
+    "christmas": {
+      "frame": {
+        "h": 248,
+        "w": 162,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 248,
+        "w": 162,
+        "x": 239,
+        "y": 206
+      },
+      "trimmed": true
+    }
+  }
+}

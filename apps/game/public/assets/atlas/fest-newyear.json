@@ -1,0 +1,42 @@
+{
+  "frames": {
+    "newyear": {
+      "frame": {
+        "h": 155,
+        "w": 212,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 155,
+        "w": 212,
+        "x": 207,
+        "y": 309
+      },
+      "trimmed": true
+    },
+    "rocket": {
+      "frame": {
+        "h": 112,
+        "w": 20,
+        "x": 218,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 20,
+        "x": 310,
+        "y": 359
+      },
+      "trimmed": true
+    }
+  }
+}

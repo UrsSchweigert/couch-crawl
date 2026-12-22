@@ -95,7 +95,7 @@ export function wallFrame(
   return `wall${axis}${along % WALL_RUN}${chance(room, run, across, alongX ? 2 : 3) < 0.5 ? "a" : "b"}`;
 }
 
-interface Face extends Point {
+export interface Face extends Point {
   column: number;
   row: number;
   axis: Axis;
@@ -104,7 +104,7 @@ interface Face extends Point {
 }
 
 /** Straight pieces of wall whose face the viewer sees, away from corners and doors. */
-function faces(room: Room, isOpen: (c: number, r: number) => boolean): Face[] {
+export function faces(room: Room, isOpen: (c: number, r: number) => boolean): Face[] {
   const doorCells = new Set(room.doors.flatMap((door) => door.cells));
   const found: Face[] = [];
   const straight = (c: number, r: number, mask: number): boolean =>
@@ -131,16 +131,16 @@ function faces(room: Room, isOpen: (c: number, r: number) => boolean): Face[] {
   return found;
 }
 
-const openIn =
+export const openIn =
   (room: Room) =>
   (c: number, r: number): boolean =>
     c >= 0 && r >= 0 && c < room.columns && r < room.rows && !room.walls[r * room.columns + c];
 
-const far = (from: Point, others: readonly Point[], distance: number): boolean =>
-  others.every((o) => Math.hypot(o.x - from.x, o.y - from.y) >= distance);
+export const far = (from: Point, others: readonly Point[], distance: number): boolean =>
+  others.every((o) => (o.x - from.x) ** 2 + (o.y - from.y) ** 2 >= distance * distance);
 
 /** A place in front of a wall's face, `out` units from the middle of the wall. */
-const before = (face: Face, out: number, along = 0): Point =>
+export const before = (face: Face, out: number, along = 0): Point =>
   face.axis === "x"
     ? { x: face.x + along, y: face.y + out }
     : { x: face.x + out, y: face.y + along };

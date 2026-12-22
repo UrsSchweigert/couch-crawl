@@ -44,7 +44,7 @@ export interface Place {
 }
 
 /** Still pictures whose numbers are the steps of a movement, not variants. */
-export const MOVING: readonly string[] = ["flame", "door"];
+export const MOVING: readonly string[] = ["flame", "door", "hanukkah"];
 
 const FIGURE_FRAME = /^([a-z0-9]+)_([a-zA-Z]+)_(\d)_(\d\d)$/;
 

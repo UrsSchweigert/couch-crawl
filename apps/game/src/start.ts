@@ -20,6 +20,16 @@ export function startPuzzle(): number {
   return Number.isInteger(puzzle) && puzzle > 0 && puzzle <= PUZZLES ? puzzle : 0;
 }
 
+/**
+ * `&day=2027-02-06`: the date for holiday surprises. Otherwise the computer's own; online the
+ * server's date counts.
+ */
+export function startDay(): string {
+  const now = new Date();
+  const two = (n: number): string => String(n).padStart(2, "0");
+  return param("day") ?? `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
 /** `&reward=...`: what local play promises, where there is no team lead to set it. */
 export const startReward = (): string => cleanReward(param("reward") ?? "") || DEFAULT_REWARD;
 

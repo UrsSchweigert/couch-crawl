@@ -5,7 +5,9 @@ import {
   MAX_PLAYERS,
   isHeroClass,
   neededClass,
+  holidayOn,
   type HeroClassValue,
+  type Holiday,
   type RunSummary,
 } from "@couch-crawl/protocol";
 import {
@@ -73,7 +75,7 @@ import { SCREEN_HEIGHT, SCREEN_WIDTH, Sharpness } from "./sharpness";
 import { BossView } from "./bossView";
 import { bossPanel } from "./bossText";
 import { HallRenderer, plateMarks } from "./hallView";
-import { startClass, startFloor, startPuzzle, startReward } from "./start";
+import { startClass, startDay, startFloor, startPuzzle, startReward } from "./start";
 import { HelpView } from "./helpView";
 import { PageLayout } from "./pageLayout";
 import { goal, notice, placeName } from "./placeText";
@@ -224,6 +226,8 @@ class GameScene extends Phaser.Scene {
   private firstLevel = 0;
   /** The walls the scenery was built from. */
   private laid: readonly boolean[] | undefined;
+  /** Kept from the start, so that midnight changes nothing on the floor. */
+  private readonly day = startDay();
   private pressed = new Set<string>();
   private botSlots: number[] = [];
   private online = false;
@@ -706,6 +710,12 @@ class GameScene extends Phaser.Scene {
     return this.net?.own?.stealthTicks ?? 0;
   }
 
+  /** Whose surprise this floor has: the server says, local play goes by this computer's date. */
+  private holiday(): Holiday | "" {
+    if (this.online) return this.net?.floor?.holiday ?? "";
+    return holidayOn(this.day, this.room().level ?? 0) ?? "";
+  }
+
   /** A new floor (other walls) means new scenery and no old destination. */
   private layOut(): void {
     const room = this.room();
@@ -1063,6 +1073,11 @@ class GameScene extends Phaser.Scene {
     for (const at of own ? scurrying : []) {
       const away = Math.hypot(at.x - own!.x, at.y - own!.y);
       if (away < HEARING_RANGE) this.audio.play("scurry", 1 - away / HEARING_RANGE);
+    }
+    const greeted = this.scenery.celebrate(this.holiday(), middle, views, time);
+    if (own && greeted) {
+      const away = Math.hypot(greeted.x - own.x, greeted.y - own.y);
+      if (away < HEARING_RANGE) this.audio.play("surprise", 1 - away / HEARING_RANGE);
     }
     this.loot.view(this.room(), this.lootState(), time);
 

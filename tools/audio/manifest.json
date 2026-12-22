@@ -35,7 +35,8 @@
     "shot": { "use": "own arrow", "maxSeconds": 0.3 },
     "volley": { "use": "own Volley", "maxSeconds": 0.4 },
     "snare": { "use": "own snare", "maxSeconds": 0.5 },
-    "stealth": { "use": "own Stealth", "maxSeconds": 0.6 }
+    "stealth": { "use": "own Stealth", "maxSeconds": 0.6 },
+    "surprise": { "use": "a hero walks up to a holiday surprise", "maxSeconds": 0.9 }
   },
   "clips": "apps/game/public/assets/sfx/README.md"
 }

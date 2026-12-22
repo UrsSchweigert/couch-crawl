@@ -1,0 +1,80 @@
+{
+  "frames": {
+    "hanukkah0": {
+      "frame": {
+        "h": 94,
+        "w": 104,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 94,
+        "w": 104,
+        "x": 260,
+        "y": 347
+      },
+      "trimmed": true
+    },
+    "hanukkah1": {
+      "frame": {
+        "h": 94,
+        "w": 104,
+        "x": 110,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 94,
+        "w": 104,
+        "x": 260,
+        "y": 347
+      },
+      "trimmed": true
+    },
+    "hanukkah2": {
+      "frame": {
+        "h": 94,
+        "w": 104,
+        "x": 218,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 94,
+        "w": 104,
+        "x": 260,
+        "y": 347
+      },
+      "trimmed": true
+    },
+    "hanukkah3": {
+      "frame": {
+        "h": 94,
+        "w": 104,
+        "x": 326,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 94,
+        "w": 104,
+        "x": 260,
+        "y": 347
+      },
+      "trimmed": true
+    }
+  }
+}

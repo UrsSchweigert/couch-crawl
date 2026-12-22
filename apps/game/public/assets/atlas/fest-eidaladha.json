@@ -1,0 +1,23 @@
+{
+  "frames": {
+    "eidaladha": {
+      "frame": {
+        "h": 130,
+        "w": 110,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 130,
+        "w": 110,
+        "x": 267,
+        "y": 315
+      },
+      "trimmed": true
+    }
+  }
+}

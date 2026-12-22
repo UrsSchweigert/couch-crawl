@@ -1,0 +1,23 @@
+{
+  "frames": {
+    "midautumn": {
+      "frame": {
+        "h": 218,
+        "w": 177,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 218,
+        "w": 177,
+        "x": 231,
+        "y": 215
+      },
+      "trimmed": true
+    }
+  }
+}

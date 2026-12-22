@@ -42,7 +42,7 @@ export interface GameServerOptions {
    * session, one without it a trial.
    */
   createKey?: string;
-  /** Whether `POST /sessions?floor=N&puzzle=N` may choose where the run starts. */
+  /** Whether `POST /sessions?floor=N&puzzle=N&day=2027-02-06` may choose where and when it starts. */
   devFloors?: boolean;
   /** Milliseconds, for the idle time in `/health`. */
   now?: () => number;
@@ -76,6 +76,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     plan: Plan,
     floor: number,
     puzzle: number,
+    day?: string,
   ): { code: string; adminKey: string } => {
     let code: string;
     do {
@@ -95,6 +96,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     session.plan = plan;
     session.puzzle = puzzle;
     session.now = () => performance.now();
+    session.today = () => day ?? new Date().toISOString().slice(0, 10);
     sessions.set(code, session);
     emptySince.set(code, performance.now());
     return { code, adminKey };
@@ -129,6 +131,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const puzzle = options.devFloors && asked >= 1 && asked <= PUZZLES ? Math.floor(asked) : 0;
       const known = Number.isInteger(wanted) && wanted > 0 && wanted <= FINAL_FLOOR;
       const floor = options.devFloors && known ? wanted : 0;
+      const day = options.devFloors ? (params.get("day") ?? undefined) : undefined;
       const given = request.headers["x-create-key"];
       let plan = options.plan ?? "trial";
       const isKeyless = Boolean(options.createKey) && given === undefined;
@@ -147,7 +150,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         response.writeHead(503).end();
         return;
       }
-      const created = createSession(plan, floor, puzzle);
+      const created = createSession(plan, floor, puzzle, day);
       if (isKeyless) keyless.add(created.code);
       json(201, created);
     } else {

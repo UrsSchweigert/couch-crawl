@@ -443,7 +443,12 @@ describe("team lead controls", () => {
     network.advance(1);
     expect(a.messages.at(-1)).toEqual({ type: "ended" });
     expect(a.client.connected).toBe(false);
-    expect(lead.messages).toContainEqual({ type: "state", phase: "ended", locked: false });
+    expect(lead.messages).toContainEqual({
+      type: "state",
+      phase: "ended",
+      locked: false,
+      decorations: true,
+    });
     lead.send("start");
     expect(s.phase).toBe("ended");
     expect(joined(network).messages).toEqual([{ type: "ended" }]);
@@ -993,5 +998,87 @@ describe("the last hall", () => {
     session.tick();
     expect(told.some((text) => text.includes('"reward"'))).toBe(true);
     expect(told.join()).not.toContain("Mine");
+  });
+});
+
+describe("holiday surprises", () => {
+  function decorated(day = "2026-12-22") {
+    const network = new MemoryNetwork();
+    const session = new Session("TEST", network.server, 1, makeToken, "key", generateFloor(5, 1));
+    let today = day;
+    session.today = () => today;
+    const { client, messages } = joined(network);
+    const lead = network.connect("admin");
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    const run = (ticks = 4): void => {
+      for (let i = 0; i < ticks; i++) {
+        network.advance(1);
+        session.tick();
+      }
+      network.advance(1);
+    };
+    run();
+    const holiday = () => messages.filter((m) => m.type === "floor").at(-1)?.holiday;
+    const turn = (on: boolean, by = lead): void => {
+      by.sendReliable(encodeMessage({ type: "decorations", on }));
+      run();
+    };
+    return {
+      session,
+      client,
+      messages,
+      lead,
+      run,
+      holiday,
+      turn,
+      setDay: (d: string) => (today = d),
+    };
+  }
+
+  it("are told with the floor, by the date the session is given", () => {
+    expect(decorated().holiday()).toBe("newyear");
+    expect(decorated("2027-10-31").holiday()).toBe("halloween");
+    expect(decorated("2027-08-20").holiday()).toBe("");
+    // Good Friday.
+    expect(decorated("2027-03-26").holiday()).toBe("");
+  });
+
+  it("do not change on a floor at midnight", () => {
+    const { session, run, holiday, setDay } = decorated("2027-01-15");
+    expect(holiday()).toBe("newyear");
+    setDay("2027-01-16");
+    // Something else about the floor changes, so that it is told anew.
+    session.world.gold += 5;
+    run();
+    expect(holiday()).toBe("newyear");
+    session.world.room = generateFloor(6, 1);
+    run();
+    expect(holiday()).not.toBe("newyear");
+    // Back up the stairs.
+    session.world.room = generateFloor(5, 1);
+    run();
+    expect(holiday()).toBe("newyear");
+  });
+
+  it("can be switched off and on by the lead, in a pause too", () => {
+    const { holiday, turn, messages, lead, run } = decorated();
+    turn(false);
+    expect(holiday()).toBe("");
+    expect(messages.filter((m) => m.type === "state").at(-1)).toMatchObject({ decorations: false });
+    turn(true);
+    expect(holiday()).toBe("newyear");
+    for (const command of ["start", "pause"] as const) {
+      lead.sendReliable(encodeMessage({ type: "admin", command }));
+      run();
+    }
+    expect(messages.filter((m) => m.type === "state").at(-1)).toMatchObject({ phase: "paused" });
+    turn(false);
+    expect(holiday()).toBe("");
+  });
+
+  it("cannot be switched off by a player", () => {
+    const { holiday, turn, client } = decorated();
+    turn(false, client);
+    expect(holiday()).toBe("newyear");
   });
 });

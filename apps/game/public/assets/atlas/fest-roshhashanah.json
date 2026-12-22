@@ -1,0 +1,23 @@
+{
+  "frames": {
+    "roshhashanah": {
+      "frame": {
+        "h": 119,
+        "w": 170,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 119,
+        "w": 170,
+        "x": 235,
+        "y": 333
+      },
+      "trimmed": true
+    }
+  }
+}

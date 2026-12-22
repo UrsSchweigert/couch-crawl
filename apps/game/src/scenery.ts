@@ -4,10 +4,11 @@
  * where is worked out in decor.ts.
  */
 import Phaser from "phaser";
-import type { HeroClassValue } from "@couch-crawl/protocol";
+import type { HeroClassValue, Holiday } from "@couch-crawl/protocol";
 import { doorLeaf, type Door, type Point, type Room } from "@couch-crawl/sim";
 import { ATLAS, LIVING, fit, hasPage, loadFloor, sprite } from "./art";
 import { type Fire, decorations, fires, floorFrame, floorShade, wallFrame } from "./decor";
+import { HolidayView } from "./holidayView";
 import { type Sprout, living } from "./living";
 import { LivingView } from "./livingView";
 import { FIRST_PAGE } from "./pages";
@@ -236,6 +237,7 @@ export class Scenery {
   private wayUp: Phaser.GameObjects.Light | undefined;
   private trees: Phaser.GameObjects.Image[] = [];
   private readonly living: LivingView;
+  private readonly holiday: HolidayView;
   /** False without WebGL: no lighting and no tint. */
   readonly possible: boolean;
 
@@ -251,12 +253,19 @@ export class Scenery {
     }
     this.glow();
     this.living = new LivingView(scene, LIVING_DEPTH + 0.01, GLARE_DEPTH, this.possible);
+    this.holiday = new HolidayView(
+      scene,
+      { floor: LIVING_DEPTH - 0.01, shade: SHADE_DEPTH, glare: GLARE_DEPTH },
+      (cell, image) => this.replace(cell, image),
+      this.possible,
+    );
     // Figures are placed after the room is updated, so their shadows follow last.
     scene.events.on(Phaser.Scenes.Events.PRE_RENDER, () => this.groundFigures());
   }
 
   /** Throws the last floor away and lays out this one, for a party of these classes. */
   build(room: Room, classes?: readonly HeroClassValue[]): void {
+    this.holiday.leave();
     for (const block of this.blocks.values()) for (const thing of block.things) thing.destroy();
     for (const { light } of this.burning) this.scene.lights.removeLight(light);
     for (const light of [this.wayDown?.light, this.wayUp]) {
@@ -300,6 +309,7 @@ export class Scenery {
     const life = living(room, lights, things);
     for (const sprout of life.sprouts) this.sprout(sprout);
     this.living.lay(room, life);
+    this.holiday.lay(room, lights, things, life.sprouts);
     this.stairs(room);
     this.casts?.enter(
       room,
@@ -465,6 +475,20 @@ export class Scenery {
     const image = this.tile(frame, at.x, at.y, depth);
     this.upright.get(cell)?.images.push(image);
     return image;
+  }
+
+  /** Hangs a picture in place of the decoration on a wall; returns how to undo that. */
+  private replace(cell: number, image: Phaser.GameObjects.Image): () => void {
+    const piece = this.upright.get(cell);
+    if (!piece) return () => {};
+    // The wall itself comes first; a torch or its flame is never on such a wall.
+    const old = piece.images.splice(1);
+    for (const thing of old) thing.setAlpha(0);
+    piece.images.push(image.setAlpha(piece.alpha));
+    return () => {
+      piece.images.splice(1, piece.images.length, ...old);
+      for (const thing of old) thing.setAlpha(piece.alpha);
+    };
   }
 
   private floor(room: Room): void {
@@ -807,6 +831,22 @@ export class Scenery {
     const flat = this.outdoors ? UNLIT_SURFACE_TINT : UNLIT_ROOM_TINT;
     return this.living.draw(centre, heroes, time, this.lit, (tint) =>
       this.lit ? tint : multiply(tint, flat),
+    );
+  }
+
+  /**
+   * The holiday surprise of this floor, once per frame; "" for none. Returns where a hero has just
+   * walked up to it.
+   */
+  celebrate(
+    holiday: Holiday | "",
+    centre: Point,
+    heroes: readonly (Point & { slot: number })[],
+    time: number,
+  ): Point | undefined {
+    this.holiday.show(holiday);
+    return this.holiday.draw(centre, heroes, time, this.lit, (tint) =>
+      this.lit ? tint : multiply(tint, UNLIT_ROOM_TINT),
     );
   }
 

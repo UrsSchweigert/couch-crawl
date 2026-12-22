@@ -174,7 +174,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 | Drop | `owner`, `slot`, `rarity`, `ticks` |
 | Shot | `radius`, `kind` (spore, ring, patch), `damage` |
 | Kind tables | `behaviour`, per floor `health %`, `damage %` |
-| Messages | `boon`; `self`: gear, boons, offer, speed (halved in a patch); `floor`: camp, drops; `hall`: the puzzle; `reward` (admin only); `summary` |
+| Messages | `boon`; `self`: gear, boons, offer, speed (halved in a patch); `floor`: camp, drops, holiday surprise (`holidays.md`); `hall`: the puzzle; `reward` (admin only); `summary` |
 
 `hashWorld` includes all of it; the protocol version goes up. Offers and drops come from the world's seeded generator. Puffcaps still stop at 8 shots, a boss's come on top; the boss is listed first in the snapshot.
 

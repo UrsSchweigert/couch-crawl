@@ -1,0 +1,23 @@
+{
+  "frames": {
+    "easter": {
+      "frame": {
+        "h": 156,
+        "w": 183,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 156,
+        "w": 183,
+        "x": 227,
+        "y": 287
+      },
+      "trimmed": true
+    }
+  }
+}

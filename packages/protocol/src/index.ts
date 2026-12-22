@@ -8,6 +8,7 @@ import { PROTOCOL_VERSION } from "./version";
 export * from "./classes";
 export * from "./messages";
 export * from "./colors";
+export * from "./holidays";
 export * from "./snapshot";
 export * from "./transport";
 export * from "./websocket";

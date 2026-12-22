@@ -213,3 +213,23 @@ describe("health", () => {
     expect(await health()).toEqual({ idleSeconds: 60, players: 0 });
   });
 });
+
+describe("the date of a session", () => {
+  const dayOf = async (devFloors: boolean): Promise<string> => {
+    server = await startGameServer({ port: 0, devFloors });
+    const address = `http://127.0.0.1:${server.port}/sessions?day=2027-02-06`;
+    const response = await fetch(address, { method: "POST" });
+    const { code } = (await response.json()) as { code: string };
+    return server.sessions.get(code)!.today();
+  };
+
+  it("can be chosen for a test", async () => {
+    expect(await dayOf(true)).toBe("2027-02-06");
+  });
+
+  it("is today's otherwise", async () => {
+    const before = new Date().toISOString().slice(0, 10);
+    const day = await dayOf(false);
+    expect([before, new Date().toISOString().slice(0, 10)]).toContain(day);
+  });
+});

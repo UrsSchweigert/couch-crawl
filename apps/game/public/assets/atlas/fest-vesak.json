@@ -1,0 +1,23 @@
+{
+  "frames": {
+    "vesak": {
+      "frame": {
+        "h": 122,
+        "w": 238,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 122,
+        "w": 238,
+        "x": 201,
+        "y": 344
+      },
+      "trimmed": true
+    }
+  }
+}

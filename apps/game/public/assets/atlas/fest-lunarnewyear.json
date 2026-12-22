@@ -1,0 +1,23 @@
+{
+  "frames": {
+    "lunarnewyear": {
+      "frame": {
+        "h": 310,
+        "w": 186,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 310,
+        "w": 186,
+        "x": 238,
+        "y": 175
+      },
+      "trimmed": true
+    }
+  }
+}

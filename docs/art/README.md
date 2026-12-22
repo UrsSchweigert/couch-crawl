@@ -114,6 +114,10 @@ The stairs (`stairs.py`, `apps/game/src/stairs.ts`) stop nobody; figures are dra
 - Plants and critters are rendered (`tools/blender/living.py`, page `living`, always loaded, 2 MiB): critters in eight directions, the rat pale so that the game can tint it brown or leave it as a mouse. `pack.py` bends the normals of leaves upwards, or they would be black when lit from behind. Moths, motes and fog are painted in `livingTexture.ts`.
 - Measured on an M1 Pro: 4 to 13 draw calls and 0.05 ms a frame. With lighting off there is no fog, snow, moth or firefly.
 
+### Holiday surprises
+
+One festive scene a floor around a holiday, each on a small page of its own (`fest-<id>`), built in `tools/blender/holidays.py`: what there is, where and when is in `docs/specs/holidays.md`.
+
 To change a sprite, edit its builder in `tools/blender/stonework.py`, render only that one with `ONLY='barrel.*|stump'` before the Blender command, and pack again. The rendered sprites in `tools/blender/out/` are not in git, so the first run on a computer must render everything (a few minutes).
 
 ## Breakables, finds and traps

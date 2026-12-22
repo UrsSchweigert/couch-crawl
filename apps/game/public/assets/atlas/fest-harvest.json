@@ -1,0 +1,23 @@
+{
+  "frames": {
+    "harvest": {
+      "frame": {
+        "h": 228,
+        "w": 202,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 228,
+        "w": 202,
+        "x": 220,
+        "y": 220
+      },
+      "trimmed": true
+    }
+  }
+}

@@ -38,6 +38,168 @@
       "status": "done"
     },
     {
+      "id": "fest-newyear",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: an open blue tray of spent rockets, and a rocket that still goes off",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-lunarnewyear",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: red paper lanterns on a stand, a cloth puppet dragon asleep",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-valentine",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: two mudlings' initials in a heart scratched on a wall",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-carnival",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: a fire bowl wearing a party mask, paper streamers",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-holi",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: burst clay pots of coloured powder, footprints leading away",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-ramadan",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: a lit fanous lantern beside a plate of dates",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-passover",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: a table laid for a meal, one chair left free",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-easter",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: painted eggs in a nest among mushrooms",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-vesak",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: lotus lamps floating in a puddle",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-eidaladha",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: a wrapped gift box and a tray of sweets",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-pride",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: the wall banner in six rainbow stripes",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-midautumn",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: mooncakes under a paper rabbit lantern",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-roshhashanah",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: a bowl of apples and a jar of honey",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-harvest",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: a heap of pumpkins and sheaves",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-halloween",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: a carved turnip lantern with its eyes open and shut",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-diwali",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: rows of clay lamps around a floor pattern",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-hanukkah",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: a plate of doughnuts and a plain wooden top in four turns",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
+      "id": "fest-christmas",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "holidays.py",
+      "prompt": "holiday surprise: a crooked little fir with one present",
+      "sharp": 2,
+      "status": "done"
+    },
+    {
       "id": "warrior",
       "kind": "character",
       "milestone": "M1",

@@ -82,7 +82,7 @@ input {
 input::placeholder {
   color: var(--dim);
 }
-input[type="radio"] {
+input:is([type="radio"], [type="checkbox"]) {
   accent-color: var(--brass);
 }
 :is(button, input, summary):focus-visible {
@@ -106,6 +106,20 @@ input[type="radio"] {
 .controls > * + *,
 .controls .row {
   margin-top: 8px;
+}
+.controls .extras {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.controls .extras[hidden] {
+  display: none;
+}
+.controls .extras input {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  margin: 0;
 }
 .controls ul {
   list-style: none;

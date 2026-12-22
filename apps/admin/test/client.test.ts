@@ -26,6 +26,17 @@ describe("admin client", () => {
     expect(changes).toBeGreaterThan(0);
   });
 
+  it("switches the holiday decorations off and on", () => {
+    const { network, client } = setup("key");
+    expect(client.decorations).toBe(true);
+    for (const on of [false, true]) {
+      client.setDecorations(on);
+      network.advance(1);
+      network.advance(1);
+      expect(client.decorations).toBe(on);
+    }
+  });
+
   it("says when the key is wrong", () => {
     const { network, client } = setup("other");
     network.advance(1);

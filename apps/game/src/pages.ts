@@ -56,10 +56,13 @@ export const FLOOR_PAGES: readonly string[] = [
   ...new Set([...TILES.flat(), ...Object.values(FIGURE_PAGES).flat()]),
 ];
 
+/** One small page for each holiday, loaded only while its surprise is on the floor. */
+export const HOLIDAY_PAGE = "fest-";
+
 /** The pages to load at the start, from the names of the files. */
 export const atlasPages = (files: readonly string[]): string[] =>
   files
     .filter((file) => file.endsWith(".json"))
     .map((file) => file.slice(0, -".json".length))
-    .filter((page) => !FLOOR_PAGES.includes(page))
+    .filter((page) => !FLOOR_PAGES.includes(page) && !page.startsWith(HOLIDAY_PAGE))
     .sort();

@@ -1,6 +1,7 @@
 /** Reliable messages between the game server and its peers, sent as JSON text. */
 import { isHeroClass, type HeroClassValue } from "./classes";
 import { isColor } from "./colors";
+import { isHoliday, type Holiday } from "./holidays";
 import { PROTOCOL_VERSION } from "./version";
 
 export const MAX_NAME_LENGTH = 16;
@@ -41,6 +42,8 @@ export interface FloorState {
   gold: number;
   /** The server tick at which the camp ends in which everybody picks a boon; 0: no camp. */
   camp: number;
+  /** Whose surprise is on it; "": nobody's, or the lead has switched them off. */
+  holiday: Holiday | "";
 }
 
 /** "over": the run is won or lost, see `summary`; the lead can start a new one. */
@@ -63,7 +66,9 @@ export type AdminMessage =
   | { type: "auth"; key: string }
   | { type: "admin"; command: AdminCommand; slot?: number }
   /** What the party gets for beating the last boss; empty: the default. */
-  | { type: "reward"; text: string };
+  | { type: "reward"; text: string }
+  /** Whether floors have holiday surprises. */
+  | { type: "decorations"; on: boolean };
 
 /** Why a player gets no hero, or loses it. */
 export const REFUSALS = ["full", "outdated", "locked", "removed", "ended"] as const;
@@ -149,7 +154,7 @@ export type ServerMessage =
   /** Only to the admin controls: the reward as it is set. */
   | { type: "reward"; text: string }
   /** Sent to everyone on joining and on every change. */
-  | { type: "state"; phase: Phase; locked: boolean }
+  | { type: "state"; phase: Phase; locked: boolean; decorations: boolean }
   /**
    * full: all 10 hero slots are taken. outdated: reload for the current protocol version.
    * locked, removed, ended: by the team lead.
@@ -321,6 +326,9 @@ export function decodeAdminMessage(text: string): AdminMessage | undefined {
   if (m?.type === "reward" && typeof m.text === "string") {
     return { type: "reward", text: cleanReward(m.text) };
   }
+  if (m?.type === "decorations" && typeof m.on === "boolean") {
+    return { type: "decorations", on: m.on };
+  }
   const command = ADMIN_COMMANDS.find((c) => c === m?.command);
   if (m?.type !== "admin" || !command) return undefined;
   if (command !== "remove") return { type: "admin", command };
@@ -345,11 +353,12 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "timeLeft", seconds: seconds as number };
   }
   if (m.type === "floor") {
-    const { seed, level, open, broken, traps, drops, gold, camp } = m;
+    const { seed, level, open, broken, traps, drops, gold, camp, holiday } = m;
     if (!Number.isInteger(seed) || !ints(open) || !ints(broken)) return undefined;
     if (!Number.isInteger(level) || (level as number) < 0) return undefined;
     if (!rows(traps, 2) || !rows(drops, 6)) return undefined;
     if (![gold, camp].every(Number.isInteger)) return undefined;
+    if (holiday !== "" && !isHoliday(holiday)) return undefined;
     return {
       type: "floor",
       seed: seed as number,
@@ -360,6 +369,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       drops: drops as DropRow[],
       gold: gold as number,
       camp: camp as number,
+      holiday,
     };
   }
   if (m.type === "explored") {
@@ -415,11 +425,12 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       type: "hall";
     } & HallState;
   }
-  if (m.type === "state" && typeof m.locked === "boolean") {
+  const { locked, decorations } = m;
+  if (m.type === "state" && typeof locked === "boolean" && typeof decorations === "boolean") {
     const phase = (["lobby", "running", "paused", "over", "ended"] as const).find(
       (p) => p === m.phase,
     );
-    return phase ? { type: "state", phase, locked: m.locked } : undefined;
+    return phase ? { type: "state", phase, locked, decorations } : undefined;
   }
   if (
     m.type === "welcome" &&

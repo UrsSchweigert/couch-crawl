@@ -12,6 +12,7 @@ import { iconImage } from "../effectsIcons";
 import { SPRITES } from "../effectsParticles";
 import { CELL, TEXTURE, makeTexture } from "../effectsTexture";
 import { ICONS } from "../hudState";
+import { HOLIDAY_PAGE } from "../pages";
 import { colorName, cssColor } from "../playerColors";
 import { music, recorded, synthesised } from "./audio";
 import { el } from "./dom";
@@ -39,6 +40,10 @@ const PLACE_NAMES: Readonly<Record<string, string>> = {
   ice: "Ice house",
   final: "Last hall",
 };
+const placeName = (page: string): string =>
+  page.startsWith(HOLIDAY_PAGE)
+    ? `Holiday: ${page.slice(HOLIDAY_PAGE.length)}`
+    : (PLACE_NAMES[page] ?? page);
 
 const main = document.querySelector("main")!;
 const nav = document.querySelector("nav")!;
@@ -74,7 +79,7 @@ function placeCard({ page, pieces }: Place): HTMLElement {
   return el(
     "article",
     {},
-    el("h3", { textContent: PLACE_NAMES[page] ?? page }),
+    el("h3", { textContent: placeName(page) }),
     el(
       "div",
       { className: "pieces" },

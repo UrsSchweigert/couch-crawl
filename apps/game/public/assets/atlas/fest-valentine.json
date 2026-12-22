@@ -1,0 +1,42 @@
+{
+  "frames": {
+    "valentinex": {
+      "frame": {
+        "h": 105,
+        "w": 66,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 66,
+        "x": 266,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "valentiney": {
+      "frame": {
+        "h": 102,
+        "w": 66,
+        "x": 72,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 102,
+        "w": 66,
+        "x": 307,
+        "y": 274
+      },
+      "trimmed": true
+    }
+  }
+}

@@ -192,7 +192,7 @@ describe("team lead states", () => {
       dodgeHeld: false,
       invulnTicks: 0,
     };
-    tell({ type: "state", phase: "paused", locked: false });
+    tell({ type: "state", phase: "paused", locked: false, decorations: true });
     client.sendInput({ stickX: 1, stickY: 0, buttons: 0 });
     expect(client.own!.x).toBe(100);
     tell({ type: "removed" });
@@ -257,8 +257,8 @@ describe("dodge prediction", () => {
       dodgeHeld: false,
       invulnTicks: 0,
     };
-    tell({ type: "state", phase: "paused", locked: false });
-    tell({ type: "state", phase: "running", locked: false });
+    tell({ type: "state", phase: "paused", locked: false, decorations: true });
+    tell({ type: "state", phase: "running", locked: false, decorations: true });
     client.sendInput({ stickX: 0, stickY: 0, buttons: 0 });
     expect(client.own.x).toBe(100);
   });
