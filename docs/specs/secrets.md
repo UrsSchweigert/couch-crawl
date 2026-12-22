@@ -1,0 +1,123 @@
+# Floor secrets (M1-20, issue #43)
+
+Every floor from 1 to 9 hides one secret. You notice a draught, a chalk mark or a ring of odd stones, work it out together in under a minute, and the whole party sees the next boss get smaller: "Secret found! Old Clapper is now 3 times as tough, the Lantern King 9 times." Nobody ever needs a secret to go on.
+
+Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where they differ (boss health, the King's window), this spec wins.
+
+## Boss toughness
+
+"Tough" is health only (owner's default). Damage, attacks, speed and called fiends stay as in `run.md`.
+
+`health = base x (1 + 0.7 x (N - 1)) x tough`, bases 2600 / 4000 / 6200 / 5200.
+
+| Secrets found in the boss's place | 0 | 1 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| `tough`, bosses of floors 3, 6, 9 | 4 | 3 | 2 | 1 |
+
+| Secrets found in the run | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `tough`, the Lantern King | 10 | 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 |
+| His shield stays down, s | 66 | 60 | 54 | 48 | 42 | 36 | 30 | 24 | 18 | 12 |
+
+- **The window grows with him:** `window = 720 + 360 x (tough - 1)` ticks. With 12 s a 10x King needs about 100 puzzle rounds; with this, about 18. A window still takes at most a third of his health.
+- A secret found while a boss is awake counts at once: maximum health, health and the King's `least` shrink by the same share. The window length is fixed when a puzzle is solved.
+- A secret found after its place's boss has fallen still counts for the King. Unsolved ones can be fetched later: the stairs go both ways.
+
+## Which secret, and where
+
+- **One per floor 1 to 9.** Each place gets three different kinds of the four, in an order shuffled by the run seed (`floor seed - level`, as for the King's puzzle). Floors 0 and 10 have none.
+- Placed by `generateFloor` with its **own** generator (`floor seed ^ SECRET_SALT`), after everything else, so the rest of the floor does not change.
+- The **secret chamber** is a chamber that is not the start, the goal, the arena or next to the start, preferably off the shortest way to the goal, else any eligible one. Its furnishings, barrels and trap are removed; its pack stays.
+- Every floor seed must yield a secret. Where the chosen kind finds no place (barrels), it becomes Counting stones.
+
+| Kind | What is there | How it is solved | Line on screen |
+| --- | --- | --- | --- |
+| 1 Hollow wall | A corner of the chamber walled off (4 x 4 cells inside); 2 cells of that wall are paler brick, with dust trickling from them. A chest stands behind | A hero stands within 30 of the middle of the pale part for 90 ticks: it falls in. Then a hero walks to the chest (within 30) | "This wall sounds hollow. Lean on it" |
+| 2 Counting stones | 4 round stones (radius 24) near the chamber's corners, carved with 1 to 4 dots, the numbers shuffled | Stand 30 ticks on each in the order of the dots. A wrong one takes one step back, once per step onto it | "Step on the stones: one dot first" |
+| 3 Three lamps | 3 cold lamps in three corners | Touch (within 30) lights a lamp for 480 ticks; all three lit at once. Alone: about 4 s of walking | "Light all three lamps before the first goes out" |
+| 4 Chalk barrels | 3 barrels with a chalk lantern on them: one in the secret chamber, two in chambers at most 3 doorways from it | Break all three, with any attack. No loot, no time limit | "Chalk barrels: 1 of 3" |
+
+- Downed and away heroes do not count for standing, leaning or touching. Every class can do every kind.
+- Solved: the floor's bit is set in `found`, for good. There is no other loot.
+- Leaving a floor resets an unsolved secret, chalk barrels included (a cleared floor otherwise shows all barrels broken). A solved one is shown solved (wall open, lamps lit, barrels broken).
+- A new run (restart) sets `found` to 0.
+
+## Hints (never required, never a gate)
+
+| When | What the players get |
+| --- | --- |
+| Arriving on a floor | "Something is hidden on this floor" for 4 s |
+| A hero within 200 of the secret chamber's middle | A soft chime (once per player per floor) and drifting motes over its objects |
+| A hero within 120 of one of its objects | The kind's line, on that player's screen |
+| The chamber has been seen, or 14400 ticks (4 min) on the floor | A "?" at the chamber on everybody's minimap, until solved |
+
+## What the party sees
+
+- **HUD**, under the gold: "Secrets 1 of 3 · Old Clapper x3 · King x9". After a boss has fallen its part goes. On floor 10: "Secrets 5 of 9 · King x5".
+- **Found:** a gold banner for 3 s for everybody, with the new numbers, and a tick in the HUD.
+- **Before the boss:** while it sleeps and a hero is in the arena (on floor 10: from arrival until he wakes), a panel at the top: "2 of 3 secrets found here. Mother Morel is 2 times as tough. Missed ones can still be fetched." It never pauses or blocks anything.
+- **Boss bar:** the name carries the factor ("Old Clapper x3"). The end screen shows "Secrets found: 7 of 9".
+- **Ten heroes:** one secret per floor, objects lie flat or stand in corners, gold and white only (no warning red, no healing green), and lines are shown only to those close by.
+- **Network delay:** the server decides everything. Timers (30 ticks and more) are longer than a round trip. The hollow wall only ever opens, so a late client is held back briefly and never put inside a wall. Lamps are sent as end ticks, so a countdown does not drift.
+
+## Data
+
+| Where | Fields |
+| --- | --- |
+| Room | `secret?: { kind, chamber: Point, spots: Point[], order: number[], cells: number[], containers: number[] }` (spots: stones, lamps, chest or lean spot; cells: the pale wall) |
+| World | `found` (9 bits, bit `level - 1`), `secret: { open, lean, step, stands[slot] { spot, ticks }, lit[3], ticks }` for the floor (`ticks`: time on it) |
+| Boss | `tough` (the factor its health is made for) |
+| `floor` message | `found`, `secretOpen`, `secretStep`, `secretLit` (end ticks), `secretHint` (the 4 minutes are up); chalk barrels use `broken` |
+| `summary` message | `secrets` (0 to 9) |
+| Unchanged | snapshot, inputs, admin messages |
+
+- The protocol version goes to 21, and the decoder checks the new fields. `hashWorld` includes all of the above.
+- Opening the wall (`openSecret(room)`, shared by server and client) gives the room **new** `walls` and `solid` arrays, so hero ways, minimap and prediction notice it.
+- `toughOf(world)` is the only place that turns `found` into a factor.
+- Client only: chime, motes and lines, from the generated room and hero positions.
+
+## Bots
+
+- Balance runs set `found` directly: `runs.ts --secrets none|some|all` (0, one per place on floors 1, 4 and 7, all nine). Add `two` (floors 1, 2, 4, 5, 7, 8).
+- `--secrets seek`: `secretErrand(world, hero)` in `tools/playtest/bots.ts`, beside `errand`: the lean spot then the chest; the next stone (first hero only); one lamp each for up to three heroes (one hero takes them in turn); the nearest chalk barrel. `FloorPlan` goes there once the floor's packs are done. They know where it is, so their times are a lower bound.
+- `bossWorld(level, players, seed, puzzle, found)` for tests. The floor time limit of the playtests goes from 40 to 60 minutes.
+- Dev server: `&secrets=0` to `9` sets how many count as found (lowest floors first).
+
+## Run length (estimate, not measured)
+
+Base: 85 min median for six casual bots. Assumed boss fights today: 1.5, 1.7, 2.0 and 3.5 min (measure these first); about 1 min to fetch each secret.
+
+| Found | None | 1 per place | 2 per place | All 9 |
+| --- | --- | --- | --- | --- |
+| Boss / King factor | 4 / 10 | 3 / 7 | 2 / 4 | 1 / 1 |
+| King fight, min | 22 | 16 | 10 | 3.5 |
+| Run, min (bots) | 119 | 111 | 103 | 94 |
+
+- **This passes the 90-minute target in every case.** People will be slower still. A 10x King fight is long, repeats one puzzle about 18 times, and longer fights mean more wipes.
+- The owner's factors are built as asked, on today's bases. If play is too long, the lever that keeps them is the four base healths (at 60%: about 105 min with none, 88 plus fetching with all). Note this in `ops/QUESTIONS.md` with the measured times.
+- Balance aim: with all nine found the bosses are as today, and six casual bots win 50 to 70% of runs. No win rate is promised for none found.
+
+## Build order
+
+1. Measure today's four boss fight times with bots (6 heroes, 10 seeds); correct the table above.
+2. `found`, `toughOf`, boss health, King window; `bossWorld` takes `found` and the existing boss tests use all nine; `--secrets none|some|all`.
+3. Protocol 21, `summary`, HUD line, boss panel and bar. The factors are now visible and testable in play (with `&secrets=`).
+4. Placement and Counting stones: room, world state, stepping, floor message, client objects, hints.
+5. Three lamps, then Chalk barrels (containers flagged, no loot, restored on return).
+6. Hollow wall (changes collision: walls copy, prediction, redraw).
+7. Minimap "?", chime and motes; `seek` bots; full runs for all cases; update `run.md`, the balance report and the questions.
+
+Until step 6 a place with a Hollow wall uses Counting stones instead.
+
+## Acceptance criteria (headless)
+
+1. Over 200 run seeds: floors 1 to 9 each have one secret, floors 0 and 10 none; a place never repeats a kind (from step 6); same seed, same secret; walls, packs, doors and containers outside the secret chamber and the chalk barrels are as without secrets.
+2. Every secret is reachable on foot; the hollow corner cuts off no door, stairs or pack spot; its chest is unreachable until the wall is open.
+3. Each kind is solved with 1 hero and with 10, and each class can solve it. Stones: a wrong one steps back once. Lamps: two lit and one out does not solve. Downed and away heroes count for nothing.
+4. Boss health matches `base x factor(N) x tough` for found 0 to 3 (King 0 to 9) and N = 1 to 10. Finding one during a fight keeps the health share and shrinks `least`.
+5. The King's window has the ticks of the table; one window never takes more than a third; bots still beat each puzzle with all nine found.
+6. `found` survives stairs both ways and is 0 after a restart; an unsolved secret is fresh on return; a solved one stays open and gives no second count.
+7. The stairs and every boss work with `found = 0`.
+8. Encode and decode round-trip the new fields; bad values are refused; a late joiner gets `found` and the open wall; a predicted hero walks through the opening like the server's.
+9. Same seed and inputs give the same `hashWorld`; 10 heroes and 100 enemies still step below 4 ms; the floor message of an idle secret does not change from tick to tick.
+10. `seek` bots solve the secrets of 9 floors in at least 9 of 10 seeds, with 1, 6 and 10 heroes.
