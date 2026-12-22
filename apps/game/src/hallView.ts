@@ -125,8 +125,12 @@ export class HallRenderer {
   }
 
   private bowl(index: number, at: Point, burning: boolean): void {
-    this.image(this.bowls, index, at)
-      .setTexture(PAGE, burning ? "finalBrazierLit" : "finalBrazierUnlit")
+    fit(
+      this.image(this.bowls, index, at).setTexture(
+        PAGE,
+        burning ? "finalBrazierLit" : "finalBrazierUnlit",
+      ),
+    )
       .setDepth(at.x + at.y)
       .setLighting(this.lit() && !burning);
   }

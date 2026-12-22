@@ -1,296 +1,438 @@
-"""The Warrior: barrel-chested, pot helm with a comb, layered shoulder plates, fur collar,
-round shield, broad sword, cloak. An original design. Built from parts on joints of our own and
-moved by the formulas below (D18: the hero's motion is written in code). Cloth is rendered a
-second time by itself, in white, and tinted with the player's colour in the game."""
+"""The Warrior: a broad man in worn plate over mail. An open helm with cheek plates, a brass brow
+band and a horsehair comb, beard, fur collar, layered shoulder plates, round shield, broad sword,
+long cloak. An original design, sculpted and moved by sculpt.py. Comb, surcoat, shoulder cloth,
+shield and cloak are rendered a second time by themselves, in white, and tinted in the game."""
 
-from mathutils import Quaternion
+include("sculpt.py")
 
-STEEL, BRASS, LEATHER, DARK = (0.23, 0.245, 0.28), (0.45, 0.26, 0.06), (0.20, 0.105, 0.05), (0.05, 0.045, 0.05)
-UNDER = (0.10, 0.09, 0.09)
-# Grey on the figure, so that no white fringe shows round the tinted cloth; white by itself.
-CLOTH_GREY, CLOTH_WHITE = (0.30, 0.30, 0.30), (0.72, 0.72, 0.72)
+STEEL, DARK_STEEL, GOLD = (0.42, 0.44, 0.49), (0.27, 0.28, 0.31), (0.66, 0.40, 0.12)
+LEATHER, DARK_LEATHER, PADDING = (0.20, 0.095, 0.042), (0.095, 0.05, 0.028), (0.075, 0.062, 0.055)
+SKIN, BEARD, FUR = (0.56, 0.30, 0.20), (0.20, 0.075, 0.028), (0.23, 0.145, 0.085)
+BLADE_STEEL, WOOD = (0.82, 0.85, 0.90), (0.30, 0.16, 0.07)
 
-METAL = painted("metal", 26, (1, 1, 0.25), 0.6, 1.25, 2.2, 0.3, 0.55, rim=0.55)
-CLOTH = painted("cloth", 60, None, 0.85, 1.12, 1.3, 0.65, rim=0.25)
-HIDE = painted("hide", 22, None, 0.65, 1.25, 1.5, 0.45, rim=0.3)
-
-SHOULDER, ELBOW, WRIST = 0.24, 0.50, 0.80
+HERO = Build(shoulder=0.232, hip=0.112, chest=(0.195, 0.135), waist=(0.155, 0.112), pelvis=0.165, limb=1.14, neck=0.062, size=0.94, bright=1.38)
 
 
-def cloth(o):
-    o.data.materials.clear()
-    o.data.materials.append(CLOTH)
-    o["cloth"] = True
-    return o
-
-
-def build(root):
-    rest, j = {}, {}
-    rest[root] = Vector()
-
-    def joint(name, at, parent):
-        j[name] = pivot(at, parent, rest)
-        return j[name]
-
-    def put(name, *made):
-        hang(j[name], rest, *made)
-
-    joint("hips", (0, 0, 0.58), root)
-    joint("chest", (0, 0, 0.70), j["hips"])
-    joint("head", (0, 0, 1.20), j["chest"])
-    for s, k in (("l", 1), ("r", -1)):
-        joint("upper." + s, (k * SHOULDER, 0, 1.11), j["chest"])
-        joint("lower." + s, (k * ELBOW, 0, 1.11), j["upper." + s])
-        joint("hand." + s, (k * WRIST, 0, 1.10), j["lower." + s])
-        joint("thigh." + s, (k * 0.16, 0, 0.56), j["hips"])
-        joint("shin." + s, (k * 0.17, 0, 0.31), j["thigh." + s])
-
-    put("hips",
-        loft([(0.40, 0, 0, 0.20, 0.15), (0.50, 0, 0, 0.27, 0.20), (0.62, 0, 0, 0.28, 0.21)], LEATHER, HIDE),
-        loft([(0.60, 0, 0, 0.295, 0.225), (0.68, 0, 0, 0.295, 0.225)], LEATHER, HIDE, pw=2.4),
-        slab((0.13, 0.05, 0.12), (0, -0.235, 0.64), BRASS, METAL, r=0.02),
-        cloth(slab((0.30, 0.04, 0.34), (0, -0.23, 0.45), CLOTH_GREY, CLOTH, rot=(-0.10, 0, 0), r=0.015)),
-        cloth(slab((0.28, 0.035, 0.30), (0, 0.215, 0.48), CLOTH_GREY, CLOTH, rot=(0.12, 0, 0), r=0.015)),
-        slab((0.05, 0.24, 0.22), (0.29, 0, 0.53), STEEL, METAL, 3, (0, -0.25, 0)),
-        slab((0.05, 0.24, 0.22), (-0.29, 0, 0.53), STEEL, METAL, 4, (0, 0.25, 0)),
-        slab((0.12, 0.10, 0.13), (0.22, -0.17, 0.57), LEATHER, HIDE, 6))
-    put("chest",
-        loft([(0.66, 0, 0, 0.27, 0.20), (0.78, 0, -0.01, 0.33, 0.25), (0.95, 0, -0.02, 0.37, 0.28),
-              (1.10, 0, 0, 0.33, 0.24), (1.20, 0, 0, 0.18, 0.16)], STEEL, METAL, pw=2.3),
-        loft([(0.72, 0, -0.01, 0.315, 0.245), (0.77, 0, -0.01, 0.335, 0.26)], BRASS, METAL, pw=2.3),
-        # surcoat over the breast plate: the player's colour, seen from the front
-        cloth(slab((0.30, 0.055, 0.36), (0, -0.275, 0.92), CLOTH_GREY, CLOTH, rot=(0.05, 0, 0), r=0.02)),
-        slab((0.33, 0.06, 0.05), (0, -0.28, 0.75), LEATHER, HIDE, 7, r=0.015))
-    fur = random.Random(5)
+def plume(f):
+    """The comb: horsehair standing in a crest from the brow over the crown and down behind."""
+    r = np.random.default_rng(4)
+    roots, ways, tail = [], [], []
+    for i in range(420):
+        a = r.uniform(-0.95, 1.45)
+        out = np.array([r.normal(0, 0.16), math.sin(a) + 0.35, math.cos(a)])
+        roots.append((r.normal(0, 0.008), 0.005 + 0.150 * math.sin(a), 1.650 + 0.150 * math.cos(a)))
+        ways.append(out)
+    f.strands(roots, ways, 0.125, 0.0105, CLOTH_GREY, DYED, "head", True, bend=(0, 0.45, -0.25), seed=5)
     for i in range(110):
-        a = fur.uniform(0, 2 * math.pi)
-        k = fur.uniform(0.75, 1)
-        p = Vector((0.25 * k * math.cos(a), 0.20 * k * math.sin(a), 1.17 + fur.uniform(-0.03, 0.04)))
-        way = Vector((math.cos(a), math.sin(a), -0.6 + fur.uniform(-0.3, 0.5))).normalized() * 0.13 * fur.uniform(0.7, 1.2)
-        put("chest", spike(p, p + way, 0.035, jit(fur, (0.30, 0.20, 0.12), 0.7, 1.25), HIDE, i, seg=6))
-
-    put("head",
-        loft([(1.20, 0, -0.02, 0.20, 0.20), (1.30, 0, -0.02, 0.235, 0.245), (1.48, 0, -0.01, 0.235, 0.25),
-              (1.60, 0, 0, 0.19, 0.20), (1.67, 0, 0, 0.09, 0.10)], STEEL, METAL, seed=3),
-        loft([(1.435, 0, -0.01, 0.25, 0.265), (1.485, 0, -0.01, 0.25, 0.265)], BRASS, METAL),
-        slab((0.045, 0.03, 0.20), (0, -0.265, 1.36), BRASS, METAL, 3, r=0.012),
-        slab((0.30, 0.04, 0.05), (0, -0.245, 1.405), DARK, HIDE, 3, r=0.01, chip=0),
-        ball(0.022, (-0.075, -0.268, 1.405), (1, 0.85, 0.5), emit=1.2),
-        ball(0.022, (0.075, -0.268, 1.405), (1, 0.85, 0.5), emit=1.2))
-    for i in range(7):
-        a = -0.9 + i * 0.33
-        put("head", cloth(slab((0.09, 0.13, 0.19), (0, 0.26 * math.sin(a), 1.45 + 0.28 * math.cos(a)),
-                                CLOTH_GREY, CLOTH, i, (-a, 0, 0), r=0.025)))
-
-    for s, k in (("l", 1), ("r", -1)):
-        put("upper." + s, loft([(k * 0.20, 0, 1.11, 0.10, 0.10), (k * 0.50, 0, 1.11, 0.09, 0.09)], UNDER, HIDE, "x"))
-        for i, (x, r_) in enumerate(((0.42, 0.125), (0.345, 0.16), (0.25, 0.195))):
-            put("upper." + s, loft([(k * (x - 0.09), 0, 1.13, r_ * 0.75, r_ * 0.75), (k * (x - 0.03), 0, 1.13, r_ * 1.02, r_),
-                                    (k * (x + 0.06), 0, 1.13, r_, r_)], STEEL, METAL, "x", seed=i))
-        # a shoulder cap in the player's colour: the part seen from above
-        put("upper." + s, cloth(loft([(k * 0.17, 0, 1.235, 0.15, 0.09), (k * 0.27, 0, 1.25, 0.175, 0.11),
-                                       (k * 0.33, 0, 1.235, 0.13, 0.08)], CLOTH_GREY, CLOTH, "x")),
-            loft([(k * 0.285, 0, 1.13, 0.205, 0.205), (k * 0.32, 0, 1.13, 0.207, 0.207)], BRASS, METAL, "x"))
-        put("lower." + s, loft([(k * 0.46, 0, 1.11, 0.085, 0.085), (k * 0.53, 0, 1.11, 0.11, 0.11),
-                                (k * 0.70, 0, 1.11, 0.085, 0.085), (k * 0.745, 0, 1.11, 0.12, 0.12)], STEEL, METAL, "x"))
-        put("hand." + s, orb(0.095, (k * 0.82, 0, 1.10), LEATHER, HIDE, (1.1, 0.95, 0.9)))
-        put("thigh." + s, loft([(0.60, k * 0.15, 0, 0.13, 0.14), (0.29, k * 0.17, 0, 0.105, 0.11)], UNDER, HIDE))
-        put("shin." + s,
-            loft([(0.33, k * 0.17, 0, 0.11, 0.12), (0.25, k * 0.17, -0.01, 0.13, 0.14), (0.13, k * 0.17, 0.01, 0.105, 0.11)],
-                 STEEL, METAL),
-            orb(0.075, (k * 0.17, -0.10, 0.29), BRASS, METAL, (1, 0.7, 1)),
-            loft([(0.10, 0.06, k * 0.17, 0.07, 0.11), (0.0, 0.075, k * 0.17, 0.08, 0.125), (-0.16, 0.06, k * 0.17, 0.062, 0.13),
-                  (-0.25, 0.045, k * 0.17, 0.035, 0.08)], LEATHER, HIDE, "y"))
-
-    # The sword lies along -Y from the grip.
-    x, z = -0.88, 1.08
-    put("hand.r",
-        slab((0.045, 0.74, 0.17), (x, -0.53, z), (0.46, 0.50, 0.56), METAL, 9, r=0.018),
-        slab((0.08, 0.08, 0.36), (x, -0.14, z), BRASS, METAL, 5, r=0.025),
-        dress(rod((x, 0.13, z), (x, -0.12, z), 0.038, LEATHER), HIDE, LEATHER),
-        orb(0.06, (x, 0.15, z), BRASS, METAL))
-    # The shield lies flat on the back of the left hand, its face towards +Z.
-    sx, up = 0.88, 1.13
-    put("hand.l",
-        cloth(loft([(up, sx, 0, 0.34, 0.34), (up + 0.05, sx, 0, 0.33, 0.33), (up + 0.085, sx, 0, 0.20, 0.20)],
-                    CLOTH_GREY, CLOTH, seg=36)),
-        dress(ring((sx, 0, up + 0.02), 0.34, 0.038, STEEL, rot=(0, 0, 0)), METAL, STEEL),
-        loft([(up + 0.05, sx, 0, 0.14, 0.14), (up + 0.13, sx, 0, 0.12, 0.12), (up + 0.17, sx, 0, 0.04, 0.04)], BRASS, METAL))
-    for i in range(8):
-        a = i * math.pi / 4
-        put("hand.l", orb(0.028, (sx + 0.335 * math.cos(a), 0.335 * math.sin(a), up + 0.05), BRASS, METAL))
-
-    # The cloak: a sheet hung from the shoulders, shaped anew for every frame.
-    bm = bmesh.new()
-    rows = [[bm.verts.new((0, 0, 0)) for _ in range(17)] for _ in range(13)]
-    for a, b in zip(rows, rows[1:]):
-        for i in range(16):
-            bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
-    cloak = _finish(bm, "cloak", CLOTH, (0, 0, 0), (0, 0, 0), None, True)
-    m = cloak.modifiers.new("t", "SOLIDIFY")
-    m.thickness = 0.025
-    dress(cloak, CLOTH, CLOTH_GREY, 8)["cloth"] = True
-    put("chest", cloak)
-    return j, rest, cloak
+        a = r.uniform(1.0, 1.6)
+        roots[i] = (r.normal(0, 0.012), 0.005 + 0.150 * math.sin(a), 1.650 + 0.150 * math.cos(a))
+        tail.append((r.normal(0, 0.10), 1.0, -0.15))
+    f.strands(roots[:110], tail, 0.17, 0.011, CLOTH_GREY, DYED, "head", True, bend=(0, 0.1, -0.55), seed=6)
+    f.sculpt(lambda p: np.maximum(np.abs(np.hypot(p[1] - 0.005, p[2] - 1.650) - 0.146) - 0.014,
+                                  np.maximum(np.abs(p[0]) - 0.012, -(p[2] - 1.62) - 1.2 * np.maximum(0, p[1]))),
+             (0, -0.18, 1.55), (0.03, 0.19, 1.84), GOLD, GILT, "head", voxel=0.005)
 
 
-def shape_cloak(cloak, lift, wave, turn, tilt=0.0, floor=0.05):
-    """`lift` 0 hangs down, 1 flies out behind; `wave` ripples it. `tilt` is the body's lean: the
-    lower cloth turns part of the way back, so that it drapes over the back, and below `floor` it
-    lies out on the ground."""
-    shoulder = Vector((0, 0.21, 1.16))
-    for j in range(13):
-        v = j / 12
-        upright = turned(x=-0.4 * tilt * v)
-        wide = 0.27 + 0.16 * v
-        for i in range(17):
-            u = (i - 8) / 8
-            ripple = wave * v * math.sin(turn - v * 4 + u * 2.2)
-            y = 0.22 + 0.15 * v + 0.06 * (1 - u * u) + 0.03 * v * math.sin(u * 11) + lift * 0.55 * v * v + ripple * 0.09
-            z = 1.16 - 0.93 * v * (1 - 0.45 * lift * v) + ripple * 0.06
-            p = upright @ (Vector((wide * u, y, z)) - shoulder) + shoulder
-            if p.z < floor:
-                p.y += (floor - p.z) * 0.7
-                p.z = floor + 0.004 * j
-            cloak.data.vertices[j * 17 + i].co = p
-    cloak.data.update()
+def helm(f):
+    def shell(p, off):
+        d = ell(p, (0, 0.006, 1.640), (0.108 + off, 0.132 + off, 0.142 + off))
+        low = tube(p, (0, 0.006), 0.107 + off + 0.05 * step(1.60, 1.47, p[2]) * step(-0.02, 0.09, p[1]),
+                   0.131 + off + 0.05 * step(1.60, 1.47, p[2]) * step(-0.02, 0.09, p[1]))
+        d = np.where(p[2] < 1.640, low, d)
+        return d
+
+    def opening(p):
+        """Eyes and mouth free: a wide slot above a narrow one."""
+        eyes = brick(p, (0, -0.13, 1.606), (0.066, 0.10, 0.024), 0.018)
+        mouth = brick(p, (0, -0.13, 1.51), (0.030 + 0.12 * np.maximum(0, 1.53 - p[2]), 0.10, 0.10), 0.012)
+        return np.minimum(eyes, mouth)
+
+    def rim(p):
+        front = 1.468 + 0.035 * step(0.0, 0.10, p[1])
+        return front - p[2]
+
+    f.sculpt(lambda p: np.maximum.reduce([shell(p, 0.006), -shell(p, -0.007), rim(p), -opening(p)]),
+             (0, -0.17, 1.44), (0.19, 0.21, 1.80), STEEL, PLATE, "head", voxel=0.0052)
+    # a raised edge round the opening and the skirt, a band over the brow, a nose bar
+    f.sculpt(lambda p: np.maximum.reduce([shell(p, 0.012), -shell(p, 0.0), rim(p), -opening(p), np.minimum(opening(p) - 0.013, -rim(p) - 0.013)]),
+             (0, -0.18, 1.44), (0.20, 0.22, 1.68), GOLD, GILT, "head", voxel=0.0052)
+    f.sculpt(lambda p: np.maximum.reduce([shell(p, 0.013), -shell(p, 0.0), np.abs(p[2] - 1.652 - 0.018 * bump(p[0], 0.03) * (p[1] < 0)) - 0.013]),
+             (0, -0.18, 1.61), (0.15, 0.17, 1.70), GOLD, GILT, "head", voxel=0.0052)
+    f.sculpt(lambda p: joined(0.01, brick(p, (0, -0.143, 1.606), (0.0095 - 0.05 * (p[2] - 1.606), 0.009, 0.046), 0.004)),
+             (0, -0.17, 1.54), (0.03, -0.11, 1.67), GOLD, GILT, "head", voxel=0.004)
+    # rivets along the band and a round hinge on each cheek
+    r = [(0.123 * math.sin(a), 0.006 - 0.147 * math.cos(a), 1.652) for a in np.linspace(0.45, 2.9, 7)]
+    f.sculpt(lambda p: np.minimum.reduce([ell(p, c, (0.007,) * 3) for c in r] + [ell(p, (0.120, -0.045, 1.575), (0.008, 0.016, 0.016))]),
+             (0.01, -0.17, 1.55), (0.15, 0.17, 1.67), DARK_STEEL, PLATE, "head", voxel=0.004)
 
 
-# Directions of the figure's own space: it faces -Y, its right is -X.
-def way(x, y, z):
-    return Vector((x, y, z)).normalized()
+def beard(f):
+    def hair(p):
+        d = ell(p, (0, -0.062, 1.492), (0.064, 0.064, 0.052))
+        d = join(d, ell(p, (0, -0.088, 1.445), (0.040, 0.034, 0.052)), 0.03)
+        d = join(d, ell(p, (0.024, -0.1135, 1.546), (0.022, 0.010, 0.008), (0, 0.45, 0)), 0.008)
+        d = cut(d, -ell(p, (0, -0.125, 1.528), (0.019, 0.022, 0.0085)), 0.004)
+        return d + 0.0035 * np.sin(p[0] * 260 + 3 * np.sin(p[2] * 40)) * step(1.56, 1.50, p[2])
+    f.sculpt(hair, (0, -0.15, 1.37), (0.09, 0.02, 1.57), BEARD, LOCKS, "head", voxel=0.004)
 
 
-def level(degrees, z):
-    """A direction at an angle from straight ahead, growing from the figure's right to its left."""
-    a = math.radians(degrees)
-    return way(math.sin(a), -math.cos(a), z)
+def armour(f, b):
+    body = lambda p: torso(p, b)
+
+    def under(p):
+        """Padded coat and hose, all in one, wrinkled where it bends."""
+        q = in_arm(p, b)
+        a = arms(p, b) - 0.012 - crease(q[0], np.arctan2(q[1], q[2]), 0.008, 95) * bump(q[0] - UPPER_ARM, 0.10)
+        g = legs(p, b) - 0.010 - crease(p[2], np.arctan2(p[1], p[0] - b.hip), 0.010, 75) * (0.35 + bump(p[2] - Z_KNEE, 0.10))
+        return joined(0.03, body(p) - 0.010, a, g)
+    f.sculpt(under, (0, -0.2, 0.10), (0.74, 0.2, 1.50), PADDING, WEAVE, voxel=0.010)
+
+    # mail: sleeves to above the elbow and a skirt with a ragged fall
+    def sleeves(p):
+        q = in_arm(p, b)
+        return cut(joined(0.03, arms(p, b) - 0.020, body(p) - 0.018), np.maximum(q[0] - 0.225, 1.25 - p[2]))
+    f.sculpt(sleeves, (0, -0.2, 1.22), (0.50, 0.2, 1.52), DARK_STEEL, MAIL, voxel=0.0085)
+
+    def skirt(p):
+        fall = step(1.0, 0.68, p[2])
+        a = np.arctan2(p[1], p[0])
+        wave = 0.012 * fall * np.sin(a * 11 + 0.6)
+        d = np.abs(tube(p, (0, 0.012), 0.175 + 0.060 * fall + wave, 0.135 + 0.070 * fall + wave)) - 0.007
+        return np.maximum(d, between(p[2], 0.690 + 0.010 * np.sin(a * 22), 1.02))
+    f.sculpt(skirt, (0, -0.24, 0.66), (0.27, 0.26, 1.04), DARK_STEEL, MAIL, voxel=0.008)
+
+    # breast and back plate, with a keel, a rolled neck and arm holes
+    def plate(p, off):
+        keel = 0.016 * bump(p[0], 0.05) * (p[1] < 0) * step(1.42, 1.25, p[2])
+        return body(p) - off - keel - 0.004 * np.sin(np.clip((p[2] - 1.05) * 60, 0, 6.28)) * (p[2] < 1.155)
+
+    def limits(p):
+        hole = 0.088 - np.sqrt((p[0] - b.shoulder - 0.005) ** 2 + (p[1] * 0.9) ** 2 + (p[2] - Z_SHOULDER) ** 2)
+        neck_ = 0.085 - np.sqrt((p[0] / 1.2) ** 2 + (p[1] - 0.0) ** 2 + ((p[2] - 1.455) * 1.0) ** 2)
+        return np.maximum.reduce([1.035 - p[2], p[2] - 1.435, hole, neck_])
+    box_ = ((0, -0.26, 1.0), (0.30, 0.24, 1.47))
+    f.sculpt(lambda p: cut(plate(p, 0.030), limits(p), 0.006), *box_, STEEL, PLATE, "auto", voxel=0.0075)
+    f.sculpt(lambda p: np.maximum(plate(p, 0.038), np.maximum(limits(p), -limits(p) - 0.013)), *box_, GOLD, GILT, "auto", voxel=0.0065)
+
+    # surcoat over the breast plate, in the player's colour, edged with gold
+    def coat(p, off, wide):
+        d = plate(p, off) - 0.004 * np.sin(p[0] * 95 + 2.5 * np.sin(p[2] * 14)) * step(1.36, 1.1, p[2])
+        return np.maximum(d, np.maximum(between(p[2], 1.03, 1.345), np.maximum(p[0] - wide - 0.10 * np.maximum(0, p[2] - 1.12), p[1] + 0.02)))
+    f.sculpt(lambda p: coat(p, 0.041, 0.080), (0, -0.27, 1.0), (0.16, 0, 1.37), CLOTH_GREY, DYED, "auto", True, voxel=0.0065)
+    f.sculpt(lambda p: np.maximum(coat(p, 0.045, 0.092), 0.076 + 0.10 * np.maximum(0, p[2] - 1.12) - p[0]), (0, -0.27, 1.0), (0.16, 0, 1.37),
+             GOLD, WEAVE, "auto", voxel=0.0055)
+
+    # gorget
+    f.sculpt(lambda p: np.maximum(np.abs(tube(p, (0, 0.012), 0.080 + 0.55 * np.maximum(0, 1.455 - p[2]), 0.086 + 0.5 * np.maximum(0, 1.455 - p[2]))) - 0.007
+                                  - 0.004 * bump(p[2] - 1.480, 0.008), between(p[2], 1.40, 1.487)),
+             (0, -0.16, 1.38), (0.16, 0.18, 1.50), STEEL, PLATE, "chest", voxel=0.006)
+
+    # fauld: overlapping hoops from the waist down, then a plate over each thigh
+    def hoop(i):
+        top, low = 1.050 - 0.040 * i, 0.995 - 0.040 * i
+
+        def field(p):
+            t = np.clip((top - p[2]) / 0.055, 0, 1)
+            return np.maximum(np.abs(tube(p, (0, 0.010), 0.176 + 0.010 * i + 0.014 * t, 0.136 + 0.010 * i + 0.014 * t)) - 0.006,
+                              between(p[2], low, top))
+        return field
+    for i in range(3):
+        f.sculpt(hoop(i), (0, -0.21, 0.9), (0.24, 0.23, 1.07), STEEL, PLATE, "auto", voxel=0.0062)
+
+    def tasset(p, off):
+        x, z = (p[0] - 0.135) * 0.95, p[2] - 0.845
+        outline = np.maximum(np.abs(x) - 0.072 + 0.25 * np.maximum(0, -z), np.abs(z) - 0.090)
+        arc = -(0.168 + 0.035 * step(0.93, 0.75, p[2]) - 1.5 * (p[0] - 0.09) ** 2 - 2.0 * np.maximum(0, p[0] - 0.15) ** 1.5)
+        return np.maximum(np.abs(p[1] - arc) - 0.007 - off, outline), outline
+    f.sculpt(lambda p: tasset(p, 0)[0], (0.02, -0.26, 0.72), (0.26, 0.0, 0.96), STEEL, PLATE, "auto", voxel=0.0062)
+    f.sculpt(lambda p: np.maximum(tasset(p, 0.004)[0], -tasset(p, 0)[1] - 0.011), (0.02, -0.26, 0.72), (0.26, 0.0, 0.96), GOLD, GILT, "auto", voxel=0.0055)
+
+    # legs: thigh plate, knee with a wing, greave with a ridge, plated shoe
+    leg = lambda p: legs(p, b)
+    out_x = b.hip + 0.01
+
+    def cuisse(p):
+        return np.maximum(leg(p) - 0.022 - 0.006 * bump(p[2] - 0.545, 0.012), np.maximum(between(p[2], 0.530, 0.75), p[1] - 0.045))
+    f.sculpt(cuisse, (0.0, -0.17, 0.5), (0.27, 0.15, 0.78), STEEL, PLATE, "thigh", voxel=0.0075)
+    f.sculpt(lambda p: joined(0.012, np.maximum(ell(p, (out_x, -0.018, Z_KNEE + 0.004), (0.075, 0.080, 0.074)), p[1] - 0.02),
+                              np.maximum(ell(p, (out_x + 0.066, 0.005, Z_KNEE + 0.004), (0.016, 0.050, 0.050)), -0.2 + 0 * p[0]))
+             - 0.010 * bump(p[2] - Z_KNEE, 0.009) * (p[1] < 0),
+             (0, -0.13, 0.36), (0.25, 0.09, 0.56), STEEL, PLATE, "auto", voxel=0.0065)
+
+    def greave(p, off=0.018):
+        ridge = 0.012 * bump(p[0] - out_x, 0.022) * (p[1] < 0)
+        flare = 0.010 * bump(p[2] - 0.400, 0.014) + 0.008 * bump(p[2] - 0.13, 0.014)
+        return np.maximum(leg(p) - off - ridge - flare, between(p[2], 0.120, 0.405))
+    f.sculpt(greave, (0, -0.13, 0.1), (0.25, 0.14, 0.43), STEEL, PLATE, "shin", voxel=0.0068)
+    f.sculpt(lambda p: np.maximum(leg(p) - 0.024 - 0.0, np.minimum(np.abs(p[2] - 0.335), np.abs(p[2] - 0.205)) - 0.010),
+             (0, -0.13, 0.18), (0.25, 0.14, 0.37), LEATHER, HIDE, "shin", voxel=0.006)
+    f.sculpt(lambda p: feet(p, b, 1.0) - 0.012 - 0.005 * (((-p[1] * 26) % 1) ** 2) * step(0.02, -0.03, p[1]), (0, -0.23, 0), (0.25, 0.13, 0.17),
+             STEEL, PLATE, "auto", voxel=0.0062)
+    f.sculpt(lambda p: np.maximum(feet(p, b, 1.0) - 0.018, p[2] - 0.018), (0, -0.24, 0), (0.25, 0.14, 0.03), DARK_LEATHER, HIDE, "auto", voxel=0.0062)
+
+    # shoulders: a cap and three lames, brass at the edges, cloth hung from the cap's back
+    def pauldron(i, off, trim=False):
+        lo, hi = ((-0.085, 0.052), (0.020, 0.092), (0.062, 0.130), (0.100, 0.165))[i]
+        r_ = (0.126, 0.118, 0.109, 0.100)[i]
+
+        def field(p):
+            q = in_arm(p, b)
+            d = np.abs(ell(q, (0.020 + 0.022 * i, 0.0, -0.004), (0.150, r_, r_))) - 0.0065 - off
+            edge = np.maximum(between(q[0], lo + 0.0, hi - 0.12 * np.abs(q[1])), -q[2] - 0.045 + 0.35 * np.maximum(0, q[0]))
+            if trim:
+                d = np.maximum(d, (hi - 0.12 * np.abs(q[1]) - 0.013) - q[0])
+            return np.maximum(d, edge)
+        return field
+
+    def with_arm(share):
+        def weights(v):
+            w = np.zeros((len(v), len(JOINTS)), F)
+            for s, k in SIDES:
+                side = v[:, 0] * k > 0
+                w[side, INDEX["upper." + s]] = share
+                w[side, INDEX["chest"]] = 1 - share
+            return w
+        return weights
+    box_ = ((0.10, -0.15, 1.16), (0.48, 0.15, 1.55))
+    for i in range(4):
+        f.sculpt(pauldron(i, 0), *box_, STEEL, PLATE, with_arm((0.45, 0.62, 0.8, 0.95)[i]), voxel=0.0065)
+        f.sculpt(pauldron(i, 0.004, True), *box_, GOLD, GILT, with_arm((0.45, 0.62, 0.8, 0.95)[i]), voxel=0.0055)
+
+    def mantle(p):
+        q = in_arm(p, b)
+        d = np.abs(ell(q, (0.015, 0.0, 0.004), (0.156, 0.133, 0.128))) - 0.008 - 0.004 * np.sin(q[1] * 75)
+        return np.maximum(d, np.maximum(between(q[0], -0.10, 0.018 - 0.5 * np.abs(q[1])), -q[2] + 0.01))
+    f.sculpt(mantle, *box_, CLOTH_GREY, DYED, with_arm(0.45), True, voxel=0.0065)
+
+    # arms: plate above the elbow, elbow cop, vambrace, gauntlet with a flared cuff
+    arm = lambda p: arms(p, b)
+    along = lambda p: in_arm(p, b)
+    f.sculpt(lambda p: np.maximum(arm(p) - 0.020, between(along(p)[0], 0.155, 0.235)), (0.2, -0.12, 1.1), (0.6, 0.12, 1.4), STEEL, PLATE, "upper", voxel=0.0068)
+    f.sculpt(lambda p: np.minimum(ell(along(p), (UPPER_ARM, 0.012, 0), (0.056, 0.068, 0.064)), ell(along(p), (UPPER_ARM, 0.03, 0.055), (0.045, 0.050, 0.014)))
+             - 0.008 * bump(along(p)[0] - UPPER_ARM, 0.008), (0.3, -0.12, 1.05), (0.6, 0.12, 1.35), STEEL, PLATE, "auto", voxel=0.0062)
+
+    def vambrace(p, off=0.015):
+        u = along(p)[0]
+        return np.maximum(arm(p) - off - 0.007 * bump(u - 0.335, 0.010), between(u, 0.325, 0.50))
+    f.sculpt(vambrace, (0.4, -0.12, 0.95), (0.75, 0.12, 1.25), STEEL, PLATE, "lower", voxel=0.0062)
+
+    def cuff(p, off=0.0):
+        q = along(p)
+        return np.abs(np.hypot(q[1], q[2]) - 0.040 - 0.36 * np.maximum(0, 0.545 - q[0])) - 0.006 - off
+    f.sculpt(lambda p: np.maximum(cuff(p), between(along(p)[0], 0.455, 0.562)), (0.45, -0.12, 0.9), (0.8, 0.12, 1.2), STEEL, PLATE, "lower", voxel=0.0058)
+    f.sculpt(lambda p: np.maximum(cuff(p, 0.004), between(along(p)[0], 0.455, 0.468)), (0.45, -0.12, 0.9), (0.8, 0.12, 1.2), GOLD, GILT, "lower", voxel=0.0055)
+    f.sculpt(lambda p: fist(along(p), 1.2), (0.55, -0.12, 0.8), (0.85, 0.12, 1.1), LEATHER, HIDE, "hand", voxel=0.005)
+    f.sculpt(lambda p: np.maximum(fist(along(p), 1.2) - 0.008, 0.016 - along(p)[2]) - 0.003 * np.sin(along(p)[0] * 230), (0.55, -0.12, 0.8), (0.85, 0.12, 1.1),
+             STEEL, PLATE, "hand", voxel=0.005)
+
+    # belts, buckle, pouch, a strap over the chest
+    ring_ = lambda p, z, off: np.maximum(np.abs(tube(p, (0, 0.010), 0.192 + off, 0.168 + off)) - 0.009, np.abs(p[2] - z) - 0.022)
+    f.sculpt(lambda p: ring_(p, 1.052, 0.006), (0, -0.23, 1.0), (0.24, 0.23, 1.10), LEATHER, HIDE, "spine", voxel=0.006)
+    f.sculpt(lambda p: np.maximum(brick(p, (0, -0.182, 1.052), (0.040, 0.010, 0.033), 0.008), -brick(p, (0, -0.182, 1.052), (0.022, 0.05, 0.017), 0.006)),
+             (0, -0.22, 1.0), (0.06, -0.14, 1.1), GOLD, GILT, "spine", voxel=0.0045)
+    f.sculpt(lambda p: joined(0.004, brick(p, (-0.205, -0.075, 0.965), (0.030, 0.045, 0.045), 0.016, (0, 0, 0.35)),
+                              brick(p, (-0.215, -0.078, 0.988), (0.034, 0.050, 0.024), 0.012, (0, 0, 0.35))),
+             (-0.29, -0.16, 0.88), (-0.13, 0.03, 1.04), LEATHER, HIDE, "hips", voxel=0.005, both=False)
 
 
-# The blow, from the right hip's side all the way round to behind the left: a short pull-back,
-# four frames of strike, a held follow-through, two frames of recovery. Each is twist, lean, then
-# angle and height of the upper arm, the forearm and the sword, the sword's size and the stride.
+def collar(f):
+    r = np.random.default_rng(9)
+    roots, ways = [], []
+    for i in range(1500):
+        a, k = r.uniform(0, 2 * math.pi), r.uniform(0.0, 1.0)
+        front = max(0.0, -math.sin(a))
+        x, y = (0.105 + 0.110 * k) * math.cos(a), (0.100 + 0.045 * k) * math.sin(a) + 0.03
+        z = 1.462 - 0.050 * k - 0.05 * front ** 2
+        roots.append((x, y, z))
+        ways.append((math.cos(a) + r.normal(0, 0.3), math.sin(a) + r.normal(0, 0.3), 0.55 - 0.7 * k + r.normal(0, 0.25)))
+    colors = [(0.24, 0.150, 0.088), (0.13, 0.078, 0.045), (0.36, 0.245, 0.155)]
+    for i, c in enumerate(colors):
+        f.strands(roots[i::3], ways[i::3], 0.062, 0.0085, c, LOCKS, "chest", bend=(0, 0, -0.55), seed=i + 3, steps=4)
+    f.sculpt(lambda p: np.sqrt((np.hypot(p[0] / 1.18, p[1] - 0.03) - 0.125) ** 2 + (p[2] - 1.425 + 0.05 * np.clip(-p[1] * 6, 0, 1)) ** 2) - 0.032,
+             (0, -0.18, 1.33), (0.22, 0.22, 1.48), (0.13, 0.078, 0.045), LOCKS, "chest", voxel=0.008)
+
+
+def sword(f):
+    """Along +Z from the grip, the flat towards +X; the edge lies in Y."""
+    rows, points, faces = [], [], []
+    for z, half, thick in [(0.055, 0.047, 0.0105), (0.30, 0.044, 0.010), (0.62, 0.040, 0.009), (0.82, 0.034, 0.008), (0.90, 0.020, 0.006), (0.945, 0.002, 0.002)]:
+        groove = 0.45 if z < 0.7 else 1.0
+        rows.append([(0, half), (thick * 0.75, half * 0.62), (thick, half * 0.30), (thick * groove, 0),
+                     (thick, -half * 0.30), (thick * 0.75, -half * 0.62), (0, -half), (-thick * 0.75, -half * 0.62), (-thick, -half * 0.30),
+                     (-thick * groove, 0), (-thick, half * 0.30), (-thick * 0.75, half * 0.62)])
+        points += [(x, y, z) for x, y in rows[-1]]
+    n = 12
+    faces = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(rows) - 1) for i in range(n)]
+    faces += [tuple(range(n))[::-1], tuple(range(len(points) - n, len(points)))]
+    f.mesh(np.array(points), faces, BLADE_STEEL, PLATE, "weapon", smooth=False)
+    f.sculpt(lambda p: joined(0.012, cap([p[0], np.abs(p[1]), p[2]], (0, 0, 0.048), (0, 0.085, 0.052), 0.015, 0.012),
+                              cap([p[0], np.abs(p[1]), p[2]], (0, 0.085, 0.052), (0, 0.118, 0.074), 0.012, 0.010),
+                              ell([p[0], np.abs(p[1]), p[2]], (0, 0.122, 0.079), (0.016,) * 3), ell(p, (0, 0, 0.050), (0.021, 0.034, 0.024))),
+             (-0.04, -0.15, 0), (0.04, 0.15, 0.11), GOLD, GILT, "weapon", voxel=0.0045, both=False)
+    f.lathe([(z, 0.0165 + 0.0022 * math.sin(z * 420)) for z in np.linspace(-0.085, 0.045, 40)], LEATHER, HIDE, "weapon", 16)
+    f.lathe([(-0.128, 0.001), (-0.126, 0.014), (-0.118, 0.024), (-0.105, 0.028), (-0.092, 0.024), (-0.084, 0.015), (-0.080, 0.001)], GOLD, GILT, "weapon", 20)
+
+
+def shield(f):
+    """Flat side at z = 0, the face bulging towards +Z; painted boards, steel rim, brass boss."""
+    r = 0.285
+    dome = lambda q: 0.070 * (1 - (q / r) ** 2)
+    f.lathe([(dome(q) + 0.004, q) for q in np.linspace(r - 0.02, 0.075, 12)], CLOTH_GREY, DYED, "shield", 72, cloth=True)
+    f.lathe([(-0.004, 0.02)] + [(dome(q) - 0.012, q) for q in np.linspace(0.03, r - 0.01, 8)], WOOD, TIMBER, "shield", 48)
+    f.lathe([(-0.016, r - 0.016), (-0.017, r + 0.004), (-0.004, r + 0.016), (0.012, r + 0.012), (0.018, r - 0.004), (0.022, r - 0.026), (0.012, r - 0.034)],
+            STEEL, PLATE, "shield", 72)
+    f.lathe([(0.060, 0.100), (0.071, 0.098), (0.074, 0.082), (0.080, 0.070), (0.104, 0.056), (0.122, 0.034), (0.132, 0.014), (0.150, 0.001)],
+            GOLD, GILT, "shield", 40)
+    # four steel straps from boss to rim, forked at the end, with rivets
+    points = []
+
+    def bands(p):
+        a = np.arctan2(p[1], p[0])
+        q = np.hypot(p[0], p[1])
+        a = (a + math.pi / 4) % (math.pi / 2) - math.pi / 4
+        x, y = q * np.cos(a), np.abs(q * np.sin(a))
+        z = p[2] - 0.070 * (1 - (q / r) ** 2)
+        flare = 0.013 + 0.03 * step(0.17, 0.255, x)
+        body_ = np.maximum(np.maximum(y - flare, 0.004 + 0.022 * step(0.19, 0.26, x) - 0.013 - y), np.maximum(np.abs(z - 0.004) - 0.008, between(x, 0.09, r - 0.012)))
+        nail = np.sqrt((x - 0.155) ** 2 + y ** 2 + (z - 0.010) ** 2) - 0.010
+        return np.minimum(body_, nail)
+    f.sculpt(bands, (-0.3, -0.3, -0.02), (0.3, 0.3, 0.10), STEEL, PLATE, "shield", voxel=0.0055, both=False)
+    nails = [(0.283 * math.cos(a), 0.283 * math.sin(a), 0.020) for a in np.arange(12) * math.pi / 6 + 0.26]
+    f.sculpt(lambda p: np.minimum.reduce([ell(p, c, (0.011, 0.011, 0.009)) for c in nails]), (-0.31, -0.31, 0), (0.31, 0.31, 0.04), GOLD, GILT, "shield", voxel=0.005, both=False)
+
+
+def cloths(f, b):
+    # the cloak: cut wide, laid in folds, held along the shoulders
+    rows, cols = 26, 45
+    shape, hold = np.zeros((rows, cols, 3)), np.zeros((rows, cols))
+    for j in range(rows):
+        v = j / (rows - 1)
+        for i in range(cols):
+            u = 2 * i / (cols - 1) - 1
+            fold = math.cos(u * 6.5 * math.pi) * (0.010 + 0.034 * v)
+            wide = 0.215 + 0.13 * v
+            y = 0.105 + 0.085 * v - 0.14 * abs(u) ** 2.5 * (1 - 0.5 * v) + fold + 0.05 * step(0, 0.12, v)
+            shape[j, i] = (wide * u + 0.012 * v * math.sin(u * 21), y, 1.432 - 0.035 * abs(u) ** 2 - (1.432 - 0.10) * v)
+        hold[j] = 1.0 if j == 0 else 0.25 if j == 1 else 0.0
+    cloak = f.drape(shape, hold, "chest", drag=2.6, body=1.3)
+    f.sheet(cloak, CLOTH_GREY, DYED, True, thick=0.010)
+    f.sheet(cloak, GOLD, WEAVE, rows=(rows - 3, rows - 1), off=0.004, thick=0.012)
+
+    # the tail of the surcoat; the cloak hides the back
+    for front in (1,):
+        rows, cols = 15, 13
+        shape = np.zeros((rows, cols, 3))
+        for j in range(rows):
+            v = j / (rows - 1)
+            for i in range(cols):
+                u = 2 * i / (cols - 1) - 1
+                out = 0.172 + 0.055 * v + 0.010 * math.cos(u * 3 * math.pi) * (0.3 + v)
+                shape[j, i] = ((0.082 + 0.025 * v) * u, -front * out + 0.012, 1.035 - 0.47 * v + 0.02 * abs(u) * v)
+        hold = np.zeros((rows, cols))
+        hold[:2] = 1.0
+        tail = f.drape(shape, hold, "hips", drag=2.0)
+        f.sheet(tail, CLOTH_GREY, DYED, True, thick=0.009)
+        f.sheet(tail, GOLD, WEAVE, rows=(rows - 3, rows - 1), off=-0.004 * front, thick=0.012)
+        f.sheet(tail, GOLD, WEAVE, cols=(0, 2), off=-0.004 * front, thick=0.012)
+        f.sheet(tail, GOLD, WEAVE, cols=(cols - 2, cols), off=-0.004 * front, thick=0.012)
+
+
+# The blow, from the right hip's side all the way round to behind the left: a short pull-back, four
+# frames of strike, a held follow-through, two frames of recovery. Twist, lean, then angle and height
+# of upper arm, forearm and sword, the sword's size, the lunge, and the shield arm's swing back.
 SWING = (
-    (-0.80, -0.14, (-105, 0.30), (-150, 0.50), (-165, 0.70), 1.10, 0.2),
-    (-0.40, 0.12, (-85, 0.12), (-92, 0.15), (-105, 0.20), 1.25, 0.7),
-    (0.05, 0.28, (-48, 0.00), (-38, 0.02), (-38, 0.05), 1.30, 1.0),
-    (0.45, 0.34, (-18, -0.05), (15, 0.00), (30, 0.00), 1.30, 1.0),
-    (0.80, 0.36, (8, -0.18), (58, -0.05), (92, 0.00), 1.30, 1.0),
-    (1.00, 0.32, (20, -0.35), (88, -0.15), (142, 0.10), 1.20, 0.9),
-    (0.55, 0.16, (0, -0.70), (52, -0.25), (78, 0.45), 1.05, 0.5),
-    (0.15, 0.05, (-40, -1.30), (-5, -0.65), (5, 0.70), 1.00, 0.2),
+    (-0.75, -0.06, -112, 0.10, -150, 0.45, -172, 0.70, 1.05, 0.15, 0.0),
+    (-0.45, 0.10, -88, 0.10, -100, 0.15, -112, 0.22, 1.12, 0.65, 0.3),
+    (0.05, 0.24, -50, 0.00, -42, 0.02, -40, 0.05, 1.16, 1.0, 0.7),
+    (0.45, 0.30, -20, -0.05, 12, 0.00, 30, 0.00, 1.18, 1.05, 1.0),
+    (0.78, 0.32, 8, -0.15, 52, -0.05, 92, 0.00, 1.18, 1.0, 1.0),
+    (0.95, 0.28, 20, -0.35, 80, -0.15, 138, 0.10, 1.12, 0.9, 0.9),
+    (0.55, 0.16, 0, -0.80, 50, -0.25, 78, 0.45, 1.03, 0.5, 0.5),
+    (0.18, 0.05, -35, -1.40, -5, -0.60, 5, 0.70, 1.00, 0.15, 0.1),
 )
 
 
-def pose(model, clip, t, camera=None):
-    """`t` is 0 to 1 through the clip; `camera` is the way to the viewer in the figure's space, for
-    a clip that turns the flat of the blade towards it."""
-    j, rest, cloak = model
-    turn = 2 * math.pi * t
-    s, c = math.sin(turn), math.cos(turn)
-    hips = {"bob": 0.0, "lean": 0.0, "twist": 0.0, "roll": 0.0}
-    head = 0.0
-    legs = {"l": [0.0, 0.05], "r": [0.0, 0.05]}  # thigh forward, knee bent
-    # where the upper arm, forearm and sword or shield face point
-    arm_l = [way(0.55, -0.05, -0.83), way(0.25, -0.75, -0.55), way(0.55, -0.80, 0.20)]
-    arm_r = [way(-0.55, 0.0, -0.83), way(-0.25, -0.75, -0.55), way(-0.30, -0.75, 0.58)]
-    cape = (0.0, 0.05, turn, 0.0)
-    size = 1.0
+def make_warrior(root):
+    f = Figure(HERO, root)
+    f.bulk = 1.12
+    face(f, HERO, SKIN, 0.0, 1.1, brow=BEARD)
+    beard(f)
+    helm(f)
+    plume(f)
+    armour(f, HERO)
+    collar(f)
+    sword(f)
+    shield(f)
+    cloths(f, HERO)
 
-    if clip == "idle":
-        hips["bob"] = 0.012 * s
-        head = 0.04 * s
-    elif clip == "run":
-        hips.update(bob=0.075 * abs(s) - 0.02, lean=0.22, twist=0.14 * c, roll=0.05 * s)
-        legs = {"l": [0.75 * c, 0.15 + 1.1 * max(0, -s)], "r": [-0.75 * c, 0.15 + 1.1 * max(0, s)]}
-        arm_l = [way(0.55, 0.25 * c, -0.80), way(0.25, -0.75, -0.35 - 0.2 * c), way(0.50, -0.82, 0.20)]
-        arm_r = [way(-0.55, -0.50 * c, -0.75), way(-0.30, -0.65 - 0.2 * c, -0.45), way(-0.35, -0.45 - 0.3 * c, 0.72)]
-        cape = (0.55, 0.7, 2 * turn, 0.0)
-        head = -0.12
-    elif clip == "swing":
-        twist, lean, upper, lower, blade, big, stride = SWING[round(t * (len(SWING) - 1))]
-        hips.update(twist=twist, lean=lean, bob=-0.09 * stride)
-        head = -0.5 * lean
-        # Seen end on a sword is a dot: away from the viewer it points up, towards them down.
-        angle, high = blade
-        ahead = level(angle, 0).dot(Vector((camera.x, camera.y, 0)).normalized())
-        high = mix(high, -0.45, ahead) if ahead > 0 else high - 0.65 * ahead
-        arm_r = [level(*upper), level(*lower), level(angle, high)]
-        size = big
-        back = ease(t * 2)
-        arm_l = [way(0.70, mix(-0.35, 0.45, back), -0.65), way(0.55, mix(-0.75, 0.05, back), -0.60),
-                 way(0.85, mix(-0.55, 0.10, back), 0.25)]
-        legs = {"l": [0.75 * stride, 0.15 + 0.55 * stride], "r": [-0.60 * stride, 0.05 + 0.25 * stride]}
-        cape = (0.55 * math.sin(math.pi * min(1.0, t * 1.2)), 0.7, turn, 0.0)
-    elif clip == "down":
-        # Sinks to one knee, the sword's point on the floor, the head hanging.
-        k = ease(t * 1.15)
-        hips.update(bob=-0.30 * k, lean=0.55 * k, roll=0.10 * k)
-        head = 0.45 * k
-        legs = {"l": [1.35 * k, 0.05 + 1.55 * k], "r": [-0.05 * k, 0.05 + 1.60 * k]}
-        arm_l = [way(0.60, -0.15, -0.80), way(0.30, -0.60, -0.75), way(0.45, -0.60, mix(0.20, 0.75, k))]
-        arm_r = [way(-0.55, -0.35 * k, -0.80), way(-0.20, -0.75, -0.65),
-                 way(-0.30, -0.75, 0.58).lerp(way(-0.05, -0.45, -0.90), k).normalized()]
-        cape = (0.0, 0.0, 0.0, 0.55 * k, 0.05 + 0.30 * k)
+    def pose_at(clip, t, camera=None):
+        turn = 2 * math.pi * t
+        s, c = math.sin(turn), math.cos(turn)
+        q = still(HERO, 0.045, 0.09)
+        arm_l = [way(0.42, 0.02, -0.90), way(0.12, -0.80, -0.42)]
+        arm_r = [way(-0.46, 0.10, -0.88), way(-0.22, -0.55, -0.72)]
+        face_, blade, size = way(0.62, -0.78, 0.16), way(-0.26, -0.80, 0.42), 1.0
+        flat = None
+        if clip == "idle":
+            q["root"] = (-0.012, 0, -0.022 + 0.004 * s)
+            q["chest"] = (0.02 + 0.025 * s, -0.02, 0.0)
+            q["head"] = (0.02 - 0.02 * s, 0, 0.05 * c)
+            blade = way(-0.26, -0.80, 0.42 + 0.05 * s)
+            arm_r[1] = way(-0.22, -0.55, -0.72 + 0.03 * s)
+        elif clip == "run":
+            a = running(q, HERO, t, 1.05, 0.92, 0.22, 0.22)
+            arm_l = [way(0.46, 0.25 * a + 0.05, -0.85), way(0.10, -0.80, -0.30 - 0.12 * a)]
+            face_ = way(0.66, -0.72, 0.18)
+            arm_r = [way(-0.42, 0.18 - 0.55 * a, -0.80), way(-0.30, -0.55 - 0.35 * a, -0.50 - 0.15 * a)]
+            blade = way(-0.42, -0.30 - 0.25 * a, 0.80)
+        elif clip == "swing":
+            twist, lean, ua, uh, la, lh, angle, high, size, stride, back = smooth_table(SWING, t * (len(SWING) - 1))
+            q["pelvis"], q["spine"], q["chest"] = (lean * 0.4, 0, twist * 0.40), (lean * 0.3, 0, twist * 0.30), (lean * 0.3, 0, twist * 0.30)
+            q["head"] = (-lean * 0.5, 0, -twist * 0.75)
+            q["root"] = (0, -0.09 * stride, -0.022 - 0.075 * stride)
+            x = HERO.hip + 0.03
+            q["leg.l"] = ((x + 0.02, -0.06 - 0.32 * stride, Z_ANKLE), 0.0, 0.10, 0.0)
+            q["leg.r"] = ((x + 0.03, 0.05 + 0.24 * stride, Z_ANKLE + 0.035 * stride), 0.42 * stride, 0.45, 0.42 * stride)
+            # Seen end on a sword is a dot: away from the viewer it points up, towards them down.
+            if camera is not None:
+                ahead = level(angle, 0).dot(Vector((camera.x, camera.y, 0)).normalized())
+                high = mix(high, -0.45, ahead) if ahead > 0 else high - 0.65 * ahead
+                flat = camera
+            arm_r, blade = [level(ua, uh), level(la, lh)], level(angle, high)
+            arm_l = [way(0.62, mix(-0.10, 0.50, back), -0.66), way(0.45, mix(-0.75, 0.0, back), -0.55)]
+            face_ = way(0.88, mix(-0.55, 0.12, back), 0.22)
+        elif clip == "down":
+            # Sinks to one knee, the sword's point on the floor, the head hanging.
+            kneeling(q, HERO, t * 1.1)
+            k = ease(t * 1.1)
+            arm_l = [way(0.50, mix(0.02, -0.35, k), -0.80), way(0.25, -0.75, mix(-0.42, -0.55, k))]
+            face_ = way(0.55, -0.70, mix(0.16, 0.55, k))
+            arm_r = [way(-0.46, mix(0.10, -0.55, k), -0.80), way(mix(-0.22, -0.05, k), -0.75, mix(-0.72, -0.30, k))]
+            blade = way(-0.26, -0.80, 0.42).lerp(way(-0.20, -0.75, -0.60), k).normalized()
 
-    j["hips"].location = Vector((0, 0, 0.58 + hips["bob"]))
-    body = turned(z=hips["twist"]) @ turned(y=hips["roll"])
-    lean = turned(x=hips["lean"])
-    j["hips"].rotation_quaternion = turned(z=hips["twist"] * 0.4)
-    j["chest"].rotation_quaternion = turned(z=hips["twist"] * 0.4).inverted() @ body @ lean
-    j["head"].rotation_quaternion = turned(x=head) @ turned(z=-hips["twist"] * 0.6)
-    chest = body @ lean
-    for side, k, (upper, lower, held) in (("l", 1, arm_l), ("r", -1, arm_r)):
-        out = Vector((k, 0, 0))
-        q_upper = out.rotation_difference(upper)
-        q_lower = out.rotation_difference(lower)
-        # The sword points along -Y at rest, the face of the shield along +Z.
-        q_hand = (Vector((0, -1, 0)) if side == "r" else Vector((0, 0, 1))).rotation_difference(held)
-        if side == "r" and camera is not None:
-            # Rolled about its length until the flat of the blade faces the viewer.
-            flat = q_hand @ Vector((1, 0, 0))
-            wanted = (camera - camera.dot(held) * held).normalized()
-            if wanted.dot(flat) < 0:
-                wanted = -wanted
-            q_hand = Quaternion(held, math.atan2(flat.cross(wanted).dot(held), flat.dot(wanted))) @ q_hand
-            j["hand.r"].scale = (size,) * 3
-        elif side == "r":
-            j["hand.r"].scale = (1, 1, 1)
-        j["upper." + side].rotation_quaternion = chest.inverted() @ q_upper
-        j["lower." + side].rotation_quaternion = q_upper.inverted() @ q_lower
-        j["hand." + side].rotation_quaternion = q_lower.inverted() @ q_hand
-        forward, knee = legs[side]
-        j["thigh." + side].rotation_quaternion = turned(z=hips["twist"] * 0.4).inverted() @ turned(x=-forward)
-        j["shin." + side].rotation_quaternion = turned(x=knee)
-    shape_cloak(cloak, *cape)
+        q["arm.l"] = (*arm_l, face_.cross(arm_l[1]))
+        q["arm.r"] = (*arm_r, blade)
+
+        def hold_sword(grip):
+            edge, blade = arm_r[1], q["arm.r"][2]
+            if clip == "down" and grip("r")[2] + 0.95 * blade.z < 0.012:
+                # the point rests on the floor and does not sink into it
+                z = (0.012 - grip("r")[2]) / 0.95
+                blade = (Vector((blade.x, blade.y, 0)).normalized() * math.sqrt(1 - z * z)) + Vector((0, 0, z))
+            if flat is None:
+                m = basis(blade, edge)
+            else:
+                m = basis(blade, blade.cross(flat) if blade.cross(flat).dot(edge) > 0 else flat.cross(blade))
+            # local Z along the blade, Y along the edge
+            return placed_at(Matrix((-m.col[2], m.col[1], m.col[0])).transposed(), grip("r"), size)
+
+        def hold_shield(grip):
+            m = basis(face_, arm_l[1])
+            return placed_at(Matrix((m.col[1], m.col[2], m.col[0])).transposed(), grip("l", (-0.07, 0, 0)) + 0.062 * np.array(face_))
+        q["things"] = lambda grip, carried: {"weapon": hold_sword(grip), "shield": hold_shield(grip)}
+        return q
+    return f, pose_at
 
 
 def render_entry(entry, out, only):
-    turner = empty()
-    turner.scale = (entry["scale"],) * 3
-    root = empty((0, 0, 0), turner)
-    model = build(root)
-    cloths = [o for o in objs if o.type == "MESH" and o.get("cloth")]
-    others = [o for o in objs if o.type == "MESH" and not o.get("cloth")]
-    for clip, count in entry["animations"].items():
-        for i in range(count):
-            t = i / (count if clip in ("idle", "run") else count - 1)
-            pose(model, clip, t, Vector(VIEW) if clip == "swing" else None)
-            for d_ in range(entry["directions"]):
-                name = f"{entry['id']}_{clip}_{d_}_{i:02d}"
-                if only and not only.fullmatch(name):
-                    continue
-                turner.rotation_euler = (0, 0, math.radians(45 + 45 * d_))
-                if clip == "swing":
-                    pose(model, clip, t, turned(z=-math.radians(45 + 45 * d_)) @ Vector(VIEW))
-                colour_shot(os.path.join(out, name + ".png"), entry["samples"])
-                normal_shot(os.path.join(out, name + "_n.png"), 8)
-                for o in cloths:
-                    o.color = (*CLOTH_WHITE, 1)
-                for o in others:
-                    o.is_holdout = True
-                colour_shot(os.path.join(out, name + "_c.png"), entry["samples"])
-                for o in cloths:
-                    o.color = (*CLOTH_GREY, 1)
-                for o in others:
-                    o.is_holdout = False
+    render_figure(entry, out, only, make_warrior)

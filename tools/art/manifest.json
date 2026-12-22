@@ -7,6 +7,7 @@
       "milestone": "M1",
       "script": "crypt.py",
       "prompt": "low warm-brown dungeon: flagstones, walls of hewn blocks, doors, braziers, torches, decoration, barrels, crates, finds and spike traps",
+      "sharp": 2,
       "status": "done"
     },
     {
@@ -15,6 +16,7 @@
       "milestone": "M1",
       "script": "surface.py",
       "prompt": "floor 0 in warm evening light: olive meadow, broken pale paving, pale ruined walls of uneven height with moss, round green trees, a dark cone of a pine, bushes, boulders, white and orange flowers",
+      "sharp": 2,
       "status": "done"
     },
     {
@@ -23,6 +25,7 @@
       "milestone": "M1",
       "script": "stairs.py",
       "prompt": "stairs down: a long opening with a pale stone rim and steps sinking into the dark, once open, once under an iron grate; stairs up: broad pale steps rising to a round archway full of daylight",
+      "sharp": 2,
       "status": "done"
     },
     {
@@ -30,8 +33,9 @@
       "kind": "character",
       "milestone": "M1",
       "script": "warrior.py",
-      "prompt": "barrel-chested knight in steel: pot helm with a tall comb, wide shoulder plates, round shield, broad sword, cloak; comb, surcoat, shoulder caps, shield and cloak in the player's colour",
+      "prompt": "broad man in worn plate over mail, six heads tall: open helm with brass brow band and a horsehair comb, red beard, fur collar, layered shoulder plates, round shield with steel straps, broad sword, long cloak; comb, surcoat, shoulder cloth, shield and cloak in the player's colour",
       "scale": 0.55,
+      "sharp": 2,
       "samples": 32,
       "directions": 8,
       "animations": {
@@ -47,8 +51,9 @@
       "kind": "character",
       "milestone": "M1",
       "script": "heroes.py",
-      "prompt": "slight healer in a floor-long ivory robe: bare head with long dark hair and a gold circlet, a staff taller than the head with a ringed, glowing tip; mantle, stole and hem in the player's colour",
+      "prompt": "slender woman in a floor-long pleated ivory robe with wide sleeves: long dark hair under a gold circlet, a tall staff with a crystal in a ring of rays, book and flasks at the belt; mantle, stole and hem in the player's colour",
       "scale": 0.55,
+      "sharp": 2,
       "samples": 32,
       "directions": 8,
       "animations": {
@@ -64,8 +69,9 @@
       "kind": "character",
       "milestone": "M1",
       "script": "heroes.py",
-      "prompt": "lean hunter in moss and tan leather: pointed hood, a long pale bow, a quiver with fletched arrows over the right shoulder; hood, collar and sash in the player's colour",
+      "prompt": "lean man in laced brown leather over moss-green cloth: pointed hood, strapped tall boots, bracers, a long pale recurved bow, a quiver with fletched arrows over the right shoulder; hood, shoulder cape and sash in the player's colour",
       "scale": 0.55,
+      "sharp": 2,
       "samples": 32,
       "directions": 8,
       "animations": {
@@ -147,6 +153,7 @@
       "milestone": "M1",
       "script": "mossworks.py",
       "prompt": "three props (dark teal fern, broken clay planter, giant violet mushroom), a teal glass glow-lamp, a brown bubbling slow patch and a bog trap in a wooden frame",
+      "sharp": 2,
       "status": "done"
     },
     {
@@ -221,6 +228,7 @@
       "milestone": "M1",
       "script": "icehouse.py",
       "prompt": "three props (stacked ice blocks, a dull crate caught in ice, a cluster of icicle pillars), a white-blue lantern and a frost vent",
+      "sharp": 2,
       "status": "done"
     },
     {
@@ -313,6 +321,7 @@
       "milestone": "M1",
       "script": "final.py",
       "prompt": "the last arena's pieces: a round floor plate with a seven-pointed star and a six-sided stone font, each unlit and lit",
+      "sharp": 2,
       "status": "done"
     }
   ]

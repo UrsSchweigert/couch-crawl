@@ -1,562 +1,678 @@
-"""The Cleric and the Ranger, built and moved like the Warrior (warrior.py): the same scale,
-clips, pivots and player-coloured cloth. Original designs.
+"""The Cleric and the Ranger, sculpted and moved by sculpt.py like the Warrior: the same scale,
+clips and ground point, their cloth tinted with the player's colour. Original designs.
 
-The Cleric: slight, bare head with long dark hair and a gold circlet, a floor-long ivory robe,
-a tall staff with a ringed, glowing tip. Mantle, stole and hem in the player's colour.
-The Ranger: lean, legs bare of armour, pointed hood, long pale bow, quiver over the right
-shoulder. Hood, short cape and sash in the player's colour."""
+The Cleric: a slender woman, long dark hair under a gold circlet, a floor-long ivory robe with wide
+sleeves, a tall staff with a crystal in a ring of rays. Mantle, stole and hem take the colour.
+The Ranger: a lean man in layered leather over moss-green cloth, tall strapped boots, a long pale
+bow, a quiver over the right shoulder. Hood, shoulder cape and sash take the colour."""
 
-from mathutils import Matrix, Quaternion
+include("sculpt.py")
 
-BRASS, LEATHER, DARK = (0.45, 0.26, 0.06), (0.20, 0.105, 0.05), (0.05, 0.045, 0.05)
-SKIN, HAIR = (0.55, 0.30, 0.19), (0.085, 0.04, 0.022)
-IVORY, IVORY_DEEP = (0.62, 0.52, 0.33), (0.36, 0.28, 0.17)
-MOSS, TAN, WOOD = (0.085, 0.125, 0.04), (0.30, 0.17, 0.065), (0.55, 0.34, 0.12)
-STRING, FEATHER = (0.75, 0.72, 0.62), (0.80, 0.78, 0.70)
-GLOW, GLOW_CORE = (1.0, 0.56, 0.07), (1.0, 0.80, 0.34)
-# Grey on the figure, so that no white fringe shows round the tinted cloth; white by itself.
-CLOTH_GREY, CLOTH_WHITE = (0.30, 0.30, 0.30), (0.72, 0.72, 0.72)
-
-METAL = painted("metal", 26, (1, 1, 0.25), 0.6, 1.25, 2.2, 0.3, 0.55, rim=0.55)
-CLOTH = painted("cloth", 60, None, 0.85, 1.12, 1.3, 0.65, rim=0.25)
-HIDE = painted("hide", 22, None, 0.65, 1.25, 1.5, 0.45, rim=0.3)
-LINEN = painted("linen", 40, None, 0.85, 1.12, 1.3, 0.65, rim=0.4)
-
-UP, FORWARD = Vector((0, 0, 1)), Vector((0, -1, 0))
+GOLD, LEATHER, DARK_LEATHER = (0.70, 0.44, 0.13), (0.21, 0.105, 0.047), (0.085, 0.045, 0.026)
+STEEL, IRON = (0.46, 0.48, 0.53), (0.24, 0.25, 0.28)
+IVORY, CREAM = (0.56, 0.47, 0.33), (0.40, 0.32, 0.215)
+MOSS, BARK, TAN = (0.085, 0.115, 0.045), (0.085, 0.062, 0.042), (0.30, 0.165, 0.070)
+WOOD, PALE_WOOD = (0.17, 0.085, 0.038), (0.56, 0.36, 0.15)
+STRING, FEATHER = (0.75, 0.70, 0.60), (0.72, 0.69, 0.62)
+CRYSTAL, RAY = (1.0, 0.74, 0.30), (1.0, 0.60, 0.13)
 
 
-def cloth(o):
-    o.data.materials.clear()
-    o.data.materials.append(CLOTH)
-    o["cloth"] = True
-    return o
-
-
-# Directions of the figure's own space: it faces -Y, its right is -X.
-def way(x, y, z):
-    return Vector((x, y, z)).normalized()
-
-
-def level(degrees, z):
-    """A direction at an angle from straight ahead, growing from the figure's right to its left."""
-    a = math.radians(degrees)
-    return way(math.sin(a), -math.cos(a), z)
-
-
-def frame_of(along, front):
-    along = along.normalized()
-    front = (front - front.dot(along) * along).normalized()
-    return Matrix((along, front, along.cross(front))).transposed()
-
-
-def orient(along, front):
-    """The turn that takes a held thing from rest (upright, facing ahead) to `along`, `front`."""
-    return (frame_of(along, front) @ frame_of(UP, FORWARD).inverted()).to_quaternion()
-
-
-# ---------------------------------------------------------------- sheets shaped per frame
-def sheet(name, columns, rows, color, material, closed=False, thick=0.02, is_cloth=False, seed=8):
-    bm = bmesh.new()
-    grid = [[bm.verts.new((i * 0.01, j * 0.01, 0)) for i in range(columns)] for j in range(rows)]
-    for a, b in zip(grid, grid[1:]):
-        for i in range(columns if closed else columns - 1):
-            k = (i + 1) % columns
-            bm.faces.new((a[i], a[k], b[k], b[i]))
-    o = _finish(bm, name, material, (0, 0, 0), (0, 0, 0), None, True)
-    m = o.modifiers.new("t", "SOLIDIFY")
-    m.thickness = thick
-    m.offset = 0
-    dress(o, material, color, seed)
-    if is_cloth:
-        o["cloth"] = True
-    return o
-
-
-def place(o, columns, points):
-    for j, row in enumerate(points):
-        for i, p in enumerate(row):
-            o.data.vertices[j * columns + i].co = p
-    o.data.update()
-
-
-def segment(o, a, b):
-    """Lays a rod built one unit long on +Z from `a` to `b`."""
-    d = b - a
-    o.location = a
-    o.rotation_mode = "QUATERNION"
-    o.rotation_quaternion = UP.rotation_difference(d.normalized())
-    o.scale = (1, 1, d.length)
-
-
-# ---------------------------------------------------------------- the common body
-class Body:
-    def __init__(self, root, shoulder, hip):
-        self.root = root
-        self.rest, self.j = {}, {}
-        self.rest[root] = Vector()
-        self.shoulder = shoulder
-        self.joint("hips", (0, 0, 0.58), root)
-        self.joint("chest", (0, 0, 0.70), self.j["hips"])
-        self.joint("head", (0, 0, 1.20), self.j["chest"])
-        for s, k in (("l", 1), ("r", -1)):
-            self.joint("upper." + s, (k * shoulder, 0, 1.11), self.j["chest"])
-            self.joint("lower." + s, (k * 0.47, 0, 1.11), self.j["upper." + s])
-            self.joint("hand." + s, (k * 0.74, 0, 1.10), self.j["lower." + s])
-            self.joint("thigh." + s, (k * hip, 0, 0.56), self.j["hips"])
-            self.joint("shin." + s, (k * (hip + 0.01), 0, 0.31), self.j["thigh." + s])
-
-    def joint(self, name, at, parent):
-        self.j[name] = pivot(at, parent, self.rest)
-
-    def put(self, name, *made):
-        hang(self.j[name], self.rest, *made)
-
-    def face(self, hair):
-        """Head, eyes, nose; hood or hair go over it."""
-        self.put("head",
-                 loft([(1.19, 0, -0.01, 0.07, 0.07), (1.26, 0, -0.02, 0.09, 0.09)], SKIN, HIDE),
-                 orb(0.19, (0, -0.02, 1.40), SKIN, LINEN, (0.96, 0.98, 1.05)),
-                 orb(0.028, (0, -0.215, 1.375), SKIN, LINEN),
-                 ball(0.024, (-0.072, -0.198, 1.415), DARK),
-                 ball(0.024, (0.072, -0.198, 1.415), DARK),
-                 slab((0.07, 0.02, 0.018), (0, -0.19, 1.31), (0.22, 0.08, 0.06), HIDE, r=0.006, chip=0))
-
-    def drive(self, hips, head, legs, arms):
-        """`arms`: for each side the ways of upper arm and forearm, and the turn of the hand."""
-        j = self.j
-        j["hips"].location = Vector((0, 0, 0.58 + hips["bob"]))
-        body = turned(z=hips["twist"]) @ turned(y=hips["roll"])
-        lean = turned(x=hips["lean"])
-        j["hips"].rotation_quaternion = turned(z=hips["twist"] * 0.4)
-        j["chest"].rotation_quaternion = turned(z=hips["twist"] * 0.4).inverted() @ body @ lean
-        chest = body @ lean
-        j["head"].rotation_quaternion = turned(x=head) @ turned(z=-hips["twist"] * 0.8)
-        for side, k in (("l", 1), ("r", -1)):
-            upper, lower, hand = arms[side]
-            out = Vector((k, 0, 0))
-            q_upper = out.rotation_difference(upper)
-            q_lower = out.rotation_difference(lower)
-            j["upper." + side].rotation_quaternion = chest.inverted() @ q_upper
-            j["lower." + side].rotation_quaternion = q_upper.inverted() @ q_lower
-            j["hand." + side].rotation_quaternion = q_lower.inverted() @ (q_lower if hand is None else hand)
-            forward, knee = legs[side]
-            j["thigh." + side].rotation_quaternion = turned(z=hips["twist"] * 0.4).inverted() @ turned(x=-forward)
-            j["shin." + side].rotation_quaternion = turned(x=knee)
-
-    def where(self, joint, offset=(0, 0, 0)):
-        """A point of a joint in the figure's own space; needs an updated scene."""
-        return self.root.matrix_world.inverted() @ (self.j[joint].matrix_world @ Vector(offset))
-
-
-def stance():
-    hips = {"bob": 0.0, "lean": 0.0, "twist": 0.0, "roll": 0.0}
-    legs = {"l": [0.0, 0.05], "r": [0.0, 0.05]}  # thigh forward, knee bent
-    return hips, legs
-
-
-def kneel(hips, legs, k):
-    hips.update(bob=-0.30 * k, lean=0.50 * k, roll=0.10 * k)
-    legs.update(l=[1.35 * k, 0.05 + 1.55 * k], r=[-0.05 * k, 0.05 + 1.60 * k])
+def ribs(p, x0, amp, freq):
+    return amp * np.sin((p[0] - x0) * freq)
 
 
 # ---------------------------------------------------------------- Cleric
-ROBE_N, ROBE_ROWS = 40, 12
+PRIEST = Build(shoulder=0.172, hip=0.088, chest=(0.138, 0.098), waist=(0.102, 0.080), pelvis=0.138, limb=0.84, neck=0.041, bust=1.0, size=0.94, bright=1.22)
 
 
-def build_cleric(root):
-    b = Body(root, 0.20, 0.11)
-    put = b.put
-    put("chest",
-        loft([(0.64, 0, 0, 0.18, 0.14), (0.80, 0, -0.01, 0.21, 0.16), (1.02, 0, -0.01, 0.255, 0.18),
-              (1.16, 0, 0, 0.20, 0.15), (1.22, 0, 0, 0.11, 0.11)], IVORY, LINEN, pw=2.2),
-        # the stole: two broad bands from the mantle to the waist, in the player's colour
-        cloth(slab((0.085, 0.045, 0.40), (-0.075, -0.185, 0.87), CLOTH_GREY, CLOTH, rot=(0.03, 0, 0), r=0.015)),
-        cloth(slab((0.085, 0.045, 0.40), (0.075, -0.185, 0.87), CLOTH_GREY, CLOTH, rot=(0.03, 0, 0), r=0.015)),
-        # the mantle over the shoulders: what is seen from above
-        cloth(loft([(1.00, 0, 0.02, 0.335, 0.235), (1.10, 0, 0.01, 0.30, 0.215), (1.19, 0, 0, 0.19, 0.16),
-                    (1.235, 0, 0, 0.11, 0.11)], CLOTH_GREY, CLOTH, pw=2.2, caps=False)),
-        loft([(0.985, 0, 0.02, 0.343, 0.243), (1.02, 0, 0.02, 0.338, 0.238)], BRASS, METAL, pw=2.2, caps=False),
-        orb(0.05, (0, -0.225, 1.08), BRASS, METAL, (1, 0.6, 1)))
-    put("hips",
-        loft([(0.63, 0, 0, 0.215, 0.165), (0.70, 0, 0, 0.21, 0.16)], LEATHER, HIDE, pw=2.4),
-        slab((0.09, 0.06, 0.09), (0, -0.175, 0.665), BRASS, METAL, r=0.02),
-        slab((0.10, 0.09, 0.12), (0.21, -0.07, 0.58), LEATHER, HIDE, 6))
-    b.face(HAIR)
-    put("head",
-        # hair: a cap over the crown, a fall down the back and locks beside the face
-        loft([(1.44, 0, 0.02, 0.215, 0.215), (1.53, 0, 0.01, 0.20, 0.205), (1.61, 0, 0.01, 0.145, 0.15),
-              (1.645, 0, 0.01, 0.05, 0.05)], HAIR, HIDE, seed=4, dent=0.014),
-        loft([(1.13, 0, 0.15, 0.13, 0.05), (1.28, 0, 0.14, 0.205, 0.09), (1.46, 0, 0.07, 0.21, 0.155)],
-             HAIR, HIDE, seed=5, dent=0.018),
-        loft([(1.24, -0.19, -0.04, 0.035, 0.05), (1.47, -0.18, -0.02, 0.06, 0.09)], HAIR, HIDE, seed=6, dent=0.012),
-        loft([(1.24, 0.19, -0.04, 0.035, 0.05), (1.47, 0.18, -0.02, 0.06, 0.09)], HAIR, HIDE, seed=7, dent=0.012),
-        dress(ring((0, 0.0, 1.50), 0.212, 0.022, BRASS, rot=(0.06, 0, 0)), METAL, (0.75, 0.48, 0.10)),
-        ball(0.038, (0, -0.212, 1.525), GLOW_CORE, (1, 0.6, 1.2), emit=1.1),
-        spike((0, -0.215, 1.54), (0, -0.23, 1.66), 0.028, (0.75, 0.48, 0.10), METAL))
-    for s, k in (("l", 1), ("r", -1)):
-        put("upper." + s, loft([(k * 0.18, 0, 1.11, 0.085, 0.085), (k * 0.48, 0, 1.11, 0.07, 0.07)], IVORY, LINEN, "x"))
-        # wide sleeves, the cuffs in brass
-        put("lower." + s,
-            loft([(k * 0.45, 0, 1.11, 0.07, 0.07), (k * 0.58, 0, 1.10, 0.085, 0.09), (k * 0.70, 0, 1.07, 0.11, 0.14)],
-                 IVORY, LINEN, "x"),
-            loft([(k * 0.68, 0, 1.072, 0.116, 0.147), (k * 0.715, 0, 1.066, 0.117, 0.148)], BRASS, METAL, "x"))
-        put("hand." + s, orb(0.065, (k * 0.755, 0, 1.10), SKIN, LINEN, (1.1, 0.95, 0.9)))
-        put("shin." + s,
-            loft([(0.33, k * 0.12, 0, 0.078, 0.082), (0.10, k * 0.12, 0, 0.068, 0.072)], IVORY_DEEP, LINEN),
-            loft([(0.10, 0.06, k * 0.12, 0.062, 0.09), (0.0, 0.07, k * 0.12, 0.07, 0.11), (-0.14, 0.055, k * 0.12, 0.055, 0.11),
-                  (-0.22, 0.04, k * 0.12, 0.03, 0.065)], LEATHER, HIDE, "y"))
+def tresses(f, color):
+    """Long hair parted over the brow, tucked under the circlet and falling behind the shoulders."""
+    def cap_(p):
+        d = ell(p, (0, 0.024, 1.662), (0.100, 0.118, 0.112))
+        face_ = ell(p, (0, -0.135, 1.585), (0.066, 0.095, 0.082))
+        d = cut(d, -face_, 0.012)
+        d = join(d, cap(p, (0.082, -0.030, 1.640), (0.088, 0.000, 1.52), 0.022, 0.022), 0.025)
+        return d
+    f.sculpt(cap_, (0, -0.14, 1.46), (0.13, 0.17, 1.80), color, LOCKS, "head", voxel=0.0048)
+    r = np.random.default_rng(2)
+    # combed from the parting down to both sides and the back
+    comb = []
+    for i in range(230):
+        y0, k, late = r.uniform(-0.085, 0.135), 1 if i % 2 else -1, r.uniform(0, 6.28)
+        end = r.uniform(1.52, 1.60)
+        c0 = np.array([0, 0.024, 1.662])
+        points = []
+        for t in np.linspace(0, 1, 14):
+            a = t * r.uniform(1.95, 2.05)
+            y = mix(y0, 0.03 + (y0 - 0.03) * 0.85 + 0.02 * t, t)
+            r_ = math.sqrt(max(0.05, 1 - ((y - 0.024) / 0.122) ** 2))
+            points.append((k * (0.004 + 0.103 * r_ * math.sin(min(a, 1.62))), y + 0.004 * math.sin(6 * t + late),
+                           1.662 + 0.1145 * r_ * math.cos(a) if a < 1.62 else max(end, 1.66 - (a - 1.62) * 0.30)))
+        comb.append(np.array(points))
+    for i, shade in enumerate((1.0, 0.65, 1.6)):
+        f.cords(comb[i::3], lambda t: 0.0085 * (1 - 0.5 * t ** 2), tuple(c * shade for c in color), LOCKS, "head", seg=5)
+    curves = []
+    for i in range(150):
+        a = r.uniform(-1.9, 1.9)
+        wide = r.uniform(0.75, 1.0)
+        top = np.array([0.098 * math.sin(a) * wide, 0.024 + 0.105 * math.cos(a) * wide * (1 if abs(a) < 1.57 else 0.5), 1.63 + r.uniform(-0.03, 0.03)])
+        low = 1.17 + 0.05 * abs(a) + r.uniform(-0.05, 0.06)
+        spread, wave, late = r.uniform(0.85, 1.15), r.uniform(0.004, 0.012), r.uniform(0, 6.28)
+        points = []
+        for t in np.linspace(0, 1, 16):
+            z = mix(top[2], low, t)
+            neck_ = math.exp(-((z - 1.49) / 0.06) ** 2)
+            x = mix(top[0], 0.115 * math.sin(a * 0.8) * spread, step(0, 1, t)) * (1 - 0.18 * neck_)
+            y = mix(top[1], 0.135 + 0.02 * math.cos(a), step(0.1, 0.75, t)) - 0.020 * neck_
+            points.append((x + wave * math.sin(t * 13 + late), y + wave * math.cos(t * 11 + late), z))
+        curves.append(np.array(points))
 
-    # The staff stands along +Z through the right hand.
-    x, z = -0.755, 1.10
-    put("hand.r",
-        dress(rod((x, 0, z - 0.80), (x, 0, z + 0.60), 0.034, WOOD), HIDE, (0.24, 0.13, 0.055)),
-        orb(0.05, (x, 0, z - 0.80), BRASS, METAL),
-        dress(rod((x, 0, z + 0.55), (x, 0, z + 0.66), 0.052, BRASS), METAL, BRASS),
-        dress(ring((x, 0, z + 0.80), 0.15, 0.030, BRASS, rot=(math.pi / 2, 0, 0)), METAL, (0.75, 0.48, 0.10)),
-        spike((x - 0.14, 0, z + 0.86), (x - 0.23, 0, z + 0.97), 0.032, (0.75, 0.48, 0.10), METAL),
-        spike((x + 0.14, 0, z + 0.86), (x + 0.23, 0, z + 0.97), 0.032, (0.75, 0.48, 0.10), METAL),
-        spike((x, 0, z + 0.93), (x, 0, z + 1.08), 0.032, (0.75, 0.48, 0.10), METAL))
-    # the light at its tip and the motes of a cast, placed anew for every frame
-    glow = empty((0, 0, 0), b.j["hand.r"])
-    glow.location = Vector((x, 0, z + 0.80)) - b.rest[b.j["hand.r"]]
-    core = ball(0.085, (0, 0, 0), GLOW_CORE, emit=1.15)
-    core.parent = glow
-    motes = []
-    for i in range(8):
-        a = i * math.pi / 4
-        m = spike((0, 0, 0), (0.085 * math.cos(a), 0, 0.085 * math.sin(a)), 0.026, GLOW, LINEN, seg=6)
-        m.data.materials.clear()
-        m.data.materials.append(mat(GLOW, emit=1.0))
-        m.parent = glow
-        motes.append((m, a))
-
-    robe = sheet("robe", ROBE_N, ROBE_ROWS, IVORY, LINEN, closed=True, thick=0.015)
-    hem = sheet("hem", ROBE_N, 3, CLOTH_GREY, CLOTH, closed=True, thick=0.02, is_cloth=True)
-    trim = sheet("trim", ROBE_N, 2, BRASS, METAL, closed=True, thick=0.025)
-    panel = sheet("panel", 5, ROBE_ROWS, CLOTH_GREY, CLOTH, thick=0.02, is_cloth=True)
-    for o in (robe, hem, trim, panel):
-        o.parent = root
-    return b, (glow, motes), (robe, hem, trim, panel)
+    def hang_(v):
+        w = np.zeros((len(v), len(JOINTS)), F)
+        down = step(1.54, 1.38, v[:, 2])
+        w[:, INDEX["head"]], w[:, INDEX["chest"]] = 1 - down, down
+        return w
+    for i, shade in enumerate((1.0, 0.7, 1.45)):
+        f.cords(curves[i::3], lambda t: 0.0165 * (1 - 0.75 * t ** 3) * (0.6 + 0.4 * min(1, t * 6)), tuple(c * shade for c in color), LOCKS, hang_, seg=6)
+    # a lock in front of each shoulder
+    front = []
+    for k in (1, -1):
+        for i in range(9):
+            late, x = r.uniform(0, 6.28), r.uniform(-0.012, 0.012)
+            front.append(np.array([(k * (0.088 + 0.018 * t + x + 0.007 * math.sin(t * 12 + late)), -0.022 - 0.105 * step(0.25, 0.8, t) + 0.005 * math.cos(t * 9 + late),
+                                    1.60 - (0.36 + 0.03 * math.sin(i)) * t) for t in np.linspace(0, 1, 16)]))
+    f.cords(front, lambda t: 0.0125 * (1 - 0.8 * t ** 3), color, LOCKS, hang_, seg=6)
 
 
-def robe_point(v, angle, bob, twist, lean, trail, sway, turn, grow=0.0):
-    """A point of the skirt: `v` 0 at the waist, 1 at the hem; `angle` 0 faces ahead."""
-    waist = 0.67 + bob
-    wx, wy = 0.20 + 0.19 * v ** 1.2, 0.155 + 0.21 * v ** 1.2
-    fold = 1 + 0.07 * v * math.sin(angle * 9)
-    a = angle + twist * 0.4 * (1 - v)
-    x = (wx * fold + grow) * math.sin(a)
-    y = -(wy * fold + grow) * math.cos(a)
-    # knees push the cloth ahead, the hem trails behind when running
-    y += trail * v * v - sway * v * math.sin(angle) * 0.9
-    y -= lean * 0.10 * (1 - v)
-    z = waist - (waist - 0.085) * v
-    z += 0.035 * v * math.sin(turn * 2 + angle * 2) * (1 if trail else 0) + 0.5 * trail * v * v * max(0, -math.cos(angle))
-    # kneeling, the cloth that would pass the floor lies out on it
-    if bob < -0.05:
-        spread = -bob * 1.0 * v * v
-        x *= 1 + spread
-        y *= 1 + spread
-        z = waist - (waist - 0.03) * min(1.0, v * 1.15)
-    return Vector((x, y, max(z, 0.03 + 0.012 * v)))
+def cleric_clothes(f, b):
+    body, along = (lambda p: torso(p, b)), (lambda p: in_arm(p, b))
+
+    def dress_(p):
+        q = along(p)
+        a = arms(p, b) - 0.011 - crease(q[0], np.arctan2(q[1], q[2]), 0.007, 85) * (0.3 + bump(q[0] - UPPER_ARM, 0.09))
+        d = body(p) - 0.010 - 0.004 * np.sin(np.arctan2(p[0], -p[1]) * 26) * step(1.22, 1.08, p[2]) * step(0.95, 1.02, p[2])
+        return cut(join(d, a, 0.03), np.maximum(q[0] - 0.545, p[2] - 1.445), 0.004)
+    f.sculpt(dress_, (0, -0.19, 0.90), (0.66, 0.18, 1.46), IVORY, WEAVE, voxel=0.0075)
+    # seams and embroidery in gold: down the front edges, under the bust, at the wrists, at the neck
+    f.sculpt(lambda p: np.maximum(body(p) - 0.0155, np.maximum(np.abs(p[2] - 1.165 - 0.35 * np.abs(p[0]) * (p[1] < 0)) - 0.0075, -1 + 0 * p[0])),
+             (0, -0.17, 1.12), (0.18, 0.15, 1.26), GOLD, GILT, voxel=0.005)
+    f.sculpt(lambda p: np.maximum(arms(p, b) - 0.019, between(along(p)[0], 0.500, 0.553)), (0.4, -0.08, 0.95), (0.66, 0.08, 1.15), GOLD, GILT, "lower", voxel=0.0048)
+    f.sculpt(lambda p: np.maximum(np.abs(tube(p, (0, 0.018), 0.056 + 0.5 * np.maximum(0, 1.455 - p[2]), 0.060 + 0.5 * np.maximum(0, 1.455 - p[2]))) - 0.005, between(p[2], 1.425, 1.488 - 0.25 * np.maximum(0, -p[1] - 0.02))),
+             (0, -0.10, 1.40), (0.10, 0.12, 1.50), IVORY, WEAVE, "chest", voxel=0.0048)
+    f.sculpt(lambda p: open_hand(along(p), 1.0), (0.50, -0.10, 0.80), (0.76, 0.10, 1.10), SKIN_FAIR, FLESH, left_hand(f), voxel=0.0045)
+
+    # belts: a broad sash, a gold cord with hanging ends, a small book and two flasks
+    def band(p, z, tall, off):
+        return np.maximum(body(p) - off, np.abs(p[2] - z - 0.10 * p[1]) - tall)
+    f.sculpt(lambda p: band(p, 1.025, 0.036, 0.022 + 0.003 * np.sin(p[2] * 330)), (0, -0.17, 0.95), (0.18, 0.15, 1.10), LEATHER, HIDE, voxel=0.006)
+    f.sculpt(lambda p: np.minimum(band(p, 1.056, 0.006, 0.027), band(p, 0.994, 0.006, 0.027)), (0, -0.17, 0.95), (0.18, 0.15, 1.10), GOLD, GILT, voxel=0.005)
+    f.sculpt(lambda p: np.maximum(ell(p, (0, -0.112, 1.012), (0.034, 0.018, 0.038)), -ell(p, (0, -0.130, 1.012), (0.019, 0.02, 0.022))), (0, -0.15, 0.96), (0.05, -0.08, 1.06), GOLD, GILT, "spine", voxel=0.0038)
+    f.sculpt(lambda p: ell(p, (0, -0.120, 1.012), (0.019, 0.012, 0.022)), (0, -0.15, 0.98), (0.03, -0.09, 1.04), CRYSTAL, LIGHT, "spine", voxel=0.0035)
+    f.sculpt(lambda p: brick(p, (-0.168, -0.055, 0.905), (0.016, 0.040, 0.052), 0.006, (0, 0.10, 0.35)), (-0.21, -0.11, 0.84), (-0.12, 0.0, 0.97), LEATHER, HIDE, "hips", voxel=0.0042, both=False)
+    f.sculpt(lambda p: brick(p, (-0.168, -0.055, 0.905), (0.011, 0.044, 0.047), 0.003, (0, 0.10, 0.35)), (-0.21, -0.11, 0.84), (-0.12, 0.0, 0.97), IVORY, WEAVE, "hips", voxel=0.0042, both=False)
+    f.sculpt(lambda p: np.minimum(brick(p, (-0.172, -0.057, 0.905), (0.018, 0.045, 0.006), 0.003, (0, 0.10, 0.35)), brick(p, (-0.158, -0.050, 0.975), (0.004, 0.010, 0.045), 0.003)),
+             (-0.21, -0.12, 0.84), (-0.12, 0.0, 1.03), GOLD, GILT, "hips", voxel=0.004, both=False)
+    f.sculpt(lambda p: np.minimum(joined(0.008, ell(p, (0.160, -0.048, 0.925), (0.021, 0.021, 0.026)), cap(p, (0.160, -0.048, 0.94), (0.160, -0.048, 0.968), 0.009)),
+                                  joined(0.008, ell(p, (0.170, 0.002, 0.915), (0.018, 0.018, 0.024)), cap(p, (0.170, 0.002, 0.93), (0.170, 0.002, 0.958), 0.008))),
+             (0.13, -0.08, 0.88), (0.20, 0.03, 0.98), (0.30, 0.055, 0.045), PLAIN, "hips", voxel=0.004, both=False)
+
+    # the mantle over the shoulders, with a gold border and a clasp
+    def mantle(p, off):
+        q = along(p)
+        d = joined(0.05, body(p), arms(p, b)) - 0.022 - 0.35 * np.maximum(0, 1.40 - p[2]) * step(0.05, 0.16, np.abs(p[0]) + np.abs(p[1]) * 0.7) * 0.36
+        a = np.arctan2(p[0], -p[1])
+        d = d - 0.009 * np.sin(a * 15 + 0.5 + 0.8 * np.sin(a * 4)) * step(1.43, 1.29, p[2])
+        return np.abs(d) - 0.006 - off
+
+    def drop(p):
+        """Below 0 inside the mantle: lower at the shoulders, a notch in front."""
+        fall = 1.265 + 0.040 * bump(p[1] - 0.02, 0.10) * 0 + 0.055 * step(0.05, 0.0, p[0]) * (p[1] < 0) - 0.02 * step(0.1, 0.25, p[0])
+        return np.maximum(fall - p[2], throat(p, 0.060))
+    box_ = ((0, -0.22, 1.20), (0.34, 0.22, 1.50))
+    f.sculpt(lambda p: np.maximum(mantle(p, 0), drop(p)), *box_, CLOTH_GREY, DYED, yoke(f), True, voxel=0.0065)
+    f.sculpt(lambda p: np.maximum(mantle(p, 0.004), np.maximum(drop(p), -drop(p) - 0.013) + 10.0 * (p[2] > 1.375)), *box_, GOLD, GILT, yoke(f), voxel=0.0055)
+    f.sculpt(lambda p: np.minimum(ell(p, (0, -0.118, 1.375), (0.024, 0.012, 0.024)), np.abs(np.hypot(p[0], p[2] - 1.375) - 0.032) - 0.004 + 3 * np.maximum(0, np.abs(p[1] + 0.114) - 0.006)),
+             (0, -0.15, 1.33), (0.05, -0.09, 1.42), GOLD, GILT, "chest", voxel=0.0038)
+
+    # stockings and shoes under the hem
+    f.sculpt(lambda p: legs(p, b) - 0.006, (0, -0.14, 0.08), (0.20, 0.14, 0.80), CREAM, WEAVE, voxel=0.010)
+    f.sculpt(lambda p: feet(p, b, 0.86) - 0.004, (0, -0.21, 0), (0.17, 0.11, 0.17), DARK_LEATHER, HIDE, voxel=0.0075)
 
 
-def shape_robe(parts, **k):
-    robe, hem, trim, panel = parts
-    ring_ = lambda v, grow=0.0: [robe_point(v, 2 * math.pi * i / ROBE_N, grow=grow, **k) for i in range(ROBE_N)]
-    place(robe, ROBE_N, [ring_(j / (ROBE_ROWS - 1)) for j in range(ROBE_ROWS)])
-    place(hem, ROBE_N, [ring_(v, 0.012) for v in (0.82, 0.91, 1.0)])
-    place(trim, ROBE_N, [ring_(v, 0.014) for v in (0.775, 0.815)])
-    place(panel, 5, [[robe_point(0.82 * j / (ROBE_ROWS - 1), (i - 2) * 0.15, grow=0.022, **k) for i in range(5)]
-                     for j in range(ROBE_ROWS)])
+SKIN_FAIR, HAIR = (0.60, 0.345, 0.235), (0.060, 0.028, 0.016)
 
 
-# The cast: twist, lean, the right arm (angle, height) twice, the staff (angle, height), the
-# left arm twice, the size of the light, the reach of the motes and the stride.
+def throat(p, wide):
+    """Below 0 outside the neck: where a cape begins."""
+    return np.maximum(wide - np.hypot(p[0], p[1] - 0.022), p[2] - 1.50)
+
+
+def left_hand(f):
+    """An open hand on the left; the right one is a fist and made on its own."""
+    return lambda v: np.where((v[:, 0] > 0)[:, None], rigid(v, "hand"), 0) + np.where((v[:, 0] <= 0)[:, None], gone_(v), 0)
+
+
+def gone_(v):
+    w = np.zeros((len(v), len(JOINTS)), F)
+    w[:, INDEX["loose.3"]] = 1
+    return w
+
+
+def yoke(f):
+    """What lies over the shoulders goes a little with the arms."""
+    def weights(v):
+        w = auto(v, f.b)
+        for s in "lr":
+            for name in ("upper.", "lower."):
+                part = w[:, INDEX[name + s]].copy()
+                w[:, INDEX[name + s]] = 0
+                w[:, INDEX["upper." + s]] += 0.55 * part
+                w[:, INDEX["chest"]] += 0.45 * part
+        for name in ("head", "neck", "spine"):
+            w[:, INDEX["chest"]] += w[:, INDEX[name]]
+            w[:, INDEX[name]] = 0
+        return w
+    return weights
+
+
+def circlet(f):
+    ring_ = lambda p, off: np.maximum(np.abs(tube(p, (0, 0.022), 0.105, 0.122)) - 0.0045 - off, np.abs(p[2] - 1.672 - 0.07 * (p[1] - 0.02) * -1 * 0.4) - 0.0085)
+    f.sculpt(lambda p: ring_(p, 0), (0, -0.13, 1.64), (0.13, 0.17, 1.71), GOLD, GILT, "head", voxel=0.004)
+    f.sculpt(lambda p: joined(0.005, cap(p, (0, -0.106, 1.675), (0, -0.100, 1.735), 0.010, 0.003), cap(p, (0.016, -0.105, 1.675), (0.026, -0.098, 1.712), 0.007, 0.0025)),
+             (0, -0.13, 1.65), (0.05, -0.07, 1.75), GOLD, GILT, "head", voxel=0.0035)
+    f.sculpt(lambda p: ell(p, (0, -0.114, 1.681), (0.010, 0.008, 0.014)), (0, -0.13, 1.66), (0.02, -0.10, 1.70), CRYSTAL, LIGHT, "head", voxel=0.003)
+
+
+TIP = 0.93  # from the hand to the crystal
+
+
+def staff(f):
+    f.lathe([(z, 0.0150 + 0.0022 * math.sin(z * 23) + 0.002 * math.sin(z * 61 + 1)) for z in np.linspace(-0.98, 0.74, 70)], WOOD, TIMBER, "weapon", 14)
+    f.lathe([(-1.01, 0.001), (-1.00, 0.013), (-0.96, 0.021), (-0.93, 0.021), (-0.925, 0.012)], GOLD, GILT, "weapon", 16)
+    f.lathe([(z, 0.0185 + 0.002 * math.sin(z * 480)) for z in np.linspace(-0.10, 0.11, 50)], LEATHER, HIDE, "weapon", 14)
+    f.lathe([(0.66, 0.014), (0.665, 0.026), (0.675, 0.028), (0.685, 0.020), (0.72, 0.024), (0.745, 0.036), (0.765, 0.040), (0.775, 0.030), (0.785, 0.010)], GOLD, GILT, "weapon", 24)
+
+    def head(p):
+        q = np.hypot(p[0], p[2] - TIP)
+        a = np.arctan2(p[0], p[2] - TIP)
+        y = np.abs(p[1])
+        ring_ = np.sqrt((q - 0.108) ** 2 + y ** 2) - 0.0125 + 0.003 * np.cos(a * 16)
+        near = (a + math.pi / 8) % (math.pi / 4) - math.pi / 8
+        long = np.where(np.abs(a) < 0.3, 0.215, np.where(np.abs(np.abs(a) - math.pi / 4) < 0.3, 0.172, np.where(np.abs(np.abs(a) - math.pi / 2) < 0.3, 0.190, 0.0)))
+        x, side = q * np.cos(near), np.abs(q * np.sin(near))
+        ray = np.maximum(np.hypot(side, y) - 0.0125 * np.clip((long - x) / 0.09, 0, 1), 0.105 - x)
+        prong = np.minimum(cap([np.abs(p[0]), p[1], p[2]], (0.018, 0, TIP - 0.115), (0.036, 0, TIP - 0.028), 0.008, 0.004), 9)
+        return joined(0.006, ring_, np.where(long > 0, ray, 9), prong, cap(p, (0, 0, TIP - 0.16), (0, 0, TIP - 0.11), 0.014, 0.009))
+    f.sculpt(head, (-0.23, -0.03, TIP - 0.15), (0.23, 0.03, TIP + 0.24), GOLD, GILT, "weapon", voxel=0.0045, both=False)
+    # the crystal: a long eight-sided gem
+    f.lathe([(TIP - 0.062, 0.001), (TIP - 0.012, 0.036), (TIP + 0.012, 0.036), (TIP + 0.068, 0.001)], CRYSTAL, LIGHT, "weapon", 8)
+    # the burst of a cast, flat towards the viewer: long thin rays and sparks, scaled by the pose
+    r = random.Random(5)
+    rays, sparks = [], []
+    for i in range(22):
+        a = i * 2 * math.pi / 22 + r.uniform(-0.1, 0.1)
+        lo, hi = r.uniform(0.11, 0.17), r.uniform(0.21, 0.36)
+        d = np.array([math.cos(a), 0, math.sin(a)])
+        rays.append(np.array([d * mix(lo, hi, t) for t in np.linspace(0, 1, 6)]))
+        if i % 2:
+            sparks.append(d * (hi + r.uniform(0.02, 0.07)))
+    f.cords(rays, lambda t: 0.0085 * math.sin(math.pi * (0.12 + 0.88 * t)) ** 0.8 + 0.0008, RAY, LIGHT, "loose.1", seg=5, up=(0, 1, 0))
+    f.sculpt(lambda p: np.minimum.reduce([ell(p, c, (0.009,) * 3) for c in sparks]), (-0.46, -0.02, -0.46), (0.46, 0.02, 0.46), CRYSTAL, LIGHT, "loose.1", voxel=0.006, both=False)
+
+
+def robe(f, b):
+    rows, cols = 24, 84
+    shape, hold = np.zeros((rows, cols, 3)), np.zeros((rows, cols))
+    for j in range(rows):
+        v = j / (rows - 1)
+        for i in range(cols):
+            a = 2 * math.pi * i / cols
+            deep = 0.004 + 0.052 * v ** 1.1
+            fold = deep * math.cos(a * 13 + 0.8 * math.sin(a * 2))
+            rx, ry = 0.140 + 0.190 * v ** 0.9 + fold, 0.112 + 0.205 * v ** 0.9 + fold
+            shape[j, i] = (rx * math.sin(a), -ry * math.cos(a) + 0.008 + 0.02 * v, 0.985 - 0.945 * v)
+        hold[j] = 1.0 if j < 1 else 0.6 if j == 1 else 0.2 if j == 2 else 0.0
+    skirt = f.drape(shape, hold, "hips", closed=True, drag=2.0, weight=14.0, wind=0.22, around=True)
+    f.sheet(skirt, IVORY, WEAVE, thick=0.009)
+    f.sheet(skirt, CLOTH_GREY, DYED, True, rows=(rows - 5, rows), off=-0.007, thick=0.010)
+    f.sheet(skirt, GOLD, GILT, rows=(rows - 6, rows - 4), off=-0.010, thick=0.011)
+
+    # the stole: two bands from the shoulders to the belt, and on down the skirt
+    for lo in (-6, 1):
+        band_ = (lo, lo + 6)
+        f.sheet(skirt, CLOTH_GREY, DYED, True, rows=(0, rows - 8), cols=band_, off=-0.007, thick=0.010)
+        f.sheet(skirt, GOLD, GILT, rows=(rows - 10, rows - 8), cols=band_, off=-0.0095, thick=0.011)
+        f.sheet(skirt, GOLD, GILT, rows=(rows - 13, rows - 12 + 1), cols=band_, off=-0.0095, thick=0.011)
+    strip = lambda p, off, w: np.maximum(torso(p, b) - off, np.maximum(np.abs(p[0] - 0.040 - 0.10 * np.maximum(0, p[2] - 1.05)) - w, np.maximum(between(p[2], 0.975, 1.42), p[1])))
+    f.sculpt(lambda p: strip(p, 0.019, 0.024), (0, -0.18, 0.95), (0.14, 0, 1.44), CLOTH_GREY, DYED, "auto", True, voxel=0.0055)
+    f.sculpt(lambda p: np.maximum(strip(p, 0.0215, 0.0275), 0.0215 - np.abs(p[0] - 0.040 - 0.10 * np.maximum(0, p[2] - 1.05))), (0, -0.18, 0.95), (0.14, 0, 1.44), GOLD, WEAVE, "auto", voxel=0.005)
+
+    # wide sleeves over tight ones
+    for s, k in SIDES:
+        rows, cols = 13, 30
+        shape, hold = np.zeros((rows, cols, 3)), np.zeros((rows, cols))
+        for j in range(rows):
+            v = j / (rows - 1)
+            for i in range(cols):
+                a = 2 * math.pi * i / cols
+                r_ = 0.050 + 0.052 * v + 0.007 * v * math.cos(a * 6)
+                u = 0.225 + 0.27 * v - 0.055 * v * math.cos(a)
+                at = np.array([b.shoulder, 0, Z_SHOULDER]) + ARM * u + ARM_UP * (r_ * math.cos(a) - 0.035 * v) + np.array([0, r_ * math.sin(a), 0])
+                shape[j, i] = at * np.array([k, 1, 1])
+            hold[j] = 1.0 if j < 2 else 0.0
+        sleeve = f.drape(shape, hold, "auto", closed=True, drag=3.0, body=0.8)
+        f.sheet(sleeve, IVORY, WEAVE, thick=0.008)
+        f.sheet(sleeve, GOLD, GILT, rows=(rows - 2, rows), off=0.003 * -k, thick=0.012)
+
+
+# The cast: twist, lean, the right arm (angle, height) twice, the staff (angle, height), the left
+# arm twice, the reach of the burst and the lunge.
 CAST = (
-    (-0.45, -0.12, (-100, -0.45), (-60, 0.30), (-150, 2.2), (40, -0.8), (20, -0.2), 1.3, 0.0, 0.2),
-    (-0.15, 0.08, (-60, -0.20), (-25, 0.15), (-20, 2.0), (45, -0.4), (20, 0.1), 1.3, 0.0, 0.6),
-    (0.20, 0.22, (-30, 0.05), (-8, 0.05), (0, 0.85), (50, -0.2), (30, 0.2), 1.45, 0.7, 0.9),
-    (0.30, 0.26, (-20, 0.10), (-4, 0.05), (0, 0.60), (60, -0.1), (45, 0.3), 1.7, 1.1, 1.0),
-    (0.30, 0.24, (-20, 0.10), (-4, 0.05), (0, 0.60), (65, -0.1), (55, 0.3), 1.55, 1.45, 1.0),
-    (0.22, 0.18, (-25, 0.00), (-6, 0.02), (0, 0.80), (65, -0.3), (50, 0.1), 1.35, 1.6, 0.8),
-    (0.10, 0.08, (-55, -0.60), (-15, -0.10), (-5, 2.5), (60, -0.8), (30, -0.4), 1.25, 0.0, 0.4),
-    (0.00, 0.02, (-75, -1.20), (-18, -0.20), (-20, 6.0), (60, -1.5), (20, -0.9), 1.05, 0.0, 0.1),
+    (-0.45, -0.10, -100, -0.45, -60, 0.30, -150, 2.2, 40, -0.8, 20, -0.2, 0.0, 0.2),
+    (-0.15, 0.08, -60, -0.20, -25, 0.15, -20, 2.0, 45, -0.4, 20, 0.1, 0.0, 0.6),
+    (0.20, 0.20, -30, 0.05, -8, 0.05, 0, 0.85, 50, -0.2, 30, 0.2, 0.55, 0.9),
+    (0.30, 0.24, -20, 0.10, -4, 0.05, 0, 0.60, 60, -0.1, 45, 0.3, 0.95, 1.0),
+    (0.30, 0.22, -20, 0.10, -4, 0.05, 0, 0.60, 65, -0.1, 55, 0.3, 1.2, 1.0),
+    (0.22, 0.16, -25, 0.00, -6, 0.02, 0, 0.80, 65, -0.3, 50, 0.1, 1.3, 0.8),
+    (0.10, 0.08, -55, -0.60, -15, -0.10, -5, 2.5, 60, -0.8, 30, -0.4, 0.0, 0.4),
+    (0.00, 0.02, -75, -1.20, -18, -0.20, -20, 6.0, 60, -1.5, 20, -0.9, 0.0, 0.1),
 )
 
 
-def pose_cleric(model, clip, t, camera):
-    b, (glow, motes), robe = model
-    turn = 2 * math.pi * t
-    s, c = math.sin(turn), math.cos(turn)
-    hips, legs = stance()
-    head = 0.0
-    arm_l = [way(0.45, -0.05, -0.88), way(0.20, -0.55, -0.80), None]
-    arm_r = [way(-0.55, -0.10, -0.82), way(-0.30, -0.90, -0.15)]
-    staff = way(-0.16, -0.08, 1.0)
-    size, reach, trail, sway = 1.0, 0.0, 0.0, 0.0
+def make_cleric(root):
+    b = PRIEST
+    f = Figure(b, root)
+    f.bulk = 0.92
+    face(f, b, SKIN_FAIR, 1.0, 0.90, iris=(0.05, 0.10, 0.09), lip=(0.46, 0.12, 0.10), brow=HAIR)
+    tresses(f, HAIR)
+    circlet(f)
+    cleric_clothes(f, b)
+    fist_right = lambda p: fist(in_arm([-p[0], p[1], p[2]], b), 1.02)
+    f.sculpt(fist_right, (-0.76, -0.10, 0.80), (-0.50, 0.10, 1.10), SKIN_FAIR, FLESH, "hand.r", voxel=0.0045, both=False)
+    staff(f)
+    robe(f, b)
 
-    if clip == "idle":
-        hips["bob"] = 0.012 * s
-        head = 0.04 * s
-        size = 1.0 + 0.10 * s
-    elif clip == "run":
-        hips.update(bob=0.055 * abs(s) - 0.015, lean=0.18, twist=0.10 * c, roll=0.05 * s)
-        legs = {"l": [0.48 * c, 0.10 + 0.6 * max(0, -s)], "r": [-0.48 * c, 0.10 + 0.6 * max(0, s)]}
-        arm_l = [way(0.45, 0.55 * c, -0.75), way(0.25, -0.35 + 0.35 * c, -0.75), None]
-        arm_r = [way(-0.55, -0.15 - 0.1 * c, -0.80), way(-0.35, -0.90, -0.05 + 0.08 * s)]
-        staff = way(-0.18, -0.25 - 0.06 * c, 1.0)
-        trail, sway, head = 0.14, 0.09 * c, -0.08
-    elif clip == "swing":
-        (twist, lean, upper, lower, aim, left_u, left_l, size, reach, stride) = CAST[round(t * (len(CAST) - 1))]
-        hips.update(twist=twist, lean=lean, bob=-0.05 * stride)
-        head = -0.4 * lean
-        angle, high = aim
-        ahead = level(angle, 0).dot(Vector((camera.x, camera.y, 0)).normalized())
-        # pointed at the viewer the staff would be a dot: keep its head up then
-        if ahead > 0 and high < 2:
-            high += 0.9 * ahead
-        arm_r = [level(*upper), level(*lower)]
-        staff = level(angle, high)
-        arm_l = [level(*left_u), level(*left_l), None]
-        legs = {"l": [0.60 * stride, 0.15 + 0.4 * stride], "r": [-0.45 * stride, 0.05 + 0.2 * stride]}
-        trail, sway = 0.05 * stride, 0.05 * stride
-    elif clip == "down":
-        k = ease(t * 1.15)
-        kneel(hips, legs, k)
-        head = 0.45 * k
-        arm_l = [way(0.50, -0.35, -0.80), way(mix(0.2, -0.25, k), -0.8, -0.55), None]
-        arm_r = [way(-0.55, -0.25, -0.80), way(-0.20, -0.90, mix(-0.15, 0.1, k))]
-        staff = way(-0.16, mix(-0.08, -0.30, k), 1.0)
-        size = mix(1.0, 0.55, k)
+    def pose_at(clip, t, camera=None):
+        turn = 2 * math.pi * t
+        s, c = math.sin(turn), math.cos(turn)
+        q = still(b, 0.02, 0.03)
+        arm_l = [way(0.30, -0.02, -0.92), way(0.06, -0.72, -0.62)]
+        arm_r = [way(-0.42, -0.12, -0.86), way(-0.36, -0.86, -0.05)]
+        aim, reach = way(-0.10, -0.06, 1.0), 0.0
+        if clip == "idle":
+            q["root"] = (-0.01, 0, -0.022 + 0.003 * s)
+            q["chest"] = (0.0 + 0.022 * s, -0.02, 0.0)
+            q["head"] = (0.03 - 0.02 * s, 0.03, 0.06 * c)
+        elif clip == "run":
+            a = running(q, b, t, 0.88, 0.75, 0.16, 0.16, 0.028)
+            arm_l = [way(0.36, 0.42 * a, -0.82), way(0.14, -0.50 + 0.38 * a, -0.62)]
+            arm_r = [way(-0.42, -0.10 - 0.14 * a, -0.84), way(-0.36, -0.86, 0.02 + 0.08 * s)]
+            aim = way(-0.16, -0.26 - 0.06 * a, 1.0)
+        elif clip == "swing":
+            twist, lean, ua, uh, la, lh, angle, high, l1, h1, l2, h2, reach, stride = smooth_table(CAST, t * (len(CAST) - 1))
+            q["pelvis"], q["spine"], q["chest"] = (lean * 0.35, 0, twist * 0.35), (lean * 0.3, 0, twist * 0.3), (lean * 0.35, 0, twist * 0.35)
+            q["head"] = (-lean * 0.4, 0, -twist * 0.75)
+            q["root"] = (0, -0.07 * stride, -0.022 - 0.05 * stride)
+            x = b.hip + 0.03
+            q["leg.l"] = ((x, -0.03 - 0.24 * stride, Z_ANKLE), 0.0, 0.10, 0.0)
+            q["leg.r"] = ((x + 0.01, 0.04 + 0.18 * stride, Z_ANKLE + 0.03 * stride), 0.38 * stride, 0.35, 0.38 * stride)
+            if camera is not None:
+                # pointed at the viewer the staff would be a dot: keep its head up then
+                ahead = level(angle, 0).dot(Vector((camera.x, camera.y, 0)).normalized())
+                high += 0.9 * ahead if ahead > 0 and high < 2 else 0
+            arm_r, aim = [level(ua, uh), level(la, lh)], level(angle, high)
+            arm_l = [level(l1, h1), level(l2, h2)]
+        elif clip == "down":
+            kneeling(q, b, t * 1.1)
+            k = ease(t * 1.1)
+            arm_l = [way(0.40, mix(-0.02, -0.40, k), -0.80), way(mix(0.06, -0.30, k), -0.75, -0.55)]
+            arm_r = [way(-0.42, mix(-0.12, -0.55, k), -0.80), way(mix(-0.36, -0.15, k), -0.86, mix(-0.05, 0.30, k))]
+            aim = way(-0.10, mix(-0.06, -0.16, k), 1.0)
+        q["arm.l"] = (*arm_l, None)
+        q["arm.r"] = (*arm_r, aim)
 
-    held = orient(staff, FORWARD)
-    b.drive(hips, head, legs, {"l": arm_l, "r": [arm_r[0], arm_r[1], held]})
-    glow.scale = (size,) * 3
-    # the motes face the viewer whichever way the staff points
-    bpy.context.view_layer.update()
-    facing = b.root.matrix_world.to_quaternion().inverted() @ Vector(VIEW)
-    local = (b.j["hand.r"].matrix_world.to_quaternion().inverted() @ b.root.matrix_world.to_quaternion())
-    to_view = local @ Vector((0, -1, 0)).rotation_difference(facing)
-    glow.rotation_mode = "QUATERNION"
-    glow.rotation_quaternion = to_view
-    for m, a in motes:
-        m.hide_render = reach == 0.0
-        m.location = Vector((math.cos(a), 0, math.sin(a))) * (0.10 + 0.045 * reach)
-        long = 0.6 + 0.4 * reach - (0.35 if int(round(a / (math.pi / 4))) % 2 else 0.0)
-        m.scale = (long,) * 3
-    shape_robe(robe, bob=hips["bob"], twist=hips["twist"], lean=hips["lean"], trail=trail, sway=sway, turn=turn)
+        def things(grip, carried):
+            m = basis(aim, Vector((0, -1, 0)) if abs(aim.y) < 0.9 else Vector((0, 0, 1)))
+            hand = grip("r")
+            # local Z along the staff, its ring square to the way ahead
+            slide = max(0.0, (1.02 * aim.z - hand[2]) / max(0.3, aim.z)) if clip != "swing" else 0.0
+            out = {"weapon": placed_at(Matrix((m.col[2], -m.col[1], m.col[0])).transposed(), hand + np.array(aim) * slide)}
+            if reach > 0.05 and camera is not None:
+                face_ = Vector((0, -1, 0)).rotation_difference(camera)
+                out["loose.1"] = placed_at(face_, hand + np.array(aim) * TIP, 0.45 + 0.55 * reach)
+            return out
+        q["things"] = things
+        return q
+    return f, pose_at
 
 
 # ---------------------------------------------------------------- Ranger
-BOW_HALF, BOW_BEND = 0.66, 0.20
+HUNTER = Build(shoulder=0.192, hip=0.096, chest=(0.155, 0.108), waist=(0.120, 0.090), pelvis=0.138, limb=0.93, neck=0.048, size=0.99, bright=1.45)
+SKIN_TAN, HAIR_BROWN = (0.52, 0.285, 0.18), (0.10, 0.045, 0.02)
 
 
-def build_ranger(root):
-    b = Body(root, 0.21, 0.12)
-    put = b.put
-    put("hips",
-        loft([(0.46, 0, 0, 0.17, 0.125), (0.56, 0, 0, 0.215, 0.155), (0.68, 0, 0, 0.19, 0.145)], TAN, HIDE),
-        loft([(0.62, 0, 0, 0.222, 0.17), (0.70, 0, 0, 0.215, 0.165)], LEATHER, HIDE, pw=2.4),
-        slab((0.09, 0.05, 0.08), (0.05, -0.175, 0.66), BRASS, METAL, r=0.02),
-        slab((0.11, 0.09, 0.13), (-0.20, -0.09, 0.57), LEATHER, HIDE, 6),
-        cloth(slab((0.12, 0.04, 0.30), (0.12, -0.175, 0.50), CLOTH_GREY, CLOTH, rot=(-0.08, -0.12, 0), r=0.015)))
-    put("chest",
-        loft([(0.66, 0, 0, 0.19, 0.145), (0.82, 0, -0.01, 0.215, 0.165), (1.02, 0, -0.01, 0.265, 0.185),
-              (1.16, 0, 0, 0.22, 0.16), (1.22, 0, 0, 0.11, 0.11)], MOSS, HIDE, pw=2.2),
-        loft([(0.74, 0, -0.01, 0.213, 0.168), (0.98, 0, -0.012, 0.262, 0.188)], TAN, HIDE, pw=2.2, caps=False),
-        # the strap of the quiver
-        slab((0.07, 0.04, 0.56), (0.0, -0.195, 0.93), LEATHER, HIDE, 3, (0.03, -0.70, 0), r=0.012),
-        # a short mantle: the hood's collar, in the player's colour
-        cloth(loft([(1.045, 0, 0.02, 0.305, 0.22), (1.14, 0, 0.01, 0.27, 0.20), (1.22, 0, 0, 0.17, 0.15),
-                    (1.26, 0, 0, 0.11, 0.11)], CLOTH_GREY, CLOTH, pw=2.2, caps=False)))
-    b.face(HAIR)
-    # The hood: a shell round the head, open in front, drawn out to a point behind.
-    hood_n, hood_rows = 28, 9
-    hood = sheet("hood", hood_n, hood_rows, CLOTH_GREY, CLOTH, thick=0.03, is_cloth=True)
-    rows = []
-    for j in range(hood_rows):
-        v = j / (hood_rows - 1)
-        z = 1.24 + 0.45 * v
-        r = 0.245 * math.sqrt(max(0.0, 1 - (max(0, v - 0.45) / 0.55) ** 2))
-        opening = 0.95 * math.sin(math.pi * min(1.0, 0.18 + v * 0.95)) + 0.05
-        row = []
-        for i in range(hood_n):
-            a = opening + (2 * math.pi - 2 * opening) * i / (hood_n - 1)
-            back = max(0.0, -math.cos(a))
-            row.append(Vector((r * 1.03 * math.sin(a), -r * math.cos(a) + 0.01 + 0.24 * back ** 2 * v ** 2,
-                               z - 0.05 * back * v + 0.03 * max(0.0, math.cos(a)) * v)))
-        rows.append(row)
-    place(hood, hood_n, rows)
-    put("head", hood,
-        cloth(spike((0, 0.22, 1.60), (0, 0.50, 1.50), 0.10, CLOTH_GREY, CLOTH, tip=0.008, seg=12)),
-        loft([(1.475, 0, -0.035, 0.16, 0.16), (1.56, 0, -0.02, 0.13, 0.13)], HAIR, HIDE, seed=4, dent=0.014))
+def hood(f, b):
+    """A deep hood with a rolled edge, its point hanging behind, on a cape over the shoulders."""
+    def shell(p):
+        d = ell(p, (0, 0.022, 1.652), (0.106, 0.128, 0.118))
+        d = join(d, cap(p, (0, 0.075, 1.710), (0, 0.235, 1.665), 0.062, 0.012), 0.05)
+        d = join(d, cap(p, (0, 0.03, 1.60), (0, 0.035, 1.47), 0.094, 0.090), 0.05)
+        a = np.arctan2(p[1] - 0.02, p[2] - 1.60)
+        return d - 0.008 * np.sin(a * 9 + 9 * np.abs(p[0]) + 1.5 * np.sin(p[0] * 30)) * step(-0.09, 0.03, p[1]) - 0.004 * np.sin(p[2] * 85 + p[0] * 40) * step(1.56, 1.48, p[2])
 
-    # the quiver: slung from the right shoulder, the fletching above it
-    lo, hi = Vector((0.13, 0.27, 0.70)), Vector((-0.20, 0.30, 1.25))
-    d = (hi - lo).normalized()
-    put("chest",
-        dress(rod(lo, hi, 0.085, LEATHER, seg=16), HIDE, (0.24, 0.12, 0.045)),
-        dress(rod(hi - d * 0.07, hi + d * 0.01, 0.097, BRASS, seg=16), METAL, BRASS),
-        dress(rod(lo - d * 0.01, lo + d * 0.07, 0.093, BRASS, seg=16), METAL, BRASS))
+    def mouth(p):
+        """The face looks out of a pointed opening."""
+        return ell(p, (0, -0.140, 1.600), (0.080 - 0.22 * np.maximum(0, p[2] - 1.63), 0.125, 0.128))
+    f.sculpt(lambda p: np.maximum.reduce([shell(p), -(shell(p) + 0.014), -mouth(p), 1.435 - p[2]]), (0, -0.16, 1.42), (0.16, 0.27, 1.83), CLOTH_GREY, DYED, "auto", True, voxel=0.0058)
+    f.sculpt(lambda p: np.maximum.reduce([shell(p) - 0.0045, -(shell(p) + 0.018), -mouth(p), mouth(p) - 0.013, 1.45 - p[2]]), (0, -0.17, 1.42), (0.16, 0.10, 1.83), LEATHER, HIDE, "auto", voxel=0.0055)
+
+    def cape(p, off=0.0):
+        d = joined(0.05, torso(p, b), arms(p, b)) - 0.024 - 0.06 * np.maximum(0, 1.38 - p[2]) * step(0.04, 0.16, np.abs(p[0]) + np.abs(p[1]) * 0.6)
+        a = np.arctan2(p[0], -p[1])
+        return np.abs(d - 0.011 * np.sin(a * 11 + 0.9 * np.sin(a * 3)) * step(1.45, 1.29, p[2])) - 0.0065 - off
+
+    def edge(p):
+        a = np.arctan2(p[0], -p[1])
+        return np.maximum(1.325 - 0.075 * step(0.0, 0.55, a) - 0.02 * step(1.2, 2.2, a) + 0.012 * np.abs(np.sin(a * 7)) - p[2], throat(p, 0.062))
+    box_ = ((0, -0.23, 1.17), (0.36, 0.23, 1.50))
+    f.sculpt(lambda p: np.maximum(cape(p), edge(p)), *box_, CLOTH_GREY, DYED, yoke(f), True, voxel=0.0065)
+    f.sculpt(lambda p: np.maximum(cape(p, 0.003), np.maximum(edge(p), -edge(p) - 0.010) + 10.0 * (p[2] > 1.375)), *box_, LEATHER, HIDE, yoke(f), voxel=0.0055)
+    # a clasp of antler and brass at the throat
+    f.sculpt(lambda p: joined(0.006, ell(p, (0, -0.142, 1.395), (0.017, 0.012, 0.017)), cap(p, (0, -0.142, 1.395), (0.046, -0.130, 1.404), 0.008, 0.004)),
+             (0, -0.17, 1.36), (0.07, -0.10, 1.43), GOLD, GILT, "chest", voxel=0.0038)
+    # hair over the brow
+    r = np.random.default_rng(8)
+    curves = []
+    for i in range(46):
+        x = r.uniform(-0.052, 0.052)
+        side = r.uniform(-0.012, 0.03)
+        curves.append(np.array([(x + side * t, 0.02 - 0.112 * math.sin(t * 1.5) + 0.35 * abs(x) * t * t, 1.728 - 0.10 * t ** 2 - 0.55 * abs(x) - 0.01 * math.sin(i)) for t in np.linspace(0, 1, 9)]))
+    f.cords(curves, lambda t: 0.0095 * (1 - 0.85 * t ** 2), HAIR_BROWN, LOCKS, "head", seg=6)
+    f.sculpt(lambda p: cut(ell(p, (0, 0.022, 1.650), (0.086, 0.104, 0.092)), -ell(p, (0, -0.120, 1.580), (0.074, 0.088, 0.080)), 0.01), (0, -0.12, 1.50), (0.12, 0.15, 1.78),
+             HAIR_BROWN, LOCKS, "head", voxel=0.005)
+
+
+def ranger_clothes(f, b):
+    body, along, leg, arm = (lambda p: torso(p, b)), (lambda p: in_arm(p, b)), (lambda p: legs(p, b)), (lambda p: arms(p, b))
+
+    def shirt(p):
+        q = along(p)
+        a = arm(p) - 0.012 - crease(q[0], np.arctan2(q[1], q[2]), 0.011, 80) * (0.45 + 0.8 * bump(q[0] - UPPER_ARM, 0.08))
+        return cut(join(body(p) - 0.009, a, 0.03), q[0] - 0.40)
+    f.sculpt(shirt, (0, -0.18, 0.95), (0.56, 0.18, 1.47), MOSS, WEAVE, voxel=0.0078)
+
+    def hose(p):
+        g = leg(p) - 0.009 - crease(p[2], np.arctan2(p[1], p[0] - b.hip), 0.010, 70) * (0.35 + bump(p[2] - Z_KNEE - 0.04, 0.10))
+        return cut(join(g, body(p) - 0.009, 0.03), np.maximum(p[2] - 1.0, 0.30 - p[2]))
+    f.sculpt(hose, (0, -0.18, 0.28), (0.24, 0.18, 1.02), BARK, WEAVE, voxel=0.0078)
+
+    # jerkin: hard leather over the chest, laced in front, its skirt cut in flaps
+    def jerkin(p, off):
+        seam = 0.004 * bump(p[0] - 0.062 - 0.10 * np.abs(p[2] - 1.12), 0.005)
+        return body(p) - off + seam
+
+    def limits(p):
+        hole = 0.080 - np.sqrt((p[0] - b.shoulder - 0.005) ** 2 + (p[1] * 0.9) ** 2 + (p[2] - Z_SHOULDER) ** 2)
+        return np.maximum.reduce([1.0 - p[2], p[2] - 1.42, hole])
+    f.sculpt(lambda p: cut(np.maximum(jerkin(p, 0.022), limits(p)), -(np.maximum(np.abs(p[0]) - 0.007, p[1])), 0.004), (0, -0.19, 0.98), (0.24, 0.18, 1.44), LEATHER, HIDE, voxel=0.0068)
+    f.sculpt(lambda p: np.maximum(jerkin(p, 0.029), np.maximum(limits(p), -limits(p) - 0.012)), (0, -0.19, 0.98), (0.24, 0.18, 1.44), TAN, HIDE, voxel=0.0058)
+    laces = []
+    for i in range(7):
+        z = 1.09 + 0.032 * i
+        y = -0.098 - 0.028 * math.exp(-((z - 1.28) / 0.08) ** 2) - 0.012
+        laces += [np.array([(-0.022, y + 0.004, z), (0, y - 0.004, z + 0.016), (0.022, y + 0.004, z + 0.032)]), np.array([(0.022, y + 0.004, z), (0, y - 0.006, z + 0.016), (-0.022, y + 0.004, z + 0.032)])]
+    f.cords(laces, lambda t: 0.0042, FEATHER, WEAVE, "auto", seg=5)
+
+    def flaps(p, off=0.0):
+        a = np.arctan2(p[0], -p[1])
+        part = np.abs(((a / (math.pi / 5)) % 1) - 0.5) * 2  # 1 at the cut between two flaps
+        fall = np.maximum(0, 1.0 - p[2])
+        d = np.abs(tube(p, (0, 0.010), 0.148 + 0.17 * fall, 0.122 + 0.20 * fall)) - 0.0065 - off
+        low = 0.800 + 0.030 * part ** 2
+        return np.maximum(d, np.maximum(between(p[2], low, 1.01), 0.030 * step(0.985, 0.95, p[2]) * 1.0 - (1 - part) * 0.09 + 0.0)), np.maximum(low - p[2], 0.030 - (1 - part) * 0.09)
+    f.sculpt(lambda p: flaps(p)[0], (0, -0.20, 0.78), (0.23, 0.22, 1.02), LEATHER, HIDE, voxel=0.0062)
+    f.sculpt(lambda p: np.maximum(flaps(p, 0.004)[0], -flaps(p)[1] - 0.012), (0, -0.20, 0.78), (0.23, 0.22, 0.97), TAN, HIDE, voxel=0.0055)
+
+    # belts, buckles, pouches, a long knife
+    def belt(p, z, slope, off, tall):
+        return np.maximum(np.abs(tube(p, (0, 0.010), 0.150 + off, 0.124 + off)) - 0.0075, np.abs(p[2] - z - slope * p[0]) - tall)
+    f.sculpt(lambda p: belt(p, 1.018, 0.0, 0.002, 0.020), (-0.2, -0.18, 0.95), (0.2, 0.18, 1.07), DARK_LEATHER, HIDE, "spine", voxel=0.006, both=False)
+    f.sculpt(lambda p: belt(p, 0.955, 0.22, 0.012, 0.015), (-0.2, -0.18, 0.88), (0.2, 0.18, 1.03), LEATHER, HIDE, "hips", voxel=0.006, both=False)
+    frame = lambda p, c, w, h: np.maximum(brick(p, c, (w, 0.009, h), 0.006), -brick(p, c, (w - 0.011, 0.05, h - 0.010), 0.004))
+    f.sculpt(lambda p: np.minimum(frame(p, (0, -0.132, 1.018), 0.030, 0.028), frame(p, (0.045, -0.138, 0.965), 0.022, 0.022)), (-0.05, -0.17, 0.92), (0.09, -0.10, 1.06), GOLD, GILT, "spine", voxel=0.004, both=False)
+
+    def pouch(p, c, rot):
+        return joined(0.004, brick(p, c, (0.030, 0.020, 0.036), 0.012, rot), brick(p, (c[0], c[1], c[2] + 0.020), (0.033, 0.024, 0.019), 0.010, rot))
+    f.sculpt(lambda p: np.minimum(pouch(p, (0.140, -0.100, 0.925), (0, 0, 0.75)), pouch(p, (-0.095, -0.140, 0.895), (0, 0, -0.45))), (-0.16, -0.19, 0.83), (0.20, -0.04, 1.0), TAN, HIDE, "hips", voxel=0.005, both=False)
+    f.sculpt(lambda p: np.minimum(ell(p, (0.150, -0.118, 0.932), (0.007,) * 3), ell(p, (-0.103, -0.163, 0.902), (0.007,) * 3)), (-0.13, -0.18, 0.88), (0.17, -0.10, 0.95), GOLD, GILT, "hips", voxel=0.0035, both=False)
+    knife = lambda p: [p[0] + 0.178, p[1] - 0.10 * (0.95 - p[2]) - 0.005, p[2]]
+    f.sculpt(lambda p: brick(knife(p), (0, 0, 0.83), (0.012, 0.022 - 0.0 * p[2], 0.105), 0.008), (-0.21, -0.05, 0.70), (-0.15, 0.08, 0.96), DARK_LEATHER, HIDE, "hips", voxel=0.0048, both=False)
+    f.sculpt(lambda p: np.minimum(brick(knife(p), (0, 0, 0.930), (0.014, 0.034, 0.007), 0.005), np.minimum(ell(knife(p), (0, 0, 1.030), (0.015, 0.018, 0.013)), brick(knife(p), (0, 0, 0.74), (0.0145, 0.024, 0.014), 0.006))),
+             (-0.21, -0.07, 0.70), (-0.15, 0.08, 1.06), GOLD, GILT, "hips", voxel=0.0042, both=False)
+    f.sculpt(lambda p: cap(knife(p), (0, 0, 0.935), (0, 0, 1.025), 0.0125) - 0.0018 * np.sin(p[2] * 420), (-0.21, -0.05, 0.91), (-0.15, 0.05, 1.05), WOOD, HIDE, "hips", voxel=0.004, both=False)
+
+    # the strap of the quiver, from the right shoulder to the left hip
+    strap = lambda p: (p[0] * 0.74 + (p[2] - 1.17) * 0.67)
+    f.sculpt(lambda p: np.maximum(joined(0.03, body(p)) - 0.034, np.maximum(np.abs(strap(p)) - 0.019, between(p[2], 1.0, 1.40))), (-0.26, -0.19, 1.0), (0.20, 0.18, 1.42), DARK_LEATHER, HIDE, voxel=0.006, both=False)
+
+    # bracers with laces, a leather plate on the bow arm, gloves without fingers
+    f.sculpt(lambda p: np.maximum(arm(p) - 0.016 - 0.005 * bump(along(p)[0] - 0.36, 0.008) - 0.005 * bump(along(p)[0] - 0.525, 0.008), between(along(p)[0], 0.350, 0.535)),
+             (0.40, -0.10, 0.95), (0.68, 0.10, 1.22), LEATHER, HIDE, "lower", voxel=0.0055)
+    f.sculpt(lambda p: np.maximum(arm(p) - 0.022, np.minimum(np.abs(along(p)[0] - 0.395), np.minimum(np.abs(along(p)[0] - 0.445), np.abs(along(p)[0] - 0.493))) - 0.006),
+             (0.40, -0.10, 0.95), (0.68, 0.10, 1.22), TAN, HIDE, "lower", voxel=0.0048)
+
+    f.sculpt(lambda p: fist(along(p), 1.05), (0.53, -0.10, 0.80), (0.80, 0.10, 1.10), SKIN_TAN, FLESH, "hand", voxel=0.0045)
+    f.sculpt(lambda p: np.maximum(fist(along(p), 1.05) - 0.005, along(p)[0] - UPPER_ARM - FOREARM - 0.086), (0.53, -0.10, 0.80), (0.80, 0.10, 1.10), DARK_LEATHER, HIDE, "hand", voxel=0.005)
+
+    # tall boots, folded over below the knee, with straps and buckles
+    h = b.hip + 0.01
+
+    def boot(p):
+        shaft = np.maximum(leg(p) - 0.018 - crease(p[2], np.arctan2(p[1], p[0] - h), 0.008, 90) * bump(p[2] - 0.15, 0.07), between(p[2], 0.09, 0.405))
+        return join(shaft, feet(p, b, 0.95) - 0.005, 0.015)
+    f.sculpt(boot, (0, -0.21, 0), (0.21, 0.13, 0.42), LEATHER, HIDE, voxel=0.0068)
+    f.sculpt(lambda p: np.maximum(np.abs(leg(p) - 0.026 - 0.10 * np.maximum(0, p[2] - 0.335)) - 0.007, between(p[2], 0.335 + 0.02 * np.sin(np.arctan2(p[1], p[0] - h) * 2), 0.415)),
+             (0, -0.13, 0.30), (0.22, 0.14, 0.43), TAN, HIDE, "shin", voxel=0.0058)
+    f.sculpt(lambda p: np.minimum(np.maximum(leg(p) - 0.026, np.minimum(np.abs(p[2] - 0.285), np.abs(p[2] - 0.215)) - 0.009),
+                                  np.maximum(feet(p, b, 0.95) - 0.012, np.abs(p[2] - 0.115 - 0.5 * (p[1] + 0.02)) - 0.009)), (0, -0.15, 0.03), (0.21, 0.13, 0.33), DARK_LEATHER, HIDE, voxel=0.0052)
+    f.sculpt(lambda p: np.minimum.reduce([brick(p, (h + 0.052, -0.035, z), (0.010, 0.013, 0.013), 0.004, (0, 0, -0.5)) for z in (0.285, 0.215)]), (0.1, -0.08, 0.18), (0.20, 0.02, 0.32), GOLD, GILT, "shin", voxel=0.004)
+    f.sculpt(lambda p: np.maximum(feet(p, b, 0.95) - 0.012, p[2] - 0.016), (0, -0.21, 0), (0.21, 0.13, 0.03), DARK_LEATHER, HIDE, voxel=0.006)
+
+
+def quiver(f):
+    lo, hi = np.array([0.115, 0.195, 0.93]), np.array([-0.150, 0.215, 1.36])
+    d = (hi - lo) / np.linalg.norm(hi - lo)
+    at = lambda s: lo + d * s
+    n = np.linalg.norm(hi - lo)
+
+    def pipe(p, off, a, z):
+        q = [p[i] - lo[i] for i in range(3)]
+        s = q[0] * d[0] + q[1] * d[1] + q[2] * d[2]
+        r_ = np.sqrt(np.maximum(0, q[0] ** 2 + q[1] ** 2 + q[2] ** 2 - s * s))
+        return np.maximum(r_ - (0.044 + 0.012 * s / n) - off, between(s, a, z)), r_, s
+    box_ = ((-0.26, 0.10, 0.86), (0.20, 0.30, 1.44))
+    f.sculpt(lambda p: np.maximum(pipe(p, 0, 0, n)[0], -np.maximum(pipe(p, -0.008, n - 0.06, n + 1)[0], -1)), *box_, LEATHER, HIDE, "chest", voxel=0.0062, both=False)
+    f.sculpt(lambda p: np.maximum(np.minimum.reduce([pipe(p, 0.006, a, z)[0] for a, z in ((-0.01, 0.035), (n - 0.035, n + 0.008), (n * 0.48, n * 0.48 + 0.022))]), -pipe(p, -0.008, n - 0.06, n + 1)[0]), *box_, GOLD, GILT, "chest", voxel=0.0058, both=False)
+    f.sculpt(lambda p: np.minimum.reduce([pipe(p, 0.004, a, a + 0.012)[0] for a in (n * 0.25, n * 0.35, n * 0.70, n * 0.80)]), *box_, DARK_LEATHER, HIDE, "chest", voxel=0.0058, both=False)
     r = random.Random(3)
-    for i, (dx, dy) in enumerate(((-0.055, 0.0), (0.0, 0.035), (0.05, -0.005), (0.0, -0.04))):
-        a = hi + Vector((dx, dy, 0))
-        tip = a + d * (0.24 + r.uniform(-0.03, 0.04)) + Vector((dx, dy, 0)) * 0.6
-        put("chest",
-            dress(rod(a - d * 0.05, tip, 0.012, WOOD), HIDE, WOOD),
-            spike(tip - d * 0.12, tip + d * 0.02, 0.042, FEATHER, LINEN, i, tip=0.01, seg=5))
-
-    for s, k in (("l", 1), ("r", -1)):
-        put("upper." + s, loft([(k * 0.19, 0, 1.11, 0.085, 0.085), (k * 0.48, 0, 1.11, 0.068, 0.068)], MOSS, HIDE, "x"),
-            orb(0.095, (k * 0.245, 0, 1.135), LEATHER, HIDE, (1.15, 1.0, 0.8)))
-        put("lower." + s,
-            loft([(k * 0.45, 0, 1.11, 0.066, 0.066), (k * 0.55, 0, 1.11, 0.082, 0.082), (k * 0.70, 0, 1.11, 0.064, 0.064),
-                  (k * 0.72, 0, 1.11, 0.078, 0.078)], TAN, HIDE, "x"))
-        put("hand." + s, orb(0.065, (k * 0.755, 0, 1.10), SKIN if s == "r" else LEATHER, HIDE, (1.1, 0.95, 0.9)))
-        put("thigh." + s, loft([(0.60, k * 0.11, 0, 0.098, 0.105), (0.29, k * 0.13, 0, 0.072, 0.078)],
-                               (0.13, 0.085, 0.045), HIDE))
-        put("shin." + s,
-            loft([(0.34, k * 0.13, 0, 0.098, 0.105), (0.28, k * 0.13, 0, 0.09, 0.095), (0.09, k * 0.13, 0.01, 0.072, 0.078)],
-                 TAN, HIDE),
-            loft([(0.10, 0.06, k * 0.13, 0.065, 0.095), (0.0, 0.07, k * 0.13, 0.072, 0.115), (-0.14, 0.055, k * 0.13, 0.058, 0.12),
-                  (-0.23, 0.035, k * 0.13, 0.028, 0.07)], LEATHER, HIDE, "y"))
-
-    # The bow stands along +Z through the left hand, its back towards -Y, the string behind.
-    x, z = 0.755, 1.10
-
-    def limb(u):
-        return Vector((x, BOW_BEND * u * u - 0.035 * max(0, abs(u) - 0.82) / 0.18, z + BOW_HALF * u))
-
-    steps = 14
-    for i in range(steps):
-        u0, u1 = -1 + 2 * i / steps, -1 + 2 * (i + 1) / steps
-        thick = lambda u: 0.042 - 0.022 * abs(u)
-        put("hand.l", dress(rod(limb(u0), limb(u1), thick(u0), WOOD, seg=10, r2=thick(u1)), LINEN, WOOD))
-    put("hand.l",
-        dress(rod((x, 0, z - 0.09), (x, 0, z + 0.09), 0.050, LEATHER), HIDE, LEATHER),
-        orb(0.028, limb(-1), BRASS, METAL), orb(0.028, limb(1), BRASS, METAL))
-
-    def line(radius, color):
-        o = dress(rod((0, 0, 0), (0, 0, 1), radius, color, seg=6), LINEN, color)
-        # rods are built where they are; keep the mesh one unit long on +Z at the origin
-        bpy.context.view_layer.update()
-        o.data.transform(o.matrix_world)
-        o.matrix_world = Matrix()
-        o.parent = root
-        return o
-
-    strings = [line(0.009, STRING), line(0.009, STRING)]
-    shaft = line(0.016, WOOD)
-    fletch = [spike((0, 0, 0), (0, 0, 1), 0.045, FEATHER, LINEN, seg=5)]
-    point = [spike((0, 0, 0), (0, 0, 1), 0.040, (0.55, 0.58, 0.64), METAL, seg=6)]
-    for o in fletch + point:
-        bpy.context.view_layer.update()
-        o.data.transform(o.matrix_world)
-        o.matrix_world = Matrix()
-        o.parent = root
-    tips = [limb(-1) - b.rest[b.j["hand.l"]], limb(1) - b.rest[b.j["hand.l"]]]
-    return b, strings, (shaft, fletch[0], point[0]), tips
+    side, over = np.cross(d, (0, 1, 0)), None
+    side /= np.linalg.norm(side)
+    over = np.cross(side, d)
+    shafts, vanes = [], []
+    for i in range(9):
+        a, k = i * 2.4, 0.012 + 0.0095 * math.sqrt(i) * 1.1
+        off = side * math.cos(a) * k + over * math.sin(a) * k
+        top = n + r.uniform(0.13, 0.19)
+        lean_ = off * 1.0
+        shafts.append(np.array([at(n - 0.06) + off, at(top) + off + lean_]))
+        for w in range(3):
+            b_ = a + w * 2 * math.pi / 3
+            out = side * math.cos(b_) + over * math.sin(b_)
+            vanes.append([at(top - 0.090) + off + lean_ * 0.6, at(top - 0.070) + off + lean_ * 0.7 + out * 0.020, at(top - 0.012) + off + lean_ + out * 0.022, at(top - 0.006) + off + lean_])
+    f.cords(shafts, lambda t: 0.0045, PALE_WOOD, TIMBER, "chest", seg=6)
+    for i, c in enumerate((FEATHER, (0.42, 0.33, 0.24))):
+        mine_ = [v for j, v in enumerate(vanes) if (j // 3) % 3 == 2 * i or (i == 0 and (j // 3) % 3 == 1)]
+        f.mesh(np.array([p for v in mine_ for p in v]), [(4 * j, 4 * j + 1, 4 * j + 2, 4 * j + 3) for j in range(len(mine_))], c, WEAVE, "chest", smooth=False)
 
 
-# The shot: twist, lean, the bow arm (angle, height) twice, the drawing arm twice (as ways),
-# the bow's upright, whether the string is in the hand, whether an arrow lies on it, stride.
+HALF = 0.60
+
+
+def bow_line(u):
+    """The bow's middle line in its own space: Z along it, the target towards -Y, u from -1 to 1."""
+    a = abs(u)
+    return np.array([0, 0.012 + 0.20 * a ** 1.9 - 0.105 * max(0, a - 0.72) ** 1.3 * 3.2, HALF * math.copysign(a ** 0.96, u)])
+
+
+def bow(f):
+    line = np.array([bow_line(u) for u in np.linspace(-1, 1, 61)])
+    thick = lambda t: 0.0185 - 0.0105 * abs(2 * t - 1) ** 1.2
+    f.cords([line], thick, PALE_WOOD, TIMBER, "weapon", seg=12, flat=0.75, up=(0, 1, 0))
+    f.cords([np.array([bow_line(u) - np.array([0, 0.010, 0]) for u in np.linspace(a, b_, 14)]) for a, b_ in ((-0.88, -0.22), (0.22, 0.88))], lambda t: 0.0085, WOOD, TIMBER, "weapon", seg=6, up=(0, 1, 0))
+    f.lathe([(z, 0.0215 + 0.0022 * math.sin(z * 450)) for z in np.linspace(-0.065, 0.065, 40)], LEATHER, HIDE, "weapon", 14)
+    marks = [bow_line(u) for u in (-0.985, 0.985)] + [bow_line(u) for u in (-0.19, 0.19, -0.55, 0.55)]
+    f.sculpt(lambda p: np.minimum.reduce([ell(p, c, (0.016, 0.016, 0.018 if i < 2 else 0.010)) for i, c in enumerate(marks)]), (-0.03, -0.03, -0.66), (0.03, 0.25, 0.66), GOLD, GILT, "weapon", voxel=0.0045, both=False)
+    # the string: two threads one unit long, laid from tip to hand by the pose; an arrow
+    thread = [np.array([(0, 0, z) for z in (0, 0.5, 1)])]
+    f.cords(thread, lambda t: 0.0042, STRING, PLAIN, "loose.1", seg=6, up=(0, 1, 0))
+    f.cords(thread, lambda t: 0.0042, STRING, PLAIN, "loose.2", seg=6, up=(0, 1, 0))
+    f.cords([np.array([(0, 0, z) for z in (0, 0.4, ARROW)])], lambda t: 0.0062, PALE_WOOD, TIMBER, "loose.3", seg=8, up=(0, 1, 0))
+    f.mesh(np.array([(0, 0, ARROW + 0.075), (0.021, 0, ARROW - 0.008), (0, 0.009, ARROW + 0.01), (-0.021, 0, ARROW - 0.008), (0, -0.009, ARROW + 0.01), (0, 0, ARROW - 0.012)]),
+           [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 1), (5, 2, 1), (5, 3, 2), (5, 4, 3), (5, 1, 4)], STEEL, PLATE, "loose.3", smooth=False)
+    vane, faces = [], []
+    for w in range(3):
+        a = w * 2 * math.pi / 3 + 0.5
+        c, s = math.cos(a), math.sin(a)
+        faces.append(tuple(range(len(vane), len(vane) + 4)))
+        vane += [(0, 0, 0.115), (0.024 * c, 0.024 * s, 0.085), (0.026 * c, 0.026 * s, 0.022), (0, 0, 0.012)]
+    f.mesh(np.array(vane), faces, FEATHER, WEAVE, "loose.3", smooth=False)
+
+
+ARROW = 0.66
+
+
+def ranger_cloth(f, b):
+    # the back of the cape, to the hip, under the quiver
+    rows, cols = 15, 31
+    shape, hold = np.zeros((rows, cols, 3)), np.zeros((rows, cols))
+    for j in range(rows):
+        v = j / (rows - 1)
+        for i in range(cols):
+            u = 2 * i / (cols - 1) - 1
+            shape[j, i] = ((0.150 + 0.10 * v) * u, 0.118 + 0.055 * v - 0.055 * abs(u) ** 2 + (0.006 + 0.022 * v) * math.cos(u * 4.5 * math.pi), 1.36 - (0.60 - 0.10 * abs(u) ** 2) * v)
+        hold[j] = 1.0 if j < 1 else 0.3 if j == 1 else 0.0
+    back = f.drape(shape, hold, "chest", drag=2.6)
+    f.sheet(back, CLOTH_GREY, DYED, True, thick=0.009)
+    f.sheet(back, LEATHER, HIDE, rows=(rows - 2, rows), off=0.003, thick=0.012)
+    # the sash, knotted at the left hip
+    for k, (x0, long, wide) in enumerate(((0.108, 0.40, 0.060), (0.148, 0.31, 0.048))):
+        rows, cols = 12, 6
+        shape, hold = np.zeros((rows, cols, 3)), np.zeros((rows, cols))
+        for j in range(rows):
+            v = j / (rows - 1)
+            for i in range(cols):
+                u = i / (cols - 1) - 0.5
+                shape[j, i] = (x0 + wide * (0.55 + 0.6 * v) * u + 0.03 * v, -0.140 + 0.55 * max(0, x0 - 0.06) - 0.055 * v + 0.30 * wide * u + 0.007 * math.cos(u * 9), 1.0 - long * v)
+            hold[j] = 1.0 if j < 1 else 0.0
+        end = f.drape(shape, hold, "hips", drag=2.2)
+        f.sheet(end, CLOTH_GREY, DYED, True, thick=0.009)
+        f.sheet(end, TAN, WEAVE, rows=(rows - 2, rows), off=-0.003, thick=0.011)
+    f.sculpt(lambda p: np.maximum(np.abs(tube(p, (0, 0.010), 0.158, 0.132)) - 0.0085 - 0.003 * np.sin(p[2] * 330 + p[0] * 30), np.abs(p[2] - 0.990 - 0.03 * p[0]) - 0.019), (-0.2, -0.18, 0.94), (0.2, 0.18, 1.04),
+             CLOTH_GREY, DYED, "hips", True, voxel=0.006, both=False)
+    f.sculpt(lambda p: joined(0.01, ell(p, (0.115, -0.112, 0.992), (0.030, 0.022, 0.026)), ell(p, (0.140, -0.100, 0.985), (0.020, 0.018, 0.024))), (0.06, -0.15, 0.95), (0.18, -0.05, 1.03),
+             CLOTH_GREY, DYED, "hips", True, voxel=0.005, both=False)
+
+
+# The shot: twist, lean, the bow arm (angle, height) twice, where the drawing hand is (across,
+# ahead of the face, height), the bow's cant and the lunge.
 SHOT = (
-    (-0.55, -0.02, (5, -0.10), (0, -0.05), (-0.85, -0.10, -0.25), (0.45, -0.85, 0.05), 0.30, True, True, 0.4),
-    (-0.95, -0.08, (2, 0.02), (0, 0.02), (-0.70, 0.62, 0.20), (0.66, -0.66, 0.36), 0.28, True, True, 0.8),
-    (-0.95, 0.04, (2, 0.05), (0, 0.04), (-0.55, 0.80, 0.20), (0.00, 0.20, 0.45), 0.34, False, False, 1.0),
-    (-0.90, 0.06, (3, 0.03), (0, 0.02), (-0.60, 0.75, 0.05), (-0.45, 0.65, 0.05), 0.55, False, False, 1.0),
-    (-0.85, 0.05, (5, -0.05), (0, -0.03), (-0.65, 0.65, -0.10), (-0.50, 0.55, -0.15), 0.60, False, False, 0.9),
-    (-0.65, 0.03, (15, -0.25), (5, -0.15), (-0.70, 0.45, -0.35), (-0.35, -0.10, 0.60), 0.55, False, False, 0.6),
-    (-0.35, 0.01, (35, -0.55), (15, -0.35), (-0.60, 0.30, 0.30), (0.30, 0.30, 0.80), 0.45, False, False, 0.3),
-    (-0.10, 0.00, (50, -1.00), (20, -0.65), (-0.60, -0.20, -0.75), (-0.10, -0.90, -0.35), 0.35, False, False, 0.1),
+    (-0.55, -0.02, 5, -0.10, 0, -0.05, 0.00, 0.30, 1.38, 0.26, 0.4),
+    (-0.95, -0.06, 2, 0.02, 0, 0.02, -0.055, 0.075, 1.47, 0.24, 0.9),
+    (-0.98, -0.02, 2, 0.05, 0, 0.05, -0.17, -0.10, 1.47, 0.30, 1.0),
+    (-0.95, 0.02, 3, 0.03, 0, 0.02, -0.24, -0.17, 1.42, 0.42, 1.0),
+    (-0.88, 0.03, 5, -0.05, 0, -0.03, -0.28, -0.16, 1.30, 0.48, 0.9),
+    (-0.65, 0.03, 15, -0.25, 5, -0.15, -0.30, -0.02, 1.42, 0.46, 0.6),
+    (-0.38, 0.02, 32, -0.60, 15, -0.40, -0.24, 0.06, 1.20, 0.38, 0.3),
+    (-0.12, 0.00, 45, -1.20, 20, -0.75, -0.26, 0.10, 0.98, 0.30, 0.1),
 )
 
 
-def pose_ranger(model, clip, t, camera):
-    b, strings, (shaft, fletch, point), tips = model
-    turn = 2 * math.pi * t
-    s, c = math.sin(turn), math.cos(turn)
-    hips, legs = stance()
-    head = 0.0
-    arm_l = [way(0.55, -0.10, -0.82), way(0.35, -0.75, -0.55)]
-    bow, front = way(0.28, -0.22, 1.0), way(0.45, -1.0, 0.0)
-    arm_r = [way(-0.50, 0.0, -0.86), way(-0.25, -0.50, -0.82), None]
-    drawn = nocked = False
+def make_ranger(root):
+    b = HUNTER
+    f = Figure(b, root)
+    face(f, b, SKIN_TAN, 0.35, 1.0, iris=(0.07, 0.10, 0.05), brow=HAIR_BROWN)
+    hood(f, b)
+    ranger_clothes(f, b)
+    quiver(f)
+    bow(f)
+    ranger_cloth(f, b)
+    tips = [bow_line(-0.985), bow_line(0.985)]
 
-    if clip == "idle":
-        hips["bob"] = 0.012 * s
-        head = 0.05 * s
-    elif clip == "run":
-        hips.update(bob=0.075 * abs(s) - 0.02, lean=0.30, twist=0.16 * c, roll=0.05 * s)
-        legs = {"l": [0.85 * c, 0.15 + 1.2 * max(0, -s)], "r": [-0.85 * c, 0.15 + 1.2 * max(0, s)]}
-        arm_l = [way(0.55, 0.15 + 0.25 * c, -0.80), way(0.30, -0.70, -0.55 - 0.15 * c)]
-        bow, front = way(0.35, -0.75, 0.70 + 0.06 * s), way(0.3, -0.5, -0.8)
-        arm_r = [way(-0.50, -0.65 * c, -0.65), way(-0.30, -0.75 - 0.3 * c, -0.20), None]
-        head = -0.18
-    elif clip == "swing":
-        twist, lean, upper, lower, r_u, r_l, cant, drawn, nocked, stride = SHOT[round(t * (len(SHOT) - 1))]
-        hips.update(twist=twist, lean=lean, bob=-0.07 * stride)
-        head = -0.3 * lean
-        arm_l = [level(*upper), level(*lower)]
-        # canted towards the viewer's side, so the bow is a shape and not a stroke
-        side = 1.0 if camera.x >= 0 else -1.0
-        bow, front = way(cant * side, -0.05, 1.0), way(0.25 * side, -1.0, 0.0)
-        arm_r = [way(*r_u), way(*r_l), None]
-        legs = {"l": [0.55 * stride, 0.10 + 0.35 * stride], "r": [-0.45 * stride, 0.05 + 0.2 * stride]}
-    elif clip == "down":
-        k = ease(t * 1.15)
-        kneel(hips, legs, k)
-        head = 0.45 * k
-        arm_l = [way(0.60, -0.20, -0.78), way(0.40, -0.75, mix(-0.55, -0.40, k))]
-        bow = way(0.28, -0.22, 1.0).lerp(way(0.75, -0.35, 0.55), k).normalized()
-        arm_r = [way(-0.55, -0.30 * k, -0.80), way(-0.20, -0.70, -0.70), None]
+    def pose_at(clip, t, camera=None):
+        turn = 2 * math.pi * t
+        s, c = math.sin(turn), math.cos(turn)
+        q = still(b, 0.04, 0.08)
+        arm_l = [way(0.42, 0.0, -0.90), way(0.30, -0.62, -0.60)]
+        arm_r = [way(-0.38, 0.12, -0.90), way(-0.16, -0.50, -0.84)]
+        up, ahead = way(0.30, -0.20, 1.0), way(0.45, -1.0, 0.0)
+        drawn = nocked = False
+        if clip == "idle":
+            q["root"] = (-0.014, 0, -0.022 + 0.004 * s)
+            q["chest"] = (0.02 + 0.022 * s, -0.03, 0.0)
+            q["head"] = (0.0 - 0.02 * s, 0, 0.08 * c)
+        elif clip == "run":
+            a = running(q, b, t, 1.12, 1.0, 0.30, 0.24, 0.040)
+            arm_l = [way(0.44, 0.22 + 0.22 * a, -0.82), way(0.24, -0.72, -0.50 - 0.12 * a)]
+            up, ahead = way(0.34, -0.80, 0.62 + 0.06 * s), way(0.3, -0.5, -0.8)
+            arm_r = [way(-0.38, 0.10 - 0.72 * a, -0.72), way(-0.10, -0.75 - 0.25 * a, 0.05 - 0.30 * a)]
+        elif clip == "swing":
+            twist, lean, ua, uh, la, lh, x_, y_, z_, cant, stride = smooth_table(SHOT, t * (len(SHOT) - 1))
+            q["pelvis"], q["spine"], q["chest"] = (lean * 0.4, 0, twist * 0.40), (lean * 0.3, 0, twist * 0.30), (lean * 0.3, 0, twist * 0.30)
+            q["head"] = (-lean * 0.3, 0, -twist * 0.92)
+            q["root"] = (0, 0.0, -0.022 - 0.045 * stride)
+            x = b.hip + 0.03
+            q["leg.l"] = ((x - 0.01, -0.03 - 0.22 * stride, Z_ANKLE), 0.0, 0.0, 0.0)
+            q["leg.r"] = ((x + 0.02, 0.04 + 0.20 * stride, Z_ANKLE), 0.0, 0.30 + 0.75 * stride, 0.0)
+            arm_l = [level(ua, uh), level(la, lh)]
+            # canted towards the viewer's side, so the bow is a shape and not a stroke
+            side = 1.0 if camera is None or camera.x >= 0 else -1.0
+            up, ahead = way(cant * side, -0.05, 1.0), way(0.22 * side, -1.0, 0.0)
+            drawn = nocked = t < 0.2
+            arm_r = [lambda grip, carried: (x_, -y_, z_ - 0.045 * stride), Vector((-0.8, 0.55, 0.25))]
+        elif clip == "down":
+            kneeling(q, b, t * 1.1)
+            k = ease(t * 1.1)
+            arm_l = [way(0.50, mix(0.0, -0.35, k), -0.80), way(0.36, -0.72, mix(-0.60, -0.50, k))]
+            up = way(0.30, -0.20, 1.0).lerp(way(0.75, -0.40, 0.50), k).normalized()
+            arm_r = [way(-0.40, mix(0.12, -0.45, k), -0.80), way(mix(-0.16, 0.10, k), -0.70, -0.72)]
+        q["arm.l"] = (*arm_l, up)
+        q["arm.r"] = (*arm_r, None)
 
-    b.drive(hips, head, legs, {"l": [arm_l[0], arm_l[1], orient(bow, front)], "r": arm_r})
-    bpy.context.view_layer.update()
-    low, high = (b.where("hand.l", p) for p in tips)
-    nock = b.where("hand.r", (-0.02, 0, 0)) if drawn else (low + high) / 2
-    segment(strings[0], low, nock)
-    segment(strings[1], nock, high)
-    for o in (shaft, fletch, point):
-        o.hide_render = not nocked
-    if nocked:
-        grip = b.where("hand.l", (0.015, 0, 0.03))
-        aim = (grip - nock).normalized()
-        end = grip + aim * 0.16
-        segment(shaft, nock, end)
-        segment(fletch, nock + aim * 0.15, nock - aim * 0.01)
-        segment(point, end - aim * 0.01, end + aim * 0.11)
+        def things(grip, carried):
+            m = basis(up, ahead)
+            turn_ = np.array(Matrix((m.col[2], -m.col[1], m.col[0])).transposed())
+            hand = grip("l")
+            low, high = (hand + turn_ @ p for p in tips)
+            nock = grip("r", (0.02, 0, 0)) if drawn else (low + high) / 2
+
+            def thread(a, c_):
+                d = Vector(c_ - a)
+                r_ = np.array(Vector((0, 0, 1)).rotation_difference(d.normalized()).to_matrix())
+                r_[:, 2] *= d.length
+                return np.column_stack([r_, a])
+            out = {"weapon": placed_at(turn_, hand), "loose.1": thread(low, nock), "loose.2": thread(nock, high)}
+            if nocked:
+                rest_ = hand + turn_ @ np.array([0.024, 0, 0.03])
+                aim = Vector(rest_ - nock)
+                out["loose.3"] = placed_at(Vector((0, 0, 1)).rotation_difference(aim.normalized()), nock)
+            return out
+        q["things"] = things
+        return q
+    return f, pose_at
 
 
-HEROES = {"cleric": (build_cleric, pose_cleric), "ranger": (build_ranger, pose_ranger)}
+HEROES = {"cleric": make_cleric, "ranger": make_ranger}
 
 
 def render_entry(entry, out, only):
-    make, pose = HEROES[entry["id"]]
-    turner = empty()
-    turner.scale = (entry["scale"],) * 3
-    root = empty((0, 0, 0), turner)
-    model = make(root)
-    cloths = [o for o in objs if o.type == "MESH" and o.get("cloth")]
-    others = [o for o in objs if o.type == "MESH" and not o.get("cloth")]
-    for clip, count in entry["animations"].items():
-        for i in range(count):
-            t = i / (count if clip in ("idle", "run") else count - 1)
-            for d_ in range(entry["directions"]):
-                name = f"{entry['id']}_{clip}_{d_}_{i:02d}"
-                if only and not only.fullmatch(name):
-                    continue
-                turner.rotation_euler = (0, 0, math.radians(45 + 45 * d_))
-                pose(model, clip, t, turned(z=-math.radians(45 + 45 * d_)) @ Vector(VIEW))
-                colour_shot(os.path.join(out, name + ".png"), entry["samples"])
-                normal_shot(os.path.join(out, name + "_n.png"), 8)
-                for o in cloths:
-                    o.color = (*CLOTH_WHITE, 1)
-                for o in others:
-                    o.is_holdout = True
-                colour_shot(os.path.join(out, name + "_c.png"), entry["samples"])
-                for o in cloths:
-                    o.color = (*CLOTH_GREY, 1)
-                for o in others:
-                    o.is_holdout = False
+    render_figure(entry, out, only, HEROES[entry["id"]])

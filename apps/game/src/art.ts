@@ -1,16 +1,20 @@
-/** The atlas of the room and its figures (tools/blender/render.py and pack.py). */
+/** The atlas pages of the room and its figures (tools/blender/render.py and pack.py). */
 import Phaser from "phaser";
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
+import { FIRST_PAGE } from "./pages";
 import { VIEW_SCALE } from "./view";
 
+/** The room, whose tiles every floor needs, and the fiends of the crypt. */
 export const ATLAS = "atlas";
+export const FIENDS = "fiends";
 /** All that is loaded at the start: the build lists them (vite.config.ts). */
 const CORE = (
-  document.querySelector<HTMLMetaElement>('meta[name="atlas-pages"]')?.content ?? "atlas heroes"
+  document.querySelector<HTMLMetaElement>('meta[name="atlas-pages"]')?.content ??
+  "atlas fiends warrior cleric ranger"
 ).split(" ");
 /** Every sprite is rendered on a square canvas with its ground point at this place. */
 const ORIGIN = { x: 0.5, y: 204 / 320 };
-/** The canvas of the room and the fiends; heroes may be rendered on a larger one, for detail. */
+/** The canvas of the fiends; heroes and tiles are rendered on a larger one, for detail. */
 const CANVAS = 320;
 /** Tiles were rendered for this view scale. */
 const RENDERED_SCALE = 2;
@@ -33,10 +37,10 @@ function addPage(load: Phaser.Loader.LoaderPlugin, key: string): void {
 }
 
 export function preloadArt(load: Phaser.Loader.LoaderPlugin): void {
-  for (const key of CORE) addPage(load, key);
+  for (const key of [...CORE, FIRST_PAGE]) addPage(load, key);
 }
 
-const asked = new Set<string>();
+const asked = new Set<string>([FIRST_PAGE]);
 
 /**
  * Whether the page of a place is there; the first call for one starts loading it, and gives the

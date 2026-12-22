@@ -1,11 +1,12 @@
 {
-  "look": "lit toy diorama: rounded stylised 3D rendered to sprites (D6)",
+  "look": "lit toy diorama: stylised 3D rendered to sprites (D6)",
+  "heroes": "detailed figures of about six heads with realistic-leaning proportions, materials and cloth (owner, 2026-12-22); sculpt.py; rendered at twice the canvas (sharp in the manifest), like tiles and props",
   "view": "isometric 2:1 dimetric, orthographic camera 30 degrees above the floor",
   "tileWidth": 160,
   "canvas": 320,
   "directions": "0 faces down the screen, each next one an eighth of a turn further through the right",
-  "light": "colour under a white sky plus a key from the top left painted into the material, with a normal map; warm point lights added in the game",
-  "colours": "room warm brown stone; heroes steel with the player's colour as cloth; fiends cold hues the crypt has not (teal, violet, indigo) with glowing eyes",
+  "light": "room and fiends: colour under a white sky plus a key from the top left painted into the material; heroes: a dim hall, a key light from the top left and a rim light from behind (studio in sculpt.py); all with a normal map; warm point lights added in the game",
+  "colours": "room warm brown stone; heroes steel with the player's colour as cloth; fiends rounded and in cold hues the crypt has not (teal, violet, indigo) with glowing eyes",
   "rim": "pale rim on figures, strongest on fiends",
   "minimumLight": "the game never lights a figure darker than its floor value (apps/game/src/art.ts)",
   "outline": "none"

@@ -21,10 +21,11 @@ const asset = (name: string): URL =>
 const read = (page: string): Record<string, Frame> =>
   (JSON.parse(readFileSync(asset(`${page}.json`), "utf8")) as { frames: Record<string, Frame> })
     .frames;
-/** Always loaded: `atlas` holds the room, the Warrior and the crypt's fiends, `heroes` the rest. */
-const CORE = ["atlas", "heroes"];
-/** Loaded when the party gets there, one at a time: a place's own sprites and its boss. */
-const PLACES = ["crypt", "moss", "ice", "final"];
+const HEROES = ["warrior", "cleric", "ranger"];
+/** Always loaded: `atlas` holds the room, `fiends` those of the crypt. */
+const CORE = ["atlas", "fiends", ...HEROES];
+/** One at a time, when the party gets there: a place's own sprites and its boss. */
+const PLACES = ["surface", "crypt", "moss", "ice", "final"];
 const PAGES = [...CORE, ...PLACES];
 const frames: Record<string, Frame> = Object.assign({}, ...PAGES.map(read));
 
@@ -45,11 +46,19 @@ const figures = manifest.assets.flatMap((entry) =>
     : [],
 );
 
+/** Heroes and tiles are rendered `sharp` times as fine as fiends. */
+const canvasOf = (name: string): number => {
+  const figure = figures.find(({ id }) => name.startsWith(`${id}_`));
+  const drawn = /^(shade|cast|flame\d)$/.test(name); // by pack.py, soft anyway
+  const sharp = figure ? ((figure as { sharp?: number }).sharp ?? 1) : drawn ? 1 : 2;
+  return style.canvas * sharp;
+};
+
 describe("the atlas", () => {
-  it("has normal maps of the same size as its pages, none larger than 4096 either way", () => {
+  it("has normal maps of half the size of its pages, none larger than 4096 either way", () => {
     for (const page of PAGES) {
       const [width, height] = webpSize(`${page}.webp`);
-      expect(webpSize(`${page}_n.webp`), page).toEqual([width, height]);
+      expect(webpSize(`${page}_n.webp`), page).toEqual([width / 2, height / 2]);
       expect(Math.max(width, height), page).toBeLessThanOrEqual(4096);
     }
   });
@@ -59,19 +68,19 @@ describe("the atlas", () => {
       .map((name) => statSync(asset(name)).size)
       .reduce((a, b) => a + b);
   const memory = (page: string): number => {
-    const [width, height] = webpSize(`${page}.webp`);
-    return width * height * 8;
+    const area = (name: string): number => webpSize(name).reduce((a, b) => a * b);
+    return 4 * (area(`${page}.webp`) + area(`${page}_n.webp`));
   };
   const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
 
-  it("downloads in under 8 MB at the start, and under 6 MB more for each place", () => {
-    expect(sum(CORE.map(download))).toBeLessThan(8 * 2 ** 20);
+  it("downloads in under 12 MB at the start, and under 6 MB more for each place", () => {
+    expect(sum([...CORE, "surface"].map(download))).toBeLessThan(12 * 2 ** 20);
     for (const page of PLACES) expect(download(page), page).toBeLessThan(6 * 2 ** 20);
   });
 
-  it("takes under 256 MiB of graphics memory with one place loaded", () => {
+  it("takes under 300 MiB of graphics memory with one place loaded", () => {
     const most = sum(CORE.map(memory)) + Math.max(...PLACES.map(memory));
-    expect(most).toBeLessThan(256 * 2 ** 20);
+    expect(most).toBeLessThan(300 * 2 ** 20);
   });
 
   it("holds each frame on one page only", () => {
@@ -109,7 +118,8 @@ describe("the atlas", () => {
       const [width, height] = webpSize(`${page}.webp`);
       const boxes = Object.entries(read(page));
       for (const [name, { frame, spriteSourceSize: cut, sourceSize }] of boxes) {
-        expect(sourceSize, name).toEqual({ w: style.canvas, h: style.canvas });
+        const canvas = canvasOf(name);
+        expect(sourceSize, name).toEqual({ w: canvas, h: canvas });
         expect(frame.x >= 0 && frame.x + frame.w <= width, name).toBe(true);
         expect(frame.y >= 0 && frame.y + frame.h <= height, name).toBe(true);
         expect(cut.x + cut.w <= sourceSize.w && cut.y + cut.h <= sourceSize.h, name).toBe(true);
@@ -131,8 +141,9 @@ describe("the atlas", () => {
     const cut = figures.flatMap((figure) =>
       Object.entries(frames)
         .filter(([name]) => name.startsWith(`${figure.id}_`))
-        .filter(([, { spriteSourceSize: s }]) => {
-          return s.x <= 0 || s.y <= 0 || s.x + s.w >= style.canvas || s.y + s.h >= style.canvas;
+        .filter(([name, { spriteSourceSize: s }]) => {
+          const canvas = canvasOf(name);
+          return s.x <= 0 || s.y <= 0 || s.x + s.w >= canvas || s.y + s.h >= canvas;
         })
         .map(([name]) => name),
     );

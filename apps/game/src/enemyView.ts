@@ -27,7 +27,7 @@ import {
   voiceOf,
 } from "./anim";
 import { BOSS_LOOKS, bossPose } from "./bossArt";
-import { ATLAS, FIEND_GLOW, fit, loadPage } from "./art";
+import { FIENDS, FIEND_GLOW, fit, loadPage } from "./art";
 import { placeLook } from "./places";
 import type { Scenery } from "./scenery";
 import { toScreen } from "./view";
@@ -178,7 +178,7 @@ export class EnemyRenderer {
     this.pool.forEach((image, i) => {
       image.setVisible(false);
       // The page of a place may go at any time (loadPage).
-      if (i >= enemies.length && image.texture.key !== ATLAS) image.setTexture(ATLAS);
+      if (i >= enemies.length && image.texture.key !== FIENDS) image.setTexture(FIENDS);
     });
     this.bars.clear();
     this.drawShots(shots, now);
@@ -319,8 +319,8 @@ export class EnemyRenderer {
   ): void {
     const home = homeOf(enemy.type);
     // Until its page is there, the one it moves like stands in.
-    const page = home && loadPage(this.scene, home) ? home : ATLAS;
-    const figure = fiend(home && page === ATLAS ? voiceOf(enemy.type) : enemy.type);
+    const page = home && loadPage(this.scene, home) ? home : FIENDS;
+    const figure = fiend(home && page === FIENDS ? voiceOf(enemy.type) : enemy.type);
     if (!figure) return;
     const look = LOOKS[figure];
     const boss = BOSS_LOOKS[enemy.type];

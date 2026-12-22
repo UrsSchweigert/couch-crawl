@@ -7,8 +7,10 @@ import Phaser from "phaser";
 import { doorLeaf, type Door, type Point, type Room } from "@couch-crawl/sim";
 import { ATLAS, loadPage, sprite } from "./art";
 import { type Fire, decorations, fires, floorFrame, floorShade, wallFrame } from "./decor";
+import { FIRST_PAGE } from "./pages";
 import { type PlaceLook, placeLook } from "./places";
 import { DOOR_HALF, WALL_HALF, hidesHero } from "./seeThrough";
+import { CastShadows } from "./shadows";
 import { OUTSIDE, isTree, meadowFrame, surfaceDecorations } from "./surface";
 import { VIEW_SCALE, nearest, toScreen } from "./view";
 import { isDrawn } from "./wallShape";
@@ -19,6 +21,12 @@ export const LITTER_DEPTH = FLOOR_DEPTH + 0.2;
 /** Steps lie under every figure and mark; only the archway of the stairs up stands. */
 const STAIRS_DEPTH = FLOOR_DEPTH + 0.3;
 const SHADE_DEPTH = FLOOR_DEPTH + 0.4;
+/** The shadows figures cast, over the soft ones and still under every mark and ring. */
+const CAST_DEPTH = FLOOR_DEPTH + 0.45;
+/** With a cast shadow the soft one at the feet is only where they touch the floor. */
+const CONTACT = 0.8;
+/** Fires throw shadows a little beyond the light they shed. */
+const CAST_REACH = 1.35;
 /**
  * Halos and embers lie over the whole room, like glare: together they are one draw call, while
  * each one sorted between the walls would split the room into two more.
@@ -201,6 +209,7 @@ export class Scenery {
     Phaser.GameObjects.Image,
     { shadow: Phaser.GameObjects.Image; wide: number }
   >();
+  private readonly casts: CastShadows | undefined;
   /** The cloth in the player's colour that lies over each hero. */
   private readonly cloths: Phaser.GameObjects.Image[] = [];
   private burning: Burning[] = [];
@@ -229,6 +238,9 @@ export class Scenery {
     if (renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer) {
       if (!patchLights(renderer)) console.warn("light shader changed: lights look different");
     }
+    if (this.possible) {
+      this.casts = new CastShadows(scene, CAST_DEPTH, { page: ATLAS, frame: "shade" });
+    }
     this.glow();
     // Figures are placed after the room is updated, so their shadows follow last.
     scene.events.on(Phaser.Scenes.Events.PRE_RENDER, () => this.groundFigures());
@@ -254,10 +266,14 @@ export class Scenery {
     this.faded.clear();
     this.room = room;
     // Only now, since it removes the page of the place before.
-    const { page } = this.look;
+    const { page } = this;
     this.dressed = !page || loadPage(this.scene, page);
-    this.floor(room);
-    this.walls(room);
+    // Of floor 0 nearly everything is on its own page: wait for it (view()).
+    const ready = this.dressed || !this.outdoors;
+    if (ready) {
+      this.floor(room);
+      this.walls(room);
+    }
     const lights = fires(room);
     for (const fire of lights) this.light(fire);
     const things = this.outdoors ? surfaceDecorations(room) : decorations(room, lights);
@@ -272,7 +288,15 @@ export class Scenery {
       if (!flat && cell === undefined) this.shade(x, y).setScale(isTree(frame) ? 1.7 : 0.6);
     }
     this.stairs(room);
-    for (const { shadow } of this.figures.values()) shadow.setFrame(this.shadeFrame());
+    this.casts?.enter(
+      room,
+      this.outdoors
+        ? undefined
+        : lights.map(({ kind, flame }) => ({
+            ...flame,
+            reach: (FIRES[kind].radius * CAST_REACH) / (VIEW_SCALE * Math.SQRT2),
+          })),
+    );
     this.setLit(this.lit);
   }
 
@@ -294,7 +318,7 @@ export class Scenery {
   /** Where a picture is; undefined while the page of the place is still loading. */
   private pageOf(frame: string): string | undefined {
     if (this.scene.textures.get(ATLAS).has(frame)) return ATLAS;
-    return this.dressed ? this.look.page : undefined;
+    return this.dressed ? this.page : undefined;
   }
 
   private tile(
@@ -313,6 +337,11 @@ export class Scenery {
 
   private get look(): PlaceLook {
     return placeLook(this.room?.level);
+  }
+
+  /** The page of the atlas that only this floor needs. */
+  private get page(): string | undefined {
+    return this.outdoors ? FIRST_PAGE : this.look.page;
   }
 
   /** Floor 0, under the open sky. */
@@ -610,9 +639,7 @@ export class Scenery {
   /** A figure that is lit like the room, never darker than `glow`, on a soft shadow. */
   figure(frame: string, glow: number, wide: number, page?: string): Phaser.GameObjects.Image {
     const image = sprite(this.scene, frame, 0, 0, page).setLighting(this.lit).setTint2(glow);
-    const shadow = sprite(this.scene, this.shadeFrame())
-      .setDepth(SHADE_DEPTH)
-      .setLighting(this.lit);
+    const shadow = sprite(this.scene, "shade").setDepth(SHADE_DEPTH).setLighting(this.lit);
     this.figures.set(image, { shadow: shadow.setVisible(false), wide });
     return image;
   }
@@ -633,8 +660,10 @@ export class Scenery {
   private groundFigures(): void {
     for (const [figure, { shadow, wide }] of this.figures) {
       shadow.setVisible(figure.visible);
+      this.casts?.follow(figure, this.lit);
       if (!figure.visible) continue;
-      shadow.setPosition(figure.x, figure.y).setScale(wide).setAlpha(figure.alpha);
+      const size = this.casts ? wide * CONTACT : wide;
+      shadow.setPosition(figure.x, figure.y).setScale(size).setAlpha(figure.alpha);
     }
   }
 
@@ -673,7 +702,7 @@ export class Scenery {
 
   /** Once per frame: what is near, which doors are open, flicker and the hero's light. */
   view(centre: { x: number; y: number }, time: number): void {
-    if (this.room && !this.dressed && loadPage(this.scene, this.look.page!)) {
+    if (this.room && !this.dressed && loadPage(this.scene, this.page!)) {
       this.build(this.room);
     }
     if (this.room) this.swingDoors(this.room, time);

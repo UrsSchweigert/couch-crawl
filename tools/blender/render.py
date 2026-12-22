@@ -22,7 +22,8 @@ style = json.load(open(os.path.join(HERE, "..", "art", "style.json")))
 assert W == style["tileWidth"], f"render with -- {style['tileWidth']}"
 SHARED = ["stage.py", "parts.py", "stonework.py", "study/gen.py"]
 # Scripts that build on others; a change there renders them again.
-BUILDS_ON = {"clapper.py": ["fiends.py", "redress.py"], "mossworks.py": ["surface.py", "fiends.py", "redress.py"],
+BUILDS_ON = {"warrior.py": ["sculpt.py"], "heroes.py": ["sculpt.py"],
+             "clapper.py": ["fiends.py", "redress.py"], "mossworks.py": ["surface.py", "fiends.py", "redress.py"],
              "icehouse.py": ["fiends.py", "redress.py"],
              "final.py": ["fiends.py", "redress.py"]}
 only = re.compile(os.environ["ONLY"]) if os.environ.get("ONLY") else None
@@ -43,6 +44,8 @@ for entry in manifest["assets"]:
     started = time.time()
     clear()
     include(entry["script"])
+    # Figures see to it themselves (sculpt.py).
+    bpy.context.scene.render.resolution_percentage = 100 * entry.get("sharp", 1) if entry["kind"] == "tile" else 100
     render_entry(entry, out, only)
     if not only:
         open(stamp_file, "w").write(stamp.hexdigest())

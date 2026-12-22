@@ -2,7 +2,7 @@
 import Phaser from "phaser";
 import { TrapPhase, TRAP_HALF, type Room } from "@couch-crawl/sim";
 import { RARITY_COLORS } from "./gearText";
-import { ATLAS, sprite } from "./art";
+import { ATLAS, fit, sprite } from "./art";
 import { floorShade } from "./decor";
 import { placeLook } from "./places";
 import { LITTER_DEPTH, STONE_TINT, dim } from "./scenery";
@@ -78,9 +78,9 @@ export class LootView {
       const trap = room.traps[i]!;
       const phase = state.traps.get(i) ?? TrapPhase.Armed;
       // Unseen while armed, except to the scout; everybody sees it click and strike.
-      image
+      const frame = phase === TrapPhase.Up ? trapFrames.up : trapFrames.armed;
+      fit(image.setTexture(own ?? ATLAS, frame))
         .setVisible(phase !== TrapPhase.Armed || this.seesTraps)
-        .setTexture(own ?? ATLAS, phase === TrapPhase.Up ? trapFrames.up : trapFrames.armed)
         // Spikes stand up from the floor, so they sort with the figures.
         // Sorted by the plate's far corner, so it never covers who stands on it.
         .setDepth(phase === TrapPhase.Up ? trap.x + trap.y - TRAP_HALF * 2 : LITTER_DEPTH)

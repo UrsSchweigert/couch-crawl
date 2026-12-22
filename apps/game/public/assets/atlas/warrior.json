@@ -1,0 +1,7300 @@
+{
+  "frames": {
+    "warrior_down_0_00": {
+      "frame": {
+        "h": 219,
+        "w": 170,
+        "x": 1664,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 219,
+        "w": 170,
+        "x": 238,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "warrior_down_0_00_c": {
+      "frame": {
+        "h": 191,
+        "w": 127,
+        "x": 1070,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 127,
+        "x": 278,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "warrior_down_0_01": {
+      "frame": {
+        "h": 199,
+        "w": 170,
+        "x": 2562,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 170,
+        "x": 239,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "warrior_down_0_01_c": {
+      "frame": {
+        "h": 178,
+        "w": 125,
+        "x": 1096,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 125,
+        "x": 280,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "warrior_down_0_02": {
+      "frame": {
+        "h": 205,
+        "w": 152,
+        "x": 3476,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 152,
+        "x": 258,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "warrior_down_0_02_c": {
+      "frame": {
+        "h": 142,
+        "w": 124,
+        "x": 2298,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 142,
+        "w": 124,
+        "x": 282,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "warrior_down_0_03": {
+      "frame": {
+        "h": 206,
+        "w": 151,
+        "x": 1266,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 151,
+        "x": 259,
+        "y": 277
+      },
+      "trimmed": true
+    },
+    "warrior_down_0_03_c": {
+      "frame": {
+        "h": 139,
+        "w": 124,
+        "x": 2800,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 139,
+        "w": 124,
+        "x": 282,
+        "y": 277
+      },
+      "trimmed": true
+    },
+    "warrior_down_1_00": {
+      "frame": {
+        "h": 217,
+        "w": 126,
+        "x": 3372,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 217,
+        "w": 126,
+        "x": 275,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_down_1_00_c": {
+      "frame": {
+        "h": 204,
+        "w": 114,
+        "x": 1986,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 114,
+        "x": 280,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_down_1_01": {
+      "frame": {
+        "h": 198,
+        "w": 132,
+        "x": 114,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 132,
+        "x": 276,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "warrior_down_1_01_c": {
+      "frame": {
+        "h": 192,
+        "w": 127,
+        "x": 420,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 127,
+        "x": 276,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "warrior_down_1_02": {
+      "frame": {
+        "h": 205,
+        "w": 157,
+        "x": 3632,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 157,
+        "x": 264,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "warrior_down_1_02_c": {
+      "frame": {
+        "h": 154,
+        "w": 155,
+        "x": 3704,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 154,
+        "w": 155,
+        "x": 264,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "warrior_down_1_03": {
+      "frame": {
+        "h": 206,
+        "w": 170,
+        "x": 1422,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 170,
+        "x": 256,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "warrior_down_1_03_c": {
+      "frame": {
+        "h": 132,
+        "w": 167,
+        "x": 3282,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 132,
+        "w": 167,
+        "x": 256,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "warrior_down_2_00": {
+      "frame": {
+        "h": 207,
+        "w": 167,
+        "x": 3656,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 167,
+        "x": 272,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_down_2_00_c": {
+      "frame": {
+        "h": 207,
+        "w": 71,
+        "x": 3828,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 71,
+        "x": 272,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_down_2_01": {
+      "frame": {
+        "h": 202,
+        "w": 178,
+        "x": 1530,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 178,
+        "x": 285,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "warrior_down_2_01_c": {
+      "frame": {
+        "h": 202,
+        "w": 76,
+        "x": 1712,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 76,
+        "x": 285,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "warrior_down_2_02": {
+      "frame": {
+        "h": 177,
+        "w": 213,
+        "x": 1930,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 213,
+        "x": 267,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "warrior_down_2_02_c": {
+      "frame": {
+        "h": 177,
+        "w": 123,
+        "x": 2148,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 123,
+        "x": 267,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "warrior_down_2_03": {
+      "frame": {
+        "h": 171,
+        "w": 228,
+        "x": 560,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 228,
+        "x": 252,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "warrior_down_2_03_c": {
+      "frame": {
+        "h": 164,
+        "w": 142,
+        "x": 1826,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 142,
+        "x": 252,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "warrior_down_3_00": {
+      "frame": {
+        "h": 206,
+        "w": 198,
+        "x": 1596,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 198,
+        "x": 264,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_down_3_00_c": {
+      "frame": {
+        "h": 206,
+        "w": 73,
+        "x": 1798,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 73,
+        "x": 281,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_down_3_01": {
+      "frame": {
+        "h": 205,
+        "w": 207,
+        "x": 3794,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 207,
+        "x": 271,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "warrior_down_3_01_c": {
+      "frame": {
+        "h": 205,
+        "w": 79,
+        "x": 4006,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 79,
+        "x": 280,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "warrior_down_3_02": {
+      "frame": {
+        "h": 196,
+        "w": 199,
+        "x": 1482,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 199,
+        "x": 277,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "warrior_down_3_02_c": {
+      "frame": {
+        "h": 193,
+        "w": 91,
+        "x": 3730,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 91,
+        "x": 277,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "warrior_down_3_03": {
+      "frame": {
+        "h": 191,
+        "w": 204,
+        "x": 1202,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 204,
+        "x": 272,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "warrior_down_3_03_c": {
+      "frame": {
+        "h": 190,
+        "w": 100,
+        "x": 2100,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 100,
+        "x": 272,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "warrior_down_4_00": {
+      "frame": {
+        "h": 201,
+        "w": 170,
+        "x": 3532,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 170,
+        "x": 232,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_down_4_00_c": {
+      "frame": {
+        "h": 201,
+        "w": 83,
+        "x": 3706,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 83,
+        "x": 279,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_down_4_01": {
+      "frame": {
+        "h": 201,
+        "w": 170,
+        "x": 3794,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 170,
+        "x": 231,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_down_4_01_c": {
+      "frame": {
+        "h": 201,
+        "w": 82,
+        "x": 3968,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 82,
+        "x": 278,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_down_4_02": {
+      "frame": {
+        "h": 198,
+        "w": 152,
+        "x": 250,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 152,
+        "x": 230,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "warrior_down_4_02_c": {
+      "frame": {
+        "h": 194,
+        "w": 85,
+        "x": 2706,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 85,
+        "x": 277,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "warrior_down_4_03": {
+      "frame": {
+        "h": 196,
+        "w": 151,
+        "x": 1686,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 151,
+        "x": 230,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "warrior_down_4_03_c": {
+      "frame": {
+        "h": 194,
+        "w": 84,
+        "x": 2796,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 84,
+        "x": 276,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "warrior_down_5_00": {
+      "frame": {
+        "h": 214,
+        "w": 126,
+        "x": 2558,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 214,
+        "w": 126,
+        "x": 239,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_down_5_00_c": {
+      "frame": {
+        "h": 206,
+        "w": 114,
+        "x": 1876,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 114,
+        "x": 246,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_down_5_01": {
+      "frame": {
+        "h": 205,
+        "w": 132,
+        "x": 2,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 132,
+        "x": 232,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "warrior_down_5_01_c": {
+      "frame": {
+        "h": 205,
+        "w": 127,
+        "x": 138,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 127,
+        "x": 237,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "warrior_down_5_02": {
+      "frame": {
+        "h": 186,
+        "w": 157,
+        "x": 2764,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 157,
+        "x": 218,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "warrior_down_5_02_c": {
+      "frame": {
+        "h": 186,
+        "w": 154,
+        "x": 2926,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 154,
+        "x": 221,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "warrior_down_5_03": {
+      "frame": {
+        "h": 177,
+        "w": 171,
+        "x": 2276,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 171,
+        "x": 214,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "warrior_down_5_03_c": {
+      "frame": {
+        "h": 176,
+        "w": 167,
+        "x": 2744,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 167,
+        "x": 217,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "warrior_down_6_00": {
+      "frame": {
+        "h": 212,
+        "w": 167,
+        "x": 970,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 212,
+        "w": 167,
+        "x": 201,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_down_6_00_c": {
+      "frame": {
+        "h": 208,
+        "w": 100,
+        "x": 1112,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 100,
+        "x": 268,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_down_6_01": {
+      "frame": {
+        "h": 200,
+        "w": 178,
+        "x": 1486,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 200,
+        "w": 178,
+        "x": 177,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "warrior_down_6_01_c": {
+      "frame": {
+        "h": 200,
+        "w": 98,
+        "x": 1668,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 200,
+        "w": 98,
+        "x": 257,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "warrior_down_6_02": {
+      "frame": {
+        "h": 172,
+        "w": 212,
+        "x": 206,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 212,
+        "x": 160,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "warrior_down_6_02_c": {
+      "frame": {
+        "h": 172,
+        "w": 133,
+        "x": 422,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 133,
+        "x": 239,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "warrior_down_6_03": {
+      "frame": {
+        "h": 160,
+        "w": 229,
+        "x": 2638,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 160,
+        "w": 229,
+        "x": 159,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "warrior_down_6_03_c": {
+      "frame": {
+        "h": 153,
+        "w": 154,
+        "x": 148,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 153,
+        "w": 154,
+        "x": 234,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "warrior_down_7_00": {
+      "frame": {
+        "h": 222,
+        "w": 198,
+        "x": 2,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 222,
+        "w": 198,
+        "x": 178,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_down_7_00_c": {
+      "frame": {
+        "h": 202,
+        "w": 84,
+        "x": 1792,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 84,
+        "x": 286,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_down_7_01": {
+      "frame": {
+        "h": 202,
+        "w": 207,
+        "x": 1880,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 207,
+        "x": 162,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "warrior_down_7_01_c": {
+      "frame": {
+        "h": 189,
+        "w": 81,
+        "x": 2204,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 81,
+        "x": 282,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "warrior_down_7_02": {
+      "frame": {
+        "h": 173,
+        "w": 199,
+        "x": 2,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 199,
+        "x": 164,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "warrior_down_7_02_c": {
+      "frame": {
+        "h": 157,
+        "w": 91,
+        "x": 3168,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 91,
+        "x": 272,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "warrior_down_7_03": {
+      "frame": {
+        "h": 164,
+        "w": 203,
+        "x": 1972,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 203,
+        "x": 164,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "warrior_down_7_03_c": {
+      "frame": {
+        "h": 154,
+        "w": 99,
+        "x": 3864,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 154,
+        "w": 99,
+        "x": 268,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "warrior_idle_0_00": {
+      "frame": {
+        "h": 220,
+        "w": 163,
+        "x": 598,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 220,
+        "w": 163,
+        "x": 236,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "warrior_idle_0_00_c": {
+      "frame": {
+        "h": 191,
+        "w": 121,
+        "x": 1410,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 121,
+        "x": 274,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "warrior_idle_0_01": {
+      "frame": {
+        "h": 220,
+        "w": 162,
+        "x": 766,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 220,
+        "w": 162,
+        "x": 237,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "warrior_idle_0_01_c": {
+      "frame": {
+        "h": 186,
+        "w": 117,
+        "x": 3084,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 117,
+        "x": 278,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "warrior_idle_0_02": {
+      "frame": {
+        "h": 220,
+        "w": 163,
+        "x": 932,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 220,
+        "w": 163,
+        "x": 236,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "warrior_idle_0_02_c": {
+      "frame": {
+        "h": 186,
+        "w": 117,
+        "x": 3206,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 117,
+        "x": 278,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "warrior_idle_0_03": {
+      "frame": {
+        "h": 220,
+        "w": 163,
+        "x": 1100,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 220,
+        "w": 163,
+        "x": 236,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "warrior_idle_0_03_c": {
+      "frame": {
+        "h": 192,
+        "w": 119,
+        "x": 552,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 119,
+        "x": 276,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "warrior_idle_1_00": {
+      "frame": {
+        "h": 216,
+        "w": 120,
+        "x": 632,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 216,
+        "w": 120,
+        "x": 276,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "warrior_idle_1_00_c": {
+      "frame": {
+        "h": 204,
+        "w": 110,
+        "x": 2104,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 110,
+        "x": 279,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "warrior_idle_1_01": {
+      "frame": {
+        "h": 217,
+        "w": 121,
+        "x": 3502,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 217,
+        "w": 121,
+        "x": 276,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "warrior_idle_1_01_c": {
+      "frame": {
+        "h": 199,
+        "w": 113,
+        "x": 2736,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 113,
+        "x": 276,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "warrior_idle_1_02": {
+      "frame": {
+        "h": 217,
+        "w": 120,
+        "x": 3628,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 217,
+        "w": 120,
+        "x": 276,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "warrior_idle_1_02_c": {
+      "frame": {
+        "h": 199,
+        "w": 111,
+        "x": 2854,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 111,
+        "x": 278,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "warrior_idle_1_03": {
+      "frame": {
+        "h": 217,
+        "w": 120,
+        "x": 3752,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 217,
+        "w": 120,
+        "x": 276,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "warrior_idle_1_03_c": {
+      "frame": {
+        "h": 205,
+        "w": 108,
+        "x": 270,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 108,
+        "x": 280,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "warrior_idle_2_00": {
+      "frame": {
+        "h": 208,
+        "w": 162,
+        "x": 1216,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 162,
+        "x": 275,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_idle_2_00_c": {
+      "frame": {
+        "h": 208,
+        "w": 69,
+        "x": 1382,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 69,
+        "x": 275,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_idle_2_01": {
+      "frame": {
+        "h": 208,
+        "w": 161,
+        "x": 1456,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 161,
+        "x": 275,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_idle_2_01_c": {
+      "frame": {
+        "h": 206,
+        "w": 70,
+        "x": 1994,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 70,
+        "x": 275,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_idle_2_02": {
+      "frame": {
+        "h": 208,
+        "w": 163,
+        "x": 1622,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 163,
+        "x": 274,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_idle_2_02_c": {
+      "frame": {
+        "h": 205,
+        "w": 70,
+        "x": 382,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 70,
+        "x": 274,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_idle_2_03": {
+      "frame": {
+        "h": 207,
+        "w": 163,
+        "x": 3904,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 163,
+        "x": 274,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_idle_2_03_c": {
+      "frame": {
+        "h": 207,
+        "w": 69,
+        "x": 2,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 69,
+        "x": 274,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_idle_3_00": {
+      "frame": {
+        "h": 205,
+        "w": 188,
+        "x": 456,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 188,
+        "x": 273,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_idle_3_00_c": {
+      "frame": {
+        "h": 204,
+        "w": 70,
+        "x": 2218,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 70,
+        "x": 286,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_idle_3_01": {
+      "frame": {
+        "h": 207,
+        "w": 187,
+        "x": 76,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 187,
+        "x": 273,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_idle_3_01_c": {
+      "frame": {
+        "h": 207,
+        "w": 79,
+        "x": 268,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 79,
+        "x": 278,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_idle_3_02": {
+      "frame": {
+        "h": 207,
+        "w": 191,
+        "x": 352,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 191,
+        "x": 270,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_idle_3_02_c": {
+      "frame": {
+        "h": 207,
+        "w": 86,
+        "x": 548,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 86,
+        "x": 270,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_idle_3_03": {
+      "frame": {
+        "h": 205,
+        "w": 190,
+        "x": 648,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 190,
+        "x": 272,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_idle_3_03_c": {
+      "frame": {
+        "h": 205,
+        "w": 74,
+        "x": 842,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 74,
+        "x": 281,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_idle_4_00": {
+      "frame": {
+        "h": 202,
+        "w": 163,
+        "x": 2092,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 163,
+        "x": 241,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_idle_4_00_c": {
+      "frame": {
+        "h": 199,
+        "w": 86,
+        "x": 2970,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 86,
+        "x": 280,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_idle_4_01": {
+      "frame": {
+        "h": 202,
+        "w": 162,
+        "x": 2260,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 162,
+        "x": 241,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_idle_4_01_c": {
+      "frame": {
+        "h": 202,
+        "w": 82,
+        "x": 2426,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 82,
+        "x": 280,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_idle_4_02": {
+      "frame": {
+        "h": 204,
+        "w": 163,
+        "x": 2292,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 163,
+        "x": 241,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_idle_4_02_c": {
+      "frame": {
+        "h": 204,
+        "w": 86,
+        "x": 2460,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 86,
+        "x": 276,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_idle_4_03": {
+      "frame": {
+        "h": 200,
+        "w": 163,
+        "x": 1770,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 200,
+        "w": 163,
+        "x": 241,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_idle_4_03_c": {
+      "frame": {
+        "h": 199,
+        "w": 83,
+        "x": 3060,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 83,
+        "x": 280,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_idle_5_00": {
+      "frame": {
+        "h": 205,
+        "w": 120,
+        "x": 920,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 120,
+        "x": 244,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_idle_5_00_c": {
+      "frame": {
+        "h": 201,
+        "w": 110,
+        "x": 2,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 110,
+        "x": 251,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_idle_5_01": {
+      "frame": {
+        "h": 214,
+        "w": 120,
+        "x": 2688,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 214,
+        "w": 120,
+        "x": 243,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "warrior_idle_5_01_c": {
+      "frame": {
+        "h": 209,
+        "w": 112,
+        "x": 174,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 209,
+        "w": 112,
+        "x": 251,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_idle_5_02": {
+      "frame": {
+        "h": 213,
+        "w": 120,
+        "x": 3682,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 213,
+        "w": 120,
+        "x": 244,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_idle_5_02_c": {
+      "frame": {
+        "h": 212,
+        "w": 112,
+        "x": 1142,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 212,
+        "w": 112,
+        "x": 251,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_idle_5_03": {
+      "frame": {
+        "h": 206,
+        "w": 120,
+        "x": 2068,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 120,
+        "x": 244,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_idle_5_03_c": {
+      "frame": {
+        "h": 206,
+        "w": 109,
+        "x": 2192,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 109,
+        "x": 252,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_idle_6_00": {
+      "frame": {
+        "h": 214,
+        "w": 162,
+        "x": 2812,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 214,
+        "w": 162,
+        "x": 203,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_idle_6_00_c": {
+      "frame": {
+        "h": 205,
+        "w": 100,
+        "x": 1044,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 100,
+        "x": 265,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_idle_6_01": {
+      "frame": {
+        "h": 214,
+        "w": 160,
+        "x": 2978,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 214,
+        "w": 160,
+        "x": 204,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_idle_6_01_c": {
+      "frame": {
+        "h": 208,
+        "w": 99,
+        "x": 1790,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 99,
+        "x": 265,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_idle_6_02": {
+      "frame": {
+        "h": 214,
+        "w": 163,
+        "x": 3142,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 214,
+        "w": 163,
+        "x": 203,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_idle_6_02_c": {
+      "frame": {
+        "h": 209,
+        "w": 101,
+        "x": 290,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 209,
+        "w": 101,
+        "x": 265,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_idle_6_03": {
+      "frame": {
+        "h": 213,
+        "w": 163,
+        "x": 3806,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 213,
+        "w": 163,
+        "x": 203,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_idle_6_03_c": {
+      "frame": {
+        "h": 207,
+        "w": 100,
+        "x": 638,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 100,
+        "x": 266,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_idle_7_00": {
+      "frame": {
+        "h": 224,
+        "w": 189,
+        "x": 2370,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 224,
+        "w": 189,
+        "x": 179,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_idle_7_00_c": {
+      "frame": {
+        "h": 202,
+        "w": 78,
+        "x": 2512,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 78,
+        "x": 284,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_idle_7_01": {
+      "frame": {
+        "h": 224,
+        "w": 188,
+        "x": 2564,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 224,
+        "w": 188,
+        "x": 179,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_idle_7_01_c": {
+      "frame": {
+        "h": 200,
+        "w": 78,
+        "x": 1938,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 200,
+        "w": 78,
+        "x": 284,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_idle_7_02": {
+      "frame": {
+        "h": 224,
+        "w": 191,
+        "x": 2756,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 224,
+        "w": 191,
+        "x": 179,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_idle_7_02_c": {
+      "frame": {
+        "h": 199,
+        "w": 86,
+        "x": 3148,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 86,
+        "x": 284,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_idle_7_03": {
+      "frame": {
+        "h": 224,
+        "w": 190,
+        "x": 2952,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 224,
+        "w": 190,
+        "x": 178,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_idle_7_03_c": {
+      "frame": {
+        "h": 201,
+        "w": 77,
+        "x": 116,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 77,
+        "x": 285,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_00": {
+      "frame": {
+        "h": 216,
+        "w": 176,
+        "x": 756,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 216,
+        "w": 176,
+        "x": 223,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_00_c": {
+      "frame": {
+        "h": 152,
+        "w": 116,
+        "x": 306,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 152,
+        "w": 116,
+        "x": 279,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_01": {
+      "frame": {
+        "h": 208,
+        "w": 183,
+        "x": 1894,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 183,
+        "x": 217,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_01_c": {
+      "frame": {
+        "h": 147,
+        "w": 118,
+        "x": 1746,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 147,
+        "w": 118,
+        "x": 279,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_02": {
+      "frame": {
+        "h": 199,
+        "w": 191,
+        "x": 3238,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 191,
+        "x": 210,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_02_c": {
+      "frame": {
+        "h": 148,
+        "w": 119,
+        "x": 1622,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 148,
+        "w": 119,
+        "x": 278,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_03": {
+      "frame": {
+        "h": 218,
+        "w": 196,
+        "x": 3014,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 218,
+        "w": 196,
+        "x": 204,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_03_c": {
+      "frame": {
+        "h": 151,
+        "w": 119,
+        "x": 728,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 151,
+        "w": 119,
+        "x": 277,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_04": {
+      "frame": {
+        "h": 216,
+        "w": 197,
+        "x": 936,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 216,
+        "w": 197,
+        "x": 203,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_04_c": {
+      "frame": {
+        "h": 151,
+        "w": 116,
+        "x": 852,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 151,
+        "w": 116,
+        "x": 280,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_05": {
+      "frame": {
+        "h": 208,
+        "w": 192,
+        "x": 2082,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 192,
+        "x": 208,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_05_c": {
+      "frame": {
+        "h": 149,
+        "w": 118,
+        "x": 1500,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 149,
+        "w": 118,
+        "x": 278,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_06": {
+      "frame": {
+        "h": 199,
+        "w": 183,
+        "x": 3434,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 183,
+        "x": 216,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_06_c": {
+      "frame": {
+        "h": 145,
+        "w": 118,
+        "x": 2056,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 145,
+        "w": 118,
+        "x": 278,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_07": {
+      "frame": {
+        "h": 217,
+        "w": 175,
+        "x": 3876,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 217,
+        "w": 175,
+        "x": 223,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_run_0_07_c": {
+      "frame": {
+        "h": 144,
+        "w": 116,
+        "x": 2178,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 144,
+        "w": 116,
+        "x": 279,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_00": {
+      "frame": {
+        "h": 202,
+        "w": 177,
+        "x": 2594,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 177,
+        "x": 220,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_00_c": {
+      "frame": {
+        "h": 150,
+        "w": 169,
+        "x": 972,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 169,
+        "x": 220,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_01": {
+      "frame": {
+        "h": 199,
+        "w": 185,
+        "x": 3622,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 185,
+        "x": 218,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_01_c": {
+      "frame": {
+        "h": 150,
+        "w": 178,
+        "x": 1146,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 178,
+        "x": 218,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_02": {
+      "frame": {
+        "h": 194,
+        "w": 192,
+        "x": 2884,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 192,
+        "x": 220,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_02_c": {
+      "frame": {
+        "h": 147,
+        "w": 184,
+        "x": 1868,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 147,
+        "w": 184,
+        "x": 220,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_03": {
+      "frame": {
+        "h": 211,
+        "w": 192,
+        "x": 2096,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 211,
+        "w": 192,
+        "x": 225,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_03_c": {
+      "frame": {
+        "h": 142,
+        "w": 185,
+        "x": 2426,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 142,
+        "w": 185,
+        "x": 225,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_04": {
+      "frame": {
+        "h": 213,
+        "w": 186,
+        "x": 2,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 213,
+        "w": 186,
+        "x": 231,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_04_c": {
+      "frame": {
+        "h": 140,
+        "w": 179,
+        "x": 2616,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 140,
+        "w": 179,
+        "x": 231,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_05": {
+      "frame": {
+        "h": 208,
+        "w": 182,
+        "x": 2278,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 182,
+        "x": 230,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_05_c": {
+      "frame": {
+        "h": 136,
+        "w": 175,
+        "x": 3102,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 175,
+        "x": 230,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_06": {
+      "frame": {
+        "h": 202,
+        "w": 176,
+        "x": 2776,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 176,
+        "x": 227,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_06_c": {
+      "frame": {
+        "h": 139,
+        "w": 169,
+        "x": 2928,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 139,
+        "w": 169,
+        "x": 227,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_07": {
+      "frame": {
+        "h": 202,
+        "w": 175,
+        "x": 2956,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 175,
+        "x": 221,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_1_07_c": {
+      "frame": {
+        "h": 150,
+        "w": 168,
+        "x": 1328,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 168,
+        "x": 221,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_00": {
+      "frame": {
+        "h": 186,
+        "w": 220,
+        "x": 3328,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 220,
+        "x": 218,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_00_c": {
+      "frame": {
+        "h": 163,
+        "w": 162,
+        "x": 2376,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 163,
+        "w": 162,
+        "x": 218,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_01": {
+      "frame": {
+        "h": 186,
+        "w": 199,
+        "x": 3552,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 199,
+        "x": 215,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_01_c": {
+      "frame": {
+        "h": 169,
+        "w": 158,
+        "x": 886,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 158,
+        "x": 215,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_02": {
+      "frame": {
+        "h": 192,
+        "w": 182,
+        "x": 676,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 182,
+        "x": 216,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_02_c": {
+      "frame": {
+        "h": 178,
+        "w": 145,
+        "x": 1226,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 145,
+        "x": 216,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_03": {
+      "frame": {
+        "h": 193,
+        "w": 192,
+        "x": 3826,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 192,
+        "x": 214,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_03_c": {
+      "frame": {
+        "h": 178,
+        "w": 145,
+        "x": 1376,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 145,
+        "x": 214,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_04": {
+      "frame": {
+        "h": 197,
+        "w": 195,
+        "x": 660,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 195,
+        "x": 212,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_04_c": {
+      "frame": {
+        "h": 174,
+        "w": 147,
+        "x": 3796,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 147,
+        "x": 212,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_05": {
+      "frame": {
+        "h": 199,
+        "w": 189,
+        "x": 3812,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 189,
+        "x": 210,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_05_c": {
+      "frame": {
+        "h": 169,
+        "w": 150,
+        "x": 1048,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 150,
+        "x": 210,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_06": {
+      "frame": {
+        "h": 204,
+        "w": 202,
+        "x": 2550,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 202,
+        "x": 208,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_06_c": {
+      "frame": {
+        "h": 176,
+        "w": 151,
+        "x": 2916,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 151,
+        "x": 208,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_07": {
+      "frame": {
+        "h": 203,
+        "w": 220,
+        "x": 3580,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 220,
+        "x": 217,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_2_07_c": {
+      "frame": {
+        "h": 169,
+        "w": 142,
+        "x": 1202,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 142,
+        "x": 217,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_00": {
+      "frame": {
+        "h": 204,
+        "w": 240,
+        "x": 2756,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 240,
+        "x": 232,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_00_c": {
+      "frame": {
+        "h": 196,
+        "w": 147,
+        "x": 1842,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 147,
+        "x": 232,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_01": {
+      "frame": {
+        "h": 203,
+        "w": 222,
+        "x": 3804,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 222,
+        "x": 237,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_01_c": {
+      "frame": {
+        "h": 203,
+        "w": 139,
+        "x": 2,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 139,
+        "x": 237,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_02": {
+      "frame": {
+        "h": 211,
+        "w": 200,
+        "x": 2292,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 211,
+        "w": 200,
+        "x": 234,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_02_c": {
+      "frame": {
+        "h": 211,
+        "w": 136,
+        "x": 2496,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 211,
+        "w": 136,
+        "x": 234,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_03": {
+      "frame": {
+        "h": 210,
+        "w": 188,
+        "x": 3348,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 210,
+        "w": 188,
+        "x": 225,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_03_c": {
+      "frame": {
+        "h": 208,
+        "w": 138,
+        "x": 2464,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 138,
+        "x": 225,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_04": {
+      "frame": {
+        "h": 204,
+        "w": 193,
+        "x": 3000,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 193,
+        "x": 219,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_04_c": {
+      "frame": {
+        "h": 204,
+        "w": 141,
+        "x": 3198,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 141,
+        "x": 219,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_05": {
+      "frame": {
+        "h": 201,
+        "w": 216,
+        "x": 198,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 216,
+        "x": 216,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_05_c": {
+      "frame": {
+        "h": 201,
+        "w": 146,
+        "x": 418,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 146,
+        "x": 216,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_06": {
+      "frame": {
+        "h": 210,
+        "w": 242,
+        "x": 3540,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 210,
+        "w": 242,
+        "x": 215,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_06_c": {
+      "frame": {
+        "h": 208,
+        "w": 149,
+        "x": 2606,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 149,
+        "x": 215,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_07": {
+      "frame": {
+        "h": 219,
+        "w": 251,
+        "x": 1838,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 219,
+        "w": 251,
+        "x": 220,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "warrior_run_3_07_c": {
+      "frame": {
+        "h": 202,
+        "w": 145,
+        "x": 3136,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 145,
+        "x": 220,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_00": {
+      "frame": {
+        "h": 232,
+        "w": 175,
+        "x": 1030,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 232,
+        "w": 175,
+        "x": 241,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_00_c": {
+      "frame": {
+        "h": 204,
+        "w": 88,
+        "x": 3344,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 88,
+        "x": 275,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_01": {
+      "frame": {
+        "h": 220,
+        "w": 183,
+        "x": 1268,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 220,
+        "w": 183,
+        "x": 240,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_01_c": {
+      "frame": {
+        "h": 208,
+        "w": 82,
+        "x": 2760,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 82,
+        "x": 279,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_02": {
+      "frame": {
+        "h": 216,
+        "w": 191,
+        "x": 1138,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 216,
+        "w": 191,
+        "x": 239,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_02_c": {
+      "frame": {
+        "h": 216,
+        "w": 84,
+        "x": 1334,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 216,
+        "w": 84,
+        "x": 279,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_03": {
+      "frame": {
+        "h": 222,
+        "w": 196,
+        "x": 204,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 222,
+        "w": 196,
+        "x": 240,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_03_c": {
+      "frame": {
+        "h": 211,
+        "w": 84,
+        "x": 2636,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 211,
+        "w": 84,
+        "x": 279,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_04": {
+      "frame": {
+        "h": 210,
+        "w": 196,
+        "x": 3786,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 210,
+        "w": 196,
+        "x": 241,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_04_c": {
+      "frame": {
+        "h": 206,
+        "w": 81,
+        "x": 2306,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 81,
+        "x": 279,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_05": {
+      "frame": {
+        "h": 208,
+        "w": 192,
+        "x": 2846,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 192,
+        "x": 240,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_05_c": {
+      "frame": {
+        "h": 208,
+        "w": 83,
+        "x": 3042,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 83,
+        "x": 278,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_06": {
+      "frame": {
+        "h": 227,
+        "w": 183,
+        "x": 2182,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 227,
+        "w": 183,
+        "x": 241,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_06_c": {
+      "frame": {
+        "h": 215,
+        "w": 87,
+        "x": 1724,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 215,
+        "w": 87,
+        "x": 274,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_07": {
+      "frame": {
+        "h": 244,
+        "w": 176,
+        "x": 3244,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 244,
+        "w": 176,
+        "x": 241,
+        "y": 184
+      },
+      "trimmed": true
+    },
+    "warrior_run_4_07_c": {
+      "frame": {
+        "h": 210,
+        "w": 90,
+        "x": 3986,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 210,
+        "w": 90,
+        "x": 271,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_00": {
+      "frame": {
+        "h": 243,
+        "w": 177,
+        "x": 3696,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 243,
+        "w": 177,
+        "x": 243,
+        "y": 173
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_00_c": {
+      "frame": {
+        "h": 203,
+        "w": 169,
+        "x": 146,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 169,
+        "x": 251,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_01": {
+      "frame": {
+        "h": 237,
+        "w": 185,
+        "x": 342,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 237,
+        "w": 185,
+        "x": 237,
+        "y": 178
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_01_c": {
+      "frame": {
+        "h": 201,
+        "w": 178,
+        "x": 568,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 178,
+        "x": 244,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_02": {
+      "frame": {
+        "h": 243,
+        "w": 193,
+        "x": 3878,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 243,
+        "w": 193,
+        "x": 228,
+        "y": 178
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_02_c": {
+      "frame": {
+        "h": 208,
+        "w": 185,
+        "x": 3130,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 185,
+        "x": 236,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_03": {
+      "frame": {
+        "h": 245,
+        "w": 192,
+        "x": 2852,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 245,
+        "w": 192,
+        "x": 223,
+        "y": 182
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_03_c": {
+      "frame": {
+        "h": 206,
+        "w": 184,
+        "x": 2392,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 184,
+        "x": 231,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_04": {
+      "frame": {
+        "h": 231,
+        "w": 185,
+        "x": 1210,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 231,
+        "w": 185,
+        "x": 223,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_04_c": {
+      "frame": {
+        "h": 197,
+        "w": 178,
+        "x": 860,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 178,
+        "x": 230,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_05": {
+      "frame": {
+        "h": 233,
+        "w": 182,
+        "x": 844,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 233,
+        "w": 182,
+        "x": 228,
+        "y": 183
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_05_c": {
+      "frame": {
+        "h": 201,
+        "w": 174,
+        "x": 750,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 174,
+        "x": 236,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_06": {
+      "frame": {
+        "h": 248,
+        "w": 175,
+        "x": 2672,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 248,
+        "w": 175,
+        "x": 237,
+        "y": 172
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_06_c": {
+      "frame": {
+        "h": 210,
+        "w": 167,
+        "x": 2,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 210,
+        "w": 167,
+        "x": 245,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_07": {
+      "frame": {
+        "h": 251,
+        "w": 176,
+        "x": 2492,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 251,
+        "w": 176,
+        "x": 243,
+        "y": 168
+      },
+      "trimmed": true
+    },
+    "warrior_run_5_07_c": {
+      "frame": {
+        "h": 209,
+        "w": 168,
+        "x": 396,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 209,
+        "w": 168,
+        "x": 251,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_00": {
+      "frame": {
+        "h": 215,
+        "w": 220,
+        "x": 1816,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 215,
+        "w": 220,
+        "x": 202,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_00_c": {
+      "frame": {
+        "h": 178,
+        "w": 161,
+        "x": 1526,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 161,
+        "x": 261,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_01": {
+      "frame": {
+        "h": 223,
+        "w": 199,
+        "x": 3344,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 223,
+        "w": 199,
+        "x": 226,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_01_c": {
+      "frame": {
+        "h": 176,
+        "w": 169,
+        "x": 3072,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 169,
+        "x": 256,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_02": {
+      "frame": {
+        "h": 240,
+        "w": 181,
+        "x": 156,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 240,
+        "w": 181,
+        "x": 242,
+        "y": 180
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_02_c": {
+      "frame": {
+        "h": 181,
+        "w": 178,
+        "x": 262,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 178,
+        "x": 245,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_03": {
+      "frame": {
+        "h": 245,
+        "w": 192,
+        "x": 3048,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 245,
+        "w": 192,
+        "x": 234,
+        "y": 171
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_03_c": {
+      "frame": {
+        "h": 175,
+        "w": 189,
+        "x": 3486,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 189,
+        "x": 237,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_04": {
+      "frame": {
+        "h": 231,
+        "w": 195,
+        "x": 1400,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 231,
+        "w": 195,
+        "x": 233,
+        "y": 174
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_04_c": {
+      "frame": {
+        "h": 164,
+        "w": 192,
+        "x": 2180,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 192,
+        "x": 236,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_05": {
+      "frame": {
+        "h": 223,
+        "w": 189,
+        "x": 3548,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 223,
+        "w": 189,
+        "x": 241,
+        "y": 183
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_05_c": {
+      "frame": {
+        "h": 166,
+        "w": 186,
+        "x": 1536,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 186,
+        "x": 244,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_06": {
+      "frame": {
+        "h": 219,
+        "w": 202,
+        "x": 2094,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 219,
+        "w": 202,
+        "x": 230,
+        "y": 188
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_06_c": {
+      "frame": {
+        "h": 177,
+        "w": 176,
+        "x": 2452,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 176,
+        "x": 256,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_07": {
+      "frame": {
+        "h": 212,
+        "w": 220,
+        "x": 1258,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 212,
+        "w": 220,
+        "x": 203,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "warrior_run_6_07_c": {
+      "frame": {
+        "h": 180,
+        "w": 158,
+        "x": 546,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 180,
+        "w": 158,
+        "x": 265,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_00": {
+      "frame": {
+        "h": 212,
+        "w": 239,
+        "x": 1482,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 212,
+        "w": 239,
+        "x": 169,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_00_c": {
+      "frame": {
+        "h": 152,
+        "w": 147,
+        "x": 426,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 152,
+        "w": 147,
+        "x": 261,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_01": {
+      "frame": {
+        "h": 207,
+        "w": 222,
+        "x": 742,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 222,
+        "x": 181,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_01_c": {
+      "frame": {
+        "h": 154,
+        "w": 141,
+        "x": 2,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 154,
+        "w": 141,
+        "x": 262,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_02": {
+      "frame": {
+        "h": 203,
+        "w": 200,
+        "x": 320,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 200,
+        "x": 206,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_02_c": {
+      "frame": {
+        "h": 157,
+        "w": 137,
+        "x": 3264,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 137,
+        "x": 269,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_03": {
+      "frame": {
+        "h": 222,
+        "w": 189,
+        "x": 404,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 222,
+        "w": 189,
+        "x": 227,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_03_c": {
+      "frame": {
+        "h": 157,
+        "w": 140,
+        "x": 3406,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 140,
+        "x": 276,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_04": {
+      "frame": {
+        "h": 224,
+        "w": 194,
+        "x": 3146,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 224,
+        "w": 194,
+        "x": 227,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_04_c": {
+      "frame": {
+        "h": 159,
+        "w": 141,
+        "x": 2872,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 141,
+        "x": 280,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_05": {
+      "frame": {
+        "h": 203,
+        "w": 216,
+        "x": 524,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 216,
+        "x": 208,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_05_c": {
+      "frame": {
+        "h": 158,
+        "w": 146,
+        "x": 3018,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 158,
+        "w": 146,
+        "x": 278,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_06": {
+      "frame": {
+        "h": 194,
+        "w": 242,
+        "x": 3080,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 242,
+        "x": 183,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_06_c": {
+      "frame": {
+        "h": 155,
+        "w": 149,
+        "x": 3550,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 155,
+        "w": 149,
+        "x": 276,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_07": {
+      "frame": {
+        "h": 211,
+        "w": 251,
+        "x": 2724,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 211,
+        "w": 251,
+        "x": 169,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_run_7_07_c": {
+      "frame": {
+        "h": 152,
+        "w": 145,
+        "x": 578,
+        "y": 3058
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 152,
+        "w": 145,
+        "x": 275,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_00": {
+      "frame": {
+        "h": 311,
+        "w": 176,
+        "x": 88,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 311,
+        "w": 176,
+        "x": 230,
+        "y": 116
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_00_c": {
+      "frame": {
+        "h": 202,
+        "w": 105,
+        "x": 3286,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 105,
+        "x": 298,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_01": {
+      "frame": {
+        "h": 230,
+        "w": 286,
+        "x": 1600,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 230,
+        "w": 286,
+        "x": 121,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_01_c": {
+      "frame": {
+        "h": 193,
+        "w": 105,
+        "x": 2,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 105,
+        "x": 300,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_02": {
+      "frame": {
+        "h": 219,
+        "w": 250,
+        "x": 2300,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 219,
+        "w": 250,
+        "x": 164,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_02_c": {
+      "frame": {
+        "h": 186,
+        "w": 124,
+        "x": 3756,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 124,
+        "x": 283,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_03": {
+      "frame": {
+        "h": 217,
+        "w": 137,
+        "x": 2,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 217,
+        "w": 137,
+        "x": 276,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_03_c": {
+      "frame": {
+        "h": 182,
+        "w": 120,
+        "x": 138,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 120,
+        "x": 288,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_04": {
+      "frame": {
+        "h": 217,
+        "w": 182,
+        "x": 144,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 217,
+        "w": 182,
+        "x": 285,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_04_c": {
+      "frame": {
+        "h": 179,
+        "w": 117,
+        "x": 842,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 117,
+        "x": 289,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_05": {
+      "frame": {
+        "h": 219,
+        "w": 149,
+        "x": 2554,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 219,
+        "w": 149,
+        "x": 283,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_05_c": {
+      "frame": {
+        "h": 176,
+        "w": 119,
+        "x": 3246,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 119,
+        "x": 283,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_06": {
+      "frame": {
+        "h": 219,
+        "w": 152,
+        "x": 2708,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 219,
+        "w": 152,
+        "x": 279,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_06_c": {
+      "frame": {
+        "h": 179,
+        "w": 127,
+        "x": 964,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 127,
+        "x": 279,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_07": {
+      "frame": {
+        "h": 223,
+        "w": 155,
+        "x": 3742,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 223,
+        "w": 155,
+        "x": 257,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_swing_0_07_c": {
+      "frame": {
+        "h": 183,
+        "w": 131,
+        "x": 2,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 131,
+        "x": 278,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_00": {
+      "frame": {
+        "h": 257,
+        "w": 254,
+        "x": 2088,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 257,
+        "w": 254,
+        "x": 163,
+        "y": 168
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_00_c": {
+      "frame": {
+        "h": 193,
+        "w": 129,
+        "x": 112,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 129,
+        "x": 283,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_01": {
+      "frame": {
+        "h": 206,
+        "w": 276,
+        "x": 2580,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 276,
+        "x": 141,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_01_c": {
+      "frame": {
+        "h": 178,
+        "w": 133,
+        "x": 1692,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 133,
+        "x": 279,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_02": {
+      "frame": {
+        "h": 204,
+        "w": 140,
+        "x": 3436,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 140,
+        "x": 272,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_02_c": {
+      "frame": {
+        "h": 170,
+        "w": 89,
+        "x": 792,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 89,
+        "x": 278,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_03": {
+      "frame": {
+        "h": 203,
+        "w": 222,
+        "x": 744,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 222,
+        "x": 271,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_03_c": {
+      "frame": {
+        "h": 168,
+        "w": 89,
+        "x": 1348,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 89,
+        "x": 275,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_04": {
+      "frame": {
+        "h": 203,
+        "w": 214,
+        "x": 970,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 214,
+        "x": 271,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_04_c": {
+      "frame": {
+        "h": 165,
+        "w": 96,
+        "x": 1726,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 165,
+        "w": 96,
+        "x": 271,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_05": {
+      "frame": {
+        "h": 228,
+        "w": 150,
+        "x": 2028,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 228,
+        "w": 150,
+        "x": 272,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_05_c": {
+      "frame": {
+        "h": 163,
+        "w": 92,
+        "x": 2542,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 163,
+        "w": 92,
+        "x": 272,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_06": {
+      "frame": {
+        "h": 205,
+        "w": 180,
+        "x": 1148,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 180,
+        "x": 274,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_06_c": {
+      "frame": {
+        "h": 167,
+        "w": 89,
+        "x": 1442,
+        "y": 2880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 89,
+        "x": 274,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_07": {
+      "frame": {
+        "h": 215,
+        "w": 139,
+        "x": 2040,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 215,
+        "w": 139,
+        "x": 273,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "warrior_swing_1_07_c": {
+      "frame": {
+        "h": 180,
+        "w": 129,
+        "x": 708,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 180,
+        "w": 129,
+        "x": 273,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_00": {
+      "frame": {
+        "h": 213,
+        "w": 239,
+        "x": 192,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 213,
+        "w": 239,
+        "x": 162,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_00_c": {
+      "frame": {
+        "h": 201,
+        "w": 80,
+        "x": 928,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 80,
+        "x": 270,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_01": {
+      "frame": {
+        "h": 207,
+        "w": 123,
+        "x": 968,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 123,
+        "x": 272,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_01_c": {
+      "frame": {
+        "h": 192,
+        "w": 77,
+        "x": 862,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 77,
+        "x": 281,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_02": {
+      "frame": {
+        "h": 205,
+        "w": 211,
+        "x": 1332,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 211,
+        "x": 271,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_02_c": {
+      "frame": {
+        "h": 181,
+        "w": 97,
+        "x": 444,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 97,
+        "x": 271,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_03": {
+      "frame": {
+        "h": 206,
+        "w": 265,
+        "x": 2860,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 265,
+        "x": 264,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_03_c": {
+      "frame": {
+        "h": 177,
+        "w": 107,
+        "x": 2632,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 107,
+        "x": 264,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_04": {
+      "frame": {
+        "h": 261,
+        "w": 180,
+        "x": 1904,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 261,
+        "w": 180,
+        "x": 259,
+        "y": 165
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_04_c": {
+      "frame": {
+        "h": 176,
+        "w": 111,
+        "x": 3370,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 111,
+        "x": 259,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_05": {
+      "frame": {
+        "h": 236,
+        "w": 153,
+        "x": 532,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 236,
+        "w": 153,
+        "x": 260,
+        "y": 190
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_05_c": {
+      "frame": {
+        "h": 175,
+        "w": 111,
+        "x": 3680,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 111,
+        "x": 260,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_06": {
+      "frame": {
+        "h": 235,
+        "w": 149,
+        "x": 690,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 235,
+        "w": 149,
+        "x": 266,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_06_c": {
+      "frame": {
+        "h": 178,
+        "w": 96,
+        "x": 1830,
+        "y": 2692
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 96,
+        "x": 266,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_07": {
+      "frame": {
+        "h": 211,
+        "w": 195,
+        "x": 2980,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 211,
+        "w": 195,
+        "x": 270,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_swing_2_07_c": {
+      "frame": {
+        "h": 188,
+        "w": 95,
+        "x": 2528,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 188,
+        "w": 95,
+        "x": 270,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_00": {
+      "frame": {
+        "h": 207,
+        "w": 96,
+        "x": 1096,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 96,
+        "x": 259,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_00_c": {
+      "frame": {
+        "h": 207,
+        "w": 66,
+        "x": 1196,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 207,
+        "w": 66,
+        "x": 277,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_01": {
+      "frame": {
+        "h": 211,
+        "w": 163,
+        "x": 3180,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 211,
+        "w": 163,
+        "x": 267,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_01_c": {
+      "frame": {
+        "h": 206,
+        "w": 62,
+        "x": 3130,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 62,
+        "x": 286,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_02": {
+      "frame": {
+        "h": 216,
+        "w": 297,
+        "x": 1422,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 216,
+        "w": 297,
+        "x": 250,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_02_c": {
+      "frame": {
+        "h": 203,
+        "w": 76,
+        "x": 1188,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 76,
+        "x": 286,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_03": {
+      "frame": {
+        "h": 283,
+        "w": 206,
+        "x": 836,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 283,
+        "w": 206,
+        "x": 237,
+        "y": 148
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_03_c": {
+      "frame": {
+        "h": 201,
+        "w": 85,
+        "x": 1012,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 85,
+        "x": 283,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_04": {
+      "frame": {
+        "h": 268,
+        "w": 159,
+        "x": 1528,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 159,
+        "x": 233,
+        "y": 162
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_04_c": {
+      "frame": {
+        "h": 198,
+        "w": 89,
+        "x": 406,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 89,
+        "x": 279,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_05": {
+      "frame": {
+        "h": 218,
+        "w": 154,
+        "x": 3214,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 218,
+        "w": 154,
+        "x": 226,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_05_c": {
+      "frame": {
+        "h": 193,
+        "w": 85,
+        "x": 246,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 85,
+        "x": 281,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_06": {
+      "frame": {
+        "h": 253,
+        "w": 142,
+        "x": 2346,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 253,
+        "w": 142,
+        "x": 241,
+        "y": 172
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_06_c": {
+      "frame": {
+        "h": 193,
+        "w": 79,
+        "x": 336,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 79,
+        "x": 286,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_07": {
+      "frame": {
+        "h": 215,
+        "w": 183,
+        "x": 2184,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 215,
+        "w": 183,
+        "x": 253,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_swing_3_07_c": {
+      "frame": {
+        "h": 195,
+        "w": 73,
+        "x": 2628,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 195,
+        "w": 73,
+        "x": 284,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_00": {
+      "frame": {
+        "h": 205,
+        "w": 173,
+        "x": 1548,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 173,
+        "x": 234,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_00_c": {
+      "frame": {
+        "h": 205,
+        "w": 69,
+        "x": 1726,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 69,
+        "x": 273,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_01": {
+      "frame": {
+        "h": 209,
+        "w": 294,
+        "x": 568,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 209,
+        "w": 294,
+        "x": 233,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_01_c": {
+      "frame": {
+        "h": 209,
+        "w": 116,
+        "x": 866,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 209,
+        "w": 116,
+        "x": 236,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_02": {
+      "frame": {
+        "h": 271,
+        "w": 244,
+        "x": 1046,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 271,
+        "w": 244,
+        "x": 226,
+        "y": 154
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_02_c": {
+      "frame": {
+        "h": 212,
+        "w": 125,
+        "x": 1726,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 212,
+        "w": 125,
+        "x": 232,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_03": {
+      "frame": {
+        "h": 292,
+        "w": 137,
+        "x": 694,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 292,
+        "w": 137,
+        "x": 227,
+        "y": 133
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_03_c": {
+      "frame": {
+        "h": 209,
+        "w": 121,
+        "x": 986,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 209,
+        "w": 121,
+        "x": 232,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_04": {
+      "frame": {
+        "h": 215,
+        "w": 182,
+        "x": 2372,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 215,
+        "w": 182,
+        "x": 173,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_04_c": {
+      "frame": {
+        "h": 203,
+        "w": 117,
+        "x": 1268,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 117,
+        "x": 235,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_05": {
+      "frame": {
+        "h": 213,
+        "w": 155,
+        "x": 436,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 213,
+        "w": 155,
+        "x": 201,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_05_c": {
+      "frame": {
+        "h": 197,
+        "w": 118,
+        "x": 1042,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 118,
+        "x": 238,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_06": {
+      "frame": {
+        "h": 213,
+        "w": 143,
+        "x": 596,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 213,
+        "w": 143,
+        "x": 218,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_06_c": {
+      "frame": {
+        "h": 197,
+        "w": 127,
+        "x": 1164,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 127,
+        "x": 234,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_07": {
+      "frame": {
+        "h": 242,
+        "w": 149,
+        "x": 2,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 242,
+        "w": 149,
+        "x": 228,
+        "y": 175
+      },
+      "trimmed": true
+    },
+    "warrior_swing_4_07_c": {
+      "frame": {
+        "h": 196,
+        "w": 84,
+        "x": 1994,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 84,
+        "x": 280,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_00": {
+      "frame": {
+        "h": 200,
+        "w": 279,
+        "x": 2020,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 200,
+        "w": 279,
+        "x": 223,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_00_c": {
+      "frame": {
+        "h": 200,
+        "w": 129,
+        "x": 2304,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 200,
+        "w": 129,
+        "x": 229,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_01": {
+      "frame": {
+        "h": 244,
+        "w": 268,
+        "x": 3424,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 244,
+        "w": 268,
+        "x": 223,
+        "y": 173
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_01_c": {
+      "frame": {
+        "h": 203,
+        "w": 136,
+        "x": 1390,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 203,
+        "w": 136,
+        "x": 225,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_02": {
+      "frame": {
+        "h": 299,
+        "w": 140,
+        "x": 550,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 299,
+        "w": 140,
+        "x": 228,
+        "y": 117
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_02_c": {
+      "frame": {
+        "h": 202,
+        "w": 131,
+        "x": 3396,
+        "y": 1876
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 131,
+        "x": 231,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_03": {
+      "frame": {
+        "h": 213,
+        "w": 222,
+        "x": 744,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 213,
+        "w": 222,
+        "x": 147,
+        "y": 203
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_03_c": {
+      "frame": {
+        "h": 200,
+        "w": 120,
+        "x": 2438,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 200,
+        "w": 120,
+        "x": 245,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_04": {
+      "frame": {
+        "h": 196,
+        "w": 217,
+        "x": 2082,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 217,
+        "x": 151,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_04_c": {
+      "frame": {
+        "h": 196,
+        "w": 116,
+        "x": 2304,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 116,
+        "x": 252,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_05": {
+      "frame": {
+        "h": 194,
+        "w": 152,
+        "x": 3326,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 152,
+        "x": 216,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_05_c": {
+      "frame": {
+        "h": 191,
+        "w": 112,
+        "x": 1536,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 112,
+        "x": 256,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_06": {
+      "frame": {
+        "h": 196,
+        "w": 199,
+        "x": 2424,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 199,
+        "x": 167,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_06_c": {
+      "frame": {
+        "h": 192,
+        "w": 122,
+        "x": 944,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 122,
+        "x": 244,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_07": {
+      "frame": {
+        "h": 229,
+        "w": 133,
+        "x": 1890,
+        "y": 328
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 229,
+        "w": 133,
+        "x": 234,
+        "y": 185
+      },
+      "trimmed": true
+    },
+    "warrior_swing_5_07_c": {
+      "frame": {
+        "h": 191,
+        "w": 129,
+        "x": 1652,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 129,
+        "x": 238,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_00": {
+      "frame": {
+        "h": 269,
+        "w": 229,
+        "x": 1294,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 269,
+        "w": 229,
+        "x": 240,
+        "y": 156
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_00_c": {
+      "frame": {
+        "h": 208,
+        "w": 125,
+        "x": 3320,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 125,
+        "x": 244,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_01": {
+      "frame": {
+        "h": 310,
+        "w": 116,
+        "x": 268,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 310,
+        "w": 116,
+        "x": 245,
+        "y": 114
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_01_c": {
+      "frame": {
+        "h": 206,
+        "w": 111,
+        "x": 3196,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 111,
+        "x": 249,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_02": {
+      "frame": {
+        "h": 263,
+        "w": 208,
+        "x": 1692,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 263,
+        "w": 208,
+        "x": 161,
+        "y": 163
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_02_c": {
+      "frame": {
+        "h": 205,
+        "w": 98,
+        "x": 1800,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 98,
+        "x": 271,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_03": {
+      "frame": {
+        "h": 201,
+        "w": 268,
+        "x": 1102,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 268,
+        "x": 108,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_03_c": {
+      "frame": {
+        "h": 201,
+        "w": 107,
+        "x": 1374,
+        "y": 2084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 107,
+        "x": 269,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_04": {
+      "frame": {
+        "h": 197,
+        "w": 182,
+        "x": 1296,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 182,
+        "x": 199,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_04_c": {
+      "frame": {
+        "h": 194,
+        "w": 111,
+        "x": 3482,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 111,
+        "x": 270,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_05": {
+      "frame": {
+        "h": 198,
+        "w": 155,
+        "x": 500,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 155,
+        "x": 224,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_05_c": {
+      "frame": {
+        "h": 189,
+        "w": 110,
+        "x": 2290,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 110,
+        "x": 269,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_06": {
+      "frame": {
+        "h": 206,
+        "w": 159,
+        "x": 3312,
+        "y": 1454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 206,
+        "w": 159,
+        "x": 216,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_06_c": {
+      "frame": {
+        "h": 191,
+        "w": 97,
+        "x": 1786,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 97,
+        "x": 278,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_07": {
+      "frame": {
+        "h": 208,
+        "w": 201,
+        "x": 3450,
+        "y": 1240
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 208,
+        "w": 201,
+        "x": 169,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_swing_6_07_c": {
+      "frame": {
+        "h": 191,
+        "w": 104,
+        "x": 1888,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 104,
+        "x": 266,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_00": {
+      "frame": {
+        "h": 322,
+        "w": 81,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 322,
+        "w": 81,
+        "x": 285,
+        "y": 108
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_00_c": {
+      "frame": {
+        "h": 212,
+        "w": 69,
+        "x": 1856,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 212,
+        "w": 69,
+        "x": 294,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_01": {
+      "frame": {
+        "h": 310,
+        "w": 158,
+        "x": 388,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 310,
+        "w": 158,
+        "x": 216,
+        "y": 127
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_01_c": {
+      "frame": {
+        "h": 205,
+        "w": 79,
+        "x": 1902,
+        "y": 1666
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 79,
+        "x": 290,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_02": {
+      "frame": {
+        "h": 217,
+        "w": 298,
+        "x": 330,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 217,
+        "w": 298,
+        "x": 92,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_02_c": {
+      "frame": {
+        "h": 199,
+        "w": 108,
+        "x": 2,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 108,
+        "x": 278,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_03": {
+      "frame": {
+        "h": 214,
+        "w": 209,
+        "x": 3310,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 214,
+        "w": 209,
+        "x": 194,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_03_c": {
+      "frame": {
+        "h": 194,
+        "w": 128,
+        "x": 3598,
+        "y": 2290
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 128,
+        "x": 272,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_04": {
+      "frame": {
+        "h": 212,
+        "w": 162,
+        "x": 1930,
+        "y": 1022
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 212,
+        "w": 162,
+        "x": 245,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_04_c": {
+      "frame": {
+        "h": 188,
+        "w": 132,
+        "x": 2628,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 188,
+        "w": 132,
+        "x": 272,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_05": {
+      "frame": {
+        "h": 214,
+        "w": 154,
+        "x": 3524,
+        "y": 800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 214,
+        "w": 154,
+        "x": 260,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_05_c": {
+      "frame": {
+        "h": 185,
+        "w": 130,
+        "x": 3884,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 130,
+        "x": 274,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_06": {
+      "frame": {
+        "h": 219,
+        "w": 146,
+        "x": 2864,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 219,
+        "w": 146,
+        "x": 253,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_06_c": {
+      "frame": {
+        "h": 189,
+        "w": 120,
+        "x": 2404,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 120,
+        "x": 275,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_07": {
+      "frame": {
+        "h": 220,
+        "w": 203,
+        "x": 1456,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 220,
+        "w": 203,
+        "x": 184,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "warrior_swing_7_07_c": {
+      "frame": {
+        "h": 191,
+        "w": 99,
+        "x": 1996,
+        "y": 2494
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 99,
+        "x": 283,
+        "y": 210
+      },
+      "trimmed": true
+    }
+  }
+}

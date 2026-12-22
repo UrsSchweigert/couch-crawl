@@ -1,6 +1,7 @@
 import { HERO_RADIUS, generateFloor, isSolidAt } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import atlas from "../public/assets/atlas/atlas.json";
+import surface from "../public/assets/atlas/surface.json";
 import { fires, wallFrame } from "../src/decor";
 import { isTree, meadowFrame, surfaceDecorations } from "../src/surface";
 import { isDrawn } from "../src/wallShape";
@@ -8,7 +9,7 @@ import { isDrawn } from "../src/wallShape";
 const SEEDS = [1, 2, 7, 4000000000];
 
 describe("floor 0", () => {
-  it("only uses pictures that are in the atlas", () => {
+  it("only uses pictures that are on its page or in the room's", () => {
     const names = new Set(["cast", "stairsDown", "stairsShut", "stairsUp", "stairsArch"]);
     for (const seed of SEEDS) {
       const room = generateFloor(seed, 0);
@@ -20,7 +21,8 @@ describe("floor 0", () => {
         }
       }
     }
-    expect([...names].filter((name) => !(name in atlas.frames))).toEqual([]);
+    const frames = { ...atlas.frames, ...surface.frames };
+    expect([...names].filter((name) => !(name in frames))).toEqual([]);
   });
 
   it("lies in daylight, the same for everybody", () => {
