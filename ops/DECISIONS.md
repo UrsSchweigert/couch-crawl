@@ -4,6 +4,7 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-22 | Isometric view only in the client (2:1, 1.5 px per unit, 960x540, camera centred on the own hero); controls are screen relative and converted to world directions; heroes are labelled "Player N" until the join flow | The simulation stays flat | Low |
 | 2026-12-22 | Owner's rule: every new cost is planned and confirmed first, and the cap is raised step by step (`ops/SPEND.md`) | Said by the owner | Owner only |
 | 2026-12-22 | IAM user `crawl-agent` with name and tag scoped policies and a permissions boundary (`infra/aws/`), region eu-central-1. Root only on the owner's explicit instruction | Owner asked for a user for the agent, prefix `crawl`, in a shared account | Low: delete the user and `crawl-*` policies |
 | 2026-12-22 | `scripts/agent-start.sh` also loads the gitignored `.env` in the clone | Asked for by the owner | Low |

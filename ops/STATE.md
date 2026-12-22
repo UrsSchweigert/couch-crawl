@@ -3,10 +3,10 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** M1-04 client prediction and interpolation (#8)
-- **Next task:** M1-05 camera, isometric projection, identity, minimap (#9)
+- **Last completed task:** M1-05 camera, isometric view, identity, minimap (#9)
+- **Next task:** M1-06 join and leave flow (#10)
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
-- **Blockers:** none for M1 until the AWS account (M1-18 and the human gate). No `~/.config/couch-crawl/env` yet, so art tasks use placeholders
+- **Blockers:** none for M1 until the AWS spend cap (M1-18 and the human gate)
 
 ## Premise change on 2026-12-21
 

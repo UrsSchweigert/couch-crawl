@@ -15,6 +15,14 @@ import {
 import { connectFromAddress, wantsOnline } from "./connect";
 import type { ClientNet } from "./netcode";
 import { isGameKey, sampleInput, type ControlScheme } from "./input";
+import { arenaCorners, inputToWorld, minimapPoint, toScreen } from "./view";
+
+const SCREEN_WIDTH = 960;
+const SCREEN_HEIGHT = 540;
+const TILE = 60;
+const MINIMAP_WIDTH = 180;
+const MINIMAP_X = SCREEN_WIDTH - MINIMAP_WIDTH - 12;
+const MINIMAP_Y = 44;
 
 /** A hero as the renderer needs it, from the local world or from the server. */
 interface HeroView {
@@ -35,7 +43,11 @@ interface HeroView {
 class GameScene extends Phaser.Scene {
   private world!: World;
   private accumulator = 0;
-  private graphics!: Phaser.GameObjects.Graphics;
+  private rings!: Phaser.GameObjects.Graphics;
+  /** One per slot, so that a nearer hero covers a farther one, labels included. */
+  private bodies: Phaser.GameObjects.Graphics[] = [];
+  private minimap!: Phaser.GameObjects.Graphics;
+  private names: Phaser.GameObjects.Text[] = [];
   private labels: Phaser.GameObjects.Text[] = [];
   private hud!: Phaser.GameObjects.Text;
   private scheme: ControlScheme = "keyboard";
@@ -61,7 +73,11 @@ class GameScene extends Phaser.Scene {
       addHero(this.world, 0);
     }
 
-    this.graphics = this.add.graphics();
+    this.drawFloor(this.add.graphics().setDepth(-1));
+    this.rings = this.add.graphics();
+    for (let slot = 0; slot < MAX_PLAYERS; slot++) this.bodies.push(this.add.graphics());
+    this.drawMinimapGround(this.add.graphics().setScrollFactor(0).setDepth(100));
+    this.minimap = this.add.graphics().setScrollFactor(0).setDepth(101);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
       const label = this.add
         .text(0, 0, String(slot + 1), {
@@ -72,12 +88,25 @@ class GameScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setVisible(false);
       this.labels.push(label);
+      // Names arrive with the join flow; until then the number is the name.
+      const name = this.add
+        .text(0, 0, `Player ${slot + 1}`, {
+          fontFamily: "monospace",
+          fontSize: "12px",
+          color: "#ffffff",
+          stroke: "#000000",
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5, 1)
+        .setVisible(false);
+      this.names.push(name);
     }
     this.hud = this.add.text(8, 8, "", {
       fontFamily: "monospace",
       fontSize: "12px",
       color: "#c8c8d8",
     });
+    this.hud.setScrollFactor(0).setDepth(100);
 
     this.listenForKeys();
     this.input.mouse?.disableContextMenu();
@@ -130,15 +159,19 @@ class GameScene extends Phaser.Scene {
     this.draw();
   }
 
+  /** The controls as the player means them on screen, turned into world directions. */
   private ownInput(hero: { x: number; y: number } | undefined): HeroInput {
     const pointer = this.input.activePointer;
     // Until the pointer has been over the game it reads (0,0): leave the aim to assist.
     const seen = hero !== undefined && (pointer.moveTime || pointer.downTime);
-    return sampleInput(this.scheme, this.pressed, {
-      x: seen ? pointer.worldX - hero.x : 0,
-      y: seen ? pointer.worldY - hero.y : 0,
-      leftDown: pointer.leftButtonDown(),
-    });
+    // The camera keeps the own hero in the middle of the screen.
+    return inputToWorld(
+      sampleInput(this.scheme, this.pressed, {
+        x: seen ? pointer.x - SCREEN_WIDTH / 2 : 0,
+        y: seen ? pointer.y - SCREEN_HEIGHT / 2 : 0,
+        leftDown: pointer.leftButtonDown(),
+      }),
+    );
   }
 
   private collectInputs(): Map<number, HeroInput> {
@@ -170,32 +203,23 @@ class GameScene extends Phaser.Scene {
   }
 
   private draw(): void {
-    const g = this.graphics;
-    g.clear();
-    g.lineStyle(2, 0x2a2a3a, 1);
-    g.strokeRect(1, 1, ARENA_WIDTH - 2, ARENA_HEIGHT - 2);
-
+    this.rings.clear();
     const views = this.heroViews();
+    const ownSlot = this.online ? this.net?.slot : 0;
+    const own = views.find((view) => view.slot === ownSlot);
+    const focus = toScreen(own?.x ?? ARENA_WIDTH / 2, own?.y ?? ARENA_HEIGHT / 2);
+    this.cameras.main.centerOn(focus.x, focus.y);
+
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
-      const hero = views.find((view) => view.slot === slot);
-      const label = this.labels[slot];
-      if (!label) continue;
-      if (!hero) {
-        label.setVisible(false);
-        continue;
-      }
-      const color = PLAYER_COLORS[slot] ?? 0xffffff;
-      g.fillStyle(color, 1);
-      g.fillCircle(hero.x, hero.y, HERO_RADIUS);
-      g.lineStyle(2, 0xffffff, 0.9);
-      g.lineBetween(
-        hero.x,
-        hero.y,
-        hero.x + hero.aimX * (HERO_RADIUS + 6),
-        hero.y + hero.aimY * (HERO_RADIUS + 6),
-      );
-      label.setPosition(hero.x, hero.y).setVisible(true);
+      this.bodies[slot]?.clear();
+      this.labels[slot]?.setVisible(false);
+      this.names[slot]?.setVisible(false);
     }
+    // Further down the screen is nearer to the viewer, so it is drawn later.
+    for (const [order, hero] of [...views].sort((a, b) => a.x + a.y - (b.x + b.y)).entries()) {
+      this.drawHero(hero, 1 + order);
+    }
+    this.drawMinimapDots(views, ownSlot);
 
     const net = this.net;
     const mode = !this.online
@@ -210,13 +234,96 @@ class GameScene extends Phaser.Scene {
         (this.online ? "" : "   B / N: add or remove bot"),
     );
   }
+
+  private drawFloor(g: Phaser.GameObjects.Graphics): void {
+    g.fillStyle(0x1a1a28, 1);
+    g.fillPoints(vectors(arenaCorners()), true);
+    g.lineStyle(1, 0x26263a, 1);
+    for (let x = TILE; x < ARENA_WIDTH; x += TILE) {
+      const from = toScreen(x, 0);
+      const to = toScreen(x, ARENA_HEIGHT);
+      g.lineBetween(from.x, from.y, to.x, to.y);
+    }
+    for (let y = TILE; y < ARENA_HEIGHT; y += TILE) {
+      const from = toScreen(0, y);
+      const to = toScreen(ARENA_WIDTH, y);
+      g.lineBetween(from.x, from.y, to.x, to.y);
+    }
+    g.lineStyle(3, 0x3a3a55, 1);
+    g.strokePoints(vectors(arenaCorners()), true, true);
+  }
+
+  /** A placeholder figure: a ring on the floor in the player's colour, a body and labels. */
+  private drawHero(hero: HeroView, depth: number): void {
+    const g = this.bodies[hero.slot];
+    if (!g) return;
+    const color = PLAYER_COLORS[hero.slot] ?? 0xffffff;
+    const feet = toScreen(hero.x, hero.y);
+    // A circle on the floor looks like an ellipse twice as wide as high. Rings lie under
+    // every body.
+    const width = HERO_RADIUS * 2 * Math.SQRT2 * 1.5;
+    this.rings.lineStyle(3, color, 1);
+    this.rings.strokeEllipse(feet.x, feet.y, width, width / 2);
+    g.setDepth(depth);
+    g.fillStyle(color, 1);
+    g.fillCircle(feet.x, feet.y - 18, HERO_RADIUS);
+    // Over the body, or it would be hidden when aiming up the screen.
+    const reach = HERO_RADIUS * 2.5;
+    const aim = toScreen(hero.x + hero.aimX * reach, hero.y + hero.aimY * reach);
+    g.lineStyle(2, 0xffffff, 0.9);
+    g.lineBetween(feet.x, feet.y, aim.x, aim.y);
+    this.labels[hero.slot]
+      ?.setPosition(feet.x, feet.y - 18)
+      .setDepth(depth + 0.5)
+      .setVisible(true);
+    this.names[hero.slot]
+      ?.setPosition(feet.x, feet.y - 34)
+      .setDepth(depth + 0.5)
+      .setVisible(true);
+  }
+
+  private drawMinimapGround(g: Phaser.GameObjects.Graphics): void {
+    const corners = [
+      minimapPoint(0, 0, MINIMAP_WIDTH),
+      minimapPoint(ARENA_WIDTH, 0, MINIMAP_WIDTH),
+      minimapPoint(ARENA_WIDTH, ARENA_HEIGHT, MINIMAP_WIDTH),
+      minimapPoint(0, ARENA_HEIGHT, MINIMAP_WIDTH),
+    ].map((p) => ({ x: p.x + MINIMAP_X, y: p.y + MINIMAP_Y }));
+    g.fillStyle(0x000000, 0.6);
+    g.fillPoints(vectors(corners), true);
+    g.lineStyle(1, 0x55557a, 1);
+    g.strokePoints(vectors(corners), true, true);
+  }
+
+  private drawMinimapDots(views: HeroView[], ownSlot: number | undefined): void {
+    const g = this.minimap;
+    g.clear();
+    // The own dot last, so a crowd cannot hide it.
+    const ordered = [...views].sort(
+      (a, b) => Number(a.slot === ownSlot) - Number(b.slot === ownSlot),
+    );
+    for (const hero of ordered) {
+      const p = minimapPoint(hero.x, hero.y, MINIMAP_WIDTH);
+      const mine = hero.slot === ownSlot;
+      g.fillStyle(PLAYER_COLORS[hero.slot] ?? 0xffffff, 1);
+      g.fillCircle(p.x + MINIMAP_X, p.y + MINIMAP_Y, mine ? 4 : 3);
+      if (mine) {
+        g.lineStyle(1, 0xffffff, 1);
+        g.strokeCircle(p.x + MINIMAP_X, p.y + MINIMAP_Y, 6);
+      }
+    }
+  }
+}
+
+function vectors(points: ReadonlyArray<{ x: number; y: number }>): Phaser.Math.Vector2[] {
+  return points.map((p) => new Phaser.Math.Vector2(p.x, p.y));
 }
 
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
-  width: ARENA_WIDTH,
-  height: ARENA_HEIGHT,
+  width: SCREEN_WIDTH,
+  height: SCREEN_HEIGHT,
   backgroundColor: "#12121c",
   pixelArt: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
