@@ -4,7 +4,7 @@
  * stays under the warnings (enemyView.ts), which must remain the clearest thing on screen.
  */
 import Phaser from "phaser";
-import { PLAYER_COLORS } from "@couch-crawl/protocol";
+import { colorOf } from "./playerColors";
 import { EnemyType, SHOT_FUSE } from "@couch-crawl/sim";
 import { type EffectFrame, type EffectShot, EffectWatcher } from "./effectsEvents";
 import {
@@ -78,10 +78,10 @@ export class Effects {
     const own = frame.heroes.find((h) => h.slot === frame.ownSlot);
     for (const effect of this.watcher.watch(frame, tick, time)) {
       if (own && Math.hypot(effect.x - own.x, effect.y - own.y) > OFF_SCREEN) continue;
-      this.store.emit(effect, PLAYER_COLORS[effect.slot] ?? COLORS.white);
+      this.store.emit(effect, colorOf(effect.slot));
       // A short jolt for the big moves of the own hero only.
       const jolt = effect.own ? JOLT[effect.kind] : undefined;
-      if (jolt) this.scene.cameras.main.shake(130, jolt);
+      if (jolt) this.scene.cameras.main.shake(130, jolt / this.scene.cameras.main.zoom);
     }
     this.drawParticles();
     this.drawShapes();

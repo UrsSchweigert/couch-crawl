@@ -7,28 +7,10 @@ import { mountClassChoice } from "./classPicker";
 import { connect, mountHostPanel, sessionFromAddress } from "./connect";
 import { chooseIdentity } from "./identity";
 import type { ClientNet } from "./netcode";
+import { browser, nameIn, read, rememberName, tab, wishedColor, write } from "./profile";
 
-const NAME_KEY = "cc.name";
 const tokenKey = (code: string): string => `cc.token.${code}`;
 const removedKey = (code: string): string => `cc.removed.${code}`;
-
-/** Storage can be blocked by the browser; the game then only forgets. */
-function read(storage: () => Storage, key: string): string | undefined {
-  try {
-    return storage().getItem(key) ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-function write(storage: () => Storage, key: string, value: string): void {
-  try {
-    storage().setItem(key, value);
-  } catch {
-    // Nothing to do.
-  }
-}
-const tab = (): Storage => window.sessionStorage;
-const browser = (): Storage => window.localStorage;
 
 /** Holds the lock of a token until the tab closes. False if another tab holds it. */
 function claim(token: string): Promise<boolean | undefined> {
@@ -48,9 +30,7 @@ export async function joinFromAddress(): Promise<ClientNet> {
   const stored = read(browser, tokenKey(code));
   // The tab's own name on a reload: another tab may have changed the browser's since.
   const { name, heroClass } =
-    own === undefined
-      ? await askPlayer()
-      : { name: read(tab, NAME_KEY) ?? "", heroClass: undefined };
+    own === undefined ? await askPlayer() : { name: nameIn(tab), heroClass: undefined };
   // After a removal another tab presents the removed token too, and is refused with it.
   const { token, takeover } = read(browser, removedKey(code))
     ? { token: own ?? stored, takeover: false }
@@ -61,11 +41,12 @@ export async function joinFromAddress(): Promise<ClientNet> {
   net.onWelcome = (welcomed) => {
     if (welcomed !== token) void claim(welcomed);
     write(tab, tokenKey(code), welcomed);
-    write(tab, NAME_KEY, name);
     if (!secondPlayer) write(browser, tokenKey(code), welcomed);
   };
   net.onRemoved = () => write(browser, removedKey(code), "1");
-  net.join(name, token, takeover, heroClass);
+  // Here and not on the welcome, which comes again: the name may have changed since.
+  rememberName(tab, name);
+  net.join(name, token, takeover, heroClass, wishedColor());
   return net;
 }
 
@@ -74,7 +55,7 @@ function askPlayer(): Promise<{ name: string; heroClass: HeroClassValue | undefi
   const input = form.querySelector<HTMLInputElement>("input[name=name]")!;
   const link = form.querySelector<HTMLInputElement>("input[name=link]")!;
   input.maxLength = MAX_NAME_LENGTH;
-  input.value = read(browser, NAME_KEY) ?? "";
+  input.value = nameIn(browser);
   const chosen = mountClassChoice(form.querySelector<HTMLElement>(".classes")!);
   link.value = window.location.href;
   link.onfocus = () => link.select();
@@ -84,7 +65,7 @@ function askPlayer(): Promise<{ name: string; heroClass: HeroClassValue | undefi
     form.onsubmit = (event) => {
       event.preventDefault();
       const name = cleanName(input.value);
-      write(browser, NAME_KEY, name);
+      rememberName(browser, name);
       form.hidden = true;
       input.blur();
       resolve({ name, heroClass: chosen() });

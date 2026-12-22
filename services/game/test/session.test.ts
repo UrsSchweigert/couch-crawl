@@ -7,6 +7,7 @@ import {
   MAX_PLAYERS,
   MAX_SNAPSHOT_BYTES,
   MemoryNetwork,
+  cleanName,
   decodeServerMessage,
   decodeSnapshot,
   encodeInput,
@@ -212,8 +213,8 @@ describe("join and leave", () => {
     const b = joined(network, "");
     expect(a.welcome).toMatchObject({ slot: 0 });
     expect(roster(a.messages)).toEqual([
-      { slot: 0, name: "Ada b Lovelace t", away: false },
-      { slot: 1, name: "Player 2", away: false },
+      { slot: 0, name: "Ada b Lovelace t", away: false, color: 0 },
+      { slot: 1, name: "Player 2", away: false, color: 1 },
     ]);
     expect(roster(b.messages)).toEqual(roster(a.messages));
   });
@@ -227,7 +228,7 @@ describe("join and leave", () => {
     gone.y = 100;
     b.client.close();
     network.advance(1);
-    expect(roster(a.messages)[1]).toEqual({ slot: 1, name: "Bo", away: true });
+    expect(roster(a.messages)[1]).toEqual({ slot: 1, name: "Bo", away: true, color: 1 });
     const leader = s.world.heroes[0]!;
     run(s, network, 300);
     expect(Math.hypot(gone.x - leader.x, gone.y - leader.y)).toBeLessThan(65);
@@ -248,7 +249,7 @@ describe("join and leave", () => {
     const again = joined(network, "", token);
     expect(again.welcome).toMatchObject({ slot: 0, token });
     expect(s.world.heroes[0]!.x).toBe(111);
-    expect(roster(again.messages)).toEqual([{ slot: 0, name: "Ada", away: false }]);
+    expect(roster(again.messages)).toEqual([{ slot: 0, name: "Ada", away: false, color: 0 }]);
 
     again.client.close();
     network.advance(1);
@@ -366,7 +367,7 @@ describe("team lead controls", () => {
     network.advance(1);
     expect(lead.messages).toContainEqual({
       type: "roster",
-      players: [{ slot: 0, name: "Player 1", away: false }],
+      players: [{ slot: 0, name: "Player 1", away: false, color: 0 }],
     });
     s.world.heroes[0]!.health = 3;
     lead.send("start");
@@ -604,6 +605,60 @@ describe("decoding own state", () => {
     for (const bad of ['"ready":[1]', '"ready":[1,2,3,4,"5"]', '"ready":7']) {
       expect(decodeServerMessage(`{"type":"self","resource":3,${rest},${bad}}`)).toBeUndefined();
     }
+  });
+});
+
+describe("names and colours", () => {
+  const setup = () => {
+    const network = new MemoryNetwork();
+    const s = new Session("TEST", network.server, 1, makeToken, "key", generateFloor(1, 0));
+    const a = joined(network, "Ada");
+    const b = joined(network, "Bo");
+    const players = () => {
+      network.advance(1);
+      const { players } = a.messages.filter((m) => m.type === "roster").at(-1)!;
+      return players.map((p) => [p.name, p.color]);
+    };
+    return { s, a, b, network, players };
+  };
+
+  it("are changed on the surface, but nobody gets the colour of another", () => {
+    const { s, a, b, players } = setup();
+    b.client.sendReliable(encodeMessage({ type: "profile", color: 12, name: "Bob" }));
+    expect(players()).toEqual([
+      ["Ada", 0],
+      ["Bob", 12],
+    ]);
+    a.client.sendReliable(encodeMessage({ type: "profile", color: 12 }));
+    expect(players()[0]).toEqual(["Ada", 0]);
+    s.world.room.level = 1;
+    a.client.sendReliable(encodeMessage({ type: "profile", color: 3, name: "Eve" }));
+    expect(players()[0]).toEqual(["Ada", 0]);
+  });
+
+  it("take only a number of the palette and a short plain name", () => {
+    const { a, players } = setup();
+    for (const color of ["16", "-1", "1.5", '"3"', '"#ff0000"', "null"]) {
+      a.client.sendReliable(`{"type":"profile","color":${color}}`);
+    }
+    expect(players()[0]).toEqual(["Ada", 0]);
+    const name = `<b>${"x".repeat(50)}`;
+    a.client.sendReliable(encodeMessage({ type: "profile", name }));
+    expect(players()[0]).toEqual([cleanName(name), 0]);
+    expect(cleanName(name)).not.toMatch(/[<>]/);
+    expect(cleanName(name).length).toBeLessThanOrEqual(16);
+  });
+
+  it("gives the wished colour on joining, or the next free one", () => {
+    const { network, players } = setup();
+    for (const name of ["Cy", "Di"]) {
+      const client = network.connect("client");
+      client.sendReliable(encodeMessage(joinMessage(name, undefined, false, undefined, 14)));
+    }
+    expect(players().slice(2)).toEqual([
+      ["Cy", 14],
+      ["Di", 15],
+    ]);
   });
 });
 

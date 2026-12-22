@@ -2,7 +2,12 @@
  * The controls as DOM, the same on the admin page and beside the game. Player names go in as
  * text, never as HTML. Ending, restarting and removing take a second tap.
  */
-import { PLAYER_COLORS, webSocketTransport, type AdminCommand } from "@couch-crawl/protocol";
+import {
+  MAX_PLAYERS,
+  PLAYER_COLORS,
+  webSocketTransport,
+  type AdminCommand,
+} from "@couch-crawl/protocol";
 import { AdminClient } from "./client";
 import { gameServer } from "./config";
 
@@ -98,12 +103,12 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
     for (const player of roster) {
       const item = element("li");
       const dot = element("span", "●");
-      dot.style.color = `#${(PLAYER_COLORS[player.slot] ?? 0xffffff).toString(16).padStart(6, "0")}`;
+      dot.style.color = `#${(PLAYER_COLORS[player.color] ?? 0xffffff).toString(16).padStart(6, "0")}`;
       const name = element("span", `${player.name}${player.away ? " (away)" : ""}`, "name");
       item.append(dot, name, button("Remove", "remove", player.slot, true));
       list.append(item);
     }
-    body.append(run, element("p", `${roster.length} of ${PLAYER_COLORS.length} players`), list);
+    body.append(run, element("p", `${roster.length} of ${MAX_PLAYERS} players`), list);
   }
 
   function open(): void {

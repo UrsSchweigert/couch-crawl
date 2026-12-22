@@ -1,6 +1,7 @@
 /** Everybody's name, class and health in the upper left, under the info line. */
 import Phaser from "phaser";
-import { MAX_PLAYERS, PLAYER_COLORS } from "@couch-crawl/protocol";
+import { MAX_PLAYERS } from "@couch-crawl/protocol";
+import { colorOf } from "./playerColors";
 import type { PartyLine } from "./partyRows";
 
 const LEFT = 8;
@@ -61,7 +62,7 @@ export class PartyList {
         g.lineStyle(1, 0xffffff, 0.9);
         g.strokeRect(LEFT, y + 1, WIDTH, ROW - 2);
       }
-      g.fillStyle(PLAYER_COLORS[line.slot] ?? 0xffffff, faded);
+      g.fillStyle(colorOf(line.slot), faded);
       g.fillRect(LEFT + 4, y + 5, 10, 10);
       g.fillStyle(line.down ? 0x7a1f1f : 0x000000, 0.8);
       g.fillRect(BAR_X, y + 3, BAR_WIDTH, BAR_HEIGHT);

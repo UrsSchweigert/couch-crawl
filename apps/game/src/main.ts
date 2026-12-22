@@ -3,7 +3,6 @@ import {
   EntityKind,
   HeroClass,
   MAX_PLAYERS,
-  PLAYER_COLORS,
   isHeroClass,
   neededClass,
   type HeroClassValue,
@@ -44,7 +43,20 @@ import {
 } from "@couch-crawl/sim";
 import { type HeroMemory, facing, frameName, heroPose, newHero } from "./anim";
 import { HERO_GLOW, heroArt, preloadArt } from "./art";
-import { ClassPicker, nextClass } from "./classPicker";
+import { GuideView } from "./guideView";
+import { HeroPanel } from "./heroPanel";
+import { colorIndex, colorOf, cssColor, setColors, setOwnColor } from "./playerColors";
+import {
+  browser,
+  nameIn,
+  read,
+  rememberColor,
+  rememberName,
+  tab,
+  wishedColor,
+  write,
+} from "./profile";
+import { SCREEN_HEIGHT, SCREEN_WIDTH, Sharpness } from "./sharpness";
 import { startFloor, startClass } from "./start";
 import { HelpView } from "./helpView";
 import { PartyList } from "./partyList";
@@ -71,8 +83,6 @@ import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap"
 import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
 import { VIEW_SCALE, inputToWorld, toScreen, toWorld } from "./view";
 
-const SCREEN_WIDTH = 1280;
-const SCREEN_HEIGHT = 720;
 /** Drawn under the figures and over the floor. */
 const MARK_DEPTH = -5;
 const HUD_DEPTH = 100000;
@@ -109,23 +119,7 @@ interface HeroView {
 const HIDDEN_ALPHA = 0.45;
 const MARKS_STORE = "cc.marks";
 const AUTO_STORE = "cc.auto";
-
-/** A setting kept in the browser; storage can be blocked, the game then only forgets. */
-function remember(key: string, value: string): void {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    // As above.
-  }
-}
-
-function recall(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
+const SHARP_STORE = "cc.sharp";
 
 /**
  * Minimal game app. Local mode (the default) runs the simulation in the tab for one player;
@@ -168,7 +162,13 @@ class GameScene extends Phaser.Scene {
   private hud!: Hud;
   private loot!: LootView;
   private missiles!: MissileRenderer;
-  private picker!: ClassPicker;
+  private guide!: GuideView;
+  private heroPanel!: HeroPanel;
+  private sharpness!: Sharpness;
+  /** The colours the figures wear, by slot. */
+  private readonly worn: number[] = [];
+  /** In local play; online the server has it. */
+  private ownName = "";
   private summary!: SummaryView;
   private camp!: CampView;
   private help!: HelpView;
@@ -204,6 +204,8 @@ class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.sharpness = new Sharpness(this);
+    this.sharpness.sharp = read(browser, SHARP_STORE) !== "0";
     this.audio = new GameAudio();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.audio.dispose());
     const seed = Date.now() >>> 0;
@@ -253,12 +255,12 @@ class GameScene extends Phaser.Scene {
     this.signs = { up: sign("#ffe2a8"), down: sign("#d2ff9a") };
     this.rings = this.add.graphics().setDepth(MARK_DEPTH);
     this.enemies = new EnemyRenderer(this, this.scenery, MARK_DEPTH + 1);
-    this.marks = recall(MARKS_STORE) === "1";
+    this.marks = read(browser, MARKS_STORE) === "1";
     this.enemies.setMarks(this.marks);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
       const frame = "warrior_idle_0_00";
       this.bodies.push(this.scenery.figure(frame, HERO_GLOW, 0.6).setVisible(false));
-      const color = PLAYER_COLORS[slot] ?? 0xffffff;
+      const color = colorOf(slot);
       this.cloths.push(
         this.scenery.cloth(`${frame}_c`, HERO_GLOW).setTint(color).setVisible(false),
       );
@@ -271,7 +273,7 @@ class GameScene extends Phaser.Scene {
           fontFamily: "monospace",
           fontSize: "12px",
           color: "#000000",
-          backgroundColor: `#${(PLAYER_COLORS[slot] ?? 0xffffff).toString(16).padStart(6, "0")}`,
+          backgroundColor: cssColor(colorOf(slot)),
           padding: { x: 4, y: 1 },
         })
         .setOrigin(0.5)
@@ -301,11 +303,17 @@ class GameScene extends Phaser.Scene {
     this.hud = new Hud(this, SCREEN_WIDTH, SCREEN_HEIGHT, HUD_DEPTH);
     this.effects = new Effects(this);
     this.missiles = new MissileRenderer(this);
-    this.picker = new ClassPicker(
+    this.guide = new GuideView();
+    this.heroPanel = new HeroPanel(
+      (name) => this.rename(name),
       (heroClass) => this.chooseClass(heroClass),
-      () => this.toggleAuto(),
+      (color) => this.chooseColor(color),
     );
-    this.mouse.auto = recall(AUTO_STORE) === "1";
+    if (!this.online) {
+      this.ownName = nameIn(browser);
+      setOwnColor(wishedColor() ?? 0);
+    }
+    this.mouse.auto = read(browser, AUTO_STORE) === "1";
     this.party = new PartyList(this, HUD_DEPTH);
     this.help = this.helpPanel();
     this.summary = new SummaryView();
@@ -342,12 +350,56 @@ class GameScene extends Phaser.Scene {
 
   private toggleAuto(): void {
     this.mouse.auto = !this.mouse.auto;
-    remember(AUTO_STORE, this.mouse.auto ? "1" : "0");
+    write(browser, AUTO_STORE, this.mouse.auto ? "1" : "0");
+  }
+
+  private rename(name: string): void {
+    rememberName(browser, name);
+    if (this.online) {
+      // A reload of this tab joins with the tab's own name.
+      rememberName(tab, name);
+      this.net?.changeProfile({ name });
+    } else this.ownName = name;
+  }
+
+  private chooseColor(color: number): void {
+    rememberColor(color);
+    if (this.online) this.net?.changeProfile({ color });
+    else setOwnColor(color);
+  }
+
+  /** Once per frame: whose colour is which, on the figures and in the panel. */
+  private showProfile(): void {
+    const roster = this.net?.roster ?? [];
+    setColors(roster);
+    this.bodies.forEach((_, slot) => {
+      const color = colorOf(slot);
+      if (this.worn[slot] === color) return;
+      this.worn[slot] = color;
+      this.cloths[slot]?.setTint(color);
+      this.labels[slot]?.setBackgroundColor(cssColor(color));
+    });
+    const slot = this.ownSlot();
+    const heroClass = this.room().level === 0 && !this.stress ? this.ownClass() : undefined;
+    const taken = new Map(roster.filter((p) => p.slot !== slot).map((p) => [p.color, p.name]));
+    this.heroPanel.show(
+      heroClass === undefined || slot === undefined
+        ? undefined
+        : { name: this.nameOf(slot), heroClass, color: colorIndex(slot) },
+      taken,
+    );
+    this.guide.show(heroClass);
+  }
+
+  private toggleSharp(): void {
+    this.sharpness.sharp = !this.sharpness.sharp;
+    write(browser, SHARP_STORE, this.sharpness.sharp ? "1" : "0");
+    this.meter.reset();
   }
 
   private toggleMarks(): void {
     this.marks = !this.marks;
-    remember(MARKS_STORE, this.marks ? "1" : "0");
+    write(browser, MARKS_STORE, this.marks ? "1" : "0");
     this.enemies.setMarks(this.marks);
   }
 
@@ -355,11 +407,6 @@ class GameScene extends Phaser.Scene {
     this.chosen = true;
     this.scenery.setLit(!this.scenery.lit);
     this.meter.reset();
-  }
-
-  private otherClass(): void {
-    const own = this.ownClass();
-    if (own !== undefined) this.chooseClass(nextClass(own));
   }
 
   private helpPanel(): HelpView {
@@ -392,17 +439,14 @@ class GameScene extends Phaser.Scene {
           toggle: () => this.toggleLights(),
         },
         {
-          key: "C",
-          name: "Your class",
-          state: () => LOOKS[this.ownClass() ?? HeroClass.Warrior].name,
-          toggle: () => this.otherClass(),
-          shown: surface,
+          name: "Sharp picture",
+          state: () => onOff(this.sharpness.sharp),
+          toggle: () => this.toggleSharp(),
         },
         {
-          key: "G",
           name: "About the classes",
-          state: () => "show or hide",
-          toggle: () => this.picker.toggle(),
+          state: () => (this.guide.visible ? "shown" : "hidden"),
+          toggle: () => this.guide.toggle(),
           shown: surface,
         },
       ],
@@ -448,10 +492,6 @@ class GameScene extends Phaser.Scene {
         this.help.toggle();
       } else if (event.code === "Escape") {
         this.help.toggle(false);
-      } else if (event.code === "KeyG") {
-        if (this.room().level === 0) this.picker.toggle();
-      } else if (event.code === "KeyC") {
-        this.otherClass();
       } else if (event.code === "KeyL") {
         this.toggleLights();
       } else if (this.online) {
@@ -500,7 +540,10 @@ class GameScene extends Phaser.Scene {
     // The real time since the last frame: Phaser smooths and caps the delta it passes in.
     if (document.visibilityState === "visible") this.meter.add(this.game.loop.rawDelta);
     if (!this.chosen && this.scenery.lit && this.meter.tooSlow()) {
-      this.scenery.setLit(false);
+      // Fewer pixels first: the light is worth more.
+      const asked = read(browser, SHARP_STORE) === "1";
+      if (this.sharpness.sharp && !asked) this.sharpness.sharp = false;
+      else this.scenery.setLit(false);
       this.meter.reset();
     }
     // Fixed-step simulation; clamp the backlog so a background tab does not spiral.
@@ -640,14 +683,11 @@ class GameScene extends Phaser.Scene {
 
   private listenForMouse(): void {
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      if (this.hud.covers(pointer.x, pointer.y)) return;
+      const at = this.sharpness.toLayout(pointer);
+      if (this.hud.covers(at.x, at.y)) return;
       const { ground, body } = this.pointed(pointer);
       const friends = this.friends();
-      if (this.hud.coversAuto(pointer.x, pointer.y)) {
-        this.toggleAuto();
-        return;
-      }
-      const row = this.party.at(pointer.x, pointer.y);
+      const row = this.party.at(at.x, at.y);
       if (row !== undefined) {
         this.mendRow(friends.find((f) => f.id === row));
         return;
@@ -876,11 +916,12 @@ class GameScene extends Phaser.Scene {
 
   private draw(time: number): void {
     this.rings.clear();
+    this.showProfile();
     const views = this.heroViews();
     const ownSlot = this.ownSlot();
     const own = views.find((view) => view.slot === ownSlot);
     const focus = toScreen(own?.x ?? this.room().spawn.x, own?.y ?? this.room().spawn.y);
-    this.cameras.main.centerOn(focus.x, focus.y);
+    this.sharpness.centerOn(focus.x, focus.y);
     this.layOut();
     this.scenery.view(own ?? this.room().spawn, time);
     this.loot.view(this.room(), this.lootState(), time);
@@ -919,12 +960,10 @@ class GameScene extends Phaser.Scene {
       this.scenery.lit ? 1 : 0.5,
     );
     this.missiles.draw(this.missileViews(), time);
-    this.picker.show(
-      this.room().level === 0 && !this.stress ? this.ownClass() : undefined,
-      this.mouse.auto,
-    );
     this.help.refresh();
-    this.party.draw(partyLines(views, this.net?.roster ?? [], ownSlot));
+    this.party.draw(
+      partyLines(views, this.net?.roster ?? [], ownSlot, (slot) => this.nameOf(slot)),
+    );
     this.drawStealth(own);
     const drawables = [
       ...this.enemies.draw(
@@ -988,11 +1027,11 @@ class GameScene extends Phaser.Scene {
       : level === 0
         ? "  the surface: click the stairs to go down"
         : `  floor ${level}: find the stairs down`;
-    this.hud.draw(this.ownState(), this.mouse.auto);
+    this.hud.draw(this.ownState());
     this.icons.draw(this.ownState());
     this.info.setText(
       `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}${phase}${goal}${timeWarning(net?.secondsLeft())}\n` +
-        `gold ${this.lootState().gold}   items ${this.lootState().items}   auto-attack ${this.mouse.auto ? "on" : "off"}${this.perf()}`,
+        `gold ${this.lootState().gold}   items ${this.lootState().items}${this.perf()}`,
     );
   }
 
@@ -1037,7 +1076,7 @@ class GameScene extends Phaser.Scene {
     const near = skills.filter((s) => s.damage > 0 || s.action === Action.Taunt);
     const shape = [...near, ...(ranged ? [] : [attack])].find((s) => s.action === hero.action);
     if (!shape) return;
-    const color = PLAYER_COLORS[hero.slot] ?? 0xffffff;
+    const color = colorOf(hero.slot);
     const half = Math.acos(shape.cos);
     const aim = Math.atan2(hero.aimY, hero.aimX);
     const steps = 24;
@@ -1079,7 +1118,10 @@ class GameScene extends Phaser.Scene {
   }
 
   private nameOf(slot: number): string {
-    return this.net?.roster.find((p) => p.slot === slot)?.name ?? `Player ${slot + 1}`;
+    return (
+      this.net?.roster.find((p) => p.slot === slot)?.name ??
+      ((slot === this.ownSlot() && this.ownName) || `Player ${slot + 1}`)
+    );
   }
 
   private exitOpen(): boolean {
@@ -1173,7 +1215,7 @@ class GameScene extends Phaser.Scene {
     const body = this.bodies[hero.slot];
     const g = this.aims[hero.slot];
     if (!body || !g) return;
-    const color = PLAYER_COLORS[hero.slot] ?? 0xffffff;
+    const color = colorOf(hero.slot);
     const feet = toScreen(hero.x, hero.y);
     feet.y -= stepHeight(this.room(), this.exitOpen() || this.cleared(), hero);
     // A circle on the floor looks like an ellipse twice as wide as high. Rings lie under

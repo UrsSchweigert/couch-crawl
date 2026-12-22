@@ -1,0 +1,73 @@
+/** On the surface, on the right: what each class can do. The own one is open. */
+import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
+import { classGuide } from "./classGuide";
+import { iconImage } from "./effectsIcons";
+import { LOOKS } from "./hudState";
+
+const ALL = Object.values(HeroClass);
+
+export class GuideView {
+  private readonly panel = document.querySelector<HTMLElement>("#guide")!;
+  private readonly reopen = document.querySelector<HTMLButtonElement>("#guide-open")!;
+  private readonly cards = ALL.map(card);
+  private shown: HeroClassValue | undefined;
+  private open = true;
+
+  constructor() {
+    for (const button of [this.panel.querySelector("button")!, this.reopen]) {
+      button.onclick = () => {
+        this.toggle();
+        button.blur();
+      };
+    }
+  }
+
+  get visible(): boolean {
+    return this.open;
+  }
+
+  toggle(): void {
+    this.open = !this.open;
+    this.reveal();
+  }
+
+  private reveal(): void {
+    this.panel.hidden = this.shown === undefined || !this.open;
+    this.reopen.hidden = this.shown === undefined || this.open;
+  }
+
+  /** Once per drawn frame: the own class on the surface, else undefined. */
+  show(heroClass: HeroClassValue | undefined): void {
+    if (heroClass === this.shown) return;
+    this.shown = heroClass;
+    this.reveal();
+    if (heroClass === undefined) return;
+    const own = ALL.indexOf(heroClass);
+    const others = this.cards.filter((_, i) => i !== own);
+    this.panel.querySelector(".cards")!.replaceChildren(this.cards[own]!, ...others);
+    this.cards.forEach((element, i) => (element.open = i === own));
+  }
+}
+
+function card(heroClass: HeroClassValue): HTMLDetailsElement {
+  const look = LOOKS[heroClass];
+  const element = document.createElement("details");
+  const summary = document.createElement("summary");
+  const name = document.createElement("b");
+  name.textContent = look.name;
+  summary.append(name, ` ${look.role}`);
+  // Space belongs to the game, not to the card clicked last.
+  summary.onclick = () => summary.blur();
+  const rows = classGuide(heroClass).map((row) => {
+    const line = document.createElement("div");
+    line.className = "row";
+    const text = document.createElement("span");
+    const title = document.createElement("b");
+    title.textContent = `${row.name} (${row.key})`;
+    text.append(title, ` ${row.text}`);
+    line.append(row.icon ? iconImage(row.icon) : document.createElement("span"), text);
+    return line;
+  });
+  element.append(summary, ...rows);
+  return element;
+}

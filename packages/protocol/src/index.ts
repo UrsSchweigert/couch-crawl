@@ -7,6 +7,7 @@ import { PROTOCOL_VERSION } from "./version";
 
 export * from "./classes";
 export * from "./messages";
+export * from "./colors";
 export * from "./snapshot";
 export * from "./transport";
 export * from "./websocket";
@@ -129,9 +130,3 @@ export function isNewerSeq(candidate: number, current: number): boolean {
   const diff = (candidate - current) >>> 0;
   return diff !== 0 && diff < 0x80000000;
 }
-
-/** Fixed player colours, colour-blind safe (Okabe-Ito based), indexed by slot 0..9. */
-export const PLAYER_COLORS: readonly number[] = [
-  0xe69f00, 0x56b4e9, 0x009e73, 0xf0e442, 0x0072b2, 0xd55e00, 0xcc79a7, 0xffffff, 0x999999,
-  0x8b5cf6,
-];

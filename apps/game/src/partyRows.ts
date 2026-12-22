@@ -28,6 +28,7 @@ export function partyLines(
   heroes: readonly PartyMember[],
   roster: readonly RosterEntry[],
   ownSlot: number | undefined,
+  nameOf: (slot: number) => string,
 ): PartyLine[] {
   const slots = new Set([...heroes.map((h) => h.slot), ...roster.map((p) => p.slot)]);
   return [...slots]
@@ -39,7 +40,7 @@ export function partyLines(
       const down = hero?.health === 0;
       return {
         slot,
-        name: entry?.name || `Player ${slot + 1}`,
+        name: nameOf(slot),
         role: hero ? LOOKS[hero.heroClass].name : "",
         own: slot === ownSlot,
         away,

@@ -4,7 +4,7 @@
  * because thousands of shapes are too dear every frame.
  */
 import type Phaser from "phaser";
-import { PLAYER_COLORS } from "@couch-crawl/protocol";
+import { colorOf } from "./playerColors";
 import { EXPLORE_CELL, exploreCell, exploreColumns, type Point, type Room } from "@couch-crawl/sim";
 import { minimapPoint } from "./view";
 
@@ -85,7 +85,7 @@ export class Minimap {
     for (const hero of ordered) {
       const at = this.place(hero, room);
       const mine = hero.slot === ownSlot;
-      this.marks.fillStyle(PLAYER_COLORS[hero.slot] ?? 0xffffff, 1);
+      this.marks.fillStyle(colorOf(hero.slot), 1);
       this.marks.fillCircle(at.x, at.y, mine ? 5 : 4);
       if (mine) this.marks.lineStyle(1, 0xffffff, 1).strokeCircle(at.x, at.y, 7);
     }

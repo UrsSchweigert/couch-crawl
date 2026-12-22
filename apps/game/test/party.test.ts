@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { classGuide } from "../src/classGuide";
 import { KeyTaps, TAP_TICKS } from "../src/input";
 import { partyLines } from "../src/partyRows";
+import { pixelScale } from "../src/pixelScale";
 
 describe("the party list", () => {
   it("shows everybody's health, who is down and who is away", () => {
@@ -14,16 +15,17 @@ describe("the party list", () => {
         { ...hero, slot: 0, health: 30 },
       ],
       [
-        { slot: 0, name: "Ada", away: false },
-        { slot: 1, name: "Bo", away: true },
-        { slot: 2, name: "", away: false },
+        { slot: 0, name: "Ada", away: false, color: 0 },
+        { slot: 1, name: "Bo", away: true, color: 1 },
+        { slot: 2, name: "Cy", away: false, color: 2 },
       ],
       0,
+      (slot) => ["Ada", "Bo", "Cy"][slot]!,
     );
     expect(lines.map((l) => [l.name, l.role, l.own, l.share, l.text])).toEqual([
       ["Ada", "Cleric", true, 0.5, "30 / 60"],
       ["Bo", "", false, 0, "away"],
-      ["Player 3", "Cleric", false, 0, "DOWN"],
+      ["Cy", "Cleric", false, 0, "DOWN"],
     ]);
   });
 });
@@ -41,6 +43,16 @@ describe("the class guide", () => {
       expect(rows[4]!.text).toContain(String(POTION_HEAL));
       expect(rows.every((r) => !/NaN|undefined/.test(r.text))).toBe(true);
     }
+  });
+});
+
+describe("the pixels drawn", () => {
+  it("are those the screen shows, between once and twice the layout", () => {
+    expect(pixelScale(1920, 1, true)).toBe(1.5);
+    expect(pixelScale(1280, 2, true)).toBe(2);
+    expect(pixelScale(1728, 2, true)).toBe(2);
+    expect(pixelScale(640, 1, true)).toBe(1);
+    expect(pixelScale(1920, 2, false)).toBe(1);
   });
 });
 

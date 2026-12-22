@@ -85,8 +85,8 @@ describe("helpers", () => {
     expect(isNewerSeq(2, 0xfffffffe)).toBe(true);
   });
 
-  it("has one distinct colour per player slot", () => {
-    expect(PLAYER_COLORS).toHaveLength(MAX_PLAYERS);
-    expect(new Set(PLAYER_COLORS).size).toBe(MAX_PLAYERS);
+  it("has enough distinct colours for everybody to choose", () => {
+    expect(PLAYER_COLORS.length).toBeGreaterThan(MAX_PLAYERS);
+    expect(new Set(PLAYER_COLORS).size).toBe(PLAYER_COLORS.length);
   });
 });

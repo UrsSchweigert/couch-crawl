@@ -195,14 +195,20 @@ export class ClientNet {
   }
 
   /** Asks for a hero. Call once, right after connecting. */
-  join(name: string, token?: string, takeover?: boolean, heroClass?: HeroClassValue): void {
-    this.transport.sendReliable(encodeMessage(joinMessage(name, token, takeover, heroClass)));
+  join(...wish: Parameters<typeof joinMessage>): void {
+    this.transport.sendReliable(encodeMessage(joinMessage(...wish)));
   }
 
   /** Asks for another class; the next snapshot shows whether it was granted. */
   chooseClass(heroClass: HeroClassValue): void {
     if (this.status !== "playing") return;
     this.transport.sendReliable(encodeMessage({ type: "class", heroClass }));
+  }
+
+  /** The server says in the roster whether it is granted. */
+  changeProfile(wish: { name?: string; color?: number }): void {
+    if (this.status !== "playing") return;
+    this.transport.sendReliable(encodeMessage({ type: "profile", ...wish }));
   }
 
   /** Takes a boon in the camp. */

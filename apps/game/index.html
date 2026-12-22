@@ -60,12 +60,11 @@
         padding: 3px 0;
         cursor: pointer;
       }
-      #classes {
+      #hero,
+      #guide {
         position: fixed;
-        left: 8px;
         bottom: 8px;
-        width: min(340px, 40vw);
-        max-height: 58vh;
+        max-height: 60vh;
         overflow: auto;
         box-sizing: border-box;
         padding: 8px;
@@ -74,8 +73,28 @@
         border: 1px solid #3a3a55;
         font: 12px monospace;
       }
-      #classes button,
-      #classes-open,
+      #hero {
+        left: 8px;
+        width: min(250px, 30vw);
+      }
+      #guide {
+        right: 8px;
+        /* Above the closed controls of the team lead. */
+        bottom: 48px;
+        max-height: 56vh;
+        width: min(340px, 32vw);
+      }
+      #hero input {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        margin: 4px 0 8px;
+        padding: 6px;
+        font: inherit;
+      }
+      #hero button,
+      #guide button,
+      #guide-open,
       #help button,
       #help-hint {
         padding: 6px 8px;
@@ -85,38 +104,70 @@
         border: 1px solid #4a4a68;
         cursor: pointer;
       }
-      #classes .close,
+      #hero .classes button {
+        display: block;
+        width: 100%;
+        margin-top: 4px;
+        text-align: left;
+        border-width: 2px;
+      }
+      #hero .classes button[aria-pressed="true"] {
+        border-color: #ffd45a;
+      }
+      #hero .classes {
+        margin-bottom: 8px;
+      }
+      #hero .colors {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 4px 0 8px;
+      }
+      #hero .colors button {
+        width: 25px;
+        height: 25px;
+        padding: 0;
+        color: #000000;
+        border: 2px solid transparent;
+      }
+      #hero .colors button[aria-pressed="true"] {
+        border-color: #ffffff;
+        outline: 2px solid #000000;
+      }
+      #hero .colors button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      #guide > button,
       #help .close {
         float: right;
       }
-      #classes details {
+      #guide details {
+        clear: both;
         margin-top: 6px;
         padding: 6px 8px;
         background: #22223a;
       }
-      #classes details:first-child {
+      #guide details:first-child {
         border: 1px solid #ffd45a;
       }
-      #classes summary {
+      #guide summary {
         cursor: pointer;
       }
-      #classes .row {
+      #guide .row {
         display: flex;
         gap: 8px;
         margin: 6px 0;
       }
-      #classes .row > :first-child {
+      #guide .row > :first-child {
         flex: none;
         width: 28px;
         height: 28px;
       }
-      #classes .auto {
-        margin-top: 8px;
-      }
-      #classes-open {
+      #guide-open {
         position: fixed;
-        left: 8px;
-        bottom: 8px;
+        right: 8px;
+        bottom: 48px;
       }
       #help-hint {
         position: fixed;
@@ -161,8 +212,9 @@
         flex-wrap: wrap;
         gap: 8px;
       }
-      #classes[hidden],
-      #classes-open[hidden],
+      #hero[hidden],
+      #guide[hidden],
+      #guide-open[hidden],
       #help[hidden],
       #help button[hidden] {
         display: none;
@@ -251,6 +303,7 @@
       }
       #host {
         position: fixed;
+        z-index: 1;
         right: 8px;
         bottom: 8px;
         width: min(320px, 90vw);
@@ -301,17 +354,20 @@
       <summary>Host controls</summary>
       <div class="controls"></div>
     </details>
-    <section id="classes" aria-label="Your class" hidden>
-      <button type="button" class="close">Close (G)</button>
-      The classes. C changes yours; it is fixed once you go down.
-      <div class="cards"></div>
-      <button type="button" class="auto"></button>
-      <div>
-        Off: one click or press is one attack, hold to go on. On: click a fiend once and you fight
-        it until it falls.
-      </div>
+    <section id="hero" aria-label="Your hero" hidden>
+      <label>Your name <input autocomplete="nickname" /></label>
+      Your class
+      <div class="classes"></div>
+      Your colour
+      <div class="colors"></div>
+      Name, class and colour are fixed once you go down.
     </section>
-    <button id="classes-open" type="button" hidden>The classes (G)</button>
+    <section id="guide" aria-label="What the classes can do" hidden>
+      <button type="button">Close</button>
+      What the classes can do
+      <div class="cards"></div>
+    </section>
+    <button id="guide-open" type="button" hidden>What the classes can do</button>
     <button id="help-hint" type="button">Help: press H</button>
     <section id="help" aria-label="Help" hidden>
       <button type="button" class="close">Close (H)</button>

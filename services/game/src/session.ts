@@ -6,7 +6,10 @@ import {
   EntityKind,
   PROTOCOL_VERSION,
   decodeAdminMessage,
+  PLAYER_COLORS,
   decodeBoonMessage,
+  decodeProfileMessage,
+  type ProfileMessage,
   decodeClassMessage,
   decodeInput,
   decodeJoinMessage,
@@ -87,6 +90,8 @@ interface Member {
   name: string;
   slot: number;
   heroClass: HeroClassValue;
+  /** Which of `PLAYER_COLORS`: nobody else in the session has it. */
+  color: number;
   /** The hero as it left, to be restored. */
   left: Hero | undefined;
   /** The floor it stood on: its place means nothing on another one. */
@@ -197,6 +202,8 @@ export class Session {
     if (player) {
       const wish = decodeClassMessage(text);
       if (wish) this.changeClass(player.member, wish.heroClass);
+      const profile = decodeProfileMessage(text);
+      if (profile) this.changeProfile(player.member, profile);
       const boon = decodeBoonMessage(text);
       if (boon && this.phase !== "paused") pickBoon(this.world, player.slot, boon.index);
       return;
@@ -221,6 +228,29 @@ export class Session {
 
   private changeClass(member: Member, heroClass: HeroClassValue): void {
     if (chooseClass(this.world, member.slot, heroClass)) member.heroClass = heroClass;
+  }
+
+  /** Only on the surface: further down people know each other by name and colour. */
+  private changeProfile(member: Member, { name, color }: ProfileMessage): void {
+    if (this.world.room.level !== 0) return;
+    const { name: oldName, color: oldColor } = member;
+    if (name !== undefined) member.name = name;
+    if (color !== undefined && this.freeColor(color, member) === color) member.color = color;
+    if (member.name !== oldName || member.color !== oldColor) this.sendRoster();
+  }
+
+  /** The wished colour, or the next one that nobody else in the session has. */
+  private freeColor(wish: number, member?: Member): number {
+    const taken = new Set(
+      [...this.players.values(), ...this.away.values()]
+        .filter((p) => p.member !== member)
+        .map((p) => p.member.color),
+    );
+    for (let i = 0; i < PLAYER_COLORS.length; i++) {
+      const color = (wish + i) % PLAYER_COLORS.length;
+      if (!taken.has(color)) return color;
+    }
+    return wish;
   }
 
   private command(command: AdminCommand, slot?: number): void {
@@ -389,7 +419,7 @@ export class Session {
     this.transport.disconnectPeer(peer);
   }
 
-  private newMember({ name, heroClass }: JoinMessage): Member | undefined {
+  private newMember({ name, heroClass, color }: JoinMessage): Member | undefined {
     const slot = this.full ? -1 : addHero(this.world);
     if (slot === -1) return undefined;
     // Drop in beside the party, not in the middle of the floor.
@@ -405,7 +435,14 @@ export class Session {
     setClass(this.world.heroes[slot]!, given);
     catchUp(this.world, this.world.heroes[slot]!);
     this.fallIfOver(slot);
-    return { token: this.makeToken(), name, slot, heroClass: given, left: undefined };
+    return {
+      token: this.makeToken(),
+      name,
+      slot,
+      heroClass: given,
+      color: this.freeColor(color ?? slot),
+      left: undefined,
+    };
   }
 
   /** Whoever arrives in a run that is over lies down with the others until the restart. */
@@ -432,12 +469,13 @@ export class Session {
     }
     const member = this.gone.get(token!);
     if (!member || this.full) return undefined;
-    // The old colour and number if still free, otherwise the next one.
+    // The old number if still free, otherwise the next one.
     let slot = addHero(this.world, member.slot, member.heroClass);
     if (slot === -1) slot = addHero(this.world, undefined, member.heroClass);
     if (slot === -1) return undefined;
     this.gone.delete(token!);
     member.slot = slot;
+    member.color = this.freeColor(member.color, member);
     const hero = this.world.heroes[slot]!;
     if (member.left) {
       const { boons, speed, stats } = member.left;
@@ -485,6 +523,7 @@ export class Session {
         slot: member.slot,
         name: member.name || `Player ${member.slot + 1}`,
         away,
+        color: member.color,
       }))
       .sort((a, b) => a.slot - b.slot);
     const message = encodeMessage({ type: "roster", players });

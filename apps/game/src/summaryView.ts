@@ -1,5 +1,6 @@
 /** The end screen as DOM over the game. Player names go in as text, never as HTML. */
-import { PLAYER_COLORS, type RunSummary } from "@couch-crawl/protocol";
+import type { RunSummary } from "@couch-crawl/protocol";
+import { colorOf, cssColor } from "./playerColors";
 import { endScreen } from "./summary";
 
 export class SummaryView {
@@ -27,7 +28,7 @@ export class SummaryView {
     screen.awards.forEach(({ slot, name, reason }, i) => {
       const item = document.createElement("li");
       const who = element("b", names[i]!);
-      who.style.color = `#${(PLAYER_COLORS[slot] ?? 0xffffff).toString(16).padStart(6, "0")}`;
+      who.style.color = cssColor(colorOf(slot));
       item.append(who, ` ${name}: ${reason}`);
       list.append(item);
     });

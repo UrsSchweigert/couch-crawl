@@ -638,7 +638,8 @@ export class Scenery {
   view(centre: { x: number; y: number }, time: number): void {
     if (this.room) this.swingDoors(this.room, time);
     // A block is a diamond on screen, twice as wide as high.
-    const { width, height } = this.scene.cameras.main;
+    const camera = this.scene.cameras.main;
+    const [width, height] = [camera.width / camera.zoom, camera.height / camera.zoom];
     const across = width / 2 + BLOCK * VIEW_SCALE + REACH;
     const down = height / 2 + (BLOCK * VIEW_SCALE) / 2 + REACH;
     const middle = toScreen(centre.x, centre.y);

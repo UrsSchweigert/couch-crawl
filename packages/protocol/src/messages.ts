@@ -1,5 +1,6 @@
 /** Reliable messages between the game server and its peers, sent as JSON text. */
 import { isHeroClass, type HeroClassValue } from "./classes";
+import { isColor } from "./colors";
 import { PROTOCOL_VERSION } from "./version";
 
 export const MAX_NAME_LENGTH = 16;
@@ -9,6 +10,8 @@ export interface RosterEntry {
   name: string;
   /** Disconnected; the hero is on autopilot. */
   away: boolean;
+  /** Which of `PLAYER_COLORS` is theirs; no two have the same. */
+  color: number;
 }
 
 export interface FloorState {
@@ -126,12 +129,22 @@ export interface JoinMessage {
   takeover?: boolean;
   /** Without one the server gives the class of the slot. */
   heroClass?: HeroClassValue;
+  /** Which of `PLAYER_COLORS` they would like; given if it is free. */
+  color?: number;
 }
 
 /** A player wants another class; the server grants it on the surface. */
 export interface ClassMessage {
   type: "class";
   heroClass: HeroClassValue;
+}
+
+/** A player wants another colour or name; the server grants it on the surface. */
+export interface ProfileMessage {
+  type: "profile";
+  /** Only granted if nobody else has it. */
+  color?: number;
+  name?: string;
 }
 
 /** A player takes one of the three boons on offer, 0 to 2. */
@@ -154,7 +167,7 @@ export function cleanName(name: string): string {
 }
 
 export function encodeMessage(
-  message: ServerMessage | JoinMessage | ClassMessage | BoonMessage | AdminMessage,
+  message: ServerMessage | JoinMessage | ClassMessage | BoonMessage | ProfileMessage | AdminMessage,
 ): string {
   return JSON.stringify(message);
 }
@@ -202,6 +215,7 @@ export function decodeJoinMessage(text: string): JoinMessage | undefined {
     ...(typeof m.token === "string" ? { token: m.token } : {}),
     ...(m.takeover === true ? { takeover: true } : {}),
     ...(isHeroClass(m.heroClass) ? { heroClass: m.heroClass } : {}),
+    ...(isColor(m.color) ? { color: m.color } : {}),
   };
 }
 
@@ -219,11 +233,23 @@ export function decodeBoonMessage(text: string): BoonMessage | undefined {
   return { type: "boon", index: m.index as number };
 }
 
+/** Returns undefined for anything that is not a well-formed wish for a colour or name. */
+export function decodeProfileMessage(text: string): ProfileMessage | undefined {
+  const m = parseObject(text);
+  if (m?.type !== "profile") return undefined;
+  return {
+    type: "profile",
+    ...(isColor(m.color) ? { color: m.color } : {}),
+    ...(typeof m.name === "string" ? { name: cleanName(m.name) } : {}),
+  };
+}
+
 export function joinMessage(
   name: string,
   token?: string,
   takeover?: boolean,
   heroClass?: HeroClassValue,
+  color?: number,
 ): JoinMessage {
   return {
     type: "join",
@@ -232,6 +258,7 @@ export function joinMessage(
     ...(token === undefined ? {} : { token }),
     ...(takeover ? { takeover } : {}),
     ...(heroClass === undefined ? {} : { heroClass }),
+    ...(color === undefined ? {} : { color }),
   };
 }
 
@@ -339,7 +366,9 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     const players: RosterEntry[] = [];
     for (const p of m.players as Array<Record<string, unknown> | null>) {
       if (!p || !Number.isInteger(p.slot) || typeof p.name !== "string") return undefined;
-      players.push({ slot: p.slot as number, name: p.name, away: p.away === true });
+      if (!isColor(p.color)) return undefined;
+      const { slot, name, color } = p;
+      players.push({ slot: slot as number, name, away: p.away === true, color });
     }
     return { type: "roster", players };
   }

@@ -1,0 +1,72 @@
+/**
+ * Draws the game with as many pixels as the screen shows of it, up to twice the layout's 1280 by
+ * 720. Everything keeps its place and size in layout units: the camera zooms by the same factor,
+ * from the upper left corner, so what is fixed to the screen grows with it.
+ */
+import Phaser from "phaser";
+import { SCREEN_HEIGHT, SCREEN_WIDTH, pixelScale } from "./pixelScale";
+
+export { SCREEN_HEIGHT, SCREEN_WIDTH };
+
+export class Sharpness {
+  private on = true;
+  private applied = 0;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    const { main } = scene.cameras;
+    main.setOrigin(0, 0);
+    // Phaser takes the middle of the camera for its origin when it works out what is in view.
+    const camera = main as unknown as { preRender: () => void };
+    const preRender = camera.preRender.bind(main);
+    camera.preRender = () => {
+      preRender();
+      main.worldView.setTo(
+        main.scrollX,
+        main.scrollY,
+        main.width / main.zoom,
+        main.height / main.zoom,
+      );
+    };
+    scene.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, (thing: unknown) => this.crisp(thing));
+    const fit = (): void => this.fit();
+    scene.scale.on(Phaser.Scale.Events.RESIZE, fit);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      scene.scale.off(Phaser.Scale.Events.RESIZE, fit),
+    );
+    this.fit();
+  }
+
+  get sharp(): boolean {
+    return this.on;
+  }
+
+  set sharp(on: boolean) {
+    this.on = on;
+    this.fit();
+  }
+
+  /** A place of the pointer in layout units. */
+  toLayout(at: { x: number; y: number }): { x: number; y: number } {
+    return { x: at.x / this.applied, y: at.y / this.applied };
+  }
+
+  centerOn(x: number, y: number): void {
+    this.scene.cameras.main.setScroll(x - SCREEN_WIDTH / 2, y - SCREEN_HEIGHT / 2);
+  }
+
+  /** Words are drawn into pictures of their own, which need the pixels too. */
+  private crisp(thing: unknown): void {
+    if (thing instanceof Phaser.GameObjects.Text) thing.setResolution(this.applied);
+  }
+
+  private fit(): void {
+    const { scale, cameras, children } = this.scene;
+    const next = pixelScale(scale.displaySize.width, window.devicePixelRatio, this.on);
+    if (next === this.applied) return;
+    this.applied = next;
+    // This announces a resize again, which then finds nothing left to do.
+    scale.setGameSize(Math.round(SCREEN_WIDTH * next), Math.round(SCREEN_HEIGHT * next));
+    cameras.main.setZoom(next);
+    for (const thing of children.list) this.crisp(thing);
+  }
+}

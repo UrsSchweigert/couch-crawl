@@ -64,8 +64,8 @@ Keyboard and mouse work side by side; there is no mode to switch.
 
 - **Mouse.** Click the ground to walk there (hold to steer), click an enemy to walk up and attack it once, hold the button to go on attacking it, right click (two fingers on a trackpad) to use a skill at the pointer. The right button uses the skill last used from the keys.
 - **Keyboard.** WASD or arrow keys move, Space attacks, keys 1 to 3 fire skills, Shift dodges, Q drinks a potion. One press is one attack; held, Space goes on attacking. Attacks and skills aim at the nearest enemy in the facing direction, or at the pointer while the mouse is in use.
-- **Auto-attack.** Off by default: nobody attacks without a button or key held or just pressed. F or the button beside the skills switches it on for oneself; then one click on an enemy attacks it until it falls. The browser remembers it.
-- **Help.** H shows or hides every control and option; the hint "Help: press H" is always on screen. The game does not pause. On the surface a panel explains the classes (G closes it).
+- **Auto-attack.** Off by default: nobody attacks without a button or key held or just pressed. F or the help panel switches it on for oneself; then one click on an enemy attacks it until it falls. The browser remembers it.
+- **Help.** H shows or hides every control and option; the hint "Help: press H" is always on screen. The game does not pause. On the surface the left side has the own name, class and colour, to be clicked and without keys, and the right side explains the classes. Colours are 16; one that somebody has cannot be taken. The browser remembers name and colour.
 - **Party list.** Upper left: everybody's name, colour, class and health, down and away included. A Cleric can click a row to Mend.
 - **First minute.** A short guided start teaches moving, attacking and reviving while the lobby fills.
 - **Accessibility.** Rebindable keys, auto-attack for those who cannot hold a button, colour-blind safe player colours.

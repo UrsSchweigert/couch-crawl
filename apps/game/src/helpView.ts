@@ -1,12 +1,13 @@
 /** H: every control and every option in one panel. The game goes on behind it. */
 
 export interface Option {
-  key: string;
+  /** None: only to be clicked. */
+  key?: string;
   name: string;
   /** "on", "off" or whatever it stands at. */
   state: () => string;
-  /** Undefined: it cannot be changed right now, and is not shown. */
   toggle: () => void;
+  /** Absent: always. */
   shown?: () => boolean;
 }
 
@@ -73,7 +74,8 @@ export class HelpView {
   refresh(): void {
     if (!this.open) return;
     for (const { option, button } of this.rows) {
-      const text = `${option.name}: ${option.state()} (${option.key})`;
+      const key = option.key ? ` (${option.key})` : "";
+      const text = `${option.name}: ${option.state()}${key}`;
       if (button.textContent !== text) button.textContent = text;
       button.hidden = option.shown?.() === false;
     }
