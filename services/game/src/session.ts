@@ -34,6 +34,10 @@ import {
   HeroWays,
   generateFloor,
   REVIVE_TICKS,
+  RunResult,
+  SECOND_WIND_TICKS,
+  hasSecondWind,
+  summarise,
   REVIVE_RANGE,
   lineOfSight,
   type Room,
@@ -307,6 +311,13 @@ export class Session {
     this.sendRoster();
   }
 
+  private sendSummary(only?: number): void {
+    const message = encodeMessage({ type: "summary", ...summarise(this.world) });
+    for (const peer of only === undefined ? this.players.keys() : [only]) {
+      this.transport.sendReliable(message, peer);
+    }
+  }
+
   private sendState(only?: number): void {
     const message = encodeMessage({ type: "state", phase: this.phase, locked: this.locked });
     const peers = only === undefined ? [...this.players.keys(), ...this.admins] : [only];
@@ -360,6 +371,7 @@ export class Session {
     this.sendState(peer);
     this.sendTimeLeft(peer);
     this.sendRoster();
+    if (this.phase === "over") this.sendSummary(peer);
   }
 
   private refuse(peer: number, type: Refusal): void {
@@ -387,7 +399,8 @@ export class Session {
 
   /** Whoever arrives in a run that is over lies down with the others until the restart. */
   private fallIfOver(slot: number): void {
-    if (this.world.over) this.world.heroes[slot]!.health = 0;
+    if (this.world.result !== RunResult.Wiped) return;
+    Object.assign(this.world.heroes[slot]!, { health: 0, secondWindUsed: true });
   }
 
   /** The member a token stands for, with a hero in the world again. */
@@ -522,9 +535,10 @@ export class Session {
     this.checkTime();
     if (this.phase === "paused") this.stand();
     else this.advance();
-    if (this.world.over && this.phase === "running") {
+    if (this.world.result !== RunResult.None && this.phase === "running") {
       this.phase = "over";
       this.sendState();
+      this.sendSummary();
     }
     if (this.world.tick % TICKS_PER_SNAPSHOT === 0) {
       this.sendFloor();
@@ -602,6 +616,10 @@ export class Session {
           at(hero.dodgeCooldown),
         ],
         stealthUntil: at(hero.stealthTicks),
+        windUntil:
+          hero.health === 0 && hasSecondWind(this.world, hero)
+            ? tick + SECOND_WIND_TICKS - hero.windTicks
+            : 0,
       });
       if (message === player.toldSelf) continue;
       player.toldSelf = message;

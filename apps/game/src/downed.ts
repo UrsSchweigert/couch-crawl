@@ -9,15 +9,17 @@ export function reviveProgress(aimRadians: number): number {
 export function announcement(state: {
   down: boolean;
   over: boolean;
+  /** Seconds until the hero gets up alone, if they do. */
+  wind?: number | undefined;
   cleared: boolean;
   /** The floor the party is on, and whether it is leaving it upwards. */
   level?: number;
   goingUp?: boolean;
-  online: boolean;
 }): string {
-  if (state.over) {
-    const next = state.online ? "your team lead can start a new run" : "a new run starts shortly";
-    return `THE PARTY IS DOWN\n${next}`;
+  // The end screen says the rest.
+  if (state.over) return "";
+  if (state.down && state.wind !== undefined) {
+    return `YOU ARE DOWN\nsecond wind: you get up in ${state.wind}`;
   }
   if (state.down) return "YOU ARE DOWN\na teammate revives you by standing next to you";
   if (!state.cleared) return "";

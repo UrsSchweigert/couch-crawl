@@ -95,7 +95,7 @@ export function act(
       return;
     }
     const hits = targetsHit(world, hero, attack.range, attack.cos);
-    for (const target of hits) damageTarget(target, attack.damage);
+    for (const target of hits) damageTarget(target, attack.damage, hero.slot);
     smash(world, hero, attack.range, attack.cos);
     if (hits.length > 0) hero.resource = Math.min(hero.resource + GRIT_PER_SWING, RESOURCE_MAX);
   }
@@ -130,8 +130,11 @@ function start(hero: Hero, action: ActionValue): void {
   hero.actionTicks = ACTION_TICKS;
 }
 
-export function heal(hero: Hero, amount: number): void {
-  hero.health = Math.min(hero.health + amount, maxHealth(hero));
+/** `by`: the hero whose doing it is. */
+export function heal(hero: Hero, amount: number, by?: Hero): void {
+  const health = Math.min(hero.health + amount, maxHealth(hero));
+  if (by) by.stats.healing += health - hero.health;
+  hero.health = health;
 }
 
 /** Nothing happens, and nothing is used up, on cooldown or at full health. */
@@ -185,11 +188,13 @@ function shoot(world: World, hero: Hero, { action, range, damage }: Attack, turn
     dy: Math.sin(angle),
     ticks: Math.ceil(range / BOLT_SPEED),
     damage,
+    owner: hero.slot,
   });
 }
 
-function lay(world: World, kind: Zone["kind"], at: Point): void {
-  world.zones.push({ id: nextId(world), kind, x: at.x, y: at.y, ticks: zoneTicks(kind) });
+function lay(world: World, hero: Hero, kind: Zone["kind"], at: Point): void {
+  const { x, y } = at;
+  world.zones.push({ id: nextId(world), kind, x, y, ticks: zoneTicks(kind), owner: hero.slot });
 }
 
 /** True when the skill went off. */
@@ -204,13 +209,13 @@ function cast(world: World, hero: Hero, index: number): boolean {
       }
       break;
     case Action.Mend:
-      heal(patient(world, hero, skill.range)!, MEND_HEAL);
+      heal(patient(world, hero, skill.range)!, MEND_HEAL, hero);
       break;
     case Action.HealingCircle:
-      lay(world, Missile.Circle, patient(world, hero, skill.range)!);
+      lay(world, hero, Missile.Circle, patient(world, hero, skill.range)!);
       break;
     case Action.Snare:
-      lay(world, Missile.Net, prey(world, hero, skill)!);
+      lay(world, hero, Missile.Net, prey(world, hero, skill)!);
       break;
     case Action.Volley:
       for (let i = 0; i < VOLLEY_ARROWS; i++) {
@@ -224,7 +229,7 @@ function cast(world: World, hero: Hero, index: number): boolean {
       // Big Sweep, Back Off and Flash: the last two also shove.
       smash(world, hero, skill.range, skill.cos);
       for (const target of targetsHit(world, hero, skill.range, skill.cos)) {
-        damageTarget(target, skill.damage);
+        damageTarget(target, skill.damage, hero.slot);
         if (skill.action !== Action.BigSweep && target.health > 0) {
           interrupt(target);
           push(world.room, hero, target);
@@ -247,7 +252,7 @@ function smash(world: World, hero: Hero, range: number, cos: number): void {
     const distance = Math.hypot(dx, dy);
     if (distance > range + CONTAINER_RADIUS || !lineOfSight(world.room, hero, container)) return;
     const facing = (dx * hero.aimX + dy * hero.aimY) / (distance || 1) >= cos - 1e-9;
-    if (facing || distance <= HERO_RADIUS + CONTAINER_RADIUS) breakContainer(world, i);
+    if (facing || distance <= HERO_RADIUS + CONTAINER_RADIUS) breakContainer(world, i, hero);
   });
 }
 
@@ -264,7 +269,8 @@ function targetsHit(world: World, hero: Hero, range: number, cos: number): Enemy
   });
 }
 
-export function damageTarget(target: Enemy, amount: number): void {
+export function damageTarget(target: Enemy, amount: number, by: number): void {
+  target.hitBy = by;
   target.health = Math.max(target.health - amount, 0);
 }
 
@@ -288,5 +294,7 @@ function push(room: Room, hero: Hero, target: Enemy): void {
 /** The one way heroes take damage. */
 export function damageHero(hero: Hero, amount: number): void {
   if (hero.invulnTicks > 0) return;
-  hero.health = Math.max(hero.health - amount, 0);
+  const health = Math.max(hero.health - amount, 0);
+  hero.stats.damageTaken += hero.health - health;
+  hero.health = health;
 }

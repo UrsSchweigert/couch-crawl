@@ -1,0 +1,100 @@
+/**
+ * The run: nine floors in three places, how strong the enemies of each floor are, how a run ends
+ * and what is told about it afterwards. The design is in docs/specs/run.md.
+ */
+import type { RunSummary } from "@couch-crawl/protocol";
+import type { Hero, World } from "./world";
+
+export const LAST_FLOOR = 9;
+const FLOORS_PER_PLACE = 3;
+
+/** Percent of the enemies' health and damage, floors 1 to 9. */
+export const FLOOR_HEALTH = [100, 110, 120, 135, 145, 155, 170, 180, 190] as const;
+export const FLOOR_DAMAGE = [100, 105, 110, 120, 125, 130, 140, 145, 150] as const;
+
+const row = (level: number | undefined): number =>
+  Math.min(Math.max((level ?? 1) - 1, 0), LAST_FLOOR - 1);
+export const floorHealth = (level: number | undefined): number => FLOOR_HEALTH[row(level)]!;
+export const floorDamage = (level: number | undefined): number => FLOOR_DAMAGE[row(level)]!;
+
+/** 0 Crypt, 1 Mossworks, 2 Icehouse. */
+export const placeOf = (level: number | undefined): number =>
+  Math.floor(row(level) / FLOORS_PER_PLACE);
+
+export const RunResult = { None: 0, Won: 1, Wiped: 2 } as const;
+export type RunResultValue = (typeof RunResult)[keyof typeof RunResult];
+
+/** What a hero has done in this run, for the friendly awards at its end. */
+export interface HeroStats {
+  kills: number;
+  healing: number;
+  revives: number;
+  damageTaken: number;
+  barrels: number;
+  /** Squares of the minimap found first. */
+  explored: number;
+}
+
+export const newStats = (): HeroStats => ({
+  kills: 0,
+  healing: 0,
+  revives: 0,
+  damageTaken: 0,
+  barrels: 0,
+  explored: 0,
+});
+
+/** The awards by number, as the summary carries them; the last is for whoever did none of it. */
+export const AWARDS = [
+  "revives",
+  "healing",
+  "damageTaken",
+  "kills",
+  "barrels",
+  "explored",
+] as const satisfies readonly (keyof HeroStats)[];
+export const GOOD_COMPANY = AWARDS.length;
+
+/**
+ * One award for each hero: first who stands out most in anything, each award once while there
+ * are some left that fit; then everybody else gets what they did best.
+ */
+export function giveAwards(
+  heroes: readonly { slot: number; stats: HeroStats }[],
+): [slot: number, award: number, value: number][] {
+  const totals = AWARDS.map((name) => heroes.reduce((sum, h) => sum + h.stats[name], 0));
+  const claims = heroes
+    .flatMap(({ slot, stats }) =>
+      AWARDS.map((name, award) => ({
+        slot,
+        award,
+        value: stats[name],
+        share: totals[award]! > 0 ? stats[name] / totals[award]! : 0,
+      })),
+    )
+    .filter((claim) => claim.value > 0)
+    .sort((a, b) => b.share - a.share || a.award - b.award || a.slot - b.slot);
+  const given = new Map<number, [number, number, number]>();
+  const taken = new Set<number>();
+  for (const once of [true, false]) {
+    for (const { slot, award, value } of claims) {
+      if (given.has(slot) || (once && taken.has(award))) continue;
+      given.set(slot, [slot, award, value]);
+      taken.add(award);
+    }
+  }
+  return heroes.map(({ slot }) => given.get(slot) ?? [slot, GOOD_COMPANY, 0]);
+}
+
+export function summarise(world: World): RunSummary {
+  const heroes = world.heroes.filter((h): h is Hero => h !== undefined);
+  return {
+    won: world.result === RunResult.Won,
+    floor: world.deepest,
+    bosses: world.bossesBeaten,
+    seconds: Math.floor(world.runTicks / 60),
+    beaten: world.fallen,
+    revives: world.revives,
+    awards: giveAwards(heroes),
+  };
+}

@@ -33,10 +33,11 @@ export interface TrapState {
 }
 
 /** Breaks a barrel or crate once; what was inside is left on the floor. */
-export function breakContainer(world: World, index: number): void {
+export function breakContainer(world: World, index: number, breaker?: Hero): void {
   const container = world.room.containers[index];
   if (!container || world.broken[index]) return;
   world.broken[index] = true;
+  if (breaker) breaker.stats.barrels++;
   const roll = world.rng.next();
   const kind =
     roll < 0.3 ? DropKind.Gold : roll < 0.5 ? DropKind.Potion : roll < 0.6 ? DropKind.Item : -1;

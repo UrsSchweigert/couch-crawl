@@ -10,9 +10,13 @@ import {
 } from "@couch-crawl/protocol";
 import {
   ARENA,
-  CLEARED_TICKS,
   REVIVE_RANGE,
   REVIVE_TICKS,
+  RunResult,
+  SECOND_WIND_TICKS,
+  TICK_RATE,
+  hasSecondWind,
+  summarise,
   CONTAINER_RADIUS,
   doorLeaf,
   Action,
@@ -40,6 +44,8 @@ import {
 import { type HeroMemory, facing, frameName, heroPose, newHero } from "./anim";
 import { HERO_GLOW, heroArt, preloadArt } from "./art";
 import { ClassPicker, nextClass } from "./classPicker";
+import { startFloor, startClass } from "./start";
+import { SummaryView } from "./summaryView";
 import { LOOKS } from "./hudState";
 import { MissileRenderer, type MissileView } from "./missiles";
 import { wantsOnline } from "./connect";
@@ -69,6 +75,8 @@ const HUD_DEPTH = 100000;
 const SIGN_RANGE = 190;
 const MINIMAP_X = SCREEN_WIDTH - MINIMAP_WIDTH - 12;
 const MINIMAP_Y = 44;
+/** Local play starts over by itself after this long, or at once with Enter. */
+const RESTART_TICKS = 20 * TICK_RATE;
 /** Explored squares before the server has told any. */
 const NOTHING: ReadonlySet<number> = new Set();
 
@@ -153,12 +161,15 @@ class GameScene extends Phaser.Scene {
   private loot!: LootView;
   private missiles!: MissileRenderer;
   private picker!: ClassPicker;
+  private summary!: SummaryView;
   /** Seconds left of the own Stealth, over the hero. */
   private stealthTime!: Phaser.GameObjects.Text;
   /** Big words in the middle: down, or cleared. */
   private banner!: Phaser.GameObjects.Text;
   private readonly mouse = new MouseControl();
   private overTicks = 0;
+  /** 0, the surface, unless the address says otherwise on the dev server. */
+  private firstLevel = 0;
   /** The walls the scenery was built from. */
   private laid: readonly boolean[] | undefined;
   private pressed = new Set<string>();
@@ -183,8 +194,8 @@ class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.audio.dispose());
     const seed = Date.now() >>> 0;
     // The stress test needs a dungeon floor; every other run starts on the surface.
-    const level = new URLSearchParams(window.location.search).has("stress") ? 1 : 0;
-    this.world = createWorld(seed, generateFloor(seed, level));
+    this.firstLevel = new URLSearchParams(window.location.search).has("stress") ? 1 : startFloor();
+    this.world = createWorld(seed, generateFloor(seed, this.firstLevel));
     this.online = wantsOnline();
     if (this.online) {
       joinFromAddress().then(
@@ -196,7 +207,7 @@ class GameScene extends Phaser.Scene {
         () => (this.connectError = "no game server reachable"),
       );
     } else {
-      addHero(this.world, 0);
+      addHero(this.world, 0, startClass());
       this.world.spawnPacks = true;
     }
 
@@ -276,6 +287,7 @@ class GameScene extends Phaser.Scene {
     this.effects = new Effects(this);
     this.missiles = new MissileRenderer(this);
     this.picker = new ClassPicker((heroClass) => this.chooseClass(heroClass));
+    this.summary = new SummaryView();
     this.stealthTime = this.add
       .text(0, 0, "", {
         fontFamily: "monospace",
@@ -341,6 +353,8 @@ class GameScene extends Phaser.Scene {
         this.meter.reset();
       } else if (this.online) {
         return;
+      } else if (event.code === "Enter") {
+        this.overTicks = RESTART_TICKS;
       } else if (event.code === "KeyB") {
         const party = this.world.heroes.flatMap((h) => (h ? [h.heroClass] : []));
         const slot = addHero(this.world, undefined, neededClass(party));
@@ -400,11 +414,13 @@ class GameScene extends Phaser.Scene {
 
   /** Local play has no team lead to restart a run that is over. */
   private restartWhenOver(): void {
-    if (!this.world.over || ++this.overTicks < CLEARED_TICKS) return;
+    if (this.world.result === RunResult.None) this.overTicks = 0;
+    else this.overTicks++;
+    if (this.overTicks < RESTART_TICKS) return;
     this.overTicks = 0;
     const seed = (this.world.seed + 1) >>> 0;
     const old = this.world;
-    this.world = createWorld(seed, generateFloor(seed, 0), this.world.difficulty);
+    this.world = createWorld(seed, generateFloor(seed, this.firstLevel), old.difficulty);
     this.world.spawnPacks = old.spawnPacks;
     for (const hero of old.heroes) if (hero) addHero(this.world, hero.slot, hero.heroClass);
   }
@@ -782,8 +798,15 @@ class GameScene extends Phaser.Scene {
         cleared: this.cleared(),
         level: this.room().level,
         goingUp: this.online ? this.net?.goingUp : this.world.travel === -1,
-        online: this.online,
+        wind: this.ownWind(),
       }),
+    );
+    this.summary.show(
+      this.over() ? (this.online ? this.net?.summary : summarise(this.world)) : undefined,
+      (slot) => this.nameOf(slot),
+      this.online
+        ? "Your team lead can start a new run."
+        : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press Enter.`,
     );
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
     this.minimap.draw(this.room(), explored, views, ownSlot);
@@ -889,6 +912,22 @@ class GameScene extends Phaser.Scene {
       .setPosition(at.x, at.y - 150);
   }
 
+  /** Seconds until the own hero gets up alone. */
+  private ownWind(): number | undefined {
+    if (this.online) {
+      const until = this.net?.self?.windUntil ?? 0;
+      if (until === 0) return undefined;
+      return Math.max(Math.ceil((until - this.net!.timerTick()) / TICK_RATE), 0);
+    }
+    const hero = this.world.heroes[0];
+    if (!hero || hero.health > 0 || !hasSecondWind(this.world, hero)) return undefined;
+    return Math.ceil((SECOND_WIND_TICKS - hero.windTicks) / TICK_RATE);
+  }
+
+  private nameOf(slot: number): string {
+    return this.net?.roster.find((p) => p.slot === slot)?.name ?? `Player ${slot + 1}`;
+  }
+
   private exitOpen(): boolean {
     return this.online ? (this.net?.exitOpen ?? false) : this.world.exitOpen;
   }
@@ -902,7 +941,7 @@ class GameScene extends Phaser.Scene {
   }
 
   private over(): boolean {
-    return this.online ? this.net?.phase === "over" : this.world.over;
+    return this.online ? this.net?.phase === "over" : this.world.result !== RunResult.None;
   }
 
   /** Around a downed hero: where to stand, and how far they are on the way up. */
@@ -1032,7 +1071,7 @@ class GameScene extends Phaser.Scene {
       .setDepth(depth + 0.5)
       .setVisible(true);
     const entry = this.net?.roster.find((p) => p.slot === hero.slot);
-    const name = entry?.name ?? `Player ${hero.slot + 1}`;
+    const name = this.nameOf(hero.slot);
     // Where classes are chosen everybody sees what the party still lacks.
     const role = this.room().level === 0 ? `, ${LOOKS[hero.heroClass].name}` : "";
     this.names[hero.slot]?.setText(`${name}${role}${entry?.away ? " (away)" : ""}`);

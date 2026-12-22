@@ -31,6 +31,8 @@ export interface Bolt {
   /** Ticks left to fly. */
   ticks: number;
   damage: number;
+  /** The slot of the hero who sent it. */
+  owner: number;
 }
 
 export interface Zone {
@@ -39,6 +41,7 @@ export interface Zone {
   x: number;
   y: number;
   ticks: number;
+  owner: number;
 }
 
 export const BOLT_SPEED = 12;
@@ -80,14 +83,14 @@ function strike(world: World, bolt: Bolt): boolean {
   room.containers.forEach((c, i) => {
     if (world.broken[i]) return;
     if (Math.hypot(c.x - bolt.x, c.y - bolt.y) <= CONTAINER_RADIUS + BOLT_RADIUS) {
-      breakContainer(world, i);
+      breakContainer(world, i, world.heroes[bolt.owner]);
     }
   });
   const target = world.enemies.find(
     (e) => e.health > 0 && Math.hypot(e.x - bolt.x, e.y - bolt.y) <= e.radius + BOLT_RADIUS,
   );
   if (!target) return false;
-  damageTarget(target, bolt.damage);
+  damageTarget(target, bolt.damage, bolt.owner);
   return true;
 }
 
@@ -96,7 +99,8 @@ export function stepZones(world: World): void {
     if (zone.kind === Missile.Circle && zone.ticks % CIRCLE_EVERY === 0) {
       for (const hero of world.heroes) {
         if (!hero || hero.health <= 0) continue;
-        if (Math.hypot(hero.x - zone.x, hero.y - zone.y) <= CIRCLE_RADIUS) heal(hero, CIRCLE_HEAL);
+        if (Math.hypot(hero.x - zone.x, hero.y - zone.y) > CIRCLE_RADIUS) continue;
+        heal(hero, CIRCLE_HEAL, world.heroes[zone.owner]);
       }
     }
     return --zone.ticks > 0;

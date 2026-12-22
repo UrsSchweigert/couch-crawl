@@ -26,7 +26,7 @@ export interface FloorState {
   items: number;
 }
 
-/** "over": every hero is down; the lead can start a new run. */
+/** "over": the run is won or lost, see `summary`; the lead can start a new one. */
 export type Phase = "lobby" | "running" | "paused" | "over" | "ended";
 
 export const ADMIN_COMMANDS = [
@@ -57,6 +57,22 @@ export interface SelfState {
   ready: [number, number, number, number, number];
   /** When Stealth ends; 0 when not in it. */
   stealthUntil: number;
+  /** When a downed hero gets up alone; 0 if they do not. */
+  windUntil: number;
+}
+
+/** What is shown when a run is over. */
+export interface RunSummary {
+  won: boolean;
+  /** The lowest floor reached, and how many bosses fell. */
+  floor: number;
+  bosses: number;
+  seconds: number;
+  /** Fiends beaten and heroes helped up. */
+  beaten: number;
+  revives: number;
+  /** One for every player: slot, award (`AWARDS` in packages/sim) and the number behind it. */
+  awards: [slot: number, award: number, value: number][];
 }
 
 export type ServerMessage =
@@ -75,6 +91,8 @@ export type ServerMessage =
   | { type: "roster"; players: RosterEntry[] }
   /** Sent to one player on every change. */
   | ({ type: "self" } & SelfState)
+  /** Once a run is over, and to whoever comes later. */
+  | ({ type: "summary" } & RunSummary)
   /** Sent to everyone on joining and on every change. */
   | { type: "state"; phase: Phase; locked: boolean }
   /**
@@ -246,11 +264,23 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "explored", seed: seed as number, all, runs: runs as number[] };
   }
   if (m.type === "self") {
-    const { resource, ready, stealthUntil } = m;
+    const { resource, ready, stealthUntil, windUntil } = m;
     if (typeof resource !== "number" || typeof stealthUntil !== "number") return undefined;
+    if (typeof windUntil !== "number") return undefined;
     if (!Array.isArray(ready) || ready.length !== 5) return undefined;
     if (!ready.every((tick) => typeof tick === "number")) return undefined;
-    return { type: "self", resource, ready: ready as SelfState["ready"], stealthUntil };
+    return { type: "self", resource, ready: ready as SelfState["ready"], stealthUntil, windUntil };
+  }
+  if (m.type === "summary") {
+    const { won, floor, bosses, seconds, beaten, revives, awards } = m;
+    const numbers = [floor, bosses, seconds, beaten, revives];
+    if (typeof won !== "boolean" || !numbers.every(Number.isInteger)) return undefined;
+    const row = (a: unknown): boolean =>
+      Array.isArray(a) && a.length === 3 && a.every(Number.isInteger);
+    if (!Array.isArray(awards) || !awards.every(row)) return undefined;
+    return { type: "summary", won, floor, bosses, seconds, beaten, revives, awards } as {
+      type: "summary";
+    } & RunSummary;
   }
   if (m.type === "state" && typeof m.locked === "boolean") {
     const phase = (["lobby", "running", "paused", "over", "ended"] as const).find(

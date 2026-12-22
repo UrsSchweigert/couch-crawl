@@ -22,6 +22,7 @@ import {
   HEAVY_PACK,
   HeroWays,
   Rng,
+  RunResult,
   SHOT_RADIUS,
   SWARM_PACK,
   STAIR_RADIUS,
@@ -555,7 +556,7 @@ export function play(options: Options): Run {
       fight = 0;
     }
     run.seconds = (tick + 1) / TICK_RATE;
-    if (world.over) {
+    if (world.result === RunResult.Wiped) {
       run.outcome = "wiped";
       break;
     }

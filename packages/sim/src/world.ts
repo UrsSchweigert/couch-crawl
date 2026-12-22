@@ -11,7 +11,8 @@ import { Rng } from "./rng";
 import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
 import { stepExplore } from "./explore";
-import { stepRevive } from "./revive";
+import { hasSecondWind, stepRevive } from "./revive";
+import { LAST_FLOOR, RunResult, newStats, type HeroStats, type RunResultValue } from "./run";
 import { Difficulty, stepRecovery, type DifficultyValue } from "./recovery";
 import { stepLoot, stepTraps, TrapPhase, type Drop, type TrapState } from "./loot";
 import { collide, lineOfSight, openRoom, type Point, type Room } from "./room";
@@ -83,6 +84,10 @@ export interface Hero {
   action: ActionValue;
   /** How far a downed hero is on the way back up. */
   reviveTicks: number;
+  /** The same for getting up alone, which works once a floor (revive.ts). */
+  windTicks: number;
+  secondWindUsed: boolean;
+  stats: HeroStats;
   /** Nobody is at the controls: not counted when the party gathers on stairs. */
   away: boolean;
   /** Has used the stairs they stand at, to say they want to go. */
@@ -131,8 +136,14 @@ export interface World {
   packsSpawned: boolean[];
   /** Every pack has appeared and is beaten. */
   exitOpen: boolean;
-  /** Every hero is down: the run is over and only a restart helps. */
-  over: boolean;
+  /** Won or wiped: the run is over and only a restart helps. */
+  result: RunResultValue;
+  /** How long the run has taken. */
+  runTicks: number;
+  /** For the end of the run: enemies beaten, heroes helped up, bosses beaten. */
+  fallen: number;
+  revives: number;
+  bossesBeaten: number;
   /** Ticks left of the pause after a hero reached the open exit; 0 otherwise. */
   clearedTicks: number;
   /** Which way that pause leads: 1 down, -1 up. */
@@ -189,7 +200,11 @@ export function createWorld(
     deepBroken: [],
     explored: new Set(),
     exploredBefore: new Map(),
-    over: false,
+    result: RunResult.None,
+    runTicks: 0,
+    fallen: 0,
+    revives: 0,
+    bossesBeaten: 0,
   };
 }
 
@@ -237,6 +252,9 @@ export function addHero(
     actionTicks: 0,
     action: Action.None,
     reviveTicks: 0,
+    windTicks: 0,
+    secondWindUsed: false,
+    stats: newStats(),
     away: false,
     ready: false,
   };
@@ -297,6 +315,7 @@ const NEUTRAL: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
 
 /** Advances the world by exactly one tick. Missing inputs count as a neutral stick. */
 export function step(world: World, inputs: Inputs): void {
+  if (world.spawnPacks && world.result === RunResult.None) world.runTicks++;
   for (const hero of world.heroes) {
     if (hero === undefined) continue;
     const given = inputs.get(hero.slot);
@@ -341,7 +360,7 @@ function confirmStairs(hero: Hero, buttons: number, room: Room): void {
  * Notices the party leaving by the stairs, or all of it going down, and brings the next floor.
  */
 function stepExit(world: World): void {
-  if (world.over) return;
+  if (world.result !== RunResult.None) return;
   const { exit } = world.room;
   // The party is on its way, whatever happens in the pause before it arrives.
   if (world.clearedTicks > 0) {
@@ -349,9 +368,10 @@ function stepExit(world: World): void {
     return;
   }
   const present = world.heroes.filter((h): h is Hero => h !== undefined);
-  // Nobody is left to revive anybody.
-  if (world.spawnPacks && present.length > 0 && present.every((h) => h.health === 0)) {
-    world.over = true;
+  // Nobody is left to revive anybody, and nobody gets up alone.
+  const lost = (h: Hero): boolean => h.health === 0 && !hasSecondWind(world, h);
+  if (world.spawnPacks && present.length > 0 && present.every(lost)) {
+    world.result = RunResult.Wiped;
     return;
   }
   const standing = present.filter((h) => h.health > 0 && !h.away);
@@ -388,6 +408,14 @@ function resetRoom(world: World): void {
   let cleared = false;
   if (room.seed !== undefined) {
     const level = (room.level ?? 1) + world.travel;
+    if (level > LAST_FLOOR) {
+      world.result = RunResult.Won;
+      world.enemies = [];
+      return;
+    }
+    if (level > world.deepest) {
+      for (const hero of world.heroes) if (hero) hero.secondWindUsed = false;
+    }
     if (world.travel === -1 && room.level === world.deepest) world.deepBroken = world.broken;
     cleared = level < world.deepest;
     world.deepest = Math.max(world.deepest, level);
@@ -419,6 +447,8 @@ function resetRoom(world: World): void {
       health: maxHealth(hero),
       dodgeTicks: 0,
       stealthTicks: 0,
+      windTicks: 0,
+      reviveTicks: 0,
       ready: false,
     });
   }
@@ -540,6 +570,9 @@ export function hashWorld(world: World): number {
     mix(hero.actionTicks);
     mix(hero.action);
     mix(hero.reviveTicks);
+    mix(hero.windTicks);
+    mix(hero.secondWindUsed ? 1 : 0);
+    for (const value of Object.values(hero.stats)) mix(value);
     mix(hero.away ? 1 : 0);
     mix(hero.ready ? 1 : 0);
   }
@@ -561,6 +594,7 @@ export function hashWorld(world: World): number {
     mix(enemy.hitMask);
     mix(enemy.tauntTicks);
     mix(enemy.taunter);
+    mix(enemy.hitBy);
   }
   for (const shot of world.shots) {
     mix(shot.id);
@@ -579,6 +613,7 @@ export function hashWorld(world: World): number {
     mix(Math.round(bolt.dy * 1000));
     mix(bolt.ticks);
     mix(bolt.damage);
+    mix(bolt.owner);
   }
   for (const zone of world.zones) {
     mix(zone.id);
@@ -586,6 +621,7 @@ export function hashWorld(world: World): number {
     mix(Math.round(zone.x * 1000));
     mix(Math.round(zone.y * 1000));
     mix(zone.ticks);
+    mix(zone.owner);
   }
   mix(world.nextId);
   mix(world.spawnPacks ? 1 : 0);
@@ -596,7 +632,11 @@ export function hashWorld(world: World): number {
   mix(world.deepest);
   for (const broken of world.deepBroken) mix(broken ? 1 : 0);
   mix(world.room.level ?? -1);
-  mix(world.over ? 1 : 0);
+  mix(world.result);
+  mix(world.runTicks);
+  mix(world.fallen);
+  mix(world.revives);
+  mix(world.bossesBeaten);
   mix(world.room.seed ?? 0);
   for (const open of world.doorsOpen) mix(open ? 1 : 0);
   for (const held of world.doorsHeld) mix(held ? 1 : 0);

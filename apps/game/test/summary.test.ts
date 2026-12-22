@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { endScreen } from "../src/summary";
+
+const run = { won: false, floor: 4, bosses: 1, seconds: 605, beaten: 210, revives: 1 };
+
+describe("the end screen", () => {
+  it("says how far the party came and what everybody did best", () => {
+    const awards: [number, number, number][] = [
+      [0, 0, 1],
+      [3, 6, 0],
+    ];
+    const screen = endScreen({ ...run, awards });
+    expect(screen.title).toContain("down");
+    expect(screen.lines).toEqual([
+      "Reached floor 4 of 9",
+      "Beaten: Old Clapper",
+      "Time 10:05",
+      "210 fiends beaten, 1 hero helped up",
+    ]);
+    expect(screen.awards).toEqual([
+      { slot: 0, name: "Lifesaver", reason: "helped up 1 teammate" },
+      { slot: 3, name: "Good company", reason: "was there" },
+    ]);
+  });
+
+  it("tells a win from a defeat", () => {
+    expect(endScreen({ ...run, won: true, awards: [] }).title).toContain("did it");
+  });
+});

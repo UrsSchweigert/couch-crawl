@@ -10,7 +10,7 @@
  */
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
-import { TICK_RATE } from "@couch-crawl/sim";
+import { LAST_FLOOR, TICK_RATE, generateFloor } from "@couch-crawl/sim";
 import { WebSocketServer } from "ws";
 import type { Plan } from "./limits";
 import { Session } from "./session";
@@ -42,6 +42,8 @@ export interface GameServerOptions {
    * session, one without it a trial.
    */
   createKey?: string;
+  /** Whether `POST /sessions?floor=N` may start on another floor than the surface. */
+  devFloors?: boolean;
   /** Milliseconds, for the idle time in `/health`. */
   now?: () => number;
 }
@@ -70,7 +72,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       .reduce((sum, session) => sum + session.players.size, 0);
   const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
 
-  const createSession = (plan: Plan): { code: string; adminKey: string } => {
+  const createSession = (plan: Plan, floor: number): { code: string; adminKey: string } => {
     let code: string;
     do {
       code = Array.from(
@@ -82,7 +84,9 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     sockets.set(code, transport);
     const makeToken = (): string => randomBytes(16).toString("hex");
     const adminKey = makeToken();
-    const session = new Session(code, transport, randomInt(2 ** 32), makeToken, adminKey);
+    const seed = randomInt(2 ** 32);
+    const room = generateFloor(seed, floor);
+    const session = new Session(code, transport, seed, makeToken, adminKey, room);
     session.spawnPacks = true;
     session.plan = plan;
     session.now = () => performance.now();
@@ -113,7 +117,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const players = playerCount();
       const idle = players > 0 ? 0 : Math.max(0, now() - lastBusy);
       json(200, { idleSeconds: Math.floor(idle / 1000), players });
-    } else if (request.method === "POST" && request.url === "/sessions") {
+    } else if (request.method === "POST" && request.url?.split("?")[0] === "/sessions") {
+      const wanted = Number(new URLSearchParams(request.url.split("?")[1]).get("floor"));
+      const known = Number.isInteger(wanted) && wanted > 0 && wanted <= LAST_FLOOR;
+      const floor = options.devFloors && known ? wanted : 0;
       const given = request.headers["x-create-key"];
       let plan = options.plan ?? "trial";
       const isKeyless = Boolean(options.createKey) && given === undefined;
@@ -132,7 +139,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         response.writeHead(503).end();
         return;
       }
-      const created = createSession(plan);
+      const created = createSession(plan, floor);
       if (isKeyless) keyless.add(created.code);
       json(201, created);
     } else {

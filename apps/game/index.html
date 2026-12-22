@@ -89,6 +89,39 @@
       #classes button[aria-pressed="true"] {
         border-color: #ffd45a;
       }
+      #summary {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: min(480px, 90vw);
+        max-height: 80vh;
+        overflow: auto;
+        padding: 20px 28px;
+        background: #1a1a28ee;
+        color: #e8e8f0;
+        border: 1px solid #3a3a55;
+        font: 14px monospace;
+      }
+      #summary[hidden] {
+        display: none;
+      }
+      #summary h1 {
+        margin: 0 0 12px;
+        font-size: 20px;
+        color: #ffd45a;
+      }
+      #summary p {
+        margin: 4px 0;
+      }
+      #summary ul {
+        list-style: none;
+        padding: 0;
+        margin: 14px 0;
+      }
+      #summary li {
+        padding: 3px 0;
+      }
       #host {
         position: fixed;
         right: 8px;
@@ -145,6 +178,7 @@
       Your class (C). Fixed once you go down.
       <div></div>
     </section>
+    <section id="summary" aria-live="polite" hidden></section>
     <form id="join" hidden>
       <h1>Join the party</h1>
       <label>Your name <input name="name" autocomplete="nickname" /></label>

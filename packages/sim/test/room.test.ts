@@ -22,6 +22,7 @@ import {
   type World,
   maxHealth,
   STAIR_TICKS,
+  RunResult,
 } from "../src/index";
 import { distanceMap } from "../src/room";
 
@@ -140,9 +141,9 @@ describe("the exit", () => {
     const world = withHero(room);
     world.spawnPacks = true;
     const hero = world.heroes[0]!;
-    hero.health = 0;
+    Object.assign(hero, { health: 0, secondWindUsed: true });
     run(world, CLEARED_TICKS * 2);
-    expect([world.over, world.clearedTicks, hero.health]).toEqual([true, 0, 0]);
+    expect([world.result, world.clearedTicks, hero.health]).toEqual([RunResult.Wiped, 0, 0]);
   });
 
   it("stays shut until the run starts", () => {

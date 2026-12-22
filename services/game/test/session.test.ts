@@ -471,7 +471,7 @@ describe("own state and actions", () => {
     const a = joined(network);
     run(60);
     expect(own(a.messages)).toEqual([
-      { type: "self", resource: 100, ready: [0, 0, 0, 0, 0], stealthUntil: 0 },
+      { type: "self", resource: 100, ready: [0, 0, 0, 0, 0], stealthUntil: 0, windUntil: 0 },
     ]);
     s.phase = "paused";
     const b = joined(network);
@@ -554,8 +554,17 @@ describe("classes", () => {
     const hero = s.world.heroes[0]!;
     Object.assign(hero, { heroClass: HeroClass.Ranger, stealthTicks: 500 });
     const at = { x: hero.x, y: hero.y };
-    s.world.bolts.push({ id: 900, kind: Missile.Arrow, ...at, dx: 0, dy: 1, ticks: 99, damage: 1 });
-    s.world.zones.push({ id: 901, kind: Missile.Circle, ...at, ticks: 153 });
+    s.world.bolts.push({
+      id: 900,
+      kind: Missile.Arrow,
+      ...at,
+      dx: 0,
+      dy: 1,
+      ticks: 99,
+      damage: 1,
+      owner: 0,
+    });
+    s.world.zones.push({ id: 901, kind: Missile.Circle, ...at, ticks: 153, owner: 0 });
     for (let t = 0; t < 3; t++) s.tick();
     network.advance(1);
     const { entities, tick } = decodeSnapshot(inbox.at(-1)!)!;
@@ -570,11 +579,11 @@ describe("classes", () => {
 
 describe("decoding own state", () => {
   it("rejects anything but five ready ticks", () => {
-    const good = '{"type":"self","resource":3,"ready":[1,2,3,4,5],"stealthUntil":0}';
+    const good = '{"type":"self","resource":3,"ready":[1,2,3,4,5],"stealthUntil":0,"windUntil":0}';
     expect(decodeServerMessage(good)).toEqual(JSON.parse(good));
     for (const bad of ['"ready":[1]', '"ready":[1,2,3,4,"5"]', '"ready":7']) {
       expect(
-        decodeServerMessage(`{"type":"self","resource":3,"stealthUntil":0,${bad}}`),
+        decodeServerMessage(`{"type":"self","resource":3,"stealthUntil":0,"windUntil":0,${bad}}`),
       ).toBeUndefined();
     }
   });
@@ -673,9 +682,11 @@ describe("a run that is over", () => {
   it("tells everyone and starts again on the lead's restart", () => {
     const { network, session, client } = setup();
     let phase = "";
+    let summary: ServerMessage | undefined;
     client.onReliable((text) => {
       const message = decodeServerMessage(text);
       if (message?.type === "state") phase = message.phase;
+      if (message?.type === "summary") summary = message;
     });
     const lead = network.connect("admin");
     const admin = (command: "start" | "restart"): void => {
@@ -686,13 +697,18 @@ describe("a run that is over", () => {
     network.advance(1);
     admin("start");
     session.world.spawnPacks = true;
-    for (const hero of session.world.heroes) if (hero) hero.health = 0;
+    // Alone a hero gets up once a floor, so it takes two falls.
+    session.world.heroes[0]!.health = 0;
+    session.tick();
+    expect(session.phase).toBe("running");
+    session.world.heroes[0]!.secondWindUsed = true;
     session.tick();
     network.advance(1);
     expect(phase).toBe("over");
+    expect(summary).toMatchObject({ won: false, floor: 1, awards: [[0, 5, expect.any(Number)]] });
     admin("restart");
     expect(phase).toBe("running");
-    expect(session.world.over).toBe(false);
+    expect(session.world.result).toBe(0);
   });
 });
 

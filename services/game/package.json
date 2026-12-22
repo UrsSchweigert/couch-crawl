@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "SESSION_PLAN=${SESSION_PLAN:-team} tsx watch src/main.ts",
+    "dev": "SESSION_PLAN=${SESSION_PLAN:-team} DEV_FLOORS=1 tsx watch src/main.ts",
     "start": "tsx src/main.ts"
   },
   "dependencies": {

@@ -16,6 +16,7 @@ import {
   type HeroClassValue,
   type Phase,
   type Refusal,
+  type RunSummary,
   type RosterEntry,
   type SelfState,
   type InputPacket,
@@ -108,6 +109,8 @@ export class ClientNet {
   cleared = false;
   goingUp = false;
   self: SelfState | undefined;
+  /** Of the last run that ended. */
+  summary: RunSummary | undefined;
   /** Local time at which the session's time is up. */
   private endsAt: number | undefined;
   private snapshots: Snapshot[] = [];
@@ -133,6 +136,7 @@ export class ClientNet {
       } else if (message.type === "state") this.setPhase(message.phase);
       else if (message.type === "roster") this.roster = message.players;
       else if (message.type === "self") this.self = message;
+      else if (message.type === "summary") this.summary = message;
       else if (message.type === "welcome") {
         this.slot = message.slot;
         this.status = "playing";

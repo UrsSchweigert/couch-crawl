@@ -103,6 +103,20 @@ export { HeroWays } from "./ways";
 export { openDoor, setDoor, useDoor } from "./doors";
 export { DropKind, TrapPhase, breakContainer, type Drop, type TrapPhaseValue } from "./loot";
 export { CONTAINER_RADIUS, TRAP_HALF, TRAP_WARN_TICKS } from "./constants";
-export { REVIVE_HEALTH, REVIVE_RANGE, REVIVE_TICKS } from "./constants";
+export { REVIVE_HEALTH, REVIVE_RANGE, REVIVE_TICKS, SECOND_WIND_TICKS } from "./constants";
+export { hasSecondWind } from "./revive";
+export {
+  AWARDS,
+  FLOOR_DAMAGE,
+  FLOOR_HEALTH,
+  LAST_FLOOR,
+  RunResult,
+  giveAwards,
+  newStats,
+  placeOf,
+  summarise,
+  type HeroStats,
+  type RunResultValue,
+} from "./run";
 export { AUTO_POTION_PERCENT, RELAXED_DAMAGE_PERCENT, REST_RANGE } from "./constants";
 export { Difficulty, outOfCombat, type DifficultyValue } from "./recovery";

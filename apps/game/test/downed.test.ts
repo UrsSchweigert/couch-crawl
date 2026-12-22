@@ -9,9 +9,10 @@ describe("downed heroes", () => {
   });
 
   it("says what a downed player can hope for", () => {
-    const base = { down: true, over: false, cleared: false, online: true };
+    const base = { down: true, over: false, cleared: false };
     expect(announcement(base)).toContain("revives you");
-    expect(announcement({ ...base, over: true })).toContain("team lead");
+    expect(announcement({ ...base, over: true })).toBe("");
+    expect(announcement({ ...base, wind: 3 })).toContain("get up in 3");
     expect(announcement({ ...base, down: false })).toBe("");
   });
 });

@@ -70,7 +70,7 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
       lobby: "In the lobby",
       running: "Running",
       paused: "Paused",
-      over: "Run over: everyone is down",
+      over: "Run over",
       ended: "Ended",
     };
     const minutes = Math.ceil(((client.endsAt ?? Infinity) - Date.now()) / 60_000);

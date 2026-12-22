@@ -6,6 +6,8 @@ const server = await startGameServer({
   host: process.env.HOST ?? "127.0.0.1",
   // There is no payment yet: whoever runs the server says what its sessions may do.
   plan: process.env.SESSION_PLAN === "team" ? "team" : "trial",
+  // `?floor=N` for trying out a floor; only `npm run dev` sets this.
+  devFloors: process.env.DEV_FLOORS === "1",
   // On a public server: the key decides instead of SESSION_PLAN.
   createKey: process.env.CREATE_KEY || undefined,
 });

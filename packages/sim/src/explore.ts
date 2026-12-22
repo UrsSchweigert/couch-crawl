@@ -36,7 +36,11 @@ export function stepExplore(world: World): void {
       for (let column = from(hero.x); column <= to(hero.x, columns); column++) {
         const x = (column + 0.5) * EXPLORE_CELL - hero.x;
         const y = (row + 0.5) * EXPLORE_CELL - hero.y;
-        if (x * x + y * y <= radius * radius) explored.add(row * columns + column);
+        if (x * x + y * y > radius * radius) continue;
+        const cell = row * columns + column;
+        if (explored.has(cell)) continue;
+        explored.add(cell);
+        hero.stats.explored++;
       }
     }
   }

@@ -1,0 +1,43 @@
+/** The words of the end screen. No DOM, so they are tested in Node. */
+import type { RunSummary } from "@couch-crawl/protocol";
+import { LAST_FLOOR } from "@couch-crawl/sim";
+
+export const BOSS_NAMES = ["Old Clapper", "Mother Morel", "the Hoarfrost Hog"] as const;
+
+const some = (n: number, one: string, more: string): string => `${n} ${n === 1 ? one : more}`;
+
+/** By the number of the award (`AWARDS` in packages/sim): its name and what it is for. */
+const AWARDS: readonly (readonly [name: string, reason: (n: number) => string])[] = [
+  ["Lifesaver", (n) => `helped up ${some(n, "teammate", "teammates")}`],
+  ["Medic", (n) => `gave back ${n} health`],
+  ["Bulwark", (n) => `took ${n} damage for the team`],
+  ["Pest control", (n) => `beat ${some(n, "fiend", "fiends")}`],
+  ["Demolition", (n) => `broke ${some(n, "barrel or crate", "barrels and crates")}`],
+  ["Trailblazer", (n) => `found ${n} squares of the map`],
+  ["Good company", () => "was there"],
+];
+
+export interface EndScreen {
+  title: string;
+  lines: string[];
+  awards: { slot: number; name: string; reason: string }[];
+}
+
+export function endScreen(summary: RunSummary): EndScreen {
+  const { won, floor, bosses, seconds, beaten, revives, awards } = summary;
+  const fallen = BOSS_NAMES.slice(0, bosses);
+  const minutes = Math.floor(seconds / 60);
+  return {
+    title: won ? "You did it: the dungeon is yours" : "The party is down",
+    lines: [
+      won ? `All ${LAST_FLOOR} floors in one run` : `Reached floor ${floor} of ${LAST_FLOOR}`,
+      fallen.length > 0 ? `Beaten: ${fallen.join(", ")}` : "No boss beaten yet",
+      `Time ${minutes}:${String(seconds % 60).padStart(2, "0")}`,
+      `${some(beaten, "fiend", "fiends")} beaten, ${some(revives, "hero", "heroes")} helped up`,
+    ],
+    awards: awards.map(([slot, award, value]) => {
+      const [name, reason] = AWARDS[award] ?? AWARDS.at(-1)!;
+      return { slot, name, reason: reason(value) };
+    }),
+  };
+}

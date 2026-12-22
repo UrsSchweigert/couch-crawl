@@ -18,6 +18,7 @@ import {
 import { damageHero } from "./abilities";
 import { snared } from "./bolts";
 import { SNARE_SLOW } from "./classes";
+import { floorDamage, floorHealth } from "./run";
 import type { Hero, World } from "./world";
 
 export const EnemyType = { Dummy: 0, Mudling: 1, Puffcap: 2, Boulderback: 3 } as const;
@@ -57,6 +58,8 @@ export interface Enemy {
   /** While above 0 the enemy goes for `taunter`, whoever is nearer. */
   tauntTicks: number;
   taunter: number;
+  /** The slot of whoever hurt it last, or -1: that hero has beaten it. */
+  hitBy: number;
 }
 
 export interface Shot {
@@ -197,6 +200,7 @@ export function dummyEnemy(id: number, x: number, y: number, health = 36, radius
     hitMask: 0,
     tauntTicks: 0,
     taunter: -1,
+    hitBy: -1,
   };
 }
 
@@ -321,12 +325,20 @@ function chooseTarget(world: World, enemy: Enemy): Hero | undefined {
   return target;
 }
 
+/** An enemy has been beaten. */
+function fall(world: World, enemy: Enemy): void {
+  world.fallen++;
+  const victor = world.heroes[enemy.hitBy];
+  if (victor) victor.stats.kills++;
+}
+
 type Ways = Map<number, Int32Array>;
 
 function stepEnemy(world: World, enemy: Enemy, attackers: number[], ways: Ways): void {
   if (enemy.type === EnemyType.Dummy) return;
   if (enemy.health <= 0 && enemy.state !== EnemyState.Dying) {
     enter(enemy, EnemyState.Dying, DYING_TICKS);
+    fall(world, enemy);
     return;
   }
   if (enemy.cooldown > 0) enemy.cooldown--;
@@ -562,8 +574,9 @@ function spawnPack(world: World, spot: PackSpot, heroes: Hero[]): void {
   const [table, other] =
     spot.kind === "swarm" ? [SWARM_PACK, 2 as const] : [HEAVY_PACK, 3 as const];
   const [mudlings, others] = table[n - 1]!;
-  const percent = 100 + 10 * (n - 1);
-  const power = PACK_POWER[n - 1]!;
+  const { level } = world.room;
+  const percent = ((100 + 10 * (n - 1)) * floorHealth(level)) / 100;
+  const power = Math.round((PACK_POWER[n - 1]! * floorDamage(level)) / 100);
   const place = (type: 1 | 2 | 3, elite = false): void => {
     const x = spot.x + world.rng.range(-60, 60);
     const y = spot.y + world.rng.range(-60, 60);
