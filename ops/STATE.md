@@ -25,4 +25,8 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 
 ## What does not exist yet
 
-Voice chat, accounts, payment, revive and run end (M1-12), sound, the art pipeline (the sprites in `apps/game/public/assets/spike/` are placeholders), anything on AWS, anything native.
+Voice chat, accounts, payment, the living details of the crypt (fog, plants, critters), a running server on AWS (only the network, certificate and site address exist), anything native.
+
+## Local MVP (owner, 2026-12-22)
+
+Before anything is uploaded to AWS: what is on main, plus animated Warrior and enemies (M1-16), sound in the game (M1-17), a relaxed default difficulty for beginners, ability graphics and particle effects for heroes and fiends, and a full run with 10 tabs on the owner's computer. The Ranger and voice chat come with M2.
