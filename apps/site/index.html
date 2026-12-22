@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Couch Crawl: an online co-op game for distributed teams</title>
+    <meta
+      name="description"
+      content="Up to ten colleagues go down into one dungeon together, each in their own browser."
+    />
+    <!-- Draft: not published anywhere. Remove when the owner has approved the page. -->
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="./img/mark.svg" />
+    <link rel="stylesheet" href="./site.css" />
+  </head>
+  <body>
+    <p class="draft">Draft, not published. Dashed boxes are for the owner to fill in.</p>
+    <header class="wrap top">
+      <a href="#top" class="home"><img src="./img/wordmark.svg" alt="Couch Crawl" /></a>
+      <nav aria-label="On this page">
+        <a href="#session">A session</a>
+        <a href="#price">Price</a>
+        <a href="#it">For your IT</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="wrap hero">
+        <div class="say">
+          <h1>Ten colleagues, one dungeon, one link</h1>
+          <p class="lede">An online co-op game for distributed teams, played in the browser.</p>
+          <p class="actions">
+            <a class="button" href="#start">Try it for free</a>
+            <a class="plain" href="#session">See how a session goes</a>
+          </p>
+        </div>
+        <svg
+          class="arch"
+          viewBox="0 0 520 617"
+          role="img"
+          aria-label="Two warriors hold off a crowd of green fiends in a torchlit crypt"
+        >
+          <clipPath id="arch">
+            <path d="M8 609V292C8 156 134 62 260 9C386 62 512 156 512 292V609Z" />
+          </clipPath>
+          <image
+            href="./img/hero.webp"
+            width="520"
+            height="617"
+            preserveAspectRatio="xMidYMid slice"
+            clip-path="url(#arch)"
+          />
+          <path class="frame" d="M8 609V292C8 156 134 62 260 9C386 62 512 156 512 292V609Z" />
+        </svg>
+      </section>
+
+      <section id="session" class="yard">
+        <div class="wrap">
+          <h2>Everybody meets in the yard</h2>
+          <a class="shot" href="./img/yard.webp">
+            <img
+              src="./img/yard.webp"
+              width="2000"
+              height="1032"
+              alt="The game in a browser: six heroes on the grass, the list of players, a chat, the skills, and a card that explains how to walk"
+            />
+          </a>
+          <ol class="steps">
+            <li>
+              <h3>You invite</h3>
+              <p>Share one link, or let the game send the mails. Nobody needs an account.</p>
+            </li>
+            <li>
+              <h3>They arrive</h3>
+              <p>A name, a hero, a colour. A short practice shows how to walk and hit.</p>
+            </li>
+            <li>
+              <h3>You go down</h3>
+              <p>The stairs only work when the whole party stands together.</p>
+            </li>
+            <li>
+              <h3>You look back</h3>
+              <p>The last screen has a friendly award for each player. No ranking.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="wrap descent">
+        <div class="intro">
+          <h2>Nine floors down, and one very cross King</h2>
+          <p>
+            The Lantern King has taken every light in town. Your team gets them back, past the
+            Crypt, the Mossworks and the Icehouse.
+          </p>
+        </div>
+        <figure class="moss">
+          <img
+            src="./img/mossworks.webp"
+            width="1438"
+            height="806"
+            loading="lazy"
+            alt="Heroes hold a doorway against purple thistle fiends under green lamps"
+          />
+          <figcaption>The Mossworks, floors 4 to 6</figcaption>
+        </figure>
+        <figure class="ice">
+          <img
+            src="./img/icehouse.webp"
+            width="1438"
+            height="806"
+            loading="lazy"
+            alt="Two warriors stand in front of a pack of ice fiends while the others help from behind"
+          />
+          <figcaption>The Icehouse, floors 7 to 9</figcaption>
+        </figure>
+        <figure class="king">
+          <img
+            src="./img/last-hall.webp"
+            width="1438"
+            height="806"
+            loading="lazy"
+            alt="The Lantern King behind his shield; the heroes carry embers to glowing bowls"
+          />
+          <figcaption>
+            The last hall. His shield only breaks when the team solves a puzzle together.
+          </figcaption>
+        </figure>
+        <p class="time">
+          Plan up to 90 minutes for a whole run. You can pause it, or stop on any floor.
+        </p>
+      </section>
+
+      <section class="roles">
+        <div class="wrap">
+          <h2>A job for people who never play games</h2>
+          <ul class="heroes">
+            <li>
+              <img src="./img/warrior.webp" width="212" height="268" loading="lazy" alt="" />
+              <h3>Warrior</h3>
+              <p>Stands in front and shouts, so the fiends leave the others alone.</p>
+            </li>
+            <li>
+              <img src="./img/cleric.webp" width="212" height="268" loading="lazy" alt="" />
+              <h3>Cleric</h3>
+              <p>Keeps everybody on their feet. One key heals whoever is hurt.</p>
+            </li>
+            <li>
+              <img src="./img/ranger.webp" width="212" height="268" loading="lazy" alt="" />
+              <h3>Ranger</h3>
+              <p>Shoots from a distance and can walk past fiends unseen.</p>
+            </li>
+          </ul>
+          <p class="aside">
+            Click the ground to walk, click a fiend to hit it. When somebody goes down, a colleague
+            helps them up by standing next to them.
+          </p>
+        </div>
+      </section>
+
+      <section class="wrap lead">
+        <img
+          class="phone"
+          src="./img/phone.webp"
+          width="780"
+          height="1360"
+          loading="lazy"
+          alt="The team lead’s page: six players with buttons to mute or remove them, two quests to tick, and a field for a special reward"
+        />
+        <div>
+          <h2>You play along, and run it from your phone</h2>
+          <dl class="facts">
+            <div>
+              <dt>Start, pause, restart</dt>
+              <dd>Lock the door when everybody is in.</dd>
+            </div>
+            <div>
+              <dt>Mute or remove</dt>
+              <dd>For the chat, and for a link that went to the wrong person.</dd>
+            </div>
+            <div>
+              <dt>Add a quest</dt>
+              <dd>Free fifty prisoners, or open three sealed doors.</dd>
+            </div>
+            <div>
+              <dt>Promise a reward</dt>
+              <dd>Write it yourself. The team reads it once the King is beaten.</dd>
+            </div>
+          </dl>
+          <p class="aside">
+            There is a text chat, but no voice chat yet. Keep your usual call open beside the game.
+          </p>
+        </div>
+      </section>
+
+      <section id="price" class="price">
+        <div class="wrap">
+          <h2>150 EUR for the whole team</h2>
+          <table>
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col">Trial</th>
+                <th scope="col">Team session</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Price</th>
+                <td>Free</td>
+                <td>150 EUR, VAT included</td>
+              </tr>
+              <tr>
+                <th scope="row">People</th>
+                <td>2</td>
+                <td>Up to 10</td>
+              </tr>
+              <tr>
+                <th scope="row">Time</th>
+                <td>1 hour</td>
+                <td>4 hours, restarts included</td>
+              </tr>
+              <tr>
+                <th scope="row">Content</th>
+                <td>Everything</td>
+                <td>Everything</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Your team never pays, and nothing else is for sale. Team sessions cannot be bought yet:
+            this is the planned price.
+          </p>
+        </div>
+      </section>
+
+      <section id="it" class="wrap it">
+        <div class="intro">
+          <h2>What your IT will ask</h2>
+          <p>This describes the game as it is today. Forward it as it stands.</p>
+        </div>
+        <dl class="facts">
+          <div>
+            <dt>Installation</dt>
+            <dd>None. A current desktop browser with WebGL and a keyboard are enough.</dd>
+          </div>
+          <div>
+            <dt>Network</dt>
+            <dd>
+              HTTPS and one secure WebSocket, both on port 443. No connections between players.
+              About 8 MB to start, more while playing.
+            </dd>
+          </div>
+          <div>
+            <dt>Player data</dt>
+            <dd>
+              The name a player types. It stays on the game server while the session exists, and in
+              that player’s own browser.
+            </dd>
+          </div>
+          <div>
+            <dt>Chat</dt>
+            <dd>Passed on to the team, never stored or logged.</dd>
+          </div>
+          <div>
+            <dt>Invitations</dt>
+            <dd>
+              Names and addresses are used to send the mail through Amazon SES. The game does not
+              keep them.
+            </dd>
+          </div>
+          <div>
+            <dt>Microphone, camera</dt>
+            <dd>Never asked for.</dd>
+          </div>
+          <div>
+            <dt>Tracking</dt>
+            <dd>No cookies, no analytics, no advertising.</dd>
+          </div>
+          <div>
+            <dt>Hosting</dt>
+            <dd>
+              Amazon Web Services. The game server is in Frankfurt; the files of the page come from
+              Amazon’s delivery network.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="start" class="start">
+        <div class="wrap">
+          <h2>Bring one colleague and an hour</h2>
+          <p class="lede">
+            The trial shows whether the game runs on your company’s laptops and network, before you
+            invite the others.
+          </p>
+          <p class="owner">
+            Owner: how to ask for a trial goes here, such as a contact address. Until then the
+            button “Try it for free” leads to this box.
+          </p>
+          <p>Couch Crawl is still being built. Trials are set up by hand for now.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap legal">
+        <section id="imprint">
+          <h2>Imprint</h2>
+          <p class="owner">
+            Owner: legal text needed. Who runs this site, postal address, contact, VAT number if
+            there is one.
+          </p>
+        </section>
+        <section id="privacy">
+          <h2>Privacy</h2>
+          <p class="owner">
+            Owner: legal text needed. Controller, purposes and legal basis, Amazon Web Services as
+            processor, storage periods, rights of the people concerned.
+          </p>
+        </section>
+        <p class="note">
+          The pictures are taken from the running game. The heroes in the dungeon are played by our
+          test bots, and all names are made up.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
