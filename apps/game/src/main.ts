@@ -121,7 +121,11 @@ class GameScene extends Phaser.Scene {
     this.online = wantsOnline();
     if (this.online) {
       joinFromAddress().then(
-        (net) => (this.net = net),
+        (net) => {
+          this.net = net;
+          // For the end-to-end test; not in the built game.
+          if (import.meta.env.DEV) Object.assign(window, { couchNet: net });
+        },
         () => (this.connectError = "no game server reachable"),
       );
     } else {

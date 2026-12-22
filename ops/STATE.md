@@ -3,8 +3,8 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** M1-13 session limits (#17)
-- **Next task:** M1-14 bot soak (#18), then M1-15 Playwright (#19)
+- **Last completed task:** M1-15 browser test with 10 tabs (#19)
+- **Next task:** M1-16 art pipeline (#20)
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
 - **Blockers:** none for M1 until the AWS spend cap (M1-18 and the human gate)
 
