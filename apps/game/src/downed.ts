@@ -10,6 +10,9 @@ export function announcement(state: {
   down: boolean;
   over: boolean;
   cleared: boolean;
+  /** The floor the party is on, and whether it is leaving it upwards. */
+  level?: number;
+  goingUp?: boolean;
   online: boolean;
 }): string {
   if (state.over) {
@@ -17,7 +20,9 @@ export function announcement(state: {
     return `THE PARTY IS DOWN\n${next}`;
   }
   if (state.down) return "YOU ARE DOWN\na teammate revives you by standing next to you";
-  return state.cleared ? "FLOOR CLEARED" : "";
+  if (!state.cleared) return "";
+  if (state.goingUp) return "UP THE STAIRS";
+  return state.level === 0 ? "THE DESCENT BEGINS" : "FLOOR CLEARED";
 }
 
 /** The last ten minutes of a session, for the line at the top. */

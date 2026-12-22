@@ -10,7 +10,7 @@ import {
   encodeMessage,
   type LinkConditions,
 } from "@couch-crawl/protocol";
-import { EnemyType, Rng, TICK_RATE, addEnemy } from "@couch-crawl/sim";
+import { EnemyType, Rng, TICK_RATE, addEnemy, generateFloor } from "@couch-crawl/sim";
 import { MouseControl } from "../../apps/game/src/mouse";
 import { ClientNet } from "../../apps/game/src/netcode";
 import { Session, TICKS_PER_SNAPSHOT } from "../../services/game/src/session";
@@ -63,7 +63,15 @@ export function soak({ players, seconds, link, enemies, seed = 1 }: SoakOptions)
   const random = new Rng(seed);
   const network = new MemoryNetwork(() => random.next());
   let tokens = 0;
-  const session = new Session("SOAK", network.server, seed, () => `token-${++tokens}`, "key");
+  // Measured in the dungeon: the surface has nothing to fight.
+  const session = new Session(
+    "SOAK",
+    network.server,
+    seed,
+    () => `token-${++tokens}`,
+    "key",
+    generateFloor(seed),
+  );
   session.spawnPacks = true;
 
   let now = 0;

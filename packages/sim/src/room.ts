@@ -66,6 +66,10 @@ export interface Room {
   seed?: number;
   /** Where heroes appear. */
   spawn: Point;
+  /** 0 is the surface; undefined for test rooms and hand maps. */
+  level?: number;
+  /** The stairs back up. */
+  up?: Point;
   exit: Point | undefined;
   packs: readonly PackSpot[];
 }

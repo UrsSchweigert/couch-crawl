@@ -21,6 +21,8 @@ import {
   HERO_MAX_HEALTH,
   HERO_RADIUS,
   HERO_SPEED,
+  STAIR_ARRIVAL,
+  STAIR_TICKS,
   TICK_SECONDS,
 } from "./constants";
 import { stepEnemies, type Enemy, type Shot } from "./enemies";
@@ -101,6 +103,10 @@ export interface World {
   over: boolean;
   /** Ticks left of the pause after a hero reached the open exit; 0 otherwise. */
   clearedTicks: number;
+  /** Which way that pause leads: 1 down, -1 up. */
+  travel: 1 | -1;
+  /** The lowest floor reached; every floor above it has been cleared. */
+  deepest: number;
 }
 
 export type HeroInput = Pick<InputPacket, "stickX" | "stickY" | "buttons" | "aimX" | "aimY">;
@@ -135,6 +141,8 @@ export function createWorld(
     packsSpawned: 0,
     exitOpen: false,
     clearedTicks: 0,
+    travel: 1,
+    deepest: room.level ?? 1,
     over: false,
   };
 }
@@ -180,13 +188,18 @@ export function addHero(world: World, requestedSlot?: number): number {
   return slot;
 }
 
-/** Near the room's spawn with a small seeded offset so heroes do not stack. */
+/** Near the room's spawn or stairs with a small seeded offset so heroes do not stack. */
 function spawnPoint(world: World): { x: number; y: number } {
-  const { spawn } = world.room;
+  const { room } = world;
+  // Coming from below, the party arrives at the stairs down.
+  const stairs = world.travel === -1 ? room.exit : room.up;
+  const [x, y, spread] = stairs
+    ? [stairs.x, stairs.y + STAIR_ARRIVAL, 15]
+    : [room.spawn.x, room.spawn.y, 40];
   return collide(
-    world.room,
-    spawn.x + world.rng.range(-40, 40),
-    spawn.y + world.rng.range(-40, 40),
+    room,
+    x + world.rng.range(-spread, spread),
+    y + world.rng.range(-spread, spread),
     HERO_RADIUS,
   );
 }
@@ -246,35 +259,52 @@ function stepExit(world: World): void {
     world.over = true;
     return;
   }
+  const standing = present.filter((h) => h.health > 0);
+  /** More than half of the standing heroes, so one cannot drag the party along. */
+  const gathered = (at: Point): boolean =>
+    standing.filter((h) => Math.hypot(h.x - at.x, h.y - at.y) <= EXIT_RADIUS).length * 2 >
+    standing.length;
+  const leave = (travel: 1 | -1, ticks: number): void => {
+    world.travel = travel;
+    world.clearedTicks = ticks;
+  };
+  const { up, level } = world.room;
+  if (up && gathered(up)) return leave(-1, STAIR_TICKS);
   if (!exit) return;
   world.exitOpen =
     world.spawnPacks &&
     packs.every((spot, i) => !spot.guard || (world.packsSpawned & (1 << i)) !== 0) &&
     !world.enemies.some((e) => Math.hypot(e.x - exit.x, e.y - exit.y) <= EXIT_GUARD_RANGE);
   if (!world.exitOpen) return;
-  const reached = present.some(
-    (h) => h.health > 0 && Math.hypot(h.x - exit.x, h.y - exit.y) <= EXIT_RADIUS,
-  );
-  if (reached) world.clearedTicks = CLEARED_TICKS;
+  if (level === 0) {
+    if (gathered(exit)) leave(1, STAIR_TICKS);
+  } else if (standing.some((h) => Math.hypot(h.x - exit.x, h.y - exit.y) <= EXIT_RADIUS)) {
+    leave(1, CLEARED_TICKS);
+  }
 }
 
 /**
- * After a cleared floor: heroes to the spawn with full health, packs back to their spots, and
- * the next generated floor.
+ * After the pause on the stairs: the next floor down or up, heroes beside the stairs with full
+ * health, and packs back to their spots unless that floor has been cleared before.
  */
 function resetRoom(world: World): void {
   const { room } = world;
+  let cleared = false;
   if (room.seed !== undefined) {
-    const next = generateFloor((room.seed + 1) >>> 0);
+    const level = (room.level ?? 1) + world.travel;
+    cleared = level < world.deepest;
+    world.deepest = Math.max(world.deepest, level);
+    const next = generateFloor((room.seed + world.travel) >>> 0, level);
     world.room = next;
     world.doorsOpen = next.doors.map(() => false);
     world.doorsHeld = next.doors.map(() => false);
   }
   const floor = world.room;
-  world.broken = floor.containers.map(() => false);
+  // What was broken above stays broken: no gold twice.
+  world.broken = floor.containers.map(() => cleared);
   world.traps = floor.traps.map(() => ({ phase: TrapPhase.Armed, ticks: 0 }));
   world.drops = [];
-  world.packsSpawned = 0;
+  world.packsSpawned = cleared ? (1 << floor.packs.length) - 1 : 0;
   world.exitOpen = false;
   world.enemies = [];
   world.shots = [];
@@ -391,6 +421,9 @@ export function hashWorld(world: World): number {
   mix(world.packsSpawned);
   mix(world.exitOpen ? 1 : 0);
   mix(world.clearedTicks);
+  mix(world.travel);
+  mix(world.deepest);
+  mix(world.room.level ?? -1);
   mix(world.over ? 1 : 0);
   mix(world.room.seed ?? 0);
   for (const open of world.doorsOpen) mix(open ? 1 : 0);

@@ -84,6 +84,7 @@ export class ClientNet {
   action = 0;
   exitOpen = false;
   cleared = false;
+  goingUp = false;
   self: SelfState | undefined;
   /** Local time at which the session's time is up. */
   private endsAt: number | undefined;
@@ -124,9 +125,11 @@ export class ClientNet {
   }
 
   private setFloor(floor: FloorState): void {
-    const { seed, open } = floor;
+    const { seed, level, open } = floor;
     this.floor = floor;
-    if (this.room.seed !== seed) this.room = generateFloor(seed);
+    if (this.room.seed !== seed || this.room.level !== level) {
+      this.room = generateFloor(seed, level);
+    }
     const state = this.room.doors.map(() => false);
     this.room.doors.forEach((_, i) => setDoor(this.room, state, i, open.includes(i)));
   }
@@ -213,6 +216,7 @@ export class ClientNet {
     if (this.pausedAt < 0) this.pausedAt = snapshot.tick;
     this.exitOpen = snapshot.exitOpen ?? false;
     this.cleared = snapshot.cleared ?? false;
+    this.goingUp = snapshot.goingUp ?? false;
     if (this.snapshots.length > BUFFERED_SNAPSHOTS) this.snapshots.shift();
 
     const offset = this.now() - snapshot.tick * TICK_MS;

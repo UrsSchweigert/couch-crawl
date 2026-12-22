@@ -2,6 +2,8 @@ export { AIM_ASSIST_HALF_ANGLE, AIM_ASSIST_RANGE, assistAim, type Target } from 
 export { Rng } from "./rng";
 export {
   CLEARED_TICKS,
+  STAIR_ARRIVAL,
+  STAIR_TICKS,
   EXIT_RADIUS,
   DOOR_REACH,
   ARENA_HEIGHT,

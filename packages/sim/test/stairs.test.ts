@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import {
+  CLEARED_TICKS,
+  EXIT_RADIUS,
+  STAIR_TICKS,
+  addHero,
+  createWorld,
+  generateFloor,
+  step,
+  type Point,
+  type World,
+} from "../src/index";
+
+function surface(heroes: number): World {
+  const world = createWorld(7, generateFloor(7, 0));
+  world.spawnPacks = true;
+  for (let i = 0; i < heroes; i++) addHero(world);
+  return world;
+}
+
+function put(world: World, at: Point, ...slots: number[]): void {
+  for (const slot of slots) Object.assign(world.heroes[slot]!, { x: at.x, y: at.y });
+}
+
+function run(world: World, ticks: number): void {
+  for (let i = 0; i < ticks; i++) step(world, new Map());
+}
+
+/** Clears the way down of the floor the world is on, and sends one hero down it. */
+function descend(world: World): void {
+  world.packsSpawned = -1;
+  world.enemies = [];
+  put(world, world.room.exit!, 0);
+  run(world, CLEARED_TICKS + 1);
+}
+
+describe("the surface and the stairs", () => {
+  it("is a safe yard with only the way down", () => {
+    const room = generateFloor(7, 0);
+    expect(room.level).toBe(0);
+    expect(room.packs).toEqual([]);
+    expect(room.traps).toEqual([]);
+    expect(room.up).toBeUndefined();
+    expect(room.exit).toBeDefined();
+  });
+
+  it("goes down only when more than half the party is on the stairs", () => {
+    const world = surface(4);
+    put(world, world.room.exit!, 0, 1);
+    run(world, STAIR_TICKS + 2);
+    expect(world.room.level).toBe(0);
+    put(world, world.room.exit!, 0, 1, 2);
+    run(world, STAIR_TICKS + 1);
+    expect(world.room.level).toBe(1);
+    expect(world.room.up).toBeDefined();
+  });
+
+  it("does not use the stairs it arrives at", () => {
+    const world = surface(3);
+    put(world, world.room.exit!, 0, 1, 2);
+    run(world, STAIR_TICKS + 1);
+    for (const hero of world.heroes.slice(0, 3)) {
+      const { up } = world.room;
+      expect(Math.hypot(hero!.x - up!.x, hero!.y - up!.y)).toBeGreaterThan(EXIT_RADIUS);
+    }
+    run(world, STAIR_TICKS * 3);
+    expect(world.room.level).toBe(1);
+  });
+
+  it("goes back up to a cleared floor, and finds the deepest one full again", () => {
+    const world = surface(3);
+    put(world, world.room.exit!, 0, 1, 2);
+    run(world, STAIR_TICKS + 1);
+    descend(world);
+    expect(world.room.level).toBe(2);
+
+    put(world, world.room.up!, 0, 1);
+    run(world, STAIR_TICKS + 1);
+    expect(world.room.level).toBe(1);
+    expect(world.broken.every(Boolean)).toBe(true);
+    run(world, 120);
+    expect(world.enemies).toEqual([]);
+    expect(world.exitOpen).toBe(true);
+
+    put(world, world.room.exit!, 0);
+    run(world, CLEARED_TICKS + 1);
+    expect(world.room.level).toBe(2);
+    expect(world.packsSpawned).toBe(0);
+  });
+});

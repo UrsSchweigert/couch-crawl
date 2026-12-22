@@ -23,6 +23,9 @@ const FIEND_SOUNDS: readonly SoundName[] = ["hit", "kill", "roar"];
 /** These are heard however full it is. */
 const VITAL_SOUNDS: readonly SoundName[] = ["hurt", "downed", "revived", "cleared", "over", "roar"];
 const GESTURES = ["pointerdown", "keydown", "touchend"];
+/** The echo of a stone room: how long it rings, and how loud it is beside the sound itself. */
+const ECHO_SECONDS = 1.8;
+const ECHO_LEVEL = 0.5;
 
 export interface SoundSetup {
   /** `window` in the game. */
@@ -35,6 +38,9 @@ export interface SoundSetup {
 
 export class GameAudio {
   muted = false;
+  /** Underground: every sound but the clicks of buttons rings in the stone. */
+  echo = false;
+  private reverb: AudioNode | undefined;
   private context: AudioContext | undefined;
   private output: AudioNode | undefined;
   private readonly buffers = new Map<SoundName, AudioBuffer>();
@@ -72,6 +78,7 @@ export class GameAudio {
     this.target.removeEventListener("click", this.click, true);
     void this.context?.close();
     this.context = undefined;
+    this.reverb = undefined;
     this.buffers.clear();
     this.clips.clear();
     this.started.clear();
@@ -115,6 +122,7 @@ export class GameAudio {
     const volume = context.createGain();
     volume.gain.value = level;
     source.connect(volume).connect(this.output);
+    if (this.echo && this.reverb && name !== "click") volume.connect(this.reverb);
     source.start();
     this.voices.push({ end: now + source.buffer.duration, fiend: isFiend });
   }
@@ -164,6 +172,7 @@ export class GameAudio {
         const limiter = this.context.createDynamicsCompressor();
         master.connect(limiter).connect(this.context.destination);
         this.output = master;
+        this.reverb = stoneRoom(this.context, master);
         this.loadClips(this.context);
       }
       // Also after the system interrupted it: every gesture tries again.
@@ -185,6 +194,32 @@ export class GameAudio {
     const at = event.target as { closest?: (selector: string) => unknown } | null;
     if (at?.closest?.("button, summary")) this.play("click");
   };
+}
+
+/** A convolver with a made-up stone room, feeding `output`; undefined where there is none. */
+function stoneRoom(context: AudioContext, output: AudioNode): AudioNode | undefined {
+  if (typeof context.createConvolver !== "function") return undefined;
+  const rate = context.sampleRate;
+  const length = Math.round(ECHO_SECONDS * rate);
+  const impulse = context.createBuffer(2, length, rate);
+  for (let channel = 0; channel < 2; channel++) {
+    const samples = impulse.getChannelData(channel);
+    // Fixed noise, different left and right, dying away and growing duller as it goes.
+    let seed = 1 + channel;
+    let held = 0;
+    for (let i = Math.round(0.02 * rate); i < length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const t = i / length;
+      held += (seed / 0x80000000 - 1 - held) * (0.7 - 0.55 * t);
+      samples[i] = held * (1 - t) ** 3;
+    }
+  }
+  const reverb = context.createConvolver();
+  reverb.buffer = impulse;
+  const level = context.createGain();
+  level.gain.value = ECHO_LEVEL;
+  reverb.connect(level).connect(output);
+  return reverb;
 }
 
 async function fetchBytes(path: string): Promise<ArrayBuffer> {

@@ -22,6 +22,10 @@ export const DODGE_INVULNERABLE_TICKS = 18;
 export const EXIT_RADIUS = 32;
 /** Pause between clearing the room and starting it over, until there are floors. */
 export const CLEARED_TICKS = 300;
+/** Pause on the stairs when the party leaves floor 0 or goes back up. */
+export const STAIR_TICKS = 90;
+/** Heroes arrive this far in front of a staircase, so arriving does not use it. */
+export const STAIR_ARRIVAL = 60;
 /** A living hero this close to the middle of a door opens it. */
 export const DOOR_REACH = 50;
 /** No enemy may be left this close to the exit for it to open. */

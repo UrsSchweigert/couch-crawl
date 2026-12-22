@@ -115,13 +115,13 @@ export class Effects {
       const done = shape.age / shape.life;
       const fade = shape.alpha * 0.6 * (1 - done * done);
       if (shape.kind === "slash") {
-        // A crescent that runs round the arc, thick at its leading end.
+        // A band of one width that runs round the whole arc.
         const lead = shape.angle - shape.half + 2 * shape.half * Math.min(done * 1.6, 1);
-        const tail = Math.max(shape.angle - shape.half, lead - Math.PI * 0.9);
+        const tail = shape.angle - shape.half;
         g.fillStyle(shape.color, 0.85 * fade);
-        g.fillPoints(crescent(shape, tail, lead, shape.radius, 30), true);
+        g.fillPoints(crescent(shape, tail, lead, shape.radius, 30, false), true);
         g.fillStyle(COLORS.white, 0.9 * fade);
-        g.fillPoints(crescent(shape, tail, lead, shape.radius, 11), true);
+        g.fillPoints(crescent(shape, tail, lead, shape.radius, 11, false), true);
       } else if (shape.kind === "claw") {
         // Three nicks, one behind the other.
         const from = shape.angle - shape.half;
@@ -192,23 +192,24 @@ function circle(shape: Shape, radius: number, from: number, to: number): Phaser.
   });
 }
 
-/** An arc of a band `width` wide at its end `to`, running to a point at `from`. */
+/** An arc of a band `width` wide at its end `to`; tapered, it runs to a point at `from`. */
 function crescent(
   shape: Shape,
   from: number,
   to: number,
   radius: number,
   width: number,
+  tapered = true,
 ): Phaser.Math.Vector2[] {
   const point = (i: number, inner: boolean): Phaser.Math.Vector2 => {
-    const share = i / 12;
+    const share = i / 24;
     const angle = from + (to - from) * share;
-    const r = inner ? radius - width * share : radius;
+    const r = inner ? radius - width * (tapered ? share : 1) : radius;
     const at = toScreen(shape.x + Math.cos(angle) * r, shape.y + Math.sin(angle) * r);
     return new Phaser.Math.Vector2(at.x, at.y - shape.z);
   };
-  const outer = Array.from({ length: 13 }, (_, i) => point(i, false));
-  const inner = Array.from({ length: 13 }, (_, i) => point(12 - i, true));
+  const outer = Array.from({ length: 25 }, (_, i) => point(i, false));
+  const inner = Array.from({ length: 25 }, (_, i) => point(24 - i, true));
   return [...outer, ...inner];
 }
 

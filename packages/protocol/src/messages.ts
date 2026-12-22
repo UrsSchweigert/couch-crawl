@@ -12,6 +12,8 @@ export interface RosterEntry {
 
 export interface FloorState {
   seed: number;
+  /** 0 is the surface. */
+  level: number;
   /** Indexes of open doors and of broken containers. */
   open: number[];
   broken: number[];
@@ -161,7 +163,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "timeLeft", seconds: seconds as number };
   }
   if (m.type === "floor") {
-    const { seed, open, broken, traps, drops, gold, items } = m;
+    const { seed, level, open, broken, traps, drops, gold, items } = m;
     const ints = (v: unknown, length?: number): v is number[] =>
       Array.isArray(v) &&
       v.every(Number.isInteger) &&
@@ -169,11 +171,13 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     const rows = (v: unknown, length: number): v is number[][] =>
       Array.isArray(v) && v.every((row) => ints(row, length));
     if (!Number.isInteger(seed) || !ints(open) || !ints(broken)) return undefined;
+    if (!Number.isInteger(level) || (level as number) < 0) return undefined;
     if (!rows(traps, 2) || !rows(drops, 3)) return undefined;
     if (!Number.isInteger(gold) || !Number.isInteger(items)) return undefined;
     return {
       type: "floor",
       seed: seed as number,
+      level: level as number,
       open,
       broken,
       traps: traps as [number, number][],

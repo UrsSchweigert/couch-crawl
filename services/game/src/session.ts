@@ -130,6 +130,9 @@ export class Session {
   /** Connections that have not said who they are yet: ticks left to do so. */
   private readonly pending = new Map<number, { admin: boolean; ticksLeft: number }>();
 
+  /** Where every run starts: the surface, unless a test hands in a dungeon floor. */
+  private readonly firstLevel: number;
+
   constructor(
     readonly code: string,
     private readonly transport: Transport,
@@ -138,8 +141,9 @@ export class Session {
     private readonly makeToken: () => string,
     /** Whoever shows this controls the session. */
     private readonly adminKey: string,
-    room: Room = generateFloor(seed),
+    room: Room = generateFloor(seed, 0),
   ) {
+    this.firstLevel = room.level ?? 1;
     this.world = createWorld(seed, room);
     transport.onPeerConnected((peer, role) => {
       if (role === "server") return;
@@ -208,7 +212,7 @@ export class Session {
     const { difficulty } = this.world;
     this.world = createWorld(
       next,
-      room.seed === undefined ? room : generateFloor(next),
+      room.seed === undefined ? room : generateFloor(next, this.firstLevel),
       difficulty,
     );
     // The tick goes on: clients discard snapshots older than the newest they have.
@@ -507,6 +511,7 @@ export class Session {
     return encodeMessage({
       type: "floor",
       seed: room.seed,
+      level: room.level ?? 1,
       open: set(doorsOpen),
       broken: set(broken),
       traps: traps.flatMap((t, i): [number, number][] => (t.phase ? [[i, t.phase]] : [])),
@@ -636,6 +641,7 @@ export class Session {
         ackSeq: player.appliedSeq,
         exitOpen: this.world.exitOpen,
         cleared: this.world.clearedTicks > 0,
+        goingUp: this.world.clearedTicks > 0 && this.world.travel === -1,
         entities: [...heroes, ...shots, ...near],
       });
       this.transport.sendUnreliable(snapshot, player.peer);

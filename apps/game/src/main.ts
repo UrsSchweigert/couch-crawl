@@ -128,7 +128,9 @@ class GameScene extends Phaser.Scene {
     this.audio = new GameAudio();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.audio.dispose());
     const seed = Date.now() >>> 0;
-    this.world = createWorld(seed, generateFloor(seed));
+    // The stress test needs a dungeon floor; every other run starts on the surface.
+    const level = new URLSearchParams(window.location.search).has("stress") ? 1 : 0;
+    this.world = createWorld(seed, generateFloor(seed, level));
     this.online = wantsOnline();
     if (this.online) {
       joinFromAddress().then(
@@ -312,7 +314,7 @@ class GameScene extends Phaser.Scene {
     this.overTicks = 0;
     const seed = (this.world.seed + 1) >>> 0;
     const old = this.world;
-    this.world = createWorld(seed, generateFloor(seed), this.world.difficulty);
+    this.world = createWorld(seed, generateFloor(seed, 0), this.world.difficulty);
     this.world.spawnPacks = old.spawnPacks;
     for (const hero of old.heroes) if (hero) addHero(this.world, hero.slot);
   }
@@ -426,12 +428,18 @@ class GameScene extends Phaser.Scene {
   private collectInputs(): Map<number, HeroInput> {
     const inputs = new Map<number, HeroInput>();
     inputs.set(0, this.ownInput(this.world.heroes[0]));
-    // Placeholder bots: walk in slow circles so 10 heroes can be seen on screen.
+    // Placeholder bots: they follow the player, so the party can gather on the stairs, and
+    // mill about when close. In the stress test they only circle.
     const t = this.world.tick / 60;
+    const leader = this.world.heroes[0];
     for (const slot of this.botSlots) {
+      const bot = this.world.heroes[slot];
+      const dx = leader && bot ? leader.x - bot.x : 0;
+      const dy = leader && bot ? leader.y - bot.y : 0;
+      const far = !this.stress && Math.hypot(dx, dy) > 24;
       inputs.set(slot, {
-        stickX: Math.cos(t + slot),
-        stickY: Math.sin(t * 0.7 + slot * 2),
+        stickX: far ? dx / Math.hypot(dx, dy) : this.stress ? Math.cos(t + slot) : 0,
+        stickY: far ? dy / Math.hypot(dx, dy) : this.stress ? Math.sin(t * 0.7 + slot * 2) : 0,
         buttons: 0,
       });
     }
@@ -527,6 +535,7 @@ class GameScene extends Phaser.Scene {
     // Further down the screen is nearer to the viewer, so it is drawn later.
     const { enemies, shots } = this.enemyViews();
     const { gold, items } = this.lootState();
+    this.audio.echo = (this.room().level ?? 1) > 0;
     this.audio.frame({
       floor: this.room().walls,
       ownSlot,
@@ -570,6 +579,8 @@ class GameScene extends Phaser.Scene {
         down: this.ownHealth() === 0,
         over: this.over(),
         cleared: this.cleared(),
+        level: this.room().level,
+        goingUp: this.online ? this.net?.goingUp : this.world.travel === -1,
         online: this.online,
       }),
     );
@@ -589,11 +600,12 @@ class GameScene extends Phaser.Scene {
           : net.phase === "lobby"
             ? "  lobby: waiting for the start"
             : "";
+    const level = this.room().level ?? 1;
     const goal = this.cleared()
-      ? "  starting over"
-      : this.exitOpen()
-        ? "  the exit is open"
-        : "  clear the packs";
+      ? "  on the stairs"
+      : level === 0
+        ? "  the surface: gather on the stairs to go down"
+        : `  floor ${level}: ${this.exitOpen() ? "the stairs down are open" : "clear the packs"}`;
     this.hud.draw(this.ownState());
     this.icons.draw(this.ownState());
     this.info.setText(

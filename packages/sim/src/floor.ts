@@ -99,7 +99,67 @@ function layWays(rng: Rng, start: number): { ways: Way[]; depth: number[] } {
   return { ways, depth };
 }
 
-export function generateFloor(seed: number): Room {
+/** The yard above the dungeon: nothing to fight, a few things to break, the stairs down. */
+function generateSurface(seed: number): Room {
+  const columns = 49;
+  const rows = 41;
+  const rng = new Rng(seed);
+  const solid = new Array<boolean>(columns * rows).fill(false);
+  const fill = (c: number, r: number, wide: number, high: number): void => {
+    for (let y = r; y < r + high; y++) {
+      for (let x = c; x < c + wide; x++) solid[y * columns + x] = true;
+    }
+  };
+  fill(0, 0, columns, 1);
+  fill(0, rows - 1, columns, 1);
+  fill(0, 0, 1, rows);
+  fill(columns - 1, 0, 1, rows);
+  // Broken walls and pillars of whatever stood here before.
+  fill(9, 9, 7, 1);
+  fill(9, 9, 1, 6);
+  fill(33, 9, 7, 1);
+  fill(39, 9, 1, 6);
+  for (const [c, r] of [
+    [18, 14],
+    [30, 14],
+    [18, 26],
+    [30, 26],
+  ] as const)
+    fill(c, r, 1, 1);
+  const at = (c: number, r: number): Point => ({
+    x: (c + 0.5) * FLOOR_CELL,
+    y: (r + 0.5) * FLOOR_CELL,
+  });
+  const containers: Container[] = [
+    [10, 10],
+    [12, 10],
+    [38, 10],
+    [2, 30],
+    [46, 30],
+    [46, 32],
+  ].map(([c, r]) => ({ ...at(c!, r!), kind: rng.next() < 0.5 ? "barrel" : "crate" }));
+  return {
+    seed,
+    level: 0,
+    tile: FLOOR_CELL,
+    width: columns * FLOOR_CELL,
+    height: rows * FLOOR_CELL,
+    columns,
+    rows,
+    solid,
+    walls: solid.slice(),
+    doors: [],
+    containers,
+    traps: [],
+    spawn: at(24, 30),
+    exit: at(24, 12),
+    packs: [],
+  };
+}
+
+/** Level 0 is the surface, every other one a dungeon floor with stairs both ways. */
+export function generateFloor(seed: number, level = 1): Room {
+  if (level === 0) return generateSurface(seed);
   const rng = new Rng(seed);
   const walls = new Array<boolean>(COLUMNS * ROWS).fill(true);
   const carve = (c: number, r: number, wide: number, high: number, solid = false): void => {
@@ -247,7 +307,9 @@ export function generateFloor(seed: number): Room {
     doors,
     containers,
     traps,
+    level,
     spawn: centre(start),
+    up: centre(start),
     exit: centre(goal),
     packs,
   };

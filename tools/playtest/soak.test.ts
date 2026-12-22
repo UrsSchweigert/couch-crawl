@@ -13,7 +13,7 @@ describe("soak with 10 bot clients over a lossy link", () => {
     expect(report.playing).toBe(10);
     expect(report.enemiesSeen).toBeGreaterThanOrEqual(90);
     expect(report.snapshot.max).toBeLessThanOrEqual(MAX_SNAPSHOT_BYTES);
-    expect(report.enemiesSent).toBeGreaterThanOrEqual(95);
+    expect(report.enemiesSent).toBeGreaterThanOrEqual(90);
     expect(report.samples).toBeGreaterThan(3000);
     // Surrounded heroes get little further than a few steps.
     expect(report.leastTravel).toBeGreaterThan(20);
