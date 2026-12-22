@@ -1,3 +1,4 @@
+import { mailProgram } from "./invitations";
 import { startGameServer } from "./server";
 
 const server = await startGameServer({
@@ -10,5 +11,7 @@ const server = await startGameServer({
   devFloors: process.env.DEV_FLOORS === "1",
   // On a public server: the key decides instead of SESSION_PLAN.
   createKey: process.env.CREATE_KEY || undefined,
+  // Set on AWS only: anywhere else invitations are not sent.
+  ...(process.env.MAIL_SOCKET ? { invitations: mailProgram(process.env.MAIL_SOCKET) } : {}),
 });
 console.log(`game server listening on port ${server.port}`);

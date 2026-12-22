@@ -1,6 +1,7 @@
 /** The admin page: a placeholder sign-in, a new session, then its controls. */
 import { gameServer, isHosted, startUrl } from "./config";
 import { CreateError, createSession, type Owned } from "./create";
+import { mountInvitations, sendInvitations } from "./invitations";
 import { mountControls } from "./panel";
 
 const EMAIL_KEY = "cc.lead.email";
@@ -15,6 +16,7 @@ const controls = byId("controls");
 const keyField = byId("key-field");
 const keyInput = byId<HTMLInputElement>("key");
 const problem = byId("problem");
+const invitations = byId("invitations");
 
 function stored(): Owned | undefined {
   try {
@@ -41,6 +43,16 @@ function show(): void {
   create.textContent = owned ? "New session" : "Create session";
   if (owned && email !== null) {
     mountControls(controls, owned.code, owned.adminKey, inviteLink(owned.code));
+    invitations.hidden = false;
+    mountInvitations(invitations, (from, players) =>
+      sendInvitations({
+        server: gameServer().http,
+        code: owned.code,
+        key: isHosted() ? keyInput.value.trim() : undefined,
+        from,
+        players,
+      }),
+    );
   }
 }
 

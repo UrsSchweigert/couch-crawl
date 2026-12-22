@@ -6,6 +6,8 @@ Built (M1-07): a mobile web page with a placeholder sign-in, creating a session,
 
 The server gives the creator of a session an admin key and obeys only connections that show it. Real team lead accounts, payment and the Capacitor apps come later.
 
+"Invite by email" (`src/invitations.ts`, M2-07) sends the link to up to ten players through the server and shows what became of each mail. What is entered stays in the open page only. It needs the create key where there is one; a local server sends nothing and the page says so.
+
 ## Built for the web
 
 `VITE_SERVER_URL` (the game server, default port 8787 of the page's host) and `VITE_START_URL` (the function that starts it, default none) are read when the game and this page are built. With either set, this page asks for the create key, starts a stopped server and waits for it, and the invite link points at the site's root: the page is served under `/admin/` of the game's site (`infra/aws/publish.sh`). In the built site, open `/admin/`, with the slash.

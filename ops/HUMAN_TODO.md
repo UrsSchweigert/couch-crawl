@@ -27,6 +27,11 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] An AWS spend cap in `ops/SPEND.md` (and ideally an AWS budget alert). Sessions between real computers (M1 gate) and voice chat (M2) cannot be tested without it
 - [ ] Optional: a domain name
 
+## Needed for invitation mails (#52)
+
+- [ ] Read the text for AWS in `infra/aws/setup_mail.py` (`USE_CASE`), which speaks for you, and give the go-ahead to run that script once as admin
+- [ ] Answer AWS if they ask back about leaving the SES test mode; they write to the account's own address
+
 ## Needed once: frame rate on a weak laptop (M1-10a)
 
 - [ ] On a laptop with integrated graphics, such as a typical company laptop, open https://ursschweigert.github.io/couch-crawl/?stress in a full-screen window, wait 20 seconds and note the line "lighting ... frame ... ms". Press L and note it again. Write both lines and the laptop model in an issue labelled `answer`

@@ -121,6 +121,15 @@ Voice is separate from the game traffic, so a problem in one does not break the 
 6. If the team lead's tab or phone drops, the session goes on. Admin controls return when the team lead reconnects.
 7. The session ends when the team lead ends it or its time limit is reached; players get a warning 10 minutes before.
 
+## Invitation mails
+
+- **Path.** On the admin page the team lead enters their own name and up to ten lines of name and address. The page sends them to the game server, which passes them to a second program on the same machine; that one writes the mail and sends it through Amazon SES. The game server itself has no AWS credentials.
+- **Who may send.** Only somebody with the create key, for a session that exists. 30 mails for a session, 100 a day (UTC); mails that were not sent do not count.
+- **Content.** Fixed words, in text and HTML: what the game is, the link, a laptop with mouse and keyboard, and that the lead says when to join, because the server sleeps when idle. Of what was entered only the checked names appear in it, never in the subject.
+- **How long the link works.** A session that has invited is kept for 30 minutes with nobody in it instead of 10; the server on AWS stops after 30 minutes without players as well. So invitations go out shortly before playing.
+- **Privacy.** Names and addresses are used for the mail and forgotten: not stored, not logged, not repeated in errors. Only the number of mails of the day is kept. SES is told not to put addresses on its suppression list; it necessarily handles them for the delivery.
+- **Result.** The page shows for each address whether SES took the mail or refused it. A bounce later is not seen.
+
 ## Game simulation
 
 - **Fixed tick.** 60 updates per second on the game server; clients render with interpolation.

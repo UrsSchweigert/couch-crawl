@@ -4,21 +4,32 @@
  *
  *   POST /sessions            -> 201 {"code": "...", "adminKey": "..."}
  *                                header X-Create-Key: a team session (403 if the key is wrong)
+ *   POST /sessions/<code>/invitations   {"from", "players": [{"name", "address"}]}
+ *                                header X-Create-Key, needed wherever mail is really sent
+ *                                -> 200 {"results": ["sent", ...]}, 429 {"left": 0}
  *   GET  /health              -> 200 {"idleSeconds": 0, "players": 0}
  *   WS   /s/<code>?role=client
  *   WS   /s/<code>?role=admin    then the admin key as the first message
  */
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage } from "node:http";
+import { decodeInvitations } from "@couch-crawl/protocol";
 import { FINAL_FLOOR, PUZZLES, TICK_RATE, generateFloor } from "@couch-crawl/sim";
 import { WebSocketServer } from "ws";
-import type { Plan } from "./limits";
+import { noMail, type InvitationSender } from "./invitations";
+import {
+  CODE_ALPHABET,
+  CODE_LENGTH,
+  INVITED_SESSION_MS,
+  MAILS_PER_SESSION,
+  MAX_INVITATION_BYTES,
+  type Plan,
+} from "./limits";
+import { readBody } from "./readBody";
 import { Session } from "./session";
 import { SessionSockets } from "./socketServer";
 
-/** No 0/O or 1/I, so a code can be read out loud. */
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-export const CODE_LENGTH = 8;
+const invitationPath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})/invitations$`);
 const MAX_SESSIONS = 100;
 /** With a create key: how many sessions strangers without it can hold at once. */
 export const MAX_KEYLESS_SESSIONS = 3;
@@ -44,6 +55,8 @@ export interface GameServerOptions {
   createKey?: string;
   /** Whether `POST /sessions?floor=N&puzzle=N&day=2027-02-06` may choose where and when it starts. */
   devFloors?: boolean;
+  /** Sends the invitation mails; without it none are sent. */
+  invitations?: InvitationSender;
   /** Milliseconds, for the idle time in `/health`. */
   now?: () => number;
 }
@@ -71,6 +84,53 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       .filter((session) => session.plan !== "trial" || session.phase !== "lobby")
       .reduce((sum, session) => sum + session.players.size, 0);
   const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
+  const isCreateKey = (given: unknown): boolean =>
+    options.createKey !== undefined &&
+    timingSafeEqual(digest(String(given)), digest(options.createKey));
+  /** How many invitation mails each session has asked for. */
+  const invited = new Map<string, number>();
+
+  /** Nothing of the request may get into a log or an answer: it holds names and addresses. */
+  const invite = async (
+    code: string,
+    request: IncomingMessage,
+  ): Promise<{ status: number; body: unknown }> => {
+    // Without a key anybody could send, so then it has to be the sender that sends nothing.
+    const allowed =
+      options.createKey === undefined
+        ? options.invitations === undefined
+        : isCreateKey(request.headers["x-create-key"]);
+    if (!allowed) return { status: 403, body: {} };
+    if (!sessions.has(code)) return { status: 404, body: {} };
+    const text = await readBody(request, MAX_INVITATION_BYTES);
+    let asked: unknown;
+    try {
+      asked = JSON.parse(text ?? "");
+    } catch {
+      return { status: 400, body: {} };
+    }
+    const invitations = decodeInvitations(asked);
+    if (!invitations) return { status: 400, body: {} };
+    // Again: it may have closed while the request came in.
+    if (!sessions.has(code)) return { status: 404, body: {} };
+    const count = invitations.players.length;
+    const before = invited.get(code) ?? 0;
+    if (before + count > MAILS_PER_SESSION) {
+      return { status: 429, body: { left: MAILS_PER_SESSION - before, per: "session" } };
+    }
+    invited.set(code, before + count);
+    // The team is on its way, as after creating a session.
+    lastBusy = now();
+    const result = await (options.invitations ?? noMail).send(code, invitations);
+    // What was not sent does not count.
+    const unsent =
+      "left" in result
+        ? count
+        : result.results.filter((outcome) => outcome === "failed" || outcome === "off").length;
+    if (invited.has(code)) invited.set(code, invited.get(code)! - unsent);
+    if ("results" in result) return { status: 200, body: result };
+    return { status: 429, body: { left: result.left, per: "day" } };
+  };
 
   const createSession = (
     plan: Plan,
@@ -137,7 +197,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const isKeyless = Boolean(options.createKey) && given === undefined;
       if (options.createKey) {
         if (given === undefined) plan = "trial";
-        else if (timingSafeEqual(digest(String(given)), digest(options.createKey))) {
+        else if (isCreateKey(given)) {
           plan = "team";
           // The team is on its way: the server must not stop before it arrives.
           lastBusy = now();
@@ -153,6 +213,15 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const created = createSession(plan, floor, puzzle, day);
       if (isKeyless) keyless.add(created.code);
       json(201, created);
+    } else if (request.method === "POST" && invitationPath.test(request.url ?? "")) {
+      invite(invitationPath.exec(request.url ?? "")![1]!, request).then(
+        ({ status, body }) => json(status, body),
+        () => {
+          console.error("invitations: a request failed");
+          if (!response.headersSent) response.writeHead(500);
+          response.end();
+        },
+      );
     } else {
       response.writeHead(404).end();
     }
@@ -186,6 +255,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     sockets.delete(code);
     sessions.delete(code);
     keyless.delete(code);
+    invited.delete(code);
     emptySince.delete(code);
   };
 
@@ -214,7 +284,13 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       if (transport.peerCount > 0) continue;
       const since = emptySince.get(code);
       if (since === undefined) emptySince.set(code, time);
-      else if (time - since >= emptySessionMs) closeSession(code);
+      else {
+        // The invited have the link in a mail, which the lead cannot take back.
+        const kept = invited.has(code)
+          ? Math.max(emptySessionMs, INVITED_SESSION_MS)
+          : emptySessionMs;
+        if (time - since >= kept) closeSession(code);
+      }
     }
   }, 4);
   const pings = setInterval(() => {

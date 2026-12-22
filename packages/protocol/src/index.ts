@@ -9,6 +9,7 @@ export * from "./classes";
 export * from "./messages";
 export * from "./colors";
 export * from "./holidays";
+export * from "./invitations";
 export * from "./snapshot";
 export * from "./transport";
 export * from "./websocket";

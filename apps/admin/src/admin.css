@@ -43,3 +43,37 @@ form button {
   width: min(260px, 80%);
   margin: 0 auto 8px;
 }
+
+#invitations {
+  margin-top: 24px;
+}
+#invitations h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: var(--gold);
+}
+#invitations label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#invitations textarea {
+  padding: 10px;
+  color: var(--bone);
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  font: inherit;
+  resize: vertical;
+}
+#invitations textarea::placeholder {
+  color: var(--dim);
+}
+#invitations textarea:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+#invitations ul {
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}

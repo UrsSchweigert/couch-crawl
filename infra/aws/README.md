@@ -27,6 +27,7 @@ Known limit: an ECS service or load balancer can be told to use another project'
 | File | What it is |
 | --- | --- |
 | `setup_owner.py` | Once, from an admin session: network, buckets, certificate, CloudFront, DNS, roles |
+| `setup_mail.py` | Once, from an admin session: SES, its DNS records and permissions for the invitation mails |
 | `create.py` | As `crawl-agent`: security group, create key, log groups, start function, uploads, server |
 | `publish.sh` | Builds and uploads the site and the server program |
 | `start/index.mjs` | The start function |
@@ -47,7 +48,20 @@ python3 -I infra/aws/create.py --replace             # after a change to server/
 - At every boot the server tries two forbidden DNS changes and logs `dns guard: ... is refused`. A line with `DNS GUARD FAILED` means its permission is too wide. The batches cannot change anything either way.
 - `/admin/` is an S3 object with that name, because `crawl-agent` may not create a CloudFront function for index pages; `/admin` without the slash does not work.
 
-What `crawl-agent` cannot do, so it is not automated: anything in Route 53; the server's console output; SSM commands or sessions; CloudFront functions; reading or changing the `crawl-pass-*` role policies and the deploy role.
+What `crawl-agent` cannot do, so it is not automated: anything in Route 53; sending mail or changing SES; the server's console output; SSM commands or sessions; CloudFront functions; reading or changing the `crawl-pass-*` role policies and the deploy role.
+
+## Invitation mails (#52)
+
+```
+python3 -I infra/aws/setup_mail.py --check     # look only; crawl-agent sees the SES part of it
+python3 -I infra/aws/setup_mail.py             # once, as admin, on the owner's instruction
+```
+
+- `crawl-mail.service` sends, as a user of its own; the game server reaches it at `/run/crawl-mail/socket`. That way the game server still gets no AWS credentials. The mail program writes the words, the link and the sender itself and keeps the daily limit in `/var/lib/crawl-mail/count.json`.
+- `crawl-pass-game` gets a second inline policy, `crawl-mail`: `ses:SendEmail` as `invite@couchcrawl.derschweigert.de` only. Running `setup_owner.py` again leaves it alone. `crawl-agent` gets `crawl-operator-mail`, which only reads.
+- Until the setup has run, the page shows each mail as not sent. Until AWS has ended the SES test mode, only confirmed addresses and `success@simulator.amazonses.com` can receive mail. The test mode, its end and the sending quota count for the whole account in this region, other projects included.
+- The configuration set `crawl-invitations` switches the suppression list off, so that no address is kept (D17), and counts bounces and complaints. The sender has no mailbox: bounce notices and replies go nowhere.
+- The log group `/crawl/game` has lines starting with `mail:` with the kind of error, never with an address.
 
 ## Spend
 

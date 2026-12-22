@@ -31,13 +31,14 @@ for page in index.html gallery.html admin/index.html; do
   [ -f "$out/site/$page" ] || { echo "the build has no $page" >&2; exit 1; }
 done
 
-# The server as one file: nothing to install on the machine. esbuild comes with vite and tsx.
+# The server and the mail program as one file each: nothing to install on the machine. esbuild comes with vite and tsx.
 mkdir -p "$out/server"
-node_modules/.bin/esbuild services/game/src/main.ts --bundle --platform=node --format=esm \
-  --target=node22 --outfile="$out/server/server.mjs" \
+node_modules/.bin/esbuild server=services/game/src/main.ts mail=services/game/src/mailMain.ts \
+  --bundle --platform=node --format=esm --target=node22 \
+  --outdir="$out/server" --out-extension:.js=.mjs \
   --external:bufferutil --external:utf-8-validate \
   "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
-cp infra/aws/server/{setup.sh,Caddyfile,crawl-game.service,caddy.service} "$out/server/"
+cp infra/aws/server/{setup.sh,Caddyfile,crawl-game.service,crawl-mail.service,caddy.service} "$out/server/"
 COPYFILE_DISABLE=1 tar -czf "$out/server.tar.gz" -C "$out/server" .
 
 [ "${1:-}" = --build-only ] && exit 0

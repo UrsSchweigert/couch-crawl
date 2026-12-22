@@ -8,7 +8,7 @@ The agent must stay inside these caps and record every paid batch. Caps are set 
 | --- | --- | --- |
 | PixelLab | The smallest paid subscription, and nothing beyond what it includes (owner, 2026-12-21) | No top-ups and no upgrade without the owner. The plan's price and included credits are not recorded yet: the agent could not reach pixellab.ai on 2026-12-21. Read the current plan and credit balance before the first batch, record them here, and estimate cost before every batch |
 | fal.ai | 20 EUR per calendar month | Images, sound effects, music and speech (use widened on 2026-12-21 with D18; the amount is unchanged) |
-| AWS | 10 EUR per calendar month, budget alert at 5 EUR (owner, 2026-12-22) | Only what `infra/aws/PLAN-M1.md` names |
+| AWS | 10 EUR per calendar month, budget alert at 5 EUR (owner, 2026-12-22) | What `infra/aws/PLAN-M1.md` names, and invitation mails through SES at about 0.10 USD per 1,000 (owner, 2026-12-22; at most 100 a day) |
 | AWS render server | 5 EUR per calendar month, on top (owner, 2026-12-22) | Spot c7i only, exists while rendering (`infra/aws/render.py`); graphics servers are at quota 0 |
 | Anything else paid | 0 EUR | Open a `needs-human` issue |
 

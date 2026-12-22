@@ -9,6 +9,8 @@ npm run dev -w @couch-crawl/game-server
 
 - `POST /sessions` creates a session and returns `{"code", "adminKey"}`.
 - `CREATE_KEY` set: a `POST /sessions` with the header `X-Create-Key` gets a team session (403 if the key is wrong), one without it a trial, of which only 3 exist at once. Unset: `SESSION_PLAN` decides.
+- `POST /sessions/<code>/invitations` with `{"from", "players": [{"name", "address"}]}` and the header `X-Create-Key` sends invitation mails and answers `{"results"}`, one of `sent`, `refused`, `failed`, `unsure`, `off` for each player, or 429 when a limit is reached. Without `MAIL_SOCKET`, so also locally, nothing is sent and every result is `off`.
+- `src/mailMain.ts` is the program behind `MAIL_SOCKET` that sends through SES. It runs only on AWS. Neither may log a name or an address.
 - `GET /health` returns `{"idleSeconds", "players"}`. `idleSeconds` counts since a player was last connected, a team session was created or the server started (players waiting in a trial that never started do not count); the server on AWS stops at 30 minutes (`infra/aws`).
 - `ws://host:8787/s/<code>?role=client` joins it. Text frames are reliable messages, binary frames are input packets.
 - `GAME_PORT` and `HOST` change where it listens (default `127.0.0.1:8787`).

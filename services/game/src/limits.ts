@@ -9,3 +9,17 @@ export const CHAT_BURST = 5;
 export const CHAT_REFILL_MS = 2000;
 /** How long before the end everybody is warned. */
 export const WARNING_SECONDS = 10 * 60;
+/** Session codes: no 0/O or 1/I, so a code can be read out loud. */
+export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const CODE_LENGTH = 8;
+export const CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
+/** Invitation mails: a full team three times over for a session, and all sessions of a day (UTC). */
+export const MAILS_PER_SESSION = 30;
+export const MAILS_PER_DAY = 100;
+/** A session is kept this long with nobody in it once it has invited, as long as the server on AWS. */
+export const INVITED_SESSION_MS = 30 * 60 * 1000;
+/** The mail program starts no new mail after this long, and the game server waits a little longer. */
+export const SENDING_MS = 25_000;
+export const MAIL_ANSWER_MS = 40_000;
+/** Ten of the longest names and addresses fit. */
+export const MAX_INVITATION_BYTES = 16 * 1024;

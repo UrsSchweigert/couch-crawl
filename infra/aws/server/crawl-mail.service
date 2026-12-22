@@ -1,0 +1,30 @@
+[Unit]
+Description=Couch Crawl invitation mails
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+# A user of its own, so that the game server gets neither its credentials nor its count of mails.
+# The group lets the game server open the socket.
+User=crawl-mail
+Group=crawl
+RuntimeDirectory=crawl-mail
+RuntimeDirectoryMode=0750
+StateDirectory=crawl-mail
+StateDirectoryMode=0700
+UMask=0007
+Environment=NODE_ENV=production MAIL_SOCKET=/run/crawl-mail/socket MAIL_COUNT_FILE=/var/lib/crawl-mail/count.json
+Environment=SITE_URL=https://couchcrawl.derschweigert.de/ MAIL_REGION=eu-central-1 MAIL_CONFIGURATION_SET=crawl-invitations
+Environment="MAIL_FROM=Couch Crawl <invite@couchcrawl.derschweigert.de>"
+ExecStart=/usr/bin/env node-22 /opt/crawl/current/mail.mjs
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# No memory dumps: they could hold names and addresses.
+LimitCORE=0
+StandardOutput=append:/var/log/crawl/game.log
+StandardError=append:/var/log/crawl/game.log

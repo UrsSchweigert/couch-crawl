@@ -21,10 +21,13 @@ fi
 ln -sfn "$caddy" /usr/local/bin/caddy
 
 id crawl >/dev/null 2>&1 || useradd --system --no-create-home --shell /sbin/nologin crawl
+id crawl-mail >/dev/null 2>&1 ||
+  useradd --system --no-create-home --shell /sbin/nologin --gid crawl crawl-mail ||
+  echo "no user for the mail program"
 id caddy >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/caddy --shell /sbin/nologin caddy
 install -d /etc/caddy
 install -m 644 "$here/Caddyfile" /etc/caddy/Caddyfile
-install -m 644 "$here/crawl-game.service" "$here/caddy.service" /etc/systemd/system/
+install -m 644 "$here"/{crawl-game,crawl-mail,caddy}.service /etc/systemd/system/
 
 # The create key. Kept readable by root only; systemd hands it to the server.
 (umask 077 && aws s3 cp "s3://$BUCKET/secrets/server.env" /etc/crawl/server.env) ||
@@ -60,4 +63,6 @@ refused "another type" "$(record CREATE "$game" TXT '\"guard\"')"
 
 systemctl daemon-reload
 systemctl restart crawl-game caddy
+# Last: the game runs without it.
+systemctl restart crawl-mail || echo "the mail program did not start"
 echo "started"

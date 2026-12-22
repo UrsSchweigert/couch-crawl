@@ -46,3 +46,5 @@ Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprite
 **Deployed to AWS (2026-12-22):** https://couchcrawl.derschweigert.de/ (admin under /admin/), server at game.couchcrawl.derschweigert.de. Redeploy with `python3 -I infra/aws/create.py` (profile crawl-agent); the server takes a new program at its next start. The "Deploy to AWS" workflow has no secrets or variables set yet. Open: the M1 gate (the owner plays), the final balance pass, floor secrets (#43, parked).
 
 **Text chat (#45, 2026-12-22):** in the right column, or behind a button in small windows; `docs/03-system-design.md`. Not deployed: the server and both pages on AWS are still at protocol 21 and must go up together.
+
+**Invitation mails (#52, 2026-12-22):** built and tested with a faked sender; nothing has been sent yet and #52 stays open. Not deployed. Waits for the owner's go-ahead to run `infra/aws/setup_mail.py`, then for AWS to end the SES test mode (`ops/HUMAN_TODO.md`).
