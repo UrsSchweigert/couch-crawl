@@ -26,7 +26,7 @@ import {
   newEnemy,
 } from "./anim";
 import { BOSS_LOOKS, bossPose } from "./bossArt";
-import { ATLAS, FIEND_GLOW, SPRITE_SCALE, loadPage } from "./art";
+import { ATLAS, FIEND_GLOW, fit, loadPage } from "./art";
 import type { Scenery } from "./scenery";
 import { toScreen } from "./view";
 
@@ -326,11 +326,9 @@ export class EnemyRenderer {
     const faded = enemy.state === EnemyState.Spawning;
     // The last frames of dying fade away.
     const gone = enemy.state === EnemyState.Dying && pose.index === 3;
-    image
-      .setTexture(own ? own.page : ATLAS, frame)
+    fit(image.setTexture(own ? own.page : ATLAS, frame), size)
       .setPosition(feet.x, feet.y - slide.hop)
       .setRotation(slide.tilt)
-      .setScale(SPRITE_SCALE * size)
       .setDepth(depth)
       // Without WebGL there is no tint: a hit blinks instead.
       .setAlpha(faded ? 0.45 : gone ? 0.5 : flash && !this.scenery.possible ? 0.5 : 1)

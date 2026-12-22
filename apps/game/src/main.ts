@@ -47,8 +47,8 @@ import {
   type Room,
   type World,
 } from "@couch-crawl/sim";
-import { type HeroMemory, facing, frameName, heroPose, newHero, voiceOf } from "./anim";
-import { HERO_GLOW, heroArt, preloadArt } from "./art";
+import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voiceOf } from "./anim";
+import { HERO_GLOW, fit, heroArt, preloadArt } from "./art";
 import { RARITY_COLORS, gearCard, gearLine } from "./gearText";
 import { GuideView } from "./guideView";
 import { HeroPanel } from "./heroPanel";
@@ -278,11 +278,12 @@ class GameScene extends Phaser.Scene {
     this.marks = read(browser, MARKS_STORE) === "1";
     this.enemies.setMarks(this.marks);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
-      const frame = "warrior_idle_0_00";
-      this.bodies.push(this.scenery.figure(frame, HERO_GLOW, 0.6).setVisible(false));
+      const { figure, page } = heroArt(this, HeroClass.Warrior);
+      const frame = `${figure}_idle_0_00`;
+      this.bodies.push(this.scenery.figure(frame, HERO_GLOW, 0.6, page).setVisible(false));
       const color = colorOf(slot);
       this.cloths.push(
-        this.scenery.cloth(`${frame}_c`, HERO_GLOW).setTint(color).setVisible(false),
+        this.scenery.cloth(`${frame}_c`, HERO_GLOW, page).setTint(color).setVisible(false),
       );
       this.aims.push(this.add.graphics());
     }
@@ -1335,23 +1336,24 @@ class GameScene extends Phaser.Scene {
     const moved = toScreen(hero.x - memory.x, hero.y - memory.y);
     const heading = moved.x || moved.y ? facing(moved.x, moved.y) : undefined;
     const aimed = facing(look.x, look.y);
-    const { figure, page } = heroArt(this, hero.heroClass);
-    const pose = heroPose(memory, { ...hero, aim: aimed, heading }, time, figure);
+    const { figure, page, canvas } = heroArt(this, hero.heroClass);
+    const seen = { ...hero, aim: aimed, heading };
+    const pose = heroPose(memory, seen, time, figure, heroStride(canvas));
     const frame = frameName(figure, pose);
     const alpha = hero.hidden ? HIDDEN_ALPHA : 1;
-    body
-      .setTexture(page, frame)
+    fit(body.setTexture(page, frame))
       .setPosition(feet.x, feet.y)
       .setDepth(depth)
       .setAlpha(alpha)
       .setVisible(true);
-    this.cloths[hero.slot]
-      ?.setTexture(page, `${frame}_c`)
-      .setPosition(feet.x, feet.y)
-      .setAlpha(alpha)
-      .setDepth(depth + 0.0001)
-      // Without WebGL there is no tint, and untinted cloth would make all heroes alike.
-      .setVisible(this.scenery.possible);
+    const cloth = this.cloths[hero.slot];
+    if (cloth)
+      fit(cloth.setTexture(page, `${frame}_c`))
+        .setPosition(feet.x, feet.y)
+        .setAlpha(alpha)
+        .setDepth(depth + 0.0001)
+        // Without WebGL there is no tint, and untinted cloth would make all heroes alike.
+        .setVisible(this.scenery.possible);
     const reach = HERO_RADIUS * 2.5;
     const tip = toScreen(hero.aimX * reach, hero.aimY * reach);
     const aim = { x: feet.x + tip.x, y: feet.y + tip.y };

@@ -50,6 +50,11 @@ const STRIDE: Record<Figure, number> = {
   puffcap: 32,
   boulderback: 48,
 };
+/**
+ * The same for a hero: those on the large canvas (640 pixels) take shorter steps, which suit the
+ * walking speed.
+ */
+export const heroStride = (canvas: number): number => (canvas > 320 ? 45 : STRIDE.warrior);
 /** Longer jumps are a respawn or a new floor, not steps. */
 const JUMP = 60;
 /** Without a step for this long a figure stands: snapshots can repeat a position. */
@@ -70,7 +75,7 @@ export function newSteps(x: number, y: number): Steps {
 /** Takes in a new position. The frame of the walk, or undefined when standing. */
 export function walk(
   steps: Steps,
-  figure: Figure,
+  stride: number,
   x: number,
   y: number,
   now: number,
@@ -83,7 +88,7 @@ export function walk(
     steps.movedAt = now;
   }
   if (now - steps.movedAt > STILL_MS) return undefined;
-  return Math.floor((steps.walked / STRIDE[figure]) * 8) % 8;
+  return Math.floor((steps.walked / stride) * 8) % 8;
 }
 
 /**
@@ -153,8 +158,9 @@ export function heroPose(
   hero: HeroNow,
   now: number,
   figure: "warrior" | "cleric" | "ranger" = "warrior",
+  stride = STRIDE[figure],
 ): Pose {
-  const step = walk(memory, figure, hero.x, hero.y, now);
+  const step = walk(memory, stride, hero.x, hero.y, now);
   if (!QUIET.includes(hero.action) && hero.action !== memory.action) {
     memory.struckAt = now;
   }
@@ -229,7 +235,7 @@ export function enemyPose(
   now: number,
 ): Pose {
   const figure = fiend(enemy.type) ?? "mudling";
-  const step = walk(memory, figure, enemy.x, enemy.y, now);
+  const step = walk(memory, STRIDE[figure], enemy.x, enemy.y, now);
   const windup = ENEMY_KINDS[enemy.type as 1 | 2 | 3]?.windup ?? SHOT_FUSE;
   if (enemy.state !== memory.state) {
     if (enemy.state === EnemyState.Recover) {

@@ -15,9 +15,18 @@ import {
   facing,
   frameName,
   heroPose,
+  heroStride,
   newEnemy,
   newHero,
 } from "../src/anim";
+import { atlasPages } from "../src/pages";
+
+describe("the pages of the atlas", () => {
+  it("are all loaded at the start, but those of a place", () => {
+    const files = ["moss.json", "warrior.json", "heroes.json", "atlas.webp", "atlas.json"];
+    expect(atlasPages(files)).toEqual(["atlas", "heroes", "warrior"]);
+  });
+});
 
 describe("sprite directions", () => {
   it("face the way somebody aims on screen", () => {
@@ -56,6 +65,16 @@ describe("the Warrior's picture", () => {
       frames.add(heroPose(memory, { ...still, x: i * 3, y: 0, heading: 1 }, i * 16).index);
     }
     expect(frames.size).toBe(CLIPS.warrior.run);
+  });
+
+  it("takes shorter steps when rendered on the large canvas", () => {
+    expect([heroStride(320), heroStride(640)]).toEqual([60, 45]);
+    const walked = (canvas: number): number => {
+      const memory = newHero(0, 0);
+      const hero = { ...still, x: 30, y: 0 };
+      return heroPose(memory, hero, 16, "ranger", heroStride(canvas)).index;
+    };
+    expect([walked(320), walked(640)]).toEqual([4, 5]);
   });
 
   it("pulls back for a blink, strikes, and ends a Swing before the next one", () => {

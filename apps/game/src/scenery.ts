@@ -571,8 +571,8 @@ export class Scenery {
   }
 
   /** A figure that is lit like the room, never darker than `glow`, on a soft shadow. */
-  figure(frame: string, glow: number, wide: number): Phaser.GameObjects.Image {
-    const image = sprite(this.scene, frame).setLighting(this.lit).setTint2(glow);
+  figure(frame: string, glow: number, wide: number, page?: string): Phaser.GameObjects.Image {
+    const image = sprite(this.scene, frame, 0, 0, page).setLighting(this.lit).setTint2(glow);
     const shadow = sprite(this.scene, this.shadeFrame())
       .setDepth(SHADE_DEPTH)
       .setLighting(this.lit);
@@ -587,8 +587,8 @@ export class Scenery {
   }
 
   /** A second picture over a figure, tinted by the caller. */
-  cloth(frame: string, glow: number): Phaser.GameObjects.Image {
-    const image = sprite(this.scene, frame).setLighting(this.lit).setTint2(glow);
+  cloth(frame: string, glow: number, page: string): Phaser.GameObjects.Image {
+    const image = sprite(this.scene, frame, 0, 0, page).setLighting(this.lit).setTint2(glow);
     this.cloths.push(image);
     return image;
   }
