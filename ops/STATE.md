@@ -50,3 +50,5 @@ Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprite
 **Onboarding and story (#50, 2026-12-22):** story captions, a guided first minute, two tips, and late joiners the party need not wait for (`docs/specs/onboarding.md`). Not deployed. Needs people: whether it takes under a minute and is clear to non-gamers.
 
 **Invitation mails (#52, 2026-12-22):** built and tested with a faked sender; nothing has been sent yet and #52 stays open. Not deployed. Waits for the owner's go-ahead to run `infra/aws/setup_mail.py`, then for AWS to end the SES test mode (`ops/HUMAN_TODO.md`).
+
+**Invitation mails live (2026-12-22):** SES domain and DNS set up with `infra/aws/setup_mail.py` (root, once, owner approved); the account could already send to anybody. A test mail to the SES simulator was accepted by the live server. Not yet seen in a real mailbox.
