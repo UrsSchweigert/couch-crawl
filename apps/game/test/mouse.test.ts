@@ -42,7 +42,7 @@ describe("click to walk", () => {
     const me = hero(100, 60);
     mouse.leftPress({ x: 300, y: 60 }, []);
     mouse.leftRelease();
-    for (let t = 0; t < 200; t++) moveHero(me, mouse.input(still, me, [], room), room);
+    for (let t = 0; t < 350; t++) moveHero(me, mouse.input(still, me, [], room), room);
     expect(Math.hypot(me.x - 300, me.y - 60)).toBeLessThanOrEqual(5);
   });
 

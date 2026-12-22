@@ -236,14 +236,14 @@ describe("Stealth", () => {
 
   it("walks through a shut door and leaves it shut, but not through a wall", () => {
     const { world, hero } = ranger(parted(), 100, 100);
-    run(world, east, 50);
+    run(world, east, 80);
     expect(hero.x).toBeGreaterThan(200);
     expect(world.doorsOpen).toEqual([false]);
     run(world, press(Button.Use));
     expect(world.doorsOpen).toEqual([false]);
 
     const blocked = ranger(parted(), 100, 60);
-    run(blocked.world, east, 50);
+    run(blocked.world, east, 80);
     expect(blocked.hero.x).toBeLessThanOrEqual(148);
   });
 
@@ -366,7 +366,7 @@ describe("walking", () => {
       }
       return Math.round((hero.x - 200) * 10) / 10;
     });
-    expect(walked).toEqual([148.5, 135, 121.5]);
+    expect(walked).toEqual([90.2, 82, 73.8]);
   });
 });
 

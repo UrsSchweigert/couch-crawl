@@ -36,3 +36,5 @@ Since then, on the owner's wishes: floor 0 and stairs, floors four times as big 
 **The game loop (2026-12-22, committed locally, not pushed):** nine floors in three places, a camp with three boons on every new floor, gear in three slots, bosses on floors 3, 6 and 9, and the Lantern King on floor 10 with one of five puzzles and the team lead's reward (`docs/specs/run.md`), protocol 20. Try it on the dev server with `?floor=1` to `10`, `&puzzle=1` to `5`, `&class=ranger`, `&reward=...`. The Mossworks and the Icehouse have their own fiends, props, light and traps; the first cut is complete. Bots clear floors 1, 5 and 9 with six; whole runs and other party sizes are not measured, and nobody has played it.
 
 Built and pushed. `npm run e2e` (10 players and the lead) passed locally on the finished build. Left: the owner plays it and says whether it is ready. Open within M1: fog, plants and critters (#20), and the licence check for the combat sound clips before selling (ops/HUMAN_TODO.md).
+
+For the final balance pass (owner, 2026-12-22): floor 1 feels empty.

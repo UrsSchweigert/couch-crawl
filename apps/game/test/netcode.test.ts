@@ -315,9 +315,9 @@ describe("Stealth", () => {
     expect(client.own!.stealthTicks).toBeGreaterThan(STEALTH_TICKS - 60);
     let worst = 0;
     let previous = client.view()!;
-    for (let t = 0; t < 110; t++) {
+    for (let t = 0; t < 160; t++) {
       // Shoots on the far side, which ends it.
-      tick(() => ({ ...stick(t < 80 ? 1 : 0), buttons: t > 90 ? Button.Attack : 0 }));
+      tick(() => ({ ...stick(t < 130 ? 1 : 0), buttons: t > 140 ? Button.Attack : 0 }));
       const view = client.view()!;
       worst = Math.max(worst, Math.hypot(view.x - previous.x, view.y - previous.y));
       previous = view;

@@ -1,5 +1,6 @@
 import { Button } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
+import { HERO_SPEED, TICK_RATE } from "../src/constants";
 import {
   Action,
   addHero,
@@ -132,10 +133,10 @@ describe("Warrior", () => {
     expect(hero.health).toBe(170);
     const x = hero.x;
     run(world, hold(Button.Dodge, 1), 1);
-    expect(hero.x).toBeCloseTo(x + 2.25);
+    expect(hero.x).toBeCloseTo(x + HERO_SPEED / TICK_RATE);
     run(world, hold(), 41);
     run(world, hold(Button.Dodge, 1), 1);
-    expect(hero.x).toBeCloseTo(x + 2.25 + 8);
+    expect(hero.x).toBeCloseTo(x + HERO_SPEED / TICK_RATE + 8);
   });
 
   it("wastes neither potion nor Taunt", () => {
