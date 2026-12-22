@@ -41,7 +41,8 @@ function jobs(): Job[] {
         file: `sounds/${clip.name}-${v}.mp3`,
         model: sounds.model,
         input: {
-          text: `${clip.prompt} ${sounds.style}`,
+          // A clip may bring its own style: the shared one is written for the fiends.
+          text: `${clip.prompt} ${"style" in clip ? clip.style : sounds.style}`,
           duration_seconds: clip.seconds,
           prompt_influence: sounds.promptInfluence,
           output_format: sounds.outputFormat,

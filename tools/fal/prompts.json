@@ -86,6 +86,12 @@
         "name": "boulderback-death",
         "seconds": 1.4,
         "prompt": "Big rock-backed beast slumps down: a low tired groan, a heavy thud and pebbles settling."
+      },
+      {
+        "name": "taunt",
+        "seconds": 1.2,
+        "style": "Stylised heroic fantasy game, one single voice, starts at once, dry close-up, no reverb, no music, no words, no gore.",
+        "prompt": "An angry adult warrior lets out a loud furious battle scream to provoke enemies."
       }
     ]
   },
