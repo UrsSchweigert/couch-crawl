@@ -20,9 +20,9 @@ const DOOR_WIDTH = 2;
 const DOOR_FROM = 1;
 const TRAP_CHANCE = 0.5;
 const DOOR_CHANCE = 0.65;
-const MAX_PACKS = 50;
+const MAX_PACKS = 30;
 /** So many of the packs off the way to the exit are led by an elite. */
-export const ELITE_PACKS = 6;
+export const ELITE_PACKS = 4;
 
 const COLUMNS = SECTIONS_ACROSS * SECTION + 1;
 const ROWS = SECTIONS_DOWN * SECTION + 1;

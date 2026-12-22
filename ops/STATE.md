@@ -31,6 +31,6 @@ Voice chat, accounts, payment, the living details of the crypt (fog, plants, cri
 
 Before anything is uploaded to AWS: what is on main, plus animated Warrior and enemies (M1-16), sound in the game (M1-17), a relaxed default difficulty for beginners, ability graphics and particle effects for heroes and fiends, and a full run with 10 tabs on the owner's computer. The Ranger and voice chat come with M2.
 
-Since then, on the owner's wishes: floor 0 and stairs, floors four times as big with a shared explored-only minimap, Taunt instead of Pep Talk, elite fiends, new sword swing, fal.ai fiend sounds, icons and music, attack warnings off by default. A full clear now takes bots 5 to 8 minutes; not rebalanced.
+Since then, on the owner's wishes: floor 0 and stairs, floors four times as big with a shared explored-only minimap, Taunt instead of Pep Talk, elite fiends, new sword swing, fal.ai fiend sounds, icons and music, attack warnings off by default. Rebalanced to 30 packs a floor: a full clear takes bots 4 to 5 minutes in a group, 6 to 8 alone (seeds 1 to 3).
 
 Built and pushed. `npm run e2e` (10 players and the lead) passed locally on the finished build. Left: the owner plays it and says whether it is ready. Open within M1: fog, plants and critters (#20), and the licence check for the combat sound clips before selling (ops/HUMAN_TODO.md).
