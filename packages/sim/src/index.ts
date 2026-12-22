@@ -1,6 +1,8 @@
 export { AIM_ASSIST_HALF_ANGLE, AIM_ASSIST_RANGE, assistAim, type Target } from "./aim";
 export { Rng } from "./rng";
 export {
+  CLEARED_TICKS,
+  EXIT_RADIUS,
   ARENA_HEIGHT,
   ARENA_WIDTH,
   DODGE_COOLDOWN,
@@ -12,8 +14,17 @@ export {
   TICK_RATE,
   TICK_SECONDS,
 } from "./constants";
-export { Action, GRIT_MAX, SKILLS, SWING, damageHero, type ActionValue } from "./warrior";
 export {
+  Action,
+  EARLY_PRESS_TICKS,
+  GRIT_MAX,
+  SKILLS,
+  SWING,
+  damageHero,
+  type ActionValue,
+} from "./warrior";
+export {
+  ARENA,
   addHero,
   createWorld,
   hashWorld,
@@ -40,7 +51,7 @@ export {
   SHOT_RADIUS,
   SWARM_PACK,
   HEAVY_PACK,
-  WAVE_DELAY_TICKS,
+  PACK_TRIGGER_RANGE,
   addEnemy,
   dummyEnemy,
   type Enemy,
@@ -48,3 +59,18 @@ export {
   type EnemyTypeValue,
   type Shot,
 } from "./enemies";
+export {
+  FIRST_ROOM,
+  TILE_SIZE,
+  collide,
+  distanceMap,
+  isSolidAt,
+  isSolidTile,
+  lineOfSight,
+  nextStep,
+  openRoom,
+  parseRoom,
+  type PackSpot,
+  type Point,
+  type Room,
+} from "./room";

@@ -4,7 +4,6 @@ import {
   EnemyState,
   HEAVY_PACK,
   SWARM_PACK,
-  WAVE_DELAY_TICKS,
   addEnemy,
   addHero,
   createWorld,
@@ -13,6 +12,8 @@ import {
   type Enemy,
   type HeroInput,
   type World,
+  ARENA,
+  type Room,
 } from "../src/index";
 
 const still: HeroInput = { stickX: 0, stickY: 0, buttons: 0, aimX: 1, aimY: 0 };
@@ -160,13 +161,21 @@ describe("crowds", () => {
   });
 });
 
-describe("waves", () => {
+/** The open arena with a swarm spot and a heavy spot, both in reach of its middle. */
+const PACKS: Room = {
+  ...ARENA,
+  packs: [
+    { x: 160, y: 110, kind: "swarm" },
+    { x: 800, y: 430, kind: "heavy" },
+  ],
+};
+
+describe("packs", () => {
   it("sizes and toughens packs by the living heroes near them", () => {
     for (let n = 1; n <= MAX_PLAYERS; n++) {
       const { world } = setup(Array.from({ length: n }, () => [480, 270]));
-      world.waves = true;
-      run(world, WAVE_DELAY_TICKS - 1);
-      expect(world.enemies).toHaveLength(0);
+      world.room = PACKS;
+      world.spawnPacks = true;
       run(world, 1);
       const count = (type: number): number => world.enemies.filter((e) => e.type === type).length;
       expect([count(1), count(2), count(3)]).toEqual([
@@ -200,10 +209,18 @@ describe("separate packs", () => {
     // Nine heroes by the left edge, one far right: only some are near each anchor.
     const { world } = setup([
       ...Array.from({ length: 9 }, (): [number, number] => [20, 270]),
-      [940, 270],
+      [900, 270],
     ]);
-    world.waves = true;
-    run(world, WAVE_DELAY_TICKS);
+    world.room = {
+      ...ARENA,
+      width: 1400,
+      packs: [
+        { x: 160, y: 270, kind: "swarm" },
+        { x: 640, y: 270, kind: "swarm" },
+      ],
+    };
+    world.spawnPacks = true;
+    run(world, 1);
     const health = new Set(world.enemies.filter((e) => e.type === 1).map((e) => e.maxHealth));
     expect(health.size).toBe(2);
   });

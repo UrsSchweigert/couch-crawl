@@ -60,8 +60,10 @@ The game borrows genre mechanics only. Names, art, story, item names and UI must
 
 ## Controls
 
-- **Simple scheme (default).** Keyboard only, for laptops with a trackpad: WASD or arrow keys move, Space attacks, keys 1 to 3 fire skills, Shift dodges, Q drinks a potion. Attacks and skills aim at the nearest enemy in the facing direction.
-- **Mouse scheme (optional).** WASD moves, the mouse aims, left click attacks.
+Keyboard and mouse work side by side; there is no mode to switch.
+
+- **Mouse.** Click the ground to walk there (hold to steer), click an enemy to walk up and attack it until it falls, right click (two fingers on a trackpad) to use a skill at the pointer. The right button uses the skill last used from the keys.
+- **Keyboard.** WASD or arrow keys move, Space attacks, keys 1 to 3 fire skills, Shift dodges, Q drinks a potion. Attacks and skills aim at the nearest enemy in the facing direction, or at the pointer while the mouse is in use.
 - **First minute.** A short guided start teaches moving, attacking and reviving while the lobby fills.
 - **Accessibility.** Rebindable keys, hold-to-attack toggle, colour-blind safe player colours.
 - **Gamepads** are not planned for 1.0.

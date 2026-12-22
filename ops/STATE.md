@@ -3,8 +3,8 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** M1-09 first three enemies and waves (#13)
-- **Next task:** M1-10 one hand-built room (#14), then M1-10a lighting spike (#38)
+- **Last completed task:** M1-10 room (#14), M1-10a lighting spike (#38), M1-10b mouse controls (#39)
+- **Next task:** M1-11 HUD in the game window (#15)
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
 - **Blockers:** none for M1 until the AWS spend cap (M1-18 and the human gate)
 
@@ -25,4 +25,4 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 
 ## What does not exist yet
 
-Admin page, voice chat, accounts, payment, combat, enemies, rooms, art, sound, anything on AWS, anything native.
+Voice chat, accounts, payment, revive and run end (M1-12), sound, the art pipeline (the sprites in `apps/game/public/assets/spike/` are placeholders), anything on AWS, anything native.

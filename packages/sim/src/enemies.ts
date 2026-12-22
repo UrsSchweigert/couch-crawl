@@ -1,9 +1,18 @@
 /**
- * The first three enemy types, their spore shots and the waves. Numbers and rules are in
+ * The first three enemy types, their spore shots and the packs. Numbers and rules are in
  * docs/specs/enemies.md.
  */
 import { MAX_PLAYERS } from "@couch-crawl/protocol";
-import { ARENA_HEIGHT, ARENA_WIDTH, HERO_RADIUS } from "./constants";
+import { HERO_RADIUS } from "./constants";
+import {
+  collide,
+  distanceMap,
+  isSolidAt,
+  lineOfSight,
+  nextStep,
+  type PackSpot,
+  type Point,
+} from "./room";
 import { damageHero } from "./warrior";
 import type { Hero, World } from "./world";
 
@@ -107,7 +116,8 @@ export const CHARGE_STEP = 8;
 export const CHARGE_HIT_DISTANCE = 32;
 export const MAX_ENEMIES = 100;
 export const MAX_SHOTS = 8;
-export const WAVE_DELAY_TICKS = 180;
+/** A pack appears when a living hero comes this close to its spot. */
+export const PACK_TRIGGER_RANGE = 360;
 export const MAX_ATTACKERS = 3;
 const PUFF_RETREAT_AT = 110;
 const PUFF_RETREAT_SPEED = 0.75;
@@ -143,13 +153,6 @@ export const HEAVY_PACK = [
   [10, 3],
   [11, 4],
 ] as const;
-const ANCHORS = [
-  { x: 140, y: 110 },
-  { x: 820, y: 110 },
-  { x: 140, y: 430 },
-  { x: 820, y: 430 },
-] as const;
-
 /** A target without behaviour, for tests of what heroes do. */
 export function dummyEnemy(id: number, x: number, y: number, health = 36, radius = 12): Enemy {
   return {
@@ -186,14 +189,9 @@ export function addEnemy(
   if (world.enemies.length >= MAX_ENEMIES) return undefined;
   const kind = ENEMY_KINDS[type];
   const health = Math.round((kind.health * healthPercent) / 100);
+  const at = collide(world.room, x, y, kind.radius);
   const enemy: Enemy = {
-    ...dummyEnemy(
-      nextId(world),
-      clamp(x, kind.radius, ARENA_WIDTH),
-      clamp(y, kind.radius, ARENA_HEIGHT),
-      health,
-      kind.radius,
-    ),
+    ...dummyEnemy(nextId(world), at.x, at.y, health, kind.radius),
     type,
     state: EnemyState.Spawning,
     stateTicks: SPAWN_TICKS,
@@ -208,7 +206,7 @@ export function interrupt(enemy: Enemy): void {
   enter(enemy, EnemyState.Recover, INTERRUPT_TICKS);
 }
 
-/** Shots, enemies in array order, separation, removal and the spawner: one tick. */
+/** Shots, enemies in array order, separation, removal and new packs: one tick. */
 export function stepEnemies(world: World): void {
   stepShots(world);
   const attackers = new Array<number>(MAX_PLAYERS).fill(0);
@@ -217,12 +215,14 @@ export function stepEnemies(world: World): void {
       if (enemy.targetSlot >= 0) attackers[enemy.targetSlot]!++;
     }
   }
-  for (const enemy of world.enemies) stepEnemy(world, enemy, attackers);
+  // Ways around walls, one per target tile and tick.
+  const ways = new Map<number, Int32Array>();
+  for (const enemy of world.enemies) stepEnemy(world, enemy, attackers, ways);
   separate(world);
   world.enemies = world.enemies.filter(
     (e) => !(e.state === EnemyState.Dying && e.stateTicks === 0),
   );
-  stepWaves(world);
+  stepPacks(world);
 }
 
 function stepShots(world: World): void {
@@ -264,7 +264,9 @@ function chooseTarget(world: World, enemy: Enemy): Hero | undefined {
   return target;
 }
 
-function stepEnemy(world: World, enemy: Enemy, attackers: number[]): void {
+type Ways = Map<number, Int32Array>;
+
+function stepEnemy(world: World, enemy: Enemy, attackers: number[], ways: Ways): void {
   if (enemy.type === EnemyType.Dummy) return;
   if (enemy.health <= 0 && enemy.state !== EnemyState.Dying) {
     enter(enemy, EnemyState.Dying, DYING_TICKS);
@@ -285,17 +287,35 @@ function stepEnemy(world: World, enemy: Enemy, attackers: number[]): void {
     // Recovered or spawned: it acts again on this very tick.
     enter(enemy, EnemyState.Walk, 0);
   }
-  walk(world, enemy, attackers);
+  walk(world, enemy, attackers, ways);
 }
 
-function walk(world: World, enemy: Enemy, attackers: number[]): void {
+/** Where to head for a target behind a wall: the next tile on the way there. */
+function around(world: World, enemy: Enemy, target: Hero, ways: Ways): Point {
+  let way = ways.get(target.slot);
+  if (!way) {
+    way = distanceMap(world.room, target);
+    ways.set(target.slot, way);
+  }
+  return nextStep(world.room, way, enemy) ?? target;
+}
+
+function walk(world: World, enemy: Enemy, attackers: number[], ways: Ways): void {
   const target = chooseTarget(world, enemy);
   if (!target) return;
   const kind = ENEMY_KINDS[enemy.type as 1 | 2 | 3];
-  const dx = target.x - enemy.x;
-  const dy = target.y - enemy.y;
-  const distance = Math.hypot(dx, dy);
-  if (distance > 0) [enemy.facingX, enemy.facingY] = [dx / distance, dy / distance];
+  const sees = lineOfSight(world.room, enemy, target);
+  const goal = sees ? target : around(world, enemy, target, ways);
+  const gx = goal.x - enemy.x;
+  const gy = goal.y - enemy.y;
+  const length = Math.hypot(gx, gy);
+  if (length > 0) [enemy.facingX, enemy.facingY] = [gx / length, gy / length];
+  if (!sees) {
+    const pace = Math.min(kind.speed, length);
+    move(world, enemy, enemy.facingX * pace, enemy.facingY * pace);
+    return;
+  }
+  const distance = Math.hypot(target.x - enemy.x, target.y - enemy.y);
 
   const puff = enemy.type === EnemyType.Puffcap;
   const free =
@@ -320,7 +340,7 @@ function walk(world: World, enemy: Enemy, attackers: number[]): void {
   let speed = 0;
   if (distance > kind.stopAt) speed = Math.min(kind.speed, distance - kind.stopAt);
   else if (puff && distance < PUFF_RETREAT_AT) speed = -PUFF_RETREAT_SPEED;
-  move(enemy, enemy.facingX * speed, enemy.facingY * speed);
+  move(world, enemy, enemy.facingX * speed, enemy.facingY * speed);
 }
 
 function resolveWindup(world: World, enemy: Enemy): void {
@@ -346,7 +366,7 @@ function resolveWindup(world: World, enemy: Enemy): void {
 function charge(world: World, enemy: Enemy): void {
   const x = enemy.x + enemy.facingX * CHARGE_STEP;
   const y = enemy.y + enemy.facingY * CHARGE_STEP;
-  move(enemy, enemy.facingX * CHARGE_STEP, enemy.facingY * CHARGE_STEP);
+  move(world, enemy, enemy.facingX * CHARGE_STEP, enemy.facingY * CHARGE_STEP);
   for (const hero of world.heroes) {
     if (!hero || hero.health <= 0 || enemy.hitMask & (1 << hero.slot)) continue;
     if (Math.hypot(hero.x - enemy.x, hero.y - enemy.y) > CHARGE_HIT_DISTANCE) continue;
@@ -357,14 +377,10 @@ function charge(world: World, enemy: Enemy): void {
   if (--enemy.stateTicks <= 0 || stopped) enter(enemy, EnemyState.Recover, ENEMY_KINDS[3].recover);
 }
 
-function move(enemy: Enemy, dx: number, dy: number): void {
-  enemy.x = clamp(enemy.x + dx, enemy.radius, ARENA_WIDTH);
-  enemy.y = clamp(enemy.y + dy, enemy.radius, ARENA_HEIGHT);
-}
-
-/** Keeps a circle of this radius inside an arena side of this length. */
-function clamp(value: number, radius: number, size: number): number {
-  return Math.min(Math.max(value, radius), size - radius);
+function move(world: World, enemy: Enemy, dx: number, dy: number): void {
+  const at = collide(world.room, enemy.x + dx, enemy.y + dy, enemy.radius);
+  enemy.x = at.x;
+  enemy.y = at.y;
 }
 
 /** Living enemies push each other apart and out of heroes, a little per tick. */
@@ -423,52 +439,36 @@ function separate(world: World): void {
     if (e.state === EnemyState.Charge) return;
     const length = Math.hypot(movedX[i]!, movedY[i]!);
     const scale = length > SEPARATION_MAX ? SEPARATION_MAX / length : 1;
-    move(e, movedX[i]! * scale, movedY[i]! * scale);
+    move(world, e, movedX[i]! * scale, movedY[i]! * scale);
   });
 }
 
-function stepWaves(world: World): void {
-  if (!world.waves) return;
+/** A pack appears once, when the first living hero comes near its spot. */
+function stepPacks(world: World): void {
+  if (!world.spawnPacks || world.clearedTicks > 0) return;
   const heroes = world.heroes.filter((h): h is Hero => h !== undefined && h.health > 0);
-  if (heroes.length === 0) return;
-  if (world.enemies.length > 0) {
-    world.waveTicks = WAVE_DELAY_TICKS;
-    return;
-  }
-  if (--world.waveTicks > 0) return;
-  world.waveTicks = WAVE_DELAY_TICKS;
-
-  const gap = (a: (typeof ANCHORS)[number]): number =>
-    Math.min(...heroes.map((h) => Math.hypot(h.x - a.x, h.y - a.y)));
-  let open = ANCHORS.filter((a) => gap(a) > 200);
-  if (open.length < 2) open = [...ANCHORS].sort((a, b) => gap(b) - gap(a)).slice(0, 2);
-  const first = world.rng.int(0, open.length - 1);
-  const second = (first + world.rng.int(1, open.length - 1)) % open.length;
-
-  spawnPack(world, open[first]!, heroes, SWARM_PACK, 2);
-  spawnPack(world, open[second]!, heroes, HEAVY_PACK, 3);
+  world.room.packs.forEach((spot, i) => {
+    if (world.packsSpawned & (1 << i)) return;
+    if (!heroes.some((h) => Math.hypot(h.x - spot.x, h.y - spot.y) <= PACK_TRIGGER_RANGE)) return;
+    world.packsSpawned |= 1 << i;
+    spawnPack(world, spot, heroes);
+  });
 }
 
 /** The pack's size and toughness follow the living heroes near it (D13). */
-function spawnPack(
-  world: World,
-  anchor: { x: number; y: number },
-  heroes: Hero[],
-  table: ReadonlyArray<readonly [number, number]>,
-  other: 2 | 3,
-): void {
-  const near = heroes.filter((h) => Math.hypot(h.x - anchor.x, h.y - anchor.y) <= SCALING_RANGE);
+function spawnPack(world: World, spot: PackSpot, heroes: Hero[]): void {
+  const near = heroes.filter((h) => Math.hypot(h.x - spot.x, h.y - spot.y) <= SCALING_RANGE);
   const n = Math.min(Math.max(near.length, 1), MAX_PLAYERS);
+  const [table, other] =
+    spot.kind === "swarm" ? [SWARM_PACK, 2 as const] : [HEAVY_PACK, 3 as const];
   const [mudlings, others] = table[n - 1]!;
   const percent = 100 + 10 * (n - 1);
   const place = (type: 1 | 2 | 3): void => {
-    addEnemy(
-      world,
-      type,
-      anchor.x + world.rng.range(-60, 60),
-      anchor.y + world.rng.range(-60, 60),
-      percent,
-    );
+    const x = spot.x + world.rng.range(-60, 60);
+    const y = spot.y + world.rng.range(-60, 60);
+    // Inside a wall: at the spot itself, and separation spreads them out.
+    const wall = isSolidAt(world.room, x, y);
+    addEnemy(world, type, wall ? spot.x : x, wall ? spot.y : y, percent);
   };
   for (let i = 0; i < mudlings; i++) place(1);
   for (let i = 0; i < others; i++) place(other);

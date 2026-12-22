@@ -17,7 +17,7 @@ Units: ticks (60 per second) and world units. Health and damage are integers. "D
 
 - **Mudling** walks straight at its target and stops at distance 28. Its facing locks at windup start. When the windup ends it hits if the target's distance <= 24, or <= 44 and `dot(u, facing) >= 0.5`.
 - **Puffcap** walks closer when farther than 220, backs away at 0.75 per tick when nearer than 110, else stands. Firing creates a shot at the target's position. The shot bursts 60 ticks later (hit: distance <= 40), even if the Puffcap has died. The Puffcap shows windup for 30 ticks, then recover.
-- **Boulderback** locks its direction at windup start, then charges 8 per tick for 30 ticks and hits heroes within distance 32. The charge ends early at the arena edge. Then it stands dazed (recover).
+- **Boulderback** locks its direction at windup start, then charges 8 per tick for 30 ticks and hits heroes within distance 32. The charge ends early at a wall. Then it stands dazed (recover).
 - **Back Off** on a windup or charge cancels it: state recover for 30 ticks. A shot already placed still bursts. Other hits do not interrupt.
 - All attack damage goes through `damageHero(hero, amount)`, so a dodge avoids it. Damage does not scale with hero count.
 
@@ -30,11 +30,12 @@ Units: ticks (60 per second) and world units. Health and damage are integers. "D
 - **Death.** At health 0: state dying for 18 ticks, then removed. A dying enemy does not move, attack, collide or block aim.
 - **Order in `step`.** Heroes (as now), shots, enemies in array order, separation, removal, spawner. `tick` advances last.
 
-## Packs and waves (placeholder until M1-10)
+## The room and its packs (M1-10)
 
-- `world.waves` is false by default (tests); the server sets it true. The first wave comes 180 ticks after a living hero exists, the next 180 ticks after the last enemy is removed. No living hero: the countdown holds.
-- A wave is one **swarm pack** (Mudlings, Puffcaps) and one **heavy pack** (Mudlings, Boulderbacks) at two different anchors: (140,110), (820,110), (140,430), (820,430). Draw with the seeded RNG among anchors farther than 200 from every living hero; if fewer than two, take the two farthest from their nearest hero.
-- Members appear at anchor + `rng.range(-60, 60)` per axis, in state spawning for 60 ticks (can be hit, does nothing).
+- The room is a text map of 40-unit tiles in `packages/sim/src/room.ts` (`FIRST_ROOM`, 44 by 30). Heroes, enemies and Back Off stop at walls. Tests use `ARENA`, 960 by 540 without walls.
+- `world.spawnPacks` is false by default (tests); the server and local mode set it true.
+- The room has four spots: two **swarm packs** (Mudlings, Puffcaps) and two **heavy packs** (Mudlings, Boulderbacks). A pack appears once, when the first living hero is within 360 of its spot.
+- Members appear at the spot + `rng.range(-60, 60)` per axis (at the spot itself if that is a wall), in state spawning for 60 ticks (can be hit, does nothing).
 - **Scaling (D13).** N per pack = living heroes within 480 of its anchor, clamped to 1..10, fixed at spawn. `maxHealth = round(base * (100 + 10 * (N - 1)) / 100)`.
 - `world.enemies` never exceeds 100, dying ones included; surplus members are not spawned.
 
@@ -44,13 +45,21 @@ Units: ticks (60 per second) and world units. Health and damage are integers. "D
 | Heavy: Mudlings / Boulderbacks | 2/1 | 3/1 | 4/1 | 5/2 | 6/2 | 7/2 | 8/3 | 9/3 | 10/3 | 11/4 |
 | Health percent | 100 | 110 | 120 | 130 | 140 | 150 | 160 | 170 | 180 | 190 |
 
+## Walls, sight and the exit
+
+- Swing, the skills and aim assist only reach enemies the hero can see.
+- An enemy that cannot see its target walks tile by tile towards it (breadth-first from the target's tile) and starts no attack.
+- The exit opens when all four packs have appeared and no enemy is left. A living hero within 32 of its centre clears the room. 300 ticks later the room starts over: packs back, heroes at the spawn with full health. This stands in for floors until there are more rooms.
+- When every hero is down the room starts over the same way (flag "room cleared", health 0 tells the two apart). M1-12 replaces this with revive and run end.
+- Snapshot header flags: bit 1 exit open, bit 2 room cleared.
+
 ## Simulation data
 
 | Where | Fields |
 | --- | --- |
 | Enemy (extends `Target`) | `id`, `x`, `y`, `radius`, `health`, `type` (0 = test dummy with no behaviour), `maxHealth`, `facingX`, `facingY`, `state`, `stateTicks`, `cooldown`, `targetSlot` (-1 none), `hitMask` (slots hit by this charge) |
 | Shot | `id`, `x`, `y`, `fuse`, `targetSlot` |
-| World | `enemies`, `shots`, `nextId` (u16, shared by both, skips 0), `waves`, `waveTicks` |
+| World | `enemies`, `shots`, `nextId` (u16, shared by both, skips 0), `room`, `spawnPacks`, `packsSpawned`, `exitOpen`, `clearedTicks` |
 
 `hashWorld` includes all of these.
 
@@ -72,7 +81,7 @@ Units: ticks (60 per second) and world units. Health and damage are integers. "D
 5. Ten Mudlings around one hero: never more than 3 in windup.
 6. Enemies never target or damage a hero at health 0; with all heroes at 0 they stand still.
 7. 30 Mudlings started on one point, after 120 ticks: no pair centre distance below 20; hero positions are unchanged.
-8. Waves match the table for N = 1 to 10; two packs with different nearby heroes get different sizes and health.
+8. Packs match the table for N = 1 to 10; two packs with different nearby heroes get different sizes and health.
 9. A killed enemy is ignored by Swing and aim assist and is removed after 18 ticks.
 10. 100 enemies and 10 heroes: mean `step` time below 4 ms over 600 ticks; same seed and inputs give the same `hashWorld`.
 11. A snapshot with 10 heroes, 8 shots and 100 enemies keeps all 118 entities within 1200 bytes and round-trips `type` and state.

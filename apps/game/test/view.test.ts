@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ARENA_HEIGHT, ARENA_WIDTH } from "@couch-crawl/sim";
+import { FIRST_ROOM } from "@couch-crawl/sim";
 import {
-  arenaCorners,
+  roomCorners,
   inputToWorld,
   minimapPoint,
   screenDirToWorld,
@@ -43,18 +43,18 @@ describe("isometric view", () => {
     expect(seen.y).toBeCloseTo(0);
   });
 
-  it("keeps the whole arena inside the minimap", () => {
+  it("keeps the whole room inside the minimap", () => {
     const width = 180;
     const points = [
       [0, 0],
-      [ARENA_WIDTH, 0],
-      [ARENA_WIDTH, ARENA_HEIGHT],
-      [0, ARENA_HEIGHT],
+      [FIRST_ROOM.width, 0],
+      [FIRST_ROOM.width, FIRST_ROOM.height],
+      [0, FIRST_ROOM.height],
     ].map(([x, y]) => minimapPoint(x!, y!, width));
     expect(Math.min(...points.map((p) => p.x))).toBeCloseTo(0);
     expect(Math.max(...points.map((p) => p.x))).toBeCloseTo(width);
     expect(Math.min(...points.map((p) => p.y))).toBeCloseTo(0);
     expect(Math.max(...points.map((p) => p.y))).toBeCloseTo(width / 2);
-    expect(arenaCorners()).toHaveLength(4);
+    expect(roomCorners()).toHaveLength(4);
   });
 });

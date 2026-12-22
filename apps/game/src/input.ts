@@ -1,19 +1,9 @@
 /**
- * Turns the state of keyboard and mouse into one input sample. Keys are physical
+ * Turns the state of the keyboard into one input sample. Keys are physical
  * `KeyboardEvent.code` values. No DOM or Phaser imports, so it is tested in Node.
  */
 import { Button, clampStick } from "@couch-crawl/protocol";
 import type { HeroInput } from "@couch-crawl/sim";
-
-/** `keyboard` is the default: aim assist in the simulation picks the target. */
-export type ControlScheme = "keyboard" | "mouse";
-
-/** Mouse position relative to the own hero, in world units. */
-export interface Mouse {
-  x: number;
-  y: number;
-  leftDown: boolean;
-}
 
 const UP = ["KeyW", "ArrowUp"];
 const DOWN = ["KeyS", "ArrowDown"];
@@ -37,21 +27,11 @@ export function isGameKey(code: string): boolean {
   return GAME_KEYS.has(code);
 }
 
-export function sampleInput(
-  scheme: ControlScheme,
-  pressed: ReadonlySet<string>,
-  mouse: Mouse,
-): HeroInput {
+/** Movement and buttons from the keys; `mouse.ts` adds what the mouse means. */
+export function sampleInput(pressed: ReadonlySet<string>): HeroInput {
   const held = (codes: string[]): number => (codes.some((c) => pressed.has(c)) ? 1 : 0);
   const stick = clampStick(held(RIGHT) - held(LEFT), held(DOWN) - held(UP));
   let buttons = 0;
   for (const [code, button] of BUTTON_KEYS) if (pressed.has(code)) buttons |= button;
-
-  const input: HeroInput = { stickX: stick.x, stickY: stick.y, buttons };
-  if (scheme === "mouse") {
-    if (mouse.leftDown) input.buttons |= Button.Attack;
-    input.aimX = mouse.x;
-    input.aimY = mouse.y;
-  }
-  return input;
+  return { stickX: stick.x, stickY: stick.y, buttons };
 }

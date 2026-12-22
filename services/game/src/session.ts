@@ -24,6 +24,8 @@ import {
   TICK_RATE,
   addHero,
   createWorld,
+  FIRST_ROOM,
+  type Room,
   removeHero,
   step,
   type Hero,
@@ -90,7 +92,7 @@ export class Session {
   world: World;
   phase: Phase = "lobby";
   /** Whether enemies come once the run has started; the server turns this on. */
-  waves = false;
+  spawnPacks = false;
   /** No new players; those who were in can come back. */
   locked = false;
   /** Connected players by peer. */
@@ -114,8 +116,9 @@ export class Session {
     private readonly makeToken: () => string,
     /** Whoever shows this controls the session. */
     private readonly adminKey: string,
+    room: Room = FIRST_ROOM,
   ) {
-    this.world = createWorld(seed);
+    this.world = createWorld(seed, room);
     transport.onPeerConnected((peer, role) => {
       if (role === "server") return;
       this.pending.set(peer, { admin: role === "admin", ticksLeft: JOIN_TIMEOUT_TICKS });
@@ -175,11 +178,11 @@ export class Session {
 
   /** A fresh world with the same players in the same colours. */
   private startRun(): void {
-    const { tick, seed } = this.world;
-    this.world = createWorld((seed + 1) >>> 0);
+    const { tick, seed, room } = this.world;
+    this.world = createWorld((seed + 1) >>> 0, room);
     // The tick goes on: clients discard snapshots older than the newest they have.
     this.world.tick = tick;
-    this.world.waves = this.waves;
+    this.world.spawnPacks = this.spawnPacks;
     for (const player of this.players.values()) addHero(this.world, player.slot);
     for (const { member } of this.away.values()) addHero(this.world, member.slot);
     for (const member of this.gone.values()) member.left = undefined;
@@ -194,7 +197,7 @@ export class Session {
     }
     this.away.clear();
     this.gone.clear();
-    this.world = createWorld(this.world.seed);
+    this.world = createWorld(this.world.seed, this.world.room);
     this.sendRoster();
   }
 
@@ -444,7 +447,12 @@ export class Session {
       if (next) player.appliedSeq = next.seq;
       if (player.current) inputs.set(player.slot, player.current);
     }
+    const cleared = this.world.clearedTicks > 0;
     step(this.world, inputs);
+    // The room started over: whoever comes back now starts at the spawn like the others.
+    if (cleared && this.world.clearedTicks === 0) {
+      for (const member of this.gone.values()) member.left = undefined;
+    }
   }
 
   private sendSnapshots(): void {
@@ -494,6 +502,8 @@ export class Session {
       const snapshot = encodeSnapshot({
         tick: this.world.tick,
         ackSeq: player.appliedSeq,
+        exitOpen: this.world.exitOpen,
+        cleared: this.world.clearedTicks > 0,
         entities: [...heroes, ...shots, ...near],
       });
       this.transport.sendUnreliable(snapshot, player.peer);

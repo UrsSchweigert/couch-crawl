@@ -1,0 +1,184 @@
+/**
+ * Mouse controls: click the ground to walk, click an enemy to walk up and attack it, right
+ * click to use a skill at the pointer. It only produces the same input a keyboard would, so
+ * the simulation and the server know nothing about it. No Phaser, so it is tested in Node.
+ */
+import { Button } from "@couch-crawl/protocol";
+import {
+  EARLY_PRESS_TICKS,
+  HERO_RADIUS,
+  SWING,
+  collide,
+  distanceMap,
+  lineOfSight,
+  nextStep,
+  type HeroInput,
+  type Point,
+  type Room,
+} from "@couch-crawl/sim";
+
+export interface Target extends Point {
+  id: number;
+  radius: number;
+}
+
+/** A click this close to an enemy's edge means the enemy, in world units. */
+const PICK_MARGIN = 16;
+/** Close enough to the place clicked. */
+const ARRIVED = 5;
+/** A click is sent for this many ticks, so that one lost packet does not swallow it. */
+export const CAST_TICKS = 4;
+/** Keys 1 to 3 aim at the pointer if it moved within this many ticks, else by themselves. */
+export const POINTER_FRESH_TICKS = 180;
+/** A walking hero who has not moved for this long has run into something. */
+const STUCK_TICKS = 30;
+/** A hero moved this far in one tick was put there: a restart, not a walk. */
+const JUMP = 120;
+const SKILLS = [Button.Skill1, Button.Skill2, Button.Skill3] as const;
+
+export class MouseControl {
+  /** Where the hero is walking to. */
+  destination: Point | undefined;
+  /** The enemy the hero is after. */
+  target: number | undefined;
+  private leftDown = false;
+  private pointer: Point = { x: 0, y: 0 };
+  private fresh = 0;
+  private casting = 0;
+  /** A skill pressed during a swing waits in the simulation; it keeps its aim as long. */
+  private castAim = 0;
+  private castAt: Point = { x: 0, y: 0 };
+  private stuck = 0;
+  private hero: Point | undefined;
+  /** The skill of the right button: the last one used from the keys. */
+  private skill: number = Button.Skill1;
+
+  /** The pointer is at this world position. */
+  move(at: Point): void {
+    this.pointer = at;
+    this.fresh = POINTER_FRESH_TICKS;
+  }
+
+  /** The world under a resting pointer changes as the camera moves. */
+  track(at: Point): void {
+    this.pointer = at;
+  }
+
+  /** `body`: where the click lands at chest height, which is what one aims at on a figure. */
+  leftPress(at: Point, enemies: readonly Target[], body: Point = at): void {
+    this.move(at);
+    this.leftDown = true;
+    const hit = pick(body, enemies) ?? pick(at, enemies);
+    this.target = hit?.id;
+    this.destination = hit ? undefined : at;
+    this.stuck = 0;
+  }
+
+  leftRelease(): void {
+    this.leftDown = false;
+  }
+
+  rightPress(at: Point): void {
+    this.move(at);
+    this.casting = CAST_TICKS;
+    this.castAim = EARLY_PRESS_TICKS;
+    this.castAt = at;
+  }
+
+  stop(): void {
+    this.destination = undefined;
+    this.target = undefined;
+    this.leftDown = false;
+    this.casting = 0;
+    this.castAim = 0;
+  }
+
+  /** Once per simulation tick: what the hero does, keys and mouse together. */
+  input(keys: HeroInput, hero: Point, enemies: readonly Target[], room: Room): HeroInput {
+    const moved = this.hero ? Math.hypot(hero.x - this.hero.x, hero.y - this.hero.y) : 0;
+    this.stuck = moved < 0.5 ? this.stuck + 1 : 0;
+    this.hero = { x: hero.x, y: hero.y };
+    if (moved > JUMP) this.stop();
+    const input: HeroInput = { ...keys };
+    if (this.fresh > 0) this.fresh--;
+    for (const skill of SKILLS) if (keys.buttons & skill) this.skill = skill;
+    // Keys that move take over from the mouse.
+    const walking = keys.stickX !== 0 || keys.stickY !== 0;
+    if (walking) {
+      this.destination = undefined;
+      this.target = undefined;
+    } else if (this.leftDown && this.target === undefined) {
+      this.destination = this.pointer;
+    }
+    // A click into the void or a wall means the nearest place one can stand.
+    if (this.destination) {
+      const { x, y } = this.destination;
+      this.destination = collide(room, x, y, HERO_RADIUS);
+    }
+
+    let aimAt: Point | undefined;
+    const enemy = enemies.find((e) => e.id === this.target);
+    if (this.target !== undefined && !enemy) this.target = undefined;
+    if (enemy) {
+      const reach = SWING.range + enemy.radius - 4;
+      if (
+        Math.hypot(enemy.x - hero.x, enemy.y - hero.y) <= reach &&
+        lineOfSight(room, hero, enemy)
+      ) {
+        input.buttons |= Button.Attack;
+        aimAt = enemy;
+      } else {
+        Object.assign(input, heading(room, hero, enemy));
+      }
+    } else if (this.destination) {
+      const left = Math.hypot(this.destination.x - hero.x, this.destination.y - hero.y);
+      const blocked = this.stuck > STUCK_TICKS && !this.leftDown;
+      if (left <= ARRIVED || blocked) this.destination = undefined;
+      else Object.assign(input, heading(room, hero, this.destination));
+    }
+
+    if (this.casting > 0) {
+      this.casting--;
+      input.buttons |= this.skill;
+    }
+    if (this.castAim > 0) {
+      this.castAim--;
+      aimAt = this.castAt;
+    } else if (
+      this.fresh > 0 &&
+      keys.buttons & (Button.Attack | SKILLS[0] | SKILLS[1] | SKILLS[2])
+    ) {
+      aimAt = this.pointer;
+    }
+    if (aimAt) {
+      const x = aimAt.x - hero.x;
+      const y = aimAt.y - hero.y;
+      if (Math.hypot(x, y) > HERO_RADIUS / 2) {
+        input.aimX = x;
+        input.aimY = y;
+      }
+    }
+    return input;
+  }
+}
+
+/** The nearest enemy the click means, if any. */
+function pick(at: Point, enemies: readonly Target[]): Target | undefined {
+  let best: Target | undefined;
+  let gap = PICK_MARGIN;
+  for (const enemy of enemies) {
+    const edge = Math.hypot(enemy.x - at.x, enemy.y - at.y) - enemy.radius;
+    if (edge <= gap) [best, gap] = [enemy, edge];
+  }
+  return best;
+}
+
+/** The stick towards a place, around walls. */
+function heading(room: Room, from: Point, to: Point): { stickX: number; stickY: number } {
+  let goal = to;
+  if (!lineOfSight(room, from, to)) goal = nextStep(room, distanceMap(room, to), from) ?? to;
+  const x = goal.x - from.x;
+  const y = goal.y - from.y;
+  const length = Math.hypot(x, y);
+  return length > 0 ? { stickX: x / length, stickY: y / length } : { stickX: 0, stickY: 0 };
+}

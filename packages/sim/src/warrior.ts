@@ -4,7 +4,8 @@
  */
 import { Button, type ButtonMask } from "@couch-crawl/protocol";
 import { interrupt, type Enemy } from "./enemies";
-import { ARENA_HEIGHT, ARENA_WIDTH, HERO_MAX_HEALTH, HERO_RADIUS } from "./constants";
+import { HERO_MAX_HEALTH, HERO_RADIUS } from "./constants";
+import { collide, lineOfSight, type Room } from "./room";
 import type { Hero, World } from "./world";
 
 export const Action = {
@@ -131,7 +132,7 @@ function cast(world: World, hero: Hero, index: number): boolean {
       damageTarget(target, skill.damage);
       if (skill.action === Action.BackOff && target.health > 0) {
         interrupt(target);
-        push(hero, target);
+        push(world.room, hero, target);
       }
     }
   }
@@ -146,7 +147,7 @@ function cast(world: World, hero: Hero, index: number): boolean {
 /** Living targets in an arc around the aim; very close ones count whatever the angle. */
 function targetsHit(world: World, hero: Hero, range: number, cos: number): Enemy[] {
   return world.enemies.filter((target) => {
-    if (target.health <= 0) return false;
+    if (target.health <= 0 || !lineOfSight(world.room, hero, target)) return false;
     const dx = target.x - hero.x;
     const dy = target.y - hero.y;
     const distance = Math.hypot(dx, dy);
@@ -160,16 +161,21 @@ function damageTarget(target: Enemy, amount: number): void {
   target.health = Math.max(target.health - amount, 0);
 }
 
-function push(hero: Hero, target: Enemy): void {
+/** In steps shorter than the smallest radius, so a wall stops the push. */
+function push(room: Room, hero: Hero, target: Enemy): void {
   const dx = target.x - hero.x;
   const dy = target.y - hero.y;
   const distance = Math.hypot(dx, dy);
   const ux = distance > 0 ? dx / distance : hero.aimX;
   const uy = distance > 0 ? dy / distance : hero.aimY;
-  const clamp = (v: number, max: number): number =>
-    Math.min(Math.max(v, target.radius), max - target.radius);
-  target.x = clamp(target.x + ux * PUSH_DISTANCE, ARENA_WIDTH);
-  target.y = clamp(target.y + uy * PUSH_DISTANCE, ARENA_HEIGHT);
+  const steps = Math.ceil(PUSH_DISTANCE / 8);
+  for (let i = 0; i < steps; i++) {
+    const x = target.x + (ux * PUSH_DISTANCE) / steps;
+    const y = target.y + (uy * PUSH_DISTANCE) / steps;
+    const at = collide(room, x, y, target.radius);
+    target.x = at.x;
+    target.y = at.y;
+  }
 }
 
 /** The one way heroes take damage. */

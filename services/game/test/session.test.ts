@@ -15,7 +15,7 @@ import {
   type MemoryTransport,
   type ServerMessage,
 } from "@couch-crawl/protocol";
-import { ARENA_WIDTH } from "@couch-crawl/sim";
+import { ARENA, ARENA_WIDTH } from "@couch-crawl/sim";
 import {
   AUTOPILOT_TICKS,
   JOIN_TIMEOUT_TICKS,
@@ -41,7 +41,7 @@ function joined(network: MemoryNetwork, name = "", token?: string, takeover?: bo
 
 function setup() {
   const network = new MemoryNetwork();
-  const session = new Session("TEST", network.server, 1, makeToken, "key");
+  const session = new Session("TEST", network.server, 1, makeToken, "key", ARENA);
   const { client } = joined(network);
   const player = [...session.players.values()][0]!;
   const send = (seq: number, stickX = 1): void => {
@@ -147,7 +147,7 @@ describe("session snapshots", () => {
 
   it("stays within the size limit with 10 players and 100 enemies", () => {
     const network = new MemoryNetwork();
-    const session = new Session("TEST", network.server, 1, makeToken, "key");
+    const session = new Session("TEST", network.server, 1, makeToken, "key", ARENA);
     const sizes: number[] = [];
     for (let i = 0; i < MAX_PLAYERS; i++) {
       joined(network).client.onUnreliable((data) => sizes.push(data.byteLength));
@@ -165,7 +165,7 @@ describe("session snapshots", () => {
 
   it("gives far apart players their own enemies and keeps the nearest when full", () => {
     const network = new MemoryNetwork();
-    const session = new Session("TEST", network.server, 1, makeToken, "key");
+    const session = new Session("TEST", network.server, 1, makeToken, "key", ARENA);
     const inboxes = [0, 1].map(() => {
       const inbox: Uint8Array[] = [];
       joined(network).client.onUnreliable((data) => inbox.push(data));
@@ -194,7 +194,7 @@ describe("session snapshots", () => {
 describe("join and leave", () => {
   function session() {
     const network = new MemoryNetwork();
-    return { network, session: new Session("TEST", network.server, 1, makeToken, "key") };
+    return { network, session: new Session("TEST", network.server, 1, makeToken, "key", ARENA) };
   }
   const roster = (messages: ServerMessage[]) =>
     messages.filter((m) => m.type === "roster").at(-1)!.players;
@@ -318,7 +318,7 @@ describe("join and leave", () => {
 describe("team lead controls", () => {
   function session() {
     const network = new MemoryNetwork();
-    const s = new Session("TEST", network.server, 1, makeToken, "key");
+    const s = new Session("TEST", network.server, 1, makeToken, "key", ARENA);
     return { network, session: s };
   }
   function admin(network: MemoryNetwork, key = "key") {
@@ -456,7 +456,7 @@ describe("team lead controls", () => {
 describe("own state and actions", () => {
   it("tells a player on change only, also a newcomer during a pause", () => {
     const network = new MemoryNetwork();
-    const s = new Session("TEST", network.server, 1, makeToken, "key");
+    const s = new Session("TEST", network.server, 1, makeToken, "key", ARENA);
     const own = (messages: ServerMessage[]) => messages.filter((m) => m.type === "self");
     const run = (ticks: number): void => {
       for (let t = 0; t < ticks; t++) s.tick();
@@ -474,7 +474,7 @@ describe("own state and actions", () => {
 
   it("sends the action, the dodge before any other", () => {
     const network = new MemoryNetwork();
-    const s = new Session("TEST", network.server, 1, makeToken, "key");
+    const s = new Session("TEST", network.server, 1, makeToken, "key", ARENA);
     const inbox: Uint8Array[] = [];
     joined(network).client.onUnreliable((data) => inbox.push(data));
     const hero = s.world.heroes[0]!;
@@ -500,11 +500,12 @@ describe("decoding own state", () => {
   });
 });
 
-describe("waves in a session", () => {
+describe("packs in a session", () => {
   it("come only once started, freeze in a pause and start over on restart", () => {
     const network = new MemoryNetwork();
-    const s = new Session("TEST", network.server, 1, makeToken, "key");
-    s.waves = true;
+    const room = { ...ARENA, packs: [{ x: 200, y: 110, kind: "swarm" as const }] };
+    const s = new Session("TEST", network.server, 1, makeToken, "key", room);
+    s.spawnPacks = true;
     const inbox: Uint8Array[] = [];
     joined(network).client.onUnreliable((data) => inbox.push(data));
     const lead = network.connect("admin");
@@ -537,7 +538,7 @@ describe("waves in a session", () => {
 
   it("sends shots and enemies the way the client reads them", () => {
     const network = new MemoryNetwork();
-    const s = new Session("TEST", network.server, 1, makeToken, "key");
+    const s = new Session("TEST", network.server, 1, makeToken, "key", ARENA);
     const inbox: Uint8Array[] = [];
     joined(network).client.onUnreliable((data) => inbox.push(data));
     const hero = s.world.heroes[0]!;

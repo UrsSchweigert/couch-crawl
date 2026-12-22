@@ -19,7 +19,14 @@ import {
   type SnapshotEntity,
   type Transport,
 } from "@couch-crawl/protocol";
-import { TICK_RATE, moveHero, type HeroInput, type Movable } from "@couch-crawl/sim";
+import {
+  FIRST_ROOM,
+  TICK_RATE,
+  moveHero,
+  type HeroInput,
+  type Movable,
+  type Room,
+} from "@couch-crawl/sim";
 
 /** Others are shown this far behind the newest server time: two snapshot intervals. */
 export const INTERPOLATION_TICKS = 6;
@@ -69,6 +76,8 @@ export class ClientNet {
   /** From the newest snapshot. */
   health = 100;
   action = 0;
+  exitOpen = false;
+  cleared = false;
   self: SelfState | undefined;
   private snapshots: Snapshot[] = [];
   /** Local time of server tick 0, smoothed over the arrival times of the snapshots. */
@@ -77,6 +86,8 @@ export class ClientNet {
   constructor(
     private readonly transport: Transport,
     private readonly now: () => number,
+    /** The walls the prediction stops at: the server's room. */
+    private readonly room: Room = FIRST_ROOM,
   ) {
     transport.onReliable((text) => {
       const message = decodeServerMessage(text);
@@ -147,7 +158,7 @@ export class ClientNet {
   private predict(own: Predicted, packet: InputPacket): void {
     // While paused nothing moves, a started dodge included.
     if (this.phase === "paused") return;
-    moveHero(Object.assign(own, { health: this.health }), packet);
+    moveHero(Object.assign(own, { health: this.health }), packet, this.room);
   }
 
   /** The own hero as it should be drawn: the prediction, with corrections eased in. */
@@ -173,6 +184,8 @@ export class ClientNet {
     const newest = this.snapshots.at(-1);
     if (!snapshot || (newest && snapshot.tick <= newest.tick)) return;
     this.snapshots.push(snapshot);
+    this.exitOpen = snapshot.exitOpen ?? false;
+    this.cleared = snapshot.cleared ?? false;
     if (this.snapshots.length > BUFFERED_SNAPSHOTS) this.snapshots.shift();
 
     const offset = this.now() - snapshot.tick * TICK_MS;

@@ -57,7 +57,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     const makeToken = (): string => randomBytes(16).toString("hex");
     const adminKey = makeToken();
     const session = new Session(code, transport, randomInt(2 ** 32), makeToken, adminKey);
-    session.waves = true;
+    session.spawnPacks = true;
     sessions.set(code, session);
     emptySince.set(code, performance.now());
     return { code, adminKey };

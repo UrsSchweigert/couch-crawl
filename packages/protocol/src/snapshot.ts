@@ -3,7 +3,7 @@
  *
  * Header (little endian, 12 bytes):
  *   0  u8   protocol version
- *   1  u8   flags (bit 0: ack is set)
+ *   1  u8   flags (bit 0: ack is set, bit 1: the exit is open, bit 2: the room is cleared)
  *   2  u32  server tick
  *   6  u32  seq of the last input of this player the server applied
  *   10 u16  entity count
@@ -47,10 +47,14 @@ export interface Snapshot {
   tick: number;
   /** Undefined until the server has applied an input of this player. */
   ackSeq: number | undefined;
+  exitOpen?: boolean;
+  cleared?: boolean;
   entities: SnapshotEntity[];
 }
 
 const FLAG_ACK = 1 << 0;
+const FLAG_EXIT_OPEN = 1 << 1;
+const FLAG_CLEARED = 1 << 2;
 const TURN = Math.PI * 2;
 
 const fixed = (v: number): number =>
@@ -63,7 +67,12 @@ export function encodeSnapshot(snapshot: Snapshot): Uint8Array {
   const bytes = new Uint8Array(SNAPSHOT_HEADER_BYTES + count * SNAPSHOT_ENTITY_BYTES);
   const view = new DataView(bytes.buffer);
   view.setUint8(0, PROTOCOL_VERSION);
-  view.setUint8(1, snapshot.ackSeq === undefined ? 0 : FLAG_ACK);
+  view.setUint8(
+    1,
+    (snapshot.ackSeq === undefined ? 0 : FLAG_ACK) |
+      (snapshot.exitOpen ? FLAG_EXIT_OPEN : 0) |
+      (snapshot.cleared ? FLAG_CLEARED : 0),
+  );
   view.setUint32(2, snapshot.tick >>> 0, true);
   view.setUint32(6, (snapshot.ackSeq ?? 0) >>> 0, true);
   view.setUint16(10, count, true);
@@ -105,9 +114,12 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
       action: view.getUint8(at) >> 4,
     });
   }
+  const flags = view.getUint8(1);
   return {
+    exitOpen: (flags & FLAG_EXIT_OPEN) !== 0,
+    cleared: (flags & FLAG_CLEARED) !== 0,
     tick: view.getUint32(2, true),
-    ackSeq: view.getUint8(1) & FLAG_ACK ? view.getUint32(6, true) : undefined,
+    ackSeq: flags & FLAG_ACK ? view.getUint32(6, true) : undefined,
     entities,
   };
 }

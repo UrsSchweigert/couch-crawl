@@ -3,7 +3,7 @@
  * stays flat; only drawing and controls know about the projection. No Phaser, so it is
  * tested in Node.
  */
-import { ARENA_HEIGHT, ARENA_WIDTH, type HeroInput } from "@couch-crawl/sim";
+import { FIRST_ROOM, type HeroInput } from "@couch-crawl/sim";
 
 export interface Point {
   x: number;
@@ -11,7 +11,7 @@ export interface Point {
 }
 
 /** Screen pixels per world unit along the screen's horizontal. */
-export const VIEW_SCALE = 1.5;
+export const VIEW_SCALE = 2;
 
 export function toScreen(x: number, y: number): Point {
   return { x: (x - y) * VIEW_SCALE, y: ((x + y) / 2) * VIEW_SCALE };
@@ -35,19 +35,21 @@ export function screenDirToWorld(x: number, y: number): Point {
   return { x: world.x * scale, y: world.y * scale };
 }
 
-/** The arena's corners on screen: top, right, bottom, left. */
-export function arenaCorners(): Point[] {
+const ROOM = { width: FIRST_ROOM.width, height: FIRST_ROOM.height };
+
+/** The room's corners on screen: top, right, bottom, left. */
+export function roomCorners(room: { width: number; height: number } = ROOM): Point[] {
   return [
     toScreen(0, 0),
-    toScreen(ARENA_WIDTH, 0),
-    toScreen(ARENA_WIDTH, ARENA_HEIGHT),
-    toScreen(0, ARENA_HEIGHT),
+    toScreen(room.width, 0),
+    toScreen(room.width, room.height),
+    toScreen(0, room.height),
   ];
 }
 
 /** Where a world position lands on a minimap of the given width, from its top left. */
 export function minimapPoint(x: number, y: number, width: number): Point {
-  const [top, right, , left] = arenaCorners() as [Point, Point, Point, Point];
+  const [top, right, , left] = roomCorners() as [Point, Point, Point, Point];
   const point = toScreen(x, y);
   const scale = width / (right.x - left.x);
   return { x: (point.x - left.x) * scale, y: (point.y - top.y) * scale };

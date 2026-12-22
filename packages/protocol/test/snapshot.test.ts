@@ -64,3 +64,14 @@ describe("snapshot", () => {
     expect(decodeSnapshot(kind)).toBeUndefined();
   });
 });
+
+describe("room flags", () => {
+  it("round-trip", () => {
+    for (const exitOpen of [false, true]) {
+      for (const cleared of [false, true]) {
+        const bytes = encodeSnapshot({ tick: 1, ackSeq: 2, exitOpen, cleared, entities: [] });
+        expect(decodeSnapshot(bytes)).toMatchObject({ ackSeq: 2, exitOpen, cleared });
+      }
+    }
+  });
+});

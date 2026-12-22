@@ -1,10 +1,13 @@
 import { Button, MAX_PLAYERS, clampStick, type InputPacket } from "@couch-crawl/protocol";
 import { assistAim, type Target } from "./aim";
 import { Rng } from "./rng";
+import { collide, lineOfSight, openRoom, type Point, type Room } from "./room";
 
 import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
+  CLEARED_TICKS,
+  EXIT_RADIUS,
   DODGE_COOLDOWN,
   DODGE_INVULNERABLE_TICKS,
   DODGE_STEP,
@@ -14,7 +17,7 @@ import {
   HERO_SPEED,
   TICK_SECONDS,
 } from "./constants";
-import { WAVE_DELAY_TICKS, stepEnemies, type Enemy, type Shot } from "./enemies";
+import { stepEnemies, type Enemy, type Shot } from "./enemies";
 import { Action, GRIT_MAX, act, tickTimers, type ActionValue } from "./warrior";
 
 export interface Hero {
@@ -65,15 +68,25 @@ export interface World {
   shots: Shot[];
   /** Last id given to an enemy or shot. */
   nextId: number;
-  /** Whether packs spawn; off in tests and in the lobby. */
-  waves: boolean;
-  waveTicks: number;
+  /** Walls, spawn, exit and pack spots. Never changes during a run. */
+  room: Room;
+  /** Whether packs appear; off in tests and in the lobby. */
+  spawnPacks: boolean;
+  /** Bit per pack spot of the room: its pack has appeared. */
+  packsSpawned: number;
+  /** Every pack has appeared and is beaten. */
+  exitOpen: boolean;
+  /** Ticks left of the pause after a hero reached the open exit; 0 otherwise. */
+  clearedTicks: number;
 }
 
 export type HeroInput = Pick<InputPacket, "stickX" | "stickY" | "buttons" | "aimX" | "aimY">;
 export type Inputs = ReadonlyMap<number, HeroInput>;
 
-export function createWorld(seed: number): World {
+/** The default room for tests: no walls, no packs. */
+export const ARENA: Room = openRoom(ARENA_WIDTH, ARENA_HEIGHT);
+
+export function createWorld(seed: number, room: Room = ARENA): World {
   return {
     seed,
     tick: 0,
@@ -82,8 +95,11 @@ export function createWorld(seed: number): World {
     enemies: [],
     shots: [],
     nextId: 0,
-    waves: false,
-    waveTicks: WAVE_DELAY_TICKS,
+    room,
+    spawnPacks: false,
+    packsSpawned: 0,
+    exitOpen: false,
+    clearedTicks: 0,
   };
 }
 
@@ -98,9 +114,7 @@ export function addHero(world: World, requestedSlot?: number): number {
     slot = world.heroes.findIndex((hero) => hero === undefined);
     if (slot === -1) return -1;
   }
-  // Spawn near the centre with a small seeded offset so heroes do not stack.
-  const x = ARENA_WIDTH / 2 + world.rng.range(-40, 40);
-  const y = ARENA_HEIGHT / 2 + world.rng.range(-40, 40);
+  const { x, y } = spawnPoint(world);
   world.heroes[slot] = {
     slot,
     x,
@@ -129,6 +143,17 @@ export function addHero(world: World, requestedSlot?: number): number {
   return slot;
 }
 
+/** Near the room's spawn with a small seeded offset so heroes do not stack. */
+function spawnPoint(world: World): { x: number; y: number } {
+  const { spawn } = world.room;
+  return collide(
+    world.room,
+    spawn.x + world.rng.range(-40, 40),
+    spawn.y + world.rng.range(-40, 40),
+    HERO_RADIUS,
+  );
+}
+
 export function removeHero(world: World, slot: number): boolean {
   if (world.heroes[slot] === undefined) return false;
   world.heroes[slot] = undefined;
@@ -149,12 +174,53 @@ export function step(world: World, inputs: Inputs): void {
     if (hero === undefined) continue;
     const input = inputs.get(hero.slot) ?? NEUTRAL;
     tickTimers(hero);
-    moveHero(hero, input);
-    applyAim(hero, input, world.enemies);
+    moveHero(hero, input, world.room);
+    applyAim(hero, input, world.enemies, world.room);
     act(world, hero, input.buttons);
   }
   stepEnemies(world);
+  stepExit(world);
   world.tick++;
+}
+
+/**
+ * Opens the exit, notices a hero reaching it or the whole party going down, and starts the
+ * room over after either.
+ */
+function stepExit(world: World): void {
+  const { exit, packs } = world.room;
+  if (!exit) return;
+  if (world.clearedTicks > 0) {
+    if (--world.clearedTicks === 0) resetRoom(world);
+    return;
+  }
+  const present = world.heroes.filter((h): h is Hero => h !== undefined);
+  // Nobody is left to revive anybody: without this the room would stand still for good.
+  if (world.spawnPacks && present.length > 0 && present.every((h) => h.health === 0)) {
+    world.clearedTicks = CLEARED_TICKS;
+    return;
+  }
+  world.exitOpen =
+    world.spawnPacks &&
+    world.packsSpawned === (1 << packs.length) - 1 &&
+    world.enemies.length === 0;
+  if (!world.exitOpen) return;
+  const reached = present.some(
+    (h) => h.health > 0 && Math.hypot(h.x - exit.x, h.y - exit.y) <= EXIT_RADIUS,
+  );
+  if (reached) world.clearedTicks = CLEARED_TICKS;
+}
+
+/** Heroes back to the spawn with full health, packs back to their spots. */
+function resetRoom(world: World): void {
+  world.packsSpawned = 0;
+  world.exitOpen = false;
+  world.enemies = [];
+  world.shots = [];
+  for (const hero of world.heroes) {
+    if (!hero) continue;
+    Object.assign(hero, spawnPoint(world), { health: HERO_MAX_HEALTH, dodgeTicks: 0 });
+  }
 }
 
 /**
@@ -164,6 +230,7 @@ export function step(world: World, inputs: Inputs): void {
 export function moveHero(
   hero: Movable,
   input: Pick<InputPacket, "stickX" | "stickY"> & { buttons?: number },
+  room: Room = ARENA,
 ): void {
   // A hero who is down stays where they fell.
   const stick = hero.health === 0 ? { x: 0, y: 0 } : clampStick(input.stickX, input.stickY);
@@ -188,8 +255,9 @@ export function moveHero(
     dy = hero.facingY * DODGE_STEP;
     hero.dodgeTicks--;
   }
-  hero.x = clamp(hero.x + dx, HERO_RADIUS, ARENA_WIDTH - HERO_RADIUS);
-  hero.y = clamp(hero.y + dy, HERO_RADIUS, ARENA_HEIGHT - HERO_RADIUS);
+  const at = collide(room, hero.x + dx, hero.y + dy, HERO_RADIUS);
+  hero.x = at.x;
+  hero.y = at.y;
 }
 
 /**
@@ -256,23 +324,29 @@ export function hashWorld(world: World): number {
     mix(shot.targetSlot);
   }
   mix(world.nextId);
-  mix(world.waves ? 1 : 0);
-  mix(world.waveTicks);
+  mix(world.spawnPacks ? 1 : 0);
+  mix(world.packsSpawned);
+  mix(world.exitOpen ? 1 : 0);
+  mix(world.clearedTicks);
   return hash >>> 0;
 }
 
-function applyAim(hero: Hero, input: HeroInput, targets: readonly Target[]): void {
+function applyAim(
+  hero: Hero,
+  input: HeroInput,
+  targets: readonly (Target & Point)[],
+  room: Room,
+): void {
   const x = input.aimX ?? 0;
   const y = input.aimY ?? 0;
   const length = Math.hypot(x, y);
   const aim =
     length > 0 && Number.isFinite(length)
       ? { x: x / length, y: y / length }
-      : assistAim(hero, targets);
+      : assistAim(
+          hero,
+          targets.filter((t) => lineOfSight(room, hero, t)),
+        );
   hero.aimX = aim.x;
   hero.aimY = aim.y;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return value < min ? min : value > max ? max : value;
 }

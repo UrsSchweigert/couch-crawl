@@ -9,7 +9,17 @@ The owner chose look **D**: a lit toy diorama, rendered from Blender into isomet
 | `mock_comparison.png` | A to D: pixel art and pre-rendered looks compared |
 | `mock_comparison_nonpixel.png` | D to G: toy, clay, toon and flat looks compared |
 
-The mock scenes are composed outside the game, and their torch light is simulated; Phaser's lighting has not been tested yet. The scripts that made them are in `tools/blender/study/`. They are experiments, not the asset pipeline (task M1-16).
+The mock scenes are composed outside the game, and their torch light is simulated. The same look was then tried in the game (below). The scripts that made them are in `tools/blender/study/`. They are experiments, not the asset pipeline (task M1-16).
+
+## Lighting in the game (M1-10a)
+
+- One atlas and one matching normal atlas (`tools/blender/spike_tiles.py`, then `pack_spike.py`). With lighting on, Phaser draws one texture per call, so everything lit must share an atlas.
+- Phaser's lights are round on screen. The client patches the light shader so that the vertical distance counts twice, which gives elliptical pools on the floor (`apps/game/src/scenery.ts`). Check this patch when Phaser is updated.
+- Canvas 1280 by 720, linear filtering, tiles 160 pixels wide.
+- Lighting goes off by itself when the mean frame time of 120 frames is over 22 ms, and the L key or `?lights=off` switches it by hand. `?stress` fills the room with 10 heroes and 100 enemies; `?perf` shows frame times.
+- Known limits of the spike: a browser that caps itself at 30 frames a second (energy saver) also switches lighting off. Without WebGL the unlit room is not toned down.
+- Enemy sprites are not mirrored: a flipped sprite is lit from the wrong side, so M1-16 renders the directions.
+- Open for M1-16: figures in dark corners are hard to see; characters should stay partly unlit, as in the mock.
 
 ## Biomes and their life
 

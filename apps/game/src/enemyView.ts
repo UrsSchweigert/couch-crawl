@@ -13,7 +13,8 @@ import {
   SHOT_FUSE,
   SHOT_RADIUS,
 } from "@couch-crawl/sim";
-import { toScreen } from "./view";
+import type { Scenery } from "./scenery";
+import { VIEW_SCALE, toScreen } from "./view";
 
 /** An enemy as the renderer needs it, from the local world or from the server. */
 export interface EnemyView {
@@ -38,10 +39,10 @@ export interface ShotView {
 const WARNING = 0xff1f4b;
 const FLASH_MS = 100;
 const BURST_MS = 200;
-const LOOKS: Record<number, { color: number; height: number }> = {
-  [EnemyType.Mudling]: { color: 0x8a6d4b, height: 14 },
-  [EnemyType.Puffcap]: { color: 0xb05ac8, height: 30 },
-  [EnemyType.Boulderback]: { color: 0x8c93a6, height: 32 },
+const LOOKS: Record<number, { frame: string; height: number }> = {
+  [EnemyType.Mudling]: { frame: "mudling", height: 32 },
+  [EnemyType.Puffcap]: { frame: "puffcap", height: 36 },
+  [EnemyType.Boulderback]: { frame: "boulderback", height: 52 },
 };
 
 /** Screen points of an arc of a circle on the floor. */
@@ -75,15 +76,21 @@ interface Memory {
 
 export class EnemyRenderer {
   private readonly warnings: Phaser.GameObjects.Graphics;
-  private readonly pool: Phaser.GameObjects.Graphics[] = [];
+  private readonly pool: Phaser.GameObjects.Image[] = [];
+  private readonly bars: Phaser.GameObjects.Graphics;
   /** What is remembered between frames, by enemy id. */
   private seen = new Map<number, Memory>();
   private shots = new Map<number, ShotView>();
   private bursts: Array<{ x: number; y: number; until: number }> = [];
 
-  constructor(private readonly scene: Phaser.Scene) {
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly scenery: Scenery,
+    depth: number,
+  ) {
     // Above the hero arcs, under every character.
-    this.warnings = scene.add.graphics().setDepth(0.5);
+    this.warnings = scene.add.graphics().setDepth(depth);
+    this.bars = scene.add.graphics().setDepth(50000);
   }
 
   /**
@@ -98,7 +105,8 @@ export class EnemyRenderer {
   ): Array<{ key: number; paint(depth: number): void }> {
     const now = this.scene.time.now;
     this.warnings.clear();
-    for (const g of this.pool) g.clear();
+    for (const image of this.pool) image.setVisible(false);
+    this.bars.clear();
     this.drawShots(shots, now);
 
     const present = new Set<number>();
@@ -187,34 +195,30 @@ export class EnemyRenderer {
   }
 
   private body(index: number, enemy: EnemyView, depth: number, flash: boolean): void {
-    const g = (this.pool[index] ??= this.scene.add.graphics());
     const look = LOOKS[enemy.type];
-    const radius =
-      enemy.type === EnemyType.Boulderback ? ENEMY_KINDS[3].radius : ENEMY_KINDS[1].radius;
     if (!look) return;
+    const image = (this.pool[index] ??= this.scenery.figure(look.frame));
     const feet = toScreen(enemy.x, enemy.y);
     const faded = enemy.state === EnemyState.Spawning || enemy.state === EnemyState.Dying;
-    const scale = enemy.state === EnemyState.Dying ? 0.6 : 1;
-    const width = radius * 2.6 * scale;
-    const height = look.height * scale;
-    g.setDepth(depth).setAlpha(faded ? 0.45 : 1);
-    g.fillStyle(0x000000, 0.35);
-    g.fillEllipse(feet.x, feet.y, width, width / 2);
-    g.fillStyle(flash ? 0xffffff : look.color, 1);
-    g.fillEllipse(feet.x, feet.y - height / 2, width, height);
-    // Eyes on the side it faces, so the direction of a charge reads.
-    const nose = toScreen(
-      enemy.x + Math.cos(enemy.facing) * radius * 0.6,
-      enemy.y + Math.sin(enemy.facing) * radius * 0.6,
-    );
-    g.fillStyle(0x111118, 1);
-    g.fillCircle(nose.x - 3, nose.y - height * 0.65, 2);
-    g.fillCircle(nose.x + 3, nose.y - height * 0.65, 2);
+    const dying = enemy.state === EnemyState.Dying;
+    image
+      .setFrame(look.frame)
+      .setPosition(feet.x, feet.y)
+      .setScale((VIEW_SCALE / 2) * (dying ? 0.6 : 1))
+      .setDepth(depth)
+      // Without WebGL there is no tint: a hit blinks instead.
+      .setAlpha(faded ? 0.45 : flash && !this.scenery.possible ? 0.5 : 1)
+      // A flash stays white in the dark.
+      .setLighting(this.scenery.lit && !flash)
+      .setTint(0xffffff)
+      .setTintMode(flash ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY)
+      .setVisible(true);
     if (enemy.type === EnemyType.Boulderback && enemy.health < 1) {
-      g.fillStyle(0x000000, 0.7);
-      g.fillRect(feet.x - 20, feet.y - height - 10, 40, 5);
-      g.fillStyle(0xff5555, 1);
-      g.fillRect(feet.x - 20, feet.y - height - 10, 40 * enemy.health, 5);
+      const top = feet.y - look.height - 16;
+      this.bars.fillStyle(0x000000, 0.7);
+      this.bars.fillRect(feet.x - 24, top, 48, 6);
+      this.bars.fillStyle(0xff5555, 1);
+      this.bars.fillRect(feet.x - 24, top, 48 * enemy.health, 6);
     }
   }
 }

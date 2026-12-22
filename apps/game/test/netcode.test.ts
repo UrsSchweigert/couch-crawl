@@ -6,7 +6,7 @@ import {
   encodeMessage,
   type ServerMessage,
 } from "@couch-crawl/protocol";
-import { Rng, TICK_RATE, type HeroInput } from "@couch-crawl/sim";
+import { ARENA, Rng, TICK_RATE, type HeroInput } from "@couch-crawl/sim";
 import { Session } from "../../../services/game/src/session";
 import { ClientNet } from "../src/netcode";
 
@@ -18,10 +18,10 @@ let tokens = 0;
 function setup(link: { latencyMs: number; jitterMs: number; loss: number }, players = 1) {
   const random = new Rng(7);
   const network = new MemoryNetwork(() => random.next());
-  const session = new Session("TEST", network.server, 1, () => `t${++tokens}`, "key");
+  const session = new Session("TEST", network.server, 1, () => `t${++tokens}`, "key", ARENA);
   let now = 0;
   const clients = Array.from({ length: players }, () => {
-    const client = new ClientNet(network.connect("client", link), () => now);
+    const client = new ClientNet(network.connect("client", link), () => now, ARENA);
     client.join("");
     return client;
   });
@@ -164,7 +164,7 @@ describe("bad links", () => {
 describe("team lead states", () => {
   it("stands still while paused and keeps the reason after a removal", () => {
     const network = new MemoryNetwork();
-    const client = new ClientNet(network.connect("client"), () => 0);
+    const client = new ClientNet(network.connect("client"), () => 0, ARENA);
     let removed = false;
     client.onRemoved = () => (removed = true);
     const tell = (message: ServerMessage): void => {
@@ -197,10 +197,10 @@ describe("team lead states", () => {
 describe("dodge prediction", () => {
   it("matches the server on every input through dodges at 100 ms round trip", () => {
     const network = new MemoryNetwork();
-    const session = new Session("TEST", network.server, 1, () => `t${++tokens}`, "key");
+    const session = new Session("TEST", network.server, 1, () => `t${++tokens}`, "key", ARENA);
     let now = 0;
     const link = { latencyMs: 50 };
-    const client = new ClientNet(network.connect("client", link), () => now);
+    const client = new ClientNet(network.connect("client", link), () => now, ARENA);
     client.join("");
     /** Where the client put its hero right after each input. */
     const predicted = new Map<number, { x: number; y: number }>();
@@ -231,7 +231,7 @@ describe("dodge prediction", () => {
 
   it("drops a dodge in progress when the game is paused", () => {
     const network = new MemoryNetwork();
-    const client = new ClientNet(network.connect("client"), () => 0);
+    const client = new ClientNet(network.connect("client"), () => 0, ARENA);
     network.advance(1);
     const tell = (message: ServerMessage): void => {
       network.server.sendReliable(encodeMessage(message), 1);

@@ -34,7 +34,7 @@ export interface InputPacket {
   stickX: number;
   stickY: number;
   buttons: ButtonMask;
-  /** Aim direction of the mouse scheme. Zero vector or absent: the simulation aims. */
+  /** Aim direction of a mouse user. Zero vector or absent: the simulation aims. */
   aimX?: number;
   aimY?: number;
 }

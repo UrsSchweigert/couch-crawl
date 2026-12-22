@@ -25,6 +25,10 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] An AWS spend cap in `ops/SPEND.md` (and ideally an AWS budget alert). Sessions between real computers (M1 gate) and voice chat (M2) cannot be tested without it
 - [ ] Optional: a domain name
 
+## Needed once: frame rate on a weak laptop (M1-10a)
+
+- [ ] On a laptop with integrated graphics, such as a typical company laptop, open https://ursschweigert.github.io/couch-crawl/?stress in a full-screen window, wait 20 seconds and note the line "lighting ... frame ... ms". Press L and note it again. Write both lines and the laptop model in an issue labelled `answer`
+
 ## Needed for human gates
 
 - [ ] M1: one 4-player and one 10-player online session with the playtest URL, players in different households; report in the gate issue
