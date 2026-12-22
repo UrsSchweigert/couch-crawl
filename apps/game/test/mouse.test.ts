@@ -46,6 +46,24 @@ describe("click to walk", () => {
     expect(Math.hypot(me.x - 300, me.y - 60)).toBeLessThanOrEqual(5);
   });
 
+  it("walks steadily while the button is held over a wall", () => {
+    const room = parseRoom(["##########", "#.H......#", "#........#", "##########"]);
+    const mouse = new MouseControl();
+    const me = hero(100, 60);
+    // Down into the wall and to the right: along the wall, never back and forth.
+    mouse.leftPress({ x: me.x + 30, y: me.y + 90 }, []);
+    let last = 0;
+    for (let t = 0; t < 150; t++) {
+      mouse.track({ x: me.x + 30, y: me.y + 90 });
+      const input = mouse.input(still, me, [], room);
+      expect(input.stickX).toBeGreaterThan(0.3);
+      expect(input.stickY).toBeGreaterThan(0.9);
+      moveHero(me, input, room);
+      expect(me.x).toBeGreaterThan(last);
+      last = me.x;
+    }
+  });
+
   it("ends at the edge for a click outside the room or on a wall", () => {
     const room = parseRoom(["##########", "#.H......#", "#....#...#", "#........#", "##########"]);
     for (const click of [

@@ -11,6 +11,7 @@ import {
   HERO_RADIUS,
   HeroWays,
   collide,
+  isSolidAt,
   lineOfSight,
   type HeroInput,
   type Point,
@@ -252,9 +253,16 @@ export class MouseControl {
     } else if (!walking && this.leftDown && this.target === undefined) {
       this.destination = this.pointer;
     }
+    // Held over a wall or the dark beyond it, the button means "that way": a way searched for a
+    // place inside a wall would swing to and fro.
+    const straight =
+      !walking &&
+      this.leftDown &&
+      this.destination !== undefined &&
+      isSolidAt(room, this.destination.x, this.destination.y);
     // A click into the void or a wall means the nearest place one can stand.
-    if (this.destination) {
-      const { x, y } = this.destination;
+    if (this.destination && !straight) {
+      const { x, y } = short(room, hero, this.destination);
       this.destination = collide(room, x, y, HERO_RADIUS);
     }
 
@@ -286,7 +294,11 @@ export class MouseControl {
     } else if (this.destination) {
       const left = Math.hypot(this.destination.x - hero.x, this.destination.y - hero.y);
       const blocked = this.stuck > STUCK_TICKS && !this.leftDown;
-      if (left <= ARRIVED || blocked) this.destination = undefined;
+      if (straight && left > ARRIVED) {
+        // The walls stop the hero, or let them slide along.
+        input.stickX = (this.destination.x - hero.x) / left;
+        input.stickY = (this.destination.y - hero.y) / left;
+      } else if (left <= ARRIVED || blocked) this.destination = undefined;
       else Object.assign(input, heading(this.ways, room, hero, this.destination));
     }
 
@@ -348,6 +360,18 @@ export class MouseControl {
     this.sent = input.buttons;
     return input;
   }
+}
+
+/** The place itself, or if it lies in a wall the last one before it that does not. */
+function short(room: Room, from: Point, to: Point): Point {
+  if (!isSolidAt(room, to.x, to.y)) return to;
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  for (let back = 4; back < length; back += 4) {
+    const t = 1 - back / length;
+    const at = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+    if (!isSolidAt(room, at.x, at.y)) return at;
+  }
+  return from;
 }
 
 /** How far a place is from a door's leaf. */
