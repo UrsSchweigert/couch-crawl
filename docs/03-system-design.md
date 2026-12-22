@@ -101,8 +101,15 @@ Voice is separate from the game traffic, so a problem in one does not break the 
 - **Rooms and tokens.** One voice room per session. The game server issues a short-lived room token to a tab that has joined the session; the team lead's token may mute others.
 - **Company networks.** Voice falls back from UDP to TLS on port 443 through the server's built-in relay. This path must be tested on real company networks.
 - **Cost and load.** Voice for 10 people needs little traffic and little processing power, on the server and on the laptops.
-- **Privacy.** The microphone is optional and off until the player allows it. Nothing is recorded or stored; the media server only forwards. There is no video, no text chat and no screen sharing.
+- **Privacy.** The microphone is optional and off until the player allows it. Nothing is recorded or stored; the media server only forwards. There is no video and no screen sharing.
 - **Game audio** plays in each tab and is lowered slightly while someone speaks.
+
+## Text chat
+
+- **Path.** A `chat` message goes over the game's own connection to the server, which sends it to every connected player, the writer included, in the lobby and in a pause too. The simulation knows nothing of it.
+- **Limits, on the server.** One line of plain text, 200 characters; five messages at once, then one every two seconds for each player, reloads included. What is over the limit goes back to the writer with the reason.
+- **Mute.** The team lead mutes a player from the admin page or the host controls. It holds through reloads and restarts; `muted` is part of the roster. Somebody who opens the invite link in another tab is a new player and not muted: the lead can lock or remove.
+- **Privacy.** Nothing is stored or logged: a message is passed on and forgotten, so whoever joins later or reloads does not see earlier ones. The admin controls do not receive messages.
 
 ## Join flow
 
@@ -188,7 +195,7 @@ The agent works on the owner's computer (decision D11); checks and deploys run i
 
 - The server validates every input and admin command. Admin commands need the team lead's signed-in session.
 - All game logic and all limits run on the server, so a modified client can neither cheat nor extend a trial.
-- Sessions are invite-only by link. Voice is live only and never recorded. The team lead can mute or remove a player. No text chat, no user-generated content other than player names, which are length-limited and filtered.
+- Sessions are invite-only by link. Voice is live only and never recorded. The team lead can mute or remove a player. User-generated content is player names, chat messages and the team lead's reward: length-limited, filtered and shown as plain text only.
 - Personal data is kept to the team lead's email address and purchase records.
 
 ## Testing

@@ -4,6 +4,7 @@
  * allow nothing earlier), M mutes and is remembered, and buttons on the page click. Recorded
  * clips load then too; until one is there, or if it fails, the synthesised sound plays.
  */
+import { isTyping } from "./input";
 import { EnemyState, EnemyType, isBoss } from "@couch-crawl/sim";
 import { type Fight, Music } from "./music";
 import {
@@ -313,9 +314,4 @@ async function fetchBytes(path: string): Promise<ArrayBuffer> {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`${response.status} for ${path}`);
   return response.arrayBuffer();
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  const tag = (target as { tagName?: string } | null)?.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA";
 }

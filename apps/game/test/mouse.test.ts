@@ -301,3 +301,32 @@ describe("standing attack with Ctrl or Cmd", () => {
     expect(input.stickY).toBe(0);
   });
 });
+
+describe("typing with the mouse button held", () => {
+  it("neither walks on nor attacks, wherever the pointer goes, until the next press", () => {
+    const me = hero(100, 100);
+    const near = { id: 1, x: 130, y: 100, radius: 12 };
+    for (const [stand, auto] of [
+      [false, false],
+      [false, true],
+      [true, false],
+    ] as const) {
+      const mouse = new MouseControl();
+      mouse.auto = auto;
+      mouse.stand = stand;
+      for (const at of [near, { x: 400, y: 100 }]) {
+        mouse.leftPress(at, [near]);
+        mouse.rightPress(at);
+        // What the game does when a field gets the focus.
+        mouse.stop();
+        for (let t = 0; t < 60; t++) {
+          mouse.move({ x: 300 + t, y: 200 });
+          expect(mouse.input(still, me, [near], ARENA)).toEqual(still);
+        }
+      }
+      mouse.stand = false;
+      mouse.leftPress({ x: 400, y: 100 }, []);
+      expect(mouse.input(still, me, [], ARENA).stickX).toBeGreaterThan(0.9);
+    }
+  });
+});

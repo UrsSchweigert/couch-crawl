@@ -15,9 +15,9 @@ describe("the party list", () => {
         { ...hero, slot: 0, health: 30 },
       ],
       [
-        { slot: 0, name: "Ada", away: false, color: 0 },
-        { slot: 1, name: "Bo", away: true, color: 1 },
-        { slot: 2, name: "Cy", away: false, color: 2 },
+        { slot: 0, name: "Ada", away: false, color: 0, muted: false },
+        { slot: 1, name: "Bo", away: true, color: 1, muted: false },
+        { slot: 2, name: "Cy", away: false, color: 2, muted: false },
       ],
       0,
       (slot) => ["Ada", "Bo", "Cy"][slot]!,

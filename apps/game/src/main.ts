@@ -83,6 +83,7 @@ import { PlaceView } from "./placeView";
 import { PartyList } from "./partyList";
 import { partyLines } from "./partyRows";
 import { CampView, type CampState } from "./campView";
+import { ChatView, type ChatState } from "./chatView";
 import { SummaryView } from "./summaryView";
 import { LOOKS } from "./hudState";
 import { MissileRenderer, type MissileView } from "./missiles";
@@ -101,7 +102,7 @@ import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
 import { spreadNames } from "./nameTags";
 import { gathering, stairsSign, stepHeight } from "./stairs";
-import { KeyTaps, isGameKey, sampleInput } from "./input";
+import { HeldKeys, isGameKey, isTyping, sampleInput } from "./input";
 import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
 import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
 import { inputToWorld, toScreen, toWorld } from "./view";
@@ -207,9 +208,8 @@ class GameScene extends Phaser.Scene {
   private camp!: CampView;
   private help!: HelpView;
   private party!: PartyList;
-  private readonly taps = new KeyTaps();
-  /** Keys that picked a boon: no skill until they are let go. */
-  private swallowed = new Set<string>();
+  private chat!: ChatView;
+  private readonly keys = new HeldKeys();
   /** Seconds left of the own Stealth, over the hero. */
   private stealthTime!: Phaser.GameObjects.Text;
   /** Big words in the middle: down, or cleared. */
@@ -228,7 +228,6 @@ class GameScene extends Phaser.Scene {
   private laid: readonly boolean[] | undefined;
   /** Kept from the start, so that midnight changes nothing on the floor. */
   private readonly day = startDay();
-  private pressed = new Set<string>();
   private botSlots: number[] = [];
   private online = false;
   private net: ClientNet | undefined;
@@ -256,10 +255,13 @@ class GameScene extends Phaser.Scene {
       watching?.newWorld(this.firstLevel, startPuzzle()) ??
       createWorld(seed, generateFloor(seed, this.firstLevel));
     this.online = wantsOnline();
+    this.chat = new ChatView((text) => this.net?.say(text));
     if (this.online) {
       joinFromAddress().then(
         (net) => {
           this.net = net;
+          net.onChat = (from, text) => this.chat.add(from, text, from.slot === net.slot);
+          net.onChatRefused = (reason, text) => this.chat.refused(reason, text);
           // For the end-to-end test; not in the built game.
           if (import.meta.env.DEV) Object.assign(window, { couchNet: net });
         },
@@ -545,21 +547,20 @@ class GameScene extends Phaser.Scene {
     // Physical key codes, so WASD sits in the same place on QWERTZ and AZERTY keyboards.
     const down = (event: KeyboardEvent): void => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      // Typing a name must not move the hero.
-      if (event.target instanceof HTMLInputElement) return;
-      if (event.target instanceof Element && event.target.closest("#join")) return;
+      // Typing a name or a message must not move the hero, nor work any other key.
+      if (isTyping(event.target)) {
+        this.keys.spend(event.code);
+        return;
+      }
       if (watching?.key(event)) return;
       if (isGameKey(event.code)) event.preventDefault();
       const card = ["Digit1", "Digit2", "Digit3"].indexOf(event.code);
       if (card >= 0 && this.campState()) {
-        this.swallowed.add(event.code);
+        this.keys.spend(event.code);
         this.chooseBoon(card);
         return;
       }
-      if (this.swallowed.has(event.code)) return;
-      this.pressed.add(event.code);
-      if (event.repeat) return;
-      this.taps.down(event.code);
+      if (!this.keys.down(event.code, event.repeat) || event.repeat) return;
       if (event.code === "KeyT") {
         this.toggleMarks();
       } else if (event.code === "KeyF") {
@@ -568,10 +569,15 @@ class GameScene extends Phaser.Scene {
         this.help.toggle();
       } else if (event.code === "Escape") {
         this.help.toggle(false);
+        this.chat.close();
       } else if (event.code === "KeyL") {
         this.toggleLights();
       } else if (this.online) {
-        return;
+        // On a button, Enter presses it.
+        if (!event.code.endsWith("Enter") || event.target !== document.body) return;
+        // Or it would send the empty line.
+        event.preventDefault();
+        this.chat.write();
       } else if (event.code === "Enter") {
         this.overTicks = RESTART_TICKS;
       } else if (event.code === "KeyB") {
@@ -585,18 +591,15 @@ class GameScene extends Phaser.Scene {
         if (slot !== undefined) removeHero(this.world, slot);
       }
     };
-    const up = (event: KeyboardEvent): void => {
-      this.pressed.delete(event.code);
-      this.swallowed.delete(event.code);
-      // macOS sends no keyup for keys released while Cmd is held.
-      if (event.code.startsWith("Meta")) this.pressed.clear();
-    };
+    const up = (event: KeyboardEvent): void => this.keys.up(event.code);
     // A key released while the tab has no focus sends no keyup.
     const blur = (): void => {
-      this.pressed.clear();
-      this.swallowed.clear();
-      this.taps.clear();
+      this.keys.clear();
       this.mouse.stop();
+    };
+    // Whoever starts to type stands still, also with a key or the mouse still held.
+    const focus = (event: FocusEvent): void => {
+      if (isTyping(event.target)) blur();
     };
     // Phaser stops the canvas from taking focus, so a click on the game gives it back.
     this.game.canvas.addEventListener("pointerdown", (event) => {
@@ -607,10 +610,12 @@ class GameScene extends Phaser.Scene {
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
+    window.addEventListener("focusin", focus);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
+      window.removeEventListener("focusin", focus);
     });
   }
 
@@ -901,7 +906,7 @@ class GameScene extends Phaser.Scene {
 
   /** Keys as the player means them on screen, turned into world directions, plus the mouse. */
   private ownInput(hero: { x: number; y: number } | undefined): HeroInput {
-    const keys = inputToWorld(sampleInput(this.taps.sample(this.pressed)));
+    const keys = inputToWorld(sampleInput(this.keys.sample()));
     if (!hero) return keys;
     // A hero who is down forgets where they were going.
     if (this.ownHealth() === 0) this.mouse.stop();
@@ -1200,6 +1205,15 @@ class GameScene extends Phaser.Scene {
 
     this.hud.draw(this.ownState());
     this.showPlace();
+    this.chat.show(this.chatState());
+  }
+
+  private chatState(): ChatState {
+    const { net } = this;
+    if (!this.online) return "alone";
+    if (net?.slot === undefined) return "waiting";
+    if (net.status !== "playing") return "closed";
+    return net.muted ? "muted" : "open";
   }
 
   private showPlace(): void {

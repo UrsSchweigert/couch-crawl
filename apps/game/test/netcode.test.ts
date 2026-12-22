@@ -328,3 +328,28 @@ describe("Stealth", () => {
     expect(client.own!.x).toBeCloseTo(hero.x, 0);
   });
 });
+
+describe("chat", () => {
+  it("shows a line to everybody with the writer's name, and says what was refused", () => {
+    const { network, clients, tick } = setup({ latencyMs: 5, jitterMs: 0, loss: 0 }, 2);
+    const [a, b] = clients as [ClientNet, ClientNet];
+    const seen: string[] = [];
+    a.onChat = (from, text) => seen.push(`a ${from.name}: ${text}`);
+    b.onChat = (from, text) => seen.push(`b ${from.name}: ${text}`);
+    b.onChatRefused = (reason, text) => seen.push(`${reason}: ${text}`);
+    a.say("too early");
+    for (let t = 0; t < 5; t++) tick(() => stick(0));
+    b.say("hello");
+    for (let t = 0; t < 5; t++) tick(() => stick(0));
+    expect(seen.sort()).toEqual(["a Player 2: hello", "b Player 2: hello"]);
+
+    const lead = network.connect("admin");
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    lead.sendReliable(encodeMessage({ type: "admin", command: "mute", slot: 1 }));
+    for (let t = 0; t < 5; t++) tick(() => stick(0));
+    expect([a.muted, b.muted]).toEqual([false, true]);
+    b.say("again");
+    for (let t = 0; t < 5; t++) tick(() => stick(0));
+    expect(seen.at(-1)).toBe("muted: again");
+  });
+});

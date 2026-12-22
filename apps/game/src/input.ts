@@ -54,6 +54,56 @@ export class KeyTaps {
   }
 }
 
+/**
+ * The keys that are down for the game. A press that began while typing, or that picked a card, is
+ * not for the game until the key is let go.
+ */
+export class HeldKeys {
+  private readonly held = new Set<string>();
+  private readonly spent = new Set<string>();
+  private readonly taps = new KeyTaps();
+
+  /** False when the press is not for the game. `repeat`: the key was down already. */
+  down(code: string, repeat: boolean): boolean {
+    if (repeat && this.spent.has(code)) return false;
+    this.spent.delete(code);
+    this.held.add(code);
+    if (!repeat) this.taps.down(code);
+    return true;
+  }
+
+  /** This press was for something else. */
+  spend(code: string): void {
+    this.held.delete(code);
+    this.spent.add(code);
+  }
+
+  up(code: string): void {
+    this.held.delete(code);
+    this.spent.delete(code);
+    // macOS sends no keyup for keys released while Cmd is held.
+    if (code.startsWith("Meta")) this.held.clear();
+  }
+
+  /** The keys go elsewhere, or their keyup will not be heard: nothing is held any more. */
+  clear(): void {
+    this.held.clear();
+    this.spent.clear();
+    this.taps.clear();
+  }
+
+  /** Once per simulation tick. */
+  sample(): Set<string> {
+    return this.taps.sample(this.held);
+  }
+}
+
+/** Whether keys pressed there are text, or work a form, and none of the game's business. */
+export function isTyping(target: EventTarget | null): boolean {
+  const at = target as { tagName?: string; closest?: (selector: string) => unknown } | null;
+  return at?.tagName === "INPUT" || Boolean(at?.closest?.("#join, #chat"));
+}
+
 /** Movement and buttons from the keys; `mouse.ts` adds what the mouse means. */
 export function sampleInput(pressed: ReadonlySet<string>): HeroInput {
   const held = (codes: string[]): number => (codes.some((c) => pressed.has(c)) ? 1 : 0);

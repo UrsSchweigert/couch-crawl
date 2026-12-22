@@ -218,7 +218,8 @@ body[data-around="none"] #purse {
   height: 16px;
 }
 #party li > i,
-#summary li > i {
+#summary li > i,
+#chat .log i {
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
 }
 #party b {
@@ -292,13 +293,79 @@ body[data-around="none"] #party div {
 }
 
 #chat {
-  flex: 1 0 90px;
-  padding: 2px 8px;
+  /* The class guide above it gives way. */
+  flex: 1 0 230px;
+  display: flex;
+  flex-direction: column;
+  padding: 0 4px;
   overflow: hidden;
+}
+#chat .about,
+#chat .note {
   color: var(--dim);
 }
-body:not([data-around="both"]) #chat {
+#chat .note {
+  color: var(--gold);
+}
+#chat .log {
+  flex: 1;
+  min-height: 0;
+  margin: 4px 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#chat .log p {
+  /* Stacked accents stay in their line. */
+  overflow: hidden;
+  padding: 1px 0;
+}
+#chat .log i {
+  display: inline-block;
+  width: 9px;
+  height: 12px;
+  margin-right: 5px;
+}
+#chat form {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  margin: 2px;
+}
+#chat input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  /* Smaller, and phones zoom in on it. */
+  font-size: 16px;
+}
+#chat .close {
+  position: absolute;
+  right: 12px;
+}
+body[data-around="both"] :is(#chat .close, #chat-open) {
   display: none;
+}
+/* With no column on the right it is over the game while it is open, never over the skills. */
+body:not([data-around="both"]) #chat {
+  position: relative;
+}
+/* As high as the button beside it. */
+body:not([data-around="both"]) #chat > b {
+  line-height: 34px;
+}
+body:not([data-around="both"]) #chat:not(.open) {
+  display: none;
+}
+#right:has(#chat:focus-within) {
+  z-index: 1;
+}
+body[data-around="none"] #chat {
+  position: fixed;
+  right: calc(100vw - var(--x) - var(--w) + 8px);
+  top: calc(var(--y) + 48px);
+  width: min(340px, 45vw);
+  /* Above the skills, and above the keyboard of a phone. */
+  height: min(var(--h) - 48px - 150px * var(--k), var(--seen, 100vh) - var(--y) - 56px);
 }
 
 /* The own health, resource and skills. */
@@ -610,7 +677,15 @@ button[aria-pressed="true"] {
   text-transform: uppercase;
 }
 /* With no column on the right they are beside the skills, or as a last resort on the game. */
-body[data-around="left"] :is(#help-hint, #guide-open) {
+#hints {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+#help-hint {
+  flex: 1;
+}
+body[data-around="left"] :is(#hints, #guide-open) {
   position: fixed;
   right: calc(100vw - var(--x) - var(--w));
   top: calc(var(--y) + var(--h) + 12px);
@@ -618,7 +693,7 @@ body[data-around="left"] :is(#help-hint, #guide-open) {
 body[data-around="left"] #guide-open {
   top: calc(var(--y) + var(--h) + 54px);
 }
-body[data-around="none"] #help-hint {
+body[data-around="none"] #hints {
   position: fixed;
   right: calc(100vw - var(--x) - var(--w) + 8px);
   top: calc(var(--y) + 8px);
@@ -800,11 +875,26 @@ body[data-around="none"] #guide-open {
   cursor: pointer;
 }
 
+/* A phone held upright has room above the game, where its keyboard does not reach. */
+@media (max-aspect-ratio: 3/4) {
+  body[data-around="none"] #chat {
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    width: auto;
+    height: calc(var(--y) - 16px);
+  }
+}
+
 /*
  * A small window, such as a phone held sideways: the hero panel shows the three classes and the
  * colours only, and ends above the skills. What the classes do is behind the button on the right.
  */
 @media (max-height: 560px) {
+  body[data-around="none"] #chat {
+    top: calc(var(--y) + 4px);
+    height: min(var(--h) - 4px - 150px * var(--k), var(--seen, 100vh) - var(--y) - 8px);
+  }
   body[data-around="none"] #left {
     bottom: calc(100vh - var(--y) - var(--h) + 150px * var(--k));
   }

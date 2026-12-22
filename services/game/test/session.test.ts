@@ -222,8 +222,8 @@ describe("join and leave", () => {
     const b = joined(network, "");
     expect(a.welcome).toMatchObject({ slot: 0 });
     expect(roster(a.messages)).toEqual([
-      { slot: 0, name: "Ada b Lovelace t", away: false, color: 0 },
-      { slot: 1, name: "Player 2", away: false, color: 1 },
+      { slot: 0, name: "Ada b Lovelace t", away: false, color: 0, muted: false },
+      { slot: 1, name: "Player 2", away: false, color: 1, muted: false },
     ]);
     expect(roster(b.messages)).toEqual(roster(a.messages));
   });
@@ -237,7 +237,13 @@ describe("join and leave", () => {
     gone.y = 100;
     b.client.close();
     network.advance(1);
-    expect(roster(a.messages)[1]).toEqual({ slot: 1, name: "Bo", away: true, color: 1 });
+    expect(roster(a.messages)[1]).toEqual({
+      slot: 1,
+      name: "Bo",
+      away: true,
+      color: 1,
+      muted: false,
+    });
     const leader = s.world.heroes[0]!;
     run(s, network, 300);
     expect(Math.hypot(gone.x - leader.x, gone.y - leader.y)).toBeLessThan(65);
@@ -258,7 +264,9 @@ describe("join and leave", () => {
     const again = joined(network, "", token);
     expect(again.welcome).toMatchObject({ slot: 0, token });
     expect(s.world.heroes[0]!.x).toBe(111);
-    expect(roster(again.messages)).toEqual([{ slot: 0, name: "Ada", away: false, color: 0 }]);
+    expect(roster(again.messages)).toEqual([
+      { slot: 0, name: "Ada", away: false, color: 0, muted: false },
+    ]);
 
     again.client.close();
     network.advance(1);
@@ -376,7 +384,7 @@ describe("team lead controls", () => {
     network.advance(1);
     expect(lead.messages).toContainEqual({
       type: "roster",
-      players: [{ slot: 0, name: "Player 1", away: false, color: 0 }],
+      players: [{ slot: 0, name: "Player 1", away: false, color: 0, muted: false }],
     });
     s.world.heroes[0]!.health = 3;
     lead.send("start");

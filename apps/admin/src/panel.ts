@@ -152,7 +152,12 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
       const dot = element("span", "●");
       dot.style.color = `#${(PLAYER_COLORS[player.color] ?? 0xffffff).toString(16).padStart(6, "0")}`;
       const name = element("span", `${player.name}${player.away ? " (away)" : ""}`, "name");
-      item.append(dot, name, button("Remove", "remove", player.slot, true));
+      // Of the chat; taken back as easily, so without a second tap.
+      const mute = player.muted
+        ? button("Unmute", "unmute", player.slot)
+        : button("Mute", "mute", player.slot);
+      mute.title = player.muted ? "Let them write in the chat again" : "No more chat from them";
+      item.append(dot, name, mute, button("Remove", "remove", player.slot, true));
       list.append(item);
     }
     body.append(run, element("p", `${roster.length} of ${MAX_PLAYERS} players`), list);

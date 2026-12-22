@@ -3,7 +3,7 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** M1-21 holiday surprises (#44), `docs/specs/holidays.md`; protocol 21
+- **Last completed task:** M2-01 text chat (#45), ahead of its milestone as the owner asked; protocol 22
 - **Next task:** the open `task` issue with the lowest id in M1
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
 - **Blockers:** none for M1 until the AWS spend cap (M1-18 and the human gate)
@@ -44,3 +44,5 @@ For the final balance pass (owner, 2026-12-22): floor 1 feels empty; ten heroes 
 Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprites and plays sounds and music; effects drawn in code are not played. Dungeon sounds (doors, barrels, rats, drips, bubbles, wind) are in.
 
 **Deployed to AWS (2026-12-22):** https://couchcrawl.derschweigert.de/ (admin under /admin/), server at game.couchcrawl.derschweigert.de. Redeploy with `python3 -I infra/aws/create.py` (profile crawl-agent); the server takes a new program at its next start. The "Deploy to AWS" workflow has no secrets or variables set yet. Open: the M1 gate (the owner plays), the final balance pass, floor secrets (#43, parked).
+
+**Text chat (#45, 2026-12-22):** in the right column, or behind a button in small windows; `docs/03-system-design.md`. Not deployed: the server and both pages on AWS are still at protocol 21 and must go up together.

@@ -9,6 +9,7 @@ import {
   decodeAdminMessage,
   PLAYER_COLORS,
   decodeBoonMessage,
+  decodeChatMessage,
   decodeProfileMessage,
   type ProfileMessage,
   decodeClassMessage,
@@ -63,7 +64,7 @@ import {
   type HeroInput,
   type World,
 } from "@couch-crawl/sim";
-import { PLANS, WARNING_SECONDS, type Plan } from "./limits";
+import { CHAT_BURST, CHAT_REFILL_MS, PLANS, WARNING_SECONDS, type Plan } from "./limits";
 
 /** Inputs held back to even out network jitter. More than this and the oldest are dropped. */
 export const MAX_QUEUED_INPUTS = 6;
@@ -99,6 +100,10 @@ interface Member {
   heroClass: HeroClassValue;
   /** Which of `PLAYER_COLORS`: nobody else in the session has it. */
   color: number;
+  /** By the team lead; holds when they come back. */
+  muted: boolean;
+  /** Lines they may still write in the chat, as of a time; a reload does not fill it up. */
+  chat: { left: number; at: number };
   /** The hero as it left, to be restored. */
   left: Hero | undefined;
   /** The floor it stood on: its place means nothing on another one. */
@@ -224,6 +229,8 @@ export class Session {
       if (profile) this.changeProfile(player.member, profile);
       const boon = decodeBoonMessage(text);
       if (boon && this.phase !== "paused") pickBoon(this.world, player.slot, boon.index);
+      const line = decodeChatMessage(text);
+      if (line) this.chat(peer, player.member, line.text);
       return;
     }
     const message = decodeAdminMessage(text);
@@ -252,6 +259,21 @@ export class Session {
     } else if (this.admins.has(peer) && message?.type === "admin") {
       this.command(message.command, message.slot);
     }
+  }
+
+  /** Passed on to every player and kept nowhere. */
+  private chat(peer: number, { slot, muted, chat }: Member, text: string): void {
+    const now = this.now();
+    chat.left = Math.min(chat.left + (now - chat.at) / CHAT_REFILL_MS, CHAT_BURST);
+    chat.at = now;
+    if (muted || chat.left < 1) {
+      const reason = muted ? "muted" : "fast";
+      this.transport.sendReliable(encodeMessage({ type: "chatRefused", reason, text }), peer);
+      return;
+    }
+    chat.left--;
+    const message = encodeMessage({ type: "chat", slot, text });
+    for (const to of this.players.keys()) this.transport.sendReliable(message, to);
   }
 
   private sendReward(): void {
@@ -300,7 +322,13 @@ export class Session {
     } else if (command === "resume" && phase === "paused") this.phase = "running";
     else if (command === "end") this.end();
     else if (command === "remove" && slot !== undefined) this.remove(slot);
-    else return;
+    else if ((command === "mute" || command === "unmute") && slot !== undefined) {
+      const member = this.memberAt(slot);
+      if (!member) return;
+      member.muted = command === "mute";
+      this.sendRoster();
+      return;
+    } else return;
     this.sendState();
   }
 
@@ -369,10 +397,15 @@ export class Session {
     this.sendRoster();
   }
 
+  /** Whoever has this number now, connected or away. */
+  private memberAt(slot: number): Member | undefined {
+    return [...this.players.values(), ...this.away.values()].find((p) => p.member.slot === slot)
+      ?.member;
+  }
+
   private remove(slot: number): void {
     const player = [...this.players.values()].find((p) => p.slot === slot);
-    const waiting = [...this.away.values()].find((a) => a.member.slot === slot);
-    const member = player?.member ?? waiting?.member;
+    const member = this.memberAt(slot);
     if (!member) return;
     this.removed.add(member.token);
     removeHero(this.world, slot);
@@ -485,6 +518,8 @@ export class Session {
       slot,
       heroClass: given,
       color: this.freeColor(color ?? slot),
+      muted: false,
+      chat: { left: CHAT_BURST, at: this.now() },
       left: undefined,
     };
   }
@@ -568,6 +603,7 @@ export class Session {
         name: member.name || `Player ${member.slot + 1}`,
         away,
         color: member.color,
+        muted: member.muted,
       }))
       .sort((a, b) => a.slot - b.slot);
     const message = encodeMessage({ type: "roster", players });

@@ -13,6 +13,7 @@ import {
   fromRuns,
   isHeroClass,
   joinMessage,
+  type ChatRefusal,
   type HeroClassValue,
   type Phase,
   type Refusal,
@@ -80,6 +81,10 @@ export class ClientNet {
   /** Set by the welcome; keep it to take the same hero up again. */
   token: string | undefined;
   onWelcome: (token: string) => void = () => {};
+  /** A line in the chat, with who wrote it, by the name they had then. */
+  onChat: (from: RosterEntry, text: string) => void = () => {};
+  /** An own line that the server has not passed on. */
+  onChatRefused: (reason: ChatRefusal, text: string) => void = () => {};
   /** The team lead removed this player. */
   onRemoved: () => void = () => {};
   slot: number | undefined;
@@ -146,6 +151,10 @@ export class ClientNet {
       else if (message.type === "party") this.party = message.heroes;
       else if (message.type === "summary") this.summary = message;
       else if (message.type === "hall") this.hall = message;
+      else if (message.type === "chat") {
+        const from = this.roster.find((p) => p.slot === message.slot);
+        if (from && message.text) this.onChat(from, message.text);
+      } else if (message.type === "chatRefused") this.onChatRefused(message.reason, message.text);
       else if (message.type === "welcome") {
         this.slot = message.slot;
         this.status = "playing";
@@ -215,6 +224,17 @@ export class ClientNet {
   changeProfile(wish: { name?: string; color?: number }): void {
     if (this.status !== "playing") return;
     this.transport.sendReliable(encodeMessage({ type: "profile", ...wish }));
+  }
+
+  /** The team lead lets this player only read the chat. */
+  get muted(): boolean {
+    return this.roster.find((p) => p.slot === this.slot)?.muted ?? false;
+  }
+
+  /** Writes a line in the chat; it comes back from the server like everybody's. */
+  say(text: string): void {
+    if (this.status !== "playing") return;
+    this.transport.sendReliable(encodeMessage({ type: "chat", text }));
   }
 
   /** Takes a boon in the camp. */

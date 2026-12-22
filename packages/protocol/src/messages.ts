@@ -7,6 +7,8 @@ import { PROTOCOL_VERSION } from "./version";
 export const MAX_NAME_LENGTH = 16;
 /** Of the special reward the team lead sets. */
 export const MAX_REWARD_LENGTH = 80;
+/** Of one line in the chat. */
+export const MAX_CHAT_LENGTH = 200;
 export const DEFAULT_REWARD = "Eternal glory, and the next round is on the team lead";
 
 export interface RosterEntry {
@@ -16,6 +18,8 @@ export interface RosterEntry {
   away: boolean;
   /** Which of `PLAYER_COLORS` is theirs; no two have the same. */
   color: number;
+  /** The team lead has muted them: the server passes on nothing they write. */
+  muted: boolean;
 }
 
 /** Gear has an owner, a slot and a rarity; for anything else the last three are -1. */
@@ -58,6 +62,8 @@ export const ADMIN_COMMANDS = [
   "restart",
   "end",
   "remove",
+  "mute",
+  "unmute",
 ] as const;
 export type AdminCommand = (typeof ADMIN_COMMANDS)[number];
 
@@ -73,6 +79,10 @@ export type AdminMessage =
 /** Why a player gets no hero, or loses it. */
 export const REFUSALS = ["full", "outdated", "locked", "removed", "ended"] as const;
 export type Refusal = (typeof REFUSALS)[number];
+
+/** Why a line in the chat was not passed on: too many in a short time, or the team lead. */
+export const CHAT_REFUSALS = ["fast", "muted"] as const;
+export type ChatRefusal = (typeof CHAT_REFUSALS)[number];
 
 /** What a player's HUD needs about the own hero; ticks are server ticks. */
 export interface SelfState {
@@ -151,6 +161,10 @@ export type ServerMessage =
   | { type: "party"; heroes: PartyRow[] }
   /** In the last hall only, on every change. */
   | ({ type: "hall" } & HallState)
+  /** A line in the chat, to every player, the writer included. The roster has their name. */
+  | { type: "chat"; slot: number; text: string }
+  /** To the writer only, with the line that was not passed on. */
+  | { type: "chatRefused"; reason: ChatRefusal; text: string }
   /** Only to the admin controls: the reward as it is set. */
   | { type: "reward"; text: string }
   /** Sent to everyone on joining and on every change. */
@@ -191,6 +205,12 @@ export interface ProfileMessage {
   name?: string;
 }
 
+/** A player writes to everybody. */
+export interface ChatMessage {
+  type: "chat";
+  text: string;
+}
+
 /** A player takes one of the three boons on offer, 0 to 2. */
 export interface BoonMessage {
   type: "boon";
@@ -211,20 +231,30 @@ export function cleanName(name: string): string {
 }
 
 /**
- * One line of plain text, at most 80 characters: control and invisible characters go. It may
- * still hold anything else, so it is only ever shown as text, never as HTML.
+ * One line of plain text: control and invisible characters go. It may still hold anything else,
+ * so it is only ever shown as text, never as HTML.
  */
-export function cleanReward(text: string): string {
-  const cleaned = text
-    .normalize("NFC")
-    .replace(/[\p{C}\p{Zl}\p{Zp}]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return [...cleaned].slice(0, MAX_REWARD_LENGTH).join("").trim();
+function cleanLine(text: string, most: number, hidden = /[\p{C}\p{Zl}\p{Zp}]/gu): string {
+  const cleaned = text.normalize("NFC").replace(hidden, " ").replace(/\s+/g, " ").trim();
+  return [...cleaned].slice(0, most).join("").trim();
+}
+
+export const cleanReward = (text: string): string => cleanLine(text, MAX_REWARD_LENGTH);
+/** Keeps the two invisible characters that join or part letters and emoji, if there are any. */
+export function cleanChat(text: string): string {
+  const line = cleanLine(text, MAX_CHAT_LENGTH, /(?![\u200c\u200d])[\p{C}\p{Zl}\p{Zp}]/gu);
+  return /[^\s\u200c\u200d]/u.test(line) ? line : "";
 }
 
 export function encodeMessage(
-  message: ServerMessage | JoinMessage | ClassMessage | BoonMessage | ProfileMessage | AdminMessage,
+  message:
+    | ServerMessage
+    | JoinMessage
+    | ClassMessage
+    | BoonMessage
+    | ProfileMessage
+    | ChatMessage
+    | AdminMessage,
 ): string {
   return JSON.stringify(message);
 }
@@ -290,6 +320,14 @@ export function decodeBoonMessage(text: string): BoonMessage | undefined {
   return { type: "boon", index: m.index as number };
 }
 
+/** Returns undefined for anything that is not a line with something in it. */
+export function decodeChatMessage(text: string): ChatMessage | undefined {
+  const m = parseObject(text);
+  if (m?.type !== "chat" || typeof m.text !== "string") return undefined;
+  const line = cleanChat(m.text);
+  return line ? { type: "chat", text: line } : undefined;
+}
+
 /** Returns undefined for anything that is not a well-formed wish for a colour or name. */
 export function decodeProfileMessage(text: string): ProfileMessage | undefined {
   const m = parseObject(text);
@@ -331,7 +369,7 @@ export function decodeAdminMessage(text: string): AdminMessage | undefined {
   }
   const command = ADMIN_COMMANDS.find((c) => c === m?.command);
   if (m?.type !== "admin" || !command) return undefined;
-  if (command !== "remove") return { type: "admin", command };
+  if (!["remove", "mute", "unmute"].includes(command)) return { type: "admin", command };
   return Number.isInteger(m.slot) ? { type: "admin", command, slot: m.slot as number } : undefined;
 }
 
@@ -417,6 +455,16 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   if (m.type === "reward") {
     return typeof m.text === "string" ? { type: "reward", text: cleanReward(m.text) } : undefined;
   }
+  if (m.type === "chat" || m.type === "chatRefused") {
+    if (typeof m.text !== "string") return undefined;
+    const line = cleanChat(m.text);
+    if (m.type === "chat") {
+      if (!Number.isInteger(m.slot)) return undefined;
+      return { type: "chat", slot: m.slot as number, text: line };
+    }
+    const reason = CHAT_REFUSALS.find((r) => r === m.reason);
+    return reason ? { type: "chatRefused", reason, text: line } : undefined;
+  }
   if (m.type === "hall") {
     const { puzzle, round, until, done, need, plates, embers, hands } = m;
     if (!ints([puzzle, round, until, done, need]) || !ints(hands)) return undefined;
@@ -446,7 +494,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       if (!p || !Number.isInteger(p.slot) || typeof p.name !== "string") return undefined;
       if (!isColor(p.color)) return undefined;
       const { slot, name, color } = p;
-      players.push({ slot: slot as number, name, away: p.away === true, color });
+      const [away, muted] = [p.away === true, p.muted === true];
+      players.push({ slot: slot as number, name, away, color, muted });
     }
     return { type: "roster", players };
   }

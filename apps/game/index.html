@@ -29,7 +29,10 @@
       </section>
     </div>
     <div id="right">
-      <button id="help-hint" type="button">Help: press H</button>
+      <div id="hints">
+        <button id="chat-open" type="button" hidden>Chat</button>
+        <button id="help-hint" type="button">Help: press H</button>
+      </div>
       <section id="guide" aria-label="What the classes can do" hidden>
         <button type="button">Close</button>
         <b>What the classes can do</b>
@@ -37,8 +40,20 @@
       </section>
       <button id="guide-open" type="button" hidden>What the classes can do</button>
       <section id="chat" aria-label="Chat">
+        <button type="button" class="close">Close</button>
         <b>Chat</b>
-        <p>Not built yet. This space is kept for it.</p>
+        <p class="about"></p>
+        <div class="log" role="log" aria-label="Messages"></div>
+        <form hidden>
+          <input
+            aria-label="Your message"
+            placeholder="Press Enter to write"
+            autocomplete="off"
+            enterkeyhint="send"
+          />
+          <button type="submit">Send</button>
+        </form>
+        <p class="note" role="status"></p>
       </section>
     </div>
     <section id="bar" aria-label="Your health and skills" hidden>
