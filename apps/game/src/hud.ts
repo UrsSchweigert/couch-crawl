@@ -1,6 +1,6 @@
 /** The own hero's health, class resource, skills and potion along the bottom of the game window. */
 import Phaser from "phaser";
-import { CLASSES, RESOURCE_MAX } from "@couch-crawl/sim";
+import { RESOURCE_MAX } from "@couch-crawl/sim";
 import { LOOKS, hudSlots, type SlotState } from "./hudState";
 
 const SLOT = 72;
@@ -10,6 +10,7 @@ const BAR_HEIGHT = 18;
 
 export interface OwnState extends SlotState {
   health: number;
+  most: number;
   /** The skill on the right mouse button, 0 to 2. */
   right: number;
 }
@@ -68,7 +69,7 @@ export class Hud {
       g.fillStyle(color, 1);
       g.fillRect(this.left, y, BAR_WIDTH * Math.min(Math.max(share, 0), 1), BAR_HEIGHT);
     };
-    const most = CLASSES[state.heroClass].maxHealth;
+    const { most } = state;
     const { name, color } = LOOKS[state.heroClass];
     const low = state.health <= most / 3;
     bar(this.top, state.health / most, low ? 0xc23b3b : 0x3f9b3a);

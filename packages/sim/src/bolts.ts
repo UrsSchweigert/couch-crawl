@@ -2,14 +2,7 @@
  * What heroes send out: light and arrows in flight, and what lies on the floor for a while, the
  * healing circle and the snare's net.
  */
-import {
-  CIRCLE_EVERY,
-  CIRCLE_HEAL,
-  CIRCLE_RADIUS,
-  CIRCLE_TICKS,
-  SNARE_RADIUS,
-  SNARE_TICKS,
-} from "./classes";
+import { CIRCLE_EVERY, CIRCLE_HEAL } from "./classes";
 import { CONTAINER_RADIUS } from "./constants";
 import { damageTarget, heal } from "./abilities";
 import { breakContainer } from "./loot";
@@ -40,7 +33,12 @@ export interface Zone {
   kind: typeof Missile.Circle | typeof Missile.Net;
   x: number;
   y: number;
+  /** Left, and at the start. */
   ticks: number;
+  total: number;
+  radius: number;
+  /** Percent of its healing. */
+  might: number;
   owner: number;
 }
 
@@ -51,15 +49,10 @@ const BOLT_RADIUS = 7;
 const STEP = 6;
 export const MAX_BOLTS = 60;
 
-export const zoneRadius = (kind: Zone["kind"]): number =>
-  kind === Missile.Circle ? CIRCLE_RADIUS : SNARE_RADIUS;
-export const zoneTicks = (kind: Zone["kind"]): number =>
-  kind === Missile.Circle ? CIRCLE_TICKS : SNARE_TICKS;
-
 /** Whether an enemy is caught in a net. */
 export function snared(world: World, at: Point): boolean {
   return world.zones.some(
-    (z) => z.kind === Missile.Net && Math.hypot(z.x - at.x, z.y - at.y) <= SNARE_RADIUS,
+    (z) => z.kind === Missile.Net && Math.hypot(z.x - at.x, z.y - at.y) <= z.radius,
   );
 }
 
@@ -97,10 +90,14 @@ function strike(world: World, bolt: Bolt): boolean {
 export function stepZones(world: World): void {
   world.zones = world.zones.filter((zone) => {
     if (zone.kind === Missile.Circle && zone.ticks % CIRCLE_EVERY === 0) {
+      // Whole points only: what is left over is carried on to the next time.
+      const upTo = (pulse: number): number => Math.floor((pulse * CIRCLE_HEAL * zone.might) / 100);
+      const pulse = Math.round((zone.total - zone.ticks) / CIRCLE_EVERY);
+      const amount = upTo(pulse + 1) - upTo(pulse);
       for (const hero of world.heroes) {
         if (!hero || hero.health <= 0) continue;
-        if (Math.hypot(hero.x - zone.x, hero.y - zone.y) > CIRCLE_RADIUS) continue;
-        heal(hero, CIRCLE_HEAL, world.heroes[zone.owner]);
+        if (Math.hypot(hero.x - zone.x, hero.y - zone.y) > zone.radius) continue;
+        heal(hero, amount, world.heroes[zone.owner]);
       }
     }
     return --zone.ticks > 0;

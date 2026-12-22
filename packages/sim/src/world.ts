@@ -11,6 +11,8 @@ import { Rng } from "./rng";
 import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
 import { stepExplore } from "./explore";
+import { noBoons, startCamp, stepCamp } from "./boons";
+import { maxHealth } from "./strength";
 import { hasSecondWind, stepRevive } from "./revive";
 import { LAST_FLOOR, RunResult, newStats, type HeroStats, type RunResultValue } from "./run";
 import { Difficulty, stepRecovery, type DifficultyValue } from "./recovery";
@@ -43,7 +45,6 @@ import {
   RESOURCE_MAX,
   STEALTH_COOLDOWN,
   kitOf,
-  maxHealth,
   type ActionValue,
 } from "./classes";
 
@@ -88,6 +89,15 @@ export interface Hero {
   windTicks: number;
   secondWindUsed: boolean;
   stats: HeroStats;
+  /** How many of each boon (boons.ts), the three on offer in a camp and which one was taken. */
+  boons: number[];
+  offer: number[];
+  picked: number;
+  /** Percent of `HERO_SPEED`. */
+  speed: number;
+  /** Left of the own Taunt, and arrows shot so far: some boons count them. */
+  shoutTicks: number;
+  arrows: number;
   /** Nobody is at the controls: not counted when the party gathers on stairs. */
   away: boolean;
   /** Has used the stairs they stand at, to say they want to go. */
@@ -99,7 +109,7 @@ export type Movable = Pick<
   Hero,
   "x" | "y" | "facingX" | "facingY" | "dodgeTicks" | "dodgeCooldown" | "dodgeHeld" | "invulnTicks"
 > &
-  Partial<Pick<Hero, "health" | "stealthTicks" | "strikesHeld">>;
+  Partial<Pick<Hero, "health" | "stealthTicks" | "strikesHeld" | "speed">>;
 
 export interface World {
   seed: number;
@@ -138,6 +148,8 @@ export interface World {
   exitOpen: boolean;
   /** Won or wiped: the run is over and only a restart helps. */
   result: RunResultValue;
+  /** Left of the camp in which everybody picks a boon; nothing else moves meanwhile. */
+  campTicks: number;
   /** How long the run has taken. */
   runTicks: number;
   /** For the end of the run: enemies beaten, heroes helped up, bosses beaten. */
@@ -201,6 +213,7 @@ export function createWorld(
     explored: new Set(),
     exploredBefore: new Map(),
     result: RunResult.None,
+    campTicks: 0,
     runTicks: 0,
     fallen: 0,
     revives: 0,
@@ -255,6 +268,12 @@ export function addHero(
     windTicks: 0,
     secondWindUsed: false,
     stats: newStats(),
+    boons: noBoons(),
+    offer: [],
+    picked: -1,
+    speed: 100,
+    shoutTicks: 0,
+    arrows: 0,
     away: false,
     ready: false,
   };
@@ -315,6 +334,15 @@ const NEUTRAL: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
 
 /** Advances the world by exactly one tick. Missing inputs count as a neutral stick. */
 export function step(world: World, inputs: Inputs): void {
+  if (world.campTicks > 0) {
+    // Keys held now are not pressed anew when it goes on.
+    for (const hero of world.heroes) {
+      if (hero) hero.prevButtons = inputs.get(hero.slot)?.buttons ?? hero.prevButtons;
+    }
+    stepCamp(world);
+    world.tick++;
+    return;
+  }
   if (world.spawnPacks && world.result === RunResult.None) world.runTicks++;
   for (const hero of world.heroes) {
     if (hero === undefined) continue;
@@ -406,6 +434,7 @@ function stepExit(world: World): void {
 function resetRoom(world: World): void {
   const { room } = world;
   let cleared = false;
+  let found = false;
   if (room.seed !== undefined) {
     const level = (room.level ?? 1) + world.travel;
     if (level > LAST_FLOOR) {
@@ -413,7 +442,8 @@ function resetRoom(world: World): void {
       world.enemies = [];
       return;
     }
-    if (level > world.deepest) {
+    found = level > world.deepest;
+    if (found) {
       for (const hero of world.heroes) if (hero) hero.secondWindUsed = false;
     }
     if (world.travel === -1 && room.level === world.deepest) world.deepBroken = world.broken;
@@ -452,6 +482,7 @@ function resetRoom(world: World): void {
       ready: false,
     });
   }
+  if (found && floor.level! > 1) startCamp(world);
 }
 
 /** What ends Stealth: the third skill is Stealth itself. */
@@ -511,8 +542,9 @@ export function moveHero(
     hero.invulnTicks = Math.max(hero.invulnTicks, DODGE_INVULNERABLE_TICKS);
   }
   hero.dodgeHeld = held;
-  let dx = stick.x * HERO_SPEED * TICK_SECONDS;
-  let dy = stick.y * HERO_SPEED * TICK_SECONDS;
+  const speed = (HERO_SPEED * (hero.speed ?? 100)) / 100;
+  let dx = stick.x * speed * TICK_SECONDS;
+  let dy = stick.y * speed * TICK_SECONDS;
   if (hero.dodgeTicks > 0) {
     dx = hero.facingX * DODGE_STEP;
     dy = hero.facingY * DODGE_STEP;
@@ -573,6 +605,10 @@ export function hashWorld(world: World): number {
     mix(hero.windTicks);
     mix(hero.secondWindUsed ? 1 : 0);
     for (const value of Object.values(hero.stats)) mix(value);
+    for (const list of [hero.boons, hero.offer]) for (const value of list) mix(value);
+    mix(hero.picked);
+    mix(hero.shoutTicks);
+    mix(hero.arrows);
     mix(hero.away ? 1 : 0);
     mix(hero.ready ? 1 : 0);
   }
@@ -622,6 +658,8 @@ export function hashWorld(world: World): number {
     mix(Math.round(zone.y * 1000));
     mix(zone.ticks);
     mix(zone.owner);
+    mix(zone.radius);
+    mix(zone.might);
   }
   mix(world.nextId);
   mix(world.spawnPacks ? 1 : 0);
@@ -633,6 +671,7 @@ export function hashWorld(world: World): number {
   for (const broken of world.deepBroken) mix(broken ? 1 : 0);
   mix(world.room.level ?? -1);
   mix(world.result);
+  mix(world.campTicks);
   mix(world.runTicks);
   mix(world.fallen);
   mix(world.revives);

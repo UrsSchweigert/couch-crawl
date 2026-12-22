@@ -4,22 +4,32 @@
  * course of Stealth move the hero and so live in `moveHero`.
  */
 import { Button, type ButtonMask } from "@couch-crawl/protocol";
-import { BOLT_SPEED, MAX_BOLTS, Missile, zoneTicks, type Zone } from "./bolts";
+import { BOLT_SPEED, MAX_BOLTS, Missile, type Zone } from "./bolts";
 import {
   Action,
   GRIT_PER_SWING,
-  MEND_HEAL,
   RESOURCE_MAX,
   STEALTH_TICKS,
-  TAUNT_TICKS,
-  VOLLEY_ARROWS,
   VOLLEY_SPREAD,
   kitOf,
-  maxHealth,
   type ActionValue,
   type Attack,
   type Skill,
 } from "./classes";
+import {
+  armour,
+  boltDamage,
+  circleSize,
+  keenEvery,
+  maxHealth,
+  mendHeal,
+  might,
+  mighty,
+  netSize,
+  swingReach,
+  tauntTicks,
+  volleyArrows,
+} from "./strength";
 import { useDoor } from "./doors";
 import { breakContainer } from "./loot";
 import { interrupt, nextId, taunt, type Enemy } from "./enemies";
@@ -38,6 +48,7 @@ export function tickTimers(hero: Hero): void {
   const down = (value: number): number => (value > 0 ? value - 1 : 0);
   hero.attackCooldown = down(hero.attackCooldown);
   hero.potionCooldown = down(hero.potionCooldown);
+  hero.shoutTicks = down(hero.shoutTicks);
   hero.actionTicks = down(hero.actionTicks);
   if (hero.actionTicks === 0) hero.action = Action.None;
   hero.invulnTicks = down(hero.invulnTicks);
@@ -94,9 +105,10 @@ export function act(
       shoot(world, hero, attack);
       return;
     }
-    const hits = targetsHit(world, hero, attack.range, attack.cos);
-    for (const target of hits) damageTarget(target, attack.damage, hero.slot);
-    smash(world, hero, attack.range, attack.cos);
+    const reach = swingReach(hero);
+    const hits = targetsHit(world, hero, reach, attack.cos);
+    for (const target of hits) damageTarget(target, mighty(hero, attack.damage), hero.slot);
+    smash(world, hero, reach, attack.cos);
     if (hits.length > 0) hero.resource = Math.min(hero.resource + GRIT_PER_SWING, RESOURCE_MAX);
   }
 }
@@ -179,22 +191,36 @@ function prey(world: World, hero: Hero, skill: Skill): Enemy | undefined {
 function shoot(world: World, hero: Hero, { action, range, damage }: Attack, turn = 0): void {
   if (world.bolts.length >= MAX_BOLTS) return;
   const angle = Math.atan2(hero.aimY, hero.aimX) + turn;
+  const light = action === Action.Bolt;
+  const keen = keenEvery(hero);
+  if (!light) hero.arrows++;
+  const double = !light && keen > 0 && hero.arrows % keen === 0;
   world.bolts.push({
     id: nextId(world),
-    kind: action === Action.Bolt ? Missile.Light : Missile.Arrow,
+    kind: light ? Missile.Light : Missile.Arrow,
     x: hero.x,
     y: hero.y,
     dx: Math.cos(angle),
     dy: Math.sin(angle),
     ticks: Math.ceil(range / BOLT_SPEED),
-    damage,
+    damage: (light ? boltDamage(hero, damage) : mighty(hero, damage)) * (double ? 2 : 1),
     owner: hero.slot,
   });
 }
 
 function lay(world: World, hero: Hero, kind: Zone["kind"], at: Point): void {
-  const { x, y } = at;
-  world.zones.push({ id: nextId(world), kind, x, y, ticks: zoneTicks(kind), owner: hero.slot });
+  const { radius, ticks } = kind === Missile.Circle ? circleSize(hero) : netSize(hero);
+  world.zones.push({
+    id: nextId(world),
+    kind,
+    x: at.x,
+    y: at.y,
+    ticks,
+    total: ticks,
+    radius,
+    might: might(hero),
+    owner: hero.slot,
+  });
 }
 
 /** True when the skill went off. */
@@ -205,11 +231,12 @@ function cast(world: World, hero: Hero, index: number): boolean {
   switch (skill.action) {
     case Action.Taunt:
       for (const target of targetsHit(world, hero, skill.range, skill.cos)) {
-        taunt(target, hero.slot, TAUNT_TICKS);
+        taunt(target, hero.slot, tauntTicks(hero));
       }
+      hero.shoutTicks = tauntTicks(hero);
       break;
     case Action.Mend:
-      heal(patient(world, hero, skill.range)!, MEND_HEAL, hero);
+      heal(patient(world, hero, skill.range)!, mendHeal(hero), hero);
       break;
     case Action.HealingCircle:
       lay(world, hero, Missile.Circle, patient(world, hero, skill.range)!);
@@ -217,11 +244,13 @@ function cast(world: World, hero: Hero, index: number): boolean {
     case Action.Snare:
       lay(world, hero, Missile.Net, prey(world, hero, skill)!);
       break;
-    case Action.Volley:
-      for (let i = 0; i < VOLLEY_ARROWS; i++) {
-        shoot(world, hero, skill, (i - (VOLLEY_ARROWS - 1) / 2) * VOLLEY_SPREAD);
+    case Action.Volley: {
+      const arrows = volleyArrows(hero);
+      for (let i = 0; i < arrows; i++) {
+        shoot(world, hero, skill, (i - (arrows - 1) / 2) * VOLLEY_SPREAD);
       }
       break;
+    }
     case Action.Stealth:
       hero.stealthTicks = STEALTH_TICKS;
       break;
@@ -229,7 +258,7 @@ function cast(world: World, hero: Hero, index: number): boolean {
       // Big Sweep, Back Off and Flash: the last two also shove.
       smash(world, hero, skill.range, skill.cos);
       for (const target of targetsHit(world, hero, skill.range, skill.cos)) {
-        damageTarget(target, skill.damage, hero.slot);
+        damageTarget(target, mighty(hero, skill.damage), hero.slot);
         if (skill.action !== Action.BigSweep && target.health > 0) {
           interrupt(target);
           push(world.room, hero, target);
@@ -294,7 +323,10 @@ function push(room: Room, hero: Hero, target: Enemy): void {
 /** The one way heroes take damage. */
 export function damageHero(hero: Hero, amount: number): void {
   if (hero.invulnTicks > 0) return;
-  const health = Math.max(hero.health - amount, 0);
+  const kept = armour(hero, hero.shoutTicks > 0);
+  // Whatever protects, a hit is felt.
+  const left = amount > 0 ? Math.max(Math.round((amount * (100 - kept)) / 100), 1) : 0;
+  const health = Math.max(hero.health - left, 0);
   hero.stats.damageTaken += hero.health - health;
   hero.health = health;
 }

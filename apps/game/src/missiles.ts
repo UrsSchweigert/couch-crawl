@@ -3,7 +3,7 @@
  * and the snare's net. Bright shapes that need no light of the room to be seen.
  */
 import Phaser from "phaser";
-import { Missile, zoneRadius } from "@couch-crawl/sim";
+import { Missile } from "@couch-crawl/sim";
 import { toScreen } from "./view";
 
 export interface MissileView {
@@ -14,6 +14,8 @@ export interface MissileView {
   y: number;
   /** World direction of flight. */
   angle: number;
+  /** What it covers on the floor. */
+  radius: number;
   /** Circles and nets: 1 to 0, the share of their time left. */
   left: number;
 }
@@ -93,7 +95,7 @@ export class MissileRenderer {
   private circle(m: MissileView, time: number): void {
     // Fades in its last fifth, so that nobody relies on it any longer.
     const alpha = Math.min(m.left * 5, 1);
-    const radius = zoneRadius(Missile.Circle);
+    const { radius } = m;
     this.floor.fillStyle(HEAL, 0.14 * alpha);
     this.floor.fillPoints(ring(m, radius), true);
     this.floor.lineStyle(4, HEAL, 0.85 * alpha);
@@ -120,13 +122,13 @@ export class MissileRenderer {
 
   private net(m: MissileView): void {
     const alpha = Math.min(m.left * 5, 1);
-    const radius = zoneRadius(Missile.Net);
+    const { radius } = m;
     this.floor.fillStyle(ROPE, 0.08 * alpha);
     this.floor.fillPoints(ring(m, radius), true);
     this.floor.lineStyle(3, ROPE, 0.9 * alpha);
     this.floor.strokePoints(ring(m, radius), true, true);
     this.floor.lineStyle(2, ROPE, 0.65 * alpha);
-    for (let offset = -60; offset <= 60; offset += 20) {
+    for (let offset = 20 - radius; offset < radius; offset += 20) {
       const half = Math.sqrt(radius * radius - offset * offset);
       for (const [a, b] of [
         [point(m.x + offset, m.y - half), point(m.x + offset, m.y + half)],

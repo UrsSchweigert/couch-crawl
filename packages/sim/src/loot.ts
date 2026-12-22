@@ -13,7 +13,7 @@ import {
   TRAP_WARN_TICKS,
 } from "./constants";
 import { POTION_HEAL, damageHero, heal } from "./abilities";
-import { maxHealth } from "./classes";
+import { maxHealth } from "./strength";
 import type { Point } from "./room";
 import type { Hero, World } from "./world";
 

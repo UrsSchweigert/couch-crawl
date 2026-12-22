@@ -16,7 +16,15 @@ export interface SoundFrame {
   /** Anything that differs between floors, such as `room.walls`: a new floor is silent. */
   floor: unknown;
   ownSlot: number | undefined;
-  heroes: readonly { slot: number; x: number; y: number; health: number; action: number }[];
+  heroes: readonly {
+    slot: number;
+    x: number;
+    y: number;
+    health: number;
+    /** The most health, where known. */
+    most?: number;
+    action: number;
+  }[];
   /** `type` is an `EnemyType`, `state` an `EnemyState`; `health` in any unit that falls. */
   enemies: readonly {
     id: number;
@@ -106,7 +114,7 @@ export class SoundWatcher {
       // A new floor or restart raises the fallen to full health; a revive does not. Online
       // the teammates arrive later than the floor, so the health is what tells them apart.
       else if (was.health === 0 && hero.health > 0) {
-        if (hero.health <= REVIVE_HEALTH + REVIVE_SLACK) cue("revived", team);
+        if (hero.health < (hero.most ?? REVIVE_HEALTH + REVIVE_SLACK + 1)) cue("revived", team);
       } else if (mine && hero.health < was.health) cue("hurt");
       else if (mine && was.health > 0 && hero.health >= was.health + HEAL_STEP) cue("heal");
 

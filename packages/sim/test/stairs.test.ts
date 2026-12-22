@@ -35,6 +35,8 @@ function descend(world: World): void {
   world.enemies = [];
   put(world, world.room.exit!, ...world.heroes.flatMap((h) => (h ? [h.slot] : [])));
   run(world, CLEARED_TICKS + 1);
+  // Nobody wants a boon here.
+  world.campTicks = 0;
 }
 
 describe("the surface and the stairs", () => {

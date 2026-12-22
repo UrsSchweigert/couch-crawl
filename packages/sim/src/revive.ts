@@ -1,6 +1,5 @@
 /** Downed heroes come back when a teammate stands by them; more helpers are quicker. */
 import {
-  REVIVE_HEALTH,
   REVIVE_INVULNERABLE_TICKS,
   REVIVE_RANGE,
   REVIVE_TICKS,
@@ -8,7 +7,7 @@ import {
   SECOND_WIND_PERCENT,
   SECOND_WIND_TICKS,
 } from "./constants";
-import { maxHealth } from "./classes";
+import { helpingSpeed, maxHealth, revivedHealth } from "./strength";
 import { lineOfSight } from "./room";
 import type { Hero, World } from "./world";
 
@@ -16,6 +15,12 @@ import type { Hero, World } from "./world";
 export function hasSecondWind(world: World, hero: Hero): boolean {
   const heroes = world.heroes.filter((h) => h !== undefined).length;
   return world.spawnPacks && heroes <= SECOND_WIND_HEROES && !hero.secondWindUsed;
+}
+
+/** The three quickest helpers count. */
+function helpingTogether(helpers: Hero[]): number {
+  const speeds = helpers.map(helpingSpeed).sort((a, b) => b - a);
+  return speeds.slice(0, 3).reduce((sum, speed) => sum + speed, 0);
 }
 
 function stand(hero: Hero, health: number): void {
@@ -44,10 +49,11 @@ export function stepRevive(world: World): void {
     // Stepping away loses the progress slowly, not all at once.
     downed.reviveTicks =
       helpers.length > 0
-        ? downed.reviveTicks + Math.min(helpers.length, 3)
+        ? downed.reviveTicks + helpingTogether(helpers)
         : Math.max(downed.reviveTicks - 1, 0);
     if (downed.reviveTicks < REVIVE_TICKS) continue;
-    stand(downed, REVIVE_HEALTH);
+    const health = Math.max(...helpers.map(revivedHealth));
+    stand(downed, Math.min(health, maxHealth(downed)));
     world.revives++;
     for (const helper of helpers) helper.stats.revives++;
   }

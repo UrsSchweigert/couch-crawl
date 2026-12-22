@@ -24,6 +24,8 @@ export interface FloorState {
   drops: [number, number, number][];
   gold: number;
   items: number;
+  /** The server tick at which the camp ends in which everybody picks a boon; 0: no camp. */
+  camp: number;
 }
 
 /** "over": the run is won or lost, see `summary`; the lead can start a new one. */
@@ -59,7 +61,16 @@ export interface SelfState {
   stealthUntil: number;
   /** When a downed hero gets up alone; 0 if they do not. */
   windUntil: number;
+  /** How many of each boon the hero has, the three on offer in a camp, and the one taken or -1. */
+  boons: number[];
+  offer: number[];
+  picked: number;
+  /** Percent of the usual speed. */
+  speed: number;
 }
+
+/** What everybody has to know of a hero beyond the snapshot. */
+export type PartyRow = [slot: number, maxHealth: number];
 
 /** What is shown when a run is over. */
 export interface RunSummary {
@@ -94,6 +105,8 @@ export type ServerMessage =
   /** Once a run is over, and to whoever comes later. */
   | ({ type: "summary" } & RunSummary)
   /** Sent to everyone on joining and on every change. */
+  | { type: "party"; heroes: PartyRow[] }
+  /** Sent to everyone on joining and on every change. */
   | { type: "state"; phase: Phase; locked: boolean }
   /**
    * full: all 10 hero slots are taken. outdated: reload for the current protocol version.
@@ -121,6 +134,12 @@ export interface ClassMessage {
   heroClass: HeroClassValue;
 }
 
+/** A player takes one of the three boons on offer, 0 to 2. */
+export interface BoonMessage {
+  type: "boon";
+  index: number;
+}
+
 /**
  * Letters, digits, spaces and a little punctuation, at most 16 characters. Empty when nothing
  * is left.
@@ -135,7 +154,7 @@ export function cleanName(name: string): string {
 }
 
 export function encodeMessage(
-  message: ServerMessage | JoinMessage | ClassMessage | AdminMessage,
+  message: ServerMessage | JoinMessage | ClassMessage | BoonMessage | AdminMessage,
 ): string {
   return JSON.stringify(message);
 }
@@ -193,6 +212,13 @@ export function decodeClassMessage(text: string): ClassMessage | undefined {
   return { type: "class", heroClass: m.heroClass };
 }
 
+/** Returns undefined for anything that is not a well-formed choice of a boon. */
+export function decodeBoonMessage(text: string): BoonMessage | undefined {
+  const m = parseObject(text);
+  if (m?.type !== "boon" || !Number.isInteger(m.index)) return undefined;
+  return { type: "boon", index: m.index as number };
+}
+
 export function joinMessage(
   name: string,
   token?: string,
@@ -219,6 +245,11 @@ export function decodeAdminMessage(text: string): AdminMessage | undefined {
   return Number.isInteger(m.slot) ? { type: "admin", command, slot: m.slot as number } : undefined;
 }
 
+const ints = (v: unknown, length?: number): v is number[] =>
+  Array.isArray(v) && v.every(Number.isInteger) && (length === undefined || v.length === length);
+const rows = (v: unknown, length: number): v is number[][] =>
+  Array.isArray(v) && v.every((row) => ints(row, length));
+
 /** Returns undefined for anything that is not a well-formed server message. */
 export function decodeServerMessage(text: string): ServerMessage | undefined {
   const m = parseObject(text);
@@ -232,17 +263,11 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "timeLeft", seconds: seconds as number };
   }
   if (m.type === "floor") {
-    const { seed, level, open, broken, traps, drops, gold, items } = m;
-    const ints = (v: unknown, length?: number): v is number[] =>
-      Array.isArray(v) &&
-      v.every(Number.isInteger) &&
-      (length === undefined || v.length === length);
-    const rows = (v: unknown, length: number): v is number[][] =>
-      Array.isArray(v) && v.every((row) => ints(row, length));
+    const { seed, level, open, broken, traps, drops, gold, items, camp } = m;
     if (!Number.isInteger(seed) || !ints(open) || !ints(broken)) return undefined;
     if (!Number.isInteger(level) || (level as number) < 0) return undefined;
     if (!rows(traps, 2) || !rows(drops, 3)) return undefined;
-    if (!Number.isInteger(gold) || !Number.isInteger(items)) return undefined;
+    if (![gold, items, camp].every(Number.isInteger)) return undefined;
     return {
       type: "floor",
       seed: seed as number,
@@ -253,6 +278,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       drops: drops as [number, number, number][],
       gold: gold as number,
       items: items as number,
+      camp: camp as number,
     };
   }
   if (m.type === "explored") {
@@ -264,20 +290,33 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "explored", seed: seed as number, all, runs: runs as number[] };
   }
   if (m.type === "self") {
-    const { resource, ready, stealthUntil, windUntil } = m;
+    const { resource, ready, stealthUntil, windUntil, boons, offer, picked, speed } = m;
+    if (!ints(boons) || !ints(offer) || !ints([picked, speed])) return undefined;
     if (typeof resource !== "number" || typeof stealthUntil !== "number") return undefined;
     if (typeof windUntil !== "number") return undefined;
     if (!Array.isArray(ready) || ready.length !== 5) return undefined;
     if (!ready.every((tick) => typeof tick === "number")) return undefined;
-    return { type: "self", resource, ready: ready as SelfState["ready"], stealthUntil, windUntil };
+    return {
+      type: "self",
+      resource,
+      ready: ready as SelfState["ready"],
+      stealthUntil,
+      windUntil,
+      boons,
+      offer,
+      picked: picked as number,
+      speed: speed as number,
+    };
+  }
+  if (m.type === "party") {
+    if (!rows(m.heroes, 2)) return undefined;
+    return { type: "party", heroes: m.heroes as PartyRow[] };
   }
   if (m.type === "summary") {
     const { won, floor, bosses, seconds, beaten, revives, awards } = m;
     const numbers = [floor, bosses, seconds, beaten, revives];
     if (typeof won !== "boolean" || !numbers.every(Number.isInteger)) return undefined;
-    const row = (a: unknown): boolean =>
-      Array.isArray(a) && a.length === 3 && a.every(Number.isInteger);
-    if (!Array.isArray(awards) || !awards.every(row)) return undefined;
+    if (!rows(awards, 3)) return undefined;
     return { type: "summary", won, floor, bosses, seconds, beaten, revives, awards } as {
       type: "summary";
     } & RunSummary;

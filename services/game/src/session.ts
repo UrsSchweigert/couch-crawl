@@ -6,6 +6,7 @@ import {
   EntityKind,
   PROTOCOL_VERSION,
   decodeAdminMessage,
+  decodeBoonMessage,
   decodeClassMessage,
   decodeInput,
   decodeJoinMessage,
@@ -18,18 +19,22 @@ import {
   type HeroClassValue,
   type InputPacket,
   type JoinMessage,
+  type PartyRow,
   type Phase,
   type Refusal,
+  type SelfState,
   type SnapshotEntity,
   type Transport,
 } from "@couch-crawl/protocol";
 import {
   Action,
   Missile,
-  zoneTicks,
   TICK_RATE,
   addHero,
+  catchUp,
   chooseClass,
+  maxHealth,
+  pickBoon,
   createWorld,
   HeroWays,
   generateFloor,
@@ -101,6 +106,7 @@ export interface Player {
   /** The last `self` message sent, to send only changes. */
   toldSelf: string;
   toldFloor: string;
+  toldParty: string;
   /** The squares of the floor already sent: how many of which set. */
   toldExplored: { of: Set<number> | undefined; count: number };
 }
@@ -191,6 +197,8 @@ export class Session {
     if (player) {
       const wish = decodeClassMessage(text);
       if (wish) this.changeClass(player.member, wish.heroClass);
+      const boon = decodeBoonMessage(text);
+      if (boon && this.phase !== "paused") pickBoon(this.world, player.slot, boon.index);
       return;
     }
     const message = decodeAdminMessage(text);
@@ -249,6 +257,7 @@ export class Session {
     this.world.spawnPacks = this.spawnPacks;
     for (const { member } of [...this.players.values(), ...this.away.values()]) {
       addHero(this.world, member.slot, member.heroClass);
+      catchUp(this.world, this.world.heroes[member.slot]!);
     }
     for (const member of this.gone.values()) member.left = undefined;
     this.phase = "running";
@@ -361,6 +370,7 @@ export class Session {
       appliedSeq: undefined,
       toldSelf: "",
       toldFloor: "",
+      toldParty: "",
       toldExplored: { of: undefined, count: 0 },
     });
     const { slot, token } = joined;
@@ -393,6 +403,7 @@ export class Session {
     const others = this.world.heroes.filter((h): h is Hero => !!h && h.slot !== slot);
     const given = heroClass ?? neededClass(others.map((h) => h.heroClass));
     setClass(this.world.heroes[slot]!, given);
+    catchUp(this.world, this.world.heroes[slot]!);
     this.fallIfOver(slot);
     return { token: this.makeToken(), name, slot, heroClass: given, left: undefined };
   }
@@ -428,9 +439,16 @@ export class Session {
     this.gone.delete(token!);
     member.slot = slot;
     const hero = this.world.heroes[slot]!;
-    const spawned = { x: hero.x, y: hero.y };
-    Object.assign(hero, member.left, { slot });
-    if (member.leftFloor !== this.world.room.seed) Object.assign(hero, spawned);
+    if (member.left) {
+      const { boons, speed, stats } = member.left;
+      // On another floor the others have been whole again since, and stand somewhere else.
+      if (member.leftFloor === this.world.room.seed) Object.assign(hero, member.left, { slot });
+      else {
+        Object.assign(hero, { boons, speed, stats });
+        hero.health = maxHealth(hero);
+      }
+    }
+    catchUp(this.world, hero);
     this.fallIfOver(slot);
     return member;
   }
@@ -542,6 +560,7 @@ export class Session {
     }
     if (this.world.tick % TICKS_PER_SNAPSHOT === 0) {
       this.sendFloor();
+      this.sendParty();
       this.sendExplored();
       this.sendSelf();
       this.sendSnapshots();
@@ -551,7 +570,7 @@ export class Session {
   private floorMessage(): string | undefined {
     const { room, doorsOpen } = this.world;
     if (room.seed === undefined) return undefined;
-    const { broken, traps, drops, gold, items } = this.world;
+    const { broken, traps, drops, gold, items, campTicks, tick } = this.world;
     const set = (flags: boolean[]): number[] => flags.flatMap((flag, i) => (flag ? [i] : []));
     return encodeMessage({
       type: "floor",
@@ -563,6 +582,7 @@ export class Session {
       drops: drops.map((d) => [Math.round(d.x), Math.round(d.y), d.kind]),
       gold,
       items,
+      camp: campTicks > 0 ? tick + campTicks : 0,
     });
   }
 
@@ -571,8 +591,22 @@ export class Session {
     const message = this.floorMessage();
     if (message === undefined) return;
     for (const player of this.players.values()) {
+      // In a pause only the end of a camp moves; newcomers need telling all the same.
+      if (this.phase === "paused" && player.toldFloor !== "") continue;
       if (message === player.toldFloor) continue;
       player.toldFloor = message;
+      this.transport.sendReliable(message, player.peer);
+    }
+  }
+
+  private sendParty(): void {
+    const heroes = this.world.heroes.flatMap((h): PartyRow[] =>
+      h ? [[h.slot, maxHealth(h)]] : [],
+    );
+    const message = encodeMessage({ type: "party", heroes });
+    for (const player of this.players.values()) {
+      if (message === player.toldParty) continue;
+      player.toldParty = message;
       this.transport.sendReliable(message, player.peer);
     }
   }
@@ -599,14 +633,14 @@ export class Session {
   }
 
   private sendSelf(): void {
-    const { tick } = this.world;
+    const { tick, campTicks } = this.world;
     for (const player of this.players.values()) {
       // While paused the ready ticks move with every tick; only newcomers need telling.
       if (this.phase === "paused" && player.toldSelf !== "") continue;
       const hero = this.world.heroes[player.slot]!;
       const at = (ticks: number): number => (ticks > 0 ? tick + ticks : 0);
-      const message = encodeMessage({
-        type: "self",
+      const state = {
+        type: "self" as const,
         resource: hero.resource,
         ready: [
           at(hero.skillCooldown[0]!),
@@ -614,16 +648,22 @@ export class Session {
           at(hero.skillCooldown[2]!),
           at(hero.potionCooldown),
           at(hero.dodgeCooldown),
-        ],
+        ] as SelfState["ready"],
         stealthUntil: at(hero.stealthTicks),
         windUntil:
           hero.health === 0 && hasSecondWind(this.world, hero)
             ? tick + SECOND_WIND_TICKS - hero.windTicks
             : 0,
-      });
-      if (message === player.toldSelf) continue;
-      player.toldSelf = message;
-      this.transport.sendReliable(message, player.peer);
+        boons: hero.boons,
+        offer: hero.offer,
+        picked: hero.picked,
+        speed: hero.speed,
+      };
+      // Timers stand still in a camp, so the ticks at which they end move all the time.
+      const key = JSON.stringify(campTicks > 0 ? { ...state, ready: hero.skillCooldown } : state);
+      if (key === player.toldSelf) continue;
+      player.toldSelf = key;
+      this.transport.sendReliable(encodeMessage(state), player.peer);
     }
   }
 
@@ -656,12 +696,7 @@ export class Session {
       const hero = this.world.heroes[member.slot];
       if (hero) hero.away = true;
     }
-    const cleared = this.world.clearedTicks > 0;
     step(this.world, inputs);
-    // The room started over: whoever comes back now starts at the spawn like the others.
-    if (cleared && this.world.clearedTicks === 0) {
-      for (const member of this.gone.values()) member.left = undefined;
-    }
   }
 
   private sendSnapshots(): void {
@@ -704,7 +739,8 @@ export class Session {
       y: zone.y,
       facing: 0,
       aim: 0,
-      health: Math.ceil((255 * zone.ticks) / zoneTicks(zone.kind)),
+      health: Math.ceil((255 * zone.ticks) / zone.total),
+      radius: zone.radius,
       action: zone.kind,
     }));
     for (const player of this.players.values()) {

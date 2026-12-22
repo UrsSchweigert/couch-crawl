@@ -122,6 +122,55 @@
       #summary li {
         padding: 3px 0;
       }
+      #camp {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: min(720px, 94vw);
+        padding: 20px 24px;
+        background: #1a1a28ee;
+        color: #e8e8f0;
+        border: 1px solid #3a3a55;
+        font: 14px monospace;
+        text-align: center;
+      }
+      #camp[hidden] {
+        display: none;
+      }
+      #camp h1 {
+        margin: 0;
+        font-size: 18px;
+      }
+      #camp .cards {
+        display: flex;
+        gap: 12px;
+        margin: 16px 0;
+      }
+      #camp button {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 130px;
+        padding: 14px;
+        font: inherit;
+        color: inherit;
+        background: #2a2a40;
+        border: 2px solid #4a4a68;
+        cursor: pointer;
+      }
+      #camp button:hover:enabled {
+        border-color: #ffffff;
+      }
+      #camp button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #camp button[aria-pressed="true"] {
+        border-color: #ffd45a;
+        opacity: 1;
+      }
       #host {
         position: fixed;
         right: 8px;
@@ -177,6 +226,11 @@
     <section id="classes" aria-label="Your class" hidden>
       Your class (C). Fixed once you go down.
       <div></div>
+    </section>
+    <section id="camp" hidden>
+      <h1>A quiet moment. What have you learned?</h1>
+      <div class="cards"></div>
+      <div class="note"></div>
     </section>
     <section id="summary" aria-live="polite" hidden></section>
     <form id="join" hidden>

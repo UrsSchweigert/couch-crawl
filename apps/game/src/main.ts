@@ -30,9 +30,10 @@ import {
   TICK_SECONDS,
   addEnemy,
   addHero,
+  catchUp,
+  pickBoon,
   chooseClass,
   maxHealth,
-  zoneTicks,
   createWorld,
   removeHero,
   step,
@@ -45,6 +46,7 @@ import { type HeroMemory, facing, frameName, heroPose, newHero } from "./anim";
 import { HERO_GLOW, heroArt, preloadArt } from "./art";
 import { ClassPicker, nextClass } from "./classPicker";
 import { startFloor, startClass } from "./start";
+import { CampView, type CampState } from "./campView";
 import { SummaryView } from "./summaryView";
 import { LOOKS } from "./hudState";
 import { MissileRenderer, type MissileView } from "./missiles";
@@ -94,6 +96,8 @@ interface HeroView {
   health: number;
   /** 0 to 1, for a downed hero. */
   revive: number;
+  /** The most health they can have. */
+  most: number;
   /** Wants to take the stairs. */
   ready?: boolean;
 }
@@ -162,6 +166,9 @@ class GameScene extends Phaser.Scene {
   private missiles!: MissileRenderer;
   private picker!: ClassPicker;
   private summary!: SummaryView;
+  private camp!: CampView;
+  /** Keys that picked a boon: no skill until they are let go. */
+  private swallowed = new Set<string>();
   /** Seconds left of the own Stealth, over the hero. */
   private stealthTime!: Phaser.GameObjects.Text;
   /** Big words in the middle: down, or cleared. */
@@ -208,6 +215,7 @@ class GameScene extends Phaser.Scene {
       );
     } else {
       addHero(this.world, 0, startClass());
+      catchUp(this.world, this.world.heroes[0]!);
       this.world.spawnPacks = true;
     }
 
@@ -288,6 +296,7 @@ class GameScene extends Phaser.Scene {
     this.missiles = new MissileRenderer(this);
     this.picker = new ClassPicker((heroClass) => this.chooseClass(heroClass));
     this.summary = new SummaryView();
+    this.camp = new CampView((index) => this.chooseBoon(index));
     this.stealthTime = this.add
       .text(0, 0, "", {
         fontFamily: "monospace",
@@ -338,6 +347,13 @@ class GameScene extends Phaser.Scene {
       if (event.target instanceof HTMLInputElement) return;
       if (event.target instanceof Element && event.target.closest("#join")) return;
       if (isGameKey(event.code)) event.preventDefault();
+      const card = ["Digit1", "Digit2", "Digit3"].indexOf(event.code);
+      if (card >= 0 && this.campState()) {
+        this.swallowed.add(event.code);
+        this.chooseBoon(card);
+        return;
+      }
+      if (this.swallowed.has(event.code)) return;
       this.pressed.add(event.code);
       if (event.repeat) return;
       if (event.code === "KeyT") {
@@ -359,6 +375,7 @@ class GameScene extends Phaser.Scene {
         const party = this.world.heroes.flatMap((h) => (h ? [h.heroClass] : []));
         const slot = addHero(this.world, undefined, neededClass(party));
         if (slot === -1) return;
+        catchUp(this.world, this.world.heroes[slot]!);
         this.botSlots.push(slot);
       } else if (event.code === "KeyN") {
         const slot = this.botSlots.pop();
@@ -367,12 +384,14 @@ class GameScene extends Phaser.Scene {
     };
     const up = (event: KeyboardEvent): void => {
       this.pressed.delete(event.code);
+      this.swallowed.delete(event.code);
       // macOS sends no keyup for keys released while Cmd is held.
       if (event.code.startsWith("Meta")) this.pressed.clear();
     };
     // A key released while the tab has no focus sends no keyup.
     const blur = (): void => {
       this.pressed.clear();
+      this.swallowed.clear();
       this.mouse.stop();
     };
     // Phaser stops the canvas from taking focus, so a click on the game gives it back.
@@ -422,7 +441,11 @@ class GameScene extends Phaser.Scene {
     const old = this.world;
     this.world = createWorld(seed, generateFloor(seed, this.firstLevel), old.difficulty);
     this.world.spawnPacks = old.spawnPacks;
-    for (const hero of old.heroes) if (hero) addHero(this.world, hero.slot, hero.heroClass);
+    for (const hero of old.heroes) {
+      if (!hero) continue;
+      addHero(this.world, hero.slot, hero.heroClass);
+      catchUp(this.world, this.world.heroes[hero.slot]!);
+    }
   }
 
   /** The floor as it is now: the local world's, or the one the server named. */
@@ -439,6 +462,25 @@ class GameScene extends Phaser.Scene {
   private chooseClass(heroClass: HeroClassValue): void {
     if (this.online) this.net?.chooseClass(heroClass);
     else chooseClass(this.world, 0, heroClass);
+  }
+
+  private chooseBoon(index: number): void {
+    if (this.online) this.net?.chooseBoon(index);
+    else pickBoon(this.world, 0, index);
+  }
+
+  /** The boons on offer while the party camps. */
+  private campState(): CampState | undefined {
+    if (!this.online) {
+      const hero = this.world.heroes[0];
+      const { campTicks } = this.world;
+      if (!hero || campTicks === 0) return undefined;
+      return { ...hero, seconds: Math.ceil(campTicks / TICK_RATE) };
+    }
+    const net = this.net;
+    if (!net?.self || net.status !== "playing" || !net.floor?.camp) return undefined;
+    const seconds = Math.max(Math.ceil((net.floor.camp - net.timerTick()) / TICK_RATE), 0);
+    return { ...net.self, seconds };
   }
 
   /** Ticks left of the own Stealth. */
@@ -570,7 +612,7 @@ class GameScene extends Phaser.Scene {
         x: h.x,
         y: h.y,
         radius: HERO_RADIUS,
-        hurt: h.health < maxHealth(h),
+        hurt: h.health < h.most,
       }));
   }
 
@@ -627,6 +669,7 @@ class GameScene extends Phaser.Scene {
         .map((hero) => ({
           ...hero,
           hidden: hero.stealthTicks > 0,
+          most: maxHealth(hero),
           action: hero.dodgeTicks > 0 ? Action.Dodge : hero.action,
           revive: hero.reviveTicks / REVIVE_TICKS,
         }));
@@ -638,7 +681,7 @@ class GameScene extends Phaser.Scene {
       .filter((e) => e.kind === EntityKind.Hero)
       .map((e) => ({
         slot: e.id,
-        heroClass: isHeroClass(e.variant) ? e.variant : HeroClass.Warrior,
+        heroClass: classOf(e.variant),
         hidden: e.hidden ?? false,
         x: e.x,
         y: e.y,
@@ -646,6 +689,7 @@ class GameScene extends Phaser.Scene {
         aimY: Math.sin(e.aim),
         action: e.action,
         health: e.health,
+        most: net.mostHealth(e.id) ?? maxHealth({ heroClass: classOf(e.variant) }),
         ready: e.ready,
         revive: e.health === 0 ? reviveProgress(e.aim) : 0,
       }));
@@ -658,6 +702,7 @@ class GameScene extends Phaser.Scene {
         hidden: net.hidden,
         action: net.action,
         health: net.health,
+        most: net.mostHealth(net.slot) ?? maxHealth(net),
         ready: net.ready,
         revive,
         ...own,
@@ -707,18 +752,19 @@ class GameScene extends Phaser.Scene {
     if (!this.online) {
       const { bolts, zones } = this.world;
       return [
-        ...zones.map((z) => ({ ...z, angle: 0, left: z.ticks / zoneTicks(z.kind) })),
-        ...bolts.map((b) => ({ ...b, angle: Math.atan2(b.dy, b.dx), left: 1 })),
+        ...zones.map((z) => ({ ...z, angle: 0, left: z.ticks / z.total })),
+        ...bolts.map((b) => ({ ...b, angle: Math.atan2(b.dy, b.dx), radius: 0, left: 1 })),
       ];
     }
     return (this.net?.others() ?? [])
       .filter((e) => e.kind === EntityKind.Projectile && e.action !== Missile.Spore)
-      .map(({ id, x, y, action, facing, health }) => ({
+      .map(({ id, x, y, action, facing, health, radius }) => ({
         id,
         x,
         y,
         kind: action,
         angle: facing,
+        radius: radius ?? 0,
         left: health / 255,
       }));
   }
@@ -801,6 +847,7 @@ class GameScene extends Phaser.Scene {
         wind: this.ownWind(),
       }),
     );
+    this.camp.show(this.campState());
     this.summary.show(
       this.over() ? (this.online ? this.net?.summary : summarise(this.world)) : undefined,
       (slot) => this.nameOf(slot),
@@ -860,7 +907,7 @@ class GameScene extends Phaser.Scene {
       if (!hero) return undefined;
       const ready = [...hero.skillCooldown, hero.potionCooldown, hero.dodgeCooldown];
       const { health, heroClass, resource, stealthTicks: stealth } = hero;
-      return { health, heroClass, resource, ready, stealth, right };
+      return { health, most: maxHealth(hero), heroClass, resource, ready, stealth, right };
     }
     const net = this.net;
     if (!net?.self) return undefined;
@@ -868,6 +915,7 @@ class GameScene extends Phaser.Scene {
     const ready = net.self.ready.map((at) => Math.max(at - tick, 0));
     return {
       health: net.health,
+      most: net.mostHealth(net.slot ?? -1) ?? maxHealth(net),
       heroClass: net.heroClass,
       resource: net.self.resource,
       ready,
@@ -1056,7 +1104,7 @@ class GameScene extends Phaser.Scene {
     g.setDepth(depth - 0.5);
     g.lineStyle(2, 0xffffff, 0.7);
     g.lineBetween(feet.x, feet.y, aim.x, aim.y);
-    const most = maxHealth(hero);
+    const { most } = hero;
     // A Cleric always sees how everybody is.
     if (hero.health < most || this.ownClass() === HeroClass.Cleric) {
       // Above the name, and only when there is something to worry about.
@@ -1081,6 +1129,9 @@ class GameScene extends Phaser.Scene {
       .setVisible(true);
   }
 }
+
+const classOf = (variant: number | undefined): HeroClassValue =>
+  isHeroClass(variant) ? variant : HeroClass.Warrior;
 
 function vectors(points: ReadonlyArray<{ x: number; y: number }>): Phaser.Math.Vector2[] {
   return points.map((p) => new Phaser.Math.Vector2(p.x, p.y));

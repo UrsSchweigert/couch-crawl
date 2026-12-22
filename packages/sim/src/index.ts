@@ -33,11 +33,10 @@ export {
   STEALTH_TICKS,
   SWING,
   TAUNT_TICKS,
-  maxHealth,
   type ActionValue,
   type ClassKit,
 } from "./classes";
-export { Missile, zoneRadius, zoneTicks, type Bolt, type MissileValue, type Zone } from "./bolts";
+export { Missile, type Bolt, type MissileValue, type Zone } from "./bolts";
 export {
   ARENA,
   addHero,
@@ -104,6 +103,18 @@ export { openDoor, setDoor, useDoor } from "./doors";
 export { DropKind, TrapPhase, breakContainer, type Drop, type TrapPhaseValue } from "./loot";
 export { CONTAINER_RADIUS, TRAP_HALF, TRAP_WARN_TICKS } from "./constants";
 export { REVIVE_HEALTH, REVIVE_RANGE, REVIVE_TICKS, SECOND_WIND_TICKS } from "./constants";
+export { HEALTH_CAP, heroSpeed, maxHealth, might, type Build } from "./strength";
+export {
+  BOON_COUNT,
+  BOON_STACKS,
+  Boon,
+  CAMP_TICKS,
+  catchUp,
+  gainBoon,
+  pickBoon,
+  rollOffer,
+  type BoonValue,
+} from "./boons";
 export { hasSecondWind } from "./revive";
 export {
   AWARDS,

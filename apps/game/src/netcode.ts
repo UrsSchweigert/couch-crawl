@@ -16,6 +16,7 @@ import {
   type HeroClassValue,
   type Phase,
   type Refusal,
+  type PartyRow,
   type RunSummary,
   type RosterEntry,
   type SelfState,
@@ -109,6 +110,8 @@ export class ClientNet {
   cleared = false;
   goingUp = false;
   self: SelfState | undefined;
+  /** What the snapshots leave out of every hero. */
+  party: PartyRow[] = [];
   /** Of the last run that ended. */
   summary: RunSummary | undefined;
   /** Local time at which the session's time is up. */
@@ -136,6 +139,7 @@ export class ClientNet {
       } else if (message.type === "state") this.setPhase(message.phase);
       else if (message.type === "roster") this.roster = message.players;
       else if (message.type === "self") this.self = message;
+      else if (message.type === "party") this.party = message.heroes;
       else if (message.type === "summary") this.summary = message;
       else if (message.type === "welcome") {
         this.slot = message.slot;
@@ -201,11 +205,27 @@ export class ClientNet {
     this.transport.sendReliable(encodeMessage({ type: "class", heroClass }));
   }
 
+  /** Takes a boon in the camp. */
+  chooseBoon(index: number): void {
+    if (this.status !== "playing") return;
+    this.transport.sendReliable(encodeMessage({ type: "boon", index }));
+  }
+
+  /** Neither in a pause nor in a camp does the server move anybody. */
+  private get still(): boolean {
+    return this.phase === "paused" || (this.floor?.camp ?? 0) > 0;
+  }
+
+  /** The most health a hero can have; undefined until the server has said. */
+  mostHealth(slot: number): number | undefined {
+    return this.party.find(([s]) => s === slot)?.[1];
+  }
+
   /** Call once per simulation tick with the current controls. */
   sendInput(input: HeroInput): void {
     if (this.status !== "playing") return;
     // While paused the server moves nothing, so neither does the prediction.
-    const applied = this.phase === "paused" ? { stickX: 0, stickY: 0, buttons: 0 } : input;
+    const applied = this.still ? { stickX: 0, stickY: 0, buttons: 0 } : input;
     const packet: InputPacket = { ...applied, seq: ++this.seq };
     this.transport.sendUnreliable(new Uint8Array(encodeInput(packet)));
     this.pending.push(packet);
@@ -223,7 +243,7 @@ export class ClientNet {
 
   private predict(own: Predicted, packet: InputPacket): void {
     // While paused nothing moves, a started dodge included.
-    if (this.phase === "paused") return;
+    if (this.still) return;
     moveHero(Object.assign(own, { health: this.health }), packet, this.room);
   }
 
@@ -286,6 +306,7 @@ export class ClientNet {
       facingX: Math.cos(server.facing),
       facingY: Math.sin(server.facing),
       ...dodge,
+      speed: this.self?.speed ?? 100,
       stealthTicks: this.hidden ? this.stealthLeft(snapshot.tick) : 0,
     };
     for (const packet of this.pending) this.predict(this.own, packet);

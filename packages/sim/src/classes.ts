@@ -126,4 +126,3 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
 };
 
 export const kitOf = (hero: { heroClass: HeroClassValue }): ClassKit => CLASSES[hero.heroClass];
-export const maxHealth = (hero: { heroClass: HeroClassValue }): number => kitOf(hero).maxHealth;

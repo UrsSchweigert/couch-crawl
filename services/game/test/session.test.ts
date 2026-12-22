@@ -18,7 +18,7 @@ import {
   type MemoryTransport,
   type ServerMessage,
 } from "@couch-crawl/protocol";
-import { ARENA, ARENA_WIDTH, generateFloor } from "@couch-crawl/sim";
+import { ARENA, ARENA_WIDTH, STAIR_TICKS, generateFloor } from "@couch-crawl/sim";
 import {
   AUTOPILOT_TICKS,
   JOIN_TIMEOUT_TICKS,
@@ -471,7 +471,17 @@ describe("own state and actions", () => {
     const a = joined(network);
     run(60);
     expect(own(a.messages)).toEqual([
-      { type: "self", resource: 100, ready: [0, 0, 0, 0, 0], stealthUntil: 0, windUntil: 0 },
+      {
+        type: "self",
+        resource: 100,
+        ready: [0, 0, 0, 0, 0],
+        stealthUntil: 0,
+        windUntil: 0,
+        boons: Array(13).fill(0),
+        offer: [],
+        picked: -1,
+        speed: 100,
+      },
     ]);
     s.phase = "paused";
     const b = joined(network);
@@ -564,12 +574,21 @@ describe("classes", () => {
       damage: 1,
       owner: 0,
     });
-    s.world.zones.push({ id: 901, kind: Missile.Circle, ...at, ticks: 153, owner: 0 });
+    s.world.zones.push({
+      id: 901,
+      kind: Missile.Circle,
+      ...at,
+      ticks: 153,
+      total: 306,
+      radius: 90,
+      might: 100,
+      owner: 0,
+    });
     for (let t = 0; t < 3; t++) s.tick();
     network.advance(1);
     const { entities, tick } = decodeSnapshot(inbox.at(-1)!)!;
     expect(entities[0]).toMatchObject({ id: 0, variant: HeroClass.Ranger, hidden: true });
-    expect(entities[1]).toMatchObject({ id: 901, action: Missile.Circle, health: 128 });
+    expect(entities[1]).toMatchObject({ id: 901, action: Missile.Circle, health: 125, radius: 90 });
     expect(entities[2]).toMatchObject({ id: 900, action: Missile.Arrow });
     expect(entities[2]!.facing).toBeCloseTo(Math.PI / 2, 2);
     const self = messages.filter((m) => m.type === "self").at(-1)!;
@@ -579,13 +598,58 @@ describe("classes", () => {
 
 describe("decoding own state", () => {
   it("rejects anything but five ready ticks", () => {
-    const good = '{"type":"self","resource":3,"ready":[1,2,3,4,5],"stealthUntil":0,"windUntil":0}';
+    const rest = '"stealthUntil":0,"windUntil":0,"boons":[0,1],"offer":[],"picked":-1,"speed":105';
+    const good = `{"type":"self","resource":3,"ready":[1,2,3,4,5],${rest}}`;
     expect(decodeServerMessage(good)).toEqual(JSON.parse(good));
     for (const bad of ['"ready":[1]', '"ready":[1,2,3,4,"5"]', '"ready":7']) {
-      expect(
-        decodeServerMessage(`{"type":"self","resource":3,"stealthUntil":0,"windUntil":0,${bad}}`),
-      ).toBeUndefined();
+      expect(decodeServerMessage(`{"type":"self","resource":3,${rest},${bad}}`)).toBeUndefined();
     }
+  });
+});
+
+describe("a camp in a session", () => {
+  it("waits for everybody's choice, and gives late and returning players theirs", () => {
+    const network = new MemoryNetwork();
+    const s = new Session("TEST", network.server, 1, makeToken, "key", generateFloor(1, 1));
+    const a = joined(network);
+    const b = joined(network);
+    s.phase = "running";
+    s.world.spawnPacks = true;
+    const run = (ticks: number): void => {
+      for (let t = 0; t < ticks; t++) s.tick();
+      network.advance(1);
+    };
+    const { x, y } = s.world.room.exit!;
+    for (const hero of s.world.heroes) if (hero) Object.assign(hero, { x, y, ready: true });
+    run(STAIR_TICKS + 4);
+    expect(s.world.campTicks).toBeGreaterThan(0);
+    const floor = a.messages.filter((m) => m.type === "floor").at(-1)!;
+    expect(floor).toMatchObject({ level: 2, camp: s.world.tick + s.world.campTicks });
+    const self = a.messages.filter((m) => m.type === "self").at(-1)!;
+    expect(self.offer).toHaveLength(3);
+    a.client.sendReliable('{"type":"boon","index":7}');
+    a.client.sendReliable(encodeMessage({ type: "boon", index: 2 }));
+    network.advance(1);
+    expect(s.world.heroes[0]!.boons[self.offer[2]!]).toBe(1);
+    // One who comes now does not hold the others up.
+    joined(network);
+    run(3);
+    expect(s.world.campTicks).toBeGreaterThan(0);
+    const token = (b.welcome as { token: string }).token;
+    b.client.close();
+    network.advance(1);
+    run(3);
+    expect(s.world.campTicks).toBe(0);
+    const held = [...s.world.heroes[1]!.boons];
+    run(AUTOPILOT_TICKS);
+    // The party has gone on without them.
+    s.world.deepest = 3;
+    s.world.room.seed = 77;
+    joined(network, "", token);
+    const back = s.world.heroes[1]!.boons;
+    expect(back.reduce((sum, n) => sum + n)).toBe(2);
+    expect(back.every((n, i) => n >= held[i]!)).toBe(true);
+    expect(s.world.heroes[2]!.boons.reduce((sum, n) => sum + n)).toBe(1);
   });
 });
 

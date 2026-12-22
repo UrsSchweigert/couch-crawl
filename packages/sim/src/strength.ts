@@ -1,0 +1,74 @@
+/** What a hero's boons add up to. Percentages of one kind are added, not multiplied. */
+import type { HeroClassValue } from "@couch-crawl/protocol";
+import { Boon, type BoonValue } from "./boons";
+import {
+  CIRCLE_RADIUS,
+  CIRCLE_TICKS,
+  MEND_HEAL,
+  SNARE_RADIUS,
+  SNARE_TICKS,
+  TAUNT_TICKS,
+  VOLLEY_ARROWS,
+  kitOf,
+} from "./classes";
+import { REVIVE_HEALTH, TICK_RATE } from "./constants";
+
+export interface Build {
+  heroClass: HeroClassValue;
+  /** How many of each boon; none when left out. */
+  boons?: readonly number[];
+}
+
+/** What fits in the snapshot's byte, with a little to spare. */
+export const HEALTH_CAP = 252;
+
+const held = (hero: Build, boon: BoonValue): number => hero.boons?.[boon] ?? 0;
+
+export function maxHealth(hero: Build): number {
+  const percent = 100 + 8 * held(hero, Boon.Hearty);
+  return Math.min(Math.round((kitOf(hero).maxHealth * percent) / 100), HEALTH_CAP);
+}
+
+/** Percent of the damage and healing of the class. */
+export const might = (hero: Build): number =>
+  100 + 8 * held(hero, Boon.Sharp) + 5 * held(hero, Boon.WideSwing);
+
+export const mighty = (hero: Build, amount: number): number =>
+  Math.round((amount * might(hero)) / 100);
+
+/** Percent of `HERO_SPEED`. */
+export const heroSpeed = (hero: Build): number => 100 + 5 * held(hero, Boon.Fleet);
+
+/** Percent of damage that is kept off; `shouting`: while the own Taunt lasts. */
+export const armour = (hero: Build, shouting: boolean): number =>
+  6 * held(hero, Boon.ThickSkin) + (shouting ? 15 * held(hero, Boon.IronShout) : 0);
+
+/** How much one helper adds to a revive in a tick, and what a hero helped up starts with. */
+export const helpingSpeed = (hero: Build): number => 1 + 0.25 * held(hero, Boon.HelpingHands);
+export const revivedHealth = (helper: Build): number =>
+  REVIVE_HEALTH + 15 * held(helper, Boon.HelpingHands);
+
+export const swingReach = (hero: Build): number =>
+  kitOf(hero).attack.range + 10 * held(hero, Boon.WideSwing);
+export const tauntTicks = (hero: Build): number =>
+  TAUNT_TICKS + TICK_RATE * held(hero, Boon.IronShout);
+export const mendHeal = (hero: Build): number =>
+  mighty(hero, MEND_HEAL + 12 * held(hero, Boon.WarmLight));
+export const boltDamage = (hero: Build, damage: number): number =>
+  mighty(hero, damage + 3 * held(hero, Boon.BrightBolt));
+export const volleyArrows = (hero: Build): number =>
+  VOLLEY_ARROWS + 2 * held(hero, Boon.FullQuiver);
+/** Every so many arrows one deals double; 0: none does. */
+export const keenEvery = (hero: Build): number => {
+  const keen = held(hero, Boon.KeenArrows);
+  return keen > 0 ? 5 - keen : 0;
+};
+
+export const circleSize = (hero: Build): { radius: number; ticks: number } => ({
+  radius: CIRCLE_RADIUS + 20 * held(hero, Boon.BroadCircle),
+  ticks: CIRCLE_TICKS + TICK_RATE * held(hero, Boon.BroadCircle),
+});
+export const netSize = (hero: Build): { radius: number; ticks: number } => ({
+  radius: SNARE_RADIUS + 15 * held(hero, Boon.StrongNet),
+  ticks: SNARE_TICKS + TICK_RATE * held(hero, Boon.StrongNet),
+});

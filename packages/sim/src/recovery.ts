@@ -5,7 +5,8 @@
 import { AUTO_POTION_PERCENT, REST_RANGE } from "./constants";
 import { EnemyState } from "./enemies";
 import { drinkPotion } from "./abilities";
-import { kitOf, maxHealth } from "./classes";
+import { kitOf } from "./classes";
+import { maxHealth } from "./strength";
 import type { Hero, World } from "./world";
 
 export const Difficulty = { Relaxed: "relaxed", Normal: "normal" } as const;
