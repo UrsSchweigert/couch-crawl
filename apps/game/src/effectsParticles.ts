@@ -6,7 +6,11 @@
 import { EnemyType, SKILLS, SWING } from "@couch-crawl/sim";
 import type { Effect } from "./effectsEvents";
 
-export const MAX_PARTICLES = 240;
+export const MAX_PARTICLES = 420;
+/** How much bigger, more and faster than life: the fighting should feel mighty. */
+const SIZE = 1.9;
+const AMOUNT = 1.6;
+const PUSH = 1.4;
 export const MAX_SHAPES = 40;
 
 export const SPRITES = ["puff", "bead", "chip", "shard", "plus", "star"] as const;
@@ -115,13 +119,13 @@ export class EffectStore {
 
   private burst(effect: Effect, b: Burst): void {
     const share = this.detail * (effect.slot >= 0 && !effect.own ? 0.5 : 1);
-    const count = Math.max(1, Math.round(b.count * share));
+    const count = Math.max(1, Math.round(b.count * AMOUNT * share));
     for (let i = 0; i < count; i++) {
       const p = this.take(effect.own);
       if (!p) return;
       const spread = b.half ?? Math.PI;
       const angle = (b.angle ?? 0) + spread * ((2 * (i + this.random())) / count - 1);
-      const speed = b.speed * (0.6 + 0.4 * this.random());
+      const speed = b.speed * PUSH * (0.6 + 0.4 * this.random());
       const at = b.ring ?? 0;
       p.sprite = b.sprite;
       p.tint = b.tint;
@@ -130,12 +134,12 @@ export class EffectStore {
       p.z = b.z ?? 0;
       p.vx = Math.cos(angle) * speed;
       p.vy = Math.sin(angle) * speed;
-      p.vz = b.up * (0.6 + 0.4 * this.random());
+      p.vz = b.up * 1.2 * (0.6 + 0.4 * this.random());
       p.gravity = b.gravity;
       p.age = 0;
       p.life = b.life * (0.75 + 0.25 * this.random());
-      p.from = b.from;
-      p.to = b.to;
+      p.from = b.from * SIZE;
+      p.to = b.to * SIZE;
       p.alpha = (b.alpha ?? 1) * (effect.slot >= 0 && !effect.own ? 0.6 : 1);
       p.spin = (this.random() - 0.5) * 8;
       p.important = effect.own;
@@ -242,7 +246,9 @@ export class EffectStore {
         break;
       case "sweep":
         this.shape(e, "slash", sweep.range * 0.9, Math.PI, 30, color, 0.28);
-        this.dust(e, 10, 150, 26, 24);
+        this.shape(e, "ring", sweep.range, Math.PI, 0, COLORS.white, 0.35);
+        this.dust(e, 14, 170, 30, 24);
+        this.debris(e, "star", color, 10, 16, 30);
         break;
       case "backOff":
         this.shape(e, "wave", backOff.range, Math.acos(backOff.cos), 0, color, 0.3);
@@ -262,6 +268,7 @@ export class EffectStore {
           half: Math.PI / 2,
           alpha: 0.8,
         });
+        this.debris(e, "star", color, 6, 15, 30);
         break;
       case "pepTalk":
         this.shape(e, "ring", pepTalk.range, Math.PI, 0, COLORS.heal, 0.5);
@@ -311,7 +318,7 @@ export class EffectStore {
         this.dust(e, 4, 45, 22, 8);
         break;
       case "hit":
-        this.debris(e, "star", COLORS.white, 2, 14);
+        this.debris(e, "star", COLORS.spark, 3, 18);
         this.debris(e, "bead", this.fiendTint(e.type), 2, 8);
         break;
       case "death": {

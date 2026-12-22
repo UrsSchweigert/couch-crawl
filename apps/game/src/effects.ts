@@ -35,6 +35,9 @@ interface Ball {
   y: number;
 }
 
+/** Camera shake, as a share of the screen. */
+const JOLT: Partial<Record<string, number>> = { sweep: 0.006, backOff: 0.005, downed: 0.008 };
+
 export class Effects {
   private readonly watcher = new EffectWatcher();
   private readonly store = new EffectStore();
@@ -76,6 +79,9 @@ export class Effects {
     for (const effect of this.watcher.watch(frame, tick, time)) {
       if (own && Math.hypot(effect.x - own.x, effect.y - own.y) > OFF_SCREEN) continue;
       this.store.emit(effect, PLAYER_COLORS[effect.slot] ?? COLORS.white);
+      // A short jolt for the big moves of the own hero only.
+      const jolt = effect.own ? JOLT[effect.kind] : undefined;
+      if (jolt) this.scene.cameras.main.shake(130, jolt);
     }
     this.drawParticles();
     this.drawShapes();
@@ -113,9 +119,9 @@ export class Effects {
         const lead = shape.angle - shape.half + 2 * shape.half * Math.min(done * 1.6, 1);
         const tail = Math.max(shape.angle - shape.half, lead - Math.PI * 0.9);
         g.fillStyle(shape.color, 0.85 * fade);
-        g.fillPoints(crescent(shape, tail, lead, shape.radius, 16), true);
+        g.fillPoints(crescent(shape, tail, lead, shape.radius, 30), true);
         g.fillStyle(COLORS.white, 0.9 * fade);
-        g.fillPoints(crescent(shape, tail, lead, shape.radius, 6), true);
+        g.fillPoints(crescent(shape, tail, lead, shape.radius, 11), true);
       } else if (shape.kind === "claw") {
         // Three nicks, one behind the other.
         const from = shape.angle - shape.half;
@@ -127,7 +133,7 @@ export class Effects {
       } else {
         const radius = shape.radius * (0.25 + 0.75 * Math.sqrt(done));
         const points = circle(shape, radius, shape.angle - shape.half, shape.angle + shape.half);
-        g.lineStyle(shape.kind === "wave" ? 7 : 4, shape.color, fade);
+        g.lineStyle(shape.kind === "wave" ? 16 : 9, shape.color, fade);
         g.strokePoints(points, shape.half >= Math.PI);
       }
     }
