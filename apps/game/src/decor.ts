@@ -172,13 +172,14 @@ export function fires(room: Room): Fire[] {
 }
 
 const ON_WALLS = ["banner", "banner", "chains"];
-/** Standing things, and how far their middle is from the wall's face. */
+/**
+ * Standing things, and how far their middle is from the wall's face. Nothing that looks as if it
+ * could be broken open: barrels and crates are the simulation's.
+ */
 const STANDING = [
-  { frame: "cask", out: 7 },
-  { frame: "cask", out: 7 },
-  { frame: "crate", out: 9 },
-  { frame: "urn0", out: 6 },
   { frame: "urn1", out: 7 },
+  { frame: "stump", out: 8 },
+  { frame: "candles", out: 6 },
 ];
 /** Things on the floor by how common they are. */
 const LYING = [
@@ -246,5 +247,7 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
       found.push({ ...at, frame: pick(kinds, chance(room, column, row, 13)), flat: true });
     }
   }
-  return found;
+  // Nothing lies or stands where a barrel, a crate or a trap is.
+  const taken = [...room.containers, ...room.traps];
+  return found.filter((d) => d.cell !== undefined || far(d, taken, tile * 1.6));
 }

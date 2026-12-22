@@ -3,6 +3,7 @@ import { assistAim, type Target } from "./aim";
 import { Rng } from "./rng";
 import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
+import { stepLoot, stepTraps, TrapPhase, type Drop, type TrapState } from "./loot";
 import { collide, lineOfSight, openRoom, type Point, type Room } from "./room";
 
 import {
@@ -77,6 +78,15 @@ export interface World {
   doorsOpen: boolean[];
   /** Shut by hand: does not open again just because a hero stands by. */
   doorsHeld: boolean[];
+  /** By index of the room's containers and traps. */
+  broken: boolean[];
+  traps: TrapState[];
+  drops: Drop[];
+  /** Shared by the party and kept from floor to floor. */
+  gold: number;
+  items: number;
+  /** What the party had when it reached this floor: a wipe takes it back to that. */
+  atFloorStart: { gold: number; items: number };
   /** Whether packs appear; off in tests and in the lobby. */
   spawnPacks: boolean;
   /** Bit per pack spot of the room: its pack has appeared. */
@@ -107,6 +117,12 @@ export function createWorld(seed: number, room: Room = ARENA): World {
     room: { ...room, solid: room.solid.slice() },
     doorsOpen: room.doors.map(() => false),
     doorsHeld: room.doors.map(() => false),
+    broken: room.containers.map(() => false),
+    traps: room.traps.map(() => ({ phase: TrapPhase.Armed, ticks: 0 })),
+    drops: [],
+    gold: 0,
+    items: 0,
+    atFloorStart: { gold: 0, items: 0 },
     spawnPacks: false,
     packsSpawned: 0,
     exitOpen: false,
@@ -194,6 +210,8 @@ export function step(world: World, inputs: Inputs): void {
     const input = inputs.get(world.heroes.indexOf(hero));
     return !!input && input.stickX * (to.x - hero.x) + input.stickY * (to.y - hero.y) > 0;
   });
+  stepLoot(world);
+  stepTraps(world);
   stepEnemies(world);
   stepExit(world);
   world.tick++;
@@ -240,7 +258,14 @@ function resetRoom(world: World): void {
     world.doorsOpen = next.doors.map(() => false);
     world.doorsHeld = next.doors.map(() => false);
   }
+  // Or wiping on a floor would fill it again and again.
+  if (world.wiped) Object.assign(world, world.atFloorStart);
+  else world.atFloorStart = { gold: world.gold, items: world.items };
   world.wiped = false;
+  const floor = world.room;
+  world.broken = floor.containers.map(() => false);
+  world.traps = floor.traps.map(() => ({ phase: TrapPhase.Armed, ticks: 0 }));
+  world.drops = [];
   world.packsSpawned = 0;
   world.exitOpen = false;
   world.enemies = [];
@@ -360,6 +385,18 @@ export function hashWorld(world: World): number {
   mix(world.room.seed ?? 0);
   for (const open of world.doorsOpen) mix(open ? 1 : 0);
   for (const held of world.doorsHeld) mix(held ? 1 : 0);
+  for (const broken of world.broken) mix(broken ? 1 : 0);
+  for (const trap of world.traps) {
+    mix(trap.phase);
+    mix(trap.ticks);
+  }
+  for (const drop of world.drops) {
+    mix(drop.x);
+    mix(drop.y);
+    mix(drop.kind);
+  }
+  mix(world.gold);
+  mix(world.items);
   return hash >>> 0;
 }
 

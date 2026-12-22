@@ -53,6 +53,20 @@ The room is almost dark (ambient) beyond the own hero's light. Braziers in corne
 
 ## Decoration of the crypt
 
-`apps/game/src/decor.ts` places everything from the walls and the floor's seed, so all players see the same: torches, banners (a gold armchair on red, the dungeon's own sign), chains and cobwebs on walls; casks, crates and urns against walls, closer than a hero can get, so nobody walks through them; stains, moss, rubble, bones and drains flat on the floor. None of it stops anybody.
+`apps/game/src/decor.ts` places everything from the walls and the floor's seed, so all players see the same: torches, banners (a gold armchair on red, the dungeon's own sign), chains and cobwebs on walls; broken urns, stumps of columns and candles against walls, closer than a hero can get, so nobody walks through them; stains, moss, rubble, bones and drains flat on the floor. None of it stops anybody.
 
-To change a sprite, edit its builder in `tools/blender/stonework.py`, render only that one with `ONLY='cask|urn.'` before the Blender command, and pack again. The rendered sprites in `tools/blender/out/` are not in git, so the first run on a computer must render everything (a few minutes).
+To change a sprite, edit its builder in `tools/blender/stonework.py`, render only that one with `ONLY='barrel.*|stump'` before the Blender command, and pack again. The rendered sprites in `tools/blender/out/` are not in git, so the first run on a computer must render everything (a few minutes).
+
+## Breakables, finds and traps
+
+These frames are placed by the simulation, not by `decor.ts`. Barrels and crates never appear as decoration, so whatever looks breakable is. Their wood is lighter and their fittings are brass.
+
+| Frame | Shows | Size on the floor |
+| --- | --- | --- |
+| `barrel`, `crate` | Intact, to be broken | about 26 world units wide |
+| `barrelBroken`, `crateBroken` | Splinters; flat, drawn under figures | about 28 |
+| `dropPotion`, `dropGold`, `dropItem` | Red flask, heap of coins, blue bundle with a gold ribbon | 9 to 15 |
+| `trapSpikesArmed` | A plate flush with the floor, with nine holes; drawn only for the class that sees traps | 40 by 40 |
+| `trapSpikesUp` | The same plate with the spikes out | 40 by 40 |
+
+Draw finds without lighting: the atlas holds plain colours, which the room's darkness would swallow.

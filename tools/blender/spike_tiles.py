@@ -35,8 +35,8 @@ jobs += [(f"jamb{a}{k}", lambda a=a, side=side: jamb(a, side)) for a in "xy" for
 jobs += [("pillar", pillar)]
 jobs += [(f"door{a}", lambda a=a: door(a)) for a in range(0, 91, 15)]
 jobs += [(f"{b.__name__}{a}", lambda a=a, b=b: b(a)) for b in (torch, banner, chains) for a in "xy"]
-jobs += [("brazier", fire_bowl), ("cobweb", cobweb), ("cask", cask), ("crate", box_crate),
-         ("urn0", urn), ("urn1", lambda: urn(True)), ("bones0", bones), ("bones1", ribs), ("grate", grate),
+jobs += [("brazier", fire_bowl), ("cobweb", cobweb), ("urn1", broken_urn), ("stump", stump),
+         ("candles", candles), ("bones0", bones), ("bones1", ribs), ("grate", grate),
          ("rubble0", lambda: rubble(1, 26, 0.26)), ("rubble1", lambda: rubble(2, 15, 0.30)),
          ("rubble2", lambda: rubble(3, 9, 0.34)),
          ("moss0", lambda: moss_patch(1)), ("moss1", lambda: moss_patch(5)),
@@ -44,6 +44,11 @@ jobs += [("brazier", fire_bowl), ("cobweb", cobweb), ("cask", cask), ("crate", b
          ("dirt1", lambda: stain((0.10, 0.075, 0.055), 0.66, 0.8, 8)),
          ("damp0", lambda: stain((0.035, 0.04, 0.045), 0.55, 0.75, 3)),
          ("damp1", lambda: stain((0.035, 0.04, 0.045), 0.42, 0.75, 9))]
+# What the simulation places; the client draws these by name.
+jobs += [("barrel", barrel), ("barrelBroken", lambda: splinters("barrel")),
+         ("crate", crate), ("crateBroken", lambda: splinters("crate")),
+         ("dropPotion", drop_potion), ("dropGold", drop_gold), ("dropItem", drop_item),
+         ("trapSpikesArmed", lambda: spike_trap(False)), ("trapSpikesUp", lambda: spike_trap(True))]
 jobs += [(f"hero{d}", lambda d=d: hero(d, "blue", "walk", 0)) for d in range(8)]
 jobs += [("mudling", lambda: blob((0.45, 0.3, 0.16), 0.9)),
          ("puffcap", lambda: blob((0.55, 0.2, 0.7), 1.0)),

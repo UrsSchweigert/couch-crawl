@@ -17,6 +17,10 @@ export interface PackSpot extends Point {
   guard: boolean;
 }
 
+export interface Container extends Point {
+  kind: "barrel" | "crate";
+}
+
 /** Where a door's leaf stands: from its hinge to its free end, closed or swung open. */
 export function doorLeaf(room: Room, door: Door, open: boolean): { hinge: Point; end: Point } {
   const [first, second] = [door.cells[0]!, door.cells[1]!];
@@ -55,6 +59,9 @@ export interface Room {
   /** The walls alone: where a hero can get to, since heroes open doors. */
   walls: readonly boolean[];
   doors: readonly Door[];
+  containers: readonly Container[];
+  /** The middles of the trap plates. */
+  traps: readonly Point[];
   /** Set on generated floors: what they were generated from. */
   seed?: number;
   /** Where heroes appear. */
@@ -74,6 +81,8 @@ export function openRoom(width: number, height: number): Room {
     solid: [],
     walls: [],
     doors: [],
+    containers: [],
+    traps: [],
     spawn: { x: width / 2, y: height / 2 },
     exit: undefined,
     packs: [],
@@ -113,6 +122,8 @@ export function parseRoom(lines: readonly string[]): Room {
     solid,
     walls: solid.slice(),
     doors: [],
+    containers: [],
+    traps: [],
     spawn,
     exit,
     packs,

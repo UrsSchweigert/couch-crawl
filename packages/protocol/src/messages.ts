@@ -10,6 +10,19 @@ export interface RosterEntry {
   away: boolean;
 }
 
+export interface FloorState {
+  seed: number;
+  /** Indexes of open doors and of broken containers. */
+  open: number[];
+  broken: number[];
+  /** Traps that are not armed, as [index, phase]. */
+  traps: [number, number][];
+  /** What lies on the floor, as [x, y, kind]. */
+  drops: [number, number, number][];
+  gold: number;
+  items: number;
+}
+
 export type Phase = "lobby" | "running" | "paused" | "ended";
 
 export const ADMIN_COMMANDS = [
@@ -42,8 +55,8 @@ export interface SelfState {
 export type ServerMessage =
   /** Sent once to a player who got a hero. The token lets the same browser take it up again. */
   | { type: "welcome"; code: string; slot: number; token: string }
-  /** The floor to generate and its open doors; sent on joining and on every change. */
-  | { type: "floor"; seed: number; open: number[] }
+  /** The floor to generate and what has changed on it; sent on joining and on every change. */
+  | ({ type: "floor" } & FloorState)
   /** Sent to everyone when somebody joins, drops or leaves. */
   | { type: "roster"; players: RosterEntry[] }
   /** Sent to one player on every change. */
@@ -140,11 +153,26 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   if (refusal) return { type: refusal };
   if (m.type === "denied") return { type: "denied" };
   if (m.type === "floor") {
-    const { seed, open } = m;
-    if (!Number.isInteger(seed) || !Array.isArray(open) || !open.every(Number.isInteger)) {
-      return undefined;
-    }
-    return { type: "floor", seed: seed as number, open: open as number[] };
+    const { seed, open, broken, traps, drops, gold, items } = m;
+    const ints = (v: unknown, length?: number): v is number[] =>
+      Array.isArray(v) &&
+      v.every(Number.isInteger) &&
+      (length === undefined || v.length === length);
+    const rows = (v: unknown, length: number): v is number[][] =>
+      Array.isArray(v) && v.every((row) => ints(row, length));
+    if (!Number.isInteger(seed) || !ints(open) || !ints(broken)) return undefined;
+    if (!rows(traps, 2) || !rows(drops, 3)) return undefined;
+    if (!Number.isInteger(gold) || !Number.isInteger(items)) return undefined;
+    return {
+      type: "floor",
+      seed: seed as number,
+      open,
+      broken,
+      traps: traps as [number, number][],
+      drops: drops as [number, number, number][],
+      gold: gold as number,
+      items: items as number,
+    };
   }
   if (m.type === "self") {
     const { grit, ready } = m;

@@ -4,8 +4,9 @@
  */
 import { Button, type ButtonMask } from "@couch-crawl/protocol";
 import { useDoor } from "./doors";
+import { breakContainer } from "./loot";
 import { interrupt, type Enemy } from "./enemies";
-import { HERO_MAX_HEALTH, HERO_RADIUS } from "./constants";
+import { HERO_MAX_HEALTH, HERO_RADIUS, CONTAINER_RADIUS } from "./constants";
 import { collide, lineOfSight, type Room } from "./room";
 import type { Hero, World } from "./world";
 
@@ -90,6 +91,7 @@ export function act(world: World, hero: Hero, buttons: ButtonMask): void {
     start(hero, Action.Swing);
     const hits = targetsHit(world, hero, SWING.range, SWING.cos);
     for (const target of hits) damageTarget(target, SWING.damage);
+    smash(world, hero, SWING.range, SWING.cos);
     if (hits.length > 0) hero.grit = Math.min(hero.grit + GRIT_PER_SWING, GRIT_MAX);
   }
 }
@@ -131,6 +133,7 @@ function cast(world: World, hero: Hero, index: number): boolean {
       other.pepTicks = PEP_LIMIT_TICKS;
     }
   } else {
+    smash(world, hero, skill.range, skill.cos);
     for (const target of targetsHit(world, hero, skill.range, skill.cos)) {
       damageTarget(target, skill.damage);
       if (skill.action === Action.BackOff && target.health > 0) {
@@ -145,6 +148,18 @@ function cast(world: World, hero: Hero, index: number): boolean {
   hero.queuedTicks = 0;
   start(hero, skill.action);
   return true;
+}
+
+/** Barrels and crates in the arc of an attack break. */
+function smash(world: World, hero: Hero, range: number, cos: number): void {
+  world.room.containers.forEach((container, i) => {
+    const dx = container.x - hero.x;
+    const dy = container.y - hero.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > range + CONTAINER_RADIUS || !lineOfSight(world.room, hero, container)) return;
+    const facing = (dx * hero.aimX + dy * hero.aimY) / (distance || 1) >= cos - 1e-9;
+    if (facing || distance <= HERO_RADIUS + CONTAINER_RADIUS) breakContainer(world, i);
+  });
 }
 
 /** Living targets in an arc around the aim; very close ones count whatever the angle. */

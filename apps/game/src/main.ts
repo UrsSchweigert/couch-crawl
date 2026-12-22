@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { EntityKind, MAX_PLAYERS, PLAYER_COLORS } from "@couch-crawl/protocol";
 import {
   ARENA,
+  CONTAINER_RADIUS,
   doorLeaf,
   Action,
   ENEMY_KINDS,
@@ -26,6 +27,7 @@ import {
 import { heroFrame, preloadArt } from "./art";
 import { wantsOnline } from "./connect";
 import { EnemyRenderer, type EnemyView, type ShotView } from "./enemyView";
+import { LootView, type LootState } from "./lootView";
 import { FrameMeter } from "./frameMeter";
 import { Hud, type OwnState } from "./hud";
 import { joinFromAddress } from "./join";
@@ -86,6 +88,7 @@ class GameScene extends Phaser.Scene {
   private labels: Phaser.GameObjects.Text[] = [];
   private info!: Phaser.GameObjects.Text;
   private hud!: Hud;
+  private loot!: LootView;
   /** Big words in the middle: down, or cleared. */
   private banner!: Phaser.GameObjects.Text;
   private readonly mouse = new MouseControl();
@@ -172,6 +175,8 @@ class GameScene extends Phaser.Scene {
       color: "#c8c8d8",
     });
     this.info.setScrollFactor(0).setDepth(HUD_DEPTH);
+    const scout = new URLSearchParams(location.search).has("scout") && import.meta.env.DEV;
+    this.loot = new LootView(this, () => this.scenery.lit, scout);
     this.hud = new Hud(this, SCREEN_WIDTH, SCREEN_HEIGHT, HUD_DEPTH);
 
     this.banner = this.add
@@ -292,6 +297,28 @@ class GameScene extends Phaser.Scene {
     });
   }
 
+  /** What has changed on the floor: from the world, or from what the server told. */
+  private lootState(): LootState & { gold: number; items: number } {
+    if (!this.online) {
+      const { broken, traps, drops, gold, items } = this.world;
+      return {
+        broken: new Set(broken.flatMap((b, i) => (b ? [i] : []))),
+        traps: new Map(traps.map((t, i) => [i, t.phase])),
+        drops,
+        gold,
+        items,
+      };
+    }
+    const floor = this.net?.floor;
+    return {
+      broken: new Set(floor?.broken),
+      traps: new Map(floor?.traps),
+      drops: (floor?.drops ?? []).map(([x, y, kind]) => ({ x, y, kind })),
+      gold: floor?.gold ?? 0,
+      items: floor?.items ?? 0,
+    };
+  }
+
   private listenForMouse(): void {
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       if (this.hud.covers(pointer.x, pointer.y)) return;
@@ -318,7 +345,7 @@ class GameScene extends Phaser.Scene {
     return { ground: toWorld(at.x, at.y), body: toWorld(at.x, at.y + 24) };
   }
 
-  private targets(): Target[] {
+  private enemyTargets(): Target[] {
     return this.enemyViews()
       .enemies.filter((e) => e.state !== EnemyState.Dying)
       .map((e) => ({
@@ -327,6 +354,15 @@ class GameScene extends Phaser.Scene {
         y: e.y,
         radius: ENEMY_KINDS[e.type as 1 | 2 | 3]?.radius ?? 12,
       }));
+  }
+
+  /** Enemies, and barrels and crates still whole: negative ids. */
+  private targets(): Target[] {
+    const { broken } = this.lootState();
+    const whole = this.room().containers.flatMap((c, i) =>
+      broken.has(i) ? [] : [{ id: -1 - i, x: c.x, y: c.y, radius: CONTAINER_RADIUS }],
+    );
+    return [...this.enemyTargets(), ...whole];
   }
 
   private ownPlace(): Point | undefined {
@@ -429,6 +465,7 @@ class GameScene extends Phaser.Scene {
     this.cameras.main.centerOn(focus.x, focus.y);
     this.layOut();
     this.scenery.view(own ?? this.room().spawn, time);
+    this.loot.view(this.room(), this.lootState(), time);
     this.scenery.update(time, own);
 
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
@@ -486,6 +523,7 @@ class GameScene extends Phaser.Scene {
       `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}${phase}${goal}\n` +
         "click or WASD: move   click an enemy or Space: attack   click a door or E: shut or open   right click: skill at the pointer" +
         (this.online ? "" : "   B / N: add or remove bot") +
+        `\ngold ${this.lootState().gold}   items ${this.lootState().items}` +
         `\n${this.perf()}`,
     );
   }

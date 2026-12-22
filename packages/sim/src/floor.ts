@@ -3,7 +3,7 @@
  * joined by doorways. The same seed gives the same floor, on the server and in every tab.
  */
 import { Rng } from "./rng";
-import type { Door, PackSpot, Point, Room } from "./room";
+import type { Container, Door, PackSpot, Point, Room } from "./room";
 
 /** World units per cell: walls are one cell thick. */
 export const FLOOR_CELL = 20;
@@ -17,6 +17,7 @@ const OPENING_FROM = (SECTION - OPENING) / 2 + 1;
 const EXTRA_WAYS = 5;
 const DOOR_WIDTH = 2;
 const DOOR_FROM = 1;
+const TRAP_CHANCE = 0.5;
 const DOOR_CHANCE = 0.65;
 const MAX_PACKS = 14;
 
@@ -185,6 +186,53 @@ export function generateFloor(seed: number): Room {
     packs.push({ ...centre(section!), kind, guard: false });
   }
 
+  // Barrels and crates along chamber walls, traps in the open; neither near spawn or doors.
+  const containers: Container[] = [];
+  const traps: Point[] = [];
+  const wall = (c: number, r: number): boolean => walls[r * COLUMNS + c]!;
+  const clear = (p: Point): boolean =>
+    doors.every((d) => Math.hypot(d.x - p.x, d.y - p.y) > 70) &&
+    [...containers, ...traps].every((o) => Math.hypot(o.x - p.x, o.y - p.y) > 60) &&
+    [centre(start), centre(goal)].every((o) => Math.hypot(o.x - p.x, o.y - p.y) > 90);
+  for (const section of chambers) {
+    if (section === start) continue;
+    const left = column(section) * SECTION;
+    const top = row(section) * SECTION;
+    const cell = (): [number, number] => [
+      left + rng.int(2, SECTION - 3),
+      top + rng.int(2, SECTION - 3),
+    ];
+    const wanted = rng.int(0, 3);
+    for (let tries = 0, placed = 0; tries < 60 && placed < wanted; tries++) {
+      // Against a wall: one of the four edges of the chamber.
+      const along = rng.int(2, SECTION - 2);
+      const side = rng.int(0, 3);
+      const c = left + (side === 0 ? 1 : side === 1 ? SECTION - 1 : along);
+      const r = top + (side === 2 ? 1 : side === 3 ? SECTION - 1 : along);
+      const behind = [
+        [c - 1, r],
+        [c + 1, r],
+        [c, r - 1],
+        [c, r + 1],
+      ].some(([x, y]) => wall(x!, y!));
+      const at = { x: (c + 0.5) * FLOOR_CELL, y: (r + 0.5) * FLOOR_CELL };
+      if (wall(c, r) || !behind || !clear(at)) continue;
+      containers.push({ ...at, kind: rng.next() < 0.5 ? "barrel" : "crate" });
+      placed++;
+    }
+    if (rng.next() >= TRAP_CHANCE) continue;
+    for (let tries = 0; tries < 20; tries++) {
+      // A plate covers two by two cells; its middle is on their shared corner.
+      const [c, r] = cell();
+      const at = { x: (c + 1) * FLOOR_CELL, y: (r + 1) * FLOOR_CELL };
+      if (wall(c, r) || wall(c + 1, r) || wall(c, r + 1) || wall(c + 1, r + 1) || !clear(at)) {
+        continue;
+      }
+      traps.push(at);
+      break;
+    }
+  }
+
   const solid = walls.slice();
   for (const door of doors) for (const cell of door.cells) solid[cell] = true;
   return {
@@ -197,6 +245,8 @@ export function generateFloor(seed: number): Room {
     solid,
     walls,
     doors,
+    containers,
+    traps,
     spawn: centre(start),
     exit: centre(goal),
     packs,

@@ -13,7 +13,7 @@ import { isDrawn } from "./wallShape";
 
 export const FLOOR_DEPTH = -10;
 /** On the floor, but under every mark and ring: stains and litter, then soft shadows. */
-const LITTER_DEPTH = FLOOR_DEPTH + 0.2;
+export const LITTER_DEPTH = FLOOR_DEPTH + 0.2;
 const SHADE_DEPTH = FLOOR_DEPTH + 0.4;
 /**
  * Halos and embers lie over the whole room, like glare: together they are one draw call, while
@@ -29,7 +29,7 @@ const HERO_LIGHT_COLOR = 0xffdcb4;
 /** Unlit sprites are flat and bright; the room is toned down so the figures stand out. */
 const UNLIT_ROOM_TINT = 0x74748a;
 /** The stone is darker than rendered: the dark should feel deep. */
-const STONE_TINT = 0xc8beb6;
+export const STONE_TINT = 0xc8beb6;
 /** Doors keep their colour, so they stand out from the stone. */
 const DOOR_TINT = 0xffd8b0;
 const NO_TINT = 0xffffff;
@@ -132,7 +132,7 @@ function patchLights(renderer: Phaser.Renderer.WebGL.WebGLRenderer): boolean {
 }
 
 /** A colour at a part of its brightness. */
-function dim(color: number, by: number): number {
+export function dim(color: number, by: number): number {
   const part = (shift: number): number => Math.round(((color >> shift) & 255) * by) << shift;
   return part(16) | part(8) | part(0);
 }

@@ -1,0 +1,109 @@
+/** Barrels, crates, what lay in them and the traps, on top of the scenery. */
+import Phaser from "phaser";
+import { TrapPhase, TRAP_HALF, type Room } from "@couch-crawl/sim";
+import { sprite } from "./art";
+import { floorShade } from "./decor";
+import { LITTER_DEPTH, STONE_TINT, dim } from "./scenery";
+import { toScreen } from "./view";
+
+export interface LootState {
+  broken: ReadonlySet<number>;
+  /** Phase by trap index; armed ones are left out. */
+  traps: ReadonlyMap<number, number>;
+  drops: readonly { x: number; y: number; kind: number }[];
+}
+
+const DROP_FRAMES = ["dropPotion", "dropGold", "dropItem"];
+
+export class LootView {
+  private containers: Phaser.GameObjects.Image[] = [];
+  private traps: Phaser.GameObjects.Image[] = [];
+  private drops: Phaser.GameObjects.Image[] = [];
+  private readonly marks: Phaser.GameObjects.Graphics;
+  private laid: Room | undefined;
+  private wasBroken = new Set<number>();
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly lit: () => boolean,
+    /** The scout's eye: armed traps are marked. */
+    private readonly seesTraps: boolean,
+  ) {
+    this.marks = scene.add.graphics().setDepth(LITTER_DEPTH + 0.5);
+  }
+
+  private image(frame: string, x: number, y: number, depth: number): Phaser.GameObjects.Image {
+    const at = toScreen(x, y);
+    return sprite(this.scene, frame, at.x, at.y).setDepth(depth);
+  }
+
+  private lay(room: Room): void {
+    for (const image of [...this.containers, ...this.traps]) image.destroy();
+    this.laid = room;
+    this.wasBroken = new Set();
+    this.containers = room.containers.map((c) => this.image(c.kind, c.x, c.y, c.x + c.y));
+    this.traps = room.traps.map((t) => {
+      // Tinted like the floor around it, so that it belongs to it.
+      const [column, row] = [Math.floor(t.x / room.tile), Math.floor(t.y / room.tile)];
+      return this.image("trapSpikesArmed", t.x, t.y, LITTER_DEPTH)
+        .setTint(dim(STONE_TINT, floorShade(room, column, row)))
+        .setVisible(false);
+    });
+  }
+
+  view(room: Room, state: LootState, time: number): void {
+    if (this.laid?.walls !== room.walls) this.lay(room);
+    const lit = this.lit();
+    this.containers.forEach((image, i) => {
+      const broken = state.broken.has(i);
+      if (broken !== this.wasBroken.has(i)) {
+        // Both ways: after a wipe the same floor has them whole again.
+        const { x, y, kind } = room.containers[i]!;
+        image.setFrame(broken ? `${kind}Broken` : kind).setDepth(broken ? LITTER_DEPTH : x + y);
+        if (broken) this.wasBroken.add(i);
+        else this.wasBroken.delete(i);
+      }
+      image.setLighting(lit);
+    });
+    this.marks.clear();
+    this.traps.forEach((image, i) => {
+      const trap = room.traps[i]!;
+      const phase = state.traps.get(i) ?? TrapPhase.Armed;
+      // Unseen while armed, except to the scout; everybody sees it click and strike.
+      image
+        .setVisible(phase !== TrapPhase.Armed || this.seesTraps)
+        .setFrame(phase === TrapPhase.Up ? "trapSpikesUp" : "trapSpikesArmed")
+        // Spikes stand up from the floor, so they sort with the figures.
+        // Sorted by the plate's far corner, so it never covers who stands on it.
+        .setDepth(phase === TrapPhase.Up ? trap.x + trap.y - TRAP_HALF * 2 : LITTER_DEPTH)
+        .setLighting(lit);
+      if (phase === TrapPhase.Warning) this.outline(trap, 0xff3b30, time % 160 < 90 ? 0.9 : 0.3);
+      else if (phase === TrapPhase.Armed && this.seesTraps) this.outline(trap, 0xffd23b, 0.8);
+    });
+    // Sprites are kept and reused: many finds can lie about.
+    state.drops.forEach((drop, i) => {
+      const image = (this.drops[i] ??= this.image(DROP_FRAMES[0]!, 0, 0, 0));
+      const at = toScreen(drop.x, drop.y);
+      image
+        .setFrame(DROP_FRAMES[drop.kind]!)
+        .setPosition(at.x, at.y - 3 + Math.sin(time / 200 + drop.x) * 2)
+        .setDepth(drop.x + drop.y)
+        .setVisible(true);
+    });
+    for (let i = state.drops.length; i < this.drops.length; i++) this.drops[i]!.setVisible(false);
+  }
+
+  private outline(trap: { x: number; y: number }, color: number, alpha: number): void {
+    const corners = [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].map(([dx, dy]) => {
+      const at = toScreen(trap.x + dx! * TRAP_HALF, trap.y + dy! * TRAP_HALF);
+      return new Phaser.Math.Vector2(at.x, at.y);
+    });
+    this.marks.lineStyle(3, color, alpha);
+    this.marks.strokePoints(corners, true);
+  }
+}

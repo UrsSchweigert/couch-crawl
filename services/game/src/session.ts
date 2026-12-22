@@ -428,8 +428,18 @@ export class Session {
   private floorMessage(): string | undefined {
     const { room, doorsOpen } = this.world;
     if (room.seed === undefined) return undefined;
-    const open = doorsOpen.flatMap((isOpen, i) => (isOpen ? [i] : []));
-    return encodeMessage({ type: "floor", seed: room.seed, open });
+    const { broken, traps, drops, gold, items } = this.world;
+    const set = (flags: boolean[]): number[] => flags.flatMap((flag, i) => (flag ? [i] : []));
+    return encodeMessage({
+      type: "floor",
+      seed: room.seed,
+      open: set(doorsOpen),
+      broken: set(broken),
+      traps: traps.flatMap((t, i): [number, number][] => (t.phase ? [[i, t.phase]] : [])),
+      drops: drops.map((d) => [Math.round(d.x), Math.round(d.y), d.kind]),
+      gold,
+      items,
+    });
   }
 
   /** Before the snapshots, so a client has the walls its hero is predicted against. */

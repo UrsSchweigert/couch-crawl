@@ -28,3 +28,16 @@ export const DOOR_REACH = 50;
 export const EXIT_GUARD_RANGE = 400;
 /** How far an enemy keeps from a wall, whatever its size: its way leads through cell middles. */
 export const ENEMY_WALL_RADIUS = 10;
+
+/** Breakable barrels and crates, what they hide, and traps. */
+export const CONTAINER_RADIUS = 13;
+export const PICKUP_RANGE = 22;
+export const GOLD_MIN = 5;
+export const GOLD_MAX = 20;
+/** Half the side of a trap's plate. */
+export const TRAP_HALF = 20;
+export const TRAP_DAMAGE = 20;
+/** Time to step off after the click. */
+export const TRAP_WARN_TICKS = 36;
+export const TRAP_UP_TICKS = 45;
+export const TRAP_REST_TICKS = 90;

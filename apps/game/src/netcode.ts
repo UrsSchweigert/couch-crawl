@@ -18,6 +18,7 @@ import {
   type Snapshot,
   type SnapshotEntity,
   type Transport,
+  type FloorState,
 } from "@couch-crawl/protocol";
 import {
   ARENA,
@@ -77,6 +78,8 @@ export class ClientNet {
   private dodges = new Map<number, DodgeState>();
   /** From the newest snapshot. */
   room: Room;
+  /** What has changed on the floor, as the server last told it. */
+  floor: FloorState | undefined;
   health = 100;
   action = 0;
   exitOpen = false;
@@ -96,7 +99,7 @@ export class ClientNet {
     transport.onReliable((text) => {
       const message = decodeServerMessage(text);
       if (!message || message.type === "denied") return;
-      if (message.type === "floor") this.setFloor(message.seed, message.open);
+      if (message.type === "floor") this.setFloor(message);
       else if (message.type === "state") this.setPhase(message.phase);
       else if (message.type === "roster") this.roster = message.players;
       else if (message.type === "self") this.self = message;
@@ -117,7 +120,9 @@ export class ClientNet {
     });
   }
 
-  private setFloor(seed: number, open: readonly number[]): void {
+  private setFloor(floor: FloorState): void {
+    const { seed, open } = floor;
+    this.floor = floor;
     if (this.room.seed !== seed) this.room = generateFloor(seed);
     const state = this.room.doors.map(() => false);
     this.room.doors.forEach((_, i) => setDoor(this.room, state, i, open.includes(i)));

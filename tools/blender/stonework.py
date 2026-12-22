@@ -571,51 +571,141 @@ def _planks(parent, size, loc, color, seed, **kw):
     block(size, loc, color, seed, r=0.007, rough=0.003, chip=0.005, step=0.06, material=WOOD_MAT, parent=parent, **kw)
 
 
-def cask():
+# Things to break: 0.65 wide as in the simulation, of lighter wood and brass than the decoration.
+CRATE_WOOD, BRASS = (0.42, 0.25, 0.115), (0.66, 0.46, 0.17)
+
+
+def barrel():
     ground()
     root = empty()
     root.rotation_euler = (0, 0, 0.3)
-    n = 13
+    n = 15
     for k in range(n):
         a = 2 * math.pi * k / n
-        for z, h, d, lean in ((0.09, 0.19, 0.150, 0.16), (0.235, 0.12, 0.163, 0.0), (0.38, 0.19, 0.150, -0.16)):
-            _planks(root, (0.082, 0.03, h), (d * math.cos(a), d * math.sin(a), z), hue(random.Random(k), WOOD, 0.75, 1.25),
-                    60 + k, rot=(lean, 0, a + math.pi / 2))
-    cone(0.13, 0.13, 0.02, (0, 0, 0.42), (0.17, 0.095, 0.05), parent=root)
-    for z in (0.10, 0.375):
-        cone(0.171, 0.171, 0.032, (0, 0, z - 0.016), (0.16, 0.14, 0.13), seg=26, parent=root, metal=0.4, rough=0.5)
+        color = hue(random.Random(k), CRATE_WOOD, 0.75, 1.2)
+        for z, h, d, lean in ((0.13, 0.27, 0.272, 0.15), (0.345, 0.19, 0.292, 0.0), (0.56, 0.27, 0.272, -0.15)):
+            _planks(root, (0.128, 0.04, h), (d * math.cos(a), d * math.sin(a), z), color, 60 + k,
+                    rot=(lean, 0, a + math.pi / 2))
+    cone(0.25, 0.25, 0.03, (0, 0, 0.615), (0.09, 0.05, 0.025), parent=root)
+    for k in range(5):
+        x = -0.184 + 0.092 * k
+        _planks(root, (0.086, 2 * math.sqrt(0.235**2 - x * x), 0.03), (x, 0, 0.65), hue(random.Random(k), CRATE_WOOD), k)
+    for z, d in ((0.15, 0.306), (0.54, 0.306)):
+        ring((0, 0, z), d - 0.002, 0.021, BRASS, rot=(0, 0, 0), parent=root)
 
 
-def box_crate():
+def crate():
     ground()
     rng = random.Random(12)
     root = empty()
-    root.rotation_euler = (0, 0, -0.16)
-    s = 0.34
-    box((s - 0.05, s - 0.05, s - 0.03), (0, 0, s / 2), (0.05, 0.03, 0.02), parent=root)
+    root.rotation_euler = (0, 0, -0.12)
+    s, high = 0.54, 0.50
+    box((s - 0.05, s - 0.05, high - 0.03), (0, 0, high / 2), (0.05, 0.03, 0.02), parent=root)
     w = s / 4
     for k in range(4):
         at = -s / 2 + w * (k + 0.5)
-        for size, loc in (((w - 0.008, 0.022, s), (at, -s / 2 + 0.01, s / 2)),
-                          ((0.022, w - 0.008, s), (s / 2 - 0.01, at, s / 2)), ((w - 0.008, s, 0.022), (at, 0, s - 0.01))):
-            _planks(root, size, loc, hue(rng, WOOD, 0.85, 1.3), rng.randrange(1 << 30))
-    for z in (0.045, s - 0.05):
-        for size, loc in (((s + 0.02, 0.02, 0.05), (0, -s / 2 - 0.008, z)), ((0.02, s + 0.02, 0.05), (s / 2 + 0.008, 0, z))):
-            _planks(root, size, loc, hue(rng, (0.38, 0.23, 0.11)), rng.randrange(1 << 30))
+        for size, loc in (((w - 0.01, 0.025, high), (at, -s / 2 + 0.01, high / 2)),
+                          ((0.025, w - 0.01, high), (s / 2 - 0.01, at, high / 2)),
+                          ((w - 0.01, s, 0.025), (at, 0, high - 0.01))):
+            _planks(root, size, loc, hue(rng, CRATE_WOOD, 0.75, 1.05), rng.randrange(1 << 30))
+    pale = (0.52, 0.33, 0.16)
+    for z in (0.045, high - 0.04):
+        _planks(root, (s + 0.04, 0.03, 0.075), (0, -s / 2 - 0.01, z), hue(rng, pale, 0.9, 1.1), 31)
+        _planks(root, (0.03, s + 0.04, 0.075), (s / 2 + 0.01, 0, z), hue(rng, pale, 0.9, 1.1), 32)
+    slant = math.atan2(high - 0.16, s)
+    _planks(root, (0.60, 0.028, 0.07), (0, -s / 2 - 0.008, high / 2), pale, 33, rot=(0, -slant, 0))
+    _planks(root, (0.028, 0.60, 0.07), (s / 2 + 0.008, 0, high / 2), pale, 34, rot=(slant, 0, 0))
+    for x, y in ((-1, -1), (1, -1), (1, 1)):
+        for z in (0.05, high - 0.045):
+            box((0.10, 0.10, 0.10), (x * (s / 2 - 0.022), y * (s / 2 - 0.022), z), BRASS, bevel=0.012, parent=root,
+                metal=0.4, rough=0.5)
 
 
-def urn(broken=False):
+def splinters(kind):
+    """What is left of a barrel or crate: low enough to walk over."""
+    ground()
+    rng = random.Random(3 if kind == "barrel" else 14)
+    dark = (0.055, 0.032, 0.018)
+    for k in range(13):
+        a, d = 2 * math.pi * k / 13 + rng.uniform(-0.3, 0.3), rng.uniform(0.04, 0.25)
+        long = rng.uniform(0.14, 0.32)
+        _planks(None, (long, rng.uniform(0.05, 0.09), 0.026), (d * math.cos(a), d * math.sin(a), rng.uniform(0.015, 0.05)),
+                hue(rng, CRATE_WOOD, 0.7, 1.15), rng.randrange(1 << 30),
+                rot=(rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12), rng.uniform(0, 3.1)))
+    for _ in range(16):
+        a, d = rng.uniform(0, 6.3), 0.34 * math.sqrt(rng.random())
+        _planks(None, (rng.uniform(0.03, 0.09), 0.018, 0.014), (d * math.cos(a), d * math.sin(a), 0.01),
+                rng.choice([dark, CRATE_WOOD]), rng.randrange(1 << 30), rot=(0, 0, rng.uniform(0, 3.1)))
+    if kind == "barrel":
+        ring((0.05, -0.05, 0.055), 0.24, 0.014, BRASS, rot=(0.10, 0.06, 0), stretch=0.86)
+        ring((-0.13, 0.10, 0.03), 0.15, 0.013, BRASS, rot=(0.05, -0.06, 0.6), stretch=0.6)
+    else:
+        for x, y, turn in ((-0.22, -0.12, 0.4), (0.20, -0.16, 1.1), (0.10, 0.21, 0.2)):
+            box((0.09, 0.09, 0.03), (x, y, 0.03), BRASS, bevel=0.01, rot=(0.15, 0.1, turn), metal=0.4, rough=0.5)
+
+
+# ---------------------------------------------------------------- finds: bright, each with its own outline
+def drop_potion():
+    ground()
+    red, glass = (0.95, 0.05, 0.10), (0.80, 0.86, 0.90)
+    ball(0.115, (0, 0, 0.115), red, rough=0.15, emit=0.35)
+    ring((0, 0, 0.215), 0.045, 0.014, BRASS, rot=(0, 0, 0))
+    cone(0.042, 0.036, 0.075, (0, 0, 0.215), glass, rough=0.2)
+    cone(0.034, 0.042, 0.05, (0, 0, 0.285), (0.55, 0.34, 0.16))
+    ball(0.026, (0.035, -0.088, 0.155), (1, 0.85, 0.85), emit=1.0)
+
+
+def drop_gold():
+    ground()
+    rng = random.Random(21)
+    gold = (1.0, 0.70, 0.12)
+    for k in range(20):
+        a, d = rng.uniform(0, 6.3), 0.17 * math.sqrt(rng.random())
+        z = 0.012 + 0.085 * max(0, 1 - d / 0.13)
+        cone(0.047, 0.047, 0.018, (d * math.cos(a), d * math.sin(a), z), hue(rng, gold, 0.85, 1.0), seg=16,
+             rot=(rng.uniform(-0.45, 0.45), rng.uniform(-0.45, 0.45), 0), rough=0.35, emit=0.3)
+
+
+def drop_item():
+    """A bundle in blue cloth, tied with a gold ribbon."""
+    ground()
+    cloth, gold = (0.12, 0.42, 0.85), (1.0, 0.72, 0.18)
+    root = empty()
+    root.rotation_euler = (0, 0, 0.25)
+    block((0.27, 0.22, 0.17), (0, 0, 0.087), cloth, 5, r=0.05, rough=0.014, chip=0.0, step=0.025, parent=root)
+    for size, loc in (((0.045, 0.235, 0.185), (0, 0, 0.088)), ((0.285, 0.045, 0.185), (0, 0, 0.088))):
+        box(size, loc, gold, bevel=0.015, parent=root, emit=0.25)
+    for side in (-1, 1):
+        ring((0.045 * side, 0, 0.20), 0.038, 0.014, gold, rot=(math.pi / 2, 0.5 * side, 0), parent=root)
+    ball(0.026, (0, 0, 0.19), gold, parent=root, emit=0.25)
+
+
+# ---------------------------------------------------------------- traps
+def spike_trap(up):
+    """A plate of one tile, flush with the floor, darker by its holes only."""
+    rng = random.Random(17)
+    box((0.95, 0.95, 0.01), (0, 0, -0.03), (0.02, 0.018, 0.018))
+    block((0.94, 0.94, 0.05), (0, 0, -0.018), hue(rng, FLAG, 0.95, 1.0), 71, r=0.016, rough=0.006, chip=0.012, step=0.04,
+          crack=0.4)
+    places = [(-0.27 + 0.27 * i, -0.27 + 0.27 * j) for i in range(3) for j in range(3)]
+    for x, y in places:
+        cone(0.052, 0.052, 0.004, (x, y, 0.007), (0.015, 0.012, 0.012), seg=18)
+        ring((x, y, 0.006), 0.054, 0.007, (0.20, 0.165, 0.14), rot=(0, 0, 0))
+        if up:
+            high = 0.40 + rng.uniform(-0.03, 0.03)
+            rod((x, y, 0), (x + rng.uniform(-0.015, 0.015), y + rng.uniform(-0.015, 0.015), high), 0.040,
+                (0.62, 0.62, 0.66), r2=0.002, seg=10, metal=0.3, rough=0.4)
+
+
+def broken_urn():
     ground()
     clay = (0.33, 0.16, 0.09)
-    outline = [(0.065, 0), (0.075, 0.02), (0.115, 0.09), (0.132, 0.16), (0.118, 0.225), (0.07, 0.275), (0.058, 0.30),
-               (0.078, 0.325)]
-    if broken:
-        outline = outline[:5]
+    outline = [(0.065, 0), (0.075, 0.02), (0.115, 0.09), (0.132, 0.16), (0.118, 0.225)]
     n = 28
     bm = bmesh.new()
     lines = []
     for k, (r, z) in enumerate(outline):
-        jag = 0.09 if broken and k == len(outline) - 1 else 0
+        jag = 0.09 if k == len(outline) - 1 else 0
         lines.append([bm.verts.new((r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n),
                                     z + jag * mnoise.noise(Vector((i * 0.9, 1.7, 0))))) for i in range(n)])
     for a, b in zip(lines, lines[1:]):
@@ -623,15 +713,39 @@ def urn(broken=False):
             bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
     o = _finish(bm, "urn", STONE_MAT, (0, 0, 0), (0, 0, 0), None, True)
     o.color, o["off"], o["moss"], o["crack"] = (*clay, 1), (4.0, 2.0, 1.0), 0.0, 1.0
-    cone(0.07, 0.09 if broken else 0.05, 0.02, (0, 0, 0.12 if broken else 0.29), (0.02, 0.015, 0.012), seg=20)
+    cone(0.07, 0.09, 0.02, (0, 0, 0.12), (0.02, 0.015, 0.012), seg=20)
     for z in (0.14, 0.185):
         ring((0, 0, z), 0.130, 0.006, (0.52, 0.36, 0.16), rot=(0, 0, 0))
-    if broken:
-        rng = random.Random(6)
-        for k in range(7):
-            a, d = rng.uniform(-2.6, 1.0), rng.uniform(0.15, 0.24)
-            block((rng.uniform(0.04, 0.08), rng.uniform(0.03, 0.06), 0.014), (d * math.cos(a), d * math.sin(a), 0.015),
-                  hue(rng, clay), k, r=0.005, rough=0.004, rot=(rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), a))
+    rng = random.Random(6)
+    for k in range(7):
+        a, d = rng.uniform(-2.6, 1.0), rng.uniform(0.15, 0.24)
+        block((rng.uniform(0.04, 0.08), rng.uniform(0.03, 0.06), 0.014), (d * math.cos(a), d * math.sin(a), 0.015),
+              hue(rng, clay), k, r=0.005, rough=0.004, rot=(rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), a))
+
+
+def stump():
+    """The foot of a fallen column."""
+    ground()
+    rng = random.Random(33)
+    block((0.34, 0.34, 0.08), (0, 0, 0.04), hue(rng, DRESSED), 3, r=0.02, moss=0.2)
+    block((0.24, 0.24, 0.20), (0, 0, 0.16), hue(rng, STONE, 1.0, 1.15), 8, r=0.10, rough=0.03, chip=0.05, step=0.02,
+          crack=1.0, moss=0.08)
+    for k in range(4):
+        a, size = rng.uniform(-1.8, 0.4), rng.uniform(0.04, 0.07)
+        block((size, size, size * 0.7), (0.21 * math.cos(a), 0.21 * math.sin(a), size * 0.3), hue(rng, STONE), k,
+              r=size * 0.2, rough=size * 0.2, step=size * 0.25, rot=(0.2, 0.3, a))
+
+
+def candles():
+    """Burnt down and grown together."""
+    ground()
+    wax = (0.62, 0.55, 0.40)
+    ball(0.12, (0, 0, 0), wax, scale=(1.1, 1.0, 0.22))
+    for x, y, r, h in ((0, 0.02, 0.042, 0.24), (0.07, -0.02, 0.035, 0.15), (-0.065, -0.03, 0.038, 0.18),
+                       (0.02, -0.075, 0.03, 0.09), (-0.01, 0.085, 0.034, 0.13)):
+        cone(r * 1.15, r, h, (x, y, 0), wax, seg=14)
+        ball(r, (x, y, h), wax, scale=(1, 1, 0.3))
+        rod((x, y, h), (x + 0.004, y, h + 0.03), 0.005, (0.03, 0.02, 0.02))
 
 
 def rubble(seed, count, spread):

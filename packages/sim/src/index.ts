@@ -73,6 +73,7 @@ export {
   openRoom,
   parseRoom,
   doorLeaf,
+  type Container,
   type Door,
   type PackSpot,
   type Point,
@@ -80,3 +81,5 @@ export {
 } from "./room";
 export { FLOOR_CELL, SECTION, generateFloor } from "./floor";
 export { openDoor, setDoor, useDoor } from "./doors";
+export { DropKind, TrapPhase, breakContainer, type Drop, type TrapPhaseValue } from "./loot";
+export { CONTAINER_RADIUS, TRAP_HALF, TRAP_WARN_TICKS } from "./constants";
