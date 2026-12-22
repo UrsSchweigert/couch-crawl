@@ -160,7 +160,7 @@ export class EnemyRenderer {
     this.shots = new Map(shots.map((shot) => [shot.id, { ...shot }]));
     this.bursts = this.bursts.filter((burst) => burst.until > now);
     for (const burst of this.bursts) {
-      this.warnings.fillStyle(0xffffff, 0.6);
+      this.warnings.fillStyle(0xffffff, 0.35);
       this.warnings.fillPoints(arc(burst.x, burst.y, SHOT_RADIUS, 0, Math.PI * 2), true);
     }
     for (const shot of shots) {
@@ -173,11 +173,11 @@ export class EnemyRenderer {
   }
 
   private warn(outline: Phaser.Math.Vector2[], fill: Phaser.Math.Vector2[]): void {
-    this.warnings.lineStyle(3, WARNING, 1);
+    this.warnings.lineStyle(3, WARNING, 0.6);
     this.warnings.strokePoints(outline, true, true);
-    this.warnings.fillStyle(WARNING, 0.15);
+    this.warnings.fillStyle(WARNING, 0.08);
     this.warnings.fillPoints(outline, true);
-    this.warnings.fillStyle(WARNING, 0.35);
+    this.warnings.fillStyle(WARNING, 0.18);
     this.warnings.fillPoints(fill, true);
   }
 

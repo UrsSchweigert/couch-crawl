@@ -107,7 +107,7 @@ export class Effects {
     for (const shape of this.store.shapes) {
       const g = shape.z > 0 ? this.air : this.floor;
       const done = shape.age / shape.life;
-      const fade = shape.alpha * (1 - done * done);
+      const fade = shape.alpha * 0.6 * (1 - done * done);
       if (shape.kind === "slash") {
         // A crescent that runs round the arc, thick at its leading end.
         const lead = shape.angle - shape.half + 2 * shape.half * Math.min(done * 1.6, 1);

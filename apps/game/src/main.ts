@@ -649,9 +649,9 @@ class GameScene extends Phaser.Scene {
       );
     });
     if (shape.cos > -1) points.push(toScreen(hero.x, hero.y));
-    this.rings.fillStyle(color, own ? 0.3 : 0.1);
+    this.rings.fillStyle(color, own ? 0.15 : 0.05);
     this.rings.fillPoints(vectors(points), true);
-    this.rings.lineStyle(2, color, own ? 1 : 0.35);
+    this.rings.lineStyle(2, color, own ? 0.55 : 0.2);
     this.rings.strokePoints(vectors(points), true, true);
   }
 
