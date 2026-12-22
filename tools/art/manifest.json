@@ -124,6 +124,196 @@
         "die": 4
       },
       "status": "done"
+    },
+    {
+      "id": "clapper",
+      "kind": "enemy",
+      "milestone": "M1",
+      "script": "clapper.py",
+      "prompt": "boss, tall and round: a walking bell of verdigris bronze with gold bands, violet eyes in a dark arch, its clapper swinging between two iron boots, a small gold bell on a chain in each hand",
+      "scale": 0.9,
+      "samples": 24,
+      "directions": 8,
+      "animations": {
+        "walk": 6,
+        "attack": 6,
+        "die": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "mossworks",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "mossworks.py",
+      "prompt": "three props (dark teal fern, broken clay planter, giant violet mushroom), a teal glass glow-lamp, a brown bubbling slow patch and a bog trap in a wooden frame",
+      "status": "done"
+    },
+    {
+      "id": "bramblet",
+      "kind": "enemy",
+      "milestone": "M1",
+      "script": "mossworks.py",
+      "prompt": "small and spiky: a plum-purple ball of brambles bristling with pale pink thorns, lime eyes; the Mudling's moves",
+      "scale": 0.66,
+      "samples": 24,
+      "directions": 8,
+      "animations": {
+        "walk": 8,
+        "attack": 8,
+        "die": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "bogbelly",
+      "kind": "enemy",
+      "milestone": "M1",
+      "script": "mossworks.py",
+      "prompt": "low and wide: a fat teal toad with a yellow belly, violet warts, amber eyes on top and a swelling throat; the Puffcap's moves",
+      "scale": 0.8,
+      "samples": 24,
+      "directions": 8,
+      "animations": {
+        "walk": 8,
+        "attack": 8,
+        "die": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "stumphorn",
+      "kind": "enemy",
+      "milestone": "M1",
+      "script": "mossworks.py",
+      "prompt": "big and upright: a broken violet-brown stump on four legs with forked pale branch horns, teal moss, lime eyes; the Boulderback's moves",
+      "scale": 0.88,
+      "samples": 24,
+      "directions": 8,
+      "animations": {
+        "walk": 8,
+        "attack": 8,
+        "charge": 4,
+        "die": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "morel",
+      "kind": "enemy",
+      "milestone": "M1",
+      "script": "mossworks.py",
+      "prompt": "boss, tall with a wide skirt: a mushroom matron, violet gown, teal shawl, round glasses, a huge ochre honeycomb morel cap, a root for a walking stick",
+      "scale": 0.82,
+      "samples": 24,
+      "directions": 8,
+      "animations": {
+        "walk": 6,
+        "attack": 6,
+        "charge": 4,
+        "die": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "icehouse",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "icehouse.py",
+      "prompt": "three props (stacked ice blocks, a dull crate caught in ice, a cluster of icicle pillars), a white-blue lantern and a frost vent",
+      "status": "done"
+    },
+    {
+      "id": "frostling",
+      "kind": "enemy",
+      "milestone": "M1",
+      "script": "icehouse.py",
+      "prompt": "small and round: a pale blue snowball imp with a snow back, icicle horns, pointed ears, violet eyes; the Mudling's moves",
+      "scale": 0.68,
+      "samples": 24,
+      "directions": 8,
+      "animations": {
+        "walk": 8,
+        "attack": 8,
+        "die": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "rimespitter",
+      "kind": "enemy",
+      "milestone": "M1",
+      "script": "icehouse.py",
+      "prompt": "upright bird: a navy puffin-like bird with white face and belly, a big orange beak, ice crest, stubby wings; the Puffcap's moves",
+      "scale": 0.82,
+      "samples": 24,
+      "directions": 8,
+      "animations": {
+        "walk": 8,
+        "attack": 8,
+        "die": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "snowroller",
+      "kind": "enemy",
+      "milestone": "M1",
+      "script": "icehouse.py",
+      "prompt": "big and round: a blue four-legged brute carrying a huge snowball studded with icicles; the Boulderback's moves, the ball spins in the charge",
+      "scale": 0.86,
+      "samples": 24,
+      "directions": 8,
+      "animations": {
+        "walk": 8,
+        "attack": 8,
+        "charge": 4,
+        "die": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "hog",
+      "kind": "enemy",
+      "milestone": "M1",
+      "script": "icehouse.py",
+      "prompt": "boss, huge and long: a deep blue shaggy boar under a mantle of hoarfrost with a crest of ice, ivory tusks, a mauve snout, cyan eyes",
+      "scale": 1.1,
+      "samples": 24,
+      "directions": 8,
+      "animations": {
+        "walk": 6,
+        "attack": 6,
+        "charge": 4,
+        "die": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "finalboss",
+      "kind": "enemy",
+      "milestone": "M1",
+      "script": "final.py",
+      "prompt": "final boss, huge, wide above and a point below: a black-violet stone colossus hovering on a spinning top, two floating fists, a gold crescent behind its head, a magenta eye in its chest; shielded by turning pale blue rings and plates",
+      "scale": 0.74,
+      "samples": 24,
+      "directions": 8,
+      "animations": {
+        "idle": 4,
+        "walk": 6,
+        "attack": 6,
+        "shielded": 4,
+        "down": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "finale",
+      "kind": "tile",
+      "milestone": "M1",
+      "script": "final.py",
+      "prompt": "the last arena's pieces: a round floor plate with a seven-pointed star and a six-sided stone font, each unlit and lit",
+      "status": "done"
     }
   ]
 }

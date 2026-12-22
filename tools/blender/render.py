@@ -21,6 +21,10 @@ manifest = json.load(open(os.path.join(HERE, "..", "art", "manifest.json")))
 style = json.load(open(os.path.join(HERE, "..", "art", "style.json")))
 assert W == style["tileWidth"], f"render with -- {style['tileWidth']}"
 SHARED = ["stage.py", "parts.py", "stonework.py", "study/gen.py"]
+# Scripts that build on others; a change there renders them again.
+BUILDS_ON = {"clapper.py": ["fiends.py", "redress.py"], "mossworks.py": ["surface.py", "fiends.py", "redress.py"],
+             "icehouse.py": ["fiends.py", "redress.py"],
+             "final.py": ["fiends.py", "redress.py"]}
 only = re.compile(os.environ["ONLY"]) if os.environ.get("ONLY") else None
 
 for entry in manifest["assets"]:
@@ -29,7 +33,7 @@ for entry in manifest["assets"]:
     out = os.path.join(HERE, "out", entry["id"])
     os.makedirs(out, exist_ok=True)
     stamp = hashlib.sha256(json.dumps([entry, style], sort_keys=True).encode())
-    for name in SHARED + [entry["script"]]:
+    for name in SHARED + [entry["script"]] + BUILDS_ON.get(entry["script"], []):
         stamp.update(open(os.path.join(HERE, name), "rb").read())
     stamp_file = os.path.join(out, "stamp")
     if not (only or os.environ.get("FORCE")) and os.path.exists(stamp_file):

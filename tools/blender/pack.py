@@ -1,7 +1,8 @@
 """Packs everything render.py wrote into atlas pages, each with its normal atlas: with lighting
 on, Phaser draws everything that shares a texture in one call, so there are as few pages as
-possible. `atlas` holds the room, the Warrior and the fiends; `heroes` the other heroes, which
-no longer fit on it (PAGES). Adds what needs no 3D: the soft shadows and the flames. Prints the
+possible. `atlas` holds the room, the Warrior and the crypt's fiends; `heroes` the other heroes,
+which no longer fit on it. `crypt`, `moss`, `ice` and `final` each hold what only one place needs, so that
+the game loads them when the party gets there (PAGES). Adds what needs no 3D: the soft shadows and the flames. Prints the
 size and the graphics memory it takes. Run: python3 tools/blender/pack.py"""
 import glob
 import json
@@ -15,9 +16,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(HERE, "..", "..", "apps", "game", "public", "assets", "atlas")
 MANIFEST = os.path.join(HERE, "..", "art", "manifest.json")
 # The pages and their widths; a manifest entry whose script is named here goes to that page.
-# Each: width, then the WebP quality of colour and normals (the download must stay under 8 MB).
-PAGES = {"atlas": (4096, 90, 85), "heroes": (2048, 70, 65)}
-SCRIPT_PAGE = {"heroes.py": "heroes"}
+# Each: width, then the WebP quality of colour and normals (download limits: tools/art/test/atlas.test.ts).
+PAGES = {"atlas": (4096, 90, 85), "heroes": (2048, 70, 65),
+         "crypt": (2048, 80, 70), "moss": (4096, 78, 68), "ice": (4096, 78, 68), "final": (2048, 80, 70)}
+SCRIPT_PAGE = {"heroes.py": "heroes", "clapper.py": "crypt", "mossworks.py": "moss", "icehouse.py": "ice",
+               "final.py": "final"}
 LIMIT = 4096  # the largest texture to count on, both ways
 SIZE, FOOT = 320, (160, 204)  # the canvas of every sprite and the place of its ground point
 TILE = (80, 40)  # half a floor tile

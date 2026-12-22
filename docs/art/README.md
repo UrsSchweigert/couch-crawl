@@ -30,13 +30,29 @@ blender -b --factory-startup -P tools/blender/render.py -- 160   # out/<id>/, no
 python3 tools/blender/pack.py                                    # apps/game/public/assets/atlas/
 ```
 
-`render.py` skips an entry whose description and scripts have not changed; `ONLY='mudling_attack_.*'` renders some frames again, `ID=warrior` one entry, `FORCE=1` everything. Run one Blender at a time. `stage.py` holds camera, lights and materials for all, `crypt.py` the room's pictures (builders in `stonework.py`), `parts.py` the building blocks of figures, `warrior.py`, `heroes.py` (Cleric, Ranger) and `fiends.py` the figures and their motion. `pack.py` needs Pillow and numpy, prints the size of each page and fails over 4096 pixels. There are two pages: `atlas` (room, Warrior, fiends; 4096 wide) and `heroes` (Cleric, Ranger; 2048 wide), each with a normal atlas; a sprite of a Cleric or Ranger is drawn from the `heroes` texture. `tools/art/test/atlas.test.ts` checks the packed atlas against the manifest.
+`render.py` skips an entry whose description and scripts have not changed; `ONLY='mudling_attack_.*'` renders some frames again, `ID=warrior` one entry, `FORCE=1` everything. Run one Blender at a time. `stage.py` holds camera, lights and materials for all, `crypt.py` the room's pictures (builders in `stonework.py`), `parts.py` the building blocks of figures, `warrior.py`, `heroes.py` (Cleric, Ranger) and `fiends.py` the figures and their motion. `pack.py` needs Pillow and numpy, prints the size of each page and fails over 4096 pixels. There are two pages that are always loaded, `atlas` (room, Warrior, crypt fiends; 4096 wide) and `heroes` (Cleric, Ranger; 2048 wide), and one for each place that is loaded on the way in: `crypt` (Old Clapper), `moss`, `ice` and `final`, each with a normal atlas. A sprite is drawn from the texture of its page. `tools/art/test/atlas.test.ts` checks the pages against the manifest and the limits of `docs/specs/limits.md`.
 
 - **Figures** are separate solid parts on joints, moved by formulas. Frames are named `<id>_<clip>_<direction>_<index>`; `apps/game/src/anim.ts` picks them from the snapshot (state, action, movement), so nothing in the simulation or protocol changed.
 - **Player colour.** A hero's cloth is rendered a second time by itself in white (`..._c`) and drawn over the figure, tinted. Warrior: comb, shoulder caps, surcoat, shield, cloak. Cleric: mantle, stole, hem of the robe. Ranger: hood, collar, sash.
 - **Heroes** share clips, frame counts, scale and ground point, and differ by silhouette. Warrior: broad, steel, round shield and sword. Cleric: slight, a floor-long ivory bell of a robe, bare dark head with a gold circlet, a staff taller than the head with a ringed light; `swing` is a thrust of the staff with a burst at its tip. Ranger: lean, legs free, pointed hood, long pale bow, quiver over the right shoulder; `swing` draws and releases (the arrow leaves on frame 2, the flying arrow is the game's to draw).
 - **Fiends** wear hues the crypt does not have, with a pale rim and glowing eyes: a teal Mudling (small and wide), a violet Puffcap (tall under a crooked bell cap), an indigo Boulderback with cyan crystals and a bone brow (big and low).
 - **Timing.** A Swing hits when it is pressed, so its picture pulls back for 35 ms only, strikes in four frames, holds the follow-through and recovers: 370 ms in all, less than the 500 ms between blows; walking on cuts the recovery. The flat of the blade is turned towards the camera in every direction, and the arc effect runs with the blade, from the hero's right to the left. A windup raises early and holds; the strike frames play at the start of the recovery, on the hit.
+
+## Places and bosses (the run, docs/specs/run.md)
+
+`redress.py` repaints the crypt's fiends and renders figures; `clapper.py`, `mossworks.py`, `icehouse.py` and `final.py` build on it. Floors and walls of a place are the crypt's frames, tinted by the game (multiplied with `STONE_TINT`):
+
+| Place | Page | Floor tint | Wall tint | Props | Light | Trap | Fiends (moves like) | Boss |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Crypt | `crypt` | none | none | as built | braziers | spikes | as built | `clapper` |
+| Mossworks | `moss` | `0x9cb470` | `0xc0826c` | `fern`, `planter`, `mushroom` | `lampMoss` | `trapBogArmed`, `trapBogUp` | `bramblet` (mudling), `bogbelly` (puffcap), `stumphorn` (boulderback) | `morel` |
+| Icehouse | `ice` | `0x9ac0ff` | `0xc8e0ff` | `iceBlock`, `frozenCrate`, `iciclePillar` | `lanternIce` | `trapFrostArmed`, `trapFrostUp` | `frostling` (mudling), `rimespitter` (puffcap), `snowroller` (boulderback) | `hog` |
+| Last arena | `final` | `0xc0b0e0` | `0xb0a0d8` | `finalPlateUnlit`, `finalPlateLit`, `finalBrazierUnlit`, `finalBrazierLit` | the braziers | | | `finalboss` |
+
+- A fiend of a place has the clips and frame counts of the one it moves like.
+- `clapper`: walk 6, attack 6, die 4. `morel`, `hog`: walk 6, attack 6, charge 4, die 4. `finalboss`: idle 4, walk 6, attack 6, shielded 4, down 4. A boss's attack is frames 0 to 2 for the warning, 3 on the hit, 4 and 5 after it.
+- `slowPatch` (on `moss`) is a flat patch of radius 40 world units; scale it for other radii.
+- Figures render with `use_persistent_data` off (`redress.py`): with it on, parts came out black now and then.
 
 ## Biomes and their life
 

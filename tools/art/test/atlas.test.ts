@@ -1,7 +1,8 @@
 /// <reference types="node" />
 /**
  * The packed atlas pages (tools/blender/pack.py) against the manifest: every frame is there,
- * inside its sheet, clear of its neighbours, and the whole stays small enough for an office laptop.
+ * inside its sheet, clear of its neighbours, and what is loaded at once stays small enough for an
+ * office laptop (docs/specs/limits.md, "Atlas pages").
  */
 import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -20,8 +21,11 @@ const asset = (name: string): URL =>
 const read = (page: string): Record<string, Frame> =>
   (JSON.parse(readFileSync(asset(`${page}.json`), "utf8")) as { frames: Record<string, Frame> })
     .frames;
-/** `atlas` holds the room, the Warrior and the fiends, `heroes` the Cleric and the Ranger. */
-const PAGES = ["atlas", "heroes"];
+/** Always loaded: `atlas` holds the room, the Warrior and the crypt's fiends, `heroes` the rest. */
+const CORE = ["atlas", "heroes"];
+/** Loaded when the party gets there, one at a time: a place's own sprites and its boss. */
+const PLACES = ["crypt", "moss", "ice", "final"];
+const PAGES = [...CORE, ...PLACES];
 const frames: Record<string, Frame> = Object.assign({}, ...PAGES.map(read));
 
 /** Width and height from the header of a WebP file. */
@@ -50,18 +54,24 @@ describe("the atlas", () => {
     }
   });
 
-  it("downloads in under 8 MB", () => {
-    const bytes = PAGES.flatMap((page) => [`${page}.webp`, `${page}_n.webp`, `${page}.json`])
+  const download = (page: string): number =>
+    [`${page}.webp`, `${page}_n.webp`, `${page}.json`]
       .map((name) => statSync(asset(name)).size)
       .reduce((a, b) => a + b);
-    expect(bytes).toBeLessThan(8 * 2 ** 20);
+  const memory = (page: string): number => {
+    const [width, height] = webpSize(`${page}.webp`);
+    return width * height * 8;
+  };
+  const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
+
+  it("downloads in under 8 MB at the start, and under 6 MB more for each place", () => {
+    expect(sum(CORE.map(download))).toBeLessThan(8 * 2 ** 20);
+    for (const page of PLACES) expect(download(page), page).toBeLessThan(6 * 2 ** 20);
   });
 
-  it("takes under 160 MiB of graphics memory", () => {
-    const bytes = PAGES.map((page) => webpSize(`${page}.webp`))
-      .map(([width, height]) => width * height * 8)
-      .reduce((a, b) => a + b);
-    expect(bytes).toBeLessThan(160 * 2 ** 20);
+  it("takes under 256 MiB of graphics memory with one place loaded", () => {
+    const most = sum(CORE.map(memory)) + Math.max(...PLACES.map(memory));
+    expect(most).toBeLessThan(256 * 2 ** 20);
   });
 
   it("holds each frame on one page only", () => {
