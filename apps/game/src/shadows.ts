@@ -170,7 +170,8 @@ export function moveSlots(
     });
     wanted.sort((a, b) => b.cast.alpha - a.cast.alpha);
     const dim = dimCast(wanted[0]?.cast.alpha ?? 0);
-    if (dim.alpha > GONE) wanted.splice(MOST_CASTS - 1, 0, { source: DIM_SOURCE, cast: dim });
+    // Last: it never takes the place of a second fire.
+    if (dim.alpha > GONE) wanted.push({ source: DIM_SOURCE, cast: dim });
     wanted.length = Math.min(wanted.length, MOST_CASTS);
   } else wanted.push({ source: DIM_SOURCE, cast: sunCast() });
 

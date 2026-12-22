@@ -131,6 +131,13 @@ describe("a figure's shadows over time", () => {
     expect(slots.map((slot) => slot.source).sort()).toEqual([1, 2]);
   });
 
+  it("are two between two fires, however far off both are", () => {
+    const fires = [-100, 100].map((d) => ({ x: 200 + d, y: 200, reach: 110 }));
+    const slots = newSlots();
+    step(slots, { x: 200, y: 200 }, fires, true);
+    expect(slots.map((slot) => slot.source).sort()).toEqual([0, 1]);
+  });
+
   it("are one under the sun, and one short one in the dark", () => {
     for (const flames of [undefined, []]) {
       const slots = newSlots();

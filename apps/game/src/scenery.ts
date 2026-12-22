@@ -292,9 +292,15 @@ export class Scenery {
       room,
       this.outdoors
         ? undefined
-        : lights.map(({ kind, flame }) => ({
-            ...flame,
-            reach: (FIRES[kind].radius * CAST_REACH) / (VIEW_SCALE * Math.SQRT2),
+        : [
+            ...lights.map(({ kind, flame }) => ({ ...flame, radius: FIRES[kind].radius })),
+            // The lights at the stairs throw shadows too.
+            ...(room.exit ? [{ ...room.exit, radius: WAY_DOWN.radius }] : []),
+            ...(room.up ? [{ ...room.up, radius: WAY_UP.radius }] : []),
+          ].map(({ x, y, radius }) => ({
+            x,
+            y,
+            reach: (radius * CAST_REACH) / (VIEW_SCALE * Math.SQRT2),
           })),
     );
     this.setLit(this.lit);
