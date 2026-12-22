@@ -1,7 +1,8 @@
 /** The Lantern King's hall: plates, embers and his shield. None of it is warning red. */
 import Phaser from "phaser";
 import { HeroClass, type HallState } from "@couch-crawl/protocol";
-import { PLATE_RADIUS, PlateLook, plateAt, type Point, type Room } from "@couch-crawl/sim";
+import { PLATE_RADIUS, PlateLook, Puzzle, plateAt, type Point, type Room } from "@couch-crawl/sim";
+import { fit, sprite } from "./art";
 import { toScreen } from "./view";
 
 /** Over the floor, under the healing circle and every warning. */
@@ -15,6 +16,11 @@ const LOOKS = {
 const CLASS_NAMES = Object.fromEntries(
   Object.entries(HeroClass).map(([name, id]) => [id, name]),
 ) as Record<number, string>;
+const PAGE = "final";
+/** World units a plate's picture was painted for. */
+const PAINTED_RADIUS = 18.75;
+/** Never quite dark: what lies there has to be found. */
+const GLOW = 0x707080;
 const EMBER = 0xffa030;
 const SHIELD = 0xa8d8ff;
 
@@ -22,8 +28,13 @@ export class HallRenderer {
   private readonly floor: Phaser.GameObjects.Graphics;
   private readonly air: Phaser.GameObjects.Graphics;
   private readonly labels: Phaser.GameObjects.Text[] = [];
+  private readonly plates: Phaser.GameObjects.Image[] = [];
+  private readonly bowls: Phaser.GameObjects.Image[] = [];
 
-  constructor(private readonly scene: Phaser.Scene) {
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly lit: () => boolean,
+  ) {
     this.floor = scene.add.graphics().setDepth(PLATE_DEPTH);
     this.air = scene.add.graphics().setDepth(AIR_DEPTH);
   }
@@ -38,12 +49,20 @@ export class HallRenderer {
     this.floor.clear();
     this.air.clear();
     for (const label of this.labels) label.setVisible(false);
+    for (const image of [...this.plates, ...this.bowls]) image.setVisible(false);
     if (!hall || !room.arena) return;
+    const painted = this.scene.textures.exists(PAGE);
     hall.plates.forEach(([spot, look, wants], i) => {
       const at = plateAt(room, spot);
       const { fill, alpha, line } = LOOKS[look as keyof typeof LOOKS] ?? LOOKS[PlateLook.Dark];
       const pulse = look === PlateLook.Glowing ? 0.85 + 0.15 * Math.sin(time / 180) : 1;
-      this.floor.fillStyle(fill, alpha * pulse);
+      if (painted) {
+        this.plate(i, at, look);
+        // One after the other catches fire as the embers come in.
+        if (hall.puzzle === Puzzle.Embers)
+          this.bowl(i, at, i * hall.need < hall.done * hall.plates.length);
+      }
+      this.floor.fillStyle(fill, alpha * pulse * (painted ? 0.4 : 1));
       this.floor.fillPoints(ring(at, PLATE_RADIUS), true);
       this.floor.lineStyle(4, line, 0.9);
       this.floor.strokePoints(ring(at, PLATE_RADIUS), true, true);
@@ -80,6 +99,36 @@ export class HallRenderer {
       this.air.lineStyle(4, SHIELD, 0.6 + 0.2 * Math.sin(time / 250));
       this.air.strokeEllipse(at.x, at.y - 80, 190, 230);
     }
+  }
+
+  private image(
+    pool: Phaser.GameObjects.Image[],
+    index: number,
+    at: Point,
+  ): Phaser.GameObjects.Image {
+    const image = (pool[index] ??= sprite(this.scene, "shade").setTint2(GLOW));
+    const middle = toScreen(at.x, at.y);
+    return image.setPosition(middle.x, middle.y).setVisible(true);
+  }
+
+  private plate(index: number, at: Point, look: number): void {
+    const dark = look === PlateLook.Dark;
+    const image = this.image(this.plates, index, at);
+    fit(
+      image.setTexture(PAGE, dark ? "finalPlateUnlit" : "finalPlateLit"),
+      PLATE_RADIUS / PAINTED_RADIUS,
+    )
+      .setDepth(PLATE_DEPTH - 0.01)
+      // Lit ones shine by themselves.
+      .setLighting(dark && this.lit())
+      .setTint(look === PlateLook.Done ? LOOKS[look].fill : 0xffffff);
+  }
+
+  private bowl(index: number, at: Point, burning: boolean): void {
+    this.image(this.bowls, index, at)
+      .setTexture(PAGE, burning ? "finalBrazierLit" : "finalBrazierUnlit")
+      .setDepth(at.x + at.y)
+      .setLighting(this.lit() && !burning);
   }
 
   private ember({ x, y }: Point, time: number): void {

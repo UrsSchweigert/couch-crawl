@@ -24,9 +24,11 @@ import {
   fiend,
   frameName,
   newEnemy,
+  voiceOf,
 } from "./anim";
 import { BOSS_LOOKS, bossPose } from "./bossArt";
 import { ATLAS, FIEND_GLOW, fit, loadPage } from "./art";
+import { placeLook } from "./places";
 import type { Scenery } from "./scenery";
 import { toScreen } from "./view";
 
@@ -73,7 +75,17 @@ const LOOKS: Record<Figure, { shadow: number; height: number }> = {
   mudling: { shadow: 0.6, height: 40 },
   puffcap: { shadow: 0.55, height: 70 },
   boulderback: { shadow: 0.95, height: 84 },
+  bramblet: { shadow: 0.6, height: 46 },
+  bogbelly: { shadow: 0.7, height: 54 },
+  stumphorn: { shadow: 0.95, height: 104 },
+  frostling: { shadow: 0.6, height: 50 },
+  rimespitter: { shadow: 0.55, height: 72 },
+  snowroller: { shadow: 0.95, height: 92 },
 };
+
+/** The page with a fiend's own figure: types 4 to 6 are at home on floor 4, 7 to 9 on floor 7. */
+const homeOf = (type: number): string | undefined =>
+  isBoss(type) || type < 4 ? undefined : placeLook(type < 7 ? 4 : 7).page;
 
 /** Screen points of an arc of a circle on the floor. */
 function arc(
@@ -163,11 +175,11 @@ export class EnemyRenderer {
   ): Array<{ key: number; paint(depth: number): void }> {
     const now = this.scene.time.now;
     this.warnings.clear();
-    for (const image of this.pool) {
+    this.pool.forEach((image, i) => {
       image.setVisible(false);
-      // A boss's page may go at any time (loadPage).
-      if (image.texture.key !== ATLAS) image.setTexture(ATLAS);
-    }
+      // The page of a place may go at any time (loadPage).
+      if (i >= enemies.length && image.texture.key !== ATLAS) image.setTexture(ATLAS);
+    });
     this.bars.clear();
     this.drawShots(shots, now);
 
@@ -268,14 +280,14 @@ export class EnemyRenderer {
   /** The wedge of a swipe or the lane of a charge, filling up as the attack nears. */
   private telegraph(type: number, attack: Attack, ticks: number): void {
     const { x, y, facing } = attack;
-    if (type === EnemyType.Mudling) {
+    if (voiceOf(type) === EnemyType.Mudling) {
       const done = Phaser.Math.Clamp(ticks / ENEMY_KINDS[1].windup, 0, 1);
       const wedge = (radius: number): Phaser.Math.Vector2[] => [
         ...arc(x, y, radius, facing - Math.PI / 3, facing + Math.PI / 3),
         ...arc(x, y, 0, 0, 0).slice(0, 1),
       ];
       this.warn(wedge(44), wedge(44 * done));
-    } else if (type === EnemyType.Boulderback || isBoss(type)) {
+    } else if (voiceOf(type) === EnemyType.Boulderback || isBoss(type)) {
       const windup = isBoss(type) ? SHOT_FUSE : ENEMY_KINDS[3].windup;
       const done = Phaser.Math.Clamp(ticks / windup, 0, 1);
       const [ux, uy] = [Math.cos(facing), Math.sin(facing)];
@@ -305,7 +317,10 @@ export class EnemyRenderer {
     slide: { x: number; y: number; hop: number; tilt: number },
     bossOwn?: Pose,
   ): void {
-    const figure = fiend(enemy.type);
+    const home = homeOf(enemy.type);
+    // Until its page is there, the one it moves like stands in.
+    const page = home && loadPage(this.scene, home) ? home : ATLAS;
+    const figure = fiend(home && page === ATLAS ? voiceOf(enemy.type) : enemy.type);
     if (!figure) return;
     const look = LOOKS[figure];
     const boss = BOSS_LOOKS[enemy.type];
@@ -315,18 +330,14 @@ export class EnemyRenderer {
       own && bossOwn
         ? `${own.figure}_${bossOwn.clip}_${bossOwn.direction}_${String(bossOwn.index).padStart(2, "0")}`
         : frameName(figure, pose);
-    const image = (this.pool[index] ??= this.scenery.figure(
-      frameName(figure, pose),
-      FIEND_GLOW,
-      look.shadow,
-    ));
+    const image = (this.pool[index] ??= this.scenery.figure("shade", FIEND_GLOW, look.shadow));
     const size = own ? 1 : boss ? boss.standIn.size : enemy.elite ? ELITE_SIZE : 1;
     this.scenery.widen(image, own ? 1.6 : look.shadow * size);
     const feet = toScreen(enemy.x + slide.x, enemy.y + slide.y);
     const faded = enemy.state === EnemyState.Spawning;
     // The last frames of dying fade away.
     const gone = enemy.state === EnemyState.Dying && pose.index === 3;
-    fit(image.setTexture(own ? own.page : ATLAS, frame), size)
+    fit(image.setTexture(own ? own.page : page, frame), size)
       .setPosition(feet.x, feet.y - slide.hop)
       .setRotation(slide.tilt)
       .setDepth(depth)
@@ -337,7 +348,10 @@ export class EnemyRenderer {
       .setTint(boss && !own && !flash ? boss.standIn.tint : 0xffffff)
       .setTintMode(flash ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY)
       .setVisible(true);
-    if ((enemy.elite || enemy.type === EnemyType.Boulderback) && enemy.health < 1) {
+    if (
+      (enemy.elite || (!boss && voiceOf(enemy.type) === EnemyType.Boulderback)) &&
+      enemy.health < 1
+    ) {
       const top = feet.y - look.height * size - 16;
       this.bars.fillStyle(0x000000, 0.7);
       this.bars.fillRect(feet.x - 24, top, 48, 6);

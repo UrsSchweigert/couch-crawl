@@ -13,11 +13,13 @@ import {
   SWING_MS,
   enemyPose,
   facing,
+  fiend,
   frameName,
   heroPose,
   heroStride,
   newEnemy,
   newHero,
+  voiceOf,
 } from "../src/anim";
 import { atlasPages } from "../src/pages";
 
@@ -136,6 +138,24 @@ describe("a fiend's picture", () => {
     const memory = newEnemy(0, 0);
     enemyPose(memory, at(mudling, EnemyState.Windup), 0, 0, 0);
     expect(enemyPose(memory, at(mudling, EnemyState.Recover), 0, 5, 80).clip).toBe("walk");
+  });
+
+  it("is its own, with the voice of the one it fights like", () => {
+    const own = [4, 5, 6, 7, 8, 9].map(fiend);
+    expect(own).toEqual([
+      "bramblet",
+      "bogbelly",
+      "stumphorn",
+      "frostling",
+      "rimespitter",
+      "snowroller",
+    ]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9].map(voiceOf)).toEqual([1, 2, 3, 1, 2, 3, 1, 2, 3]);
+    // Its frames are counted like those of the one that stands in until its page is loaded.
+    for (const type of [4, 5, 6, 7, 8, 9]) {
+      expect(CLIPS[fiend(type)!]).toEqual(CLIPS[fiend(voiceOf(type))!]);
+    }
+    expect(fiend(EnemyType.Morel)).toBe("puffcap");
   });
 
   it("charges and then stands dazed", () => {

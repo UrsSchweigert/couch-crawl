@@ -4,6 +4,7 @@
  */
 import Phaser from "phaser";
 import { Missile } from "@couch-crawl/sim";
+import { fit, sprite } from "./art";
 import { toScreen } from "./view";
 
 export interface MissileView {
@@ -28,14 +29,22 @@ const HEIGHT = 46;
 /** World units. */
 const ARROW = 26;
 const HEAL = 0x9bff3d;
+/** The picture of a patch, and the world units it was painted for. */
+const PATCH_PAGE = "moss";
+const PATCH_RADIUS = 40;
+const PATCH_GLOW = 0x707070;
 /** Rope: neither the green of healing nor the red of the warnings. */
 const ROPE = 0xe0c08a;
 
 export class MissileRenderer {
   private readonly floor: Phaser.GameObjects.Graphics;
   private readonly air: Phaser.GameObjects.Graphics;
+  private readonly patches: Phaser.GameObjects.Image[] = [];
 
-  constructor(scene: Phaser.Scene) {
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly lit: () => boolean,
+  ) {
     this.floor = scene.add.graphics().setDepth(FLOOR_DEPTH);
     this.air = scene.add.graphics().setDepth(AIR_DEPTH);
   }
@@ -43,12 +52,14 @@ export class MissileRenderer {
   draw(missiles: readonly MissileView[], time: number): void {
     this.floor.clear();
     this.air.clear();
+    for (const image of this.patches) image.setVisible(false);
+    let patches = 0;
     for (const missile of missiles) {
       if (missile.kind === Missile.Arrow) this.arrow(missile);
       else if (missile.kind === Missile.Light) this.light(missile, time);
       else if (missile.kind === Missile.Circle) this.circle(missile, time);
       else if (missile.kind === Missile.Net) this.net(missile);
-      else if (missile.kind === Missile.Patch) this.patch(missile, time);
+      else if (missile.kind === Missile.Patch) this.patch(missile, time, patches++);
     }
   }
 
@@ -122,11 +133,24 @@ export class MissileRenderer {
   }
 
   /** Brown and bubbling: walking is slow there. */
-  private patch(m: MissileView, time: number): void {
+  private patch(m: MissileView, time: number, index: number): void {
     const alpha = Math.min(m.left * 5, 1);
-    this.floor.fillStyle(0x5a3d22, 0.7 * alpha);
-    this.floor.fillPoints(ring(m, m.radius), true);
-    this.floor.lineStyle(3, 0x8a6238, 0.9 * alpha);
+    const painted = this.scene.textures.exists(PATCH_PAGE);
+    if (painted) {
+      const image = (this.patches[index] ??= sprite(this.scene, "shade").setTint2(PATCH_GLOW));
+      const at = toScreen(m.x, m.y);
+      fit(image.setTexture(PATCH_PAGE, "slowPatch"), m.radius / PATCH_RADIUS)
+        .setPosition(at.x, at.y)
+        .setDepth(FLOOR_DEPTH - 0.01)
+        .setLighting(this.lit())
+        .setAlpha(alpha)
+        .setVisible(true);
+    } else {
+      this.floor.fillStyle(0x5a3d22, 0.7 * alpha);
+      this.floor.fillPoints(ring(m, m.radius), true);
+    }
+    // Where it ends must be clear, whatever its picture looks like at the rim.
+    this.floor.lineStyle(3, 0x8a6238, (painted ? 0.5 : 0.9) * alpha);
     this.floor.strokePoints(ring(m, m.radius), true, true);
     for (let i = 0; i < 5; i++) {
       const rise = (time / 900 + i / 5) % 1;

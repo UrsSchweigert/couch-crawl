@@ -9,7 +9,9 @@ import {
   EnemyState,
   EnemyType,
   SHOT_FUSE,
+  baseOf,
   isBoss,
+  type FiendType,
 } from "@couch-crawl/sim";
 
 /** Frames of every clip, as rendered (tools/art/manifest.json; a test keeps them equal). */
@@ -20,6 +22,12 @@ export const CLIPS = {
   mudling: { walk: 8, attack: 8, die: 4 },
   puffcap: { walk: 8, attack: 8, die: 4 },
   boulderback: { walk: 8, attack: 8, charge: 4, die: 4 },
+  bramblet: { walk: 8, attack: 8, die: 4 },
+  bogbelly: { walk: 8, attack: 8, die: 4 },
+  stumphorn: { walk: 8, attack: 8, charge: 4, die: 4 },
+  frostling: { walk: 8, attack: 8, die: 4 },
+  rimespitter: { walk: 8, attack: 8, die: 4 },
+  snowroller: { walk: 8, attack: 8, charge: 4, die: 4 },
 } as const;
 export type Figure = keyof typeof CLIPS;
 
@@ -49,6 +57,12 @@ const STRIDE: Record<Figure, number> = {
   mudling: 34,
   puffcap: 32,
   boulderback: 48,
+  bramblet: 34,
+  bogbelly: 32,
+  stumphorn: 48,
+  frostling: 34,
+  rimespitter: 32,
+  snowroller: 48,
 };
 /**
  * The same for a hero: those on the large canvas (640 pixels) take shorter steps, which suit the
@@ -210,14 +224,22 @@ const FIENDS: Record<number, Figure> = {
   [EnemyType.Mudling]: "mudling",
   [EnemyType.Puffcap]: "puffcap",
   [EnemyType.Boulderback]: "boulderback",
+  [EnemyType.Bramblet]: "bramblet",
+  [EnemyType.Bogbelly]: "bogbelly",
+  [EnemyType.Stumphorn]: "stumphorn",
+  [EnemyType.Frostling]: "frostling",
+  [EnemyType.RimeSpitter]: "rimespitter",
+  [EnemyType.Snowroller]: "snowroller",
 };
 
-/** Which creature's voice and effects a type has: the bosses borrow theirs. */
-export const voiceOf = (type: number): number =>
-  !isBoss(type) ? type : type === EnemyType.Morel ? EnemyType.Puffcap : EnemyType.Boulderback;
+/** Which fiend of the Crypt lends a type its voice, and moves as it does. */
+export const voiceOf = (type: number): number => {
+  if (isBoss(type)) return type === EnemyType.Morel ? EnemyType.Puffcap : EnemyType.Boulderback;
+  return type === EnemyType.Dummy ? type : baseOf(type as FiendType);
+};
 
 export function fiend(type: number): Figure | undefined {
-  return FIENDS[voiceOf(type)];
+  return FIENDS[isBoss(type) ? voiceOf(type) : type];
 }
 
 /** Ticks after the hit at which each strike and settle frame of an attack ends. */
@@ -236,7 +258,7 @@ export function enemyPose(
 ): Pose {
   const figure = fiend(enemy.type) ?? "mudling";
   const step = walk(memory, STRIDE[figure], enemy.x, enemy.y, now);
-  const windup = ENEMY_KINDS[enemy.type as 1 | 2 | 3]?.windup ?? SHOT_FUSE;
+  const windup = ENEMY_KINDS[enemy.type as FiendType]?.windup ?? SHOT_FUSE;
   if (enemy.state !== memory.state) {
     if (enemy.state === EnemyState.Recover) {
       if (memory.state === EnemyState.Charge) memory.after = "charge";

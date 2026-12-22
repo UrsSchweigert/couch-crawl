@@ -4,6 +4,7 @@
  * sees the same room. It never stops anybody and knows nothing of the simulation. No Phaser.
  */
 import type { Point, Room } from "@couch-crawl/sim";
+import { placeLook } from "./places";
 import { isDrawn, wallMask } from "./wallShape";
 
 /** The floor's picture repeats after this many tiles each way. */
@@ -177,22 +178,6 @@ export function fires(room: Room): Fire[] {
   return found;
 }
 
-const ON_WALLS = ["banner", "banner", "chains"];
-/**
- * Standing things, and how far their middle is from the wall's face. Nothing that looks as if it
- * could be broken open: barrels and crates are the simulation's.
- */
-const STANDING = [
-  { frame: "urn1", out: 7 },
-  { frame: "stump", out: 8 },
-  { frame: "candles", out: 6 },
-];
-/** Things on the floor by how common they are. */
-const LYING = [
-  ...["dirt0", "dirt1", "dirt0", "dirt1", "damp0", "damp1", "damp0"],
-  ...["rubble2", "rubble1", "moss0", "bones0", "bones1", "grate"],
-];
-const BY_WALLS = ["rubble0", "rubble1", "moss0", "moss1", "damp1", "rubble2"];
 /** One thing at most lies in each square of this many cells. */
 const LITTER_STEP = 4;
 
@@ -200,6 +185,7 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
   const found: Decoration[] = [];
   const isOpen = openIn(room);
   const { tile } = room;
+  const look = placeLook(room.level);
   const seen = faces(room, isOpen);
 
   const hung: Point[] = [];
@@ -208,7 +194,7 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
     const { column, row, axis } = face;
     const cell = row * room.columns + column;
     if (chance(room, column, row, 4) < 0.22 && far(face, [...hung, ...lights], tile * 2.5)) {
-      const frame = `${pick(ON_WALLS, chance(room, column, row, 5))}${axis}`;
+      const frame = `${pick(look.onWalls, chance(room, column, row, 5))}${axis}`;
       found.push({ x: face.x, y: face.y, frame, flat: false, cell });
       hung.push(face);
     }
@@ -217,14 +203,14 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
       axis === "x" ? !isOpen(column + i, row + 1) : !isOpen(column + 1, row + i),
     );
     if (chance(room, column, row, 6) >= (inCorner ? 0.5 : 0.05)) continue;
-    const thing = pick(STANDING, chance(room, column, row, 7));
+    const thing = pick(look.standing, chance(room, column, row, 7));
     const at = before(face, WALL_FACE + thing.out, (chance(room, column, row, 8) - 0.5) * 5);
     if (!far(at, braziers, tile * 1.2) || !far(at, room.doors, tile * 3.5)) continue;
     found.push({ ...at, frame: thing.frame, flat: false });
   }
 
   const doorCells = new Set(room.doors.flatMap((door) => door.cells));
-  for (let row = 0; row < room.rows; row++) {
+  for (let row = 0; look.cobwebs && row < room.rows; row++) {
     for (let column = 0; column < room.columns; column++) {
       if (!isDrawn(room, column, row) || !isOpen(column + 1, row + 1)) continue;
       if (wallMask(room, column, row, doorCells) !== BACK_CORNER) continue;
@@ -249,7 +235,7 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
       if (!isOpen(c, r)) continue;
       const at = { x: (c + 0.5) * tile, y: (r + 0.5) * tile };
       if (!far(at, clear, tile * 1.6)) continue;
-      const kinds = walls > 0 ? BY_WALLS : LYING;
+      const kinds = walls > 0 ? look.byWalls : look.lying;
       found.push({ ...at, frame: pick(kinds, chance(room, column, row, 13)), flat: true });
     }
   }

@@ -75,6 +75,19 @@ export const COLORS = {
   shade: 0x8a6ad0,
 } as const;
 
+/** Of the small fiend, the one that throws, what it throws, the big one and its splinters, by place. */
+export const FIEND_COLORS = [
+  {
+    small: COLORS.mudling,
+    lobber: COLORS.puffcap,
+    spore: COLORS.spore,
+    big: COLORS.boulderback,
+    shard: COLORS.crystal,
+  },
+  { small: 0xa83c74, lobber: 0x2f9c98, spore: 0x9a6c3c, big: 0x7a5478, shard: 0xe8dfc4 },
+  { small: 0x8fd0f0, lobber: 0x4a5a98, spore: 0xe0f4ff, big: 0xd4ecfa, shard: 0xa8e8ff },
+] as const;
+
 /** Others' slashes and rings are faint so the own one reads (warrior.md). */
 export const OTHERS_ALPHA = 0.35;
 
@@ -107,6 +120,8 @@ export class EffectStore {
   shapes: Shape[] = [];
   /** 1, or less on a slow machine: the share of particles that is made. */
   detail = 1;
+  /** Of the run, for the colours of its fiends. */
+  place = 0;
   private seed = 1;
 
   private random(): number {
@@ -238,9 +253,13 @@ export class EffectStore {
     });
   }
 
+  private get fiends(): (typeof FIEND_COLORS)[number] {
+    return FIEND_COLORS[this.place]!;
+  }
+
   private fiendTint(type: number): number {
-    if (type === EnemyType.Puffcap) return COLORS.puffcap;
-    return type === EnemyType.Boulderback ? COLORS.boulderback : COLORS.mudling;
+    if (type === EnemyType.Puffcap) return this.fiends.lobber;
+    return type === EnemyType.Boulderback ? this.fiends.big : this.fiends.small;
   }
 
   emit(e: Effect, color: number): void {
@@ -395,9 +414,9 @@ export class EffectStore {
           z: 14,
           alpha: 0.75,
         });
-        if (e.type === EnemyType.Puffcap) this.debris(e, "bead", COLORS.spore, 6, 9);
-        else if (big) this.debris(e, "shard", COLORS.crystal, 8, 17);
-        else this.debris(e, "bead", COLORS.mudling, 4, 11);
+        if (e.type === EnemyType.Puffcap) this.debris(e, "bead", this.fiends.spore, 6, 9);
+        else if (big) this.debris(e, "shard", this.fiends.shard, 8, 17);
+        else this.debris(e, "bead", this.fiends.small, 4, 11);
         break;
       }
       case "swipe":
@@ -408,7 +427,7 @@ export class EffectStore {
       case "burst":
         this.burst(e, {
           sprite: "puff",
-          tint: COLORS.puffcap,
+          tint: this.place === 0 ? COLORS.puffcap : this.fiends.spore,
           count: 10,
           speed: 75,
           up: 30,
@@ -420,14 +439,14 @@ export class EffectStore {
           ring: 10,
           alpha: 0.65,
         });
-        this.debris(e, "bead", COLORS.spore, 8, 8, 6);
+        this.debris(e, "bead", this.fiends.spore, 8, 8, 6);
         break;
       case "scrape":
         this.dust(e, 2, 40, 18, 18);
         break;
       case "chargeTrail":
         this.dust(e, 2, 30, 30, 14);
-        this.debris(e, "shard", COLORS.crystal, 1, 10, 36);
+        this.debris(e, "shard", this.fiends.shard, 1, 10, 36);
         break;
       case "chargeEnd":
         this.dust(e, 9, 100, 34, 16);

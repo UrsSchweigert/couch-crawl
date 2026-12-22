@@ -37,11 +37,13 @@ import {
   addHero,
   catchUp,
   pickBoon,
+  placeOf,
   chooseClass,
   maxHealth,
   createWorld,
   removeHero,
   step,
+  type FiendType,
   type HeroInput,
   type Point,
   type Room,
@@ -323,7 +325,7 @@ class GameScene extends Phaser.Scene {
     this.loot = new LootView(this, () => this.scenery.lit, scout);
     this.hud = new Hud(this, SCREEN_WIDTH, SCREEN_HEIGHT, HUD_DEPTH);
     this.effects = new Effects(this);
-    this.missiles = new MissileRenderer(this);
+    this.missiles = new MissileRenderer(this, () => this.scenery.lit);
     this.guide = new GuideView();
     this.heroPanel = new HeroPanel(
       (name) => this.rename(name),
@@ -364,7 +366,7 @@ class GameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(HUD_DEPTH);
-    this.hall = new HallRenderer(this);
+    this.hall = new HallRenderer(this, () => this.scenery.lit);
     this.gearNote = this.add
       .text(SCREEN_WIDTH / 2, SCREEN_HEIGHT - 190, "", {
         fontFamily: "monospace",
@@ -790,7 +792,7 @@ class GameScene extends Phaser.Scene {
           id: e.id,
           x: e.x,
           y: e.y,
-          radius: (ENEMY_KINDS[e.type as 1 | 2 | 3] ?? BOSSES[e.type])?.radius ?? 12,
+          radius: (ENEMY_KINDS[e.type as FiendType] ?? BOSSES[e.type])?.radius ?? 12,
         }))
     );
   }
@@ -1031,6 +1033,7 @@ class GameScene extends Phaser.Scene {
         enemies: voices,
         shots,
         over: this.over(),
+        place: this.room().level === FINAL_FLOOR ? 0 : placeOf(this.room().level),
       },
       this.online ? (this.net?.timerTick() ?? 0) : this.world.tick,
       time,

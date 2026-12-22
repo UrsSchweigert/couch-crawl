@@ -41,6 +41,8 @@ export interface EffectFrame {
   enemies: readonly EffectEnemy[];
   shots: readonly EffectShot[];
   over: boolean;
+  /** Of the run: the colours of its fiends. Left out: the Crypt. */
+  place?: number;
 }
 
 export type EffectKind =

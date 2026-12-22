@@ -2,8 +2,9 @@
 import Phaser from "phaser";
 import { TrapPhase, TRAP_HALF, type Room } from "@couch-crawl/sim";
 import { RARITY_COLORS } from "./gearText";
-import { sprite } from "./art";
+import { ATLAS, sprite } from "./art";
 import { floorShade } from "./decor";
+import { placeLook } from "./places";
 import { LITTER_DEPTH, STONE_TINT, dim } from "./scenery";
 import { toScreen } from "./view";
 
@@ -44,11 +45,12 @@ export class LootView {
     this.laid = room;
     this.wasBroken = new Set();
     this.containers = room.containers.map((c) => this.image(c.kind, c.x, c.y, c.x + c.y));
+    const stone = placeLook(room.level).page ? 0xffffff : STONE_TINT;
     this.traps = room.traps.map((t) => {
       // Tinted like the floor around it, so that it belongs to it.
       const [column, row] = [Math.floor(t.x / room.tile), Math.floor(t.y / room.tile)];
       return this.image("trapSpikesArmed", t.x, t.y, LITTER_DEPTH)
-        .setTint(dim(STONE_TINT, floorShade(room, column, row)))
+        .setTint(dim(stone, floorShade(room, column, row)))
         .setVisible(false);
     });
   }
@@ -68,13 +70,17 @@ export class LootView {
       image.setLighting(lit);
     });
     this.marks.clear();
+    const look = placeLook(room.level);
+    // Spikes stand in while the page of the place is still loading.
+    const own = look.page && this.scene.textures.exists(look.page) ? look.page : undefined;
+    const trapFrames = own ? look.trap : placeLook(1).trap;
     this.traps.forEach((image, i) => {
       const trap = room.traps[i]!;
       const phase = state.traps.get(i) ?? TrapPhase.Armed;
       // Unseen while armed, except to the scout; everybody sees it click and strike.
       image
         .setVisible(phase !== TrapPhase.Armed || this.seesTraps)
-        .setFrame(phase === TrapPhase.Up ? "trapSpikesUp" : "trapSpikesArmed")
+        .setTexture(own ?? ATLAS, phase === TrapPhase.Up ? trapFrames.up : trapFrames.armed)
         // Spikes stand up from the floor, so they sort with the figures.
         // Sorted by the plate's far corner, so it never covers who stands on it.
         .setDepth(phase === TrapPhase.Up ? trap.x + trap.y - TRAP_HALF * 2 : LITTER_DEPTH)

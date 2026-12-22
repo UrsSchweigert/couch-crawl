@@ -10,6 +10,7 @@ import { type EffectFrame, type EffectShot, EffectWatcher } from "./effectsEvent
 import {
   COLORS,
   EffectStore,
+  FIEND_COLORS,
   MAX_PARTICLES,
   SPRITES,
   type Shape,
@@ -74,6 +75,7 @@ export class Effects {
       this.origins.clear();
     }
     this.store.detail = detail;
+    this.store.place = frame.place ?? 0;
     this.store.update(seconds);
     const own = frame.heroes.find((h) => h.slot === frame.ownSlot);
     for (const effect of this.watcher.watch(frame, tick, time)) {
@@ -161,7 +163,7 @@ export class Effects {
         .setPosition(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - height)
         .setScale(0.55)
         .setRotation(t * 6)
-        .setTint(COLORS.spore)
+        .setTint(FIEND_COLORS[frame.place ?? 0]!.spore)
         .setVisible(true);
     }
     for (let i = used; i < MAX_BALLS; i++) this.balls[i]!.setVisible(false);

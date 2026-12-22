@@ -5,8 +5,9 @@
  */
 import Phaser from "phaser";
 import { doorLeaf, type Door, type Point, type Room } from "@couch-crawl/sim";
-import { sprite } from "./art";
+import { ATLAS, loadPage, sprite } from "./art";
 import { type Fire, decorations, fires, floorFrame, floorShade, wallFrame } from "./decor";
+import { type PlaceLook, placeLook } from "./places";
 import { DOOR_HALF, WALL_HALF, hidesHero } from "./seeThrough";
 import { OUTSIDE, isTree, meadowFrame, surfaceDecorations } from "./surface";
 import { VIEW_SCALE, nearest, toScreen } from "./view";
@@ -84,6 +85,10 @@ const BLOCK = 160;
 const REACH = 130;
 type Thing = Phaser.GameObjects.Image | Phaser.GameObjects.Particles.ParticleEmitter;
 const HALO_ALPHA = 0.32;
+/** Lamps burn steadily: this share of a fire's flicker. */
+const LAMP_FLICKER = 0.3;
+/** These shine by themselves, also when nothing else is lit. */
+const SHINING = /^(flame|lamp|lantern|finalBrazier)/;
 
 /** A wall or door with all that hangs on it. */
 interface Upright extends Point {
@@ -98,7 +103,8 @@ interface Upright extends Point {
 interface Burning {
   fire: Fire;
   light: Phaser.GameObjects.Light;
-  flame: Phaser.GameObjects.Image;
+  /** Lamps have none. */
+  flame?: Phaser.GameObjects.Image;
 }
 
 interface Swing {
@@ -168,8 +174,16 @@ export function dim(color: number, by: number): number {
   return part(16) | part(8) | part(0);
 }
 
+export function multiply(a: number, b: number): number {
+  const part = (shift: number): number =>
+    Math.round((((a >> shift) & 255) * ((b >> shift) & 255)) / 255) << shift;
+  return part(16) | part(8) | part(0);
+}
+
 export class Scenery {
   lit = false;
+  /** Whether the pictures of this place were there when it was laid out. */
+  private dressed = true;
   private room: Room | undefined;
   /** Every sprite of the room and its tint while lighting is on. */
   private readonly tiles: { image: Phaser.GameObjects.Image; tint: number }[] = [];
@@ -239,6 +253,9 @@ export class Scenery {
     this.upright.clear();
     this.faded.clear();
     this.room = room;
+    // Only now, since it removes the page of the place before.
+    const { page } = this.look;
+    this.dressed = !page || loadPage(this.scene, page);
     this.floor(room);
     this.walls(room);
     const lights = fires(room);
@@ -246,6 +263,7 @@ export class Scenery {
     const things = this.outdoors ? surfaceDecorations(room) : decorations(room, lights);
     for (const thing of things) {
       const { frame, x, y, flat, cell } = thing;
+      if (!this.pageOf(frame)) continue;
       if (cell !== undefined) this.hang(frame, thing, cell);
       else {
         const image = this.tile(frame, x, y, flat ? LITTER_DEPTH : x + y);
@@ -273,6 +291,12 @@ export class Scenery {
     if (!block.visible) thing.setVisible(false).removeFromDisplayList();
   }
 
+  /** Where a picture is; undefined while the page of the place is still loading. */
+  private pageOf(frame: string): string | undefined {
+    if (this.scene.textures.get(ATLAS).has(frame)) return ATLAS;
+    return this.dressed ? this.look.page : undefined;
+  }
+
   private tile(
     frame: string,
     x: number,
@@ -281,10 +305,14 @@ export class Scenery {
     tint = NO_TINT,
   ): Phaser.GameObjects.Image {
     const at = toScreen(x, y);
-    const image = sprite(this.scene, frame, at.x, at.y).setDepth(depth);
+    const image = sprite(this.scene, frame, at.x, at.y, this.pageOf(frame)).setDepth(depth);
     this.tiles.push({ image, tint });
     this.keep(x, y, image);
     return image;
+  }
+
+  private get look(): PlaceLook {
+    return placeLook(this.room?.level);
   }
 
   /** Floor 0, under the open sky. */
@@ -383,6 +411,7 @@ export class Scenery {
 
   private floor(room: Room): void {
     const step = TILE_CELLS * room.tile;
+    const stone = multiply(STONE_TINT, this.look.floor);
     if (this.outdoors) {
       const [columns, rows] = [room.columns / TILE_CELLS, room.rows / TILE_CELLS];
       const out = OUTSIDE / TILE_CELLS;
@@ -407,7 +436,7 @@ export class Scenery {
         const x = (column / TILE_CELLS + 0.5) * step;
         const y = (row / TILE_CELLS + 0.5) * step;
         const [c, r] = [column / TILE_CELLS, row / TILE_CELLS];
-        const tint = dim(STONE_TINT, floorShade(room, c, r));
+        const tint = dim(stone, floorShade(room, c, r));
         this.tile(floorFrame(c, r), x, y, FLOOR_DEPTH, tint);
       }
     }
@@ -421,13 +450,14 @@ export class Scenery {
   /** Only walls that face a floor; what lies behind them stays black. */
   private walls(room: Room): void {
     const doorCells = new Set(room.doors.flatMap((door) => door.cells));
+    const stone = multiply(STONE_TINT, this.look.wall);
     for (let row = 0; row < room.rows; row++) {
       for (let column = 0; column < room.columns; column++) {
         if (!isDrawn(room, column, row)) continue;
         const x = (column + 0.5) * room.tile;
         const y = (row + 0.5) * room.tile;
         // Sorted against the figures by distance down the screen.
-        const tint = this.outdoors ? NO_TINT : STONE_TINT;
+        const tint = this.outdoors ? NO_TINT : stone;
         const image = this.tile(wallFrame(room, column, row, doorCells), x, y, x + y, tint);
         const cell = row * room.columns + column;
         this.upright.set(cell, { x, y, half: WALL_HALF, images: [image], alpha: 1 });
@@ -498,37 +528,43 @@ export class Scenery {
     }
   }
 
-  /** A brazier or torch: its flame, light, halo and embers. */
+  /** A brazier or torch: its flame, light, halo and embers. Other places have lamps instead. */
   private light(fire: Fire): void {
     const look = FIRES[fire.kind];
     const { x, y, cell } = fire;
+    const { lamp } = this.look;
     if (cell === undefined) {
-      this.tile("brazier", x, y, x + y);
+      const frame = lamp?.frame ?? "brazier";
+      if (this.pageOf(frame)) this.tile(frame, x, y, x + y);
       this.shade(x, y).setScale(0.7);
     } else this.hang(`torch${fire.axis}`, fire, cell);
     const foot = toScreen(fire.flame.x, fire.flame.y);
     const depth = Math.max(x + y + 1, fire.flame.x + fire.flame.y) + 0.2;
     // Lit like everything else, so it is drawn in the same call; it stands in its own light.
-    const flame = this.tile("flame0", fire.flame.x, fire.flame.y, depth)
-      .setY(foot.y - fire.rise)
-      .setScale(look.flame);
+    const flame = lamp
+      ? undefined
+      : this.tile("flame0", fire.flame.x, fire.flame.y, depth)
+          .setY(foot.y - fire.rise)
+          .setScale(look.flame);
     // A torch's flame and halo fade with the wall they hang on.
     const wall = cell === undefined ? undefined : this.upright.get(cell);
-    wall?.images.push(flame);
+    if (flame) wall?.images.push(flame);
     const light = this.scene.lights.addLight(
       foot.x,
       foot.y,
       look.radius,
-      look.color,
+      lamp?.color ?? look.color,
       look.intensity,
       look.height,
     );
-    this.burning.push({ fire, light, flame });
-    const middle = foot.y - fire.rise - 18 * look.flame;
+    this.burning.push({ fire, light, ...(flame ? { flame } : {}) });
+    const side = lamp && cell === undefined ? lamp.dx : 0;
+    const middle =
+      lamp && cell === undefined ? foot.y - lamp.rise : foot.y - fire.rise - 18 * look.flame;
     const halo = this.scene.add
-      .image(foot.x, middle, "glow")
+      .image(foot.x + side, middle, "glow")
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(0xff7a28)
+      .setTint((cell === undefined ? lamp?.halo : lamp?.color) ?? 0xff7a28)
       .setAlpha(HALO_ALPHA)
       .setScale(look.halo)
       .setDepth(GLARE_DEPTH);
@@ -538,15 +574,16 @@ export class Scenery {
       this.keep(x, y, halo);
       if (wall) wall.halo = halo;
     }
+    if (lamp && !lamp.motes) return;
     const embers = this.scene.add
-      .particles(foot.x, middle, "glow", {
+      .particles(foot.x + side, middle, "glow", {
         lifespan: { min: 500, max: 1300 },
         speedY: { min: -60, max: -22 },
         speedX: { min: -14, max: 14 },
         scale: { start: 0.075, end: 0 },
         alpha: { start: 1, end: 0 },
-        tint: [0xffd060, 0xff7a20],
-        frequency: fire.kind === "brazier" ? 130 : 320,
+        tint: [...(lamp?.motes ?? [0xffd060, 0xff7a20])],
+        frequency: (fire.kind === "brazier" ? 130 : 320) * (lamp ? 3 : 1),
         blendMode: "ADD",
       })
       .setDepth(GLARE_DEPTH);
@@ -609,7 +646,7 @@ export class Scenery {
     this.scene.lights.setAmbientColor(this.lit ? ambient : AMBIENT_OFF);
     const flat = this.outdoors ? UNLIT_SURFACE_TINT : UNLIT_ROOM_TINT;
     for (const { image, tint } of this.tiles) {
-      const unlit = image.frame.name.startsWith("flame") ? NO_TINT : flat;
+      const unlit = SHINING.test(image.frame.name) ? NO_TINT : flat;
       image.setLighting(this.lit).setTint(this.lit ? tint : unlit);
     }
     for (const [figure, { shadow }] of this.figures) {
@@ -636,6 +673,9 @@ export class Scenery {
 
   /** Once per frame: what is near, which doors are open, flicker and the hero's light. */
   view(centre: { x: number; y: number }, time: number): void {
+    if (this.room && !this.dressed && loadPage(this.scene, this.look.page!)) {
+      this.build(this.room);
+    }
     if (this.room) this.swingDoors(this.room, time);
     // A block is a diamond on screen, twice as wide as high.
     const camera = this.scene.cameras.main;
@@ -664,7 +704,7 @@ export class Scenery {
     this.fade(room, centre, time);
     const beat = Math.floor(time / FLAME_FRAME_MS);
     this.burning.forEach(({ flame }, i) => {
-      if (flame.visible) flame.setFrame(`flame${(beat + i * 3) % FLAME_FRAMES}`);
+      if (flame?.visible) flame.setFrame(`flame${(beat + i * 3) % FLAME_FRAMES}`);
     });
   }
 
@@ -673,16 +713,17 @@ export class Scenery {
     if (!this.lit) return;
     this.lightElites(time, hero, elites);
     const t = time / 1000;
-    this.burning.forEach(({ fire, light }, i) => {
-      const flicker = 1 + 0.08 * Math.sin(t * 13 + i * 2) + 0.05 * Math.sin(t * 31 + i * 5);
-      light.intensity = FIRES[fire.kind].intensity * flicker;
+    this.burning.forEach(({ fire, light, flame }, i) => {
+      const flicker = 0.08 * Math.sin(t * 13 + i * 2) + 0.05 * Math.sin(t * 31 + i * 5);
+      light.intensity = FIRES[fire.kind].intensity * (1 + flicker * (flame ? 1 : LAMP_FLICKER));
     });
     if (!hero) return;
     this.heroLight ??= this.scene.lights.addLight();
     const at = toScreen(hero.x, hero.y);
     const look = this.outdoors ? SUN : HERO_LIGHT;
     this.heroLight.setPosition(at.x + look.x, at.y + look.y);
-    this.heroLight.setRadius(look.radius).setColor(look.color).setIntensity(look.intensity);
+    const color = this.outdoors ? look.color : (this.look.heroLight ?? look.color);
+    this.heroLight.setRadius(look.radius).setColor(color).setIntensity(look.intensity);
     this.heroLight.z = look.height;
   }
 

@@ -11,8 +11,6 @@ export interface BossLook {
   /** Frames of its clips. */
   clips: Readonly<Record<string, number>>;
   standIn: { figure: Figure; tint: number; size: number };
-  /** Screen pixels from the feet to the top. */
-  height: number;
 }
 
 export const BOSS_LOOKS: Readonly<Record<number, BossLook>> = {
@@ -21,28 +19,24 @@ export const BOSS_LOOKS: Readonly<Record<number, BossLook>> = {
     figure: "clapper",
     clips: { walk: 6, attack: 6, die: 4 },
     standIn: { figure: "boulderback", tint: 0xe0c060, size: 1.9 },
-    height: 170,
   },
   11: {
     page: "moss",
     figure: "morel",
     clips: { walk: 6, attack: 6, charge: 4, die: 4 },
     standIn: { figure: "puffcap", tint: 0xc89aff, size: 2.1 },
-    height: 170,
   },
   12: {
     page: "ice",
     figure: "hog",
     clips: { walk: 6, attack: 6, charge: 4, die: 4 },
     standIn: { figure: "boulderback", tint: 0x9ad4ff, size: 2.1 },
-    height: 150,
   },
   13: {
     page: "final",
     figure: "finalboss",
     clips: { idle: 4, walk: 6, attack: 6, shielded: 4, down: 4 },
     standIn: { figure: "boulderback", tint: 0xffa64d, size: 2.4 },
-    height: 190,
   },
 };
 
