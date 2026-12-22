@@ -136,7 +136,7 @@ export interface HeroNow {
 export function heroPose(memory: HeroMemory, hero: HeroNow, now: number): Pose {
   const step = walk(memory, "warrior", hero.x, hero.y, now);
   const strikes = hero.action !== Action.None && hero.action !== Action.Dodge;
-  if (strikes && hero.action !== Action.PepTalk && hero.action !== memory.action) {
+  if (strikes && hero.action !== Action.Taunt && hero.action !== memory.action) {
     memory.struckAt = now;
   }
   memory.action = hero.action;

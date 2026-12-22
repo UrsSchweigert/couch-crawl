@@ -48,6 +48,9 @@ export interface Enemy {
   targetSlot: number;
   /** Slots already hit by the running charge. */
   hitMask: number;
+  /** While above 0 the enemy goes for `taunter`, whoever is nearer. */
+  tauntTicks: number;
+  taunter: number;
 }
 
 export interface Shot {
@@ -178,6 +181,8 @@ export function dummyEnemy(id: number, x: number, y: number, health = 36, radius
     cooldown: 0,
     targetSlot: -1,
     hitMask: 0,
+    tauntTicks: 0,
+    taunter: -1,
   };
 }
 
@@ -212,6 +217,12 @@ export function addEnemy(
 export function interrupt(enemy: Enemy): void {
   if (enemy.state !== EnemyState.Windup && enemy.state !== EnemyState.Charge) return;
   enter(enemy, EnemyState.Recover, INTERRUPT_TICKS);
+}
+
+/** From now on it goes for this hero; an attack already under way is finished first. */
+export function taunt(enemy: Enemy, slot: number, ticks: number): void {
+  enemy.taunter = slot;
+  enemy.tauntTicks = ticks;
 }
 
 /** Shots, enemies in array order, separation, removal and new packs: one tick. */
@@ -261,6 +272,10 @@ function living(world: World, slot: number): Hero | undefined {
 }
 
 function chooseTarget(world: World, enemy: Enemy): Hero | undefined {
+  if (enemy.tauntTicks > 0) {
+    enemy.targetSlot = enemy.taunter;
+    return living(world, enemy.taunter);
+  }
   const current = living(world, enemy.targetSlot);
   if (current && (world.tick + enemy.id) % RETARGET_TICKS !== 0) return current;
   let nearest: Hero | undefined;
@@ -286,6 +301,9 @@ function stepEnemy(world: World, enemy: Enemy, attackers: number[], ways: Ways):
     return;
   }
   if (enemy.cooldown > 0) enemy.cooldown--;
+  // A taunt is over with the taunter, not only with its time.
+  if (enemy.tauntTicks > 0 && !living(world, enemy.taunter)) enemy.tauntTicks = 0;
+  else if (enemy.tauntTicks > 0) enemy.tauntTicks--;
   if (enemy.state === EnemyState.Charge) {
     charge(world, enemy);
     return;

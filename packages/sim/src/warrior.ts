@@ -5,7 +5,7 @@
 import { Button, type ButtonMask } from "@couch-crawl/protocol";
 import { useDoor } from "./doors";
 import { breakContainer } from "./loot";
-import { interrupt, type Enemy } from "./enemies";
+import { interrupt, taunt, type Enemy } from "./enemies";
 import { HERO_MAX_HEALTH, HERO_RADIUS, CONTAINER_RADIUS } from "./constants";
 import { collide, lineOfSight, type Room } from "./room";
 import type { Hero, World } from "./world";
@@ -15,7 +15,7 @@ export const Action = {
   Swing: 1,
   BigSweep: 2,
   BackOff: 3,
-  PepTalk: 4,
+  Taunt: 4,
   Dodge: 5,
 } as const;
 export type ActionValue = (typeof Action)[keyof typeof Action];
@@ -31,11 +31,11 @@ export const SWING = { damage: 12, range: 56, cos: 0.5, cooldown: 30 } as const;
 export const SKILLS = [
   { action: Action.BigSweep, range: 80, cos: -1, damage: 30, cost: 35, cooldown: 240 },
   { action: Action.BackOff, range: 96, cos: 0, damage: 10, cost: 25, cooldown: 360 },
-  { action: Action.PepTalk, range: 160, cos: -1, damage: 0, cost: 50, cooldown: 720 },
+  { action: Action.Taunt, range: 200, cos: -1, damage: 0, cost: 30, cooldown: 600 },
 ] as const;
 export const PUSH_DISTANCE = 96;
-export const PEP_HEAL = 25;
-export const PEP_LIMIT_TICKS = 180;
+/** How long a taunted enemy goes for the taunter, whoever else is nearer. */
+export const TAUNT_TICKS = 240;
 export const POTION_HEAL = 40;
 export const POTION_COOLDOWN = 1200;
 
@@ -46,7 +46,6 @@ export function tickTimers(hero: Hero): void {
   hero.potionCooldown = down(hero.potionCooldown);
   hero.actionTicks = down(hero.actionTicks);
   if (hero.actionTicks === 0) hero.action = Action.None;
-  hero.pepTicks = down(hero.pepTicks);
   hero.invulnTicks = down(hero.invulnTicks);
   hero.queuedTicks = down(hero.queuedTicks);
   if (hero.queuedTicks === 0) hero.queuedSkill = 0;
@@ -81,7 +80,7 @@ export function act(world: World, hero: Hero, buttons: ButtonMask): void {
 
   // A Swing now would still lock the hero when a waiting skill becomes ready, and the
   // press could run out. So the skill goes first.
-  if (skillIsDue(hero)) return;
+  if (skillIsDue(world, hero)) return;
 
   if (buttons & Button.Attack && hero.attackCooldown === 0) {
     hero.attackCooldown = SWING.cooldown;
@@ -93,13 +92,15 @@ export function act(world: World, hero: Hero, buttons: ButtonMask): void {
   }
 }
 
-function skillIsDue(hero: Hero): boolean {
+function skillIsDue(world: World, hero: Hero): boolean {
   if (hero.queuedSkill === 0) return false;
   const index = hero.queuedSkill - 1;
   const skill = SKILLS[index]!;
-  // Pep Talk can wait for somebody to be hurt; it must not stop the swinging meanwhile.
-  if (skill.action === Action.PepTalk) return false;
-  return hero.skillCooldown[index]! < ACTION_TICKS && hero.grit >= skill.cost;
+  if (hero.skillCooldown[index]! >= ACTION_TICKS || hero.grit < skill.cost) return false;
+  // With nobody to hear it a Taunt only waits; it must not stop the swinging meanwhile.
+  return (
+    skill.action !== Action.Taunt || targetsHit(world, hero, skill.range, skill.cos).length > 0
+  );
 }
 
 function start(hero: Hero, action: ActionValue): void {
@@ -122,20 +123,10 @@ export function drinkPotion(hero: Hero): void {
 function cast(world: World, hero: Hero, index: number): boolean {
   const skill = SKILLS[index]!;
   if (hero.skillCooldown[index]! > 0 || hero.grit < skill.cost) return false;
-  if (skill.action === Action.PepTalk) {
-    const hurt = world.heroes.filter(
-      (other): other is Hero =>
-        other !== undefined &&
-        other.health > 0 &&
-        other.health < HERO_MAX_HEALTH &&
-        other.pepTicks === 0 &&
-        Math.hypot(other.x - hero.x, other.y - hero.y) <= skill.range,
-    );
-    if (hurt.length === 0) return false;
-    for (const other of hurt) {
-      heal(other, PEP_HEAL);
-      other.pepTicks = PEP_LIMIT_TICKS;
-    }
+  if (skill.action === Action.Taunt) {
+    const heard = targetsHit(world, hero, skill.range, skill.cos);
+    if (heard.length === 0) return false;
+    for (const target of heard) taunt(target, hero.slot, TAUNT_TICKS);
   } else {
     smash(world, hero, skill.range, skill.cos);
     for (const target of targetsHit(world, hero, skill.range, skill.cos)) {

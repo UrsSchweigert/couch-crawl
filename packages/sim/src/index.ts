@@ -26,6 +26,7 @@ export {
   POTION_COOLDOWN,
   SKILLS,
   SWING,
+  TAUNT_TICKS,
   damageHero,
   type ActionValue,
 } from "./warrior";

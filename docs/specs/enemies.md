@@ -42,7 +42,7 @@ Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 6 by 5 gr
 
 ## Rules
 
-- **Targets.** Only heroes with health > 0. Each enemy picks the nearest (tie: lower slot) on spawn, when its target dies or leaves, and on ticks where `(tick + id) % 30 = 0`; it switches only if the new one is more than 40 nearer. No target: stand still.
+- **Targets.** Only heroes with health > 0. Each enemy picks the nearest (tie: lower slot) on spawn, when its target dies or leaves, and on ticks where `(tick + id) % 30 = 0`; it switches only if the new one is more than 40 nearer. A taunted enemy (`warrior.md`) goes for the taunter instead. No target: stand still.
 - **Fairness.** At most 3 enemies may be in windup or charge against one hero; others wait at their stop distance. A Puffcap does not fire while a shot aimed for the same `targetSlot` is pending, or 8 shots exist.
 - **Timers.** A state entered on tick T with `stateTicks = N` resolves on tick T+N. Facing follows the target while walking and is fixed during windup, charge and recover.
 - **Separation.** After movement, living enemies are bucketed in a grid of 48-unit cells. Each overlapping pair (array order) moves apart by half the overlap each; equal centres split in a direction that depends on both ids (splitting along x would leave a pile on one line). An enemy overlapping a hero moves fully out; heroes are never moved (client prediction). Each enemy is corrected at most 2 units per tick, then clamped to the arena by its radius. A charging Boulderback is not moved.
@@ -76,7 +76,7 @@ Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 6 by 5 gr
 
 | Where | Fields |
 | --- | --- |
-| Enemy (extends `Target`) | `id`, `x`, `y`, `radius`, `health`, `type` (0 = test dummy with no behaviour), `maxHealth`, `facingX`, `facingY`, `state`, `stateTicks`, `cooldown`, `targetSlot` (-1 none), `hitMask` (slots hit by this charge) |
+| Enemy (extends `Target`) | `id`, `x`, `y`, `radius`, `health`, `type` (0 = test dummy with no behaviour), `maxHealth`, `facingX`, `facingY`, `state`, `stateTicks`, `cooldown`, `targetSlot` (-1 none), `hitMask` (slots hit by this charge), `tauntTicks`, `taunter` |
 | Shot | `id`, `x`, `y`, `fuse`, `targetSlot` |
 | World | `enemies`, `shots`, `nextId` (u16, shared by both, skips 0), `room`, `spawnPacks`, `packsSpawned`, `exitOpen`, `clearedTicks` |
 

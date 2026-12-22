@@ -4,6 +4,7 @@ import {
   EnemyState,
   HEAVY_PACK,
   SWARM_PACK,
+  TAUNT_TICKS,
   addEnemy,
   addHero,
   createWorld,
@@ -158,6 +159,62 @@ describe("crowds", () => {
     expect(world.enemies).toHaveLength(1);
     run(world, 1);
     expect(world.enemies).toHaveLength(0);
+  });
+});
+
+describe("Taunt", () => {
+  const shout = { ...still, buttons: Button.Skill3 };
+  const taunt = (world: World): void => step(world, new Map([[0, shout]]));
+
+  it("draws every kind of enemy in range for four seconds, past a nearer hero", () => {
+    const { world, heroes, enemy } = setup([
+      [300, 270],
+      [440, 270],
+    ]);
+    const near = ([1, 2, 3] as const).map((type, i) => enemy(type, 450, 230 + i * 40));
+    const far = enemy(1, 560, 270);
+    run(world, 1);
+    expect(near.map((e) => e.targetSlot)).toEqual([1, 1, 1]);
+    // Out of the way of attacks already begun.
+    for (const e of near) Object.assign(e, { state: EnemyState.Walk, stateTicks: 0 });
+    taunt(world);
+    expect(near.map((e) => e.targetSlot)).toEqual([0, 0, 0]);
+    expect(far.targetSlot).toBe(1);
+    for (let t = 1; t < TAUNT_TICKS; t++) {
+      for (const hero of heroes) hero.health = 100;
+      step(world, new Map());
+      expect(near.every((e) => e.targetSlot === 0)).toBe(true);
+    }
+    heroes[0]!.x = 20;
+    for (const e of near) Object.assign(e, { x: 450, state: EnemyState.Walk, stateTicks: 0 });
+    run(world, 31);
+    expect(near.map((e) => e.targetSlot)).toEqual([1, 1, 1]);
+  });
+
+  it("ends when the taunter goes down, and the newest shout wins", () => {
+    const { world, heroes, enemy } = setup([
+      [300, 270],
+      [500, 270],
+    ]);
+    const mud = enemy(1, 400, 200);
+    taunt(world);
+    step(world, new Map([[1, shout]]));
+    expect(mud.targetSlot).toBe(1);
+    heroes[1]!.health = 0;
+    step(world, new Map());
+    expect([mud.targetSlot, mud.tauntTicks]).toEqual([0, 0]);
+  });
+
+  it("does not let more than three attack the taunter at once", () => {
+    const { world, enemy } = setup();
+    for (let i = 0; i < 10; i++) enemy(1, 300 + Math.cos(i) * 40, 270 + Math.sin(i) * 40);
+    taunt(world);
+    let most = 0;
+    for (let t = 0; t < 200; t++) {
+      run(world, 1);
+      most = Math.max(most, world.enemies.filter((e) => e.state === EnemyState.Windup).length);
+    }
+    expect(most).toBe(3);
   });
 });
 

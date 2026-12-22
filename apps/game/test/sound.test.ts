@@ -141,6 +141,9 @@ describe("sound events", () => {
     expect(acting(Action.BackOff)).toEqual(["skill"]);
     expect(acting(Action.Dodge)).toEqual(["dodge"]);
     expect(heard({ heroes: [hero, { ...mate, action: Action.Swing }] })).toEqual([]);
+    // A Taunt calls to the party too.
+    expect(acting(Action.Taunt)).toEqual(["taunt"]);
+    expect(heard({ heroes: [hero, { ...mate, action: Action.Taunt }] })).toEqual(["taunt"]);
   });
 
   it("hears pickups and the run's turns", () => {

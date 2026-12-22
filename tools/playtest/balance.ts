@@ -318,10 +318,12 @@ function decide(
     hero.skillCooldown[key - 1] === 0 &&
     hero.grit >= SKILLS[key - 1]!.cost;
   const within = (range: number): number => foes.filter((f) => distance(hero, f) <= range).length;
-  const hurt = world.heroes.some(
-    (h) => h && h.health > 0 && h.health <= 70 && h.pepTicks === 0 && distance(h, hero) <= 160,
-  );
-  if (ready(3) && hurt) buttons |= Button.Skill3;
+  // Takes enemies off a hurt teammate, while healthy enough to bear them.
+  const rescue = foes.some((f) => {
+    const prey = f.targetSlot === hero.slot ? undefined : world.heroes[f.targetSlot];
+    return !!prey && prey.health > 0 && prey.health <= 50 && distance(hero, f) <= SKILLS[2].range;
+  });
+  if (ready(3) && rescue && hero.health > 60) buttons |= Button.Skill3;
   else if (ready(1) && within(80) >= 2) buttons |= Button.Skill1;
   else if (ready(2) && within(90) >= 3) buttons |= Button.Skill2;
   if (hero.health <= profile.potionAt && hero.potionCooldown === 0) buttons |= Button.Potion;

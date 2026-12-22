@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { Action, EnemyState, EnemyType } from "@couch-crawl/sim";
+import { Action, EnemyState, EnemyType, SKILLS } from "@couch-crawl/sim";
 import {
   type Effect,
   type EffectFrame,
   type EffectKind,
   EffectWatcher,
 } from "../src/effectsEvents";
-import { EffectStore, MAX_PARTICLES, MAX_SHAPES } from "../src/effectsParticles";
+import { COLORS, EffectStore, MAX_PARTICLES, MAX_SHAPES } from "../src/effectsParticles";
 
 const hero = { slot: 0, x: 0, y: 0, aimX: 1, aimY: 0, action: 0, health: 60, revive: 0 };
 const fiend = {
@@ -51,7 +51,7 @@ describe("watching frames", () => {
       [Action.Swing, "swing"],
       [Action.BigSweep, "sweep"],
       [Action.BackOff, "backOff"],
-      [Action.PepTalk, "pepTalk"],
+      [Action.Taunt, "taunt"],
       [Action.Dodge, "dodge"],
     ] as const;
     for (const [action, kind] of actions) {
@@ -61,20 +61,9 @@ describe("watching frames", () => {
     }
   });
 
-  it("tells a potion from a Pep Talk and from slow recovery", () => {
+  it("tells a potion from slow recovery", () => {
     expect(after({ heroes: [{ ...hero, health: 100 }] })).toEqual(["potion"]);
     expect(after({ heroes: [{ ...hero, health: 61 }] })).toEqual([]);
-    const healer = { ...hero, slot: 1, x: 100 };
-    const kinds = after(
-      {
-        heroes: [
-          { ...hero, health: 85 },
-          { ...healer, action: Action.PepTalk },
-        ],
-      },
-      { heroes: [hero, healer] },
-    );
-    expect(kinds).toEqual(["pepHeal", "pepTalk"]);
   });
 
   it("sees hurt, downed and revived, but no revival at a restart", () => {
@@ -163,6 +152,15 @@ describe("pools", () => {
     const store = new EffectStore();
     store.emit(effect("swing", false, 2), 0xffffff);
     expect(store.shapes[0]!.alpha).toBeCloseTo(0.35);
+  });
+
+  it("shouts in a colour of its own, neither healing nor a warning", () => {
+    const store = new EffectStore();
+    store.emit(effect("taunt", true), 0x56b4e9);
+    const rings = store.shapes.filter((s) => s.kind === "ring");
+    expect(rings.map((s) => s.color)).toEqual([COLORS.shout, COLORS.shout]);
+    expect(rings[0]!.radius).toBe(SKILLS[2].range);
+    expect([COLORS.heal, 0xff1f4b]).not.toContain(COLORS.shout);
   });
 
   it("never uses the red of the warnings", () => {

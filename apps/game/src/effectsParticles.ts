@@ -62,6 +62,8 @@ export const COLORS = {
   dust: 0xb9a890,
   heal: 0x9bff3d,
   gold: 0xffd45a,
+  /** Neither the green of healing nor the red of the warnings. */
+  shout: 0xffbf38,
   mudling: 0x3fd6c0,
   puffcap: 0xb06cf0,
   spore: 0xd9a8ff,
@@ -239,7 +241,7 @@ export class EffectStore {
   }
 
   emit(e: Effect, color: number): void {
-    const [sweep, backOff, pepTalk] = SKILLS;
+    const [sweep, backOff, taunt] = SKILLS;
     switch (e.kind) {
       case "swing":
         this.shape(e, "slash", SWING.range * 0.85, Math.acos(SWING.cos), 34, color, 0.17);
@@ -270,9 +272,11 @@ export class EffectStore {
         });
         this.debris(e, "star", color, 6, 15, 30);
         break;
-      case "pepTalk":
-        this.shape(e, "ring", pepTalk.range, Math.PI, 0, COLORS.heal, 0.5);
-        this.rise(e, "star", COLORS.gold, 5, 14);
+      case "taunt":
+        // Two rings one after the other, like a shout; never the green of healing.
+        this.shape(e, "ring", taunt.range, Math.PI, 0, COLORS.shout, 0.55);
+        this.shape(e, "ring", taunt.range * 0.6, Math.PI, 0, COLORS.shout, 0.7);
+        this.debris(e, "star", COLORS.shout, 7, 15, 60);
         break;
       case "dodge":
         this.dust(e, 6, 60, 24);
@@ -296,9 +300,6 @@ export class EffectStore {
       case "potion":
         this.rise(e, "plus", COLORS.heal, 6, 14);
         this.rise(e, "bead", COLORS.white, 4, 10);
-        break;
-      case "pepHeal":
-        this.rise(e, "plus", COLORS.heal, 4, 14);
         break;
       case "hurt":
         this.debris(e, "star", COLORS.spark, 4, 13, 44);

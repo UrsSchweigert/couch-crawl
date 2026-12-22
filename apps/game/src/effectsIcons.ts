@@ -1,13 +1,13 @@
 /**
  * A picture on each HUD button, laid over the slots of hud.ts: the rendered ones in
- * `public/assets/icons/`, and until one is loaded (or if it fails) chunky toy shapes drawn in
- * code. The layout numbers are the same as in hud.ts.
+ * `public/assets/icons/`, and where there is none, or until it is loaded, chunky toy shapes
+ * drawn in code. The layout numbers are the same as in hud.ts.
  */
 import Phaser from "phaser";
 import { hudSlots } from "./hudState";
 import type { OwnState } from "./hud";
 
-export const ICONS = ["sweep", "backOff", "pepTalk", "potion", "dodge"] as const;
+export const ICONS = ["sweep", "backOff", "taunt", "potion", "dodge"] as const;
 export type IconName = (typeof ICONS)[number];
 
 const SIZE = 64;
@@ -96,25 +96,29 @@ const DRAW: Record<IconName, (c: C) => void> = {
       ]);
     }
   },
-  // A speech bubble with a heart: kind words.
-  pepTalk: (c) => {
-    polygon(c, "#eef2ff", [
-      [6, 10],
-      [14, 5],
-      [50, 5],
-      [58, 10],
-      [58, 38],
-      [50, 44],
-      [30, 44],
-      [16, 57],
-      [18, 44],
-      [6, 38],
+  // An open mouth of a horn, and the shout that comes out of it.
+  taunt: (c) => {
+    polygon(c, "#b98a4a", [
+      [4, 26],
+      [14, 24],
+      [14, 40],
+      [4, 38],
     ]);
-    piece(c, "#4fbf2a", () => {
-      c.moveTo(32, 37);
-      c.bezierCurveTo(12, 24, 20, 8, 32, 18);
-      c.bezierCurveTo(44, 8, 52, 24, 32, 37);
-    });
+    polygon(c, "#ffd45a", [
+      [14, 23],
+      [34, 9],
+      [34, 55],
+      [14, 41],
+    ]);
+    for (const [radius, width] of [
+      [12, 6],
+      [23, 6],
+    ] as const) {
+      piece(c, "#eef2ff", () => {
+        c.arc(33, 32, radius + width, -0.8, 0.8);
+        c.arc(33, 32, radius, 0.8, -0.8, true);
+      });
+    }
   },
   // A round red flask with a cork.
   potion: (c) => {
@@ -176,9 +180,13 @@ export function iconKey(name: IconName): string {
 /** Relative, like the atlas, so it works under any base path. */
 export const iconPath = (name: IconName): string => `assets/icons/${name}.png`;
 
+/** These have a rendered picture; the others keep the drawn one. */
+const RENDERED: readonly IconName[] = ["sweep", "backOff", "potion", "dodge"];
+
 /** Fetches the rendered pictures and puts each on its button when it arrives. */
 function loadIcons(scene: Phaser.Scene, images: readonly Phaser.GameObjects.Image[]): void {
   ICONS.forEach((name, i) => {
+    if (!RENDERED.includes(name)) return;
     const key = `${iconKey(name)}-rendered`;
     const show = (): void => {
       images[i]!.setTexture(key).setDisplaySize(SHOWN, SHOWN);

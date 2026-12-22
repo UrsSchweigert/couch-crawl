@@ -15,7 +15,7 @@ describe("HUD slots", () => {
   });
 
   it("marks the skills the Grit does not reach, not the potion or the dodge", () => {
-    expect(hudSlots(30, [0, 0, 0, 0, 0]).map((s) => s.starved)).toEqual([
+    expect(hudSlots(28, [0, 0, 0, 0, 0]).map((s) => s.starved)).toEqual([
       true,
       false,
       true,

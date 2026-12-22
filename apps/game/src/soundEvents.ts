@@ -51,7 +51,7 @@ const HEAL_STEP = 5;
 /** A charge has hit a hero this near it; wider than the rule, as a client smooths positions. */
 const RAM_RANGE = CHARGE_HIT_DISTANCE * 2;
 
-const SKILL_ACTIONS: readonly number[] = [Action.BigSweep, Action.BackOff, Action.PepTalk];
+const SKILL_ACTIONS: readonly number[] = [Action.BigSweep, Action.BackOff];
 
 export class SoundWatcher {
   private last: SoundFrame | undefined;
@@ -94,7 +94,10 @@ export class SoundWatcher {
       } else if (mine && hero.health < was.health) cue("hurt");
       else if (mine && was.health > 0 && hero.health >= was.health + HEAL_STEP) cue("heal");
 
-      if (!mine || hero.action === was.action) continue;
+      if (hero.action === was.action) continue;
+      // The party hears who has called the fiends over.
+      if (hero.action === Action.Taunt) cue("taunt", mine ? 1 : near(hero));
+      if (!mine) continue;
       if (hero.action === Action.Swing) cue("swing");
       else if (hero.action === Action.Dodge) cue("dodge");
       else if (SKILL_ACTIONS.includes(hero.action)) cue("skill");

@@ -1,6 +1,6 @@
 # Warrior (M1-08)
 
-Hold Space and your hero keeps swinging while you walk, hitting everything in front. Keys 1 to 3 are three big, obvious moves; Shift hops you out of trouble and Q patches you up. Nothing roots you, and a press that comes a little early still counts.
+Hold Space and your hero keeps swinging while you walk, hitting everything in front. Keys 1 to 3 are three big, obvious moves: hit all around, shove away, shout the enemies over to you; Shift hops you out of trouble and Q patches you up. Nothing roots you, and a press that comes a little early still counts.
 
 Units: ticks (60 per second) and world units. Health, damage and Grit are integers.
 
@@ -11,7 +11,7 @@ Units: ticks (60 per second) and world units. Health, damage and Grit are intege
 | Swing | Space | 12 damage to every target in the arc | 56 | 60 deg (0.5) | gives 8 | 30 |
 | Big Sweep | 1 | 30 damage all around | 80 | all (-1) | 35 | 240 |
 | Back Off | 2 | 10 damage, pushes 96 away | 96 | 90 deg (0) | 25 | 360 |
-| Pep Talk | 3 | heals 25, self and heroes around | 160 | all (-1) | 50 | 720 |
+| Taunt | 3 | every enemy around goes for the taunter for 240 ticks | 200 | all (-1) | 30 | 600 |
 | Dodge | Shift | 96 distance in 12 ticks, invulnerable 18 ticks | | | 0 | 60 |
 | Potion | Q | heals 40, self only | | | 0 | 1200 |
 
@@ -28,10 +28,11 @@ Units: ticks (60 per second) and world units. Health, damage and Grit are intege
 - **One at a time.** Swing and skills set `actionTicks = 12`; neither can start while it is above 0.
 - **Early press.** A skill press is kept for 20 ticks (`queuedSkill`, newest press wins, lowest key on a tie) and fires as soon as lock, cooldown and Grit allow. A waiting skill does not block Swing.
 - **Relaxed difficulty** (the default, `enemies.md`): the potion also drinks itself at 35 health, and health comes back out of combat.
-- **No waste.** Potion at health 100 does nothing and costs nothing. Pep Talk does not fire unless a hero in range (self included) is hurt and has `pepTicks = 0`.
-- **Pep Talk limit.** Each healed hero gets `pepTicks = 180` and cannot be healed by Pep Talk until it is 0, so ten Warriors do not make the party unkillable.
+- **No waste.** Potion at health 100 does nothing and costs nothing. Taunt does not fire unless an enemy that the hero can see is in range; until then it only waits as an early press and does not hold up a Swing.
+- **Taunt.** All kinds of enemy, spawning ones too. A taunted enemy targets the taunter even if somebody else is nearer; an attack already under way is finished first. It ends early when the taunter goes down or leaves. The newest Taunt wins. At most 3 enemies still attack one hero at a time (`enemies.md`), so a Taunt takes pressure off the others without swamping the taunter.
+- **No healing.** The Warrior heals nobody (owner, 2026-12-22): healing comes from potions and, later, the healer class. Health out of combat and full health on a new floor stay.
 - **Damage to heroes** goes through one function: no effect while `invulnTicks > 0`, floor 0.
-- **Health 0:** no actions, no Grit gain, no healing from Potion or Pep Talk. Downed and revive are a later spec.
+- **Health 0:** no actions, no Grit gain, no healing from a Potion. Downed and revive are a later spec.
 
 ## Dodge and prediction
 
@@ -51,7 +52,7 @@ Dodge lives in `moveHero`, so server and client share it. The input passed to it
 | Where | Fields |
 | --- | --- |
 | Hero, used by `moveHero` | `x`, `y`, `facingX`, `facingY`, `dodgeTicks`, `dodgeCooldown`, `dodgeHeld`, `invulnTicks` (set here, counted down by `step`; a client ignores it) |
-| Hero, server only | `health`, `aimX`, `aimY`, `grit`, `gritRegenTicks`, `prevButtons`, `attackCooldown`, `skillCooldown[3]`, `potionCooldown`, `queuedSkill` (0 to 3), `queuedTicks`, `actionTicks`, `action`, `pepTicks` |
+| Hero, server only | `health`, `aimX`, `aimY`, `grit`, `gritRegenTicks`, `prevButtons`, `attackCooldown`, `skillCooldown[3]`, `potionCooldown`, `queuedSkill` (0 to 3), `queuedTicks`, `actionTicks`, `action` |
 | Target | `id`, `x`, `y`, `radius`, `health` (`world.enemies`) |
 
 **Order in `step`**, per hero in slot order: count down timers (not those `moveHero` owns) and regenerate Grit; `moveHero`; aim; Potion; store a new skill press; cast the queued skill; else Swing; save `prevButtons`. A timer set to N allows the action again N ticks later. `world.tick` then advances. `hashWorld` includes all new fields and target health.
@@ -65,8 +66,8 @@ Dodge lives in `moveHero`, so server and client share it. The input passed to it
 
 Enemy health scaling belongs to M1-09. Guide: a basic enemy with 36 health (radius 12) falls to 3 swings.
 
-- Own effects are drawn at full strength; other heroes' arcs and rings at 35 percent in their player colour, under all characters. Damage numbers only for own hits. Pep Talk is the only green ring. No screen shake from others.
-- Snapshot entity gets an `action` byte (0 none, 1 Swing, 2 Big Sweep, 3 Back Off, 4 Pep Talk, 5 Dodge), held for `actionTicks` (Dodge: `dodgeTicks`, which takes priority). It shares a byte with the entity kind, so entities stay 10 bytes (118 per packet); protocol version goes up.
+- Own effects are drawn at full strength; other heroes' arcs and rings at 35 percent in their player colour, under all characters. Damage numbers only for own hits. Taunt is a double golden ring; green stays for healing and red for warnings. Everybody near hears it. No screen shake from others.
+- Snapshot entity gets an `action` byte (0 none, 1 Swing, 2 Big Sweep, 3 Back Off, 4 Taunt, 5 Dodge), held for `actionTicks` (Dodge: `dodgeTicks`, which takes priority). It shares a byte with the entity kind, so entities stay 10 bytes (118 per packet); protocol version goes up.
 - A reliable `self` message, sent on change, carries `grit` and the server ticks at which the three skills, Potion and Dodge are ready, for the HUD.
 - The own hero animates on the key press if the last `self` state allows it; damage, healing and pushes appear when the server confirms. The server never rewinds: it uses positions at the tick the input is applied. Wide arcs, the early-press window and 18 ticks of invulnerability give room for delay.
 
@@ -74,10 +75,10 @@ Enemy health scaling belongs to M1-09. Guide: a basic enemy with 36 health (radi
 
 1. Holding Attack for 120 ticks deals exactly 48 damage to a target in range ahead; a target behind the hero takes none.
 2. Two targets in the arc both lose 12; Grit rises by 8 once, plus regeneration, capped at 100.
-3. Each skill applies its table damage or healing, cost and cooldown; holding its key casts once.
+3. Each skill applies its table damage or effect, cost and cooldown; holding its key casts once.
 4. A press 19 ticks or less before the cooldown ends fires; 20 ticks before does not.
 5. Back Off moves a target 96 away and never outside the arena.
 6. Dodge moves 96 in 12 ticks; damage is ignored for 18 ticks and applies on the 19th; a second press before 60 ticks does nothing.
-7. Potion and Pep Talk with nothing to heal consume nothing; a second Pep Talk within 180 ticks heals that hero 0.
+7. A Potion at full health and a Taunt that nobody hears consume nothing. Taunted enemies of every kind target the taunter for 240 ticks and choose freely again after that, or at once when the taunter goes down.
 8. Same seed and inputs give the same `hashWorld`.
 9. Over the in-memory network at 100 ms latency without loss, the predicted position after a dodge matches the server within 3 units.

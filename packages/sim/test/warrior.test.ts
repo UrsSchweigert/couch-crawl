@@ -1,6 +1,7 @@
 import { Button } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
+  Action,
   addHero,
   ARENA,
   createWorld,
@@ -119,31 +120,15 @@ describe("Warrior", () => {
     expect(hero.x).toBeCloseTo(x + 3 + 8);
   });
 
-  it("wastes neither potion nor Pep Talk", () => {
-    const { world, hero } = setup();
+  it("wastes neither potion nor Taunt", () => {
+    const { world, hero, target } = setup();
+    target(250);
     run(world, hold(Button.Potion), 1);
     run(world, hold(Button.Skill3), 30);
     expect([hero.potionCooldown, hero.skillCooldown[2], hero.grit]).toEqual([0, 0, 100]);
     hero.health = 30;
     run(world, hold(Button.Potion), 1);
     expect(hero.health).toBe(70);
-  });
-
-  it("heals the party with Pep Talk, but each hero only once in 180 ticks", () => {
-    const { world, hero } = setup();
-    addHero(world, 1);
-    addHero(world, 2);
-    const [, friend, far] = world.heroes;
-    Object.assign(friend!, { x: 300, y: 200, health: 10 });
-    Object.assign(far!, { x: 600, y: 200, health: 10 });
-    hero.health = 50;
-    run(world, hold(Button.Skill3), 1);
-    expect([hero.health, friend!.health, far!.health]).toEqual([75, 35, 10]);
-    hero.skillCooldown[2] = 0;
-    hero.grit = 100;
-    run(world, hold(), 1);
-    run(world, hold(Button.Skill3), 1);
-    expect(friend!.health).toBe(35);
   });
 
   it("does nothing at health 0, and leaves dead targets alone", () => {
@@ -180,10 +165,17 @@ describe("Warrior", () => {
     }
   });
 
-  it("charges Pep Talk its Grit and cooldown", () => {
-    const { world, hero } = setup();
+  it("heals nobody and charges Taunt its Grit and cooldown", () => {
+    const { world, hero, target } = setup();
+    target(150);
     hero.health = 50;
     run(world, hold(Button.Skill3), 1);
-    expect([hero.grit, hero.skillCooldown[2]]).toEqual([50, 720]);
+    expect([hero.grit, hero.skillCooldown[2], hero.health]).toEqual([70, 600, 50]);
+  });
+
+  it("keeps swinging while a Taunt waits for somebody to hear it", () => {
+    const { world, hero } = setup();
+    run(world, hold(Button.Attack | Button.Skill3), 1);
+    expect([hero.action, hero.attackCooldown]).toEqual([Action.Swing, 30]);
   });
 });

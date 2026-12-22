@@ -51,7 +51,7 @@ Route: beat every pack, then take the exit. A run ends at the exit, at a party w
 | practised | 7 | 8/8 | 89 s | 15 | 8 / 25 / 40 / 27 | 0 | 0 |
 | practised | 10 | 8/8 | 87 s | 23 | 7 / 24 / 47 / 22 | 0 | 0 |
 
-A hero has 100 health and gets none back between fights except by potion, Pep Talk, a revive or a new floor.
+A hero has 100 health and gets none back between fights except by potion, Pep Talk (since replaced by Taunt, which heals nobody), a revive or a new floor.
 
 ## Findings
 

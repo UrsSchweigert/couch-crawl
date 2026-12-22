@@ -2,7 +2,7 @@
  * Which effects are due, from what changed between two frames. Like soundEvents.ts it reads
  * only what a client knows in local and in online play. No DOM or Phaser imports.
  */
-import { Action, ENEMY_KINDS, EnemyState, EnemyType, SKILLS } from "@couch-crawl/sim";
+import { Action, ENEMY_KINDS, EnemyState, EnemyType } from "@couch-crawl/sim";
 
 export interface EffectHero {
   slot: number;
@@ -47,11 +47,10 @@ export type EffectKind =
   | "swing"
   | "sweep"
   | "backOff"
-  | "pepTalk"
+  | "taunt"
   | "dodge"
   | "dodgeTrail"
   | "potion"
-  | "pepHeal"
   | "hurt"
   | "downed"
   | "reviving"
@@ -83,24 +82,15 @@ export interface Effect {
 /** Milliseconds between two puffs of anything that goes on: trails, scraping, reviving. */
 export const TRAIL_MS = 50;
 const SLOW_MS = 130;
-/** A Pep Talk seen this long ago explains a heal; otherwise it was the potion. */
-export const PEP_MEMORY_MS = 500;
 /** Health that comes back by itself arrives in ones. */
 const REGEN_GAIN = 1;
 /** A shot gone with more fuse than this left only went out of view. */
 const BURST_FUSE = 10;
 
-interface Pep {
-  x: number;
-  y: number;
-  at: number;
-}
-
 export class EffectWatcher {
   private last: EffectFrame | undefined;
   /** By enemy id: the tick the running windup was first seen. */
   private windups = new Map<number, number>();
-  private peps: Pep[] = [];
   private trailAt = -Infinity;
   private slowAt = -Infinity;
 
@@ -119,7 +109,6 @@ export class EffectWatcher {
     };
     if (!before || before.floor !== frame.floor || before.ownSlot !== frame.ownSlot) {
       this.windups.clear();
-      this.peps = [];
       return [];
     }
     const effects: Effect[] = [];
@@ -127,7 +116,7 @@ export class EffectWatcher {
     if (trail) this.trailAt = now;
     const slow = now - this.slowAt >= SLOW_MS;
     if (slow) this.slowAt = now;
-    this.heroes(before, frame, now, trail, slow, effects);
+    this.heroes(before, frame, trail, slow, effects);
     this.enemies(before, frame, tick, trail, slow, effects);
     this.shots(before, frame, effects);
     return effects;
@@ -136,7 +125,6 @@ export class EffectWatcher {
   private heroes(
     before: EffectFrame,
     frame: EffectFrame,
-    now: number,
     trail: boolean,
     slow: boolean,
     effects: Effect[],
@@ -146,14 +134,6 @@ export class EffectWatcher {
       const { x, y, slot } = hero;
       effects.push({ kind, x, y, angle, slot, type: 0, own: slot === frame.ownSlot });
     };
-    this.peps = this.peps.filter((pep) => now - pep.at < PEP_MEMORY_MS);
-    // All Pep Talks first: the healed may come before the healer in the list.
-    for (const hero of frame.heroes) {
-      if (hero.action === Action.PepTalk && was.get(hero.slot)?.action !== Action.PepTalk) {
-        this.peps.push({ x: hero.x, y: hero.y, at: now });
-      }
-    }
-    const range = SKILLS[2].range;
     for (const hero of frame.heroes) {
       const old = was.get(hero.slot);
       if (!old) continue;
@@ -164,7 +144,7 @@ export class EffectWatcher {
         if (hero.action === Action.Swing) add("swing", hero, aim);
         else if (hero.action === Action.BigSweep) add("sweep", hero, aim);
         else if (hero.action === Action.BackOff) add("backOff", hero, aim);
-        else if (hero.action === Action.PepTalk) add("pepTalk", hero, aim);
+        else if (hero.action === Action.Taunt) add("taunt", hero, aim);
         else if (hero.action === Action.Dodge) add("dodge", hero, heading);
       }
       if (hero.action === Action.Dodge && trail && moved > 0.05) add("dodgeTrail", hero, heading);
@@ -173,10 +153,7 @@ export class EffectWatcher {
       else if (old.health === 0 && hero.health > 0) {
         if (!before.over) add("revived", hero, aim);
       } else if (hero.health < old.health) add("hurt", hero, aim);
-      else if (hero.health > old.health + REGEN_GAIN) {
-        const pep = this.peps.some((p) => Math.hypot(hero.x - p.x, hero.y - p.y) <= range + 16);
-        add(pep ? "pepHeal" : "potion", hero, aim);
-      }
+      else if (hero.health > old.health + REGEN_GAIN) add("potion", hero, aim);
       if (hero.health === 0 && hero.revive > 0 && slow) add("reviving", hero, aim);
     }
   }

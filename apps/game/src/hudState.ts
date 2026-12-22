@@ -14,11 +14,11 @@ export interface Slot {
 
 /** `ready`: ticks left for skills 1 to 3, the potion and the dodge. */
 export function hudSlots(grit: number, ready: readonly number[]): Slot[] {
-  const [sweep, backOff, pepTalk] = SKILLS;
+  const [sweep, backOff, taunt] = SKILLS;
   const slots = [
     { key: "1", name: "sweep", cooldown: sweep.cooldown, cost: sweep.cost },
     { key: "2", name: "back off", cooldown: backOff.cooldown, cost: backOff.cost },
-    { key: "3", name: "pep talk", cooldown: pepTalk.cooldown, cost: pepTalk.cost },
+    { key: "3", name: "taunt", cooldown: taunt.cooldown, cost: taunt.cost },
     { key: "Q", name: "potion", cooldown: POTION_COOLDOWN, cost: 0 },
     { key: "Shift", name: "dodge", cooldown: DODGE_COOLDOWN, cost: 0 },
   ];

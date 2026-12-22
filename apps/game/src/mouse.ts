@@ -43,7 +43,7 @@ const DOOR_MARGIN = 10;
 const ARRIVED = 5;
 /** A click is sent for this many ticks, so that one lost packet does not swallow it. */
 export const CAST_TICKS = 4;
-/** Keys 1 to 3 aim at the pointer if it moved within this many ticks, else by themselves. */
+/** Keys 1 and 2 aim at the pointer if it moved within this many ticks, else by themselves. */
 export const POINTER_FRESH_TICKS = 180;
 /** A walking hero who has not moved for this long has run into something. */
 const STUCK_TICKS = 30;
@@ -122,7 +122,8 @@ export class MouseControl {
   rightPress(at: Point): void {
     this.move(at);
     this.casting = CAST_TICKS;
-    this.castAim = EARLY_PRESS_TICKS;
+    // A Taunt goes all round: a swing under way keeps its aim.
+    this.castAim = this.skill === Button.Skill3 ? 0 : EARLY_PRESS_TICKS;
     this.castAt = at;
   }
 
@@ -199,10 +200,7 @@ export class MouseControl {
     if (this.castAim > 0) {
       this.castAim--;
       aimAt = this.castAt;
-    } else if (
-      this.fresh > 0 &&
-      keys.buttons & (Button.Attack | SKILLS[0] | SKILLS[1] | SKILLS[2])
-    ) {
+    } else if (this.fresh > 0 && keys.buttons & (Button.Attack | Button.Skill1 | Button.Skill2)) {
       aimAt = this.pointer;
     }
     if (aimAt) {

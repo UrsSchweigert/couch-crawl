@@ -57,8 +57,6 @@ export interface Hero {
   queuedTicks: number;
   actionTicks: number;
   action: ActionValue;
-  /** Until this is 0, Pep Talk does not heal this hero again. */
-  pepTicks: number;
   /** How far a downed hero is on the way back up. */
   reviveTicks: number;
   /** Nobody is at the controls: not counted when the party gathers on stairs. */
@@ -191,7 +189,6 @@ export function addHero(world: World, requestedSlot?: number): number {
     queuedTicks: 0,
     actionTicks: 0,
     action: Action.None,
-    pepTicks: 0,
     reviveTicks: 0,
     away: false,
     ready: false,
@@ -423,7 +420,6 @@ export function hashWorld(world: World): number {
     mix(hero.queuedTicks);
     mix(hero.actionTicks);
     mix(hero.action);
-    mix(hero.pepTicks);
     mix(hero.reviveTicks);
     mix(hero.away ? 1 : 0);
     mix(hero.ready ? 1 : 0);
@@ -442,6 +438,8 @@ export function hashWorld(world: World): number {
     mix(enemy.cooldown);
     mix(enemy.targetSlot);
     mix(enemy.hitMask);
+    mix(enemy.tauntTicks);
+    mix(enemy.taunter);
   }
   for (const shot of world.shots) {
     mix(shot.id);

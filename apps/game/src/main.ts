@@ -731,8 +731,7 @@ class GameScene extends Phaser.Scene {
     const skill = SKILLS.find((s) => s.action === hero.action);
     const shape = hero.action === Action.Swing ? SWING : skill;
     if (!shape) return;
-    const heals = hero.action === Action.PepTalk;
-    const color = heals ? 0x9bff3d : (PLAYER_COLORS[hero.slot] ?? 0xffffff);
+    const color = PLAYER_COLORS[hero.slot] ?? 0xffffff;
     const half = Math.acos(shape.cos);
     const aim = Math.atan2(hero.aimY, hero.aimX);
     const steps = 24;

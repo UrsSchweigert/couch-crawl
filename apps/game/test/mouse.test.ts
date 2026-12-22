@@ -111,6 +111,17 @@ describe("skills with the mouse", () => {
     expect(mouse.input(still, me, [], ARENA).aimX).toBeUndefined();
   });
 
+  it("shouts a Taunt on a right click without turning a swing away", () => {
+    const mouse = new MouseControl();
+    const enemy = { id: 1, x: 140, y: 100, radius: 12 };
+    mouse.input({ ...still, buttons: Button.Skill3 }, me, [enemy], ARENA);
+    mouse.leftPress(enemy, [enemy]);
+    mouse.rightPress({ x: 100, y: 200 });
+    const input = mouse.input(still, me, [enemy], ARENA);
+    expect(input.buttons).toBe(Button.Attack | Button.Skill3);
+    expect([input.aimX, input.aimY]).toEqual([40, 0]);
+  });
+
   it("aims a skill key at the pointer only while the mouse is in use", () => {
     const mouse = new MouseControl();
     const keys = { ...still, buttons: Button.Skill1 };

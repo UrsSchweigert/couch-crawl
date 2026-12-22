@@ -23,7 +23,8 @@
     "exit": { "use": "the exit opens", "maxSeconds": 0.8 },
     "cleared": { "use": "floor cleared", "maxSeconds": 1.2 },
     "over": { "use": "the party is down", "maxSeconds": 1.4 },
-    "roar": { "use": "a Boulderback charges", "maxSeconds": 0.8 }
+    "roar": { "use": "a Boulderback charges", "maxSeconds": 0.8 },
+    "taunt": { "use": "a Warrior taunts, own or near", "maxSeconds": 0.6 }
   },
   "clips": "apps/game/public/assets/sfx/README.md"
 }

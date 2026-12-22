@@ -22,6 +22,7 @@ export const SOUND_NAMES = [
   "cleared",
   "over",
   "roar",
+  "taunt",
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 
@@ -137,6 +138,16 @@ const RECIPES: Record<SoundName, { level: number; layers: Layer[] }> = {
     layers: [
       { wave: "square", from: 110, to: 65, seconds: 0.6, level: 0.5, decay: 2, attack: 0.08 },
       { wave: "noise", from: 700, to: 200, seconds: 0.6, level: 1, decay: 2, attack: 0.1 },
+    ],
+  },
+  // "Hey, you!": two barks, the second one longer and falling.
+  taunt: {
+    level: -17,
+    layers: [
+      { wave: "square", from: 170, to: 260, seconds: 0.13, level: 0.6, decay: 1.5, attack: 0.02 },
+      { wave: "noise", from: 1500, to: 900, seconds: 0.13, level: 0.6, decay: 2, attack: 0.02 },
+      { wave: "square", from: 300, to: 190, at: 0.17, seconds: 0.32, level: 0.7, decay: 2.5 },
+      { wave: "noise", from: 1800, to: 500, at: 0.17, seconds: 0.32, level: 0.6, decay: 3 },
     ],
   },
 };
