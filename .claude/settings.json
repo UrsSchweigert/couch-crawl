@@ -22,6 +22,12 @@
       "Bash(gh issue *)",
       "Bash(ls *)",
       "Bash(mkdir *)",
+      "Bash(scripts/ship.sh)",
+      "Bash(./scripts/ship.sh)",
+      "Bash(bash scripts/ship.sh)",
+      "Bash(blender *)",
+      "Bash(\"$BLENDER_PATH\" *)",
+      "Bash($BLENDER_PATH *)",
       "WebFetch",
       "WebSearch"
     ],
@@ -30,7 +36,10 @@
       "Read(./.env.local)",
       "Bash(git push*)",
       "Bash(git reset --hard*)",
-      "Bash(rm -rf /*)"
+      "Bash(rm -rf /*)",
+      "Edit(scripts/ship.sh)",
+      "Write(scripts/ship.sh)",
+      "Read(~/.config/couch-crawl/**)"
     ]
   }
 }

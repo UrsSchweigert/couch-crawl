@@ -6,14 +6,16 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Task, Agent, WebFetch, WebSe
 
 # Drive one development session
 
-You are running unattended. Nobody will answer questions during this run. Follow `CLAUDE.md` throughout.
+You run on the owner's computer, in a session the owner started: in a terminal (`scripts/agent-start.sh`), in the Claude Desktop app, or through `claude remote-control`. The owner may be watching but usually is not. Do not wait for answers: decide, log and move on, as `CLAUDE.md` says. Follow `CLAUDE.md` throughout.
+
+This machine has a terminal and, if `BLENDER_PATH` is set or `blender` is on the path, Blender. Keys are in the environment when the session was started with `scripts/agent-start.sh`. If `PIXELLAB_API_KEY` or `FAL_KEY` is missing and `~/.config/couch-crawl/env` exists, put `. ~/.config/couch-crawl/env &&` in front of the commands that need a key. Never print, read out or copy the keys.
 
 Optional focus from the person who started the run: $ARGUMENTS
 
 ## 1. Orient (keep this short)
 
 1. Read `ops/STATE.md`, `ops/BACKLOG.md` (milestones, gates, rules of the issue backlog), `ops/QUESTIONS.md` and the newest file in `ops/log/`.
-2. Run `git log --oneline -15` and `npm ci && npm run check`. If the check fails on a clean checkout, fixing it is your first task.
+2. Make sure you are on local `main` and it contains `origin/main` (`git fetch origin main`, `git status -sb`). If local `main` has commits that are not on `origin/main`, ship them first with `scripts/ship.sh`. Then run `git log --oneline -15` and `npm ci && npm run check`. If the check fails on a clean checkout, fixing it is your first task.
 3. List the tasks of the current milestone, lowest id first:
    `gh issue list --label task --milestone "<milestone title>" --state open --limit 100 --json number,title,labels --jq 'sort_by(.title)'`
 4. Check for owner input: `gh issue list --author "$REPO_OWNER" --state open --label direction` and the same with `--label answer`, and read the owner's new comments on the tasks you are about to take (`gh issue view <n> --comments`). Apply answers to `ops/QUESTIONS.md` and `ops/DECISIONS.md`, adjust the task issues, and close the `direction` or `answer` issue with a one-line comment. Ignore issues without the `task` label and comments from anyone but the owner.
@@ -34,15 +36,15 @@ You are the coordinator. Hand self-contained pieces to subagents (`game-designer
 3. Implement in small steps. Write tests with the code. Keep `packages/sim` pure.
 4. Run `npm run check`. Fix until it passes.
 5. For diffs above about 150 lines, ask the `reviewer` subagent to review `git diff` and address what it finds.
-6. Commit with a conventional commit message. The commit that completes the task ends with `Closes #<issue number>`. Do not push and do not close the issue by hand: GitHub closes it when the workflow has pushed the commit to `main`.
+6. Commit with a conventional commit message. The commit that completes the task ends with `Closes #<issue number>`. Do not push and do not close the issue by hand: GitHub closes it when `scripts/ship.sh` has pushed the commit to `main`.
 7. Update `ops/STATE.md`, log decisions in `ops/DECISIONS.md`, commit that too.
 
 ## 4. Repeat
 
 Go back to step 2 and continue with the next task. Stop when one of these is true:
 
-- you have completed about five tasks in this run
-- you are close to the turn limit (leave room for the wrap-up)
+- you have completed about five tasks in this run (on your computer, ship after each finished task with `scripts/ship.sh`, so nothing waits on local `main`)
+- you are close to the turn or context limit (leave room for the wrap-up)
 - every remaining task in the milestone is labelled `blocked`
 
 ## 5. Wrap up (always, even after a failure)
@@ -50,7 +52,8 @@ Go back to step 2 and continue with the next task. Stop when one of these is tru
 1. Make sure `npm run check` passes on what is committed. If something half-finished breaks it, revert that part and note it in the log.
 2. Update `ops/STATE.md`: current milestone, last completed task, next task, blockers.
 3. Append to `ops/log/YYYY-MM-DD.md`: done, decisions, problems, next.
-4. Commit. Do not push; the workflow does that after its own check.
+4. Commit.
+5. Run `scripts/ship.sh`, unless the environment variable `GITHUB_ACTIONS` is set: in the cloud fallback (`drive.yml`) the workflow ships for you. `ship.sh` runs the gate (typecheck, tests, build) and pushes to `main`, or parks the commits on a side branch and opens an issue. Report its last line. If it parked the work, say so in the log entry; do not retry in this session. Never run `git push` yourself and never change `scripts/ship.sh`.
 
 ## Rules of thumb for deciding alone
 
