@@ -25,9 +25,16 @@
       }
       form input,
       form button,
+      #key,
       #create {
         font: inherit;
         padding: 10px;
+      }
+      #key-field {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 8px;
       }
       .controls button {
         font: inherit;
@@ -70,6 +77,10 @@
       <button type="submit">Sign in</button>
       <p>Test sign-in: nothing is checked, and the address stays in this browser.</p>
     </form>
+    <label id="key-field" hidden>
+      Key for creating sessions
+      <input id="key" type="password" autocomplete="off" />
+    </label>
     <button id="create" type="button" hidden>Create session</button>
     <p id="problem" role="alert"></p>
     <div id="controls" class="controls"></div>

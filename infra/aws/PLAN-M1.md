@@ -1,6 +1,6 @@
 # Deployment plan for the M1 playtests (M1-18, issue #23)
 
-Status: **proposed, not approved.** Nothing here exists yet. `ops/SPEND.md` has AWS at 0 EUR.
+Status: **approved by the owner on 2026-12-22** ("plan it", "use the terminal to set it up"), with a cap of 10 EUR a month (`ops/SPEND.md`).
 
 Goal: players in different households open one link and play on a server in `eu-central-1`. At most one session a day is expected.
 
@@ -17,7 +17,7 @@ game.couchcrawl.derschweigert.de  EC2 crawl-game (t4g.small), HTTPS/WSS, stopped
 - **Encrypted all the way.** The server holds its own certificate (Caddy with Let's Encrypt) and players connect to it directly, without CloudFront in between.
 - **The owner's existing DNS zone**, no separate one. The project may change only the record `game.couchcrawl.derschweigert.de`, enforced by the IAM condition on record names and types. Test before first use that changing any other record is refused.
 
-The domain appears in this public repository and in every invite link.
+The domain appears in this public repository and in every invite link. Code on a subdomain can set cookies that the main website receives, so a broken-into game server could interfere with it.
 
 ## Cost, USD before tax
 
@@ -46,7 +46,7 @@ One-off: none. **Cap to set: 10 EUR a month, AWS budget alert at 5 EUR.**
 2. The certificate (in `us-east-1`) and the CloudFront distribution for `couchcrawl.derschweigert.de`, tagged `Project=crawl`.
 3. In the existing zone: the record for CloudFront and the certificate's validation record.
 4. The roles for the server (its one DNS record) and the start function (start that one server). The boundary `crawl-boundary` allows neither today, so `crawl_user.py` changes first.
-5. A GitHub deploy role with OIDC, shell access to the server through SSM, the budget alert.
+5. A GitHub deploy role for the workflow environment `aws`, and the budget alert. No shell access to the server: it writes its log to CloudWatch.
 
 Then as `crawl-agent`: bucket, security group, server, function, deploy workflow.
 

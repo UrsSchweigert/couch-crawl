@@ -1,0 +1,8 @@
+{
+	admin off
+}
+
+# Caddy gets and renews the certificate (Let's Encrypt) and passes WebSockets through.
+game.couchcrawl.derschweigert.de {
+	reverse_proxy 127.0.0.1:8787
+}

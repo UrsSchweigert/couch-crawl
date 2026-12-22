@@ -4,16 +4,13 @@
  */
 import { PLAYER_COLORS, webSocketTransport, type AdminCommand } from "@couch-crawl/protocol";
 import { AdminClient } from "./client";
+import { gameServer } from "./config";
 
-export const SERVER_PORT = 8787;
 const RECONNECT_MS = 2000;
 /** A forgotten first tap must not fire much later. */
 const CONFIRM_MS = 4000;
 /** After this many connections that never got an answer, the session is taken to be gone. */
 const MAX_UNANSWERED = 3;
-
-/** Where the server and the invite link's game page are, seen from this page. */
-export const serverHost = (): string => `${window.location.hostname}:${SERVER_PORT}`;
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -110,7 +107,7 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
   }
 
   function open(): void {
-    const socket = new WebSocket(`ws://${serverHost()}/s/${encodeURIComponent(code)}?role=admin`);
+    const socket = new WebSocket(`${gameServer().ws}/s/${encodeURIComponent(code)}?role=admin`);
     client = new AdminClient(webSocketTransport(socket, "admin"), key);
     client.onChange = () => {
       if (client.status === "ready") unanswered = 0;

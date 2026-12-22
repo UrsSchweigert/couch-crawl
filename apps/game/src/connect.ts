@@ -1,9 +1,8 @@
 /** Opens the online mode: joins the session in the page address, or creates one. */
+import { gameServer } from "@couch-crawl/admin/config";
 import { mountControls } from "@couch-crawl/admin/panel";
 import { webSocketTransport } from "@couch-crawl/protocol";
 import { ClientNet } from "./netcode";
-
-const SERVER_PORT = 8787;
 
 /** True with `?online` or `?code=` in the address; otherwise the app runs in local mode. */
 export function wantsOnline(): boolean {
@@ -32,9 +31,7 @@ export async function sessionFromAddress(): Promise<string> {
   const url = new URL(window.location.href);
   const existing = url.searchParams.get("code");
   if (existing !== null) return existing;
-  const response = await fetch(`http://${url.hostname}:${SERVER_PORT}/sessions`, {
-    method: "POST",
-  });
+  const response = await fetch(`${gameServer().http}/sessions`, { method: "POST" });
   if (!response.ok) throw new Error(`no session: ${response.status}`);
   const { code, adminKey } = (await response.json()) as { code: string; adminKey: string };
   // Whoever creates the session in the game leads it and gets the controls beside the game.
@@ -50,7 +47,6 @@ export async function sessionFromAddress(): Promise<string> {
 }
 
 export function connect(code: string): ClientNet {
-  const host = `${window.location.hostname}:${SERVER_PORT}`;
-  const socket = new WebSocket(`ws://${host}/s/${encodeURIComponent(code)}?role=client`);
+  const socket = new WebSocket(`${gameServer().ws}/s/${encodeURIComponent(code)}?role=client`);
   return new ClientNet(webSocketTransport(socket, "client"), () => performance.now());
 }

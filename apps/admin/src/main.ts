@@ -1,19 +1,19 @@
 /** The admin page: a placeholder sign-in, a new session, then its controls. */
-import { mountControls, serverHost } from "./panel";
+import { gameServer, isHosted, startUrl } from "./config";
+import { CreateError, createSession, type Owned } from "./create";
+import { mountControls } from "./panel";
 
 const EMAIL_KEY = "cc.lead.email";
 const SESSION_KEY = "cc.lead.session";
+const KEY_NAME = "cc.lead.createKey";
 const GAME_PORT = 5173;
-
-interface Owned {
-  code: string;
-  adminKey: string;
-}
 
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const signIn = byId<HTMLFormElement>("sign-in");
 const create = byId<HTMLButtonElement>("create");
 const controls = byId("controls");
+const keyField = byId("key-field");
+const keyInput = byId<HTMLInputElement>("key");
 const problem = byId("problem");
 
 function stored(): Owned | undefined {
@@ -26,6 +26,8 @@ function stored(): Owned | undefined {
 }
 
 function inviteLink(code: string): string {
+  // Built for the web: one site, the game at its root and this page under /admin/.
+  if (isHosted()) return new URL(`../?code=${code}`, window.location.href).href;
   return `${window.location.protocol}//${window.location.hostname}:${GAME_PORT}/?code=${code}`;
 }
 
@@ -34,6 +36,8 @@ function show(): void {
   const owned = stored();
   signIn.hidden = email !== null;
   create.hidden = email === null;
+  keyField.hidden = email === null || !isHosted();
+  keyInput.value = localStorage.getItem(KEY_NAME) ?? "";
   create.textContent = owned ? "New session" : "Create session";
   if (owned && email !== null) {
     mountControls(controls, owned.code, owned.adminKey, inviteLink(owned.code));
@@ -50,6 +54,12 @@ signIn.onsubmit = (event) => {
 let confirming: ReturnType<typeof setTimeout> | undefined;
 
 create.onclick = async () => {
+  const key = keyInput.value.trim();
+  if (isHosted() && !key) {
+    problem.textContent = "Enter the key for creating sessions.";
+    keyInput.focus();
+    return;
+  }
   // Replacing a session throws its admin key away, so that takes a second tap.
   if (stored() && confirming === undefined) {
     create.textContent = "Confirm: leave the current session";
@@ -59,15 +69,29 @@ create.onclick = async () => {
     }, 4000);
     return;
   }
+  clearTimeout(confirming);
   problem.textContent = "";
+  create.disabled = true;
   try {
-    const response = await fetch(`http://${serverHost()}/sessions`, { method: "POST" });
-    if (!response.ok) throw new Error(String(response.status));
-    localStorage.setItem(SESSION_KEY, JSON.stringify(await response.json()));
+    const owned = await createSession({
+      server: gameServer().http,
+      startUrl: startUrl(),
+      key: isHosted() ? key : undefined,
+      onStarting: () => {
+        create.textContent = "Starting the server…";
+        problem.textContent = "The server is starting. This takes 1 to 2 minutes.";
+      },
+    });
+    localStorage.setItem(SESSION_KEY, JSON.stringify(owned));
+    if (isHosted()) localStorage.setItem(KEY_NAME, key);
     // A reload drops the controls of the previous session with its connection.
     window.location.reload();
-  } catch {
-    problem.textContent = "No game server reachable.";
+  } catch (error) {
+    const wrongKey = error instanceof CreateError && error.reason === "wrong-key";
+    problem.textContent = wrongKey ? "That key is not right." : "No game server reachable.";
+    create.disabled = false;
+    confirming = undefined;
+    create.textContent = stored() ? "New session" : "Create session";
   }
 };
 

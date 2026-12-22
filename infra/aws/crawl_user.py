@@ -12,7 +12,7 @@ The limits:
 - it cannot create or tag CloudFront distributions or certificates (tagging would let it claim
   another project's); an admin creates them with the tag, then the agent can update them
 - EC2 only in a VPC and subnets tagged Project=crawl, which an admin creates
-- roles named `crawl-owner-*` are the owner's and out of its reach
+- roles named `crawl-owner-*` are the owner's and out of its reach; `crawl-pass-*` it can only hand on
 - roles it creates are capped by the permissions boundary `crawl-boundary`
 - it cannot change its own user or these policies
 - only eu-central-1, apart from the global services
@@ -173,6 +173,12 @@ def policies(account, distributions, pools):
         deny(["ecs:RunTask", "ecs:StartTask"], "*",
              {"ArnNotLike": {"ecs:cluster": arn("ecs", "cluster/crawl-*")}}),
         deny("iam:*", f"arn:aws:iam::{account}:role/crawl-owner-*"),
+        # `crawl-pass-*`: roles the owner wrote, which it may hand on and look at, nothing else.
+        {"Effect": "Deny", "NotAction": ["iam:PassRole", "iam:GetRole"],
+         "Resource": f"arn:aws:iam::{account}:role/crawl-pass-*"},
+        deny(["iam:CreateInstanceProfile", "iam:DeleteInstanceProfile", "iam:AddRoleToInstanceProfile",
+              "iam:RemoveRoleFromInstanceProfile", "iam:TagInstanceProfile", "iam:UntagInstanceProfile"],
+             f"arn:aws:iam::{account}:instance-profile/crawl-pass-*"),
         deny("ec2:DescribeInstanceAttribute"),
         deny(
             ["iam:CreatePolicyVersion", "iam:DeletePolicy*", "iam:SetDefaultPolicyVersion"],

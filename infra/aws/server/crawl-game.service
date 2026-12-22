@@ -1,0 +1,19 @@
+[Unit]
+Description=Couch Crawl game server
+StartLimitIntervalSec=0
+
+[Service]
+User=crawl
+Environment=HOST=127.0.0.1 GAME_PORT=8787 NODE_ENV=production
+EnvironmentFile=/etc/crawl/server.env
+ExecStart=/usr/bin/env node-22 /opt/crawl/current/server.mjs
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# A broken-into server gets no AWS credentials.
+IPAddressDeny=169.254.169.254/32
+StandardOutput=append:/var/log/crawl/game.log
+StandardError=append:/var/log/crawl/game.log

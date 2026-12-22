@@ -3,10 +3,12 @@
  * session at the simulation's tick rate.
  *
  *   POST /sessions            -> 201 {"code": "...", "adminKey": "..."}
+ *                                header X-Create-Key: a team session (403 if the key is wrong)
+ *   GET  /health              -> 200 {"idleSeconds": 0, "players": 0}
  *   WS   /s/<code>?role=client
  *   WS   /s/<code>?role=admin    then the admin key as the first message
  */
-import { randomBytes, randomInt } from "node:crypto";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import { TICK_RATE } from "@couch-crawl/sim";
 import { WebSocketServer } from "ws";
@@ -18,6 +20,8 @@ import { SessionSockets } from "./socketServer";
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const CODE_LENGTH = 8;
 const MAX_SESSIONS = 100;
+/** With a create key: how many sessions strangers without it can hold at once. */
+export const MAX_KEYLESS_SESSIONS = 3;
 /** Ten players, two sets of admin controls (phone and panel) and two spares for reconnects. */
 const MAX_PEERS = 14;
 const MAX_MESSAGE_BYTES = 4096;
@@ -33,6 +37,13 @@ export interface GameServerOptions {
   heartbeatMs?: number;
   /** The plan of the sessions created here; a trial until there are credits to check. */
   plan?: Plan;
+  /**
+   * With a create key, `plan` is ignored: a `POST /sessions` carrying the key gets a team
+   * session, one without it a trial.
+   */
+  createKey?: string;
+  /** Milliseconds, for the idle time in `/health`. */
+  now?: () => number;
 }
 
 export interface GameServer {
@@ -46,8 +57,20 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const sessions = new Map<string, Session>();
   const sockets = new Map<string, SessionSockets>();
   const emptySince = new Map<string, number>();
+  /** Sessions created without the create key, where there is one. */
+  const keyless = new Set<string>();
 
-  const createSession = (): { code: string; adminKey: string } => {
+  const now = options.now ?? (() => performance.now());
+  /** When a player was last connected, a team session was created, or the server started. */
+  let lastBusy = now();
+  /** Players who keep the server awake: a trial that never started does not. */
+  const playerCount = (): number =>
+    [...sessions.values()]
+      .filter((session) => session.plan !== "trial" || session.phase !== "lobby")
+      .reduce((sum, session) => sum + session.players.size, 0);
+  const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
+
+  const createSession = (plan: Plan): { code: string; adminKey: string } => {
     let code: string;
     do {
       code = Array.from(
@@ -61,7 +84,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     const adminKey = makeToken();
     const session = new Session(code, transport, randomInt(2 ** 32), makeToken, adminKey);
     session.spawnPacks = true;
-    session.plan = options.plan ?? "trial";
+    session.plan = plan;
     session.now = () => performance.now();
     sessions.set(code, session);
     emptySince.set(code, performance.now());
@@ -71,13 +94,47 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const http = createServer((request, response) => {
     // The game app is served from another origin. Nothing here uses cookies.
     response.setHeader("Access-Control-Allow-Origin", "*");
-    if (request.method === "POST" && request.url === "/sessions") {
-      if (sessions.size >= MAX_SESSIONS) {
+    const json = (status: number, body: unknown): void => {
+      response.writeHead(status, {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      });
+      response.end(JSON.stringify(body));
+    };
+    if (request.method === "OPTIONS") {
+      response
+        .writeHead(204, {
+          "Access-Control-Allow-Methods": "GET, POST",
+          "Access-Control-Allow-Headers": "X-Create-Key",
+          "Access-Control-Max-Age": "600",
+        })
+        .end();
+    } else if (request.method === "GET" && request.url === "/health") {
+      const players = playerCount();
+      const idle = players > 0 ? 0 : Math.max(0, now() - lastBusy);
+      json(200, { idleSeconds: Math.floor(idle / 1000), players });
+    } else if (request.method === "POST" && request.url === "/sessions") {
+      const given = request.headers["x-create-key"];
+      let plan = options.plan ?? "trial";
+      const isKeyless = Boolean(options.createKey) && given === undefined;
+      if (options.createKey) {
+        if (given === undefined) plan = "trial";
+        else if (timingSafeEqual(digest(String(given)), digest(options.createKey))) {
+          plan = "team";
+          // The team is on its way: the server must not stop before it arrives.
+          lastBusy = now();
+        } else {
+          response.writeHead(403).end();
+          return;
+        }
+      }
+      if (sessions.size >= MAX_SESSIONS || (isKeyless && keyless.size >= MAX_KEYLESS_SESSIONS)) {
         response.writeHead(503).end();
         return;
       }
-      response.writeHead(201, { "Content-Type": "application/json" });
-      response.end(JSON.stringify(createSession()));
+      const created = createSession(plan);
+      if (isKeyless) keyless.add(created.code);
+      json(201, created);
     } else {
       response.writeHead(404).end();
     }
@@ -110,6 +167,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     sockets.get(code)?.close();
     sockets.delete(code);
     sessions.delete(code);
+    keyless.delete(code);
     emptySince.delete(code);
   };
 
@@ -117,9 +175,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   let last = performance.now();
   let owed = 0;
   const loop = setInterval(() => {
-    const now = performance.now();
-    owed = Math.min(owed + now - last, tickMs * MAX_CATCH_UP_TICKS);
-    last = now;
+    const time = performance.now();
+    owed = Math.min(owed + time - last, tickMs * MAX_CATCH_UP_TICKS);
+    last = time;
+    if (playerCount() > 0) lastBusy = now();
     for (; owed >= tickMs; owed -= tickMs) {
       for (const [code, session] of sessions) {
         session.checkTime();
@@ -136,8 +195,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     for (const [code, transport] of sockets) {
       if (transport.peerCount > 0) continue;
       const since = emptySince.get(code);
-      if (since === undefined) emptySince.set(code, now);
-      else if (now - since >= emptySessionMs) closeSession(code);
+      if (since === undefined) emptySince.set(code, time);
+      else if (time - since >= emptySessionMs) closeSession(code);
     }
   }, 4);
   const pings = setInterval(() => {

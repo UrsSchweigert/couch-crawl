@@ -6,5 +6,7 @@ const server = await startGameServer({
   host: process.env.HOST ?? "127.0.0.1",
   // There is no payment yet: whoever runs the server says what its sessions may do.
   plan: process.env.SESSION_PLAN === "team" ? "team" : "trial",
+  // On a public server: the key decides instead of SESSION_PLAN.
+  createKey: process.env.CREATE_KEY || undefined,
 });
 console.log(`game server listening on port ${server.port}`);

@@ -7,6 +7,7 @@ export default defineConfig({
       "apps/*/test/**/*.test.ts",
       "services/*/test/**/*.test.ts",
       "tools/**/*.test.ts",
+      "infra/**/*.test.ts",
     ],
     environment: "node",
   },

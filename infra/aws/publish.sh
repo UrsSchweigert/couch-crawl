@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Builds the site (game at /, admin page under /admin/) and the server program, and uploads them.
+# Used by create.py and the "Deploy to AWS" workflow; it uses the AWS credentials of its
+# environment. The server takes the new program at its next start.
+#
+#   VITE_START_URL=<function URL> [DISTRIBUTION_ID=<id>] infra/aws/publish.sh
+#   infra/aws/publish.sh --build-only <empty dir>     builds, uploads nothing
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+SITE=couchcrawl.derschweigert.de
+WEB_BUCKET=crawl-web-couchcrawl
+DEPLOY_BUCKET=crawl-deploy-couchcrawl
+
+if [ "${1:-}" = --build-only ]; then
+  mkdir -p "$2"
+  out=$(cd "$2" && pwd)
+else
+  : "${VITE_START_URL:?the start function URL is not set}"
+  out=$(mktemp -d)
+  trap 'rm -rf "$out"' EXIT
+fi
+export VITE_SERVER_URL="${VITE_SERVER_URL:-https://game.$SITE}"
+
+npm run build -w @couch-crawl/game -- --outDir "$out/site" --emptyOutDir
+npm run build -w @couch-crawl/admin -- --outDir "$out/site/admin" --emptyOutDir
+
+# The server as one file: nothing to install on the machine. esbuild comes with vite and tsx.
+mkdir -p "$out/server"
+node_modules/.bin/esbuild services/game/src/main.ts --bundle --platform=node --format=esm \
+  --target=node22 --outfile="$out/server/server.mjs" \
+  --external:bufferutil --external:utf-8-validate \
+  "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
+cp infra/aws/server/{setup.sh,Caddyfile,crawl-game.service,caddy.service} "$out/server/"
+COPYFILE_DISABLE=1 tar -czf "$out/server.tar.gz" -C "$out/server" .
+
+[ "${1:-}" = --build-only ] && exit 0
+
+aws s3 cp "$out/server.tar.gz" "s3://$DEPLOY_BUCKET/server.tar.gz"
+aws s3 cp --recursive "$out/site" "s3://$WEB_BUCKET/" --cache-control "public, max-age=60"
+# S3 has no index pages below the root: an object named "admin/" answers /admin/.
+aws s3api put-object --bucket "$WEB_BUCKET" --key admin/ --body "$out/site/admin/index.html" \
+  --content-type "text/html; charset=utf-8" --cache-control "public, max-age=60" >/dev/null
+if [ -n "${DISTRIBUTION_ID:-}" ]; then
+  aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*" >/dev/null
+fi
+echo "published https://$SITE/"

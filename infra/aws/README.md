@@ -22,6 +22,33 @@ Run it again after another project in the account creates a CloudFront distribut
 
 Known limit: an ECS service or load balancer can be told to use another project's subnet or security group; IAM cannot fully prevent that.
 
+## Running it (PLAN-M1)
+
+| File | What it is |
+| --- | --- |
+| `setup_owner.py` | Once, from an admin session: network, buckets, certificate, CloudFront, DNS, roles |
+| `create.py` | As `crawl-agent`: security group, create key, log groups, start function, uploads, server |
+| `publish.sh` | Builds and uploads the site and the server program |
+| `start/index.mjs` | The start function |
+| `server/` | The server's first boot (`user-data.sh`) and its setup at every boot |
+| `.github/workflows/deploy-aws.yml` | `publish.sh`, started by hand, as `crawl-owner-deploy` |
+
+```
+python3 -I infra/aws/create.py --check               # look only
+python3 -I infra/aws/create.py --zone-id <zone id>   # the id is needed once: crawl-agent cannot read Route 53
+python3 -I infra/aws/create.py --replace             # after a change to server/user-data.sh
+```
+
+- The site is `https://couchcrawl.derschweigert.de/`, the controls `.../admin/` (with the slash).
+- The create key is in the SSM parameter `/crawl/create-key`. To change it, run `create.py` with `CREATE_KEY` set, then stop and start the server (or wait for it to stop).
+- The server stops after 30 idle minutes and in any case 6 hours after its start, and then points its name at `192.0.2.1`.
+- A new server program or setup is taken at the server's next start, not while it runs.
+- Logs are in CloudWatch, `/crawl/game` and `/crawl/start`, kept 14 days. There is no shell access.
+- At every boot the server tries two forbidden DNS changes and logs `dns guard: ... is refused`. A line with `DNS GUARD FAILED` means its permission is too wide. The batches cannot change anything either way.
+- `/admin/` is an S3 object with that name, because `crawl-agent` may not create a CloudFront function for index pages; `/admin` without the slash does not work.
+
+What `crawl-agent` cannot do, so it is not automated: anything in Route 53; the server's console output; SSM commands or sessions; CloudFront functions; reading or changing the `crawl-pass-*` role policies and the deploy role.
+
 ## Spend
 
-The cap is in `ops/SPEND.md`. Until the owner sets an AWS cap it is 0 EUR: nothing that costs money is created.
+The cap is in `ops/SPEND.md`: 10 EUR a month, budget alert at 5 EUR.
