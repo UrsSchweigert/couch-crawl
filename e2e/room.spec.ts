@@ -54,7 +54,7 @@ test("10 players and the lead play a session", async ({ browser }) => {
   await lead.locator("input[name=email]").fill("lead@example.test");
   await lead.locator("#sign-in button").click();
   await lead.getByRole("button", { name: "Create session" }).click();
-  const invite = await lead.locator("#controls input").inputValue();
+  const invite = await lead.locator("#controls input[readonly]").inputValue();
 
   // All at once: one after another, each waits for every page opened before it.
   const players = await Promise.all(

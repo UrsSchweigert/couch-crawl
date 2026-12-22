@@ -11,11 +11,14 @@
  *
  * `--levels`: how deep the floors lie; the bots start there with the strength they would have by then.
  *
+ * Floors 3, 6 and 9 end with their boss; what it throws counts as Puffcap, its rush as Boulderback.
+ *
  * The bots are a measuring stick, not people. What they can and cannot do is written in
  * docs/playtests/m1-balance.md. Variants change numbers in memory only, never in the game.
  */
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
+  CHARGE_STEP,
   CLASSES,
   Difficulty,
   ENEMY_KINDS,
@@ -31,6 +34,8 @@ import {
   TICK_RATE,
   addHero,
   catchUp,
+  chargeOf,
+  isBoss,
   createWorld,
   generateFloor,
   lineOfSight,
@@ -234,7 +239,8 @@ interface Bot {
   pressed: number;
 }
 
-const alive = (e: Enemy): boolean => e.health > 0 && e.state !== EnemyState.Dying;
+const alive = (e: Enemy): boolean =>
+  e.health > 0 && e.state !== EnemyState.Dying && e.state !== EnemyState.Asleep;
 
 /** Where to run to when standing in a warning this bot has noticed, if anywhere. */
 function escape(world: World, hero: Hero, bot: Bot, profile: Profile): Point | undefined {
@@ -252,7 +258,7 @@ function escape(world: World, hero: Hero, bot: Bot, profile: Profile): Point | u
     return { x: hero.x + (dx / length) * 60, y: hero.y + (dy / length) * 60 };
   };
   for (const shot of world.shots) {
-    if (distance(hero, shot) > SHOT_RADIUS + 4) continue;
+    if (distance(hero, shot) > (shot.radius ?? SHOT_RADIUS) + 4) continue;
     if (noticed(`shot ${shot.id}`)) return away(hero.x - shot.x, hero.y - shot.y);
   }
   for (const enemy of world.enemies) {
@@ -260,14 +266,17 @@ function escape(world: World, hero: Hero, bot: Bot, profile: Profile): Point | u
     const dx = hero.x - enemy.x;
     const dy = hero.y - enemy.y;
     // One key per attack: the tick it started on.
-    const start = world.tick - (ENEMY_KINDS[enemy.type as 1 | 2 | 3].cooldown - enemy.cooldown);
+    const cooldown = ENEMY_KINDS[enemy.type as 1 | 2 | 3]?.cooldown;
+    const start = cooldown ? world.tick - (cooldown - enemy.cooldown) : (world.boss?.step ?? 0);
     const key = `windup ${enemy.id} ${start}`;
     if (enemy.type === EnemyType.Mudling) {
       if (Math.hypot(dx, dy) <= 46 && noticed(key)) return away(dx, dy);
-    } else if (enemy.type === EnemyType.Boulderback) {
+    } else if (enemy.type === EnemyType.Boulderback || isBoss(enemy.type)) {
+      const lane = chargeOf(enemy.type);
+      const reach = lane.ticks * CHARGE_STEP + lane.side;
       const along = dx * enemy.facingX + dy * enemy.facingY;
       const side = dx * -enemy.facingY + dy * enemy.facingX;
-      if (along < -32 || along > 272 || Math.abs(side) > 36) continue;
+      if (along < -lane.side || along > reach || Math.abs(side) > lane.side + 4) continue;
       const sign = side >= 0 ? 1 : -1;
       if (noticed(key)) return away(-enemy.facingY * sign, enemy.facingX * sign);
     }
