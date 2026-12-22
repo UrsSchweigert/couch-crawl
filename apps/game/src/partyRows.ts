@@ -46,7 +46,12 @@ export function partyLines(
         away,
         down,
         share: hero ? Math.min(hero.health / Math.max(hero.most, 1), 1) : 0,
-        text: [away ? "away" : "", down ? "DOWN" : ""].filter(Boolean).join(", "),
+        text: [
+          away ? "away" : "",
+          down ? "DOWN" : hero && !away ? `${hero.health} / ${hero.most}` : "",
+        ]
+          .filter(Boolean)
+          .join(", "),
       };
     });
 }

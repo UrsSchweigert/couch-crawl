@@ -96,6 +96,7 @@ import type { Watch } from "./watch";
 import { Effects } from "./effects";
 import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
+import { spreadNames } from "./nameTags";
 import { gathering, stairsSign, stepHeight } from "./stairs";
 import { KeyTaps, isGameKey, sampleInput } from "./input";
 import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
@@ -188,7 +189,6 @@ class GameScene extends Phaser.Scene {
   private minimap!: Minimap;
   private enemies!: EnemyRenderer;
   private names: Phaser.GameObjects.Text[] = [];
-  private labels: Phaser.GameObjects.Text[] = [];
   private readonly place = new PlaceView();
   private hud!: Hud;
   private loot!: LootView;
@@ -311,20 +311,6 @@ class GameScene extends Phaser.Scene {
     }
     this.minimap = new Minimap(this, MINIMAP_X, MINIMAP_Y, HUD_DEPTH);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
-      const label = this.add
-        .text(0, 0, String(slot + 1), {
-          fontFamily: FONT,
-          fontStyle: "bold",
-          fontSize: "15px",
-          color: "#ffffff",
-          stroke: "#000000",
-          strokeThickness: 2,
-          backgroundColor: cssColor(colorOf(slot)),
-          padding: { x: 4, y: 1 },
-        })
-        .setOrigin(0.5)
-        .setVisible(false);
-      this.labels.push(label);
       // Online the roster replaces this with the name the player typed.
       const name = this.add
         .text(0, 0, `Player ${slot + 1}`, {
@@ -456,7 +442,6 @@ class GameScene extends Phaser.Scene {
       if (this.worn[slot] === color) return;
       this.worn[slot] = color;
       this.cloths[slot]?.setTint(color);
-      this.labels[slot]?.setBackgroundColor(cssColor(color));
     });
     const slot = this.ownSlot();
     const heroClass =
@@ -1079,7 +1064,6 @@ class GameScene extends Phaser.Scene {
       this.bodies[slot]?.setVisible(false);
       this.cloths[slot]?.setVisible(false);
       this.aims[slot]?.clear();
-      this.labels[slot]?.setVisible(false);
       this.names[slot]?.setVisible(false);
     }
     // Further down the screen is nearer to the viewer, so it is drawn later.
@@ -1163,7 +1147,10 @@ class GameScene extends Phaser.Scene {
     drawables.sort((a, b) => a.key - b.key);
     for (const [order, drawable] of drawables.entries())
       drawable.paint(drawable.key + order / 1000);
-    this.drawStairs(views, own);
+    this.spreadNameTags();
+    // In the fight with the King nobody is going anywhere: no sign over it.
+    const fighting = !!king && king.state !== EnemyState.Asleep;
+    this.drawStairs(views, own, fighting);
     this.drawDestination();
     this.banner.setText(
       announcement({
@@ -1372,7 +1359,25 @@ class GameScene extends Phaser.Scene {
   }
 
   /** At both stairs: the ring to gather in, in as many parts as heroes are needed, and a sign. */
-  private drawStairs(heroes: readonly HeroView[], own: HeroView | undefined): void {
+  /** Heroes standing together: their names go one above the other. */
+  private spreadNameTags(): void {
+    const shown = this.names.filter((name) => name.visible);
+    const heights = spreadNames(
+      shown.map((name) => ({
+        x: name.x,
+        y: name.y,
+        width: name.displayWidth,
+        height: name.displayHeight,
+      })),
+    );
+    for (const [i, name] of shown.entries()) name.y = heights[i]!;
+  }
+
+  private drawStairs(
+    heroes: readonly HeroView[],
+    own: HeroView | undefined,
+    fighting: boolean,
+  ): void {
     const room = this.room();
     const open = this.exitOpen() || this.cleared();
     this.scenery.openStairs(open);
@@ -1386,7 +1391,7 @@ class GameScene extends Phaser.Scene {
       const at = way === "up" ? room.up : room.exit;
       const sign = this.signs[way];
       const near = at && own && Math.hypot(own.x - at.x, own.y - at.y) < SIGN_RANGE;
-      sign.setVisible(!!near);
+      sign.setVisible(!!near && !fighting);
       if (!at) continue;
       const usable = way === "up" || open;
       const party = gathering(at, present);
@@ -1450,23 +1455,19 @@ class GameScene extends Phaser.Scene {
     // A Cleric always sees how everybody is.
     if (hero.health < most || this.ownClass() === HeroClass.Cleric) {
       // Above the name, and only when there is something to worry about.
-      const top = feet.y - 152;
+      const top = feet.y - 139;
       g.fillStyle(0x000000, 0.75);
       g.fillRect(feet.x - 25, top - 1, 50, 8);
       g.fillStyle(hero.health > most / 3 ? 0x7ddc5a : 0xd8602f, 1);
       g.fillRect(feet.x - 24, top, (48 * hero.health) / most, 6);
     }
-    this.labels[hero.slot]
-      ?.setPosition(feet.x, feet.y - 110)
-      .setDepth(depth + 0.5)
-      .setVisible(true);
     const entry = this.net?.roster.find((p) => p.slot === hero.slot);
     const name = this.nameOf(hero.slot);
     // Where classes are chosen everybody sees what the party still lacks.
     const role = this.room().level === 0 ? `, ${LOOKS[hero.heroClass].name}` : "";
     this.names[hero.slot]?.setText(`${name}${role}${entry?.away ? " (away)" : ""}`);
     this.names[hero.slot]
-      ?.setPosition(feet.x, feet.y - 121)
+      ?.setPosition(feet.x, feet.y - 108)
       .setDepth(depth + 0.5)
       .setVisible(true);
   }

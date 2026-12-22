@@ -30,6 +30,7 @@ import { ATLAS, FIEND_GLOW, fit, pageWith } from "./art";
 import { FIGURE_PAGES } from "./pages";
 import type { Scenery } from "./scenery";
 import { toScreen } from "./view";
+import { FLASH_TINT, flashAfterHit } from "./hitFlash";
 
 /** An enemy as the renderer needs it, from the local world or from the server. */
 export interface EnemyView {
@@ -55,7 +56,6 @@ export interface ShotView {
 
 /** Red, and no player's colour, so a warning is never mistaken for somebody's attack. */
 const WARNING = 0xff1f4b;
-const FLASH_MS = 100;
 const BURST_MS = 200;
 /** A shove (Back Off) moves an enemy at once; the figure slides there over this long. */
 const SLIDE_MS = 320;
@@ -191,7 +191,8 @@ export class EnemyRenderer {
         slide: undefined,
       };
       this.seen.set(enemy.id, memory);
-      if (enemy.health < memory.health) memory.flashUntil = now + FLASH_MS;
+      if (enemy.health < memory.health)
+        memory.flashUntil = flashAfterHit(memory.flashUntil, now, isBoss(enemy.type));
       memory.health = enemy.health;
       const jump = Math.hypot(enemy.x - memory.x, enemy.y - memory.y);
       if (enemy.state !== EnemyState.Charge && jump > SHOVE_FROM && jump < SHOVE_TO) {
@@ -334,10 +335,9 @@ export class EnemyRenderer {
       .setDepth(depth)
       // Without WebGL there is no tint: a hit blinks instead.
       .setAlpha(faded ? 0.45 : gone ? 0.5 : flash && !this.scenery.possible ? 0.5 : 1)
-      // A flash stays white in the dark.
-      .setLighting(this.scenery.lit && !flash)
-      .setTint(0xffffff)
-      .setTintMode(flash ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY)
+      .setLighting(this.scenery.lit)
+      .setTint(flash ? FLASH_TINT : 0xffffff)
+      .setTintMode(flash ? Phaser.TintModes.SCREEN : Phaser.TintModes.MULTIPLY)
       .setVisible(true);
     if (
       (enemy.elite || (!boss && voiceOf(enemy.type) === EnemyType.Boulderback)) &&
