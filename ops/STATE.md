@@ -3,8 +3,8 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** M1-02 game server (#6)
-- **Next task:** M1-03 snapshot message (#7)
+- **Last completed task:** M1-03 snapshot message (#7)
+- **Next task:** M1-04 client prediction and interpolation (#8)
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
 - **Blockers:** none for M1 until the AWS account (M1-18 and the human gate). No `~/.config/couch-crawl/env` yet, so art tasks use placeholders
 
@@ -25,4 +25,4 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 
 ## What does not exist yet
 
-Snapshots, client prediction, admin page, voice chat, accounts, payment, combat, enemies, rooms, art, sound, anything on AWS, anything native.
+Client prediction, admin page, voice chat, accounts, payment, combat, enemies, rooms, art, sound, anything on AWS, anything native.

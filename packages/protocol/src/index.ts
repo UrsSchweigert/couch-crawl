@@ -3,11 +3,14 @@
  * Keep this package free of DOM, Node and Phaser imports.
  */
 
+import { PROTOCOL_VERSION } from "./version";
+
 export * from "./messages";
+export * from "./snapshot";
 export * from "./transport";
 export * from "./websocket";
 
-export const PROTOCOL_VERSION = 2;
+export { PROTOCOL_VERSION };
 export const MAX_PLAYERS = 10;
 export const INPUT_PACKET_BYTES = 18;
 

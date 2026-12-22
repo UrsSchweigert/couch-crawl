@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { Button, MAX_PLAYERS, MemoryNetwork, encodeInput } from "@couch-crawl/protocol";
+import {
+  Button,
+  EntityKind,
+  MAX_PLAYERS,
+  MAX_SNAPSHOT_BYTES,
+  MemoryNetwork,
+  decodeSnapshot,
+  encodeInput,
+} from "@couch-crawl/protocol";
 import { MAX_QUEUED_INPUTS, STALE_INPUT_TICKS, Session } from "../src/session";
 
 function setup() {
@@ -88,5 +96,73 @@ describe("session input", () => {
     network.advance(1);
     expect(session.players.size).toBe(MAX_PLAYERS);
     expect(extra.filter((peer) => !peer.connected)).toHaveLength(1);
+  });
+});
+
+describe("session snapshots", () => {
+  it("sends 20 per second with the ack and only the enemies near the player", () => {
+    const { network, session, client, player, send } = setup();
+    const received: Uint8Array[] = [];
+    client.onUnreliable((data) => received.push(data));
+    const own = session.world.heroes[player.slot]!;
+    session.world.enemies.push(
+      { id: 1, x: own.x + 50, y: own.y },
+      { id: 2, x: own.x + 5000, y: own.y },
+    );
+    send(9, 0);
+    for (let t = 0; t < 60; t++) session.tick();
+    network.advance(1);
+    expect(received).toHaveLength(20);
+    const last = decodeSnapshot(received.at(-1)!)!;
+    expect(last.tick).toBe(60);
+    expect(decodeSnapshot(received[0]!)!.ackSeq).toBe(9);
+    // The ack stays after the hero has stopped for lack of input.
+    expect(last.ackSeq).toBe(9);
+    expect(last.entities.map((e) => [e.kind, e.id])).toEqual([
+      [EntityKind.Hero, player.slot],
+      [EntityKind.Enemy, 1],
+    ]);
+  });
+
+  it("stays within the size limit with 10 players and 100 enemies", () => {
+    const network = new MemoryNetwork();
+    const session = new Session("TEST", network.server, 1);
+    const sizes: number[] = [];
+    for (let i = 0; i < MAX_PLAYERS; i++) {
+      network.connect("client").onUnreliable((data) => sizes.push(data.byteLength));
+    }
+    network.advance(1);
+    const hero = session.world.heroes[0]!;
+    for (let i = 0; i < 100; i++) session.world.enemies.push({ id: i, x: hero.x + i, y: hero.y });
+    for (let t = 0; t < 3; t++) session.tick();
+    network.advance(1);
+    expect(sizes).toHaveLength(MAX_PLAYERS);
+    // 12 header bytes and 110 entities of 10 bytes: nothing was left out.
+    expect(sizes).toEqual(Array(MAX_PLAYERS).fill(1112));
+    expect(MAX_SNAPSHOT_BYTES).toBeGreaterThanOrEqual(1112);
+  });
+
+  it("gives far apart players their own enemies and keeps the nearest when full", () => {
+    const network = new MemoryNetwork();
+    const session = new Session("TEST", network.server, 1);
+    const inboxes = [0, 1].map(() => {
+      const inbox: Uint8Array[] = [];
+      network.connect("client").onUnreliable((data) => inbox.push(data));
+      return inbox;
+    });
+    network.advance(1);
+    const [a, b] = [session.world.heroes[0]!, session.world.heroes[1]!];
+    b.x = a.x + 3000;
+    for (let i = 0; i < 200; i++) session.world.enemies.push({ id: i, x: a.x + 200 - i, y: a.y });
+    session.world.enemies.push({ id: 999, x: b.x, y: b.y });
+    for (let t = 0; t < 3; t++) session.tick();
+    network.advance(1);
+    const [seenByA, seenByB] = inboxes.map((inbox) => decodeSnapshot(inbox[0]!)!.entities);
+    const enemyIds = (list: typeof seenByA): number[] =>
+      list!.filter((e) => e.kind === EntityKind.Enemy).map((e) => e.id);
+    expect(seenByA!.filter((e) => e.kind === EntityKind.Hero)).toHaveLength(2);
+    expect(enemyIds(seenByA)).toContain(199);
+    expect(enemyIds(seenByA)).not.toContain(0);
+    expect(enemyIds(seenByB)).toEqual([999]);
   });
 });

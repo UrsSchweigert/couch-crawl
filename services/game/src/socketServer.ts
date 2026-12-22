@@ -2,8 +2,8 @@
 import type { Role, Transport } from "@couch-crawl/protocol";
 import type { RawData, WebSocket } from "ws";
 
-/** A peer that reads this slowly gets no more datagrams until it has caught up. */
-const MAX_BUFFERED_BYTES = 64 * 1024;
+/** A peer with this much unsent gets no datagrams: about three snapshots, so none go stale. */
+const MAX_BUFFERED_BYTES = 4 * 1024;
 
 export class SessionSockets implements Transport {
   readonly id = 0;

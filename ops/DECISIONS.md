@@ -4,6 +4,7 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-22 | Snapshot: 12-byte header, 10 bytes per entity, at most 1,200 bytes (118 entities); all heroes, other entities within 640 units, nearest first. Projectiles will need room (ordering or delta compression) | Minimap needs every hero; one network packet | Low |
 | 2026-12-22 | Game server: `ws`, run with `tsx` (no build step), `concurrently` for `npm run dev`; 8-character codes; sessions dropped after 10 minutes empty; 5 s heartbeat; listens on 127.0.0.1 unless `HOST` is set | Fewest moving parts; safe default on the owner's computer | Low |
 | 2026-12-22 | The server applies one queued input per tick (target 2, max 6) instead of only the newest | Lets the client replay unacknowledged inputs exactly | Low |
 | 2026-12-22 | Protocol 2: input packet is 18 bytes; the reserved byte became flags (bit 0: aim set) and a u16 aim angle was appended. Without aim the simulation applies aim assist | Aim needs only a direction | Low |

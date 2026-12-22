@@ -1,0 +1,106 @@
+/**
+ * The binary world snapshot the server sends each player, 20 times per second.
+ *
+ * Header (little endian, 12 bytes):
+ *   0  u8   protocol version
+ *   1  u8   flags (bit 0: ack is set)
+ *   2  u32  server tick
+ *   6  u32  seq of the last input of this player the server applied
+ *   10 u16  entity count
+ * Entity (10 bytes):
+ *   0 u8 kind   1 u16 id   3 u16 x   5 u16 y   7 u8 facing   8 u8 aim   9 u8 health
+ * Positions are in eighths of a world unit, angles in 1/256 of a turn.
+ */
+import { PROTOCOL_VERSION } from "./version";
+
+export const SNAPSHOT_HEADER_BYTES = 12;
+export const SNAPSHOT_ENTITY_BYTES = 10;
+/** A snapshot stays below one network packet. */
+export const MAX_SNAPSHOT_BYTES = 1200;
+export const MAX_SNAPSHOT_ENTITIES = Math.floor(
+  (MAX_SNAPSHOT_BYTES - SNAPSHOT_HEADER_BYTES) / SNAPSHOT_ENTITY_BYTES,
+);
+/** Largest coordinate that fits, in world units. */
+export const MAX_SNAPSHOT_COORDINATE = 0xffff / 8;
+
+export const EntityKind = { Hero: 0, Enemy: 1, Projectile: 2 } as const;
+export type EntityKindValue = (typeof EntityKind)[keyof typeof EntityKind];
+
+export interface SnapshotEntity {
+  kind: EntityKindValue;
+  /** For heroes the slot. */
+  id: number;
+  x: number;
+  y: number;
+  /** Radians. */
+  facing: number;
+  aim: number;
+  health: number;
+}
+
+export interface Snapshot {
+  tick: number;
+  /** Undefined until the server has applied an input of this player. */
+  ackSeq: number | undefined;
+  entities: SnapshotEntity[];
+}
+
+const FLAG_ACK = 1 << 0;
+const TURN = Math.PI * 2;
+
+const fixed = (v: number): number =>
+  Math.round(Math.min(Math.max(v, 0), MAX_SNAPSHOT_COORDINATE) * 8);
+const angle = (radians: number): number => Math.round((radians / TURN) * 256) & 0xff;
+
+/** Entities past the size limit are left out, so list the important ones first. */
+export function encodeSnapshot(snapshot: Snapshot): Uint8Array {
+  const count = Math.min(snapshot.entities.length, MAX_SNAPSHOT_ENTITIES);
+  const bytes = new Uint8Array(SNAPSHOT_HEADER_BYTES + count * SNAPSHOT_ENTITY_BYTES);
+  const view = new DataView(bytes.buffer);
+  view.setUint8(0, PROTOCOL_VERSION);
+  view.setUint8(1, snapshot.ackSeq === undefined ? 0 : FLAG_ACK);
+  view.setUint32(2, snapshot.tick >>> 0, true);
+  view.setUint32(6, (snapshot.ackSeq ?? 0) >>> 0, true);
+  view.setUint16(10, count, true);
+  for (let i = 0; i < count; i++) {
+    const e = snapshot.entities[i]!;
+    const at = SNAPSHOT_HEADER_BYTES + i * SNAPSHOT_ENTITY_BYTES;
+    view.setUint8(at, e.kind);
+    view.setUint16(at + 1, e.id, true);
+    view.setUint16(at + 3, fixed(e.x), true);
+    view.setUint16(at + 5, fixed(e.y), true);
+    view.setUint8(at + 7, angle(e.facing));
+    view.setUint8(at + 8, angle(e.aim));
+    view.setUint8(at + 9, Math.min(Math.max(Math.ceil(e.health), 0), 0xff));
+  }
+  return bytes;
+}
+
+/** Returns undefined for anything that is not a whole snapshot of this protocol version. */
+export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
+  if (bytes.byteLength < SNAPSHOT_HEADER_BYTES) return undefined;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (view.getUint8(0) !== PROTOCOL_VERSION) return undefined;
+  const count = view.getUint16(10, true);
+  if (bytes.byteLength !== SNAPSHOT_HEADER_BYTES + count * SNAPSHOT_ENTITY_BYTES) return undefined;
+  const entities: SnapshotEntity[] = [];
+  for (let i = 0; i < count; i++) {
+    const at = SNAPSHOT_HEADER_BYTES + i * SNAPSHOT_ENTITY_BYTES;
+    const kind = view.getUint8(at);
+    if (kind > EntityKind.Projectile) return undefined;
+    entities.push({
+      kind: kind as EntityKindValue,
+      id: view.getUint16(at + 1, true),
+      x: view.getUint16(at + 3, true) / 8,
+      y: view.getUint16(at + 5, true) / 8,
+      facing: (view.getUint8(at + 7) / 256) * TURN,
+      aim: (view.getUint8(at + 8) / 256) * TURN,
+      health: view.getUint8(at + 9),
+    });
+  }
+  return {
+    tick: view.getUint32(2, true),
+    ackSeq: view.getUint8(1) & FLAG_ACK ? view.getUint32(6, true) : undefined,
+    entities,
+  };
+}

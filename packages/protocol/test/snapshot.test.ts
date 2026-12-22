@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import {
+  EntityKind,
+  MAX_SNAPSHOT_BYTES,
+  MAX_SNAPSHOT_ENTITIES,
+  decodeSnapshot,
+  encodeSnapshot,
+  type SnapshotEntity,
+} from "../src/index";
+
+const entity = (id: number): SnapshotEntity => ({
+  kind: EntityKind.Enemy,
+  id,
+  x: 123.375,
+  y: 456.5,
+  facing: Math.PI / 2,
+  aim: -Math.PI / 2,
+  health: 87,
+});
+
+describe("snapshot", () => {
+  it("round-trips tick, ack and entities, also from the middle of a buffer", () => {
+    const bytes = encodeSnapshot({ tick: 1234, ackSeq: 0, entities: [entity(7)] });
+    const padded = new Uint8Array(bytes.length + 5);
+    padded.set(bytes, 5);
+    const snapshot = decodeSnapshot(padded.subarray(5))!;
+    expect(snapshot.tick).toBe(1234);
+    expect(snapshot.ackSeq).toBe(0);
+    const e = snapshot.entities[0]!;
+    expect([e.kind, e.id, e.x, e.y, e.health]).toEqual([EntityKind.Enemy, 7, 123.375, 456.5, 87]);
+    expect(e.facing).toBeCloseTo(Math.PI / 2, 2);
+    expect(e.aim).toBeCloseTo(Math.PI * 1.5, 2);
+    expect(
+      decodeSnapshot(encodeSnapshot({ tick: 1, ackSeq: undefined, entities: [] }))!.ackSeq,
+    ).toBeUndefined();
+  });
+
+  it("fits 10 heroes and 100 enemies and never exceeds the limit", () => {
+    const size = (n: number): number =>
+      encodeSnapshot({
+        tick: 1,
+        ackSeq: 1,
+        entities: Array.from({ length: n }, (_, i) => entity(i)),
+      }).byteLength;
+    expect(MAX_SNAPSHOT_ENTITIES).toBeGreaterThanOrEqual(110);
+    expect(size(110)).toBeLessThanOrEqual(MAX_SNAPSHOT_BYTES);
+    expect(size(1000)).toBeLessThanOrEqual(MAX_SNAPSHOT_BYTES);
+  });
+
+  it("rejects truncated, foreign and unknown data", () => {
+    const good = encodeSnapshot({ tick: 1, ackSeq: 1, entities: [entity(1)] });
+    expect(decodeSnapshot(good.subarray(0, 4))).toBeUndefined();
+    expect(decodeSnapshot(good.subarray(0, good.length - 1))).toBeUndefined();
+    const version = good.slice();
+    version[0] = 99;
+    expect(decodeSnapshot(version)).toBeUndefined();
+    const kind = good.slice();
+    kind[12] = 9;
+    expect(decodeSnapshot(kind)).toBeUndefined();
+  });
+});

@@ -3,10 +3,13 @@
  * `Transport` interface, so it runs over WebSockets and over the in-memory network.
  */
 import {
+  EntityKind,
   decodeInput,
   encodeMessage,
+  encodeSnapshot,
   isNewerSeq,
   type InputPacket,
+  type SnapshotEntity,
   type Transport,
 } from "@couch-crawl/protocol";
 import {
@@ -24,6 +27,10 @@ export const MAX_QUEUED_INPUTS = 6;
 export const TARGET_QUEUED_INPUTS = 2;
 /** Without a new input for this many ticks the hero stands still (frozen or hidden tab). */
 export const STALE_INPUT_TICKS = 30;
+/** 20 snapshots per second. */
+export const TICKS_PER_SNAPSHOT = 3;
+/** Enemies further than this from a player's hero are not sent to that player. */
+export const VIEW_RADIUS = 640;
 
 export interface Player {
   peer: number;
@@ -33,6 +40,7 @@ export interface Player {
   current: InputPacket | undefined;
   lastReceivedSeq: number | undefined;
   ticksWithoutInput: number;
+  appliedSeq: number | undefined;
 }
 
 /** The next input to apply. A skipped one passes its buttons on, so no key press is lost. */
@@ -77,6 +85,7 @@ export class Session {
       current: undefined,
       lastReceivedSeq: undefined,
       ticksWithoutInput: 0,
+      appliedSeq: undefined,
     });
     this.transport.sendReliable(encodeMessage({ type: "welcome", code: this.code, slot }), peer);
   }
@@ -109,8 +118,51 @@ export class Session {
       player.ticksWithoutInput = next ? 0 : player.ticksWithoutInput + 1;
       if (player.ticksWithoutInput >= STALE_INPUT_TICKS) player.current = undefined;
       else player.current = next ?? player.current;
+      if (next) player.appliedSeq = next.seq;
       if (player.current) inputs.set(player.slot, player.current);
     }
     step(this.world, inputs);
+    if (this.world.tick % TICKS_PER_SNAPSHOT === 0) this.sendSnapshots();
+  }
+
+  private sendSnapshots(): void {
+    // Every hero goes to everyone: the minimap shows the whole party.
+    const heroes: SnapshotEntity[] = [];
+    for (const hero of this.world.heroes) {
+      if (!hero) continue;
+      heroes.push({
+        kind: EntityKind.Hero,
+        id: hero.slot,
+        x: hero.x,
+        y: hero.y,
+        facing: Math.atan2(hero.facingY, hero.facingX),
+        aim: Math.atan2(hero.aimY, hero.aimX),
+        health: hero.health,
+      });
+    }
+    for (const player of this.players.values()) {
+      const own = this.world.heroes[player.slot]!;
+      const near = this.world.enemies
+        .map((enemy) => ({ enemy, distance: Math.hypot(enemy.x - own.x, enemy.y - own.y) }))
+        .filter(({ distance }) => distance <= VIEW_RADIUS)
+        // Nearest first: if the snapshot is full, the furthest are left out.
+        .sort((a, b) => a.distance - b.distance)
+        .map(({ enemy }): SnapshotEntity => ({
+          kind: EntityKind.Enemy,
+          id: enemy.id,
+          x: enemy.x,
+          y: enemy.y,
+          facing: 0,
+          aim: 0,
+          // Enemies get health with M1-09.
+          health: 100,
+        }));
+      const snapshot = encodeSnapshot({
+        tick: this.world.tick,
+        ackSeq: player.appliedSeq,
+        entities: [...heroes, ...near],
+      });
+      this.transport.sendUnreliable(snapshot, player.peer);
+    }
   }
 }
