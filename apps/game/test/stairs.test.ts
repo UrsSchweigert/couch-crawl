@@ -1,4 +1,4 @@
-import { STAIR_RADIUS, generateFloor } from "@couch-crawl/sim";
+import { STAIR_GATHER, generateFloor } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import { gathering, stairsSign, stepHeight } from "../src/stairs";
 
@@ -27,18 +27,22 @@ describe("the stairs", () => {
     }
   });
 
-  it("count who has clicked: more than half of those standing", () => {
+  it("count who is near and who has clicked", () => {
     const at = { x: exit.x, y: exit.y, health: 100, ready: true };
     const idle = { ...at, ready: false };
-    const gone = { ...at, x: exit.x + STAIR_RADIUS + 1 };
-    expect(gathering(exit, [at, idle, gone, { ...at, health: 0 }])).toEqual({ here: 1, needed: 2 });
-    expect(gathering(exit, [at, at, idle, idle])).toEqual({ here: 2, needed: 3 });
+    const far = { ...idle, x: exit.x + STAIR_GATHER + 1 };
+    expect(gathering(exit, [at, idle, far, { ...far, health: 0 }])).toEqual({
+      near: 2,
+      party: 3,
+      here: 1,
+      needed: 2,
+    });
   });
 
   it("say what to do", () => {
-    const party = { here: 1, needed: 3 };
+    const party = { near: 2, party: 4, here: 1, needed: 3 };
     expect(stairsSign("down", false, party, false)).toContain("barred");
-    expect(stairsSign("up", true, party, false)).toContain("click");
-    expect(stairsSign("up", true, party, true)).toContain("you are in, waiting (1 of 3)");
+    expect(stairsSign("up", true, party, false)).toContain("everyone close: 2 of 4");
+    expect(stairsSign("up", true, { ...party, near: 4 }, true)).toContain("everyone is here");
   });
 });

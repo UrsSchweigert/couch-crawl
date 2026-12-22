@@ -3,7 +3,7 @@
  * much of the party has gathered, and what the sign says. The simulation decides who leaves
  * (stepExit in packages/sim/src/world.ts). No Phaser.
  */
-import { STAIR_RADIUS, type Point, type Room } from "@couch-crawl/sim";
+import { STAIR_GATHER, type Point, type Room } from "@couch-crawl/sim";
 
 /** World units per unit of tools/blender/stairs.py, whose sizes the numbers below repeat. */
 const UNIT = 40;
@@ -47,32 +47,38 @@ export function stepHeight(room: Room, open: boolean, { x, y }: Point): number {
 }
 
 export interface Gathering {
+  /** Standing heroes near the stairs, and how many there are: all have to be near. */
+  near: number;
+  party: number;
+  /** How many have used the stairs, and how many have to: more than half. */
   here: number;
-  /** How many have to stand here for the party to leave. */
   needed: number;
 }
 
-/** Who has clicked the stairs, and how many it takes: more than half of those standing. */
 export function gathering(
   at: Point,
   heroes: readonly (Point & { health: number; ready?: boolean })[],
 ): Gathering {
   const standing = heroes.filter((h) => h.health > 0);
-  const here = standing.filter(
-    (h) => h.ready && Math.hypot(h.x - at.x, h.y - at.y) <= STAIR_RADIUS,
-  ).length;
-  return { here, needed: Math.floor(standing.length / 2) + 1 };
+  const near = standing.filter((h) => Math.hypot(h.x - at.x, h.y - at.y) <= STAIR_GATHER).length;
+  return {
+    near,
+    party: standing.length,
+    here: standing.filter((h) => h.ready).length,
+    needed: Math.floor(standing.length / 2) + 1,
+  };
 }
 
 /** The sign at the stairs. */
 export function stairsSign(
   way: "up" | "down",
   open: boolean,
-  { here, needed }: Gathering,
+  { near, party, here, needed }: Gathering,
   joined: boolean,
 ): string {
   if (!open) return "Stairs down: barred while packs guard them";
+  const wait = near < party ? `everyone close: ${near} of ${party}` : "everyone is here";
   const count = `${Math.min(here, needed)} of ${needed}`;
-  if (joined) return `Stairs ${way}: you are in, waiting (${count})`;
-  return `Stairs ${way}: click them or press E to go (${count})`;
+  if (joined) return `Stairs ${way}: you are in (${count}), ${wait}`;
+  return `Stairs ${way}: click them or press E to go (${count}), ${wait}`;
 }

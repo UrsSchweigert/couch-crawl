@@ -23,6 +23,7 @@ import {
   HERO_SPEED,
   STAIR_ARRIVAL,
   STAIR_RADIUS,
+  STAIR_GATHER,
   STAIR_TICKS,
   TICK_SECONDS,
 } from "./constants";
@@ -280,11 +281,10 @@ function stepExit(world: World): void {
     return;
   }
   const standing = present.filter((h) => h.health > 0 && !h.away);
-  /** More than half of the standing heroes, so one cannot drag the party along. */
+  /** Everybody standing is near, and more than half of them have used the stairs. */
   const gathered = (at: Point): boolean =>
-    standing.filter((h) => h.ready && Math.hypot(h.x - at.x, h.y - at.y) <= STAIR_RADIUS).length *
-      2 >
-    standing.length;
+    standing.every((h) => Math.hypot(h.x - at.x, h.y - at.y) <= STAIR_GATHER) &&
+    standing.filter((h) => h.ready).length * 2 > standing.length;
   const leave = (travel: 1 | -1, ticks: number): void => {
     world.travel = travel;
     world.clearedTicks = ticks;

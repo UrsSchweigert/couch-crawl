@@ -5,6 +5,7 @@ import {
   EXIT_RADIUS,
   STAIR_TICKS,
   STAIR_RADIUS,
+  STAIR_GATHER,
   addHero,
   createWorld,
   generateFloor,
@@ -46,12 +47,14 @@ describe("the surface and the stairs", () => {
     expect(room.exit).toBeDefined();
   });
 
-  it("goes down only when more than half the party is on the stairs", () => {
+  it("goes down only when everybody is close and more than half have clicked", () => {
     const world = surface(4);
-    put(world, world.room.exit!, 0, 1);
-    run(world, STAIR_TICKS + 2);
-    expect(world.room.level).toBe(0);
     put(world, world.room.exit!, 0, 1, 2);
+    run(world, STAIR_TICKS + 2);
+    // The fourth is still across the yard.
+    expect(world.room.level).toBe(0);
+    const exit = world.room.exit!;
+    Object.assign(world.heroes[3]!, { x: exit.x + STAIR_GATHER - 5, y: exit.y });
     run(world, STAIR_TICKS + 1);
     expect(world.room.level).toBe(1);
     expect(world.room.up).toBeDefined();
