@@ -27,6 +27,39 @@ Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficult
 
 **Different from people:** bots with the same goal stand on each other, so one charge or spore burst hits several. Keeping them 48 units apart (`new+spread`) cuts damage to new parties of 4, 7 and 10 by 27 to 42%, and by under 10% to casual ones. Read the group rows for new players as pessimistic. Eight floors is a small sample: 2/8 against 3/8 is noise, 0/8 against 7/8 is not. Warrior only.
 
+## With three classes, 36 packs and open stairs (2026-12-22)
+
+Newer than everything below. `npx tsx tools/playtest/balance.ts --seeds 1,2,3,4,5,6 --party <letters>`: relaxed, everything cleared before leaving, classes by slot (`wcr`: Warrior, Cleric, Ranger in turn). The bot Cleric stays behind a Warrior and mends whoever is below 65 percent (`new`: 40), the Ranger keeps 90 away and uses Stealth only to get away when badly hurt, without shooting until recovered.
+
+| Party | Bots | Floors cleared | Median | Lost per minute W / C / R | Healed per minute | Downs a run | Potions a hero |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 Warrior | casual | 6/6 | 434 s | 34 / 0 / 0 | 0 | 0 | 1.2 |
+| 2 | casual | 6/6 | 425 s | 63 / 6 / 0 | 41 | 0 | 0 |
+| 3 | casual | 6/6 | 418 s | 88 / 6 / 5 | 65 | 0 | 0 |
+| 4 | casual | 6/6 | 344 s | 141 / 7 / 9 | 93 | 0 | 0.1 |
+| 5 | casual | 6/6 | 362 s | 168 / 9 / 5 | 124 | 0 | 0.1 |
+| **6 (2+2+2)** | casual | 6/6 | 364 s | 207 / 7 / 5 | 166 | 0 | 0 |
+| 7 | casual | 6/6 | 304 s | 278 / 7 / 6 | 217 | 0 | 0 |
+| 8 | casual | 6/6 | 319 s | 296 / 10 / 7 | 240 | 0 | 0 |
+| 9 | casual | 6/6 | 348 s | 316 / 22 / 16 | 271 | 0 | 0 |
+| 10 | casual | 6/6 | 292 s | 404 / 15 / 14 | 318 | 0 | 0.1 |
+| **6 (2+2+2)** | new | 6/6 | 416 s | 428 / 20 / 10 | 325 | 0.3 | 1.5 |
+| 10 | new | 6/6 | 350 s | 777 / 25 / 26 | 549 | 1.7 | 1.7 |
+| 6, no healer (`wwr`) | casual | 6/6 | 280 s | 271 / 0 / 10 | 0 | 0.7 | 2.3 |
+| 6, no healer (`wwr`) | new | 6/6 | 364 s | 497 / 0 / 56 | 0 | 13 | 7.3 |
+| 6 Warriors | new | 5/6, 1 wiped | 339 s | 708 / 0 / 0 | 0 | 11.7 | 8.1 |
+| 6 Rangers | casual | 5/6, 1 bots stuck | 358 s | 0 / 0 / 102 | 0 | 0.5 | 0.2 |
+| 6 Clerics | new | 5/6, 1 timeout | 492 s | 0 / 394 / 0 | 142 | 0.7 | 2.3 |
+| 1 Warrior / Cleric / Ranger | new | 6/6 each | 532 / 913 / 755 s | 73 / 62 / 54 | 0 to 2 | 0 | 10 / 0 / 1 |
+| 2 Warriors | new | 5/6, 1 wiped | 437 s | 174 / 0 / 0 | 0 | 0.8 | |
+| 6 (2+2+2), normal difficulty | casual | 6/6 | 342 s | 379 / 21 / 20 | 335 | 0.3 | 0.3 |
+| 6 (2+2+2), straight to the stairs | casual | 6/6 | 78 s | 321 / 15 / 10 | 257 | 0 | 0 |
+
+- **The Warriors need the Cleric.** With one, about three quarters of what the party loses comes back as healing. Without, beginners go down 13 times a floor instead of 0.3 times.
+- **With attentive healers nobody goes down.** Bots heal at once and never forget. People will not, so the numbers stop here until they have played.
+- **Fewer healers make it faster**, as a Cleric deals less damage: safety is paid in time.
+- In the stuck Ranger run the bots wavered between a downed friend and the way on; the game was not at fault. The Cleric timeout has not been looked into.
+
 ## Before: normal difficulty
 
 Measured when this was the only difficulty; `--difficulty normal` selects it now.
