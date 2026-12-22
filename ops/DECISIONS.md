@@ -4,6 +4,9 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-22 | The agent may run `scripts/ship.sh` but not `git push`; `ship.sh` refuses to run if it differs from `origin/main`, and edits to it are denied in the agent settings | Owner asked the agent to ship by itself; the gate stays outside the agent's control | Low |
+| 2026-12-22 | Interactive sessions start in `acceptEdits` mode: file edits run without asking, other commands outside the allow list ask | The owner may be watching on their own computer; adjustable with `AGENT_PERMISSION_MODE` | Low |
+| 2026-12-22 | Scheduled cloud runs are off; `drive.yml` stays as a manual fallback without Blender | Two agents pushing to `main` at once would conflict | Low |
 | 2026-12-21 | Without `AGENT_PUSH_TOKEN`, `drive.yml` strips workflow file changes from the run's commits, pushes the rest and posts the changes as a patch in an issue; anything not pushed is kept as a git bundle artifact for 14 days | The second run lost 5 commits because one touched `deploy.yml` and even parking was refused | Low |
 | 2026-12-21 | The backlog lives in GitHub issues labelled `task`, ordered by the id in the title; `ops/BACKLOG.md` keeps milestones and gates; tasks close through `Closes #n` in the finishing commit | Asked for by the owner; an issue closes only when the work has reached `main` | Low |
 | 2026-12-21 | Assets: code first, then PixelLab for pixel art and fal.ai for images, sound, music and speech; no further providers | One key covers many models; fewer accounts and terms to check | Low |

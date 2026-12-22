@@ -22,6 +22,8 @@
 | Generated assets: rights | Commercial-use terms differ per tool, and copyright protection of purely generated art, sound and music is unverified | Owner checks the terms of each tool before launch; prefer tools with clear commercial terms; original designs |
 | Generated assets: quality | No artist or sound designer reviews the result; the agent can view images but cannot hear audio | Style lock, cleanup scripts, technical checks in CI, a gallery page for the owner, human sessions at the gates |
 | Store review | An admin app that is mostly web content and controls a game played elsewhere may be questioned | Clear app value: session control, notifications, purchases; the web page works without the app in any case |
+| Agent on the owner's computer | The agent has a terminal on the owner's machine, not a disposable cloud runner; a mistake can touch files outside the repository | Run it in a dedicated clone, watch the first sessions, permission prompts for commands outside the allow list, keys outside the repository, `scripts/ship.sh` as the only way to `main` |
+| Progress depends on the owner | Work happens only while the owner runs sessions | Short, frequent sessions; each one ships its work at the end |
 | Autonomous agent drift | An unattended agent can build the wrong thing well | Locked decisions, milestone gates, small commits, test gate before every push |
 
 ## Open questions (owner decides)

@@ -2,20 +2,18 @@
 
 The agent keeps this list current. Nothing here blocks M0 except the first group.
 
-## Needed now (about 10 minutes, all in the browser)
+## Needed now: running the agent on your computer
 
-- [ ] Install the [Claude GitHub App](https://github.com/apps/claude) on this repository
-- [x] Add one model credential as a repository secret (owner reported `CLAUDE_CODE_OAUTH_TOKEN` added on 2026-12-21) (Settings, Secrets and variables, Actions):
-  - `ANTHROPIC_API_KEY` from the Claude Console, or
-  - `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` (uses a Claude subscription)
-- [ ] Enable GitHub Pages: Settings, Pages, Source: GitHub Actions
-- [ ] Recommended, needed for task M0-08 (issue #4): add a secret `AGENT_PUSH_TOKEN`, a fine-grained personal access token for this repository only with Contents and Workflows set to read and write. Without it the agent cannot change files in `.github/workflows/`, and its pushes do not trigger the CI workflow (the drive workflow still runs the same checks itself).
-- [ ] Start the first run: Actions, "Drive (autonomous agent)", Run workflow
+- [ ] Install Node 22, the GitHub CLI (log in with `gh auth login`), Claude Code (`claude`, logged in with your Claude account) and Blender
+- [ ] Clone the repository into its own folder, used only by the agent
+- [ ] Create `~/.config/couch-crawl/env` with `PIXELLAB_API_KEY`, `FAL_KEY` and, if `blender` is not on the path, `BLENDER_PATH` (see `README.md`)
+- [ ] Enable GitHub Pages: Settings, Pages, Source: GitHub Actions (the deploy has failed since 2026-12-08 without it)
+- [ ] Start the first session: `scripts/agent-start.sh` in that folder, or open the folder in the Claude Desktop app and type `/drive`. Watch the first sessions until you trust what the agent does with your terminal
+- [x] GitHub secrets `CLAUDE_CODE_OAUTH_TOKEN`, `PIXELLAB_API_KEY`, `FAL_KEY` (owner reported them added on 2026-12-21). Only the cloud fallback (`drive.yml`, by hand) uses them now
 
 ## Needed for generated assets (before task M1-16, issue #20)
 
 - [ ] Subscribe to the smallest paid PixelLab plan and check that it includes API access (question Q20)
-- [x] Add repository secrets `PIXELLAB_API_KEY` and `FAL_KEY` (owner reported both added on 2026-12-21)
 - [ ] Confirm or raise the monthly caps in `ops/SPEND.md`. They now have to cover sound, music and speech as well as art; at 30 and 20 EUR per month the full content takes many months
 - [ ] Look at and listen to the asset gallery on the playtest site from time to time; the agent cannot judge audio by ear
 - [ ] Check the commercial-use terms of PixelLab and of each fal.ai model used (image, sound, music, speech) for a paid product
@@ -39,7 +37,8 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 
 ## Controls
 
-- Pause the agent: Settings, Secrets and variables, Actions, Variables: set `AGENT_PAUSED` to `true`
-- Steer the agent: comment on or edit a `task` issue, open an issue labelled `direction`, or comment `@claude ...` on any issue for an immediate one-off run
+- Start the agent: `scripts/agent-start.sh`, or `/drive` in the Claude Desktop app or a `claude remote-control` session in the clone
+- Stop the agent: Esc interrupts it; closing the session ends it. Unshipped commits stay on local `main` and are shipped by the next session or by `scripts/ship.sh`
+- Steer the agent: comment on or edit a `task` issue, open an issue labelled `direction`, or start a session with a focus (`scripts/agent-start.sh "focus text"`)
 - See the backlog: the Issues tab, filtered by the label `task` and a milestone
-- Change cadence: edit the `cron` line in `.github/workflows/drive.yml`
+- Cloud fallback without Blender: Actions, "Drive (autonomous agent)", Run workflow. Never while a local session runs

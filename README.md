@@ -2,7 +2,7 @@
 
 A 10-player online co-op isometric action RPG roguelike that runs in the browser. Every player plays on their own computer against a game server; one paying team lead runs the session from their phone. Voice chat is built in. Diablo-like mechanics, original world, pixel art. It is made as a team-building activity for distributed teams.
 
-This repository is developed by an autonomous AI agent (Claude Sonnet, running in GitHub Actions) with minimal human involvement. Everything runs in the cloud: implementation, tests, builds, art generation and deploys.
+This repository is developed by an autonomous AI agent (Claude Sonnet) with minimal human involvement. The agent runs on the owner's computer, where it can use the terminal and Blender; checks and deploys run in GitHub Actions.
 
 ## Status
 
@@ -23,40 +23,52 @@ Foundation stage. A verified baseline exists (simulation core, input protocol, a
 ## How the agent works
 
 ```
- owner: issues, @claude comments, secrets           GitHub Actions
+ owner's computer                                    GitHub
  ------------------------------------------         -----------------------------------------
- ops/HUMAN_TODO.md   what only the owner can do      drive.yml   scheduled agent session (/drive)
- ops/QUESTIONS.md    open questions with defaults                 agent commits, workflow gates and pushes
- issues "needs-human" blockers and gate reviews      ci.yml      typecheck, tests, build
-                                                      deploy.yml  playtest site on GitHub Pages
- agent state                                          claude.yml  one-off runs on owner "@claude" comments
+ scripts/agent-start.sh  opens a session (/drive)    issues "task"       the ordered backlog
+   or Claude Desktop app / claude remote-control     issues "needs-human" blockers, gate reviews
+ the agent: terminal, Blender, gh, PixelLab, fal.ai  ci.yml      typecheck, tests, build
+ scripts/ship.sh         gate, then push to main     deploy.yml  playtest site on GitHub Pages
+ ~/.config/couch-crawl/env  keys, Blender path       claude.yml  one-off runs on owner "@claude" comments
+                                                     drive.yml   cloud fallback session, by hand only
+ agent state in the repository
  ------------------------------------------
  CLAUDE.md           rules and decision rights
  ops/STATE.md        where the project stands
  ops/BACKLOG.md      milestones, gates, backlog rules
- issues "task"       the ordered backlog
  ops/DECISIONS.md    decisions the agent made
+ ops/QUESTIONS.md    open questions with defaults
+ ops/HUMAN_TODO.md   what only the owner can do
  ops/SPEND.md        spend caps and ledger
- ops/log/            one entry per run
+ ops/log/            one entry per session
  .claude/skills/     drive, milestone-gate, generate-art
  .claude/agents/     game-designer, reviewer, playtester, art-director
 ```
 
-Each run of `drive.yml`: the agent reads the state, takes the next `task` issue, implements and tests it, commits locally, and updates the state. The workflow then runs typecheck, tests and build again. Only if they pass are the commits pushed to `main` and the playtest site redeployed; otherwise the commits are parked on a side branch and an issue is opened.
+In each session the agent reads the state, takes the next `task` issues, implements and tests them, and commits on local `main`. At the end it runs `scripts/ship.sh`, which runs typecheck, tests and build. Only if they pass are the commits pushed to `main`, which closes the finished issues and redeploys the playtest site; otherwise the commits are parked on a side branch and an issue is opened. The agent never pushes any other way, and it may not change `ship.sh`.
 
 The agent decides everything reversible on its own and logs it. It stops for the owner only for locked decisions, money, accounts and credentials, legal questions, publishing outside this repository, and human playtest gates.
 
-## Setup (owner, about 10 minutes, all in the browser)
+## Running a session (owner)
 
-See [`ops/HUMAN_TODO.md`](ops/HUMAN_TODO.md). In short:
+One-time set-up, see [`ops/HUMAN_TODO.md`](ops/HUMAN_TODO.md):
 
-1. Install the [Claude GitHub App](https://github.com/apps/claude) on this repository.
-2. Add a model credential as a repository secret: `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`.
-3. Enable GitHub Pages with source "GitHub Actions".
-4. Optional now, needed later: secrets `AGENT_PUSH_TOKEN`, `PIXELLAB_API_KEY`, `FAL_KEY`.
-5. Actions, "Drive (autonomous agent)", Run workflow. After that it runs on its schedule.
+1. Install Node 22, the GitHub CLI (`gh auth login`), Claude Code (`claude`, logged in with your Claude account) and Blender.
+2. Clone this repository into its own folder, used only by the agent.
+3. Create `~/.config/couch-crawl/env` with your keys:
 
-Pause the agent at any time by setting the repository variable `AGENT_PAUSED` to `true`.
+   ```
+   export PIXELLAB_API_KEY=...
+   export FAL_KEY=...
+   export BLENDER_PATH=/Applications/Blender.app/Contents/MacOS/Blender   # if blender is not on the path
+   ```
+
+Then, each time:
+
+- **In a terminal:** `scripts/agent-start.sh` (optionally with a focus, for example `scripts/agent-start.sh "only issue #5"`). You watch it work.
+- **In the Claude app:** open the folder in the Claude Desktop app, or run `claude remote-control` in it, and type `/drive`.
+
+Stop with Esc (interrupt) or by closing the session. Commits not yet shipped stay on local `main`; the next session ships them first, or run `scripts/ship.sh` yourself.
 
 ## Local development (optional)
 
@@ -78,6 +90,8 @@ packages/sim         headless, deterministic game simulation
 packages/protocol    shared message types and input packet encoding
 services/game        game server (not built yet)
 tools/art            asset manifest, style lock, generation scripts
+tools/blender        Blender scripts for models, animations and sprite renders
+scripts              agent-start.sh and ship.sh
 tools/playtest       headless playtest scripts
 docs/                product and design documents
 ops/                 agent state, backlog, decisions, logs

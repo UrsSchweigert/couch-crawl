@@ -14,7 +14,7 @@ These were made by the owner. The agent must not change them. If one blocks prog
 | D8 | Backend on AWS. The simulation runs on a game server on AWS, which is the authority for the session. | Every player's tab, the team lead's included, is a client. No session depends on anyone's laptop. |
 | D9 | Voice chat is built into the game, in each player's browser. No video chat. | A team needs no separate call. The microphone is optional per player; nothing is recorded. Voice runs through a media server on AWS. |
 | D10 | The team lead pays, the team plays free. No ads, loot boxes, pay-to-win, energy timers or subscription. | See monetization. |
-| D11 | All automation runs in GitHub Actions. | Nothing may depend on the owner's computer. |
+| D11 | The agent runs on the owner's computer, in sessions the owner starts, and may use its terminal and Blender. CI and deploys run in GitHub Actions. | Work happens only when the owner starts a session. `scripts/ship.sh` is the only way the agent's work reaches `main`. The scheduled cloud runs are switched off. |
 | D12 | The repository is public. | No secrets, keys, personal data or private notes in the repo, issues or logs. |
 | D13 | Each player has their own camera that follows their own hero. Heroes can be anywhere on the floor. | No leash, no shared camera. Enemy scaling follows the heroes near each pack, not the whole party. |
 | D14 | The market is team building for distributed teams. Buyers are lower and middle management in large corporations. | Players are colleagues on work laptops, many of them not gamers. See the business proposal. |
@@ -36,5 +36,7 @@ The old premise was a couch game: one web host on a TV and up to 10 iPhones as c
 3. Voice and video chat are built in (D9); later the same day reduced to voice only, to cut running cost, load on weak laptops and data protection concerns.
 4. Per-session price of 150 EUR (first set at about 99 EUR), free trial of 1 hour for 2 people, nothing else sold (D15); both payment routes (D16); hosting also works from the browser without the app (D2); the simulation moves to a server on AWS (D8, reversing the old "never in the cloud"); accounts for the team lead only (D17).
 5. Voice only instead of voice and video (D9); price raised to 150 EUR (D15); all assets generated, the project is an AI development challenge throughout (D18).
+
+**2026-12-22.** The owner moved the agent from GitHub Actions to their own computer, so it can use Blender and the terminal, with its output visible in a terminal or a Claude chat session (D11). The issue backlog is unchanged.
 
 Derived by the agent and open to correction: D13 as a camera per player; the details listed as defaults in `ops/QUESTIONS.md`.

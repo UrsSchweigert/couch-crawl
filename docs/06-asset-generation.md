@@ -7,7 +7,7 @@ Tool names, prices and licence terms change quickly. The lists below come from a
 ## Principles
 
 - **Code first, model second.** Whatever can be drawn or synthesised by code is: it is free, repeatable and has no licence question. A model is used where code cannot reach the quality.
-- **Two providers, not ten.** PixelLab for pixel art, fal.ai for everything else. fal.ai hosts many models behind one key (`FAL_KEY`), so a new kind of asset rarely needs a new account.
+- **Blender, then two providers.** Blender on the owner's computer for anything that can be modelled, PixelLab for pixel art, fal.ai for everything else. fal.ai hosts many models behind one key (`FAL_KEY`), so a new kind of asset rarely needs a new account.
 - **Everything through the manifest.** Each asset has an entry with prompt, tool, parameters and status. Re-running generates only what changed. Outputs are committed like code.
 - **Automatic checks, then a gallery.** Every asset passes technical checks in CI. The agent looks at every image. A gallery page on the playtest site shows and plays all assets, so the owner can review in minutes when they want to.
 - **Inside the spend caps** in `ops/SPEND.md`, with every paid batch recorded. PixelLab starts on its smallest subscription.
@@ -16,8 +16,8 @@ Tool names, prices and licence terms change quickly. The lists below come from a
 
 | Asset | Made with | Free fallback | Automatic check |
 | --- | --- | --- | --- |
-| Hero and enemy sprites with animations | [PixelLab API](https://api.pixellab.ai/v2/llms.txt): characters in 8 directions, animation, skeleton-based poses | Shapes drawn in code | Size, frame count, palette, transparent background; the agent views a contact sheet |
-| Tiles, walls, map objects | PixelLab tileset and isometric tile endpoints | Flat tiles drawn in code | Tile size, seamless edges compared pixel by pixel, palette |
+| Hero and enemy sprites with animations | Blender: models and rigs built by Python scripts, animated, rendered from the fixed isometric camera in 8 directions, then reduced to pixel art by our scripts. Or [PixelLab API](https://api.pixellab.ai/v2/llms.txt): characters in 8 directions, animation, skeleton-based poses | Shapes drawn in code | Size, frame count, palette, transparent background; the agent views a contact sheet |
+| Tiles, walls, map objects | Blender renders of modelled pieces, or PixelLab tileset and isometric tile endpoints | Flat tiles drawn in code | Tile size, seamless edges compared pixel by pixel, palette |
 | Item and skill icons | PixelLab, or a fal.ai image model followed by our own pixelation step | Coloured glyphs from a pixel font | Size, palette, readable at 1x in a screenshot |
 | Cleanup of sprites | Own scripts: reduce to the locked palette, remove stray pixels, fix outlines, pack atlases | Same | Runs on every asset; replaces the human cleanup pass |
 | Visual effects (hits, spells, auras) | Particle effects in code | Same | Frame time in the performance test |
@@ -43,14 +43,25 @@ Tool names, prices and licence terms change quickly. The lists below come from a
 - **Copyright.** Whether purely generated art, sound and music are protected by copyright, and what each provider's terms allow in a paid product, is unverified and differs by country. The owner checks the terms of each tool before launch (`ops/HUMAN_TODO.md`). One search result says that ElevenLabs' self-serve music licence excludes some game uses, and that the commercial terms for Google's Lyria are unclear; both need checking before either is used.
 - **Not generated.** Legal texts and their sign-off, the name and trademark check, accounts with stores and providers, and the judgement whether a session is fun. These stay with the owner and with human test sessions.
 
+## Blender on the owner's computer
+
+Since 2026-12-22 the agent runs on the owner's computer (decision D11) and can call Blender in the background (`"$BLENDER_PATH" -b -P script.py`). Blender is free and every result comes from a script in the repository, so it is repeatable and costs nothing per asset.
+
+- **How.** A Python script per asset builds the model from primitives or simple meshes, adds a rig and keyframed animations, sets a fixed orthographic camera at the isometric angle and the locked light, and renders each direction and frame at low resolution without anti-aliasing. Our cleanup script then reduces the frames to the locked palette, adds the outline and packs the atlas.
+- **Why.** The camera, light and palette are exactly the same for every asset, so style drift between assets largely disappears, and every direction of a character matches by construction.
+- **Where it fits.** First candidate for tiles, walls, props, enemies with simple shapes and all 8-direction turnarounds. PixelLab stays the first candidate where a hand-drawn pixel look matters more than consistency, and for anything Blender results do not reach.
+- **Limits.** Modelling organic characters from scripts is hard; expect simple, stylised shapes. Blender exists only on the owner's computer, so tasks that need it cannot run in the cloud fallback. The agent cannot look at a 3D scene, only at rendered images.
+- **Layout.** Blender scripts in `tools/blender/`, shared camera and light set-up in one module, outputs through the same manifest and cleanup as everything else.
+
 ## Running models ourselves
 
-Some models have open weights (for example the small Stable Audio model, ACE-Step for music, Kokoro for speech). Running them inside GitHub Actions would cost nothing per call and remove a provider. The runners have no graphics processor, so only small models are realistic and generation is slow. This is an experiment (part of the M2 outline, issue #25), not a plan to rely on: if a small model gives usable results in a workflow run, it replaces the paid call for that kind of asset.
+Some models have open weights (for example the small Stable Audio model, ACE-Step for music, Kokoro for speech). Running them on the owner's computer would cost nothing per call and remove a provider; how large a model is realistic depends on that computer's graphics processor, which is unknown. This is an experiment (part of the M2 outline, issue #25), not a plan to rely on: if a model gives usable results there, it replaces the paid call for that kind of asset.
 
 ## Layout in the repository
 
 ```
 tools/art          Manifest, style lock, generation and cleanup scripts for images
+tools/blender      Blender scripts: models, rigs, animations, the shared isometric camera
 tools/audio        Manifest and scripts for sound effects, music and speech
 tools/media        Screenshot, video and gallery scripts
 apps/host/public/assets   Generated outputs, committed
@@ -58,7 +69,7 @@ apps/host/public/assets   Generated outputs, committed
 
 ## Order of work
 
-1. **M1.** Style lock and palette; cleanup and atlas scripts; Warrior, 3 enemies and one tileset from PixelLab; sound effects synthesised in code; the gallery page.
+1. **M1.** Style lock and palette; cleanup and atlas scripts; the shared Blender camera and a first Blender-rendered tileset and enemy, compared with PixelLab results; Warrior, 3 enemies and one tileset from whichever looks better; sound effects synthesised in code; the gallery page.
 2. **M2.** Second class, biome, boss, icons; first music loops and model-made sound effects; spoken lines for the guided start; the open-weights experiment.
 3. **M3.** All remaining content in batches inside the monthly caps; German texts.
 4. **M4 and M5.** Store images and screenshots, landing page images, clips and trailer.
