@@ -9,7 +9,8 @@
 # Stop:    Esc interrupts the agent, Ctrl+C twice ends the session. Commits not
 #          yet shipped stay on local main; run scripts/ship.sh to ship them.
 #
-# Keys and settings: ~/.config/couch-crawl/env (outside the repository):
+# Keys and settings: ~/.config/couch-crawl/env (outside the repository) or .env
+# in the clone (gitignored):
 #   export PIXELLAB_API_KEY=...
 #   export FAL_KEY=...
 #   export BLENDER_PATH=/Applications/Blender.app/Contents/MacOS/Blender
@@ -27,6 +28,9 @@ cd "$REPO_ROOT"
 CONFIG="${COUCH_CRAWL_ENV:-$HOME/.config/couch-crawl/env}"
 # shellcheck disable=SC1090
 [ -f "$CONFIG" ] && . "$CONFIG"
+# The clone's own .env (gitignored, plain KEY=value lines) works too and wins.
+# shellcheck disable=SC1091
+if [ -f "$REPO_ROOT/.env" ]; then set -a; . "$REPO_ROOT/.env"; set +a; fi
 
 ok=1
 for cmd in git node npm claude gh; do
@@ -64,6 +68,11 @@ if git merge-base --is-ancestor main origin/main; then
   git merge -q --ff-only origin/main
 fi
 npm ci --silent || { echo "npm ci failed."; exit 1; }
+
+# The agent works as the restricted AWS user, never as whoever is logged in. Without
+# that profile its AWS calls fail.
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+export AWS_PROFILE=crawl-agent
 
 export REPO_OWNER="$(gh repo view --json owner --jq .owner.login)"
 export AGENT_LOCAL=1

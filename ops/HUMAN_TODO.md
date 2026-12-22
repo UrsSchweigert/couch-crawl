@@ -20,7 +20,9 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 
 ## Needed for online play between computers (before the M1 gate)
 
-- [ ] AWS account and a role for GitHub Actions (OIDC), plus an AWS spend cap in `ops/SPEND.md`; sessions between real computers (M1 gate) and voice chat (M2) cannot be tested without it. The agent will open an issue with exact steps when it gets there.
+- [x] AWS account; the agent has the restricted user `crawl-agent` (`infra/aws/`)
+- [ ] AWS housekeeping: keep no long-lived root keys, and run `aws logout` when a root session is no longer needed
+- [ ] An AWS spend cap in `ops/SPEND.md` (and ideally an AWS budget alert). Sessions between real computers (M1 gate) and voice chat (M2) cannot be tested without it
 - [ ] Optional: a domain name
 
 ## Needed for human gates

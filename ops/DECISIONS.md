@@ -4,6 +4,8 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-22 | IAM user `crawl-agent` with name and tag scoped policies and a permissions boundary (`infra/aws/`), region eu-central-1. Root only on the owner's explicit instruction | Owner asked for a user for the agent, prefix `crawl`, in a shared account | Low: delete the user and `crawl-*` policies |
+| 2026-12-22 | `scripts/agent-start.sh` also loads the gitignored `.env` in the clone | Asked for by the owner | Low |
 | 2026-12-22 | Client netcode: replay unacknowledged inputs, ease corrections in (15% per tick, snap beyond 120 units), draw others 6 ticks in the past without extrapolation. Server repeats a stale input for 12 ticks only | Stalls made the own hero jump up to 45 units | Low |
 | 2026-12-22 | Online mode is `?online` / `?code=` in the address, server on the same host, port 8787 (`GAME_PORT`). `.claude/launch.json` is committed | Enough until the join flow (M1-06); the public site stays local mode | Low |
 | 2026-12-22 | Snapshot: 12-byte header, 10 bytes per entity, at most 1,200 bytes (118 entities); all heroes, other entities within 640 units, nearest first. Projectiles will need room (ordering or delta compression) | Minimap needs every hero; one network packet | Low |
