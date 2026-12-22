@@ -30,3 +30,5 @@ Voice chat, accounts, payment, the living details of the crypt (fog, plants, cri
 ## Local MVP (owner, 2026-12-22)
 
 Before anything is uploaded to AWS: what is on main, plus animated Warrior and enemies (M1-16), sound in the game (M1-17), a relaxed default difficulty for beginners, ability graphics and particle effects for heroes and fiends, and a full run with 10 tabs on the owner's computer. The Ranger and voice chat come with M2.
+
+Built and pushed. `npm run e2e` (10 players and the lead) passed locally on the finished build. Left: the owner plays it and says whether it is ready. Open within M1: fog, plants and critters (#20), and the licence check for the combat sound clips before selling (ops/HUMAN_TODO.md).
