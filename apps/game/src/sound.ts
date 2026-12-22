@@ -1,8 +1,10 @@
 /**
  * Plays the sound effects with the Web Audio API. The game calls `frame` once per drawn
  * frame; everything else it does itself: audio starts with the first click or key (browsers
- * allow nothing earlier), M mutes and is remembered, and buttons on the page click.
+ * allow nothing earlier), M mutes and is remembered, and buttons on the page click. Recorded
+ * clips load then too; until one is there, or if it fails, the synthesised sound plays.
  */
+import { CLIP_FAMILIES, type ClipFamily, clipFamily, clipPath } from "./soundClips";
 import { SoundWatcher, type SoundFrame } from "./soundEvents";
 import { renderSound, type SoundName } from "./soundSynth";
 
@@ -11,12 +13,23 @@ const MUTED_STORE = "cc.muted";
 const VOLUME = 0.7;
 /** The same sound does not start again sooner than this: ten heroes hit a lot. */
 const REPEAT_SECONDS = 0.06;
+/** Roars are long: a pack of Boulderbacks roars once. */
+const ROAR_REPEAT_SECONDS = 1.2;
+/** Sounds at once; a further one is left out, so that a big fight does not become noise. */
+export const MAX_VOICES = 10;
+/** Of those, at most this many from fiends: the players' own sounds stay audible. */
+export const MAX_FIEND_VOICES = 6;
+const FIEND_SOUNDS: readonly SoundName[] = ["hit", "kill", "roar"];
+/** These are heard however full it is. */
+const VITAL_SOUNDS: readonly SoundName[] = ["hurt", "downed", "revived", "cleared", "over", "roar"];
 const GESTURES = ["pointerdown", "keydown", "touchend"];
 
 export interface SoundSetup {
   /** `window` in the game. */
   target?: EventTarget;
   createContext?: () => AudioContext;
+  /** The bytes of a clip file. */
+  load?: (path: string) => Promise<ArrayBuffer>;
   storage?: () => Pick<Storage, "getItem" | "setItem">;
 }
 
@@ -25,16 +38,23 @@ export class GameAudio {
   private context: AudioContext | undefined;
   private output: AudioNode | undefined;
   private readonly buffers = new Map<SoundName, AudioBuffer>();
-  private readonly started = new Map<SoundName, number>();
+  /** Decoded clips by path. */
+  private readonly clips = new Map<string, AudioBuffer>();
+  private readonly started = new Map<string, number>();
+  /** How often each family played, to take its variants in turn. */
+  private readonly turns = new Map<ClipFamily, number>();
+  private voices: { end: number; fiend: boolean }[] = [];
   private readonly watcher = new SoundWatcher();
   private readonly target: EventTarget;
   private readonly createContext: () => AudioContext;
   private readonly storage: NonNullable<SoundSetup["storage"]>;
+  private readonly load: NonNullable<SoundSetup["load"]>;
 
   constructor(setup: SoundSetup = {}) {
     this.target = setup.target ?? window;
     this.createContext = setup.createContext ?? (() => new AudioContext());
     this.storage = setup.storage ?? (() => window.localStorage);
+    this.load = setup.load ?? fetchBytes;
     try {
       this.muted = this.storage().getItem(MUTED_STORE) === "1";
     } catch {
@@ -53,27 +73,50 @@ export class GameAudio {
     void this.context?.close();
     this.context = undefined;
     this.buffers.clear();
+    this.clips.clear();
     this.started.clear();
+    this.turns.clear();
+    this.voices = [];
   }
 
   /** Call once per drawn frame with what the screen shows. */
   frame(frame: SoundFrame): void {
-    for (const { name, gain } of this.watcher.watch(frame)) this.play(name, gain);
+    for (const { name, gain, fiend } of this.watcher.watch(frame)) this.play(name, gain, fiend);
   }
 
   /** Plays one sound; nothing while muted or before the first gesture. */
-  play(name: SoundName, gain = 1): void {
+  play(name: SoundName, gain = 1, fiend?: number): void {
     const context = this.context;
     if (this.muted || !context || !this.output || context.state !== "running") return;
     const now = context.currentTime;
-    if (now - (this.started.get(name) ?? -Infinity) < REPEAT_SECONDS) return;
-    this.started.set(name, now);
+    const family = clipFamily(name, fiend);
+    const key = family ?? name;
+    const repeat = name === "roar" ? ROAR_REPEAT_SECONDS : REPEAT_SECONDS;
+    if (now - (this.started.get(key) ?? -Infinity) < repeat) return;
+    const isFiend = FIEND_SOUNDS.includes(name);
+    this.voices = this.voices.filter((voice) => voice.end > now);
+    if (!VITAL_SOUNDS.includes(name)) {
+      if (this.voices.length >= MAX_VOICES) return;
+      if (isFiend && this.voices.filter((v) => v.fiend).length >= MAX_FIEND_VOICES) return;
+    }
+    this.started.set(key, now);
+
+    let clip: AudioBuffer | undefined;
+    let level = gain;
+    if (family) {
+      const { variants, gain: familyGain } = CLIP_FAMILIES[family];
+      const turn = this.turns.get(family) ?? 0;
+      this.turns.set(family, turn + 1);
+      clip = this.clips.get(clipPath(family, turn % variants));
+      if (clip) level *= familyGain;
+    }
     const source = context.createBufferSource();
-    source.buffer = this.buffer(context, name);
+    source.buffer = clip ?? this.buffer(context, name);
     const volume = context.createGain();
-    volume.gain.value = gain;
+    volume.gain.value = level;
     source.connect(volume).connect(this.output);
     source.start();
+    this.voices.push({ end: now + source.buffer.duration, fiend: isFiend });
   }
 
   toggleMute(): void {
@@ -82,6 +125,21 @@ export class GameAudio {
       this.storage().setItem(MUTED_STORE, this.muted ? "1" : "0");
     } catch {
       // As above.
+    }
+  }
+
+  private loadClips(context: AudioContext): void {
+    for (const [family, { variants }] of Object.entries(CLIP_FAMILIES)) {
+      for (let variant = 0; variant < variants; variant++) {
+        const path = clipPath(family as ClipFamily, variant);
+        this.load(path)
+          .then((bytes) => context.decodeAudioData(bytes))
+          .then((buffer) => {
+            if (this.context === context) this.clips.set(path, buffer);
+          })
+          // The synthesised sound stays in its place.
+          .catch(() => {});
+      }
     }
   }
 
@@ -106,6 +164,7 @@ export class GameAudio {
         const limiter = this.context.createDynamicsCompressor();
         master.connect(limiter).connect(this.context.destination);
         this.output = master;
+        this.loadClips(this.context);
       }
       // Also after the system interrupted it: every gesture tries again.
       if (this.context.state !== "running") void this.context.resume().catch(() => {});
@@ -126,6 +185,12 @@ export class GameAudio {
     const at = event.target as { closest?: (selector: string) => unknown } | null;
     if (at?.closest?.("button, summary")) this.play("click");
   };
+}
+
+async function fetchBytes(path: string): Promise<ArrayBuffer> {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`${response.status} for ${path}`);
+  return response.arrayBuffer();
 }
 
 function isTyping(target: EventTarget | null): boolean {

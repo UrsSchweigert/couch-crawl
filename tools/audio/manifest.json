@@ -22,6 +22,8 @@
     "click": { "use": "button on the page", "maxSeconds": 0.1 },
     "exit": { "use": "the exit opens", "maxSeconds": 0.8 },
     "cleared": { "use": "floor cleared", "maxSeconds": 1.2 },
-    "over": { "use": "the party is down", "maxSeconds": 1.4 }
-  }
+    "over": { "use": "the party is down", "maxSeconds": 1.4 },
+    "roar": { "use": "a Boulderback charges", "maxSeconds": 0.8 }
+  },
+  "clips": "apps/game/public/assets/sfx/README.md"
 }

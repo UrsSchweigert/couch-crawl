@@ -1,6 +1,7 @@
 /**
- * Every sound effect, synthesised in code: pure functions that fill a `Float32Array`, so they
- * play through the Web Audio API in the browser and are measured in Node. No audio files.
+ * Every sound effect synthesised in code: pure functions that fill a `Float32Array`, so they
+ * play through the Web Audio API in the browser and are measured in Node. Some have recorded
+ * clips (soundClips.ts); these then are the fallback.
  */
 import { Rng } from "@couch-crawl/sim";
 
@@ -20,6 +21,7 @@ export const SOUND_NAMES = [
   "exit",
   "cleared",
   "over",
+  "roar",
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 
@@ -130,6 +132,13 @@ const RECIPES: Record<SoundName, { level: number; layers: Layer[] }> = {
   exit: { level: -18, layers: notes([440, 660], 0.14, 0.45, "sine") },
   cleared: { level: -16, layers: notes([523, 659, 784, 1047], 0.13, 0.5) },
   over: { level: -16, layers: notes([330, 262, 220, 165], 0.22, 0.45) },
+  roar: {
+    level: -20,
+    layers: [
+      { wave: "square", from: 110, to: 65, seconds: 0.6, level: 0.5, decay: 2, attack: 0.08 },
+      { wave: "noise", from: 700, to: 200, seconds: 0.6, level: 1, decay: 2, attack: 0.1 },
+    ],
+  },
 };
 
 const wave = (shape: Wave, phase: number): number => {

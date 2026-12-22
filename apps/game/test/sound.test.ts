@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { Action, EnemyState } from "@couch-crawl/sim";
+import { readdirSync } from "node:fs";
+import { Action, EnemyState, EnemyType } from "@couch-crawl/sim";
 import manifest from "../../../tools/audio/manifest.json" with { type: "json" };
 import { checkAll, measure, problems } from "../../../tools/audio/loudness";
-import { GameAudio } from "../src/sound";
+import { GameAudio, MAX_FIEND_VOICES, MAX_VOICES } from "../src/sound";
+import { CLIP_FAMILIES, type ClipFamily, clipFamily, clipPath } from "../src/soundClips";
 import { HEARING_RANGE, SoundWatcher, type SoundFrame } from "../src/soundEvents";
 import { SOUND_NAMES, renderSound } from "../src/soundSynth";
 
@@ -31,7 +33,14 @@ describe("synthesis", () => {
 
 const hero = { slot: 0, x: 0, y: 0, health: 100, action: 0 };
 const mate = { ...hero, slot: 1, x: 100 };
-const enemy = { id: 7, x: 0, y: 0, health: 1, state: EnemyState.Walk as number };
+const enemy = {
+  id: 7,
+  type: EnemyType.Mudling as number,
+  x: 0,
+  y: 0,
+  health: 1,
+  state: EnemyState.Walk as number,
+};
 const start: SoundFrame = {
   floor: "a",
   ownSlot: 0,
@@ -72,13 +81,29 @@ describe("sound events", () => {
     expect(heard({ enemies: [{ ...far, health: 0.5 }] }, { enemies: [far] })).toEqual([]);
   });
 
+  it("names each kind of fiend that is hit, once", () => {
+    const rock = { ...enemy, id: 8, type: EnemyType.Boulderback };
+    const enemies = [enemy, { ...enemy, id: 9 }, rock];
+    const watcher = new SoundWatcher();
+    watcher.watch({ ...start, enemies });
+    const cues = watcher.watch({ ...start, enemies: enemies.map((e) => ({ ...e, health: 0.5 })) });
+    expect(cues.map((c) => c.fiend)).toEqual([EnemyType.Mudling, EnemyType.Boulderback]);
+  });
+
+  it("hears a charge start, once", () => {
+    const rock = { ...enemy, type: EnemyType.Boulderback };
+    const charging = { ...rock, state: EnemyState.Charge };
+    expect(heard({ enemies: [charging] }, { enemies: [rock] })).toEqual(["roar"]);
+    expect(heard({}, { enemies: [charging] })).toEqual([]);
+  });
+
   it("notices changes of live objects that the caller reuses", () => {
     const live = { ...enemy };
     const watcher = new SoundWatcher();
     const frame = { ...start, enemies: [live] };
     watcher.watch(frame);
     live.health = 0.5;
-    expect(watcher.watch(frame)).toEqual([{ name: "hit", gain: 1 }]);
+    expect(watcher.watch(frame)).toEqual([{ name: "hit", gain: 1, fiend: EnemyType.Mudling }]);
   });
 
   it("hears the own hero hurt and healed, and anybody going down and up", () => {
@@ -112,7 +137,9 @@ describe("sound events", () => {
 
 /** Just enough of an AudioContext to see what would be played. */
 function fakeContext() {
-  const played: number[] = [];
+  /** The length in samples of each sound, or the path of each clip. */
+  const played: (number | string)[] = [];
+  const gains: { gain: { value: number } }[] = [];
   const node = () => ({ gain: { value: 1 }, connect: (to: unknown) => to });
   const context = {
     state: "suspended",
@@ -124,37 +151,43 @@ function fakeContext() {
       return Promise.resolve();
     },
     close: () => Promise.resolve(),
-    createGain: node,
+    createGain: () => {
+      const made = node();
+      gains.push(made);
+      return made;
+    },
+    decodeAudioData: (bytes: ArrayBuffer) =>
+      Promise.resolve({ path: new TextDecoder().decode(bytes), duration: 0.5 }),
     createDynamicsCompressor: node,
     createBuffer: (_: number, length: number) => {
       const data = new Float32Array(length);
-      return { length, getChannelData: () => data };
+      return { length, duration: length / 44100, getChannelData: () => data };
     },
     createBufferSource: () => {
       const source = {
         ...node(),
-        buffer: undefined as { length: number } | undefined,
-        start: () => played.push(source.buffer!.length),
+        buffer: undefined as { length?: number; path?: string } | undefined,
+        start: () => played.push(source.buffer!.path ?? source.buffer!.length!),
       };
       return source;
     },
   };
-  return { context, played };
+  return { context, played, gains };
 }
 
-function setup() {
+function setup(load: (path: string) => Promise<ArrayBuffer> = () => Promise.reject()) {
   const target = new EventTarget();
   const store = new Map<string, string>();
   const storage = () => ({
     getItem: (key: string) => store.get(key) ?? null,
     setItem: (key: string, value: string) => void store.set(key, value),
   });
-  const { context, played } = fakeContext();
+  const { context, played, gains } = fakeContext();
   const createContext = () => context as unknown as AudioContext;
-  const make = () => new GameAudio({ target, storage, createContext });
+  const make = () => new GameAudio({ target, storage, createContext, load });
   const press = (code: string, extra: object = {}) =>
     target.dispatchEvent(Object.assign(new Event("keydown"), { code, ...extra }));
-  return { target, context, played, make, press };
+  return { target, context, played, gains, make, press };
 }
 
 describe("playback", () => {
@@ -215,6 +248,85 @@ describe("playback", () => {
     audio.play("hit");
     audio.toggleMute();
     expect(audio.muted).toBe(true);
+  });
+});
+
+/** A loader that gives each path as its own bytes, and a wait for the decoding. */
+const bytes = (path: string) => Promise.resolve(new TextEncoder().encode(path).buffer);
+const loaded = () => new Promise((done) => setTimeout(done, 0));
+
+describe("clips", () => {
+  it("has exactly the files of the families", () => {
+    const listed = Object.entries(CLIP_FAMILIES).flatMap(([family, { variants }]) =>
+      Array.from({ length: variants }, (_, i) => clipPath(family as ClipFamily, i)),
+    );
+    const folder = new URL("../public/assets/sfx/", import.meta.url);
+    const files = readdirSync(folder).filter((f) => f.endsWith(".mp3"));
+    expect(listed.sort()).toEqual(files.map((f) => `assets/sfx/${f}`).sort());
+  });
+
+  it("gives each fiend its own voice", () => {
+    const kinds = [EnemyType.Mudling, EnemyType.Puffcap, EnemyType.Boulderback];
+    expect(new Set(kinds.map((k) => clipFamily("hit", k))).size).toBe(3);
+    expect(new Set(kinds.map((k) => clipFamily("kill", k))).size).toBe(3);
+    expect(clipFamily("hit", EnemyType.Dummy)).toBeUndefined();
+    expect(clipFamily("coin")).toBeUndefined();
+  });
+
+  it("takes the variants in turn", async () => {
+    const { make, played, press, context } = setup(bytes);
+    const audio = make();
+    press("KeyW");
+    await loaded();
+    for (let i = 0; i < 4; i++) {
+      context.currentTime = i;
+      audio.play("swing");
+    }
+    expect(played).toEqual([0, 1, 2, 0].map((v) => clipPath("sword-slash", v)));
+  });
+
+  it("synthesises while a clip loads and when its file fails", async () => {
+    const waiting = setup(() => new Promise(() => {}));
+    const failing = setup();
+    for (const { make, press, played } of [waiting, failing]) {
+      const audio = make();
+      press("KeyW");
+      await loaded();
+      audio.play("hurt");
+      expect(played).toEqual([renderSound("hurt", 44100).length]);
+    }
+  });
+
+  it("limits the voices, and keeps room for what matters", async () => {
+    const { make, played, press, context } = setup(bytes);
+    const audio = make();
+    press("KeyW");
+    await loaded();
+    // Every clip lasts 0.5 s here, so these all sound together.
+    for (let i = 0; i < 20; i++) {
+      context.currentTime = i * 0.02;
+      audio.play("hit", 1, EnemyType.Mudling);
+      audio.play("kill", 1, EnemyType.Puffcap);
+    }
+    expect(played).toHaveLength(MAX_FIEND_VOICES);
+    for (const name of ["swing", "coin", "item", "dodge", "skill", "exit"] as const) {
+      audio.play(name);
+    }
+    expect(played).toHaveLength(MAX_VOICES);
+    audio.play("hurt");
+    expect(played).toHaveLength(MAX_VOICES + 1);
+    context.currentTime = 10;
+    audio.play("hit", 1, EnemyType.Mudling);
+    expect(played).toHaveLength(MAX_VOICES + 2);
+  });
+
+  it("stays silent while muted", async () => {
+    const { make, played, press } = setup(bytes);
+    const audio = make();
+    press("KeyM");
+    await loaded();
+    audio.play("swing");
+    expect(played).toHaveLength(0);
   });
 });
 

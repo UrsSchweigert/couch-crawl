@@ -11,8 +11,15 @@ export interface SoundFrame {
   floor: unknown;
   ownSlot: number | undefined;
   heroes: readonly { slot: number; x: number; y: number; health: number; action: number }[];
-  /** `state` is an `EnemyState`; `health` in any unit that falls with damage. */
-  enemies: readonly { id: number; x: number; y: number; health: number; state: number }[];
+  /** `type` is an `EnemyType`, `state` an `EnemyState`; `health` in any unit that falls. */
+  enemies: readonly {
+    id: number;
+    type: number;
+    x: number;
+    y: number;
+    health: number;
+    state: number;
+  }[];
   gold: number;
   items: number;
   exitOpen: boolean;
@@ -24,6 +31,8 @@ export interface Cue {
   name: SoundName;
   /** 0 to 1: how near it happened. */
   gain: number;
+  /** For `hit` and `kill`: the `EnemyType`, which has its own voice. */
+  fiend?: number;
 }
 
 /** Fights further from the own hero than this are not heard. */
@@ -52,9 +61,12 @@ export class SoundWatcher {
     };
     if (!before || before.floor !== frame.floor || before.ownSlot !== frame.ownSlot) return [];
 
-    const cues = new Map<SoundName, number>();
-    const cue = (name: SoundName, gain = 1): void => {
-      if (gain > 0) cues.set(name, Math.max(gain, cues.get(name) ?? 0));
+    // One cue per sound and fiend voice, as near as the nearest.
+    const cues = new Map<string, Cue>();
+    const cue = (name: SoundName, gain = 1, fiend?: number): void => {
+      const key = `${name} ${fiend ?? ""}`;
+      if (gain <= (cues.get(key)?.gain ?? 0)) return;
+      cues.set(key, fiend === undefined ? { name, gain } : { name, gain, fiend });
     };
     const own = frame.heroes.find((h) => h.slot === frame.ownSlot);
     const near = (at: { x: number; y: number }): number =>
@@ -86,8 +98,11 @@ export class SoundWatcher {
     for (const enemy of frame.enemies) {
       const was = enemies.get(enemy.id);
       if (!was || was.state === EnemyState.Dying) continue;
-      if (enemy.state === EnemyState.Dying) cue("kill", near(enemy));
-      else if (enemy.health > 0 && enemy.health < was.health) cue("hit", near(enemy));
+      if (enemy.state === EnemyState.Dying) cue("kill", near(enemy), enemy.type);
+      else if (enemy.health > 0 && enemy.health < was.health) cue("hit", near(enemy), enemy.type);
+      // Only a Boulderback charges.
+      if (enemy.state === EnemyState.Charge && was.state !== EnemyState.Charge)
+        cue("roar", near(enemy));
     }
 
     if (frame.gold > before.gold) cue("coin");
@@ -96,6 +111,6 @@ export class SoundWatcher {
     if (frame.cleared && !before.cleared) cue("cleared");
     else if (frame.exitOpen && !before.exitOpen) cue("exit");
 
-    return [...cues].map(([name, gain]) => ({ name, gain }));
+    return [...cues.values()];
   }
 }
