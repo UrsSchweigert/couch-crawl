@@ -6,17 +6,19 @@ import { ClientNet } from "../src/netcode";
 
 const TICK_MS = 1000 / TICK_RATE;
 const HALF_TILE = 16;
+let tokens = 0;
 
 /** Server and clients in lockstep over a simulated network. */
 function setup(link: { latencyMs: number; jitterMs: number; loss: number }, players = 1) {
   const random = new Rng(7);
   const network = new MemoryNetwork(() => random.next());
-  const session = new Session("TEST", network.server, 1);
+  const session = new Session("TEST", network.server, 1, () => `t${++tokens}`);
   let now = 0;
-  const clients = Array.from(
-    { length: players },
-    () => new ClientNet(network.connect("client", link), () => now),
-  );
+  const clients = Array.from({ length: players }, () => {
+    const client = new ClientNet(network.connect("client", link), () => now);
+    client.join("");
+    return client;
+  });
   let stalled = 0;
   /** `stall`: nothing gets through in either direction; it all arrives in a burst later. */
   const tick = (input: (client: number) => HeroInput, stall = false): void => {

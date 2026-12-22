@@ -5,6 +5,8 @@ import {
   MAX_PLAYERS,
   decodeServerMessage,
   encodeInput,
+  encodeMessage,
+  joinMessage,
   webSocketTransport,
   type ServerMessage,
   type Transport,
@@ -26,11 +28,12 @@ async function createSession(port: number): Promise<string> {
 function join(port: number, code: string): Promise<{ transport: Transport; first: ServerMessage }> {
   const socket = new WebSocket(`ws://127.0.0.1:${port}/s/${code}?role=client`);
   const transport = webSocketTransport(socket, "client");
+  transport.sendReliable(encodeMessage(joinMessage("")));
   return new Promise((resolve, reject) => {
     socket.on("error", reject);
     transport.onReliable((text) => {
       const first = decodeServerMessage(text);
-      if (first) resolve({ transport, first });
+      if (first && first.type !== "roster") resolve({ transport, first });
     });
   });
 }
@@ -49,8 +52,8 @@ describe("game server", () => {
     const code = await createSession(server.port);
     const a = await join(server.port, code);
     const b = await join(server.port, code);
-    expect(a.first).toEqual({ type: "welcome", code, slot: 0 });
-    expect(b.first).toEqual({ type: "welcome", code, slot: 1 });
+    expect(a.first).toMatchObject({ type: "welcome", code, slot: 0 });
+    expect(b.first).toMatchObject({ type: "welcome", code, slot: 1 });
 
     const world = server.sessions.get(code)!.world;
     const startX = world.heroes[0]!.x;
@@ -62,7 +65,8 @@ describe("game server", () => {
     expect(world.heroes[1]!.x).toBe(otherX);
 
     a.transport.close();
-    await until(() => world.heroes[0] === undefined);
+    await until(() => server!.sessions.get(code)!.players.size === 1);
+    expect(world.heroes[0]).toBeDefined();
     b.transport.close();
   });
 
@@ -101,9 +105,8 @@ describe("game server", () => {
     await expect(upgrade(`/s/${code}?role=boss`)).resolves.toBeUndefined();
 
     const peer = await join(server.port, code);
-    const world = server.sessions.get(code)!.world;
     peer.transport.sendReliable("x".repeat(10_000));
-    await until(() => world.heroes[0] === undefined);
+    await until(() => server!.sessions.get(code)!.players.size === 0);
   });
 
   it("drops a peer that stops answering pings", async () => {
@@ -113,6 +116,7 @@ describe("game server", () => {
       autoPong: false,
     });
     socket.on("error", () => {});
+    socket.on("open", () => socket.send(encodeMessage(joinMessage(""))));
     const session = server.sessions.get(code)!;
     await until(() => session.players.size === 1);
     await until(() => session.players.size === 0);

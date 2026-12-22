@@ -5,7 +5,7 @@
  *   POST /sessions            -> 201 {"code": "..."}
  *   WS   /s/<code>?role=client
  */
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { createServer } from "node:http";
 import { TICK_RATE } from "@couch-crawl/sim";
 import { WebSocketServer } from "ws";
@@ -53,7 +53,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     } while (sessions.has(code));
     const transport = new SessionSockets();
     sockets.set(code, transport);
-    sessions.set(code, new Session(code, transport, randomInt(2 ** 32)));
+    const makeToken = (): string => randomBytes(16).toString("hex");
+    sessions.set(code, new Session(code, transport, randomInt(2 ** 32), makeToken));
     emptySince.set(code, performance.now());
     return code;
   };
@@ -112,7 +113,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     last = now;
     for (; owed >= tickMs; owed -= tickMs) {
       for (const [code, session] of sessions) {
-        if (session.players.size === 0) continue;
+        if (!session.active) continue;
         try {
           session.tick();
         } catch (error) {

@@ -5,17 +5,41 @@ import {
   MAX_PLAYERS,
   MAX_SNAPSHOT_BYTES,
   MemoryNetwork,
+  decodeServerMessage,
   decodeSnapshot,
   encodeInput,
+  encodeMessage,
+  joinMessage,
+  type MemoryTransport,
+  type ServerMessage,
 } from "@couch-crawl/protocol";
 import { ARENA_WIDTH } from "@couch-crawl/sim";
-import { MAX_QUEUED_INPUTS, STALE_INPUT_TICKS, Session } from "../src/session";
+import {
+  AUTOPILOT_TICKS,
+  JOIN_TIMEOUT_TICKS,
+  MAX_QUEUED_INPUTS,
+  STALE_INPUT_TICKS,
+  Session,
+} from "../src/session";
+
+let tokens = 0;
+const makeToken = (): string => `token-${++tokens}`;
+
+/** A connected client that has asked to join, with what the server told it. */
+function joined(network: MemoryNetwork, name = "", token?: string, takeover?: boolean) {
+  const client: MemoryTransport = network.connect("client");
+  const messages: ServerMessage[] = [];
+  client.onReliable((text) => messages.push(decodeServerMessage(text)!));
+  client.sendReliable(encodeMessage(joinMessage(name, token, takeover)));
+  network.advance(1);
+  const welcome = messages.find((m) => m.type === "welcome");
+  return { client, messages, welcome };
+}
 
 function setup() {
   const network = new MemoryNetwork();
-  const session = new Session("TEST", network.server, 1);
-  const client = network.connect("client");
-  network.advance(1);
+  const session = new Session("TEST", network.server, 1, makeToken);
+  const { client } = joined(network);
   const player = [...session.players.values()][0]!;
   const send = (seq: number, stickX = 1): void => {
     client.sendUnreliable(new Uint8Array(encodeInput({ seq, stickX, stickY: 0, buttons: 0 })));
@@ -53,15 +77,12 @@ describe("session input", () => {
     expect(player.queue[0]!.seq).toBe(4);
   });
 
-  it("removes the hero when the player disconnects and ignores the admin role", () => {
-    const { network, session, client } = setup();
+  it("ignores the admin role", () => {
+    const { network, session } = setup();
     network.connect("admin");
     network.advance(1);
     expect(session.players.size).toBe(1);
-    client.close();
-    network.advance(1);
-    expect(session.players.size).toBe(0);
-    expect(session.world.heroes[0]).toBeUndefined();
+    expect(session.world.heroes.filter(Boolean)).toHaveLength(1);
   });
 
   it("drains a backlog at double speed without losing a button press", () => {
@@ -92,8 +113,7 @@ describe("session input", () => {
   it("disconnects a player who does not fit", () => {
     const { network, session } = setup();
     const extra = [];
-    for (let i = 0; i < MAX_PLAYERS; i++) extra.push(network.connect("client"));
-    network.advance(1);
+    for (let i = 0; i < MAX_PLAYERS; i++) extra.push(joined(network).client);
     network.advance(1);
     expect(session.players.size).toBe(MAX_PLAYERS);
     expect(extra.filter((peer) => !peer.connected)).toHaveLength(1);
@@ -127,10 +147,10 @@ describe("session snapshots", () => {
 
   it("stays within the size limit with 10 players and 100 enemies", () => {
     const network = new MemoryNetwork();
-    const session = new Session("TEST", network.server, 1);
+    const session = new Session("TEST", network.server, 1, makeToken);
     const sizes: number[] = [];
     for (let i = 0; i < MAX_PLAYERS; i++) {
-      network.connect("client").onUnreliable((data) => sizes.push(data.byteLength));
+      joined(network).client.onUnreliable((data) => sizes.push(data.byteLength));
     }
     network.advance(1);
     const hero = session.world.heroes[0]!;
@@ -145,10 +165,10 @@ describe("session snapshots", () => {
 
   it("gives far apart players their own enemies and keeps the nearest when full", () => {
     const network = new MemoryNetwork();
-    const session = new Session("TEST", network.server, 1);
+    const session = new Session("TEST", network.server, 1, makeToken);
     const inboxes = [0, 1].map(() => {
       const inbox: Uint8Array[] = [];
-      network.connect("client").onUnreliable((data) => inbox.push(data));
+      joined(network).client.onUnreliable((data) => inbox.push(data));
       return inbox;
     });
     network.advance(1);
@@ -168,5 +188,129 @@ describe("session snapshots", () => {
     expect(enemyIds(seenByA)).toContain(199);
     expect(enemyIds(seenByA)).not.toContain(0);
     expect(enemyIds(seenByB)).toEqual([999]);
+  });
+});
+
+describe("join and leave", () => {
+  function session() {
+    const network = new MemoryNetwork();
+    return { network, session: new Session("TEST", network.server, 1, makeToken) };
+  }
+  const roster = (messages: ServerMessage[]) =>
+    messages.filter((m) => m.type === "roster").at(-1)!.players;
+  const run = (s: Session, network: MemoryNetwork, ticks: number): void => {
+    for (let t = 0; t < ticks; t++) s.tick();
+    network.advance(1);
+  };
+
+  it("names players, cleans the names and tells everyone who is there", () => {
+    const { network } = session();
+    const a = joined(network, "  Ada <b>  Lovelace the Great ");
+    const b = joined(network, "");
+    expect(a.welcome).toMatchObject({ slot: 0 });
+    expect(roster(a.messages)).toEqual([
+      { slot: 0, name: "Ada b Lovelace t", away: false },
+      { slot: 1, name: "Player 2", away: false },
+    ]);
+    expect(roster(b.messages)).toEqual(roster(a.messages));
+  });
+
+  it("follows the party on autopilot for 30 seconds, then leaves", () => {
+    const { network, session: s } = session();
+    const a = joined(network);
+    const b = joined(network, "Bo");
+    const gone = s.world.heroes[1]!;
+    gone.x = 100;
+    gone.y = 100;
+    b.client.close();
+    network.advance(1);
+    expect(roster(a.messages)[1]).toEqual({ slot: 1, name: "Bo", away: true });
+    const leader = s.world.heroes[0]!;
+    run(s, network, 300);
+    expect(Math.hypot(gone.x - leader.x, gone.y - leader.y)).toBeLessThan(65);
+    run(s, network, AUTOPILOT_TICKS - 301);
+    expect(s.world.heroes[1]).toBeDefined();
+    run(s, network, 1);
+    expect(s.world.heroes[1]).toBeUndefined();
+    expect(roster(a.messages)).toHaveLength(1);
+  });
+
+  it("restores the hero on rejoin, during autopilot and after having left", () => {
+    const { network, session: s } = session();
+    const a = joined(network, "Ada");
+    const token = (a.welcome as { token: string }).token;
+    s.world.heroes[0]!.x = 111;
+    a.client.close();
+    network.advance(1);
+    const again = joined(network, "", token);
+    expect(again.welcome).toMatchObject({ slot: 0, token });
+    expect(s.world.heroes[0]!.x).toBe(111);
+    expect(roster(again.messages)).toEqual([{ slot: 0, name: "Ada", away: false }]);
+
+    again.client.close();
+    network.advance(1);
+    run(s, network, AUTOPILOT_TICKS);
+    expect(s.world.heroes[0]).toBeUndefined();
+    expect(s.active).toBe(false);
+    const late = joined(network, "", token);
+    expect(late.welcome).toMatchObject({ slot: 0 });
+    expect(s.world.heroes[0]!.x).toBe(111);
+  });
+
+  it("lets a reloaded tab replace its own connection, but not a second tab", () => {
+    const { network, session: s } = session();
+    const a = joined(network, "Ada");
+    const token = (a.welcome as { token: string }).token;
+    const second = joined(network, "Ada", token);
+    expect(second.welcome).toMatchObject({ slot: 1 });
+    const reload = joined(network, "Ada", token, true);
+    network.advance(1);
+    expect(reload.welcome).toMatchObject({ slot: 0 });
+    expect(a.client.connected).toBe(false);
+    expect(s.world.heroes.filter(Boolean)).toHaveLength(2);
+  });
+
+  it("gives no hero for a made-up token, an old version or silence", () => {
+    const { network, session: s } = session();
+    expect(joined(network, "", "guess").welcome).toMatchObject({ slot: 0 });
+    const old = network.connect("client");
+    const answers: string[] = [];
+    old.onReliable((text) => answers.push(decodeServerMessage(text)!.type));
+    old.sendReliable(JSON.stringify({ type: "join", version: 1, name: "x" }));
+    network.advance(1);
+    network.advance(1);
+    expect(answers).toEqual(["outdated"]);
+    const silent = network.connect("client");
+    network.advance(1);
+    run(s, network, JOIN_TIMEOUT_TICKS);
+    network.advance(1);
+    expect(silent.connected).toBe(false);
+    expect(s.world.heroes.filter(Boolean)).toHaveLength(1);
+  });
+
+  it("restores a left hero's state in another slot, and nobody past ten", () => {
+    const { network, session: s } = session();
+    const a = joined(network);
+    const token = (a.welcome as { token: string }).token;
+    s.world.heroes[0]!.health = 5;
+    a.client.close();
+    network.advance(1);
+    run(s, network, AUTOPILOT_TICKS);
+    const newcomer = joined(network);
+    expect(newcomer.welcome).toMatchObject({ slot: 0 });
+    const back = joined(network, "", token);
+    expect(back.welcome).toMatchObject({ slot: 1 });
+    expect(s.world.heroes[1]).toMatchObject({ slot: 1, health: 5 });
+    expect(roster(back.messages).map((p) => p.name)).toEqual(["Player 1", "Player 2"]);
+    for (let i = 2; i < MAX_PLAYERS; i++) joined(network);
+    expect(joined(network).messages).toEqual([{ type: "full" }]);
+  });
+
+  it("drops a newcomer in beside the party", () => {
+    const { network, session: s } = session();
+    joined(network);
+    Object.assign(s.world.heroes[0]!, { x: 100, y: 120 });
+    joined(network);
+    expect(s.world.heroes[1]).toMatchObject({ x: 100, y: 120 });
   });
 });

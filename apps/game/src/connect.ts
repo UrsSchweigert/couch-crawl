@@ -10,19 +10,24 @@ export function wantsOnline(): boolean {
   return params.has("online") || params.has("code");
 }
 
-export async function connectFromAddress(): Promise<ClientNet> {
+/** Makes sure the address names a session, creating one if needed, and returns its code. */
+export async function sessionFromAddress(): Promise<string> {
   const url = new URL(window.location.href);
-  let code = url.searchParams.get("code");
+  const existing = url.searchParams.get("code");
+  if (existing !== null) return existing;
+  const response = await fetch(`http://${url.hostname}:${SERVER_PORT}/sessions`, {
+    method: "POST",
+  });
+  if (!response.ok) throw new Error(`no session: ${response.status}`);
+  const { code } = (await response.json()) as { code: string };
+  url.searchParams.delete("online");
+  url.searchParams.set("code", code);
+  window.history.replaceState(null, "", url);
+  return code;
+}
 
-  const host = `${url.hostname}:${SERVER_PORT}`;
-  if (code === null) {
-    const response = await fetch(`http://${host}/sessions`, { method: "POST" });
-    if (!response.ok) throw new Error(`no session: ${response.status}`);
-    code = ((await response.json()) as { code: string }).code;
-    url.searchParams.delete("online");
-    url.searchParams.set("code", code);
-    window.history.replaceState(null, "", url);
-  }
+export function connect(code: string): ClientNet {
+  const host = `${window.location.hostname}:${SERVER_PORT}`;
   const socket = new WebSocket(`ws://${host}/s/${encodeURIComponent(code)}?role=client`);
   return new ClientNet(webSocketTransport(socket, "client"), () => performance.now());
 }

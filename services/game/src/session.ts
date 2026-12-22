@@ -4,19 +4,24 @@
  */
 import {
   EntityKind,
+  PROTOCOL_VERSION,
   decodeInput,
+  decodeJoinMessage,
   encodeMessage,
   encodeSnapshot,
   isNewerSeq,
   type InputPacket,
+  type JoinMessage,
   type SnapshotEntity,
   type Transport,
 } from "@couch-crawl/protocol";
 import {
+  TICK_RATE,
   addHero,
   createWorld,
   removeHero,
   step,
+  type Hero,
   type HeroInput,
   type World,
 } from "@couch-crawl/sim";
@@ -32,9 +37,29 @@ export const TICKS_PER_SNAPSHOT = 3;
 /** Enemies further than this from a player's hero are not sent to that player. */
 export const VIEW_RADIUS = 640;
 
+/** How long a dropped player's hero follows the party before it leaves. */
+export const AUTOPILOT_TICKS = 30 * TICK_RATE;
+/** A connection that has not asked to join by then is closed. */
+export const JOIN_TIMEOUT_TICKS = 10 * TICK_RATE;
+/** The autopilot stops this close to the hero it follows. */
+const FOLLOW_DISTANCE = 60;
+/** Players who have left and can still come back as before. */
+const MAX_REMEMBERED = 40;
+
+/** Who a hero belongs to; outlives the connection and the hero. */
+interface Member {
+  token: string;
+  /** Empty: shown as "Player <number>". */
+  name: string;
+  slot: number;
+  /** The hero as it left, to be restored. */
+  left: Hero | undefined;
+}
+
 export interface Player {
   peer: number;
   slot: number;
+  member: Member;
   queue: InputPacket[];
   /** The input being applied; repeated when nothing newer has arrived. */
   current: InputPacket | undefined;
@@ -56,45 +81,169 @@ function takeInput(queue: InputPacket[]): InputPacket | undefined {
 
 export class Session {
   readonly world: World;
+  /** Connected players by peer. */
   readonly players = new Map<number, Player>();
+  /** Dropped players whose hero is still here, by token. */
+  private readonly away = new Map<string, { member: Member; ticksLeft: number }>();
+  /** Players whose hero has left, by token. */
+  private readonly gone = new Map<string, Member>();
+  /** Connections that have not asked to join yet: ticks left to do so. */
+  private readonly pending = new Map<number, number>();
 
   constructor(
     readonly code: string,
     private readonly transport: Transport,
     seed: number,
+    /** Secret and unguessable; the server passes a cryptographic generator. */
+    private readonly makeToken: () => string,
   ) {
     this.world = createWorld(seed);
     transport.onPeerConnected((peer, role) => {
-      if (role === "client") this.join(peer);
+      if (role === "client") this.pending.set(peer, JOIN_TIMEOUT_TICKS);
     });
-    transport.onPeerDisconnected((peer) => this.leave(peer));
+    transport.onPeerDisconnected((peer) => this.drop(peer));
+    transport.onReliable((text, from) => {
+      const message = decodeJoinMessage(text);
+      if (message && this.pending.delete(from)) this.join(from, message);
+    });
     transport.onUnreliable((data, from) => this.receiveInput(from, data));
   }
 
-  private join(peer: number): void {
-    const slot = addHero(this.world);
-    if (slot === -1) {
-      this.transport.sendReliable(encodeMessage({ type: "full" }), peer);
-      this.transport.disconnectPeer(peer);
+  /** Whether there is anything to simulate or to time out. */
+  get active(): boolean {
+    return this.players.size > 0 || this.away.size > 0 || this.pending.size > 0;
+  }
+
+  private join(peer: number, message: JoinMessage): void {
+    if (message.version !== PROTOCOL_VERSION) {
+      this.refuse(peer, "outdated");
       return;
     }
+    const member = message.token === undefined ? undefined : this.reclaim(message);
+    const joined = member ?? this.newMember(message.name);
+    if (!joined) {
+      this.refuse(peer, "full");
+      return;
+    }
+    if (message.name) joined.name = message.name;
     this.players.set(peer, {
       peer,
-      slot,
+      slot: joined.slot,
+      member: joined,
       queue: [],
       current: undefined,
       lastReceivedSeq: undefined,
       ticksWithoutInput: 0,
       appliedSeq: undefined,
     });
-    this.transport.sendReliable(encodeMessage({ type: "welcome", code: this.code, slot }), peer);
+    const { slot, token } = joined;
+    this.transport.sendReliable(
+      encodeMessage({ type: "welcome", code: this.code, slot, token }),
+      peer,
+    );
+    this.sendRoster();
   }
 
-  private leave(peer: number): void {
+  private refuse(peer: number, type: "full" | "outdated"): void {
+    this.transport.sendReliable(encodeMessage({ type }), peer);
+    this.transport.disconnectPeer(peer);
+  }
+
+  private newMember(name: string): Member | undefined {
+    const slot = addHero(this.world);
+    if (slot === -1) return undefined;
+    // Drop in beside the party, not in the middle of the floor.
+    const friend = this.players.values().next().value;
+    if (friend) {
+      const at = this.world.heroes[friend.slot]!;
+      const own = this.world.heroes[slot]!;
+      own.x = at.x;
+      own.y = at.y;
+    }
+    return { token: this.makeToken(), name, slot, left: undefined };
+  }
+
+  /** The member a token stands for, with a hero in the world again. */
+  private reclaim({ token, takeover }: JoinMessage): Member | undefined {
+    // Reconnecting before the old socket was noticed to be dead.
+    const live = [...this.players.values()].find((p) => p.member.token === token);
+    if (live) {
+      // Another tab of the same browser is a player of its own.
+      if (!takeover) return undefined;
+      this.players.delete(live.peer);
+      this.transport.disconnectPeer(live.peer);
+      return live.member;
+    }
+    const waiting = this.away.get(token!);
+    if (waiting) {
+      this.away.delete(token!);
+      return waiting.member;
+    }
+    const member = this.gone.get(token!);
+    if (!member) return undefined;
+    // The old colour and number if still free, otherwise the next one.
+    let slot = addHero(this.world, member.slot);
+    if (slot === -1) slot = addHero(this.world);
+    if (slot === -1) return undefined;
+    this.gone.delete(token!);
+    member.slot = slot;
+    Object.assign(this.world.heroes[slot]!, member.left, { slot });
+    return member;
+  }
+
+  private drop(peer: number): void {
+    this.pending.delete(peer);
     const player = this.players.get(peer);
     if (!player) return;
-    removeHero(this.world, player.slot);
     this.players.delete(peer);
+    this.away.set(player.member.token, { member: player.member, ticksLeft: AUTOPILOT_TICKS });
+    this.sendRoster();
+  }
+
+  private leave(member: Member): void {
+    const hero = this.world.heroes[member.slot];
+    if (hero) {
+      member.left = { ...hero };
+      removeHero(this.world, member.slot);
+    }
+    this.away.delete(member.token);
+    this.gone.set(member.token, member);
+    if (this.gone.size > MAX_REMEMBERED) this.gone.delete(this.gone.keys().next().value!);
+    this.sendRoster();
+  }
+
+  private sendRoster(): void {
+    const players = [
+      ...[...this.players.values()].map((p) => ({ member: p.member, away: false })),
+      ...[...this.away.values()].map((a) => ({ member: a.member, away: true })),
+    ]
+      .map(({ member, away }) => ({
+        slot: member.slot,
+        name: member.name || `Player ${member.slot + 1}`,
+        away,
+      }))
+      .sort((a, b) => a.slot - b.slot);
+    const message = encodeMessage({ type: "roster", players });
+    for (const peer of this.players.keys()) this.transport.sendReliable(message, peer);
+  }
+
+  /** Stick towards the nearest connected player's hero; still when close or alone. */
+  private autopilot(slot: number): HeroInput {
+    const own = this.world.heroes[slot]!;
+    let best = { dx: 0, dy: 0, distance: Infinity };
+    for (const player of this.players.values()) {
+      const hero = this.world.heroes[player.slot]!;
+      const dx = hero.x - own.x;
+      const dy = hero.y - own.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < best.distance) best = { dx, dy, distance };
+    }
+    const follow = best.distance > FOLLOW_DISTANCE && best.distance < Infinity;
+    return {
+      stickX: follow ? best.dx / best.distance : 0,
+      stickY: follow ? best.dy / best.distance : 0,
+      buttons: 0,
+    };
   }
 
   private receiveInput(peer: number, data: Uint8Array): void {
@@ -112,7 +261,18 @@ export class Session {
 
   /** Advances the session by one simulation tick. */
   tick(): void {
+    for (const [peer, ticksLeft] of this.pending) {
+      if (ticksLeft > 1) this.pending.set(peer, ticksLeft - 1);
+      else {
+        this.pending.delete(peer);
+        this.transport.disconnectPeer(peer);
+      }
+    }
     const inputs = new Map<number, HeroInput>();
+    for (const waiting of this.away.values()) {
+      if (--waiting.ticksLeft <= 0) this.leave(waiting.member);
+      else inputs.set(waiting.member.slot, this.autopilot(waiting.member.slot));
+    }
     for (const player of this.players.values()) {
       const next = takeInput(player.queue);
       player.ticksWithoutInput = next ? 0 : player.ticksWithoutInput + 1;

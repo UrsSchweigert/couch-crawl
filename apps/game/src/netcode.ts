@@ -8,6 +8,9 @@ import {
   decodeServerMessage,
   decodeSnapshot,
   encodeInput,
+  encodeMessage,
+  joinMessage,
+  type RosterEntry,
   type InputPacket,
   type Snapshot,
   type SnapshotEntity,
@@ -34,7 +37,11 @@ export interface Predicted {
 }
 
 export class ClientNet {
-  status: "connecting" | "playing" | "full" | "disconnected" = "connecting";
+  status: "connecting" | "playing" | "full" | "outdated" | "disconnected" = "connecting";
+  roster: RosterEntry[] = [];
+  /** Set by the welcome; keep it to take the same hero up again. */
+  token: string | undefined;
+  onWelcome: (token: string) => void = () => {};
   slot: number | undefined;
   /** The own hero as it will be once the server has seen every input sent so far. */
   own: Predicted | undefined;
@@ -56,16 +63,24 @@ export class ClientNet {
   ) {
     transport.onReliable((text) => {
       const message = decodeServerMessage(text);
-      if (message?.type === "full") this.status = "full";
+      if (message?.type === "full" || message?.type === "outdated") this.status = message.type;
+      if (message?.type === "roster") this.roster = message.players;
       if (message?.type === "welcome") {
         this.slot = message.slot;
         this.status = "playing";
+        this.token = message.token;
+        this.onWelcome(message.token);
       }
     });
     transport.onUnreliable((data) => this.receive(data));
     transport.onPeerDisconnected(() => {
-      if (this.status !== "full") this.status = "disconnected";
+      if (this.status !== "full" && this.status !== "outdated") this.status = "disconnected";
     });
+  }
+
+  /** Asks for a hero. Call once, right after connecting. */
+  join(name: string, token?: string, takeover?: boolean): void {
+    this.transport.sendReliable(encodeMessage(joinMessage(name, token, takeover)));
   }
 
   /** Call once per simulation tick with the current controls. */

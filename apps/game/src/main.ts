@@ -12,7 +12,8 @@ import {
   type HeroInput,
   type World,
 } from "@couch-crawl/sim";
-import { connectFromAddress, wantsOnline } from "./connect";
+import { wantsOnline } from "./connect";
+import { joinFromAddress } from "./join";
 import type { ClientNet } from "./netcode";
 import { isGameKey, sampleInput, type ControlScheme } from "./input";
 import { arenaCorners, inputToWorld, minimapPoint, toScreen } from "./view";
@@ -65,7 +66,7 @@ class GameScene extends Phaser.Scene {
     this.world = createWorld(Date.now() >>> 0);
     this.online = wantsOnline();
     if (this.online) {
-      connectFromAddress().then(
+      joinFromAddress().then(
         (net) => (this.net = net),
         () => (this.connectError = "no game server reachable"),
       );
@@ -88,7 +89,7 @@ class GameScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setVisible(false);
       this.labels.push(label);
-      // Names arrive with the join flow; until then the number is the name.
+      // Online the roster replaces this with the name the player typed.
       const name = this.add
         .text(0, 0, `Player ${slot + 1}`, {
           fontFamily: "monospace",
@@ -116,6 +117,8 @@ class GameScene extends Phaser.Scene {
     // Physical key codes, so WASD sits in the same place on QWERTZ and AZERTY keyboards.
     const down = (event: KeyboardEvent): void => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      // Typing a name must not move the hero.
+      if (event.target instanceof Element && event.target.closest("#join")) return;
       if (isGameKey(event.code)) event.preventDefault();
       this.pressed.add(event.code);
       if (event.repeat) return;
@@ -276,6 +279,8 @@ class GameScene extends Phaser.Scene {
       ?.setPosition(feet.x, feet.y - 18)
       .setDepth(depth + 0.5)
       .setVisible(true);
+    const entry = this.net?.roster.find((p) => p.slot === hero.slot);
+    if (entry) this.names[hero.slot]?.setText(entry.away ? `${entry.name} (away)` : entry.name);
     this.names[hero.slot]
       ?.setPosition(feet.x, feet.y - 34)
       .setDepth(depth + 0.5)

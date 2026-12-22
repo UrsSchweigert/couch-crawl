@@ -16,10 +16,48 @@
         width: 100vw;
         height: 100vh;
       }
+      #join {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: min(360px, 90vw);
+        padding: 24px;
+        background: #1a1a28;
+        color: #e8e8f0;
+        border: 1px solid #3a3a55;
+        font: 14px monospace;
+      }
+      #join[hidden] {
+        display: none;
+      }
+      #join h1 {
+        margin: 0;
+        font-size: 18px;
+      }
+      #join label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      #join input,
+      #join button {
+        font: inherit;
+        padding: 8px;
+      }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <form id="join" hidden>
+      <h1>Join the party</h1>
+      <label>Your name <input name="name" autocomplete="nickname" /></label>
+      <button type="submit">Join</button>
+      <label>Invite link <input name="link" readonly /></label>
+    </form>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

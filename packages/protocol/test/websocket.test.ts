@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_NAME_LENGTH,
+  cleanName,
+  decodeJoinMessage,
   decodeServerMessage,
+  joinMessage,
   encodeMessage,
   webSocketTransport,
   type SocketLike,
@@ -55,7 +59,7 @@ describe("websocket transport", () => {
 
 describe("server messages", () => {
   it("round-trips and rejects anything malformed", () => {
-    const welcome = { type: "welcome", code: "ABCD", slot: 3 } as const;
+    const welcome = { type: "welcome", code: "ABCD", slot: 3, token: "secret" } as const;
     expect(decodeServerMessage(encodeMessage(welcome))).toEqual(welcome);
     for (const bad of [
       "{",
@@ -65,6 +69,18 @@ describe("server messages", () => {
       '{"type":"welcome","code":"A","slot":1.5}',
     ]) {
       expect(decodeServerMessage(bad)).toBeUndefined();
+    }
+  });
+});
+
+describe("join messages", () => {
+  it("round-trips, cleans the name and rejects anything malformed", () => {
+    const join = joinMessage("Zoë\u0007 <3", "abc", true);
+    expect(decodeJoinMessage(encodeMessage(join))).toEqual({ ...join, name: "Zoë 3" });
+    expect(cleanName("   ")).toBe("");
+    expect([...cleanName("x".repeat(99))]).toHaveLength(MAX_NAME_LENGTH);
+    for (const bad of ["{", "null", '{"type":"join"}', '{"type":"join","version":2,"name":7}']) {
+      expect(decodeJoinMessage(bad)).toBeUndefined();
     }
   });
 });
