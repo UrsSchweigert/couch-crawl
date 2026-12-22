@@ -1,76 +1,63 @@
-/** Everybody's name, class and health in the upper left, under the info line. */
-import Phaser from "phaser";
+/** Everybody's name, class and health, on the left. Names go in as text, never as HTML. */
 import { MAX_PLAYERS } from "@couch-crawl/protocol";
-import { colorOf } from "./playerColors";
+import { colorOf, cssColor } from "./playerColors";
 import type { PartyLine } from "./partyRows";
 
-const LEFT = 8;
-const TOP = 44;
-const ROW = 20;
-const WIDTH = 300;
-const NAME_X = LEFT + 20;
-const ROLE_X = LEFT + 142;
-const BAR_X = LEFT + 200;
-const BAR_WIDTH = 96;
-const BAR_HEIGHT = 14;
+interface Row {
+  line: HTMLElement;
+  color: HTMLElement;
+  name: HTMLElement;
+  role: HTMLElement;
+  bar: HTMLElement;
+  health: HTMLElement;
+}
 
 export class PartyList {
-  private readonly shapes: Phaser.GameObjects.Graphics;
-  private readonly rows: Record<"name" | "role" | "health", Phaser.GameObjects.Text>[];
+  private readonly list = document.querySelector<HTMLElement>("#party")!;
+  private readonly rows: Row[];
   private lines: readonly PartyLine[] = [];
+  private shown = "";
 
-  constructor(scene: Phaser.Scene, depth: number) {
-    this.shapes = scene.add.graphics().setScrollFactor(0).setDepth(depth);
-    const text = (x: number, i: number, size = 12): Phaser.GameObjects.Text =>
-      scene.add
-        .text(x, TOP + i * ROW + ROW / 2, "", {
-          fontFamily: "monospace",
-          fontSize: `${size}px`,
-          color: "#ffffff",
-          stroke: "#000000",
-          strokeThickness: 3,
-        })
-        .setOrigin(0, 0.5)
-        .setScrollFactor(0)
-        .setDepth(depth + 1);
-    this.rows = Array.from({ length: MAX_PLAYERS }, (_, i) => ({
-      name: text(NAME_X, i),
-      role: text(ROLE_X, i, 11),
-      health: text(BAR_X + BAR_WIDTH / 2, i, 11).setOrigin(0.5),
-    }));
+  /** `press`: the slot of the player whose row was pressed. */
+  constructor(press: (slot: number) => void) {
+    this.rows = Array.from({ length: MAX_PLAYERS }, (_, i) => {
+      const line = document.createElement("li");
+      const part = (tag: string, parent: HTMLElement = line): HTMLElement => {
+        const element = document.createElement(tag);
+        parent.append(element);
+        return element;
+      };
+      const [color, name, role, health] = [part("i"), part("b"), part("small"), part("div")];
+      const row = { line, color, name, role, bar: part("i", health), health: part("span", health) };
+      line.onpointerdown = () => {
+        const pressed = this.lines[i];
+        if (pressed) press(pressed.slot);
+      };
+      return row;
+    });
   }
 
-  /** The slot of the player whose row is there. */
-  at(x: number, y: number): number | undefined {
-    if (x < LEFT || x > LEFT + WIDTH || y < TOP) return undefined;
-    return this.lines[Math.floor((y - TOP) / ROW)]?.slot;
-  }
-
-  draw(lines: readonly PartyLine[]): void {
+  /** Once per drawn frame. */
+  draw(lines: readonly PartyLine[], mends: boolean): void {
     this.lines = lines;
-    const g = this.shapes;
-    g.clear();
-    this.rows.forEach((row, i) => {
-      const line = lines[i];
-      for (const t of Object.values(row)) t.setVisible(line !== undefined);
-      if (!line) return;
-      const y = TOP + i * ROW;
-      const faded = line.away ? 0.5 : 1;
-      g.fillStyle(0x0b0b12, line.own ? 0.75 : 0.45);
-      g.fillRect(LEFT, y + 1, WIDTH, ROW - 2);
-      if (line.own) {
-        g.lineStyle(1, 0xffffff, 0.9);
-        g.strokeRect(LEFT, y + 1, WIDTH, ROW - 2);
-      }
-      g.fillStyle(colorOf(line.slot), faded);
-      g.fillRect(LEFT + 4, y + 5, 10, 10);
-      g.fillStyle(line.down ? 0x7a1f1f : 0x000000, 0.8);
-      g.fillRect(BAR_X, y + 3, BAR_WIDTH, BAR_HEIGHT);
-      g.fillStyle(line.share <= 1 / 3 ? 0xc23b3b : 0x3f9b3a, faded);
-      g.fillRect(BAR_X, y + 3, BAR_WIDTH * line.share, BAR_HEIGHT);
-      row.name.setText(line.name).setAlpha(faded);
-      row.role.setText(line.role).setAlpha(faded);
-      row.health.setText(line.text);
+    const key = JSON.stringify([mends, lines, lines.map((l) => colorOf(l.slot))]);
+    if (key === this.shown) return;
+    this.shown = key;
+    this.list.classList.toggle("mends", mends);
+    const used = this.rows.slice(0, lines.length);
+    if (this.list.childElementCount !== used.length)
+      this.list.replaceChildren(...used.map((r) => r.line));
+    used.forEach((row, i) => {
+      const { slot, name, role, own, away, down, share, text } = lines[i]!;
+      row.line.classList.toggle("own", own);
+      row.line.classList.toggle("away", away);
+      row.line.classList.toggle("down", down);
+      row.line.classList.toggle("low", share <= 1 / 3);
+      row.color.style.background = cssColor(colorOf(slot));
+      row.name.textContent = row.name.title = name;
+      row.role.textContent = role;
+      row.bar.style.width = `${share * 100}%`;
+      row.health.textContent = text;
     });
   }
 }

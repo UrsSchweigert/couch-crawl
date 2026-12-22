@@ -71,6 +71,7 @@ import { bossPanel } from "./bossText";
 import { HallRenderer, plateMarks } from "./hallView";
 import { startClass, startFloor, startPuzzle, startReward } from "./start";
 import { HelpView } from "./helpView";
+import { PageLayout } from "./pageLayout";
 import { PartyList } from "./partyList";
 import { partyLines } from "./partyRows";
 import { CampView, type CampState } from "./campView";
@@ -86,7 +87,6 @@ import { Hud, type OwnState } from "./hud";
 import { joinFromAddress } from "./join";
 import { GameAudio } from "./sound";
 import { Effects } from "./effects";
-import { HudIcons } from "./effectsIcons";
 import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
 import { gathering, stairsSign, stepHeight } from "./stairs";
@@ -106,6 +106,8 @@ const MINIMAP_Y = 44;
 const RESTART_TICKS = 20 * TICK_RATE;
 /** How long the card about new gear stands. */
 const GEAR_NOTE_MS = 5000;
+/** Its distance from the lower edge: there, or over the skills where they lie over the game. */
+const GEAR_NOTE_UP = { framed: 60, covered: 190 };
 /** Explored squares before the server has told any. */
 const NOTHING: ReadonlySet<number> = new Set();
 
@@ -128,6 +130,9 @@ interface HeroView {
   /** Wants to take the stairs. */
   ready?: boolean;
 }
+
+/** Before the game, which takes its size from the page. */
+const page = new PageLayout();
 
 /** A hero in Stealth: the party still sees where they are. */
 const HIDDEN_ALPHA = 0.45;
@@ -211,7 +216,6 @@ class GameScene extends Phaser.Scene {
   private net: ClientNet | undefined;
   private audio!: GameAudio;
   private effects!: Effects;
-  private icons!: HudIcons;
   private connectError = "";
 
   constructor() {
@@ -323,7 +327,7 @@ class GameScene extends Phaser.Scene {
     this.info.setScrollFactor(0).setDepth(HUD_DEPTH);
     const scout = new URLSearchParams(location.search).has("scout") && import.meta.env.DEV;
     this.loot = new LootView(this, () => this.scenery.lit, scout);
-    this.hud = new Hud(this, SCREEN_WIDTH, SCREEN_HEIGHT, HUD_DEPTH);
+    this.hud = new Hud();
     this.effects = new Effects(this);
     this.missiles = new MissileRenderer(this, () => this.scenery.lit);
     this.guide = new GuideView();
@@ -337,7 +341,7 @@ class GameScene extends Phaser.Scene {
       setOwnColor(wishedColor() ?? 0);
     }
     this.mouse.auto = read(browser, AUTO_STORE) === "1";
-    this.party = new PartyList(this, HUD_DEPTH);
+    this.party = new PartyList((slot) => this.mendRow(this.friends().find((f) => f.id === slot)));
     this.help = this.helpPanel();
     this.summary = new SummaryView();
     this.camp = new CampView((index) => this.chooseBoon(index));
@@ -352,7 +356,6 @@ class GameScene extends Phaser.Scene {
       .setOrigin(0.5, 1)
       .setDepth(HUD_DEPTH - 1)
       .setVisible(false);
-    this.icons = new HudIcons(this, SCREEN_WIDTH, SCREEN_HEIGHT, HUD_DEPTH);
 
     this.banner = this.add
       .text(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 4, "", {
@@ -368,7 +371,7 @@ class GameScene extends Phaser.Scene {
       .setDepth(HUD_DEPTH);
     this.hall = new HallRenderer(this, () => this.scenery.lit);
     this.gearNote = this.add
-      .text(SCREEN_WIDTH / 2, SCREEN_HEIGHT - 190, "", {
+      .text(SCREEN_WIDTH / 2, 0, "", {
         fontFamily: "monospace",
         fontSize: "16px",
         color: "#ffffff",
@@ -382,7 +385,21 @@ class GameScene extends Phaser.Scene {
       .setVisible(false);
     this.listenForKeys();
     this.listenForMouse();
+    page.onChange = () => this.fitPage();
+    this.fitPage();
     this.input.mouse?.disableContextMenu();
+  }
+
+  /** The play area has moved or has another size: the pointer and the pixels follow. */
+  private fitPage(): void {
+    // A refresh alone goes by the size the page had before.
+    this.scale.getParentBounds();
+    this.scale.refresh();
+    const { around, width } = page.frame;
+    this.guide.fit(around === "both" || (around === "none" && width >= SCREEN_WIDTH));
+    const up = around === "none" ? GEAR_NOTE_UP.covered : GEAR_NOTE_UP.framed;
+    this.gearNote.setY(SCREEN_HEIGHT - up);
+    this.meter.reset();
   }
 
   private toggleAuto(): void {
@@ -476,6 +493,11 @@ class GameScene extends Phaser.Scene {
           toggle: () => this.toggleLights(),
         },
         {
+          name: "Play area",
+          state: () => page.name,
+          toggle: () => page.next(),
+        },
+        {
           name: "Sharp picture",
           state: () => onOff(this.sharpness.sharp),
           toggle: () => this.toggleSharp(),
@@ -560,7 +582,9 @@ class GameScene extends Phaser.Scene {
       this.mouse.stop();
     };
     // Phaser stops the canvas from taking focus, so a click on the game gives it back.
-    this.game.canvas.addEventListener("pointerdown", () => {
+    this.game.canvas.addEventListener("pointerdown", (event) => {
+      // Steering with the button held goes on beside the play area.
+      this.game.canvas.setPointerCapture(event.pointerId);
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     });
     window.addEventListener("keydown", down);
@@ -723,7 +747,7 @@ class GameScene extends Phaser.Scene {
     return (this.online ? this.net?.self?.gear : this.world.heroes[0]?.gear) ?? [0, 0, 0];
   }
 
-  /** Something better was found: what it gives, for a few seconds over the skills. */
+  /** Something better was found: what it gives, for a few seconds. */
   private showGear(gear: readonly number[]): void {
     // What one starts with further down is no find.
     const card = this.gearBefore && gearCard(this.gearBefore, gear);
@@ -737,15 +761,8 @@ class GameScene extends Phaser.Scene {
 
   private listenForMouse(): void {
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      const at = this.sharpness.toLayout(pointer);
-      if (this.hud.covers(at.x, at.y)) return;
       const { ground, body } = this.pointed(pointer);
       const friends = this.friends();
-      const row = this.party.at(at.x, at.y);
-      if (row !== undefined) {
-        this.mendRow(friends.find((f) => f.id === row));
-        return;
-      }
       this.standFrom(pointer);
       // On a Mac a Ctrl click may arrive as the right button: it is meant as the left.
       const { ctrlKey } = pointer.event as MouseEvent;
@@ -1065,6 +1082,7 @@ class GameScene extends Phaser.Scene {
     this.help.refresh();
     this.party.draw(
       partyLines(views, this.net?.roster ?? [], ownSlot, (slot) => this.nameOf(slot)),
+      this.ownClass() === HeroClass.Cleric,
     );
     this.drawStealth(own);
     const drawables = [
@@ -1134,7 +1152,6 @@ class GameScene extends Phaser.Scene {
             ? `  floor ${level}: find and beat ${this.bossName()}`
             : `  floor ${level}: find the stairs down`;
     this.hud.draw(this.ownState());
-    this.icons.draw(this.ownState());
     this.info.setText(
       `Couch Crawl prototype  ${mode}  heroes ${views.length}/${MAX_PLAYERS}${phase}${goal}${timeWarning(net?.secondsLeft())}\n` +
         `gold ${this.lootState().gold}   ${gearLine(this.ownGear())}${this.perf()}`,

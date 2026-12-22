@@ -1,0 +1,65 @@
+/** Puts the play area and the panels around it in their places; index.html has the styles. */
+import { SIZES, frameIn, isSize, type Frame, type Size } from "./frameSize";
+import { SCREEN_WIDTH } from "./pixelScale";
+import { browser, read, write } from "./profile";
+
+const SIZE_STORE = "cc.size";
+const NAMES: Record<Size, string> = {
+  auto: "Auto",
+  small: "Small",
+  large: "Large",
+  fill: "Fill window",
+};
+
+export class PageLayout {
+  frame!: Frame;
+  /** After every change of the window or the size. */
+  onChange = (): void => {};
+  private size: Size;
+
+  constructor() {
+    const stored = read(browser, SIZE_STORE);
+    this.size = isSize(stored) ? stored : "auto";
+    window.addEventListener("resize", () => this.place());
+    this.watchDensity();
+    this.place();
+  }
+
+  /** For the help panel. */
+  get name(): string {
+    const cramped = this.size !== "fill" && this.frame.around === "none";
+    return NAMES[this.size] + (cramped ? ", but this window is too small for a frame" : "");
+  }
+
+  next(): void {
+    this.size = SIZES[(SIZES.indexOf(this.size) + 1) % SIZES.length]!;
+    write(browser, SIZE_STORE, this.size);
+    this.place();
+  }
+
+  /** Moving the window to another screen need not resize it. */
+  private watchDensity(): void {
+    const same = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    same.addEventListener(
+      "change",
+      () => {
+        this.place();
+        this.watchDensity();
+      },
+      { once: true },
+    );
+  }
+
+  private place(): void {
+    const { innerWidth, innerHeight, devicePixelRatio } = window;
+    this.frame = frameIn(innerWidth, innerHeight, devicePixelRatio, this.size);
+    const { x, y, width, height, column, around } = this.frame;
+    const { style } = document.documentElement;
+    for (const [name, value] of Object.entries({ x, y, w: width, h: height, column }))
+      style.setProperty(`--${name}`, `${value}px`);
+    // What lies over the game shrinks and grows with it.
+    style.setProperty("--k", String(Math.min(Math.max(width / SCREEN_WIDTH, 0.5), 1.5)));
+    document.body.dataset.around = around;
+    this.onChange();
+  }
+}

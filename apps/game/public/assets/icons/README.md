@@ -1,7 +1,7 @@
 # Ability icons
 
 `sweep`, `backOff`, `potion`, `dodge`: 96 x 96 PNG with transparency, shown by
-`apps/game/src/effectsIcons.ts` (which draws its own shapes until these have loaded, and always for `taunt`).
+`apps/game/src/effectsIcons.ts` (which draws its own shapes for the skills that have none, or if one does not load).
 
 - Generator: Ideogram v3 through fal.ai, endpoint `fal-ai/ideogram/v3/generate-transparent`
 - Generated: 2026-12-22

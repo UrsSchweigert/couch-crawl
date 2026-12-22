@@ -11,7 +11,9 @@ export class GuideView {
   private readonly reopen = document.querySelector<HTMLButtonElement>("#guide-open")!;
   private readonly cards = ALL.map(card);
   private shown: HeroClassValue | undefined;
-  private open = true;
+  /** Undefined until the player says so: open where there is room for it. */
+  private wanted: boolean | undefined;
+  private roomy = true;
 
   constructor() {
     for (const button of [this.panel.querySelector("button")!, this.reopen]) {
@@ -23,17 +25,23 @@ export class GuideView {
   }
 
   get visible(): boolean {
-    return this.open;
+    return this.wanted ?? this.roomy;
   }
 
   toggle(): void {
-    this.open = !this.open;
+    this.wanted = !this.visible;
+    this.reveal();
+  }
+
+  /** Whether there is room for it, beside the play area or on a large one. */
+  fit(roomy: boolean): void {
+    this.roomy = roomy;
     this.reveal();
   }
 
   private reveal(): void {
-    this.panel.hidden = this.shown === undefined || !this.open;
-    this.reopen.hidden = this.shown === undefined || this.open;
+    this.panel.hidden = this.shown === undefined || !this.visible;
+    this.reopen.hidden = this.shown === undefined || this.visible;
   }
 
   /** Once per drawn frame: the own class on the surface, else undefined. */

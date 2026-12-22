@@ -45,11 +45,6 @@ export class Sharpness {
     this.fit();
   }
 
-  /** A place of the pointer in layout units. */
-  toLayout(at: { x: number; y: number }): { x: number; y: number } {
-    return { x: at.x / this.applied, y: at.y / this.applied };
-  }
-
   centerOn(x: number, y: number): void {
     this.scene.cameras.main.setScroll(x - SCREEN_WIDTH / 2, y - SCREEN_HEIGHT / 2);
   }

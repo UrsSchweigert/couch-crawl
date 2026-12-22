@@ -1,17 +1,10 @@
 /**
- * A picture on each HUD button, laid over the slots of hud.ts: the rendered ones in
- * `public/assets/icons/`, and where there is none, or until it is loaded, chunky toy shapes
- * drawn in code. The layout numbers are the same as in hud.ts.
+ * The picture of each skill, for the page: the rendered ones in `public/assets/icons/`, and where
+ * there is none, or it does not load, chunky toy shapes drawn in code.
  */
-import Phaser from "phaser";
-import { ICONS, hudSlots, type IconName } from "./hudState";
-import type { OwnState } from "./hud";
+import type { IconName } from "./hudState";
 
 const SIZE = 64;
-/** Screen pixels: between the slot's top edge and its label. */
-const SHOWN = 36;
-const SLOT = 72;
-const GAP = 8;
 const OUTLINE = "#14121c";
 
 type C = CanvasRenderingContext2D;
@@ -272,48 +265,10 @@ function cross(c: C, x: number, y: number, size: number): void {
   ]);
 }
 
-/** The key of the drawn picture. */
-export function iconKey(name: IconName): string {
-  return `icon-${name}`;
-}
-
-/** Relative, like the atlas, so it works under any base path. */
-export const iconPath = (name: IconName): string => `assets/icons/${name}.png`;
-
 /** These have a rendered picture; the others keep the drawn one. */
 const RENDERED: readonly IconName[] = ["sweep", "backOff", "potion", "dodge"];
 
-const renderedKey = (name: IconName): string => `${iconKey(name)}-rendered`;
-
-/** Fetches the rendered pictures; each takes the place of the drawn one when it arrives. */
-function loadIcons(scene: Phaser.Scene): void {
-  for (const name of RENDERED) {
-    if (!scene.textures.exists(renderedKey(name))) {
-      scene.load.image(renderedKey(name), iconPath(name));
-    }
-  }
-  scene.load.start();
-}
-
-function makeIcons(scene: Phaser.Scene): void {
-  for (const name of ICONS) {
-    if (scene.textures.exists(iconKey(name))) continue;
-    const texture = scene.textures.createCanvas(iconKey(name), SIZE, SIZE);
-    if (!texture) continue;
-    texture.context.lineJoin = "round";
-    DRAW[name](texture.context);
-    texture.refresh();
-  }
-}
-
-/** The same picture for the page: the rendered one, or the drawn one. */
-export function iconImage(name: IconName): HTMLElement {
-  if (RENDERED.includes(name)) {
-    const image = document.createElement("img");
-    image.src = iconPath(name);
-    image.alt = "";
-    return image;
-  }
+function drawn(name: IconName): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = SIZE;
   const context = canvas.getContext("2d");
@@ -324,40 +279,12 @@ export function iconImage(name: IconName): HTMLElement {
   return canvas;
 }
 
-export class HudIcons {
-  private readonly images: Phaser.GameObjects.Image[];
-
-  /** Same arguments as `Hud`, and created after it. */
-  constructor(
-    private readonly scene: Phaser.Scene,
-    width: number,
-    height: number,
-    depth: number,
-  ) {
-    makeIcons(scene);
-    const left = (width - (5 * SLOT + 4 * GAP)) / 2;
-    const top = height - SLOT - GAP;
-    this.images = Array.from({ length: 5 }, (_, i) =>
-      scene.add
-        .image(left + i * (SLOT + GAP) + SLOT / 2, top + 4 + SHOWN / 2, iconKey(ICONS[i]!))
-        .setDisplaySize(SHOWN, SHOWN)
-        .setScrollFactor(0)
-        // Over the button, under its words and seconds.
-        .setDepth(depth + 0.5),
-    );
-    loadIcons(scene);
-  }
-
-  draw(state: OwnState | undefined): void {
-    const slots = state ? hudSlots(state) : [];
-    this.images.forEach((image, i) => {
-      const slot = slots[i];
-      image.setVisible(slot !== undefined);
-      if (!slot) return;
-      const rendered = renderedKey(slot.icon);
-      const key = this.scene.textures.exists(rendered) ? rendered : iconKey(slot.icon);
-      if (image.texture.key !== key) image.setTexture(key).setDisplaySize(SHOWN, SHOWN);
-      image.setAlpha(slot.cooling > 0 || slot.starved ? 0.35 : 1);
-    });
-  }
+export function iconImage(name: IconName): HTMLElement {
+  if (!RENDERED.includes(name)) return drawn(name);
+  const image = document.createElement("img");
+  image.onerror = () => image.replaceWith(drawn(name));
+  // Relative, like the atlas, so it works under any base path.
+  image.src = `assets/icons/${name}.png`;
+  image.alt = "";
+  return image;
 }

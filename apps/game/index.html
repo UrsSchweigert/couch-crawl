@@ -12,9 +12,252 @@
         background: #0b0b12;
         overflow: hidden;
       }
+      /*
+       * pageLayout.ts says where the play area is (--x, --y, --w, --h), how wide the columns
+       * beside it are, and in data-around whether there are "both", only the "left" one, or
+       * "none": then the panels lie over the game, --k times their size.
+       */
       #game {
-        width: 100vw;
-        height: 100vh;
+        position: fixed;
+        left: var(--x);
+        top: var(--y);
+        width: var(--w);
+        height: var(--h);
+      }
+      body:not([data-around="none"]) #game {
+        outline: 1px solid #3a3a55;
+      }
+      #left,
+      #right {
+        position: fixed;
+        top: var(--y);
+        bottom: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: var(--column);
+        /* The space between the panels belongs to the game. */
+        pointer-events: none;
+      }
+      #left > *,
+      #right > * {
+        pointer-events: auto;
+      }
+      #left {
+        left: calc(var(--x) - var(--column) - 8px);
+      }
+      #right {
+        left: calc(var(--x) + var(--w) + 8px);
+        /* Above the closed controls of the team lead. */
+        bottom: 48px;
+      }
+      body:not([data-around="both"]) #right {
+        left: auto;
+        right: calc(100vw - var(--x) - var(--w) + 8px);
+        top: calc(var(--y) + 44px);
+        bottom: calc(100vh - var(--y) - var(--h) + 8px);
+        width: min(340px, 32vw);
+      }
+      body[data-around="none"] #left {
+        left: calc(var(--x) + 8px);
+        top: calc(var(--y) + 44px * var(--k));
+        bottom: calc(100vh - var(--y) - var(--h) + 8px);
+        width: auto;
+        align-items: flex-start;
+      }
+      body[data-around="none"] #right {
+        bottom: calc(100vh - var(--y) - var(--h) + 48px);
+      }
+      #party {
+        flex: none;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        color: #ffffff;
+        font: 12px monospace;
+        user-select: none;
+      }
+      #party li {
+        display: grid;
+        grid-template-columns: 10px 1fr auto;
+        align-items: center;
+        gap: 2px 6px;
+        margin-bottom: 2px;
+        padding: 2px 4px;
+        background: #1a1a28;
+        border: 1px solid transparent;
+      }
+      #party .own {
+        border-color: #ffffff;
+      }
+      #party.mends li {
+        cursor: pointer;
+      }
+      #party li > i {
+        height: 10px;
+      }
+      #party b {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: normal;
+      }
+      #party small {
+        font-size: 11px;
+      }
+      #party .away > :not(div) {
+        opacity: 0.5;
+      }
+      #party div {
+        position: relative;
+        grid-column: 1 / -1;
+        height: 13px;
+        background: #000000;
+      }
+      #party .down div {
+        background: #7a1f1f;
+      }
+      #party div i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: #3f9b3a;
+      }
+      #party .low div i {
+        background: #c23b3b;
+      }
+      #party div span {
+        position: absolute;
+        inset: 0;
+        font-size: 11px;
+        line-height: 13px;
+        text-align: center;
+        text-shadow: 0 0 2px #000000;
+      }
+      body[data-around="none"] #party {
+        zoom: var(--k);
+        width: 300px;
+      }
+      body[data-around="none"] #party li {
+        grid-template-columns: 10px 1fr 52px 96px;
+        margin: 0;
+        padding: 1px 4px;
+        background: #0b0b12a0;
+      }
+      body[data-around="none"] #party div {
+        grid-column: auto;
+      }
+      #chat {
+        flex: 1 0 90px;
+        box-sizing: border-box;
+        padding: 8px;
+        overflow: hidden;
+        color: #9a9ab0;
+        border: 1px dashed #3a3a55;
+        font: 12px monospace;
+      }
+      #chat p {
+        margin: 6px 0 0;
+      }
+      body:not([data-around="both"]) #chat {
+        display: none;
+      }
+      #bar {
+        position: fixed;
+        left: calc(var(--x) + var(--w) / 2);
+        top: calc(var(--y) + var(--h) + 8px);
+        transform: translateX(-50%);
+        color: #ffffff;
+        font: 12px monospace;
+        text-align: center;
+        text-shadow:
+          0 0 3px #000000,
+          0 0 3px #000000;
+        user-select: none;
+      }
+      #bar[hidden] {
+        display: none;
+      }
+      body[data-around="none"] #bar {
+        top: auto;
+        bottom: calc(100vh - var(--y) - var(--h) + 8px);
+      }
+      #bar > div {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 392px;
+      }
+      body[data-around="none"] #bar > div {
+        zoom: var(--k);
+      }
+      #bar .health,
+      #bar .resource {
+        position: relative;
+        height: 18px;
+        font-size: 13px;
+        line-height: 18px;
+        white-space: pre;
+        background: #000000b0;
+        outline: 2px solid #000000b0;
+      }
+      #bar i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: #3f9b3a;
+      }
+      #bar .low i {
+        background: #c23b3b;
+      }
+      #bar .health span,
+      #bar .resource span {
+        position: relative;
+      }
+      #bar .slots {
+        display: flex;
+        gap: 8px;
+      }
+      #bar .slots div {
+        position: relative;
+        box-sizing: border-box;
+        width: 72px;
+        height: 72px;
+        background: #1a1a28e6;
+        border: 2px solid #ffffff;
+      }
+      #bar .slots .cooling,
+      #bar .slots .starved {
+        border-color: #55557a;
+      }
+      #bar .slots .starved {
+        background: #3a2020e6;
+      }
+      #bar .slots span {
+        position: absolute;
+        left: 0;
+        right: 0;
+      }
+      #bar .shade {
+        bottom: 0;
+        background: #6a6a8a;
+        opacity: 0.55;
+      }
+      #bar .picture > * {
+        width: 36px;
+        height: 36px;
+      }
+      #bar .cooling .picture,
+      #bar .starved .picture {
+        opacity: 0.35;
+      }
+      #bar .time {
+        top: 6px;
+        font-size: 22px;
+      }
+      #bar .key {
+        bottom: 15px;
+      }
+      #bar .name {
+        bottom: 1px;
       }
       #join {
         position: fixed;
@@ -62,9 +305,8 @@
       }
       #hero,
       #guide {
-        position: fixed;
-        bottom: 8px;
-        max-height: 60vh;
+        flex: 0 1 auto;
+        min-height: 0;
         overflow: auto;
         box-sizing: border-box;
         padding: 8px;
@@ -73,16 +315,13 @@
         border: 1px solid #3a3a55;
         font: 12px monospace;
       }
-      #hero {
-        left: 8px;
+      body[data-around="none"] #hero {
         width: min(250px, 30vw);
+        margin-top: auto;
       }
-      #guide {
-        right: 8px;
-        /* Above the closed controls of the team lead. */
-        bottom: 48px;
+      body:not([data-around="both"]) #guide {
         max-height: 56vh;
-        width: min(340px, 32vw);
+        margin-top: auto;
       }
       #hero input {
         display: block;
@@ -164,21 +403,28 @@
         width: 28px;
         height: 28px;
       }
-      #guide-open {
+      /* With no column on the right they are beside the skills, or as a last resort on the game. */
+      body[data-around="left"] :is(#help-hint, #guide-open) {
         position: fixed;
-        right: 8px;
-        bottom: 48px;
+        right: calc(100vw - var(--x) - var(--w));
+        top: calc(var(--y) + var(--h) + 8px);
       }
-      #help-hint {
+      body[data-around="left"] #guide-open {
+        top: calc(var(--y) + var(--h) + 46px);
+      }
+      body[data-around="none"] #help-hint {
         position: fixed;
-        top: 8px;
-        right: 8px;
+        right: calc(100vw - var(--x) - var(--w) + 8px);
+        top: calc(var(--y) + 8px);
         background: #1a1a28cc;
+      }
+      body[data-around="none"] #guide-open {
+        margin: auto 0 0 auto;
       }
       #help {
         position: fixed;
         top: 50%;
-        left: 50%;
+        left: calc(var(--x) + var(--w) / 2);
         transform: translate(-50%, -50%);
         z-index: 1;
         width: min(620px, 92vw);
@@ -222,7 +468,7 @@
       #summary {
         position: fixed;
         top: 50%;
-        left: 50%;
+        left: calc(var(--x) + var(--w) / 2);
         transform: translate(-50%, -50%);
         width: min(480px, 90vw);
         max-height: 80vh;
@@ -250,10 +496,11 @@
       }
       #boss {
         position: fixed;
-        top: 56px;
-        left: 50%;
+        top: calc(var(--y) + 56px);
+        left: calc(var(--x) + var(--w) / 2);
         transform: translateX(-50%);
-        width: min(560px, 50vw);
+        /* Left of the map. */
+        width: min(560px, var(--w) * 0.42);
         color: #ffffff;
         font: 16px monospace;
         text-align: center;
@@ -303,7 +550,7 @@
       #camp {
         position: fixed;
         top: 50%;
-        left: 50%;
+        left: calc(var(--x) + var(--w) / 2);
         transform: translate(-50%, -50%);
         width: min(720px, 94vw);
         padding: 20px 24px;
@@ -363,6 +610,9 @@
         border: 1px solid #3a3a55;
         font: 13px monospace;
       }
+      #host:not([open]) {
+        width: auto;
+      }
       .controls button {
         font: inherit;
         padding: 10px 14px;
@@ -402,21 +652,37 @@
       <summary>Host controls</summary>
       <div class="controls"></div>
     </details>
-    <section id="hero" aria-label="Your hero" hidden>
-      <label>Your name <input autocomplete="nickname" /></label>
-      Your class
-      <div class="classes"></div>
-      Your colour
-      <div class="colors"></div>
-      Name, class and colour are fixed once you go down.
+    <div id="left">
+      <ol id="party" aria-label="The party"></ol>
+      <section id="hero" aria-label="Your hero" hidden>
+        <label>Your name <input autocomplete="nickname" /></label>
+        Your class
+        <div class="classes"></div>
+        Your colour
+        <div class="colors"></div>
+        Name, class and colour are fixed once you go down.
+      </section>
+    </div>
+    <div id="right">
+      <button id="help-hint" type="button">Help: press H</button>
+      <section id="guide" aria-label="What the classes can do" hidden>
+        <button type="button">Close</button>
+        What the classes can do
+        <div class="cards"></div>
+      </section>
+      <button id="guide-open" type="button" hidden>What the classes can do</button>
+      <section id="chat" aria-label="Chat">
+        <b>Chat</b>
+        <p>Not built yet. This space is kept for it.</p>
+      </section>
+    </div>
+    <section id="bar" aria-label="Your health and skills" hidden>
+      <div>
+        <div class="health"><i></i><span></span></div>
+        <div class="resource"><i></i><span></span></div>
+        <div class="slots"></div>
+      </div>
     </section>
-    <section id="guide" aria-label="What the classes can do" hidden>
-      <button type="button">Close</button>
-      What the classes can do
-      <div class="cards"></div>
-    </section>
-    <button id="guide-open" type="button" hidden>What the classes can do</button>
-    <button id="help-hint" type="button">Help: press H</button>
     <section id="help" aria-label="Help" hidden>
       <button type="button" class="close">Close (H)</button>
       <h1>Controls</h1>
