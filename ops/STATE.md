@@ -3,7 +3,7 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** M2-05 onboarding and story (#50), ahead of its milestone as the owner asked; protocol still 22
+- **Last completed task:** M2-06 camp merchant (#51), ahead of its milestone as the owner asked; protocol 23
 - **Next task:** the open `task` issue with the lowest id in M1
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
 - **Blockers:** none for M1 until the AWS spend cap (M1-18 and the human gate)
@@ -52,3 +52,5 @@ Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprite
 **Invitation mails (#52, 2026-12-22):** built and tested with a faked sender; nothing has been sent yet and #52 stays open. Not deployed. Waits for the owner's go-ahead to run `infra/aws/setup_mail.py`, then for AWS to end the SES test mode (`ops/HUMAN_TODO.md`).
 
 **Invitation mails live (2026-12-22):** SES domain and DNS set up with `infra/aws/setup_mail.py` (root, once, owner approved); the account could already send to anybody. A test mail to the SES simulator was accepted by the live server. Not yet seen in a real mailbox.
+
+**Camp merchant (#51, 2026-12-22):** soup, wick and polish for the shared gold, by vote (`docs/specs/merchant.md`); prices set with bots so that a camp affords about two of three wares. Secret hint and quest clues are data only until #43 and #49. Not deployed: protocol 23, so server and pages must go up together. Needs people: whether ten agree in 45 s, and how many barrels they break.

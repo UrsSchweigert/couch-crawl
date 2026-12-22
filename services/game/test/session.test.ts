@@ -730,6 +730,50 @@ describe("a camp in a session", () => {
     expect(back.every((n, i) => n >= held[i]!)).toBe(true);
     expect(s.world.heroes[2]!.boons.reduce((sum, n) => sum + n)).toBe(1);
   });
+
+  it("sells what the party agrees on, but not in a pause", () => {
+    const network = new MemoryNetwork();
+    const s = new Session("TEST", network.server, 1, makeToken, "key", generateFloor(1, 1));
+    const players = [joined(network), joined(network), joined(network)];
+    const [a, b, c] = players;
+    s.phase = "running";
+    s.world.spawnPacks = true;
+    s.world.gold = 100;
+    const run = (ticks: number): void => {
+      for (let t = 0; t < ticks; t++) s.tick();
+      network.advance(1);
+    };
+    const { x, y } = s.world.room.exit!;
+    for (const hero of s.world.heroes) if (hero) Object.assign(hero, { x, y, ready: true });
+    run(STAIR_TICKS + 4);
+    const soup = { type: "shop", ware: 0, target: -1 } as const;
+    const send = (from: typeof a, act: "propose" | "yes" | "done"): void => {
+      from!.client.sendReliable(encodeMessage({ ...soup, act }));
+      network.advance(1);
+      run(3);
+    };
+    const told = () => b!.messages.filter((m) => m.type === "floor").at(-1)!;
+    s.phase = "paused";
+    send(a, "propose");
+    expect(s.world.proposals).toEqual([]);
+    s.phase = "running";
+    send(a, "propose");
+    expect(told()).toMatchObject({ gold: 100, shop: { proposals: [[0, 0, -1, 1]], needed: 2 } });
+    // The one who proposed it drops out: their yes no longer counts.
+    a!.client.close();
+    network.advance(1);
+    run(3);
+    send(b, "yes");
+    expect(told()).toMatchObject({ gold: 100, shop: { proposals: [[0, 0, -1, 2]] } });
+    send(c, "yes");
+    expect(told()).toMatchObject({ gold: 35, shop: { proposals: [], bought: [[0, -1, 65]] } });
+    for (const player of [b, c]) {
+      player!.client.sendReliable(encodeMessage({ type: "boon", index: 0 }));
+      send(player, "done");
+    }
+    expect(s.world.campTicks).toBe(0);
+    expect(told().shop).toMatchObject({ offers: [], bought: [[0, -1, 65]] });
+  });
 });
 
 describe("packs in a session", () => {

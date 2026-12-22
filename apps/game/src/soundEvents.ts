@@ -201,7 +201,7 @@ export class SoundWatcher {
       if (was && !was.broken && barrel.broken && near(barrel) > 0) cue("smash", near(barrel));
     }
 
-    if (frame.gold > before.gold) cue("coin");
+    if (frame.gold !== before.gold) cue("coin");
     if (frame.gear > before.gear) cue("item");
     if (frame.over && !before.over) cue("over");
     if (frame.cleared && !before.cleared) cue("cleared");

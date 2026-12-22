@@ -1,0 +1,203 @@
+/**
+ * The merchant's barrow in the camp: a card for every ware, whom polish is for, and what has been
+ * bought. The cards stay the same elements, so that a vote coming in does not swallow a click.
+ */
+import type { ShopAct } from "@couch-crawl/protocol";
+import {
+  GREETING,
+  polishChoices,
+  receipt,
+  wareCards,
+  type Press,
+  type ShopView,
+  type WareCard,
+} from "./shopText";
+
+const RECEIPT_MS = 4000;
+/** After a card has come to mean something else, a click was still meant for what it was before. */
+const SETTLE_MS = 400;
+/** 1 to 3 are the boons. */
+const FIRST_KEY = 4;
+
+class Card {
+  readonly box = document.createElement("div");
+  private readonly main = document.createElement("button");
+  private readonly name = document.createElement("b");
+  private readonly text = document.createElement("span");
+  private readonly status = document.createElement("em");
+  private readonly label = document.createElement("strong");
+  private readonly back = document.createElement("button");
+  private readonly other = document.createElement("button");
+  private card: WareCard | undefined;
+  private meaning = "";
+  private changed = 0;
+
+  constructor(private readonly press: (press: Press) => void) {
+    this.main.append(this.name, this.text, this.status, this.label);
+    this.back.textContent = "Take back";
+    this.other.textContent = "Somebody else";
+    this.main.className = "ware";
+    const small = document.createElement("div");
+    small.append(this.back, this.other);
+    this.box.append(this.main, small);
+    for (const [button, what] of [
+      [this.main, "press"],
+      [this.back, "back"],
+      [this.other, "other"],
+    ] as const) {
+      button.type = "button";
+      button.onclick = () => {
+        // Or the space bar would press it again.
+        button.blur();
+        this.use(what);
+      };
+    }
+  }
+
+  /** What the card, or one of the small buttons under it, now stands for. */
+  use(what: "press" | "back" | "other"): void {
+    const wanted = this.card?.[what];
+    if (wanted && performance.now() - this.changed >= SETTLE_MS) this.press(wanted);
+  }
+
+  show(card: WareCard, key: number): void {
+    this.card = card;
+    const meaning = JSON.stringify([card.press, card.back, card.other]);
+    if (meaning !== this.meaning) {
+      this.meaning = meaning;
+      this.changed = performance.now();
+    }
+    this.box.style.order = String(card.ware);
+    put(this.name, `${key}. ${card.name}`);
+    put(this.text, card.text);
+    put(this.status, card.status);
+    put(this.label, card.label);
+    this.main.disabled = !card.press;
+    this.main.classList.toggle("open", card.open);
+    this.main.classList.toggle("live", card.live);
+    this.back.hidden = !card.back;
+    this.other.hidden = !card.other;
+  }
+}
+
+export class BarrowView {
+  private readonly box = document.querySelector<HTMLElement>("#camp .barrow")!;
+  private readonly pot = this.box.querySelector<HTMLElement>("h2 span")!;
+  private readonly greeting = this.box.querySelector<HTMLElement>(".greeting")!;
+  private readonly row = this.box.querySelector<HTMLElement>(".wares")!;
+  private readonly whom = this.box.querySelector<HTMLElement>(".whom")!;
+  private readonly names = this.whom.querySelector<HTMLElement>("div")!;
+  private readonly receipt = this.box.querySelector<HTMLElement>(".receipt")!;
+  private readonly done = document.querySelector<HTMLButtonElement>("#camp .done")!;
+  /** The same line over the game, when the camp is over before it could be read. */
+  private readonly after = document.querySelector<HTMLElement>("#bought")!;
+  private readonly cards = new Map<number, Card>();
+  /** The wares as they are shown. */
+  private order: number[] = [];
+  private asking = false;
+  private choices = "";
+  /** The floor whose purchases have been told, and how many. */
+  private told: { floor: unknown; count: number } | undefined;
+  private until = 0;
+
+  constructor(private readonly act: (act: ShopAct, ware: number, target: number) => void) {
+    this.done.onclick = () => {
+      this.done.blur();
+      this.act("done", -1, -1);
+    };
+    this.whom.querySelector("button")!.onclick = () => (this.asking = false);
+  }
+
+  /** Once per drawn frame, also after the camp: `floor` is another one on every floor. */
+  show(view: ShopView | undefined, floor: unknown, camping: boolean, first: boolean): void {
+    this.tell(view, floor);
+    const fresh = performance.now() < this.until;
+    // Its room stays, so that nothing moves under a click.
+    this.receipt.classList.toggle("fresh", fresh);
+    this.after.hidden = !fresh || camping;
+    if (!view || !camping) {
+      this.asking = false;
+      return;
+    }
+    put(this.pot, `pot: ${view.gold} gold`);
+    this.greeting.hidden = !first;
+    put(this.greeting, GREETING);
+    const done = (view.shop.shopped & (1 << view.own)) !== 0;
+    this.done.disabled = done;
+    this.done.setAttribute("aria-pressed", String(done));
+
+    const cards = wareCards(view);
+    this.order = cards.map((c) => c.ware);
+    cards.forEach((card, i) => {
+      let shown = this.cards.get(card.ware);
+      if (!shown) {
+        shown = new Card((press) => this.press(press));
+        this.cards.set(card.ware, shown);
+        this.row.append(shown.box);
+      }
+      shown.box.hidden = false;
+      shown.show(card, FIRST_KEY + i);
+    });
+    for (const [ware, card] of this.cards)
+      if (!cards.some((c) => c.ware === ware)) card.box.hidden = true;
+    if (this.asking && polishChoices(view).every((c) => !c.press)) this.asking = false;
+    this.ask(view);
+  }
+
+  /** The number keys from 4 on, by the place of the card. */
+  key(index: number): void {
+    const ware = this.asking ? undefined : this.order[index];
+    if (ware !== undefined) this.cards.get(ware)?.use("press");
+  }
+
+  private press(press: Press): void {
+    if (press === "whom") this.asking = true;
+    else {
+      this.asking = false;
+      this.act(press.act, press.ware, press.target);
+    }
+  }
+
+  private ask(view: ShopView): void {
+    this.row.hidden = this.asking;
+    // In a low window the boons make room for the names.
+    this.box.parentElement!.classList.toggle("asking", this.asking);
+    this.whom.hidden = !this.asking;
+    if (!this.asking) return;
+    const choices = polishChoices(view);
+    const key = JSON.stringify(choices);
+    if (key === this.choices) return;
+    this.choices = key;
+    this.names.replaceChildren(
+      ...choices.map(({ name, text, press }) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.disabled = !press;
+        const who = document.createElement("b");
+        who.textContent = name;
+        const what = document.createElement("span");
+        what.textContent = text;
+        button.append(who, what);
+        button.onclick = () => press && this.press(press);
+        return button;
+      }),
+    );
+  }
+
+  /** What was bought before one came is no news. */
+  private tell(view: ShopView | undefined, floor: unknown): void {
+    if (!view) return;
+    const { bought } = view.shop;
+    if (this.told && this.told.floor === floor && bought.length > this.told.count) {
+      const line = receipt(bought.slice(this.told.count), view);
+      put(this.receipt, line);
+      put(this.after, line);
+      this.until = performance.now() + RECEIPT_MS;
+    }
+    this.told = { floor, count: bought.length };
+  }
+}
+
+function put(element: HTMLElement, text: string): void {
+  if (element.textContent !== text) element.textContent = text;
+}

@@ -1,4 +1,7 @@
-/** The camp: three cards over the game, to be picked with a click or with 1, 2, 3. */
+/**
+ * The camp: three cards over the game, to be picked with a click or with 1, 2, 3. The merchant's
+ * barrow under them is barrowView.ts.
+ */
 import { BOON_CARDS, boonList, boonText } from "./boonCards";
 
 export interface CampState {
@@ -7,6 +10,8 @@ export interface CampState {
   /** Which card was taken; -1: none yet. */
   picked: number;
   seconds: number;
+  /** Wants nothing more from the merchant. */
+  shopped: boolean;
   /** A line of the story. */
   story: string;
 }
@@ -24,9 +29,13 @@ export class CampView {
   show(state: CampState | undefined): void {
     this.panel.hidden = state === undefined;
     if (!state) return;
-    const { boons, offer, picked, seconds, story } = state;
+    const { boons, offer, picked, seconds, shopped, story } = state;
     if (this.story.textContent !== story) this.story.textContent = story;
-    const wait = picked >= 0 || offer.length === 0 ? "Waiting for the others" : "Pick one";
+    const chosen = picked >= 0 || offer.length === 0;
+    // In a low window the cards then make room for the merchant.
+    this.panel.classList.toggle("chosen", chosen);
+    const then = shopped ? "Waiting for the others" : "Buy something together, or press Done";
+    const wait = chosen ? then : "Pick one";
     const held = boonList(boons);
     this.note.textContent = `${wait} (${seconds} s)${held ? `. You have: ${held}` : ""}`;
     const key = JSON.stringify([offer, picked]);

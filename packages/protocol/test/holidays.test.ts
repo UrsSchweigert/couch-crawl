@@ -121,7 +121,8 @@ describe("the calendar of holidays", () => {
 
 describe("messages about decorations", () => {
   const empty = { open: [], broken: [], traps: [], drops: [] };
-  const floor = { type: "floor", seed: 1, level: 1, ...empty, gold: 0, camp: 0 } as const;
+  const shop = { offers: [], proposals: [], bought: [], shopped: 0, needed: 1 };
+  const floor = { type: "floor", seed: 1, level: 1, ...empty, gold: 0, camp: 0, shop } as const;
 
   it("carry whose surprise a floor has", () => {
     for (const holiday of ["", ...HOLIDAYS] as const) {

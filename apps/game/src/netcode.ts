@@ -22,6 +22,7 @@ import {
   type RunSummary,
   type RosterEntry,
   type SelfState,
+  type ShopAct,
   type InputPacket,
   type Snapshot,
   type SnapshotEntity,
@@ -241,6 +242,12 @@ export class ClientNet {
   chooseBoon(index: number): void {
     if (this.status !== "playing") return;
     this.transport.sendReliable(encodeMessage({ type: "boon", index }));
+  }
+
+  /** Proposes, agrees or is done at the merchant's in the camp. */
+  shop(act: ShopAct, ware: number, target: number): void {
+    if (this.status !== "playing") return;
+    this.transport.sendReliable(encodeMessage({ type: "shop", act, ware, target }));
   }
 
   /** Neither in a pause nor in a camp does the server move anybody. */

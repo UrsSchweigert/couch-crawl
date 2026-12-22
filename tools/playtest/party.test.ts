@@ -17,7 +17,9 @@ describe("the party of bots to be watched", () => {
     expect(world.room.level).toBe(2);
     // Long enough to read the cards, and not until the time is up.
     expect(camped).toBeGreaterThan(3 * SECOND);
-    expect(camped).toBeLessThan(10 * SECOND);
+    expect(camped).toBeLessThan(18 * SECOND);
+    // Gear that nobody needed has paid for something at the merchant's.
+    expect(world.bought.length).toBeGreaterThan(0);
     for (const hero of world.heroes.slice(0, WATCHED.length)) {
       expect(hero!.boons.reduce((a, b) => a + b)).toBe(1);
     }

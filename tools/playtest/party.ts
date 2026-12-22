@@ -12,15 +12,15 @@ import {
   catchUp,
   collide,
   createWorld,
+  doneShopping,
   generateFloor,
-  maxHealth,
   pickBoon,
   step,
   type Hero,
   type Room,
   type World,
 } from "@couch-crawl/sim";
-import { FloorPlan, newBot, type Bot, type Profile } from "./bots";
+import { FloorPlan, botShops, guard, newBot, type Bot, type Profile } from "./bots";
 
 export const WATCHED: readonly HeroClassValue[] = [
   HeroClass.Warrior,
@@ -92,7 +92,7 @@ export class BotParty {
       this.plan = new FloorPlan(world, this.bots, { players, profile, route: "full" });
       this.since = world.tick;
     }
-    if (this.options.safe) this.guard();
+    if (this.options.safe) guard(world);
     step(world, this.plan.inputs());
     this.unstick(this.plan);
   }
@@ -104,19 +104,11 @@ export class BotParty {
     if (wait < 0 || wait % NEXT_TICKS !== 0) return;
     const hero = world.heroes.find((h) => h && h.offer.length > 0 && h.picked < 0);
     if (hero) pickBoon(world, hero.slot, bots[hero.slot]!.rng.int(0, hero.offer.length - 1));
+    else if (!botShops(world)) for (const h of world.heroes) if (h) doneShopping(world, h.slot);
   }
 
   private standing(): Hero[] {
     return this.world.heroes.filter((h): h is Hero => !!h && h.health > 0);
-  }
-
-  private guard(): void {
-    const up = this.standing();
-    // With two left both might fall in the same tick.
-    if (up.length > 2) return;
-    const share = (h: Hero): number => h.health / maxHealth(h);
-    const last = up.sort((a, b) => share(b) - share(a))[0];
-    if (last) last.invulnTicks = Math.max(last.invulnTicks, 2);
   }
 
   private unstick(plan: FloorPlan): void {

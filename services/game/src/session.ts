@@ -12,6 +12,7 @@ import {
   decodeBoonMessage,
   decodeChatMessage,
   decodeProfileMessage,
+  decodeShopMessage,
   type ProfileMessage,
   decodeClassMessage,
   decodeInput,
@@ -31,6 +32,7 @@ import {
   type Phase,
   type Refusal,
   type SelfState,
+  type ShopMessage,
   type SnapshotEntity,
   type Transport,
 } from "@couch-crawl/protocol";
@@ -44,6 +46,10 @@ import {
   maxHealth,
   pickBoon,
   createWorld,
+  doneShopping,
+  propose,
+  shopState,
+  vote,
   HeroWays,
   generateFloor,
   hallState,
@@ -52,8 +58,7 @@ import {
   SHOT_RADIUS,
   REVIVE_TICKS,
   RunResult,
-  SECOND_WIND_TICKS,
-  hasSecondWind,
+  windLeft,
   summarise,
   REVIVE_RANGE,
   lineOfSight,
@@ -237,6 +242,8 @@ export class Session {
       if (profile) this.changeProfile(player.member, profile);
       const boon = decodeBoonMessage(text);
       if (boon && this.phase !== "paused") pickBoon(this.world, player.slot, boon.index);
+      const wanted = decodeShopMessage(text);
+      if (wanted && this.phase !== "paused") this.shop(player.slot, wanted);
       const line = decodeChatMessage(text);
       if (line) this.chat(peer, player.member, line.text);
       return;
@@ -267,6 +274,12 @@ export class Session {
     } else if (this.admins.has(peer) && message?.type === "admin") {
       this.command(message.command, message.slot);
     }
+  }
+
+  private shop(slot: number, { act, ware, target }: ShopMessage): void {
+    if (act === "done") doneShopping(this.world, slot);
+    else if (act === "propose") propose(this.world, slot, ware, target);
+    else vote(this.world, slot, ware, target, act === "yes");
   }
 
   /** Passed on to every player and kept nowhere. */
@@ -733,6 +746,7 @@ export class Session {
       ]),
       gold,
       camp: campTicks > 0 ? tick + campTicks : 0,
+      shop: shopState(this.world),
       holiday: this.holiday(),
     });
   }
@@ -813,10 +827,7 @@ export class Session {
           at(hero.dodgeCooldown),
         ] as SelfState["ready"],
         stealthUntil: at(hero.stealthTicks),
-        windUntil:
-          hero.health === 0 && hasSecondWind(this.world, hero)
-            ? tick + SECOND_WIND_TICKS - hero.windTicks
-            : 0,
+        windUntil: at(windLeft(this.world, hero)),
         boons: hero.boons,
         offer: hero.offer,
         picked: hero.picked,

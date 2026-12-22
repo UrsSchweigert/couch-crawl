@@ -32,6 +32,26 @@ export type DropRow = [
   rarity: number,
 ];
 
+/** What the merchant has: polish for the hero in `target`, whose piece in `slot` becomes `rarity`. */
+export type OfferRow = [ware: number, target: number, price: number, slot: number, rarity: number];
+/** `yes` has one bit for every slot that agrees, of those who are asked. */
+export type ProposalRow = [ware: number, by: number, target: number, yes: number];
+export type PurchaseRow = [ware: number, target: number, price: number];
+
+/**
+ * The camp merchant (`Ware` in packages/sim). A target is a slot, or -1 for everybody. Offers,
+ * proposals and who is done are of the camp; what was bought is told for the rest of the floor.
+ */
+export interface ShopState {
+  offers: OfferRow[];
+  proposals: ProposalRow[];
+  bought: PurchaseRow[];
+  /** One bit for every slot that wants nothing more. */
+  shopped: number;
+  /** How many have to say yes. */
+  needed: number;
+}
+
 export interface FloorState {
   seed: number;
   /** 0 is the surface. */
@@ -46,6 +66,7 @@ export interface FloorState {
   gold: number;
   /** The server tick at which the camp ends in which everybody picks a boon; 0: no camp. */
   camp: number;
+  shop: ShopState;
   /** Whose surprise is on it; "": nobody's, or the lead has switched them off. */
   holiday: Holiday | "";
 }
@@ -217,6 +238,18 @@ export interface BoonMessage {
   index: number;
 }
 
+export const SHOP_ACTS = ["propose", "yes", "no", "done"] as const;
+export type ShopAct = (typeof SHOP_ACTS)[number];
+
+/** At the merchant's: put a ware up for the vote, agree or take that back, or want nothing more. */
+export interface ShopMessage {
+  type: "shop";
+  act: ShopAct;
+  /** Both only mean something with an act other than "done", which has -1. */
+  ware: number;
+  target: number;
+}
+
 /**
  * Letters, digits, spaces and a little punctuation, at most 16 characters. Empty when nothing
  * is left.
@@ -252,6 +285,7 @@ export function encodeMessage(
     | JoinMessage
     | ClassMessage
     | BoonMessage
+    | ShopMessage
     | ProfileMessage
     | ChatMessage
     | AdminMessage,
@@ -320,6 +354,18 @@ export function decodeBoonMessage(text: string): BoonMessage | undefined {
   return { type: "boon", index: m.index as number };
 }
 
+/** Returns undefined for anything that is not a well-formed wish at the merchant's. */
+export function decodeShopMessage(text: string): ShopMessage | undefined {
+  const m = parseObject(text);
+  const act = SHOP_ACTS.find((a) => a === m?.act);
+  if (m?.type !== "shop" || !act) return undefined;
+  if (act === "done") return { type: "shop", act, ware: -1, target: -1 };
+  const { ware, target } = m;
+  if (!Number.isInteger(ware) || (ware as number) < 0) return undefined;
+  if (!Number.isInteger(target) || (target as number) < -1) return undefined;
+  return { type: "shop", act, ware: ware as number, target: target as number };
+}
+
 /** Returns undefined for anything that is not a line with something in it. */
 export function decodeChatMessage(text: string): ChatMessage | undefined {
   const m = parseObject(text);
@@ -378,6 +424,14 @@ const ints = (v: unknown, length?: number): v is number[] =>
 const rows = (v: unknown, length: number): v is number[][] =>
   Array.isArray(v) && v.every((row) => ints(row, length));
 
+function shopOf(value: unknown): ShopState | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const { offers, proposals, bought, shopped, needed } = value as Record<string, unknown>;
+  if (!rows(offers, 5) || !rows(proposals, 4) || !rows(bought, 3)) return undefined;
+  if (!ints([shopped, needed])) return undefined;
+  return { offers, proposals, bought, shopped, needed } as ShopState;
+}
+
 /** Returns undefined for anything that is not a well-formed server message. */
 export function decodeServerMessage(text: string): ServerMessage | undefined {
   const m = parseObject(text);
@@ -397,6 +451,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     if (!rows(traps, 2) || !rows(drops, 6)) return undefined;
     if (![gold, camp].every(Number.isInteger)) return undefined;
     if (holiday !== "" && !isHoliday(holiday)) return undefined;
+    const shop = shopOf(m.shop);
+    if (!shop) return undefined;
     return {
       type: "floor",
       seed: seed as number,
@@ -407,6 +463,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       drops: drops as DropRow[],
       gold: gold as number,
       camp: camp as number,
+      shop,
       holiday,
     };
   }

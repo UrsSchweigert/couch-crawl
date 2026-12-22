@@ -87,7 +87,7 @@ A tall arch stands alone in a chamber on floors 2, 5 and 8. It has two locks, 12
 - Which floor and mark each door key has comes from the run seed (`room.seed - level`).
 - `stepQuests(world)` runs after `stepRevive`; an elite's death calls `questElite(world)`; `startCamp` pays `gifts`. Gear uses `world.rng` through `leaveGear`, heroes in slot order. `hashWorld` mixes every field.
 
-## Protocol (next version, 24 if the merchant ships first) and client
+## Protocol (24) and client
 
 | Message | Change |
 | --- | --- |

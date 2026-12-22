@@ -5,6 +5,7 @@
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { TICK_RATE } from "./constants";
 import { outfit } from "./gear";
+import { SHOP_TICKS, canShop, settleShop, shareSoup } from "./merchant";
 import { heroSpeed, maxHealth } from "./strength";
 import type { Rng } from "./rng";
 import type { Hero, World } from "./world";
@@ -76,15 +77,21 @@ export function catchUp(world: World, hero: Hero): void {
   for (; held < camps(world); held++) gainBoon(hero, rollOffer(hero, world.rng)[0]!);
   hero.offer = [];
   hero.picked = -1;
+  hero.shopped = true;
   outfit(world, hero);
+  shareSoup(world, hero);
 }
 
 export function startCamp(world: World): void {
+  // The barrow is only there in a camp, so this comes before looking at it.
   world.campTicks = CAMP_TICKS;
+  const shopping = canShop(world);
+  if (shopping) world.campTicks = SHOP_TICKS;
   for (const hero of world.heroes) {
     if (!hero) continue;
     hero.offer = rollOffer(hero, world.rng);
     hero.picked = -1;
+    hero.shopped = !shopping;
   }
 }
 
@@ -98,10 +105,18 @@ export function pickBoon(world: World, slot: number, index: number): boolean {
   return true;
 }
 
-/** One tick of waiting. It ends when everybody at the controls has picked, or after its time. */
+/**
+ * One tick of waiting. It ends when everybody at the controls has picked and wants nothing more
+ * from the merchant, or after its time.
+ */
 export function stepCamp(world: World): void {
   const heroes = world.heroes.filter((h): h is Hero => h !== undefined);
-  const waiting = heroes.some((h) => h.offer.length > 0 && h.picked < 0 && !h.away);
+  settleShop(world);
+  // With nothing left that the pot can pay, nobody has to say so.
+  if (!canShop(world)) for (const hero of heroes) hero.shopped = true;
+  const waiting = heroes.some(
+    (h) => !h.away && ((h.offer.length > 0 && h.picked < 0) || !h.shopped),
+  );
   if (--world.campTicks > 0 && waiting) return;
   world.campTicks = 1;
   for (const hero of heroes) {
@@ -109,5 +124,6 @@ export function stepCamp(world: World): void {
     hero.offer = [];
     hero.picked = -1;
   }
+  world.proposals = [];
   world.campTicks = 0;
 }

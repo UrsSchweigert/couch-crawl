@@ -8,6 +8,7 @@ import { Button, HeroClass } from "@couch-crawl/protocol";
 import {
   CHARGE_STEP,
   CLASSES,
+  DropKind,
   ENEMY_KINDS,
   EnemyState,
   HeroWays,
@@ -17,12 +18,16 @@ import {
   SHOT_RADIUS,
   STAIR_RADIUS,
   TICK_RATE,
+  Ware,
   chargeOf,
   isBoss,
   lineOfSight,
   maxHealth,
   plateAt,
+  propose,
+  shopState,
   solvers,
+  vote,
   type Enemy,
   type EnemyKind,
   type FiendType,
@@ -107,6 +112,39 @@ for (const name of ["new", "casual"]) {
 export const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 export const nearest = <T extends Point>(to: Point, all: readonly T[]): T | undefined =>
   [...all].sort((a, b) => distance(a, to) - distance(b, to))[0];
+
+/** Nobody is wiped: the last one standing takes no damage until somebody is up again. */
+export function guard(world: World): void {
+  const up = world.heroes.filter((h): h is Hero => !!h && h.health > 0);
+  // With two left both might fall in the same tick.
+  if (up.length > 2) return;
+  const share = (h: Hero): number => h.health / maxHealth(h);
+  const last = up.sort((a, b) => share(b) - share(a))[0];
+  if (last) last.invulnTicks = Math.max(last.invulnTicks, 2);
+}
+
+/** What the bots want from the merchant, the first first, once each in a camp. */
+const WISHES: readonly number[] = [Ware.Polish, Ware.Wick, Ware.Soup];
+
+/**
+ * One step of the bots at the merchant's: somebody proposes the first thing they can pay, the
+ * cheapest polish of several, or the next one says yes. False when there is nothing more to do.
+ */
+export function botShops(world: World): boolean {
+  const [open] = world.proposals;
+  const party = world.heroes.filter((h): h is Hero => !!h && !h.away);
+  if (open) {
+    const next = party.find((h) => !(open.yes & (1 << h.slot)));
+    return !!next && vote(world, next.slot, open.ware, open.target, true);
+  }
+  const { offers, bought } = shopState(world);
+  const wish = WISHES.flatMap((ware) =>
+    bought.some((b) => b[0] === ware) ? [] : offers.filter((o) => o[0] === ware),
+  )
+    .filter(([, , price]) => price <= world.gold)
+    .sort((a, b) => WISHES.indexOf(a[0]) - WISHES.indexOf(b[0]) || a[2] - b[2])[0];
+  return !!wish && !!party[0] && propose(world, party[0].slot, wish[0], wish[1]);
+}
 
 /** Ways across one floor, with many targets kept: every enemy and pack is one. */
 export class Ways {
@@ -261,6 +299,8 @@ function decide(
   goal: Point | undefined,
   /** Goes before fighting and helping: what the last boss's puzzle wants. */
   errand?: Point,
+  /** A barrel to break or gold to pick up on the way, when there is nothing to fight. */
+  loot?: Loot,
 ): HeroInput {
   const still: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
   if (hero.health <= 0) return still;
@@ -311,6 +351,10 @@ function decide(
   } else if (near && nearest < 320) {
     const reach = kit.ranged ? kit.attack.range - 60 : 30 + near.radius;
     if (nearest > reach) walkTo = ways.towards(hero, near);
+  } else if (loot) {
+    if (distance(hero, loot) > (loot.gold ? 4 : kit.ranged ? 90 : 30))
+      walkTo = ways.towards(hero, loot);
+    else buttons |= Button.Attack;
   } else if (friend && foes.length > 0) {
     // Stays with the others while they fight out of sight.
   } else if (goal) {
@@ -329,6 +373,10 @@ function decide(
     aimX = (near.x - hero.x) / d;
     aimY = (near.y - hero.y) / d;
     if (nearest <= kit.attack.range + near.radius) buttons |= Button.Attack;
+  } else if (loot) {
+    const d = distance(hero, loot) || 1;
+    aimX = (loot.x - hero.x) / d;
+    aimY = (loot.y - hero.y) / d;
   }
 
   const ready = (key: 1 | 2 | 3): boolean =>
@@ -422,7 +470,18 @@ export interface PlanOptions {
   route: "full" | "rush";
   /** Heroes per group; each group takes its own packs. Everybody together by default. */
   split?: number;
+  /**
+   * Percent of the barrels and crates they go for when they see them, and then the gold. Without it
+   * bots break only what stands in the way of a fight, which is next to nothing.
+   */
+  loot?: number;
 }
+
+type Loot = Point & { gold: boolean };
+/** So far off the way a barrel is worth it. */
+const LOOT_RANGE = 320;
+/** And so long. */
+const LOOT_TICKS = 10 * TICK_RATE;
 
 /** What a party of bots does on one floor: which pack is next, and then the way down. */
 export class FloorPlan {
@@ -434,6 +493,9 @@ export class FloorPlan {
   private goals: (Point | undefined)[] = [];
   private spawned = -1;
   private tick = 0;
+  /** By slot, with the ticks left to get it; and what nobody could get. */
+  private readonly after = new Map<number, { loot: Loot; ticks: number }>();
+  private readonly given = new Set<string>();
 
   constructor(
     private readonly world: World,
@@ -475,7 +537,8 @@ export class FloorPlan {
       }
       const able = world.heroes.filter((h): h is Hero => !!h && h.health > 0);
       const task = hero.health > 0 ? errand(world, hero, able) : undefined;
-      const input = decide(world, hero, this.bots[hero.slot]!, profile, ways, goal, task);
+      const loot = this.loot(hero);
+      const input = decide(world, hero, this.bots[hero.slot]!, profile, ways, goal, task, loot);
       // Arrived at the open stairs: click them, letting go every other tick.
       const { exit } = room;
       const leaving = this.goals[group] === exit && world.exitOpen;
@@ -486,6 +549,37 @@ export class FloorPlan {
     }
     this.tick++;
     return inputs;
+  }
+
+  /** What this hero is after: the same until it is had, or given up for good after a while. */
+  private loot(hero: Hero): Loot | undefined {
+    const { world, room, after } = this;
+    const { loot = 0 } = this.options;
+    if (loot === 0 || hero.health === 0) return undefined;
+    const old = after.get(hero.slot);
+    const there = (at: Loot): boolean =>
+      at.gold
+        ? world.drops.some((d) => d.kind === DropKind.Gold && d.x === at.x && d.y === at.y)
+        : room.containers.some((c, i) => !world.broken[i] && c.x === at.x && c.y === at.y);
+    if (old && there(old.loot)) {
+      if (--old.ticks > 0) return old.loot;
+      this.given.add(`${old.loot.x},${old.loot.y}`);
+    }
+    after.delete(hero.slot);
+    const seen = (at: Point): boolean =>
+      distance(hero, at) <= LOOT_RANGE &&
+      !this.given.has(`${at.x},${at.y}`) &&
+      lineOfSight(room, hero, at);
+    const gold = world.drops.filter((d) => d.kind === DropKind.Gold && seen(d));
+    // The same ones for everybody, spread over the floor.
+    const wanted = room.containers.filter(
+      (c, i) => !world.broken[i] && (i * 37 + (room.seed ?? 0)) % 100 < loot && seen(c),
+    );
+    const at = nearest(hero, [...gold, ...wanted]);
+    if (!at) return undefined;
+    const next = { x: at.x, y: at.y, gold: gold.some((d) => d === at) };
+    after.set(hero.slot, { loot: next, ticks: LOOT_TICKS });
+    return next;
   }
 
   private post(hall: Point, slot: number): Point {

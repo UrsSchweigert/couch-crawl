@@ -3,7 +3,10 @@
  * gear it finds, until it wins or everybody is down. Deterministic, and spread over the cores.
  *
  *   npx tsx tools/playtest/runs.ts [--runs 20] [--sizes 6] [--party wcr] [--profiles casual]
- *       [--route full|rush] [--difficulty relaxed|normal] [--jobs 6]
+ *       [--route full|rush] [--difficulty relaxed|normal] [--jobs 6] [--safe] [--shop] [--loot 40]
+ *
+ * `--safe`: the last one standing takes no damage, so that every run gets to the end.
+ * `--shop`: the bots buy at the camp merchant's. `--loot`: percent of the barrels they go for.
  *
  * The bots and what they can and cannot do: bots.ts and docs/playtests/m1-balance.md.
  */
@@ -20,6 +23,9 @@ interface Job {
   seed: number;
   route: "full" | "rush";
   difficulty: DifficultyValue;
+  safe: boolean;
+  shop: boolean;
+  loot: number;
 }
 
 const simulate = (job: Job): Run[] =>
@@ -30,6 +36,9 @@ const simulate = (job: Job): Run[] =>
     profile: PROFILES[job.profile]!,
     route: job.route,
     difficulty: job.difficulty,
+    safe: job.safe,
+    shop: job.shop,
+    loot: job.loot,
   });
 
 function report(title: string, runs: Run[][]): void {
@@ -60,9 +69,23 @@ function report(title: string, runs: Run[][]): void {
         "lost/min": Math.round(sum(here.flatMap((f) => f.lost)) / seconds),
         "healed/min": Math.round(sum(here.map((f) => f.healed)) / seconds),
         minutes: Number((median(here.map((f) => f.seconds)) / 60).toFixed(1)),
+        "gold found/gear": `${Math.round(each((f) => f.gold.found))}/${Math.round(each((f) => f.gold.gear))}`,
+        "broken %": Math.round(each((f) => f.broken)),
+        spent: Math.round(each((f) => f.gold.spent)),
+        "soup/wick/polish %": [0, 1, 2]
+          .map((ware) => here.filter((f) => f.bought.includes(ware)).length)
+          .map((camps) => Math.round((100 * camps) / Math.max(here.length, 1)))
+          .join("/"),
       };
     }),
   );
+  const { found, gear, spent } = Object.fromEntries(
+    (["found", "gear", "spent"] as const).map((of) => [
+      of,
+      Math.round(sum(runs.flat().map((f) => f.gold[of])) / runs.length),
+    ]),
+  );
+  console.log(`gold a run: ${found} found, ${gear} for gear, ${spent} spent`);
 }
 
 async function main(): Promise<void> {
@@ -85,6 +108,9 @@ async function main(): Promise<void> {
             seed: i + 1,
             route: arg("route", "full") as Job["route"],
             difficulty: arg("difficulty", "relaxed") as DifficultyValue,
+            safe: args.includes("--safe"),
+            shop: args.includes("--shop"),
+            loot: Number(arg("loot", "0")),
           })),
         );
       }

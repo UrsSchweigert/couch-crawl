@@ -23,7 +23,7 @@ Units: ticks (60 per second) and world units. Extends `enemies.md` and `loot.md`
 Target total: up to **90 min** (owner: the floors stay their size, a run can take 90 min). A party that heads straight for the stairs is much faster; clearing packs pays in gear.
 
 - **Stairs** work as now (gather, more than half click), in both directions. Cleared floors stay empty.
-- **Camp.** The first time the party reaches floors 2 to 10, the world waits (no enemies, no timers) while each player picks a boon: 30 s at most, ends when all have picked. Unpicked: the first card.
+- **Camp.** The first time the party reaches floors 2 to 10, the world waits (no enemies, no timers) while each player picks a boon: 30 s at most, ends when all have picked. Unpicked: the first card. With gold for something, also the merchant (`merchant.md`), then 45 s at most.
 
 ## Strength of the enemies
 
@@ -174,7 +174,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 | Drop | `owner`, `slot`, `rarity`, `ticks` |
 | Shot | `radius`, `kind` (spore, ring, patch), `damage` |
 | Kind tables | `behaviour`, per floor `health %`, `damage %` |
-| Messages | `boon`; `self`: gear, boons, offer, speed (halved in a patch); `floor`: camp, drops, holiday surprise (`holidays.md`); `hall`: the puzzle; `reward` (admin only); `summary` |
+| Messages | `boon`; `self`: gear, boons, offer, speed (halved in a patch); `shop` (`merchant.md`); `floor`: camp, shop, drops, holiday surprise (`holidays.md`); `hall`: the puzzle; `reward` (admin only); `summary` |
 
 `hashWorld` includes all of it; the protocol version goes up. Offers and drops come from the world's seeded generator. Puffcaps still stop at 8 shots, a boss's come on top; the boss is listed first in the snapshot.
 
@@ -189,13 +189,13 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 
 **First cut**, in this order: 1. nine floors with strength table, win/wipe screen, restart, Second wind; 2. boons and camp; 3. gear; 4. three bosses, then the Lantern King; 5. the two new places (tints and 3 props first, fiends 4 to 9 as recoloured base models first). Dev server only: `?floor=N` (1 to 10) starts there, with auto-picked boons and gear; `&puzzle=1` to `5` picks the last boss's puzzle, and in local play `&class=warrior`, `cleric` or `ranger` the class.
 
-**Later:** affixes, sets and named legendary effects, somewhere to spend gold, path vote, run length (3, 6, 9 floors) and difficulty for the lead, daily seed, Sorcerer and Rogue boons, biome-specific boss models and sounds, more fiends.
+**Later:** affixes, sets and named legendary effects, path vote, run length (3, 6, 9 floors) and difficulty for the lead, daily seed, Sorcerer and Rogue boons, biome-specific boss models and sounds, more fiends.
 
 ## Acceptance criteria (headless)
 
 1. A floor has 36 (boss floor 16) packs; the stairs down are open from the start, on a boss floor when the boss is beaten.
 2. A Mudling with one hero near has 36 health on floor 1; a Bramblet 50 (rounded) on floor 6, a Frostling 95 on floor 9. The first floor of a place has one kind of fiend, the second two, the third three.
-3. Camp starts only on a new deepest floor, freezes all timers, ends when all picked or after 1800 ticks; offers hold 3 different boons with at least 1 of the class, none at 3 stacks.
+3. Camp starts only on a new deepest floor, freezes all timers, ends when all picked or after 1800 ticks (with the merchant when all are done, or after 2700); offers hold 3 different boons with at least 1 of the class, none at 3 stacks.
 4. A higher rarity replaces the slot; an equal or lower one adds 10 gold. Nobody can take another's drop. Health never exceeds 252.
 5. Each boss follows its cycle; health matches the factor for N = 1 to 10 and rises, never falls, as heroes arrive; killing the boss of floor 10 sets `result = won`. He takes no damage while his shield is up, one window never takes more than a third, and bots solve each of the five puzzles with 1, 6 and 10 heroes.
 6. All down sets `wiped`, except that Second wind raises a hero once per floor when the session has 1 or 2.

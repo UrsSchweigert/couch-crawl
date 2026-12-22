@@ -20,10 +20,14 @@ export interface Build {
   boons?: readonly number[];
   /** Rarity by slot; none when left out. */
   gear?: readonly number[];
+  /** Has had the merchant's soup, which lasts for the floor. */
+  soup?: boolean;
 }
 
 /** What fits in the snapshot's byte, with a little to spare. */
 export const HEALTH_CAP = 252;
+/** Percent of health from the merchant's soup. */
+export const SOUP_PERCENT = 15;
 
 const held = (hero: Build, boon: BoonValue): number => hero.boons?.[boon] ?? 0;
 
@@ -32,7 +36,8 @@ const worn = (hero: Build, slot: 0 | 1 | 2): number =>
   GEAR_PERCENT[slot][hero.gear?.[slot] ?? 0] ?? 0;
 
 export function maxHealth(hero: Build): number {
-  const percent = 100 + 8 * held(hero, Boon.Hearty) + worn(hero, 1);
+  const percent =
+    100 + 8 * held(hero, Boon.Hearty) + worn(hero, 1) + (hero.soup ? SOUP_PERCENT : 0);
   return Math.min(Math.round((kitOf(hero).maxHealth * percent) / 100), HEALTH_CAP);
 }
 

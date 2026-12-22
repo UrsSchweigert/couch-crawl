@@ -1,7 +1,7 @@
 /** What is said about gear. No DOM or Phaser, so it is tested in Node. */
 import { GEAR_PERCENT } from "@couch-crawl/sim";
 
-const SLOTS = ["weapon", "armour", "charm"] as const;
+export const SLOTS = ["weapon", "armour", "charm"] as const;
 export const RARITIES = ["", "common", "fine", "rare", "epic", "legendary"] as const;
 /** White, green, blue, violet and gold; the pips say the same to the colour-blind. */
 export const RARITY_COLORS = [0x888888, 0xf2f2f2, 0x5fd068, 0x5aa9ff, 0xb884ff, 0xffc83d] as const;

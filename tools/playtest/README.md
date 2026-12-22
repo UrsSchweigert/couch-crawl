@@ -15,6 +15,10 @@ prints server tick time, snapshot size, prediction error and how many sessions o
 
 That is the simulation and encoding only, not sockets or TLS, so take the session counts as an upper bound. Server tick times vary from run to run; bytes and prediction error do not.
 
+## Gold and the merchant
+
+`runs.ts --loot 50` lets the bots break half of the barrels they see and pick up the gold, `--shop` lets them buy in the camps, `--safe` keeps every run going to its end. The table then has the gold found, for gear and spent, the share broken, and how often each ware was bought. Numbers: `docs/specs/merchant.md`.
+
 ## Watching the bots
 
 `npm run dev`, then open the game with `?watch&safe`: two Warriors, two Clerics and two Rangers play from floor 0 to the end screen, about 85 minutes at normal speed. The keys are listed on the page: 1 to 6 or Tab follow a hero, 0 the party, Left and Right change the speed up to 8x, Space pauses.

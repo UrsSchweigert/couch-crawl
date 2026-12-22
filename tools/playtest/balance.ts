@@ -28,6 +28,7 @@ import {
   addHero,
   catchUp,
   createWorld,
+  doneShopping,
   generateFloor,
   pickBoon,
   step,
@@ -36,7 +37,16 @@ import {
   type Room,
   type World,
 } from "@couch-crawl/sim";
-import { FloorPlan, PROFILES, alive, newBot, type Bot, type PlanOptions } from "./bots";
+import {
+  FloorPlan,
+  PROFILES,
+  alive,
+  botShops,
+  guard,
+  newBot,
+  type Bot,
+  type PlanOptions,
+} from "./bots";
 
 /** What-ifs: numbers changed in memory, to check a recommendation before it is made. */
 const VARIANTS: Record<string, () => void> = {
@@ -95,6 +105,28 @@ export interface Run {
   potions: number;
   /** Lowest number of heroes on their feet. */
   fewestUp: number;
+  /** Gold from barrels, crates and gear nobody needed; and what the camp after it cost. */
+  gold: { found: number; gear: number; spent: number };
+  /** Percent of the barrels and crates broken. */
+  broken: number;
+  /** The wares bought in the camp after this floor. */
+  bought: number[];
+}
+
+/** Gold is counted where it comes in; what is swept up on the stairs belongs to the floor left. */
+function watchGold(world: World, current: () => Run): void {
+  let gold = world.gold;
+  Object.defineProperty(world, "gold", {
+    enumerable: true,
+    get: () => gold,
+    set: (value: number) => {
+      const { gold: count } = current();
+      if (value < gold) count.spent += gold - value;
+      else if ((new Error().stack ?? "").includes("at takeGear ")) count.gear += value - gold;
+      else count.found += value - gold;
+      gold = value;
+    },
+  });
 }
 
 /** Health changes are read where they happen; the caller's name says what did it. */
@@ -141,6 +173,10 @@ export interface Options extends PlanOptions {
   difficulty?: DifficultyValue;
   /** Give up after this many simulated seconds. */
   limit?: number;
+  /** The last one standing takes no damage, so that every run is seen to its end. */
+  safe?: boolean;
+  /** Buy at the merchant's (whole runs only). */
+  shop?: boolean;
 }
 
 const newRun = (room: Room, players: number): Run => ({
@@ -158,6 +194,9 @@ const newRun = (room: Room, players: number): Run => ({
   healed: 0,
   potions: 0,
   fewestUp: players,
+  gold: { found: 0, gear: 0, spent: 0 },
+  broken: 0,
+  bought: [],
 });
 
 export function play(options: Options): Run {
@@ -166,6 +205,7 @@ export function play(options: Options): Run {
   const world = createWorld(floor * 1000 + players, room, difficulty);
   world.spawnPacks = true;
   const run = newRun(room, players);
+  watchGold(world, () => run);
   const bots: Bot[] = [];
   for (let i = 0; i < players; i++) {
     const slot = addHero(world, i, party[i % party.length]);
@@ -183,6 +223,7 @@ export function playRun(options: Omit<Options, "level">): Run[] {
   world.spawnPacks = true;
   const floors: Run[] = [];
   let run: Run | undefined;
+  watchGold(world, () => floors.at(-1)!);
   const bots: Bot[] = [];
   for (let i = 0; i < players; i++) {
     watch(world.heroes[addHero(world, i, party[i % party.length])]!, () => run);
@@ -190,12 +231,16 @@ export function playRun(options: Omit<Options, "level">): Run[] {
   }
   for (;;) {
     run = newRun(world.room, players);
-    floors.push(playFloor(world, bots, run, options));
+    floors.push(run);
+    playFloor(world, bots, run, options);
     if (run.outcome !== "cleared" || world.result !== RunResult.None) return floors;
     run = undefined;
     while (world.clearedTicks > 0) step(world, new Map());
     // No plan in it: one of the three cards.
     for (const bot of bots) pickBoon(world, bots.indexOf(bot), bot.rng.int(0, 2));
+    if (options.shop) while (botShops(world));
+    floors.at(-1)!.bought = world.bought.map(({ ware }) => ware);
+    for (const bot of bots) doneShopping(world, bots.indexOf(bot));
     while (world.campTicks > 0) step(world, new Map());
   }
 }
@@ -207,6 +252,7 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
 
   const before = new Array<number>(players).fill(0);
   for (let tick = 0; tick < limit * TICK_RATE; tick++) {
+    if (options.safe) guard(world);
     const inputs = plan.inputs();
     for (const hero of world.heroes) if (hero) before[hero.slot] = hero.potionCooldown;
     step(world, inputs);
@@ -237,6 +283,7 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
     }
   }
   if (fight > 0) run.fights.push(fight);
+  run.broken = (100 * world.broken.filter(Boolean).length) / (world.broken.length || 1);
   const count = world.packsSpawned.filter(Boolean).length;
   run.packsBeaten = world.enemies.some(alive) ? Math.max(count - 1, 0) : count;
   return run;

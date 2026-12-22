@@ -2,6 +2,8 @@
 
 At every camp Mrs. Tallow is there with her barrow. Anybody can point at a ware and say "shall we?", everybody sees what it is, for whom and what it costs, and with more than half agreeing it is bought from the party's gold. Nobody has to buy anything, and the camp never waits longer than 45 seconds.
 
+Built on 2026-12-22 but for wares 3 to 5, which wait for #43 and #49. What differs from the first draft is under "As built".
+
 Extends `run.md` (camp, gold). Units: ticks (60 per second). Gold stays **one shared pot**, as today.
 
 ## What a run earns (from `loot.ts`, `gear.ts`, `floor.ts`)
@@ -12,19 +14,38 @@ Extends `run.md` (camp, gold). Units: ticks (60 per second). Gold stays **one sh
 | Barrel or crate, 10% gear | 10 if it is no better than what the breaker wears |
 | Elite (1 piece) and boss (2 pieces) per hero within 480 | 10 for each piece that is no better |
 
-A floor has about 100 containers (chambers x 1.5), so about 400 gold if every one is broken. **The figures below are estimates** (30, 40, 50, 60% broken; about 3 of 4 pieces no better). Measure them before tuning.
+A normal floor gives **492 gold** on average if everything on it is broken (100 seeds, one hero).
+
+**Measured with bots**, 10 whole runs for each size, without buying. Casual bots break hardly any barrel by themselves, so they were told to go for half of those they see (`--loot 50`), which breaks 27 to 35%. How many people break is not known: this share is an assumption.
 
 | Heroes (N) | 1 | 3 | 6 | 10 |
 | --- | --- | --- | --- | --- |
-| Run total | 1500 | 2300 | 3350 | 4600 |
-| Per camp (9 camps) | 165 | 255 | 370 | 510 |
+| Gold from barrels and crates | 946 | 1132 | 1162 | 1304 |
+| Gold for gear nobody needed | 570 | 1195 | 2049 | 3043 |
+| Run total | 1516 | 2327 | 3211 | 4347 |
+| Per camp (9 camps) | 168 | 259 | 357 | 483 |
+
+**With buying**, at the prices below; the bots want one polish (the cheapest), then the wick, then the soup:
+
+| Heroes (N) | 1 | 3 | 6 | 10 |
+| --- | --- | --- | --- | --- |
+| Income of a run | 1642 | 2347 | 3294 | 4165 |
+| Spent | 1548 | 2294 | 3248 | 4090 |
+| Wares a camp (of 3) | 2.1 | 2.2 | 2.4 | 2.3 |
+| Camps with soup / wick / polish, % | 71 / 79 / 58 | 59 / 69 / 88 | 64 / 72 / 100 | 49 / 83 / 100 |
+
+The first prices (soup 30 + 10 N, wick 60 + 10 N) left ten heroes with 2.9 of 3 wares in every camp, so there was nothing to choose. The runs used `--safe`, where the last one standing takes no damage: they measure gold, not whether the wares make the game too easy.
+
+```
+npx tsx tools/playtest/runs.ts --runs 10 --sizes 1,3,6,10 --safe --loot 50 [--shop]
+```
 
 ## Wares
 
 | No. | Name | Price | N = 1 / 3 / 6 / 10 | Effect | Card text |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Barrow Soup | 30 + 10 N | 40 / 60 / 90 / 130 | Everybody: +15% maximum health on this floor (cap 252 holds) | "Hot soup all round. More health until the next stairs." |
-| 1 | Spare Wick | 60 + 10 N | 70 / 90 / 120 / 160 | One extra revive for the floor: the first who would stay down gets up after 4 s with 40% | "One of you gets up again without help. Once." |
+| 0 | Barrow Soup | 20 + 15 N | 35 / 65 / 110 / 170 | Everybody: +15% maximum health on this floor (cap 252 holds) | "Hot soup all round. 15% more health until the next stairs." |
+| 1 | Spare Wick | 50 + 25 N | 75 / 125 / 200 / 300 | One extra revive for the floor: the first who would stay down gets up after 4 s with 40% | "One of you gets up again without help. Once." |
 | 2 | Mend and Polish | by new rarity | | A **chosen hero's** lowest gear slot rises one rarity, for good (ties: weapon, armour, charm) | "{name}'s {slot} becomes {rarity}." |
 | 3 | Chalk Note | 40 | | Secret hint (#43): the secret's line and minimap "?" for everybody | "Somebody scribbled where the secret is." |
 | 4 | Spare Cage Key | 60 | | Quest clue or ingredient (#49), Free the Fifty: one key | "Fits a cage. Do not ask where she got it." |
@@ -34,7 +55,7 @@ A floor has about 100 containers (chambers x 1.5), so about 400 gold if every on
 | --- | --- | --- | --- | --- | --- |
 | Price | 30 | 50 | 100 | 180 | 300 |
 
-- A typical camp affords soup, wick and one polish.
+- A typical camp affords about two of soup, wick and one polish.
 - Wares 0, 1, 3, 4, 5: once per camp. Polish: once per hero per camp.
 - Cards 3 to 5 appear only when their feature exists and applies. Until secrets and quests are built they are data entries that are never offered.
 - The natural Second wind (1 or 2 heroes) is used before the Wick.
@@ -65,12 +86,24 @@ A floor has about 100 containers (chambers x 1.5), so about 400 gold if every on
 | `resetRoom` | clears all of the above before `startCamp` |
 | `strength.ts`, `revive.ts` | `maxHealth` takes the soup; `hasSecondWind` also true while `wick`, which is used up on standing (needs `spawnPacks`) |
 | `hashWorld` | mixes all new state |
-| Protocol 23 | client `{type:"shop", act: "propose", "yes", "no" or "done", ware, target}` with `decodeShopMessage`; `floor` adds `proposals`, `bought`, `soup`, `shopped: mask` |
+| Protocol 23 (as drafted) | client `{type:"shop", act: "propose", "yes", "no" or "done", ware, target}` with `decodeShopMessage`; `floor` adds `proposals`, `bought`, `soup`, `shopped: mask` |
 | `Session` | ignores `shop` in a pause; votes of those who leave or are away do not count |
 | Client | `campView.ts` barrow row, `coin` sound on a purchase; local play calls the sim directly |
 | Bots | propose the first affordable of 2, 1, 0; say yes to everything; then Done |
 
 No new randomness. Snapshot unchanged.
+
+## As built
+
+- The `floor` message carries one object `shop`: `offers` (ware, target, price, and for polish the slot and its new rarity), `proposals`, `bought`, `shopped` and `needed`. The server sends the offers, because a client does not know the gear of the others.
+- There is no `World.soup`: `bought` says it was served, `Hero.soup` applies it. Going up the stairs ends soup and wick too.
+- A vote also counts anew every tick: if somebody drops out and those left are more than half for it, it is bought.
+- Whoever takes back their own proposal hands it to somebody else who said yes; with nobody left it is gone. Votes and polish of a hero who leaves are forgotten.
+- With the wick, only the hero who will get it is told that they get up.
+- "Yes" cannot be taken back with the same click: there is a small "Take back" below the card, and "Somebody else" for another target. A card that has just come to mean something else takes no click for 0.4 s.
+- Alone the cards say "Buy", and polish asks nothing. The line about the last purchase is shown over the game if the camp ends with it.
+- In a low window (a phone held sideways) the boon cards make room once one is picked. An opened chat stays above the camp; from 960 pixels of width on, the camp moves over for it.
+- Bots in local play count as away and are not asked.
 
 ## Build order
 

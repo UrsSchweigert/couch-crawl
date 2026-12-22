@@ -879,28 +879,35 @@ body[data-around="none"] #practice {
   width: min(760px, 94vw);
   text-align: center;
 }
+#camp h1 {
+  margin-bottom: 6px;
+}
 #camp .story,
 #summary .story {
   color: var(--gold);
   text-wrap: balance;
 }
-#camp .cards {
+#camp .cards,
+#camp .wares {
   display: flex;
-  gap: 14px;
-  margin: 16px 0;
+  gap: 12px;
+  margin: 12px 0;
 }
-#camp button {
+#camp .cards button,
+#camp .ware {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 150px;
-  padding: 18px 14px;
+  gap: 8px;
+  padding: 12px 12px;
 }
-#camp button b {
+#camp .cards button {
+  min-height: 120px;
+}
+#camp :is(.cards button, .ware) b {
   width: 100%;
-  padding-bottom: 8px;
-  font-size: 21px;
+  padding-bottom: 6px;
+  font-size: 20px;
   line-height: 1.1;
   color: var(--gold);
   border-bottom: 1px solid var(--edge);
@@ -911,8 +918,193 @@ body[data-around="none"] #practice {
 #camp button:disabled {
   opacity: 0.5;
 }
-#camp button[aria-pressed="true"] {
+#camp button[aria-pressed="true"],
+#camp .ware.live {
   opacity: 1;
+}
+
+/* A chat opened over the game stays above the camp, which makes room for it if it can. */
+body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
+  z-index: 1;
+}
+@media (min-width: 960px) {
+  body:not([data-around="both"]):has(#chat.open) #camp {
+    left: calc(var(--x) + (var(--w) - var(--card-to)) / 2);
+    width: min(760px, var(--w) - var(--card-to) - 8px);
+  }
+}
+
+/* The merchant: a card may have two small buttons under it. */
+#camp .barrow {
+  padding-top: 8px;
+  border-top: 1px solid var(--edge);
+}
+#camp h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--bone);
+}
+#camp h2 span {
+  color: var(--gold);
+}
+#camp .greeting {
+  color: var(--dim);
+}
+#camp .wares {
+  margin: 8px 0;
+}
+#camp .wares > div {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#camp .wares > div > div {
+  display: flex;
+  /* The room of the small buttons stays: nothing moves under a click when others act. */
+  min-height: 27px;
+  gap: 4px;
+}
+#camp .wares > div > div button {
+  flex: 1;
+  padding: 3px 4px;
+  font-size: 15px;
+}
+#camp .ware {
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+#camp .ware em {
+  margin-top: auto;
+  width: 100%;
+  font-style: normal;
+  font-weight: 700;
+}
+#camp .ware strong:not(:empty) {
+  align-self: center;
+  padding: 2px 14px;
+  color: #1b1208;
+  background: linear-gradient(#e6bb5c, #a87a2f);
+}
+#camp .ware:disabled strong:not(:empty) {
+  color: var(--bone);
+  background: none;
+}
+#camp .ware.open {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+#camp .whom {
+  margin: 8px 0;
+}
+#camp .whom > button {
+  padding: 2px 12px;
+}
+#camp .whom > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+#camp .whom > div button {
+  padding: 4px 8px;
+  line-height: 1.2;
+}
+#camp .whom > div b {
+  display: block;
+  overflow: hidden;
+  color: var(--gold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#camp .receipt {
+  visibility: hidden;
+  min-height: 1.3em;
+  font-weight: 700;
+  color: var(--gold);
+}
+#camp .receipt.fresh {
+  visibility: visible;
+}
+#camp .foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#camp .note {
+  flex: 1;
+  text-align: left;
+}
+#camp .done {
+  padding: 6px 22px;
+  font-weight: 700;
+}
+#bought {
+  padding: 4px 12px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold);
+  background: #0c0a0de0;
+  border: 1px solid #6e5430;
+}
+/* A phone held sideways: everything has to fit, and the merchant takes the place of the boons. */
+@media (max-height: 720px) {
+  #camp {
+    padding: 0 10px;
+    font-size: 16px;
+  }
+  #camp h1 {
+    font-size: 24px;
+    margin: 0;
+  }
+  #camp .cards button {
+    min-height: 0;
+  }
+  #camp :is(.cards, .wares) {
+    margin: 6px 0;
+  }
+}
+@media (max-height: 560px) {
+  #camp {
+    max-height: 98vh;
+    font-size: 14px;
+    line-height: 1.15;
+  }
+  #camp :is(h1, .greeting),
+  #camp:is(.chosen, .asking) :is(.cards, .story),
+  #camp.asking .receipt {
+    display: none;
+  }
+  #camp :is(.cards, .wares) {
+    gap: 6px;
+    margin: 4px 0;
+  }
+  #camp :is(.cards button, .ware) {
+    gap: 3px;
+    padding: 4px 6px;
+  }
+  #camp :is(.cards button, .ware) b {
+    padding-bottom: 2px;
+    font-size: 16px;
+  }
+  #camp h2 {
+    font-size: 15px;
+  }
+  #camp .barrow {
+    padding-top: 3px;
+  }
+  #camp .done {
+    padding: 4px 22px;
+  }
+  #camp .wares > div > div button {
+    padding: 2px;
+    font-size: 13px;
+  }
+  #camp .whom > div {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 4px;
+  }
 }
 
 #summary {

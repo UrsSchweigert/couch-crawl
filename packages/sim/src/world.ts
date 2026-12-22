@@ -14,6 +14,7 @@ import { stepExplore } from "./explore";
 import { noBoons, startCamp, stepCamp } from "./boons";
 import { barred, bossOf, type Boss } from "./bosses";
 import { noGear, stepGear } from "./gear";
+import { clearShop, leaveShop, type Proposal, type Purchase } from "./merchant";
 import { cooldownOf, heroSpeed, maxHealth } from "./strength";
 import { hasSecondWind, stepRevive } from "./revive";
 import { RunResult, newStats, type HeroStats, type RunResultValue } from "./run";
@@ -97,6 +98,9 @@ export interface Hero {
   gear: number[];
   offer: number[];
   picked: number;
+  /** Wants nothing more from the merchant in this camp, and has had her soup on this floor. */
+  shopped: boolean;
+  soup: boolean;
   /** Percent of `HERO_SPEED`. */
   speed: number;
   /** An attack was pressed while it could not start yet: it comes as soon as it can. */
@@ -157,6 +161,11 @@ export interface World {
   result: RunResultValue;
   /** Left of the camp in which everybody picks a boon; nothing else moves meanwhile. */
   campTicks: number;
+  /** What is up for the vote at the merchant's (merchant.ts), and what was bought for this floor. */
+  proposals: Proposal[];
+  bought: Purchase[];
+  /** The merchant's wick is still there: the next who would stay down gets up alone. */
+  wick: boolean;
   /** How long the run has taken. */
   runTicks: number;
   /** For the end of the run: enemies beaten, heroes helped up, bosses beaten. */
@@ -224,6 +233,9 @@ export function createWorld(
     exploredBefore: new Map(),
     result: RunResult.None,
     campTicks: 0,
+    proposals: [],
+    bought: [],
+    wick: false,
     runTicks: 0,
     fallen: 0,
     revives: 0,
@@ -285,6 +297,8 @@ export function addHero(
     gear: noGear(),
     offer: [],
     picked: -1,
+    shopped: false,
+    soup: false,
     speed: CLASSES[heroClass].speed,
     attackQueued: false,
     slowTicks: 0,
@@ -338,6 +352,7 @@ function spawnPoint(world: World): { x: number; y: number } {
 export function removeHero(world: World, slot: number): boolean {
   if (world.heroes[slot] === undefined) return false;
   world.heroes[slot] = undefined;
+  leaveShop(world, slot);
   return true;
 }
 
@@ -485,6 +500,7 @@ function resetRoom(world: World): void {
   world.shots = [];
   world.bolts = [];
   world.zones = [];
+  clearShop(world);
   for (const hero of world.heroes) {
     if (!hero) continue;
     // The stairs end Stealth like anything else does: with its wait.
@@ -630,6 +646,7 @@ export function hashWorld(world: World): number {
     for (const value of Object.values(hero.stats)) mix(value);
     for (const list of [hero.boons, hero.gear, hero.offer]) for (const value of list) mix(value);
     mix(hero.picked);
+    mix((hero.shopped ? 1 : 0) | (hero.soup ? 2 : 0));
     mix(hero.shoutTicks);
     mix(hero.attackQueued ? 1 : 0);
     mix(hero.arrows);
@@ -701,6 +718,14 @@ export function hashWorld(world: World): number {
   mix(world.room.level ?? -1);
   mix(world.result);
   mix(world.campTicks);
+  mix(world.wick ? 1 : 0);
+  mix(world.proposals.length);
+  for (const { ware, by, target, yes } of world.proposals) {
+    for (const value of [ware, by, target, yes]) mix(value);
+  }
+  for (const { ware, target, price } of world.bought) {
+    for (const value of [ware, target, price]) mix(value);
+  }
   mix(world.runTicks);
   mix(world.fallen);
   mix(world.revives);

@@ -8,6 +8,7 @@ import {
   holidayOn,
   type HeroClassValue,
   type Holiday,
+  type ShopAct,
   type RunSummary,
 } from "@couch-crawl/protocol";
 import {
@@ -15,9 +16,8 @@ import {
   REVIVE_RANGE,
   REVIVE_TICKS,
   RunResult,
-  SECOND_WIND_TICKS,
   TICK_RATE,
-  hasSecondWind,
+  windLeft,
   summarise,
   BOSSES,
   EnemyType,
@@ -40,7 +40,11 @@ import {
   addEnemy,
   addHero,
   catchUp,
+  doneShopping,
   pickBoon,
+  propose,
+  shopState,
+  vote,
   placeOf,
   chooseClass,
   maxHealth,
@@ -82,6 +86,7 @@ import { goal, notice, placeName } from "./placeText";
 import { PlaceView } from "./placeView";
 import { PartyList } from "./partyList";
 import { partyLines } from "./partyRows";
+import { BarrowView } from "./barrowView";
 import { CampView, type CampState } from "./campView";
 import { ChatView, type ChatState } from "./chatView";
 import { SummaryView } from "./summaryView";
@@ -104,6 +109,7 @@ import { spreadNames } from "./nameTags";
 import { Onboarding } from "./onboarding";
 import { pointer } from "./practice";
 import { STAIRS_NEAR, gathering, stairsSign, stepHeight } from "./stairs";
+import type { ShopView } from "./shopText";
 import { campLine } from "./storyText";
 import { HeldKeys, isGameKey, isTyping, sampleInput } from "./input";
 import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
@@ -216,6 +222,7 @@ class GameScene extends Phaser.Scene {
   private ownName = "";
   private summary!: SummaryView;
   private camp!: CampView;
+  private barrow!: BarrowView;
   private help!: HelpView;
   private party!: PartyList;
   private chat!: ChatView;
@@ -385,6 +392,7 @@ class GameScene extends Phaser.Scene {
     this.help = this.helpPanel();
     this.summary = new SummaryView();
     this.camp = new CampView((index) => this.chooseBoon(index));
+    this.barrow = new BarrowView((act, ware, target) => this.shop(act, ware, target));
     this.stealthTime = this.add
       .text(0, 0, "", {
         fontFamily: FONT,
@@ -588,10 +596,13 @@ class GameScene extends Phaser.Scene {
       }
       if (watching?.key(event)) return;
       if (isGameKey(event.code)) event.preventDefault();
-      const card = ["Digit1", "Digit2", "Digit3"].indexOf(event.code);
+      const card = Number(/^Digit(\d)$/.exec(event.code)?.[1] ?? NaN);
       if (card >= 0 && this.campState()) {
         this.keys.spend(event.code);
-        this.chooseBoon(card);
+        if (event.repeat) return;
+        if (card === 0) this.shop("done", -1, -1);
+        else if (card <= 3) this.chooseBoon(card - 1);
+        else this.barrow.key(card - 4);
         return;
       }
       if (!this.keys.down(event.code, event.repeat) || event.repeat) return;
@@ -732,6 +743,28 @@ class GameScene extends Phaser.Scene {
     else if (!watching) pickBoon(this.world, 0, index);
   }
 
+  private shop(act: ShopAct, ware: number, target: number): void {
+    if (this.online) this.net?.shop(act, ware, target);
+    else if (watching) return;
+    else if (act === "done") doneShopping(this.world, 0);
+    else if (act === "propose") propose(this.world, 0, ware, target);
+    else vote(this.world, 0, ware, target, act === "yes");
+  }
+
+  /** What the merchant has, and what this floor's camp has bought. */
+  private shopView(): ShopView | undefined {
+    const nameOf = (slot: number): string => this.nameOf(slot);
+    if (!this.online) {
+      const { gold, heroes } = this.world;
+      const party = heroes.flatMap((h) => (h ? [h.slot] : []));
+      return { shop: shopState(this.world), gold, own: watching?.slot ?? 0, party, nameOf };
+    }
+    const { floor, slot, roster } = this.net ?? {};
+    if (!floor || slot === undefined) return undefined;
+    const party = roster!.map((p) => p.slot);
+    return { shop: floor.shop, gold: floor.gold, own: slot, party, nameOf };
+  }
+
   /** The boons on offer while the party camps. */
   private campState(): CampState | undefined {
     if (!this.online) {
@@ -744,7 +777,8 @@ class GameScene extends Phaser.Scene {
     const net = this.net;
     if (!net?.self || net.status !== "playing" || !net.floor?.camp) return undefined;
     const seconds = Math.max(Math.ceil((net.floor.camp - net.timerTick()) / TICK_RATE), 0);
-    return { ...net.self, story: campLine(net.floor.level), seconds };
+    const shopped = (net.floor.shop.shopped & (1 << (net.slot ?? 0))) !== 0;
+    return { ...net.self, shopped, story: campLine(net.floor.level), seconds };
   }
 
   /** Ticks left of the own Stealth. */
@@ -1304,7 +1338,10 @@ class GameScene extends Phaser.Scene {
         wind: this.ownWind(),
       }),
     );
-    this.camp.show(this.campState());
+    const camp = this.campState();
+    this.camp.show(camp);
+    // Greeted once a run: in its first camp.
+    this.barrow.show(this.shopView(), room.walls, camp !== undefined, room.level === 2);
     this.summary.show(
       this.over() ? (this.online ? this.net?.summary : this.localSummary()) : undefined,
       (slot) => this.nameOf(slot),
@@ -1444,8 +1481,8 @@ class GameScene extends Phaser.Scene {
       return Math.max(Math.ceil((until - this.net!.timerTick()) / TICK_RATE), 0);
     }
     const hero = this.localHero;
-    if (!hero || hero.health > 0 || !hasSecondWind(this.world, hero)) return undefined;
-    return Math.ceil((SECOND_WIND_TICKS - hero.windTicks) / TICK_RATE);
+    const left = hero ? windLeft(this.world, hero) : 0;
+    return left > 0 ? Math.ceil(left / TICK_RATE) : undefined;
   }
 
   private localSummary(): RunSummary {

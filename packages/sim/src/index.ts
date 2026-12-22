@@ -157,7 +157,15 @@ export {
   shareGear,
   takeGear,
 } from "./gear";
-export { HEALTH_CAP, cooldownOf, heroSpeed, maxHealth, might, type Build } from "./strength";
+export {
+  HEALTH_CAP,
+  SOUP_PERCENT,
+  cooldownOf,
+  heroSpeed,
+  maxHealth,
+  might,
+  type Build,
+} from "./strength";
 export {
   BOON_COUNT,
   BOON_STACKS,
@@ -169,7 +177,22 @@ export {
   rollOffer,
   type BoonValue,
 } from "./boons";
-export { hasSecondWind } from "./revive";
+export {
+  EVERYBODY,
+  POLISH_PRICE,
+  SHOP_TICKS,
+  WARES,
+  Ware,
+  canShop,
+  doneShopping,
+  propose,
+  shopState,
+  vote,
+  type Proposal,
+  type Purchase,
+  type WareValue,
+} from "./merchant";
+export { hasSecondWind, windLeft } from "./revive";
 export {
   AWARDS,
   FLOOR_DAMAGE,

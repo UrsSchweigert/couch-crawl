@@ -12,9 +12,28 @@ import { lineOfSight } from "./room";
 import type { Hero, World } from "./world";
 
 /** So few heroes can hardly help each other: once a floor each of them gets up alone. */
-export function hasSecondWind(world: World, hero: Hero): boolean {
+function hasOwnWind(world: World, hero: Hero): boolean {
   const heroes = world.heroes.filter((h) => h !== undefined).length;
-  return world.spawnPacks && heroes <= SECOND_WIND_HEROES && !hero.secondWindUsed;
+  return heroes <= SECOND_WIND_HEROES && !hero.secondWindUsed;
+}
+
+/** Gets up alone: by themselves, or with the merchant's wick, which is there for the first. */
+export const hasSecondWind = (world: World, hero: Hero): boolean =>
+  world.spawnPacks && (hasOwnWind(world, hero) || world.wick);
+
+/**
+ * Ticks until this downed hero gets up alone, or 0 if they do not. The wick is only for the one
+ * who has waited longest: the others should not be told to wait for it.
+ */
+export function windLeft(world: World, hero: Hero): number {
+  if (hero.health > 0 || !hasSecondWind(world, hero)) return 0;
+  const sooner = (h: Hero | undefined): boolean =>
+    h !== undefined &&
+    h.health === 0 &&
+    !hasOwnWind(world, h) &&
+    (h.windTicks > hero.windTicks || (h.windTicks === hero.windTicks && h.slot < hero.slot));
+  if (!hasOwnWind(world, hero) && world.heroes.some(sooner)) return 0;
+  return SECOND_WIND_TICKS - hero.windTicks;
 }
 
 /** The three quickest helpers count. */
@@ -35,8 +54,11 @@ export function stepRevive(world: World): void {
   const heroes = world.heroes.filter((h): h is Hero => h !== undefined);
   for (const downed of heroes) {
     if (downed.health > 0) continue;
-    if (hasSecondWind(world, downed) && ++downed.windTicks >= SECOND_WIND_TICKS) {
-      downed.secondWindUsed = true;
+    // Another one has used the wick: the time waited for it does not count for the next.
+    if (!hasSecondWind(world, downed)) downed.windTicks = 0;
+    else if (++downed.windTicks >= SECOND_WIND_TICKS) {
+      if (hasOwnWind(world, downed)) downed.secondWindUsed = true;
+      else world.wick = false;
       stand(downed, Math.round((maxHealth(downed) * SECOND_WIND_PERCENT) / 100));
       continue;
     }

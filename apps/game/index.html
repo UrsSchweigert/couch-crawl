@@ -82,6 +82,7 @@
       <section id="story" aria-label="The story" aria-live="polite" title="Click to close" hidden>
         <b></b><span></span>
       </section>
+      <p id="bought" role="status" hidden></p>
     </div>
     <section id="practice" aria-label="Your first minute" hidden>
       <div aria-live="polite">
@@ -97,7 +98,21 @@
       <h1>A quiet moment. What have you learned?</h1>
       <p class="story"></p>
       <div class="cards"></div>
-      <div class="note"></div>
+      <div class="barrow">
+        <h2>Mrs. Tallow's barrow, <span></span></h2>
+        <p class="greeting"></p>
+        <div class="wares"></div>
+        <div class="whom" hidden>
+          <b>For whom?</b>
+          <button type="button">Back</button>
+          <div></div>
+        </div>
+        <p class="receipt" role="status"></p>
+      </div>
+      <div class="foot">
+        <div class="note"></div>
+        <button type="button" class="done">Done (0)</button>
+      </div>
     </section>
     <section id="summary" aria-live="polite" hidden></section>
     <form id="join" hidden>

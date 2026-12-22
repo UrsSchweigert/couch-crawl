@@ -173,6 +173,8 @@ describe("sound events", () => {
 
   it("hears pickups and the run's turns", () => {
     expect(heard({ gold: 5, gear: 1 })).toEqual(["coin", "item"]);
+    // Spent at the merchant's.
+    expect(heard({ gold: -5 })).toEqual(["coin"]);
     expect(heard({ exitOpen: true })).toEqual(["exit"]);
     expect(heard({ cleared: true }, { exitOpen: true })).toEqual(["cleared"]);
     expect(heard({ over: true })).toEqual(["over"]);
