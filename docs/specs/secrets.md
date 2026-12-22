@@ -51,6 +51,15 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 | A hero within 120 of one of its objects | The kind's line, on that player's screen |
 | The chamber has been seen, or 14400 ticks (4 min) on the floor | A "?" at the chamber on everybody's minimap, until solved |
 
+## Leading the party there (owner, 2026-12-22)
+
+The secrets are hidden, but players must be led to them: most are not gamers, and a secret nobody finds only makes the bosses harder. What stays secret is how it is solved, not where to go.
+
+- **A guide wisp.** A small gold lantern light appears by the party after 45 seconds on a floor and drifts along the walking route to the secret chamber (`HeroWays`), never far ahead: it waits while the nearest hero is more than 200 behind. In the chamber it circles the objects of the secret. It comes back if the party strays, and is gone once the secret is solved. It opens no doors, lights nothing that matters and hurts nothing; it only shows the way. Drawn on each client from the room, so it needs nothing over the network.
+- **The minimap "?"** shows from the moment the wisp appears, not after four minutes as in the table above.
+- **The first line** says what to do: "Something is hidden on this floor. Follow the little light."
+- Nobody has to follow: the stairs never wait for a secret.
+
 ## What the party sees
 
 - **HUD**, under the gold: "Secrets 1 of 3 · Old Clapper x3 · King x9". After a boss has fallen its part goes. On floor 10: "Secrets 5 of 9 · King x5".
@@ -105,7 +114,7 @@ Base: 85 min median for six casual bots. Assumed boss fights today: 1.5, 1.7, 2.
 4. Placement and Counting stones: room, world state, stepping, floor message, client objects, hints.
 5. Three lamps, then Chalk barrels (containers flagged, no loot, restored on return).
 6. Hollow wall (changes collision: walls copy, prediction, redraw).
-7. Minimap "?", chime and motes; `seek` bots; full runs for all cases; update `run.md`, the balance report and the questions.
+7. The guide wisp, minimap "?", chime and motes; `seek` bots; full runs for all cases; update `run.md`, the balance report and the questions.
 
 Until step 6 a place with a Hollow wall uses Counting stones instead.
 
