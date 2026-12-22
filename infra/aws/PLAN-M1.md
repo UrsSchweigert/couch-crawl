@@ -2,55 +2,68 @@
 
 Status: **proposed, not approved.** Nothing here exists yet. `ops/SPEND.md` has AWS at 0 EUR.
 
-Goal: players in different households open one link and play on a server in `eu-central-1`.
+Goal: players in different households open one link and play on a server in `eu-central-1`. At most one session a day is expected.
 
-## Recommendation: one small EC2 server behind CloudFront
+## What gets built
 
 ```
-browser --HTTPS/WSS--> CloudFront (*.cloudfront.net) --+--> S3 bucket crawl-web   (game, admin page, assets)
-                                                       +--> EC2 crawl-game (t4g.small)   (/sessions, /s/*)
+couchcrawl.derschweigert.de       CloudFront -> S3 bucket crawl-web (game, admin page, assets), always online
+                                  "Create session" -> start function (Lambda)
+game.couchcrawl.derschweigert.de  EC2 crawl-game (t4g.small), HTTPS/WSS, stopped when unused
 ```
 
-No domain is needed: the CloudFront address has HTTPS. The server only accepts connections from CloudFront. The leg from CloudFront to the server is plain HTTP, so session and admin keys are not encrypted on it; encrypting it needs a domain. Acceptable for playtests, not for paid sessions.
+- **Start on demand.** The lead's "Create session" starts the server. It takes a new address, points `game.couchcrawl.derschweigert.de` at it and serves. Expected wait 1 to 2 minutes, not measured. For a session with a team waiting, start it 15 minutes ahead.
+- **Self-stop** after 30 minutes without players. A stop ends no running session.
+- **Encrypted all the way.** The server holds its own certificate (Caddy with Let's Encrypt) and players connect to it directly, without CloudFront in between.
+- **The owner's existing DNS zone**, no separate one. The project may change only the record `game.couchcrawl.derschweigert.de`, enforced by the IAM condition on record names and types. Test before first use that changing any other record is refused.
 
-| Item | Always on, USD/month | Started only for tests (40 h/month) |
+The domain appears in this public repository and in every invite link.
+
+## Cost, USD before tax
+
+Fixed, about 2 a month: 20 GB disk about 1.90; website files and logs under 0.50; DNS zone, domain and certificate nothing extra.
+
+Variable, about 0.024 per server hour: t4g.small 0.019, public address 0.005 (released while stopped). A 10-player hour sends about 0.8 GB (`npm run soak`). AWS gives 100 GB a month free for the whole account; if other projects use it up, add about 0.07 per hour.
+
+| Use in a month | Server hours | Total |
 | --- | --- | --- |
-| EC2 t4g.small, about 0.019 USD/h | 14 | 0.80 |
-| Public IPv4 address, 0.005 USD/h, charged also while stopped | 3.65 | 3.65 |
-| 20 GB disk | 2 | 2 |
-| S3, logs | under 1 | under 1 |
-| CloudFront traffic (pay-as-you-go, 1 TB/month free) | 0 | 0 |
-| **Total, before tax** | **about 20** | **about 7** |
+| A few test sessions | 10 | about 2.25 |
+| Regular testing | 40 | about 3 |
+| One 4-hour session every day | 120 | about 5 |
+| Fault: the server never stops | 730 | about 20 |
 
-A 10-player hour with 100 enemies sends about 0.8 GB (`npm run soak`), far inside the free traffic.
+One-off: none. **Cap to set: 10 EUR a month, AWS budget alert at 5 EUR.**
 
-**Cap to set: 25 EUR per month**, with an AWS budget alert at 15 EUR. One-off costs: none.
+## Code first, free
 
-## The alternative: what `docs/03-system-design.md` names
+- The server address comes from configuration (`wss://game...`), not from port 8787 of the page's host.
+- **A key for creating sessions.** Today anyone who finds the server can create one, and the 10-player test needs team sessions. It protects the start function too.
+- The start function, the "server is starting" wait in the admin page, the self-stop, the DNS update at boot, a health check, restart after a crash.
 
-Fargate (0.5 vCPU, 1 GB, ARM) behind a load balancer and CloudFront: load balancer about 20, three public IPv4 addresses 11, Fargate about 17, rest about 2, so **about 50 USD per month** always on. It restarts a crashed server by itself and deploys without a gap. Worth it once sessions are paid for, not for playtests. Moving over later changes the infrastructure, not the game code.
-
-## Steps
-
-Once, from a root session, only on the owner's instruction (the agent cannot do these as `crawl-agent`):
+## Once, from a root session, only on the owner's instruction
 
 1. A VPC and a subnet tagged `Project=crawl`.
-2. The CloudFront distribution, tagged `Project=crawl`.
-3. A GitHub deploy role (`crawl-owner-deploy`) with OIDC, and shell access to the server through SSM.
-4. The budget alert (needs the owner's email address).
+2. The certificate (in `us-east-1`) and the CloudFront distribution for `couchcrawl.derschweigert.de`, tagged `Project=crawl`.
+3. In the existing zone: the record for CloudFront and the certificate's validation record.
+4. The roles for the server (its one DNS record) and the start function (start that one server). The boundary `crawl-boundary` allows neither today, so `crawl_user.py` changes first.
+5. A GitHub deploy role with OIDC, shell access to the server through SSM, the budget alert.
 
-Then as `crawl-agent`: bucket, security group, server, deploy workflow.
+Then as `crawl-agent`: bucket, security group, server, function, deploy workflow.
 
-Code first, free, before anything is public:
+Not yet checked: that the zone is in the same AWS account as `crawl-agent`.
 
-- The game takes the server address from the page it came from (`wss`, same origin) instead of port 8787.
-- **A key for creating sessions.** Today anyone who finds the server can create one, and the 10-player test needs team sessions. Without the key a caller gets a trial or nothing.
-- A health check, and the server restarting itself after a crash (systemd).
+## Considered and left out
+
+| Option | Why not now |
+| --- | --- |
+| Always on | About 20 a month for saving the lead a short wait |
+| Fargate behind a load balancer (as in `docs/03-system-design.md`) | About 50 a month; worth it once sessions are paid for. Moving later changes infrastructure, not game code |
+| Tests or development on the server | Too small, and it would disturb playtests. GitHub's runners are free for this repository |
 
 ## Not in this plan
 
-Voice chat (M2) needs a media server and its own estimate. A domain (optional, roughly 10 to 15 USD per year).
+Voice chat (M2) needs a media server and its own estimate.
 
 ## Prices
 
-Looked up on 2026-12-22 from search results, mostly third-party pages; AWS's own regional tables did not come through. Check them in the AWS pricing calculator before approving. The load balancer rate (0.027 USD/h) and the Fargate ARM rates are the least certain.
+Looked up on 2026-12-22 from search results, mostly third-party pages; AWS's own regional tables did not come through. Check them in the AWS pricing calculator before approving.
