@@ -20,3 +20,4 @@ Model usage for the agent itself is limited by the workflow: schedule, `timeout-
 | 2026-12-22 | fal.ai | 68 (48 sound clips, 20 icons), run by the owner | about 1.27 USD | Fiend sounds and ability icons |
 | 2026-12-22 | fal.ai | 6 music loops, confirmed by the owner, run by the owner | about 0.23 USD | Dungeon and surface music |
 | 2026-12-22 | fal.ai | 3 Taunt screams (owner asked), run by the owner | about 0.01 USD | Warrior Taunt sound |
+| 2026-12-22 | fal.ai | 153 sound clips for six new fiends and four bosses, 6 boss music loops; confirmed by the owner, run by the owner | about 0.53 USD | Fiend and boss audio |

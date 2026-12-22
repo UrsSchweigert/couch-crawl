@@ -92,6 +92,280 @@
         "seconds": 1.2,
         "style": "Stylised heroic fantasy game, one single voice, starts at once, dry close-up, no reverb, no music, no words, no gore.",
         "prompt": "An angry adult warrior lets out a loud furious battle scream to provoke enemies."
+      },
+      {
+        "name": "bramblet-notice",
+        "seconds": 0.8,
+        "prompt": "Small thorny bramble creature spots someone: a quick rustle of leaves and a sharp curious chirp."
+      },
+      {
+        "name": "bramblet-windup",
+        "seconds": 0.6,
+        "prompt": "Small thorny bramble creature winds up a swipe: twigs creaking and bending, a rising hiss of leaves."
+      },
+      {
+        "name": "bramblet-attack",
+        "seconds": 0.5,
+        "prompt": "Small thorny bramble creature swipes: a fast woody whip crack with rustling leaves."
+      },
+      {
+        "name": "bramblet-hit",
+        "seconds": 0.5,
+        "prompt": "Small thorny bramble creature gets bonked: a dry twig snap with a tiny yelp."
+      },
+      {
+        "name": "bramblet-death",
+        "seconds": 1.0,
+        "prompt": "Small thorny bramble creature falls apart: a heap of twigs and leaves collapsing with a last soft squeak."
+      },
+      {
+        "name": "bogbelly-notice",
+        "seconds": 0.8,
+        "prompt": "Fat swamp toad-like creature spots someone: a deep puzzled croak with a wet gulp."
+      },
+      {
+        "name": "bogbelly-windup",
+        "seconds": 0.6,
+        "prompt": "Fat swamp toad-like creature puffs itself up: a stretching, rising bubbling croak."
+      },
+      {
+        "name": "bogbelly-attack",
+        "seconds": 0.5,
+        "prompt": "Fat swamp toad-like creature spits a glob: a loud wet ptoo with a gloopy pop."
+      },
+      {
+        "name": "bogbelly-hit",
+        "seconds": 0.5,
+        "prompt": "Fat swamp toad-like creature gets bonked: a rubbery belly thud and a short ribbit."
+      },
+      {
+        "name": "bogbelly-death",
+        "seconds": 1.0,
+        "prompt": "Fat swamp toad-like creature deflates: a long bubbling sigh ending in a soft splash."
+      },
+      {
+        "name": "stumphorn-notice",
+        "seconds": 0.8,
+        "prompt": "Heavy walking tree stump beast with horns spots someone: a deep wooden groan and a snort."
+      },
+      {
+        "name": "stumphorn-windup",
+        "seconds": 0.6,
+        "prompt": "Heavy walking tree stump beast with horns paws the ground before charging: scraping wood and a rising low grunt."
+      },
+      {
+        "name": "stumphorn-attack",
+        "seconds": 0.5,
+        "prompt": "Heavy walking tree stump beast with horns slams: a heavy hollow wooden crash."
+      },
+      {
+        "name": "stumphorn-hit",
+        "seconds": 0.5,
+        "prompt": "Heavy walking tree stump beast with horns gets bonked: a solid log thunk with a grumpy huff."
+      },
+      {
+        "name": "stumphorn-death",
+        "seconds": 1.0,
+        "prompt": "Heavy walking tree stump beast with horns topples: a creaking fall and a heavy wooden thud."
+      },
+      {
+        "name": "stumphorn-charge",
+        "seconds": 1.0,
+        "prompt": "Heavy walking tree stump beast with horns charges: fast heavy wooden stomping with a rumbling bellow."
+      },
+      {
+        "name": "frostling-notice",
+        "seconds": 0.8,
+        "prompt": "Small ice imp creature spots someone: a bright glassy chirp with a tiny ice tinkle."
+      },
+      {
+        "name": "frostling-windup",
+        "seconds": 0.6,
+        "prompt": "Small ice imp creature winds up a swipe: frost crackling, a rising crystalline hum."
+      },
+      {
+        "name": "frostling-attack",
+        "seconds": 0.5,
+        "prompt": "Small ice imp creature swipes: a quick icy swish with a sharp tink."
+      },
+      {
+        "name": "frostling-hit",
+        "seconds": 0.5,
+        "prompt": "Small ice imp creature gets bonked: a crisp ice crack with a small squeak."
+      },
+      {
+        "name": "frostling-death",
+        "seconds": 1.0,
+        "prompt": "Small ice imp creature shatters: light ice shards tinkling to the floor."
+      },
+      {
+        "name": "rimespitter-notice",
+        "seconds": 0.8,
+        "prompt": "Frosty spitting creature spots someone: a shivery trill and a cold breath."
+      },
+      {
+        "name": "rimespitter-windup",
+        "seconds": 0.6,
+        "prompt": "Frosty spitting creature draws a deep breath: a rising frosty whistle."
+      },
+      {
+        "name": "rimespitter-attack",
+        "seconds": 0.5,
+        "prompt": "Frosty spitting creature spits a snowball: a sharp pfft and a soft icy whoosh."
+      },
+      {
+        "name": "rimespitter-hit",
+        "seconds": 0.5,
+        "prompt": "Frosty spitting creature gets bonked: a crunchy snow thud with a short squawk."
+      },
+      {
+        "name": "rimespitter-death",
+        "seconds": 1.0,
+        "prompt": "Frosty spitting creature crumbles: snow collapsing with a fading whistle."
+      },
+      {
+        "name": "snowroller-notice",
+        "seconds": 0.8,
+        "prompt": "Big rolling snowball beast spots someone: a deep muffled roar through snow."
+      },
+      {
+        "name": "snowroller-windup",
+        "seconds": 0.6,
+        "prompt": "Big rolling snowball beast gets ready to roll: crunching snow and a rising growl."
+      },
+      {
+        "name": "snowroller-attack",
+        "seconds": 0.5,
+        "prompt": "Big rolling snowball beast slams: a heavy snowy thump."
+      },
+      {
+        "name": "snowroller-hit",
+        "seconds": 0.5,
+        "prompt": "Big rolling snowball beast gets bonked: a packed snow thud with a grunt."
+      },
+      {
+        "name": "snowroller-death",
+        "seconds": 1.0,
+        "prompt": "Big rolling snowball beast bursts: a big soft explosion of snow."
+      },
+      {
+        "name": "snowroller-charge",
+        "seconds": 1.0,
+        "prompt": "Big rolling snowball beast rolls fast: a rumbling snowball gathering speed, crunching."
+      },
+      {
+        "name": "clapper-notice",
+        "seconds": 1.8,
+        "prompt": "A giant walking church bell monster wakes: a mighty clanging toll with a grinding metal groan.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "clapper-windup",
+        "seconds": 1.0,
+        "prompt": "A giant walking church bell monster raises itself to strike: rising metallic creak and a building hum.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "clapper-attack",
+        "seconds": 1.0,
+        "prompt": "A giant walking church bell monster slams: an enormous bell strike.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "clapper-death",
+        "seconds": 2.2,
+        "prompt": "A giant walking church bell monster falls to pieces: cracked bell clanging down and a last dull toll.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "morel-notice",
+        "seconds": 1.8,
+        "prompt": "A giant motherly mushroom swamp creature wakes: a deep wobbling hoot with bubbling spores.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "morel-windup",
+        "seconds": 1.0,
+        "prompt": "A giant motherly mushroom swamp creature swells up: a long rising squelchy inhale.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "morel-attack",
+        "seconds": 1.0,
+        "prompt": "A giant motherly mushroom swamp creature bursts out spores: a huge soft whump and fizz.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "morel-charge",
+        "seconds": 1.2,
+        "prompt": "A giant motherly mushroom swamp creature lumbers into a charge: wet heavy stomping and a bellow.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "morel-death",
+        "seconds": 2.2,
+        "prompt": "A giant motherly mushroom swamp creature wilts: a long sagging groan and a soft giant splat.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "hog-notice",
+        "seconds": 1.8,
+        "prompt": "A giant frozen boar wakes: a booming icy squeal and snort, ice cracking.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "hog-windup",
+        "seconds": 1.0,
+        "prompt": "A giant frozen boar scrapes its hoof on ice before charging with a rising snort.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "hog-attack",
+        "seconds": 1.0,
+        "prompt": "A giant frozen boar slams the ground: ice cracking with a deep thud.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "hog-charge",
+        "seconds": 1.2,
+        "prompt": "A giant frozen boar gallops on ice: thunderous hooves and a squealing roar.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "hog-death",
+        "seconds": 2.2,
+        "prompt": "A giant frozen boar collapses: a long grunt and ice shattering.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "finalboss-notice",
+        "seconds": 2.2,
+        "prompt": "An ancient ghostly lantern king awakens: a huge echo-free deep laugh without words and a flaring flame.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "finalboss-windup",
+        "seconds": 1.0,
+        "prompt": "An ancient ghostly lantern king gathers power: a rising magical flame roar.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "finalboss-attack",
+        "seconds": 1.0,
+        "prompt": "An ancient ghostly lantern king strikes with a lantern: a fiery magical blast.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "finalboss-shield",
+        "seconds": 1.2,
+        "prompt": "An ancient ghostly lantern king raises a magic shield: a bright crystalline surge and hum.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "finalboss-death",
+        "seconds": 2.5,
+        "prompt": "An ancient ghostly lantern king is defeated: a long fading wail, glass breaking and the flame going out.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
       }
     ]
   },
@@ -136,6 +410,16 @@
         "name": "surface",
         "seconds": 49,
         "prompt": "Instrumental calm outdoor fantasy village morning, gentle fingerpicked lute and soft wooden flute, warm light strings, airy and hopeful, relaxed game background, steady intensity from start to end, no drums, no intro, no ending, no vocals, 72 BPM"
+      },
+      {
+        "name": "boss",
+        "seconds": 64,
+        "prompt": "Instrumental fantasy boss battle, driving hand drums and low strings, urgent brass accents, heroic and exciting but not frightening, game background, steady intensity from start to end, no intro, no ending, no vocals, 120 BPM"
+      },
+      {
+        "name": "finale",
+        "seconds": 64,
+        "prompt": "Instrumental grand final battle of a fantasy adventure, full orchestra, pounding timpani, soaring strings and bells, triumphant and tense, game background, steady intensity from start to end, no intro, no ending, no vocals, 130 BPM"
       }
     ]
   }

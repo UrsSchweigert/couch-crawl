@@ -13,7 +13,7 @@ import { join, resolve } from "node:path";
 import prompts from "./prompts.json" with { type: "json" };
 
 /** Hard ceiling on paid submissions per output directory, over all runs. */
-const MAX_CALLS = 80;
+const MAX_CALLS = 260;
 const QUEUE = "https://queue.fal.run/";
 const POLL_MS = 2000;
 const TIMEOUT_MS = 10 * 60 * 1000;
