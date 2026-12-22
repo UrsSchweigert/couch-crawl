@@ -1,0 +1,27 @@
+{
+  "tool": "code",
+  "source": "apps/game/src/soundSynth.ts",
+  "limits": {
+    "peakDb": -0.9,
+    "loudestDb": [-28, -12],
+    "leadingSilenceMs": 10,
+    "edgeLevel": 0.02
+  },
+  "effects": {
+    "swing": { "use": "own attack", "maxSeconds": 0.3 },
+    "skill": { "use": "own skill", "maxSeconds": 0.5 },
+    "dodge": { "use": "own dodge", "maxSeconds": 0.3 },
+    "hit": { "use": "an enemy is hurt", "maxSeconds": 0.3 },
+    "kill": { "use": "an enemy dies", "maxSeconds": 0.5 },
+    "hurt": { "use": "own hero is hurt", "maxSeconds": 0.4 },
+    "heal": { "use": "own hero is healed", "maxSeconds": 0.5 },
+    "downed": { "use": "a hero goes down", "maxSeconds": 1 },
+    "revived": { "use": "a hero gets up", "maxSeconds": 0.8 },
+    "coin": { "use": "gold picked up", "maxSeconds": 0.4 },
+    "item": { "use": "item picked up", "maxSeconds": 0.5 },
+    "click": { "use": "button on the page", "maxSeconds": 0.1 },
+    "exit": { "use": "the exit opens", "maxSeconds": 0.8 },
+    "cleared": { "use": "floor cleared", "maxSeconds": 1.2 },
+    "over": { "use": "the party is down", "maxSeconds": 1.4 }
+  }
+}

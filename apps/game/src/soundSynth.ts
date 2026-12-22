@@ -1,0 +1,192 @@
+/**
+ * Every sound effect, synthesised in code: pure functions that fill a `Float32Array`, so they
+ * play through the Web Audio API in the browser and are measured in Node. No audio files.
+ */
+import { Rng } from "@couch-crawl/sim";
+
+export const SOUND_NAMES = [
+  "swing",
+  "skill",
+  "dodge",
+  "hit",
+  "kill",
+  "hurt",
+  "heal",
+  "downed",
+  "revived",
+  "coin",
+  "item",
+  "click",
+  "exit",
+  "cleared",
+  "over",
+] as const;
+export type SoundName = (typeof SOUND_NAMES)[number];
+
+/** Nothing is louder than this, so that several at once stay below full scale. */
+export const PEAK_LIMIT = 0.89;
+const FADE_IN_SECONDS = 0.002;
+const FADE_OUT_SECONDS = 0.01;
+
+type Wave = "sine" | "triangle" | "square";
+
+/** One layer: a tone that may glide, or filtered noise, with a falling envelope. */
+interface Layer {
+  wave: Wave | "noise";
+  /** Start and end pitch in Hz; for noise the cutoff of its low-pass filter. */
+  from: number;
+  to: number;
+  /** Seconds from the start of the sound. */
+  at?: number;
+  seconds: number;
+  level: number;
+  /** How fast it dies away: the higher, the more percussive. */
+  decay: number;
+  /** Seconds to reach full level. */
+  attack?: number;
+}
+
+/** A short tune: one layer per note, a step apart. */
+function notes(
+  pitches: readonly number[],
+  step: number,
+  seconds: number,
+  wave: Wave = "triangle",
+): Layer[] {
+  return pitches.map((pitch, i) => ({
+    wave,
+    from: pitch,
+    to: pitch,
+    at: i * step,
+    seconds,
+    level: 1,
+    decay: 4,
+  }));
+}
+
+/** `level`: loudness in dBFS of the loudest 50 ms; frequent sounds are the quieter ones. */
+const RECIPES: Record<SoundName, { level: number; layers: Layer[] }> = {
+  swing: {
+    level: -23,
+    layers: [
+      { wave: "noise", from: 900, to: 4000, seconds: 0.13, level: 1, decay: 3, attack: 0.04 },
+    ],
+  },
+  skill: {
+    level: -18,
+    layers: [
+      { wave: "noise", from: 500, to: 3000, seconds: 0.3, level: 0.7, decay: 3, attack: 0.08 },
+      { wave: "triangle", from: 180, to: 520, seconds: 0.3, level: 0.6, decay: 3 },
+    ],
+  },
+  dodge: {
+    level: -24,
+    layers: [
+      { wave: "noise", from: 2500, to: 400, seconds: 0.16, level: 1, decay: 3, attack: 0.03 },
+    ],
+  },
+  hit: {
+    level: -18,
+    layers: [
+      { wave: "noise", from: 3500, to: 600, seconds: 0.07, level: 0.8, decay: 6 },
+      { wave: "sine", from: 190, to: 80, seconds: 0.1, level: 1, decay: 5 },
+    ],
+  },
+  kill: {
+    level: -16,
+    layers: [
+      { wave: "square", from: 320, to: 55, seconds: 0.24, level: 0.5, decay: 4 },
+      { wave: "noise", from: 2000, to: 150, seconds: 0.26, level: 0.9, decay: 4 },
+    ],
+  },
+  hurt: {
+    level: -15,
+    layers: [
+      { wave: "square", from: 220, to: 130, seconds: 0.18, level: 0.6, decay: 3 },
+      { wave: "noise", from: 1200, to: 300, seconds: 0.1, level: 0.5, decay: 5 },
+    ],
+  },
+  heal: { level: -20, layers: notes([523, 659, 784], 0.06, 0.18, "sine") },
+  downed: {
+    level: -14,
+    layers: [
+      { wave: "triangle", from: 392, to: 98, seconds: 0.6, level: 1, decay: 2 },
+      { wave: "sine", from: 196, to: 49, seconds: 0.7, level: 0.7, decay: 2 },
+    ],
+  },
+  revived: { level: -17, layers: notes([392, 523, 659, 784], 0.08, 0.22) },
+  coin: {
+    level: -21,
+    layers: [
+      { wave: "square", from: 988, to: 988, seconds: 0.06, level: 0.5, decay: 2 },
+      { wave: "square", from: 1319, to: 1319, at: 0.055, seconds: 0.2, level: 0.5, decay: 5 },
+    ],
+  },
+  item: { level: -18, layers: notes([659, 880, 1109, 1319], 0.05, 0.2) },
+  click: {
+    level: -24,
+    layers: [{ wave: "triangle", from: 1100, to: 700, seconds: 0.04, level: 1, decay: 4 }],
+  },
+  exit: { level: -18, layers: notes([440, 660], 0.14, 0.45, "sine") },
+  cleared: { level: -16, layers: notes([523, 659, 784, 1047], 0.13, 0.5) },
+  over: { level: -16, layers: notes([330, 262, 220, 165], 0.22, 0.45) },
+};
+
+const wave = (shape: Wave, phase: number): number => {
+  const turn = phase - Math.floor(phase);
+  if (shape === "sine") return Math.sin(turn * Math.PI * 2);
+  if (shape === "triangle") return 1 - 4 * Math.abs(turn - 0.5);
+  return turn < 0.5 ? 1 : -1;
+};
+
+function addLayer(out: Float32Array, layer: Layer, rate: number, rng: Rng): void {
+  const first = Math.round((layer.at ?? 0) * rate);
+  const length = Math.round(layer.seconds * rate);
+  const attack = Math.max(layer.attack ?? 0, FADE_IN_SECONDS);
+  let phase = 0;
+  let filtered = 0;
+  for (let i = 0; i < length && first + i < out.length; i++) {
+    const share = i / length;
+    // Pitches are heard in ratios, so the glide is exponential.
+    const pitch = layer.from * (layer.to / layer.from) ** share;
+    let value: number;
+    if (layer.wave === "noise") {
+      const keep = Math.exp((-2 * Math.PI * pitch) / rate);
+      filtered = keep * filtered + (1 - keep) * (rng.next() * 2 - 1);
+      value = filtered;
+    } else {
+      phase += pitch / rate;
+      value = wave(layer.wave, phase);
+    }
+    const rise = Math.min(i / rate / attack, 1);
+    const tail = Math.min((length - i) / rate / FADE_OUT_SECONDS, 1);
+    out[first + i]! += value * layer.level * rise * tail * Math.exp(-layer.decay * share);
+  }
+}
+
+/** The loudest stretch of `seconds`, as a root mean square. */
+export function loudestRms(samples: Float32Array, rate: number, seconds = 0.05): number {
+  const window = Math.max(Math.round(seconds * rate), 1);
+  let sum = 0;
+  let best = 0;
+  for (let i = 0; i < samples.length; i++) {
+    sum += samples[i]! ** 2;
+    if (i >= window) sum -= samples[i - window]! ** 2;
+    best = Math.max(best, sum);
+  }
+  // A sound shorter than the window counts as if silence followed it, as it is heard.
+  return Math.sqrt(best / window);
+}
+
+/** The same name and rate give the same samples every time. */
+export function renderSound(name: SoundName, rate: number): Float32Array {
+  const { level, layers } = RECIPES[name];
+  const seconds = Math.max(...layers.map((l) => (l.at ?? 0) + l.seconds));
+  const out = new Float32Array(Math.round(seconds * rate));
+  const rng = new Rng(SOUND_NAMES.indexOf(name) + 1);
+  for (const layer of layers) addLayer(out, layer, rate, rng);
+  const peak = out.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
+  const gain = Math.min(10 ** (level / 20) / loudestRms(out, rate), PEAK_LIMIT / peak);
+  for (let i = 0; i < out.length; i++) out[i]! *= gain;
+  return out;
+}
