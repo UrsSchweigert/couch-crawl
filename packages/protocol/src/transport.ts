@@ -14,6 +14,8 @@ export interface Transport {
   sendReliable(message: string, to?: number): void;
   /** Unreliable datagram, e.g. an input packet or a snapshot. */
   sendUnreliable(data: Uint8Array, to?: number): void;
+  /** Server only: closes the connection to one peer, after what is already queued for it. */
+  disconnectPeer(peerId: number): void;
   onPeerConnected(handler: (peerId: number, role: Role) => void): void;
   onPeerDisconnected(handler: (peerId: number) => void): void;
   onReliable(handler: (message: string, from: number) => void): void;
@@ -118,6 +120,17 @@ export class MemoryNetwork {
   }
 
   /** @internal */
+  drop(peerId: number): void {
+    const ep = this.endpoints.get(peerId);
+    if (!ep || !ep.transport.connected) return;
+    this.schedule(ep, true, () => {
+      if (!ep.transport.connected) return;
+      ep.transport.markClosed();
+      this.server.emitDisconnected(peerId);
+    });
+  }
+
+  /** @internal */
   disconnect(t: MemoryTransport): void {
     if (t.role === "server") {
       for (const [id, ep] of this.endpoints) if (id !== 0) ep.transport.markClosed();
@@ -161,6 +174,10 @@ export class MemoryTransport implements Transport {
   sendUnreliable(data: Uint8Array, to?: number): void {
     const copy = data.slice();
     this.network.route(this, to, false, (t) => t.emitUnreliable(copy, this.id));
+  }
+
+  disconnectPeer(peerId: number): void {
+    if (this.role === "server") this.network.drop(peerId);
   }
 
   onPeerConnected(handler: (peerId: number, role: Role) => void): void {

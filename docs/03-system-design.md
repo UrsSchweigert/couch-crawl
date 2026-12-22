@@ -82,7 +82,7 @@ The team lead's game tab is a client like any other. All players have the same n
 | Control | Client to server | Join, hero choice, equip, spend point, shop, vote | On action |
 | Admin | Admin controls to server and back | Lock, remove or mute a player, start, pause, restart, settings; lobby and run state | On action or change |
 
-Input packets that arrive late or out of order are ignored; the server always uses the newest. Messages carry a version field so an outdated client can be told to reload.
+Input packets that arrive late or out of order are ignored. The server applies one input per tick from a short queue that evens out jitter, drains a backlog at double speed (button presses are kept), and stops a hero whose tab has sent nothing for half a second. Messages carry a version field so an outdated client can be told to reload.
 
 ### Client netcode
 

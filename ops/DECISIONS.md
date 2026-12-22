@@ -4,6 +4,8 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 | Date | Decision | Why | Undo cost |
 | --- | --- | --- | --- |
+| 2026-12-22 | Game server: `ws`, run with `tsx` (no build step), `concurrently` for `npm run dev`; 8-character codes; sessions dropped after 10 minutes empty; 5 s heartbeat; listens on 127.0.0.1 unless `HOST` is set | Fewest moving parts; safe default on the owner's computer | Low |
+| 2026-12-22 | The server applies one queued input per tick (target 2, max 6) instead of only the newest | Lets the client replay unacknowledged inputs exactly | Low |
 | 2026-12-22 | Protocol 2: input packet is 18 bytes; the reserved byte became flags (bit 0: aim set) and a u16 aim angle was appended. Without aim the simulation applies aim assist | Aim needs only a direction | Low |
 | 2026-12-22 | Aim assist: nearest target within 240 units and 60 degrees of the facing direction | First balance guess, constants in `packages/sim/src/aim.ts` | Low |
 | 2026-12-22 | Controls use physical key codes; M switches keyboard and mouse scheme until there is a settings screen | Same key positions on QWERTZ and AZERTY | Low |

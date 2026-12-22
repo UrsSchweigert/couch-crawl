@@ -7,22 +7,27 @@
   },
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "services/*"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p services/game/tsconfig.json",
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "dev": "npm run dev -w @couch-crawl/game",
+    "dev": "concurrently -k -n server,game \"npm run dev -w @couch-crawl/game-server\" \"npm run dev -w @couch-crawl/game\"",
     "build": "npm run build -w @couch-crawl/game"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2",
+    "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "^5.6.0",
     "typescript-eslint": "^8.77.0",
     "vitest": "^3.0.0"

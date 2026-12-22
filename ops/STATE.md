@@ -3,8 +3,8 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M0 Foundation
-- **Last completed task:** M1-01 input schemes and aim assist (#5)
-- **Next task:** M1-02 game server (#6)
+- **Last completed task:** M1-02 game server (#6)
+- **Next task:** M1-03 snapshot message (#7)
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
 - **Blockers:** none for M1 until the AWS account (M1-18 and the human gate). The M0 gate can be checked once M0-05 (#1) is closed. No `~/.config/couch-crawl/env` yet, so art tasks use placeholders
 
@@ -18,10 +18,11 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 - `packages/sim`: seeded RNG, fixed-tick world, up to 10 heroes moving in an arena, determinism tests
 - `packages/protocol`: also the `Transport` interface with an in-memory network (M0-07)
 - `apps/game`: Phaser 4 page that runs and draws the simulation; keyboard hero plus bots. Becomes the game app (client of the game server, plus local mode)
+- `services/game`: game server (sessions by code, 60 ticks per second, WebSocket); `npm run dev` starts it with the app. The app does not connect to it yet
 - Lint: ESLint and Prettier, part of `npm run check` (M0-06)
 - Workflows: `ci.yml`, `deploy.yml` (GitHub Pages), `claude.yml` (owner mentions), `drive.yml` (cloud fallback, by hand only)
 - Scripts: `scripts/agent-start.sh`, `scripts/ship.sh`
 
 ## What does not exist yet
 
-Game server, transport, snapshots, client prediction, admin page, voice chat, accounts, payment, combat, enemies, rooms, art, sound, anything on AWS, anything native.
+Snapshots, client prediction, admin page, voice chat, accounts, payment, combat, enemies, rooms, art, sound, anything on AWS, anything native.

@@ -3,7 +3,9 @@
  * Keep this package free of DOM, Node and Phaser imports.
  */
 
+export * from "./messages";
 export * from "./transport";
+export * from "./websocket";
 
 export const PROTOCOL_VERSION = 2;
 export const MAX_PLAYERS = 10;
