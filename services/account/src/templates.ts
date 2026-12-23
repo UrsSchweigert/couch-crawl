@@ -178,7 +178,7 @@ export const DEFINITIONS = {
     "Cancellation invoice: introduction",
     ["original", "what", "time", "company"],
     250,
-    "This cancels invoice {original}. Nothing is to be paid on either.",
+    "This cancels invoice {original}. Nothing is to be paid on it.",
   ),
   invitation: {
     ...mail(

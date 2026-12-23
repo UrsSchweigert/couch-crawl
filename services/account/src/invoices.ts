@@ -160,9 +160,10 @@ export class Invoicing {
         const open = !entry.cancels && !entry.cancelledBy;
         // A booking that was pruned long after its session is not one that fell through.
         const fell =
-          booking !== undefined &&
-          (!["awaiting-payment", "booked"].includes(booking.state) ||
-            !this.sameDay(booking, entry));
+          entry.dropped ||
+          (booking !== undefined &&
+            (!["awaiting-payment", "booked"].includes(booking.state) ||
+              !this.sameDay(booking, entry)));
         return { ...entry, needsCancellation: open && fell };
       });
     });
@@ -257,7 +258,8 @@ export class Invoicing {
       const what = whatText(booking);
       const start = whenText(booking.start);
       const lines = linesOf(booking);
-      const prepaid = (booking.byCredit ?? []).reduce((sum, p) => sum + priceOf(p) * 100, 0);
+      // All that is paid for already, by credit or by money.
+      const prepaid = booking.held.reduce((sum, p) => sum + priceOf(p) * 100, 0);
       const invoice: Invoice = {
         number: this.nextNumber(tx, preview),
         issued,
@@ -287,7 +289,7 @@ export class Invoicing {
       invoice.payment =
         totals(invoice).due > 0
           ? render(templates, "invoice_payment", values).body
-          : "Paid by the credit of an earlier payment: nothing is to be paid.";
+          : "Already paid: nothing is to be paid.";
       invoice.footer = render(templates, "invoice_footer", values).body;
       const pdf = this.build(invoice);
       if (!preview) {

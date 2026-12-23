@@ -83,15 +83,17 @@ export class CodeSignIn implements SignIn {
     const outcome = await this.options.database.atomically((tx) => {
       const now = this.options.now();
       tx.prune(now);
-      if (!countWithin(tx, now, [[this.hash("tries", source), TRIES_PER_SOURCE]]))
-        return "too-many";
       const key = this.hash("address", email);
       const challenge = tx.challenge(key);
       // Compared even without a challenge, so that both take as long.
       const given = Buffer.from(this.hash("code", email, code), "hex");
       const kept = Buffer.from(challenge?.hash ?? this.hash("none"), "hex");
       const right = timingSafeEqual(given, kept);
+      // Nothing is written where there is nothing to guess: nobody can fill the store with that.
+      // Codes are bounded in a day, and so are these counters.
       if (!challenge) return "wrong";
+      if (!countWithin(tx, now, [[this.hash("tries", source), TRIES_PER_SOURCE]]))
+        return "too-many";
       if (!right) {
         const tries = challenge.tries + 1;
         if (tries >= CODE_ATTEMPTS) tx.deleteChallenge(key);

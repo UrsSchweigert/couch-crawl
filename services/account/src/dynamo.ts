@@ -3,6 +3,7 @@
  * an item of its own. A transaction reads the item, runs, and writes it back on condition that
  * nobody else has written meanwhile; else it runs again on what is there now.
  */
+import { randomUUID } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { decodeData, emptyData, encodeData, over, type Database, type Tx } from "./database";
 import { Refusal } from "./refusal";
@@ -65,6 +66,7 @@ export class DynamoDatabase implements Database {
 interface Attributes {
   version?: { N: string };
   data?: { B: Uint8Array };
+  by?: { S: string };
 }
 
 /** The table through the AWS SDK, which the Lambda runtime brings. */
@@ -73,6 +75,12 @@ export async function dynamoTable(name: string): Promise<Table> {
   const { DynamoDBClient, GetItemCommand, PutItemCommand, TransactWriteItemsCommand } =
     await import(/* @vite-ignore */ sdk);
   const client = new DynamoDBClient({});
+  const read = async (key: string): Promise<Attributes> => {
+    const answer = (await client.send(
+      new GetItemCommand({ TableName: name, Key: { pk: { S: key } }, ConsistentRead: true }),
+    )) as { Item?: Attributes };
+    return answer.Item ?? {};
+  };
   const item = (key: string, version: number, data: Buffer) => ({
     pk: { S: key },
     version: { N: String(version) },
@@ -80,16 +88,16 @@ export async function dynamoTable(name: string): Promise<Table> {
   });
   return {
     async get(key) {
-      const answer = (await client.send(
-        new GetItemCommand({ TableName: name, Key: { pk: { S: key } }, ConsistentRead: true }),
-      )) as { Item?: Attributes };
-      const { version, data } = answer.Item ?? {};
+      const { version, data } = await read(key);
       return data && { version: Number(version?.N), data: Buffer.from(data.B) };
     },
     async write({ version, data }, seen, documents) {
+      // Says whose write it is: the SDK sends again when an answer is lost, and the second try
+      // is then refused although the first one was written.
+      const by = randomUUID();
       const state = {
         TableName: name,
-        Item: item("state", version, data),
+        Item: { ...item("state", version, data), by: { S: by } },
         ...(seen === 0
           ? { ConditionExpression: "attribute_not_exists(pk)" }
           : {
@@ -114,7 +122,7 @@ export async function dynamoTable(name: string): Promise<Table> {
       } catch (error) {
         const kind = (error as Error).name;
         if (kind === "ConditionalCheckFailedException" || kind === "TransactionCanceledException") {
-          return false;
+          return (await read("state")).by?.S === by;
         }
         throw error;
       }

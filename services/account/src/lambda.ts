@@ -128,5 +128,10 @@ async function fromEnvironment() {
 
 let real: ReturnType<typeof fromEnvironment> | undefined;
 export async function handler(event: FunctionEvent) {
-  return (await (real ??= fromEnvironment()))(event);
+  // A start that failed is tried again at the next call.
+  real ??= fromEnvironment().catch((error: unknown) => {
+    real = undefined;
+    throw error;
+  });
+  return (await real)(event);
 }

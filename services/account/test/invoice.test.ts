@@ -132,6 +132,16 @@ describe("sending an invoice", () => {
     expect((await operator("POST", "invoices", { booking: id, billing: bad })).status).toBe(400);
   });
 
+  it("asks for nothing that was paid before it was issued", async () => {
+    const { id } = await awaiting();
+    await settings();
+    await operator("POST", "paid", { booking: id });
+    const sent = (await operator("POST", "invoices", { booking: id })).body;
+    const xml = embedded(Buffer.from(sent.pdf, "base64"));
+    expect(value(xml, "TotalPrepaidAmount")).toEqual(["90.00"]);
+    expect(value(xml, "DuePayableAmount")).toEqual(["0.00"]);
+  });
+
   it("shows what a credit had paid already", async () => {
     await service.open(3);
     const token = await service.signIn(EMAIL);
@@ -172,6 +182,14 @@ describe("a cancellation invoice", () => {
     for (const invoice of [first.number, storno.number]) {
       expect((await operator("POST", "storno", { invoice })).status).toBe(409);
     }
+  });
+
+  it("stays owed when the account is deleted before the session", async () => {
+    const { id, token } = await awaiting();
+    await settings();
+    await operator("POST", "invoices", { booking: id });
+    await service.ask("DELETE", "/account", undefined, token);
+    expect((await invoices())[0].needsCancellation).toBe(true);
   });
 
   it("is owed when the session moves to another day, and lets a new invoice follow", async () => {

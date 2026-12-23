@@ -135,7 +135,8 @@ export class Bookings {
 
   /** It falls through: what was paid for it comes back as credit. */
   private drop(tx: Tx, booking: Booking, state: "declined" | "cancelled" | "lapsed"): Booking {
-    const dropped: Booking = { ...booking, state, held: [], byCredit: [] };
+    const dropped: Booking = { ...booking, state, held: [] };
+    this.oweCancellation(tx, booking.id);
     tx.putBooking(dropped);
     this.settle(
       tx,
@@ -271,9 +272,20 @@ export class Bookings {
       const trial = this.trialOf(tx, email);
       if (trial?.state === "booked" && this.options.now() >= trial.start)
         tx.putTrialSpent(this.fingerprint(email));
-      for (const { id } of tx.bookings().filter((b) => b.email === email)) tx.deleteBooking(id);
+      for (const { id, start } of tx.bookings().filter((b) => b.email === email)) {
+        if (start > this.options.now()) this.oweCancellation(tx, id);
+        tx.deleteBooking(id);
+      }
       tx.deleteAccount(email);
     });
+  }
+
+  /** Invoices are kept: one for what does not happen has to say so after the booking is gone. */
+  private oweCancellation(tx: Tx, booking: string): void {
+    for (const entry of tx.invoices()) {
+      if (entry.booking !== booking || entry.cancels || entry.cancelledBy) continue;
+      tx.putInvoice({ ...entry, dropped: true });
+    }
   }
 
   private addCredits(tx: Tx, email: string, product: Product, change: number): Credits {
@@ -505,8 +517,7 @@ export class Bookings {
       const held = [...found.held, ...used];
       const paid = dueOf({ ...found, held }).length === 0;
       const state = paid ? "booked" : "awaiting-payment";
-      const byCredit = [...(found.byCredit ?? []), ...used];
-      const confirmed: Booking = { ...found, held, byCredit, state };
+      const confirmed: Booking = { ...found, held, state };
       tx.putBooking(confirmed);
       return confirmed;
     });

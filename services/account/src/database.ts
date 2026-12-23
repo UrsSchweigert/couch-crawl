@@ -34,8 +34,6 @@ export interface Booking {
   state: "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed";
   /** What has been paid for it, by credit or money; given back as credits when it falls through. */
   held: Product[];
-  /** Of `held`, what a credit paid: an earlier payment. */
-  byCredit?: Product[];
   /** Whom the invoice goes to; paid sessions only. */
   billing?: Billing;
 }
@@ -77,6 +75,8 @@ export interface InvoiceEntry {
   /** The invoice that this one cancels. */
   cancels?: string;
   cancelledBy?: string;
+  /** What it bills fell through: a cancellation invoice is owed. */
+  dropped?: boolean;
   sent?: number;
 }
 
