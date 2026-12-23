@@ -216,8 +216,60 @@ a:hover {
   padding-block: var(--space-5) var(--space-6);
   background: var(--moss);
 }
+.watch .lede {
+  max-width: 52ch;
+  margin-top: var(--space-3);
+}
 .watch figure {
   margin-top: var(--space-4);
+}
+.steps {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+  counter-reset: step;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+  counter-increment: step;
+}
+.steps figure {
+  margin-top: 0;
+}
+.steps img {
+  width: 100%;
+  background: var(--ink);
+}
+.tell h3::before {
+  content: counter(step);
+  display: block;
+  color: var(--gold);
+  font: 600 var(--text-section) / 1 var(--font-display);
+}
+.tell dl {
+  margin-block: var(--space-2);
+}
+.tell dt,
+.why dt {
+  color: var(--gold);
+  font-weight: 700;
+}
+.tell dl > div + div {
+  margin-top: var(--space-1);
+}
+.why {
+  margin-top: var(--space-5);
+  padding-top: var(--space-3);
+  border-top: 3px solid var(--brass);
+}
+.why dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin-block: var(--space-3);
 }
 video {
   display: block;
@@ -250,23 +302,6 @@ figcaption {
   max-width: 58ch;
   margin-top: var(--space-1);
   color: var(--dim);
-}
-
-.roles {
-  padding-block: var(--space-6);
-}
-.heroes {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-  margin-block: var(--space-4);
-}
-.roles .facts {
-  max-width: 62rem;
-}
-.wide {
-  width: 100%;
-  margin-top: var(--space-4);
 }
 
 .king img {
@@ -398,8 +433,16 @@ footer h2 {
   .value ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .king .wrap {
+  .king .wrap,
+  .steps li {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .why dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* First what it is, then the picture of it. */
+  .tell {
+    order: -1;
   }
 }
 /* A phone held sideways. */
@@ -445,21 +488,19 @@ footer h2 {
     padding-block: 0.6rem;
   }
   .value ul,
-  .heroes {
+  .why dl {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
   }
+  .why dl {
+    gap: var(--space-2);
+  }
   /* Film and pictures from edge to edge: every pixel counts here. */
   video,
-  .wide {
+  .steps img {
     width: 100vw;
     max-width: none;
     margin-inline: calc(50% - 50vw);
-  }
-  .wide {
-    aspect-ratio: 5 / 4;
-    object-fit: cover;
-    object-position: 50% 50%;
   }
   .king img {
     aspect-ratio: 5 / 4;
