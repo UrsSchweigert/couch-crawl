@@ -13,18 +13,53 @@ export interface Rule {
   ms: number;
   max: number;
 }
+/**
+ * Every code is a mail that costs money and reputation: 200 a day, in three parts so that nobody
+ * can use up those of the others: for anybody, for browsers that have signed in before, and for the
+ * operators' addresses.
+ */
+export const CODES_IN_ALL: Rule[] = [{ ms: DAY, max: 130 }];
+export const KNOWN_CODES_IN_ALL: Rule[] = [{ ms: DAY, max: 50 }];
+export const OPERATOR_CODES_IN_ALL: Rule[] = [{ ms: DAY, max: 20 }];
+
+/** From browsers that have not signed in with the address before, all of them together. */
 export const CODES_PER_ADDRESS: Rule[] = [
+  { ms: HOUR, max: 5 },
+  { ms: DAY, max: 10 },
+];
+/** Of these, from one place: less, so that one place cannot use up an address. */
+export const CODES_PER_ADDRESS_AND_SOURCE: Rule[] = [
+  { ms: MINUTE, max: 1 },
+  { ms: HOUR, max: 3 },
+  { ms: DAY, max: 5 },
+];
+/** From one place for all addresses. */
+export const CODES_PER_SOURCE: Rule[] = [
+  { ms: HOUR, max: 10 },
+  { ms: DAY, max: 15 },
+];
+/** The same once half of the day's codes are gone: what is left is for many places. */
+export const CODES_PER_SOURCE_WHEN_SCARCE: Rule[] = [{ ms: DAY, max: 3 }];
+export const SCARCE: Rule[] = [{ ms: DAY, max: 65 }];
+
+/** From browsers that have signed in with the address before. */
+export const KNOWN_CODES_PER_ADDRESS: Rule[] = [
   { ms: MINUTE, max: 1 },
   { ms: HOUR, max: 5 },
   { ms: DAY, max: 10 },
 ];
-/** Well below the limit for all, so that one place cannot use that up. */
-export const CODES_PER_SOURCE: Rule[] = [
-  { ms: HOUR, max: 20 },
-  { ms: DAY, max: 30 },
-];
-/** Every code is a mail that costs money and reputation. */
-export const CODES_IN_ALL: Rule[] = [{ ms: DAY, max: 200 }];
+export const KNOWN_CODES_PER_SOURCE: Rule[] = [{ ms: DAY, max: 15 }];
+/** How long a browser counts as known after a sign-in, and how many addresses one may name. */
+export const KNOWN_MS = 180 * DAY;
+export const MAX_KNOWN = 5;
+
+/**
+ * The mail that uses up an address's codes also has a long one, which works on any page: whoever
+ * reads the mails is not locked out by somebody else's asking. It outlives the limit.
+ */
+export const LONG_CODE_LENGTH = 16;
+export const LONG_CODE_MS = DAY;
+
 export const TRIES_PER_SOURCE: Rule[] = [
   { ms: HOUR, max: 30 },
   { ms: DAY, max: 100 },

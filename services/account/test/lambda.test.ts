@@ -69,9 +69,9 @@ function setup() {
     };
   }
   async function signIn(email: string): Promise<string> {
-    await call("POST", "/signin/code", { email });
+    const { ticket } = (await call("POST", "/signin/code", { email })).body;
     const code = /\d{6}/.exec(sent.at(-1)!.body.Content.Simple.Body.Text.Data)![0];
-    return (await call("POST", "/signin", { email, code })).body.token;
+    return (await call("POST", "/signin", { email, code, ticket })).body.token;
   }
   return {
     table,

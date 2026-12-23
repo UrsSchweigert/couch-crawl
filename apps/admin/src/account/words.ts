@@ -109,6 +109,7 @@ const PROBLEMS: Record<string, string> = {
   offline: "No answer from the server. Check your connection and try again.",
   "bad-email": "That does not look like an email address.",
   "too-many": "Too many tries. Wait a while and try again.",
+  "codes-used": "No more codes are sent to this address for now. Try again later.",
   "no-mail": "The mail could not be sent. Try again later.",
   "wrong-code": "That code is not right, or it has expired. Ask for a new one if in doubt.",
   "signed-out": "You were signed out. Sign in again.",

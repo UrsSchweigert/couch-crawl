@@ -29,6 +29,8 @@ export interface Account {
   bookings: Booking[];
   /** Whether the operator panel is theirs. The service checks it at every call. */
   operator: boolean;
+  /** Makes this browser a known one for the address: `known.ts`. */
+  known: string;
 }
 
 /** `reason` is the service's word, or `offline` if there was no answer. */
@@ -68,12 +70,13 @@ export class AccountApi {
     return answer as T;
   }
 
-  sendCode(email: string): Promise<void> {
-    return this.call("POST", "/signin/code", { email });
+  /** `known`: what this browser has kept from its sign-ins. The ticket goes with the code. */
+  sendCode(email: string, known: string[] = []): Promise<{ ticket: string }> {
+    return this.call("POST", "/signin/code", { email, known });
   }
 
-  signIn(email: string, code: string): Promise<{ token: string }> {
-    return this.call("POST", "/signin", { email, code });
+  signIn(email: string, code: string, ticket: string): Promise<{ token: string; known: string }> {
+    return this.call("POST", "/signin", { email, code, ticket });
   }
 
   signOut(): Promise<void> {

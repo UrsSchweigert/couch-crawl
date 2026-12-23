@@ -1,11 +1,13 @@
 /** The account service as a server on this computer. The calls are listed in `api.ts`. */
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage } from "node:http";
 import { readBody } from "../../game/src/readBody";
 import { createApi, type ApiOptions } from "./api";
 import { MAX_BODY_BYTES } from "./limits";
 
 export interface AccountServerOptions extends ApiOptions {
   port?: number;
+  /** For tests: the place a request comes from, instead of its address. */
+  source?: (request: IncomingMessage) => string | undefined;
 }
 
 export interface AccountServer {
@@ -34,7 +36,7 @@ export async function startAccountServer(options: AccountServerOptions): Promise
         url: request.url ?? "",
         authorization: request.headers.authorization,
         serverKey: request.headers["x-server-key"] as string | undefined,
-        source: request.socket.remoteAddress ?? "",
+        source: options.source?.(request) ?? request.socket.remoteAddress ?? "",
         body: () => readBody(request, MAX_BODY_BYTES),
       })
       .then(([status, value]) => {

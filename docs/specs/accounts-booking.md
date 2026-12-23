@@ -73,7 +73,17 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 
 ## As built: the service (M1-22, `services/account`)
 
-- **Sign-in:** 6 digits, 10 minutes, 5 tries, then a token for 30 days. Codes: 1 a minute, 5 an hour and 10 a day for an address; 20 an hour and 30 a day from one place; 200 a day in all. Tries: 30 an hour from one place.
+- **Sign-in:** 6 digits, 10 minutes, 5 tries, then a token for 30 days. A code belongs to the page that asked for it (a ticket), so codes that others ask for neither replace it nor use up its tries. Tries: 30 an hour from one place. A place is an IPv4 address or an IPv6 /48.
+- **How many codes:** at most 200 mails a day, in three parts, so that whoever asks for many keeps few others out:
+
+  | Asked for by | For one address | From one place | In all, a day |
+  | --- | --- | --- | --- |
+  | A browser that has not signed in with the address before | 5 an hour, 10 a day; from one place 1 a minute, 3 an hour, 5 a day | 10 an hour, 15 a day; 3 a day once 65 of the day's codes are gone | 130 |
+  | A browser that has (within 180 days) | 1 a minute, 5 an hour, 10 a day | 15 a day | 50 |
+
+  The other 20 are for the operators' addresses: from a known browser first of all, from another one when the 130 are gone. Known browsers go on with the 130 when the 50 are gone.
+
+  The browser keeps a signed proof for each address (`cc.account.known`, without the address); it only chooses the row, it signs nobody in, and says nothing about whether there is an account. The mail that uses up an address's first row also has a long code (16 letters and digits, once, for a day) that works on any page (`signin_last` in the texts), so an address can never be locked out by asking.
 - **Times:** starts are on quarter hours. The whole booked time must lie in opening windows (windows that touch count as one, also over midnight) and touch no closed date, both in UTC. Nothing is open until the operator sets windows; `npm run dev` opens every day around the clock.
 - **Operator:** may move a booking outside opening times and notice, but not beyond capacity and not after its start, and may cancel one while it runs. The lead gets the same mails. Lowering capacity or changing opening times leaves bookings as they are.
 - **Credits:** at most 100 of each product by purchase or grant, 10 in one purchase.
@@ -116,4 +126,4 @@ Assumes at most one session a day. List prices from memory, not rechecked; befor
 - **Design that keeps the code small:** the storage interface is synchronous, so the Lambda runs one request at a time, loads the whole state from one item and writes it back. Good up to the item limit of 400 KB.
 - **Needs one admin run** (owner's instruction): a role for the function (table, mail, starting the server) and the timer; `crawl-agent` has neither.
 - SES has production access (read on 2026-12-23), so mails can reach any address.
-- **As built** (`infra/aws/README.md`, "Account service"): as above; invoices are items of their own, the timer also calls through the existing start function (the account role has no right on EC2), and the function has a reserved concurrency of 2 and the table a bound on its throughput. A flood can therefore use up the day's sign-in codes (200) or a known address's codes, not run up a large bill; signed-in people stay signed in for 30 days.
+- **As built** (`infra/aws/README.md`, "Account service"): as above; invoices are items of their own, the timer also calls through the existing start function (the account role has no right on EC2), and the function has a reserved concurrency of 2 and the table a bound on its throughput. A flood can therefore not run up a large bill; signed-in people stay signed in for 30 days, and browsers that have signed in before have sign-in codes of their own.

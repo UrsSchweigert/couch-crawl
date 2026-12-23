@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AccountApi } from "../src/account/api";
+import { dropProof, keepMissingProof, keepProof, knownProofs } from "../src/account/known";
 import {
   PRODUCT_NAMES,
   bookingName,
@@ -47,6 +48,44 @@ describe("account calls", () => {
       throw new TypeError("no network");
     }) as typeof fetch);
     await expect(down.account()).rejects.toMatchObject({ reason: "offline" });
+  });
+});
+
+describe("the proofs of a known browser", () => {
+  const storage = () => {
+    const kept = new Map<string, string>();
+    return {
+      kept,
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
+    };
+  };
+
+  it("are kept for five addresses, one each, the newest first", () => {
+    const own = storage();
+    for (const address of ["a", "b", "c", "d", "e", "f"]) keepProof(`${address}.1.x`, own);
+    expect(knownProofs(own)).toEqual(["f.1.x", "e.1.x", "d.1.x", "c.1.x", "b.1.x"]);
+    keepProof("d.2.x", own);
+    expect(knownProofs(own)[0]).toBe("d.2.x");
+    expect(knownProofs(own)).toHaveLength(5);
+  });
+
+  it("are not replaced while there is one, and go with the account", () => {
+    const own = storage();
+    keepMissingProof("a.1.x", own);
+    keepMissingProof("a.2.x", own);
+    expect(knownProofs(own)).toEqual(["a.1.x"]);
+    dropProof("a.9.x", own);
+    expect(own.kept.size).toBe(0);
+  });
+
+  it("are none where something else is stored", () => {
+    const own = storage();
+    for (const text of ["", "{", "3", '{"a":1}']) {
+      own.setItem("cc.account.known", text);
+      expect(knownProofs(own)).toEqual([]);
+    }
   });
 });
 

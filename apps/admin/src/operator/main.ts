@@ -5,6 +5,7 @@
  */
 import { PRODUCTS, type Product } from "@couch-crawl/protocol";
 import { ApiError } from "../account/api";
+import { keepMissingProof } from "../account/known";
 import { TOKEN_KEY, byId, confirmer, element, storedToken, wireSignIn } from "../account/ui";
 import { PRODUCT_NAMES, bookingName, euros, isLive, timeRange } from "../account/words";
 import { accountServer } from "../config";
@@ -398,6 +399,7 @@ async function enter(): Promise<void> {
   const mine = session;
   const account = await api.account();
   if (mine !== session) return;
+  keepMissingProof(account.known);
   if (!account.operator) {
     forget();
     show("refused");

@@ -58,13 +58,14 @@ test.beforeAll(async ({}, info) => {
     key: "test key",
     serverKey: "test server key",
     operators: [OPERATOR],
+    source: (request) => request.headers["x-test-source"] as string | undefined,
     site: `http://localhost:${ports.game}/`,
     accountPage: `http://localhost:${ports.admin}/account.html`,
     now: () => Date.now() + ahead,
   });
-  await ask("/signin/code", { email: OPERATOR });
+  const { ticket } = await ask("/signin/code", { email: OPERATOR });
   const code = /\d{6}/.exec(mail().text)![0];
-  operator = (await ask("/signin", { email: OPERATOR, code })).token as string;
+  operator = (await ask("/signin", { email: OPERATOR, code, ticket })).token as string;
   games = await startGameServer({
     port: ports.server,
     bookings: accountBookings(`http://127.0.0.1:${ports.account}`, "test server key"),
@@ -233,3 +234,40 @@ for (const [size, viewport] of [
     expect(errors).toEqual([]);
   });
 }
+
+test("whoever reads the mails signs in, however many codes others ask for", async ({ browser }) => {
+  ahead = 0;
+  const address = "wanted@example.test";
+  for (let place = 0; place < 5; place++) {
+    const response = await fetch(`http://127.0.0.1:${ports.account}/signin/code`, {
+      method: "POST",
+      headers: { "X-Test-Source": `10.0.0.${place}` },
+      body: JSON.stringify({ email: address }),
+    });
+    expect(response.status).toBe(202);
+  }
+  const long = /long code: (\S+)/.exec(mail().text)![1]!;
+  const page = await browser.newPage();
+  page.on("pageerror", (error) => errors.push(error.message));
+  const ask = async (): Promise<void> => {
+    await page.locator("#email").fill(address);
+    await page.getByRole("button", { name: "Send me a code" }).click();
+    await expect(page.locator("#enter-code")).toBeVisible();
+  };
+  await page.goto(`http://localhost:${ports.admin}/account.html`);
+  await ask();
+  await expect(page.locator("#sent-to")).toContainText("The newest mail from us has a long code");
+  await shot(page, "long-code");
+  await page.getByLabel("The long code from the newest mail").fill(long);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator("#who")).toContainText(address);
+
+  // This browser is known now: it gets its codes, whatever others do.
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await ask();
+  await expect(page.locator("#sent-to")).toContainText("We mailed a code");
+  await page.getByLabel("The 6 digits from the mail").fill(/\d{6}/.exec(mail().text)![0]);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator("#who")).toContainText(address);
+  expect(errors).toEqual([]);
+});

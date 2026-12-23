@@ -52,7 +52,21 @@ export const DEFINITIONS = {
     [],
     "Your Couch Crawl sign-in code",
     "Your code: {code}",
-    "It works once, for 10 minutes. If you did not ask for it, ignore this mail.",
+    "It works once, for 10 minutes, on the page that asked for it. If you did not ask for it, " +
+      "ignore this mail.",
+  ),
+  signin_last: mail(
+    "Sign-in code, the last one for a while",
+    ["code", "long_code"],
+    [],
+    "Your Couch Crawl sign-in code",
+    "Your code: {code}",
+    "It works once, for 10 minutes, on the page that asked for it.",
+    "Many codes were asked for with your address, so we send no more for now. If that was not " +
+      "you, nothing has happened to your account. You can still sign in: ask for a code on the " +
+      "page as usual, and enter this long code there. It works once, for a day.",
+    "Your long code: {long_code}",
+    "Give it to nobody.",
   ),
   received: mail(
     "Request received (to the team lead)",
@@ -231,6 +245,7 @@ export function render(
 /** Made-up values, for the preview. */
 export const SAMPLES: Record<string, string> = {
   code: "123456",
+  long_code: "ABCD-EFGH-JKLM-NPQR",
   what: "Play (4 hours, 8 to 10 players)",
   time: "2027-01-04 10:00 UTC",
   account_page: "https://example.com/account",

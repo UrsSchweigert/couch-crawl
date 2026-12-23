@@ -19,6 +19,7 @@ import { mountInvitations, sendInvitations } from "../invitations";
 import { mountControls } from "../panel";
 import { AccountApi, ApiError, type Account, type Booking } from "./api";
 import { billingFields } from "./billing";
+import { dropProof, keepMissingProof } from "./known";
 import { TOKEN_KEY, byId, confirmer, element, storedToken, wireSignIn } from "./ui";
 import {
   HOST_NAMES,
@@ -349,6 +350,7 @@ function render(): void {
   confirm.twice(byId<HTMLButtonElement>("delete"), "delete", "Delete account", () => {
     void act(byId<HTMLButtonElement>("delete"), async () => {
       await api.delete();
+      if (account) dropProof(account.known);
       signedOut();
       problem.textContent = "Your account is deleted.";
     });
@@ -360,6 +362,7 @@ async function load(): Promise<void> {
   const answer = await api.account();
   if (mine !== loads) return;
   account = answer;
+  keepMissingProof(answer.known);
   render();
   show("account");
   await loadStarts();

@@ -1,5 +1,6 @@
 /** What the account page and the operator panel share: DOM helpers, sign-in and the second tap. */
-import type { AccountApi } from "./api";
+import { ApiError, type AccountApi } from "./api";
+import { keepProof, knownProofs } from "./known";
 
 /** One sign-in for both pages. */
 export const TOKEN_KEY = "cc.account.token";
@@ -70,18 +71,43 @@ export interface SignInPage {
   problem: HTMLElement;
 }
 
+/** The field takes the six digits, or the long code of the mail that was the last for a while. */
+function askFor(what: "digits" | "long", code: HTMLInputElement): void {
+  const long = what === "long";
+  document.querySelector("label[for=code]")!.textContent = long
+    ? "The long code from the newest mail"
+    : "The 6 digits from the mail";
+  code.inputMode = long ? "text" : "numeric";
+  code.pattern = long ? " *([A-Za-z0-9]{4}[ \\-]?){4} *" : "[0-9]{6}";
+  code.maxLength = long ? 24 : 6;
+  code.value = "";
+}
+
 /** Wires the forms `#ask-code` and `#enter-code`. */
 export function wireSignIn({ api, show, act, enter, problem }: SignInPage): void {
   const askCode = byId<HTMLFormElement>("ask-code");
   const enterCode = byId<HTMLFormElement>("enter-code");
   const email = byId<HTMLInputElement>("email");
   const code = byId<HTMLInputElement>("code");
+  /** Which code this page waits for. */
+  let ticket = "";
   askCode.onsubmit = (event) => {
     event.preventDefault();
     void act(askCode.querySelector("button"), async () => {
-      await api.sendCode(email.value.trim());
-      byId("sent-to").textContent = `We mailed a code to ${email.value.trim()}.`;
-      code.value = "";
+      const address = email.value.trim();
+      try {
+        ({ ticket } = await api.sendCode(address, knownProofs()));
+        byId("sent-to").textContent = `We mailed a code to ${address}.`;
+        askFor("digits", code);
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.reason !== "codes-used") throw error;
+        // Not the end of it: the last mail has a code for this.
+        byId("sent-to").textContent =
+          `Many codes were asked for with ${address}, so we send no more for now. ` +
+          "The newest mail from us has a long code: it signs you in here. " +
+          "If you have used it already, try again later.";
+        askFor("long", code);
+      }
       show("enter-code");
       code.focus();
     });
@@ -89,8 +115,9 @@ export function wireSignIn({ api, show, act, enter, problem }: SignInPage): void
   enterCode.onsubmit = (event) => {
     event.preventDefault();
     void act(enterCode.querySelector("button"), async () => {
-      const { token } = await api.signIn(email.value.trim(), code.value.trim());
+      const { token, known } = await api.signIn(email.value.trim(), code.value.trim(), ticket);
       localStorage.setItem(TOKEN_KEY, token);
+      keepProof(known);
       await enter();
     });
   };

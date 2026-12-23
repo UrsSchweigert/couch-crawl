@@ -2,13 +2,16 @@
  * The account service's HTTP API. Signed-in calls carry `Authorization: Bearer <token>`; there are
  * no cookies. Nothing of a request is logged.
  *
- *   POST   /signin/code {email}            -> 202, the same whether there is an account or not
- *   POST   /signin {email, code}           -> 200 {token, email, operator}
+ *   POST   /signin/code {email, known?}    -> 202 {ticket}, the same whether there is an account
+ *                                             or not; `known`: from earlier sign-ins in this browser
+ *   POST   /signin {email, code, ticket}   -> 200 {token, email, operator, known}; a long code
+ *                                             needs no ticket
  *   GET    /link/<code>                    -> 200 {kind, start, end, open}; no sign-in
  *   GET    /session/<code>                 -> 200 {kind, size?, start, startsIn, endsIn, adminKey};
  *                                             only for the game server, header `X-Server-Key`
  *   POST   /signout                        -> 204
- *   GET    /account                        -> 200 {email, credits, trialAvailable, bookings, operator}
+ *   GET    /account                        -> 200 {email, credits, trialAvailable, bookings, operator,
+ *                                             known}
  *   DELETE /account                        -> 204
  *   GET    /starts?kind=&from=&to=         -> 200 {starts}; `&booking=<id>`: for moving that one;
  *                                             `&host=`: only where the host is free too
@@ -112,13 +115,13 @@ export function createApi(options: ApiOptions): Api {
   const { database, mail, store, key, site } = options;
   const now = options.now ?? Date.now;
   const secrets = options.secrets ?? randomSecrets;
-  const signIn = options.signIn ?? new CodeSignIn({ database, mail, secrets, now, key });
   const { accountPage } = options;
   const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
   const isGameServer = (given: unknown): boolean =>
     !!options.serverKey && timingSafeEqual(digest(String(given)), digest(options.serverKey));
   const operators = new Set(options.operators.map((email) => email.trim().toLowerCase()));
   operators.delete("");
+  const signIn = options.signIn ?? new CodeSignIn({ database, mail, secrets, now, key, operators });
   const bookings = new Bookings({
     ...{ database, key, mail, store, secrets, now, site, accountPage },
     operators: [...operators],
@@ -136,14 +139,14 @@ export function createApi(options: ApiOptions): Api {
 
     if (third === undefined) {
       if (what === "POST /signin/code") {
-        await signIn.start(address((await body(request)).email), source);
-        return [202, {}];
+        const { email: given, known } = await body(request);
+        return [202, { ticket: await signIn.start(address(given), source, known) }];
       }
       if (what === "POST /signin") {
-        const { email: given, code } = await body(request);
+        const { email: given, code, ticket } = await body(request);
         const email = address(given);
-        const token = await signIn.finish(email, String(code), source);
-        return [200, { token, email, operator: operators.has(email) }];
+        const signedIn = await signIn.finish(email, String(code), String(ticket), source);
+        return [200, { ...signedIn, email, operator: operators.has(email) }];
       }
       if (request.method === "GET" && first === "link" && second !== undefined) {
         const found = CODE_PATTERN.test(second) ? await bookings.linked(second) : undefined;
@@ -235,7 +238,9 @@ export function createApi(options: ApiOptions): Api {
         return [204];
       }
       if (what === "GET /account") {
-        return [200, { ...(await bookings.account(email)), operator: operators.has(email) }];
+        // `known` also for who signed in before there was such a thing.
+        const known = signIn.proof(email);
+        return [200, { ...(await bookings.account(email)), operator: operators.has(email), known }];
       }
       if (what === "DELETE /account") {
         await bookings.delete(email);

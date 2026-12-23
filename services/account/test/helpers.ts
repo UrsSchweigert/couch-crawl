@@ -47,6 +47,8 @@ export function testService({ shop = true } = {}) {
     database: new MemoryDatabase(),
     mails: [] as { address: string; mail: Mail }[],
     mailDown: false,
+    /** What the browser of `signIn` has kept. */
+    known: [] as string[],
     /** The operator's token, once signed in. */
     operator: "",
     /** A test may put another store here. */
@@ -77,11 +79,17 @@ export function testService({ shop = true } = {}) {
       return /Your code: (\d{6})/.exec(service.mails.at(-1)!.mail.text)![1]!;
     },
 
+    /** In a browser that remembers its sign-ins. */
     async signIn(email: string): Promise<string> {
       // Past the one code a minute.
       service.time += 61_000;
-      await service.ask("POST", "/signin/code", { email });
-      const { body } = await service.ask("POST", "/signin", { email, code: service.lastCode() });
+      const asked = await service.ask("POST", "/signin/code", { email, known: service.known });
+      const { body } = await service.ask("POST", "/signin", {
+        email,
+        code: service.lastCode(),
+        ticket: asked.body.ticket,
+      });
+      service.known = [body.known as string, ...service.known].slice(0, 5);
       return body.token as string;
     },
 
@@ -133,6 +141,7 @@ export function testService({ shop = true } = {}) {
     service.mailDown = false;
     service.store = fakeStore;
     service.operator = "";
+    service.known = [];
     server = await startAccountServer({
       port: 0,
       database: service.database,
@@ -140,6 +149,8 @@ export function testService({ shop = true } = {}) {
       ...(shop ? { store: { pay: (...args) => service.store.pay(...args) } } : {}),
       key: "test key",
       operators: [OPERATOR],
+      // All of a test comes from one computer.
+      source: (request) => request.headers["x-test-source"] as string | undefined,
       site: "https://game.example.test/",
       accountPage: "https://admin.example.test/account.html",
       serverKey: SERVER_KEY,

@@ -97,10 +97,15 @@ export interface Opening {
   capacity: number;
 }
 
-/** A sign-in code that was sent, as a keyed hash. */
+/** A sign-in code that was sent, kept under the ticket of the page that asked. All as hashes. */
 export interface Challenge {
+  /** Whose it is. */
+  address: string;
   hash: string;
   tries: number;
+  /** When the short code ends; the record goes at `expires`, with the long code if there is one. */
+  codeExpires: number;
+  long?: string;
   expires: number;
 }
 
@@ -130,6 +135,8 @@ export interface Tx {
   challenge(key: string): Challenge | undefined;
   putChallenge(key: string, challenge: Challenge): void;
   deleteChallenge(key: string): void;
+  /** Those sent to one address, by key. */
+  challengesOf(address: string): [string, Challenge][];
   counter(key: string): Counter | undefined;
   putCounter(key: string, counter: Counter): void;
   deleteCounter(key: string): void;
@@ -248,6 +255,8 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
     challenge: (key) => copy(data.challenges.get(key)),
     putChallenge: (key, challenge) => void data.challenges.set(key, copy(challenge)),
     deleteChallenge: (key) => void data.challenges.delete(key),
+    challengesOf: (address) =>
+      copy([...data.challenges].filter(([, challenge]) => challenge.address === address)),
     counter: (key) => copy(data.counters.get(key)),
     putCounter: (key, counter) => void data.counters.set(key, copy(counter)),
     deleteCounter: (key) => void data.counters.delete(key),
