@@ -21,6 +21,9 @@ on:
         type: choice
         options: ["1", "2", "3"]
         default: "1"
+      only:
+        description: Only the frames whose names match this expression (empty for all)
+        default: ""
 
 concurrency:
   group: render
@@ -52,9 +55,10 @@ jobs:
           IDS: ${{ inputs.ids }}
           TYPE: ${{ inputs.type }}
           HOURS: ${{ inputs.hours }}
+          ONLY_FRAMES: ${{ inputs.only }}
         run: |
           read -ra ids <<< "$IDS"
-          python3 infra/aws/render.py "${ids[@]}" --type "$TYPE" --hours "$HOURS"
+          python3 infra/aws/render.py "${ids[@]}" --type "$TYPE" --hours "$HOURS" --only "$ONLY_FRAMES"
       - name: End the server if it is still there
         if: always()
         run: |
