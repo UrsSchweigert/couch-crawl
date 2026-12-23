@@ -79,4 +79,4 @@ Later the same day: the guide light to the secret (#43), the shrine spec (#63) a
 
 **Website, second pass (2026-12-23):** for the lead of 4 to 10 colleagues, with a film and rendered scenes (`apps/site/README.md`). Not deployed; waits for the owner's look.
 
-Gear on heroes (#65, 2026-12-23): code on `main` (protocol 34, not deployed), and attacks take the colour of the weapon. The art is missing: the owner accepted the Warrior stills; those of Cleric and Ranger are rendered but not seen, because their artifact's host (`productionresultssa30`) is not allowed in the cloud session. Until the new pages are packed the figures look as before.
+Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three looks of weapon and two of added armour in each class, seen by every player, and attacks in the colour of the weapon. Protocol 34, so deploy server and pages together, after `tools/art/compress.py`. Measured in `docs/specs/limits.md`; not tried on an office laptop.

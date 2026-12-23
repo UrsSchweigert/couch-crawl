@@ -1,0 +1,3652 @@
+{
+  "frames": {
+    "cleric_a1_down_0_00": {
+      "frame": {
+        "h": 61,
+        "w": 88,
+        "x": 1304,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 61,
+        "w": 88,
+        "x": 276,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_0_01": {
+      "frame": {
+        "h": 55,
+        "w": 89,
+        "x": 1272,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 55,
+        "w": 89,
+        "x": 276,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_0_02": {
+      "frame": {
+        "h": 44,
+        "w": 87,
+        "x": 1798,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 44,
+        "w": 87,
+        "x": 278,
+        "y": 289
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_0_03": {
+      "frame": {
+        "h": 40,
+        "w": 88,
+        "x": 1890,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 40,
+        "w": 88,
+        "x": 278,
+        "y": 305
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_1_00": {
+      "frame": {
+        "h": 77,
+        "w": 70,
+        "x": 1536,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 77,
+        "w": 70,
+        "x": 285,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_1_01": {
+      "frame": {
+        "h": 69,
+        "w": 70,
+        "x": 2,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 69,
+        "w": 70,
+        "x": 291,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_1_02": {
+      "frame": {
+        "h": 60,
+        "w": 74,
+        "x": 1648,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 60,
+        "w": 74,
+        "x": 302,
+        "y": 282
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_1_03": {
+      "frame": {
+        "h": 56,
+        "w": 77,
+        "x": 1190,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 56,
+        "w": 77,
+        "x": 305,
+        "y": 296
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_2_00": {
+      "frame": {
+        "h": 87,
+        "w": 37,
+        "x": 616,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 37,
+        "x": 301,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_2_01": {
+      "frame": {
+        "h": 81,
+        "w": 47,
+        "x": 1836,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 81,
+        "w": 47,
+        "x": 312,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_2_02": {
+      "frame": {
+        "h": 70,
+        "w": 63,
+        "x": 1760,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 70,
+        "w": 63,
+        "x": 327,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_2_03": {
+      "frame": {
+        "h": 67,
+        "w": 66,
+        "x": 448,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 67,
+        "w": 66,
+        "x": 331,
+        "y": 280
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_3_00": {
+      "frame": {
+        "h": 86,
+        "w": 74,
+        "x": 1224,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 74,
+        "x": 283,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_3_01": {
+      "frame": {
+        "h": 85,
+        "w": 73,
+        "x": 282,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 73,
+        "x": 289,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_3_02": {
+      "frame": {
+        "h": 72,
+        "w": 71,
+        "x": 854,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 71,
+        "x": 298,
+        "y": 254
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_3_03": {
+      "frame": {
+        "h": 67,
+        "w": 70,
+        "x": 518,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 67,
+        "w": 70,
+        "x": 301,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_4_00": {
+      "frame": {
+        "h": 75,
+        "w": 88,
+        "x": 1116,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 75,
+        "w": 88,
+        "x": 276,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_4_01": {
+      "frame": {
+        "h": 76,
+        "w": 89,
+        "x": 78,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 89,
+        "x": 275,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_4_02": {
+      "frame": {
+        "h": 64,
+        "w": 87,
+        "x": 944,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 64,
+        "w": 87,
+        "x": 275,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_4_03": {
+      "frame": {
+        "h": 58,
+        "w": 87,
+        "x": 642,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 58,
+        "w": 87,
+        "x": 275,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_5_00": {
+      "frame": {
+        "h": 87,
+        "w": 70,
+        "x": 658,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 70,
+        "x": 285,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_5_01": {
+      "frame": {
+        "h": 85,
+        "w": 69,
+        "x": 360,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 69,
+        "x": 279,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_5_02": {
+      "frame": {
+        "h": 72,
+        "w": 74,
+        "x": 930,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 74,
+        "x": 264,
+        "y": 259
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_5_03": {
+      "frame": {
+        "h": 68,
+        "w": 77,
+        "x": 366,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 68,
+        "w": 77,
+        "x": 258,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_6_00": {
+      "frame": {
+        "h": 86,
+        "w": 37,
+        "x": 1302,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 37,
+        "x": 302,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_6_01": {
+      "frame": {
+        "h": 79,
+        "w": 48,
+        "x": 934,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 79,
+        "w": 48,
+        "x": 281,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_6_02": {
+      "frame": {
+        "h": 69,
+        "w": 65,
+        "x": 76,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 69,
+        "w": 65,
+        "x": 250,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_6_03": {
+      "frame": {
+        "h": 66,
+        "w": 69,
+        "x": 592,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 66,
+        "w": 69,
+        "x": 242,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_7_00": {
+      "frame": {
+        "h": 75,
+        "w": 74,
+        "x": 1208,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 75,
+        "w": 74,
+        "x": 283,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_7_01": {
+      "frame": {
+        "h": 69,
+        "w": 73,
+        "x": 146,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 69,
+        "w": 73,
+        "x": 278,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_7_02": {
+      "frame": {
+        "h": 58,
+        "w": 71,
+        "x": 734,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 58,
+        "w": 71,
+        "x": 271,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "cleric_a1_down_7_03": {
+      "frame": {
+        "h": 53,
+        "w": 70,
+        "x": 1366,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 53,
+        "w": 70,
+        "x": 269,
+        "y": 300
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_0_00": {
+      "frame": {
+        "h": 59,
+        "w": 87,
+        "x": 1904,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 59,
+        "w": 87,
+        "x": 275,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_0_01": {
+      "frame": {
+        "h": 59,
+        "w": 87,
+        "x": 2,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 59,
+        "w": 87,
+        "x": 275,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_0_02": {
+      "frame": {
+        "h": 59,
+        "w": 87,
+        "x": 94,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 59,
+        "w": 87,
+        "x": 275,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_0_03": {
+      "frame": {
+        "h": 59,
+        "w": 87,
+        "x": 186,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 59,
+        "w": 87,
+        "x": 275,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_1_00": {
+      "frame": {
+        "h": 77,
+        "w": 70,
+        "x": 1610,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 77,
+        "w": 70,
+        "x": 285,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_1_01": {
+      "frame": {
+        "h": 76,
+        "w": 71,
+        "x": 172,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 71,
+        "x": 285,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_1_02": {
+      "frame": {
+        "h": 76,
+        "w": 70,
+        "x": 248,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 70,
+        "x": 285,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_1_03": {
+      "frame": {
+        "h": 76,
+        "w": 69,
+        "x": 322,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 69,
+        "x": 285,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_2_00": {
+      "frame": {
+        "h": 88,
+        "w": 37,
+        "x": 360,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 37,
+        "x": 303,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_2_01": {
+      "frame": {
+        "h": 87,
+        "w": 37,
+        "x": 732,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 37,
+        "x": 304,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_2_02": {
+      "frame": {
+        "h": 86,
+        "w": 37,
+        "x": 1344,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 37,
+        "x": 303,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_2_03": {
+      "frame": {
+        "h": 86,
+        "w": 37,
+        "x": 1386,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 37,
+        "x": 302,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_3_00": {
+      "frame": {
+        "h": 86,
+        "w": 73,
+        "x": 1428,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 73,
+        "x": 285,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_3_01": {
+      "frame": {
+        "h": 86,
+        "w": 73,
+        "x": 1506,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 73,
+        "x": 285,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_3_02": {
+      "frame": {
+        "h": 86,
+        "w": 73,
+        "x": 1584,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 73,
+        "x": 285,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_3_03": {
+      "frame": {
+        "h": 86,
+        "w": 73,
+        "x": 1662,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 73,
+        "x": 284,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_4_00": {
+      "frame": {
+        "h": 76,
+        "w": 88,
+        "x": 396,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 88,
+        "x": 277,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_4_01": {
+      "frame": {
+        "h": 76,
+        "w": 88,
+        "x": 488,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 88,
+        "x": 277,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_4_02": {
+      "frame": {
+        "h": 76,
+        "w": 88,
+        "x": 580,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 88,
+        "x": 277,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_4_03": {
+      "frame": {
+        "h": 75,
+        "w": 87,
+        "x": 1286,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 75,
+        "w": 87,
+        "x": 278,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_5_00": {
+      "frame": {
+        "h": 87,
+        "w": 70,
+        "x": 774,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 70,
+        "x": 285,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_5_01": {
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 848,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 69,
+        "x": 285,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_5_02": {
+      "frame": {
+        "h": 88,
+        "w": 70,
+        "x": 402,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 70,
+        "x": 285,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_5_03": {
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 922,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 69,
+        "x": 286,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_6_00": {
+      "frame": {
+        "h": 85,
+        "w": 37,
+        "x": 434,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 37,
+        "x": 300,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_6_01": {
+      "frame": {
+        "h": 84,
+        "w": 37,
+        "x": 1224,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 84,
+        "w": 37,
+        "x": 299,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_6_02": {
+      "frame": {
+        "h": 85,
+        "w": 37,
+        "x": 476,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 37,
+        "x": 300,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_6_03": {
+      "frame": {
+        "h": 85,
+        "w": 37,
+        "x": 518,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 37,
+        "x": 301,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_7_00": {
+      "frame": {
+        "h": 74,
+        "w": 73,
+        "x": 1838,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 73,
+        "x": 282,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_7_01": {
+      "frame": {
+        "h": 74,
+        "w": 73,
+        "x": 1916,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 73,
+        "x": 282,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_7_02": {
+      "frame": {
+        "h": 74,
+        "w": 73,
+        "x": 2,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 73,
+        "x": 282,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "cleric_a1_idle_7_03": {
+      "frame": {
+        "h": 74,
+        "w": 74,
+        "x": 80,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 74,
+        "x": 282,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_0_00": {
+      "frame": {
+        "h": 59,
+        "w": 88,
+        "x": 278,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 59,
+        "w": 88,
+        "x": 276,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_0_01": {
+      "frame": {
+        "h": 57,
+        "w": 89,
+        "x": 904,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 57,
+        "w": 89,
+        "x": 276,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_0_02": {
+      "frame": {
+        "h": 59,
+        "w": 89,
+        "x": 370,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 59,
+        "w": 89,
+        "x": 276,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_0_03": {
+      "frame": {
+        "h": 62,
+        "w": 88,
+        "x": 1212,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 62,
+        "w": 88,
+        "x": 276,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_0_04": {
+      "frame": {
+        "h": 61,
+        "w": 88,
+        "x": 1396,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 61,
+        "w": 88,
+        "x": 276,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_0_05": {
+      "frame": {
+        "h": 59,
+        "w": 89,
+        "x": 464,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 59,
+        "w": 89,
+        "x": 275,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_0_06": {
+      "frame": {
+        "h": 58,
+        "w": 89,
+        "x": 810,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 58,
+        "w": 89,
+        "x": 275,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_0_07": {
+      "frame": {
+        "h": 60,
+        "w": 88,
+        "x": 1726,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 60,
+        "w": 88,
+        "x": 276,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_1_00": {
+      "frame": {
+        "h": 76,
+        "w": 64,
+        "x": 672,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 64,
+        "x": 295,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_1_01": {
+      "frame": {
+        "h": 74,
+        "w": 69,
+        "x": 158,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 69,
+        "x": 293,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_1_02": {
+      "frame": {
+        "h": 72,
+        "w": 75,
+        "x": 1008,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 75,
+        "x": 290,
+        "y": 231
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_1_03": {
+      "frame": {
+        "h": 71,
+        "w": 79,
+        "x": 1592,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 71,
+        "w": 79,
+        "x": 288,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_1_04": {
+      "frame": {
+        "h": 71,
+        "w": 79,
+        "x": 1676,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 71,
+        "w": 79,
+        "x": 288,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_1_05": {
+      "frame": {
+        "h": 73,
+        "w": 75,
+        "x": 656,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 73,
+        "w": 75,
+        "x": 290,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_1_06": {
+      "frame": {
+        "h": 75,
+        "w": 69,
+        "x": 1378,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 75,
+        "w": 69,
+        "x": 292,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_1_07": {
+      "frame": {
+        "h": 76,
+        "w": 65,
+        "x": 740,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 65,
+        "x": 294,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_2_00": {
+      "frame": {
+        "h": 86,
+        "w": 42,
+        "x": 1740,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 42,
+        "x": 310,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_2_01": {
+      "frame": {
+        "h": 86,
+        "w": 40,
+        "x": 1786,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 40,
+        "x": 312,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_2_02": {
+      "frame": {
+        "h": 86,
+        "w": 39,
+        "x": 1830,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 39,
+        "x": 312,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_2_03": {
+      "frame": {
+        "h": 85,
+        "w": 42,
+        "x": 560,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 42,
+        "x": 309,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_2_04": {
+      "frame": {
+        "h": 85,
+        "w": 42,
+        "x": 606,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 42,
+        "x": 310,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_2_05": {
+      "frame": {
+        "h": 86,
+        "w": 40,
+        "x": 1874,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 40,
+        "x": 312,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_2_06": {
+      "frame": {
+        "h": 86,
+        "w": 39,
+        "x": 1918,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 39,
+        "x": 312,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_2_07": {
+      "frame": {
+        "h": 86,
+        "w": 42,
+        "x": 1962,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 42,
+        "x": 309,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_3_00": {
+      "frame": {
+        "h": 85,
+        "w": 77,
+        "x": 652,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 77,
+        "x": 288,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_3_01": {
+      "frame": {
+        "h": 87,
+        "w": 74,
+        "x": 996,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 74,
+        "x": 290,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_3_02": {
+      "frame": {
+        "h": 87,
+        "w": 68,
+        "x": 1074,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 68,
+        "x": 293,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_3_03": {
+      "frame": {
+        "h": 89,
+        "w": 65,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 89,
+        "w": 65,
+        "x": 295,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_3_04": {
+      "frame": {
+        "h": 88,
+        "w": 64,
+        "x": 476,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 64,
+        "x": 296,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_3_05": {
+      "frame": {
+        "h": 88,
+        "w": 68,
+        "x": 544,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 68,
+        "x": 294,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_3_06": {
+      "frame": {
+        "h": 87,
+        "w": 74,
+        "x": 1146,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 74,
+        "x": 290,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_3_07": {
+      "frame": {
+        "h": 85,
+        "w": 77,
+        "x": 734,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 77,
+        "x": 288,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_4_00": {
+      "frame": {
+        "h": 81,
+        "w": 88,
+        "x": 1888,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 81,
+        "w": 88,
+        "x": 276,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_4_01": {
+      "frame": {
+        "h": 77,
+        "w": 88,
+        "x": 1684,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 77,
+        "w": 88,
+        "x": 276,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_4_02": {
+      "frame": {
+        "h": 78,
+        "w": 89,
+        "x": 1032,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 89,
+        "x": 275,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_4_03": {
+      "frame": {
+        "h": 80,
+        "w": 88,
+        "x": 238,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 88,
+        "x": 276,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_4_04": {
+      "frame": {
+        "h": 80,
+        "w": 88,
+        "x": 330,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 88,
+        "x": 276,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_4_05": {
+      "frame": {
+        "h": 78,
+        "w": 89,
+        "x": 1126,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 89,
+        "x": 276,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_4_06": {
+      "frame": {
+        "h": 78,
+        "w": 89,
+        "x": 1220,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 89,
+        "x": 276,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_4_07": {
+      "frame": {
+        "h": 80,
+        "w": 88,
+        "x": 422,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 88,
+        "x": 276,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_5_00": {
+      "frame": {
+        "h": 89,
+        "w": 65,
+        "x": 72,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 89,
+        "w": 65,
+        "x": 281,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_5_01": {
+      "frame": {
+        "h": 89,
+        "w": 69,
+        "x": 142,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 89,
+        "w": 69,
+        "x": 278,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_5_02": {
+      "frame": {
+        "h": 86,
+        "w": 75,
+        "x": 2,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 75,
+        "x": 275,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_5_03": {
+      "frame": {
+        "h": 83,
+        "w": 79,
+        "x": 1464,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 83,
+        "w": 79,
+        "x": 273,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_5_04": {
+      "frame": {
+        "h": 83,
+        "w": 79,
+        "x": 1548,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 83,
+        "w": 79,
+        "x": 273,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_5_05": {
+      "frame": {
+        "h": 86,
+        "w": 75,
+        "x": 82,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 75,
+        "x": 275,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_5_06": {
+      "frame": {
+        "h": 89,
+        "w": 69,
+        "x": 216,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 89,
+        "w": 69,
+        "x": 279,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_5_07": {
+      "frame": {
+        "h": 89,
+        "w": 65,
+        "x": 290,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 89,
+        "w": 65,
+        "x": 281,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_6_00": {
+      "frame": {
+        "h": 84,
+        "w": 42,
+        "x": 1266,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 84,
+        "w": 42,
+        "x": 288,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_6_01": {
+      "frame": {
+        "h": 85,
+        "w": 40,
+        "x": 816,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 40,
+        "x": 288,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_6_02": {
+      "frame": {
+        "h": 86,
+        "w": 39,
+        "x": 162,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 39,
+        "x": 289,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_6_03": {
+      "frame": {
+        "h": 85,
+        "w": 42,
+        "x": 860,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 42,
+        "x": 289,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_6_04": {
+      "frame": {
+        "h": 85,
+        "w": 42,
+        "x": 906,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 42,
+        "x": 288,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_6_05": {
+      "frame": {
+        "h": 85,
+        "w": 40,
+        "x": 952,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 40,
+        "x": 288,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_6_06": {
+      "frame": {
+        "h": 85,
+        "w": 39,
+        "x": 996,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 39,
+        "x": 289,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_6_07": {
+      "frame": {
+        "h": 85,
+        "w": 42,
+        "x": 1040,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 42,
+        "x": 289,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_7_00": {
+      "frame": {
+        "h": 69,
+        "w": 77,
+        "x": 224,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 69,
+        "w": 77,
+        "x": 275,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_7_01": {
+      "frame": {
+        "h": 72,
+        "w": 73,
+        "x": 1088,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 73,
+        "x": 277,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_7_02": {
+      "frame": {
+        "h": 75,
+        "w": 69,
+        "x": 1452,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 75,
+        "w": 69,
+        "x": 279,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_7_03": {
+      "frame": {
+        "h": 76,
+        "w": 65,
+        "x": 810,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 65,
+        "x": 280,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_7_04": {
+      "frame": {
+        "h": 76,
+        "w": 64,
+        "x": 880,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 64,
+        "x": 280,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_7_05": {
+      "frame": {
+        "h": 75,
+        "w": 68,
+        "x": 1526,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 75,
+        "w": 68,
+        "x": 278,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_7_06": {
+      "frame": {
+        "h": 72,
+        "w": 74,
+        "x": 1166,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 74,
+        "x": 276,
+        "y": 231
+      },
+      "trimmed": true
+    },
+    "cleric_a1_run_7_07": {
+      "frame": {
+        "h": 70,
+        "w": 77,
+        "x": 1828,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 70,
+        "w": 77,
+        "x": 275,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_0_00": {
+      "frame": {
+        "h": 70,
+        "w": 85,
+        "x": 1910,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 70,
+        "w": 85,
+        "x": 278,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_0_01": {
+      "frame": {
+        "h": 57,
+        "w": 91,
+        "x": 998,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 57,
+        "w": 91,
+        "x": 274,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_0_02": {
+      "frame": {
+        "h": 52,
+        "w": 85,
+        "x": 1440,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 52,
+        "w": 85,
+        "x": 281,
+        "y": 243
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_0_03": {
+      "frame": {
+        "h": 52,
+        "w": 83,
+        "x": 1530,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 52,
+        "w": 83,
+        "x": 284,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_0_04": {
+      "frame": {
+        "h": 51,
+        "w": 84,
+        "x": 1710,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 51,
+        "w": 84,
+        "x": 283,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_0_05": {
+      "frame": {
+        "h": 52,
+        "w": 87,
+        "x": 1618,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 52,
+        "w": 87,
+        "x": 280,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_0_06": {
+      "frame": {
+        "h": 57,
+        "w": 91,
+        "x": 1094,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 57,
+        "w": 91,
+        "x": 275,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_0_07": {
+      "frame": {
+        "h": 61,
+        "w": 91,
+        "x": 1488,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 61,
+        "w": 91,
+        "x": 274,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_1_00": {
+      "frame": {
+        "h": 64,
+        "w": 89,
+        "x": 1036,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 64,
+        "w": 89,
+        "x": 274,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_1_01": {
+      "frame": {
+        "h": 65,
+        "w": 78,
+        "x": 722,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 65,
+        "w": 78,
+        "x": 288,
+        "y": 231
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_1_02": {
+      "frame": {
+        "h": 61,
+        "w": 60,
+        "x": 1584,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 61,
+        "w": 60,
+        "x": 303,
+        "y": 237
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_1_03": {
+      "frame": {
+        "h": 65,
+        "w": 51,
+        "x": 804,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 65,
+        "w": 51,
+        "x": 309,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_1_04": {
+      "frame": {
+        "h": 66,
+        "w": 51,
+        "x": 666,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 66,
+        "w": 51,
+        "x": 308,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_1_05": {
+      "frame": {
+        "h": 69,
+        "w": 56,
+        "x": 306,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 69,
+        "w": 56,
+        "x": 303,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_1_06": {
+      "frame": {
+        "h": 73,
+        "w": 69,
+        "x": 736,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 73,
+        "w": 69,
+        "x": 291,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_1_07": {
+      "frame": {
+        "h": 76,
+        "w": 74,
+        "x": 948,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 74,
+        "x": 285,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_2_00": {
+      "frame": {
+        "h": 80,
+        "w": 57,
+        "x": 514,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 57,
+        "x": 288,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_2_01": {
+      "frame": {
+        "h": 78,
+        "w": 37,
+        "x": 1314,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 37,
+        "x": 311,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_2_02": {
+      "frame": {
+        "h": 73,
+        "w": 39,
+        "x": 810,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 73,
+        "w": 39,
+        "x": 319,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_2_03": {
+      "frame": {
+        "h": 72,
+        "w": 44,
+        "x": 1244,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 44,
+        "x": 318,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_2_04": {
+      "frame": {
+        "h": 72,
+        "w": 45,
+        "x": 1292,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 45,
+        "x": 316,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_2_05": {
+      "frame": {
+        "h": 74,
+        "w": 41,
+        "x": 232,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 41,
+        "x": 314,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_2_06": {
+      "frame": {
+        "h": 83,
+        "w": 37,
+        "x": 1632,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 83,
+        "w": 37,
+        "x": 309,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_2_07": {
+      "frame": {
+        "h": 85,
+        "w": 38,
+        "x": 1086,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 38,
+        "x": 302,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_3_00": {
+      "frame": {
+        "h": 85,
+        "w": 49,
+        "x": 1128,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 49,
+        "x": 293,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_3_01": {
+      "frame": {
+        "h": 80,
+        "w": 64,
+        "x": 576,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 64,
+        "x": 294,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_3_02": {
+      "frame": {
+        "h": 74,
+        "w": 77,
+        "x": 278,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 77,
+        "x": 292,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_3_03": {
+      "frame": {
+        "h": 72,
+        "w": 80,
+        "x": 1342,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 80,
+        "x": 290,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_3_04": {
+      "frame": {
+        "h": 72,
+        "w": 80,
+        "x": 1426,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 80,
+        "x": 290,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_3_05": {
+      "frame": {
+        "h": 74,
+        "w": 80,
+        "x": 360,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 80,
+        "x": 288,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_3_06": {
+      "frame": {
+        "h": 80,
+        "w": 77,
+        "x": 644,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 77,
+        "x": 287,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_3_07": {
+      "frame": {
+        "h": 86,
+        "w": 72,
+        "x": 206,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 72,
+        "x": 286,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_4_00": {
+      "frame": {
+        "h": 80,
+        "w": 85,
+        "x": 726,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 85,
+        "x": 277,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_4_01": {
+      "frame": {
+        "h": 74,
+        "w": 91,
+        "x": 444,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 91,
+        "x": 275,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_4_02": {
+      "frame": {
+        "h": 76,
+        "w": 85,
+        "x": 1026,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 85,
+        "x": 274,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_4_03": {
+      "frame": {
+        "h": 77,
+        "w": 83,
+        "x": 1776,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 77,
+        "w": 83,
+        "x": 273,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_4_04": {
+      "frame": {
+        "h": 78,
+        "w": 84,
+        "x": 1356,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 84,
+        "x": 273,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_4_05": {
+      "frame": {
+        "h": 78,
+        "w": 87,
+        "x": 1444,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 87,
+        "x": 273,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_4_06": {
+      "frame": {
+        "h": 75,
+        "w": 91,
+        "x": 1598,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 75,
+        "w": 91,
+        "x": 274,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_4_07": {
+      "frame": {
+        "h": 75,
+        "w": 91,
+        "x": 1694,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 75,
+        "w": 91,
+        "x": 275,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_5_00": {
+      "frame": {
+        "h": 77,
+        "w": 89,
+        "x": 1864,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 77,
+        "w": 89,
+        "x": 277,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_5_01": {
+      "frame": {
+        "h": 81,
+        "w": 77,
+        "x": 2,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 81,
+        "w": 77,
+        "x": 275,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_5_02": {
+      "frame": {
+        "h": 80,
+        "w": 59,
+        "x": 816,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 59,
+        "x": 277,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_5_03": {
+      "frame": {
+        "h": 81,
+        "w": 52,
+        "x": 84,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 81,
+        "w": 52,
+        "x": 279,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_5_04": {
+      "frame": {
+        "h": 81,
+        "w": 51,
+        "x": 140,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 81,
+        "w": 51,
+        "x": 281,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_5_05": {
+      "frame": {
+        "h": 82,
+        "w": 56,
+        "x": 1716,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 82,
+        "w": 56,
+        "x": 281,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_5_06": {
+      "frame": {
+        "h": 84,
+        "w": 69,
+        "x": 1312,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 84,
+        "w": 69,
+        "x": 280,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_5_07": {
+      "frame": {
+        "h": 84,
+        "w": 74,
+        "x": 1386,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 84,
+        "w": 74,
+        "x": 281,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_6_00": {
+      "frame": {
+        "h": 82,
+        "w": 56,
+        "x": 1776,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 82,
+        "w": 56,
+        "x": 295,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_6_01": {
+      "frame": {
+        "h": 81,
+        "w": 37,
+        "x": 196,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 81,
+        "w": 37,
+        "x": 292,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_6_02": {
+      "frame": {
+        "h": 77,
+        "w": 41,
+        "x": 1958,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 77,
+        "w": 41,
+        "x": 281,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_6_03": {
+      "frame": {
+        "h": 74,
+        "w": 44,
+        "x": 540,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 44,
+        "x": 278,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_6_04": {
+      "frame": {
+        "h": 75,
+        "w": 44,
+        "x": 1790,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 75,
+        "w": 44,
+        "x": 280,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_6_05": {
+      "frame": {
+        "h": 79,
+        "w": 41,
+        "x": 986,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 79,
+        "w": 41,
+        "x": 285,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_6_06": {
+      "frame": {
+        "h": 83,
+        "w": 37,
+        "x": 1674,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 83,
+        "w": 37,
+        "x": 294,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_6_07": {
+      "frame": {
+        "h": 85,
+        "w": 37,
+        "x": 1182,
+        "y": 96
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 37,
+        "x": 300,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_7_00": {
+      "frame": {
+        "h": 80,
+        "w": 49,
+        "x": 880,
+        "y": 186
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 49,
+        "x": 298,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_7_01": {
+      "frame": {
+        "h": 74,
+        "w": 64,
+        "x": 588,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 64,
+        "x": 282,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_7_02": {
+      "frame": {
+        "h": 63,
+        "w": 77,
+        "x": 1130,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 63,
+        "w": 77,
+        "x": 271,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_7_03": {
+      "frame": {
+        "h": 59,
+        "w": 79,
+        "x": 558,
+        "y": 506
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 59,
+        "w": 79,
+        "x": 270,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_7_04": {
+      "frame": {
+        "h": 60,
+        "w": 81,
+        "x": 1818,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 60,
+        "w": 81,
+        "x": 270,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_7_05": {
+      "frame": {
+        "h": 65,
+        "w": 80,
+        "x": 860,
+        "y": 432
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 65,
+        "w": 80,
+        "x": 272,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_7_06": {
+      "frame": {
+        "h": 72,
+        "w": 77,
+        "x": 1510,
+        "y": 354
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 77,
+        "x": 276,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "cleric_a1_swing_7_07": {
+      "frame": {
+        "h": 77,
+        "w": 72,
+        "x": 2,
+        "y": 272
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 77,
+        "w": 72,
+        "x": 282,
+        "y": 224
+      },
+      "trimmed": true
+    }
+  }
+}

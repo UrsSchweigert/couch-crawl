@@ -13,9 +13,10 @@ The game always has `atlas` (the room), `living` (small plants and critters) and
 
 | Limit | Value | Now |
 | --- | --- | --- |
-| Download at the start (with `surface`) | under 10 MB | 8.3 MB |
+| Download at the start (with `surface` and the plain weapons) | under 10 MB | 8.7 MB |
 | Download a floor adds to the one before | under 7 MB | 5.2 MB (floors 6 and 9) |
 | Graphics memory: three floors and all three heroes | under 600 MiB | 579 MiB (floors 9 and 10) |
+| Better weapons and armour of the heroes (#65), on top of that; all looks of all classes worn at once | under 160 MiB, download under 8 MB | 148 MiB, 6.7 MB |
 | Of that, the quest page (`quests`), only with a quest on; not in the 579 | under 4 MiB | 3 MiB |
 | Of that, one holiday page (`fest-...`), only in its season | under 2 MiB | 0.8 MiB at most (`fest-lunarnewyear`) |
 | Each page | at most 4096 pixels either way | 4096 x 4018 (`stumphorn`) |
@@ -30,7 +31,15 @@ This is what fiends and bosses at twice the canvas cost, and the owner's choice 
 
 While the game runs, pictures are decoded beside it (`pageLoader.ts`): on an M1 Pro the largest page stops the game for 30 to 50 ms, seldom 90, instead of 200 to 240 ms.
 
-Weapons and armour of the heroes (`warrior_w1` and so on, #65) come on top once they are rendered: only the looks somebody wears are loaded, and freed 10 s after the last one is gone; the plain weapons are loaded at the start. Not yet measured, because the art is not there yet.
+Weapons and armour of the heroes (`warrior_w1` and so on, #65): only the looks somebody wears are loaded, and freed 10 s after the last one is gone; the plain weapons are loaded at the start. Taking the weapon out of the figures made room for the plain weapons as pages of their own, so the start and the table above are as before (156 MiB for the three heroes instead of 157). In MiB of graphics memory, normals included:
+
+| | Plain figure and weapon | Fine weapon | Grand weapon | Fine armour | Grand armour | All of the class |
+| --- | --- | --- | --- | --- | --- | --- |
+| Warrior, compressed | 15.2 | 2.2 | 2.9 | 3.9 | 4.9 | 29 |
+| Cleric, compressed | 13.7 | 4.0 | 4.7 | 1.4 | 2.2 | 26 |
+| Ranger, compressed | 10.2 | 2.8 | 3.6 | 1.9 | 2.6 | 21 |
+
+All looks of all classes worn at once, the worst case, add 37 MiB compressed (39 to 76) and 9 MiB of download, Brotli-packed. With the original pages they add 148 MiB, so floors 9 and 10 can then pass 600 MiB (727). That needs a party of six or more in the best and second-best looks, seen on a computer without BC7 or with `?original`; online play on AWS otherwise uses the compressed pages, and one player alone adds at most 31 MiB.
 
 ## Compressed art (M1-33, default since 2026-12-23)
 

@@ -35,3 +35,4 @@ Model usage for the agent itself is limited by the workflow: schedule, `timeout-
 | 2026-12-23 | AWS | Cleric and Ranger stills and swing frames of all three with gear layers (#65), one spot c7i.8xlarge for 8.5 min (run 51320958577) | about 0.11 USD (estimate, at 0.80 USD an hour) | Owner authorized the package (up to 3.50 EUR) |
 | 2026-12-23 | fal.ai | 2 image edits of the website team picture (nano-banana-pro and nano-banana), owner asked | about 0.19 USD (estimate) | Livelier faces and poses on the website |
 | 2026-12-23 | fal.ai | 1 image edit (nano-banana-pro): the stained glass frame of the website, owner asked | about 0.15 USD (estimate) | Website window frame |
+| 2026-12-23 | AWS | Warrior, Cleric and Ranger with all gear layers and movements (#65), one spot c7i.8xlarge for 53 min (run 51325292267) | about 0.71 USD (estimate, at 0.80 USD an hour) | Owner authorized the package (up to 3.50 EUR); the three runs together about 0.86 USD |

@@ -1,0 +1,3908 @@
+{
+  "frames": {
+    "ranger_w0_down_0_00": {
+      "frame": {
+        "h": 111,
+        "w": 46,
+        "x": 1876,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 111,
+        "w": 46,
+        "x": 349,
+        "y": 256
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_0_01": {
+      "frame": {
+        "h": 86,
+        "w": 61,
+        "x": 92,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 61,
+        "x": 349,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_0_02": {
+      "frame": {
+        "h": 54,
+        "w": 108,
+        "x": 1404,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 54,
+        "w": 108,
+        "x": 325,
+        "y": 338
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_0_03": {
+      "frame": {
+        "h": 42,
+        "w": 116,
+        "x": 694,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 42,
+        "w": 116,
+        "x": 322,
+        "y": 356
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_1_00": {
+      "frame": {
+        "h": 122,
+        "w": 48,
+        "x": 128,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 122,
+        "w": 48,
+        "x": 346,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_1_01": {
+      "frame": {
+        "h": 123,
+        "w": 80,
+        "x": 1924,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 123,
+        "w": 80,
+        "x": 337,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_1_02": {
+      "frame": {
+        "h": 93,
+        "w": 109,
+        "x": 1688,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 93,
+        "w": 109,
+        "x": 342,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_1_03": {
+      "frame": {
+        "h": 84,
+        "w": 117,
+        "x": 158,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 84,
+        "w": 117,
+        "x": 343,
+        "y": 304
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_2_00": {
+      "frame": {
+        "h": 108,
+        "w": 20,
+        "x": 316,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 108,
+        "w": 20,
+        "x": 336,
+        "y": 206
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_down_2_01": {
+      "frame": {
+        "h": 113,
+        "w": 32,
+        "x": 1530,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 113,
+        "w": 32,
+        "x": 337,
+        "y": 217
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_down_2_02": {
+      "frame": {
+        "h": 133,
+        "w": 61,
+        "x": 772,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 133,
+        "w": 61,
+        "x": 333,
+        "y": 247
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_down_2_03": {
+      "frame": {
+        "h": 125,
+        "w": 65,
+        "x": 1634,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 125,
+        "w": 65,
+        "x": 337,
+        "y": 260
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_down_3_00": {
+      "frame": {
+        "h": 148,
+        "w": 15,
+        "x": 110,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 148,
+        "w": 15,
+        "x": 286,
+        "y": 207
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_down_3_01": {
+      "frame": {
+        "h": 150,
+        "w": 24,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 24,
+        "x": 288,
+        "y": 214
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_down_3_02": {
+      "frame": {
+        "h": 48,
+        "w": 22,
+        "x": 552,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 48,
+        "w": 22,
+        "x": 290,
+        "y": 237
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_down_3_03": {
+      "frame": {
+        "h": 44,
+        "w": 24,
+        "x": 666,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 44,
+        "w": 24,
+        "x": 291,
+        "y": 249
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_down_4_00": {
+      "frame": {
+        "h": 138,
+        "w": 47,
+        "x": 284,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 138,
+        "w": 47,
+        "x": 244,
+        "y": 228
+      },
+      "trimmed": true,
+      "under": [
+        "a2"
+      ]
+    },
+    "ranger_w0_down_4_01": {
+      "frame": {
+        "h": 133,
+        "w": 71,
+        "x": 838,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 133,
+        "w": 71,
+        "x": 230,
+        "y": 238
+      },
+      "trimmed": true,
+      "under": [
+        "a2"
+      ]
+    },
+    "ranger_w0_down_4_02": {
+      "frame": {
+        "h": 110,
+        "w": 108,
+        "x": 1926,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 108,
+        "x": 207,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_4_03": {
+      "frame": {
+        "h": 72,
+        "w": 85,
+        "x": 402,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 85,
+        "x": 202,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_5_00": {
+      "frame": {
+        "h": 120,
+        "w": 54,
+        "x": 180,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 120,
+        "w": 54,
+        "x": 246,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_5_01": {
+      "frame": {
+        "h": 104,
+        "w": 80,
+        "x": 1140,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 80,
+        "x": 223,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_5_02": {
+      "frame": {
+        "h": 66,
+        "w": 117,
+        "x": 492,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 66,
+        "w": 117,
+        "x": 189,
+        "y": 315
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_5_03": {
+      "frame": {
+        "h": 52,
+        "w": 125,
+        "x": 1734,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 52,
+        "w": 125,
+        "x": 180,
+        "y": 330
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_6_00": {
+      "frame": {
+        "h": 104,
+        "w": 38,
+        "x": 1224,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 38,
+        "x": 284,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_6_01": {
+      "frame": {
+        "h": 80,
+        "w": 44,
+        "x": 324,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 44,
+        "x": 272,
+        "y": 305
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_6_02": {
+      "frame": {
+        "h": 31,
+        "w": 62,
+        "x": 1388,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 31,
+        "w": 62,
+        "x": 245,
+        "y": 356
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_6_03": {
+      "frame": {
+        "h": 17,
+        "w": 64,
+        "x": 1808,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 17,
+        "w": 64,
+        "x": 239,
+        "y": 375
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_7_00": {
+      "frame": {
+        "h": 100,
+        "w": 19,
+        "x": 180,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 19,
+        "x": 335,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_7_01": {
+      "frame": {
+        "h": 76,
+        "w": 25,
+        "x": 372,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 25,
+        "x": 327,
+        "y": 308
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_7_02": {
+      "frame": {
+        "h": 30,
+        "w": 36,
+        "x": 1614,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 30,
+        "w": 36,
+        "x": 314,
+        "y": 366
+      },
+      "trimmed": true
+    },
+    "ranger_w0_down_7_03": {
+      "frame": {
+        "h": 20,
+        "w": 41,
+        "x": 1762,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 20,
+        "w": 41,
+        "x": 308,
+        "y": 386
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_0_00": {
+      "frame": {
+        "h": 107,
+        "w": 43,
+        "x": 392,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 43,
+        "x": 346,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_0_01": {
+      "frame": {
+        "h": 107,
+        "w": 43,
+        "x": 440,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 43,
+        "x": 346,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_0_02": {
+      "frame": {
+        "h": 107,
+        "w": 43,
+        "x": 488,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 43,
+        "x": 346,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_0_03": {
+      "frame": {
+        "h": 106,
+        "w": 43,
+        "x": 536,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 106,
+        "w": 43,
+        "x": 346,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_1_00": {
+      "frame": {
+        "h": 116,
+        "w": 44,
+        "x": 942,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 116,
+        "w": 44,
+        "x": 346,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_1_01": {
+      "frame": {
+        "h": 116,
+        "w": 45,
+        "x": 990,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 116,
+        "w": 45,
+        "x": 345,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_1_02": {
+      "frame": {
+        "h": 116,
+        "w": 44,
+        "x": 1040,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 116,
+        "w": 44,
+        "x": 346,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_1_03": {
+      "frame": {
+        "h": 114,
+        "w": 43,
+        "x": 1300,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 114,
+        "w": 43,
+        "x": 346,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_2_00": {
+      "frame": {
+        "h": 104,
+        "w": 19,
+        "x": 1266,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 19,
+        "x": 337,
+        "y": 212
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_idle_2_01": {
+      "frame": {
+        "h": 106,
+        "w": 18,
+        "x": 584,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 106,
+        "w": 18,
+        "x": 338,
+        "y": 211
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_idle_2_02": {
+      "frame": {
+        "h": 104,
+        "w": 19,
+        "x": 1290,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 19,
+        "x": 337,
+        "y": 212
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_idle_2_03": {
+      "frame": {
+        "h": 103,
+        "w": 18,
+        "x": 1774,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 18,
+        "x": 337,
+        "y": 213
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_idle_3_00": {
+      "frame": {
+        "h": 149,
+        "w": 16,
+        "x": 30,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 149,
+        "w": 16,
+        "x": 290,
+        "y": 212
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_idle_3_01": {
+      "frame": {
+        "h": 149,
+        "w": 15,
+        "x": 50,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 149,
+        "w": 15,
+        "x": 291,
+        "y": 211
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_idle_3_02": {
+      "frame": {
+        "h": 149,
+        "w": 16,
+        "x": 70,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 149,
+        "w": 16,
+        "x": 290,
+        "y": 212
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_idle_3_03": {
+      "frame": {
+        "h": 149,
+        "w": 15,
+        "x": 90,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 149,
+        "w": 15,
+        "x": 290,
+        "y": 212
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_idle_4_00": {
+      "frame": {
+        "h": 139,
+        "w": 47,
+        "x": 130,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 139,
+        "w": 47,
+        "x": 251,
+        "y": 231
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_idle_4_01": {
+      "frame": {
+        "h": 139,
+        "w": 46,
+        "x": 182,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 139,
+        "w": 46,
+        "x": 251,
+        "y": 230
+      },
+      "trimmed": true,
+      "under": [
+        "a2"
+      ]
+    },
+    "ranger_w0_idle_4_02": {
+      "frame": {
+        "h": 139,
+        "w": 47,
+        "x": 232,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 139,
+        "w": 47,
+        "x": 251,
+        "y": 231
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_idle_4_03": {
+      "frame": {
+        "h": 138,
+        "w": 47,
+        "x": 336,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 138,
+        "w": 47,
+        "x": 251,
+        "y": 232
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_idle_5_00": {
+      "frame": {
+        "h": 120,
+        "w": 54,
+        "x": 238,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 120,
+        "w": 54,
+        "x": 250,
+        "y": 259
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_5_01": {
+      "frame": {
+        "h": 120,
+        "w": 54,
+        "x": 296,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 120,
+        "w": 54,
+        "x": 250,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_5_02": {
+      "frame": {
+        "h": 120,
+        "w": 54,
+        "x": 354,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 120,
+        "w": 54,
+        "x": 250,
+        "y": 259
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_5_03": {
+      "frame": {
+        "h": 120,
+        "w": 54,
+        "x": 412,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 120,
+        "w": 54,
+        "x": 251,
+        "y": 259
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_6_00": {
+      "frame": {
+        "h": 104,
+        "w": 38,
+        "x": 1314,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 38,
+        "x": 284,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_6_01": {
+      "frame": {
+        "h": 104,
+        "w": 37,
+        "x": 1356,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 37,
+        "x": 284,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_6_02": {
+      "frame": {
+        "h": 104,
+        "w": 38,
+        "x": 1398,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 38,
+        "x": 284,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_6_03": {
+      "frame": {
+        "h": 104,
+        "w": 37,
+        "x": 1440,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 37,
+        "x": 285,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_7_00": {
+      "frame": {
+        "h": 100,
+        "w": 19,
+        "x": 204,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 19,
+        "x": 331,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_7_01": {
+      "frame": {
+        "h": 100,
+        "w": 19,
+        "x": 228,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 19,
+        "x": 330,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_7_02": {
+      "frame": {
+        "h": 100,
+        "w": 19,
+        "x": 252,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 19,
+        "x": 331,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "ranger_w0_idle_7_03": {
+      "frame": {
+        "h": 100,
+        "w": 19,
+        "x": 276,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 19,
+        "x": 331,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_0_00": {
+      "frame": {
+        "h": 32,
+        "w": 42,
+        "x": 1286,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 32,
+        "w": 42,
+        "x": 346,
+        "y": 303
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_0_01": {
+      "frame": {
+        "h": 36,
+        "w": 45,
+        "x": 1028,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 36,
+        "w": 45,
+        "x": 344,
+        "y": 307
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_0_02": {
+      "frame": {
+        "h": 38,
+        "w": 47,
+        "x": 814,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 38,
+        "w": 47,
+        "x": 343,
+        "y": 305
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_0_03": {
+      "frame": {
+        "h": 36,
+        "w": 46,
+        "x": 1078,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 36,
+        "w": 46,
+        "x": 344,
+        "y": 308
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_0_04": {
+      "frame": {
+        "h": 33,
+        "w": 48,
+        "x": 1234,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 33,
+        "w": 48,
+        "x": 343,
+        "y": 317
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_0_05": {
+      "frame": {
+        "h": 31,
+        "w": 48,
+        "x": 1454,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 31,
+        "w": 48,
+        "x": 343,
+        "y": 318
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_0_06": {
+      "frame": {
+        "h": 30,
+        "w": 47,
+        "x": 1654,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 30,
+        "w": 47,
+        "x": 343,
+        "y": 307
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_0_07": {
+      "frame": {
+        "h": 31,
+        "w": 47,
+        "x": 1506,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 31,
+        "w": 47,
+        "x": 342,
+        "y": 299
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_1_00": {
+      "frame": {
+        "h": 52,
+        "w": 81,
+        "x": 1864,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 52,
+        "w": 81,
+        "x": 340,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_1_01": {
+      "frame": {
+        "h": 56,
+        "w": 84,
+        "x": 1196,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 56,
+        "w": 84,
+        "x": 342,
+        "y": 271
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_1_02": {
+      "frame": {
+        "h": 58,
+        "w": 93,
+        "x": 1098,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 58,
+        "w": 93,
+        "x": 341,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_1_03": {
+      "frame": {
+        "h": 59,
+        "w": 108,
+        "x": 868,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 59,
+        "w": 108,
+        "x": 333,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_1_04": {
+      "frame": {
+        "h": 54,
+        "w": 103,
+        "x": 1516,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 54,
+        "w": 103,
+        "x": 339,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_1_05": {
+      "frame": {
+        "h": 50,
+        "w": 94,
+        "x": 246,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 50,
+        "w": 94,
+        "x": 344,
+        "y": 280
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_1_06": {
+      "frame": {
+        "h": 48,
+        "w": 84,
+        "x": 578,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 48,
+        "w": 84,
+        "x": 345,
+        "y": 271
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_1_07": {
+      "frame": {
+        "h": 49,
+        "w": 82,
+        "x": 466,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 49,
+        "w": 82,
+        "x": 340,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_2_00": {
+      "frame": {
+        "h": 103,
+        "w": 116,
+        "x": 1796,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 116,
+        "x": 281,
+        "y": 233
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_2_01": {
+      "frame": {
+        "h": 105,
+        "w": 113,
+        "x": 820,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 113,
+        "x": 290,
+        "y": 234
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_2_02": {
+      "frame": {
+        "h": 106,
+        "w": 112,
+        "x": 606,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 106,
+        "w": 112,
+        "x": 301,
+        "y": 227
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_2_03": {
+      "frame": {
+        "h": 88,
+        "w": 83,
+        "x": 1866,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 83,
+        "x": 338,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_2_04": {
+      "frame": {
+        "h": 87,
+        "w": 85,
+        "x": 2,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 85,
+        "x": 338,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_2_05": {
+      "frame": {
+        "h": 100,
+        "w": 117,
+        "x": 300,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 117,
+        "x": 300,
+        "y": 236
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_2_06": {
+      "frame": {
+        "h": 98,
+        "w": 118,
+        "x": 878,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 98,
+        "w": 118,
+        "x": 288,
+        "y": 232
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_2_07": {
+      "frame": {
+        "h": 100,
+        "w": 118,
+        "x": 422,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 118,
+        "x": 280,
+        "y": 229
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_3_00": {
+      "frame": {
+        "h": 134,
+        "w": 50,
+        "x": 662,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 134,
+        "w": 50,
+        "x": 279,
+        "y": 217
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_3_01": {
+      "frame": {
+        "h": 136,
+        "w": 50,
+        "x": 498,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 50,
+        "x": 283,
+        "y": 215
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_3_02": {
+      "frame": {
+        "h": 138,
+        "w": 49,
+        "x": 388,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 138,
+        "w": 49,
+        "x": 290,
+        "y": 204
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_3_03": {
+      "frame": {
+        "h": 15,
+        "w": 8,
+        "x": 1876,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 15,
+        "w": 8,
+        "x": 337,
+        "y": 200
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_3_04": {
+      "frame": {
+        "h": 14,
+        "w": 8,
+        "x": 1888,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 14,
+        "w": 8,
+        "x": 338,
+        "y": 206
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_3_05": {
+      "frame": {
+        "h": 132,
+        "w": 52,
+        "x": 914,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 132,
+        "w": 52,
+        "x": 290,
+        "y": 213
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_3_06": {
+      "frame": {
+        "h": 131,
+        "w": 51,
+        "x": 1130,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 131,
+        "w": 51,
+        "x": 283,
+        "y": 212
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_3_07": {
+      "frame": {
+        "h": 132,
+        "w": 51,
+        "x": 970,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 132,
+        "w": 51,
+        "x": 278,
+        "y": 212
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_4_00": {
+      "frame": {
+        "h": 134,
+        "w": 52,
+        "x": 716,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 134,
+        "w": 52,
+        "x": 252,
+        "y": 229
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_4_01": {
+      "frame": {
+        "h": 136,
+        "w": 51,
+        "x": 552,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 51,
+        "x": 251,
+        "y": 227
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_4_02": {
+      "frame": {
+        "h": 137,
+        "w": 51,
+        "x": 442,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 137,
+        "w": 51,
+        "x": 250,
+        "y": 215
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_4_03": {
+      "frame": {
+        "h": 136,
+        "w": 50,
+        "x": 608,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 50,
+        "x": 250,
+        "y": 209
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_4_04": {
+      "frame": {
+        "h": 127,
+        "w": 48,
+        "x": 1454,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 127,
+        "w": 48,
+        "x": 249,
+        "y": 216
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_4_05": {
+      "frame": {
+        "h": 132,
+        "w": 53,
+        "x": 1026,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 132,
+        "w": 53,
+        "x": 249,
+        "y": 223
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_4_06": {
+      "frame": {
+        "h": 130,
+        "w": 54,
+        "x": 1292,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 130,
+        "w": 54,
+        "x": 250,
+        "y": 224
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_4_07": {
+      "frame": {
+        "h": 131,
+        "w": 53,
+        "x": 1186,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 131,
+        "w": 53,
+        "x": 251,
+        "y": 225
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_run_5_00": {
+      "frame": {
+        "h": 101,
+        "w": 116,
+        "x": 60,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 116,
+        "x": 219,
+        "y": 263
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_5_01": {
+      "frame": {
+        "h": 104,
+        "w": 113,
+        "x": 1482,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 113,
+        "x": 214,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_5_02": {
+      "frame": {
+        "h": 105,
+        "w": 112,
+        "x": 938,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 112,
+        "x": 206,
+        "y": 252
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_5_03": {
+      "frame": {
+        "h": 104,
+        "w": 113,
+        "x": 1600,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 113,
+        "x": 200,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_5_04": {
+      "frame": {
+        "h": 96,
+        "w": 109,
+        "x": 1312,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 96,
+        "w": 109,
+        "x": 198,
+        "y": 255
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_5_05": {
+      "frame": {
+        "h": 99,
+        "w": 119,
+        "x": 650,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 119,
+        "x": 202,
+        "y": 261
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_5_06": {
+      "frame": {
+        "h": 97,
+        "w": 120,
+        "x": 1156,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 97,
+        "w": 120,
+        "x": 210,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_5_07": {
+      "frame": {
+        "h": 98,
+        "w": 119,
+        "x": 1000,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 98,
+        "w": 119,
+        "x": 217,
+        "y": 259
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_6_00": {
+      "frame": {
+        "h": 56,
+        "w": 116,
+        "x": 1284,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 56,
+        "w": 116,
+        "x": 243,
+        "y": 298
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_6_01": {
+      "frame": {
+        "h": 59,
+        "w": 113,
+        "x": 980,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 59,
+        "w": 113,
+        "x": 237,
+        "y": 300
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_6_02": {
+      "frame": {
+        "h": 61,
+        "w": 112,
+        "x": 636,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 61,
+        "w": 112,
+        "x": 227,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_6_03": {
+      "frame": {
+        "h": 60,
+        "w": 112,
+        "x": 752,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 60,
+        "w": 112,
+        "x": 219,
+        "y": 292
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_6_04": {
+      "frame": {
+        "h": 54,
+        "w": 105,
+        "x": 1624,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 54,
+        "w": 105,
+        "x": 216,
+        "y": 300
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_6_05": {
+      "frame": {
+        "h": 52,
+        "w": 117,
+        "x": 2,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 52,
+        "w": 117,
+        "x": 223,
+        "y": 304
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_6_06": {
+      "frame": {
+        "h": 50,
+        "w": 118,
+        "x": 344,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 50,
+        "w": 118,
+        "x": 234,
+        "y": 299
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_6_07": {
+      "frame": {
+        "h": 52,
+        "w": 118,
+        "x": 124,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 52,
+        "w": 118,
+        "x": 242,
+        "y": 295
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_7_00": {
+      "frame": {
+        "h": 34,
+        "w": 51,
+        "x": 1128,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 34,
+        "w": 51,
+        "x": 311,
+        "y": 315
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_7_01": {
+      "frame": {
+        "h": 37,
+        "w": 49,
+        "x": 920,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 37,
+        "w": 49,
+        "x": 307,
+        "y": 318
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_7_02": {
+      "frame": {
+        "h": 38,
+        "w": 49,
+        "x": 866,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 38,
+        "w": 49,
+        "x": 301,
+        "y": 316
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_7_03": {
+      "frame": {
+        "h": 37,
+        "w": 49,
+        "x": 974,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 37,
+        "w": 49,
+        "x": 295,
+        "y": 317
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_7_04": {
+      "frame": {
+        "h": 34,
+        "w": 46,
+        "x": 1184,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 34,
+        "w": 46,
+        "x": 294,
+        "y": 326
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_7_05": {
+      "frame": {
+        "h": 32,
+        "w": 52,
+        "x": 1332,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 32,
+        "w": 52,
+        "x": 298,
+        "y": 328
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_7_06": {
+      "frame": {
+        "h": 30,
+        "w": 51,
+        "x": 1706,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 30,
+        "w": 51,
+        "x": 306,
+        "y": 319
+      },
+      "trimmed": true
+    },
+    "ranger_w0_run_7_07": {
+      "frame": {
+        "h": 31,
+        "w": 51,
+        "x": 1558,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 31,
+        "w": 51,
+        "x": 311,
+        "y": 312
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_0_00": {
+      "frame": {
+        "h": 124,
+        "w": 44,
+        "x": 1752,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 124,
+        "w": 44,
+        "x": 323,
+        "y": 243
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_0_01": {
+      "frame": {
+        "h": 125,
+        "w": 44,
+        "x": 1704,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 125,
+        "w": 44,
+        "x": 315,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_0_02": {
+      "frame": {
+        "h": 123,
+        "w": 47,
+        "x": 2,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 123,
+        "w": 47,
+        "x": 314,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_0_03": {
+      "frame": {
+        "h": 119,
+        "w": 62,
+        "x": 532,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 119,
+        "w": 62,
+        "x": 306,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_0_04": {
+      "frame": {
+        "h": 116,
+        "w": 69,
+        "x": 1088,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 116,
+        "w": 69,
+        "x": 305,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_0_05": {
+      "frame": {
+        "h": 117,
+        "w": 66,
+        "x": 820,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 117,
+        "w": 66,
+        "x": 319,
+        "y": 255
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_0_06": {
+      "frame": {
+        "h": 120,
+        "w": 58,
+        "x": 470,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 120,
+        "w": 58,
+        "x": 340,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_0_07": {
+      "frame": {
+        "h": 124,
+        "w": 48,
+        "x": 1800,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 124,
+        "w": 48,
+        "x": 348,
+        "y": 259
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_1_00": {
+      "frame": {
+        "h": 112,
+        "w": 84,
+        "x": 1566,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 84,
+        "x": 351,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_1_01": {
+      "frame": {
+        "h": 114,
+        "w": 77,
+        "x": 1348,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 114,
+        "w": 77,
+        "x": 327,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_1_02": {
+      "frame": {
+        "h": 110,
+        "w": 31,
+        "x": 2,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 31,
+        "x": 373,
+        "y": 231
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_1_03": {
+      "frame": {
+        "h": 100,
+        "w": 41,
+        "x": 544,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 41,
+        "x": 368,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_1_04": {
+      "frame": {
+        "h": 95,
+        "w": 45,
+        "x": 1522,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 95,
+        "w": 45,
+        "x": 367,
+        "y": 243
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_1_05": {
+      "frame": {
+        "h": 96,
+        "w": 43,
+        "x": 1426,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 96,
+        "w": 43,
+        "x": 373,
+        "y": 243
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_1_06": {
+      "frame": {
+        "h": 103,
+        "w": 38,
+        "x": 1916,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 38,
+        "x": 376,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_1_07": {
+      "frame": {
+        "h": 110,
+        "w": 30,
+        "x": 38,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 30,
+        "x": 367,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_2_00": {
+      "frame": {
+        "h": 110,
+        "w": 83,
+        "x": 72,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 83,
+        "x": 361,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_2_01": {
+      "frame": {
+        "h": 112,
+        "w": 85,
+        "x": 1654,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 85,
+        "x": 335,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_2_02": {
+      "frame": {
+        "h": 105,
+        "w": 28,
+        "x": 1054,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 28,
+        "x": 392,
+        "y": 203
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_2_03": {
+      "frame": {
+        "h": 94,
+        "w": 29,
+        "x": 1622,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 94,
+        "w": 29,
+        "x": 393,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_2_04": {
+      "frame": {
+        "h": 88,
+        "w": 28,
+        "x": 1954,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 28,
+        "x": 393,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_2_05": {
+      "frame": {
+        "h": 91,
+        "w": 28,
+        "x": 1802,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 91,
+        "w": 28,
+        "x": 387,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_2_06": {
+      "frame": {
+        "h": 98,
+        "w": 28,
+        "x": 1124,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 98,
+        "w": 28,
+        "x": 371,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_2_07": {
+      "frame": {
+        "h": 106,
+        "w": 28,
+        "x": 722,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 106,
+        "w": 28,
+        "x": 350,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_3_00": {
+      "frame": {
+        "h": 117,
+        "w": 47,
+        "x": 890,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 117,
+        "w": 47,
+        "x": 334,
+        "y": 176
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_3_01": {
+      "frame": {
+        "h": 119,
+        "w": 48,
+        "x": 598,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 119,
+        "w": 48,
+        "x": 333,
+        "y": 172
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_3_02": {
+      "frame": {
+        "h": 115,
+        "w": 41,
+        "x": 1162,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 115,
+        "w": 41,
+        "x": 343,
+        "y": 173
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_3_03": {
+      "frame": {
+        "h": 105,
+        "w": 50,
+        "x": 1086,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 50,
+        "x": 339,
+        "y": 179
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_3_04": {
+      "frame": {
+        "h": 99,
+        "w": 53,
+        "x": 774,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 53,
+        "x": 337,
+        "y": 185
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_3_05": {
+      "frame": {
+        "h": 82,
+        "w": 40,
+        "x": 280,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 82,
+        "w": 40,
+        "x": 335,
+        "y": 189
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_3_06": {
+      "frame": {
+        "h": 66,
+        "w": 18,
+        "x": 614,
+        "y": 504
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 66,
+        "w": 18,
+        "x": 331,
+        "y": 198
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_3_07": {
+      "frame": {
+        "h": 114,
+        "w": 40,
+        "x": 1430,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 114,
+        "w": 40,
+        "x": 288,
+        "y": 215
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_4_00": {
+      "frame": {
+        "h": 131,
+        "w": 43,
+        "x": 1244,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 131,
+        "w": 43,
+        "x": 273,
+        "y": 168
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_4_01": {
+      "frame": {
+        "h": 132,
+        "w": 42,
+        "x": 1084,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 132,
+        "w": 42,
+        "x": 281,
+        "y": 161
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_4_02": {
+      "frame": {
+        "h": 130,
+        "w": 47,
+        "x": 1350,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 130,
+        "w": 47,
+        "x": 279,
+        "y": 160
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_4_03": {
+      "frame": {
+        "h": 126,
+        "w": 61,
+        "x": 1568,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 126,
+        "w": 61,
+        "x": 272,
+        "y": 163
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_4_04": {
+      "frame": {
+        "h": 123,
+        "w": 69,
+        "x": 54,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 123,
+        "w": 69,
+        "x": 266,
+        "y": 168
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_4_05": {
+      "frame": {
+        "h": 124,
+        "w": 67,
+        "x": 1852,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 124,
+        "w": 67,
+        "x": 254,
+        "y": 178
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_4_06": {
+      "frame": {
+        "h": 127,
+        "w": 58,
+        "x": 1506,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 127,
+        "w": 58,
+        "x": 242,
+        "y": 198
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_4_07": {
+      "frame": {
+        "h": 130,
+        "w": 47,
+        "x": 1402,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 130,
+        "w": 47,
+        "x": 244,
+        "y": 220
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_5_00": {
+      "frame": {
+        "h": 118,
+        "w": 85,
+        "x": 650,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 118,
+        "w": 85,
+        "x": 204,
+        "y": 191
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_5_01": {
+      "frame": {
+        "h": 118,
+        "w": 76,
+        "x": 740,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 118,
+        "w": 76,
+        "x": 235,
+        "y": 183
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_5_02": {
+      "frame": {
+        "h": 115,
+        "w": 41,
+        "x": 1208,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 115,
+        "w": 41,
+        "x": 237,
+        "y": 182
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_5_03": {
+      "frame": {
+        "h": 104,
+        "w": 51,
+        "x": 1718,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 51,
+        "x": 230,
+        "y": 189
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_5_04": {
+      "frame": {
+        "h": 100,
+        "w": 55,
+        "x": 590,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 55,
+        "x": 227,
+        "y": 196
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_5_05": {
+      "frame": {
+        "h": 102,
+        "w": 54,
+        "x": 2,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 102,
+        "w": 54,
+        "x": 222,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_5_06": {
+      "frame": {
+        "h": 108,
+        "w": 47,
+        "x": 340,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 108,
+        "w": 47,
+        "x": 225,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_5_07": {
+      "frame": {
+        "h": 115,
+        "w": 41,
+        "x": 1254,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 115,
+        "w": 41,
+        "x": 240,
+        "y": 252
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_6_00": {
+      "frame": {
+        "h": 109,
+        "w": 82,
+        "x": 194,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 109,
+        "w": 82,
+        "x": 198,
+        "y": 224
+      },
+      "trimmed": true,
+      "under": [
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_6_01": {
+      "frame": {
+        "h": 112,
+        "w": 87,
+        "x": 1744,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 87,
+        "x": 220,
+        "y": 215
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_6_02": {
+      "frame": {
+        "h": 106,
+        "w": 29,
+        "x": 754,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 106,
+        "w": 29,
+        "x": 219,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_6_03": {
+      "frame": {
+        "h": 94,
+        "w": 27,
+        "x": 1656,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 94,
+        "w": 27,
+        "x": 219,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_6_04": {
+      "frame": {
+        "h": 88,
+        "w": 28,
+        "x": 1986,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 28,
+        "x": 219,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_6_05": {
+      "frame": {
+        "h": 90,
+        "w": 28,
+        "x": 1834,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 90,
+        "w": 28,
+        "x": 225,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_6_06": {
+      "frame": {
+        "h": 97,
+        "w": 28,
+        "x": 1280,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 97,
+        "w": 28,
+        "x": 242,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_6_07": {
+      "frame": {
+        "h": 106,
+        "w": 28,
+        "x": 788,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 106,
+        "w": 28,
+        "x": 264,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_7_00": {
+      "frame": {
+        "h": 112,
+        "w": 35,
+        "x": 1836,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 35,
+        "x": 262,
+        "y": 245
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_7_01": {
+      "frame": {
+        "h": 114,
+        "w": 52,
+        "x": 1474,
+        "y": 156
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 114,
+        "w": 52,
+        "x": 259,
+        "y": 240
+      },
+      "trimmed": true,
+      "under": [
+        "a1",
+        "a2"
+      ]
+    },
+    "ranger_w0_swing_7_02": {
+      "frame": {
+        "h": 109,
+        "w": 31,
+        "x": 280,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 109,
+        "w": 31,
+        "x": 256,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_7_03": {
+      "frame": {
+        "h": 99,
+        "w": 41,
+        "x": 832,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 41,
+        "x": 251,
+        "y": 248
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_7_04": {
+      "frame": {
+        "h": 95,
+        "w": 45,
+        "x": 1572,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 95,
+        "w": 45,
+        "x": 251,
+        "y": 254
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_7_05": {
+      "frame": {
+        "h": 96,
+        "w": 44,
+        "x": 1474,
+        "y": 398
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 96,
+        "w": 44,
+        "x": 266,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_7_06": {
+      "frame": {
+        "h": 103,
+        "w": 38,
+        "x": 1958,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 38,
+        "x": 293,
+        "y": 275
+      },
+      "trimmed": true
+    },
+    "ranger_w0_swing_7_07": {
+      "frame": {
+        "h": 110,
+        "w": 30,
+        "x": 160,
+        "y": 284
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 30,
+        "x": 315,
+        "y": 279
+      },
+      "trimmed": true
+    }
+  }
+}

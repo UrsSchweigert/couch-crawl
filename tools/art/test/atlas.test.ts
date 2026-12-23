@@ -4,7 +4,7 @@
  * inside its sheet, clear of its neighbours, and what is loaded at once stays small enough for an
  * office laptop (docs/specs/limits.md, "Atlas pages").
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CLIPS, type Figure, fiend } from "../../../apps/game/src/anim";
 import { BOSS_LOOKS } from "../../../apps/game/src/bossArt";
@@ -13,6 +13,7 @@ import {
   FLOOR_PAGES,
   GEAR_PAGES,
   HOLIDAY_PAGE,
+  PLAIN_PAGES,
   QUEST_PAGE,
   floorPages,
   keptPages,
@@ -37,12 +38,14 @@ const read = (page: string): Record<string, Frame> =>
 const MOST_MIB = 600;
 const HEROES = ["warrior", "cleric", "ranger"];
 /** Always loaded: `atlas` holds the room, `living` its plants and critters. Heroes nobody plays are freed below floor 0. */
-const CORE = ["atlas", "living", ...HEROES];
+const CORE = ["atlas", "living", ...HEROES, ...PLAIN_PAGES];
 const LEVELS = Array.from({ length: 11 }, (_, level) => level);
 /** One at a time, and only in its season. */
 const HOLIDAY_PAGES = HOLIDAYS.map((holiday) => `${HOLIDAY_PAGE}${holiday}`);
-/** Weapons and armour, once they are packed: a hero has all of them or none. */
-const GEAR = GEAR_PAGES.filter((page) => existsSync(asset(`${page}.json`)));
+/** Better weapons and armour, loaded once somebody wears them. */
+const GEAR = GEAR_PAGES.filter((page) => !PLAIN_PAGES.includes(page));
+/** All of them at once, which takes a party that wears every look of every class. */
+const MOST_GEAR_MIB = 160;
 const PAGES = [...CORE, ...GEAR, ...FLOOR_PAGES, ...HOLIDAY_PAGES, QUEST_PAGE];
 const frames: Record<string, Frame> = Object.assign({}, ...PAGES.map(read));
 
@@ -152,15 +155,17 @@ describe("the atlas", () => {
     expect(missing).toEqual([]);
   });
 
-  it("holds every frame of a hero's weapons and armour, all or none", () => {
+  it("adds little for better weapons and armour, even if all are worn at once", () => {
+    expect(sum(GEAR.map(memory))).toBeLessThan(MOST_GEAR_MIB * 2 ** 20);
+    expect(sum(GEAR.map(download))).toBeLessThan(8 * 2 ** 20);
+  });
+
+  it("holds every frame of a hero's weapons and armour", () => {
     for (const { id, kind, layers = [] } of figures) {
       const pages = layers.map((layer) => `${id}_${layer}`);
       if (kind === "character") {
         expect(pages, id).toEqual(GEAR_PAGES.filter((page) => page.startsWith(id)));
       }
-      const packed = pages.filter((page) => GEAR.includes(page));
-      if (!packed.length) continue;
-      expect(packed, id).toEqual(pages);
       const poses = Object.keys(read(id)).filter((name) => !name.endsWith("_c"));
       for (const page of pages) {
         const names = poses.map((name) => name.replace(id, page));
