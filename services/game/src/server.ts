@@ -87,23 +87,28 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const bookedUntil = new Map<string, number>();
 
   const now = options.now ?? (() => performance.now());
-  /** When each session was made, as `now` has it. */
-  const madeAt = new Map<string, number>();
+  /** Who has been in each session, and when somebody new last came (or it was made), by `now`. */
+  const visitors = new Map<string, { tokens: Set<string>; latest: number }>();
   /** When a player was last connected, a team session was created, or the server started. */
   let lastBusy = now();
   /**
    * Players who keep the server awake. Everybody counts for a limited time only: a started session
    * and a booked one have an end, at which their players go; a lobby counts for `LOBBY_AWAKE_MS`.
    */
-  const playerCount = (): number =>
-    [...sessions]
-      .filter(
-        ([code, session]) =>
-          session.phase !== "lobby" ||
-          bookedUntil.has(code) ||
-          now() - madeAt.get(code)! < LOBBY_AWAKE_MS,
-      )
-      .reduce((sum, [, session]) => sum + session.players.size, 0);
+  const countPlayers = (): number => {
+    let count = 0;
+    for (const [code, { players, phase }] of sessions) {
+      const seen = visitors.get(code)!;
+      for (const { member } of players.values()) {
+        // Not who comes back: a forgotten tab does that by itself.
+        if (!seen.tokens.has(member.token)) seen.latest = now();
+        seen.tokens.add(member.token);
+      }
+      const waiting = phase === "lobby" && !bookedUntil.has(code);
+      if (!waiting || now() - seen.latest < LOBBY_AWAKE_MS) count += players.size;
+    }
+    return count;
+  };
   const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
   const isCreateKey = (given: unknown): boolean =>
     options.createKey !== undefined &&
@@ -190,7 +195,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       session.voice = new VoiceRoom(options.media, `cc-${code}-${makeToken().slice(0, 12)}`);
     }
     sessions.set(code, session);
-    madeAt.set(code, now());
+    visitors.set(code, { tokens: new Set(), latest: now() });
     emptySince.set(code, performance.now());
     return { code, adminKey };
   };
@@ -233,7 +238,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         })
         .end();
     } else if (request.method === "GET" && request.url === "/health") {
-      const players = playerCount();
+      const players = countPlayers();
       const idle = players > 0 ? 0 : Math.max(0, now() - lastBusy);
       json(200, { idleSeconds: Math.floor(idle / 1000), players });
     } else if (request.method === "GET" && request.url === "/voice") {
@@ -309,7 +314,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     sockets.delete(code);
     void sessions.get(code)?.voice?.close();
     sessions.delete(code);
-    madeAt.delete(code);
+    visitors.delete(code);
     invited.delete(code);
     emptySince.delete(code);
     bookedUntil.delete(code);
@@ -335,7 +340,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     const time = performance.now();
     owed = Math.min(owed + time - last, tickMs * MAX_CATCH_UP_TICKS);
     last = time;
-    if (playerCount() > 0) lastBusy = now();
+    if (countPlayers() > 0) lastBusy = now();
     for (; owed >= tickMs; owed -= tickMs) {
       for (const [code, session] of sessions) {
         session.checkTime();

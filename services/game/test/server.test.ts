@@ -218,9 +218,15 @@ describe("health", () => {
     });
     const { code, adminKey } = (await keyed.json()) as { code: string; adminKey: string };
     await join(port, code);
+    expect(await players()).toBe(1);
     clock = LOBBY_AWAKE_MS - 1;
     expect(await players()).toBe(1);
     clock = LOBBY_AWAKE_MS;
+    expect(await players()).toBe(0);
+    // The team comes late: it counts from then on.
+    await join(port, code);
+    expect(await players()).toBe(2);
+    clock += LOBBY_AWAKE_MS;
     expect(await players()).toBe(0);
     const admin = new WebSocket(`ws://127.0.0.1:${port}/s/${code}?role=admin`);
     admin.on("open", () => {
@@ -228,7 +234,7 @@ describe("health", () => {
       admin.send(encodeMessage({ type: "admin", command: "start" }));
     });
     await until(() => server!.sessions.get(code)!.phase === "running");
-    expect(await players()).toBe(1);
+    expect(await players()).toBe(2);
   });
 });
 
