@@ -6,7 +6,7 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 
 ## As built so far (2026-12-23)
 
-- All four kinds; the hollow corner is the chamber's north-west one. The guide wisp is built (from 5 minutes, drawn on each client). Chime and motes, and bots that seek are not built yet.
+- All four kinds; the hollow corner is the chamber's north-west one. The guide wisp is built (from 5 minutes, drawn on each client). Chime and motes are not built yet. Bots that seek are built (`--secrets seek`, criterion 10 is a test).
 - The tougher bosses are built (the table below). The boss's name carries the factor, and the line under the goal reads "Secrets found: 1 of 9 · Old Clapper x3 · King x9". The panel before the boss shows to a hero in the arena while it sleeps. The gold banner and the count on the end screen are not built.
 - Playtests count all as found unless told otherwise (`runs.ts --secrets all|some|none`), so the balance numbers are those of a party that finds everything. Runs with none are not measured yet.
 - The map's "?" shows after 5 minutes on the floor, not on seeing the chamber or after 4 minutes (owner, issue #62, later than this spec). The wisp, once built, comes at the same time, not after 45 s.
@@ -97,7 +97,8 @@ The secrets are hidden, but players must be led to them: most are not gamers, an
 ## Bots
 
 - Balance runs set `found` directly: `runs.ts --secrets none|some|all` (0, one per place on floors 1, 4 and 7, all nine). Add `two` (floors 1, 2, 4, 5, 7, 8).
-- `--secrets seek`: `secretErrand(world, hero)` in `tools/playtest/bots.ts`, beside `errand`: the lean spot then the chest; the next stone (first hero only); one lamp each for up to three heroes (one hero takes them in turn); the nearest chalk barrel. `FloorPlan` goes there once the floor's packs are done. They know where it is, so their times are a lower bound.
+- With `all`, `some` and `none` the count stays as set, also when a bot solves a secret by accident.
+- `--secrets seek`: the bots start with none. `secretPosts` in `tools/playtest/secretBots.ts` says who stands where: the first hero leans on the wall and goes to the chest, or treads the stones in order; one lamp each for up to three heroes (fewer take turns); everybody goes for the nearest chalk barrel. `FloorPlan` goes there once the floor's packs are done and nothing is chasing them, before the boss, and gives up after 2 minutes. They know where it is, so their times are a lower bound.
 - `bossWorld(level, players, seed, puzzle, found)` for tests. The floor time limit of the playtests goes from 40 to 60 minutes.
 - Dev server: `&secrets=0` to `9` sets how many count as found (lowest floors first).
 

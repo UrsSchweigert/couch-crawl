@@ -4,7 +4,7 @@
  *
  *   npx tsx tools/playtest/runs.ts [--runs 20] [--sizes 6] [--party wcr] [--profiles casual]
  *       [--route full|rush] [--difficulty relaxed|normal] [--jobs 6] [--safe] [--shop] [--loot 40]
- *       [--quests fifty,doors] [--seek] [--secrets all|some|none]
+ *       [--quests fifty,doors] [--seek] [--secrets all|some|none|seek] [--shrines on|off]
  *
  * `--safe`: the last one standing takes no damage, so that every run gets to the end.
  * `--shop`: the bots buy at the camp merchant's. `--loot`: percent of the barrels they go for.
@@ -12,7 +12,11 @@
  * `--quests`: which quests are on; `--seek`: the bots do them, and go back up for a door.
  *
  * `--secrets`: how many floor secrets count as found, and so how tough the bosses are: all (as
- * without secrets), some (one a place) or none. The bots do not look for them.
+ * without secrets), some (one a place) or none. That stays as it is. With seek they start with none
+ * and the bots solve each floor's once its packs are done, before the boss and the stairs.
+ *
+ * `--shrines on`: they take the shrines they come within 200 of. Off unless said, as in the numbers
+ * before 2026-12-23.
  *
  * The bots and what they can and cannot do: bots.ts and docs/playtests/m1-balance.md.
  */
@@ -35,6 +39,8 @@ interface Job {
   quests: number;
   seek: boolean;
   secrets: number | undefined;
+  hunt: boolean;
+  shrines: boolean;
 }
 
 const simulate = (job: Job): Run[] =>
@@ -51,15 +57,19 @@ const simulate = (job: Job): Run[] =>
     quests: job.quests,
     seek: job.seek,
     secrets: job.secrets,
+    hunt: job.hunt,
+    shrines: job.shrines,
   });
 
-function report(title: string, runs: Run[][]): void {
+function report(title: string, size: number, runs: Run[][]): void {
   const won = runs.filter((r) => r.length === 10 && r[9]!.outcome === "cleared").length;
   const lost = runs.filter((r) => r.at(-1)!.outcome === "wiped").length;
-  const minutes = median(runs.map((r) => sum(r.map((f) => f.seconds)) / 60));
+  const length = (r: Run[]): number => sum(r.map((f) => f.seconds)) / 60;
+  const minutes = median(runs.map(length));
+  const whole = runs.filter((r) => r.length === 10 && r[9]!.outcome === "cleared").map(length);
   console.log(
     `\n${title}: won ${won}/${runs.length}, wiped ${lost}, stuck ${runs.length - won - lost}, ` +
-      `median ${Math.round(minutes)} min`,
+      `median ${Math.round(minutes)} min, of those won ${Math.round(median(whole))} min`,
   );
   console.table(
     Array.from({ length: 10 }, (_, i) => {
@@ -104,11 +114,42 @@ function report(title: string, runs: Run[][]): void {
         `both finished ${ends.filter(([n, d]) => n === PRISONERS && d === 3).length}/${ends.length}`,
     );
   }
+  const bosses = [3, 6, 9, 10].map((level) => {
+    const fights = runs.flatMap((r) => r.filter((f) => f.level === level && f.boss.seconds > 0));
+    const beaten = fights.filter((f) => f.outcome === "cleared");
+    const minutes = median(beaten.map((f) => f.boss.seconds / 60)).toFixed(1);
+    const tough = sum(fights.map((f) => f.boss.tough)) / Math.max(fights.length, 1);
+    return `floor ${level} ${minutes} (x${tough.toFixed(1)}, ${beaten.length}/${fights.length} beaten)`;
+  });
+  console.log(`boss fights, median min of those beaten: ${bosses.join("; ")}`);
+  const floors = runs.flat();
+  const sought = floors.filter((f) => f.secret.seconds > 0);
+  if (sought.length > 0) {
+    const kinds = ["wall", "stones", "lamps", "barrels"].map((kind) => {
+      const own = sought.filter((f) => f.secret.kind === kind);
+      const found = own.filter((f) => f.secret.found);
+      return `${kind} ${found.length}/${own.length} in ${Math.round(median(found.map((f) => f.secret.seconds)))} s`;
+    });
+    const each = runs.map((r) => r.filter((f) => f.secret.found).length);
+    const floorsWith = floors.filter((f) => f.secret.kind).length;
+    const all = floors.filter((f) => f.secret.found).length;
+    console.log(
+      `secrets found on ${all}/${floorsWith} floors reached; looked for: ${kinds.join(", ")}; by run: ${each.join(" ")}`,
+    );
+  }
+  const taken = sum(floors.map((f) => f.shrines.taken));
+  if (taken > 0) {
+    const stood = sum(floors.map((f) => f.shrines.stood));
+    const time = sum(floors.map((f) => f.shrines.seconds)) / sum(floors.map((f) => f.seconds));
+    console.log(
+      `shrines taken ${taken}/${stood}; share of hero time under one ${Math.round((100 * time) / size)}%`,
+    );
+  }
   console.log(`gold a run: ${found} found, ${gear} for gear, ${spent} spent`);
 }
 
 /** One a place: those of floors 1, 4 and 7. */
-const SECRETS: Record<string, number> = { all: 511, some: 0b1001001, none: 0 };
+const SECRETS: Record<string, number> = { all: 511, some: 0b1001001, none: 0, seek: 0 };
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
@@ -118,8 +159,11 @@ async function main(): Promise<void> {
   };
   const ids = arg("quests", "").split(",");
   const quests = QUESTS.reduce((mask, { id }, i) => (ids.includes(id) ? mask | (1 << i) : mask), 0);
-  const secrets = SECRETS[arg("secrets", "all")];
-  if (secrets === undefined) throw new Error("--secrets takes all, some or none");
+  const found = arg("secrets", "all");
+  const secrets = SECRETS[found];
+  if (secrets === undefined) throw new Error("--secrets takes all, some, none or seek");
+  const shrines = arg("shrines", "off");
+  if (shrines !== "on" && shrines !== "off") throw new Error("--shrines takes on or off");
   const groups: Job[][] = [];
   for (const profile of arg("profiles", "casual").split(",")) {
     if (!PROFILES[profile]) throw new Error(`unknown profile ${profile}`);
@@ -140,6 +184,8 @@ async function main(): Promise<void> {
             quests,
             seek: args.includes("--seek"),
             secrets,
+            hunt: found === "seek",
+            shrines: shrines === "on",
           })),
         );
       }
@@ -172,7 +218,8 @@ async function main(): Promise<void> {
   for (const group of groups) {
     const { profile, party, size, route, difficulty } = group[0]!;
     report(
-      `${size} heroes (${party}), ${profile}, ${route}, ${difficulty}`,
+      `${size} heroes (${party}), ${profile}, ${route}, ${difficulty}, secrets ${found}, shrines ${shrines}, seeds 1-${group.length}`,
+      size,
       group.map((job) => results.get(job)!),
     );
   }

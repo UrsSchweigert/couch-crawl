@@ -91,7 +91,14 @@ export class BotParty {
       const players = world.heroes.filter(Boolean).length;
       const { profile } = this.options;
       const seek = world.quests !== 0;
-      this.plan = new FloorPlan(world, this.bots, { players, profile, route: "full", seek });
+      this.plan = new FloorPlan(world, this.bots, {
+        players,
+        profile,
+        route: "full",
+        seek,
+        hunt: true,
+        shrines: true,
+      });
       this.since = world.tick;
     }
     if (this.options.safe) guard(world);

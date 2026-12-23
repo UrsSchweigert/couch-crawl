@@ -26,6 +26,7 @@ import {
   SWARM_PACK,
   TICK_RATE,
   addHero,
+  foundCount,
   catchUp,
   freed,
   createWorld,
@@ -37,6 +38,7 @@ import {
   type DifficultyValue,
   type Hero,
   type Room,
+  type SecretKind,
   type World,
 } from "@couch-crawl/sim";
 import {
@@ -49,6 +51,7 @@ import {
   type Bot,
   type PlanOptions,
 } from "./bots";
+import { bossAwake } from "./secretBots";
 
 /** What-ifs: numbers changed in memory, to check a recommendation before it is made. */
 const VARIANTS: Record<string, () => void> = {
@@ -117,6 +120,12 @@ export interface Run {
   level: number;
   /** Prisoners freed and sealed doors opened by the end of the last visit. */
   quests: [prisoners: number, doors: number];
+  /** The floor's secret: whether it was found here, and the seconds the bots gave to it. */
+  secret: { kind: SecretKind | undefined; found: boolean; seconds: number };
+  /** Seconds with the boss awake, and how many times as tough it was at first; 0: never woken. */
+  boss: { seconds: number; tough: number };
+  /** Shrines there were and that were taken, and the share of hero time under one, in seconds. */
+  shrines: { stood: number; taken: number; seconds: number };
 }
 
 /** Gold is counted where it comes in; what is swept up on the stairs belongs to the floor left. */
@@ -185,9 +194,14 @@ export interface Options extends PlanOptions {
   shop?: boolean;
   /** One bit for each quest (whole runs only); the bots do them with `seek`. */
   quests?: number;
-  /** Which floor secrets count as found; the bots do not look for them. All, unless said. */
+  /**
+   * Which floor secrets count as found, all unless said. It stays at that, also when a bot solves
+   * one by accident; with `hunt` it is where they start from, and what they solve counts.
+   */
   secrets?: number;
 }
+
+type RunOptions = Omit<Options, "level">;
 
 const newRun = (room: Room, players: number): Run => ({
   outcome: "timeout",
@@ -209,14 +223,23 @@ const newRun = (room: Room, players: number): Run => ({
   bought: [],
   level: room.level ?? 1,
   quests: [0, 0],
+  secret: { kind: room.secret?.kind, found: false, seconds: 0 },
+  boss: { seconds: 0, tough: 0 },
+  shrines: { stood: 0, taken: 0, seconds: 0 },
 });
+
+/** What counts as found of the floor secrets, for good unless the bots look for them. */
+function setFound(world: World, { hunt, secrets = hunt ? 0 : ALL_SECRETS }: Options | RunOptions) {
+  world.found = secrets;
+  if (!hunt) Object.defineProperty(world, "found", { get: () => secrets, set: () => {} });
+}
 
 export function play(options: Options): Run {
   const { players, party = MIXED, floor, difficulty, level = 1 } = options;
   const room = generateFloor(floor, level);
   const world = createWorld(floor * 1000 + players, room, difficulty);
   world.spawnPacks = true;
-  world.found = options.secrets ?? ALL_SECRETS;
+  setFound(world, options);
   const run = newRun(room, players);
   watchGold(world, () => run);
   const bots: Bot[] = [];
@@ -230,12 +253,12 @@ export function play(options: Options): Run {
 }
 
 /** All floors one after another with one party: what they win and pick goes down with them. */
-export function playRun(options: Omit<Options, "level">): Run[] {
+export function playRun(options: RunOptions): Run[] {
   const { players, party = MIXED, floor, difficulty } = options;
   const world = createWorld(floor * 1000 + players, generateFloor(floor * 100, 1), difficulty);
   world.spawnPacks = true;
   world.quests = options.quests ?? 0;
-  world.found = options.secrets ?? ALL_SECRETS;
+  setFound(world, options);
   const floors: Run[] = [];
   let run: Run | undefined;
   let last: Run | undefined;
@@ -265,10 +288,11 @@ export function playRun(options: Omit<Options, "level">): Run[] {
 }
 
 function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
-  const { players, limit = 2400 } = options;
+  const { players, limit = 3600 } = options;
   const plan = new FloorPlan(world, bots, options);
   let fight = 0;
   const { seconds } = run;
+  const had = foundCount(world.found);
 
   const before = new Array<number>(players).fill(0);
   for (let tick = 0; tick < limit * TICK_RATE; tick++) {
@@ -281,6 +305,11 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
     }
     const up = world.heroes.filter((h) => h && h.health > 0).length;
     run.fewestUp = Math.min(run.fewestUp, up);
+    if (bossAwake(world)) {
+      run.boss.seconds += 1 / TICK_RATE;
+      run.boss.tough ||= world.boss?.tough ?? 0;
+    }
+    run.shrines.seconds += world.heroes.filter((h) => h && h.shrineTicks > 0).length / TICK_RATE;
     if (world.enemies.some(alive)) {
       run.fighting += 1 / TICK_RATE;
       fight += 1 / TICK_RATE;
@@ -303,6 +332,11 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
     }
   }
   if (fight > 0) run.fights.push(fight);
+  run.secret.found ||= foundCount(world.found) > had;
+  run.secret.seconds += plan.secretTicks / TICK_RATE;
+  // On the stairs the world may be on the next floor already; the run knows which one this was.
+  run.shrines.stood = world.shrineStood[run.level] ?? 0;
+  run.shrines.taken = foundCount(world.shrineUsed[run.level] ?? 0);
   run.quests = [freed(world.questDone[0]), world.questDone[1].toString(2).split("1").length - 1];
   run.broken = (100 * world.broken.filter(Boolean).length) / (world.broken.length || 1);
   const count = world.packsSpawned.filter(Boolean).length;

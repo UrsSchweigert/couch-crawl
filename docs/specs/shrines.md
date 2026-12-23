@@ -97,4 +97,5 @@ The issue draft said the Warrior's sweep goes all round; Big Sweep already does,
 
 - The five default shrines, their effects, counts, placement, activation and floor carry, the chip as a line under the goal, the near line, click to use, map dots, the Lantern's wider light and sight.
 - Auras and stones are drawn with plain shapes (8 points at most for each hero), not with the particle system, and do not thin in the last 15 seconds; the chip does not blink.
-- Not built: Hourglass and Kinship; another player's all-round swing is drawn as an ordinary one; bots do not take shrines and there is no balance report with them (step 6, criteria 8 and 9).
+- Not built: Hourglass and Kinship; another player's all-round swing is drawn as an ordinary one (criterion 8).
+- Bots take shrines with `runs.ts --shrines on` (`shrineClaims` in `tools/playtest/secretBots.ts`): the nearest hero without a boon, within 200 and in sight of it, once the packs and fiends within 200 of the shrine are beaten. They do not go looking for shrines. Off by default, so that earlier numbers stay comparable.

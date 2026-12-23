@@ -16,6 +16,7 @@ import {
   Puzzle,
   Rng,
   SHOT_RADIUS,
+  SHRINE_RADIUS,
   STAIR_RADIUS,
   TICK_RATE,
   Ware,
@@ -25,6 +26,7 @@ import {
   maxHealth,
   plateAt,
   propose,
+  secretFound,
   shopState,
   solvers,
   vote,
@@ -38,6 +40,7 @@ import {
   type World,
 } from "@couch-crawl/sim";
 import { CHORE_TICKS, backForDoor, chores, type Chore } from "./questBots";
+import { SECRET_TICKS, chalkLeft, secretPlace, secretPosts, shrineClaims } from "./secretBots";
 
 export interface Profile {
   /** Chance that a warning on the floor is seen at all. */
@@ -308,7 +311,7 @@ function decide(
   errand?: Point,
   /** A barrel to break or gold to pick up on the way, when there is nothing to fight. */
   loot?: Loot,
-  /** Where a quest wants this hero to stand, when there is nothing to fight. */
+  /** Where a quest, the secret or a shrine wants this hero to stand, when there is nothing to fight. */
   post?: Point,
 ): HeroInput {
   const still: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
@@ -363,7 +366,8 @@ function decide(
   } else if (post) {
     if (distance(hero, post) > 4) walkTo = ways.towards(hero, post);
   } else if (loot) {
-    if (distance(hero, loot) > (loot.gold ? 4 : kit.ranged ? 90 : 30))
+    const hidden = loot.chalk && !lineOfSight(world.room, hero, loot);
+    if (hidden || distance(hero, loot) > (loot.gold ? 4 : kit.ranged ? 90 : 30))
       walkTo = ways.towards(hero, loot);
     else buttons |= Button.Attack;
   } else if (friend && foes.length > 0) {
@@ -488,9 +492,14 @@ export interface PlanOptions {
   loot?: number;
   /** Do what the quests of the run ask for. */
   seek?: boolean;
+  /** Solve the floor's secret once its packs are done, before the boss and the stairs. */
+  hunt?: boolean;
+  /** Take the shrines they come by. */
+  shrines?: boolean;
 }
 
-type Loot = Point & { gold: boolean };
+/** `chalk`: a barrel of the floor's secret, which may stand out of sight. */
+type Loot = Point & { gold: boolean; chalk?: boolean };
 /** So far off the way a barrel is worth it. */
 const LOOT_RANGE = 320;
 /** And so long. */
@@ -498,8 +507,8 @@ const LOOT_TICKS = 10 * TICK_RATE;
 
 /** What a party of bots does on one floor: which pack is next, and then the way down. */
 export class FloorPlan {
-  private readonly room: Room;
-  private readonly ways: Ways;
+  private room: Room;
+  private ways: Ways;
   /** The last hall has no way on: whoever has nothing to do stands around, off the plates. */
   private readonly hall: Point | undefined;
   /** By group. */
@@ -514,6 +523,9 @@ export class FloorPlan {
   private choreSince = 0;
   private readonly left = new Set<string>();
   private open = false;
+  /** Whether the party is at the floor's secret now, and for how many ticks it has been. */
+  private hunting = false;
+  secretTicks = 0;
 
   constructor(
     private readonly world: World,
@@ -533,19 +545,34 @@ export class FloorPlan {
 
   /** What every hero does in the next tick. */
   inputs(): Map<number, HeroInput> {
-    const { world, room, hall, ways, tick } = this;
+    const { world, hall, tick } = this;
+    // A hollow wall has fallen in: there are new ways.
+    if (world.room.walls !== this.room.walls) {
+      this.room = world.room;
+      this.ways = new Ways(this.room);
+    }
+    const { room, ways } = this;
     const { players, profile, split } = this.options;
     const size = split ?? players;
     const appeared = world.packsSpawned.filter(Boolean).length;
     // Also as soon as a boss has fallen: its party often stands on the stairs by then.
-    if (appeared !== this.spawned || world.exitOpen !== this.open || tick % TICK_RATE === 0) {
+    const solved = this.hunting && secretFound(world);
+    if (
+      appeared !== this.spawned ||
+      world.exitOpen !== this.open ||
+      solved ||
+      tick % TICK_RATE === 0
+    ) {
       this.spawned = appeared;
       this.open = world.exitOpen;
       this.choose(size);
     }
-    const posts = this.chore?.posts(
-      world.heroes.filter((h): h is Hero => !!h && h.health > 0 && !h.away),
-    );
+    const present = world.heroes.filter((h): h is Hero => !!h && h.health > 0 && !h.away);
+    if (this.hunting) this.secretTicks++;
+    const posts = this.hunting ? secretPosts(world, present) : this.chore?.posts(present);
+    const claims = this.options.shrines
+      ? shrineClaims(world, world.enemies.filter(alive))
+      : undefined;
     const inputs = new Map<number, HeroInput>();
     for (const hero of world.heroes) {
       if (!hero) continue;
@@ -560,9 +587,11 @@ export class FloorPlan {
       }
       const able = world.heroes.filter((h): h is Hero => !!h && h.health > 0);
       const task = hero.health > 0 ? errand(world, hero, able) : undefined;
-      const loot = this.loot(hero);
+      const chalk = this.hunting ? this.barrel(hero) : undefined;
+      const loot = chalk ?? this.loot(hero);
       const bot = this.bots[hero.slot]!;
-      const post = posts?.get(hero.slot);
+      const shrine = posts?.has(hero.slot) ? undefined : claims?.get(hero.slot);
+      const post = posts?.get(hero.slot) ?? shrine;
       const input = decide(world, hero, bot, profile, ways, goal, task, loot, post);
       // Arrived at the open stairs: click them, letting go every other tick.
       const up = this.goals[group] === room.up;
@@ -571,10 +600,21 @@ export class FloorPlan {
       if (leaving && stairs && distance(hero, stairs) <= STAIR_RADIUS) {
         if (tick % 2 === 0) input.buttons |= Button.Use;
       }
+      if (shrine && distance(hero, shrine) <= SHRINE_RADIUS && tick % 2 === 0) {
+        input.buttons |= Button.Use;
+      }
       inputs.set(hero.slot, input);
     }
     this.tick++;
     return inputs;
+  }
+
+  /** The chalk barrel this hero goes for. */
+  private barrel(hero: Hero): Loot | undefined {
+    const [at] = chalkLeft(this.world)
+      .map((p) => ({ p, d: this.ways.length(hero, p) }))
+      .sort((a, b) => a.d - b.d);
+    return at && { x: at.p.x, y: at.p.y, gold: false, chalk: true };
   }
 
   /** What this hero is after: the same until it is had, or given up for good after a while. */
@@ -623,11 +663,25 @@ export class FloorPlan {
     const wanted: Point[] = route === "full" ? open : [];
     const taken = new Set<Point>();
     this.goals = [];
+    // The secret after every pack and quest here, and never with something at one's heels.
+    const secret =
+      this.options.hunt &&
+      open.length === 0 &&
+      todo.length === 0 &&
+      this.secretTicks < SECRET_TICKS &&
+      !world.enemies.some(alive)
+        ? secretPlace(world)
+        : undefined;
+    this.hunting = !!secret;
     for (let group = 0; group * size < players; group++) {
       const lead = world.heroes
         .slice(group * size, (group + 1) * size)
         .find((h) => h && h.health > 0);
       if (!lead) continue;
+      if (secret) {
+        this.goals[group] = secret;
+        continue;
+      }
       const free = wanted.filter((p) => !taken.has(p));
       const pick = (free.length > 0 ? free : wanted)
         .map((p) => ({ p, d: ways.length(lead, p) }))
