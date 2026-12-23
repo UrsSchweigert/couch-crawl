@@ -463,6 +463,63 @@ describe("team lead controls", () => {
     expect(joined(network).messages).toEqual([{ type: "ended" }]);
   });
 
+  it("shows how the run went to everybody at the end, and to who comes after it", () => {
+    const { network, session: s } = session();
+    const lead = admin(network);
+    const a = joined(network, "Ada");
+    lead.send("start");
+    a.messages.length = 0;
+    lead.send("end");
+    network.advance(1);
+    const ending = [
+      expect.objectContaining({ type: "state", phase: "ended" }),
+      { type: "roster", players: [expect.objectContaining({ slot: 0, name: "Ada" })] },
+      expect.objectContaining({ type: "summary", won: false, awards: [[0, 6, 0]] }),
+      { type: "ended" },
+    ];
+    expect(a.messages).toEqual(ending);
+    // Reloaded, or opened for the first time.
+    expect(joined(network, "", tokenOf(a.welcome)).messages).toEqual(ending);
+    expect(joined(network, "Bob").messages).toEqual(ending);
+    expect(s.players.size).toBe(0);
+  });
+
+  it("lets the lead take the end back while there is time", () => {
+    const { network, session: s } = session();
+    let clock = 0;
+    s.now = () => clock;
+    s.closeBy(1000);
+    const lead = admin(network);
+    joined(network, "Ada");
+    lead.send("start");
+    lead.send("lock");
+    lead.send("end");
+    lead.send("restart");
+    expect([s.phase, s.locked]).toEqual(["lobby", false]);
+    expect(joined(network, "Ada").welcome).toBeDefined();
+    lead.send("start");
+    expect(s.phase).toBe("running");
+    lead.send("end");
+    clock = 1000;
+    lead.send("restart");
+    expect(s.phase).toBe("ended");
+  });
+
+  it("stays ended when the booking is gone, also if the lead had ended it before", () => {
+    for (const endedBefore of [false, true]) {
+      const { network, session: s } = session();
+      s.closeBy(1000 * 1000);
+      const lead = admin(network);
+      if (endedBefore) lead.send("end");
+      s.cancel();
+      network.advance(1);
+      // The controls offer nothing where no time is left.
+      expect(lead.messages.at(-1)).toEqual({ type: "timeLeft", seconds: 0 });
+      lead.send("restart");
+      expect(s.phase).toBe("ended");
+    }
+  });
+
   it("restarts with away players in place and forgets the state of those gone", () => {
     const { network, session: s } = session();
     const lead = admin(network);
@@ -1027,6 +1084,22 @@ describe("the last hall", () => {
     send({ type: "admin", command: "restart" });
     win();
     expect(summary()).toMatchObject({ reward: text });
+  });
+
+  it("shows the run that was won at the end, whatever came after it", () => {
+    const { messages, send, run, win } = hall();
+    send({ type: "reward", text: "Pizza" });
+    win();
+    send({ type: "admin", command: "restart" });
+    run(6);
+    messages.length = 0;
+    send({ type: "admin", command: "end" });
+    expect(messages.slice(-4)).toEqual([
+      expect.objectContaining({ type: "state", phase: "over" }),
+      { type: "roster", players: [expect.objectContaining({ name: "Ada" })] },
+      expect.objectContaining({ type: "summary", won: true, reward: "Pizza" }),
+      { type: "ended" },
+    ]);
   });
 
   it("has a reward even if nobody has set one, and none for the defeated", () => {

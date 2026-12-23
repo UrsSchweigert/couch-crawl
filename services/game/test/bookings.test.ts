@@ -121,6 +121,16 @@ describe("a booked link", () => {
     expect(server.sessions.has(CODE)).toBe(true);
   });
 
+  it("says that it has ended, also when its booking is over", async () => {
+    let booked: Booked | undefined = booking;
+    server = await startGameServer({ port: 0, bookings: async () => booked });
+    await ask();
+    const session = server.sessions.get(CODE)!;
+    session.cancel();
+    booked = undefined;
+    expect(await ask()).toEqual({ status: 200, body: { ended: true } });
+  });
+
   it("is unknown without a booking, and without an account service", async () => {
     server = await startGameServer({ port: 0, bookings: async () => undefined });
     expect((await ask()).status).toBe(404);

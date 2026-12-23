@@ -128,7 +128,8 @@ Voice is separate from the game traffic, so a problem in one does not break the 
 5. Whoever joins a started run on floor 1 or deeper is settling in: for 60 seconds, or until they press Use or a camp starts, the simulation counts them as away, so stairs, bosses and the King's puzzle do not wait for them. It is not in the roster; a reload neither starts nor ends it, but whoever comes back after their hero has left joins anew.
 6. If a player's tab closes or drops, the hero follows the party on autopilot for 30 seconds, then leaves. Reopening the link in the same browser restores it.
 7. If the team lead's tab or phone drops, the session goes on. Admin controls return when the team lead reconnects.
-8. The session ends when the team lead ends it or its time limit is reached; players get a warning 10 minutes before.
+8. The session ends when the team lead ends it or its time limit is reached; players get a warning 10 minutes before. Everybody is then shown the end screen with the awards: of a run that was won, else of the last one that left the surface. Whoever opens or reloads the link afterwards gets it too, for as long as the server has the session (a booked one until its booked time is over, others for 10 minutes with nobody in it).
+9. The lead can take the end back while there is time ("Open it again"): the session is an empty lobby again, everybody joins anew, and the time that has passed stays used. An end by a cancelled booking is final. On the wire this is the command `restart` for an ended session.
 
 ## The lead's help during a run
 
@@ -141,7 +142,7 @@ All three are on the admin page and in the host controls (protocol 26).
 ## Invitation mails
 
 - **Path.** On the admin page the team lead enters their own name and up to ten lines of name and address. The page sends them to the game server, which passes them to a second program on the same machine; that one writes the mail and sends it through Amazon SES. The game server itself has no AWS credentials.
-- **Who may send.** Only somebody with the create key, for a session that exists. 30 mails for a session, 100 a day (UTC); mails that were not sent do not count.
+- **Who may send.** For a session that exists: somebody with the create key, or the lead of a booked session with the key of its controls (`X-Admin-Key`), which the account page has. The key of a trial made on the spot sends nothing: anybody can make one. 30 mails for a session, 100 a day (UTC); mails that were not sent do not count.
 - **Content.** Fixed words, in text and HTML: what the game is, the link, a laptop with mouse and keyboard, and that the lead says when to join, because the server sleeps when idle. Of what was entered only the checked names appear in it, never in the subject.
 - **How long the link works.** A session that has invited is kept for 30 minutes with nobody in it instead of 10; the server on AWS stops after 30 minutes without players as well. So invitations go out shortly before playing.
 - **Sending again.** The admin page keeps whom a mail may have reached in the lead's browser, for the current session only, and offers the link again per person or to all, within the same limits. The list is dropped when the lead forgets it or creates a new session.

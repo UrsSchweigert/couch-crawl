@@ -5,10 +5,12 @@
  *   POST /sessions            -> 201 {"code": "...", "adminKey": "..."}
  *                                header X-Create-Key: a team session (403 if the key is wrong)
  *   POST /sessions/<code>/invitations   {"from", "players": [{"name", "address"}]}
- *                                header X-Create-Key, needed wherever mail is really sent
+ *                                header X-Create-Key, or for a booked session X-Admin-Key with
+ *                                the key of its controls; needed wherever mail is really sent
  *                                -> 200 {"results": ["sent", ...]}, 429 {"left": 0}
- *   GET  /sessions/<code>     -> 200 {} if it can be joined, 200 {"start": "..."} if it is booked
- *                                for later, 404 if there is none, 503 if that cannot be found out
+ *   GET  /sessions/<code>     -> 200 {} if it can be joined, 200 {"ended": true} if joining only
+ *                                shows how it ended, 200 {"start": "..."} if it is booked for
+ *                                later, 404 if there is none, 503 if that cannot be found out
  *   GET  /voice               -> 200 {"voice": true} where there is a media server
  *   GET  /health              -> 200 {"idleSeconds": 0, "players": 0}
  *   WS   /s/<code>?role=client
@@ -86,6 +88,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const emptySince = new Map<string, number>();
   /** Booked sessions, with the end of their time in `performance.now` milliseconds. */
   const bookedUntil = new Map<string, number>();
+  /** Hashes of the admin keys of booked sessions: whoever was confirmed may send invitations. */
+  const leadKeys = new Map<string, Buffer>();
   /** Sessions created without the create key, where there is one. */
   const keyless = new Set<string>();
 
@@ -101,6 +105,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const isCreateKey = (given: unknown): boolean =>
     options.createKey !== undefined &&
     timingSafeEqual(digest(String(given)), digest(options.createKey));
+  const isLeadKey = (code: string, given: unknown): boolean => {
+    const key = leadKeys.get(code);
+    return key !== undefined && timingSafeEqual(digest(String(given)), key);
+  };
   /** How many invitation mails each session has asked for. */
   const invited = new Map<string, number>();
 
@@ -111,11 +119,13 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   ): Promise<{ status: number; body: unknown }> => {
     // Without a key anybody could send, so then it has to be the sender that sends nothing.
     const allowed =
-      options.createKey === undefined
+      isLeadKey(code, request.headers["x-admin-key"]) ||
+      (options.createKey === undefined
         ? options.invitations === undefined
-        : isCreateKey(request.headers["x-create-key"]);
+        : isCreateKey(request.headers["x-create-key"]));
     if (!allowed) return { status: 403, body: {} };
-    if (!sessions.has(code)) return { status: 404, body: {} };
+    const open = (): boolean => (sessions.get(code)?.phase ?? "ended") !== "ended";
+    if (!open()) return { status: 404, body: {} };
     const text = await readBody(request, MAX_INVITATION_BYTES);
     let asked: unknown;
     try {
@@ -126,7 +136,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     const invitations = decodeInvitations(asked);
     if (!invitations) return { status: 400, body: {} };
     // Again: it may have closed while the request came in.
-    if (!sessions.has(code)) return { status: 404, body: {} };
+    if (!open()) return { status: 404, body: {} };
     const count = invitations.players.length;
     const before = invited.get(code) ?? 0;
     if (before + count > MAILS_PER_SESSION) {
@@ -189,7 +199,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
 
   /** Whether a link can be joined; a booked session is created by the first who asks. */
   const open = async (code: string): Promise<{ status: number; body: unknown }> => {
-    if (sessions.has(code)) return { status: 200, body: {} };
+    const there = sessions.get(code);
+    if (there) return { status: 200, body: there.phase === "ended" ? { ended: true } : {} };
     const booking = await options.bookings?.(code);
     if (!booking) return { status: 404, body: {} };
     if (booking.startsIn > 0) return { status: 200, body: { start: booking.start } };
@@ -200,6 +211,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const until = performance.now() + booking.endsIn;
       sessions.get(code)!.closeBy(until);
       bookedUntil.set(code, until);
+      leadKeys.set(code, digest(booking.adminKey));
       // The team is on its way: the server must not stop before it arrives.
       lastBusy = now();
     }
@@ -220,7 +232,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       response
         .writeHead(204, {
           "Access-Control-Allow-Methods": "GET, POST",
-          "Access-Control-Allow-Headers": "X-Create-Key",
+          "Access-Control-Allow-Headers": "X-Create-Key, X-Admin-Key",
           "Access-Control-Max-Age": "600",
         })
         .end();
@@ -314,6 +326,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     invited.delete(code);
     emptySince.delete(code);
     bookedUntil.delete(code);
+    leadKeys.delete(code);
   };
 
   /** A cancelled booking, or one of a deleted account, ends its session. */
@@ -325,6 +338,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         // Not to be found out now: the session goes on.
         continue;
       }
+      leadKeys.delete(code);
       if (bookedUntil.delete(code)) sessions.get(code)?.cancel();
     }
   };
