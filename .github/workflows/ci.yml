@@ -38,3 +38,12 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      # The LiveKit media server, pinned and checked, for the voice chat test.
+      - name: Install LiveKit
+        run: |
+          version=1.14.1
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/livekit.tar.gz" \
+            "https://github.com/livekit/livekit/releases/download/v$version/livekit_${version}_linux_amd64.tar.gz"
+          echo "29343c0fec9fd0ef87e68fd339eb7aae4b8c9c22217db7b5695bb0290f91eb54  $RUNNER_TEMP/livekit.tar.gz" | sha256sum -c -
+          sudo tar -xzf "$RUNNER_TEMP/livekit.tar.gz" -C /usr/local/bin livekit-server
+      - run: npm run e2e:voice
