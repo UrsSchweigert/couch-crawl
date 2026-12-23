@@ -46,3 +46,4 @@ Closed on 2026-12-22: Q2 (pixel art tile size and palette) no longer applies, th
 
 - 2026-12-23, invoices: without § 19 every buyer is charged 19% German VAT. A business in another EU country would normally get a reverse-charge invoice without VAT; that case is not built. It matters only once the small business exemption is given up.
 - 2026-12-23, invoices: a team lead cannot change the billing address after the request; the operator corrects it in the preview before issuing, or cancels the invoice and issues a new one.
+- 2026-12-23, floor secrets are in (#43): bosses 4x, King 10x with none found, as asked. Run length with none is not measured (estimate 119 min). Default: keep the factors, measure next.

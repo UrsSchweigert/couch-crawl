@@ -27,6 +27,25 @@ Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficult
 
 **Different from people:** bots with the same goal stand on each other, so one charge or spore burst hits several. Keeping them 48 units apart (`new+spread`) cuts damage to new parties of 4, 7 and 10 by 27 to 42%, and by under 10% to casual ones. Read the group rows for new players as pessimistic. Eight floors is a small sample: 2/8 against 3/8 is noise, 0/8 against 7/8 is not. Warrior only.
 
+## Team sizes 4 to 10 (2026-12-23, #58)
+
+The aim: every size wins 50 to 70% of runs, and about equally. Casual bots, relaxed, every pack beaten, mixed classes, all floor secrets counted as found (bosses as without secrets), 24 runs a size:
+
+```
+npx tsx tools/playtest/runs.ts --runs 24 --sizes 10
+```
+
+| Heroes | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Won before, of 24 | 15 | 18 | 19 | 20 | 20 | 23 | 23 |
+| Won now, of 24 | 15 | 15 | 16 | 17 | 16 | 17 | 15 |
+| Median, min | 85 | 84 | 84 | 84 | 83 | 85 | 82 |
+
+- `PACK_POWER` for 5 to 10 heroes is now 240, 260, 265, 270, 290, 280 (was 225, 240, 240, 240, 235, 230).
+- With 24 runs the share won is known to about 20 points either way. For ten heroes 270 gave 19 wins, 280 gave 15 and 290 gave 13; above 275 one bot fight with the King (puzzle 2) was also lost at 290.
+- Sizes 4 to 9 were measured before the floor secrets took a chamber's barrels and traps; 10 too.
+- **Runs with secrets missing are not measured** (`--secrets none`).
+
 ## Whole runs, meant to be hard (2026-12-22)
 
 The newest numbers, after the owner's wish for a challenge, with heroes at 82 units a second and one kind of fiend more on every floor of a place (`../specs/run.md`). Two Warriors, two Clerics and two Rangers, casual bots, relaxed, every pack beaten; gear and boons go down with the party. 40 runs:
