@@ -81,6 +81,9 @@ def pose_bell(n, t):
         n["leg." + side].location = (k * 0.26, k * STRIDE * c * stand, 0.40 + max(0, k * s) * 0.12)
         raised = 1.9 * back + 0.5 * abs(toll) + 0.75 * loom
         n["arm." + side].rotation_euler = (k * 0.35 * c * stand * (1 - loom), -k * raised, 0)
+    # Nothing on it stirs until it wakes; the toll throws everything out and to the side.
+    dangle(n, 2 * math.pi * t / 1.6, 0.40 * toll - 0.25 * back, still=smooth(1.0, 1.5, t) * (1 - 0.6 * loom),
+           lift=0.35 * smooth(TOLL - 0.05, TOLL + 0.1, t) * math.exp(-max(t - TOLL - 0.1, 0) / 0.5) + 2.0 * drop)
 
 
 def clapper_film():
@@ -141,12 +144,16 @@ def render_entry(entry, out, only):
     count, shares = entry["frames"], entry["shares"]
     # Two keys a picture, straight lines between them: enough for the blur.
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
-    moving = [o for o in objs if o.type == "EMPTY" or o.parent is None]
+    moving = [o for o in objs if o.type == "EMPTY" or o.parent is None or o.get("moves")]
+    # Cloth moves by its shape keys (regalia.py).
+    cloth_ = [key for o in moving if o.type == "MESH" and o.data.shape_keys for key in o.data.shape_keys.key_blocks[1:]]
     for half in range(-1, 2 * count + 1):
         pose(half / 2 / FPS)
         for o in moving:
             for path in ("location", "rotation_euler", "scale"):
                 o.keyframe_insert(path, frame=half / 2)
+        for key in cloth_:
+            key.keyframe_insert("value", frame=half / 2)
     # The cores are shared with the other processes.
     scene.render.threads = max(3, (os.cpu_count() or 1) // shares)
     scene.render.use_motion_blur = True

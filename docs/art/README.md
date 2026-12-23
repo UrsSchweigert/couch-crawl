@@ -42,7 +42,7 @@ python3 tools/blender/pack.py                                    # apps/game/pub
 
 ## Places and bosses (the run, docs/specs/run.md)
 
-`redress.py` repaints the crypt's fiends and renders figures; `clapper.py`, `mossworks.py`, `icehouse.py` and `final.py` build on it. Floors and walls of a place are the crypt's frames, tinted by the game (multiplied with `STONE_TINT`):
+`redress.py` repaints the crypt's fiends and renders figures; `clapper.py`, `mossworks.py`, `icehouse.py` and `final.py` build on it. The bosses' cloth, chains, fur and small metalwork come from `regalia.py`: cloth is one sheet that moves by shape keys, which `sway` sets in a pose; chains swing with a joint, or are laid link by link between two places (`lay`). Floors and walls of a place are the crypt's frames, tinted by the game (multiplied with `STONE_TINT`):
 
 | Place | Page | Floor tint | Wall tint | Props | Light | Trap | Fiends (moves like) | Boss |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

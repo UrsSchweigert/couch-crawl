@@ -23,13 +23,14 @@ assert W == style["tileWidth"], f"render with -- {style['tileWidth']}"
 SHARED = ["stage.py", "parts.py", "stonework.py", "study/gen.py"]
 # Scripts that build on others; a change there renders them again.
 BUILDS_ON = {"warrior.py": ["sculpt.py"], "heroes.py": ["sculpt.py"],
-             "clapper.py": ["fiends.py", "redress.py"], "mossworks.py": ["surface.py", "fiends.py", "redress.py"],
-             "icehouse.py": ["fiends.py", "redress.py"],
+             "clapper.py": ["fiends.py", "redress.py", "regalia.py"],
+             "mossworks.py": ["surface.py", "fiends.py", "redress.py", "regalia.py"],
+             "icehouse.py": ["fiends.py", "redress.py", "regalia.py"],
              "living.py": ["surface.py", "fiends.py", "redress.py"],
              "holidays.py": ["living.py", "surface.py", "fiends.py", "redress.py"],
              "film.py": ["site.py", "sculpt.py", "warrior.py", "heroes.py", "final.py", "clapper.py", "fiends.py",
-                         "redress.py"],
-             "final.py": ["fiends.py", "redress.py"], "quests.py": ["fiends.py", "redress.py"]}
+                         "redress.py", "regalia.py"],
+             "final.py": ["fiends.py", "redress.py", "regalia.py"], "quests.py": ["fiends.py", "redress.py"]}
 only = re.compile(os.environ["ONLY"]) if os.environ.get("ONLY") else None
 
 for entry in manifest["assets"]:

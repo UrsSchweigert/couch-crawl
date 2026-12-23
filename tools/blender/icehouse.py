@@ -1,6 +1,7 @@
 """The Icehouse: three props, a white-blue lantern and the frost vent; Frostling, Rime Spitter
 and Snowroller, re-dressed from the crypt's fiends; and the last boss, the Hoarfrost Hog."""
 include("redress.py")
+include("regalia.py")
 
 SNOW = painted("snow", 9, None, 0.85, 1.15, 1.25, 0.75, 0.2, 0.8, RIM)
 ICE = painted("ice", 6, None, 0.6, 1.35, 2.0, 0.6, 0.8, 0.9, RIM)
@@ -122,49 +123,222 @@ def pose_snowroller(n, clip, t):
 HIDE, HIDE_DARK, TUSK, SNOUT = (0.085, 0.13, 0.36), (0.035, 0.05, 0.17), (0.92, 0.84, 0.62), (0.55, 0.30, 0.55)
 
 
+BLANKET, BRAID, IRON_H, LEATHER = (0.20, 0.018, 0.075), (0.60, 0.42, 0.12), (0.26, 0.27, 0.34), (0.13, 0.060, 0.032)
+TRUNK = [(-0.55, -0.04, 0.22, 0.22), (-0.34, 0.0, 0.46, 0.45), (0.02, 0.06, 0.52, 0.52), (0.40, -0.02, 0.45, 0.42), (0.64, -0.05, 0.20, 0.20)]
+
+
+def trunk_at(a, y, off=0.0):
+    """A place on the hog's body, or `off` before it; `a` in degrees, 90 is the spine."""
+    y_ = min(max(y, -0.549), 0.639)
+    k = next(i for i in range(len(TRUNK) - 1) if y_ < TRUNK[i + 1][0])
+    (y0, *low), (y1, *high) = TRUNK[k], TRUNK[k + 1]
+    t = ease((y_ - y0) / (y1 - y0))
+    z, rx, rz = (mix(p, q, t) for p, q in zip(low, high))
+    return Vector(((rx + off) * math.cos(math.radians(a)), y, z + (rz + off) * math.sin(math.radians(a))))
+
+
+def fur(tufts, seed=1):
+    """Locks of hair as one mesh: (root, way out, way it falls, length, width, colour). Pale at the tip."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    colors = []
+    steps = 5
+    for at, out, fall, long, wide, color in tufts:
+        out, fall = out.normalized(), fall.normalized()
+        side = fall.cross(out).normalized()
+        fall = (fall + side * rng.uniform(-0.22, 0.22)).normalized()
+        side = fall.cross(out).normalized()
+        rows = []
+        for i in range(steps):
+            t = i / steps
+            mid = at + fall * (long * t) + out * (wide * 0.55 * math.sin(math.pi * (0.25 + 0.75 * t)) - 0.02 * t)
+            half = wide * 0.5 * (1 - t**2.2) * (0.75 + 0.6 * t * (1 - t) * 2)
+            rows.append([bm.verts.new(p) for p in (mid - side * half, mid + out * half * 0.55, mid + side * half, mid - out * half * 0.3)])
+        tip = bm.verts.new(at + fall * long + out * (wide * 0.12))
+        for i in range(steps - 1):
+            for k in range(4):
+                bm.faces.new((rows[i][k], rows[i][(k + 1) % 4], rows[i + 1][(k + 1) % 4], rows[i + 1][k]))
+                colors.append((color, i / steps))
+        for k in range(4):
+            bm.faces.new((rows[-1][k], rows[-1][(k + 1) % 4], tip))
+            colors.append((color, 1.0))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = made_of(bm, TINTED_FUR, seed=seed)
+    tint_faces(o, [tuple(mix(c * 0.8, c * 1.2 + e, t * t) for c, e in zip(color, (0.13, 0.20, 0.25))) for color, t in colors])
+    return o
+
+
+def blanket(k):
+    """One half of a war blanket, from the spine down one flank: braid, stripes and frozen tatters."""
+    torn = rag(50 + k, 9, 0.24)
+
+    def at(u, v):
+        y = mix(-0.30, 0.40, u) + 0.03 * v * (u - 0.5)
+        v_ = v * torn(u)
+        a = 90 - k * 118 * min(v_, 0.80) / 0.80
+        p = trunk_at(a, y, 0.045 + 0.022 * folds(u, 6, 2.0 + k) * ease(v_ * 1.5))
+        # Below the widest place it hangs straight.
+        return p - Vector((0, 0, 0.75 * max(0.0, v_ - 0.80)))
+
+    def tint(u, v):
+        if min(u, 1 - u) < 0.035 or v > 0.95 or 0.86 < v < 0.885:
+            return BRAID
+        if v > 0.90:
+            return (0.50, 0.62, 0.75)  # rime in the hem
+        if 0.60 < v < 0.625 or 0.72 < v < 0.745 or (0.625 < v < 0.72 and abs((u * 9) % 1.0 - 0.5) < 0.42 - abs(v - 0.6725) * 9 and abs((u * 9) % 1.0 - 0.5) > 0.22 - abs(v - 0.6725) * 9):
+            return BRAID
+        return tuple(c * (1.25 - 0.45 * v) for c in BLANKET)
+    return sheet(at, 110, 90, tint, out=k, move=0.10, ripples=0.3, thick=0.018)
+
+
 def hog(root):
     n = {}
     b = n["body"] = empty((0, 0, 0.55), root)
     put(b, loft([(-0.55, 0, -0.04, 0.22, 0.22), (-0.34, 0, 0.0, 0.46, 0.45), (0.02, 0, 0.06, 0.52, 0.52),
-                 (0.40, 0, -0.02, 0.45, 0.42), (0.64, 0, -0.05, 0.20, 0.20)], HIDE, FUR, axis="y", seg=34, seed=5, dent=0.03))
+                 (0.40, 0, -0.02, 0.45, 0.42), (0.64, 0, -0.05, 0.20, 0.20)], HIDE_DARK, FUR, axis="y", seg=34, seed=5, dent=0.03))
+    # The coat, lock over lock from the rump to the neck.
+    rng = random.Random(3)
+    tufts = []
+    for row in range(15):
+        y = 0.60 - row * 0.078
+        for i in range(36):
+            a = -200 + (i + 0.5 * (row % 2)) * 360 / 36 + rng.uniform(-4, 4)
+            up = math.sin(math.radians(a))
+            if -0.27 < y < 0.36 and up > -0.15:
+                continue  # under the blanket
+            p, q = trunk_at(a, y, -0.02), trunk_at(a, y, 0.10)
+            color = jit(rng, HIDE if rng.random() < 0.8 else (0.16, 0.26, 0.50), 0.8, 1.25)
+            tufts.append((p, q - p, Vector((0, 0.75, -0.55 if up > -0.2 else -1.0)) + (q - p) * 2, rng.uniform(0.17, 0.25), rng.uniform(0.060, 0.085), color))
+    for i in range(26):  # over the end of the trunk
+        a, d_ = i * 2.39996, 0.035 * math.sqrt(i + 0.5)
+        tufts.append((Vector((d_ * math.cos(a), 0.62, -0.05 + d_ * math.sin(a))), Vector((0, 1, 0)), Vector((0.3 * math.cos(a), 0.45, -1)), 0.19, 0.075, jit(rng, HIDE, 0.8, 1.2)))
+    for k in range(50):  # shaggy skirts along the flanks
+        side = -1 if k % 2 else 1
+        y = -0.44 + 0.039 * (k // 2) + rng.uniform(-0.02, 0.02)
+        tufts.append((Vector((side * 0.41, y, -0.15 if -0.32 < y < 0.42 else -0.02)), Vector((side, 0, 0.1)), Vector((side * 0.12, 0.22, -1)), rng.uniform(0.22, 0.31), rng.uniform(0.065, 0.09),
+                      jit(rng, HIDE if k % 5 else (0.35, 0.55, 0.80), 0.85, 1.15)))
+    put(b, fur(tufts, 4))
+    # A torn war blanket, girths and rings, all from a hunt that went wrong.
+    cloths = n["cloths"] = [blanket(1), blanket(-1)]
+    put(b, *cloths)
+    for y in (-0.21, 0.30):
+        put(b, tube([trunk_at(a, y, 0.075) for a in range(0, 360, 10)], 0.034, LEATHER, DULL, closed=True, flat=0.4),
+            studs([(trunk_at(a, y, 0.090), trunk_at(a, y, 1.0) - trunk_at(a, y)) for a in (-30, -10, 10, 30, 150, 170, 190, 210)], 0.018, BRAID, HOG_METAL))
+        for a in (20, 160):
+            put(b, tube([trunk_at(a - 5, y - 0.035, 0.10), trunk_at(a + 5, y - 0.035, 0.10), trunk_at(a + 5, y + 0.035, 0.10), trunk_at(a - 5, y + 0.035, 0.10)], 0.012, BRAID, HOG_METAL, closed=True, seg=6))
+    # Icicles that grew on the hem.
+    for k in (-1, 1):
+        for i in range(8):
+            u = -0.26 + 0.088 * i + rng.uniform(-0.02, 0.02)
+            p = trunk_at(90 - k * 118, u, 0.05) + Vector((0, 0, -0.08))
+            put(b, icicle(p, p - Vector((-k * 0.01, 0, rng.uniform(0.10, 0.20))), 0.022))
     # A mantle of hoarfrost over the shoulders, with a crest of ice down the spine.
-    put(b, orb(0.44, (0, -0.02, 0.24), WHITE, SNOW, (1.02, 1.12, 0.78), 6, 0.07),
-        orb(0.30, (0, 0.34, 0.14), WHITE, SNOW, (1.05, 1.0, 0.72), 7, 0.06))
+    put(b, orb(0.44, (0, -0.02, 0.33), WHITE, SNOW, (0.90, 0.98, 0.82), 6, 0.11),
+        orb(0.30, (0, 0.36, 0.23), WHITE, SNOW, (0.95, 0.95, 0.80), 7, 0.09))
     for y, z, long, r in ((-0.36, 0.40, 0.32, 0.075), (-0.17, 0.53, 0.45, 0.095), (0.05, 0.57, 0.42, 0.09),
                           (0.26, 0.48, 0.34, 0.08), (0.45, 0.33, 0.25, 0.06)):
         put(b, icicle((0, y, z - 0.08), (0, y + long * 0.45, z + long * 0.85), r))
         for k in (-1, 1):
-            put(b, icicle((k * 0.20, y + 0.05, z - 0.14), (k * (0.22 + long * 0.55), y + 0.05 + long * 0.35, z - 0.14 + long * 0.55), r * 0.65))
-    rng = random.Random(3)
-    for k in range(18):  # shaggy locks along the flanks
-        side = -1 if k % 2 else 1
-        y = -0.42 + 0.11 * (k // 2) + rng.uniform(-0.03, 0.03)
-        put(b, spike((side * 0.42, y, 0.0), (side * 0.50, y + 0.08, -0.30 - rng.uniform(0, 0.08)), 0.085,
-                     jit(rng, HIDE if k % 3 else (0.35, 0.55, 0.80), 0.85, 1.15), FUR, tip=0.006))
-    put(b, spike((0, 0.62, 0.02), (0, 0.80, 0.14), 0.05, HIDE, FUR, tip=0.02), orb(0.075, (0, 0.82, 0.16), WHITE, SNOW, lumps=0.04))
+            put(b, icicle((k * 0.20, y + 0.05, z - 0.14), (k * (0.22 + long * 0.55), y + 0.05 + long * 0.35, z - 0.14 + long * 0.55), r * 0.65),
+                icicle((k * 0.09, y + 0.09, z - 0.10), (k * (0.10 + long * 0.22), y + 0.09 + long * 0.35, z - 0.08 + long * 0.45), r * 0.42))
+    # The stump of a harpoon with a rag of its flag.
+    foot, top = Vector((-0.17, 0.30, 0.30)), Vector((-0.29, 0.43, 0.70))
+    put(b, tube([foot, top], 0.020, (0.24, 0.13, 0.06), DULL, seg=8), tube([top - (top - foot) * 0.13, top - (top - foot) * 0.06], 0.030, IRON_H, HOG_METAL),
+        *[spike(top, top + Vector(d), 0.012, (0.42, 0.27, 0.13), DULL) for d in ((-0.02, 0.0, 0.05), (0.012, 0.012, 0.035))])
+    torn = rag(9, 4, 0.4)
+    flag = n["flag"] = empty(top - (top - foot) * 0.10, b)
+    flag_cloth = sheet(lambda u, v: Vector((-0.02 * v, 0.025 * folds(u, 2, 1.0) * v + 0.30 * v * torn(u) * 0.75, -0.17 * u - 0.16 * v * v * torn(u))) + (foot - top) * (0.10 * u), 22, 24,
+                       lambda u, v: BRAID if u < 0.08 or v > 0.92 else BLANKET, move=0.12, ripples=0.6)
+    put(flag, flag_cloth)
+    cloths.append(flag_cloth)
+    # The tail, with a tuft.
+    put(b, tube(bent([(0, 0.62, 0.02), (0.04, 0.73, 0.10), (-0.02, 0.80, 0.16), (0.02, 0.84, 0.10)], 16), lambda t: 0.050 - 0.022 * t, HIDE, FUR),
+        fur([(Vector((0.02, 0.83, 0.11)), Vector((math.cos(q), 0.4, math.sin(q))), Vector((0.35 * math.cos(q), 0.5, -0.8 + 0.3 * math.sin(q))), 0.17, 0.07, HIDE) for q in (0, 1.2, 2.4, 3.6, 4.8)], 6))
+    # The collar he broke loose from, and its chains.
+    ring_at = [Vector((0.415 * math.cos(math.radians(a)), -0.43 + 0.10 * math.sin(math.radians(a)), 0.0 + 0.405 * math.sin(math.radians(a)))) for a in range(0, 360, 10)]
+    put(b, tube(ring_at, 0.048, IRON_H, HOG_METAL, closed=True, flat=0.75, seg=10),
+        *[spike(p + (p - Vector((0, -0.43, 0))).normalized() * 0.03, p + (p - Vector((0, -0.43, 0))).normalized() * 0.145, 0.034, IRON_H, HOG_METAL, tip=0.004)
+          for p in ring_at[1::5]])
+    for name, k, long in (("chain.l", 1, 0.44), ("chain.r", -1, 0.36)):
+        joint = n[name] = empty((k * 0.475, -0.50, -0.10), b)
+        put(joint, dress(ring((0, 0, 0), 0.050, 0.015, IRON_H, rot=(math.pi / 2, 0, 0.3 * k)), HOG_METAL, IRON_H),
+            chain([(0, 0, -0.03), (k * 0.03, 0.015, -long)], IRON_H, HOG_METAL, long=0.112, wide=0.078, wire=0.0165),
+            icicle((k * 0.02, 0.0, -long * 0.55), (k * 0.02, 0.0, -long * 0.55 - 0.11), 0.018))
     head = n["head"] = empty((0, -0.52, 0.04), b)
-    put(head, orb(0.34, (0, -0.10, 0.0), HIDE, FUR, (1.05, 1.0, 0.95), 9, 0.02),
-        slab((0.52, 0.16, 0.14), (0, -0.33, 0.17), WHITE, SNOW, 4, (0.35, 0, 0), r=0.065, chip=0.03),
-        loft([(-0.58, 0, -0.10, 0.15, 0.13), (-0.40, 0, -0.08, 0.19, 0.17), (-0.26, 0, -0.06, 0.21, 0.19)],
-             SNOUT, SKINLIKE, axis="y", seed=2),
+    put(head, orb(0.34, (0, -0.10, 0.0), HIDE_DARK, FUR, (1.0, 0.96, 0.92), 9, 0.02),
+        slab((0.46, 0.15, 0.10), (0, -0.335, 0.165), WHITE, SNOW, 4, (0.35, 0, 0), r=0.045, chip=0.05),
+        loft([(-0.58, 0, -0.10, 0.15, 0.13), (-0.53, 0, -0.097, 0.158, 0.14), (-0.50, 0, -0.093, 0.172, 0.153), (-0.46, 0, -0.088, 0.170, 0.152), (-0.43, 0, -0.084, 0.188, 0.168),
+              (-0.38, 0, -0.078, 0.188, 0.168), (-0.26, 0, -0.06, 0.21, 0.19)], SNOUT, SKINLIKE, axis="y", seed=2),
         orb(0.17, (0, -0.575, -0.10), SNOUT, SKINLIKE, (1.0, 0.45, 0.88), 3),
-        slab((0.30, 0.30, 0.12), (0, -0.36, -0.26), HIDE_DARK, FUR, 5, r=0.05))
+        tube([(0.150 * math.cos(q), -0.625 - 0.012 * abs(math.sin(q)), -0.10 + 0.132 * math.sin(q)) for q in (i * math.pi / 14 for i in range(28))], 0.018, tuple(c * 1.2 for c in SNOUT), SKINLIKE, closed=True),
+        slab((0.30, 0.30, 0.12), (0, -0.36, -0.26), HIDE_DARK, FUR, 5, r=0.05),
+        # The ring through his snout.
+        tube([(0.062 * math.cos(q), -0.668 - 0.018 * math.sin(q), -0.165 + 0.062 * math.sin(q)) for q in (math.radians(d) for d in range(-205, 26, 10))], 0.0145, BRAID, HOG_METAL))
+    mane = []
+    for ring_, (y, r, long) in enumerate(((0.06, 0.33, 0.25), (-0.06, 0.34, 0.24), (-0.17, 0.32, 0.20), (-0.27, 0.275, 0.15))):
+        for i in range(27):
+            a = math.radians((i + 0.5 * (ring_ % 2)) * 360 / 27 + rng.uniform(-5, 5))
+            way = Vector((math.cos(a), -0.10, 0.95 * math.sin(a)))
+            if ring_ == 3 and -2.6 < a - 2 * math.pi < -0.5:
+                continue
+            if ring_ >= 2 and abs(way.x) < 0.75 and way.z > 0 and ring_ == 3:
+                continue
+            mane.append((Vector((way.x * (r - 0.02), y - 0.10 + 0.08, way.z * (r - 0.02) * 0.95)), way, Vector((way.x * 0.45, 0.85, way.z * 0.30 - 0.35)), long * rng.uniform(0.85, 1.15),
+                         rng.uniform(0.060, 0.080), jit(rng, HIDE if rng.random() < 0.8 else (0.18, 0.30, 0.55), 0.85, 1.25)))
+    put(head, fur(mane, 8))
     for k in (-1, 1):
-        put(head, orb(0.045, (k * 0.065, -0.655, -0.085), BLACK, DULL, (0.8, 0.5, 1.1)),
-            spike((k * 0.19, -0.38, -0.22), (k * 0.40, -0.52, -0.16), 0.085, TUSK, HORN, tip=0.06),
-            spike((k * 0.40, -0.52, -0.16), (k * 0.46, -0.56, 0.14), 0.062, TUSK, HORN, tip=0.004),
+        # Tusks, ringed with age and shod in iron, and a second, smaller pair.
+        line = bent([(k * 0.17, -0.36, -0.23), (k * 0.31, -0.48, -0.235), (k * 0.415, -0.55, -0.14), (k * 0.445, -0.57, 0.01), (k * 0.415, -0.56, 0.16)], 26)
+        put(head, tube(line, lambda t: 0.080 * (1 - t) ** 0.75 + 0.003 + 0.0035 * math.sin(t * 70) * (1 - t), TUSK, HORN, seg=14),
+            tube(line[8:11], 0.079, IRON_H, HOG_METAL, seg=14), tube(line[13:15], 0.062, BRAID, HOG_METAL, seg=14),
+            tube(bent([(k * 0.15, -0.46, -0.19), (k * 0.215, -0.55, -0.17), (k * 0.225, -0.58, -0.06)], 10), lambda t: 0.036 * (1 - t) + 0.003, TUSK, HORN),
+            orb(0.045, (k * 0.065, -0.655, -0.085), BLACK, DULL, (0.8, 0.5, 1.1)),
             orb(0.075, (k * 0.165, -0.375, 0.065), BLACK, DULL, (1, 0.6, 0.85)),
             ball(0.050, (k * 0.165, -0.41, 0.065), (0.30, 0.95, 1.0), scale=(1, 0.6, 0.8), emit=2.3),
-            spike((k * 0.24, -0.05, 0.22), (k * 0.48, 0.0, 0.50), 0.13, HIDE, FUR, tip=0.008, seg=10),
-            spike((k * 0.27, -0.10, 0.25), (k * 0.43, -0.06, 0.44), 0.06, SNOUT, SKINLIKE, tip=0.004))
-        put(head, icicle((k * 0.10, -0.40, -0.30), (k * 0.11, -0.42, -0.48), 0.035))
+            slab((0.17, 0.07, 0.045), (k * 0.165, -0.405, 0.125), HIDE_DARK, FUR, 6, (0, k * -0.35, 0), r=0.018),
+            # Ears like leaves, one with a notch and an earring.
+            sheet(lambda u, v, k=k: Vector((k * (0.22 + 0.24 * v), -0.05 + 0.06 * v, 0.20 + 0.30 * v)) + Vector((k * 0.75, 0.0, -0.6)) * ((u - 0.5) * 0.24 * math.sin(math.pi * min(1, 0.22 + 0.78 * v)) ** 0.8)
+                  + Vector((0, 0.10, 0)) * ((2 * u - 1) ** 2 * math.sin(math.pi * v) - 0.4), 16, 18,
+                  lambda u, v: tuple(c * 0.9 for c in SNOUT) if abs(u - 0.5) < 0.30 and v < 0.85 else HIDE, TINTED_FUR, thick=0.035, still=True,
+                  gone=(lambda u, v: u > 0.80 and 0.50 < v < 0.64) if k > 0 else None))
+        put(head, *[icicle((k * x, -0.40 + d, -0.30), (k * x * 1.06, -0.42 + d, -0.30 - long), r) for x, d, long, r in ((0.10, 0, 0.18, 0.035), (0.04, -0.05, 0.12, 0.026), (0.14, 0.09, 0.11, 0.024))])
+        for i in range(4):
+            put(head, tube(bent([(k * 0.13, -0.50, -0.04 - 0.022 * i), (k * 0.22, -0.54, -0.01 - 0.035 * i), (k * 0.27, -0.55, -0.03 - 0.055 * i)], 6), 0.0055, WHITE, SNOW, seg=5))
+    put(head, dress(ring((-0.405, -0.02, 0.33), 0.040, 0.011, BRAID, rot=(math.pi / 2, 0, 0.5)), HOG_METAL, BRAID))
     for part, y in (("front", -0.30), ("back", 0.40)):
         for s, k in (("l", 1), ("r", -1)):
             leg = n[part + "." + s] = empty((k * 0.33, y, 0.42), root)
-            put(leg, spike((0, 0, 0.12), (k * 0.02, 0, -0.24), 0.18, HIDE, FUR, tip=0.11, seg=14),
-                slab((0.24, 0.27, 0.15), (k * 0.02, -0.03, -0.34), HIDE_DARK, DULL, 20 + k, r=0.06, chip=0.02),
-                orb(0.135, (k * 0.02, -0.01, -0.22), WHITE, SNOW, (1.05, 1.05, 0.55), seed=k + 3, lumps=0.07))
+            put(leg, spike((0, 0, 0.12), (k * 0.02, 0, -0.24), 0.16, HIDE_DARK, FUR, tip=0.095, seg=14))
+            # Cloven hooves under feathers of hair and snow.
+            for d in (-1, 1):
+                put(leg, loft([(-0.415, k * 0.02 + d * 0.062, -0.055, 0.060, 0.120), (-0.37, k * 0.02 + d * 0.060, -0.050, 0.058, 0.112), (-0.27, k * 0.02 + d * 0.050, -0.020, 0.050, 0.085)],
+                              (0.045, 0.045, 0.085), HOOF, seg=16, seed=20 + k))
+            locks = []
+            for ring_, (z, r, long) in enumerate(((0.02, 0.150, 0.17), (-0.08, 0.135, 0.16), (-0.17, 0.125, 0.14))):
+                for i in range(13):
+                    a = (i + 0.5 * (ring_ % 2)) * 2 * math.pi / 13
+                    way = Vector((math.cos(a), math.sin(a), 0.1))
+                    locks.append((Vector((k * 0.02 + r * 0.9 * way.x, r * 0.9 * way.y, z)), way, Vector((way.x * 0.35, way.y * 0.35 + 0.1, -1)), long, 0.062, jit(rng, HIDE, 0.85, 1.25)))
+            put(leg, fur(locks, 30 + k), orb(0.118, (k * 0.02, -0.015, -0.285), WHITE, SNOW, (1.08, 1.12, 0.36), seed=k + 3, lumps=0.08))
+    # An iron on one foreleg, with the end of its chain.
+    leg = n["front.l"]
+    put(leg, tube([(0.02, 0, -0.165), (0.02, 0, -0.225)], 0.142, IRON_H, HOG_METAL, seg=20),
+        chain(bent([(0.15, 0.02, -0.20), (0.21, 0.07, -0.33), (0.20, 0.17, -0.395), (0.26, 0.27, -0.395)], 14), IRON_H, HOG_METAL, long=0.100, wide=0.070, wire=0.0150))
     return n
+
+
+HOG_METAL = painted("hog-metal", 26, None, 0.7, 1.3, 1.8, 0.4, 0.45, 0.5, RIM)
+HOOF = painted("hoof", 22, (1, 1, 0.3), 0.7, 1.3, 1.7, 0.45, 0.35, 0.6, RIM)
+
+
+def rattle(n, w, back=0.0, lift=0.0, still=1.0):
+    """Blanket, flag and chains of the hog, after his joints are set."""
+    *halves, flag = n["cloths"]
+    sway(halves, w=w, ripple=still, y=0.5 * back, flare=lift + 0.15 * back)
+    sway([flag], w=w, ripple=1.4 * still, y=0.6 * back, x=0.3 * still * math.sin(w))
+    tilt = n["body"].rotation_euler
+    for name, late in (("chain.l", 0.0), ("chain.r", 1.2)):
+        n[name].rotation_euler = (-0.85 * tilt[0] + 0.55 * back + 0.14 * still * math.sin(w - late), -0.85 * tilt[1] + 0.08 * still * math.cos(w - late), 0)
 
 
 def pose_hog(n, clip, t):
@@ -178,6 +352,7 @@ def pose_hog(n, clip, t):
              ("back", "l", 1, 0.40, math.pi), ("back", "r", -1, 0.40, 0))]
     for leg, part, k, y, _ in legs:
         leg.location, leg.rotation_euler = (k * 0.33, y, 0.42), (0, 0, 0)
+    back, lift, still = 0.0, 0.0, 1.0
     if clip == "walk":
         b.location.z = 0.55 + 0.035 * abs(s)
         b.rotation_euler = (0.035 * math.sin(2 * w), 0.06 * s, 0.03 * c)
@@ -188,6 +363,7 @@ def pose_hog(n, clip, t):
     elif clip == "attack":
         # 0 to 2 rears up, 3 stamps down, 4 and 5 settles
         up, down = [(0.45, 0), (0.8, 0), (1, 0), (0, 1), (0, 0.55), (0, 0.15)][round(t * 5)]
+        w, back, lift = 0.0, 0.2 * up, 0.5 * down
         b.rotation_euler = (-0.36 * up + 0.08 * down, 0, 0)
         b.location.z = 0.55 + 0.08 * up - 0.11 * down
         b.scale = (1 + 0.08 * down, 1 + 0.05 * down, 1 - 0.08 * down)
@@ -199,6 +375,7 @@ def pose_hog(n, clip, t):
             else:
                 leg.rotation_euler.x = 0.20 * up
     elif clip == "charge":
+        back = 1.0
         b.location = (0, -0.03, 0.52 + 0.09 * abs(s))
         b.rotation_euler = (0.14 + 0.10 * c, 0, 0)
         head.rotation_euler = (0.32, 0, 0)
@@ -207,6 +384,7 @@ def pose_hog(n, clip, t):
             leg.location.z = 0.42 + max(0, s if part == "front" else -s) * 0.17
     elif clip == "die":
         k = [0.2, 0.55, 0.85, 1.0][round(t * 3)]
+        w, still = 0.0, 1 - k
         b.location.z = 0.55 - 0.26 * k
         b.scale = (1 + 0.06 * k, 1 + 0.03 * k, 1 - 0.22 * k)
         b.rotation_euler = (0, 0.30 * k, 0)
@@ -215,6 +393,7 @@ def pose_hog(n, clip, t):
         for leg, part, sign, y, _ in legs:
             leg.location = (sign * (0.33 + 0.18 * k), y + (-0.1 if part == "front" else 0.1) * k, 0.42 - 0.22 * k)
             leg.rotation_euler.y = -sign * 1.0 * k
+    rattle(n, w, back, lift, still)
 
 
 SKINLIKE = painted("snoutskin", 22, None, 0.75, 1.2, 1.5, 0.5, 0.3, 0.7, RIM)
