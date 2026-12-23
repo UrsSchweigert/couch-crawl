@@ -131,7 +131,8 @@ def main():
     """Packs everything, or only the pages named on the command line."""
     wanted = sys.argv[1:]
     with open(MANIFEST) as file:
-        entries = json.load(file)["assets"]
+        # Scenes are pictures for the website (site.py), not sprites.
+        entries = [entry for entry in json.load(file)["assets"] if entry["kind"] != "scene"]
     for entry in entries:
         if entry["id"].startswith("fest-"):  # a page for each holiday surprise
             TILES[entry["id"]], PAGES[entry["id"]] = entry["id"], (512, 90, 85)

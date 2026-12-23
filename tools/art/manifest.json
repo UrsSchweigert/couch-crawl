@@ -519,6 +519,33 @@
       "prompt": "the last arena's pieces: a round floor plate with a seven-pointed star and a six-sided stone font, each unlit and lit",
       "sharp": 2,
       "status": "done"
+    },
+    {
+      "id": "site-team",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "site.py",
+      "prompt": "website: ten heroes on the stairs before a round arch full of daylight, as for a team photo, and a mudling who wants to be in it",
+      "samples": 128,
+      "status": "done"
+    },
+    {
+      "id": "site-jobs",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "site.py",
+      "prompt": "website: a warrior holds off a pack, a ranger shoots past him, a cleric gets a colleague back up",
+      "samples": 128,
+      "status": "done"
+    },
+    {
+      "id": "site-king",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "site.py",
+      "prompt": "website: seven heroes from behind before the last boss, by violet light",
+      "samples": 128,
+      "status": "done"
     }
   ]
 }
