@@ -3,7 +3,11 @@
 # Used by create.py and the "Deploy to AWS" workflow; it uses the AWS credentials of its
 # environment. The server takes the new program at its next start.
 #
-#   VITE_START_URL=<function URL> [DISTRIBUTION_ID=<id>] infra/aws/publish.sh
+# With VITE_ACCOUNT_URL (the account function's URL) the two account pages are built too and the
+# function gets the new program; without it both are left as they are.
+#
+#   VITE_START_URL=<function URL> [VITE_ACCOUNT_URL=<function URL>] [DISTRIBUTION_ID=<id>] \
+#     infra/aws/publish.sh
 #   infra/aws/publish.sh --build-only <empty dir>     builds, uploads nothing
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -30,6 +34,14 @@ npm run build -w @couch-crawl/admin -- --outDir "$out/site/admin" --emptyOutDir
 for page in index.html gallery.html admin/index.html; do
   [ -f "$out/site/$page" ] || { echo "the build has no $page" >&2; exit 1; }
 done
+if [ -n "${VITE_ACCOUNT_URL:-}" ]; then
+  for page in admin/account.html admin/operator.html; do
+    [ -f "$out/site/$page" ] || { echo "the build has no $page" >&2; exit 1; }
+  done
+  infra/aws/build_account.sh "$out/account.zip"
+else
+  echo "VITE_ACCOUNT_URL is not set: no account pages, the account function stays as it is"
+fi
 
 # The server and the mail program as one file each: nothing to install on the machine. esbuild comes with vite and tsx.
 mkdir -p "$out/server"
@@ -43,6 +55,13 @@ COPYFILE_DISABLE=1 tar -czf "$out/server.tar.gz" -C "$out/server" .
 
 [ "${1:-}" = --build-only ] && exit 0
 
+# The function first: new pages may call what only its new program has. Its answer holds the
+# function's settings, secrets among them: it goes nowhere.
+if [ -n "${VITE_ACCOUNT_URL:-}" ]; then
+  aws lambda update-function-code --function-name crawl-account \
+    --zip-file "fileb://$out/account.zip" >/dev/null
+  echo "account function updated"
+fi
 aws s3 cp "$out/server.tar.gz" "s3://$DEPLOY_BUCKET/server.tar.gz"
 aws s3 cp --recursive "$out/site" "s3://$WEB_BUCKET/" --cache-control "public, max-age=60"
 # S3 has no index pages below the root: an object named "admin/" answers /admin/.
