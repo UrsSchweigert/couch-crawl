@@ -324,11 +324,25 @@ def before_the_king():
     set_world((0.30, 0.30, 0.62), 0.05)
 
 
+def alone(kind, color, clip, t, turn):
+    """One hero with nothing around, for a cut-out: torchlight from the left, cold light from behind."""
+    def make():
+        party(((kind, color, clip, t, (0, 0, 0), turn),))
+        area((-1.7, -3.2, 2.3), (0, 0, 0.6), (1.0, 0.76, 0.52), 95, 1.0)
+        area((1.9, 2.2, 2.2), (0, 0, 0.7), (0.50, 0.66, 1.0), 120, 0.9)
+        set_world((0.30, 0.38, 0.62), 0.12)
+    return make
+
+
+FULL = ((0.0, -5.4, 1.05), (0.0, 0.0, 0.62), 172, (1000, 1200), None)
 SCENES = {
     # id: (builder, camera at, looks to, lens, pixels, in focus)
     "site-team": (team_photo, (0.0, -5.6, 1.25), (0.0, 0.2, 0.93), 71, (1560, 1851), None),
     "site-jobs": (everyone_has_a_job, (0.15, -5.4, 1.75), (0.15, 0.1, 0.56), 41, (1800, 1125), None),
     "site-king": (before_the_king, (0.0, -5.0, 1.05), (0.0, 0.6, 1.22), 33, (2000, 1000), None),
+    "site-warrior": (alone("warrior", 9, "idle", 0.1, 0.45), *FULL),
+    "site-cleric": (alone("cleric", 3, "idle", 0.2, 0.25), *FULL),
+    "site-ranger": (alone("ranger", 2, "swing", 0.15, 0.95), *FULL),
 }
 
 
@@ -339,7 +353,7 @@ def render_entry(entry, out, only):
     kept.clear()
     make()
     look(at, to, lens, wide, high, focus)
-    scene.render.film_transparent = False
+    scene.render.film_transparent = entry.get("cutout", False)
     scene.render.resolution_percentage = int(os.environ.get("PERCENT", 100))
     scene.cycles.max_bounces = 6
     scene.view_settings.view_transform = "AgX"

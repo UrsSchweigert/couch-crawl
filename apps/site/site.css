@@ -32,6 +32,10 @@
   --edge: #7d6036;
   --moss: #141c12;
   --hall: #17121f;
+  /* The light of the five steps: torches, snow, embers. */
+  --crypt: #21140d;
+  --ice: #0f1828;
+  --ember: #260f10;
   /* On bone. */
   --umber: #5b4526;
 
@@ -47,6 +51,8 @@
 
   --text-hero: clamp(2.9rem, 6vw, 5.6rem);
   --text-section: clamp(2.3rem, 4.4vw, 3.8rem);
+  --text-step: clamp(2.1rem, 3.6vw, 3.1rem);
+  --text-boss: clamp(2.8rem, 6vw, 5rem);
   --text-title: 1.5rem;
   --text-lede: 1.4rem;
   --text-body: 1.1875rem;
@@ -213,69 +219,472 @@ a:hover {
   max-height: clamp(18rem, 100svh - 11rem, 38rem);
 }
 .watch {
-  padding-block: var(--space-5) var(--space-6);
+  padding-top: var(--space-5);
   background: var(--moss);
 }
 .watch .lede {
   max-width: 52ch;
   margin-top: var(--space-3);
 }
-.watch figure {
+.watch > .wrap figure {
   margin-top: var(--space-4);
 }
+
+/*
+ * The five steps, one way down: every step has the light of its place, which begins as that of the
+ * step before it. The number in its little window is all they share.
+ */
 .steps {
-  display: grid;
-  gap: var(--space-5);
   margin-top: var(--space-5);
   counter-reset: step;
 }
-.steps li {
-  display: grid;
-  grid-template-columns: minmax(0, 22rem) minmax(0, 36rem);
-  gap: var(--space-2) var(--space-4);
-  align-items: center;
+.steps > li {
   counter-increment: step;
+  padding-block: clamp(3.75rem, 6.5vw, 5.5rem);
+  background: linear-gradient(var(--from), var(--here) 14rem);
+}
+.steps h3 {
+  max-width: 12ch;
+  margin-bottom: var(--space-2);
+  font: 600 var(--text-step) / 1.02 var(--font-display);
+  text-wrap: balance;
+}
+.steps h3::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3.5rem;
+  margin-bottom: var(--space-2);
+  padding-top: 0.5rem;
+  color: var(--gold);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 56'%3E%3Cpath d='M2 54V27C2 14 13 6 24 1.500C35 6 46 14 46 27V54Z' fill='%230c0a0d' stroke='%23c79a4a' stroke-width='2'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+.steps p + p {
+  margin-top: var(--space-2);
 }
 .steps figure {
-  margin-top: 0;
-}
-.steps img {
   width: 100%;
-  background: var(--ink);
+  max-width: 22rem;
 }
-/* In one column the pictures stay small too, and keep to the left with the words. */
-@media (max-width: 900px) {
-  .steps figure {
-    max-width: min(20rem, 80%);
-  }
+.steps figure img {
+  width: 100%;
 }
-.tell h3::before {
-  content: counter(step);
-  display: block;
-  color: var(--gold);
-  font: 600 var(--text-section) / 1 var(--font-display);
-}
-.tell dl {
-  margin-block: var(--space-2);
-}
-.tell dt,
-.why dt {
-  color: var(--gold);
+.big {
+  font-size: var(--text-lede);
   font-weight: 700;
+  line-height: 1.3;
 }
-.tell dl > div + div {
+
+/* 1: the picture is a room in the plan of the floor, seen through two windows. */
+.explore {
+  --from: var(--moss);
+  --here: var(--crypt);
+}
+.explore .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+.explore figure {
+  justify-self: center;
+  margin-top: 11rem;
+}
+.lancets {
+  position: relative;
+  display: block;
+}
+.lancets img {
+  /* What waits in the dark has to be seen at this size. */
+  filter: brightness(1.3);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1300 870' preserveAspectRatio='none'%3E%3Cpath d='M8 862V330C8 190 150 80 315 8C480 80 622 190 622 330V862ZM678 862V330C678 190 820 80 985 8C1150 80 1292 190 1292 330V862Z'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+.lancets > svg:last-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lancets > svg:last-child path {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 11;
+}
+/* Twice as wide as the picture, whatever its size: the room it lies in is drawn for that. */
+.explore figcaption {
+  text-wrap: balance;
+  position: relative;
+}
+.plan {
+  position: absolute;
+  top: -73.9%;
+  left: -50%;
+  width: 200%;
+  max-width: none;
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 2;
+}
+.plan .walls {
+  fill: rgb(12 10 13 / 0.35);
+}
+.plan .way {
+  stroke: var(--gold);
+  stroke-width: 2.5;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+}
+
+/* 2: the cage in its window, the winch in a round one, a rope between them, and two notices. */
+.quests {
+  --from: var(--crypt);
+  --here: var(--moss);
+}
+.quests .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-5);
+  align-items: center;
+}
+.rope {
+  position: relative;
+  aspect-ratio: 352 / 324;
+}
+.rope > * {
+  position: absolute;
+}
+.rope svg {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 3;
+}
+.rope .line {
+  stroke: var(--gold);
+  stroke-width: 4;
+  stroke-dasharray: 7 2;
+}
+.steps .cage {
+  bottom: 0;
+  width: 62%;
+  height: 94.4%;
+  object-fit: cover;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 218 306' preserveAspectRatio='none'%3E%3Cpath d='M1 306V110C1 60 55 22 109 0C163 22 217 60 217 110V306Z'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+.steps .winch {
+  top: 57.9%;
+  left: 64.1%;
+  width: 35.4%;
+  border-radius: 50%;
+}
+.bills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+  margin-top: var(--space-3);
+}
+.bills > div {
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  color: var(--ink);
+  background: var(--bone);
+  /* Torn off at the lower edge. */
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 95%,
+    91% 98%,
+    80% 95.5%,
+    66% 100%,
+    52% 96%,
+    37% 99%,
+    22% 95%,
+    9% 98.5%,
+    0 96%
+  );
+}
+.bills > div:first-child {
+  rotate: -1.2deg;
+}
+.bills > div:last-child {
+  margin-top: var(--space-4);
+  rotate: 0.9deg;
+}
+h4 {
+  margin: 0 0 var(--space-1);
+  font: 600 2rem / 1.05 var(--font-display);
+}
+
+/* 3: everything stands round the lock. */
+.puzzles {
+  --from: var(--moss);
+  --here: var(--ice);
+}
+.puzzles .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-5);
+  align-items: center;
+}
+.puzzles h3 {
+  grid-column: 1 / -1;
+  justify-self: center;
+  max-width: none;
+  margin: 0;
+  text-align: center;
+}
+.puzzles h3::before {
+  margin-inline: auto;
+}
+.puzzles figcaption {
+  text-align: center;
+}
+.riddles {
+  text-align: right;
+}
+.riddles ul {
+  margin-block: var(--space-2);
+  color: var(--gold);
+  font-size: var(--text-lede);
+  line-height: 1.3;
+}
+.riddles li {
+  text-wrap: balance;
+}
+.riddles li + li {
   margin-top: var(--space-1);
 }
-.why {
-  margin-top: var(--space-5);
-  padding-top: var(--space-3);
-  border-top: 3px solid var(--brass);
+.lock {
+  position: relative;
+  padding: 6%;
 }
-.why dl {
+.lock img {
+  border-radius: 50%;
+}
+.lock svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.lock circle {
+  fill: var(--ink);
+  stroke-width: 2.5;
+}
+.lock .sign {
+  fill: var(--bone);
+  stroke: none;
+}
+
+/* 4: the three classes in person. */
+.fights {
+  --from: var(--ice);
+  --here: var(--ember);
+}
+.fights .wrap {
+  display: grid;
+  grid-template: "tell roles" auto "shot roles" auto "down roles" 1fr / minmax(0, 22rem) minmax(
+      0,
+      1fr
+    );
+  gap: var(--space-3) var(--space-5);
+}
+.fights .tell {
+  grid-area: tell;
+}
+.fights figure {
+  grid-area: shot;
+}
+.fights .big {
+  grid-area: down;
+  max-width: 26ch;
+}
+.roles {
+  grid-area: roles;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3) var(--space-5);
-  margin-block: var(--space-3);
+  align-self: end;
+  gap: 0 var(--space-3);
+}
+.roles li {
+  background: radial-gradient(closest-side, rgb(216 96 47 / 0.32), transparent) 50% 0 / 100% 28rem
+    no-repeat;
+}
+.roles img {
+  width: 100%;
+  height: 28rem;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.roles h4 {
+  margin-block: var(--space-2) var(--space-1);
+  font-size: 2.3rem;
+}
+.roles span {
+  display: block;
+  color: var(--gold);
+  font: 700 var(--text-body) / 1.4 var(--font-body);
+}
+
+/* 5: three names, each louder than the one before. */
+.bosses {
+  --from: var(--ember);
+  --here: var(--ink);
+}
+.bosses .wrap {
+  display: grid;
+  grid-template:
+    "head head" auto "lede lede" auto "names shot" auto "text shot" auto / minmax(0, 1fr)
+    minmax(0, 24rem);
+  gap: var(--space-3) var(--space-4);
+}
+.bosses h3 {
+  grid-area: head;
+  max-width: none;
+  margin: 0;
+  font-size: var(--text-boss);
+}
+.bosses .lede {
+  grid-area: lede;
+  margin: 0;
+}
+.names {
+  grid-area: names;
+  font: 600 2.4rem / 1 var(--font-display);
+}
+.names li {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  align-items: baseline;
+}
+.names li:nth-child(2) {
+  margin-top: var(--space-2);
+  font-size: 1.45em;
+}
+.names li:nth-child(3) {
+  margin-top: var(--space-2);
+  color: #b9d3f2;
+  font-size: clamp(3.2rem, 8vw, 7.4rem);
+}
+.names span,
+.names small {
+  color: var(--dim);
+  font: 400 var(--text-body) / 1.4 var(--font-body);
+}
+.names small {
+  grid-column: 2;
+}
+.bosses figure {
+  grid-area: shot;
+  align-self: center;
+  max-width: 24rem;
+}
+.bosses figure img {
+  mask: radial-gradient(closest-side, #000 62%, transparent);
+}
+.plan-b {
+  grid-area: text;
+}
+
+/* What it is good for, in glass. */
+.why {
+  padding-block: var(--space-5) var(--space-6);
+}
+.why .lede {
+  max-width: 44ch;
+  margin-top: var(--space-2);
+}
+.why h2 {
+  max-width: none;
+}
+.glass {
+  --rise: 11.5rem;
+  --window:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100C1 58 24 24 50 0C76 24 99 58 100 100Z'/%3E%3C/svg%3E")
+      top / 100% var(--rise) no-repeat,
+    linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--rise) + 1px) no-repeat;
+  margin-top: var(--space-4);
+  padding: 6px;
+  background: linear-gradient(#f0cd84, #a87a36);
+  mask: var(--window);
+}
+.glass dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--ink);
+  mask: var(--window);
+}
+.glass dl > div {
+  display: grid;
+  align-content: end;
+  min-height: 13.5rem;
+  padding: var(--space-3);
+  background:
+    linear-gradient(transparent 35%, color-mix(in srgb, var(--pane), var(--ink) 40%) 72%),
+    repeating-linear-gradient(60deg, rgb(12 10 13 / 0.5) 0 2px, transparent 2px 3.5rem),
+    repeating-linear-gradient(-60deg, rgb(12 10 13 / 0.5) 0 2px, transparent 2px 3.5rem),
+    var(--pane);
+}
+.glass dl > div:nth-child(-n + 3) {
+  min-height: 22rem;
+}
+.glass dd {
+  text-wrap: balance;
+}
+.glass dt {
+  margin-bottom: 0.3rem;
+  font: 600 2rem / 1.1 var(--font-display);
+}
+.glass div:nth-child(1) {
+  --pane: #1d4468;
+}
+.glass div:nth-child(2) {
+  --pane: #7a4a10;
+}
+.glass div:nth-child(3) {
+  --pane: #522f70;
+}
+.glass div:nth-child(4) {
+  --pane: #761b30;
+}
+.glass div:nth-child(5) {
+  --pane: #1d5238;
+}
+.glass div:nth-child(6) {
+  --pane: #8a3517;
+}
+.closer {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: var(--space-5);
+  align-items: center;
+  margin-top: var(--space-5);
+}
+.closer h3 {
+  margin-bottom: var(--space-2);
+  font: 600 var(--text-step) / 1.05 var(--font-display);
+  text-wrap: balance;
+}
+.closer p + p {
+  margin-top: var(--space-2);
+}
+.party {
+  width: 100%;
+  mask: linear-gradient(#000 70%, transparent);
 }
 video {
   display: block;
@@ -287,16 +696,37 @@ video {
 
 .value {
   padding-block: var(--space-6);
+  background: var(--stone);
 }
-.value ul {
+.value .wrap {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4) var(--space-5);
-  margin-top: var(--space-4);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-5);
 }
-.value li {
-  padding-top: var(--space-2);
-  border-top: 3px solid var(--brass);
+.three,
+.long {
+  color: var(--gold);
+  font: 600 var(--text-section) / 1.08 var(--font-display);
+}
+.three {
+  margin-bottom: var(--space-2);
+}
+.three span {
+  display: block;
+}
+.long {
+  margin-bottom: var(--space-2);
+}
+.long b {
+  display: block;
+  font-size: 1.5em;
+  font-weight: 600;
+  line-height: 0.95;
+}
+.more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
 }
 
 .intro {
@@ -306,6 +736,7 @@ video {
 }
 figcaption {
   max-width: 58ch;
+  text-wrap: pretty;
   margin-top: var(--space-1);
   color: var(--dim);
 }
@@ -317,24 +748,79 @@ figcaption {
 }
 .king .wrap {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2) var(--space-5);
+  gap: var(--space-2);
+  justify-items: center;
   padding-block: var(--space-4) var(--space-6);
+  text-align: center;
+}
+.king h2 {
+  max-width: 22ch;
+  font-size: var(--text-hero);
 }
 .mine {
-  background: var(--stone);
+  background: var(--hall);
 }
+/* The phone in the middle, and what it does on both sides of it. */
 .lead {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-5);
   align-items: center;
   padding-block: var(--space-6);
 }
+.lead h2 {
+  grid-column: 1 / -1;
+  max-width: 24ch;
+}
 .phone {
+  grid-area: 2 / 2 / span 3;
   width: 100%;
-  max-width: 24rem;
-  border: 1px solid var(--edge);
+  padding-top: var(--space-2);
+  border: 0.5rem solid var(--ink);
+  border-radius: 2rem;
+  outline: 1px solid var(--edge);
+  background: var(--ink);
+}
+.calls {
+  display: contents;
+}
+.calls > div {
+  position: relative;
+  grid-column: 3;
+}
+.calls > div:nth-child(-n + 2) {
+  grid-column: 1;
+  text-align: right;
+}
+.calls > div:nth-child(1),
+.calls > div:nth-child(3) {
+  grid-row: 2;
+}
+.calls > div:nth-child(2),
+.calls > div:nth-child(4) {
+  grid-row: 3;
+}
+.calls dt {
+  color: var(--gold);
+  font-size: var(--text-title);
+  font-weight: 700;
+}
+/* A line to the phone. */
+.calls > div::before {
+  content: "";
+  position: absolute;
+  top: 1.1rem;
+  right: calc(100% + 0.75rem);
+  width: calc(var(--space-5) - 1rem);
+  border-top: 1px solid var(--brass);
+}
+.calls > div:nth-child(-n + 2)::before {
+  right: auto;
+  left: calc(100% + 0.75rem);
+}
+.asides {
+  grid-area: 4 / 1;
+  text-align: right;
 }
 .facts > div {
   display: grid;
@@ -346,33 +832,62 @@ figcaption {
 .facts dt {
   font-weight: 700;
 }
-.lead .facts {
-  margin-block: var(--space-3);
-}
-
 .price {
   padding-block: var(--space-6);
   color: var(--ink);
   background: var(--bone);
 }
+.price .wrap {
+  display: grid;
+  grid-template: "table head" auto "table text" 1fr / minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-3) var(--space-5);
+}
+.price h2 {
+  grid-area: head;
+}
 .price table {
+  grid-area: table;
+  align-self: center;
   width: 100%;
-  margin-block: var(--space-4);
   border-collapse: collapse;
   font-size: var(--text-lede);
+  line-height: 1.3;
   text-align: left;
 }
+.price p {
+  grid-area: text;
+}
 .price th,
-.price thead td,
 .price td {
-  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
   border-bottom: 1px solid var(--umber);
   vertical-align: top;
 }
+.price thead > tr > * {
+  padding-top: 3.5rem;
+  font: 600 2rem / 1 var(--font-display);
+  vertical-align: bottom;
+}
 .price tbody th {
-  width: 24%;
   color: var(--umber);
   font-weight: 400;
+}
+/* The team session stands in a window. */
+.price tr > :last-child {
+  width: 46%;
+  padding-inline: var(--space-3);
+  border-color: var(--edge);
+  color: var(--bone);
+  background: var(--ink);
+}
+.price thead tr > :last-child {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='%230c0a0d' d='M0 101C1 62 22 26 50 0C78 26 99 62 100 101Z'/%3E%3C/svg%3E")
+    bottom / 100% 100% no-repeat;
+  color: var(--gold);
+  text-align: center;
+}
+.price tbody tr:last-child > * {
+  border-bottom: 0;
 }
 
 .it {
@@ -383,13 +898,23 @@ figcaption {
 }
 
 .start {
+  overflow: clip;
   padding-block: var(--space-6);
   background: var(--hall);
 }
 .start .wrap {
+  position: relative;
   display: grid;
   gap: var(--space-3);
   justify-items: start;
+}
+/* The window of the logo, with the light on. */
+.lit {
+  position: absolute;
+  right: 6%;
+  bottom: 0;
+  width: 17rem;
+  filter: drop-shadow(0 0 5rem rgb(240 199 102 / 0.45));
 }
 .start .lede {
   max-width: 46ch;
@@ -419,6 +944,75 @@ footer h2 {
   grid-column: 1 / -1;
 }
 
+@media (min-width: 1001px) {
+  .watch > .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 var(--space-5);
+    align-items: end;
+  }
+  .watch > .wrap figure {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1001px) and (max-width: 1220px) {
+  .explore figure {
+    max-width: 17rem;
+    margin-top: 9rem;
+  }
+}
+@media (max-width: 1000px) {
+  .explore .wrap,
+  .quests .wrap,
+  .puzzles .wrap,
+  .closer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .steps figure {
+    max-width: min(20rem, 78%);
+  }
+  .explore figure {
+    margin-top: 10rem;
+  }
+  .puzzles .wrap {
+    justify-items: center;
+    text-align: center;
+  }
+  .quests figure {
+    order: 1;
+    justify-self: end;
+  }
+  .riddles {
+    text-align: inherit;
+  }
+  .fights .wrap {
+    grid-template: "tell tell" auto "roles roles" auto "shot down" auto / minmax(0, 20rem) minmax(
+        0,
+        1fr
+      );
+    align-items: center;
+  }
+  .roles img {
+    height: 22rem;
+  }
+  .bosses .wrap {
+    grid-template: "head" auto "lede" auto "names" auto "shot" auto "text" auto / minmax(0, 1fr);
+  }
+  .bosses figure {
+    justify-self: center;
+    max-width: min(22rem, 85%);
+  }
+  .lit {
+    position: static;
+    justify-self: center;
+    width: 9rem;
+    margin-top: var(--space-3);
+  }
+  .glass {
+    --rise: 10rem;
+  }
+}
 @media (max-width: 800px) {
   .top nav {
     gap: var(--space-2);
@@ -427,28 +1021,41 @@ footer h2 {
     width: 7rem;
   }
   .hero,
-  .lead,
   .it,
-  .legal {
+  .legal,
+  .value .wrap {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
   }
   .arch {
     max-height: none;
   }
-  .value ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .glass dl > div {
+    padding: var(--space-2);
   }
-  .king .wrap,
-  .steps li {
+  .glass dt {
+    font-size: 1.6rem;
+  }
+  .price .wrap {
+    grid-template: "head" auto "table" auto "text" auto / minmax(0, 1fr);
+  }
+  /* First what the phone does, then the phone. */
+  .lead {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
   }
-  .why dl {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .lead > *,
+  .calls > div:nth-child(n) {
+    grid-area: auto;
+    text-align: left;
   }
-  /* First what it is, then the picture of it. */
-  .tell {
-    order: -1;
+  .calls > div::before {
+    display: none;
+  }
+  .phone {
+    order: 1;
+    justify-self: center;
+    width: 18rem;
   }
 }
 /* A phone held sideways. */
@@ -493,13 +1100,69 @@ footer h2 {
   .actions .plain {
     padding-block: 0.6rem;
   }
-  .value ul,
-  .why dl {
+  .bills,
+  .more,
+  .glass dl {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .bills > div:last-child {
+    margin-top: 0;
+  }
+  .more {
     gap: var(--space-3);
   }
-  .why dl {
+  /* Each class beside its figure. */
+  .roles {
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
+  }
+  .roles li {
+    display: grid;
+    grid-template: "figure name" auto "figure text" 1fr / 8.5rem minmax(0, 1fr);
+    column-gap: var(--space-2);
+    background-size: 12rem 100%;
+    background-position: 0 50%;
+  }
+  .roles li:nth-child(2) {
+    grid-template: "name figure" auto "text figure" 1fr / minmax(0, 1fr) 8.5rem;
+    background-position: 100% 50%;
+  }
+  .roles img {
+    grid-area: figure;
+    height: 14rem;
+  }
+  .roles h4 {
+    grid-area: name;
+    margin-top: 3.5rem;
+  }
+  .roles p {
+    grid-area: text;
+  }
+  .names {
+    font-size: 2rem;
+  }
+  .names li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .names li :is(span, small) {
+    grid-column: 1;
+  }
+  .glass {
+    --rise: 7rem;
+  }
+  .fights .wrap {
+    grid-template: "tell" auto "roles" auto "shot" auto "down" auto / minmax(0, 1fr);
+  }
+  .glass dt {
+    font-size: 2rem;
+  }
+  .glass dl > div:nth-child(n) {
+    padding-inline: var(--space-3);
+    min-height: 0;
+    padding-block: var(--space-4) var(--space-3);
+  }
+  .glass dl > div:first-child {
+    padding-top: 9rem;
   }
   /* Film and pictures from edge to edge: every pixel counts here. */
   video {
@@ -528,29 +1191,18 @@ footer h2 {
   .facts dt {
     color: var(--gold);
   }
-  /* First what it is, then the picture of it, as a phone. */
-  .lead {
-    gap: var(--space-3);
-  }
-  .lead > div {
-    order: -1;
-  }
-  .phone {
-    justify-self: center;
-    width: 18rem;
-    padding-top: var(--space-2);
-    border: 0.5rem solid var(--stone);
-    border-radius: 2rem;
-    outline: 1px solid var(--edge);
-  }
   .price table {
-    margin-block: var(--space-3);
     font-size: var(--text-body);
   }
   .price th,
-  .price thead td,
   .price td {
-    padding-block: 0.75rem;
+    padding: 0.75rem var(--space-1) 0.75rem 0;
+  }
+  .price thead > tr > * {
+    font-size: 1.6rem;
+  }
+  .price tr > :last-child {
+    padding-inline: var(--space-2);
   }
 }
 @media (prefers-reduced-motion: reduce) {

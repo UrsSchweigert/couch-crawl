@@ -101,84 +101,208 @@
               phone and the awards at the end.
             </figcaption>
           </figure>
-          <ol class="steps">
-            <li>
-              <figure>
-                <img
-                  src="./img/step-explore.webp"
-                  width="1440"
-                  height="960"
-                  loading="lazy"
-                  alt="Two warriors in a stone hall have just opened a door, an archer behind them, and a crowd of fiends stands in the dark behind it"
-                />
-                <figcaption>
-                  In the Crypt: Jonas opens a door, and a whole pack is waiting behind it.
-                </figcaption>
-              </figure>
+        </div>
+        <ol class="steps" role="list">
+          <li class="explore">
+            <div class="wrap">
               <div class="tell">
                 <h3>Exploring the dungeon</h3>
                 <p>
                   You go down room by room, through the Crypt, the Mossworks and the Icehouse.
                   Behind a door may wait a pack of fiends, a trap, or a shrine that makes one of you
-                  stronger. You decide where to look, and the stairs down only work when the party
-                  stands together. Between floors you rest in a camp and vote on what to buy from
-                  the shared gold.
+                  stronger.
+                </p>
+                <p>
+                  You decide where to look, and the stairs down only work when the party stands
+                  together. Between floors you rest in a camp and vote on what to buy from the
+                  shared gold.
                 </p>
               </div>
-            </li>
-            <li>
               <figure>
-                <img
-                  src="./img/step-quest.webp"
-                  width="1440"
-                  height="960"
-                  loading="lazy"
-                  alt="Four heroes gather round a tall golden cage among glowing mushrooms, while a fifth, Anna, turns a winch a few steps away"
-                />
+                <!-- A plan of the floor. The picture is one of its rooms. -->
+                <div class="lancets">
+                  <svg class="plan" viewBox="0 0 704 540" aria-hidden="true">
+                    <path
+                      class="walls"
+                      d="M124 66V30H4V130H124V94H200V110H300V150H152V300H110V230H4V400H110V328H152V530H552V150H328V110H430V74H500V130H610V330H584V530H700V330H638V130H700V4H500V46H430V10H200V66Z"
+                    />
+                    <path
+                      class="stairs"
+                      d="M596 470H688M596 482H688M596 494H688M596 506H688M596 518H688"
+                    />
+                    <path class="way" d="M36 80H160L250 58H314V142M314 58H470L560 60L624 110V452" />
+                  </svg>
+                  <img
+                    src="./img/step-explore.webp"
+                    width="880"
+                    height="589"
+                    loading="lazy"
+                    alt="Seen through two pointed windows. Left, two warriors in a stone hall have just opened a door, an archer behind them. Right, a crowd of fiends stands in the dark behind it."
+                  />
+                  <svg viewBox="0 0 1300 870" preserveAspectRatio="none" aria-hidden="true">
+                    <path
+                      d="M8 862V330C8 190 150 80 315 8C480 80 622 190 622 330V862ZM678 862V330C678 190 820 80 985 8C1150 80 1292 190 1292 330V862Z"
+                    />
+                  </svg>
+                </div>
+                <figcaption>
+                  In the Crypt: Jonas opens a door, and a whole pack is waiting behind it.
+                </figcaption>
+              </figure>
+            </div>
+          </li>
+
+          <li class="quests">
+            <div class="wrap">
+              <figure>
+                <div class="rope">
+                  <img
+                    class="cage"
+                    src="./img/step-quest-cage.webp"
+                    width="620"
+                    height="870"
+                    loading="lazy"
+                    alt="Four heroes gather round a tall golden cage with its door open"
+                  />
+                  <svg viewBox="0 0 352 324" aria-hidden="true">
+                    <path d="M1.500 322V128C1.500 78 55 40 109 18C163 40 217 78 217 128V322Z" />
+                    <path class="line" d="M109 18C160 -10 288 20 288 184" />
+                    <circle cx="288" cy="250" r="62.500" />
+                  </svg>
+                  <img
+                    class="winch"
+                    src="./img/step-quest-winch.webp"
+                    width="400"
+                    height="400"
+                    loading="lazy"
+                    alt="A few steps away, Anna turns the winch that holds it open"
+                  />
+                </div>
                 <figcaption>
                   “Free the Fifty” in the Mossworks: Anna holds the winch, the others open the cage.
                 </figcaption>
               </figure>
               <div class="tell">
                 <h3>Completing quests</h3>
-                <p>
-                  As the lead you can give the team up to two quests. In one, the King has locked up
-                  fifty townsfolk: beat the big fiends for their keys and let the prisoners out. In
-                  the other, three sealed doors have presents behind them, and the keys lie
-                  scattered over the floors.
-                </p>
+                <p>As the lead you can give the team up to two quests.</p>
+                <div class="bills">
+                  <div>
+                    <h4>Free the Fifty</h4>
+                    <p>
+                      The King has locked up fifty townsfolk. Beat the big fiends for their keys and
+                      let the prisoners out.
+                    </p>
+                  </div>
+                  <div>
+                    <h4>The Sealed Doors</h4>
+                    <p>
+                      Three sealed doors have presents behind them, and the keys lie scattered over
+                      the floors.
+                    </p>
+                  </div>
+                </div>
               </div>
-            </li>
-            <li>
+            </div>
+          </li>
+
+          <li class="puzzles">
+            <div class="wrap">
+              <h3>Solving puzzles</h3>
+              <div class="riddles">
+                <p>Every floor hides a small puzzle:</p>
+                <ul role="list">
+                  <li>lamps that must all burn at once</li>
+                  <li>stones to step on in the right order</li>
+                  <li>a wall that sounds hollow</li>
+                </ul>
+                <p>Solve it, and the next boss is easier to beat.</p>
+              </div>
               <figure>
-                <img
-                  src="./img/step-puzzle.webp"
-                  width="1440"
-                  height="960"
-                  loading="lazy"
-                  alt="An arched golden door in a snowy hall between two locks, one marked with a bell, the other with a fish; heroes with keys stand at both and golden rings fill around them"
-                />
+                <div class="lock">
+                  <img
+                    src="./img/step-puzzle.webp"
+                    width="880"
+                    height="880"
+                    loading="lazy"
+                    alt="An arched golden door in a snowy hall between two locks, one marked with a bell, the other with a fish; heroes with keys stand at both and golden rings fill around them"
+                  />
+                  <!-- Two keys, two halves of one ring. -->
+                  <svg viewBox="0 0 400 400" aria-hidden="true">
+                    <path d="M152 37A170 170 0 0 0 152 363M248 37A170 170 0 0 1 248 363" />
+                    <g transform="translate(200 30)">
+                      <circle r="27" />
+                      <path
+                        class="sign"
+                        d="M-7.500 -4C-7.500 -16 7.500 -16 7.500 -4L9 5L13 9H-13L-9 5ZM-3 11H3A3 3 0 0 1 -3 11Z"
+                      />
+                    </g>
+                    <g transform="translate(200 370)">
+                      <circle r="27" />
+                      <path class="sign" d="M-14 0C-9 -10 1 -9 6 -2L14 -8V8L6 2C1 9 -9 10 -14 0Z" />
+                    </g>
+                  </svg>
+                </div>
                 <figcaption>
                   A sealed door in the Icehouse: the Bell and the Fish key have to turn at the same
                   time.
                 </figcaption>
               </figure>
-              <div class="tell">
-                <h3>Solving puzzles</h3>
+              <div class="told">
+                <p class="big">Often one of you knows what another needs.</p>
                 <p>
-                  Every floor hides a small puzzle: lamps that must all burn at once, stones to step
-                  on in the right order, a wall that sounds hollow. Solve it, and the next boss is
-                  easier to beat. Often one of you knows what another needs. Whoever carries a key
-                  to a sealed door has to be told by the others which sign its lock wants.
+                  Whoever carries a key to a sealed door has to be told by the others which sign its
+                  lock wants.
                 </p>
               </div>
-            </li>
-            <li>
+            </div>
+          </li>
+
+          <li class="fights">
+            <div class="wrap">
+              <div class="tell">
+                <h3>Fighting monsters</h3>
+                <p>Everybody picks one of three classes, and they need each other.</p>
+              </div>
+              <ul class="roles" role="list">
+                <li>
+                  <img
+                    src="./img/hero-warrior.webp"
+                    width="480"
+                    height="912"
+                    loading="lazy"
+                    alt="A warrior in plate armour with a red crest, sword and round shield"
+                  />
+                  <h4>Warrior <span>the tank</span></h4>
+                  <p>Stands in front and shouts, so the fiends leave the others alone.</p>
+                </li>
+                <li>
+                  <img
+                    src="./img/hero-cleric.webp"
+                    width="480"
+                    height="912"
+                    loading="lazy"
+                    alt="A cleric in a long robe with a tall staff"
+                  />
+                  <h4>Cleric <span>the healer</span></h4>
+                  <p>Keeps everybody on their feet. One key heals whoever is hurt.</p>
+                </li>
+                <li>
+                  <img
+                    src="./img/hero-ranger.webp"
+                    width="480"
+                    height="912"
+                    loading="lazy"
+                    alt="A ranger in a green hood drawing a bow"
+                  />
+                  <h4>Ranger <span>the damage dealer</span></h4>
+                  <p>Shoots from a distance and can walk past fiends unseen.</p>
+                </li>
+              </ul>
               <figure>
                 <img
                   src="./img/step-fight.webp"
-                  width="1440"
-                  height="960"
+                  width="880"
+                  height="587"
                   loading="lazy"
                   alt="Two warriors strike at a pack of spiky fiends in a doorway while clerics and rangers shoot light and arrows from behind"
                 />
@@ -187,32 +311,24 @@
                   behind.
                 </figcaption>
               </figure>
-              <div class="tell">
-                <h3>Fighting monsters</h3>
-                <p>Everybody picks one of three classes, and they need each other.</p>
-                <dl>
-                  <div>
-                    <dt>Warrior, the tank</dt>
-                    <dd>Stands in front and shouts, so the fiends leave the others alone.</dd>
-                  </div>
-                  <div>
-                    <dt>Cleric, the healer</dt>
-                    <dd>Keeps everybody on their feet. One key heals whoever is hurt.</dd>
-                  </div>
-                  <div>
-                    <dt>Ranger, the damage dealer</dt>
-                    <dd>Shoots from a distance and can walk past fiends unseen.</dd>
-                  </div>
-                </dl>
-                <p>Somebody is down? A colleague who stands by them gets them back up.</p>
-              </div>
-            </li>
-            <li>
+              <p class="big">Somebody is down? A colleague who stands by them gets them back up.</p>
+            </div>
+          </li>
+
+          <li class="bosses">
+            <div class="wrap">
+              <h3>Defeating bosses</h3>
+              <p class="lede">A boss waits on every third floor.</p>
+              <ol class="names" role="list">
+                <li><span>Floor 3</span> Old Clapper <small>a walking bell</small></li>
+                <li><span>Floor 6</span> Mother Morel</li>
+                <li><span>Floor 9</span> Hoarfrost Hog</li>
+              </ol>
               <figure>
                 <img
                   src="./img/step-boss.webp"
-                  width="1440"
-                  height="960"
+                  width="880"
+                  height="587"
                   loading="lazy"
                   alt="A huge blue hog with a back full of icicles towers over a warrior swinging a sword, with rangers shooting arrows from the side"
                 />
@@ -220,22 +336,22 @@
                   The Hoarfrost Hog, the boss of the Icehouse, with all six in the fight.
                 </figcaption>
               </figure>
-              <div class="tell">
-                <h3>Defeating bosses</h3>
-                <p>
-                  A boss waits on every third floor: Old Clapper, a walking bell, then Mother Morel,
-                  then the Hoarfrost Hog. Each has attacks of its own and winds up before it
-                  strikes. So you watch, warn each other, step aside in time and change the plan
-                  when it goes wrong.
-                </p>
-              </div>
-            </li>
-          </ol>
-          <div class="why">
-            <h3>Why this works for a team</h3>
-            <p>
-              It is not about the fantasy or the fighting. It is about what they ask of the team.
-            </p>
+              <p class="plan-b">
+                Each has attacks of its own and winds up before it strikes. So you watch, warn each
+                other, step aside in time and change the plan when it goes wrong.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="why">
+        <div class="wrap">
+          <h2>Why this works for a team</h2>
+          <p class="lede">
+            It is not about the fantasy or the fighting. It is about what they ask of the team.
+          </p>
+          <div class="glass">
             <dl>
               <div>
                 <dt>Communication</dt>
@@ -264,66 +380,82 @@
                 <dd>When the last boss falls, everybody had a hand in it.</dd>
               </div>
             </dl>
-            <p>
-              Job titles count for little down there. People try a role that is new to them, make
-              mistakes and laugh about them. You will not learn who the best player is, but how well
-              you work together. What stays is something you did as a team, a few stories to tell
-              and, ideally, a team that is a little closer.
-            </p>
+          </div>
+          <div class="closer">
+            <img
+              class="party"
+              src="./img/party.webp"
+              width="1040"
+              height="800"
+              loading="lazy"
+              alt="Ten heroes of all three classes lined up on stone steps as for a team photo, with a small fiend squeezing into the picture"
+            />
+            <div>
+              <h3>Job titles count for little down there</h3>
+              <p>
+                People try a role that is new to them, make mistakes and laugh about them. You will
+                not learn who the best player is, but how well you work together.
+              </p>
+              <p>
+                What stays is something you did as a team, a few stories to tell and, ideally, a
+                team that is a little closer.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section id="value" class="wrap value">
-        <h2>What you get as the team lead</h2>
-        <ul>
-          <li>
+      <section id="value" class="value">
+        <div class="wrap">
+          <h2>What you get as the team lead</h2>
+          <div class="easy">
+            <p class="three">
+              <span>Pick a time.</span> <span>Share the link.</span> <span>Press Start.</span>
+            </p>
             <h3>Hardly any work for you</h3>
-            <p>
-              Nothing to install, nothing to post, nobody to brief. You pick a time, share the link
-              and press Start.
-            </p>
-          </li>
-          <li>
-            <h3>Room for people who never play</h3>
-            <p>
-              Click to walk, click to hit. The game teaches the rest in a yard where nothing
-              attacks.
-            </p>
-          </li>
-          <li>
-            <h3>Nobody has to be on time</h3>
-            <p>
-              Late arrivals join at any time and land beside the others. Whoever drops out comes
-              back to their own hero.
-            </p>
-          </li>
-          <li>
+            <p>Nothing to install, nothing to post, nobody to brief.</p>
+          </div>
+          <div class="time">
+            <p class="long"><b>60 to 90</b> minutes</p>
             <h3>It fits an afternoon</h3>
-            <p>
-              Plan 60 to 90 minutes. The booking runs for 4 hours, so a late start or a second try
-              is included.
-            </p>
-          </li>
-          <li>
-            <h3>One line in the budget</h3>
-            <p>
-              One booking and one invoice for the whole team, with your purchase order number on it.
-              Your colleagues never pay and need no account.
-            </p>
-          </li>
-          <li>
-            <h3>A proper ending</h3>
-            <p>
-              Every player gets a friendly award, not a rank. If the team beats the King, it reads
-              the reward that you have promised.
-            </p>
-          </li>
-        </ul>
+            <p>The booking runs for 4 hours, so a late start or a second try is included.</p>
+          </div>
+          <div class="more">
+            <div>
+              <h3>Room for people who never play</h3>
+              <p>
+                Click to walk, click to hit. The game teaches the rest in a yard where nothing
+                attacks.
+              </p>
+            </div>
+            <div>
+              <h3>Nobody has to be on time</h3>
+              <p>
+                Late arrivals join at any time and land beside the others. Whoever drops out comes
+                back to their own hero.
+              </p>
+            </div>
+            <div>
+              <h3>One line in the budget</h3>
+              <p>
+                One booking and one invoice for the whole team, with your purchase order number on
+                it. Your colleagues never pay and need no account.
+              </p>
+            </div>
+            <div>
+              <h3>A proper ending</h3>
+              <p>
+                Every player gets a friendly award, not a rank. If the team beats the King, it reads
+                the reward that you have promised.
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="phone" class="mine">
         <div class="wrap lead">
+          <h2>Your part: play along, with your phone beside you</h2>
           <img
             class="phone"
             src="./img/phone.webp"
@@ -332,30 +464,29 @@
             loading="lazy"
             alt="The team lead’s page on a phone: pause, restart and lock, how far the team is, whether it is on pace, a button to help against the boss, and the list of players"
           />
-          <div>
-            <h2>Your part: play along, with your phone beside you</h2>
-            <dl class="facts">
-              <div>
-                <dt>Start and pause</dt>
-                <dd>You say when it begins. Pause for a coffee, or stop on any floor.</dd>
-              </div>
-              <div>
-                <dt>See the time</dt>
-                <dd>Which floor they are on, and whether the team is on pace to finish.</dd>
-              </div>
-              <div>
-                <dt>Help out</dt>
-                <dd>Bring a lost colleague back to the others. Make a boss weaker.</dd>
-              </div>
-              <div>
-                <dt>Keep order</dt>
-                <dd>Lock the door once everybody is in. Mute or remove whoever does not belong.</dd>
-              </div>
-              <div>
-                <dt>Set the goal</dt>
-                <dd>Pick the quests before the start. Write the reward yourself.</dd>
-              </div>
-            </dl>
+          <dl class="calls">
+            <div>
+              <dt>Start and pause</dt>
+              <dd>You say when it begins. Pause for a coffee, or stop on any floor.</dd>
+            </div>
+            <div>
+              <dt>See the time</dt>
+              <dd>Which floor they are on, and whether the team is on pace to finish.</dd>
+            </div>
+            <div>
+              <dt>Help out</dt>
+              <dd>Bring a lost colleague back to the others. Make a boss weaker.</dd>
+            </div>
+            <div>
+              <dt>Keep order</dt>
+              <dd>Lock the door once everybody is in. Mute or remove whoever does not belong.</dd>
+            </div>
+            <div>
+              <dt>Set the goal</dt>
+              <dd>Pick the quests before the start. Write the reward yourself.</dd>
+            </div>
+          </dl>
+          <div class="asides">
             <p class="aside">
               Prefer to only play? Ask for a host when you book, for the start or the whole session.
             </p>
@@ -504,6 +635,7 @@
           <p class="actions">
             <a class="button" href="admin/account.html">Open your account</a>
           </p>
+          <img class="lit" src="./img/couch.svg" width="48" height="58" loading="lazy" alt="" />
         </div>
       </section>
     </main>
@@ -562,8 +694,8 @@
         <p class="note">
           The first picture, the pictures of the five steps and the video are recorded from the
           running game, the video cut together from several runs. The heroes in them are played by
-          our test bots, and all names are made up. The large picture of the King is rendered with
-          the game’s own figures.
+          our test bots, and all names are made up. The single heroes, the team photo and the large
+          picture of the King are rendered with the game’s own figures.
         </p>
       </div>
     </footer>

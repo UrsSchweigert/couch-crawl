@@ -546,6 +546,36 @@
       "prompt": "website: seven heroes from behind before the last boss, by violet light",
       "samples": 128,
       "status": "done"
+    },
+    {
+      "id": "site-warrior",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "site.py",
+      "prompt": "website: a warrior alone, sword and shield ready, cut out, by torchlight",
+      "samples": 128,
+      "cutout": true,
+      "status": "done"
+    },
+    {
+      "id": "site-cleric",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "site.py",
+      "prompt": "website: a cleric alone with her staff, cut out, by torchlight",
+      "samples": 128,
+      "cutout": true,
+      "status": "done"
+    },
+    {
+      "id": "site-ranger",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "site.py",
+      "prompt": "website: a ranger alone, bow drawn, cut out, by torchlight",
+      "samples": 128,
+      "cutout": true,
+      "status": "done"
     }
   ]
 }
