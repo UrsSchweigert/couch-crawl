@@ -2,11 +2,7 @@
 export const SIGNALS = ["here", "help"] as const;
 export type Signal = (typeof SIGNALS)[number];
 
-/** One of each kind per player in this long. */
-export const SIGNAL_COOLDOWN_MS = 5000;
-/** The server takes the next one this much sooner: the network delays one call more than another. */
-export const SIGNAL_SLACK_MS = 500;
-/** How long those who get one see its marker. */
-export const SIGNAL_SHOWN_MS = 8000;
+/** A call stays on until its sender turns it off; the same one goes on again at most this often. */
+export const SIGNAL_AGAIN_MS = 2000;
 
 export const isSignal = (value: unknown): value is Signal => SIGNALS.includes(value as Signal);

@@ -261,8 +261,11 @@ export type ServerMessage =
   | ({ type: "hall" } & HallState)
   /** A line in the chat, to every player, the writer included. The roster has their name. */
   | { type: "chat"; slot: number; text: string }
-  /** A call of the player in `slot`, to those it is meant for. */
-  | { type: "signal"; slot: number; signal: Signal }
+  /**
+   * A call of the player in `slot` goes on or off: to those it is meant for, and to the sender,
+   * whose buttons show what is on.
+   */
+  | { type: "signal"; slot: number; signal: Signal; on: boolean }
   /**
    * Only where a media server is configured: how to get into the voice room of the session. Sent
    * on joining and on request. The token is short-lived.
@@ -329,6 +332,7 @@ export interface ChatMessage {
 export interface SignalMessage {
   type: "signal";
   signal: Signal;
+  on: boolean;
 }
 
 /** A player takes one of the three boons on offer, 0 to 2. */
@@ -478,8 +482,8 @@ export function decodeChatMessage(text: string): ChatMessage | undefined {
 /** Returns undefined for anything that is not one of the two calls. */
 export function decodeSignalMessage(text: string): SignalMessage | undefined {
   const m = parseObject(text);
-  return m?.type === "signal" && isSignal(m.signal)
-    ? { type: "signal", signal: m.signal }
+  return m?.type === "signal" && isSignal(m.signal) && typeof m.on === "boolean"
+    ? { type: "signal", signal: m.signal, on: m.on }
     : undefined;
 }
 
@@ -706,8 +710,9 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return reason ? { type: "chatRefused", reason, text: line } : undefined;
   }
   if (m.type === "signal") {
-    if (!Number.isInteger(m.slot) || !isSignal(m.signal)) return undefined;
-    return { type: "signal", slot: m.slot as number, signal: m.signal };
+    const { slot, signal, on } = m;
+    if (!Number.isInteger(slot) || !isSignal(signal) || typeof on !== "boolean") return undefined;
+    return { type: "signal", slot: slot as number, signal, on };
   }
   if (m.type === "hall") {
     const { puzzle, round, until, done, need, plates, embers, hands } = m;

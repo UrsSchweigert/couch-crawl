@@ -3,6 +3,7 @@
  * little in the past and interpolated between snapshots. Knows only the `Transport`
  * interface, so it is tested over the in-memory network.
  */
+import { Calls } from "./signals";
 import {
   EntityKind,
   HeroClass,
@@ -87,8 +88,10 @@ export class ClientNet {
   onChat: (from: RosterEntry, text: string) => void = () => {};
   /** An own line that the server has not passed on. */
   onChatRefused: (reason: ChatRefusal, text: string) => void = () => {};
-  /** Somebody calls: to them, or for help. */
-  onSignal: (slot: number, signal: Signal) => void = () => {};
+  /** The calls that are on, the own ones too. */
+  readonly calls = new Calls();
+  /** Somebody else has started to call. */
+  onSignal: () => void = () => {};
   /** The way into the voice room, where the server has one. */
   onVoice: (url: string, token: string) => void = () => {};
   /** Removed, ended or disconnected: no longer in the session. */
@@ -168,9 +171,13 @@ export class ClientNet {
         const from = this.roster.find((p) => p.slot === message.slot);
         if (from && message.text) this.onChat(from, message.text);
       } else if (message.type === "chatRefused") this.onChatRefused(message.reason, message.text);
-      else if (message.type === "signal") this.onSignal(message.slot, message.signal);
-      else if (message.type === "voice") this.onVoice(message.url, message.token);
+      else if (message.type === "signal") {
+        const fresh = this.calls.set(message.slot, message.signal, message.on);
+        if (fresh && message.slot !== this.slot) this.onSignal();
+      } else if (message.type === "voice") this.onVoice(message.url, message.token);
       else if (message.type === "welcome") {
+        // The server tells anew what is on.
+        this.calls.clear();
         this.slot = message.slot;
         this.status = "playing";
         this.token = message.token;
@@ -254,9 +261,9 @@ export class ClientNet {
     this.transport.sendReliable(encodeMessage({ type: "chat", text }));
   }
 
-  signal(signal: Signal): void {
+  signal(signal: Signal, on: boolean): void {
     if (this.status !== "playing") return;
-    this.transport.sendReliable(encodeMessage({ type: "signal", signal }));
+    this.transport.sendReliable(encodeMessage({ type: "signal", signal, on }));
   }
 
   /** Asks for a fresh voice token. */

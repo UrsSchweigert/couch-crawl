@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { SIGNAL_SHOWN_MS } from "@couch-crawl/protocol";
 import { Calls, edgePoint, freeHeight, oneEach } from "../src/signals";
 
 describe("calls", () => {
-  it("shows one of each kind from a player and lets it go after a while", () => {
+  it("keeps a call until it is turned off and shows nobody their own", () => {
     const calls = new Calls();
-    calls.add(1, "here", 0);
-    calls.add(1, "help", 0);
-    calls.add(1, "here", 1000);
-    expect(calls.active(1000)).toHaveLength(2);
-    expect(calls.active(SIGNAL_SHOWN_MS).map((c) => c.signal)).toEqual(["here"]);
-    expect(calls.active(SIGNAL_SHOWN_MS + 1000)).toEqual([]);
+    expect(calls.set(1, "here", true)).toBe(true);
+    expect(calls.set(1, "here", true)).toBe(false);
+    calls.set(2, "help", true);
+    expect(calls.others(2)).toEqual([{ slot: 1, signal: "here" }]);
+    expect(calls.set(1, "here", false)).toBe(false);
+    expect(calls.has(1, "here")).toBe(false);
   });
 
   it("points at the border only to what is off the screen", () => {
@@ -21,10 +20,10 @@ describe("calls", () => {
 
   it("shows one word for each player, help first, and none on top of another", () => {
     const calls = new Calls();
-    calls.add(1, "help", 0);
-    calls.add(1, "here", 0);
-    calls.add(2, "here", 0);
-    expect(oneEach(calls.active(0)).map((c) => [c.slot, c.signal])).toEqual([
+    calls.set(1, "help", true);
+    calls.set(1, "here", true);
+    calls.set(2, "here", true);
+    expect(oneEach(calls.others(undefined)).map((c) => [c.slot, c.signal])).toEqual([
       [1, "help"],
       [2, "here"],
     ]);

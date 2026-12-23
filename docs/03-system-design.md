@@ -117,7 +117,7 @@ Voice is separate from the game traffic, so a problem in one does not break the 
 
 ## Calls
 
-"To me" (G) and "Help" (R), also as buttons. The client sends `signal`; the server passes it on to every other player ("to me") or to the other Clerics, to everyone if there is none ("help"), at most one of each kind per player in 5 s. Those who get it see a ring on the minimap (with a cross for help) and a word over the sender, or an arrow at the border, for 8 s. Protocol 27.
+"To me" (G) and "Rescue needed" (R), also as buttons, are switches: on until pressed again, and off when the sender's connection goes. The client sends `signal` with `on`; the server passes it on to every other player ("to me") or to the other Clerics, to everyone if there is none ("rescue needed"), and back to the sender, whose button shows what is on. The same call goes on at most every 2 s. Who joins is told the calls that are on. Those who get one see a ring on the minimap (with a cross for rescue) and a word over the sender, or an arrow at the border. Protocol 27.
 
 ## Join flow
 

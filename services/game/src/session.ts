@@ -11,9 +11,7 @@ import {
   PLAYER_COLORS,
   decodeBoonMessage,
   HeroClass,
-  SIGNALS,
-  SIGNAL_COOLDOWN_MS,
-  SIGNAL_SLACK_MS,
+  SIGNAL_AGAIN_MS,
   decodeChatMessage,
   decodeSignalMessage,
   type Signal,
@@ -131,7 +129,9 @@ interface Member {
   muted: boolean;
   /** Lines they may still write in the chat, as of a time; a reload does not fill it up. */
   chat: { left: number; at: number };
-  /** When they last sent each kind of call. */
+  /** The calls they have on. */
+  calling: Set<Signal>;
+  /** When each kind of call last went on. */
   called: Partial<Record<Signal, number>>;
   /** Ticks left in which nobody waits for them; a reload does not end it. */
   settlingTicks: number;
@@ -291,7 +291,7 @@ export class Session {
       const line = decodeChatMessage(text);
       if (line) this.chat(peer, player.member, line.text);
       const call = decodeSignalMessage(text);
-      if (call) this.signal(peer, player, call.signal);
+      if (call) this.signal(peer, player, call.signal, call.on);
       if (decodeVoiceRequest(text)) this.offerVoice(player);
       return;
     }
@@ -348,23 +348,54 @@ export class Session {
     for (const to of this.players.keys()) this.transport.sendReliable(message, to);
   }
 
+  /** On or off. "on" is ignored for a while after the last one: the sender's button stays off. */
+  private signal(peer: number, { slot, member }: Player, signal: Signal, on: boolean): void {
+    if (member.calling.has(signal) === on) return;
+    if (on) {
+      const now = this.now();
+      const last = member.called[signal];
+      if (last !== undefined && now - last < SIGNAL_AGAIN_MS) return;
+      member.called[signal] = now;
+      member.calling.add(signal);
+    } else member.calling.delete(signal);
+    const message = encodeMessage({ type: "signal", slot, signal, on });
+    // Off to everybody: who heard it may no longer be who would hear it now.
+    const to = on ? this.hearers(peer, signal) : [...this.players.keys()].filter((p) => p !== peer);
+    for (const each of [peer, ...to]) this.transport.sendReliable(message, each);
+  }
+
   /**
    * "here" goes to every other player, "help" to those with a healer, or to everyone if there is
    * none among the others.
    */
-  private signal(peer: number, { slot, member }: Player, signal: Signal): void {
-    const now = this.now();
-    const last = member.called[signal];
-    const early = last !== undefined && now - last < SIGNAL_COOLDOWN_MS - SIGNAL_SLACK_MS;
-    if (!SIGNALS.includes(signal) || early) return;
-    member.called[signal] = now;
-    const others = [...this.players].filter(([to]) => to !== peer);
+  private hearers(from: number, signal: Signal): number[] {
+    const others = [...this.players].filter(([to]) => to !== from);
     const healers = others.filter(
       ([, other]) => this.world.heroes[other.slot]?.heroClass === HeroClass.Cleric,
     );
-    const message = encodeMessage({ type: "signal", slot, signal });
-    for (const [to] of signal === "help" && healers.length > 0 ? healers : others) {
-      this.transport.sendReliable(message, to);
+    const chosen = signal === "help" && healers.length > 0 ? healers : others;
+    return chosen.map(([to]) => to);
+  }
+
+  /** Who is away no longer calls. */
+  private hush(member: Member): void {
+    for (const signal of member.calling) {
+      const message = encodeMessage({ type: "signal", slot: member.slot, signal, on: false });
+      for (const to of this.players.keys()) this.transport.sendReliable(message, to);
+    }
+    member.calling.clear();
+  }
+
+  /**
+   * Who hears a call changes with who is there and who heals: those on are told again to whoever
+   * should hear them now. Hearing one twice changes nothing.
+   */
+  private retell(): void {
+    for (const [from, { slot, member }] of this.players) {
+      for (const signal of member.calling) {
+        const message = encodeMessage({ type: "signal", slot, signal, on: true });
+        for (const to of this.hearers(from, signal)) this.transport.sendReliable(message, to);
+      }
     }
   }
 
@@ -394,7 +425,9 @@ export class Session {
   }
 
   private changeClass(member: Member, heroClass: HeroClassValue): void {
-    if (chooseClass(this.world, member.slot, heroClass)) member.heroClass = heroClass;
+    if (!chooseClass(this.world, member.slot, heroClass)) return;
+    member.heroClass = heroClass;
+    this.retell();
   }
 
   /** Only on the surface: further down people know each other by name and colour. */
@@ -598,7 +631,9 @@ export class Session {
       this.players.delete(player.peer);
       this.refuse(player.peer, "removed");
     }
+    this.hush(member);
     this.sendRoster();
+    this.retell();
   }
 
   private sendSummary(only?: number): void {
@@ -650,6 +685,7 @@ export class Session {
     }
     if (message.name) joined.name = message.name;
     if (member && message.heroClass !== undefined) this.changeClass(member, message.heroClass);
+    this.hush(joined);
     this.players.set(peer, {
       peer,
       slot: joined.slot,
@@ -673,6 +709,7 @@ export class Session {
     this.sendState(peer);
     this.sendTimeLeft(peer);
     this.sendRoster();
+    this.retell();
     if (this.phase === "over") this.sendSummary(peer);
     this.offerVoice(this.players.get(peer)!);
   }
@@ -706,6 +743,7 @@ export class Session {
       color: this.freeColor(color ?? slot),
       muted: false,
       chat: { left: CHAT_BURST, at: this.now() },
+      calling: new Set(),
       called: {},
       settlingTicks: this.settling(),
       left: undefined,
@@ -771,10 +809,12 @@ export class Session {
     const player = this.players.get(peer);
     if (!player) return;
     this.players.delete(peer);
+    this.hush(player.member);
     // Whoever is out of the game is out of the voice room.
     if (player.member.voiceKey) this.voice?.kick(player.member.voiceKey);
     this.away.set(player.member.token, { member: player.member, ticksLeft: AUTOPILOT_TICKS });
     this.sendRoster();
+    this.retell();
   }
 
   private leave(member: Member): void {

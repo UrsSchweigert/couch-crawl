@@ -1,10 +1,10 @@
-/** The buttons "To me" and "Help", which also the keys G and R press. */
-import { SIGNALS, SIGNAL_COOLDOWN_MS, type Signal } from "@couch-crawl/protocol";
+/** The buttons "To me" and "Rescue needed", also the keys G and R: on until pressed again. */
+import { SIGNALS, type Signal } from "@couch-crawl/protocol";
 
 export class SignalButtons {
   private readonly buttons: Record<Signal, HTMLButtonElement>;
 
-  constructor(private readonly send: (signal: Signal) => void) {
+  constructor(private readonly send: (signal: Signal, on: boolean) => void) {
     this.buttons = Object.fromEntries(
       SIGNALS.map((signal) => {
         const button = document.querySelector<HTMLButtonElement>(`#signal-${signal}`)!;
@@ -23,11 +23,17 @@ export class SignalButtons {
     for (const signal of SIGNALS) this.buttons[signal].hidden = false;
   }
 
+  /** The server answers, and only then the button shows the new state. */
   press(signal: Signal): void {
     const button = this.buttons[signal];
-    if (button.hidden || button.disabled) return;
-    this.send(signal);
-    button.disabled = true;
-    setTimeout(() => (button.disabled = false), SIGNAL_COOLDOWN_MS);
+    if (!button.hidden) this.send(signal, button.ariaPressed !== "true");
+  }
+
+  /** Once per drawn frame. */
+  reflect(on: (signal: Signal) => boolean): void {
+    for (const signal of SIGNALS) {
+      const pressed = String(on(signal));
+      if (this.buttons[signal].ariaPressed !== pressed) this.buttons[signal].ariaPressed = pressed;
+    }
   }
 }

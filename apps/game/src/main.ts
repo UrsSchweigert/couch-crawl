@@ -68,7 +68,6 @@ import { GuideView } from "./guideView";
 import { HeroPanel } from "./heroPanel";
 import { SignalButtons } from "./signalButtons";
 import { SignalView } from "./signalView";
-import { Calls } from "./signals";
 import { colorIndex, colorOf, cssColor, setColors, setOwnColor } from "./playerColors";
 import {
   browser,
@@ -225,7 +224,6 @@ class GameScene extends Phaser.Scene {
   private missiles!: MissileRenderer;
   private guide!: GuideView;
   private heroPanel!: HeroPanel;
-  private readonly calls = new Calls();
   private signals!: SignalView;
   private signalButtons!: SignalButtons;
   private sharpness!: Sharpness;
@@ -307,10 +305,7 @@ class GameScene extends Phaser.Scene {
           net.onIntervention = (boss) => this.mercy.show(boss);
           net.onChat = (from, text) => this.chat.add(from, text, from.slot === net.slot);
           net.onChatRefused = (reason, text) => this.chat.refused(reason, text);
-          net.onSignal = (slot, signal) => {
-            this.calls.add(slot, signal, performance.now());
-            this.audio.play("revived", 0.5);
-          };
+          net.onSignal = () => this.audio.play("revived", 0.5);
           this.signalButtons.show();
           const voice = new Voice({
             // The library is fetched only where there is voice chat.
@@ -407,7 +402,7 @@ class GameScene extends Phaser.Scene {
     this.guide = new GuideView();
     // Over the map: an arrow up and to the right would be hidden under it.
     this.signals = new SignalView(this, HUD_DEPTH + 2);
-    this.signalButtons = new SignalButtons((signal) => this.net?.signal(signal));
+    this.signalButtons = new SignalButtons((signal, on) => this.net?.signal(signal, on));
     this.heroPanel = new HeroPanel(
       (name) => this.rename(name),
       (heroClass) => this.chooseClass(heroClass),
@@ -1460,7 +1455,8 @@ class GameScene extends Phaser.Scene {
           : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press Enter.`,
     );
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
-    const calls = this.calls.active(performance.now());
+    const calls = this.net?.calls.others(ownSlot) ?? [];
+    this.signalButtons.reflect((signal) => this.net?.calls.has(ownSlot!, signal) ?? false);
     this.minimap.draw(
       this.room(),
       explored,

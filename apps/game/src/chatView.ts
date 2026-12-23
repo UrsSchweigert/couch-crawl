@@ -65,7 +65,9 @@ export class ChatView {
     this.panel.querySelector<HTMLButtonElement>(".close")!.onclick = () => this.close();
     this.opener.onclick = () => {
       this.opener.blur();
-      const open = !this.panel.classList.contains("open");
+      const open = !this.visible;
+      // In a column of its own it is there until it is turned off.
+      this.panel.classList.toggle("off", !open);
       this.toggle(open);
       // On a phone the keyboard would hide what there is to read.
       if (open && !window.matchMedia("(pointer: coarse)").matches) this.input.focus();
@@ -73,6 +75,7 @@ export class ChatView {
     // A larger window may have a column for it.
     window.addEventListener("resize", () => {
       if (this.visible) this.count(0);
+      this.reflect();
     });
     // What the keyboard of a phone leaves of the page.
     const seen = window.visualViewport;
@@ -85,6 +88,7 @@ export class ChatView {
   /** The next keys are a message. */
   write(): void {
     if (this.state !== "open") return;
+    this.panel.classList.remove("off");
     this.toggle(true);
     this.input.focus();
   }
@@ -101,6 +105,8 @@ export class ChatView {
 
   /** Once per drawn frame. */
   show(state: ChatState): void {
+    // The page can be laid out anew at any time, and with that the chat gains or loses its column.
+    this.reflect();
     if (state === this.state) return;
     this.state = state;
     const talking = ABOUT[state] === undefined;
@@ -110,6 +116,7 @@ export class ChatView {
     // Not disabled: that would take the focus, and the rest of a word would steer the hero.
     this.input.readOnly = state !== "open";
     this.explain("");
+    this.reflect();
   }
 
   add({ name, color }: RosterEntry, text: string, own: boolean): void {
@@ -151,9 +158,18 @@ export class ChatView {
   private toggle(open: boolean): void {
     const was = this.visible;
     this.panel.classList.toggle("open", open);
+    this.reflect();
     if (!open || was) return;
     this.count(0);
     this.log.scrollTop = this.log.scrollHeight;
+  }
+
+  /** The button is pressed while the chat is to be seen. */
+  private reflect(): void {
+    const pressed = String(this.visible);
+    if (this.opener.ariaPressed === pressed) return;
+    this.opener.ariaPressed = pressed;
+    if (pressed === "true") this.count(0);
   }
 
   private get visible(): boolean {

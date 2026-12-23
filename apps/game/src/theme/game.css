@@ -391,7 +391,7 @@ body[data-around="none"] #party div {
   position: absolute;
   right: 12px;
 }
-body[data-around="both"] :is(#chat .close, #chat-open) {
+body[data-around="both"] :is(#chat .close, #chat.off) {
   display: none;
 }
 /* With no column on the right it is over the game while it is open, never over the skills. */
@@ -766,8 +766,14 @@ body[data-around="left"] :is(#hints, #guide-open) {
   right: calc(100vw - var(--x) - var(--w));
   top: calc(var(--y) + var(--h) + 12px);
 }
+/* Two rows of two there: one long row would run under the skills. */
+body[data-around="left"] #hints {
+  max-width: 270px;
+  justify-content: flex-end;
+}
 body[data-around="left"] #guide-open {
-  top: calc(var(--y) + var(--h) + 54px);
+  /* Below the hints, which take three rows with a microphone. */
+  top: calc(var(--y) + var(--h) + 138px);
 }
 body[data-around="none"] #hints {
   position: fixed;

@@ -52,7 +52,7 @@ export class SignalView {
         this.arrows.fillTriangle(...point(0, 30), ...point(2.4, 18), ...point(-2.4, 18));
       }
       const word = this.word(used++);
-      const what = call.signal === "help" ? "Help!" : "To me!";
+      const what = call.signal === "help" ? "Rescue needed!" : "To me!";
       word.setText(`${nameOf(call.slot)}: ${what}`).setVisible(true);
       word.setColor(call.signal === "help" ? "#ff9a8a" : "#ffe2a8");
       // Beside an arrow, towards the middle; else over the hero, but never past the top.

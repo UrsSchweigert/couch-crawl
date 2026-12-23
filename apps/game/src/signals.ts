@@ -1,25 +1,33 @@
-/** The calls of others that are still shown, and where on the screen they point to. */
+/** The calls that are on, and where on the screen they point to. */
 import type { Signal } from "@couch-crawl/protocol";
-import { SIGNAL_SHOWN_MS } from "@couch-crawl/protocol";
 
 export interface Call {
   slot: number;
   signal: Signal;
-  until: number;
 }
 
 export class Calls {
   private list: Call[] = [];
 
-  /** A second one of the same kind from somebody takes the place of the first. */
-  add(slot: number, signal: Signal, now: number): void {
+  /** Says whether this turned one on that was off. */
+  set(slot: number, signal: Signal, on: boolean): boolean {
+    const was = this.has(slot, signal);
     this.list = this.list.filter((c) => c.slot !== slot || c.signal !== signal);
-    this.list.push({ slot, signal, until: now + SIGNAL_SHOWN_MS });
+    if (on) this.list.push({ slot, signal });
+    return on && !was;
   }
 
-  active(now: number): readonly Call[] {
-    this.list = this.list.filter((c) => c.until > now);
-    return this.list;
+  has(slot: number, signal: Signal): boolean {
+    return this.list.some((c) => c.slot === slot && c.signal === signal);
+  }
+
+  /** Those of everybody but `own`: nobody is shown their own call. */
+  others(own: number | undefined): readonly Call[] {
+    return this.list.filter((c) => c.slot !== own);
+  }
+
+  clear(): void {
+    this.list = [];
   }
 }
 

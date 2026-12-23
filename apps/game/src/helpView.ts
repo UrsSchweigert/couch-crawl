@@ -37,7 +37,7 @@ export class HelpView {
       : [
           ...CONTROLS,
           ["Enter", "write to the others; Esc goes back to the game"] as const,
-          ["G / R", "call the others to you; call a healer for help"] as const,
+          ["G / R", "To me, Rescue needed (to the healers); again to turn it off"] as const,
         ];
     for (const [keys, text] of controls) {
       const term = document.createElement("dt");
@@ -72,6 +72,7 @@ export class HelpView {
 
   toggle(open = !this.open): void {
     this.panel.hidden = !open;
+    this.hint.ariaPressed = String(open);
     this.refresh();
   }
 
