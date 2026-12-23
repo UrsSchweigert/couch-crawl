@@ -17,6 +17,8 @@ const join = async (page: Page, name: string): Promise<void> => {
 
 /** In the last hall the party arrives just outside the ring of the boss. */
 const approach = async (page: Page): Promise<void> => {
+  // A key pressed before the game has begun is not heard.
+  await page.waitForFunction(() => "couchScene" in window);
   await page.locator("canvas").click({ position: { x: 5, y: 5 }, button: "middle" });
   await page.keyboard.down("w");
   await page.keyboard.down("d");
