@@ -1,0 +1,58 @@
+/// <reference types="node" />
+/**
+ * The voice chat test: a LiveKit media server (`livekit-server` has to be installed), a game
+ * server told about it, and the game app. All on ports of their own, so it runs beside
+ * `npm run dev`.
+ */
+import { defineConfig } from "@playwright/test";
+
+const MEDIA_PORT = 7890;
+const SERVER_PORT = 8797;
+const GAME_PORT = 5193;
+/** The keys of `livekit-server --dev`: for this computer only. */
+const KEYS = { LIVEKIT_API_KEY: "devkey", LIVEKIT_API_SECRET: "secret" };
+const media = [
+  "livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1",
+  `--config-body '{port: ${MEDIA_PORT}, rtc: {tcp_port: 7891, udp_port: 7892}}'`,
+].join(" ");
+
+export default defineConfig({
+  testDir: "e2e",
+  testMatch: "voice.spec.ts",
+  timeout: 3 * 60_000,
+  expect: { timeout: 30_000 },
+  workers: 1,
+  forbidOnly: !!process.env.CI,
+  use: {
+    baseURL: `http://localhost:${GAME_PORT}`,
+    viewport: { width: 1440, height: 900 },
+    launchOptions: {
+      args: [
+        // A microphone that beeps, and no question whether it may be used.
+        "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
+        "--autoplay-policy=no-user-gesture-required",
+      ],
+    },
+  },
+  metadata: { media: `http://127.0.0.1:${MEDIA_PORT}` },
+  webServer: [
+    // Its log is long; `DEBUG=pw:webserver` shows it.
+    { command: media, url: `http://127.0.0.1:${MEDIA_PORT}`, stdout: "ignore", stderr: "ignore" },
+    {
+      command: "npx tsx services/game/src/main.ts",
+      url: `http://127.0.0.1:${SERVER_PORT}/voice`,
+      env: {
+        ...KEYS,
+        LIVEKIT_URL: `ws://127.0.0.1:${MEDIA_PORT}`,
+        GAME_PORT: String(SERVER_PORT),
+        SESSION_PLAN: "team",
+      },
+    },
+    {
+      command: `npm run dev -w @couch-crawl/game -- --port ${GAME_PORT} --strictPort`,
+      url: `http://localhost:${GAME_PORT}`,
+      env: { VITE_SERVER_PORT: String(SERVER_PORT) },
+    },
+  ],
+});

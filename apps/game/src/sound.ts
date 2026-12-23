@@ -25,6 +25,9 @@ import { renderSound, type SoundName } from "./soundSynth";
 
 export const MUTE_KEY = "KeyM";
 const MUTED_STORE = "cc.muted";
+/** How loud the game stays while somebody speaks, and how fast it changes. */
+const DUCKED = 0.5;
+const DUCK_SECONDS = 0.15;
 const VOLUME = 0.7;
 /** The same sound does not start again sooner than this: ten heroes hit a lot. */
 const REPEAT_SECONDS = 0.06;
@@ -61,6 +64,7 @@ export interface SoundSetup {
 
 export class GameAudio {
   muted = false;
+  private ducked = false;
   /** Underground: every sound but the clicks of buttons rings in the stone. */
   echo = false;
   private reverb: AudioNode | undefined;
@@ -155,6 +159,14 @@ export class GameAudio {
       this.fight = type === EnemyType.King ? "final" : "boss";
     }
     for (const { name, gain, fiend } of this.watcher.watch(frame)) this.play(name, gain, fiend);
+  }
+
+  /** Lower while somebody speaks in the voice chat. */
+  duck(on: boolean): void {
+    if (on === this.ducked || !this.context || !this.output) return;
+    this.ducked = on;
+    const gain = (this.output as GainNode).gain;
+    gain.setTargetAtTime(on ? VOLUME * DUCKED : VOLUME, this.context.currentTime, DUCK_SECONDS);
   }
 
   /** Plays one sound; nothing while muted or before the first gesture. */

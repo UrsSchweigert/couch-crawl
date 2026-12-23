@@ -10,6 +10,7 @@
   "dependencies": {
     "@couch-crawl/protocol": "*",
     "@couch-crawl/sim": "*",
+    "livekit-server-sdk": "^2.21.0",
     "ws": "^8.0.0"
   }
 }

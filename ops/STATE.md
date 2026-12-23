@@ -25,7 +25,7 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 
 ## What does not exist yet
 
-Voice chat, accounts, payment, a running server on AWS (only the network, certificate and site address exist), anything native.
+Voice chat on AWS (no media server or relay there yet), accounts, payment, a running server on AWS (only the network, certificate and site address exist), anything native.
 
 ## Local MVP (owner, 2026-12-22)
 
@@ -57,10 +57,12 @@ Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprite
 
 **Quests (#49, 2026-12-22):** the team lead ticks "Free the Fifty" and "The Sealed Doors" on the admin page or in the game's host panel, from the next start (`docs/specs/quests.md`). Off by default, and then nothing changes. Bots finish both (numbers in the spec). Not deployed: protocol 24, so server and pages must go up together. Needs people: whether they find out by themselves that one reads the lock and another turns.
 
-**Team lead phone (#60, 2026-12-23):** resend the invitation link, bring a hero to the party, divine intervention and a progress display on the admin page and host controls; protocol 25, committed on a worktree branch, not merged or deployed. Needs people: whether the pace line and the strength of the intervention feel right.
+**Team lead phone (#60, 2026-12-23):** resend the invitation link, bring a hero to the party, divine intervention and a progress display on the admin page and host controls; protocol 26 with voice chat, not deployed. Needs people: whether the pace line and the strength of the intervention feel right.
 
 **Website draft (2026-12-22):** `apps/site/` (#48), not published. Open for the owner: trial contact, imprint and privacy texts, offer wording, name. Look with `npx vite apps/site --port 5290`.
 
 **Account service (M1-22, #53, 2026-12-23):** `services/account`, local only (memory, console mail, fake store): `npm run dev -w @couch-crawl/account`. Next: team lead pages (M1-23), operator panel (M1-24). Not connected to the game server.
 
-**Accounts, prices, host (2026-12-23):** `services/account` is built and runs locally (#53; `npm run dev -w @couch-crawl/account`, port 8788). Next: team lead pages (#54), operator panel (#55), group sizes and host booking (#59), balance per size (#58); AWS (#56) waits for the owner's cost confirmation. Prices by group size and the bookable host are decided (D15, `docs/specs/pricing.md`). Voice chat (#46) is being built.
+**Accounts, prices, host (2026-12-23):** `services/account` is built and runs locally (#53; `npm run dev -w @couch-crawl/account`, port 8788). Next: team lead pages (#54), operator panel (#55), group sizes and host booking (#59), balance per size (#58); AWS (#56) waits for the owner's cost confirmation. Prices by group size and the bookable host are decided (D15, `docs/specs/pricing.md`).
+
+**Voice chat (#46, 2026-12-23):** local and in CI; `npm run dev:voice`, `npm run e2e:voice`. Not deployed: without a media server on AWS nothing of it shows. Needs people: real microphones and speakers, echo without headsets, company networks.

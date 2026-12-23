@@ -28,6 +28,20 @@ describe("the party list", () => {
       ["Cy", "Cleric", false, 0, "DOWN"],
     ]);
   });
+
+  it("marks who is speaking", () => {
+    const lines = partyLines(
+      [],
+      [
+        { slot: 0, name: "Ada", away: false, color: 0, muted: false },
+        { slot: 1, name: "Bo", away: false, color: 1, muted: false },
+      ],
+      0,
+      String,
+      new Set([1]),
+    );
+    expect(lines.map((l) => l.speaking)).toEqual([false, true]);
+  });
 });
 
 describe("the class guide", () => {

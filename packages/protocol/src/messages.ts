@@ -4,6 +4,7 @@ import { isColor } from "./colors";
 import { isHoliday, type Holiday } from "./holidays";
 import { MAX_PLAYERS } from "./index";
 import { PROTOCOL_VERSION } from "./version";
+import type { VoiceRequest } from "./voice";
 
 export const MAX_NAME_LENGTH = 16;
 /** Of the special reward the team lead sets. */
@@ -259,6 +260,11 @@ export type ServerMessage =
   | ({ type: "hall" } & HallState)
   /** A line in the chat, to every player, the writer included. The roster has their name. */
   | { type: "chat"; slot: number; text: string }
+  /**
+   * Only where a media server is configured: how to get into the voice room of the session. Sent
+   * on joining and on request. The token is short-lived.
+   */
+  | { type: "voice"; url: string; token: string }
   /** To the writer only, with the line that was not passed on. */
   | { type: "chatRefused"; reason: ChatRefusal; text: string }
   /** Only to the admin controls, on joining and on every change but that of the time. */
@@ -372,6 +378,7 @@ export function encodeMessage(
     | ShopMessage
     | ProfileMessage
     | ChatMessage
+    | VoiceRequest
     | AdminMessage,
 ): string {
   return JSON.stringify(message);
@@ -456,6 +463,11 @@ export function decodeChatMessage(text: string): ChatMessage | undefined {
   if (m?.type !== "chat" || typeof m.text !== "string") return undefined;
   const line = cleanChat(m.text);
   return line ? { type: "chat", text: line } : undefined;
+}
+
+/** Returns undefined for anything that is not a request for a voice token. */
+export function decodeVoiceRequest(text: string): VoiceRequest | undefined {
+  return parseObject(text)?.type === "voice" ? { type: "voice" } : undefined;
 }
 
 /** Returns undefined for anything that is not a well-formed wish for a colour or name. */
@@ -659,6 +671,11 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   }
   if (m.type === "reward") {
     return typeof m.text === "string" ? { type: "reward", text: cleanReward(m.text) } : undefined;
+  }
+  if (m.type === "voice") {
+    const { url, token } = m;
+    if (typeof url !== "string" || typeof token !== "string") return undefined;
+    return { type: "voice", url, token };
   }
   if (m.type === "chat" || m.type === "chatRefused") {
     if (typeof m.text !== "string") return undefined;

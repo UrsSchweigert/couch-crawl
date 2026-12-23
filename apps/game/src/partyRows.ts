@@ -17,6 +17,8 @@ export interface PartyLine {
   own: boolean;
   away: boolean;
   down: boolean;
+  /** In the voice chat, right now. */
+  speaking: boolean;
   /** 0 to 1. */
   share: number;
   /** On the bar. */
@@ -29,6 +31,7 @@ export function partyLines(
   roster: readonly RosterEntry[],
   ownSlot: number | undefined,
   nameOf: (slot: number) => string,
+  speaking: ReadonlySet<number> = new Set(),
 ): PartyLine[] {
   const slots = new Set([...heroes.map((h) => h.slot), ...roster.map((p) => p.slot)]);
   return [...slots]
@@ -45,6 +48,7 @@ export function partyLines(
         own: slot === ownSlot,
         away,
         down,
+        speaking: speaking.has(slot),
         share: hero ? Math.min(hero.health / Math.max(hero.most, 1), 1) : 0,
         text: [
           away ? "away" : "",

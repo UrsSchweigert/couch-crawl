@@ -1,4 +1,5 @@
 import { mailProgram } from "./invitations";
+import { mediaFromEnv } from "./livekit";
 import { startGameServer } from "./server";
 
 const server = await startGameServer({
@@ -11,7 +12,13 @@ const server = await startGameServer({
   devFloors: process.env.DEV_FLOORS === "1",
   // On a public server: the key decides instead of SESSION_PLAN.
   createKey: process.env.CREATE_KEY || undefined,
+  // Voice chat, only where LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET are set.
+  media: mediaFromEnv(process.env),
   // Set on AWS only: anywhere else invitations are not sent.
   ...(process.env.MAIL_SOCKET ? { invitations: mailProgram(process.env.MAIL_SOCKET) } : {}),
 });
+// A stop or a restart ends the voice rooms too. Twice the signal ends at once.
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, () => void server.close().finally(() => process.exit(0)));
+}
 console.log(`game server listening on port ${server.port}`);

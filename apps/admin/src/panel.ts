@@ -195,13 +195,15 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
       const dot = element("span", "●");
       dot.style.color = `#${(PLAYER_COLORS[player.color] ?? 0xffffff).toString(16).padStart(6, "0")}`;
       const name = element("span", `${player.name}${player.away ? " (away)" : ""}`, "name");
-      // Of the chat; taken back as easily, so without a second tap.
+      // Of the chat and the voice; taken back as easily, so without a second tap.
       const bring = button("Bring to party", "bring", player.slot);
       bring.title = "Move their hero to the others";
       const mute = player.muted
         ? button("Unmute", "unmute", player.slot)
         : button("Mute", "mute", player.slot);
-      mute.title = player.muted ? "Let them write in the chat again" : "No more chat from them";
+      mute.title = player.muted
+        ? "Let them write and speak again"
+        : "No more chat or voice from them";
       const acts = element("span", "", "acts");
       acts.append(bring, mute, button("Remove", "remove", player.slot, true));
       item.append(dot, name, acts);

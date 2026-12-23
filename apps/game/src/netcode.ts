@@ -86,6 +86,10 @@ export class ClientNet {
   onChat: (from: RosterEntry, text: string) => void = () => {};
   /** An own line that the server has not passed on. */
   onChatRefused: (reason: ChatRefusal, text: string) => void = () => {};
+  /** The way into the voice room, where the server has one. */
+  onVoice: (url: string, token: string) => void = () => {};
+  /** Removed, ended or disconnected: no longer in the session. */
+  onOut: () => void = () => {};
   /** The team lead removed this player. */
   onRemoved: () => void = () => {};
   /** Divine intervention has weakened this boss. */
@@ -161,6 +165,7 @@ export class ClientNet {
         const from = this.roster.find((p) => p.slot === message.slot);
         if (from && message.text) this.onChat(from, message.text);
       } else if (message.type === "chatRefused") this.onChatRefused(message.reason, message.text);
+      else if (message.type === "voice") this.onVoice(message.url, message.token);
       else if (message.type === "welcome") {
         this.slot = message.slot;
         this.status = "playing";
@@ -168,6 +173,7 @@ export class ClientNet {
         this.onWelcome(message.token);
       } else {
         this.status = message.type;
+        this.onOut();
         if (message.type === "removed") this.onRemoved();
       }
     });
@@ -175,6 +181,7 @@ export class ClientNet {
     transport.onPeerDisconnected(() => {
       // A refusal explains the disconnect better than the disconnect does.
       if (this.status === "connecting" || this.status === "playing") this.status = "disconnected";
+      this.onOut();
     });
   }
 
@@ -241,6 +248,12 @@ export class ClientNet {
   say(text: string): void {
     if (this.status !== "playing") return;
     this.transport.sendReliable(encodeMessage({ type: "chat", text }));
+  }
+
+  /** Asks for a fresh voice token. */
+  askVoice(): void {
+    if (this.status !== "playing") return;
+    this.transport.sendReliable(encodeMessage({ type: "voice" }));
   }
 
   /** Takes a boon in the camp. */
