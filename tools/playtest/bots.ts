@@ -121,9 +121,12 @@ export const nearest = <T extends Point>(to: Point, all: readonly T[]): T | unde
 export function guard(world: World): void {
   const up = world.heroes.filter((h): h is Hero => !!h && h.health > 0);
   const share = (h: Hero): number => h.health / maxHealth(h);
-  // With two left both might fall in the same tick; three or four too, when a boss hits them all
-  // and nobody is whole any more.
-  if (up.length > 4 || (up.length > 2 && up.some((h) => share(h) > 0.75))) return;
+  // With two left both might fall in the same tick, and any number when they stand on each other
+  // and every circle of a boss lands on all of them.
+  const landing = world.shots.filter((s) => s.fuse <= 1);
+  const hit = (h: Hero): boolean =>
+    landing.some((s) => distance(h, s) <= (s.radius ?? SHOT_RADIUS) + 16);
+  if (up.length > 2 && !up.every(hit)) return;
   const last = up.sort((a, b) => share(b) - share(a))[0];
   if (last) last.invulnTicks = Math.max(last.invulnTicks, 2);
 }
@@ -597,7 +600,7 @@ export class FloorPlan {
       // Arrived at the open stairs: click them, letting go every other tick.
       const up = this.goals[group] === room.up;
       const stairs = up ? room.up : this.goals[group] === room.exit ? room.exit : undefined;
-      const leaving = up || world.exitOpen;
+      const leaving = (up || world.exitOpen) && !this.secretLeft();
       if (leaving && stairs && distance(hero, stairs) <= STAIR_RADIUS) {
         if (tick % 2 === 0) input.buttons |= Button.Use;
       }
@@ -608,6 +611,12 @@ export class FloorPlan {
     }
     this.tick++;
     return inputs;
+  }
+
+  /** The secret they still want: nobody takes the stairs before, not even in the last fight. */
+  private secretLeft(): Point | undefined {
+    const { hunt } = this.options;
+    return hunt && this.secretTicks < SECRET_TICKS ? secretPlace(this.world) : undefined;
   }
 
   /** The chalk barrel this hero goes for. */
@@ -665,14 +674,8 @@ export class FloorPlan {
     const taken = new Set<Point>();
     this.goals = [];
     // The secret after every pack and quest here, and never with something at one's heels.
-    const secret =
-      this.options.hunt &&
-      open.length === 0 &&
-      todo.length === 0 &&
-      this.secretTicks < SECRET_TICKS &&
-      !world.enemies.some(alive)
-        ? secretPlace(world)
-        : undefined;
+    const ready = open.length === 0 && todo.length === 0 && !world.enemies.some(alive);
+    const secret = ready ? this.secretLeft() : undefined;
     this.hunting = !!secret;
     for (let group = 0; group * size < players; group++) {
       const lead = world.heroes

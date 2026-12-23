@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   Shrine,
+  addEnemy,
   addHero,
   createWorld,
   generateFloor,
@@ -88,6 +89,18 @@ describe("bots that look for the floor secrets", () => {
     world.packsSpawned[0] = true;
     bots.inputs();
     expect(bots.goal).toEqual(world.room.secret!.chamber);
+  });
+
+  it("do not leave from a fight beside the stairs before they have looked", () => {
+    const world = emptied(1, 1, 1);
+    const { exit } = world.room;
+    Object.assign(world.heroes[0]!, { x: exit!.x, y: exit!.y });
+    addEnemy(world, 1, exit!.x + 60, exit!.y, 5000);
+    const bots = plan(world, { hunt: true });
+    for (let t = 0; t < 5 * SECOND; t++) step(world, bots.inputs());
+    expect(world.enemies.some((e) => e.health > 0)).toBe(true);
+    expect(world.clearedTicks).toBe(0);
+    expect(world.room.level).toBe(1);
   });
 
   it("give up after a while and go on", () => {

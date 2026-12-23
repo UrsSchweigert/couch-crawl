@@ -8,7 +8,7 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 
 - All four kinds; the hollow corner is the chamber's north-west one. The guide wisp is built (from 5 minutes, drawn on each client). Chime and motes are not built yet. Bots that seek are built (`--secrets seek`, criterion 10 is a test).
 - The tougher bosses are built (the table below). The boss's name carries the factor, and the line under the goal reads "Secrets found: 1 of 9 · Old Clapper x3 · King x9". The panel before the boss shows to a hero in the arena while it sleeps. The gold banner and the count on the end screen are not built.
-- Playtests count all as found unless told otherwise (`runs.ts --secrets all|some|none`), so the balance numbers are those of a party that finds everything. Runs with none are not measured yet.
+- Playtests count all as found unless told otherwise (`runs.ts --secrets all|some|none`), so the balance numbers are those of a party that finds everything. With none found six bots need 126 min instead of 86 (`../playtests/m1-balance.md`).
 - The map's "?" shows after 5 minutes on the floor, not on seeing the chamber or after 4 minutes (owner, issue #62, later than this spec). The wisp, once built, comes at the same time, not after 45 s.
 - The line near an object shows within 120; "Something is hidden on this floor" for 4 s on arriving; "Secrets found: N of 9" from the first one on.
 - Protocol 32 (floors are generated differently; the hollow wall uses the fields there already are: `step` 1 means it has fallen).
@@ -102,7 +102,9 @@ The secrets are hidden, but players must be led to them: most are not gamers, an
 - `bossWorld(level, players, seed, puzzle, found)` for tests. The floor time limit of the playtests goes from 40 to 60 minutes.
 - Dev server: `&secrets=0` to `9` sets how many count as found (lowest floors first).
 
-## Run length (estimate, not measured)
+## Run length (the estimate; measured on 2026-12-23)
+
+Measured with six bots kept alive (`--safe`), 16 runs each: 126 min with none found, 86 with all counted as found, 95 with bots that look for them. Boss fights 1.6, 2.2, 3.0 and 4.4 min with all found; 6.2, 9.0, 11.7 and 23.5 with none. Details: `../playtests/m1-balance.md`. The estimate before that:
 
 Base: 85 min median for six casual bots. Assumed boss fights today: 1.5, 1.7, 2.0 and 3.5 min (measure these first); about 1 min to fetch each secret.
 

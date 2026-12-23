@@ -44,7 +44,56 @@ npx tsx tools/playtest/runs.ts --runs 24 --sizes 10
 - `PACK_POWER` for 5 to 10 heroes is now 240, 260, 265, 270, 290, 280 (was 225, 240, 240, 240, 235, 230).
 - With 24 runs the share won is known to about 20 points either way. For ten heroes 270 gave 19 wins, 280 gave 15 and 290 gave 13; above 275 one bot fight with the King (puzzle 2) was also lost at 290.
 - Sizes 4 to 9 were measured before the floor secrets took a chamber's barrels and traps; 10 too.
-- **Runs with secrets missing are not measured** (`--secrets none`).
+- Runs with secrets missing: next section.
+
+## Floor secrets and shrines (2026-12-23)
+
+Casual bots, relaxed, mixed classes, every pack beaten, 16 runs a case (seeds 1 to 16). With 16 runs the share won is known to about 25 points either way. Game numbers unchanged.
+
+```
+npx tsx tools/playtest/runs.ts --runs 16 --jobs 2 --sizes 6 --secrets none
+```
+
+with `--secrets all|none|seek`, `--shrines on`, `--safe` or `--profiles casual+spread` as named below. `--safe` keeps the last one standing alive, so that every run is seen to its end: use it for length, never for the share won.
+
+**How long is a run when nothing is found?** Six heroes:
+
+| Secrets | Won | Wiped on floor (runs) | Length of the runs won | Length with `--safe` |
+| --- | --- | --- | --- | --- |
+| all (bosses x1, King x1) | 8/16 | 7 (1), 8 (3), 9 (2), 10 (2) | 88 min | 86 min, 16/16 finished |
+| none (bosses x4, King x10) | 3/16 | 3 (9), 6 (1), 9 (1), 10 (2) | 119 min | 126 min, 16/16 finished |
+| the bots look for them | 5/16, 1 stuck | 5 (1), 7 (1), 8 (1), 9 (2), 10 (5) | 93 min | 95 min, 15/16 finished, 1 stuck |
+
+| Boss fight, median min (`--safe`) | Floor 3 | Floor 6 | Floor 9 | King |
+| --- | --- | --- | --- | --- |
+| all found | 1.6 | 2.2 | 3.0 | 4.4 |
+| none found | 6.2 | 9.0 | 11.7 | 23.5 |
+
+- **Nothing found costs a party of six about 40 minutes:** 126 instead of 86, where the estimate was 119 against 85. The four fights alone take 50 of the 126 minutes, the King nearly half of that. People are slower than bots.
+- **The wipes on floor 3 come from standing on each other.** The boss drops 3 circles (Mother Morel 5) on different heroes; whoever stands on one spot takes them all in one tick, each about 29 health on floor 3 before armour, and the whole party can fall at once (seen in every one of the 7 wipes looked at). Bots stand on one spot, people less so. With bots that keep 48 apart (`casual+spread`) nobody wiped there: none found won 5/16 (floors 7: 1, 8: 3, 10: 6 wiped, 1 stuck), all found 9/16. So the losses on floor 3 are largely a habit of the bots, but few runs are won either way (3 and 5 of 16 are the same within the noise): with bots that keep apart the King beat 6 of the 11 parties that reached him.
+- **Finding all nine takes about 9 minutes a run** (95 against 86 min) and brings the bosses back to x1. The 5/16 of the bots that look for them is within the noise of the 8/16 above.
+
+**How often are they found?** Always, where the bots got to look: they know where a secret is and how it works, so this says that every one can be solved, not that people will find it.
+
+| Heroes | Found, of floors reached | Set out for, and solved | Runs with all nine | Median time, walking there included |
+| --- | --- | --- | --- | --- |
+| 6 | 129/135 | 128/128 | 10 of 16 | wall 43 s, stones 52 s, lamps 49 s, barrels 37 s |
+| 1 | 127/134 | 127/127 | 9 of 16 | wall 49 s, stones 54 s, lamps 43 s, barrels 54 s |
+
+The missing ones are floors on which the party was wiped, or got stuck, before it could look. Alone, 8 of 16 runs were won. Whole runs with 10 were not measured; the test `secretBots.test.ts` has 1, 6 and 10 heroes solve all nine on floors without fiends in at least 9 of 10 seeds.
+
+**Shrines on against off**, all secrets counted as found:
+
+| Heroes | Won off | Won on | Median of the runs won, off / on | Shrines taken | Hero time under one |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 9/16 | 11/16 | 101 / 100 min | 79/136 | 16% |
+| 6 | 8/16 | 7/16 | 88 / 84 min | 172/411 | 7% |
+| 10 | 14/16 | 13/16 | 82 / 82 min | 328/690 | 8% |
+
+- No difference that 16 runs could show, and within the limits of `../specs/shrines.md` (criterion 9: at most 2 of 10 more runs won, time within 10%). Bots take only what they pass, 42 to 58% of the shrines; people who go looking get more out of them.
+- **Ten heroes won 14 of 16 here, six 8 of 16.** The table above has 15/24 and 16/24 for the same settings. This is a small sample, but ten may again be too safe; not changed.
+
+**Before 2026-12-23 `--safe` was not safe:** when every circle of a boss landed on everybody at once, the run ended all the same. Older `--safe` numbers with wiped runs in them have that fault. A floor may now take 60 minutes, not 40.
 
 ## Whole runs, meant to be hard (2026-12-22)
 

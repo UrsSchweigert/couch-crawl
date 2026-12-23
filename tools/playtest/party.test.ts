@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FINAL_FLOOR, RunResult, generateFloor } from "@couch-crawl/sim";
+import { FINAL_FLOOR, RunResult, generateFloor, step } from "@couch-crawl/sim";
 import { PROFILES, guard } from "./bots";
 import { BotParty, STUCK_TICKS, WATCHED, watchedWorld } from "./party";
 
@@ -45,12 +45,18 @@ describe("the party of bots to be watched", () => {
     }
   });
 
-  it("keeps one of three hurt heroes from falling with the others", () => {
+  it("keeps one hero up when circles land on everybody at once", () => {
     const world = watchedWorld(3, 1);
-    const up = world.heroes.slice(0, 3).map((h) => h!);
-    for (const hero of world.heroes) if (hero) hero.health = up.includes(hero) ? 20 : 0;
+    const party = world.heroes.filter((h) => !!h);
+    const { x, y } = party[0]!;
+    for (const hero of party) Object.assign(hero, { x, y });
     guard(world);
-    expect(up.filter((h) => h.invulnTicks > 0)).toHaveLength(1);
+    expect(party.filter((h) => h.invulnTicks > 0)).toHaveLength(0);
+    const circle = { x, y, fuse: 1, targetSlot: 0, power: 400, damage: 10, radius: 40 };
+    for (let id = 1; id <= 12; id++) world.shots.push({ ...circle, id });
+    guard(world);
+    step(world, new Map());
+    expect(party.filter((h) => h.health > 0)).toHaveLength(1);
   });
 
   it("is set down where it was going when it does not get on", () => {
