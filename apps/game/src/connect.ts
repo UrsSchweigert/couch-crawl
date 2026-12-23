@@ -1,9 +1,10 @@
 /** Opens the online mode: joins the session in the page address, or creates one. */
-import { gameServer } from "@couch-crawl/admin/config";
+import { accountServer, gameServer } from "@couch-crawl/admin/config";
 import { mountControls } from "@couch-crawl/admin/panel";
 import { webSocketTransport } from "@couch-crawl/protocol";
 import { startDay, startFloor, startPuzzle } from "./start";
 import { ClientNet } from "./netcode";
+import { untilOpen, type AccountAnswer, type ServerAnswer } from "./waiting";
 
 /** True with `?online` or `?code=` in the address; otherwise the app runs in local mode. */
 export function wantsOnline(): boolean {
@@ -57,13 +58,9 @@ export async function sessionFromAddress(): Promise<string> {
   return code;
 }
 
-/** How often a page that is waiting for its booked time asks again, at most. */
-const ASK_AGAIN_MS = 30_000;
-
 const ASK_MS = 5000;
 
-/** Whether to join now, or when the booked session begins; undefined if there was no answer. */
-async function startsAt(code: string): Promise<Date | "join" | undefined> {
+async function askServer(code: string): Promise<ServerAnswer> {
   try {
     const response = await fetch(`${gameServer().http}/sessions/${encodeURIComponent(code)}`, {
       signal: AbortSignal.timeout(ASK_MS),
@@ -78,24 +75,34 @@ async function startsAt(code: string): Promise<Date | "join" | undefined> {
   }
 }
 
+async function askAccount(code: string): Promise<AccountAnswer> {
+  try {
+    const response = await fetch(`${accountServer()}/link/${encodeURIComponent(code)}`, {
+      signal: AbortSignal.timeout(ASK_MS),
+    });
+    if (response.status === 404) return "dead";
+    if (!response.ok) return undefined;
+    const { start } = (await response.json()) as { start?: unknown };
+    return typeof start === "string" ? new Date(start) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Returns at once unless the link is booked for later; then it waits and says until when. */
 export async function waitForStart(code: string): Promise<void> {
   const panel = document.querySelector<HTMLElement>("#waiting")!;
-  let start: Date | undefined;
-  for (;;) {
-    const answer = await startsAt(code);
-    if (answer === "join") break;
-    start = answer ?? start;
-    // No answer and never a start: go on and let the connection say what is wrong.
-    if (!start) break;
-    const when = start.toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" });
-    panel.querySelector("p")!.textContent =
-      `Your session begins on ${when}. Leave this page open: it opens by itself.`;
-    panel.hidden = false;
-    const left = start.getTime() - Date.now();
-    // At least a second: this computer's clock may be ahead.
-    await new Promise((r) => setTimeout(r, Math.min(Math.max(left, 1000), ASK_AGAIN_MS)));
-  }
+  await untilOpen({
+    server: () => askServer(code),
+    account: import.meta.env.VITE_ACCOUNT_URL ? () => askAccount(code) : undefined,
+    show: (title, text) => {
+      panel.querySelector("h1")!.textContent = title;
+      panel.querySelector("p")!.textContent = text;
+      panel.hidden = false;
+    },
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    now: () => Date.now(),
+  });
   panel.hidden = true;
 }
 
