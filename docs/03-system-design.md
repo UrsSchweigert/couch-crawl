@@ -203,7 +203,7 @@ The agent works on the owner's computer (decision D11); checks and deploys run i
 | Tests and type checks on every push | GitHub Actions (`ci.yml`) |
 | Playtest builds | GitHub Pages (`deploy.yml`) |
 | Asset generation | The owner's computer: Blender, and the PixelLab and fal.ai APIs with keys from `~/.config/couch-crawl/env` |
-| AWS deploys | GitHub Actions with an OIDC role (once the owner connects AWS) |
+| AWS deploys | A GitHub release (`npm run release`) starts `deploy-aws.yml`, which uses an OIDC role and deploys only a commit whose CI has succeeded; `infra/aws/README.md` |
 | Admin app builds for iPhone and Android, store uploads | GitHub Actions macOS and Linux runners (Beta phase) |
 | Cloud fallback for an agent session, without Blender | GitHub Actions (`drive.yml`, started by hand) |
 

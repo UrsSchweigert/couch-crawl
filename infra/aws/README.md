@@ -32,7 +32,8 @@ Known limit: an ECS service or load balancer can be told to use another project'
 | `publish.sh` | Builds and uploads the site and the server program |
 | `start/index.mjs` | The start function |
 | `server/` | The server's first boot (`user-data.sh`) and its setup at every boot |
-| `.github/workflows/deploy-aws.yml` | `publish.sh`, started by hand, as `crawl-owner-deploy` |
+| `.github/workflows/deploy-aws.yml` | `publish.sh` for a release, as `crawl-owner-deploy` |
+| `ci-gate.mjs` | Waits for the CI of a commit and refuses one that has not passed |
 
 ```
 python3 -I infra/aws/create.py --check               # look only
@@ -97,4 +98,18 @@ python3 -I infra/aws/create.py --check
 | `deploy-aws.yml` | site, server program, account pages and the account function's program | `crawl-owner-deploy` |
 | `render-aws.yml` | `render.py` on a spot server; the frames are the run's artifact; `only` limits it to the frames whose names match | `crawl-owner-render` |
 
-Both are started by hand, only from `main` (the GitHub environment `aws`, which both roles trust). `setup_cloud.py` prints the commands that set the secrets `AWS_DEPLOY_ROLE` and `AWS_RENDER_ROLE` and the variables `AWS_DISTRIBUTION_ID`, `START_URL` and `ACCOUNT_URL`. The workflows cannot change the function's settings, the table or any role; that stays with `create.py` and the setup scripts.
+**Releasing is how things are deployed.** After `scripts/ship.sh`:
+
+```
+npm run release -- --dry-run     # version and notes, changes nothing
+npm run release                  # publishes the next v0.MINOR.PATCH from origin/main
+npm run release -- --minor       # the next MINOR instead
+```
+
+- `release.yml` starts `deploy-aws.yml` with the tag. That waits while CI runs for the tagged commit and refuses if CI failed, was cancelled or never ran, or if the tag is not on `main`. There is no staging: this is the only check before the live site.
+- The notes come from the commit subjects (`feat`, `fix`, `balance`, `style`). A trailer `Release-Note: <plain words>` replaces a subject, `Release-Note: none` leaves the commit out. The repository is public, so notes say nothing about security.
+- Releases need a person's or the session's GitHub login. GitHub starts no workflow for a release that a workflow's own token has made.
+- **Going back:** `gh workflow run deploy-aws.yml --ref main -f tag=v0.3.1` puts an earlier release live again. The pages and the account function change at once, the game server at its next start: until then players get "There is a newer version of the game" if the two speak different protocols. It does not touch the account data (accounts, bookings, invoices stay as they are now), the function's settings, the roles or `server/user-data.sh`. If a release changed how data is stored, the older program has to be able to read it.
+- **Emergency:** `-f skip_ci_check=true` deploys a release without asking whether CI has succeeded. The run carries a warning.
+
+Rendering is started by hand. Both run only from `main` (the GitHub environment `aws`, which both roles trust). `setup_cloud.py` prints the commands that set the secrets `AWS_DEPLOY_ROLE` and `AWS_RENDER_ROLE` and the variables `AWS_DISTRIBUTION_ID`, `START_URL` and `ACCOUNT_URL`. The workflows cannot change the function's settings, the table or any role; that stays with `create.py` and the setup scripts.

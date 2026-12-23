@@ -27,6 +27,7 @@ Foundation stage. A verified baseline exists (simulation core, input protocol, a
  ------------------------------------------         -----------------------------------------
  scripts/agent-start.sh  opens a session (/drive)    issues "task"       the ordered backlog
    or Claude Desktop app / claude remote-control     issues "needs-human" blockers, gate reviews
+ npm run release         after shipping              releases v0.x.y, each deployed to AWS once CI passed
  the agent: terminal, Blender, gh, PixelLab, fal.ai  ci.yml      typecheck, tests, build
  scripts/ship.sh         gate, then push to main     deploy.yml  playtest site on GitHub Pages
  ~/.config/couch-crawl/env  keys, Blender path       claude.yml  one-off runs on owner "@claude" comments
