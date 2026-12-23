@@ -98,7 +98,7 @@ test("10 players and the lead play a session", async ({ browser }) => {
   await expect.poll(async () => (await seen(first))?.phase).toBe("running");
 
   await lead.getByRole("button", { name: "End session" }).click();
-  await lead.getByRole("button", { name: "Confirm: end session" }).click();
+  await lead.getByRole("button", { name: "End for everybody" }).click();
   for (const page of players) {
     await expect.poll(async () => (await seen(page))?.status).toBe("ended");
   }
