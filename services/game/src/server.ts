@@ -3,7 +3,7 @@
  * session at the simulation's tick rate.
  *
  *   POST /sessions            -> 201 {"code": "...", "adminKey": "..."}
- *                                header X-Create-Key: a team session (403 if the key is wrong)
+ *                                on a public server only with the header X-Create-Key (403)
  *   POST /sessions/<code>/invitations   {"from", "players": [{"name", "address"}]}
  *                                header X-Create-Key, needed wherever mail is really sent
  *                                -> 200 {"results": ["sent", ...]}, 429 {"left": 0}
@@ -38,8 +38,6 @@ import { VOICE_SWEEP_MS, VoiceRoom, type MediaServer } from "./voice";
 const invitationPath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})/invitations$`);
 const sessionPath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})$`);
 const MAX_SESSIONS = 100;
-/** With a create key: how many sessions strangers without it can hold at once. */
-export const MAX_KEYLESS_SESSIONS = 3;
 /** Ten players, two sets of admin controls (phone and panel) and two spares for reconnects. */
 const MAX_PEERS = 14;
 const MAX_MESSAGE_BYTES = 4096;
@@ -56,8 +54,8 @@ export interface GameServerOptions {
   /** The plan of the sessions created here; a trial until there are credits to check. */
   plan?: Plan;
   /**
-   * With a create key, `plan` is ignored: a `POST /sessions` carrying the key gets a team
-   * session, one without it a trial.
+   * With a create key, `plan` is ignored: a `POST /sessions` carrying the key gets a team session,
+   * and one without it nothing. Everybody else plays by a booked link, trials included (D19).
    */
   createKey?: string;
   /** Whether `POST /sessions?floor=N&puzzle=N&day=2027-02-06` may choose where and when it starts. */
@@ -87,8 +85,6 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const emptySince = new Map<string, number>();
   /** Booked sessions, with the end of their time in `performance.now` milliseconds. */
   const bookedUntil = new Map<string, number>();
-  /** Sessions created without the create key, where there is one. */
-  const keyless = new Set<string>();
 
   const now = options.now ?? (() => performance.now());
   /** When each session was made, as `now` has it. */
@@ -98,15 +94,14 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   /**
    * Players who keep the server awake. Everybody counts for a limited time only: a started session
    * and a booked one have an end, at which their players go; a lobby counts for `LOBBY_AWAKE_MS`.
-   * A trial that never started does not count.
    */
   const playerCount = (): number =>
     [...sessions]
       .filter(
         ([code, session]) =>
           session.phase !== "lobby" ||
-          (session.plan !== "trial" &&
-            (bookedUntil.has(code) || now() - madeAt.get(code)! < LOBBY_AWAKE_MS)),
+          bookedUntil.has(code) ||
+          now() - madeAt.get(code)! < LOBBY_AWAKE_MS,
       )
       .reduce((sum, [, session]) => sum + session.players.size, 0);
   const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
@@ -251,27 +246,18 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const known = Number.isInteger(wanted) && wanted > 0 && wanted <= FINAL_FLOOR;
       const floor = options.devFloors && known ? wanted : 0;
       const day = options.devFloors ? (params.get("day") ?? undefined) : undefined;
-      const given = request.headers["x-create-key"];
-      let plan = options.plan ?? "trial";
-      const isKeyless = Boolean(options.createKey) && given === undefined;
-      if (options.createKey) {
-        if (given === undefined) plan = "trial";
-        else if (isCreateKey(given)) {
-          plan = "team";
-          // The team is on its way: the server must not stop before it arrives.
-          lastBusy = now();
-        } else {
-          response.writeHead(403).end();
-          return;
-        }
+      const keyed = options.createKey !== undefined;
+      if (keyed && !isCreateKey(request.headers["x-create-key"])) {
+        response.writeHead(403).end();
+        return;
       }
-      if (sessions.size >= MAX_SESSIONS || (isKeyless && keyless.size >= MAX_KEYLESS_SESSIONS)) {
+      if (sessions.size >= MAX_SESSIONS) {
         response.writeHead(503).end();
         return;
       }
-      const created = createSession(plan, floor, puzzle, day);
-      if (isKeyless) keyless.add(created.code);
-      json(201, created);
+      // The team is on its way: the server must not stop before it arrives.
+      if (keyed) lastBusy = now();
+      json(201, createSession(keyed ? "team" : (options.plan ?? "trial"), floor, puzzle, day));
     } else if (request.method === "GET" && sessionPath.test(request.url ?? "")) {
       open(sessionPath.exec(request.url ?? "")![1]!).then(
         ({ status, body }) => json(status, body),
@@ -324,7 +310,6 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     void sessions.get(code)?.voice?.close();
     sessions.delete(code);
     madeAt.delete(code);
-    keyless.delete(code);
     invited.delete(code);
     emptySince.delete(code);
     bookedUntil.delete(code);

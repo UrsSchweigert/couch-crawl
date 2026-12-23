@@ -112,6 +112,7 @@ body[data-around="none"] #right {
 #help,
 #join,
 #waiting,
+#no-link,
 #camp,
 #summary,
 #host {
@@ -125,6 +126,7 @@ body[data-around="none"] #right {
 #help,
 #join,
 #waiting,
+#no-link,
 #camp,
 #summary {
   position: fixed;
@@ -584,12 +586,21 @@ body[data-around="none"] #bar > div {
   color: #b9c2d4;
 }
 
-#waiting {
+#waiting,
+#no-link {
   left: 50%;
   width: min(460px, 94vw);
   text-align: center;
 }
-#waiting .logo {
+#no-link p {
+  margin: 0 0 12px;
+}
+#no-link a {
+  color: var(--gold);
+  font-weight: 700;
+}
+#waiting .logo,
+#no-link .logo {
   width: min(260px, 80%);
 }
 #join {

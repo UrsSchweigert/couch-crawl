@@ -12,7 +12,7 @@ import {
   type Transport,
 } from "@couch-crawl/protocol";
 import { LOBBY_AWAKE_MS } from "../src/limits";
-import { MAX_KEYLESS_SESSIONS, startGameServer, type GameServer } from "../src/server";
+import { startGameServer, type GameServer } from "../src/server";
 
 let server: GameServer | undefined;
 afterEach(async () => {
@@ -146,29 +146,22 @@ describe("create key", () => {
       headers: key === undefined ? {} : { "X-Create-Key": key },
     });
 
-  it("gives a team session with the key, a trial without, nothing with a wrong one", async () => {
+  it("gives a team session with the key and nothing without it or with a wrong one", async () => {
     server = await startGameServer({ port: 0, createKey: "secret", plan: "team" });
-    const planOf = async (response: Response): Promise<string> => {
-      expect(response.status).toBe(201);
-      const { code } = (await response.json()) as { code: string };
-      return server!.sessions.get(code)!.plan;
-    };
-    expect(await planOf(await create(server.port, "secret"))).toBe("team");
-    expect(await planOf(await create(server.port))).toBe("trial");
-    expect((await create(server.port, "wrong")).status).toBe(403);
-    expect(server.sessions.size).toBe(2);
+    for (const key of [undefined, "", "wrong"]) {
+      expect((await create(server.port, key)).status).toBe(403);
+    }
+    expect(server.sessions.size).toBe(0);
+    const response = await create(server.port, "secret");
+    expect(response.status).toBe(201);
+    const { code } = (await response.json()) as { code: string };
+    expect(server.sessions.get(code)!.plan).toBe("team");
   });
 
-  it("limits the trials strangers can hold, never the keyed sessions", async () => {
-    server = await startGameServer({ port: 0, createKey: "secret", emptySessionMs: 300 });
-    for (let i = 0; i < MAX_KEYLESS_SESSIONS; i++) {
-      expect((await create(server.port)).status).toBe(201);
-    }
-    expect((await create(server.port)).status).toBe(503);
-    expect((await create(server.port, "secret")).status).toBe(201);
-    // Room again once they are gone.
-    await until(() => server!.sessions.size === 0);
-    expect((await create(server.port)).status).toBe(201);
+  it("is not asked for on a server that has none, as on one's own computer", async () => {
+    server = await startGameServer({ port: 0, plan: "team" });
+    const { code } = (await (await create(server.port)).json()) as { code: string };
+    expect(server.sessions.get(code)!.plan).toBe("team");
   });
 
   it("lets a web page on another origin send the key", async () => {
@@ -190,10 +183,8 @@ describe("health", () => {
     clock = 100_000;
     expect(await health()).toEqual({ idleSeconds: 100, players: 0 });
 
-    // A trial anyone can create does not keep the server awake, nor does sitting in its lobby.
-    const trial = await createSession(port);
-    const idler = await join(port, trial);
-    await new Promise((r) => setTimeout(r, 30));
+    // Who asks without the key does not keep the server awake.
+    expect((await fetch(`http://127.0.0.1:${port}/sessions`, { method: "POST" })).status).toBe(403);
     expect(await health()).toEqual({ idleSeconds: 100, players: 0 });
     const keyed = await fetch(`http://127.0.0.1:${port}/sessions`, {
       method: "POST",
@@ -201,7 +192,6 @@ describe("health", () => {
     });
     const { code } = (await keyed.json()) as { code: string };
     expect(await health()).toEqual({ idleSeconds: 0, players: 0 });
-    idler.transport.close();
 
     const peer = await join(port, code);
     clock = 500_000;

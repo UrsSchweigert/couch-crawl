@@ -58,7 +58,8 @@ describe("a booked link", () => {
   });
 
   it("opens in its time with the plan's limit and the booking's key", async () => {
-    server = await startGameServer({ port: 0, bookings: async () => booking });
+    // As on AWS: only the owner's key makes sessions there, but a booked trial needs none.
+    server = await startGameServer({ port: 0, createKey: "x", bookings: async () => booking });
     // Two ask at once: one session.
     const both = await Promise.all([ask(), ask()]);
     expect(both).toEqual([
@@ -71,6 +72,9 @@ describe("a booked link", () => {
     expect((await join()).type).toBe("welcome");
     expect((await join()).type).toBe("welcome");
     expect((await join()).type).toBe("full");
+    // They keep the server awake while they wait for the lead to start.
+    const health = await fetch(`http://127.0.0.1:${server.port}/health`);
+    expect(await health.json()).toEqual({ idleSeconds: 0, players: 2 });
     const auth = (key: string) => connect("admin", encodeMessage({ type: "auth", key }));
     expect((await auth("the-lead-key")).type).toBe("state");
     expect((await auth("another")).type).toBe("denied");
@@ -115,8 +119,8 @@ describe("a booked link", () => {
   it("is kept empty for all of its time", async () => {
     server = await startGameServer({ port: 0, emptySessionMs: 1, bookings: async () => booking });
     await ask();
-    const keyless = await fetch(`http://127.0.0.1:${server.port}/sessions`, { method: "POST" });
-    const { code } = (await keyless.json()) as { code: string };
+    const other = await fetch(`http://127.0.0.1:${server.port}/sessions`, { method: "POST" });
+    const { code } = (await other.json()) as { code: string };
     await vi.waitFor(() => expect(server!.sessions.has(code)).toBe(false));
     expect(server.sessions.has(CODE)).toBe(true);
   });

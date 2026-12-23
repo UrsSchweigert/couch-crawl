@@ -1,5 +1,5 @@
 /** Opens the online mode: joins the session in the page address, or creates one. */
-import { accountServer, gameServer } from "@couch-crawl/admin/config";
+import { accountServer, gameServer, isHosted } from "@couch-crawl/admin/config";
 import { mountControls } from "@couch-crawl/admin/panel";
 import { webSocketTransport } from "@couch-crawl/protocol";
 import { startDay, startFloor, startPuzzle } from "./start";
@@ -28,11 +28,30 @@ export function mountHostPanel(code: string): void {
   mountControls(panel.querySelector<HTMLElement>(".controls")!, code, key, window.location.href);
 }
 
-/** Makes sure the address names a session, creating one if needed, and returns its code. */
+/**
+ * Says that the game opens with a link, and where a team lead gets one. For good: another address
+ * has to be opened.
+ */
+function askForLink(): Promise<never> {
+  const panel = document.querySelector<HTMLElement>("#no-link")!;
+  // Only a public site has the account page beside the game.
+  panel.querySelector<HTMLElement>(".lead")!.hidden = !(
+    isHosted() && import.meta.env.VITE_ACCOUNT_URL
+  );
+  panel.hidden = false;
+  return new Promise(() => {});
+}
+
+/**
+ * Makes sure the address names a session and returns its code. Without one it makes a session,
+ * which a public server does only for the owner: there it asks for a link instead.
+ */
 export async function sessionFromAddress(): Promise<string> {
   const url = new URL(window.location.href);
   const existing = url.searchParams.get("code");
   if (existing !== null) return existing;
+  // Not even asked: the server is mostly asleep.
+  if (isHosted()) return askForLink();
   const floor = startFloor();
   const from = new URLSearchParams();
   if (floor > 0) {
@@ -41,6 +60,7 @@ export async function sessionFromAddress(): Promise<string> {
   }
   if (import.meta.env.DEV && url.searchParams.has("day")) from.set("day", startDay());
   const response = await fetch(`${gameServer().http}/sessions?${from}`, { method: "POST" });
+  if (response.status === 403) return askForLink();
   if (!response.ok) throw new Error(`no session: ${response.status}`);
   const { code, adminKey } = (await response.json()) as { code: string; adminKey: string };
   // Whoever creates the session in the game leads it and gets the controls beside the game.

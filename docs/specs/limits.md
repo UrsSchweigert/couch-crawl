@@ -5,7 +5,7 @@
 | trial | 2 | 1 hour |
 | team | 10 | 4 hours |
 
-The server sets the plan when it creates a session; no client can. Until payment exists, `SESSION_PLAN=team` on the server makes team sessions (`npm run dev` does), anything else is a trial. Time is wall-clock time from the first start, through pauses, restarts and an empty session. The lobby before the first start has no limit. Known gap until there are accounts: anyone can create another trial. Ten minutes before the end the players and the lead are warned (`timeLeft`); at the end the session ends.
+The server sets the plan when it creates a session; no client can. On one's own computer `SESSION_PLAN=team` on the server makes team sessions (`npm run dev` does), anything else is a trial. Time is wall-clock time from the first start, through pauses, restarts and an empty session. The lobby before the first start has no limit, but after four hours an unbooked one no longer keeps the server awake. On a public server (`CREATE_KEY` set) only the owner's key makes a session directly; everybody else, trials included, comes in by a booked link (D19). A page opened there without a link (`/play/?online`) says so and leads to the account page. Ten minutes before the end the players and the lead are warned (`timeLeft`); at the end the session ends.
 
 ## Atlas pages
 

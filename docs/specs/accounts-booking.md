@@ -98,7 +98,7 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Opening times:** weekly windows shown in the operator's time zone at today's offset (where clocks change, they show an hour later or earlier; stored UTC does not move); windows that touch come back as one. Closed dates are days in UTC, and the panel says when such a day begins and ends locally. One save for windows, dates and capacity; the last save wins.
 - **Run locally:** `npm run dev:account`, then http://localhost:5174/operator.html as `operator@example.test`. Browser test: `npm run e2e:operator`.
 
-**Left for M1-25 (AWS):** waking the server 10 minutes ahead; the keyless and create-key ways to make sessions still exist beside booked ones; invitations need the create key on a hosted server, so the account page hides them there, and they can only be sent once the session runs.
+**Left for M1-25 (AWS):** waking the server 10 minutes ahead; the create-key way to make sessions still exists beside booked ones (the keyless one is closed on public servers since 2026-12-23); invitations need the create key on a hosted server, so the account page hides them there, and they can only be sent once the session runs.
 
 ## AWS cost estimate (M1-25, 2026-12-23; approved by the owner the same day with a cap of 11 EUR)
 
