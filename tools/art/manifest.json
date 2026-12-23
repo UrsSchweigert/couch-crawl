@@ -576,6 +576,17 @@
       "samples": 128,
       "cutout": true,
       "status": "done"
+    },
+    {
+      "id": "intro_clapper",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "film.py",
+      "prompt": "introduction of Old Clapper: eyes in the dark at the end of a cellar, a toll that lights the fire bowls, three heavy steps towards the viewer",
+      "frames": 72,
+      "shares": 8,
+      "samples": 96,
+      "status": "pending"
     }
   ]
 }

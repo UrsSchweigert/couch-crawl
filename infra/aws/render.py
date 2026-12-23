@@ -5,7 +5,8 @@ Costs money (ops/SPEND.md: AWS render, 5 EUR a month). Needs setup_render.py onc
     python3 infra/aws/render.py <id> [<id> ...] [--type c7i.8xlarge] [--hours 3] [--only <expression>]
 
 Figures with layers of gear (`layers` in the manifest) are split between processes, one for each
-direction. --only renders just the frames whose names match, for a look before the whole.
+direction; the pictures of a film (`shares`) likewise. --draft is a quick, coarse look at a scene.
+--only renders just the frames whose names match, for a look before the whole.
 
 The frames arrive in tools/blender/out/<id>/, as after a local render. Then, as always:
 python3 tools/blender/pack.py
@@ -52,7 +53,7 @@ sed -i 's/use_persistent_data = True/use_persistent_data = False/' tools/blender
 JOBS=$(( $(nproc) / 4 ))
 [ $JOBS -gt {count} ] && JOBS={count}
 THREADS=$(( $(nproc) / JOBS ))
-export ONLY='{only}'
+export ONLY='{only}'{coarse}
 printf '%s\\n' {tasks} | xargs -P $JOBS -I X sh -c \\
   'T=X; ID=${{T%%:*}} DIRS=${{T#*:}} FORCE=1 blender/blender -b --factory-startup -t '$THREADS' -P tools/blender/render.py -- {width} > ${{T%%:*}}_${{T#*:}}.log 2>&1 || touch ${{T%%:*}}_${{T#*:}}.failed'
 aws s3 cp . $S3/logs/ --recursive --exclude '*' --include '*.log' --include '*.failed'
@@ -101,6 +102,7 @@ def main():
     parser.add_argument("--type", default="c7i.8xlarge")
     parser.add_argument("--hours", type=float, default=3)
     parser.add_argument("--only", default="", help="regular expression of the frames to render")
+    parser.add_argument("--draft", action="store_true", help="scenes at half size with a quarter of the samples")
     parser.add_argument("--double", action="store_true", help="two pixels a side for one, to a folder of its own")
     parser.add_argument("--out", default=os.path.join(ROOT, "tools/blender/out"))
     args = parser.parse_args()
@@ -115,8 +117,10 @@ def main():
     if not re.fullmatch(r"[\w.|()\[\]]*", args.only):
         sys.exit("--only takes letters, digits, _ . | ( ) [ ]")
     # An empty share of the directions means all of them.
-    tasks = [f"{name}:{share}" for name in args.ids
-             for share in (range(known[name]["directions"]) if known[name].get("layers") else ("",))]
+    def shares(entry):
+        return range(entry["directions"]) if entry.get("layers") else range(entry.get("shares", 0)) or ("",)
+
+    tasks = [f"{name}:{share}" for name in args.ids for share in shares(known[name])]
     style = json.load(open(os.path.join(ROOT, "tools/art/style.json")))
     if args.double:
         if args.out == os.path.join(ROOT, "tools/blender/out"):
@@ -147,7 +151,8 @@ def main():
         data = os.path.join(work, "server.sh")
         open(data, "w").write(SERVER.format(
             minutes=int(args.hours * 60), bucket=BUCKET, job=job, version=BLENDER,
-            series=BLENDER.rsplit(".", 1)[0], tasks=" ".join(tasks), count=len(tasks), only=args.only, width=width))
+            series=BLENDER.rsplit(".", 1)[0], tasks=" ".join(tasks), count=len(tasks), only=args.only, width=width,
+            coarse=" PERCENT=50 SAMPLES=24" if args.draft else ""))
         subnets = [
             found["Subnets"][0]["SubnetId"]
             for name in ("crawl-render-c", "crawl-render-b", "crawl-public")
