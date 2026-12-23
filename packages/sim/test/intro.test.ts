@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ALL_INTROS,
   EnemyState,
   INTRO_TICKS,
   hashWorld,
@@ -14,7 +15,7 @@ import { bossWorld } from "./bossBots";
 /** Three heroes in the arena of a boss who still sleeps. */
 function waiting(level = 3): World {
   const world = bossWorld(level, 3);
-  world.intros = true;
+  world.intros = ALL_INTROS;
   // The first tick puts the boss there; nobody counts yet.
   const places = world.heroes.map((h) => h && { x: h.x, y: h.y });
   for (const hero of world.heroes) if (hero) hero.away = true;
@@ -72,12 +73,12 @@ describe("a boss's introduction", () => {
     const saved = saveRun(world);
     world.introsSeen = 0b11;
     const again = resumeRun(saved, world, []);
-    expect(again).toMatchObject({ intros: true, introsSeen: 0b11, introTicks: 0 });
+    expect(again).toMatchObject({ intros: ALL_INTROS, introsSeen: 0b11, introTicks: 0 });
   });
 
-  it("is left out where nobody watches", () => {
+  it("is left out for a boss without one", () => {
     const world = waiting();
-    world.intros = false;
+    world.intros = ALL_INTROS & ~1;
     run(world, 1);
     expect(boss(world).state).not.toBe(EnemyState.Asleep);
     expect(world.introTicks).toBe(0);

@@ -754,7 +754,8 @@ describe("a boss's introduction in a session", () => {
   function reached() {
     const network = new MemoryNetwork();
     const s = new Session("TEST", network.server, 1, makeToken, "key", generateFloor(4, 3));
-    s.spawnPacks = s.intros = true;
+    s.spawnPacks = true;
+    s.intros = 1;
     const lead = network.connect("admin");
     const told: ServerMessage[] = [];
     lead.onReliable((text) => told.push(decodeServerMessage(text)!));

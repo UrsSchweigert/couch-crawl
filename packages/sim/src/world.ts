@@ -168,10 +168,10 @@ export interface World {
   /** Left of the camp in which everybody picks a boon; nothing else moves meanwhile. */
   campTicks: number;
   /**
-   * Whether bosses are introduced (intro.ts); what is left of the introduction being shown, in
-   * which nothing else moves; and one bit for every boss that has had its own in this run.
+   * Which bosses are introduced (intro.ts), one bit for each; what is left of the introduction
+   * being shown, in which nothing else moves; and those that have had their own in this run.
    */
-  intros: boolean;
+  intros: number;
   introTicks: number;
   introsSeen: number;
   /** What is up for the vote at the merchant's (merchant.ts), and what was bought for this floor. */
@@ -273,7 +273,7 @@ export function createWorld(
     exploredBefore: new Map(),
     result: RunResult.None,
     campTicks: 0,
-    intros: false,
+    intros: 0,
     introTicks: 0,
     introsSeen: 0,
     proposals: [],

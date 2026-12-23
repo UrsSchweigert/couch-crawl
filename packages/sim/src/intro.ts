@@ -8,10 +8,14 @@ import type { World } from "./world";
 /** The film, and a moment on its last picture. */
 export const INTRO_TICKS = 6.5 * TICK_RATE;
 
+/** One bit for every boss, 1 to 4: all of them, and those whose film is made. */
+export const ALL_INTROS = 0b1111;
+export const FILMED = 0b0000;
+
 /** Shows the introduction of a boss, 1 to 4, unless this run has had it. */
 export function startIntro(world: World, boss: number): void {
   const bit = 1 << (boss - 1);
-  if (!world.intros || world.introsSeen & bit) return;
+  if (!(world.intros & bit & ~world.introsSeen)) return;
   world.introsSeen |= bit;
   world.introTicks = INTRO_TICKS;
   // As in a pause: the clients drop their dodges too.

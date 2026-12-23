@@ -13,7 +13,9 @@ import {
   NO_QUESTS,
 } from "@couch-crawl/protocol";
 import {
+  ALL_INTROS,
   ARENA,
+  FILMED,
   REVIVE_RANGE,
   REVIVE_TICKS,
   RunResult,
@@ -358,7 +360,7 @@ class GameScene extends Phaser.Scene {
       addHero(this.world, 0, startClass());
       catchUp(this.world, this.world.heroes[0]!);
       this.world.spawnPacks = true;
-      this.world.intros = true;
+      this.world.intros = import.meta.env.DEV ? ALL_INTROS : FILMED;
       this.world.puzzle = startPuzzle();
     }
     if (!this.online) this.world.quests = startQuests();

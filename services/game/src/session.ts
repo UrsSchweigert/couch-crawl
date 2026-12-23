@@ -225,8 +225,8 @@ export class Session {
   private checkpoint: Checkpoint | undefined;
   /** Whether enemies come once the run has started; the server turns this on. */
   spawnPacks = false;
-  /** Whether bosses are introduced with a film; the server turns this on too. */
-  intros = false;
+  /** Which bosses are introduced with a film, one bit for each; the server sets this too. */
+  intros = 0;
   /** Set by the server where a media server is configured; without one there is no voice chat. */
   voice: VoiceRoom | undefined;
   /** Which puzzle the last boss sets; 0: as the run's seed says. */

@@ -19,7 +19,14 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import { decodeInvitations } from "@couch-crawl/protocol";
-import { FINAL_FLOOR, PUZZLES, TICK_RATE, generateFloor } from "@couch-crawl/sim";
+import {
+  ALL_INTROS,
+  FILMED,
+  FINAL_FLOOR,
+  PUZZLES,
+  TICK_RATE,
+  generateFloor,
+} from "@couch-crawl/sim";
 import { WebSocketServer } from "ws";
 import type { BookingLookup } from "./bookings";
 import { noMail, type InvitationSender } from "./invitations";
@@ -196,7 +203,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     const room = generateFloor(seed, floor);
     const session = new Session(code, transport, seed, makeToken, adminKey, room);
     session.spawnPacks = true;
-    session.intros = true;
+    // To try out a boss whose film is not made yet.
+    session.intros = options.devFloors ? ALL_INTROS : FILMED;
     session.plan = plan;
     session.puzzle = puzzle;
     session.now = () => performance.now();
