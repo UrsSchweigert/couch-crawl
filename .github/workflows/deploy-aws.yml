@@ -33,11 +33,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE }}
-          aws-region: eu-central-1
-          mask-aws-account-id: true
+      - name: Sign in to AWS
+        env:
+          ROLE: ${{ secrets.AWS_DEPLOY_ROLE }}
+        run: infra/aws/oidc.sh
       - run: infra/aws/publish.sh
         env:
           VITE_START_URL: ${{ vars.START_URL }}

@@ -41,12 +41,11 @@ jobs:
       RENDER_INSTANCE_FILE: ${{ github.workspace }}/render-instance
     steps:
       - uses: actions/checkout@v6
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_RENDER_ROLE }}
-          aws-region: eu-central-1
-          role-duration-seconds: 12600
-          mask-aws-account-id: true
+      - name: Sign in to AWS
+        env:
+          ROLE: ${{ secrets.AWS_RENDER_ROLE }}
+          SECONDS_VALID: 12600
+        run: infra/aws/oidc.sh
       - name: Render
         env:
           # Through the environment, never into the script's text.
