@@ -25,6 +25,11 @@ export const MAILS_PER_SESSION = 30;
 export const MAILS_PER_DAY = 100;
 /** A session is kept this long with nobody in it once it has invited, as long as the server on AWS. */
 export const INVITED_SESSION_MS = 30 * 60 * 1000;
+/**
+ * Players waiting in a lobby that nobody starts keep the server on AWS awake for this long after the
+ * session was made: a forgotten tab must not cost money for days. A booked session has an end anyway.
+ */
+export const LOBBY_AWAKE_MS = PLANS.team.seconds * 1000;
 /** The mail program starts no new mail after this long, and the game server waits a little longer. */
 export const SENDING_MS = 25_000;
 export const MAIL_ANSWER_MS = 40_000;

@@ -5,6 +5,9 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 game="game.$SITE"
 
+# The newest word on when to switch off. First, so that it holds whatever fails below.
+install -m 755 "$here/crawl-idle" /usr/local/bin/crawl-idle
+
 # The official Caddy release, pinned and checked.
 caddy_version=2.11.9
 caddy_sha256=5e377cff994fc9362a6fcf695c53f226cfca3a3ef85bd3a3687cf252d6310165

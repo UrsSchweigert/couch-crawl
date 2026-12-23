@@ -25,6 +25,7 @@ import {
   CODE_ALPHABET,
   CODE_LENGTH,
   INVITED_SESSION_MS,
+  LOBBY_AWAKE_MS,
   MAILS_PER_SESSION,
   MAX_INVITATION_BYTES,
   type Plan,
@@ -90,13 +91,24 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const keyless = new Set<string>();
 
   const now = options.now ?? (() => performance.now());
+  /** When each session was made, as `now` has it. */
+  const madeAt = new Map<string, number>();
   /** When a player was last connected, a team session was created, or the server started. */
   let lastBusy = now();
-  /** Players who keep the server awake: a trial that never started does not. */
+  /**
+   * Players who keep the server awake. Everybody counts for a limited time only: a started session
+   * and a booked one have an end, at which their players go; a lobby counts for `LOBBY_AWAKE_MS`.
+   * A trial that never started does not count.
+   */
   const playerCount = (): number =>
-    [...sessions.values()]
-      .filter((session) => session.plan !== "trial" || session.phase !== "lobby")
-      .reduce((sum, session) => sum + session.players.size, 0);
+    [...sessions]
+      .filter(
+        ([code, session]) =>
+          session.phase !== "lobby" ||
+          (session.plan !== "trial" &&
+            (bookedUntil.has(code) || now() - madeAt.get(code)! < LOBBY_AWAKE_MS)),
+      )
+      .reduce((sum, [, session]) => sum + session.players.size, 0);
   const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
   const isCreateKey = (given: unknown): boolean =>
     options.createKey !== undefined &&
@@ -183,6 +195,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       session.voice = new VoiceRoom(options.media, `cc-${code}-${makeToken().slice(0, 12)}`);
     }
     sessions.set(code, session);
+    madeAt.set(code, now());
     emptySince.set(code, performance.now());
     return { code, adminKey };
   };
@@ -310,6 +323,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     sockets.delete(code);
     void sessions.get(code)?.voice?.close();
     sessions.delete(code);
+    madeAt.delete(code);
     keyless.delete(code);
     invited.delete(code);
     emptySince.delete(code);

@@ -68,7 +68,7 @@ node_modules/.bin/esbuild server=services/game/src/main.ts mail=services/game/sr
   --outdir="$out/server" --out-extension:.js=.mjs \
   --external:bufferutil --external:utf-8-validate \
   "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
-cp infra/aws/server/{setup.sh,Caddyfile,crawl-game.service,crawl-mail.service,caddy.service} "$out/server/"
+cp infra/aws/server/{setup.sh,crawl-idle,Caddyfile,crawl-game.service,crawl-mail.service,caddy.service} "$out/server/"
 COPYFILE_DISABLE=1 tar -czf "$out/server.tar.gz" -C "$out/server" .
 
 [ "${1:-}" = --build-only ] && exit 0

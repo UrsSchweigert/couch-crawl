@@ -1,0 +1,27 @@
+#!/bin/bash
+# Switches the server off when nobody plays. crawl-idle.timer runs this every minute as root;
+# setup.sh puts it in the place of the first version, which user-data.sh has left on the machine.
+#
+# - 30 minutes without a connected player, or without a game server that answers: off.
+# - 24 hours after the start: off whatever the game server says. It counts nobody for longer than
+#   a session lasts (services/game/src/server.ts), so this is for a count that is stuck.
+# While players are connected there is no other limit: sessions may follow each other all day.
+PATH=$PATH:/usr/local/bin
+# Other places only in the test.
+uptime=${CRAWL_UPTIME:-/proc/uptime}
+seen=${CRAWL_SEEN:-/run/crawl-last-seen}
+log=${CRAWL_LOG:-/var/log/crawl/boot.log}
+limit=1800
+max_up=86400
+now=$(cut -d. -f1 "$uptime")
+idle=$(curl -fsS -m 5 http://127.0.0.1:8787/health | grep -o '"idleSeconds":[0-9]*' | cut -d: -f2)
+if [ -n "$idle" ]; then
+  echo "$now" > "$seen"
+else
+  idle=$((now - $(cat "$seen" 2>/dev/null || echo 0)))
+fi
+if [ "$idle" -ge "$limit" ] || [ "$now" -ge "$max_up" ]; then
+  echo "$(date -Is) idle for ${idle}s, up for ${now}s, stopping" >> "$log"
+  crawl-park >> "$log" 2>&1
+  shutdown -h now
+fi

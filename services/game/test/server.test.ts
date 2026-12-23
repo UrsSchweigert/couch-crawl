@@ -11,6 +11,7 @@ import {
   type ServerMessage,
   type Transport,
 } from "@couch-crawl/protocol";
+import { LOBBY_AWAKE_MS } from "../src/limits";
 import { MAX_KEYLESS_SESSIONS, startGameServer, type GameServer } from "../src/server";
 
 let server: GameServer | undefined;
@@ -211,6 +212,33 @@ describe("health", () => {
     await until(() => server!.sessions.get(code)!.players.size === 0);
     clock = 560_000;
     expect(await health()).toEqual({ idleSeconds: 60, players: 0 });
+  });
+
+  it("counts players all through a run, but not for ever in a lobby nobody starts", async () => {
+    let clock = 0;
+    server = await startGameServer({ port: 0, createKey: "secret", now: () => clock });
+    const port = server.port;
+    const players = async (): Promise<number> => {
+      const response = await fetch(`http://127.0.0.1:${port}/health`);
+      return ((await response.json()) as { players: number }).players;
+    };
+    const keyed = await fetch(`http://127.0.0.1:${port}/sessions`, {
+      method: "POST",
+      headers: { "X-Create-Key": "secret" },
+    });
+    const { code, adminKey } = (await keyed.json()) as { code: string; adminKey: string };
+    await join(port, code);
+    clock = LOBBY_AWAKE_MS - 1;
+    expect(await players()).toBe(1);
+    clock = LOBBY_AWAKE_MS;
+    expect(await players()).toBe(0);
+    const admin = new WebSocket(`ws://127.0.0.1:${port}/s/${code}?role=admin`);
+    admin.on("open", () => {
+      admin.send(encodeMessage({ type: "auth", key: adminKey }));
+      admin.send(encodeMessage({ type: "admin", command: "start" }));
+    });
+    await until(() => server!.sessions.get(code)!.phase === "running");
+    expect(await players()).toBe(1);
   });
 });
 

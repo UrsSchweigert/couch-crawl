@@ -13,7 +13,7 @@ the zone derschweigert.de has to be given once; it is then kept in SSM under /cr
 The create key is made here (or taken from CREATE_KEY), never printed and kept in SSM. No account
 id, resource id or key is written to the repository.
 
-The server runs from the first moment and stops itself after 30 idle minutes, or after 6 hours.
+The server runs from the first moment and stops itself after 30 idle minutes, or after 24 hours.
 """
 
 import argparse

@@ -43,7 +43,7 @@ python3 -I infra/aws/create.py --replace             # after a change to server/
 
 - The website is `https://couchcrawl.derschweigert.de/`, the game `.../play/`, the controls `.../admin/` (both with the slash). A root address with a game query goes on to the game.
 - The create key is in the SSM parameter `/crawl/create-key`. To change it, run `create.py` with `CREATE_KEY` set, then stop and start the server (or wait for it to stop).
-- The server stops after 30 idle minutes and in any case 6 hours after its start, and then points its name at `192.0.2.1`.
+- The server stops after 30 minutes without connected players or without an answer from the game server, and then points its name at `192.0.2.1`. While players are connected it stays up; the game server counts nobody for longer than a session lasts. 24 hours after its start it stops in any case, so a count that is stuck costs at most about 0.60 USD. The rule is `server/crawl-idle`, which `setup.sh` installs at every start; the first version in `server/user-data.sh` (6 hours) only holds until then on a new machine.
 - A new server program or setup is taken at the server's next start, not while it runs.
 - Logs are in CloudWatch, `/crawl/game` and `/crawl/start`, kept 14 days. There is no shell access.
 - At every boot the server tries two forbidden DNS changes and logs `dns guard: ... is refused`. A line with `DNS GUARD FAILED` means its permission is too wide. The batches cannot change anything either way.
