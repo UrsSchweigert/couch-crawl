@@ -296,7 +296,12 @@ describe("the game server", () => {
     player.transport.sendReliable(encodeMessage({ type: "pictures", on: false }));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(store.kept.size).toBe(1);
-    booked.pictures = "off";
+    // As the account service does: the booking says "off" from the moment it has been told.
+    const { switch: tell } = store;
+    store.switch = (on) => {
+      booked.pictures = on ? "on" : "off";
+      return tell(on);
+    };
     lead.transport.sendReliable(encodeMessage({ type: "pictures", on: false }));
     await vi.waitFor(() => expect(last(player.messages)).toMatchObject({ pictures: "off" }));
     await vi.waitFor(() => expect(store.kept.size).toBe(0));
