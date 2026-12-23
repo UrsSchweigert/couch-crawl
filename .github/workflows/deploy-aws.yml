@@ -33,12 +33,20 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # A test (M1-33): compressed copies of the art, which `/play/?compressed` loads. Before the
+      # sign-in, so that the packages never see the AWS credentials.
+      - name: Compress the art
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q etcpak==0.9.15 pillow==13.0.0
+          "$RUNNER_TEMP/venv/bin/python" tools/art/compress.py
       - name: Sign in to AWS
         env:
           ROLE: ${{ secrets.AWS_DEPLOY_ROLE }}
         run: infra/aws/oidc.sh
       - run: infra/aws/publish.sh
         env:
+          VITE_COMPRESSED: "1"
           VITE_START_URL: ${{ vars.START_URL }}
           VITE_ACCOUNT_URL: ${{ vars.ACCOUNT_URL }}
           DISTRIBUTION_ID: ${{ vars.AWS_DISTRIBUTION_ID }}
