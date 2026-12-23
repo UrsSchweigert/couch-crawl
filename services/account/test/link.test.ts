@@ -47,6 +47,24 @@ describe("the link of a booking", () => {
     }
     await service.ask("DELETE", `/bookings/${id}`, undefined, token);
     expect((await session()).status).toBe(404);
+    expect(await service.ask("GET", `/link/${code}`)).toEqual({
+      status: 404,
+      body: { error: "link-cancelled" },
+    });
+  });
+
+  it("says why it does not open", async () => {
+    const { code, id, token } = await booked();
+    const why = async (asked: string) => (await service.ask("GET", `/link/${asked}`)).body.error;
+    expect(await why(code)).toBeUndefined();
+    expect(await why("AAAAAAAA")).toBe("not-found");
+    expect(await why("mistyped")).toBe("not-found");
+    const move = { start: at(2 * DAY) };
+    await service.ask("PUT", `/bookings/${id}`, move, token);
+    expect(await why(code)).toBe("link-waiting");
+    await service.asOperator("POST", "/operator/confirm", { booking: id });
+    service.time = Date.parse(at(2 * DAY)) + HOUR;
+    expect(await why(code)).toBe("link-over");
   });
 
   it("is read by the game server's lookup", async () => {

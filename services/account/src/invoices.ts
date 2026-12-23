@@ -256,7 +256,7 @@ export class Invoicing {
       const due = term < service ? term : service > issued ? service : issued;
       const templates = tx.templates();
       const what = whatText(booking);
-      const start = whenText(booking.start);
+      const start = whenText(booking.start, tx.account(booking.email)?.zone);
       const lines = linesOf(booking);
       // All that is paid for already, by credit or by money.
       const prepaid = booking.held.reduce((sum, p) => sum + priceOf(p) * 100, 0);

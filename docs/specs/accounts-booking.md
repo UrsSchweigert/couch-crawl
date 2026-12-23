@@ -32,7 +32,7 @@ Owner's wish of 2026-12-23: whoever asks for a session needs an account; an oper
 
 ## Data
 
-Email address, credits, bookings (time, kind, state, for paid ones whom the invoice goes to), sign-in records; the operator's invoice details and texts; issued invoices. No player names or addresses (invitations stay as they are). Deleting an account removes all of it, except that an account whose trial had begun leaves a keyed fingerprint (HMAC) of its address, saying only that the trial is spent (owner, 2026-12-23; the privacy text must name it); invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
+Email address, time zone, credits, bookings (time, kind, state, for paid ones whom the invoice goes to), sign-in records; the operator's invoice details and texts; issued invoices. No player names or addresses (invitations stay as they are). Deleting an account removes all of it, except that an account whose trial had begun leaves a keyed fingerprint (HMAC) of its address, saying only that the trial is spent (owner, 2026-12-23; the privacy text must name it); invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
 
 ## Not now
 
@@ -53,6 +53,7 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Confirm:** credits of the asked size and host pay what they can; if nothing is left to pay, or for a trial, the booking is `booked` and the link is mailed. Else it awaits payment.
 - **Payment:** no provider yet and no real payment before Beta (D7). A public server has no store: the lead is told that payment details follow from the organiser, and the operator has "Mark as paid". On one computer there is a fake "Pay now".
 - **Changes:** a new time (lead) puts the booking back to `requested`: it has to be confirmed again, what was paid stays with it, and the link does not work meanwhile. Another size or host: cancel and request anew. There is no upgrade. A move by the operator keeps the state.
+- **About to lapse:** the timer that wakes the game server also mails the lead and the operator once when a request is still not confirmed or not paid: 24 hours before the start, or for one made later than that after an hour, or halfway to the start if that is sooner. A new time or the confirmation starts this anew. It needs no new service.
 - **Limits:** 3 requests not yet confirmed and paid per account at a time; 10 requests and new times a day per account, 100 in all.
 - **Credits:** one per product (three sizes, two kinds of host). They come back from a cancelled, declined or lapsed booking that held them, or the operator grants them. They are not sold on their own.
 
@@ -77,8 +78,8 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Times:** starts are on quarter hours. The whole booked time must lie in opening windows (windows that touch count as one, also over midnight) and touch no closed date, both in UTC. Nothing is open until the operator sets windows; `npm run dev` opens every day around the clock.
 - **Operator:** may move a booking outside opening times and notice, but not beyond capacity and not after its start, and may cancel one while it runs. The lead gets the same mails. Lowering capacity or changing opening times leaves bookings as they are.
 - **Credits:** at most 100 of each product by purchase or grant, 10 in one purchase.
-- **Mails** are plain text with the time in UTC.
-- **Link:** `GET /link/<code>` says when the session begins and ends.
+- **Mails** are plain text. Times are in the time zone of whoever reads them, as their browser last told the account page (`GET /account?zone=`), with its name: "Tue, 5 January 2027, 10:00 CET (Europe/Berlin)". The operator's mails use the operator's zone, else the lead's; without any it is UTC.
+- **Link:** `GET /link/<code>` says when the session begins and ends, or in its 404 why it does not open: unknown (`not-found`), a request or a new time not confirmed or paid yet (`link-waiting`), `link-cancelled`, `link-over`.
 
 ## As built: team lead pages and the link (M1-23)
 

@@ -4,11 +4,13 @@
  *
  *   POST   /signin/code {email}            -> 202, the same whether there is an account or not
  *   POST   /signin {email, code}           -> 200 {token, email, operator}
- *   GET    /link/<code>                    -> 200 {kind, start, end, open}; no sign-in
+ *   GET    /link/<code>                    -> 200 {kind, start, end, open}; no sign-in. 404 with why
+ *                                             it is dead: not-found, link-waiting, link-cancelled,
+ *                                             link-over
  *   GET    /session/<code>                 -> 200 {kind, size?, start, startsIn, endsIn, adminKey};
  *                                             only for the game server, header `X-Server-Key`
  *   POST   /signout                        -> 204
- *   GET    /account                        -> 200 {email, credits, trialAvailable, bookings, operator}
+ *   GET    /account?zone=<time zone>       -> 200 {email, credits, trialAvailable, bookings, operator}
  *   DELETE /account                        -> 204
  *   GET    /starts?kind=&from=&to=         -> 200 {starts}; `&booking=<id>`: for moving that one;
  *                                             `&host=`: only where the host is free too
@@ -146,8 +148,9 @@ export function createApi(options: ApiOptions): Api {
         return [200, { token, email, operator: operators.has(email) }];
       }
       if (request.method === "GET" && first === "link" && second !== undefined) {
-        const found = CODE_PATTERN.test(second) ? await bookings.linked(second) : undefined;
-        if (!found) throw new Refusal(404, "not-found");
+        if (!CODE_PATTERN.test(second)) throw new Refusal(404, "not-found");
+        const found = await bookings.linked(second);
+        if ("dead" in found) throw new Refusal(404, found.dead);
         return [200, found];
       }
       if (request.method === "GET" && first === "session" && second !== undefined) {
@@ -235,7 +238,8 @@ export function createApi(options: ApiOptions): Api {
         return [204];
       }
       if (what === "GET /account") {
-        return [200, { ...(await bookings.account(email)), operator: operators.has(email) }];
+        const zone = new URLSearchParams(query).get("zone");
+        return [200, { ...(await bookings.account(email, zone)), operator: operators.has(email) }];
       }
       if (what === "DELETE /account") {
         await bookings.delete(email);

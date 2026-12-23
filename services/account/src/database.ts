@@ -11,6 +11,8 @@ export interface Account {
   email: string;
   credits: Credits;
   created: number;
+  /** Such as "Europe/Berlin", as the account page last said: mails give times in it. */
+  zone?: string;
 }
 
 export type Kind = "trial" | "play";
@@ -34,6 +36,10 @@ export interface Booking {
   state: "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed";
   /** What has been paid for it, by credit or money; given back as credits when it falls through. */
   held: Product[];
+  /** When it was requested, moved or confirmed, whichever came last. */
+  since?: number;
+  /** The lead and the operator have been told that it is about to lapse. */
+  noticed?: boolean;
   /** Whom the invoice goes to; paid sessions only. */
   billing?: Billing;
 }

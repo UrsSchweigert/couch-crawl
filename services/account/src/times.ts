@@ -5,6 +5,7 @@ import type { Booking, Kind, Opening, Window } from "./database";
 import {
   AHEAD_MS,
   DAY,
+  HOUR,
   MAX_CAPACITY,
   MAX_CLOSED_DATES,
   MAX_WINDOWS,
@@ -63,6 +64,13 @@ export function hasRoom(others: Booking[], capacity: number, start: number, end:
 /** Whether no other booking has the host from `start` to `end`: there is only one. */
 export const hostFree = (others: Booking[], start: number, end: number): boolean =>
   !others.some((b) => isLive(b) && b.host && b.start < end && b.start + hostMs(b.host) > start);
+
+/**
+ * When a request that nobody has confirmed or paid is about to lapse: a day before its start. One
+ * made later than that gets an hour, or half of the time that is left if that is less.
+ */
+export const noticeAt = ({ start, since = 0 }: Pick<Booking, "start" | "since">): number =>
+  Math.max(start - DAY, Math.min(since + HOUR, (since + start) / 2));
 
 export const onGrid = (start: number): boolean => start % START_STEP_MS === 0;
 

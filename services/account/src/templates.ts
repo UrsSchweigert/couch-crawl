@@ -9,6 +9,7 @@ import {
   type MailTemplate,
   type TemplateProblem,
 } from "@couch-crawl/protocol";
+import { whenText } from "./mail";
 
 export interface Definition extends MailTemplate {
   title: string;
@@ -133,6 +134,26 @@ export const DEFINITIONS = {
     SESSION,
     "There is no link to this session any more.\n{credit_note}",
   ),
+  lapsing: mail(
+    "About to lapse (to the team lead)",
+    ["time", "missing"],
+    ["what", "account_page"],
+    "Your Couch Crawl request is about to lapse",
+    SESSION,
+    "{missing}",
+    "A request that is not confirmed and paid by its start lapses: there is no session then and " +
+      "nothing to pay, and what was paid before comes back as credit. You can choose a later time on your account page until the start.",
+    SIGN_IN,
+  ),
+  operator_lapsing: mail(
+    "About to lapse (to the operator)",
+    ["email", "time", "missing"],
+    ["what", "panel"],
+    "Couch Crawl: a request is about to lapse",
+    "{email}\n" + SESSION,
+    "{missing}",
+    "It lapses at its start.\n{panel}",
+  ),
   lapsed: mail(
     "Lapsed",
     ["time"],
@@ -232,7 +253,7 @@ export function render(
 export const SAMPLES: Record<string, string> = {
   code: "123456",
   what: "Play (4 hours, 8 to 10 players)",
-  time: "2027-01-04 10:00 UTC",
+  time: whenText(Date.parse("2027-01-04T09:00:00Z"), "Europe/Berlin"),
   account_page: "https://example.com/account",
   email: "lead@example.com",
   panel: "https://example.com/panel",
@@ -240,6 +261,7 @@ export const SAMPLES: Record<string, string> = {
   amount: "150.00 EUR",
   how_to_pay: "Payment details follow from the organiser.",
   credit_note: "What was paid is back in your account as credit.",
+  missing: "It is not paid yet: 150.00 EUR.",
   link_note: "Your link stays the same: https://example.com/?code=ABCDEFGH",
   number: "CC-2027-0001",
   original: "CC-2027-0001",
