@@ -49,6 +49,7 @@ import {
   placeOf,
   questState,
   chooseClass,
+  looksOf,
   maxHealth,
   createWorld,
   removeHero,
@@ -96,6 +97,7 @@ import { startClass, startDay, startFloor, startPuzzle, startQuests, startReward
 import { giftLine, nextStep, type QuestSight } from "./questText";
 import { QuestView, questMarks } from "./questView";
 import { HelpView } from "./helpView";
+import { HeroGear } from "./heroGear";
 import { PageLayout } from "./pageLayout";
 import { goal, notice, placeName } from "./placeText";
 import { PlaceView } from "./placeView";
@@ -166,6 +168,8 @@ interface HeroView {
   heroClass: HeroClassValue;
   /** In Stealth. */
   hidden: boolean;
+  /** How weapon and armour look, 0 to 2. */
+  looks: readonly [number, number];
   x: number;
   y: number;
   aimX: number;
@@ -212,6 +216,7 @@ class GameScene extends Phaser.Scene {
   /** One per slot. */
   private bodies: Phaser.GameObjects.Image[] = [];
   private cloths: Phaser.GameObjects.Image[] = [];
+  private gear!: HeroGear;
   private heroMemory: (HeroMemory | undefined)[] = [];
   /** The line that shows where each hero aims. */
   private aims: Phaser.GameObjects.Graphics[] = [];
@@ -375,10 +380,13 @@ class GameScene extends Phaser.Scene {
     this.enemies = new EnemyRenderer(this, this.scenery, MARK_DEPTH + 1);
     this.marks = read(browser, MARKS_STORE) === "1";
     this.enemies.setMarks(this.marks);
+    this.gear = new HeroGear(this, this.scenery);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
       const { figure, page } = heroArt(this, HeroClass.Warrior);
       const frame = `${figure}_idle_0_00`;
-      this.bodies.push(this.scenery.figure(frame, HERO_GLOW, 0.6, page).setVisible(false));
+      const body = this.scenery.figure(frame, HERO_GLOW, 0.6, page).setVisible(false);
+      this.bodies.push(body);
+      this.gear.add(body);
       const color = colorOf(slot);
       this.cloths.push(
         this.scenery.cloth(`${frame}_c`, HERO_GLOW, page).setTint(color).setVisible(false),
@@ -1252,6 +1260,7 @@ class GameScene extends Phaser.Scene {
         .map((hero) => ({
           ...hero,
           hidden: hero.stealthTicks > 0,
+          looks: looksOf(hero),
           most: maxHealth(hero),
           action: hero.dodgeTicks > 0 ? Action.Dodge : hero.action,
           revive: hero.reviveTicks / REVIVE_TICKS,
@@ -1266,6 +1275,7 @@ class GameScene extends Phaser.Scene {
         slot: e.id,
         heroClass: classOf(e.variant),
         hidden: e.hidden ?? false,
+        looks: e.looks ?? [0, 0],
         x: e.x,
         y: e.y,
         aimX: Math.cos(e.aim),
@@ -1283,6 +1293,7 @@ class GameScene extends Phaser.Scene {
         slot: net.slot,
         heroClass: net.heroClass,
         hidden: net.hidden,
+        looks: net.looks,
         action: net.action,
         health: net.health,
         most: net.mostHealth(net.slot) ?? maxHealth(net),
@@ -1397,6 +1408,7 @@ class GameScene extends Phaser.Scene {
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
       this.bodies[slot]?.setVisible(false);
       this.cloths[slot]?.setVisible(false);
+      this.gear.hide(slot);
       this.aims[slot]?.clear();
       this.names[slot]?.setVisible(false);
     }
@@ -1893,6 +1905,7 @@ class GameScene extends Phaser.Scene {
         .setDepth(depth + 0.0001)
         // Without WebGL there is no tint, and untinted cloth would make all heroes alike.
         .setVisible(this.scenery.possible);
+    this.gear.show(hero.slot, figure, hero.looks, pose, body);
     g.setDepth(depth - 0.5);
     const { most } = hero;
     // A Cleric always sees how everybody is.

@@ -62,12 +62,34 @@ export const HOLIDAY_PAGE = "fest-";
 /** The things of the quests: loaded only in a run that has some. */
 export const QUEST_PAGE = "quests";
 
+/** The figures of the heroes, a page each. */
+export const HERO_FIGURES = ["warrior", "cleric", "ranger"] as const;
+export type HeroFigure = (typeof HERO_FIGURES)[number];
+/** Weapons by look, then the armour added to the plain one (tools/blender/sculpt.py). */
+const LAYERS = ["w0", "w1", "w2", "a1", "a2"] as const;
+/** The page of a hero's weapon or armour of a look, 0 to 2; nothing is added for plain armour. */
+export const gearPage = (figure: HeroFigure, part: "w" | "a", look: number): string | undefined =>
+  part === "a" && look === 0 ? undefined : `${figure}_${part}${look}`;
+/** Weapons and armour, a layer over the figure each: loaded once somebody has them. */
+export const GEAR_PAGES: readonly string[] = HERO_FIGURES.flatMap((figure) =>
+  LAYERS.map((layer) => `${figure}_${layer}`),
+);
+/** Those every hero starts with, loaded at the start with the figures. */
+export const PLAIN_PAGES: readonly string[] = GEAR_PAGES.filter((page) => page.endsWith("_w0"));
+
+/** The pages of weapons and armour there are, from the names of the files. */
+export const gearPages = (files: readonly string[]): string[] =>
+  GEAR_PAGES.filter((page) => files.includes(`${page}.json`));
+
 /** The pages to load at the start, from the names of the files. */
 export const atlasPages = (files: readonly string[]): string[] =>
   files
     .filter((file) => file.endsWith(".json"))
     .map((file) => file.slice(0, -".json".length))
     .filter(
-      (page) => ![...FLOOR_PAGES, QUEST_PAGE].includes(page) && !page.startsWith(HOLIDAY_PAGE),
+      (page) =>
+        ![...FLOOR_PAGES, QUEST_PAGE].includes(page) &&
+        !page.startsWith(HOLIDAY_PAGE) &&
+        (!GEAR_PAGES.includes(page) || PLAIN_PAGES.includes(page)),
     )
     .sort();

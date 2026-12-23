@@ -215,10 +215,14 @@ export class Scenery {
   private doors: Swing[] = [];
   private swungAt = 0;
   private blocks = new Map<string, Block>();
-  /** The figures, each with the soft shadow at its feet and that shadow's size. */
+  /** The figures, each with the soft shadow at its feet, that shadow's size and what it wears. */
   private readonly figures = new Map<
     Phaser.GameObjects.Image,
-    { shadow: Phaser.GameObjects.Image; wide: number }
+    {
+      shadow: Phaser.GameObjects.Image;
+      wide: number;
+      layers?: readonly Phaser.GameObjects.Image[];
+    }
   >();
   private readonly casts: CastShadows | undefined;
   /** The cloth in the player's colour that lies over each hero. */
@@ -727,10 +731,16 @@ export class Scenery {
     return image;
   }
 
+  /** What a figure wears, drawn over it: its shadow has the same outline. */
+  dress(figure: Phaser.GameObjects.Image, layers: readonly Phaser.GameObjects.Image[]): void {
+    const there = this.figures.get(figure);
+    if (there) there.layers = layers;
+  }
+
   private groundFigures(): void {
-    for (const [figure, { shadow, wide }] of this.figures) {
+    for (const [figure, { shadow, wide, layers }] of this.figures) {
       shadow.setVisible(figure.visible);
-      this.casts?.follow(figure, this.lit);
+      this.casts?.follow(figure, this.lit, layers);
       if (!figure.visible) continue;
       const size = this.casts ? wide * CONTACT : wide;
       shadow.setPosition(figure.x, figure.y).setScale(size).setAlpha(figure.alpha);

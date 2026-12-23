@@ -52,6 +52,7 @@ import {
   addHero,
   catchUp,
   chooseClass,
+  looksOf,
   maxHealth,
   pickBoon,
   createWorld,
@@ -1131,6 +1132,7 @@ export class Session {
         ready: hero.ready,
         variant: hero.heroClass,
         hidden: hero.stealthTicks > 0,
+        looks: looksOf(hero),
       });
     }
     const shots = this.world.shots.map((shot): SnapshotEntity => ({

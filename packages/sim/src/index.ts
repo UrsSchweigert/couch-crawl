@@ -168,10 +168,13 @@ export {
 } from "./king";
 export {
   GEAR_GOLD,
+  GEAR_LOOKS,
   GEAR_PERCENT,
   GEAR_TICKS,
   GearSlot,
   leaveGear,
+  lookOf,
+  looksOf,
   rollRarity,
   shareGear,
   takeGear,

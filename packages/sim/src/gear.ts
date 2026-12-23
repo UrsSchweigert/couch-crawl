@@ -23,6 +23,15 @@ const ODDS = [
   [20, 40, 30, 10, 0],
   [0, 25, 40, 25, 10],
 ] as const;
+/** How many looks weapons and armour have. */
+export const GEAR_LOOKS = 3;
+/** The look of a rarity: plain (none, common), fine (fine, rare) or grand (epic, legendary). */
+export const lookOf = (rarity: number): number => (rarity >= 4 ? 2 : rarity >= 2 ? 1 : 0);
+/** How a hero's weapon and armour look; nobody sees a charm. */
+export const looksOf = ({ gear }: { gear: readonly number[] }): [number, number] => [
+  lookOf(gear[GearSlot.Weapon] ?? 0),
+  lookOf(gear[GearSlot.Armour] ?? 0),
+];
 /** What a piece no better than one's own is worth. */
 export const GEAR_GOLD = 10;
 /** Gear is taken from further off than the rest, and flies to its owner after this time. */

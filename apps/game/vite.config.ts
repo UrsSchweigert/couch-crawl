@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import { galleryFiles } from "./gallery.vite";
-import { atlasPages } from "./src/pages";
+import { atlasPages, gearPages } from "./src/pages";
 
 /**
  * Tells the page which atlas pages there are, so that figures can move to new ones without a change
@@ -16,6 +16,11 @@ function pages(): Plugin {
       {
         tag: "meta",
         attrs: { name: "atlas-pages", content: atlasPages(readdirSync(dir)).join(" ") },
+        injectTo: "head",
+      },
+      {
+        tag: "meta",
+        attrs: { name: "gear-pages", content: gearPages(readdirSync(dir)).join(" ") },
         injectTo: "head",
       },
     ],

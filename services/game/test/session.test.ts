@@ -589,7 +589,7 @@ describe("classes", () => {
     const { client, messages } = joined(network);
     client.onUnreliable((data) => inbox.push(data));
     const hero = s.world.heroes[0]!;
-    Object.assign(hero, { heroClass: HeroClass.Ranger, stealthTicks: 500 });
+    Object.assign(hero, { heroClass: HeroClass.Ranger, stealthTicks: 500, gear: [5, 3, 0] });
     const at = { x: hero.x, y: hero.y };
     s.world.bolts.push({
       id: 900,
@@ -615,6 +615,7 @@ describe("classes", () => {
     network.advance(1);
     const { entities, tick } = decodeSnapshot(inbox.at(-1)!)!;
     expect(entities[0]).toMatchObject({ id: 0, variant: HeroClass.Ranger, hidden: true });
+    expect(entities[0]!.looks).toEqual([2, 1]);
     expect(entities[1]).toMatchObject({ id: 901, action: Missile.Circle, health: 125, radius: 90 });
     expect(entities[2]).toMatchObject({ id: 900, action: Missile.Arrow });
     expect(entities[2]!.facing).toBeCloseTo(Math.PI / 2, 2);

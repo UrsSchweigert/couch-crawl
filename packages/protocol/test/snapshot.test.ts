@@ -35,11 +35,14 @@ describe("snapshot", () => {
     const hero = { ...entity(1), kind: EntityKind.Hero, variant: undefined };
     const decoded = decodeSnapshot(encodeSnapshot({ tick: 1, ackSeq: 1, entities: [hero] }))!;
     expect(decoded.entities[0]!.aim).toBeCloseTo(Math.PI * 1.5, 2);
-    const ranger = { ...hero, id: 9, variant: 2, hidden: true };
+    const ranger = { ...hero, id: 9, variant: 2, hidden: true, looks: [2, 1] as const };
     const [seen] = decodeSnapshot(
       encodeSnapshot({ tick: 1, ackSeq: 1, entities: [ranger] }),
     )!.entities;
     expect([seen!.id, seen!.variant, seen!.hidden]).toEqual([9, 2, true]);
+    expect(seen!.looks).toEqual([2, 1]);
+    // Without any: the plain ones, and nothing else in the id is touched.
+    expect(decoded.entities[0]).toMatchObject({ id: 1, variant: 0, looks: [0, 0] });
     expect(
       decodeSnapshot(encodeSnapshot({ tick: 1, ackSeq: undefined, entities: [] }))!.ackSeq,
     ).toBeUndefined();

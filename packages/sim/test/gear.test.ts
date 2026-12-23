@@ -15,6 +15,8 @@ import {
   createWorld,
   generateFloor,
   leaveGear,
+  lookOf,
+  looksOf,
   maxHealth,
   might,
   rollRarity,
@@ -36,6 +38,15 @@ function pair(): World {
 }
 
 describe("gear", () => {
+  it("looks plain, fine or grand by its rarity", () => {
+    expect([0, 1, 2, 3, 4, 5].map(lookOf)).toEqual([0, 0, 1, 1, 2, 2]);
+    const world = pair();
+    expect(looksOf(world.heroes[0]!)).toEqual([0, 0]);
+    takeGear(world, world.heroes[0]!, 0, 5);
+    takeGear(world, world.heroes[0]!, 1, 2);
+    expect(looksOf(world.heroes[0]!)).toEqual([2, 1]);
+  });
+
   it("replaces only what is worse; the rest is gold", () => {
     const world = pair();
     const hero = world.heroes[0]!;

@@ -12,7 +12,8 @@
  *   0 u8 kind (low 3 bits), bit 3: a hero who wants to take the stairs, and action (high 4 bits: what a hero is doing, 0 for nothing)
  *   1 u16 id   3 u16 x   5 u16 y   7 u8 facing   9 u8 health
  *   8 u8 aim (enemies: their type, bit 7: an elite; projectiles: their radius)
- * A hero's id holds the slot in bits 0 to 3, the class in bits 4 to 7 and Stealth in bit 8. The
+ * A hero's id holds the slot in bits 0 to 3, the class in bits 4 to 7, Stealth in bit 8, and how the
+ * weapon and the armour look (0 to 2, `lookOf` in packages/sim) in bits 9 to 10 and 11 to 12. The
  * action of a projectile says what it is (`Missile` in packages/sim): spore, light, arrow, circle
  * or net; its facing is the way it flies.
  * Positions are in eighths of a world unit, angles in 1/256 of a turn.
@@ -53,6 +54,8 @@ export interface SnapshotEntity {
   variant?: number;
   /** Heroes only: in Stealth. */
   hidden?: boolean;
+  /** Heroes only: how good weapon and armour look, 0 to 2. */
+  looks?: readonly [weapon: number, armour: number];
   elite?: boolean;
   /** Projectiles that cover ground: how far, in whole world units up to 255. */
   radius?: number;
@@ -75,11 +78,16 @@ const FLAG_UP = 1 << 3;
 const READY = 1 << 3;
 const ELITE = 1 << 7;
 const HIDDEN = 1 << 8;
+/** Where the looks of weapon and armour are in a hero's id, two bits each. */
+const LOOK_BITS = [9, 11] as const;
 const TURN = Math.PI * 2;
 
 const fixed = (v: number): number =>
   Math.round(Math.min(Math.max(v, 0), MAX_SNAPSHOT_COORDINATE) * 8);
 const angle = (radians: number): number => Math.round((radians / TURN) * 256) & 0xff;
+
+const looks = ([weapon, armour]: readonly [number, number] = [0, 0]): number =>
+  ((weapon & 3) << LOOK_BITS[0]) | ((armour & 3) << LOOK_BITS[1]);
 
 /** Entities past the size limit are left out, so list the important ones first. */
 export function encodeSnapshot(snapshot: Snapshot): Uint8Array {
@@ -103,7 +111,7 @@ export function encodeSnapshot(snapshot: Snapshot): Uint8Array {
     view.setUint8(at, e.kind | (e.ready ? READY : 0) | (e.action << 4));
     const id =
       e.kind === EntityKind.Hero
-        ? (e.id & 0xf) | ((e.variant ?? 0) << 4) | (e.hidden ? HIDDEN : 0)
+        ? (e.id & 0xf) | ((e.variant ?? 0) << 4) | (e.hidden ? HIDDEN : 0) | looks(e.looks)
         : e.id;
     view.setUint16(at + 1, id, true);
     view.setUint16(at + 3, fixed(e.x), true);
@@ -148,6 +156,7 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
       ...(kind === EntityKind.Projectile ? { radius: view.getUint8(at + 8) } : {}),
       ...(hero ? { variant: (id >> 4) & 0xf } : {}),
       ...(hero && id & HIDDEN ? { hidden: true } : {}),
+      ...(hero ? { looks: [(id >> LOOK_BITS[0]) & 3, (id >> LOOK_BITS[1]) & 3] as const } : {}),
       health: view.getUint8(at + 9),
       action: view.getUint8(at) >> 4,
       ...(view.getUint8(at) & READY ? { ready: true } : {}),

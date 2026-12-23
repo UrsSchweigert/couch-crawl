@@ -1,7 +1,18 @@
 /** The atlas pages of the room and its figures (tools/blender/render.py and pack.py). */
 import Phaser from "phaser";
 import { HeroClass, type HeroClassValue, type Holiday } from "@couch-crawl/protocol";
-import { FIRST_PAGE, HOLIDAY_PAGE, QUEST_PAGE, floorPages, keptPages } from "./pages";
+import {
+  FIRST_PAGE,
+  GEAR_PAGES,
+  HERO_FIGURES as HEROES,
+  HOLIDAY_PAGE,
+  PLAIN_PAGES,
+  QUEST_PAGE,
+  floorPages,
+  gearPage,
+  keptPages,
+  type HeroFigure,
+} from "./pages";
 import { loadPage, pageFiles } from "./pageLoader";
 import {
   COMPRESSED,
@@ -20,8 +31,14 @@ export const LIVING = "living";
 /** All that is loaded at the start: the build lists them (vite.config.ts). */
 const CORE = (
   document.querySelector<HTMLMetaElement>('meta[name="atlas-pages"]')?.content ??
-  "atlas living warrior cleric ranger"
+  ["atlas", "living", ...HEROES].join(" ")
 ).split(" ");
+/** The weapons and armour there are; a hero without any is drawn as the figure alone. */
+const GEAR: readonly string[] = (
+  document.querySelector<HTMLMetaElement>('meta[name="gear-pages"]')?.content ?? ""
+).split(" ");
+/** Those of the start. */
+const PLAIN = PLAIN_PAGES.filter((page) => GEAR.includes(page));
 /** Every sprite is rendered on a square canvas with its ground point at this place. */
 const ORIGIN = { x: 0.5, y: 204 / 320 };
 /** The canvas a size of 1 stands for. Figures and tiles are rendered on one twice as large. */
@@ -81,13 +98,19 @@ const FIGURES = {
   [HeroClass.Warrior]: "warrior",
   [HeroClass.Cleric]: "cleric",
   [HeroClass.Ranger]: "ranger",
-} as const;
-const HEROES = Object.values(FIGURES);
+} as const satisfies Record<HeroClassValue, HeroFigure>;
 /** Until a page that did not arrive is tried again. */
 const RETRY_MS = 3000;
 
 /** Pages that come and go, as far as they are loaded or on their way. */
-const asked = new Set<string>([FIRST_PAGE, ...HEROES]);
+const asked = new Set<string>([FIRST_PAGE, ...HEROES, ...PLAIN]);
+
+/** A weapon or armour that nobody has worn for this long gives its memory back. */
+const UNWORN_MS = 10_000;
+/** When each page of weapons and armour was last drawn. */
+const wornAt = new Map<string, number>();
+const isWorn = (page: string): boolean =>
+  performance.now() - (wornAt.get(page) ?? -Infinity) < UNWORN_MS;
 
 export const hasPage = (scene: Phaser.Scene, key: string): boolean => scene.textures.exists(key);
 
@@ -160,20 +183,30 @@ export function loadFloor(
   const party = classes.map((heroClass) => FIGURES[heroClass]);
   const kept: readonly string[] = [
     ...keptPages(level),
-    ...(level === 0 || !party.length ? HEROES : party),
+    ...(level === 0 || !party.length ? [...HEROES, ...PLAIN] : party),
   ];
-  for (const old of asked) {
-    if (kept.includes(old) || old === QUEST_PAGE || old.startsWith(HOLIDAY_PAGE)) continue;
+  const drop = (old: string): void => {
     // One still on its way is dropped when it arrives.
     asked.delete(old);
     if (hasPage(scene, old)) scene.textures.remove(old);
+  };
+  const dropUnworn = (): void => {
+    for (const old of asked) {
+      if (GEAR_PAGES.includes(old) && !kept.includes(old) && !isWorn(old)) drop(old);
+    }
+  };
+  for (const old of asked) {
+    const stays = kept.includes(old) || old === QUEST_PAGE || old.startsWith(HOLIDAY_PAGE);
+    if (!stays && !GEAR_PAGES.includes(old)) drop(old);
   }
+  dropUnworn();
   const own = [...floorPages(level), ...party];
   request(scene, own);
   if (COMPRESSED) loadingScreen(scene, level, () => own.every((key) => hasPage(scene, key)));
   clearInterval(neighbours);
   // Goes on all the time: a page that did not arrive is asked for again here.
   neighbours = setInterval(() => {
+    dropUnworn();
     if (loading) return;
     const page = kept.find((key) => !asked.has(key));
     if (page) request(scene, [page]);
@@ -181,7 +214,7 @@ export function loadFloor(
 }
 
 export interface HeroArt {
-  figure: (typeof FIGURES)[HeroClassValue];
+  figure: HeroFigure;
   page: string;
   /** Pixels along the canvas its frames were rendered on. */
   canvas: number;
@@ -195,6 +228,29 @@ export function heroArt(scene: Phaser.Scene, heroClass: HeroClassValue): HeroArt
   if (!figure) return { figure: own, page: ATLAS, canvas: CANVAS };
   const canvas = scene.textures.getFrame(figure, `${figure}_idle_0_00`)!.realWidth;
   return { figure, page: figure, canvas };
+}
+
+/**
+ * The page of a hero's weapon ("w") or added armour ("a"). It is loaded when somebody first wears
+ * it; until then the next plainer one that is there is shown, or nothing.
+ */
+export function wornPage(
+  scene: Phaser.Scene,
+  figure: HeroFigure,
+  part: "w" | "a",
+  look: number,
+): string | undefined {
+  const wanted = gearPage(figure, part, look);
+  const own = wanted && GEAR.includes(wanted) ? wanted : undefined;
+  if (own && !hasPage(scene, own)) request(scene, [own]);
+  if (own) wornAt.set(own, performance.now());
+  for (let lower = look; lower >= 0; lower--) {
+    const page = gearPage(figure, part, lower);
+    if (!page || !hasPage(scene, page)) continue;
+    wornAt.set(page, performance.now());
+    return page;
+  }
+  return undefined;
 }
 
 /** Draws an image at its size in the room, whatever canvas its present frame was rendered on. */

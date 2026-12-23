@@ -21,12 +21,26 @@ import {
   newHero,
   voiceOf,
 } from "../src/anim";
-import { atlasPages } from "../src/pages";
+import { atlasPages, gearPage, gearPages } from "../src/pages";
 
 describe("the pages of the atlas", () => {
   it("are all loaded at the start, but those of a place", () => {
     const files = ["moss.json", "warrior.json", "heroes.json", "atlas.webp", "atlas.json"];
     expect(atlasPages(files)).toEqual(["atlas", "heroes", "warrior"]);
+  });
+});
+
+describe("the pages of weapons and armour", () => {
+  it("are loaded at the start for the plain weapon only", () => {
+    const files = ["warrior.json", "warrior_w0.json", "warrior_w1.json", "warrior_a1.json"];
+    expect(atlasPages(files)).toEqual(["warrior", "warrior_w0"]);
+    expect(gearPages(files)).toEqual(["warrior_w0", "warrior_w1", "warrior_a1"]);
+  });
+
+  it("are one for each look, and none for plain armour", () => {
+    expect(gearPage("cleric", "w", 0)).toBe("cleric_w0");
+    expect(gearPage("cleric", "a", 2)).toBe("cleric_a2");
+    expect(gearPage("cleric", "a", 0)).toBeUndefined();
   });
 });
 

@@ -49,6 +49,11 @@ export function frameName(figure: Figure, pose: Pose): string {
   return `${figure}_${pose.clip}_${pose.direction}_${index}`;
 }
 
+/** The frame of a layer over a hero's figure in the same pose; `layer` is its page's name. */
+export function layerFrame(layer: string, pose: Pose): string {
+  return frameName(layer as Figure, pose);
+}
+
 /** World units covered by one round of the step cycle. */
 const STRIDE: Record<Figure, number> = {
   warrior: 60,

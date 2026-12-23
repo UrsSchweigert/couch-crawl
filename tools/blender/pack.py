@@ -3,7 +3,8 @@ on, Phaser draws everything that shares a texture in one call, so there are as f
 possible. `atlas` holds the room: the crypt's tiles are under every floor; `living` its small plants
 and critters, drawn in a layer of their own; `quests` the things of the
 quests; `fest-...` one holiday surprise each. Each hero, fiend and boss
-has a page of its own, or two if it is too large (`hog`, `hog2`); `surface` (floor 0), `moss`, `ice`
+has a page of its own, or two if it is too large (`hog`, `hog2`); so has each weapon and armour of a
+hero (`warrior_w1`, the manifest's `layers`), whose frames say which armour hides the weapon; `surface` (floor 0), `moss`, `ice`
 and `final` hold the tiles and props of a place. The game loads what the floors around the party
 need (apps/game/src/pages.ts).
 Adds what needs no 3D: the soft shadows and the flames. Prints the
@@ -120,6 +121,21 @@ def rendered(entry):
             yield name + "_c", Image.open(cloth).convert("RGBA"), normal
 
 
+def layered(entry, layer):
+    """(name, colour, normals, armour in front of it) of every frame of one piece of a hero's gear."""
+    folder = os.path.join(HERE, "out", entry["id"])
+    for clip, count in entry["animations"].items():
+        for d in range(entry["directions"]):
+            for i in range(count):
+                pose = f"{clip}_{d}_{i:02d}"
+                name = f"{entry['id']}_{layer}_{pose}"
+                color, normal = (Image.open(os.path.join(folder, name + end)).convert("RGBA") for end in (".png", "_n.png"))
+                with open(os.path.join(folder, f"{entry['id']}_{pose}.json")) as file:
+                    order = json.load(file).get(layer, {})
+                # Drawn whole, one over the other: the larger part decides.
+                yield name, color, normal, sorted(a for a, (front, behind) in order.items() if front > behind)
+
+
 def trimmed(name, color, normal):
     """Name, colour and normals, both trimmed, their box and canvas."""
     # Faint specks of anti-aliasing would make the box much larger than the picture.
@@ -141,6 +157,8 @@ def main():
         page = TILES[entry["id"]] if entry["kind"] == "tile" else entry["id"]
         if entry["kind"] != "tile" and (not wanted or page in wanted):
             write(page, *FIGURES[entry["kind"]], [trimmed(*frame) for frame in rendered(entry)])
+            for layer in entry.get("layers", []):
+                gear(entry, layer)
         elif page in tiles:
             tiles[page] += [trimmed(*frame) for frame in rendered(entry)]
     if "atlas" in tiles:
@@ -151,8 +169,22 @@ def main():
         write(page, *PAGES[page], items)
 
 
-def write(page, width, quality, normal_quality, items):
-    """Lays the sprites out in rows. Figures that do not fit go on to a second page."""
+def gear(entry, layer):
+    """The page of a weapon or armour, always one."""
+    page, items, under = f"{entry['id']}_{layer}", [], {}
+    for name, color, normal, front in layered(entry, layer):
+        items.append(trimmed(name, color, normal))
+        if front:
+            under[name] = {"under": front}
+    _, quality, normal_quality = FIGURES[entry["kind"]]
+    area = sum((i[1].width + 2 * GAP + 1) * (i[1].height + 2 * GAP + 1) for i in items)
+    PAGES[page] = (2048 if area < 0.85 * 2048 * LIMIT else 4096, quality, normal_quality)
+    write(page, *PAGES[page], items, under)
+
+
+def write(page, width, quality, normal_quality, items, more=None):
+    """Lays the sprites out in rows. Figures that do not fit go on to a second page. `more` is what
+    else to say of a frame, by its name."""
     items.sort(key=lambda i: (-i[1].height, i[0]))
     x = y = row = 0
     parts, places = [], []
@@ -170,10 +202,10 @@ def write(page, width, quality, normal_quality, items):
         x, row = x + w + 2 * GAP, max(row, h + 2 * GAP)
     parts.append((places, y + row))
     for n, (places, height) in enumerate(parts):
-        write_part(page + (str(n + 1) if n else ""), width, height, quality, normal_quality, places)
+        write_part(page + (str(n + 1) if n else ""), width, height, quality, normal_quality, places, more or {})
 
 
-def write_part(page, width, height, quality, normal_quality, places):
+def write_part(page, width, height, quality, normal_quality, places, more):
     atlas = Image.new("RGBA", (width, height))
     normals = Image.new("RGBA", (width, height), UP)
     frames = {}
@@ -186,6 +218,7 @@ def write_part(page, width, height, quality, normal_quality, places):
             "trimmed": True,
             "spriteSourceSize": {"x": box[0], "y": box[1], "w": w, "h": h},
             "sourceSize": {"w": canvas, "h": canvas},
+            **more.get(name, {}),
         }
     os.makedirs(FOLDER, exist_ok=True)
     atlas.save(os.path.join(FOLDER, f"{page}.webp"), quality=quality, method=6)

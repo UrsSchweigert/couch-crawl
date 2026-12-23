@@ -286,7 +286,12 @@ export class CastShadows {
   }
 
   /** Once per frame for each figure, after it has been placed. */
-  follow(figure: Phaser.GameObjects.Image, lit: boolean): void {
+  follow(
+    figure: Phaser.GameObjects.Image,
+    lit: boolean,
+    /** Drawn over the figure, on the same canvas and at the same place. */
+    layers: readonly Phaser.GameObjects.Image[] = [],
+  ): void {
     let shadowed = this.figures.get(figure);
     const view = this.scene.cameras.main.worldView;
     const inView =
@@ -315,17 +320,21 @@ export class CastShadows {
     moveSlots(shadowed.slots, shadowed.feet, height, this.ground, this.flames, ms, atOnce);
     shadowed.slots.forEach(({ cast, turned }, i) => {
       const alpha = cast.alpha * figure.alpha;
-      if (alpha < GONE) return void shadowed.images[i]?.setVisible(false);
-      const image = (shadowed.images[i] ??= this.image());
-      if (image.frame !== frame) image.setTexture(figure.texture.key, frame.name);
-      image
-        .setOrigin(figure.originX, figure.originY)
-        .setPosition(figure.x, figure.y)
-        .setScale(scale)
-        .setLighting(lit)
-        .setAlpha(alpha * FAR_END, alpha * FAR_END, alpha, alpha)
-        .setVisible(true);
-      this.slant?.laid.set(image, lay(cast, turned));
+      [figure, ...layers].forEach((part, n) => {
+        const at = n * MOST_CASTS + i;
+        if (!part.visible) return void this.rests(shadowed.images[at]);
+        if (alpha < GONE) return void shadowed.images[at]?.setVisible(false);
+        const image = (shadowed.images[at] ??= this.image());
+        if (image.frame !== part.frame) image.setTexture(part.texture.key, part.frame.name);
+        image
+          .setOrigin(figure.originX, figure.originY)
+          .setPosition(figure.x, figure.y)
+          .setScale(part.scaleX)
+          .setLighting(lit)
+          .setAlpha(alpha * FAR_END, alpha * FAR_END, alpha, alpha)
+          .setVisible(true);
+        this.slant?.laid.set(image, lay(cast, turned));
+      });
     });
   }
 
@@ -338,9 +347,12 @@ export class CastShadows {
 
   private hide(shadowed: Shadowed): void {
     shadowed.shown = false;
-    shadowed.images.forEach((image) => {
-      image.setVisible(false).setTexture(this.rest.page, this.rest.frame);
-    });
+    shadowed.images.forEach((image) => this.rests(image));
+  }
+
+  /** Hides a shadow, and lets go of its picture, whose page may be thrown away. */
+  private rests(image: Phaser.GameObjects.Image | undefined): void {
+    image?.setVisible(false).setTexture(this.rest.page, this.rest.frame);
   }
 
   private image(): Phaser.GameObjects.Image {

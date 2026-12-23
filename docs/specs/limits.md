@@ -30,6 +30,8 @@ This is what fiends and bosses at twice the canvas cost, and the owner's choice 
 
 While the game runs, pictures are decoded beside it (`pageLoader.ts`): on an M1 Pro the largest page stops the game for 30 to 50 ms, seldom 90, instead of 200 to 240 ms.
 
+Weapons and armour of the heroes (`warrior_w1` and so on, #65) come on top once they are rendered: only the looks somebody wears are loaded, and freed 10 s after the last one is gone; the plain weapons are loaded at the start. Not yet measured, because the art is not there yet.
+
 ## Compressed art (M1-33, default since 2026-12-23)
 
 The game loads BC7 copies of the pages (`tools/art/compress.py`), a byte a pixel instead of four, so the graphics memory in the table above is about a quarter; three floors are kept, as before. The download is larger, Brotli-packed: about 19 MiB at the start instead of 8, and about 32 MiB for floor 9's figures instead of 7. The owner chose this, so the download limits above hold for the original pages only. A floor that is not there within 0.3 s is covered by a loading screen. The copies are used by `scripts/solo.command` and on AWS. The originals are used on GitHub Pages, where the copies were not made, on a computer without BC7, and with `?original`. Not yet tried on an office laptop.
