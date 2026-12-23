@@ -89,6 +89,15 @@ describe("one-time codes", () => {
     expect((await page.enter(code)).status).toBe(200);
   });
 
+  it("tells a page that knows no tickets apart from a wrong code", async () => {
+    await browser().request();
+    const body = { email: EMAIL, code: service.lastCode() };
+    expect(await service.ask("POST", "/signin", body)).toEqual({
+      status: 400,
+      body: { error: "old-page" },
+    });
+  });
+
   it("is neither replaced nor used up by what others do", async () => {
     const [page, stranger] = [browser(), browser()];
     await page.request();
@@ -205,7 +214,8 @@ describe("how many codes are sent", () => {
   });
 
   it("takes a whole IPv6 network for one place", () => {
-    expect(placeOf("2001:db8:1:2:3:4:5:6")).toBe(placeOf("2001:db8:1:ffff::1"));
+    expect(placeOf("2001:db8:1:2:3:4:5:6")).toBe(placeOf("2001:db8:1:ff::1"));
+    expect(placeOf("2001:db8:1::1")).not.toBe(placeOf("2001:db8:1:100::1"));
     expect(placeOf("2001:db8:1::1")).not.toBe(placeOf("2001:db8:2::1"));
     expect(placeOf("::ffff:192.0.2.7")).toBe("192.0.2.7");
   });
@@ -266,6 +276,17 @@ describe("somebody who asks for codes all day", () => {
     for (let i = 0; i < 5; i++) await stranger.enter("000000");
     expect(await stranger.enter(short)).toEqual(WRONG);
     expect((await browser().enter(long)).status).toBe(200);
+  });
+
+  it("cannot count on a mail that did not go out", async () => {
+    for (let i = 0; i < 4; i++) await browser().request();
+    service.mailDown = true;
+    const own = browser();
+    expect((await own.request()).status).toBe(503);
+    service.mailDown = false;
+    const other = browser();
+    expect((await other.request()).status).toBe(202);
+    expect((await own.enter(longCode()!)).status).toBe(200);
   });
 
   it("gets no long code after a day, nor one that is kept in clear", async () => {

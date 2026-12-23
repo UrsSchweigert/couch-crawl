@@ -176,9 +176,23 @@ export class CodeSignIn implements SignIn {
     } catch {
       // Not the error: it may repeat the address.
       console.error("account: a sign-in mail could not be sent");
+      await this.takeBack(email, ticket, known);
       throw new Refusal(503, "no-mail");
     }
     return ticket;
+  }
+
+  /**
+   * No mail, so no code: the next request may be the one that brings the long code. It still counts
+   * for the place and the day, so that nobody can try without end.
+   */
+  private takeBack(email: string, ticket: string, known: boolean): Promise<void> {
+    return this.options.database.atomically((tx) => {
+      tx.deleteChallenge(tokenHash(ticket));
+      const key = this.hash(known ? "known codes" : "codes", email);
+      const counter = tx.counter(key);
+      if (counter) tx.putCounter(key, { ...counter, times: counter.times.slice(0, -1) });
+    });
   }
 
   async finish(email: string, given: string, ticket: string, from: string): Promise<SignedIn> {
@@ -266,8 +280,8 @@ const same = (a: string, b: string): boolean =>
   timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"));
 
 /**
- * What counts as one place: an address, and for IPv6 its /48, since one line can have thousands of
- * the /64 below that.
+ * What counts as one place: an address, and for IPv6 its /56, which is what one line has at
+ * most providers.
  */
 export function placeOf(address: string): string {
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];
@@ -278,10 +292,8 @@ export function placeOf(address: string): string {
   const right = tail ? tail.split(":") : [];
   const zeros = tail === undefined ? 0 : Math.max(8 - left.length - right.length, 0);
   const groups = [...left, ...Array<string>(zeros).fill("0"), ...right];
-  return `${groups
-    .slice(0, 3)
-    .map((group) => Number.parseInt(group, 16).toString(16))
-    .join(":")}::/48`;
+  const [a, b, c, d] = groups.map((group) => Number.parseInt(group, 16));
+  return `${[a, b, c, d! & 0xff00].map((group) => group!.toString(16)).join(":")}::/56`;
 }
 
 /** A token is long and random, so a plain hash is enough. */

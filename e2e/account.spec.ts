@@ -262,6 +262,9 @@ test("whoever reads the mails signs in, however many codes others ask for", asyn
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator("#who")).toContainText(address);
 
+  // Also where the field asks for the six digits, it takes the whole long code.
+  await expect(page.locator("#code")).toHaveAttribute("maxlength", "24");
+
   // This browser is known now: it gets its codes, whatever others do.
   await page.getByRole("button", { name: "Sign out" }).click();
   await ask();

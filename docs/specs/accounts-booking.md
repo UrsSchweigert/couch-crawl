@@ -73,7 +73,7 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 
 ## As built: the service (M1-22, `services/account`)
 
-- **Sign-in:** 6 digits, 10 minutes, 5 tries, then a token for 30 days. A code belongs to the page that asked for it (a ticket), so codes that others ask for neither replace it nor use up its tries. Tries: 30 an hour from one place. A place is an IPv4 address or an IPv6 /48.
+- **Sign-in:** 6 digits, 10 minutes, 5 tries, then a token for 30 days. A code belongs to the page that asked for it (a ticket), so codes that others ask for neither replace it nor use up its tries. Tries: 30 an hour from one place. A place is an IPv4 address or an IPv6 /56.
 - **How many codes:** at most 200 mails a day, in three parts, so that whoever asks for many keeps few others out:
 
   | Asked for by | For one address | From one place | In all, a day |

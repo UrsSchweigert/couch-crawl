@@ -71,17 +71,26 @@ export interface SignInPage {
   problem: HTMLElement;
 }
 
-/** The field takes the six digits, or the long code of the mail that was the last for a while. */
+/** The field always takes both: the six digits, or the long code of the last mail for a while. */
 function askFor(what: "digits" | "long", code: HTMLInputElement): void {
   const long = what === "long";
   document.querySelector("label[for=code]")!.textContent = long
     ? "The long code from the newest mail"
     : "The 6 digits from the mail";
   code.inputMode = long ? "text" : "numeric";
-  code.pattern = long ? " *([A-Za-z0-9]{4}[ \\-]?){4} *" : "[0-9]{6}";
-  code.maxLength = long ? 24 : 6;
   code.value = "";
 }
+
+/** Why there is no new code; the last mail may have a code for this, so it is not the end. */
+const NO_NEW_CODE: Record<string, (address: string) => string> = {
+  "codes-used": (address) =>
+    `Many codes were asked for with ${address}, so we send no more for now. ` +
+    "The newest mail from us has a long code: it signs you in here. " +
+    "If you have used it already, try again later.",
+  "too-many": () =>
+    "We send no new code right now. If the newest mail from us has a code that you have not used, " +
+    "enter it here. Otherwise wait a while and ask again.",
+};
 
 /** Wires the forms `#ask-code` and `#enter-code`. */
 export function wireSignIn({ api, show, act, enter, problem }: SignInPage): void {
@@ -100,12 +109,9 @@ export function wireSignIn({ api, show, act, enter, problem }: SignInPage): void
         byId("sent-to").textContent = `We mailed a code to ${address}.`;
         askFor("digits", code);
       } catch (error) {
-        if (!(error instanceof ApiError) || error.reason !== "codes-used") throw error;
-        // Not the end of it: the last mail has a code for this.
-        byId("sent-to").textContent =
-          `Many codes were asked for with ${address}, so we send no more for now. ` +
-          "The newest mail from us has a long code: it signs you in here. " +
-          "If you have used it already, try again later.";
+        const words = error instanceof ApiError ? NO_NEW_CODE[error.reason] : undefined;
+        if (!words) throw error;
+        byId("sent-to").textContent = words(address);
         askFor("long", code);
       }
       show("enter-code");

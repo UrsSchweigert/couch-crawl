@@ -4,8 +4,8 @@
  *
  *   POST   /signin/code {email, known?}    -> 202 {ticket}, the same whether there is an account
  *                                             or not; `known`: from earlier sign-ins in this browser
- *   POST   /signin {email, code, ticket}   -> 200 {token, email, operator, known}; a long code
- *                                             needs no ticket
+ *   POST   /signin {email, code, ticket}   -> 200 {token, email, operator, known}; with a
+ *                                             long code the ticket may be any
  *   GET    /link/<code>                    -> 200 {kind, start, end, open}; no sign-in
  *   GET    /session/<code>                 -> 200 {kind, size?, start, startsIn, endsIn, adminKey};
  *                                             only for the game server, header `X-Server-Key`
@@ -144,6 +144,8 @@ export function createApi(options: ApiOptions): Api {
       }
       if (what === "POST /signin") {
         const { email: given, code, ticket } = await body(request);
+        // From a page that was opened before there were tickets: the code is not what is wrong.
+        if (ticket === undefined) throw new Refusal(400, "old-page");
         const email = address(given);
         const signedIn = await signIn.finish(email, String(code), String(ticket), source);
         return [200, { ...signedIn, email, operator: operators.has(email) }];
