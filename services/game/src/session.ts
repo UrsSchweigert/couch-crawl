@@ -1330,6 +1330,7 @@ export class Session {
           action: enemy.state,
           variant: enemy.type,
           elite: enemy.elite,
+          nth: enemy.nth,
         }));
       const snapshot = encodeSnapshot({
         tick: this.world.tick,

@@ -28,6 +28,7 @@ import {
 import { BOSS_LOOKS, bossPose } from "./bossArt";
 import { ATLAS, FIEND_GLOW, fit, pageWith } from "./art";
 import { FIGURE_PAGES } from "./pages";
+import { FONT } from "./fonts";
 import type { Scenery } from "./scenery";
 import { toScreen } from "./view";
 import { FLASH_TINT, flashAfterHit } from "./hitFlash";
@@ -38,6 +39,10 @@ export interface EnemyView {
   type: number;
   /** Leads its pack: bigger, tougher, and with a light of its own. */
   elite: boolean;
+  /** Which of the floor's elites (`Enemy.nth` in packages/sim). */
+  nth: number;
+  /** Written above it: an elite near the own hero. */
+  name?: string | undefined;
   x: number;
   y: number;
   facing: number;
@@ -66,6 +71,10 @@ const SHOVE_TO = 140;
 const HOP = 22;
 /** An elite is drawn this much bigger; what it can hit and be hit by stays the same. */
 const ELITE_SIZE = 1.25;
+/** Pale and cold like its light, so it is not taken for the name of a player. */
+const NAME_COLOR = "#a9d4ff";
+/** The name's lower edge above the figure, in screen pixels: over the health bar. */
+const NAME_UP = 20;
 /** Size of the shadow, and the height of the figure for its health bar. */
 const LOOKS: Record<Figure, { shadow: number; height: number }> = {
   warrior: { shadow: 0.6, height: 90 },
@@ -138,6 +147,9 @@ export class EnemyRenderer {
   private readonly warnings: Phaser.GameObjects.Graphics;
   private readonly pool: Phaser.GameObjects.Image[] = [];
   private readonly bars: Phaser.GameObjects.Graphics;
+  /** Made as needed, and used again for other elites. */
+  private readonly names: Phaser.GameObjects.Text[] = [];
+  private named = 0;
   /** What is remembered between frames, by enemy id. */
   private seen = new Map<number, Memory>();
   private shots = new Map<number, ShotView>();
@@ -176,6 +188,8 @@ export class EnemyRenderer {
       if (i >= enemies.length && image.texture.key !== ATLAS) image.setTexture(ATLAS);
     });
     this.bars.clear();
+    for (const name of this.names) name.setVisible(false);
+    this.named = 0;
     this.drawShots(shots, now);
 
     const present = new Set<number>();
@@ -303,6 +317,23 @@ export class EnemyRenderer {
     }
   }
 
+  /** The name of an elite, clear of its health bar. */
+  private label(name: string, x: number, y: number): void {
+    const label = (this.names[this.named++] ??= this.scene.add
+      .text(0, 0, "", {
+        fontFamily: FONT,
+        fontStyle: "bold",
+        fontSize: "18px",
+        color: NAME_COLOR,
+        stroke: "#000000",
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(50000));
+    if (label.text !== name) label.setText(name);
+    label.setPosition(x, y).setVisible(true);
+  }
+
   private body(
     index: number,
     enemy: EnemyView,
@@ -349,5 +380,7 @@ export class EnemyRenderer {
       this.bars.fillStyle(0xff5555, 1);
       this.bars.fillRect(feet.x - 24, top, 48 * enemy.health, 6);
     }
+    if (enemy.name && enemy.state !== EnemyState.Dying)
+      this.label(enemy.name, feet.x, feet.y - look.height * size - NAME_UP);
   }
 }

@@ -66,6 +66,8 @@ import {
   Shrine,
   exploreCell,
   secretProgress,
+  PACK_TRIGGER_RANGE,
+  eliteName,
 } from "@couch-crawl/sim";
 import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voiceOf } from "./anim";
 import { HERO_GLOW, addStartPages, fit, heroArt, preloadArt } from "./art";
@@ -1318,6 +1320,7 @@ class GameScene extends Phaser.Scene {
           id: e.id,
           type: e.type,
           elite: e.elite,
+          nth: e.nth,
           x: e.x,
           y: e.y,
           facing: Math.atan2(e.facingY, e.facingX),
@@ -1335,6 +1338,7 @@ class GameScene extends Phaser.Scene {
           id: e.id,
           type: e.variant ?? 0,
           elite: e.elite ?? false,
+          nth: e.nth ?? 0,
           x: e.x,
           y: e.y,
           facing: e.facing,
@@ -1427,6 +1431,10 @@ class GameScene extends Phaser.Scene {
     }
     // Further down the screen is nearer to the viewer, so it is drawn later.
     const { enemies, shots } = this.enemyViews();
+    for (const e of enemies) {
+      const near = !!own && Math.hypot(e.x - own.x, e.y - own.y) <= PACK_TRIGGER_RANGE;
+      if (e.elite && near) e.name = eliteName(this.room(), e.nth);
+    }
     this.scenery.update(
       time,
       own,

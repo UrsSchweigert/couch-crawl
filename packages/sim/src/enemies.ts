@@ -69,6 +69,8 @@ export interface Enemy {
   maxHealth: number;
   /** Leads its pack: `ELITE_HEALTH` times the health, else the same as its kind. */
   elite: boolean;
+  /** Which of the floor's elites it is, counting the elite packs from 0: its name (names.ts). */
+  nth: number;
   /** Percent of the damage of its kind, by the number of heroes its pack met. */
   power: number;
   type: EnemyTypeValue;
@@ -278,6 +280,7 @@ export function dummyEnemy(id: number, x: number, y: number, health = 36, radius
     health,
     maxHealth: health,
     elite: false,
+    nth: 0,
     power: 100,
     type: EnemyType.Dummy,
     facingX: 0,
@@ -708,12 +711,14 @@ function stepPacks(world: World): void {
       if (!near.some((h) => way[cell(h)]! >= 0)) return;
     }
     world.packsSpawned[i] = true;
-    spawnPack(world, spot, heroes);
+    // Their order never changes, so a pack met again has the same leader.
+    const nth = world.room.packs.slice(0, i).filter((p) => p.elite).length;
+    spawnPack(world, spot, heroes, nth);
   });
 }
 
 /** The pack's size and toughness follow the living heroes near it (D13). */
-function spawnPack(world: World, spot: PackSpot, heroes: Hero[]): void {
+function spawnPack(world: World, spot: PackSpot, heroes: Hero[], nth: number): void {
   const near = heroes.filter((h) => Math.hypot(h.x - spot.x, h.y - spot.y) <= SCALING_RANGE);
   const n = Math.min(Math.max(near.length, 1), MAX_PLAYERS);
   const { level } = world.room;
@@ -721,12 +726,12 @@ function spawnPack(world: World, spot: PackSpot, heroes: Hero[]): void {
   const counts = packOf(spot.kind, n, kinds);
   const percent = ((100 + 10 * (n - 1)) * floorHealth(level)) / 100;
   const power = Math.round((PACK_POWER[n - 1]! * floorDamage(level)) / 100);
-  const place = (base: BaseType, elite = false): void => {
+  const place = (base: BaseType, elite = false): Enemy | undefined => {
     const x = spot.x + world.rng.range(-60, 60);
     const y = spot.y + world.rng.range(-60, 60);
     // Inside a wall: at the spot itself, and separation spreads them out.
     const wall = isSolidAt(world.room, x, y);
-    addEnemy(
+    return addEnemy(
       world,
       fiendAt(level, base),
       wall ? spot.x : x,
@@ -738,7 +743,8 @@ function spawnPack(world: World, spot: PackSpot, heroes: Hero[]): void {
   };
   // The elite stands in for one of its kind, and comes first in case the world is full.
   const elite = spot.elite && (Math.min(spot.elite, kinds) as BaseType);
-  if (elite) place(elite, true);
+  const leader = elite && place(elite, true);
+  if (leader) leader.nth = nth;
   for (const base of [1, 2, 3] as const) {
     for (let i = elite === base ? 1 : 0; i < counts[base - 1]!; i++) place(base);
   }

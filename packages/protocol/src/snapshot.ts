@@ -11,7 +11,8 @@
  * Entity (10 bytes):
  *   0 u8 kind (low 3 bits), bit 3: a hero who wants to take the stairs, and action (high 4 bits: what a hero is doing, 0 for nothing)
  *   1 u16 id   3 u16 x   5 u16 y   7 u8 facing   9 u8 health
- *   8 u8 aim (enemies: their type, bit 7: an elite; projectiles: their radius)
+ *   8 u8 aim (enemies: their type in bits 0 to 3, bit 7: an elite, bits 4 to 6: which of its
+ *     floor, for its name; projectiles: their radius)
  * A hero's id holds the slot in bits 0 to 3, the class in bits 4 to 7, Stealth in bit 8, and how the
  * weapon and the armour look (0 to 2, `lookOf` in packages/sim) in bits 9 to 10 and 11 to 12. The
  * action of a projectile says what it is (`Missile` in packages/sim): spore, light, arrow, circle
@@ -58,6 +59,8 @@ export interface SnapshotEntity {
   /** Heroes only: how good weapon and armour look, 0 to 2. */
   looks?: readonly [weapon: number, armour: number];
   elite?: boolean;
+  /** Elites only: which one of its floor, 0 to 7. */
+  nth?: number;
   /** Projectiles that cover ground: how far, in whole world units up to 255. */
   radius?: number;
 }
@@ -78,6 +81,8 @@ const FLAG_CLEARED = 1 << 2;
 const FLAG_UP = 1 << 3;
 const READY = 1 << 3;
 const ELITE = 1 << 7;
+const TYPE = 0xf;
+const NTH_BIT = 4;
 const HIDDEN = 1 << 8;
 /** Where the looks of weapon and armour are in a hero's id, two bits each. */
 const LOOK_BITS = [9, 11] as const;
@@ -121,7 +126,7 @@ export function encodeSnapshot(snapshot: Snapshot): Uint8Array {
     view.setUint8(
       at + 8,
       e.kind === EntityKind.Enemy
-        ? (e.variant ?? 0) | (e.elite ? ELITE : 0)
+        ? ((e.variant ?? 0) & TYPE) | (e.elite ? ELITE | (((e.nth ?? 0) & 7) << NTH_BIT) : 0)
         : e.kind === EntityKind.Projectile
           ? Math.min(Math.round(e.radius ?? 0), 0xff)
           : angle(e.aim),
@@ -152,8 +157,10 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
       y: view.getUint16(at + 5, true) / 8,
       facing: (view.getUint8(at + 7) / 256) * TURN,
       aim: !hero ? 0 : (view.getUint8(at + 8) / 256) * TURN,
-      ...(kind === EntityKind.Enemy ? { variant: view.getUint8(at + 8) & ~ELITE } : {}),
-      ...(kind === EntityKind.Enemy && view.getUint8(at + 8) & ELITE ? { elite: true } : {}),
+      ...(kind === EntityKind.Enemy ? { variant: view.getUint8(at + 8) & TYPE } : {}),
+      ...(kind === EntityKind.Enemy && view.getUint8(at + 8) & ELITE
+        ? { elite: true, nth: (view.getUint8(at + 8) >> NTH_BIT) & 7 }
+        : {}),
       ...(kind === EntityKind.Projectile ? { radius: view.getUint8(at + 8) } : {}),
       ...(hero ? { variant: (id >> 4) & 0xf } : {}),
       ...(hero && id & HIDDEN ? { hidden: true } : {}),

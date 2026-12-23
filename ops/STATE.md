@@ -90,3 +90,5 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 **Journeys (2026-12-23):** the game comes back by itself after a lost connection, dead links say why, an ended session shows its awards also to who comes later, the lead can undo the end, sends invitations from a booked session's controls, and gets mails in their own time zone and a notice before a request lapses. No new protocol version; not deployed. Server, pages and account function belong together, though old and new ones get along.
 
 **Restart from the last boss beaten (#69, 2026-12-23):** a second button on the lead's controls. Protocol 36, so server and pages go up together; not deployed when this was written. Needs people: whether the lead finds it after a wipe.
+
+**Names for elite fiends (#68, 2026-12-23):** on `main`, not deployed when this was written. Protocol 37 together with #69, so server and pages go up together.

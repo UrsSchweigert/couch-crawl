@@ -44,7 +44,9 @@ Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 12 by 10 
 
 A few packs on every dungeon floor (`ELITE_PACKS`) are led by one elite Mudling, Puffcap or Boulderback, which stands in for one regular of its kind. It has exactly 3 times the health that a regular of the same pack has; speed, damage, warnings and hit radius are the same. The two packs at the exit never have one, so the way down gets no harder.
 
-The client draws it 25 percent larger, with a health bar once hurt, and with a cold blue pool of light that shows from afar. Only the 3 elites nearest to the own hero are lit, to protect the frame time. With lighting off (L) or without WebGL the size and the health bar tell it apart.
+The client draws it 25 percent larger, with a health bar once hurt, and with a cold blue pool of light that shows from afar. Only the 3 elites nearest to the own hero are lit, to protect the frame time. Its name stands above it for whoever is within `PACK_TRIGGER_RANGE`, in the same pale blue. With lighting off (L) or without WebGL the size and the health bar tell it apart.
+
+**Names** (owner, 2026-12-23; `packages/sim/src/names.ts`). Every elite has a name of its own: 18 for each place, of which a run uses 12, picked by the seed of the run, so everybody sees the same and none comes twice in a run. An elite pack met again, after the stairs or a restart from the last boss, has the same leader. The names are made up for this game, fit the place (Cobblechin, Lady Duckweed, Count Coldfeet), have at most 17 characters and can be said aloud on a call; none is a plain first name, which a colleague might have.
 
 ## Rules
 
@@ -95,7 +97,7 @@ The damage percent is set for a party of two Warriors, two Clerics and two Range
 ## Snapshot and client
 
 - Entities stay 10 bytes; protocol version goes up. Order: heroes, shots, circles and nets, the 16 nearest bolts, enemies by distance. 118 fit; in the fullest fights the furthest enemies are left out.
-- Enemy: `kind` Enemy, byte 8 (aim, unused by enemies) carries `type` as a raw integer, exposed as `variant`; its top bit marks an elite. `health` = `ceil(255 * health / maxHealth)`. `action` = 0 walk or stand, 1 spawning, 2 windup, 3 charge, 4 recover, 5 dying.
+- Enemy: `kind` Enemy, byte 8 (aim, unused by enemies) carries `type` as a raw integer, exposed as `variant`; its top bit marks an elite, and bits 4 to 6 which one of the floor (`nth`), for its name. `health` = `ceil(255 * health / maxHealth)`. `action` = 0 walk or stand, 1 spawning, 2 windup, 3 charge, 4 recover, 5 dying.
 - Hero: the id holds slot, class (`variant`) and Stealth (`hidden`).
 - Bolts, circles and nets: `kind` Projectile, `action` says which (`Missile`), 0 is a spore.
 - Shot: `kind` Projectile, position = landing spot, `health` = `fuse` (60 down to 1). A removed shot means the burst: play it there.

@@ -49,11 +49,11 @@ describe("snapshot", () => {
   });
 
   it("tells an elite from its followers", () => {
-    const entities = [{ ...entity(1), elite: true }, entity(2)];
+    const entities = [{ ...entity(1), elite: true, nth: 4 }, entity(2)];
     const decoded = decodeSnapshot(encodeSnapshot({ tick: 1, ackSeq: 1, entities }))!.entities;
-    expect(decoded.map((e) => [e.variant, e.elite])).toEqual([
-      [2, true],
-      [2, undefined],
+    expect(decoded.map((e) => [e.variant, e.elite, e.nth])).toEqual([
+      [2, true, 4],
+      [2, undefined, undefined],
     ]);
   });
 
