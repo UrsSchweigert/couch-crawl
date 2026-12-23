@@ -482,6 +482,7 @@
       "prompt": "boss, huge and long: a deep blue boar in shaggy locks under a mantle of hoarfrost with a crest of ice, a torn wine-red war blanket with girths, a spiked iron collar with broken chains, ringed ivory tusks, a mauve snout with a ring, cyan eyes",
       "scale": 1.1,
       "sharp": 2,
+      "quality": [73, 68],
       "samples": 24,
       "directions": 8,
       "animations": {

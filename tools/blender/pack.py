@@ -22,7 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(HERE, "..", "..", "apps", "game", "public", "assets", "atlas")
 MANIFEST = os.path.join(HERE, "..", "art", "manifest.json")
 # The pages of tiles, and the figures' for each kind of entry: width, then the WebP quality of
-# colour and normals (download limits: tools/art/test/atlas.test.ts).
+# colour and normals (download limits: tools/art/test/atlas.test.ts). `quality` in the manifest sets
+# others for one figure: much fine detail needs less.
 PAGES = {"atlas": (4096, 90, 85), "surface": (4096, 90, 85),
          "living": (512, 90, 85), "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85),
          "quests": (1024, 90, 85)}
@@ -157,7 +158,8 @@ def main():
     for entry in entries:
         page = TILES[entry["id"]] if entry["kind"] == "tile" else entry["id"]
         if entry["kind"] != "tile" and (not wanted or page in wanted):
-            write(page, *FIGURES[entry["kind"]], [trimmed(*frame) for frame in rendered(entry)])
+            width, *quality = FIGURES[entry["kind"]]
+            write(page, width, *entry.get("quality", quality), [trimmed(*frame) for frame in rendered(entry)])
             for layer in entry.get("layers", []):
                 gear(entry, layer)
         elif page in tiles:

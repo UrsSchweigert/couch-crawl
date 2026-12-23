@@ -14,11 +14,11 @@ The game always has `atlas` (the room), `living` (small plants and critters) and
 | Limit | Value | Now |
 | --- | --- | --- |
 | Download at the start (with `surface` and the plain weapons) | under 10 MB | 8.7 MB |
-| Download a floor adds to the one before | under 7 MB | 5.2 MB (floors 6 and 9) |
-| Three floors and all three heroes, counted in original pages; compressed it is a quarter | under 600 MiB | 579 MiB (floors 9 and 10) |
-| Graphics memory with the original pages: one floor and all three heroes | under 480 MiB | 459 MiB (floor 9) |
+| Download a floor adds to the one before | under 7 MB | 6.6 MB (floor 9), 6.0 (floor 6), 5.5 (floor 10) |
+| Three floors and all three heroes, counted in original pages; compressed it is a quarter | under 600 MiB | 594 MiB (floors 9 and 10) since the bosses' fidelity pass (#71), 579 before |
+| Graphics memory with the original pages: one floor and all three heroes | under 480 MiB | 464 MiB (floor 9) |
 | Better weapons and armour of the heroes (#65), on top of that; all looks of all classes worn at once | under 160 MiB, download under 8 MB | 148 MiB, 6.7 MB |
-| Of that, the quest page (`quests`), only with a quest on; not in the 579 | under 4 MiB | 3 MiB |
+| Of that, the quest page (`quests`), only with a quest on; not in the 594 | under 4 MiB | 3 MiB |
 | Of that, one holiday page (`fest-...`), only in its season | under 2 MiB | 0.8 MiB at most (`fest-lunarnewyear`) |
 | Each page | at most 4096 pixels either way | 4096 x 4018 (`stumphorn`) |
 
@@ -26,8 +26,8 @@ In MiB of original pages, normals at half size included, with all three heroes; 
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Three floors (kept if compressed, at a quarter of this) | 219 | 244 | 367 | 392 | 419 | 403 | 429 | 454 | 460 | 579 | 579 |
-| The floor alone (kept of the original pages) | 196 | 204 | 229 | 366 | 207 | 234 | 402 | 208 | 233 | 459 | 301 |
+| Three floors (kept if compressed, at a quarter of this) | 219 | 244 | 368 | 393 | 420 | 406 | 431 | 457 | 464 | 594 | 594 |
+| The floor alone (kept of the original pages) | 196 | 204 | 229 | 368 | 207 | 234 | 406 | 208 | 233 | 464 | 313 |
 
 This is what fiends and bosses at twice the canvas cost, and the owner's choice (2026-12-22: "all bosses", "yes. always keep three floors"); before, one place at a time was loaded and the limit was 300 MiB. Not yet tried on an office laptop with shared graphics memory. If it is too much there, the cheapest cut is the bosses' second pages.
 
@@ -41,7 +41,7 @@ Weapons and armour of the heroes (`warrior_w1` and so on, #65): only the looks s
 | Cleric, compressed | 13.7 | 4.0 | 4.7 | 1.4 | 2.2 | 26 |
 | Ranger, compressed | 10.2 | 2.8 | 3.6 | 1.9 | 2.6 | 21 |
 
-All looks of all classes worn at once, the worst case, add 37 MiB compressed (39 to 76) and 9 MiB of download, Brotli-packed. With the original pages they add 148 MiB, so floor 9 can then reach 607 MiB. That needs a party of six or more in the best and second-best looks, seen on a computer without BC7 or with `?original`; online play on AWS otherwise uses the compressed pages, and one player alone adds at most 31 MiB.
+All looks of all classes worn at once, the worst case, add 37 MiB compressed (39 to 76) and 9 MiB of download, Brotli-packed. With the original pages they add 148 MiB, so floor 9 can then reach 612 MiB. That needs a party of six or more in the best and second-best looks, seen on a computer without BC7 or with `?original`; online play on AWS otherwise uses the compressed pages, and one player alone adds at most 31 MiB.
 
 ## Original pages
 
