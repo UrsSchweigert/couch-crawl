@@ -22,6 +22,7 @@
     "tools/**/*.ts",
     "e2e",
     "playwright.config.ts",
-    "playwright.voice.config.ts"
+    "playwright.voice.config.ts",
+    "playwright.account.config.ts"
   ]
 }

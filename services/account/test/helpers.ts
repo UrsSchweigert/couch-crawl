@@ -11,6 +11,7 @@ export const DAY = 24 * HOUR;
 export const START = Date.parse("2027-01-04T00:00:00Z");
 export const at = (ms: number): string => new Date(START + ms).toISOString();
 export const OPERATOR = "boss@example.test";
+export const SERVER_KEY = "the game server's key";
 
 export interface Reply {
   status: number;
@@ -31,10 +32,20 @@ export function testService() {
     mails: [] as { address: string; mail: Mail }[],
     mailDown: false,
 
-    async ask(method: string, path: string, body?: unknown, token?: string): Promise<Reply> {
-      const response = await fetch(`http://127.0.0.1:${server.port}${path}`, {
+    get url(): string {
+      return `http://127.0.0.1:${server.port}`;
+    },
+
+    async ask(
+      method: string,
+      path: string,
+      body?: unknown,
+      token?: string,
+      extra: Record<string, string> = {},
+    ): Promise<Reply> {
+      const response = await fetch(`${service.url}${path}`, {
         method,
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: { ...extra, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
       const text = await response.text();
@@ -86,6 +97,8 @@ export function testService() {
       key: "test key",
       operators: [OPERATOR],
       site: "https://game.example.test/",
+      accountPage: "https://admin.example.test/account.html",
+      serverKey: SERVER_KEY,
       now: () => service.time,
       // Codes that are never the right one by chance in a test.
       secrets: { ...randomSecrets, signInCode: () => String(100_000 + ++codes) },

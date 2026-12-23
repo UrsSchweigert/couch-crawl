@@ -21,6 +21,7 @@ export interface BookingsOptions {
   now: () => number;
   /** The game's address; the session's code is added. */
   site: string;
+  accountPage?: string | undefined;
 }
 
 export interface BookingView {
@@ -31,6 +32,8 @@ export interface BookingView {
   state: "booked" | "cancelled" | "over";
   /** Only while it works or will work. */
   link?: string;
+  /** Only for its team lead and only while it runs: opens their controls on the game server. */
+  adminKey?: string;
 }
 
 export interface AccountView {
@@ -48,6 +51,17 @@ export class Bookings {
   /** Says nothing about the address to anybody who does not have the key. */
   private fingerprint(email: string): string {
     return createHmac("sha256", this.options.key).update(`trial-spent\n${email}`).digest("hex");
+  }
+
+  /** The key of the session's controls: the same however often it is asked for. */
+  private adminKey({ id }: Booking): string {
+    const hmac = createHmac("sha256", this.options.key);
+    return hmac.update(`admin\n${id}`).digest("hex").slice(0, 32);
+  }
+
+  private running(booking: Booking): boolean {
+    const now = this.options.now();
+    return booking.state === "booked" && now >= booking.start && now < endOf(booking);
   }
 
   private trialOf(tx: Tx, email: string): Booking | undefined {
@@ -79,7 +93,8 @@ export class Bookings {
 
   private async tell(change: Change, booking: Booking): Promise<void> {
     try {
-      const mail = bookingMail(change, booking, this.link(booking));
+      const { accountPage } = this.options;
+      const mail = bookingMail(change, booking, this.link(booking), accountPage);
       await this.options.mail.send(booking.email, mail);
     } catch {
       // The booking stands. Not the error: it may repeat the address.
@@ -102,7 +117,10 @@ export class Bookings {
         .bookings()
         .filter((b) => b.email === email)
         .sort((a, b) => a.start - b.start)
-        .map((b) => this.view(b)),
+        .map((b) => ({
+          ...this.view(b),
+          ...(this.running(b) ? { adminKey: this.adminKey(b) } : {}),
+        })),
     }));
   }
 
@@ -168,7 +186,14 @@ export class Bookings {
   }
 
   /** The starts that could be booked, between `from` and `to`. */
-  starts(kind: unknown, from: unknown, to: unknown): Promise<string[]> {
+  starts(
+    kind: unknown,
+    from: unknown,
+    to: unknown,
+    /** A booking of `email` that is being moved: its own time does not stand in the way. */
+    moving?: string | null,
+    email?: string,
+  ): Promise<string[]> {
     if (kind !== "trial" && kind !== "play") throw new Refusal(400, "bad-request");
     const first = Math.ceil(Date.parse(String(from)) / START_STEP_MS) * START_STEP_MS;
     const last = Date.parse(String(to));
@@ -177,7 +202,7 @@ export class Bookings {
     }
     return this.options.database.atomically((tx) => {
       const opening = tx.opening();
-      const bookings = tx.bookings();
+      const bookings = tx.bookings().filter((b) => b.id !== moving || b.email !== email);
       const now = this.options.now();
       const free: string[] = [];
       for (let start = first; start <= last; start += START_STEP_MS) {
@@ -263,6 +288,27 @@ export class Bookings {
       if (!booking || now >= endOf(booking)) return;
       const { kind, start } = booking;
       return { kind, start: iso(start), end: iso(endOf(booking)), open: now >= start };
+    });
+  }
+
+  /** What the game server needs to open a link; undefined for a link that is dead or never was. */
+  session(
+    code: string,
+  ): Promise<
+    { kind: Kind; start: string; startsIn: number; endsIn: number; adminKey: string } | undefined
+  > {
+    return this.options.database.atomically((tx) => {
+      const booking = tx.bookings().find((b) => b.code === code && b.state === "booked");
+      const now = this.options.now();
+      if (!booking || now >= endOf(booking)) return undefined;
+      return {
+        kind: booking.kind,
+        start: iso(booking.start),
+        // As times from now, so that the game server's clock does not come into it.
+        startsIn: Math.max(booking.start - now, 0),
+        endsIn: endOf(booking) - now,
+        adminKey: this.adminKey(booking),
+      };
     });
   }
 

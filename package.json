@@ -17,6 +17,8 @@
     "format": "prettier --write .",
     "check": "npm run typecheck && npm run lint && npm run test",
     "dev": "concurrently -k -n server,game,admin \"npm run dev -w @couch-crawl/game-server\" \"npm run dev -w @couch-crawl/game\" \"npm run dev -w @couch-crawl/admin\"",
+    "dev:account": "ACCOUNT_URL=http://127.0.0.1:8788 ACCOUNT_KEY=local-dev-only concurrently -k -n account,dev \"npm run dev -w @couch-crawl/account\" \"npm run dev\"",
+    "e2e:account": "playwright test -c playwright.account.config.ts",
     "media": "livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1",
     "dev:voice": "LIVEKIT_URL=ws://127.0.0.1:7880 LIVEKIT_API_KEY=devkey LIVEKIT_API_SECRET=secret concurrently -k -n media,dev \"npm run media\" \"npm run dev\"",
     "build": "npm run build -w @couch-crawl/game -w @couch-crawl/admin",

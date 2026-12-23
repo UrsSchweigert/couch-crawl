@@ -133,12 +133,18 @@ export async function resend(
 const lines = (players: Invitee[]): string =>
   players.map(({ name, address }) => `${name}, ${address}\n`).join("");
 
+/** When to send, for a session made on the spot. */
+const UNBOOKED =
+  "Send it shortly before you play: the link stops working when nobody has played for 30 minutes.";
+
 /** Everything entered is shown as text, never as HTML. */
 export function mountInvitations(
   root: HTMLElement,
   send: (from: string, players: Invitee[]) => Promise<InviteAnswer>,
   code: string,
   store: Store = localStorage,
+  /** How long the link of this session works. */
+  lasts: string = UNBOOKED,
 ): void {
   const element = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "") => {
     const node = document.createElement(tag);
@@ -232,8 +238,7 @@ export function mountInvitations(
     element("h2", "Invite by email"),
     element(
       "p",
-      "Each player gets a description of the game and the link, and you tell them when to join. " +
-        "Send it shortly before you play: the link stops working when nobody has played for 30 minutes.",
+      `Each player gets a description of the game and the link, and you tell them when to join. ${lasts}`,
     ),
     form,
     status,

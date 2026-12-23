@@ -34,6 +34,9 @@ form button {
   gap: 8px;
   margin-bottom: 8px;
 }
+a {
+  color: var(--gold);
+}
 #problem {
   color: var(--gold);
 }

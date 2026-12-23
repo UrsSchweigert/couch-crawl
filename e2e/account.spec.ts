@@ -1,0 +1,170 @@
+/// <reference types="node" />
+/**
+ * A team lead signs in with the mailed code, books, moves and cancels, and a player joins by the
+ * booked link once its time has come; at the width of a phone and of a desktop.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { MemoryDatabase } from "../services/account/src/database";
+import type { Mail } from "../services/account/src/mail";
+import { startAccountServer, type AccountServer } from "../services/account/src/server";
+import { fakeStore } from "../services/account/src/store";
+import { accountBookings } from "../services/game/src/bookings";
+import { startGameServer, type GameServer } from "../services/game/src/server";
+
+const DAY = 24 * 60 * 60 * 1000;
+/** What the account service's clock is ahead of the real one. */
+let ahead = 0;
+const mails: { address: string; mail: Mail }[] = [];
+const errors: string[] = [];
+let accounts: AccountServer;
+let games: GameServer;
+let ports: { server: number; account: number; game: number; admin: number };
+
+// Playwright wants the fixtures as a pattern, also where none is used.
+// eslint-disable-next-line no-empty-pattern
+test.beforeAll(async ({}, info) => {
+  ports = info.config.metadata as typeof ports;
+  const database = new MemoryDatabase();
+  const windows = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 }));
+  await database.atomically((tx) => tx.putOpening({ windows, closed: [], capacity: 5 }));
+  accounts = await startAccountServer({
+    port: ports.account,
+    database,
+    mail: { send: async (address, mail) => void mails.push({ address, mail }) },
+    store: fakeStore,
+    key: "test key",
+    serverKey: "test server key",
+    operators: [],
+    site: `http://localhost:${ports.game}/`,
+    accountPage: `http://localhost:${ports.admin}/account.html`,
+    now: () => Date.now() + ahead,
+  });
+  games = await startGameServer({
+    port: ports.server,
+    bookings: accountBookings(`http://127.0.0.1:${ports.account}`, "test server key"),
+  });
+});
+test.afterAll(async () => {
+  await games?.close();
+  await accounts?.close();
+});
+
+/** For looking at the pages: `SHOTS=<folder>`. */
+async function shot(page: Page, name: string): Promise<void> {
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true });
+  }
+}
+
+const mail = () => mails.at(-1)!.mail;
+const dayIn = (days: number): string => new Date(Date.now() + days * DAY).toLocaleDateString("sv");
+
+/** Nothing sticks out to the side. */
+const fits = async (page: Page): Promise<void> =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+
+async function chooseStart(page: Page, days: number, time: string): Promise<void> {
+  await page.locator("#day").fill(dayIn(days));
+  await page.locator("#start").selectOption({ label: time });
+}
+
+for (const [size, viewport] of [
+  ["phone", { width: 375, height: 812 }],
+  ["desktop", { width: 1440, height: 900 }],
+] as const) {
+  test(`sign in, book, move, cancel and join on a ${size}`, async ({ browser }) => {
+    ahead = 0;
+    const open = async (): Promise<Page> => {
+      const context = await browser.newContext({ viewport });
+      const page = await context.newPage();
+      page.on("pageerror", (error) => errors.push(error.message));
+      return page;
+    };
+    const lead = await open();
+    const address = `lead-${size}@example.test`;
+    await lead.goto(`http://localhost:${ports.admin}/account.html`);
+    await lead.locator("#email").fill(address);
+    await lead.getByRole("button", { name: "Send me a code" }).click();
+    await expect(lead.locator("#enter-code")).toBeVisible();
+    await shot(lead, `${size}-1-code`);
+    await lead.locator("#code").fill("000000x".slice(0, 6));
+    await lead.getByRole("button", { name: "Sign in" }).click();
+    await expect(lead.locator("#problem")).toContainText("not right");
+    await lead.locator("#code").fill(/\d{6}/.exec(mail().text)![0]);
+    await lead.getByRole("button", { name: "Sign in" }).click();
+    await expect(lead.locator("#who")).toContainText(address);
+
+    // A play session needs a credit, which costs nothing here.
+    await lead.getByRole("radio", { name: /Play session/ }).check();
+    await expect(lead.locator("#book-button")).toBeDisabled();
+    await lead.getByRole("button", { name: "Add 1 credit" }).click();
+    await expect(lead.locator("#credits")).toContainText("1 play credit.");
+    await chooseStart(lead, 2, "10:00");
+    await lead.getByRole("button", { name: "Book", exact: true }).click();
+    await expect(lead.locator("#credits")).toContainText("0 play credits");
+    expect(mail().subject).toContain("booked");
+
+    await lead.getByRole("radio", { name: /Free trial/ }).check();
+    await chooseStart(lead, 1, "14:00");
+    await lead.getByRole("button", { name: "Book", exact: true }).click();
+    const trial = lead.locator("#bookings li", { hasText: "Free trial" });
+    const link = await trial.getByLabel("Session link").inputValue();
+    await expect(lead.getByRole("radio", { name: /Free trial/ })).toBeDisabled();
+    await shot(lead, `${size}-2-booked`);
+    await fits(lead);
+
+    await trial.getByRole("button", { name: "Change time" }).click();
+    await expect(lead.locator("#form-title")).toContainText("New time");
+    // Its own time does not stand in the way.
+    await chooseStart(lead, 1, "14:15");
+    await shot(lead, `${size}-3-moving`);
+    await lead.getByRole("button", { name: "Move booking" }).click();
+    await expect(trial).toContainText("14:15 to 15:15");
+    expect(mail().subject).toContain("new time");
+    expect(await trial.getByLabel("Session link").inputValue()).toBe(link);
+
+    const play = lead.locator("#bookings li", { hasText: "Play session" });
+    await play.getByRole("button", { name: "Cancel booking" }).click();
+    await play.getByRole("button", { name: "Confirm: cancel booking" }).click();
+    await expect(play).toContainText("Cancelled");
+    await expect(lead.locator("#credits")).toContainText("1 play credit.");
+    expect(mail().subject).toContain("cancelled");
+
+    // Before the start the link says when it begins.
+    const player = await open();
+    await player.goto(`${link}&lights=off`);
+    await expect(player.locator("#waiting")).toContainText("Your session begins");
+    await expect(player.locator("#join")).toBeHidden();
+    await shot(player, `${size}-4-waiting`);
+
+    const start = new Date(`${dayIn(1)}T14:15:00`).getTime();
+    ahead = start - Date.now() + 60_000;
+    await player.locator("#join input[name=name]").fill("Ada");
+    await player.locator("#join input[name=name]").press("Enter");
+    await expect
+      .poll(() =>
+        player.evaluate(
+          () => (window as { couchNet?: { view(): unknown } }).couchNet?.view() !== undefined,
+        ),
+      )
+      .toBe(true);
+
+    await lead.reload();
+    await expect(trial).toContainText("Running now");
+    await shot(lead, `${size}-5-running`);
+    await trial.getByRole("link", { name: "Open the controls" }).click();
+    await expect(lead.locator("#session .controls")).toContainText("In the lobby");
+    await expect(lead.locator("#session .controls")).toContainText("Ada");
+    await lead.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(lead.locator("#session .controls")).toContainText("Running");
+    await shot(lead, `${size}-6-controls`);
+    await fits(lead);
+
+    await lead.getByRole("link", { name: "Back to your account" }).click();
+    await lead.getByRole("button", { name: "Delete account" }).click();
+    await lead.getByRole("button", { name: "Confirm: delete account" }).click();
+    await expect(lead.locator("#problem")).toContainText("deleted");
+    await expect(lead.locator("#ask-code")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}

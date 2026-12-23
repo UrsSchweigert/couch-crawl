@@ -5,11 +5,13 @@
  *   POST   /signin/code {email}            -> 202, the same whether there is an account or not
  *   POST   /signin {email, code}           -> 200 {token, email, operator}
  *   GET    /link/<code>                    -> 200 {kind, start, end, open}; no sign-in
+ *   GET    /session/<code>                 -> 200 {kind, start, startsIn, endsIn, adminKey}; only
+ *                                             for the game server, header `X-Server-Key`
  *   POST   /signout                        -> 204
  *   GET    /account                        -> 200 {email, credits, trialAvailable, bookings, operator}
  *   DELETE /account                        -> 204
  *   POST   /purchases {credits}            -> 200 {credits}
- *   GET    /starts?kind=&from=&to=         -> 200 {starts}
+ *   GET    /starts?kind=&from=&to=         -> 200 {starts}; `&booking=<id>`: for moving that one
  *   POST   /bookings {kind, start}         -> 201 booking
  *   PUT    /bookings/<id> {start}          -> 200 booking
  *   DELETE /bookings/<id>                  -> 200 booking
@@ -23,6 +25,7 @@
  *
  * A refusal is `{"error": "<word>"}`.
  */
+import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import { inviteAddress } from "@couch-crawl/protocol";
 import { CODE_PATTERN } from "../../game/src/limits";
@@ -48,6 +51,10 @@ export interface AccountServerOptions {
   operators: string[];
   /** The game's address, for the links. */
   site: string;
+  /** The address of the team lead's account page, for the mails. */
+  accountPage?: string;
+  /** What the game server shows to learn what a link opens. Without it, it learns nothing. */
+  serverKey?: string;
   secrets?: Secrets;
   /** Instead of the one-time codes sent by `mail`. */
   signIn?: SignIn;
@@ -85,7 +92,11 @@ export async function startAccountServer(options: AccountServerOptions): Promise
   const now = options.now ?? Date.now;
   const secrets = options.secrets ?? randomSecrets;
   const signIn = options.signIn ?? new CodeSignIn({ database, mail, secrets, now, key });
-  const bookings = new Bookings({ database, key: options.key, mail, store, secrets, now, site });
+  const { accountPage } = options;
+  const bookings = new Bookings({ database, key, mail, store, secrets, now, site, accountPage });
+  const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
+  const isGameServer = (given: unknown): boolean =>
+    !!options.serverKey && timingSafeEqual(digest(String(given)), digest(options.serverKey));
   const operators = new Set(options.operators.map((email) => email.trim().toLowerCase()));
 
   async function answer(request: IncomingMessage): Promise<Answer> {
@@ -108,6 +119,13 @@ export async function startAccountServer(options: AccountServerOptions): Promise
       }
       if (request.method === "GET" && first === "link" && second !== undefined) {
         const found = CODE_PATTERN.test(second) ? await bookings.linked(second) : undefined;
+        if (!found) throw new Refusal(404, "not-found");
+        return [200, found];
+      }
+      if (request.method === "GET" && first === "session" && second !== undefined) {
+        // As if there were no such call, to everybody but the game server.
+        if (!isGameServer(request.headers["x-server-key"])) throw new Refusal(404, "not-found");
+        const found = CODE_PATTERN.test(second) ? await bookings.session(second) : undefined;
         if (!found) throw new Refusal(404, "not-found");
         return [200, found];
       }
@@ -159,7 +177,13 @@ export async function startAccountServer(options: AccountServerOptions): Promise
       }
       if (route === "GET /starts") {
         const asked = new URLSearchParams(query);
-        const starts = await bookings.starts(asked.get("kind"), asked.get("from"), asked.get("to"));
+        const starts = await bookings.starts(
+          asked.get("kind"),
+          asked.get("from"),
+          asked.get("to"),
+          asked.get("booking"),
+          email,
+        );
         return [200, { starts }];
       }
       if (route === "POST /bookings") {

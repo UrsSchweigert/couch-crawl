@@ -5,7 +5,7 @@
 import { MAX_NAME_LENGTH, cleanName, type HeroClassValue } from "@couch-crawl/protocol";
 import { mountClassChoice } from "./classPicker";
 import { gameServer } from "@couch-crawl/admin/config";
-import { connect, mountHostPanel, sessionFromAddress } from "./connect";
+import { connect, mountHostPanel, sessionFromAddress, waitForStart } from "./connect";
 import { chooseIdentity } from "./identity";
 import type { ClientNet } from "./netcode";
 import { browser, nameIn, read, rememberName, tab, wishedColor, write } from "./profile";
@@ -47,6 +47,7 @@ function claim(token: string): Promise<boolean | undefined> {
 
 export async function joinFromAddress(): Promise<ClientNet> {
   const code = await sessionFromAddress();
+  await waitForStart(code);
   mountHostPanel(code);
   const own = read(tab, tokenKey(code));
   const stored = read(browser, tokenKey(code));

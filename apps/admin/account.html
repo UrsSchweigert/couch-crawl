@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Couch Crawl account</title>
+    <link rel="icon" type="image/svg+xml" href="./logo/mark.svg" />
+    <link rel="apple-touch-icon" href="./logo/touch.png" />
+    <link rel="stylesheet" href="/src/account/account.css" />
+  </head>
+  <body>
+    <img class="logo" src="./logo/wordmark.svg" alt="Couch Crawl" />
+    <h1>Your account</h1>
+    <p id="problem" role="alert"></p>
+
+    <form id="ask-code" hidden>
+      <label for="email">Your work email</label>
+      <input id="email" type="email" autocomplete="email" required />
+      <button type="submit">Send me a code</button>
+      <p class="about">
+        New or returning: we mail you a code, and that signs you in. No password. Only you need an
+        account; your team joins by link.
+      </p>
+    </form>
+
+    <form id="enter-code" hidden>
+      <p id="sent-to" role="status"></p>
+      <label for="code">The 6 digits from the mail</label>
+      <input
+        id="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        pattern="[0-9]{6}"
+        maxlength="6"
+        required
+      />
+      <button type="submit">Sign in</button>
+      <button id="other-email" type="button">Use another address</button>
+    </form>
+
+    <main id="account" hidden>
+      <p id="who"></p>
+
+      <section>
+        <h2 id="form-title">Book a session</h2>
+        <form id="book">
+          <fieldset id="kinds">
+            <legend>Which session</legend>
+            <label><input type="radio" name="kind" value="trial" /> <span></span></label>
+            <label><input type="radio" name="kind" value="play" /> <span></span></label>
+          </fieldset>
+          <label for="day">Day</label>
+          <input id="day" type="date" required />
+          <label for="start">Start, in your time zone</label>
+          <select id="start" required></select>
+          <p id="book-hint" class="about"></p>
+          <button id="book-button" type="submit">Book</button>
+          <button id="keep" type="button" hidden>Keep the old time</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Play credits</h2>
+        <p id="credits"></p>
+        <button id="buy" type="button">Add 1 credit</button>
+        <p class="about">Test mode: no payment is taken and nothing is charged.</p>
+      </section>
+
+      <section>
+        <h2>Your sessions</h2>
+        <p id="notice" role="status"></p>
+        <ul id="bookings"></ul>
+      </section>
+
+      <section>
+        <h2>Account</h2>
+        <button id="sign-out" type="button">Sign out</button>
+        <button id="delete" type="button">Delete account</button>
+        <p class="about">
+          Deleting removes your address, credits and bookings, and ends every link. If your free
+          trial had begun, only a scrambled fingerprint of the address is kept, so that there is no
+          second one.
+        </p>
+      </section>
+    </main>
+
+    <section id="session" hidden>
+      <p><a href="account.html">Back to your account</a></p>
+      <p id="session-about" role="status"></p>
+      <div class="controls"></div>
+      <div id="invitations" hidden></div>
+    </section>
+    <script type="module" src="/src/account/main.ts"></script>
+  </body>
+</html>

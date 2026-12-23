@@ -112,4 +112,6 @@ create.onclick = async () => {
   }
 };
 
+// Accounts run only on this computer so far, or where the build names a service for them.
+byId("account-link").hidden = isHosted() && !import.meta.env.VITE_ACCOUNT_URL;
 show();

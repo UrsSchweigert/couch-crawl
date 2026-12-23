@@ -1,0 +1,132 @@
+/** Booked links: the session is made when it is first asked for in its time. */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { WebSocket } from "ws";
+import {
+  decodeServerMessage,
+  encodeMessage,
+  joinMessage,
+  webSocketTransport,
+  type ServerMessage,
+} from "@couch-crawl/protocol";
+import type { Booked } from "../src/bookings";
+import { startGameServer, type GameServer } from "../src/server";
+
+const CODE = "ABCDEFGH";
+let server: GameServer | undefined;
+afterEach(async () => {
+  await server?.close();
+  server = undefined;
+  vi.restoreAllMocks();
+});
+
+const booking: Booked = {
+  plan: "trial",
+  start: "2027-01-05T00:00:00.000Z",
+  startsIn: 0,
+  endsIn: 60_000,
+  adminKey: "the-lead-key",
+};
+
+async function ask(code = CODE): Promise<{ status: number; body: unknown }> {
+  const response = await fetch(`http://127.0.0.1:${server!.port}/sessions/${code}`);
+  return { status: response.status, body: await response.json() };
+}
+
+/** The first message after `hello`, the roster aside. */
+function connect(role: "client" | "admin", hello: string) {
+  const socket = new WebSocket(`ws://127.0.0.1:${server!.port}/s/${CODE}?role=${role}`);
+  const transport = webSocketTransport(socket, role);
+  transport.sendReliable(hello);
+  return new Promise<ServerMessage>((resolve, reject) => {
+    socket.on("error", reject);
+    transport.onReliable((text) => {
+      const message = decodeServerMessage(text);
+      if (message && message.type !== "roster") resolve(message);
+    });
+  });
+}
+const join = () => connect("client", encodeMessage(joinMessage("")));
+
+describe("a booked link", () => {
+  it("says when it begins and makes no session before", async () => {
+    server = await startGameServer({
+      port: 0,
+      bookings: async () => ({ ...booking, startsIn: 60_000 }),
+    });
+    expect(await ask()).toEqual({ status: 200, body: { start: booking.start } });
+    expect(server.sessions.size).toBe(0);
+  });
+
+  it("opens in its time with the plan's limit and the booking's key", async () => {
+    server = await startGameServer({ port: 0, bookings: async () => booking });
+    // Two ask at once: one session.
+    const both = await Promise.all([ask(), ask()]);
+    expect(both).toEqual([
+      { status: 200, body: {} },
+      { status: 200, body: {} },
+    ]);
+    expect(server.sessions.size).toBe(1);
+    expect(server.sessions.get(CODE)!.plan).toBe("trial");
+
+    expect((await join()).type).toBe("welcome");
+    expect((await join()).type).toBe("welcome");
+    expect((await join()).type).toBe("full");
+    const auth = (key: string) => connect("admin", encodeMessage({ type: "auth", key }));
+    expect((await auth("the-lead-key")).type).toBe("state");
+    expect((await auth("another")).type).toBe("denied");
+  });
+
+  it("ends when the booked time is over", async () => {
+    server = await startGameServer({ port: 0, bookings: async () => ({ ...booking, endsIn: 50 }) });
+    await ask();
+    await vi.waitFor(() => expect(server!.sessions.get(CODE)!.phase).toBe("ended"));
+  });
+
+  it("ends when the booking is gone, not when that cannot be found out", async () => {
+    let answer: () => Promise<Booked | undefined> = async () => booking;
+    let asked = 0;
+    server = await startGameServer({
+      port: 0,
+      bookingCheckMs: 10,
+      bookings: () => (asked++, answer()),
+    });
+    await ask();
+    answer = async () => {
+      throw new Error("down");
+    };
+    const before = asked;
+    await vi.waitFor(() => expect(asked).toBeGreaterThan(before + 2));
+    expect(server.sessions.get(CODE)!.phase).toBe("lobby");
+    answer = async () => undefined;
+    await vi.waitFor(() => expect(server!.sessions.get(CODE)!.phase).toBe("ended"));
+  });
+
+  it("is kept empty for all of its time", async () => {
+    server = await startGameServer({ port: 0, emptySessionMs: 1, bookings: async () => booking });
+    await ask();
+    const keyless = await fetch(`http://127.0.0.1:${server.port}/sessions`, { method: "POST" });
+    const { code } = (await keyless.json()) as { code: string };
+    await vi.waitFor(() => expect(server!.sessions.has(code)).toBe(false));
+    expect(server.sessions.has(CODE)).toBe(true);
+  });
+
+  it("is unknown without a booking, and without an account service", async () => {
+    server = await startGameServer({ port: 0, bookings: async () => undefined });
+    expect((await ask()).status).toBe(404);
+    await server.close();
+    server = await startGameServer({ port: 0 });
+    expect((await ask()).status).toBe(404);
+  });
+
+  it("says so when the account service cannot be asked, without logging the code", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    server = await startGameServer({
+      port: 0,
+      bookings: async () => {
+        throw new Error(`no answer for ${CODE}`);
+      },
+    });
+    expect((await ask()).status).toBe(503);
+    expect(String(logged.mock.calls)).not.toContain(CODE);
+  });
+});

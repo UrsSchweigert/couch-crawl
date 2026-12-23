@@ -1,0 +1,35 @@
+/// <reference types="node" />
+/**
+ * The team lead's account pages: sign in, book, move, cancel and join. The test runs the account
+ * service and the game server itself, so that it can read the mails and turn the clock; the two
+ * apps are served here. All on ports of their own, so it runs beside `npm run dev`.
+ */
+import { defineConfig } from "@playwright/test";
+
+const SERVER_PORT = 8797;
+const ACCOUNT_PORT = 8798;
+const GAME_PORT = 5183;
+const ADMIN_PORT = 5184;
+const env = { VITE_SERVER_PORT: String(SERVER_PORT), VITE_ACCOUNT_PORT: String(ACCOUNT_PORT) };
+
+export default defineConfig({
+  testDir: "e2e",
+  testMatch: "account.spec.ts",
+  timeout: 4 * 60_000,
+  expect: { timeout: 60_000 },
+  workers: 1,
+  forbidOnly: !!process.env.CI,
+  metadata: { server: SERVER_PORT, account: ACCOUNT_PORT, game: GAME_PORT, admin: ADMIN_PORT },
+  webServer: [
+    {
+      command: `npm run dev -w @couch-crawl/game -- --port ${GAME_PORT} --strictPort`,
+      url: `http://localhost:${GAME_PORT}`,
+      env,
+    },
+    {
+      command: `npm run dev -w @couch-crawl/admin -- --port ${ADMIN_PORT} --strictPort`,
+      url: `http://localhost:${ADMIN_PORT}`,
+      env,
+    },
+  ],
+});

@@ -26,5 +26,8 @@ const server = await startAccountServer({
   key: randomBytes(32).toString("hex"),
   operators: (process.env.OPERATOR_EMAILS ?? "operator@example.test").split(","),
   site: process.env.SITE_URL ?? "http://localhost:5173/",
+  accountPage: process.env.ACCOUNT_PAGE ?? "http://localhost:5174/account.html",
+  // The same as the game server's; without it no booked link opens (`npm run dev:account`).
+  serverKey: process.env.ACCOUNT_KEY,
 });
 console.log(`account service (local mode) listening on port ${server.port}`);

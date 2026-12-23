@@ -4,7 +4,9 @@ The team lead's remote control for a session. It is not a game controller.
 
 Built (M1-07): a mobile web page with a placeholder sign-in, creating a session, the invite link, the lobby list, lock, remove, start, pause, restart and end. The same controls (`src/panel.ts`) appear as "Host controls" in the game app for whoever created the session there with `?online`. `npm run dev` serves it on port 5174.
 
-The server gives the creator of a session an admin key and obeys only connections that show it. Real team lead accounts, payment and the Capacitor apps come later.
+The server gives the creator of a session an admin key and obeys only connections that show it. Payment and the Capacitor apps come later.
+
+`account.html` (`src/account/`) is the team lead's account: sign-in by mailed code, booking with a fake store, and the controls of a booked session while it runs. It talks to `services/account` (`VITE_ACCOUNT_URL`, default port 8788 of the page's host); start everything with `npm run dev:account`. The placeholder sign-in of the first page stays for sessions made on the spot.
 
 For a running session the page also has "Bring to party" for each player, "Divine intervention" against the boss of the place, and the progress of the run against the session's time (`src/progress.ts`; `docs/03-system-design.md`).
 

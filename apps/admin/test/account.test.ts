@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { AccountApi } from "../src/account/api";
+import { dayRange, dayValue, problemText, timeRange } from "../src/account/words";
+
+const BASE = "http://account.example.test";
+
+function api(status: number, answer: unknown, token?: string) {
+  const asked: { url: string; init: RequestInit }[] = [];
+  const request = (async (url: string, init: RequestInit) => {
+    asked.push({ url, init });
+    return new Response(status === 204 ? null : JSON.stringify(answer), { status });
+  }) as typeof fetch;
+  return { asked, client: new AccountApi(BASE, () => token, request) };
+}
+
+describe("account calls", () => {
+  it("carry the token only where somebody is signed in", async () => {
+    const out = api(202, {});
+    await out.client.sendCode("lead@example.test");
+    expect(out.asked[0]!.init.headers).toEqual({});
+    const signed = api(200, { starts: ["x"] }, "abc");
+    const from = new Date("2027-01-05T00:00:00Z");
+    expect(await signed.client.starts("play", from, from, "b1")).toEqual(["x"]);
+    expect(signed.asked[0]!.init.headers).toEqual({ Authorization: "Bearer abc" });
+    expect(signed.asked[0]!.url).toContain("kind=play");
+    expect(signed.asked[0]!.url).toContain("booking=b1");
+  });
+
+  it("take an answer without a body", async () => {
+    await expect(api(204, undefined, "abc").client.delete()).resolves.toEqual({});
+  });
+
+  it("fail with the service's word", async () => {
+    await expect(api(409, { error: "full" }).client.book("play", "x")).rejects.toMatchObject({
+      reason: "full",
+    });
+    const down = new AccountApi(BASE, () => undefined, (async () => {
+      throw new TypeError("no network");
+    }) as typeof fetch);
+    await expect(down.account()).rejects.toMatchObject({ reason: "offline" });
+  });
+});
+
+describe("days and times", () => {
+  it("cover a whole day of this computer", () => {
+    const [from, to] = dayRange("2027-03-28")!;
+    expect(dayValue(from)).toBe("2027-03-28");
+    expect(dayValue(to)).toBe("2027-03-28");
+    expect(dayValue(new Date(to.getTime() + 1))).toBe("2027-03-29");
+    expect(dayRange("")).toBeUndefined();
+  });
+
+  it("are written with the time zone", () => {
+    const start = new Date(2027, 0, 5, 14, 0).toISOString();
+    const end = new Date(2027, 0, 5, 18, 0).toISOString();
+    expect(timeRange({ start, end })).toMatch(/Tue.*5 January 2027.*14:00 to 18:00/);
+  });
+
+  it("has words for every refusal", () => {
+    expect(problemText("trial-used")).toContain("trial");
+    expect(problemText("something-new")).toBe("That did not work. Try again.");
+  });
+});

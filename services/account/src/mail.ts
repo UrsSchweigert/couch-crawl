@@ -32,7 +32,12 @@ const SUBJECTS: Record<Change, string> = {
   cancelled: "Your Couch Crawl session is cancelled",
 };
 
-export function bookingMail(change: Change, booking: Booking, link: string): Mail {
+export function bookingMail(
+  change: Change,
+  booking: Booking,
+  link: string,
+  accountPage?: string,
+): Mail {
   const when = `${new Date(booking.start).toISOString().slice(0, 16).replace("T", " ")} UTC`;
   const what =
     booking.kind === "trial" ? "Trial (1 hour, 2 players)" : "Play (4 hours, 10 players)";
@@ -41,7 +46,12 @@ export function bookingMail(change: Change, booking: Booking, link: string): Mai
     lines.push("The link of this session no longer works.");
     if (booking.kind === "play") lines.push("The credit is back in your account.");
   } else {
-    lines.push(`Link: ${link}`);
+    lines.push(
+      `Link: ${link}\nSend it to your team. It opens at the start time, without an account.`,
+    );
+    if (accountPage) {
+      lines.push(`Sign in to start the run, or to change or cancel the booking:\n${accountPage}`);
+    }
   }
   return { subject: SUBJECTS[change], text: lines.join("\n\n") };
 }

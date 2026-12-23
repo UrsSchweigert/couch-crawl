@@ -111,6 +111,7 @@ body[data-around="none"] #right {
 #chat,
 #help,
 #join,
+#waiting,
 #camp,
 #summary,
 #host {
@@ -123,6 +124,7 @@ body[data-around="none"] #right {
 }
 #help,
 #join,
+#waiting,
 #camp,
 #summary {
   position: fixed;
@@ -576,6 +578,14 @@ body[data-around="none"] #bar > div {
   color: #b9c2d4;
 }
 
+#waiting {
+  left: 50%;
+  width: min(460px, 94vw);
+  text-align: center;
+}
+#waiting .logo {
+  width: min(260px, 80%);
+}
 #join {
   left: 50%;
   display: flex;

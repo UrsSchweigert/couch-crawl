@@ -186,6 +186,8 @@ export class Session {
   private ticksRun = 0;
   /** From the first start; restarts, pauses and an empty session do not move it. */
   private endsAt: number | undefined;
+  /** The end of a booked time, in `now`'s milliseconds, whether the run has started or not. */
+  private deadline: number | undefined;
   private warned = false;
   /** The last progress told to the admin controls, without the time. */
   private toldProgress = "";
@@ -240,6 +242,18 @@ export class Session {
     transport.onPeerDisconnected((peer) => this.drop(peer));
     transport.onReliable((text, from) => this.receive(from, text));
     transport.onUnreliable((data, from) => this.receiveInput(from, data));
+  }
+
+  /** For a booked session: it is over at this time at the latest. */
+  closeBy(time: number): void {
+    this.deadline = time;
+  }
+
+  /** The booking is gone: over at once, and everybody is told. */
+  cancel(): void {
+    if (this.phase === "ended") return;
+    this.end();
+    this.sendState();
   }
 
   /** Whether there is anything to simulate or to time out. */
@@ -482,7 +496,8 @@ export class Session {
     for (const member of this.gone.values()) member.left = undefined;
     this.phase = "running";
     if (this.endsAt === undefined) {
-      this.endsAt = this.now() + PLANS[this.plan].seconds * 1000;
+      const full = this.now() + PLANS[this.plan].seconds * 1000;
+      this.endsAt = Math.min(full, this.deadline ?? full);
       this.sendTimeLeft();
     }
     this.runSince = Math.floor(this.secondsUsed());
@@ -495,8 +510,9 @@ export class Session {
   }
 
   private sendTimeLeft(only?: number): void {
-    if (this.endsAt === undefined) return;
-    const seconds = Math.max(Math.ceil((this.endsAt - this.now()) / 1000), 0);
+    const end = this.endsAt ?? this.deadline;
+    if (end === undefined) return;
+    const seconds = Math.max(Math.ceil((end - this.now()) / 1000), 0);
     const message = encodeMessage({ type: "timeLeft", seconds });
     const peers = only === undefined ? [...this.players.keys(), ...this.admins] : [only];
     for (const peer of peers) this.transport.sendReliable(message, peer);
@@ -504,8 +520,9 @@ export class Session {
 
   /** Warns before the session's time is up, and ends it then. */
   checkTime(): void {
-    if (this.endsAt === undefined || this.phase === "ended") return;
-    const left = this.endsAt - this.now();
+    const end = this.endsAt ?? this.deadline;
+    if (end === undefined || this.phase === "ended") return;
+    const left = end - this.now();
     if (left <= 0) {
       this.end();
       this.sendState();

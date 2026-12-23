@@ -65,6 +65,27 @@ describe("session limits", () => {
     expect(session.phase).toBe("ended");
   });
 
+  it("ends a booked session at the end of its time, started or not", () => {
+    for (const started of [false, true]) {
+      const { session, heard, start } = setup("team");
+      let clock = 0;
+      session.now = () => clock;
+      session.closeBy(1000 * 1000);
+      clock = 400 * 1000;
+      if (started) {
+        start();
+        // What is left of the booked time, not the plan's four hours.
+        expect(heard).toContainEqual({ type: "timeLeft", seconds: 600 });
+      }
+      clock = 1000 * 1000 - 1;
+      session.checkTime();
+      expect(session.phase).not.toBe("ended");
+      clock = 1000 * 1000;
+      session.checkTime();
+      expect(session.phase).toBe("ended");
+    }
+  });
+
   it("warns ten minutes before the end and then ends", () => {
     const { session, heard, join, start, run } = setup("trial");
     join();

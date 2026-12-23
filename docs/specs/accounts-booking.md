@@ -50,4 +50,15 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Operator:** may move a booking outside opening times and notice, but not beyond capacity and not after its start, and may cancel one while it runs. The lead gets the same mails. Lowering capacity or changing opening times leaves bookings as they are.
 - **Credits:** at most 100 by purchase or grant, 10 in one purchase.
 - **Mails** are plain text with the time in UTC.
-- **Link:** `GET /link/<code>` says when the session begins and ends. The game server does not ask yet: making the session with its plan and admin key, and waking the server 10 minutes ahead, come with M1-25.
+- **Link:** `GET /link/<code>` says when the session begins and ends.
+
+## As built: team lead pages and the link (M1-23)
+
+- **Page:** `apps/admin/account.html` (port 5174 in development), in the look of the controls: sign-in by mailed code, fake credits, booking by day and free start in the viewer's time zone, change (the booking's own time does not block it), cancel and delete with a second tap, copy the link. While a session runs, `?session=<booking id>` shows its controls. A build for a public site leaves the page out unless `VITE_ACCOUNT_URL` is set.
+- **Link:** the game asks `GET /sessions/<code>` on the game server. The server asks the account service (`GET /session/<code>`, header `X-Server-Key`) and, once the booked time has begun, makes the session with the booking's plan (trial: 2 players; play: 10) and admin key. It ends at the end of the booked time, however late the run was started. Before the start the page says when it begins and opens by itself.
+- **Controls:** the admin key goes only to the game server and to the signed-in team lead while the session runs.
+- **Cancelled while it runs** (operator, or account deleted): the game server asks every 30 s and ends the session. If the service does not answer, the session goes on.
+- **A booked session is kept** for all of its time, also with nobody in it. Ended by the lead, it stays ended; a restarted game server makes it anew.
+- **Run locally:** `npm run dev:account`; the codes are in the console. Browser test: `npm run e2e:account`.
+
+**Left for M1-25 (AWS):** waking the server 10 minutes ahead; the keyless and create-key ways to make sessions still exist beside booked ones; invitations need the create key on a hosted server, so the account page hides them there, and they can only be sent once the session runs.

@@ -1,0 +1,80 @@
+/** What a booked link opens: for the game server, the team lead's controls and the mails. */
+import { describe, expect, it } from "vitest";
+import { accountBookings } from "../../game/src/bookings";
+import { at, DAY, HOUR, SERVER_KEY, testService } from "./helpers";
+
+const service = testService();
+const EMAIL = "lead@example.test";
+const asGame = { "X-Server-Key": SERVER_KEY };
+
+async function booked(kind: "trial" | "play" = "trial") {
+  await service.open();
+  const token = await service.signIn(EMAIL);
+  if (kind === "play") await service.ask("POST", "/purchases", { credits: 1 }, token);
+  const { body } = await service.ask("POST", "/bookings", { kind, start: at(DAY) }, token);
+  const code = new URL(body.link as string).searchParams.get("code")!;
+  const own = async () => (await service.ask("GET", "/account", undefined, token)).body;
+  const session = () => service.ask("GET", `/session/${code}`, undefined, undefined, asGame);
+  return { token, code, id: body.id as string, made: body, own, session };
+}
+
+describe("the link of a booking", () => {
+  it("tells the game server the plan, the times and the key of the controls", async () => {
+    const { session, own } = await booked("play");
+    service.time = Date.parse(at(DAY)) - HOUR;
+    const before = (await session()).body;
+    expect(before).toMatchObject({ kind: "play", startsIn: HOUR, endsIn: 5 * HOUR });
+    expect((await own()).bookings[0]).not.toHaveProperty("adminKey");
+
+    service.time = Date.parse(at(DAY)) + HOUR;
+    const running = (await session()).body;
+    expect(running).toMatchObject({ startsIn: 0, endsIn: 3 * HOUR });
+    expect(running.adminKey).toBe(before.adminKey);
+    expect((await own()).bookings[0].adminKey).toBe(running.adminKey);
+
+    service.time = Date.parse(at(DAY)) + 4 * HOUR;
+    expect((await session()).status).toBe(404);
+    expect((await own()).bookings[0]).not.toHaveProperty("adminKey");
+  });
+
+  it("tells nobody else, and nothing about a cancelled booking", async () => {
+    const { code, id, token, session, made } = await booked();
+    expect(made).not.toHaveProperty("adminKey");
+    for (const headers of [{}, { "X-Server-Key": "wrong" }] as Record<string, string>[]) {
+      const reply = await service.ask("GET", `/session/${code}`, undefined, token, headers);
+      expect(reply.status).toBe(404);
+    }
+    await service.ask("DELETE", `/bookings/${id}`, undefined, token);
+    expect((await session()).status).toBe(404);
+  });
+
+  it("is read by the game server's lookup", async () => {
+    const { code } = await booked();
+    const lookup = accountBookings(`${service.url}/`, SERVER_KEY);
+    expect(await lookup(code)).toMatchObject({
+      plan: "trial",
+      startsIn: Date.parse(at(DAY)) - service.time,
+      start: at(DAY),
+    });
+    expect(await lookup("AAAAAAAA")).toBeUndefined();
+    await expect(accountBookings("http://127.0.0.1:1", SERVER_KEY)(code)).rejects.toThrow();
+  });
+
+  it("goes out by mail with the account page", async () => {
+    const { made } = await booked();
+    const { text } = service.mails.at(-1)!.mail;
+    expect(text).toContain(made.link);
+    expect(text).toContain("https://admin.example.test/account.html");
+  });
+
+  it("lists the starts beside the booking that is moved, only for its own lead", async () => {
+    const { id, token } = await booked();
+    const range = `kind=trial&from=${at(DAY)}&to=${at(DAY)}`;
+    const starts = async (query: string, as: string) =>
+      (await service.ask("GET", `/starts?${range}${query}`, undefined, as)).body.starts;
+    expect(await starts("", token)).toEqual([]);
+    expect(await starts(`&booking=${id}`, token)).toEqual([at(DAY)]);
+    const other = await service.signIn("other@example.test");
+    expect(await starts(`&booking=${id}`, other)).toEqual([]);
+  });
+});

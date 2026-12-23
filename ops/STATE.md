@@ -25,7 +25,7 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 
 ## What does not exist yet
 
-Voice chat on AWS (no media server or relay there yet), accounts, payment, a running server on AWS (only the network, certificate and site address exist), anything native.
+Voice chat on AWS (no media server or relay there yet), accounts on AWS, real payment, anything native.
 
 ## Local MVP (owner, 2026-12-22)
 
@@ -61,8 +61,8 @@ Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprite
 
 **Website draft (2026-12-22):** `apps/site/` (#48), not published. Open for the owner: trial contact, imprint and privacy texts, offer wording, name. Look with `npx vite apps/site --port 5290`.
 
-**Account service (M1-22, #53, 2026-12-23):** `services/account`, local only (memory, console mail, fake store): `npm run dev -w @couch-crawl/account`. Next: team lead pages (M1-23), operator panel (M1-24). Not connected to the game server.
+**Accounts (M1-22 #53, M1-23 #54, 2026-12-23):** `services/account` and the team lead pages (`apps/admin/account.html`), local only (memory, console mail, fake store): `npm run dev:account`, browser test `npm run e2e:account`. Booked links open in the game server with the plan's limits. Not connected on AWS.
 
-**Accounts, prices, host (2026-12-23):** `services/account` is built and runs locally (#53; `npm run dev -w @couch-crawl/account`, port 8788). Next: team lead pages (#54), operator panel (#55), group sizes and host booking (#59), balance per size (#58); AWS (#56) waits for the owner's cost confirmation. Prices by group size and the bookable host are decided (D15, `docs/specs/pricing.md`).
+**Accounts, prices, host (2026-12-23):** next: operator panel (#55), group sizes and host booking (#59), balance per size (#58); AWS (#56) waits for the owner's cost confirmation. Prices by group size and the bookable host are decided (D15, `docs/specs/pricing.md`).
 
 **Voice chat (#46, 2026-12-23):** local and in CI; `npm run dev:voice`, `npm run e2e:voice`. Not deployed: without a media server on AWS nothing of it shows. Needs people: real microphones and speakers, echo without headsets, company networks.

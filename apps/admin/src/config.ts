@@ -21,6 +21,14 @@ export const gameServer = (): { http: string; ws: string } =>
     import.meta.env.VITE_SERVER_PORT || undefined,
   );
 
+/** The account service's origin: beside the page on port 8788 unless the build names another. */
+export const accountServer = (): string =>
+  serverAddresses(
+    import.meta.env.VITE_ACCOUNT_URL,
+    window.location.hostname,
+    import.meta.env.VITE_ACCOUNT_PORT || 8788,
+  ).http;
+
 export const startUrl = (): string | undefined => import.meta.env.VITE_START_URL || undefined;
 
 /** True when built for a public server, where creating a team session takes the key. */

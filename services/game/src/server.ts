@@ -7,6 +7,8 @@
  *   POST /sessions/<code>/invitations   {"from", "players": [{"name", "address"}]}
  *                                header X-Create-Key, needed wherever mail is really sent
  *                                -> 200 {"results": ["sent", ...]}, 429 {"left": 0}
+ *   GET  /sessions/<code>     -> 200 {} if it can be joined, 200 {"start": "..."} if it is booked
+ *                                for later, 404 if there is none, 503 if that cannot be found out
  *   GET  /voice               -> 200 {"voice": true} where there is a media server
  *   GET  /health              -> 200 {"idleSeconds": 0, "players": 0}
  *   WS   /s/<code>?role=client
@@ -17,6 +19,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import { decodeInvitations } from "@couch-crawl/protocol";
 import { FINAL_FLOOR, PUZZLES, TICK_RATE, generateFloor } from "@couch-crawl/sim";
 import { WebSocketServer } from "ws";
+import type { BookingLookup } from "./bookings";
 import { noMail, type InvitationSender } from "./invitations";
 import {
   CODE_ALPHABET,
@@ -32,6 +35,7 @@ import { SessionSockets } from "./socketServer";
 import { VOICE_SWEEP_MS, VoiceRoom, type MediaServer } from "./voice";
 
 const invitationPath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})/invitations$`);
+const sessionPath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})$`);
 const MAX_SESSIONS = 100;
 /** With a create key: how many sessions strangers without it can hold at once. */
 export const MAX_KEYLESS_SESSIONS = 3;
@@ -59,6 +63,10 @@ export interface GameServerOptions {
   devFloors?: boolean;
   /** Sends the invitation mails; without it none are sent. */
   invitations?: InvitationSender;
+  /** What booked links open (the account service); without it none do. */
+  bookings?: BookingLookup;
+  /** How often a booked session is checked for still being booked. */
+  bookingCheckMs?: number;
   /** For voice chat; without it there is none. */
   media?: MediaServer;
   /** Milliseconds, for the idle time in `/health`. */
@@ -76,6 +84,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const sessions = new Map<string, Session>();
   const sockets = new Map<string, SessionSockets>();
   const emptySince = new Map<string, number>();
+  /** Booked sessions, with the end of their time in `performance.now` milliseconds. */
+  const bookedUntil = new Map<string, number>();
   /** Sessions created without the create key, where there is one. */
   const keyless = new Set<string>();
 
@@ -136,12 +146,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     return { status: 429, body: { left: result.left, per: "day" } };
   };
 
-  const createSession = (
-    plan: Plan,
-    floor: number,
-    puzzle: number,
-    day?: string,
-  ): { code: string; adminKey: string } => {
+  const newCode = (): string => {
     let code: string;
     do {
       code = Array.from(
@@ -149,10 +154,22 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)],
       ).join("");
     } while (sessions.has(code));
+    return code;
+  };
+
+  const createSession = (
+    plan: Plan,
+    floor: number,
+    puzzle: number,
+    day?: string,
+    /** A booked session comes with the code and the key of its booking. */
+    booked: { code?: string; adminKey?: string } = {},
+  ): { code: string; adminKey: string } => {
+    const code = booked.code ?? newCode();
     const transport = new SessionSockets();
     sockets.set(code, transport);
     const makeToken = (): string => randomBytes(16).toString("hex");
-    const adminKey = makeToken();
+    const adminKey = booked.adminKey ?? makeToken();
     const seed = randomInt(2 ** 32);
     const room = generateFloor(seed, floor);
     const session = new Session(code, transport, seed, makeToken, adminKey, room);
@@ -168,6 +185,25 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     sessions.set(code, session);
     emptySince.set(code, performance.now());
     return { code, adminKey };
+  };
+
+  /** Whether a link can be joined; a booked session is created by the first who asks. */
+  const open = async (code: string): Promise<{ status: number; body: unknown }> => {
+    if (sessions.has(code)) return { status: 200, body: {} };
+    const booking = await options.bookings?.(code);
+    if (!booking) return { status: 404, body: {} };
+    if (booking.startsIn > 0) return { status: 200, body: { start: booking.start } };
+    // Another may have asked in the meantime.
+    if (!sessions.has(code)) {
+      if (sessions.size >= MAX_SESSIONS) return { status: 503, body: {} };
+      createSession(booking.plan, 0, 0, undefined, { code, adminKey: booking.adminKey });
+      const until = performance.now() + booking.endsIn;
+      sessions.get(code)!.closeBy(until);
+      bookedUntil.set(code, until);
+      // The team is on its way: the server must not stop before it arrives.
+      lastBusy = now();
+    }
+    return { status: 200, body: {} };
   };
 
   const http = createServer((request, response) => {
@@ -223,6 +259,15 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const created = createSession(plan, floor, puzzle, day);
       if (isKeyless) keyless.add(created.code);
       json(201, created);
+    } else if (request.method === "GET" && sessionPath.test(request.url ?? "")) {
+      open(sessionPath.exec(request.url ?? "")![1]!).then(
+        ({ status, body }) => json(status, body),
+        () => {
+          // Without the error: it holds the address with the code.
+          console.error("bookings: the account service could not be asked");
+          json(503, {});
+        },
+      );
     } else if (request.method === "POST" && invitationPath.test(request.url ?? "")) {
       invite(invitationPath.exec(request.url ?? "")![1]!, request).then(
         ({ status, body }) => json(status, body),
@@ -268,6 +313,20 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     keyless.delete(code);
     invited.delete(code);
     emptySince.delete(code);
+    bookedUntil.delete(code);
+  };
+
+  /** A cancelled booking, or one of a deleted account, ends its session. */
+  const checkBookings = async (): Promise<void> => {
+    for (const code of [...bookedUntil.keys()]) {
+      try {
+        if (await options.bookings!(code)) continue;
+      } catch {
+        // Not to be found out now: the session goes on.
+        continue;
+      }
+      if (bookedUntil.delete(code)) sessions.get(code)?.cancel();
+    }
   };
 
   const tickMs = 1000 / TICK_RATE;
@@ -293,6 +352,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     }
     for (const [code, transport] of sockets) {
       if (transport.peerCount > 0) continue;
+      // A booked session is there for all of its time: a break loses nothing.
+      if (time < (bookedUntil.get(code) ?? 0)) continue;
       const since = emptySince.get(code);
       if (since === undefined) emptySince.set(code, time);
       else {
@@ -312,6 +373,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     for (const session of sessions.values()) void session.voice?.sweep();
   }, VOICE_SWEEP_MS);
 
+  const checks = setInterval(() => void checkBookings(), options.bookingCheckMs ?? 30_000);
+
   const address = http.address();
 
   return {
@@ -324,6 +387,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         clearInterval(loop);
         clearInterval(pings);
         clearInterval(sweeps);
+        clearInterval(checks);
         for (const transport of sockets.values()) transport.close();
         http.close(() => resolve());
         http.closeAllConnections();

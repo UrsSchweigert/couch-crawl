@@ -1,3 +1,4 @@
+import { accountBookings } from "./bookings";
 import { mailProgram } from "./invitations";
 import { mediaFromEnv } from "./livekit";
 import { startGameServer } from "./server";
@@ -14,6 +15,10 @@ const server = await startGameServer({
   createKey: process.env.CREATE_KEY || undefined,
   // Voice chat, only where LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET are set.
   media: mediaFromEnv(process.env),
+  // Booked links open only where the account service is named (`npm run dev:account`).
+  ...(process.env.ACCOUNT_URL && process.env.ACCOUNT_KEY
+    ? { bookings: accountBookings(process.env.ACCOUNT_URL, process.env.ACCOUNT_KEY) }
+    : {}),
   // Set on AWS only: anywhere else invitations are not sent.
   ...(process.env.MAIL_SOCKET ? { invitations: mailProgram(process.env.MAIL_SOCKET) } : {}),
 });

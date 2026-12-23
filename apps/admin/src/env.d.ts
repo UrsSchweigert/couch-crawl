@@ -5,6 +5,10 @@ interface ImportMetaEnv {
   readonly VITE_SERVER_URL?: string;
   /** The port of the server on the page's host, where it is not 8787. */
   readonly VITE_SERVER_PORT?: string;
+  /** The account service. Unset: port 8788 of the page's host, for local use only. */
+  readonly VITE_ACCOUNT_URL?: string;
+  /** Its port on the page's host, where it is not 8788. */
+  readonly VITE_ACCOUNT_PORT?: string;
   /** The function that starts the game server. Unset: the server is taken to be running. */
   readonly VITE_START_URL?: string;
 }

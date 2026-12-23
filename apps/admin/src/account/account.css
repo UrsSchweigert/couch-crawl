@@ -1,0 +1,110 @@
+@import "../admin.css";
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: var(--gold);
+}
+h3 {
+  margin: 0;
+  font-size: 17px;
+}
+#account section {
+  margin-top: 24px;
+}
+#account p,
+#session > p {
+  margin: 0 0 8px;
+}
+.about {
+  color: var(--dim);
+}
+a {
+  color: var(--gold);
+}
+form input,
+select {
+  padding: 10px;
+}
+select {
+  color: var(--bone);
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  font: inherit;
+}
+input[type="date"] {
+  color: var(--bone);
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  font: inherit;
+  /* Some phones give it no height of its own. */
+  min-height: 1.4em;
+}
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.6;
+}
+#account button,
+#enter-code button {
+  padding: 10px 14px;
+}
+fieldset {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--edge);
+}
+fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+fieldset input {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  margin: 0;
+}
+#bookings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#bookings li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: var(--stone);
+  border: 1px solid var(--edge);
+}
+#bookings li p {
+  margin: 0;
+}
+#bookings li.past {
+  color: var(--dim);
+}
+#bookings .link {
+  display: flex;
+  gap: 8px;
+}
+#bookings .link input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+}
+#bookings .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#session #invitations {
+  margin-top: 24px;
+}

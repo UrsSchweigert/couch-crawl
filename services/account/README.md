@@ -6,6 +6,7 @@ Sign-in, accounts, credits, bookings and opening times for team leads (`docs/spe
 npm run dev -w @couch-crawl/account    # http://127.0.0.1:8788
 ```
 
+- The team lead pages are `apps/admin/account.html`. `npm run dev:account` starts this with the game server, the game and the admin app, so that booked links open (`ACCOUNT_KEY` on both sides).
 - The sign-in code is in the console. Operator calls work for the addresses in `OPERATOR_EMAILS` (default `operator@example.test`).
 - `ACCOUNT_PORT` changes the port, `SITE_URL` the address in the links (default `http://localhost:5173/`).
 - The API is listed at the top of `src/server.ts`. Database, mail, sign-in, store, clock and code generation are interfaces, so that AWS can take their place later.
