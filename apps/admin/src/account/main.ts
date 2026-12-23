@@ -6,28 +6,17 @@ import { accountServer, gameServer, isHosted } from "../config";
 import { mountInvitations, sendInvitations } from "../invitations";
 import { mountControls } from "../panel";
 import { AccountApi, ApiError, type Account, type Booking } from "./api";
+import { TOKEN_KEY, byId, confirmer, element, storedToken, wireSignIn } from "./ui";
 import { KIND_NAMES, dayRange, dayValue, problemText, timeOfDay, timeRange } from "./words";
 
-const TOKEN_KEY = "cc.account.token";
 /** As the service has it. */
 const AHEAD_DAYS = 90;
 /** A session that opens meanwhile gets its button. */
 const REFRESH_MS = 30_000;
-const CONFIRM_MS = 4000;
 
-const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
-const element = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", className = "") => {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  node.className = className;
-  return node;
-};
-
-const api = new AccountApi(accountServer(), () => localStorage.getItem(TOKEN_KEY) ?? undefined);
+const api = new AccountApi(accountServer(), storedToken);
+const confirm = confirmer(() => render());
 const problem = byId("problem");
-const askCode = byId<HTMLFormElement>("ask-code");
-const enterCode = byId<HTMLFormElement>("enter-code");
-const email = byId<HTMLInputElement>("email");
 const code = byId<HTMLInputElement>("code");
 const form = byId<HTMLFormElement>("book");
 const day = byId<HTMLInputElement>("day");
@@ -41,9 +30,6 @@ const kinds = [...form.querySelectorAll<HTMLInputElement>("input[name=kind]")];
 let account: Account | undefined;
 /** The booking that is being given a new time. */
 let moving: Booking | undefined;
-/** What waits for its second tap. */
-let armed = "";
-let disarm: ReturnType<typeof setTimeout> | undefined;
 /** Only the answer to the newest question about starts counts. */
 let asked = 0;
 /** And only the newest answer about the account; a sign-out makes every one on its way old. */
@@ -66,6 +52,7 @@ function signedOut(): void {
   listed = "";
   list.replaceChildren();
   byId("who").textContent = "";
+  byId("operator-link").hidden = true;
   account = undefined;
   moving = undefined;
   notice.textContent = "";
@@ -96,26 +83,6 @@ async function act(button: HTMLButtonElement | null, work: () => Promise<void>):
     if (button) button.disabled = false;
     checkForm();
   }
-}
-
-/** A button that does its work only on the second tap. */
-function twice(button: HTMLButtonElement, id: string, label: string, work: () => void): void {
-  button.textContent = armed === id ? `Confirm: ${label.toLowerCase()}` : label;
-  button.onclick = () => {
-    clearTimeout(disarm);
-    if (armed === id) {
-      armed = "";
-      button.textContent = label;
-      work();
-      return;
-    }
-    armed = id;
-    render();
-    disarm = setTimeout(() => {
-      armed = "";
-      render();
-    }, CONFIRM_MS);
-  };
 }
 
 const chosenKind = (): Booking["kind"] | undefined =>
@@ -239,7 +206,7 @@ function row(booking: Booking): HTMLLIElement {
     };
     const cancel = element("button");
     cancel.type = "button";
-    twice(cancel, `cancel:${id}`, "Cancel booking", () => {
+    confirm.twice(cancel, `cancel:${id}`, "Cancel booking", () => {
       void act(cancel, async () => {
         await api.cancel(id);
         if (moving?.id === id) moving = undefined;
@@ -256,18 +223,21 @@ function row(booking: Booking): HTMLLIElement {
 function render(): void {
   if (!account) return;
   byId("who").textContent = `Signed in as ${account.email}`;
+  byId("operator-link").hidden = !account.operator;
   renderForm();
   // What is to come first, then what is past, newest first.
   const current = account.bookings.filter((b) => b.state === "booked");
   const past = account.bookings.filter((b) => b.state !== "booked").reverse();
   const rows = [...current, ...past];
-  const showing = JSON.stringify(rows.map((b) => [b, Date.now() >= Date.parse(b.start), armed]));
+  const showing = JSON.stringify(
+    rows.map((b) => [b, Date.now() >= Date.parse(b.start), confirm.armed]),
+  );
   if (showing !== listed) {
     listed = showing;
     list.replaceChildren(...rows.map(row));
     if (rows.length === 0) list.append(element("li", "Nothing booked yet."));
   }
-  twice(byId<HTMLButtonElement>("delete"), "delete", "Delete account", () => {
+  confirm.twice(byId<HTMLButtonElement>("delete"), "delete", "Delete account", () => {
     void act(byId<HTMLButtonElement>("delete"), async () => {
       await api.delete();
       signedOut();
@@ -344,28 +314,7 @@ async function enter(): Promise<void> {
   else await load();
 }
 
-askCode.onsubmit = (event) => {
-  event.preventDefault();
-  void act(askCode.querySelector("button"), async () => {
-    await api.sendCode(email.value.trim());
-    byId("sent-to").textContent = `We mailed a code to ${email.value.trim()}.`;
-    code.value = "";
-    show("enter-code");
-    code.focus();
-  });
-};
-enterCode.onsubmit = (event) => {
-  event.preventDefault();
-  void act(enterCode.querySelector("button"), async () => {
-    const { token } = await api.signIn(email.value.trim(), code.value.trim());
-    localStorage.setItem(TOKEN_KEY, token);
-    await enter();
-  });
-};
-byId("other-email").onclick = () => {
-  problem.textContent = "";
-  show("ask-code");
-};
+wireSignIn({ api, show, act, enter, problem });
 
 form.onsubmit = (event) => {
   event.preventDefault();
@@ -416,7 +365,7 @@ day.value = dayValue(new Date(now.getTime() + 60 * 60 * 1000));
 function refresh(): void {
   if (!localStorage.getItem(TOKEN_KEY) || sessionAsked !== null) return;
   // Not under the finger of somebody about to tap a second time.
-  if (document.hidden || armed || busy) return;
+  if (document.hidden || confirm.armed || busy) return;
   load().then(
     () => {
       if (problem.textContent === problemText("offline")) problem.textContent = "";

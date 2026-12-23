@@ -3,7 +3,7 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** quests (#49), ahead of its milestone as the owner asked; protocol 24
+- **Last completed task:** operator panel (#55), local only
 - **Next task:** the open `task` issue with the lowest id in M1
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
 - **Blockers:** none for M1 until the AWS spend cap (M1-18 and the human gate)
@@ -25,7 +25,7 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 
 ## What does not exist yet
 
-Voice chat on AWS (no media server or relay there yet), accounts on AWS, real payment, anything native.
+Voice chat on AWS (no media server or relay there yet), accounts on AWS (locally: account service, team lead pages and operator panel, `docs/specs/accounts-booking.md`; group sizes and host booking are #59), real payment, anything native.
 
 ## Local MVP (owner, 2026-12-22)
 

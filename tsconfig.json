@@ -23,6 +23,7 @@
     "e2e",
     "playwright.config.ts",
     "playwright.voice.config.ts",
-    "playwright.account.config.ts"
+    "playwright.account.config.ts",
+    "playwright.operator.config.ts"
   ]
 }

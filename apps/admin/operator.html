@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Couch Crawl operator panel</title>
+    <link rel="icon" type="image/svg+xml" href="./logo/mark.svg" />
+    <link rel="apple-touch-icon" href="./logo/touch.png" />
+    <link rel="stylesheet" href="/src/operator/operator.css" />
+  </head>
+  <body>
+    <img class="logo" src="./logo/wordmark.svg" alt="Couch Crawl" />
+    <h1>Operator panel</h1>
+    <p id="problem" role="alert"></p>
+
+    <form id="ask-code" hidden>
+      <label for="email">Operator email</label>
+      <input id="email" type="email" autocomplete="email" required />
+      <button type="submit">Send me a code</button>
+    </form>
+
+    <form id="enter-code" hidden>
+      <p id="sent-to" role="status"></p>
+      <label for="code">The 6 digits from the mail</label>
+      <input
+        id="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        pattern="[0-9]{6}"
+        maxlength="6"
+        required
+      />
+      <button type="submit">Sign in</button>
+      <button id="other-email" type="button">Use another address</button>
+    </form>
+
+    <div id="refused" hidden>
+      <p>This address is not an operator.</p>
+      <p><a href="account.html">Go to your account</a></p>
+      <button id="sign-out-refused" type="button">Sign out</button>
+    </div>
+
+    <main id="operator" hidden>
+      <p id="who"></p>
+      <p><a href="account.html">Your own account</a></p>
+
+      <section>
+        <h2>Bookings</h2>
+        <p id="notice" role="status"></p>
+        <ul id="bookings" class="plain"></ul>
+        <details>
+          <summary id="past-title">Past and cancelled</summary>
+          <ul id="past"></ul>
+        </details>
+      </section>
+
+      <section>
+        <h2>Play credits</h2>
+        <form id="credit-form">
+          <label for="credit-email">Team lead's email</label>
+          <input id="credit-email" type="email" autocomplete="off" required />
+          <label for="credit-count">How many credits</label>
+          <input id="credit-count" type="number" min="1" max="100" step="1" value="1" required />
+          <div class="line">
+            <button id="grant" type="submit">Grant</button>
+            <button id="take-back" type="button">Take back</button>
+          </div>
+        </form>
+        <p id="credit-result" role="status"></p>
+      </section>
+
+      <section>
+        <h2>Opening times</h2>
+        <form id="opening" novalidate>
+          <p class="about" id="zone-note"></p>
+          <ul id="windows" class="plain"></ul>
+          <button id="add-window" type="button">Add a window</button>
+          <h2>Closed dates</h2>
+          <p class="about" id="closed-note"></p>
+          <ul id="closed" class="plain"></ul>
+          <div class="line">
+            <input id="closed-date" type="date" aria-label="Date to close" />
+            <button id="add-closed" type="button">Add date</button>
+          </div>
+          <h2>Capacity</h2>
+          <label for="capacity">Sessions that may run at the same time</label>
+          <input id="capacity" type="number" min="0" max="20" step="1" />
+          <p class="about">Bookings already made stay, also outside new times.</p>
+          <button id="save-opening" type="submit">Save opening times</button>
+          <p id="hours-note" role="status"></p>
+        </form>
+      </section>
+
+      <section>
+        <button id="sign-out" type="button">Sign out</button>
+      </section>
+    </main>
+
+    <script type="module" src="/src/operator/main.ts"></script>
+  </body>
+</html>

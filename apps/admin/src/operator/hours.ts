@@ -1,0 +1,123 @@
+/**
+ * Opening times between the service's UTC and the operator's time zone, and the panel's words. No
+ * DOM, so it is tested in Node.
+ *
+ * `offset` is how many minutes the operator's clocks are ahead of UTC. A weekly window has no
+ * date, so today's offset is used; where clocks change, the hours shown move with them.
+ */
+import { problemText } from "../account/words";
+
+/** A weekly window: `day` 0 is Sunday, `from` and `to` are minutes after midnight. */
+export interface UtcWindow {
+  day: number;
+  from: number;
+  to: number;
+}
+
+/** A row of the form. `to` at or before `from` means the next day; `00:00` to `00:00` all day. */
+export interface Row {
+  day: number;
+  from: string;
+  to: string;
+}
+
+const DAY_MINUTES = 24 * 60;
+const WEEK_MINUTES = 7 * DAY_MINUTES;
+
+export const DAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+/** `09:30` of minutes; midnight at the end of a day is `00:00`, as a time field has it. */
+export function clock(minutes: number): string {
+  const m = ((minutes % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
+  const two = (n: number): string => String(n).padStart(2, "0");
+  return `${two(Math.floor(m / 60))}:${two(m % 60)}`;
+}
+
+const minutesOf = (time: string): number | undefined => {
+  const [, h, m] = /^([01]\d|2[0-3]):([0-5]\d)/.exec(time) ?? [];
+  return h === undefined ? undefined : Number(h) * 60 + Number(m);
+};
+
+/**
+ * The same open time, `offset` minutes later in the week: windows that touch become one, and none
+ * goes over midnight.
+ */
+export function shiftWindows(windows: UtcWindow[], offset: number): UtcWindow[] {
+  const spans: [number, number][] = [];
+  for (const { day, from, to } of windows) {
+    const length = to - from;
+    const start =
+      (((day * DAY_MINUTES + from + offset) % WEEK_MINUTES) + WEEK_MINUTES) % WEEK_MINUTES;
+    spans.push([start, Math.min(start + length, WEEK_MINUTES)]);
+    if (start + length > WEEK_MINUTES) spans.push([0, start + length - WEEK_MINUTES]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  const merged: [number, number][] = [];
+  for (const [start, end] of spans) {
+    const last = merged.at(-1);
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  const result: UtcWindow[] = [];
+  for (const [from, end] of merged) {
+    let start = from;
+    while (start < end) {
+      const day = Math.floor(start / DAY_MINUTES);
+      const midnight = day * DAY_MINUTES;
+      const stop = Math.min(end, midnight + DAY_MINUTES);
+      result.push({ day, from: start - midnight, to: stop - midnight });
+      start = stop;
+    }
+  }
+  return result;
+}
+
+/** The form's rows for the stored windows, Monday first. */
+export function toRows(windows: UtcWindow[], offset: number): Row[] {
+  const monday = (day: number): number => (day + 6) % 7;
+  return shiftWindows(windows, offset)
+    .sort((a, b) => monday(a.day) - monday(b.day) || a.from - b.from)
+    .map(({ day, from, to }) => ({ day, from: clock(from), to: clock(to) }));
+}
+
+/** The windows to store, or what is wrong with a row. */
+export function fromRows(rows: Row[], offset: number): UtcWindow[] | string {
+  const local: UtcWindow[] = [];
+  for (const row of rows) {
+    const from = minutesOf(row.from);
+    let to = minutesOf(row.to);
+    if (from === undefined || to === undefined) return "Each window needs a start and an end.";
+    if (from === to && from !== 0) return "A window cannot start and end at the same time.";
+    if (to <= from) to += DAY_MINUTES;
+    local.push({ day: row.day, from, to });
+  }
+  return shiftWindows(local, -offset);
+}
+
+/** When a closed date, which is a day in UTC, begins and ends here. */
+export const closedDaySpan = (offset: number): string =>
+  offset === 0
+    ? "midnight to midnight here"
+    : `${clock(offset)}${offset < 0 ? " the day before" : ""} to ${clock(offset)}` +
+      `${offset > 0 ? " the day after" : ""}, your time`;
+
+const OPERATOR_PROBLEMS: Record<string, string> = {
+  "not-operator": "This address is not an operator.",
+  "no-account": "No account has that address. The team lead has to sign in once first.",
+  "credit-limit": "That would leave fewer than 0 or more than 100 credits.",
+  "out-of-reach": "That time is in the past.",
+  full: "That time is taken. Raise the number of sessions at once, or choose another.",
+  "bad-start": "Starts are on quarter hours.",
+  "bad-request": "The server refused that. Check the values.",
+};
+
+export const operatorProblem = (reason: string): string =>
+  OPERATOR_PROBLEMS[reason] ?? problemText(reason);

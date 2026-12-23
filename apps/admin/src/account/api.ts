@@ -17,6 +17,8 @@ export interface Account {
   credits: number;
   trialAvailable: boolean;
   bookings: Booking[];
+  /** Whether the operator panel is theirs. The service checks it at every call. */
+  operator: boolean;
 }
 
 /** `reason` is the service's word, or `offline` if there was no answer. */
@@ -36,7 +38,7 @@ export class AccountApi {
     private readonly request: typeof fetch = (input, init) => fetch(input, init),
   ) {}
 
-  private async call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  protected async call<T>(method: string, path: string, body?: unknown): Promise<T> {
     const token = this.token();
     let response: Response;
     try {

@@ -5,7 +5,7 @@ const page = (name: string): string => fileURLToPath(new URL(name, import.meta.u
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
-  // A public site gets the account page only once there is an account service for it.
+  // A public site gets the account pages only once there is an account service for them.
   const publicSite = Boolean(env.VITE_SERVER_URL || env.VITE_START_URL);
   const accounts = !publicSite || Boolean(env.VITE_ACCOUNT_URL);
   return {
@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           controls: page("index.html"),
-          ...(accounts ? { account: page("account.html") } : {}),
+          ...(accounts ? { account: page("account.html"), operator: page("operator.html") } : {}),
         },
       },
     },

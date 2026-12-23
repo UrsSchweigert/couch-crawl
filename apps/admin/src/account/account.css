@@ -9,10 +9,10 @@ h3 {
   margin: 0;
   font-size: 17px;
 }
-#account section {
+main section {
   margin-top: 24px;
 }
-#account p,
+main p,
 #session > p {
   margin: 0 0 8px;
 }
@@ -43,6 +43,7 @@ input[type="date"] {
   min-height: 1.4em;
 }
 select:focus-visible,
+summary:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
@@ -50,7 +51,7 @@ a:focus-visible {
 button:disabled {
   opacity: 0.6;
 }
-#account button,
+main button,
 #enter-code button {
   padding: 10px 14px;
 }

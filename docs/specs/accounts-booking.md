@@ -61,4 +61,13 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **A booked session is kept** for all of its time, also with nobody in it. Ended by the lead, it stays ended; a restarted game server makes it anew.
 - **Run locally:** `npm run dev:account`; the codes are in the console. Browser test: `npm run e2e:account`.
 
+## As built: the operator panel (M1-24)
+
+- **Page:** `apps/admin/operator.html`, beside the account page and signed in with the same mailed code; the account page links to it for an operator. Built for a public site only together with the account page.
+- **Access:** the service answers the operator calls only for a signed-in address in `OPERATOR_EMAILS` (403 otherwise, 401 signed out). The page itself is a static file that holds no data.
+- **Bookings:** all of them with the team lead's address, past and cancelled ones folded away; move until the start (also outside opening times), cancel until the end, with a second tap.
+- **Credits:** grant or take back by address, taking back with a second tap; the answer says what the account has then.
+- **Opening times:** weekly windows shown in the operator's time zone at today's offset (where clocks change, they show an hour later or earlier; stored UTC does not move); windows that touch come back as one. Closed dates are days in UTC, and the panel says when such a day begins and ends locally. One save for windows, dates and capacity; the last save wins.
+- **Run locally:** `npm run dev:account`, then http://localhost:5174/operator.html as `operator@example.test`. Browser test: `npm run e2e:operator`.
+
 **Left for M1-25 (AWS):** waking the server 10 minutes ahead; the keyless and create-key ways to make sessions still exist beside booked ones; invitations need the create key on a hosted server, so the account page hides them there, and they can only be sent once the session runs.

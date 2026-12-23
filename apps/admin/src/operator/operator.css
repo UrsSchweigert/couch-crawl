@@ -1,0 +1,77 @@
+@import "../account/account.css";
+
+input[type="time"],
+input[type="datetime-local"],
+input[type="number"] {
+  color: var(--bone);
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  font: inherit;
+  padding: 10px;
+  min-height: 1.4em;
+}
+.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#windows li,
+#closed li,
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+#windows select {
+  flex: 1 1 100%;
+}
+#windows input {
+  flex: 1;
+  min-width: 0;
+}
+#closed li span,
+.line input {
+  flex: 1;
+  min-width: 0;
+}
+#past {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+#bookings li,
+#past li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: var(--stone);
+  border: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+#past li {
+  color: var(--dim);
+}
+#past p {
+  margin: 0;
+}
+summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+#refused button {
+  padding: 10px 14px;
+}
+#hours-note,
+#credit-result {
+  color: var(--gold);
+}
+@media (min-width: 420px) {
+  #windows select {
+    flex: 1 1 0;
+  }
+}
