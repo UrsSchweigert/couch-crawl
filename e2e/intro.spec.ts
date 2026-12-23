@@ -22,6 +22,11 @@ const approach = async (page: Page): Promise<void> => {
   await page.keyboard.down("d");
 };
 
+/** Else the pages of this test go on drawing while the next one runs. */
+test.afterEach(async ({ browser }) => {
+  await Promise.all(browser.contexts().map((context) => context.close()));
+});
+
 test("the lead ends a boss's introduction for everybody", async ({ browser }) => {
   const lead = await (await browser.newContext()).newPage();
   const errors: string[] = [];

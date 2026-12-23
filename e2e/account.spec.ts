@@ -105,6 +105,11 @@ async function chooseStart(page: Page, days: number, time: string): Promise<void
   await page.locator("#start").selectOption({ label: time });
 }
 
+/** Else the pages of this test go on drawing while the next one runs. */
+test.afterEach(async ({ browser }) => {
+  await Promise.all(browser.contexts().map((context) => context.close()));
+});
+
 for (const [size, viewport] of [
   ["phone", { width: 375, height: 812 }],
   ["desktop", { width: 1440, height: 900 }],

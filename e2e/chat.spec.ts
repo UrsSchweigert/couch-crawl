@@ -42,6 +42,11 @@ async function join(page: Page, url: string, name: string): Promise<void> {
     .toBe(true);
 }
 
+/** Else the pages of this test go on drawing while the next one runs. */
+test.afterEach(async ({ browser }) => {
+  await Promise.all(browser.contexts().map((context) => context.close()));
+});
+
 for (const [size, viewport] of [
   ["a column", { width: 1440, height: 900 }],
   ["a small window", { width: 667, height: 375 }],

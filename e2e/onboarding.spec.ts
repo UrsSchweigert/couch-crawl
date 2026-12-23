@@ -4,6 +4,11 @@ import { expect, test } from "@playwright/test";
 
 const GAME = process.env.GAME_URL ?? "http://localhost:5173";
 
+/** Else the pages of this test go on drawing while the next one runs. */
+test.afterEach(async ({ browser }) => {
+  await Promise.all(browser.contexts().map((context) => context.close()));
+});
+
 test("the card comes once, and the story is told", async ({ browser }) => {
   const errors: string[] = [];
   const page = await (
