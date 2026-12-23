@@ -54,6 +54,6 @@ The old premise was a couch game: one web host on a TV and up to 10 iPhones as c
 - The team lead can switch them off, before the session and during it; that deletes those there are. Players are told before they join.
 - They leave the storage only when that team lead saves one, or as attachments of a thank-you mail to that team lead, which goes only when a person presses "Send".
 
-Everything else in D17 stands: names, chat and voice of team members are not kept.
+Everything else in D17 stands: names, chat and voice of team members are not kept. The owner confirmed this wording on 2026-12-23, the lead saving a picture included ("yes").
 
 Derived by the agent and open to correction: D13 as a camera per player; the details listed as defaults in `ops/QUESTIONS.md`.
