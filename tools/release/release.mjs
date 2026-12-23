@@ -43,10 +43,16 @@ if (unshipped) console.log(`Not in it: ${unshipped} local commits. scripts/ship.
 
 const releases = JSON.parse(run("gh", "api", `repos/${repository}/releases?per_page=100`));
 const last = lastVersion(releases.filter((r) => !r.draft).map((r) => r.tag_name));
+// Also past a tag whose release is gone: GitHub would give the new release the old tag's commit.
+const taken = lastVersion(
+  run("git", "ls-remote", "--tags", "--refs", "origin")
+    .split("\n")
+    .map((line) => line.split("refs/tags/")[1] ?? ""),
+);
 if (last && run("git", "rev-parse", `refs/tags/${last}^{commit}`) === commit) {
   refuse(`${last} is what is on main.`);
 }
-const version = nextVersion(last, options.minor);
+const version = nextVersion(taken ?? last, options.minor);
 const messages = last
   ? run("git", "log", "--no-merges", "--format=%B%x00", `refs/tags/${last}..${commit}`)
       .split("\0")
