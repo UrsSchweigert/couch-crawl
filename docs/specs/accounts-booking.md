@@ -81,3 +81,20 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Run locally:** `npm run dev:account`, then http://localhost:5174/operator.html as `operator@example.test`. Browser test: `npm run e2e:operator`.
 
 **Left for M1-25 (AWS):** waking the server 10 minutes ahead; the keyless and create-key ways to make sessions still exist beside booked ones; invitations need the create key on a hosted server, so the account page hides them there, and they can only be sent once the session runs.
+
+## AWS cost estimate (M1-25, 2026-12-23; not yet approved, nothing created)
+
+Assumes at most one session a day. List prices from memory, not rechecked; before tax.
+
+| Part | What | USD a month |
+| --- | --- | --- |
+| Account service | One Lambda with a function URL, one DynamoDB table (on demand), logs | under 0.10 |
+| Mails | Sign-in codes and booking mails through SES, about 200 | about 0.02 |
+| Waking the server | A 5-minute timer; the server starts 10 minutes before a booking | under 0.15 |
+| Both pages | Added to the existing bucket and CloudFront | 0 |
+
+- **Extra in all:** under 0.50 a month, no one-off charge. Proposed cap: 11 EUR (from 10).
+- **Worst case:** a deliberate, sustained flood of the public function could cost some tens of USD until stopped; the 5 EUR budget alert warns.
+- **Design that keeps the code small:** the storage interface is synchronous, so the Lambda runs one request at a time, loads the whole state from one item and writes it back. Good up to the item limit of 400 KB.
+- **Needs one admin run** (owner's instruction): a role for the function (table, mail, starting the server) and the timer; `crawl-agent` has neither.
+- SES has production access (read on 2026-12-23), so mails can reach any address.
