@@ -176,7 +176,7 @@ a:hover {
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
   gap: var(--space-5);
   align-items: center;
   padding-bottom: var(--space-5);
