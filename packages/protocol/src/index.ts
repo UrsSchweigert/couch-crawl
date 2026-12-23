@@ -11,6 +11,7 @@ export * from "./colors";
 export * from "./holidays";
 export * from "./invitations";
 export * from "./snapshot";
+export * from "./voice";
 export * from "./transport";
 export * from "./websocket";
 

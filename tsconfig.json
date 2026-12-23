@@ -21,6 +21,7 @@
     "apps/*/test",
     "tools/**/*.ts",
     "e2e",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "playwright.voice.config.ts"
   ]
 }

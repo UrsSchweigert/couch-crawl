@@ -249,6 +249,16 @@ body[data-around="none"] #purse {
 #party.mends li {
   cursor: pointer;
 }
+/* Speaking in the voice chat: a frame and waves, not the colour alone. */
+#party .speaking {
+  border-color: #9bff3d;
+  box-shadow: 0 0 8px #9bff3d80;
+}
+#party .speaking small::before {
+  content: "))) ";
+  font-weight: 700;
+  color: #9bff3d;
+}
 /* A pennant in the player's colour. */
 #party li > i {
   height: 16px;
@@ -591,6 +601,24 @@ body[data-around="none"] #bar > div {
   font-weight: 700;
   color: #1b1208;
   background: linear-gradient(#e6bb5c, #a87a2f);
+}
+#join .mic label {
+  cursor: pointer;
+}
+#join .mic meter {
+  display: block;
+  width: 100%;
+}
+#join .mic meter[hidden] {
+  display: none;
+}
+#join .mic .note {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--dim);
+}
+#join .mic .note:empty {
+  display: none;
 }
 #join fieldset {
   margin: 0;

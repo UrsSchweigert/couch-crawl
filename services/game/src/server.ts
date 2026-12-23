@@ -7,6 +7,7 @@
  *   POST /sessions/<code>/invitations   {"from", "players": [{"name", "address"}]}
  *                                header X-Create-Key, needed wherever mail is really sent
  *                                -> 200 {"results": ["sent", ...]}, 429 {"left": 0}
+ *   GET  /voice               -> 200 {"voice": true} where there is a media server
  *   GET  /health              -> 200 {"idleSeconds": 0, "players": 0}
  *   WS   /s/<code>?role=client
  *   WS   /s/<code>?role=admin    then the admin key as the first message
@@ -28,6 +29,7 @@ import {
 import { readBody } from "./readBody";
 import { Session } from "./session";
 import { SessionSockets } from "./socketServer";
+import { VOICE_SWEEP_MS, VoiceRoom, type MediaServer } from "./voice";
 
 const invitationPath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})/invitations$`);
 const MAX_SESSIONS = 100;
@@ -57,6 +59,8 @@ export interface GameServerOptions {
   devFloors?: boolean;
   /** Sends the invitation mails; without it none are sent. */
   invitations?: InvitationSender;
+  /** For voice chat; without it there is none. */
+  media?: MediaServer;
   /** Milliseconds, for the idle time in `/health`. */
   now?: () => number;
 }
@@ -157,6 +161,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     session.puzzle = puzzle;
     session.now = () => performance.now();
     session.today = () => day ?? new Date().toISOString().slice(0, 10);
+    // Not the code alone: a later session may get the same one.
+    if (options.media) {
+      session.voice = new VoiceRoom(options.media, `cc-${code}-${makeToken().slice(0, 12)}`);
+    }
     sessions.set(code, session);
     emptySince.set(code, performance.now());
     return { code, adminKey };
@@ -184,6 +192,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const players = playerCount();
       const idle = players > 0 ? 0 : Math.max(0, now() - lastBusy);
       json(200, { idleSeconds: Math.floor(idle / 1000), players });
+    } else if (request.method === "GET" && request.url === "/voice") {
+      json(200, { voice: options.media !== undefined });
     } else if (request.method === "POST" && request.url?.split("?")[0] === "/sessions") {
       const params = new URLSearchParams(request.url.split("?")[1]);
       const wanted = Number(params.get("floor"));
@@ -253,6 +263,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const closeSession = (code: string): void => {
     sockets.get(code)?.close();
     sockets.delete(code);
+    void sessions.get(code)?.voice?.close();
     sessions.delete(code);
     keyless.delete(code);
     invited.delete(code);
@@ -296,19 +307,27 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const pings = setInterval(() => {
     for (const transport of sockets.values()) transport.heartbeat();
   }, options.heartbeatMs ?? 5000);
+  // Holds what the team lead has decided against a client that does not.
+  const sweeps = setInterval(() => {
+    for (const session of sessions.values()) void session.voice?.sweep();
+  }, VOICE_SWEEP_MS);
 
   const address = http.address();
 
   return {
     port: typeof address === "object" && address ? address.port : 0,
     sessions,
-    close: () =>
-      new Promise<void>((resolve) => {
+    close: async () => {
+      // Nobody is left talking in a session whose game is gone.
+      await Promise.all([...sessions.values()].map((session) => session.voice?.close()));
+      await new Promise<void>((resolve) => {
         clearInterval(loop);
         clearInterval(pings);
+        clearInterval(sweeps);
         for (const transport of sockets.values()) transport.close();
         http.close(() => resolve());
         http.closeAllConnections();
-      }),
+      });
+    },
   };
 }

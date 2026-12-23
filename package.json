@@ -17,8 +17,11 @@
     "format": "prettier --write .",
     "check": "npm run typecheck && npm run lint && npm run test",
     "dev": "concurrently -k -n server,game,admin \"npm run dev -w @couch-crawl/game-server\" \"npm run dev -w @couch-crawl/game\" \"npm run dev -w @couch-crawl/admin\"",
+    "media": "livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1",
+    "dev:voice": "LIVEKIT_URL=ws://127.0.0.1:7880 LIVEKIT_API_KEY=devkey LIVEKIT_API_SECRET=secret concurrently -k -n media,dev \"npm run media\" \"npm run dev\"",
     "build": "npm run build -w @couch-crawl/game -w @couch-crawl/admin",
     "e2e": "playwright test",
+    "e2e:voice": "playwright test -c playwright.voice.config.ts",
     "soak": "tsx tools/playtest/run.ts",
     "audio:check": "tsx tools/audio/check.ts"
   },

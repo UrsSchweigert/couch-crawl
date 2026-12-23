@@ -93,6 +93,9 @@ import { partyLines } from "./partyRows";
 import { BarrowView } from "./barrowView";
 import { CampView, type CampState } from "./campView";
 import { ChatView, type ChatState } from "./chatView";
+import { MIC_STORE, joinFromAddress } from "./join";
+import { Voice } from "./voice";
+import { MIC_KEY, MicButton } from "./voiceView";
 import { SummaryView } from "./summaryView";
 import { LOOKS } from "./hudState";
 import { MissileRenderer, type MissileView } from "./missiles";
@@ -102,7 +105,6 @@ import { LootView, type LootState } from "./lootView";
 import { announcement, reviveProgress } from "./downed";
 import { FrameMeter } from "./frameMeter";
 import { Hud, type OwnState } from "./hud";
-import { joinFromAddress } from "./join";
 import { GameAudio } from "./sound";
 import { HEARING_RANGE } from "./soundEvents";
 import type { Watch } from "./watch";
@@ -230,6 +232,11 @@ class GameScene extends Phaser.Scene {
   private help!: HelpView;
   private party!: PartyList;
   private chat!: ChatView;
+  /** Online only. It does nothing until the server offers voice chat. */
+  private voice: Voice | undefined;
+  private mic!: MicButton;
+  /** At the names of those who are speaking. */
+  private waves!: Phaser.GameObjects.Graphics;
   private onboarding!: Onboarding;
   /** Another hero lies on the ground, in the picture. */
   private fallenNear = false;
@@ -290,6 +297,17 @@ class GameScene extends Phaser.Scene {
           this.net = net;
           net.onChat = (from, text) => this.chat.add(from, text, from.slot === net.slot);
           net.onChatRefused = (reason, text) => this.chat.refused(reason, text);
+          const voice = new Voice({
+            // The library is fetched only where there is voice chat.
+            connect: async (...to) => (await import("./voiceLink")).connectVoice(...to),
+            request: () => net.askVoice(),
+            wanted: read(tab, MIC_STORE) === "1",
+            remember: (on) => write(tab, MIC_STORE, on ? "1" : "0"),
+          });
+          this.voice = voice;
+          net.onVoice = (url, token) => voice.offer(url, token);
+          // Not from the drawing loop: a hidden tab draws nothing, and its microphone is live.
+          net.onOut = () => voice.stop();
           // For the end-to-end test; not in the built game.
           if (import.meta.env.DEV) Object.assign(window, { couchNet: net });
         },
@@ -396,6 +414,9 @@ class GameScene extends Phaser.Scene {
       .strokePoints(POINTER, true, true)
       .setVisible(false);
     this.help = this.helpPanel();
+    this.mic = new MicButton(() => this.voice);
+    this.waves = this.add.graphics().setDepth(HUD_DEPTH - 2);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.voice?.stop());
     this.summary = new SummaryView();
     this.camp = new CampView((index) => this.chooseBoon(index));
     this.barrow = new BarrowView((act, ware, target) => this.shop(act, ware, target));
@@ -549,6 +570,13 @@ class GameScene extends Phaser.Scene {
           toggle: () => this.audio.toggleMute(),
         },
         {
+          key: "V",
+          name: "Microphone",
+          state: () => (this.voice ? this.voice.microphone : "off"),
+          toggle: () => this.voice?.toggle(),
+          shown: () => !!this.voice?.available,
+        },
+        {
           key: "L",
           name: "Lighting",
           state: () => onOff(this.scenery.lit),
@@ -631,6 +659,8 @@ class GameScene extends Phaser.Scene {
         this.onboarding.skip();
       } else if (event.code === "KeyL") {
         this.toggleLights();
+      } else if (event.code === MIC_KEY) {
+        this.voice?.toggle();
       } else if (this.online) {
         // On a button, Enter presses it.
         if (!event.code.endsWith("Enter") || event.target !== document.body) return;
@@ -1340,7 +1370,13 @@ class GameScene extends Phaser.Scene {
     this.boss.show(this.over() ? undefined : bossPanel(enemies, hall, now));
     this.help.refresh();
     this.party.draw(
-      partyLines(views, this.net?.roster ?? [], ownSlot, (slot) => this.nameOf(slot)),
+      partyLines(
+        views,
+        this.net?.roster ?? [],
+        ownSlot,
+        (slot) => this.nameOf(slot),
+        this.voice?.speaking,
+      ),
       this.ownClass() === HeroClass.Cleric,
     );
     this.drawStealth(own);
@@ -1364,6 +1400,7 @@ class GameScene extends Phaser.Scene {
     for (const [order, drawable] of drawables.entries())
       drawable.paint(drawable.key + order / 1000);
     this.spreadNameTags();
+    this.drawSpeaking();
     const sight = this.over() ? undefined : this.questSight(views);
     this.quests.draw(
       sight && { sight, covered: this.covered, ms: Math.min(this.game.loop.rawDelta, 250) },
@@ -1409,6 +1446,37 @@ class GameScene extends Phaser.Scene {
     this.hud.draw(this.ownState());
     this.showPlace();
     this.chat.show(this.chatState());
+    this.updateVoice();
+  }
+
+  private updateVoice(): void {
+    const { net, voice } = this;
+    if (!net || !voice) return;
+    voice.setMuted(net.muted);
+    this.audio.duck(voice.speaking.size > 0);
+    this.mic.draw();
+  }
+
+  /** Sound waves beside the name over the hero of whoever is speaking. */
+  private drawSpeaking(): void {
+    this.waves.clear();
+    for (const slot of this.voice?.speaking ?? []) {
+      const name = this.names[slot];
+      if (!name?.visible) continue;
+      const x = name.x - name.displayWidth / 2 - 6;
+      const y = name.y - name.displayHeight / 2;
+      for (const [width, color] of [
+        [6, 0x0a080b],
+        [3, 0x9bff3d],
+      ] as const) {
+        this.waves.lineStyle(width, color);
+        for (const radius of [4, 9, 14]) {
+          this.waves.beginPath();
+          this.waves.arc(x, y, radius, Math.PI * 0.75, Math.PI * 1.25);
+          this.waves.strokePath();
+        }
+      }
+    }
   }
 
   private chatState(): ChatState {

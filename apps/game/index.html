@@ -34,6 +34,7 @@
     <div id="right">
       <div id="hints">
         <button id="chat-open" type="button" hidden>Chat</button>
+        <button id="mic" type="button" hidden></button>
         <button id="help-hint" type="button">Help: press H</button>
       </div>
       <section id="guide" aria-label="What the classes can do" hidden>
@@ -126,6 +127,11 @@
         <legend>Your class</legend>
         <div class="classes"></div>
       </fieldset>
+      <div class="mic" hidden>
+        <label><input type="checkbox" /> Talk with my microphone (optional)</label>
+        <meter min="0" max="1" aria-label="How loud you are" hidden></meter>
+        <p class="note" role="status"></p>
+      </div>
       <button type="submit">Join</button>
       <label>Invite link <input name="link" readonly /></label>
     </form>

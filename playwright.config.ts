@@ -3,6 +3,8 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "e2e",
+  // Needs a media server and servers of its own: playwright.voice.config.ts.
+  testIgnore: "voice.spec.ts",
   // Eleven pages share one machine, and CI draws them without a graphics chip.
   timeout: 5 * 60_000,
   expect: { timeout: 60_000 },

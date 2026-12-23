@@ -52,6 +52,7 @@ export class PartyList {
       row.line.classList.toggle("own", own);
       row.line.classList.toggle("away", away);
       row.line.classList.toggle("down", down);
+      row.line.classList.toggle("speaking", lines[i]!.speaking);
       row.line.classList.toggle("low", share <= 1 / 3);
       row.color.style.background = cssColor(colorOf(slot));
       row.name.textContent = row.name.title = name;

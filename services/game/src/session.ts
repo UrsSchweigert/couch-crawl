@@ -13,6 +13,8 @@ import {
   decodeChatMessage,
   decodeProfileMessage,
   decodeShopMessage,
+  decodeVoiceRequest,
+  voiceIdentity,
   type ProfileMessage,
   decodeClassMessage,
   decodeInput,
@@ -72,6 +74,7 @@ import {
   type World,
 } from "@couch-crawl/sim";
 import { CHAT_BURST, CHAT_REFILL_MS, PLANS, WARNING_SECONDS, type Plan } from "./limits";
+import type { VoiceRoom } from "./voice";
 
 /** Inputs held back to even out network jitter. More than this and the oldest are dropped. */
 export const MAX_QUEUED_INPUTS = 6;
@@ -83,6 +86,9 @@ export const STALE_INPUT_TICKS = 12;
 export const TICKS_PER_SNAPSHOT = 3;
 /** Enemies further than this from a player's hero are not sent to that player. */
 export const VIEW_RADIUS = 640;
+
+/** A player gets at most one voice token in this time. */
+export const VOICE_TOKEN_MS = 1000;
 
 /** Arrows and light sent to one player, the nearest: enemies need the room in the snapshot. */
 const MAX_BOLTS_SENT = 16;
@@ -112,7 +118,7 @@ interface Member {
   heroClass: HeroClassValue;
   /** Which of `PLAYER_COLORS`: nobody else in the session has it. */
   color: number;
-  /** By the team lead; holds when they come back. */
+  /** By the team lead, in the chat and in the voice room; holds when they come back. */
   muted: boolean;
   /** Lines they may still write in the chat, as of a time; a reload does not fill it up. */
   chat: { left: number; at: number };
@@ -122,6 +128,8 @@ interface Member {
   left: Hero | undefined;
   /** The floor it stood on: its place means nothing on another one. */
   leftFloor?: number;
+  /** Who they are in the voice room; made with their first token. */
+  voiceKey?: string;
 }
 
 export interface Player {
@@ -141,6 +149,8 @@ export interface Player {
   toldHall: string;
   /** The squares of the floor already sent: how many of which set. */
   toldExplored: { of: Set<number> | undefined; count: number };
+  /** When the last voice token was made for them. */
+  voiceAt?: number;
 }
 
 /** The next input to apply. A skipped one passes its buttons on, so no key press is lost. */
@@ -176,6 +186,8 @@ export class Session {
   private warned = false;
   /** Whether enemies come once the run has started; the server turns this on. */
   spawnPacks = false;
+  /** Set by the server where a media server is configured; without one there is no voice chat. */
+  voice: VoiceRoom | undefined;
   /** Which puzzle the last boss sets; 0: as the run's seed says. */
   puzzle = 0;
   /** Which quests the next run has, by the team lead; those of the running one are the world's. */
@@ -249,6 +261,7 @@ export class Session {
       if (wanted && this.phase !== "paused") this.shop(player.slot, wanted);
       const line = decodeChatMessage(text);
       if (line) this.chat(peer, player.member, line.text);
+      if (decodeVoiceRequest(text)) this.offerVoice(player);
       return;
     }
     const message = decodeAdminMessage(text);
@@ -303,6 +316,26 @@ export class Session {
     for (const to of this.players.keys()) this.transport.sendReliable(message, to);
   }
 
+  /** A token for the voice room, where there is one. */
+  private offerVoice(player: Player): void {
+    const voice = this.voice;
+    const now = this.now();
+    if (!voice || (player.voiceAt !== undefined && now - player.voiceAt < VOICE_TOKEN_MS)) return;
+    player.voiceAt = now;
+    const { member, peer } = player;
+    const key = (member.voiceKey ??= voice.newKey());
+    voice.token(voiceIdentity(member.slot, key), member.muted).then(
+      (token) => {
+        // Gone, or removed, while it was being made.
+        if (this.players.get(peer) !== player) return;
+        const message = { type: "voice", url: voice.url, token } as const;
+        this.transport.sendReliable(encodeMessage(message), peer);
+      },
+      // The game goes on without.
+      () => console.error("voice: no token"),
+    );
+  }
+
   private sendReward(): void {
     const message = encodeMessage({ type: "reward", text: this.reward });
     for (const peer of this.admins) this.transport.sendReliable(message, peer);
@@ -353,6 +386,7 @@ export class Session {
       const member = this.memberAt(slot);
       if (!member) return;
       member.muted = command === "mute";
+      if (member.voiceKey) this.voice?.setMuted(member.voiceKey, member.muted);
       this.sendRoster();
       return;
     } else return;
@@ -422,6 +456,7 @@ export class Session {
     }
     this.away.clear();
     this.gone.clear();
+    void this.voice?.close();
     this.world = createWorld(this.world.seed, this.world.room, this.world.difficulty);
     this.sendRoster();
   }
@@ -437,6 +472,7 @@ export class Session {
     const member = this.memberAt(slot);
     if (!member) return;
     this.removed.add(member.token);
+    if (member.voiceKey) this.voice?.kick(member.voiceKey);
     removeHero(this.world, slot);
     this.away.delete(member.token);
     if (player) {
@@ -519,6 +555,7 @@ export class Session {
     this.sendTimeLeft(peer);
     this.sendRoster();
     if (this.phase === "over") this.sendSummary(peer);
+    this.offerVoice(this.players.get(peer)!);
   }
 
   private refuse(peer: number, type: Refusal): void {
@@ -614,6 +651,8 @@ export class Session {
     const player = this.players.get(peer);
     if (!player) return;
     this.players.delete(peer);
+    // Whoever is out of the game is out of the voice room.
+    if (player.member.voiceKey) this.voice?.kick(player.member.voiceKey);
     this.away.set(player.member.token, { member: player.member, ticksLeft: AUTOPILOT_TICKS });
     this.sendRoster();
   }

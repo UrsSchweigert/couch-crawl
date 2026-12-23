@@ -5,15 +5,21 @@ const SERVER_PORT = 8787;
 export function serverAddresses(
   configured: string | undefined,
   hostname: string,
+  /** For a second set of servers beside the usual one, as in the voice test. */
+  port: string | number = SERVER_PORT,
 ): { http: string; ws: string } {
-  const http = (configured || `http://${hostname}:${SERVER_PORT}`)
+  const http = (configured || `http://${hostname}:${port}`)
     .replace(/^ws/, "http")
     .replace(/\/+$/, "");
   return { http, ws: http.replace(/^http/, "ws") };
 }
 
 export const gameServer = (): { http: string; ws: string } =>
-  serverAddresses(import.meta.env.VITE_SERVER_URL, window.location.hostname);
+  serverAddresses(
+    import.meta.env.VITE_SERVER_URL,
+    window.location.hostname,
+    import.meta.env.VITE_SERVER_PORT || undefined,
+  );
 
 export const startUrl = (): string | undefined => import.meta.env.VITE_START_URL || undefined;
 

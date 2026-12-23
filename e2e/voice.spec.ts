@@ -1,0 +1,141 @@
+/// <reference types="node" />
+/**
+ * Voice chat with the browser's fake microphone against a local media server: join, speak, the
+ * key, the team lead's mute, a reload, and a media server that cannot be reached.
+ */
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { RoomServiceClient } from "livekit-server-sdk";
+
+const errors: string[] = [];
+
+/**
+ * On a Mac a headless browser waits for the system to allow the microphone, the fake one too.
+ * There a tone made in the page stands in; elsewhere (CI) it is the browser's fake microphone.
+ */
+const toneForMicrophone = (): void => {
+  navigator.mediaDevices.getUserMedia = () => {
+    const context = new AudioContext();
+    const tone = context.createOscillator();
+    const out = context.createMediaStreamDestination();
+    tone.connect(out);
+    tone.start();
+    return Promise.resolve(out.stream);
+  };
+};
+
+async function open(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ permissions: ["microphone"] });
+  if (process.platform === "darwin") await context.addInitScript(toneForMicrophone);
+  const page = await context.newPage();
+  page.on("pageerror", (error) => errors.push(error.message));
+  return page;
+}
+
+async function join(page: Page, url: string, name: string, microphone: boolean): Promise<void> {
+  await page.goto(url);
+  await page.locator("#join input[name=name]").fill(name);
+  const tick = page.locator("#join .mic input");
+  await expect(tick).toBeVisible();
+  // Off until the player says so.
+  await expect(tick).not.toBeChecked();
+  if (microphone) {
+    await tick.check();
+    await expect(page.locator("#join .mic .note")).toContainText("Say something");
+    await expect.poll(() => page.locator("#join meter").getAttribute("value")).not.toBeNull();
+  }
+  await page.locator("#join input[name=name]").press("Enter");
+}
+
+const row = (page: Page, name: string) => page.locator("#party li", { hasText: name });
+
+test("two players talk, and the team lead mutes one", async ({ browser }, info) => {
+  const [ada, bo] = [await open(browser), await open(browser)];
+  await join(ada, "/?online&lights=off", "Ada", false);
+  await join(bo, `${ada.url()}&lights=off`, "Bo", true);
+
+  // Ada did not tick: she hears, and is not heard.
+  await expect(ada.locator("#mic")).toHaveText("Microphone off (V)");
+  await expect(bo.locator("#mic")).toHaveText("Microphone on (V)");
+  await expect(ada.locator("audio[data-voice]")).toHaveCount(1);
+  await expect(bo.locator("audio[data-voice]")).toHaveCount(0);
+  // The fake microphone beeps: Bo is shown as speaking on both.
+  await expect(row(ada, "Bo")).toHaveClass(/speaking/);
+  await expect(row(bo, "Bo")).toHaveClass(/speaking/);
+  await expect(row(ada, "Ada")).not.toHaveClass(/speaking/);
+
+  // The key turns the own microphone on; the help lists it.
+  await ada.keyboard.press("v");
+  await expect(ada.locator("#mic")).toHaveText("Microphone on (V)");
+  await expect(row(bo, "Ada")).toHaveClass(/speaking/);
+  await ada.keyboard.press("h");
+  await expect(ada.locator("#help")).toContainText("Microphone");
+  await expect(ada.getByRole("button", { name: "Microphone: on (V)" })).toBeVisible();
+  await ada.keyboard.press("h");
+  await ada.keyboard.press("v");
+  await expect(ada.locator("#mic")).toHaveText("Microphone off (V)");
+  await expect(row(bo, "Ada")).not.toHaveClass(/speaking/);
+
+  // What the media server itself lets Bo do.
+  const rooms = new RoomServiceClient(info.config.metadata.media as string, "devkey", "secret");
+  const bos = async () => {
+    const found = [];
+    for (const { name } of await rooms.listRooms())
+      for (const p of await rooms.listParticipants(name))
+        if (p.identity.startsWith("1.")) found.push(p);
+    return found.map((p) => ({ speaks: p.permission?.canPublish, tracks: p.tracks.length }));
+  };
+  await expect.poll(bos).toEqual([{ speaks: true, tracks: 1 }]);
+
+  // Ada made the session, so she has the controls of the team lead.
+  await ada.locator("#host summary").click();
+  const boRow = ada.locator("#host li", { hasText: "Bo" });
+  await boRow.getByRole("button", { name: "Mute", exact: true }).click();
+  await expect(bo.locator("#mic")).toHaveText("Muted by the team lead");
+  await expect(ada.locator("audio[data-voice]")).toHaveCount(0);
+  await expect.poll(bos).toEqual([{ speaks: false, tracks: 0 }]);
+  await bo.keyboard.press("v");
+  await expect(bo.locator("#mic")).toHaveText("Muted by the team lead");
+
+  // A reload while muted: still muted, and the server says so too.
+  await bo.reload();
+  await expect(bo.locator("#mic")).toHaveText("Muted by the team lead");
+  await expect.poll(bos).toEqual([{ speaks: false, tracks: 0 }]);
+
+  // Unmuted, the microphone stays off until Bo turns it on.
+  await boRow.getByRole("button", { name: "Unmute" }).click();
+  await expect(bo.locator("#mic")).toHaveText("Microphone off (V)");
+  await expect.poll(bos).toEqual([{ speaks: true, tracks: 0 }]);
+  await bo.locator("#mic").click();
+  await expect(bo.locator("#mic")).toHaveText("Microphone on (V)");
+  await expect(row(ada, "Bo")).toHaveClass(/speaking/);
+
+  // A reload of the tab keeps the microphone as it was.
+  await bo.reload();
+  await expect(bo.locator("#mic")).toHaveText("Microphone on (V)");
+  await expect(row(ada, "Bo")).toHaveClass(/speaking/);
+
+  // Removed from the game is removed from the voice room.
+  await boRow.getByRole("button", { name: "Remove" }).click();
+  await boRow.getByRole("button", { name: /Confirm/ }).click();
+  await expect.poll(bos).toEqual([]);
+  await expect(ada.locator("audio[data-voice]")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("without a way to the media server the game goes on", async ({ browser }) => {
+  errors.length = 0;
+  const page = await open(browser);
+  // As behind a company firewall: the connection is taken and dropped.
+  await page.routeWebSocket(/:7890\//, (socket) => void socket.close());
+  await page.route(/:7890\//, (route) => route.abort());
+  await join(page, "/?online&lights=off", "Ada", true);
+  await expect(page.locator("#mic")).toHaveText("Voice unavailable");
+  const at = () =>
+    page.evaluate(() => (window as never as { couchNet: { view(): unknown } }).couchNet.view());
+  await expect.poll(at).toBeTruthy();
+  const before = await at();
+  await page.keyboard.down("d");
+  await expect.poll(at).not.toEqual(before);
+  await page.keyboard.up("d");
+  expect(errors).toEqual([]);
+});

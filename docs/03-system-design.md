@@ -48,7 +48,7 @@ apps/admin         Admin controls: mobile web page, later also packaged with Cap
 packages/sim       Headless game simulation, no rendering or Node-only imports
 packages/protocol  Shared message types, packets and the Transport interface
 services/game      Game server: sessions, simulation, limits (AWS)
-services/media     Media server configuration and token endpoint for voice chat (AWS)
+services/media     Media server configuration for voice chat (AWS, not yet there; the game server makes the tokens)
 services/account   Team lead sign-in, session credits, payment and purchase check (AWS)
 tools/art          Image manifest, style lock, generation and cleanup scripts
 tools/audio        Manifest and scripts for sound effects, music and speech
@@ -97,12 +97,16 @@ Input packets that arrive late or out of order are ignored. The server applies o
 
 Voice is separate from the game traffic, so a problem in one does not break the other. There is no video.
 
-- **Media server.** Every game tab sends its microphone to a media server (LiveKit, self-hosted on AWS) and receives the others from it.
-- **Rooms and tokens.** One voice room per session. The game server issues a short-lived room token to a tab that has joined the session; the team lead's token may mute others.
-- **Company networks.** Voice falls back from UDP to TLS on port 443 through the server's built-in relay. This path must be tested on real company networks.
+- **Media server.** Every game tab sends its microphone to a media server (LiveKit, self-hosted) and receives the others from it. It runs locally (`npm run dev:voice`) and in CI; on AWS once deployed. The game server offers voice only where `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are set; without them nothing of it shows.
+- **Rooms and tokens.** One voice room per session. The game server sends a token to every tab that joins, and a fresh one on request. It is good for 60 seconds to get in, for one room, and for the microphone only: no video, screen or data.
+- **Mute and removal.** The team lead's one mute covers chat and voice. The game server tells the media server, which unpublishes the microphone; no tab holds rights over another. Who is removed or drops is taken out of the voice room, and the end of the session ends the room. Every 5 seconds the server puts right whoever came back with an older token.
+- **In the game.** The join screen has an optional microphone check, off until ticked. V or the button turns the microphone on and off. Who speaks shows as waves at the name over the hero and in the party list. After a mute the microphone stays off until the player turns it on. A reload of the tab keeps it as it was.
+- **Failure.** A tab that cannot reach the media server says so on the button and tries again, less and less often. The game goes on.
+- **When deploying.** The media server renews the token of whoever is connected, so a modified client could come back to a room that has been deleted. Set `room.auto_create: false` there and have the game server create the rooms.
+- **Company networks.** Voice has to fall back from UDP to TLS on port 443 through the server's built-in relay. Not set up yet; it must be tested on real company networks.
 - **Cost and load.** Voice for 10 people needs little traffic and little processing power, on the server and on the laptops.
-- **Privacy.** The microphone is optional and off until the player allows it. Nothing is recorded or stored; the media server only forwards. There is no video and no screen sharing.
-- **Game audio** plays in each tab and is lowered slightly while someone speaks.
+- **Privacy.** The microphone is optional and off until the player allows it, and turning it off releases it. Nothing is recorded or stored; the media server only forwards.
+- **Game audio** plays in each tab and is lowered while someone speaks.
 
 ## Text chat
 
