@@ -1,8 +1,8 @@
 /** The number and the notes of the next release, from the commits since the last one. */
 
-const VERSION = /^v0\.(\d+)\.(\d+)$/;
+const VERSION = /^v?0\.(\d+)\.(\d+)$/;
 
-/** The highest `v0.MINOR.PATCH` among the tags, or undefined. */
+/** The highest `v0.MINOR.PATCH` among the tags, or undefined. A tag typed without the `v` counts. */
 export function lastVersion(tags: string[]): string | undefined {
   const known = tags.flatMap((tag) => {
     const [, minor, patch] = VERSION.exec(tag) ?? [];

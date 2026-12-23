@@ -7,6 +7,9 @@ describe("the next version", () => {
     expect(nextVersion("v0.10.9")).toBe("v0.10.10");
     expect(nextVersion("v0.10.9", true)).toBe("v0.11.0");
     expect(nextVersion(lastVersion([]))).toBe("v0.1.0");
+    // As typed by hand on GitHub.
+    expect(lastVersion(["0.1.0"])).toBe("0.1.0");
+    expect(nextVersion("0.1.0")).toBe("v0.1.1");
   });
 });
 
