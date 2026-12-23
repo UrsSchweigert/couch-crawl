@@ -18,6 +18,13 @@ export interface Booking {
   link?: string;
   /** While the session runs: opens its controls on the game server. */
   adminKey?: string;
+  /** Only where pictures can be kept. `on`: whether some are taken. */
+  pictures?: {
+    on: boolean;
+    list: { id: string; at: string; until: string }[];
+    /** When the thank-you mail went out. */
+    thanked?: string;
+  };
 }
 
 export interface Account {
@@ -50,7 +57,12 @@ export class AccountApi {
     private readonly request: typeof fetch = (input, init) => fetch(input, init),
   ) {}
 
-  protected async call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  protected async call<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    ms = REQUEST_MS,
+  ): Promise<T> {
     const token = this.token();
     let response: Response;
     try {
@@ -58,7 +70,7 @@ export class AccountApi {
         method,
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-        signal: AbortSignal.timeout(REQUEST_MS),
+        signal: AbortSignal.timeout(ms),
       });
     } catch {
       throw new ApiError("offline");
@@ -129,5 +141,19 @@ export class AccountApi {
 
   cancel(id: string): Promise<Booking> {
     return this.call("DELETE", `/bookings/${encodeURIComponent(id)}`);
+  }
+
+  /** Off deletes those there are. */
+  switchPictures(booking: string, on: boolean): Promise<void> {
+    return this.call("PUT", `/pictures/${encodeURIComponent(booking)}`, { on });
+  }
+
+  /** In base64. */
+  picture(booking: string, picture: string): Promise<{ jpeg: string }> {
+    return this.call("GET", `/pictures/${encodeURIComponent(booking)}/${picture}`);
+  }
+
+  deletePicture(booking: string, picture: string): Promise<void> {
+    return this.call("DELETE", `/pictures/${encodeURIComponent(booking)}/${picture}`);
   }
 }

@@ -113,6 +113,14 @@ export class OperatorApi extends AccountApi {
     return this.call("POST", "/operator/preview", { id, ...template });
   }
 
+  /** The mail to the team lead with the chosen pictures; `preview`: only its words. */
+  thank(
+    mail: { booking: string; pictures: string[] } & (MailTemplate | { preview: true }),
+  ): Promise<MailTemplate> {
+    // Several megabytes go to the mail service meanwhile.
+    return this.call("POST", "/operator/thanks", mail, 35_000);
+  }
+
   settings(): Promise<Settings> {
     return this.call("GET", "/operator/settings");
   }

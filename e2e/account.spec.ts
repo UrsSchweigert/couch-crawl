@@ -7,9 +7,12 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
+import { MemoryPictures } from "../services/account/src/pictures";
 import { startAccountServer, type AccountServer } from "../services/account/src/server";
 import { fakeStore } from "../services/account/src/store";
-import { accountBookings } from "../services/game/src/bookings";
+import { writeFileSync } from "node:fs";
+import { EnemyType, addEnemy } from "@couch-crawl/sim";
+import { accountBookings, accountPictures } from "../services/game/src/bookings";
 import { startGameServer, type GameServer } from "../services/game/src/server";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -17,6 +20,7 @@ const DAY = 24 * 60 * 60 * 1000;
 let ahead = 0;
 const mails: { address: string; mail: Mail }[] = [];
 const errors: string[] = [];
+const pictures = new MemoryPictures();
 let accounts: AccountServer;
 let games: GameServer;
 let ports: { server: number; account: number; game: number; admin: number };
@@ -24,14 +28,18 @@ const OPERATOR = "operator@example.test";
 let operator = "";
 
 /** The operator's calls, made as the panel would (`operator.spec.ts` drives the panel). */
-async function ask(path: string, body?: unknown): Promise<Record<string, unknown>> {
+async function ask(
+  path: string,
+  body?: unknown,
+  method = body === undefined ? "GET" : "POST",
+): Promise<Record<string, unknown>> {
   const response = await fetch(`http://127.0.0.1:${ports.account}${path}`, {
-    method: body === undefined ? "GET" : "POST",
+    method,
     headers: operator ? { Authorization: `Bearer ${operator}` } : {},
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   expect(response.ok).toBe(true);
-  return (await response.json()) as Record<string, unknown>;
+  return response.status === 204 ? {} : ((await response.json()) as Record<string, unknown>);
 }
 
 async function confirmRequest(email: string): Promise<void> {
@@ -55,6 +63,7 @@ test.beforeAll(async ({}, info) => {
     database,
     mail: { send: async (address, mail) => void mails.push({ address, mail }) },
     store: fakeStore,
+    pictures,
     key: "test key",
     serverKey: "test server key",
     operators: [OPERATOR],
@@ -69,6 +78,7 @@ test.beforeAll(async ({}, info) => {
   games = await startGameServer({
     port: ports.server,
     bookings: accountBookings(`http://127.0.0.1:${ports.account}`, "test server key"),
+    pictures: accountPictures(`http://127.0.0.1:${ports.account}`, "test server key"),
   });
 });
 test.afterAll(async () => {
@@ -296,6 +306,136 @@ for (const [size, viewport] of [
     expect(errors).toEqual([]);
   });
 }
+
+test("a picture of a fight reaches the lead, and the lead's mail", async ({ browser }) => {
+  // Drawn without a graphics chip, and a picture is asked for once a minute at most.
+  test.setTimeout(8 * 60_000);
+  ahead = 0;
+  const address = "pictures@example.test";
+  const open = async (width: number, height: number): Promise<Page> => {
+    const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
+    page.on("pageerror", (error) => errors.push(error.message));
+    return page;
+  };
+  await ask(
+    "/operator/settings",
+    {
+      ...{ name: "Erika Muster", street: "Weg 2", zip: "00000", city: "Musterstadt" },
+      ...{ country: "DE", email: "billing@example.test", taxNumber: "000/000/00000", vatId: "" },
+      ...{ iban: "DE02120300000000202051", bic: "", accountHolder: "", paymentDays: 14 },
+      ...{ replyTo: "reply@example.test", smallBusiness: true },
+    },
+    "PUT",
+  );
+  const lead = await open(375, 812);
+  await lead.goto(`http://localhost:${ports.admin}/account.html`);
+  await lead.locator("#email").fill(address);
+  await lead.getByRole("button", { name: "Send me a code" }).click();
+  await expect(lead.locator("#enter-code")).toBeVisible();
+  await lead.locator("#code").fill(/\d{6}/.exec(mail().text)![0]);
+  await lead.getByRole("button", { name: "Sign in" }).click();
+  await lead.getByRole("radio", { name: /Free trial/ }).check();
+  await chooseStart(lead, 1, "09:00");
+  await lead.locator("#book-button").click();
+  const trial = lead.locator("#bookings li", { hasText: "Free trial" });
+  await expect(trial).toContainText("Pictures of the best fights are taken");
+  await trial.getByRole("button", { name: "Switch pictures off" }).click();
+  await expect(trial).toContainText("No pictures are taken.");
+  await trial.getByRole("button", { name: "Take pictures" }).click();
+  await expect(trial).toContainText("Pictures of the best fights are taken");
+  await confirmRequest(address);
+  await lead.reload();
+  const link = await trial.getByLabel("Session link").inputValue();
+  await shot(lead, "pictures-1-booking");
+  await fits(lead);
+
+  ahead = new Date(`${dayIn(1)}T09:00:00`).getTime() - Date.now() + 60_000;
+  const player = await open(640, 400);
+  await player.goto(`${link}&lights=off`);
+  await expect(player.locator("#join .pictures")).toContainText(
+    "They show no names, chat or voice",
+  );
+  await shot(player, "pictures-2-join");
+  await player.locator("#join input[name=name]").fill("Ada Lovelace");
+  await player.locator("#join input[name=name]").press("Enter");
+  await expect(player.locator("#pictures")).toContainText("Your team lead can switch this off");
+  await shot(player, "pictures-3-told");
+
+  await lead.reload();
+  await trial.getByRole("link", { name: "Open the controls" }).click();
+  await lead.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(lead.locator("#session .controls")).toContainText("Running");
+  await shot(lead, "pictures-4-controls");
+  const session = games.sessions.get(new URL(link).searchParams.get("code")!)!;
+  await expect
+    .poll(
+      () => {
+        // A fight that nobody loses, for as long as it takes to be drawn.
+        const hero = session.world.heroes[0]!;
+        hero.health = 100;
+        const { enemies } = session.world;
+        for (const enemy of enemies) if (enemy.health > 0) enemy.health = enemy.maxHealth;
+        for (let i = enemies.length; i < 12; i++) {
+          const angle = (i / 12) * Math.PI * 2;
+          const [x, y] = [hero.x + Math.cos(angle) * 90, hero.y + Math.sin(angle) * 90];
+          addEnemy(session.world, i % 3 ? EnemyType.Mudling : EnemyType.Puffcap, x, y);
+        }
+        return pictures.files.size;
+      },
+      { timeout: 4 * 60_000, intervals: [500] },
+    )
+    .toBe(1);
+  if (process.env.SHOTS) {
+    writeFileSync(`${process.env.SHOTS}/pictures-5-taken.jpg`, [...pictures.files.values()][0]!);
+  }
+
+  await lead.getByRole("link", { name: "Back to your account" }).click();
+  await trial.getByRole("button", { name: "Look at the pictures (1)" }).click();
+  const image = lead.locator("#pictures img");
+  await expect(image).toBeVisible();
+  const sides = (of: Page, list: string) =>
+    of
+      .locator(`${list} img`)
+      .evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]);
+  await expect.poll(() => sides(lead, "#pictures")).toEqual([1280, 720]);
+  await expect(lead.getByRole("link", { name: "Save picture 1" })).toBeVisible();
+  await shot(lead, "pictures-6-lead");
+  await fits(lead);
+
+  const boss = await open(1440, 900);
+  await boss.addInitScript((token) => localStorage.setItem("cc.account.token", token), operator);
+  await boss.goto(`http://localhost:${ports.admin}/operator.html`);
+  const theirs = boss.locator("#bookings li", { hasText: address });
+  await theirs.getByRole("button", { name: "Pictures and thank-you mail (1)" }).click();
+  await expect(boss.locator("#thanks-body")).toHaveValue(/Attached: 1 picture of your/);
+  await expect.poll(() => sides(boss, "#thanks-pictures")).toEqual([1280, 720]);
+  await boss.getByLabel("Attach picture 1").uncheck();
+  await expect(boss.locator("#thanks-send")).toBeDisabled();
+  await boss.getByLabel("Attach picture 1").check();
+  await boss.locator("#thanks-subject").fill("Thank you, and a picture");
+  await shot(boss, "pictures-7-operator");
+  await fits(boss);
+  const before = mails.length;
+  await boss.getByRole("button", { name: "Send the mail" }).click();
+  expect(mails).toHaveLength(before);
+  await boss.getByRole("button", { name: "Confirm: send the mail" }).click();
+  await expect(boss.locator("#notice")).toContainText(`The thank-you mail to ${address} is sent.`);
+  expect(mails).toHaveLength(before + 1);
+  expect(mails.at(-1)!.address).toBe(address);
+  expect(mail().subject).toBe("Thank you, and a picture");
+  expect(mail().attachments!.map(({ name }) => name)).toEqual(["couch-crawl-1.jpg"]);
+  await expect(theirs).toContainText("The thank-you mail is sent.");
+
+  // Off deletes them, and the players hear of it.
+  session.world.enemies = [];
+  await trial.getByRole("button", { name: "Switch pictures off and delete them" }).click();
+  await trial.getByRole("button", { name: "Confirm: switch pictures off" }).click();
+  await expect(trial).toContainText("No pictures are taken.");
+  await expect(lead.locator("#gallery")).toBeHidden();
+  expect(pictures.files.size).toBe(0);
+  await expect(player.locator("#pictures")).toContainText("Pictures are switched off");
+  expect(errors).toEqual([]);
+});
 
 test("whoever reads the mails signs in, however many codes others ask for", async ({ browser }) => {
   ahead = 0;

@@ -20,6 +20,7 @@ import { mountInvitations, sendInvitations } from "../invitations";
 import { mountControls } from "../panel";
 import { AccountApi, ApiError, type Account, type Booking } from "./api";
 import { billingFields } from "./billing";
+import { gallery } from "./gallery";
 import { dropProof, keepMissingProof } from "./known";
 import { TOKEN_KEY, byId, confirmer, element, storedToken, wireSignIn } from "./ui";
 import {
@@ -34,6 +35,7 @@ import {
   hostPrice,
   isLive,
   mailOf,
+  picturesText,
   problemText,
   sizeName,
   stateText,
@@ -72,6 +74,17 @@ const billing = billingFields();
 /** Whether the fields have been given what was entered last time. */
 let billingFilled = false;
 
+const shown = gallery({
+  api,
+  list: byId("pictures"),
+  act: (button, work) => act(button, work),
+  changed: () => load(),
+});
+function closePictures(): void {
+  shown.close();
+  byId("gallery").hidden = true;
+}
+
 let account: Account | undefined;
 /** The booking that is being given a new time. */
 let moving: Booking | undefined;
@@ -100,6 +113,7 @@ function signedOut(): void {
   byId("operator-link").hidden = true;
   account = undefined;
   moving = undefined;
+  closePictures();
   billing.write(undefined);
   billingFilled = false;
   notice.textContent = "";
@@ -275,6 +289,46 @@ function payment({ id, due }: Booking): HTMLElement {
   return button;
 }
 
+/** The switch while there is something to switch, and the way to those there are. */
+function picturesOf({ id, pictures }: Booking, live: boolean): HTMLElement[] {
+  if (!pictures) return [];
+  const parts: HTMLElement[] = [];
+  const acts = element("div", "", "acts");
+  const { on, list } = pictures;
+  if (list.length > 0) {
+    const open = element("button", `Look at the pictures (${list.length})`);
+    open.type = "button";
+    open.onclick = () => {
+      const booking = account!.bookings.find((b) => b.id === id)!;
+      byId("gallery").hidden = false;
+      byId("gallery-title").textContent = `Pictures: ${timeRange(booking)}`;
+      shown.open(booking);
+      byId("gallery").scrollIntoView({ block: "start" });
+    };
+    acts.append(open);
+  }
+  if (live) {
+    parts.push(element("p", picturesText(on)));
+    const flip = element("button");
+    flip.type = "button";
+    const work = (): void =>
+      void act(flip, async () => {
+        await api.switchPictures(id, !on);
+        await load();
+        notice.textContent = on ? "No pictures of that session." : "Pictures are taken again.";
+      });
+    if (list.length > 0) {
+      confirm.twice(flip, `pictures:${id}`, "Switch pictures off and delete them", work);
+    } else {
+      flip.textContent = on ? "Switch pictures off" : "Take pictures";
+      flip.onclick = work;
+    }
+    acts.append(flip);
+  }
+  if (acts.childElementCount > 0) parts.push(acts);
+  return parts;
+}
+
 function row(booking: Booking): HTMLLIElement {
   const { id, state, link } = booking;
   const live = isLive(booking);
@@ -282,7 +336,10 @@ function row(booking: Booking): HTMLLIElement {
   item.append(element("h3", timeRange(booking)), element("p", bookingName(booking)));
   const status = stateText(booking, account!.payOnline);
   if (status) item.append(element("p", status));
-  if (!live) return item;
+  if (!live) {
+    item.append(...picturesOf(booking, false));
+    return item;
+  }
   if (link) {
     const field = element("input");
     field.readOnly = true;
@@ -332,6 +389,7 @@ function row(booking: Booking): HTMLLIElement {
     acts.append(change, cancel);
     item.append(acts);
   }
+  item.append(...picturesOf(booking, true));
   return item;
 }
 
@@ -354,6 +412,8 @@ function render(): void {
     list.replaceChildren(...rows.map(row));
     if (rows.length === 0) list.append(element("li", "Nothing requested yet."));
   }
+  shown.follow(account.bookings);
+  if (!shown.booking?.pictures?.list.length) closePictures();
   confirm.twice(byId<HTMLButtonElement>("delete"), "delete", "Delete account", () => {
     void act(byId<HTMLButtonElement>("delete"), async () => {
       await api.delete();
@@ -499,6 +559,7 @@ for (const host of hosts) {
 }
 start.onchange = checkForm;
 
+byId("gallery-close").onclick = closePictures;
 byId<HTMLButtonElement>("sign-out").onclick = () => {
   // Signed out here also when the server cannot be told.
   void api.signOut().catch(() => {});

@@ -126,3 +126,40 @@ fieldset input {
 #session #invitations {
   margin-top: 24px;
 }
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.pictures li {
+  padding: 8px;
+  background: var(--stone);
+  border: 1px solid var(--edge);
+}
+.pictures img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.pictures .acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 8px;
+}
+.pictures label {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 8px;
+}
+.pictures input {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  margin: 0;
+}

@@ -14,6 +14,7 @@ import { DAY_NAMES, closedDaySpan, fromRows, operatorProblem, toRows, type Row }
 import { invoicePanel } from "./invoices";
 import type { Panel } from "./panel";
 import { templatePanel } from "./templates";
+import { thanksPanel } from "./thanks";
 
 const REFRESH_MS = 30_000;
 
@@ -57,6 +58,7 @@ const panel: Panel = {
 };
 const invoicing = invoicePanel(api, panel);
 const texts = templatePanel(api, panel);
+const thanks = thanksPanel(api, panel, () => loadBookings());
 
 type View = "ask-code" | "enter-code" | "refused" | "operator";
 
@@ -82,6 +84,7 @@ function forget(): void {
   byId<HTMLInputElement>("code").value = "";
   invoicing.forget();
   texts.forget();
+  thanks.forget();
 }
 
 function signedOut(): void {
@@ -233,6 +236,14 @@ function row(booking: OperatorBooking): HTMLLIElement {
   if (isLive(booking)) {
     const what = state === "booked" ? "Cancel booking" : "Cancel request";
     acts.append(answer(booking, what, () => api.cancelAny(id), { done: "Cancelled." }));
+  }
+  const pictures = booking.pictures?.list.length ?? 0;
+  if (booking.pictures?.thanked) item.append(element("p", "The thank-you mail is sent."));
+  if (pictures > 0) {
+    const look = element("button", `Pictures and thank-you mail (${pictures})`);
+    look.type = "button";
+    look.onclick = () => thanks.open(booking);
+    acts.append(look);
   }
   const credits = element("button", "Credits");
   credits.type = "button";
@@ -393,6 +404,7 @@ async function loadBookings(): Promise<void> {
   if (mine !== loads) return;
   bookings = found;
   render();
+  thanks.follow(bookings);
 }
 
 async function enter(): Promise<void> {

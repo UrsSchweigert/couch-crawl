@@ -42,7 +42,8 @@ input[type="number"] {
 }
 #draft-form label,
 #settings label,
-#template-form label {
+#template-form label,
+#thanks-mail label {
   display: block;
   padding: 6px 0 2px;
 }
@@ -50,6 +51,7 @@ input[type="number"] {
 #draft-form select,
 #settings input,
 #template-form input,
+#thanks-mail input,
 #template-form select,
 textarea {
   box-sizing: border-box;

@@ -9,7 +9,7 @@ import type Phaser from "phaser";
 /** `Phaser.Core.Events.POST_RENDER`: the frame is drawn, and not yet on the screen. */
 const DRAWN = "postrender";
 /** A tab that was hidden draws again when the scene is long over. */
-const STALE_MS = 2000;
+const STALE_MS = 5000;
 const SHOWN_MS = 20_000;
 
 /** Hides what is written on the scene, and all that lies over it. Returns how to undo it. */

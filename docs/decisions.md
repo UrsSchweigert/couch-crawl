@@ -52,7 +52,7 @@ The old premise was a couch game: one web host on a TV and up to 10 iPhones as c
 - In private storage, deleted after 30 days, or earlier with the account, by the team lead or by the operator.
 - Only the team lead of the booking and the operator can see them.
 - The team lead can switch them off, before the session and during it; that deletes those there are. Players are told before they join.
-- They leave the storage only as attachments of a thank-you mail to the team lead of the booking, and only when a person presses "Send".
+- They leave the storage only when that team lead saves one, or as attachments of a thank-you mail to that team lead, which goes only when a person presses "Send".
 
 Everything else in D17 stands: names, chat and voice of team members are not kept.
 

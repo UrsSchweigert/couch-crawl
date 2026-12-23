@@ -87,6 +87,13 @@ export const bookingName = ({
     .filter(Boolean)
     .join(", ");
 
+/** What the lead is told about pictures of a session that is still to come, or running. */
+export const picturesText = (on: boolean): string =>
+  on
+    ? "Pictures of the best fights are taken, up to ten, without names, chat or voice. Your " +
+      "players are told before they join. Only you and we see them, for 30 days."
+    : "No pictures are taken.";
+
 /** Whether it still holds its time and can be changed. */
 export const isLive = ({ state }: Pick<Booking, "state">): boolean =>
   state === "requested" || state === "awaiting-payment" || state === "booked";
@@ -142,6 +149,7 @@ const PROBLEMS: Record<string, string> = {
   "out-of-reach": "Book between 15 minutes and 90 days ahead.",
   started: "That session has already started.",
   cancelled: "That booking is already cancelled.",
+  "no-picture": "That picture no longer exists.",
   "no-booking": "That booking no longer exists.",
   "not-found": "That no longer exists.",
 };

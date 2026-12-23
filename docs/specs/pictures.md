@@ -38,9 +38,13 @@ What this cannot stop: a player who changes the program can send another picture
 - Without the bucket (a service that has not been set up for it) nothing is taken, and nothing is shown.
 - A session without a booking has nobody to show pictures to: none are taken.
 
+## The team lead's page
+
+On the account page, under a booking with pictures: "Look at the pictures", each with "Save" and "Delete". A deleted one is gone for the operator too. Pictures of a session that is over stay until they are 30 days old.
+
 ## The switch
 
-On by default, one switch per booking, on the account page (before, during and after the session) and in the controls of the running session. Off stops at once and deletes. A game server that cannot reach the account service takes no more pictures and tries again until the deletion has worked.
+On by default, one switch per booking, on the account page (until the session is over; after that each picture can be deleted) and in the controls of the running session. Off stops at once and deletes. A game server that cannot reach the account service takes no more pictures and tries again until the deletion has worked.
 
 ## Who is told
 

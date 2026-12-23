@@ -126,7 +126,10 @@ const OPERATOR_PROBLEMS: Record<string, string> = {
   "not-billable": "Only a confirmed paid session is invoiced.",
   "already-cancelled": "That invoice is cancelled already.",
   "no-invoice": "There is no such invoice.",
-  "no-mail": "The mail could not be sent. The invoice is kept: use Send again.",
+  "no-mail": "The mail could not be sent. Try again; an invoice is kept and has Send again.",
+  thanked: "That thank-you mail has been sent already.",
+  "no-reply-address":
+    'The mail asks for a reply: enter under "Invoice details" where replies go, then try again.',
   "bad-template":
     "Check the text: one-line subject, not too long, no web address in an invitation.",
   "unknown-placeholder": "The text has a placeholder that does not exist.",
