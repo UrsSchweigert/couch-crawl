@@ -175,6 +175,7 @@ export {
   leaveGear,
   lookOf,
   looksOf,
+  weaponLook,
   rollRarity,
   shareGear,
   takeGear,

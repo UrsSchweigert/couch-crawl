@@ -22,6 +22,7 @@ import {
   rollRarity,
   step,
   takeGear,
+  weaponLook,
   type World,
 } from "../src/index";
 
@@ -45,6 +46,7 @@ describe("gear", () => {
     takeGear(world, world.heroes[0]!, 0, 5);
     takeGear(world, world.heroes[0]!, 1, 2);
     expect(looksOf(world.heroes[0]!)).toEqual([2, 1]);
+    expect([0, 1, 7].map((owner) => weaponLook(world, { owner }))).toEqual([2, 0, 0]);
   });
 
   it("replaces only what is worse; the rest is gold", () => {

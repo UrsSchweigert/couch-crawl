@@ -8,6 +8,7 @@ import {
 } from "../src/effectsEvents";
 import { joltOf } from "../src/effectsLooks";
 import { COLORS, EffectStore, MAX_MARKS, MAX_PARTICLES, MAX_SHAPES } from "../src/effectsParticles";
+import { FINE, GRAND, weaponColors } from "../src/weaponColors";
 import { ROSE } from "../src/roseWindow";
 
 const hero = { slot: 0, x: 0, y: 0, aimX: 1, aimY: 0, action: 0, health: 60, revive: 0 };
@@ -375,8 +376,12 @@ describe("pools", () => {
     const rest: EffectKind[] = ["stealth", "dodgeTrail", "potion", "hurt", "downed", "revived"];
     const fiends: EffectKind[] = ["death", "burst", "chargeEnd", "swipe"];
     for (const kind of [...heroes, ...casts, ...rest, ...fiends]) {
-      store.emit(effect(kind, true), 0x56b4e9);
+      for (const look of [0, 1, 2]) {
+        const weapon = weaponColors(look);
+        store.emit({ ...effect(kind, true), ...(weapon ? { weapon } : {}) }, 0x56b4e9);
+      }
     }
+    expect(Object.values({ ...GRAND }).every((c) => ((c >> 8) & 255) >= 0x50)).toBe(true);
     const alive = store.particles.slice(0, store.count);
     const tints = [
       ...alive.flatMap((p) => [p.tint, p.cool]),
@@ -386,6 +391,83 @@ describe("pools", () => {
     // 0xff1f4b: much red, little of the rest.
     const alarming = tints.filter((c) => c >> 16 > 150 && ((c >> 8) & 255) < 0x40);
     expect(alarming).toEqual([]);
+  });
+});
+
+describe("the colours of a weapon", () => {
+  const attack = (action: number, look: 0 | 1 | 2, ownSlot = 0): Effect[] => {
+    const watcher = new EffectWatcher();
+    const looks = [look, 0] as const;
+    watcher.watch({ ...base, ownSlot, heroes: [{ ...hero, looks }] }, 0, 0);
+    return watcher.watch(
+      {
+        ...base,
+        ownSlot,
+        heroes: [{ ...hero, looks, action }],
+        enemies: [{ ...fiend, health: 0.5 }],
+      },
+      1,
+      1000,
+    );
+  };
+  const tints = (effects: readonly Effect[]): Set<number> => {
+    const store = new EffectStore();
+    for (const e of effects) store.emit(e, 0x123456);
+    return new Set(store.particles.slice(0, store.count).map((p) => p.tint));
+  };
+
+  it("are none for a plain one, pale blue for a fine and fire for a grand one", () => {
+    expect([undefined, 0, 1, 2].map(weaponColors)).toEqual([undefined, undefined, FINE, GRAND]);
+  });
+
+  it("show in every hero's blow and in what it hits, not only in the own one's", () => {
+    for (const ownSlot of [0, 5]) {
+      const effects = attack(Action.Swing, 2, ownSlot);
+      expect(effects.map((e) => [e.kind, e.weapon])).toEqual([
+        ["swing", GRAND],
+        ["cut", GRAND],
+        ["hit", undefined],
+      ]);
+      expect(tints(effects)).toContain(GRAND.spark);
+      expect(tints(attack(Action.Swing, 1, ownSlot))).toContain(FINE.spark);
+    }
+    expect(tints(attack(Action.Swing, 0))).toContain(COLORS.spark);
+    expect(attack(Action.Swing, 0).every((e) => !("weapon" in e))).toBe(true);
+  });
+
+  it("stay with an arrow or light on its way, whatever its hero holds by then", () => {
+    for (const [kind, ends] of [
+      [Missile.Arrow, "pierce"],
+      [Missile.Light, "zap"],
+    ] as const) {
+      const shot = { id: 7, kind, x: 20, y: 0, angle: 0, radius: 0, look: 1 };
+      const watcher = new EffectWatcher();
+      const heroes = [{ ...hero, looks: [2, 0] as const }];
+      watcher.watch({ ...base, heroes, missiles: [shot] }, 0, 0);
+      const effects = watcher.watch({ ...base, heroes, missiles: [] }, 1, 1000);
+      expect(effects.find((e) => e.kind === ends)?.weapon, ends).toEqual(FINE);
+    }
+  });
+
+  it("change neither healing, a shield, a Taunt nor what fiends do", () => {
+    const store = (kind: EffectKind, weapon: typeof GRAND | undefined): number[] => {
+      const s = new EffectStore();
+      const e = { kind, x: 0, y: 0, angle: 0, slot: 0, type: EnemyType.Mudling, own: true };
+      s.emit({ ...e, ...(weapon ? { weapon } : {}) }, 0x123456);
+      return s.particles.slice(0, s.count).map((p) => p.tint);
+    };
+    const same: EffectKind[] = [
+      "mend",
+      "circle",
+      "mended",
+      "taunt",
+      "backOff",
+      "shove",
+      "netLands",
+    ];
+    for (const kind of [...same, "swipe", "burst", "slam"] as EffectKind[]) {
+      expect(store(kind, GRAND), kind).toEqual(store(kind, undefined));
+    }
   });
 });
 

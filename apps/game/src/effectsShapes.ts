@@ -23,6 +23,8 @@ const TURN = Math.PI * 2;
 /** Seconds a crack in the floor glows, and between two shapes of a fork of light. */
 const HOT = 0.7;
 const FLICKER = 0.05;
+/** Forged steel, and the glow of its edge. */
+const PLAIN_BLADE = { main: COLORS.silver, spark: COLORS.spark, deep: COLORS.steelDark };
 
 /** Between 0 and 1, always the same for the same numbers. */
 function rough(seed: number, n: number): number {
@@ -50,6 +52,9 @@ const PAINT: Record<Shape["kind"], (l: Layers, s: Shape, done: number, fade: num
   slash({ air, airLight }, s, done, fade) {
     const run = Math.min(Math.max((done - 0.15) / 0.45, 0), 1);
     if (run === 0) return;
+    // The metal and its light are the weapon's; the outline stays the player's.
+    const { main: steel, spark, deep } = s.weapon ?? PLAIN_BLADE;
+    const ember = s.weapon ? steel : COLORS.ember;
     const from = s.angle + s.half;
     const to = from - 2 * s.half * run;
     const r = s.radius;
@@ -60,9 +65,9 @@ const PAINT: Record<Shape["kind"], (l: Layers, s: Shape, done: number, fade: num
     const arc = (inner: number, outer: number) => ({ from, to, inner, outer, steps });
     const [back, ridge] = [r - width, r - width * 0.45];
     band(air, s, arc(back - 6, r + 4), COLORS.smoke, 0, 0.8 * fade, tail);
-    band(air, s, arc(back, ridge), COLORS.steelDark, 0, 0.85 * fade, tail);
-    band(air, s, arc(ridge, r - 3), COLORS.steelDark, 0.85 * fade, 0.9 * fade, tail);
-    band(air, s, arc(ridge, r - 3), COLORS.silver, 0.1 * fade, 0.95 * fade, tail);
+    band(air, s, arc(back, ridge), deep, 0, 0.85 * fade, tail);
+    band(air, s, arc(ridge, r - 3), deep, 0.85 * fade, 0.9 * fade, tail);
+    band(air, s, arc(ridge, r - 3), steel, 0.1 * fade, 0.95 * fade, tail);
     // Lines that the edge draws in the air, like the grain of forged steel.
     for (const [far, alpha] of [
       [0.22, 0.6],
@@ -71,14 +76,14 @@ const PAINT: Record<Shape["kind"], (l: Layers, s: Shape, done: number, fade: num
       [0.78, 0.35],
     ] as const) {
       const at = r - width * far;
-      band(air, s, arc(at - 1, at), COLORS.silver, alpha * fade, alpha * fade, tail);
+      band(air, s, arc(at - 1, at), steel, alpha * fade, alpha * fade, tail);
     }
     band(air, s, arc(r - 3, r + 0.5), s.color, fade, fade, 0.85);
-    band(airLight, s, arc(r, r + 9), COLORS.ember, 0.75 * fade, 0, 0.6);
+    band(airLight, s, arc(r, r + 9), ember, 0.75 * fade, 0, 0.6);
     // The blade itself, white-hot at the head of it.
     const head = Math.min(0.35, 2 * s.half * run);
     const blade = { from: to + head, to, inner: r - width, outer: r + 2, steps: 6 };
-    band(airLight, s, blade, COLORS.spark, 0.35 * fade, 0.95 * fade, 0);
+    band(airLight, s, blade, spark, 0.35 * fade, 0.95 * fade, 0);
   },
 
   /** A shield, point first, that is pushed outwards: a low wall of force over a bright outline. */
@@ -174,7 +179,7 @@ const PAINT: Record<Shape["kind"], (l: Layers, s: Shape, done: number, fade: num
           y: start.y + (end.y - start.y) * share + (rough(arm * 7 + i, step + 5) - 0.5) * off,
         };
       });
-      line(airLight, path, 7, 0x3a6cff, 0.3 * fade);
+      line(airLight, path, 7, s.weapon?.deep ?? 0x3a6cff, 0.3 * fade);
       line(airLight, path, 3, s.color, 0.8 * fade);
       line(airLight, path, 1.2, COLORS.white, fade);
     }

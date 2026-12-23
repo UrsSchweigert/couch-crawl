@@ -9,6 +9,7 @@ import { around, castWindow } from "./effectsBrush";
 import { COLORS } from "./effectsColors";
 import { HEALING_GLASS } from "./roseWindow";
 import { toScreen } from "./view";
+import { weaponColors } from "./weaponColors";
 
 export interface MissileView {
   id: number;
@@ -22,6 +23,8 @@ export interface MissileView {
   radius: number;
   /** Circles and nets: 1 to 0, the share of their time left. */
   left: number;
+  /** Light and arrows: the look of the weapon they come from. */
+  look?: number;
 }
 
 /** Under the warnings (enemyView.ts), over the floor. */
@@ -34,6 +37,8 @@ const ARROW = 15;
 /** The Cleric's lightning: world units it trails behind its head, and how often it changes shape. */
 const FORK = 46;
 const FLICKER_MS = 45;
+/** Of a plain staff. */
+const LIGHTNING = { main: COLORS.light, deep: 0x3a6cff };
 /** The share of its time that is left once a net is tight, and the hooks that hold it. */
 const SNAPPED = 0.95;
 const HOOKS = 10;
@@ -92,17 +97,22 @@ export class MissileRenderer {
 
   private arrow(m: MissileView): void {
     const [tip, tail] = [this.behind(m, 0), this.behind(m, ARROW)];
-    // A thin streak of silver with violet feathers.
     const trail = this.behind(m, ARROW * 2.6);
-    this.glow.lineStyle(1.5, 0xc8c0e0, 0.35);
+    // A thin streak of silver with violet feathers, or in the colours of a better bow.
+    const bow = weaponColors(m.look);
+    if (bow) {
+      this.glow.lineStyle(6, bow.deep, 0.45);
+      this.glow.lineBetween(tip.x, tip.y, trail.x, trail.y);
+    }
+    this.glow.lineStyle(bow ? 2.5 : 1.5, bow?.main ?? 0xc8c0e0, bow ? 0.8 : 0.35);
     this.glow.lineBetween(tail.x, tail.y, trail.x, trail.y);
     this.air.lineStyle(3, COLORS.smoke, 0.9);
     this.air.lineBetween(tip.x, tip.y, tail.x, tail.y);
-    this.air.lineStyle(1.2, 0xd6dce4, 1);
+    this.air.lineStyle(1.2, bow?.spark ?? 0xd6dce4, 1);
     this.air.lineBetween(tip.x, tip.y, tail.x, tail.y);
     this.air.fillStyle(0xffffff, 1);
     this.air.fillPoints([this.behind(m, -4), this.behind(m, 2, 2), this.behind(m, 2, -2)], true);
-    this.air.fillStyle(COLORS.feather, 1);
+    this.air.fillStyle(bow?.main ?? COLORS.feather, 1);
     this.air.fillPoints(
       [this.behind(m, ARROW - 4), this.behind(m, ARROW + 2, 3), this.behind(m, ARROW + 2, -3)],
       true,
@@ -112,6 +122,8 @@ export class MissileRenderer {
   /** A forked bolt behind a bright head, with sparks flying off; a new shape a few times a second. */
   private lightning(m: MissileView, time: number): void {
     const step = Math.floor(time / FLICKER_MS);
+    const staff = weaponColors(m.look);
+    const { main, deep } = staff ?? LIGHTNING;
     // Between -1 and 1, the same for one shot until the next change of shape.
     const jitter = (n: number): number => {
       const value = Math.sin(m.id * 127.1 + step * 311.7 + n * 74.7) * 43758.5453;
@@ -123,8 +135,9 @@ export class MissileRenderer {
       this.glow.lineStyle(width, color, alpha);
       this.glow.strokePoints(points, false);
     };
-    stroke(path, 9, 0x3a6cff, 0.3);
-    stroke(path, 4, 0x8fd0ff, 0.8);
+    // Broader from a better staff: a plain one's light is pale blue too.
+    stroke(path, staff ? 18 : 9, deep, staff ? 0.5 : 0.3);
+    stroke(path, staff ? 7 : 4, main, 0.8);
     stroke(path, 1.5, 0xffffff, 1);
     // Two short branches off the main stroke.
     for (const [from, seed] of [
@@ -136,10 +149,10 @@ export class MissileRenderer {
         this.behind(m, (FORK * from) / 5 + 8, jitter(seed) * 14),
         this.behind(m, (FORK * from) / 5 + 16, jitter(seed + 1) * 18),
       ];
-      stroke(fork, 2, 0x8fd0ff, 0.7);
+      stroke(fork, 2, main, 0.7);
     }
     const head = path[0]!;
-    this.glow.fillStyle(0x3a6cff, 0.35);
+    this.glow.fillStyle(deep, 0.35);
     this.glow.fillCircle(head.x, head.y, 11 + jitter(30) * 2);
     this.glow.fillStyle(0xffffff, 1);
     this.glow.fillCircle(head.x, head.y, 4);
@@ -148,7 +161,7 @@ export class MissileRenderer {
       const age = (time / 190 + i / 9 + m.id * 0.37) % 1;
       const side = Math.sin(i * 12.9 + m.id) * 18 * age;
       const at = this.behind(m, age * FORK * 1.1, side);
-      this.glow.fillStyle(i % 3 ? 0x8fd0ff : 0xffffff, 1 - age);
+      this.glow.fillStyle(i % 3 ? main : 0xffffff, 1 - age);
       this.glow.fillCircle(at.x, at.y + age * age * 14, 2.2 * (1 - age) + 0.6);
     }
   }

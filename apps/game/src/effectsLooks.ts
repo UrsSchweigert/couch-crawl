@@ -41,13 +41,16 @@ export function look(s: EffectStore, e: Effect, color: number): void {
   /** Bigger things are hit higher up. */
   const chest = e.boss ? 56 : e.type === EnemyType.Boulderback ? 40 : 26;
   const boss = BOSS_COLORS[e.boss ?? 0];
+  /** What the weapon does is in its colours; `plain` is what a plain one has. */
+  const main = (plain: number): number => e.weapon?.main ?? plain;
+  const spark = (plain: number): number => e.weapon?.spark ?? plain;
   switch (e.kind) {
     // The Warrior.
     case "swing": {
       const half = Math.acos(SWING.cos);
       s.shape(e, "slash", SWING.range * 0.95, half, 34, color, 0.3);
       // Sparks off the edge, one after the other along the way of the blade.
-      s.sparks(e, COLORS.spark, 6, {
+      s.sparks(e, spark(COLORS.spark), 6, {
         ring: SWING.range * 0.9,
         angle: e.angle,
         half: -half,
@@ -64,7 +67,7 @@ export function look(s: EffectStore, e: Effect, color: number): void {
     }
     case "sweep":
       s.shape(e, "slash", sweep.range, Math.PI, 30, color, 0.38);
-      s.sparks(e, COLORS.spark, 18, {
+      s.sparks(e, spark(COLORS.spark), 18, {
         ring: sweep.range * 0.95,
         angle: e.angle,
         half: -Math.PI,
@@ -111,13 +114,18 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       s.motes(e, COLORS.shout, 7, 36, 20);
       break;
     case "cut":
-      s.flash(e, COLORS.spark, 80, chest);
-      s.sparks(e, COLORS.spark, 6, { z: chest, angle: e.angle - 0.5, half: 0.8, speed: 210 });
+      s.flash(e, main(COLORS.spark), 80, chest);
+      s.sparks(e, spark(COLORS.spark), 6, {
+        z: chest,
+        angle: e.angle - 0.5,
+        half: 0.8,
+        speed: 210,
+      });
       s.smoke(e, 1, 14, chest);
       break;
     case "crush":
-      s.flash(e, COLORS.ember, 130, chest);
-      s.sparks(e, COLORS.spark, 10, { z: chest, angle: e.angle, half: 1.2, speed: 250 });
+      s.flash(e, main(COLORS.ember), 130, chest);
+      s.sparks(e, spark(COLORS.spark), 10, { z: chest, angle: e.angle, half: 1.2, speed: 250 });
       s.smoke(e, 2, 20, chest);
       break;
     case "shove":
@@ -133,12 +141,12 @@ export function look(s: EffectStore, e: Effect, color: number): void {
 
     // The Cleric.
     case "bolt":
-      s.flash({ ...e, ...ahead(e, 14) }, COLORS.light, 90, 48);
-      s.sparks(e, COLORS.light, 4, { z: 48, angle: e.angle, half: 0.7, up: 30, ring: 12 });
+      s.flash({ ...e, ...ahead(e, 14) }, main(COLORS.light), 90, 48);
+      s.sparks(e, spark(COLORS.light), 4, { z: 48, angle: e.angle, half: 0.7, up: 30, ring: 12 });
       break;
     case "zap":
-      s.flash(e, COLORS.light, 130, chest, 0.18);
-      s.sparks(e, COLORS.light, 7, { z: chest, speed: 210 });
+      s.flash(e, main(COLORS.light), 130, chest, 0.18);
+      s.sparks(e, spark(COLORS.light), 7, { z: chest, speed: 210 });
       s.sparks(e, COLORS.white, 2, { z: chest, up: 200 });
       s.mark(e, "branch", 28, DARK, 1.1, 0.9);
       s.smoke(e, 1, 18, chest);
@@ -175,18 +183,18 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       break;
     case "flash": {
       const { range } = CLASSES[HeroClass.Cleric].skills[2];
-      s.shape(e, "window", range, Math.PI, 0, COLORS.light, 1.1);
-      s.shape(e, "fork", range, Math.PI, 40, COLORS.light, 0.38);
-      s.flash(e, COLORS.light, 330, 40, 0.26);
+      s.shape(e, "window", range, Math.PI, 0, main(COLORS.light), 1.1);
+      s.shape(e, "fork", range, Math.PI, 40, main(COLORS.light), 0.38);
+      s.flash(e, main(COLORS.light), 330, 40, 0.26);
       s.flash(e, COLORS.white, 130, 40, 0.3);
-      s.sparks(e, COLORS.light, 10, { speed: 270, up: 60, z: 40, ring: 10, gravity: 260 });
+      s.sparks(e, spark(COLORS.light), 10, { speed: 270, up: 60, z: 40, ring: 10, gravity: 260 });
       s.mark(e, "branch", range * 0.6, DARK, 1.6, 0.7);
       s.smoke(e, 3, 26, 30);
       break;
     }
     case "burn":
-      s.flash(e, COLORS.light, 110, chest, 0.2);
-      s.sparks(e, COLORS.light, 5, { z: chest, angle: e.angle, half: 0.9, speed: 230 });
+      s.flash(e, main(COLORS.light), 110, chest, 0.2);
+      s.sparks(e, spark(COLORS.light), 5, { z: chest, angle: e.angle, half: 0.9, speed: 230 });
       break;
 
     // The Ranger.
@@ -196,7 +204,7 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       // Wisps off the feathers.
       s.burst(e, {
         sprite: "feather",
-        tint: COLORS.feather,
+        tint: main(COLORS.feather),
         count: volley ? 7 : 2,
         speed: volley ? 90 : 50,
         up: 14,
@@ -211,8 +219,8 @@ export function look(s: EffectStore, e: Effect, color: number): void {
         alpha: 0.75,
       });
       if (!volley) break;
-      s.flash({ ...e, ...ahead(e, 14) }, COLORS.shade, 110, 44);
-      s.sparks(e, COLORS.silver, 9, {
+      s.flash({ ...e, ...ahead(e, 14) }, main(COLORS.shade), 110, 44);
+      s.sparks(e, spark(COLORS.silver), 9, {
         z: 44,
         angle: e.angle,
         half: 0.36,
@@ -229,7 +237,7 @@ export function look(s: EffectStore, e: Effect, color: number): void {
     case "arrowTrail":
       s.burst(e, {
         sprite: "feather",
-        tint: COLORS.feather,
+        tint: main(COLORS.feather),
         count: 1,
         speed: 14,
         up: 6,
@@ -244,27 +252,38 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       });
       break;
     case "pierce":
-      s.flash(e, COLORS.silver, 60, chest, 0.12);
+      s.flash(e, spark(COLORS.silver), 60, chest, 0.12);
       // On through the body, and splinters back.
-      s.sparks(e, COLORS.silver, 4, { z: chest, angle: e.angle, half: 0.3, speed: 260, up: 50 });
+      s.sparks(e, spark(COLORS.silver), 4, {
+        z: chest,
+        angle: e.angle,
+        half: 0.3,
+        speed: 260,
+        up: 50,
+      });
       s.debris(e, "chip", COLORS.wood, 2, 5, chest);
       break;
     case "wall":
       if (e.type === Missile.Light) {
-        s.flash(e, COLORS.light, 110, 44, 0.18);
-        s.sparks(e, COLORS.light, 6, { z: 44, angle: e.angle + Math.PI, half: 1.3 });
+        s.flash(e, main(COLORS.light), 110, 44, 0.18);
+        s.sparks(e, spark(COLORS.light), 6, { z: 44, angle: e.angle + Math.PI, half: 1.3 });
         s.mark(e, "branch", 18, DARK, 0.9, 0.7);
       } else {
         s.debris(e, "chip", COLORS.wood, 2, 5, 44);
-        s.sparks(e, COLORS.spark, 3, { z: 44, angle: e.angle + Math.PI, half: 1, speed: 110 });
+        s.sparks(e, spark(COLORS.spark), 3, {
+          z: 44,
+          angle: e.angle + Math.PI,
+          half: 1,
+          speed: 110,
+        });
       }
       s.debris(e, "chip", COLORS.stone, 2, 6, 40);
       s.dust(e, 1, 30, 12);
       break;
     case "fizzle":
       if (e.type === Missile.Light) {
-        s.flash(e, COLORS.light, 60, 44, 0.15);
-        s.sparks(e, COLORS.light, 3, { z: 44, speed: 80, up: 40 });
+        s.flash(e, main(COLORS.light), 60, 44, 0.15);
+        s.sparks(e, spark(COLORS.light), 3, { z: 44, speed: 80, up: 40 });
       } else {
         s.dust({ ...e, ...ahead(e, 12) }, 1, 25, 12);
         s.debris({ ...e, ...ahead(e, 12) }, "chip", COLORS.wood, 1, 4, 8);

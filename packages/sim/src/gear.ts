@@ -32,6 +32,11 @@ export const looksOf = ({ gear }: { gear: readonly number[] }): [number, number]
   lookOf(gear[GearSlot.Weapon] ?? 0),
   lookOf(gear[GearSlot.Armour] ?? 0),
 ];
+/** The look of the weapon that light or an arrow comes from; plain when its hero has left. */
+export const weaponLook = (world: World, { owner }: { owner: number }): number => {
+  const hero = world.heroes[owner];
+  return hero ? looksOf(hero)[0] : 0;
+};
 /** What a piece no better than one's own is worth. */
 export const GEAR_GOLD = 10;
 /** Gear is taken from further off than the rest, and flies to its owner after this time. */

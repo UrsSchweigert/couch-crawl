@@ -7,6 +7,7 @@ import { EnemyType } from "@couch-crawl/sim";
 import { COLORS, FIEND_COLORS } from "./effectsColors";
 import type { Effect } from "./effectsEvents";
 import { look } from "./effectsLooks";
+import { GRAND, type WeaponColors } from "./weaponColors";
 
 export { COLORS, FIEND_COLORS } from "./effectsColors";
 
@@ -39,7 +40,13 @@ export type SpriteName = (typeof SPRITES)[number];
 export const SHINING: ReadonlySet<SpriteName> = new Set(["glow", "mote", "streak", "beam"]);
 
 /** Sparks of these colours cool to rust as they fall; lightning does not. */
-const WARM: ReadonlySet<number> = new Set([COLORS.spark, COLORS.gold, COLORS.shout, COLORS.ember]);
+const WARM: ReadonlySet<number> = new Set([
+  COLORS.spark,
+  COLORS.gold,
+  COLORS.shout,
+  COLORS.ember,
+  GRAND.spark,
+]);
 
 export interface Particle {
   sprite: SpriteName;
@@ -90,6 +97,8 @@ export interface Shape {
   /** Height above the floor in screen pixels; 0 lies on the floor under the warnings. */
   z: number;
   color: number;
+  /** Of the weapon that draws it, unless it is a plain one. */
+  weapon?: WeaponColors;
   alpha: number;
   age: number;
   life: number;
@@ -306,7 +315,7 @@ export class EffectStore {
       this.shapes.shift();
     }
     const faint = effect.slot >= 0 && !effect.own ? OTHERS_ALPHA : 1;
-    const { x, y, angle } = effect;
+    const { x, y, angle, weapon } = effect;
     this.shapes.push({
       kind,
       x,
@@ -316,6 +325,7 @@ export class EffectStore {
       radius,
       z,
       color,
+      ...(weapon ? { weapon } : {}),
       alpha: alpha * faint,
       age: 0,
       life,

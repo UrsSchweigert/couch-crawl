@@ -617,7 +617,7 @@ describe("classes", () => {
     expect(entities[0]).toMatchObject({ id: 0, variant: HeroClass.Ranger, hidden: true });
     expect(entities[0]!.looks).toEqual([2, 1]);
     expect(entities[1]).toMatchObject({ id: 901, action: Missile.Circle, health: 125, radius: 90 });
-    expect(entities[2]).toMatchObject({ id: 900, action: Missile.Arrow });
+    expect(entities[2]).toMatchObject({ id: 900, action: Missile.Arrow, health: 2 });
     expect(entities[2]!.facing).toBeCloseTo(Math.PI / 2, 2);
     const self = messages.filter((m) => m.type === "self").at(-1)!;
     expect(self.stealthUntil).toBe(tick + 497);

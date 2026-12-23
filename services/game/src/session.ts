@@ -53,6 +53,7 @@ import {
   catchUp,
   chooseClass,
   looksOf,
+  weaponLook,
   maxHealth,
   pickBoon,
   createWorld,
@@ -1171,7 +1172,8 @@ export class Session {
           y: bolt.y,
           facing: Math.atan2(bolt.dy, bolt.dx),
           aim: 0,
-          health: 0,
+          // It costs nothing: a bolt has no health, and everybody sees whose weapon it is from.
+          health: weaponLook(this.world, bolt),
           action: bolt.kind,
         }));
       const near = this.world.enemies

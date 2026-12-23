@@ -13,6 +13,7 @@ import {
   TrapPhase,
 } from "@couch-crawl/sim";
 import { HitFinder, type Impact } from "./effectsHits";
+import { type WeaponColors, weaponColors } from "./weaponColors";
 
 export interface EffectHero {
   slot: number;
@@ -28,6 +29,8 @@ export interface EffectHero {
   most?: number;
   /** In Stealth. */
   hidden?: boolean;
+  /** How weapon and armour look, 0 to 2. */
+  looks?: readonly [weapon: number, armour: number];
 }
 
 export interface EffectEnemy {
@@ -58,6 +61,8 @@ export interface EffectMissile {
   y: number;
   angle: number;
   radius: number;
+  /** Light and arrows: the look of the weapon they come from. */
+  look?: number;
 }
 
 interface Place {
@@ -164,6 +169,8 @@ export interface Effect {
   radius?: number;
   /** A heavy hit on a hero. */
   big?: boolean;
+  /** Of the weapon it is done with; without, a plain one's or none's. */
+  weapon?: WeaponColors;
   /** Where a stream ends. */
   to?: Place;
 }
@@ -264,8 +271,14 @@ export class EffectWatcher {
   }
 
   /** An impact as an effect of the hero who caused it. */
-  private impact({ kind, slot, x, y, angle, enemy }: Impact, frame: EffectFrame, type = 0): Effect {
+  private impact(
+    { kind, slot, x, y, angle, enemy }: Impact,
+    frame: EffectFrame,
+    type = 0,
+    look = frame.heroes.find((h) => h.slot === slot)?.looks?.[0],
+  ): Effect {
     return {
+      ...worn(look),
       kind,
       x,
       y,
@@ -389,7 +402,7 @@ export class EffectWatcher {
       const { kind: type, x, y, angle, radius } = m;
       const add = (kind: EffectKind, slot: number): void => {
         const own = slot >= 0 && slot === frame.ownSlot;
-        effects.push({ kind, x, y, angle, slot, type, own, radius });
+        effects.push({ kind, x, y, angle, slot, type, own, radius, ...worn(m.look) });
       };
       if (flies(m)) {
         if (!old.has(m.id)) this.hits.claim(m, now);
@@ -419,7 +432,7 @@ export class EffectWatcher {
     for (const m of flew) {
       if (present.has(m.id) || away(m) >= seen) continue;
       const hit = this.hits.ended(m, before.enemies, frame.solid, now);
-      effects.push(this.impact(hit, frame, m.kind));
+      effects.push(this.impact(hit, frame, m.kind, m.look ?? 0));
     }
   }
 
@@ -519,13 +532,18 @@ function landing(shot: EffectShot, boss: number | undefined): EffectKind {
   return boss === EnemyType.King && radius === HAMMER_RADIUS ? "hammer" : "burst";
 }
 
+function worn(look: number | undefined): Pick<Effect, "weapon"> {
+  const weapon = weaponColors(look);
+  return weapon ? { weapon } : {};
+}
+
 function heroEffect(
   kind: EffectKind,
-  { x, y, slot }: EffectHero,
+  { x, y, slot, looks }: EffectHero,
   angle: number,
   frame: EffectFrame,
 ): Effect {
-  return { kind, x, y, angle, slot, type: 0, own: slot === frame.ownSlot };
+  return { kind, x, y, angle, slot, type: 0, own: slot === frame.ownSlot, ...worn(looks?.[0]) };
 }
 
 /** Light or rope on its way from the hero who sent it. */

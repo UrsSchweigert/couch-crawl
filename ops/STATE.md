@@ -79,4 +79,4 @@ Later the same day: the guide light to the secret (#43), the shrine spec (#63) a
 
 **Website, second pass (2026-12-23):** for the lead of 4 to 10 colleagues, with a film and rendered scenes (`apps/site/README.md`). Not deployed; waits for the owner's look.
 
-Gear on heroes (#65, 2026-12-23): code on `main` (protocol 33, not deployed), art missing. The Warrior stills are rendered but nobody has looked at them: GitHub's artifact storage is not allowed in the cloud session's network settings. Until the new pages are packed heroes look as before.
+Gear on heroes (#65, 2026-12-23): code on `main` (protocol 34, not deployed), and attacks take the colour of the weapon. The art is missing: the owner accepted the Warrior stills; those of Cleric and Ranger are rendered but not seen, because their artifact's host (`productionresultssa30`) is not allowed in the cloud session. Until the new pages are packed the figures look as before.

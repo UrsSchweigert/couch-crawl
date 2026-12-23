@@ -32,3 +32,4 @@ Model usage for the agent itself is limited by the workflow: schedule, `timeout-
 | 2026-12-23 | fal.ai | 1 sound clip from GitHub, to test the `art-fal` workflow | under 0.01 USD | Owner asked for fal.ai in cloud work |
 | 2026-12-23 | AWS | test render of `stairs` from GitHub, one spot c7i.4xlarge | about 0.10 USD (estimate) | Owner asked for rendering from the cloud |
 | 2026-12-23 | AWS | Warrior stills with gear layers (#65), one spot c7i.8xlarge for 2.5 min (run 51317506682) | about 0.04 USD (estimate, at 0.80 USD an hour) | Owner authorized the package (up to 3.50 EUR) |
+| 2026-12-23 | AWS | Cleric and Ranger stills and swing frames of all three with gear layers (#65), one spot c7i.8xlarge for 8.5 min (run 51320958577) | about 0.11 USD (estimate, at 0.80 USD an hour) | Owner authorized the package (up to 3.50 EUR) |

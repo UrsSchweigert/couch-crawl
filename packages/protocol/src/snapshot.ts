@@ -15,7 +15,8 @@
  * A hero's id holds the slot in bits 0 to 3, the class in bits 4 to 7, Stealth in bit 8, and how the
  * weapon and the armour look (0 to 2, `lookOf` in packages/sim) in bits 9 to 10 and 11 to 12. The
  * action of a projectile says what it is (`Missile` in packages/sim): spore, light, arrow, circle
- * or net; its facing is the way it flies.
+ * or net; its facing is the way it flies. The health of light and arrows is the look (0 to 2) of the
+ * weapon they come from.
  * Positions are in eighths of a world unit, angles in 1/256 of a turn.
  */
 import { PROTOCOL_VERSION } from "./version";
@@ -44,7 +45,7 @@ export interface SnapshotEntity {
   aim: number;
   /**
    * Heroes: points. Enemies: 0 to 255 of their maximum. Spores: ticks until the burst. Circles
-   * and nets: 0 to 255 of their time.
+   * and nets: 0 to 255 of their time. Light and arrows: the look of the weapon, 0 to 2.
    */
   health: number;
   action: number;

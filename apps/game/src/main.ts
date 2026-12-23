@@ -50,6 +50,7 @@ import {
   questState,
   chooseClass,
   looksOf,
+  weaponLook,
   maxHealth,
   createWorld,
   removeHero,
@@ -1353,7 +1354,13 @@ class GameScene extends Phaser.Scene {
       const { bolts, zones } = this.world;
       return [
         ...zones.map((z) => ({ ...z, angle: 0, left: z.ticks / z.total })),
-        ...bolts.map((b) => ({ ...b, angle: Math.atan2(b.dy, b.dx), radius: 0, left: 1 })),
+        ...bolts.map((b) => ({
+          ...b,
+          angle: Math.atan2(b.dy, b.dx),
+          radius: 0,
+          left: 1,
+          look: weaponLook(this.world, b),
+        })),
       ];
     }
     return (this.net?.others() ?? [])
@@ -1366,6 +1373,7 @@ class GameScene extends Phaser.Scene {
         angle: facing,
         radius: radius ?? 0,
         left: health / 255,
+        ...(action === Missile.Light || action === Missile.Arrow ? { look: health } : {}),
       }));
   }
 
