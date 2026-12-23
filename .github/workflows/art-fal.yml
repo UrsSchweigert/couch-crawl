@@ -1,0 +1,69 @@
+name: fal.ai candidates
+
+# Sounds, icons and music from tools/fal/prompts.json, for sessions without the key on their own
+# computer. By hand only. The key stays a repository secret. Every run starts empty, so whatever
+# is asked for is paid: name it with `match`, look at a dry run first, and record a paid run in
+# ops/SPEND.md (cap 20 EUR a month). The candidates are the run's artifact:
+#
+#   gh workflow run art-fal.yml -f only=sounds -f match=rat -f dry_run=true
+#   gh run download <run id> -n fal-candidates -D <dir>
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Kind
+        type: choice
+        options: [sounds, icons, music]
+        required: true
+      match:
+        description: Part of the file names to make (required for a paid run)
+        type: string
+        default: ''
+      dry_run:
+        description: Only list the calls and their cost
+        type: boolean
+        default: true
+
+concurrency:
+  group: fal
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generate
+        env:
+          FAL_KEY: ${{ !inputs.dry_run && secrets.FAL_KEY || '' }}
+          ONLY: ${{ inputs.only }}
+          MATCH: ${{ inputs.match }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(out "--only=$ONLY")
+          [ -n "$MATCH" ] && args+=("--match=$MATCH")
+          if [ "$DRY_RUN" = true ]; then
+            args+=(--dry-run)
+          elif [ -z "$MATCH" ]; then
+            echo "A paid run needs a match." >&2
+            exit 1
+          fi
+          npx tsx tools/fal/generate.ts "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && !inputs.dry_run }}
+        with:
+          name: fal-candidates
+          path: out
+          if-no-files-found: ignore
+          retention-days: 30
