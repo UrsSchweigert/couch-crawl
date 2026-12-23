@@ -39,6 +39,9 @@ test("the lead ends a boss's introduction for everybody", async ({ browser }) =>
   await lead.locator("#host summary").click();
   await lead.getByRole("button", { name: "Start" }).click();
   for (const page of [lead, player]) await approach(page);
+  // Paused at once: on a slow machine the introduction would be over before the looking is done.
+  await expect(lead.locator("#intro")).toBeVisible();
+  await lead.getByRole("button", { name: "Pause" }).click();
   for (const page of [lead, player]) {
     await expect(page.locator("#intro")).toBeVisible();
     await expect(page.locator("#intro b")).toHaveText("The Lantern King");
@@ -46,7 +49,6 @@ test("the lead ends a boss's introduction for everybody", async ({ browser }) =>
   await expect(player.locator("#intro button")).toBeHidden();
   await expect(player.locator("#intro p")).toBeVisible();
   // It waits with everything else.
-  await lead.getByRole("button", { name: "Pause" }).click();
   await player.waitForTimeout(8000);
   await expect(player.locator("#intro")).toBeVisible();
   await lead.getByRole("button", { name: "Skip for everybody" }).click();
