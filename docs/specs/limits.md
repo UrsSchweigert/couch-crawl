@@ -9,25 +9,27 @@ The server sets the plan when it creates a session; no client can. Until payment
 
 ## Atlas pages
 
-The game always has `atlas` (the room), `living` (small plants and critters) and the heroes that are played (on floor 0 all three). On top come the pages of three floors: the one the party is on, the one before and the next one, also across places. All else is freed. Lists: `apps/game/src/pages.ts`. `tools/art/test/atlas.test.ts` checks:
+The game always has `atlas` (the room), `living` (small plants and critters) and the heroes that are played (on floor 0 all three). On top come, with compressed pages, those of three floors: the one the party is on, the one before and the next one, also across places. With the original pages it is only the floor the party is on ("Original pages" below). All else is freed. Lists: `apps/game/src/pages.ts`. `tools/art/test/atlas.test.ts` checks:
 
 | Limit | Value | Now |
 | --- | --- | --- |
 | Download at the start (with `surface` and the plain weapons) | under 10 MB | 8.7 MB |
 | Download a floor adds to the one before | under 7 MB | 5.2 MB (floors 6 and 9) |
-| Graphics memory: three floors and all three heroes | under 600 MiB | 579 MiB (floors 9 and 10) |
+| Three floors and all three heroes, counted in original pages; compressed it is a quarter | under 600 MiB | 579 MiB (floors 9 and 10) |
+| Graphics memory with the original pages: one floor and all three heroes | under 480 MiB | 459 MiB (floor 9) |
 | Better weapons and armour of the heroes (#65), on top of that; all looks of all classes worn at once | under 160 MiB, download under 8 MB | 148 MiB, 6.7 MB |
 | Of that, the quest page (`quests`), only with a quest on; not in the 579 | under 4 MiB | 3 MiB |
 | Of that, one holiday page (`fest-...`), only in its season | under 2 MiB | 0.8 MiB at most (`fest-lunarnewyear`) |
 | Each page | at most 4096 pixels either way | 4096 x 4018 (`stumphorn`) |
 
-Graphics memory in MiB, normals at half size included, with all three heroes; a party without a Warrior has 63 less, without a Cleric 56, without a Ranger 38:
+In MiB of original pages, normals at half size included, with all three heroes; a party without a Warrior has 63 less, without a Cleric 56, without a Ranger 38:
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MiB | 219 | 244 | 367 | 392 | 419 | 403 | 429 | 454 | 460 | 579 | 579 |
+| Three floors (kept if compressed, at a quarter of this) | 219 | 244 | 367 | 392 | 419 | 403 | 429 | 454 | 460 | 579 | 579 |
+| The floor alone (kept of the original pages) | 196 | 204 | 229 | 366 | 207 | 234 | 402 | 208 | 233 | 459 | 301 |
 
-This is what fiends and bosses at twice the canvas cost, and the owner's choice (2026-12-22: "all bosses", "yes. always keep three floors"); before, one place at a time was loaded and the limit was 300 MiB. Not yet tried on an office laptop with shared graphics memory. If it is too much there, the cheapest cuts are the floor before and the bosses' second pages.
+This is what fiends and bosses at twice the canvas cost, and the owner's choice (2026-12-22: "all bosses", "yes. always keep three floors"); before, one place at a time was loaded and the limit was 300 MiB. Not yet tried on an office laptop with shared graphics memory. If it is too much there, the cheapest cut is the bosses' second pages.
 
 While the game runs, pictures are decoded beside it (`pageLoader.ts`): on an M1 Pro the largest page stops the game for 30 to 50 ms, seldom 90, instead of 200 to 240 ms.
 
@@ -39,8 +41,25 @@ Weapons and armour of the heroes (`warrior_w1` and so on, #65): only the looks s
 | Cleric, compressed | 13.7 | 4.0 | 4.7 | 1.4 | 2.2 | 26 |
 | Ranger, compressed | 10.2 | 2.8 | 3.6 | 1.9 | 2.6 | 21 |
 
-All looks of all classes worn at once, the worst case, add 37 MiB compressed (39 to 76) and 9 MiB of download, Brotli-packed. With the original pages they add 148 MiB, so floors 9 and 10 can then pass 600 MiB (727). That needs a party of six or more in the best and second-best looks, seen on a computer without BC7 or with `?original`; online play on AWS otherwise uses the compressed pages, and one player alone adds at most 31 MiB.
+All looks of all classes worn at once, the worst case, add 37 MiB compressed (39 to 76) and 9 MiB of download, Brotli-packed. With the original pages they add 148 MiB, so floor 9 can then reach 607 MiB. That needs a party of six or more in the best and second-best looks, seen on a computer without BC7 or with `?original`; online play on AWS otherwise uses the compressed pages, and one player alone adds at most 31 MiB.
+
+## Original pages
+
+Since 2026-12-23 only the pages of the floor the party is on are kept where the originals are loaded: a computer without BC7, `?original`, or a build without the copies (GitHub Pages). The files of the next floor and the one before are fetched ahead into the browser's cache, one after the other at low priority while nothing else of the art is loading, and not decoded; a floor change stops it. The loading screen now covers these loads too.
+
+Measured in headless Chromium, one Warrior in local play, 50 Mbit/s, drawn without a graphics chip on a shared machine; the times are from the first frame of the new floor until its pages are there:
+
+| | Three floors kept (before) | One floor kept |
+| --- | --- | --- |
+| Graphics memory on floor 7 | 380 MiB | 132 MiB |
+| Graphics memory on floor 9 | 502 MiB | 383 MiB |
+| Floor 7 to 8, and back | 0.5 s, 0.4 s | 1.9 to 2.1 s, 0.4 s |
+| Floor 9 to 10, and back | 0.2 s, 0.3 s | 1.8 s, 2.5 s |
+
+Two players online on one machine, 9 to 10 and back: 2.0 to 2.6 s and 4.9 to 5.5 s. Not measured on a real graphics chip. The boss floors 3, 6 and 9 gain least, since their own figures are the largest.
+
+The later load does come from the cache. CloudFront sends the art with `cache-control: public, max-age=60` and an `etag` (`infra/aws/publish.sh`; checked on the live site). Within a minute the browser does not ask at all; later it asks once per file, gets a 304 without content and takes its own copy, so it costs a round trip and no download. A longer `max-age` would save the round trip but could mix old and new files after a deploy, as the names carry no version. GitHub Pages could not be checked from the cloud session.
 
 ## Compressed art (M1-33, default since 2026-12-23)
 
-The game loads BC7 copies of the pages (`tools/art/compress.py`), a byte a pixel instead of four, so the graphics memory in the table above is about a quarter; three floors are kept, as before. The download is larger, Brotli-packed: about 19 MiB at the start instead of 8, and about 32 MiB for floor 9's figures instead of 7. The owner chose this, so the download limits above hold for the original pages only. A floor that is not there within 0.3 s is covered by a loading screen. The copies are used by `scripts/solo.command` and on AWS. The originals are used on GitHub Pages, where the copies were not made, on a computer without BC7, and with `?original`. Not yet tried on an office laptop.
+The game loads BC7 copies of the pages (`tools/art/compress.py`), a byte a pixel instead of four, so the graphics memory in the table above is about a quarter; three floors are kept, the owner's choice. The download is larger, Brotli-packed: about 19 MiB at the start instead of 8, and about 32 MiB for floor 9's figures instead of 7. The owner chose this, so the download limits above hold for the original pages only. A floor that is not there within 0.3 s is covered by a loading screen. The copies are used by `scripts/solo.command` and on AWS. The originals are used on GitHub Pages, where the copies were not made, on a computer without BC7, and with `?original`. Not yet tried on an office laptop.

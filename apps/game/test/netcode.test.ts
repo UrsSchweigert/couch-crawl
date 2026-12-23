@@ -4,7 +4,9 @@ import {
   HeroClass,
   MemoryNetwork,
   Button,
+  NO_QUESTS,
   encodeMessage,
+  encodeSnapshot,
   type ServerMessage,
 } from "@couch-crawl/protocol";
 import {
@@ -200,6 +202,54 @@ describe("team lead states", () => {
     network.advance(1);
     expect(client.status).toBe("removed");
     expect(removed).toBe(true);
+  });
+});
+
+describe("a new floor", () => {
+  it("leaves the fiends of the last one behind at once, and takes the heroes along", () => {
+    const network = new MemoryNetwork();
+    let now = 0;
+    const client = new ClientNet(network.connect("client"), () => now, ARENA);
+    const send = (give: () => void): void => {
+      give();
+      network.advance(1);
+    };
+    const enter = (level: number): void =>
+      send(() =>
+        network.server.sendReliable(
+          encodeMessage({
+            type: "floor",
+            seed: level,
+            level,
+            ...{ open: [], broken: [], traps: [], drops: [], gold: 0, camp: 0, stairs: false },
+            secret: { found: 0, beaten: 0, step: 0, lit: [0, 0, 0], hint: false },
+            shrines: { count: 0, used: 0 },
+            shop: { offers: [], proposals: [], bought: [], shopped: 0, needed: 1 },
+            quest: NO_QUESTS,
+            holiday: "",
+          }),
+          1,
+        ),
+      );
+    const at = { x: 100, y: 100, facing: 0, aim: 0, health: 100, action: 0, variant: 1 };
+    const entities = [
+      { ...at, kind: EntityKind.Hero, id: 3 },
+      { ...at, kind: EntityKind.Enemy, id: 7 },
+      { ...at, kind: EntityKind.Projectile, id: 8 },
+    ];
+    const kinds = (): number[] => client.others().map((e) => e.kind);
+    network.advance(1);
+    enter(6);
+    for (const tick of [100, 103]) {
+      now = tick * TICK_MS;
+      const bytes = encodeSnapshot({ tick, ackSeq: undefined, entities });
+      send(() => network.server.sendUnreliable(bytes, 1));
+    }
+    expect(kinds()).toHaveLength(3);
+    enter(6);
+    expect(kinds()).toHaveLength(3);
+    enter(7);
+    expect(kinds()).toEqual([EntityKind.Hero]);
   });
 });
 

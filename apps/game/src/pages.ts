@@ -46,10 +46,16 @@ export const floorPages = (level: number): readonly string[] => [
   ...(WHO[level] ?? []).flatMap((type) => FIGURE_PAGES[type]!),
 ];
 
-/** All that stays loaded on a floor: its own, the next one's and the one's before (owner's rule). */
-export const keptPages = (level: number): readonly string[] => [
-  ...new Set([level, level + 1, level - 1].flatMap(floorPages)),
-];
+/**
+ * All that stays in graphics memory on a floor. Compressed: its own, the next one's and the one's
+ * before (owner's rule). The original pages take four times the room: its own only.
+ */
+export const keptPages = (level: number, compressed: boolean): readonly string[] =>
+  compressed ? [...new Set([level, level + 1, level - 1].flatMap(floorPages))] : floorPages(level);
+
+/** What the next floor and the one before need and this one does not, the next one's first. */
+export const nearPages = (level: number): readonly string[] =>
+  keptPages(level, true).filter((page) => !floorPages(level).includes(page));
 
 /** Loaded with the floors that need them; every other page is loaded at the start. */
 export const FLOOR_PAGES: readonly string[] = [

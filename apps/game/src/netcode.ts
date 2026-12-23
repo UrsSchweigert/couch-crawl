@@ -232,6 +232,12 @@ export class ClientNet {
       this.room = generateFloor(seed, level);
       this.explored = new Set();
       this.hall = undefined;
+      // Heroes come along; the fiends of the floor before would be drawn here for a moment, and
+      // have its pictures loaded again.
+      this.snapshots = this.snapshots.map((snapshot) => ({
+        ...snapshot,
+        entities: snapshot.entities.filter(({ kind }) => kind === EntityKind.Hero),
+      }));
     }
     const state = this.room.doors.map(() => false);
     this.room.doors.forEach((_, i) => setDoor(this.room, state, i, open.includes(i)));

@@ -19,8 +19,8 @@ export const pageFiles = (key: string) => ({
   atlasURL: `assets/atlas/${key}.json`,
 });
 
-async function get(url: string): Promise<Response> {
-  const response = await fetch(url);
+async function get(url: string, options?: RequestInit): Promise<Response> {
+  const response = await fetch(url, options);
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
   return response;
 }
@@ -60,6 +60,18 @@ async function loadCompressedPage(
   ]);
   if (wanted() && !scene.textures.exists(key)) {
     addCompressedPage(scene.textures, key, color, normal, frames);
+  }
+}
+
+/**
+ * Puts the files of an original page into the browser's cache, for loadPage() later: one after the
+ * other, behind all else that is loading, and nothing is decoded or goes to the graphics card.
+ */
+export async function fetchAhead(key: string, signal: AbortSignal): Promise<void> {
+  for (const url of Object.values(pageFiles(key))) {
+    const { body } = await get(url, { signal, priority: "low" });
+    // The cache has it only once it is read to the end.
+    await body?.pipeTo(new WritableStream(), { signal });
   }
 }
 

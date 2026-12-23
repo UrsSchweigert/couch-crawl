@@ -34,8 +34,10 @@ const asset = (name: string): URL =>
 const read = (page: string): Record<string, Frame> =>
   (JSON.parse(readFileSync(asset(`${page}.json`), "utf8")) as { frames: Record<string, Frame> })
     .frames;
-/** Measured, plus a little; the owner chose three floors of art at this price. */
+/** Measured, plus a little; what three floors of original pages would take. Compressed: a quarter. */
 const MOST_MIB = 600;
+/** The same for one floor, which is all that is kept of the original pages. */
+const MOST_ORIGINAL_MIB = 480;
 const HEROES = ["warrior", "cleric", "ranger"];
 /** Always loaded: `atlas` holds the room, `living` its plants and critters. Heroes nobody plays are freed below floor 0. */
 const CORE = ["atlas", "living", ...HEROES, ...PLAIN_PAGES];
@@ -97,13 +99,16 @@ describe("the atlas", () => {
     }
   });
 
-  it("keeps to its graphics memory with the floor before and the next one loaded", () => {
+  it.each([
+    ["the floor before and the next one loaded", true, MOST_MIB],
+    ["only the floor itself loaded, as with the original pages", false, MOST_ORIGINAL_MIB],
+  ])("keeps to its graphics memory with %s", (_, compressed, most) => {
     const holiday = Math.max(...HOLIDAY_PAGES.map(memory));
     expect(holiday).toBeLessThan(2 * 2 ** 20);
     for (const level of LEVELS) {
-      const pages = [...CORE, ...keptPages(level)];
+      const pages = [...CORE, ...keptPages(level, compressed)];
       expect(sum(pages.map(memory)) + holiday + memory(QUEST_PAGE), `floor ${level}`).toBeLessThan(
-        MOST_MIB * 2 ** 20,
+        most * 2 ** 20,
       );
     }
   });

@@ -11,9 +11,10 @@ import {
   floorPages,
   gearPage,
   keptPages,
+  nearPages,
   type HeroFigure,
 } from "./pages";
-import { loadPage, pageFiles } from "./pageLoader";
+import { fetchAhead, loadPage, pageFiles } from "./pageLoader";
 import {
   COMPRESSED,
   addCompressedPage,
@@ -117,12 +118,33 @@ export const hasPage = (scene: Phaser.Scene, key: string): boolean => scene.text
 /** How many pages are on their way. */
 let loading = 0;
 
+/** Pages whose files the browser has in its cache, as far as this game has put them there. */
+const fetched = new Set<string>();
+let fetching: AbortController | undefined;
+
+/** Fetches the files of one more page of the floors beside this one, if none is on its way. */
+function fetchNear(level: number): void {
+  const page = nearPages(level).find((key) => !fetched.has(key));
+  if (fetching || !page) return;
+  const stop = new AbortController();
+  fetching = stop;
+  fetchAhead(page, stop.signal)
+    .catch(() => {
+      // Left to the floor that needs it, which tries again and says so.
+    })
+    .finally(() => {
+      if (!stop.signal.aborted) fetched.add(page);
+      fetching = undefined;
+    });
+}
+
 function request(scene: Phaser.Scene, pages: readonly string[]): void {
   for (const page of pages) {
     if (asked.has(page)) continue;
     asked.add(page);
     loading++;
     loadPage(scene, page, () => asked.has(page))
+      .then(() => fetched.add(page))
       .catch((error: unknown) => {
         console.warn("page of the atlas not loaded", error);
         setTimeout(() => {
@@ -171,7 +193,8 @@ const NEXT_PAGE_MS = 1500;
 let neighbours: ReturnType<typeof setInterval> | undefined;
 
 /**
- * Loads what a floor needs, then quietly what the next one and the one before need. All else
+ * Loads what a floor needs, then quietly what the next one and the one before need: compressed
+ * pages for good, of the original ones only the files, into the browser's cache. All else
  * gives its graphics memory back: other floors, and below floor 0, where nobody changes class,
  * heroes nobody plays. Nothing may show those any more.
  */
@@ -182,7 +205,7 @@ export function loadFloor(
 ): void {
   const party = classes.map((heroClass) => FIGURES[heroClass]);
   const kept: readonly string[] = [
-    ...keptPages(level),
+    ...keptPages(level, COMPRESSED),
     ...(level === 0 || !party.length ? [...HEROES, ...PLAIN] : party),
   ];
   const drop = (old: string): void => {
@@ -201,8 +224,10 @@ export function loadFloor(
   }
   dropUnworn();
   const own = [...floorPages(level), ...party];
+  // What this floor needs goes first.
+  fetching?.abort();
   request(scene, own);
-  if (COMPRESSED) loadingScreen(scene, level, () => own.every((key) => hasPage(scene, key)));
+  loadingScreen(scene, level, () => own.every((key) => hasPage(scene, key)));
   clearInterval(neighbours);
   // Goes on all the time: a page that did not arrive is asked for again here.
   neighbours = setInterval(() => {
@@ -210,6 +235,7 @@ export function loadFloor(
     if (loading) return;
     const page = kept.find((key) => !asked.has(key));
     if (page) request(scene, [page]);
+    else if (!COMPRESSED) fetchNear(level);
   }, NEXT_PAGE_MS);
 }
 

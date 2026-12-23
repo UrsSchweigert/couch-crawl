@@ -21,12 +21,39 @@ import {
   newHero,
   voiceOf,
 } from "../src/anim";
-import { atlasPages, gearPage, gearPages } from "../src/pages";
+import { atlasPages, floorPages, gearPage, gearPages, keptPages, nearPages } from "../src/pages";
 
 describe("the pages of the atlas", () => {
   it("are all loaded at the start, but those of a place", () => {
     const files = ["moss.json", "warrior.json", "heroes.json", "atlas.webp", "atlas.json"];
     expect(atlasPages(files)).toEqual(["atlas", "heroes", "warrior"]);
+  });
+});
+
+describe("the pages kept on a floor", () => {
+  it("are those of three floors while they are compressed", () => {
+    expect(keptPages(7, true)).toEqual(
+      expect.arrayContaining([6, 7, 8].flatMap((level) => [...floorPages(level)])),
+    );
+    expect(keptPages(7, true)).toHaveLength(10);
+    expect(keptPages(0, true)).toEqual(["surface", "mudling"]);
+  });
+
+  it("are only its own of the original ones", () => {
+    for (let level = 0; level <= 10; level++) {
+      expect(keptPages(level, false)).toEqual(floorPages(level));
+    }
+    expect(keptPages(7, false)).toEqual(["ice", "frostling"]);
+  });
+
+  it("leave the rest of the floors beside it to be fetched ahead, the next one's first", () => {
+    expect(nearPages(0)).toEqual(["mudling"]);
+    expect(nearPages(7)[0]).toBe("rimespitter");
+    expect(nearPages(7)).toContain("moss");
+    for (let level = 0; level <= 10; level++) {
+      const both = [...keptPages(level, false), ...nearPages(level)];
+      expect(both.sort()).toEqual([...keptPages(level, true)].sort());
+    }
   });
 });
 
