@@ -5,9 +5,21 @@ name: Deploy to AWS
 # Needs the repository secret AWS_DEPLOY_ROLE and the variables AWS_DISTRIBUTION_ID, START_URL
 # and ACCOUNT_URL (infra/aws/README.md). Without AWS_DISTRIBUTION_ID nothing runs.
 
-# By hand only, until the owner says to upload on every push.
+# Publishing a release starts it with the release's tag (release.yml). By hand it takes the tag of
+# an earlier release to go back to that one. Only a commit on `main` whose CI has succeeded is
+# deployed; while CI is running, this waits.
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to put live, such as v0.3.1
+        required: true
+      skip_ci_check:
+        description: "EMERGENCY ONLY: deploy although CI has not succeeded for this release"
+        type: boolean
+        default: false
+
+run-name: Deploy ${{ inputs.tag }} to AWS
 
 concurrency:
   group: aws
@@ -15,11 +27,53 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  deploy:
+  check:
     if: vars.AWS_DISTRIBUTION_ID != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      commit: ${{ steps.release.outputs.commit }}
+    steps:
+      # The history without the files of old commits.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Find the release's commit
+        id: release
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! [[ $TAG =~ ^v0\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Give the tag of a release, such as v0.3.1"; exit 1
+          fi
+          if ! commit=$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}"); then
+            echo "::error::There is no $TAG"; exit 1
+          fi
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::$TAG is not on main"; exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Wait for CI
+        if: ${{ !inputs.skip_ci_check }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.release.outputs.commit }}
+        run: node infra/aws/ci-gate.mjs "$COMMIT"
+      - name: Note the emergency
+        if: ${{ inputs.skip_ci_check }}
+        run: echo "::warning::Deployed without asking whether CI has succeeded"
+
+  deploy:
+    needs: check
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # The role trusts only jobs in this environment.
@@ -28,6 +82,8 @@ jobs:
       url: https://couchcrawl.derschweigert.de/
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.check.outputs.commit }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -5,8 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# A newer push replaces the run of a pull request, but not of `main`: every commit there keeps its
+# result, which a deploy asks for.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
 permissions:

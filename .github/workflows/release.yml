@@ -1,0 +1,26 @@
+name: Release
+
+# A published release goes live: this starts "Deploy to AWS" with its tag. A run of its own on
+# `main`, because the GitHub environment that AWS trusts takes jobs from `main` only.
+# Releases are made with `npm run release`; one made with a workflow's own token starts nothing.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  actions: write
+
+jobs:
+  deploy:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh api -X POST "repos/$REPOSITORY/actions/workflows/deploy-aws.yml/dispatches" \
+            -f ref=main -f "inputs[tag]=$TAG"
