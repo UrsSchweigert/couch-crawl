@@ -39,6 +39,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
       - run: npm run e2e:account
+      - run: npm run e2e:operator
       # The LiveKit media server, pinned and checked, for the voice chat test.
       - name: Install LiveKit
         run: |
