@@ -83,7 +83,7 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 **Original pages (2026-12-23):** a computer without compressed textures now keeps only the present floor in graphics memory and fetches the neighbours' files into the browser's cache (`docs/specs/limits.md`, "Original pages"). On `main` and deployed; not tried on a real graphics chip.
 
-**Boss balance (2026-12-23):** overlapping circles of one attack hurt once, and missing secrets make bosses 2.5x (King 5.5x) as tough at most, not 4x and 10x. Protocol 35, so server and pages go up together; not deployed.
+**Boss balance (2026-12-23):** overlapping circles of one attack hurt once, and missing secrets make bosses 2.5x (King 5.5x) as tough at most, not 4x and 10x. Protocol 35, so server and pages go up together; not deployed when this was written. Measured with six bots: 107 minutes with no secret found (126 before), 87 with all; the goal is 60 to 90.
 
 **Releases, server hours, links and sign-in (2026-12-23):** on `main`, live with the first release (v0.1.0), the game server's part at its next start after that. A release goes live only when CI has succeeded for its commit. The server stays up as long as players are connected (off after 30 idle minutes, and 24 hours after its start in any case). On the public server sessions come from bookings or the owner's key, so `/play/?online` there says that a link is needed. Sign-in codes belong to the page that asked, and known browsers and the operator have a share of the day's 200 codes of their own. Not tried on GitHub yet: `release.yml` and the new "Deploy to AWS".
 

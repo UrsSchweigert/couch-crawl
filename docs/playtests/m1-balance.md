@@ -46,7 +46,37 @@ npx tsx tools/playtest/runs.ts --runs 24 --sizes 10
 - Sizes 4 to 9 were measured before the floor secrets took a chamber's barrels and traps; 10 too.
 - Runs with secrets missing: next section.
 
+## Bosses with half the extra toughness, circles that no longer add up (2026-12-23)
+
+Two changes, approved by the owner after the section below: a hero where several circles of one boss attack overlap is hurt once, and each missing secret adds half a boss's health, not all of it (`../specs/secrets.md`). Same bots, seeds (1 to 16) and commands as below, commit 106d480. Before in brackets.
+
+| Six heroes | Won | Wiped on floor (runs) | Length of the runs won | Length with `--safe`, all 16 finished |
+| --- | --- | --- | --- | --- |
+| all found (x1, King x1) | 13/16 (8/16) | 7 (1), 10 (2) | 87 min (88) | 87 min (86) |
+| none found (x2.5, King x5.5) | 11/16 (3/16) | 7 (1), 9 (2), 10 (2) | 105 min (119) | 107 min (126) |
+| the bots look for them | 11/16 (5/16) | 10 (5) | 90 min (93) | 94 min (95) |
+
+| Boss fight, median min (`--safe`) | Floor 3 | Floor 6 | Floor 9 | King |
+| --- | --- | --- | --- | --- |
+| all found | 1.5 (1.6) | 2.2 (2.2) | 3.0 (3.0) | 4.3 (4.4) |
+| none found | 3.9 (6.2) | 5.3 (9.0) | 7.4 (11.7) | 14.2 (23.5) |
+| the bots look for them | 1.6 | 2.3 | 3.0 | 4.2 |
+
+- **Still over 90 minutes unless the secrets are found.** With none found a run is 19 minutes shorter than before, but at 107 still 17 over the goal of 60 to 90. With all counted as found it is 87; bots that fetch all nine need 94, or 90 in the runs won without `--safe`. People are slower than bots. The four fights take 31 minutes with none found (50 before), the King 14 of them.
+- **Nobody was wiped on floor 3 any more,** in any of the three cases (9 of 16 with none found before).
+- **More runs are won:** 35 of 48 over the three cases, 16 of 48 before. For one case alone 16 runs are too few to compare closely, but 13 of 16 with all found is above the aim of 50 to 70 percent. Nothing else was changed for it.
+- The bots that look found the secret on all 144 floors, each in 41 to 46 s (median by kind).
+
+Ten heroes, only 8 runs a case, so the share won says little; without `--safe`:
+
+| Ten heroes | Won | Wiped on floor (runs) | Length of the runs won | Floor 3 / 6 / 9 / King, min |
+| --- | --- | --- | --- | --- |
+| all found | 6/8 | 10 (2) | 83 min | 1.5 / 2.2 / 3.0 / 5.4 |
+| none found | 4/8 | 10 (4) | 102 min | 3.8 / 5.5 / 7.4 / 14.8 |
+
 ## Floor secrets and shrines (2026-12-23)
+
+Before the change above: bosses up to 4x, the King up to 10x, and overlapping circles added up.
 
 Casual bots, relaxed, mixed classes, every pack beaten, 16 runs a case (seeds 1 to 16). With 16 runs the share won is known to about 25 points either way. Game numbers unchanged.
 

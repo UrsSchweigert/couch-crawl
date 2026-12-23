@@ -8,7 +8,7 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 
 - All four kinds; the hollow corner is the chamber's north-west one. The guide wisp is built (from 5 minutes, drawn on each client). Chime and motes are not built yet. Bots that seek are built (`--secrets seek`, criterion 10 is a test).
 - The tougher bosses are built (the table below). The boss's name carries the factor, and the line under the goal reads "Secrets found: 1 of 9 · Old Clapper x2 · King x5". The panel before the boss shows to a hero in the arena while it sleeps. The gold banner and the count on the end screen are not built.
-- Playtests count all as found unless told otherwise (`runs.ts --secrets all|some|none`), so the balance numbers are those of a party that finds everything. With none found six bots need 126 min instead of 86 (`../playtests/m1-balance.md`).
+- Playtests count all as found unless told otherwise (`runs.ts --secrets all|some|none`), so the balance numbers are those of a party that finds everything. With none found six bots need 107 min instead of 87 (`../playtests/m1-balance.md`).
 - The map's "?" shows after 5 minutes on the floor, not on seeing the chamber or after 4 minutes (owner, issue #62, later than this spec). The wisp, once built, comes at the same time, not after 45 s.
 - The line near an object shows within 120; "Something is hidden on this floor" for 4 s on arriving; "Secrets found: N of 9" from the first one on.
 - Protocol 32 (floors are generated differently; the hollow wall uses the fields there already are: `step` 1 means it has fallen).
@@ -104,7 +104,9 @@ The secrets are hidden, but players must be led to them: most are not gamers, an
 
 ## Run length (the estimate; measured on 2026-12-23)
 
-With the factors of before 2026-12-23 (4x and 10x), measured with six bots kept alive (`--safe`), 16 runs each: 126 min with none found, 86 with all counted as found, 95 with bots that look for them. Boss fights 1.6, 2.2, 3.0 and 4.4 min with all found; 6.2, 9.0, 11.7 and 23.5 with none. Details: `../playtests/m1-balance.md`. The estimate before that, also with the old factors:
+Six bots kept alive (`--safe`), 16 runs each, with the factors above: 107 min with none found, 87 with all counted as found, 94 with bots that look for them. Boss fights 1.5, 2.2, 3.0 and 4.3 min with all found; 3.9, 5.3, 7.4 and 14.2 with none.
+
+With the older factors (4x and 10x), measured with six bots kept alive (`--safe`), 16 runs each: 126 min with none found, 86 with all counted as found, 95 with bots that look for them. Boss fights 1.6, 2.2, 3.0 and 4.4 min with all found; 6.2, 9.0, 11.7 and 23.5 with none. Details: `../playtests/m1-balance.md`. The estimate before that, also with the old factors:
 
 Base: 85 min median for six casual bots. Assumed boss fights today: 1.5, 1.7, 2.0 and 3.5 min (measure these first); about 1 min to fetch each secret.
 
@@ -114,8 +116,7 @@ Base: 85 min median for six casual bots. Assumed boss fights today: 1.5, 1.7, 2.
 | King fight, min | 22 | 16 | 10 | 3.5 |
 | Run, min (bots) | 119 | 111 | 103 | 94 |
 
-- **This passes the 90-minute target in every case.** People will be slower still. A 10x King fight is long, repeats one puzzle about 18 times, and longer fights mean more wipes.
-- The owner's factors are built as asked, on today's bases. If play is too long, the lever that keeps them is the four base healths (at 60%: about 105 min with none, 88 plus fetching with all). Note this in `ops/QUESTIONS.md` with the measured times.
+- **With the halved factors, runs still take more than 90 minutes when secrets are missing** (107), and about 90 to 94 when the party fetches them all. People will be slower still. The levers left are the secrets' share again and the four base healths; open in `ops/QUESTIONS.md`.
 - Balance aim: with all nine found the bosses are as today, and six casual bots win 50 to 70% of runs. No win rate is promised for none found.
 
 ## Build order

@@ -39,11 +39,11 @@ The agent never waits on these. Each has a default that is used until the owner 
 
 Closed on 2026-12-22: Q2 (pixel art tile size and palette) no longer applies, the look is not pixel art (D6).
 
-- 2026-12-22, floor secrets (#43, docs/specs/secrets.md): with the asked factors (bosses 4x, King 10x) a run is estimated at about 119 minutes with no secrets and 94 with all, against about 85 today. Default: keep the factors, measure the fights first; if too long, lower the four base healths (at 60%: about 105 minutes with none). The King's shield-down window also grows with his health (12 s to 66 s).
+- 2026-12-22, floor secrets (#43): the first factors (bosses 4x, King 10x) made runs too long. **Answered by the owner on 2026-12-23:** half the extra toughness, see the entry of that day below.
 
 - 2026-12-22, invitation mails (#52): AWS expects senders to write only to people who asked for it and to handle bounces, usually with its suppression list. That list keeps addresses, which D17 rules out. Default: no list, small limits, and the request to AWS says so openly. If AWS declines, the owner decides whether bounced addresses may be kept.
 - 2026-12-23: deleting an account. **Answered by the owner:** keep a keyed hash of the address saying only "trial used", named in the privacy text.
 
 - 2026-12-23, invoices: without § 19 every buyer is charged 19% German VAT. A business in another EU country would normally get a reverse-charge invoice without VAT; that case is not built. It matters only once the small business exemption is given up.
 - 2026-12-23, invoices: a team lead cannot change the billing address after the request; the operator corrects it in the preview before issuing, or cancels the invoice and issues a new one.
-- 2026-12-23, floor secrets are in (#43): bosses 4x, King 10x with none found, as asked. Run length with none is not measured (estimate 119 min). Default: keep the factors, measure next.
+- 2026-12-23, run length (#43, `docs/playtests/m1-balance.md`): with half the extra toughness (bosses 2.5x, King 5.5x with none found) six bots need 107 minutes with no secret found (126 before), 87 with all counted as found and 94 when they fetch all nine; the goal is 60 to 90, and people are slower. Is that short enough? Default: leave it until people have played. If it is too long, the levers are the base healths of the bosses, or a smaller share for each missing secret.
