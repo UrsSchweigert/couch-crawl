@@ -85,7 +85,7 @@ export async function startAccountServer(options: AccountServerOptions): Promise
   const now = options.now ?? Date.now;
   const secrets = options.secrets ?? randomSecrets;
   const signIn = options.signIn ?? new CodeSignIn({ database, mail, secrets, now, key });
-  const bookings = new Bookings({ database, mail, store, secrets, now, site });
+  const bookings = new Bookings({ database, key: options.key, mail, store, secrets, now, site });
   const operators = new Set(options.operators.map((email) => email.trim().toLowerCase()));
 
   async function answer(request: IncomingMessage): Promise<Answer> {

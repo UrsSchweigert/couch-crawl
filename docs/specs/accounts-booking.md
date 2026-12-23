@@ -30,7 +30,7 @@ Owner's wish of 2026-12-23: whoever asks for a session needs an account; an oper
 
 ## Data
 
-Email address, credits, bookings (time, kind, state), sign-in records. No player names or addresses (invitations stay as they are). Deleting an account removes all of it; invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
+Email address, credits, bookings (time, kind, state), sign-in records. No player names or addresses (invitations stay as they are). Deleting an account removes all of it, except that an account whose trial had begun leaves a keyed fingerprint (HMAC) of its address, saying only that the trial is spent (owner, 2026-12-23; the privacy text must name it); invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
 
 ## Not now
 

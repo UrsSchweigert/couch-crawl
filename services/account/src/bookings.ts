@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 /**
  * Accounts, credits and bookings. Who is asking has been settled before: `email` is the signed-in
  * team lead, and the `operator` methods are only called for an operator.
@@ -12,6 +13,8 @@ import { endOf, hasRoom, inReach, isOpen, lengthMs, onGrid } from "./times";
 
 export interface BookingsOptions {
   database: Database;
+  /** For the fingerprint of a deleted account. */
+  key: string;
   mail: MailSender;
   secrets: Secrets;
   store: Store;
@@ -39,11 +42,23 @@ export interface AccountView {
 
 const iso = (time: number): string => new Date(time).toISOString();
 
-const hasTrial = (tx: Tx, email: string): boolean =>
-  tx.bookings().some((b) => b.email === email && b.kind === "trial" && b.state === "booked");
-
 export class Bookings {
   constructor(private readonly options: BookingsOptions) {}
+
+  /** Says nothing about the address to anybody who does not have the key. */
+  private fingerprint(email: string): string {
+    return createHmac("sha256", this.options.key).update(`trial-spent\n${email}`).digest("hex");
+  }
+
+  private trialOf(tx: Tx, email: string): Booking | undefined {
+    return tx
+      .bookings()
+      .find((b) => b.email === email && b.kind === "trial" && b.state === "booked");
+  }
+
+  private hasTrial(tx: Tx, email: string): boolean {
+    return !!this.trialOf(tx, email) || tx.trialSpent(this.fingerprint(email));
+  }
 
   private link(booking: Booking): string {
     return `${this.options.site}?code=${booking.code}`;
@@ -82,7 +97,7 @@ export class Bookings {
     return this.options.database.atomically((tx) => ({
       email,
       credits: this.accountOf(tx, email).credits,
-      trialAvailable: !hasTrial(tx, email),
+      trialAvailable: !this.hasTrial(tx, email),
       bookings: tx
         .bookings()
         .filter((b) => b.email === email)
@@ -91,9 +106,14 @@ export class Bookings {
     }));
   }
 
-  /** Everything of the account goes; its links are dead at once. */
+  /**
+   * Everything of the account goes; its links are dead at once. Only if the trial had begun, a
+   * fingerprint of the address stays, so that there is no second one (owner, 2026-12-23).
+   */
   delete(email: string): Promise<void> {
     return this.options.database.atomically((tx) => {
+      const trial = this.trialOf(tx, email);
+      if (trial && this.options.now() >= trial.start) tx.putTrialSpent(this.fingerprint(email));
       for (const { id } of tx.bookings().filter((b) => b.email === email)) tx.deleteBooking(id);
       tx.deleteAccount(email);
     });
@@ -174,7 +194,7 @@ export class Bookings {
     const start = this.startOf(at);
     const booking = await this.options.database.atomically((tx) => {
       const account = this.accountOf(tx, email);
-      if (kind === "trial" && hasTrial(tx, email)) throw new Refusal(409, "trial-used");
+      if (kind === "trial" && this.hasTrial(tx, email)) throw new Refusal(409, "trial-used");
       if (kind === "play" && account.credits < 1) throw new Refusal(409, "no-credit");
       this.check(tx, kind, start);
       const taken = new Set(tx.bookings().map((b) => b.code));

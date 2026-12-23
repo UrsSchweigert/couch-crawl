@@ -72,6 +72,28 @@ describe("trial and credits", () => {
   });
 });
 
+describe("a second trial after deleting the account", () => {
+  it("is refused once the first had begun", async () => {
+    await service.open();
+    const a = await lead();
+    await a.book("trial", at(DAY));
+    service.time = Date.parse(at(DAY));
+    await a.ask("DELETE", "/account");
+    expect(service.database.dump()).not.toContain(EMAIL);
+    const again = await lead();
+    expect((await again.account()).trialAvailable).toBe(false);
+    expect(await again.book("trial", at(2 * DAY))).toEqual(refused("trial-used"));
+  });
+
+  it("is given if the first never began", async () => {
+    await service.open();
+    const a = await lead();
+    await a.book("trial", at(DAY));
+    await a.ask("DELETE", "/account");
+    expect((await (await lead()).account()).trialAvailable).toBe(true);
+  });
+});
+
 describe("times and capacity", () => {
   it("does not overlap with one session at once", async () => {
     await service.open();

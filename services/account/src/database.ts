@@ -57,6 +57,9 @@ export interface Tx {
   account(email: string): Account | undefined;
   putAccount(account: Account): void;
   deleteAccount(email: string): void;
+  /** Fingerprints of deleted accounts that had their trial; they outlive the account. */
+  trialSpent(fingerprint: string): boolean;
+  putTrialSpent(fingerprint: string): void;
   bookings(): Booking[];
   putBooking(booking: Booking): void;
   deleteBooking(id: string): void;
@@ -90,6 +93,7 @@ interface Data {
   challenges: Map<string, Challenge>;
   counters: Map<string, Counter>;
   tokens: Map<string, Token>;
+  spentTrials: Set<string>;
 }
 
 function over(data: Data): Tx {
@@ -98,6 +102,8 @@ function over(data: Data): Tx {
     account: (email) => copy(data.accounts.get(email)),
     putAccount: (account) => void data.accounts.set(account.email, copy(account)),
     deleteAccount: (email) => void data.accounts.delete(email),
+    trialSpent: (fingerprint) => data.spentTrials.has(fingerprint),
+    putTrialSpent: (fingerprint) => void data.spentTrials.add(fingerprint),
     bookings: () => copy([...data.bookings.values()]),
     putBooking: (booking) => void data.bookings.set(booking.id, copy(booking)),
     deleteBooking: (id) => void data.bookings.delete(id),
@@ -133,6 +139,7 @@ export class MemoryDatabase implements Database {
     challenges: new Map(),
     counters: new Map(),
     tokens: new Map(),
+    spentTrials: new Set(),
   };
 
   atomically<T>(work: (tx: Tx) => T): Promise<T> {
