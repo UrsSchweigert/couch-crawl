@@ -92,3 +92,5 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 **Restart from the last boss beaten (#69, 2026-12-23):** a second button on the lead's controls. Protocol 36, so server and pages go up together; not deployed when this was written. Needs people: whether the lead finds it after a wipe.
 
 **Names for elite fiends (#68, 2026-12-23):** on `main`, not deployed when this was written. Protocol 37 together with #69, so server and pages go up together.
+
+**Boss introductions (#67, 2026-12-23):** the game side is built for all four bosses (`docs/specs/run.md`, "Introductions"), protocol 38, so server and pages must go up together. No film exists yet, so the released game shows none (`FILMED` in `packages/sim/src/intro.ts` is 0); the dev server shows the name on a dark ground. The scene of Old Clapper is written and six stills are rendered. On hold until the owner's fidelity pass on the boss models is in. Then: stills again, the full film of Old Clapper (`render-aws.yml`, ids `intro_clapper`, hours 2), `tools/blender/film.sh`, set its bit in `FILMED`, show it to the owner; after that scenes for the other three.
