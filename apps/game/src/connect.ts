@@ -3,6 +3,7 @@ import { accountServer, gameServer, isHosted } from "@couch-crawl/admin/config";
 import { mountControls } from "@couch-crawl/admin/panel";
 import { webSocketTransport, type Transport } from "@couch-crawl/protocol";
 import { startDay, startFloor, startPuzzle } from "./start";
+import { codeIn } from "./link";
 import { DEAD_LINKS, type DeadLink } from "./trouble";
 import { untilOpen, type AccountAnswer, type ServerAnswer } from "./waiting";
 
@@ -48,9 +49,8 @@ function askForLink(): Promise<never> {
  */
 export async function sessionFromAddress(): Promise<string> {
   const url = new URL(window.location.href);
-  const existing = url.searchParams.get("code");
-  // As it may have been typed, or cut out of a sentence.
-  if (existing !== null) return existing.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const existing = codeIn(url.href);
+  if (existing !== undefined) return existing;
   // Not even asked: the server is mostly asleep.
   if (isHosted()) return askForLink();
   const floor = startFloor();

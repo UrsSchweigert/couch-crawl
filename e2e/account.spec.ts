@@ -4,7 +4,7 @@
  * lead pays, moves and cancels, and a player joins by the link once its time has come; at the width
  * of a phone and of a desktop.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
 import { startAccountServer, type AccountServer } from "../services/account/src/server";
@@ -189,6 +189,7 @@ for (const [size, viewport] of [
     await lead.reload();
     expect(await trial.getByLabel("Session link").inputValue()).toBe(link);
 
+    const cancelled = await play.getByLabel("Session link").inputValue();
     await play.getByRole("button", { name: "Cancel booking" }).click();
     await play.getByRole("button", { name: "Confirm: cancel booking" }).click();
     await expect(play).toContainText("Cancelled");
@@ -196,8 +197,17 @@ for (const [size, viewport] of [
     await expect(lead.locator("#credits")).toContainText("1 × Host for the kick-off");
     expect(mail().subject).toContain("cancelled");
 
-    // Before the start the link says when it begins.
+    // A dead link says why, and what to do.
     const player = await open();
+    const waiting = player.locator("#waiting");
+    await player.goto(`${cancelled}&lights=off`);
+    await expect(waiting).toContainText("This session does not take place");
+    await player.goto(`${link.slice(0, -2)}&lights=off`);
+    await expect(waiting).toContainText("This link does not work");
+    await expect(waiting).toContainText("ask your team lead");
+    await shot(player, `${size}-3b-dead`);
+
+    // Before the start the link says when it begins.
     await player.goto(`${link}&lights=off`);
     await expect(player.locator("#waiting")).toContainText("Your session begins");
     await expect(player.locator("#join")).toBeHidden();
@@ -216,15 +226,67 @@ for (const [size, viewport] of [
       .toBe(true);
 
     await lead.reload();
-    await expect(trial).toContainText("Running now");
+    await expect(trial).toContainText("Your booked time is running");
     await shot(lead, `${size}-5-running`);
     await trial.getByRole("link", { name: "Open the controls" }).click();
     await expect(lead.locator("#session .controls")).toContainText("In the lobby");
     await expect(lead.locator("#session .controls")).toContainText("Ada");
     await lead.getByRole("button", { name: "Start", exact: true }).click();
-    await expect(lead.locator("#session .controls")).toContainText("Running");
+    const controls = lead.locator("#session .controls");
+    await expect(controls).toContainText("Running");
+    await expect(lead.locator("#invitations")).toContainText("Invite by email");
     await shot(lead, `${size}-6-controls`);
     await fits(lead);
+
+    // A short loss of the connection: the player is back by itself, with the same hero.
+    type Net = { status: string; slot: number; cut(): void };
+    const net = () =>
+      player.evaluate(() => {
+        const { status, slot } = (window as never as { couchNet: Net }).couchNet;
+        return { status, slot };
+      });
+    await player.context().setOffline(true);
+    await player.evaluate(() => (window as never as { couchNet: Net }).couchNet.cut());
+    await expect(player.locator("#trouble")).toContainText("your hero stays with the party");
+    await shot(player, `${size}-7-lost`);
+    await player.context().setOffline(false);
+    await expect.poll(net).toEqual({ status: "playing", slot: 0 });
+    await expect(player.locator("#trouble")).toBeHidden();
+    await expect(controls).not.toContainText("(away)");
+
+    // As if the party had been down there: a run that never left the surface has no awards.
+    games.sessions.get(new URL(link).searchParams.get("code")!)!.world.deepest = 3;
+    // The end is asked about first, shows the awards also to who comes later, and can be undone.
+    await lead.getByRole("button", { name: "End session" }).click();
+    await expect(controls).toContainText("This ends your booking for everybody");
+    await shot(lead, `${size}-8-ending`);
+    await fits(lead);
+    await lead.getByRole("button", { name: "Keep playing" }).click();
+    await expect(controls).not.toContainText("This ends your booking");
+    await lead.getByRole("button", { name: "End session" }).click();
+    await lead.getByRole("button", { name: "End my booking" }).click();
+    await expect(player.locator("#summary")).toContainText("The session has ended");
+    await shot(player, `${size}-9-ended`);
+    await player.reload();
+    await expect(player.locator("#summary")).toContainText("The session has ended");
+    const late = await open();
+    await late.goto(`${link}&lights=off`);
+    await expect(late.locator("#summary")).toContainText("The session has ended");
+    await expect(late.locator("#join")).toBeHidden();
+    await lead.getByRole("button", { name: "Open it again" }).click();
+    await expect(controls).toContainText("In the lobby");
+
+    // A phone with the link leads to the controls of this booking.
+    const phone = await browser.newContext({
+      ...devices["Pixel 7"],
+      storageState: await lead.context().storageState(),
+    });
+    const small = await phone.newPage();
+    await small.goto(link);
+    await small.getByRole("link", { name: "Open the controls" }).click();
+    await expect(small.locator("#session .controls")).toContainText("In the lobby");
+    await shot(small, `${size}-10-phone`);
+    await phone.close();
 
     await lead.getByRole("link", { name: "Back to your account" }).click();
     await lead.getByRole("button", { name: "Delete account" }).click();

@@ -10,7 +10,11 @@ const SERVER_PORT = 8797;
 const ACCOUNT_PORT = 8798;
 const GAME_PORT = 5183;
 const ADMIN_PORT = 5184;
-const env = { VITE_SERVER_PORT: String(SERVER_PORT), VITE_ACCOUNT_PORT: String(ACCOUNT_PORT) };
+const env = {
+  VITE_SERVER_PORT: String(SERVER_PORT),
+  VITE_ACCOUNT_PORT: String(ACCOUNT_PORT),
+  VITE_ADMIN_PORT: String(ADMIN_PORT),
+};
 
 export default defineConfig({
   testDir: "e2e",

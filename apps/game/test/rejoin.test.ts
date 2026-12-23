@@ -161,6 +161,8 @@ describe("the words for it", () => {
     expect(troubleOf("connecting")).toBeUndefined();
     expect(troubleOf("disconnected", 3)!.text).toContain("your hero stays");
     expect(troubleOf("disconnected", 90)!.text).toContain("keeps trying");
+    // Who has never been in has no hero to come back to.
+    expect(troubleOf("disconnected", 3, undefined, false)!.text).not.toContain("hero");
     expect(troubleOf("gone", 0, "link-over")!.title).toContain("over");
     for (const status of ["full", "locked", "removed", "unreachable"] as const) {
       expect(troubleOf(status)!.text).toMatch(/team lead/);

@@ -43,6 +43,19 @@ export function timeRange({ start, end }: Pick<Booking, "start" | "end">): strin
   return `${day}, ${timeOfDay(start)} to ${timeOfDay(end)}${zone ? ` ${zone}` : ""}`;
 }
 
+/** A mail from the lead's own address, for the days before the session: whom to is left open. */
+export function mailOf(link: string, booking: Pick<Booking, "start" | "end">): string {
+  const text =
+    `We play Couch Crawl together: ${timeRange(booking)}.\n\n` +
+    `Open this link in a browser on your laptop or desktop computer, with a mouse and a keyboard:\n${link}\n\n` +
+    "Until the start the page shows when it begins, in your own time.\n";
+  return `mailto:?subject=${encodeURIComponent("Invitation: Couch Crawl")}&body=${encodeURIComponent(text)}`;
+}
+
+/** The booking whose link carries that code. */
+export const bookingOf = (bookings: Booking[], code: string): Booking | undefined =>
+  bookings.find(({ link }) => link && new URL(link).searchParams.get("code") === code);
+
 export const KIND_NAMES: Record<Booking["kind"], string> = {
   trial: "Free trial (1 hour, 2 players)",
   play: "Play session (4 hours)",
