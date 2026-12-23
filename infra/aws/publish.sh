@@ -46,9 +46,9 @@ else
     }' "$bc7"
 fi
 # The website has no build step.
-cp -R apps/site/{index.html,site.css,fonts,img} "$out/site/"
+cp -R apps/site/{index.html,site.css,fonts,img,video} "$out/site/"
 npm run build -w @couch-crawl/admin -- --outDir "$out/site/admin" --emptyOutDir
-for page in index.html play/index.html play/gallery.html admin/index.html; do
+for page in index.html video/montage.mp4 play/index.html play/gallery.html admin/index.html; do
   [ -f "$out/site/$page" ] || { echo "the build has no $page" >&2; exit 1; }
 done
 if [ -n "${VITE_ACCOUNT_URL:-}" ]; then
@@ -88,7 +88,10 @@ if [ -d "$bc7" ]; then
     --content-encoding br --content-type application/octet-stream
 fi
 aws s3 cp --recursive "$out/site" "s3://$WEB_BUCKET/" --cache-control "public, max-age=60" \
-  --exclude "play/assets/bc7/*"
+  --exclude "play/assets/bc7/*" --exclude "video/*.mp4"
+# Named, not guessed: a phone plays nothing that comes with another type.
+aws s3 cp --recursive "$out/site/video" "s3://$WEB_BUCKET/video/" --cache-control "public, max-age=60" \
+  --exclude "*" --include "*.mp4" --content-type video/mp4
 # S3 has no index pages below the root: an object named "admin/" answers /admin/.
 for folder in admin play; do
   aws s3api put-object --bucket "$WEB_BUCKET" --key "$folder/" --body "$out/site/$folder/index.html" \

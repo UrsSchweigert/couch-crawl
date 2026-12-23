@@ -132,3 +132,4 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 - 2026-12-23: balance for 4 to 10 heroes (#58): `PACK_POWER` raised for 5 to 10; all sizes win 15 to 17 of 24 bot runs (`docs/playtests/m1-balance.md`).
 - 2026-12-23: floor secrets (#43, #62): the map "?" and the later guide light come at 5 minutes, not 45 s, by the owner's newer wish; three kinds first, the hollow wall later; playtests count all secrets as found by default.
 - 2026-12-23: shrines (#63): spec taken with its default set (Hare, Lantern, Ember, Tortoise, Knack); unlike the issue draft the effect goes over stairs, so the owner's 3 minutes are not cut short (docs/specs/shrines.md).
+- 2026-12-23: website (#48) speaks to the team lead or sponsor of 4 to 10; its film and scenes come from the game itself (`tools/media/montage.ts`, `tools/blender/site.py`, manifest kind `scene`, which `pack.py` leaves out). Rendered with the `bpy` package in the cloud session at no cost.

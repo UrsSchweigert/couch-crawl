@@ -30,9 +30,9 @@ Tool names, prices and licence terms change quickly. The lists below come from a
 | German localisation | Translated by the agent | Same | Every key present in both languages; text fits its box in screenshots |
 | Rooms and dungeon layout | Room templates written by the agent as text, stitched by the seeded generator | Same | Every room is completed by bots in the playtest |
 | Balance | Tables written by the `game-designer` agent, tuned with headless simulations | Same | Win rates and time to kill inside target ranges |
-| Key art, landing page and store images | Image models on fal.ai | Composed screenshots | Size and format; viewed by the agent |
+| Key art, landing page and store images | Blender scenes of the game's own figures (`tools/blender/site.py`), or image models on fal.ai | Composed screenshots | Size and format; viewed by the agent |
 | Store screenshots | Playwright screenshots of scripted bot sessions | Same | Sizes required by each store |
-| Trailer and short clips | Playwright video of scripted bot sessions, cut with ffmpeg, with generated music and voice. Generated video for an opening shot is optional and comes last | Screen recordings only | Length, resolution, loudness |
+| Trailer and short clips | Playwright pictures of scripted bot sessions, one per frame with a clock of our own, cut with ffmpeg (`tools/media/montage.ts`), with generated music and voice. Generated video for an opening shot is optional and comes last | Screen recordings only | Length, resolution, loudness |
 | Landing page | Written by the agent | Same | Playwright screenshots, link check |
 
 ## Limits
