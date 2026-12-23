@@ -66,7 +66,7 @@ const SCENES: Scene[] = [
   },
   {
     name: "moss",
-    title: "60 to 90 minutes",
+    title: "About 90 minutes",
     text: "Fits an afternoon, from wherever they sit.",
     frames: 114,
     run: "&seed=23&floor=5",

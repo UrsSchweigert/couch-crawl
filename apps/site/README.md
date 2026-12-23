@@ -4,7 +4,7 @@ A static page without a build step, at the root of `couchcrawl.derschweigert.de`
 
 Look at it with `npx vite apps/site --port 5290`.
 
-- **Owner's answers (2026-12-23):** trials need an account (`docs/specs/accounts-booking.md`); no price on the page for now; a run is 60 to 90 minutes; the imprint is a link to the company's; the IT statements may be made, after re-checking each against code and server settings before publishing.
+- **Owner's answers (2026-12-23):** trials need an account (`docs/specs/accounts-booking.md`); no price on the page for now; a run is about 90 minutes (changed from 60 to 90 later that day); the imprint is a link to the company's; the IT statements may be made, after re-checking each against code and server settings before publishing.
 - **Claims** are what the game does today. When voice chat or online payment are built, change "You play along", the price note and the IT section. The IT section follows `docs/03-system-design.md`.
 - **Reader.** The team lead or sponsor of 4 to 10 colleagues, who decides and pays: first what they get, then their part, then the game.
 - **Film** (`video/`): recorded from the running game by `tools/media/montage.ts`, which also cuts it; 35 s, no sound. Bots play the dungeon, the phone is the lead's real page in a real local session. Record it again when the game's look or a caption's claim changes. It loads and plays only once in view, and not by itself for readers who want less motion.
