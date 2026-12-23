@@ -231,8 +231,8 @@ a:hover {
 }
 .steps li {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--space-2) var(--space-5);
+  grid-template-columns: minmax(0, 22rem) minmax(0, 36rem);
+  gap: var(--space-2) var(--space-4);
   align-items: center;
   counter-increment: step;
 }
@@ -242,6 +242,12 @@ a:hover {
 .steps img {
   width: 100%;
   background: var(--ink);
+}
+/* In one column the pictures stay small too, and keep to the left with the words. */
+@media (max-width: 900px) {
+  .steps figure {
+    max-width: min(20rem, 80%);
+  }
 }
 .tell h3::before {
   content: counter(step);
@@ -496,8 +502,7 @@ footer h2 {
     gap: var(--space-2);
   }
   /* Film and pictures from edge to edge: every pixel counts here. */
-  video,
-  .steps img {
+  video {
     width: 100vw;
     max-width: none;
     margin-inline: calc(50% - 50vw);
