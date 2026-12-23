@@ -34,7 +34,14 @@ function element<K extends keyof HTMLElementTagNameMap>(
 }
 
 /** Connects to a session as its owner and keeps `root` showing its controls. */
-export function mountControls(root: HTMLElement, code: string, key: string, link: string): void {
+export function mountControls(
+  root: HTMLElement,
+  code: string,
+  key: string,
+  link: string,
+  /** How many the session lets in. */
+  seats = MAX_PLAYERS,
+): void {
   let client: AdminClient;
   /** The action waiting for its second tap. */
   let armed = "";
@@ -216,7 +223,7 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
     if (progress) {
       body.append(progressView(progress, usedNow(progress, Date.now())), ...mercy(progress));
     }
-    body.append(note, element("p", `${roster.length} of ${MAX_PLAYERS} players`), list);
+    body.append(note, element("p", `${roster.length} of ${seats} players`), list);
   }
 
   function open(): void {

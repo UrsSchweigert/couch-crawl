@@ -38,7 +38,8 @@ export function confirmer(render: () => void) {
     },
     /** `id` says what would be done; another one does not count as the second tap. */
     twice(button: HTMLButtonElement, id: string, label: string, work: () => void): void {
-      button.textContent = armed === id ? `Confirm: ${label.toLowerCase()}` : label;
+      const asked = `Confirm: ${label.charAt(0).toLowerCase()}${label.slice(1)}`;
+      button.textContent = armed === id ? asked : label;
       button.onclick = () => {
         clearTimeout(timer);
         if (armed === id) {

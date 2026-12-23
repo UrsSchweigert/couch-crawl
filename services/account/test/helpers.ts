@@ -3,7 +3,7 @@ import { MemoryDatabase } from "../src/database";
 import type { Mail, MailSender } from "../src/mail";
 import { randomSecrets } from "../src/secrets";
 import { startAccountServer, type AccountServer } from "../src/server";
-import { fakeStore } from "../src/store";
+import { fakeStore, type Store } from "../src/store";
 
 export const HOUR = 60 * 60 * 1000;
 export const DAY = 24 * HOUR;
@@ -31,6 +31,8 @@ export function testService() {
     database: new MemoryDatabase(),
     mails: [] as { address: string; mail: Mail }[],
     mailDown: false,
+    /** A test may put another store here. */
+    store: fakeStore as Store,
 
     get url(): string {
       return `http://127.0.0.1:${server.port}`;
@@ -69,7 +71,12 @@ export function testService() {
     async open(capacity = 1): Promise<string> {
       const operator = await service.signIn(OPERATOR);
       const windows = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 }));
-      await service.ask("PUT", "/operator/opening", { windows, closed: [], capacity }, operator);
+      await service.ask(
+        "PUT",
+        "/operator/opening",
+        { windows, hosting: windows, closed: [], capacity },
+        operator,
+      );
       return operator;
     },
   };
@@ -89,11 +96,15 @@ export function testService() {
     service.database = new MemoryDatabase();
     service.mails = [];
     service.mailDown = false;
+    service.store = fakeStore;
     server = await startAccountServer({
       port: 0,
       database: service.database,
       mail,
-      store: fakeStore,
+      store: {
+        buy: (...args) => service.store.buy(...args),
+        upgrade: (...args) => service.store.upgrade(...args),
+      },
       key: "test key",
       operators: [OPERATOR],
       site: "https://game.example.test/",

@@ -3,7 +3,7 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** operator panel (#55), local only
+- **Last completed task:** group-size prices and booking a host (#59), local only
 - **Next task:** the open `task` issue with the lowest id in M1
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
 - **Blockers:** none for M1 until the AWS spend cap (M1-18 and the human gate)
@@ -25,7 +25,7 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 
 ## What does not exist yet
 
-Voice chat on AWS (no media server or relay there yet), accounts on AWS (locally: account service, team lead pages and operator panel, `docs/specs/accounts-booking.md`; group sizes and host booking are #59), real payment, anything native.
+Voice chat on AWS (no media server or relay there yet), accounts on AWS (locally: account service, team lead pages and operator panel, `docs/specs/accounts-booking.md`; with group sizes and host booking; balance per size is #58), real payment, anything native.
 
 ## Local MVP (owner, 2026-12-22)
 
@@ -66,3 +66,5 @@ Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprite
 **Accounts, prices, host (2026-12-23):** next: operator panel (#55), group sizes and host booking (#59), balance per size (#58); AWS (#56) waits for the owner's cost confirmation. Prices by group size and the bookable host are decided (D15, `docs/specs/pricing.md`).
 
 **Voice chat (#46, 2026-12-23):** local and in CI; `npm run dev:voice`, `npm run e2e:voice`. Not deployed: without a media server on AWS nothing of it shows. Needs people: real microphones and speakers, echo without headsets, company networks.
+
+**Group sizes and host (#59, 2026-12-23):** a play booking has a size (90/120/150 EUR, 5/7/10 seats on the game server) and optionally the owner as host (50 or 150 EUR) in hosting times set in the operator panel; fake store, local only. Open defaults: Q21 to Q24.

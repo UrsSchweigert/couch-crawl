@@ -26,7 +26,8 @@ test.beforeAll(async ({}, info) => {
   ports = info.config.metadata as typeof ports;
   const database = new MemoryDatabase();
   const windows = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 }));
-  await database.atomically((tx) => tx.putOpening({ windows, closed: [], capacity: 5 }));
+  const opening = { windows, hosting: windows, closed: [], capacity: 5 };
+  await database.atomically((tx) => tx.putOpening(opening));
   accounts = await startAccountServer({
     port: ports.account,
     database,
@@ -94,15 +95,32 @@ for (const [size, viewport] of [
     await lead.getByRole("button", { name: "Sign in" }).click();
     await expect(lead.locator("#who")).toContainText(address);
 
-    // A play session needs a credit, which costs nothing here.
+    // A play session needs the credits of its size and host, which cost nothing here.
     await lead.getByRole("radio", { name: /Play session/ }).check();
-    await expect(lead.locator("#book-button")).toBeDisabled();
-    await lead.getByRole("button", { name: "Add 1 credit" }).click();
-    await expect(lead.locator("#credits")).toContainText("1 play credit.");
+    await lead.getByRole("radio", { name: "4 to 5 players, 90 EUR" }).check();
+    await lead.getByRole("radio", { name: /kick-off.*50 EUR/ }).check();
     await chooseStart(lead, 2, "10:00");
+    // Another host keeps the chosen time.
+    await lead.getByRole("radio", { name: /whole session/ }).check();
+    await expect(lead.locator("#price")).toContainText("240 EUR");
+    await expect(lead.locator("#start option:checked")).toHaveText("10:00");
+    await lead.getByRole("radio", { name: /kick-off.*50 EUR/ }).check();
+    await expect(lead.locator("#price")).toContainText("140 EUR");
+    await expect(lead.locator("#start option:checked")).toHaveText("10:00");
+    await expect(lead.locator("#book-button")).toBeDisabled();
+    await shot(lead, `${size}-1b-price`);
+    await fits(lead);
+    await lead.getByRole("button", { name: "Buy for 140 EUR" }).click();
+    await expect(lead.locator("#credits")).toContainText("1 × Session, 4 to 5 players");
     await lead.getByRole("button", { name: "Book", exact: true }).click();
-    await expect(lead.locator("#credits")).toContainText("0 play credits");
+    await expect(lead.locator("#credits")).toContainText("None.");
     expect(mail().subject).toContain("booked");
+    const play = lead.locator("#bookings li", { hasText: "Play session" });
+    await expect(play).toContainText("4 to 5 players, host for the kick-off");
+    await play.getByRole("button", { name: "Upgrade to 6 to 7 players (+30 EUR)" }).click();
+    await play.getByRole("button", { name: /Confirm: upgrade to 6 to 7 players/ }).click();
+    await expect(play).toContainText("6 to 7 players, host for the kick-off");
+    expect(mail().subject).toContain("more seats");
 
     await lead.getByRole("radio", { name: /Free trial/ }).check();
     await chooseStart(lead, 1, "14:00");
@@ -123,11 +141,11 @@ for (const [size, viewport] of [
     expect(mail().subject).toContain("new time");
     expect(await trial.getByLabel("Session link").inputValue()).toBe(link);
 
-    const play = lead.locator("#bookings li", { hasText: "Play session" });
     await play.getByRole("button", { name: "Cancel booking" }).click();
     await play.getByRole("button", { name: "Confirm: cancel booking" }).click();
     await expect(play).toContainText("Cancelled");
-    await expect(lead.locator("#credits")).toContainText("1 play credit.");
+    await expect(lead.locator("#credits")).toContainText("1 × Session, 6 to 7 players");
+    await expect(lead.locator("#credits")).toContainText("1 × Host for the kick-off");
     expect(mail().subject).toContain("cancelled");
 
     // Before the start the link says when it begins.

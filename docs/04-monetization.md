@@ -73,5 +73,5 @@ Year-one scenarios have not been made for this market. They need a number that d
 ## What this means for implementation
 
 - Purchases sit behind a `Store` interface with two real implementations in Beta (web payment, In-App Purchase). Until then a fake store grants credits.
-- The team lead's account holds session credits. The game server checks the credit when a team session starts and enforces the limits: 2 players and 1 hour for a trial, 10 players and 4 hours for a paid session.
+- The team lead's account holds session credits. The game server checks the credit when a team session starts and enforces the limits: 2 players and 1 hour for a trial, the seats of the booked size (5, 7 or 10) and 4 hours for a paid session.
 - Limits are checked on the server, never in the client.

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { AccountApi } from "../src/account/api";
-import { dayRange, dayValue, problemText, timeRange } from "../src/account/words";
+import {
+  PRODUCT_NAMES,
+  bookingName,
+  dayRange,
+  dayValue,
+  problemText,
+  timeRange,
+  totalOf,
+} from "../src/account/words";
 
 const BASE = "http://account.example.test";
 
@@ -54,6 +62,17 @@ describe("days and times", () => {
     const start = new Date(2027, 0, 5, 14, 0).toISOString();
     const end = new Date(2027, 0, 5, 18, 0).toISOString();
     expect(timeRange({ start, end })).toMatch(/Tue.*5 January 2027.*14:00 to 18:00/);
+  });
+
+  it("name a booking with its size and host, and add up the price", () => {
+    expect(bookingName({ kind: "trial" })).toBe("Free trial (1 hour, 2 players)");
+    expect(bookingName({ kind: "play", size: "medium", host: "session" })).toBe(
+      "Play session (4 hours), 6 to 7 players, host for the whole session",
+    );
+    expect(totalOf(["small", "host-kickoff"])).toBe(140);
+    expect(totalOf(["full", "host-session"])).toBe(300);
+    expect(totalOf(["medium"])).toBe(120);
+    expect(Object.values(PRODUCT_NAMES).every(Boolean)).toBe(true);
   });
 
   it("has words for every refusal", () => {

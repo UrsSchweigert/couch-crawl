@@ -3,9 +3,10 @@
  * page is open to anybody; the service gives and takes nothing for an address that is not an
  * operator's. Everything from the server goes in as text.
  */
+import { PRODUCTS, type Product } from "@couch-crawl/protocol";
 import { ApiError } from "../account/api";
 import { TOKEN_KEY, byId, confirmer, element, storedToken, wireSignIn } from "../account/ui";
-import { KIND_NAMES, timeRange } from "../account/words";
+import { PRODUCT_NAMES, bookingName, timeRange } from "../account/words";
 import { accountServer } from "../config";
 import { OperatorApi, type OperatorBooking } from "./api";
 import { DAY_NAMES, closedDaySpan, fromRows, operatorProblem, toRows, type Row } from "./hours";
@@ -21,6 +22,7 @@ const creditResult = byId("credit-result");
 const creditEmail = byId<HTMLInputElement>("credit-email");
 const creditCount = byId<HTMLInputElement>("credit-count");
 const takeBack = byId<HTMLButtonElement>("take-back");
+const creditProduct = byId<HTMLSelectElement>("credit-product");
 const capacity = byId<HTMLInputElement>("capacity");
 const closedDate = byId<HTMLInputElement>("closed-date");
 
@@ -30,6 +32,7 @@ const offset = -new Date().getTimezoneOffset();
 let bookings: OperatorBooking[] = [];
 /** The opening times as they stand in the form; only loading and saving replace them. */
 let rows: Row[] = [];
+let hosting: Row[] = [];
 let closed: string[] = [];
 /** The booking that is being given a new time, and what stands in its field. */
 let moving: { id: string; value: string } | undefined;
@@ -142,10 +145,10 @@ function moveForm(booking: OperatorBooking): HTMLFormElement {
 }
 
 function row(booking: OperatorBooking): HTMLLIElement {
-  const { id, kind, state, email } = booking;
+  const { id, state, email } = booking;
   const item = element("li");
   item.append(element("h3", timeRange(booking)), element("p", email));
-  item.append(element("p", KIND_NAMES[kind]));
+  item.append(element("p", bookingName(booking)));
   const started = Date.now() >= Date.parse(booking.start);
   if (state !== "booked") item.append(element("p", state === "over" ? "Over" : "Cancelled"));
   else if (started) item.append(element("p", "Running now."));
@@ -215,7 +218,8 @@ function renderBookings(): void {
 function takeBackButton(): void {
   const email = creditEmail.value.trim();
   const count = creditCount.value;
-  confirm.twice(takeBack, `take:${email}:${count}`, "Take back", () => giveCredits(-1, takeBack));
+  const what = `take:${email}:${creditProduct.value}:${count}`;
+  confirm.twice(takeBack, what, "Take back", () => giveCredits(-1, takeBack));
 }
 
 function render(): void {
@@ -229,16 +233,18 @@ function giveCredits(sign: 1 | -1, button: HTMLButtonElement): void {
   if (!form.reportValidity()) return;
   const email = creditEmail.value.trim();
   const change = sign * Number(creditCount.value);
+  const product = creditProduct.value as Product;
   void act(button, async () => {
     const mine = session;
-    const { credits } = await api.grant(email, change);
+    const { credits } = await api.grant(email, product, change);
     if (mine !== session) return;
-    creditResult.textContent = `${email} now has ${credits} play ${credits === 1 ? "credit" : "credits"}.`;
+    creditResult.textContent = `${email} now has ${credits[product]} × ${PRODUCT_NAMES[product]}.`;
   });
 }
 
-function renderWindows(): void {
-  const list = byId("windows");
+/** A list of weekly windows: the opening times or the hosting times. */
+function renderWindows(id: "windows" | "hosting", rows: Row[], empty: string): void {
+  const list = byId(id);
   list.replaceChildren(
     ...rows.map((window, index) => {
       const item = element("li");
@@ -263,14 +269,18 @@ function renderWindows(): void {
       remove.type = "button";
       remove.onclick = () => {
         edited(() => rows.splice(index, 1));
-        renderWindows();
+        renderWindows(id, rows, empty);
       };
       item.append(day, ...times, remove);
       return item;
     }),
   );
-  if (rows.length === 0) list.append(element("li", "No window: nothing can be booked."));
+  if (rows.length === 0) list.append(element("li", empty));
 }
+
+const renderOpen = (): void => renderWindows("windows", rows, "No window: nothing can be booked.");
+const renderHosting = (): void =>
+  renderWindows("hosting", hosting, "No hosting time: no host can be booked.");
 
 function renderClosed(): void {
   const list = byId("closed");
@@ -309,9 +319,11 @@ async function loadOpening(): Promise<void> {
   const opening = await api.opening();
   if (mine !== session) return;
   rows = toRows(opening.windows, offset);
+  hosting = toRows(opening.hosting, offset);
   closed = [...opening.closed].sort();
   capacity.value = String(opening.capacity);
-  renderWindows();
+  renderOpen();
+  renderHosting();
   renderClosed();
 }
 
@@ -345,7 +357,12 @@ byId<HTMLFormElement>("credit-form").onsubmit = (event) => {
   event.preventDefault();
   giveCredits(1, byId<HTMLButtonElement>("grant"));
 };
-for (const field of [creditEmail, creditCount]) {
+for (const product of PRODUCTS) {
+  const option = element("option", PRODUCT_NAMES[product]);
+  option.value = product;
+  creditProduct.append(option);
+}
+for (const field of [creditEmail, creditCount, creditProduct]) {
   field.oninput = () => {
     creditResult.textContent = "";
     confirm.reset();
@@ -355,7 +372,11 @@ for (const field of [creditEmail, creditCount]) {
 
 byId("add-window").onclick = () => {
   edited(() => rows.push({ day: 1, from: "09:00", to: "17:00" }));
-  renderWindows();
+  renderOpen();
+};
+byId("add-hosting").onclick = () => {
+  edited(() => hosting.push({ day: 1, from: "09:00", to: "17:00" }));
+  renderHosting();
 };
 byId("add-closed").onclick = addClosed;
 capacity.oninput = () => edited(() => {});
@@ -364,9 +385,10 @@ byId<HTMLFormElement>("opening").onsubmit = (event) => {
   // A date that was chosen and not added is meant too.
   addClosed();
   const windows = fromRows(rows, offset);
+  const hosted = fromRows(hosting, offset);
   const sessions = Number(capacity.value);
-  if (typeof windows === "string") {
-    hoursNote.textContent = windows;
+  if (typeof windows === "string" || typeof hosted === "string") {
+    hoursNote.textContent = typeof windows === "string" ? windows : (hosted as string);
     return;
   }
   if (!capacity.value || !Number.isInteger(sessions) || sessions < 0 || sessions > 20) {
@@ -376,7 +398,7 @@ byId<HTMLFormElement>("opening").onsubmit = (event) => {
   hoursNote.textContent = "";
   void act(byId<HTMLButtonElement>("save-opening"), async () => {
     const mine = session;
-    await api.setOpening({ windows, closed, capacity: sessions });
+    await api.setOpening({ windows, hosting: hosted, closed, capacity: sessions });
     if (mine !== session) return;
     await loadOpening();
     if (mine !== session) return;

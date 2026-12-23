@@ -9,10 +9,13 @@ import { startAccountServer } from "./server";
 import { fakeStore } from "./store";
 
 const database = new MemoryDatabase();
-// Open around the clock, so that there is something to book; the operator can change it.
+// Open around the clock, with a host, so that there is something to book; the operator can change
+// it.
+const allWeek = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 }));
 await database.atomically((tx) =>
   tx.putOpening({
-    windows: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 })),
+    windows: allWeek,
+    hosting: allWeek,
     closed: [],
     capacity: 1,
   }),

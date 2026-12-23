@@ -50,21 +50,37 @@
             <label><input type="radio" name="kind" value="trial" /> <span></span></label>
             <label><input type="radio" name="kind" value="play" /> <span></span></label>
           </fieldset>
+          <fieldset id="sizes">
+            <legend>How many players</legend>
+            <label><input type="radio" name="size" value="small" /> <span></span></label>
+            <label><input type="radio" name="size" value="medium" /> <span></span></label>
+            <label><input type="radio" name="size" value="full" /> <span></span></label>
+          </fieldset>
+          <fieldset id="hosts">
+            <legend>A host, if you like</legend>
+            <label><input type="radio" name="host" value="" checked /> <span>No host</span></label>
+            <label><input type="radio" name="host" value="kickoff" /> <span></span></label>
+            <label><input type="radio" name="host" value="session" /> <span></span></label>
+          </fieldset>
           <label for="day">Day</label>
           <input id="day" type="date" required />
           <label for="start">Start, in your time zone</label>
           <select id="start" required></select>
+          <p id="price"></p>
           <p id="book-hint" class="about"></p>
+          <button id="buy" type="button" hidden></button>
           <button id="book-button" type="submit">Book</button>
           <button id="keep" type="button" hidden>Keep the old time</button>
         </form>
       </section>
 
       <section>
-        <h2>Play credits</h2>
-        <p id="credits"></p>
-        <button id="buy" type="button">Add 1 credit</button>
-        <p class="about">Test mode: no payment is taken and nothing is charged.</p>
+        <h2>Your credits</h2>
+        <ul id="credits"></ul>
+        <p class="about">
+          A session takes its credits when you book it; cancelling gives them back. Test mode: no
+          payment is taken and nothing is charged.
+        </p>
       </section>
 
       <section>

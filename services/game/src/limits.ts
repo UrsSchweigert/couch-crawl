@@ -1,7 +1,14 @@
-/** What a session may do (D15). Enforced here, never by a client. */
+import { SIZE_TARIFFS } from "@couch-crawl/protocol";
+
+/**
+ * What a session may do (D15). Enforced here, never by a client. `small` and `medium` are booked
+ * group sizes; `team` is the full one.
+ */
 export const PLANS = {
   trial: { players: 2, seconds: 60 * 60 },
-  team: { players: 10, seconds: 4 * 60 * 60 },
+  small: { players: SIZE_TARIFFS.small.seats, seconds: 4 * 60 * 60 },
+  medium: { players: SIZE_TARIFFS.medium.seats, seconds: 4 * 60 * 60 },
+  team: { players: SIZE_TARIFFS.full.seats, seconds: 4 * 60 * 60 },
 } as const;
 export type Plan = keyof typeof PLANS;
 /** Lines a player can write in the chat at once, and how long until there is one more. */

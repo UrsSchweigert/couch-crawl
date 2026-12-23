@@ -1,6 +1,6 @@
 # Pricing, group sizes and host
 
-**Decided by the owner on 2026-12-23** (D15). The website shows group sizes and the host, but no amounts. Balance per size is M1-26 (#58); booking a host is M1-27.
+**Decided by the owner on 2026-12-23** (D15). The website shows group sizes and the host, but no amounts. Balance per size is M1-26 (#58); booking a host is M1-27 (built locally with a fake store; see "As built" in `accounts-booking.md`).
 
 ## Prices
 

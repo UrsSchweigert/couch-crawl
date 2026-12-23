@@ -2,15 +2,43 @@
  * The team lead's account page: sign in by a mailed code, book, change and cancel sessions, and
  * run one that is open (`?session=<booking id>`). Everything from the server goes in as text.
  */
+import {
+  HOSTS,
+  PRODUCTS,
+  SIZES,
+  SIZE_TARIFFS,
+  hostProduct,
+  isHost,
+  isSize,
+  priceOf,
+  type Product,
+  type Size,
+} from "@couch-crawl/protocol";
 import { accountServer, gameServer, isHosted } from "../config";
 import { mountInvitations, sendInvitations } from "../invitations";
 import { mountControls } from "../panel";
 import { AccountApi, ApiError, type Account, type Booking } from "./api";
 import { TOKEN_KEY, byId, confirmer, element, storedToken, wireSignIn } from "./ui";
-import { KIND_NAMES, dayRange, dayValue, problemText, timeOfDay, timeRange } from "./words";
+import {
+  HOST_NAMES,
+  KIND_NAMES,
+  PRODUCT_NAMES,
+  bookingName,
+  dayRange,
+  dayValue,
+  euros,
+  hostPrice,
+  problemText,
+  sizeName,
+  timeOfDay,
+  timeRange,
+  totalOf,
+} from "./words";
 
 /** As the service has it. */
 const AHEAD_DAYS = 90;
+/** The seats of a trial. */
+const TRIAL_SEATS = 2;
 /** A session that opens meanwhile gets its button. */
 const REFRESH_MS = 30_000;
 
@@ -25,7 +53,14 @@ const bookButton = byId<HTMLButtonElement>("book-button");
 const keep = byId<HTMLButtonElement>("keep");
 const list = byId<HTMLUListElement>("bookings");
 const notice = byId("notice");
-const kinds = [...form.querySelectorAll<HTMLInputElement>("input[name=kind]")];
+const buyButton = byId<HTMLButtonElement>("buy");
+const radios = (name: string): HTMLInputElement[] => [
+  ...form.querySelectorAll<HTMLInputElement>(`input[name=${name}]`),
+];
+const kinds = radios("kind");
+const sizes = radios("size");
+const hosts = radios("host");
+const checked = (of: HTMLInputElement[]): string | undefined => of.find((r) => r.checked)?.value;
 
 let account: Account | undefined;
 /** The booking that is being given a new time. */
@@ -86,29 +121,58 @@ async function act(button: HTMLButtonElement | null, work: () => Promise<void>):
 }
 
 const chosenKind = (): Booking["kind"] | undefined =>
-  moving?.kind ?? (kinds.find((k) => k.checked)?.value as Booking["kind"] | undefined);
+  moving?.kind ?? (checked(kinds) as Booking["kind"] | undefined);
 
-/** Why nothing can be booked now, or empty. */
-function obstacle(): string {
-  if (moving || !account) return "";
-  if (chosenKind() === "play" && account.credits < 1) return "Add a play credit first.";
-  return "";
+/** The size and host of what is to be booked; a moved booking keeps its own. */
+function chosenExtras(): Pick<Booking, "size" | "host"> {
+  if (moving) return moving;
+  if (chosenKind() !== "play") return {};
+  const size = checked(sizes);
+  const host = checked(hosts);
+  return { ...(isSize(size) ? { size } : {}), ...(isHost(host) ? { host } : {}) };
 }
+
+/** What the choice takes from the account. */
+function needed(): Product[] {
+  const { size, host } = chosenExtras();
+  return [...(size ? [size] : []), ...(host ? [hostProduct(host)] : [])];
+}
+
+const missing = (): Product[] =>
+  moving || !account ? [] : needed().filter((product) => account!.credits[product] < 1);
 
 function checkForm(): void {
   const none = start.options.length
     ? "The time you chose is no longer free. Choose another."
-    : "No free start on this day. Try another.";
-  const why = obstacle() || (start.value ? "" : none);
+    : chosenExtras().host
+      ? `No time with a free host on this day. Try another day${moving ? "" : ", or book without a host"}.`
+      : "No free start on this day. Try another.";
+  const lacking = missing();
+  const why = start.value
+    ? lacking.length > 0
+      ? `Buy first: ${lacking.map((product) => PRODUCT_NAMES[product]).join("; ")}.`
+      : ""
+    : none;
   byId("book-hint").textContent = why;
   bookButton.disabled = busy > 0 || why !== "";
+  // Nothing is sold for a day on which it cannot be booked.
+  buyButton.hidden = lacking.length === 0 || !start.value;
+  buyButton.disabled = busy > 0;
+  buyButton.textContent = `Buy for ${euros(totalOf(lacking))}`;
+  const price = byId("price");
+  price.hidden = !!moving;
+  price.textContent =
+    chosenKind() === "play"
+      ? `Price: ${euros(totalOf(needed()))}, VAT included.`
+      : "The trial is free.";
 }
 
 async function loadStarts(): Promise<void> {
   const question = ++asked;
   const kind = chosenKind();
   const range = dayRange(day.value);
-  const starts = kind && range ? await api.starts(kind, ...range, moving?.id) : [];
+  const starts =
+    kind && range ? await api.starts(kind, ...range, moving?.id, chosenExtras().host) : [];
   if (question !== asked) return;
   // Read now: it may have been chosen while the answer was under way.
   const wanted = start.value;
@@ -134,6 +198,7 @@ async function loadStarts(): Promise<void> {
 function refreshStarts(): void {
   start.replaceChildren();
   bookButton.disabled = true;
+  buyButton.hidden = true;
   byId("book-hint").textContent = "Looking for free starts…";
   void loadStarts().catch(complain);
 }
@@ -154,11 +219,22 @@ function renderForm(): void {
     : `${KIND_NAMES.trial}: used or booked`;
   play.nextElementSibling!.textContent = KIND_NAMES.play;
   if (trial.checked && !trialAvailable) trial.checked = false;
-  if (!trial.checked && !play.checked)
-    (trialAvailable && credits < 1 ? trial : play).checked = true;
-  byId("credits").textContent =
-    `${credits} play ${credits === 1 ? "credit" : "credits"}. A play session takes one; ` +
-    "cancelling gives it back.";
+  const paid = SIZES.find((size) => credits[size] > 0);
+  if (!trial.checked && !play.checked) (trialAvailable && !paid ? trial : play).checked = true;
+  if (!checked(sizes)) sizes.find((r) => r.value === (paid ?? "small"))!.checked = true;
+  for (const radio of sizes) {
+    const size = radio.value as Size;
+    radio.nextElementSibling!.textContent = `${sizeName(size)}, ${euros(priceOf(size))}`;
+  }
+  for (const host of HOSTS) {
+    const radio = hosts.find((r) => r.value === host)!;
+    radio.nextElementSibling!.textContent = `${HOST_NAMES[host]}, ${euros(hostPrice(host))}`;
+  }
+  byId("sizes").hidden = byId("hosts").hidden = !!moving || chosenKind() !== "play";
+  const held = PRODUCTS.filter((product) => credits[product] > 0).map((product) =>
+    element("li", `${credits[product]} × ${PRODUCT_NAMES[product]}`),
+  );
+  byId("credits").replaceChildren(...(held.length ? held : [element("li", "None.")]));
 }
 
 function copy(link: HTMLInputElement, button: HTMLButtonElement): void {
@@ -169,11 +245,37 @@ function copy(link: HTMLInputElement, button: HTMLButtonElement): void {
   navigator.clipboard.writeText(link.value).then(done, () => {});
 }
 
+/** A button for every larger size, each with what it costs. */
+function upgrades({ id, size }: Booking): HTMLElement[] {
+  if (!size) return [];
+  const buttons = SIZES.filter((to) => SIZE_TARIFFS[to].seats > SIZE_TARIFFS[size].seats).map(
+    (to) => {
+      const button = element("button");
+      button.type = "button";
+      const spare = account!.credits[to] > 0;
+      const cost = spare ? "uses your spare credit" : `+${euros(priceOf(to) - priceOf(size))}`;
+      const label = `Upgrade to ${sizeName(to)} (${cost})`;
+      confirm.twice(button, `upgrade:${id}:${to}`, label, () => {
+        void act(button, async () => {
+          await api.upgrade(id, to, spare);
+          await load();
+          notice.textContent = "Upgraded. We sent you a mail.";
+        });
+      });
+      return button;
+    },
+  );
+  if (buttons.length === 0) return [];
+  const acts = element("div", "", "acts");
+  acts.append(...buttons);
+  return [acts];
+}
+
 function row(booking: Booking): HTMLLIElement {
-  const { id, kind, state, link } = booking;
+  const { id, state, link } = booking;
   const item = element("li", "", state === "booked" ? "" : "past");
   const status = { booked: "", cancelled: "Cancelled", over: "Over" }[state];
-  item.append(element("h3", timeRange(booking)), element("p", KIND_NAMES[kind]));
+  item.append(element("h3", timeRange(booking)), element("p", bookingName(booking)));
   if (status) item.append(element("p", status));
   if (!link) return item;
   const field = element("input");
@@ -215,7 +317,7 @@ function row(booking: Booking): HTMLLIElement {
       });
     });
     acts.append(change, cancel);
-    item.append(acts);
+    item.append(acts, ...upgrades(booking));
   }
   return item;
 }
@@ -229,9 +331,11 @@ function render(): void {
   const current = account.bookings.filter((b) => b.state === "booked");
   const past = account.bookings.filter((b) => b.state !== "booked").reverse();
   const rows = [...current, ...past];
-  const showing = JSON.stringify(
-    rows.map((b) => [b, Date.now() >= Date.parse(b.start), confirm.armed]),
-  );
+  const showing = JSON.stringify([
+    rows.map((b) => [b, Date.now() >= Date.parse(b.start)]),
+    account.credits,
+    confirm.armed,
+  ]);
   if (showing !== listed) {
     listed = showing;
     list.replaceChildren(...rows.map(row));
@@ -272,7 +376,7 @@ async function openSession(id: string): Promise<void> {
     return;
   }
   const session = new URL(found.link).searchParams.get("code") ?? "";
-  about.textContent = `${KIND_NAMES[found.kind]}, ${timeRange(found)}`;
+  about.textContent = `${bookingName(found)}, ${timeRange(found)}`;
   // The first to ask after the start has the game server set the session up.
   const ready = await fetch(`${gameServer().http}/sessions/${encodeURIComponent(session)}`).catch(
     () => undefined,
@@ -282,7 +386,9 @@ async function openSession(id: string): Promise<void> {
     setTimeout(() => showSession(id), REFRESH_MS / 6);
     return;
   }
-  mountControls(root.querySelector<HTMLElement>(".controls")!, session, found.adminKey, found.link);
+  const seats = found.size ? SIZE_TARIFFS[found.size].seats : TRIAL_SEATS;
+  const controls = root.querySelector<HTMLElement>(".controls")!;
+  mountControls(controls, session, found.adminKey, found.link, seats);
   // A hosted game server asks for the create key, which a team lead does not have (M1-25).
   if (isHosted()) return;
   const invitations = byId("invitations");
@@ -292,7 +398,7 @@ async function openSession(id: string): Promise<void> {
     (from, players) => sendInvitations({ server: gameServer().http, code: session, from, players }),
     session,
     localStorage,
-    "The link works until your booked time is over.",
+    `The link works until your booked time is over. The session has ${seats} seats.`,
   );
 }
 
@@ -320,12 +426,15 @@ form.onsubmit = (event) => {
   event.preventDefault();
   const kind = chosenKind();
   const at = start.value;
-  if (!kind || !at) return;
+  if (!kind || !at || missing().length > 0) return;
   const booking = moving;
+  const extras = chosenExtras();
   void act(bookButton, async () => {
     if (booking) await api.move(booking.id, at);
-    else await api.book(kind, at);
+    else await api.book(kind, at, extras);
     moving = undefined;
+    // A host is chosen for one booking, not for the next one too.
+    hosts[0]!.checked = true;
     // Taken now, by this booking: not to be reported as lost.
     start.replaceChildren();
     await load();
@@ -339,12 +448,29 @@ keep.onclick = () => {
   refreshStarts();
 };
 day.onchange = refreshStarts;
-for (const kind of kinds) kind.onchange = refreshStarts;
+for (const kind of kinds) {
+  kind.onchange = () => {
+    renderForm();
+    refreshStarts();
+  };
+}
+// The size changes only the price; a host also which starts are free.
+for (const size of sizes) size.onchange = checkForm;
+for (const host of hosts) {
+  host.onchange = () => {
+    // The list stays until the answer: a chosen time that the host cannot make is not replaced.
+    bookButton.disabled = true;
+    buyButton.hidden = true;
+    void loadStarts().catch(complain);
+  };
+}
+start.onchange = checkForm;
 
-byId<HTMLButtonElement>("buy").onclick = (event) => {
+buyButton.onclick = () => {
   notice.textContent = "";
-  void act(event.currentTarget as HTMLButtonElement, async () => {
-    await api.buy(1);
+  const products = missing();
+  void act(buyButton, async () => {
+    for (const product of products) await api.buy(product);
     await load();
   });
 };

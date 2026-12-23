@@ -1,6 +1,7 @@
 /** Opening times and capacity: which starts are free. All times are UTC. */
+import { KICKOFF_MINUTES, type Host } from "@couch-crawl/protocol";
 import { PLANS } from "../../game/src/limits";
-import type { Booking, Kind, Opening } from "./database";
+import type { Booking, Kind, Opening, Window } from "./database";
 import {
   AHEAD_MS,
   DAY,
@@ -15,10 +16,18 @@ import {
 export const lengthMs = (kind: Kind): number =>
   PLANS[kind === "trial" ? "trial" : "team"].seconds * 1000;
 
+/** How long the host is taken from the start of a play session. */
+export const hostMs = (host: Host): number =>
+  host === "kickoff" ? KICKOFF_MINUTES * 60_000 : lengthMs("play");
+
 export const endOf = ({ kind, start }: Booking): number => start + lengthMs(kind);
 
 /** Whether all of the time from `start` to `end` lies in windows and on no closed date. */
-export function isOpen(opening: Opening, start: number, end: number): boolean {
+export function isOpen(
+  opening: Pick<Opening, "windows" | "closed">,
+  start: number,
+  end: number,
+): boolean {
   for (let day = Math.floor(start / DAY) * DAY; day < end; day += DAY) {
     if (opening.closed.includes(new Date(day).toISOString().slice(0, 10))) return false;
   }
@@ -47,6 +56,12 @@ export function hasRoom(others: Booking[], capacity: number, start: number, end:
   );
 }
 
+/** Whether no other booking has the host from `start` to `end`: there is only one. */
+export const hostFree = (others: Booking[], start: number, end: number): boolean =>
+  !others.some(
+    (b) => b.state === "booked" && b.host && b.start < end && b.start + hostMs(b.host) > start,
+  );
+
 export const onGrid = (start: number): boolean => start % START_STEP_MS === 0;
 
 export const inReach = (start: number, now: number): boolean =>
@@ -63,11 +78,18 @@ const within = (value: unknown, min: number, max: number): value is number =>
 
 /** Undefined unless everything in it is right. */
 export function decodeOpening(value: unknown): Opening | undefined {
-  const { windows, closed, capacity } = (value ?? {}) as Record<string, unknown>;
-  if (!Array.isArray(windows) || windows.length > MAX_WINDOWS) return undefined;
+  const { windows, hosting, closed, capacity } = (value ?? {}) as Record<string, unknown>;
   if (!Array.isArray(closed) || closed.length > MAX_CLOSED_DATES) return undefined;
   if (!within(capacity, 0, MAX_CAPACITY) || !closed.every(isDate)) return undefined;
-  const checked = [];
+  const open = decodeWindows(windows);
+  const hosted = decodeWindows(hosting);
+  if (!open || !hosted) return undefined;
+  return { windows: open, hosting: hosted, closed, capacity };
+}
+
+function decodeWindows(windows: unknown): Window[] | undefined {
+  if (!Array.isArray(windows) || windows.length > MAX_WINDOWS) return undefined;
+  const checked: Window[] = [];
   for (const window of windows as unknown[]) {
     const { day, from, to } = (window ?? {}) as Record<string, unknown>;
     if (!within(day, 0, 6) || !within(from, 0, 1439) || !within(to, from + 1, 1440)) {
@@ -75,5 +97,5 @@ export function decodeOpening(value: unknown): Opening | undefined {
     }
     checked.push({ day, from, to });
   }
-  return { windows: checked, closed, capacity };
+  return checked;
 }

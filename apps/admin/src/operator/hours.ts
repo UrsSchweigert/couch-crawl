@@ -111,6 +111,7 @@ export const closedDaySpan = (offset: number): string =>
 
 const OPERATOR_PROBLEMS: Record<string, string> = {
   "not-operator": "This address is not an operator.",
+  "no-host": "You already host another session then.",
   "no-account": "No account has that address. The team lead has to sign in once first.",
   "credit-limit": "That would leave fewer than 0 or more than 100 credits.",
   "out-of-reach": "That time is in the past.",

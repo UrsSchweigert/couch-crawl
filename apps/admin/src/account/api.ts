@@ -1,8 +1,12 @@
 /** The account service's calls, as the team lead's pages make them (`services/account`). */
+import type { Credits, Host, Product, Size } from "@couch-crawl/protocol";
 
 export interface Booking {
   id: string;
   kind: "trial" | "play";
+  /** Play only. */
+  size?: Size;
+  host?: Host;
   /** ISO times. */
   start: string;
   end: string;
@@ -14,7 +18,7 @@ export interface Booking {
 
 export interface Account {
   email: string;
-  credits: number;
+  credits: Credits;
   trialAvailable: boolean;
   bookings: Booking[];
   /** Whether the operator panel is theirs. The service checks it at every call. */
@@ -78,19 +82,38 @@ export class AccountApi {
     return this.call("DELETE", "/account");
   }
 
-  buy(credits: number): Promise<{ credits: number }> {
-    return this.call("POST", "/purchases", { credits });
+  buy(product: Product, count = 1): Promise<{ credits: Credits }> {
+    return this.call("POST", "/purchases", { product, count });
   }
 
-  /** The free starts from `from` to `to`; `moving`: the booking whose new time is asked for. */
-  async starts(kind: Booking["kind"], from: Date, to: Date, moving?: string): Promise<string[]> {
+  /** More seats for a booking that has not started. `spare`: only with a spare credit. */
+  upgrade(booking: string, size: Size, spare: boolean): Promise<Booking> {
+    return this.call("POST", "/upgrades", { booking, size, spare });
+  }
+
+  /**
+   * The free starts from `from` to `to`; `moving`: the booking whose new time is asked for;
+   * `host`: only where the host is free too.
+   */
+  async starts(
+    kind: Booking["kind"],
+    from: Date,
+    to: Date,
+    moving?: string,
+    host?: Host,
+  ): Promise<string[]> {
     const query = new URLSearchParams({ kind, from: from.toISOString(), to: to.toISOString() });
     if (moving) query.set("booking", moving);
+    if (host) query.set("host", host);
     return (await this.call<{ starts: string[] }>("GET", `/starts?${query}`)).starts;
   }
 
-  book(kind: Booking["kind"], start: string): Promise<Booking> {
-    return this.call("POST", "/bookings", { kind, start });
+  book(
+    kind: Booking["kind"],
+    start: string,
+    extras: Pick<Booking, "size" | "host"> = {},
+  ): Promise<Booking> {
+    return this.call("POST", "/bookings", { kind, start, ...extras });
   }
 
   move(id: string, start: string): Promise<Booking> {

@@ -13,7 +13,7 @@ Owner's wish of 2026-12-23: whoever asks for a session needs an account; an oper
 ## Rules
 
 - **Group size and host** (M1-27): a play booking has a size (4 to 5, 6 to 7 or 8 to 10 players) that sets its price and the seats the server allows. A host can be added, kick-off or whole session, only in times the operator has marked as hosting times. Prices: `pricing.md`.
-- **Trial:** once per account, 1 hour, 2 players (D15). **Play:** one credit, 4 hours from the start, 10 players. The game server enforces both.
+- **Trial:** once per account, 1 hour, 2 players (D15). **Play:** a credit of its size, 4 hours from the start, 5, 7 or 10 players. The game server enforces both.
 - **Opening times** are weekly windows plus closed dates. Times are stored in UTC and shown in the viewer's time zone.
 - **Capacity:** sessions that may run at the same time, 1 by default. A play booking holds 4 hours, a trial 1 hour.
 - **Booking:** pick a free start, at least 15 minutes ahead and at most 90 days. Move or cancel until the start; a cancelled play booking returns the credit, a cancelled trial can be booked again.
@@ -36,6 +36,16 @@ Email address, credits, bookings (time, kind, state), sign-in records. No player
 
 Real payment and invoices, app store packaging, more than one team lead per account, reminders, calendar files.
 
+## As built: group sizes and host (M1-27)
+
+- **Credits:** one for each thing that can be bought: a session for 4 to 5, 6 to 7 or 8 to 10 players, a host for the kick-off, a host for the whole session (`packages/protocol/src/tariffs.ts`, prices in `pricing.md`). At most 100 of each. A play booking takes one of its size and, with a host, one of that host; cancelling gives both back.
+- **Buying:** the booking form shows the price of the choice and buys what is missing with one button (fake store).
+- **Seats:** the game server gets the booking's size and lets 5, 7 or 10 players in; the lead's controls count against that number.
+- **Upgrade:** a play booking that has not started can get a larger size. A spare credit of that size is swapped for the booked one, otherwise the difference is paid. The link stays; a mail goes out. There is no downgrade.
+- **Host:** chosen when booking and kept when the booking moves; to add or drop one, cancel and book again. Never on a trial.
+- **Hosting times:** weekly windows of their own in the operator panel; closed dates shut them too. A kick-off needs its first 20 minutes inside them, a whole session all 4 hours. The session itself still needs the opening times. There is one host: two bookings never have them at once, whatever the capacity. The operator may move a hosted booking outside the hosting times, but not onto another hosted one.
+- **Not built:** the host takes a seat if they join by link; the operator sees hosted bookings in the panel but gets no mail about them (`ops/QUESTIONS.md`).
+
 ## Order
 
 1. `services/account` with tests (M1-22).
@@ -48,14 +58,14 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Sign-in:** 6 digits, 10 minutes, 5 tries, then a token for 30 days. Codes: 1 a minute, 5 an hour and 10 a day for an address; 20 an hour and 30 a day from one place; 200 a day in all. Tries: 30 an hour from one place.
 - **Times:** starts are on quarter hours. The whole booked time must lie in opening windows (windows that touch count as one, also over midnight) and touch no closed date, both in UTC. Nothing is open until the operator sets windows; `npm run dev` opens every day around the clock.
 - **Operator:** may move a booking outside opening times and notice, but not beyond capacity and not after its start, and may cancel one while it runs. The lead gets the same mails. Lowering capacity or changing opening times leaves bookings as they are.
-- **Credits:** at most 100 by purchase or grant, 10 in one purchase.
+- **Credits:** at most 100 of each product by purchase or grant, 10 in one purchase.
 - **Mails** are plain text with the time in UTC.
 - **Link:** `GET /link/<code>` says when the session begins and ends.
 
 ## As built: team lead pages and the link (M1-23)
 
 - **Page:** `apps/admin/account.html` (port 5174 in development), in the look of the controls: sign-in by mailed code, fake credits, booking by day and free start in the viewer's time zone, change (the booking's own time does not block it), cancel and delete with a second tap, copy the link. While a session runs, `?session=<booking id>` shows its controls. A build for a public site leaves the page out unless `VITE_ACCOUNT_URL` is set.
-- **Link:** the game asks `GET /sessions/<code>` on the game server. The server asks the account service (`GET /session/<code>`, header `X-Server-Key`) and, once the booked time has begun, makes the session with the booking's plan (trial: 2 players; play: 10) and admin key. It ends at the end of the booked time, however late the run was started. Before the start the page says when it begins and opens by itself.
+- **Link:** the game asks `GET /sessions/<code>` on the game server. The server asks the account service (`GET /session/<code>`, header `X-Server-Key`) and, once the booked time has begun, makes the session with the booking's plan (trial: 2 players; play: the seats of its size) and admin key. It ends at the end of the booked time, however late the run was started. Before the start the page says when it begins and opens by itself.
 - **Controls:** the admin key goes only to the game server and to the signed-in team lead while the session runs.
 - **Cancelled while it runs** (operator, or account deleted): the game server asks every 30 s and ends the session. If the service does not answer, the session goes on.
 - **A booked session is kept** for all of its time, also with nobody in it. Ended by the lead, it stays ended; a restarted game server makes it anew.

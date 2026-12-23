@@ -76,6 +76,17 @@ describe("a booked link", () => {
     expect((await auth("another")).type).toBe("denied");
   });
 
+  it.each([
+    ["small", 5],
+    ["medium", 7],
+    ["team", 10],
+  ] as const)("lets as many in as the %s size has seats", async (plan, seats) => {
+    server = await startGameServer({ port: 0, bookings: async () => ({ ...booking, plan }) });
+    await ask();
+    for (let i = 0; i < seats; i++) expect((await join()).type).toBe("welcome");
+    expect((await join()).type).toBe("full");
+  });
+
   it("ends when the booked time is over", async () => {
     server = await startGameServer({ port: 0, bookings: async () => ({ ...booking, endsIn: 50 }) });
     await ask();

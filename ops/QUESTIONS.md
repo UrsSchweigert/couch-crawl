@@ -10,6 +10,10 @@ The agent never waits on these. Each has a default that is used until the owner 
 | Q7 | Which browsers and phones to support? | Current Chrome, Edge, Firefox, Safari on desktop; admin controls on iOS 17 and Android 10 or newer | |
 | Q9 | How often should the agent run, and what monthly spend is acceptable for model usage? | Three scheduled runs a day, 90 minutes and 250 turns each at most | |
 | Q19 | Is the fal.ai cap of 20 EUR per month still right, now that images, sound, music and speech come from it? (PixelLab is answered: start with the smallest subscription) | Unchanged; content is generated in monthly batches | Partly: PixelLab smallest subscription |
+| Q21 | How long is a kick-off with a host? | 20 minutes (`KICKOFF_MINUTES`) | |
+| Q22 | A host who joins by link takes a seat of the team. Should a hosted session have one seat more? A full team has no room for an 11th hero | No extra seat: the size's seats include the host if they play along | |
+| Q23 | A host can be booked 15 minutes ahead, like any session, wherever you marked hosting times. Do you need more notice, and a mail when somebody books you? | Same 15 minutes, no mail to you; the operator panel shows it | |
+| Q24 | May a team lead add or drop the host, or go down a size, on an existing booking? | No: cancelling returns the credits and they book again; a credit keeps its size. Only an upgrade changes a booking | |
 | Q20 | Does the smallest PixelLab subscription include API access, or is the API billed separately? Not verified | Assume it does; if not, stop and open a `needs-human` issue | |
 | Q15 | Details of the offer: how often is the trial free, how long is a paid session valid, what happens when a session fails on our side? | Trial once per team lead account; paid session valid 4 hours from its start; a failed session returns the credit | |
 | Q16 | Is the price of 150 EUR including or excluding VAT? Companies usually compare net prices | 150 EUR including VAT | |

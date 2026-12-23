@@ -5,23 +5,26 @@
  *   POST   /signin/code {email}            -> 202, the same whether there is an account or not
  *   POST   /signin {email, code}           -> 200 {token, email, operator}
  *   GET    /link/<code>                    -> 200 {kind, start, end, open}; no sign-in
- *   GET    /session/<code>                 -> 200 {kind, start, startsIn, endsIn, adminKey}; only
- *                                             for the game server, header `X-Server-Key`
+ *   GET    /session/<code>                 -> 200 {kind, size?, start, startsIn, endsIn, adminKey};
+ *                                             only for the game server, header `X-Server-Key`
  *   POST   /signout                        -> 204
  *   GET    /account                        -> 200 {email, credits, trialAvailable, bookings, operator}
  *   DELETE /account                        -> 204
- *   POST   /purchases {credits}            -> 200 {credits}
- *   GET    /starts?kind=&from=&to=         -> 200 {starts}; `&booking=<id>`: for moving that one
- *   POST   /bookings {kind, start}         -> 201 booking
+ *   POST   /purchases {product, count}     -> 200 {credits}: how many of each product there are
+ *   GET    /starts?kind=&from=&to=         -> 200 {starts}; `&booking=<id>`: for moving that one;
+ *                                             `&host=`: only where the host is free too
+ *   POST   /bookings {kind, start, size?, host?} -> 201 booking; `size` for play only
+ *   POST   /upgrades {booking, size, spare?} -> 200 booking with more seats; `spare`: refused if it
+ *                                             would have to be paid
  *   PUT    /bookings/<id> {start}          -> 200 booking
  *   DELETE /bookings/<id>                  -> 200 booking
  * Operators only (403 for others):
- *   GET    /operator/opening               -> 200 {windows, closed, capacity}
+ *   GET    /operator/opening               -> 200 {windows, hosting, closed, capacity}
  *   PUT    /operator/opening               -> 204
  *   GET    /operator/bookings              -> 200 {bookings}
  *   PUT    /operator/bookings/<id> {start} -> 200 booking
  *   DELETE /operator/bookings/<id>         -> 200 booking
- *   POST   /operator/credits {email, change} -> 200 {credits}
+ *   POST   /operator/credits {email, product, change} -> 200 {credits}
  *
  * A refusal is `{"error": "<word>"}`.
  */
@@ -155,8 +158,8 @@ export async function startAccountServer(options: AccountServerOptions): Promise
           return [200, { bookings: await bookings.operatorBookings() }];
         }
         if (route === "POST /operator/credits") {
-          const { email: whose, change } = await body(request);
-          return [200, { credits: await bookings.grant(address(whose), change) }];
+          const { email: whose, product, change } = await body(request);
+          return [200, { credits: await bookings.grant(address(whose), product, change) }];
         }
       }
     } else if (third === undefined) {
@@ -173,7 +176,12 @@ export async function startAccountServer(options: AccountServerOptions): Promise
         return [204];
       }
       if (route === "POST /purchases") {
-        return [200, { credits: await bookings.buy(email, (await body(request)).credits) }];
+        const { product, count } = await body(request);
+        return [200, { credits: await bookings.buy(email, product, count) }];
+      }
+      if (route === "POST /upgrades") {
+        const { booking, size, spare } = await body(request);
+        return [200, await bookings.upgrade(email, booking, size, spare)];
       }
       if (route === "GET /starts") {
         const asked = new URLSearchParams(query);
@@ -183,12 +191,13 @@ export async function startAccountServer(options: AccountServerOptions): Promise
           asked.get("to"),
           asked.get("booking"),
           email,
+          asked.get("host"),
         );
         return [200, { starts }];
       }
       if (route === "POST /bookings") {
-        const { kind, start } = await body(request);
-        return [201, await bookings.book(email, kind, start)];
+        const { kind, start, size, host } = await body(request);
+        return [201, await bookings.book(email, kind, start, size, host)];
       }
       if (first === "bookings" && second !== undefined) {
         if (request.method === "PUT") {

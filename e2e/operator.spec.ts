@@ -90,6 +90,11 @@ for (const [size, viewport] of [
     await operator.getByLabel("Day").selectOption("2");
     await operator.getByLabel("From", { exact: true }).fill("10:00");
     await operator.getByLabel("To", { exact: true }).fill("18:00");
+    await operator.getByRole("button", { name: "Add a hosting time" }).click();
+    const hosted = operator.locator("#hosting li");
+    await hosted.getByLabel("Day").selectOption("2");
+    await hosted.getByLabel("From", { exact: true }).fill("12:00");
+    await hosted.getByLabel("To", { exact: true }).fill("14:00");
     const closed = new Date(Date.now() + 40 * DAY).toISOString().slice(0, 10);
     await operator.locator("#closed-date").fill(closed);
     await operator.getByRole("button", { name: "Add date" }).click();
@@ -98,11 +103,14 @@ for (const [size, viewport] of [
     await expect(operator.locator("#hours-note")).toHaveText("Saved.");
     expect(await stored()).toEqual({
       windows: [{ day: 2, from: 270, to: 750 }],
+      hosting: [{ day: 2, from: 390, to: 510 }],
       closed: [closed],
       capacity: 2,
     });
     await operator.reload();
-    await expect(operator.getByLabel("From", { exact: true })).toHaveValue("10:00");
+    const opens = operator.locator("#windows");
+    await expect(opens.getByLabel("From", { exact: true })).toHaveValue("10:00");
+    await expect(hosted.getByLabel("From", { exact: true })).toHaveValue("12:00");
     await expect(operator.locator("#closed")).toContainText(closed);
     await operator.getByRole("button", { name: `Remove ${closed}` }).click();
     await operator.getByRole("button", { name: "Save opening times" }).click();
@@ -111,13 +119,14 @@ for (const [size, viewport] of [
 
     // Credits for the lead, who signed in above.
     await operator.locator("#credit-email").fill(address);
+    await operator.locator("#credit-product").selectOption("medium");
     await operator.locator("#credit-count").fill("3");
     await operator.getByRole("button", { name: "Grant" }).click();
-    await expect(operator.locator("#credit-result")).toContainText("3 play credits");
+    await expect(operator.locator("#credit-result")).toContainText("3 × Session, 6 to 7 players");
     await operator.locator("#credit-count").fill("1");
     await operator.getByRole("button", { name: "Take back" }).click();
     await operator.getByRole("button", { name: "Confirm: take back" }).click();
-    await expect(operator.locator("#credit-result")).toContainText("2 play credits");
+    await expect(operator.locator("#credit-result")).toContainText("2 × Session, 6 to 7 players");
     await operator.locator("#credit-email").fill("nobody@example.test");
     await operator.getByRole("button", { name: "Grant" }).click();
     await expect(operator.locator("#problem")).toContainText("No account");
@@ -128,7 +137,9 @@ for (const [size, viewport] of [
       tx.putBooking({
         id: "b1",
         email: address,
-        kind: "trial",
+        kind: "play",
+        size: "medium",
+        host: "kickoff",
         start,
         code: "ABCDE",
         state: "booked",
@@ -136,7 +147,7 @@ for (const [size, viewport] of [
     );
     await operator.reload();
     const booking = operator.locator("#bookings li", { hasText: address });
-    await expect(booking).toContainText("Free trial");
+    await expect(booking).toContainText("6 to 7 players, host for the kick-off");
     await shot(operator, `${size}-operator-1`);
     await fits(operator);
     await booking.getByRole("button", { name: "Change time" }).click();
@@ -144,7 +155,7 @@ for (const [size, viewport] of [
     await booking.getByLabel("New start").fill(`${day}T21:15`);
     await booking.getByRole("button", { name: "Move booking" }).click();
     await expect(operator.locator("#notice")).toContainText("Moved");
-    await expect(booking).toContainText("21:15 to 22:15");
+    await expect(booking).toContainText("21:15 to 01:15");
     expect(mail().subject).toContain("new time");
 
     await booking.getByRole("button", { name: "Cancel booking" }).click();

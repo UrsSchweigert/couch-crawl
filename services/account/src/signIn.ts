@@ -4,6 +4,7 @@
  * Asking for a code looks at no account, so it tells nobody whether one exists. Only keyed hashes
  * of codes, and of addresses and sources that never signed in, are kept.
  */
+import { noCredits } from "@couch-crawl/protocol";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { Database, Tx } from "./database";
 import {
@@ -109,7 +110,7 @@ export class CodeSignIn implements SignIn {
         return "wrong";
       }
       tx.deleteChallenge(key);
-      if (!tx.account(email)) tx.putAccount({ email, credits: 0, created: now });
+      if (!tx.account(email)) tx.putAccount({ email, credits: noCredits(), created: now });
       tx.putToken(tokenHash(token), { email, expires: now + TOKEN_MS });
       return "right";
     });

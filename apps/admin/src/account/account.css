@@ -72,6 +72,13 @@ fieldset input {
   height: 1.25em;
   margin: 0;
 }
+#credits {
+  margin: 0 0 8px;
+  padding-left: 1.2em;
+}
+#price {
+  font-size: 17px;
+}
 #bookings {
   margin: 0;
   padding: 0;

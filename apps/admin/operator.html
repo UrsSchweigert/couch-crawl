@@ -56,10 +56,12 @@
       </section>
 
       <section>
-        <h2>Play credits</h2>
+        <h2>Credits</h2>
         <form id="credit-form">
           <label for="credit-email">Team lead's email</label>
           <input id="credit-email" type="email" autocomplete="off" required />
+          <label for="credit-product">Of what</label>
+          <select id="credit-product"></select>
           <label for="credit-count">How many credits</label>
           <input id="credit-count" type="number" min="1" max="100" step="1" value="1" required />
           <div class="line">
@@ -76,6 +78,14 @@
           <p class="about" id="zone-note"></p>
           <ul id="windows" class="plain"></ul>
           <button id="add-window" type="button">Add a window</button>
+          <h2>Hosting times</h2>
+          <p class="about">
+            When you are free to host. A host can be booked only here: a kick-off needs its first
+            minutes inside, a whole session all four hours. The session itself also needs an opening
+            window.
+          </p>
+          <ul id="hosting" class="plain"></ul>
+          <button id="add-hosting" type="button">Add a hosting time</button>
           <h2>Closed dates</h2>
           <p class="about" id="closed-note"></p>
           <ul id="closed" class="plain"></ul>

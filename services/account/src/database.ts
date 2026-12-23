@@ -2,9 +2,11 @@
  * What is kept, behind an interface: in memory on one computer, later in DynamoDB. Every record
  * with an `expires` may be dropped after that time.
  */
+import type { Credits, Host, Size } from "@couch-crawl/protocol";
+
 export interface Account {
   email: string;
-  credits: number;
+  credits: Credits;
   created: number;
 }
 
@@ -14,6 +16,10 @@ export interface Booking {
   id: string;
   email: string;
   kind: Kind;
+  /** Play only. */
+  size?: Size;
+  /** The owner as host, play only. */
+  host?: Host;
   start: number;
   /** The game server's session code, which the link carries. */
   code: string;
@@ -29,6 +35,8 @@ export interface Window {
 
 export interface Opening {
   windows: Window[];
+  /** Weekly windows in UTC in which the owner is free to host. */
+  hosting: Window[];
   /** UTC dates such as `2027-01-01`. */
   closed: string[];
   /** Sessions that may run at the same time. */
@@ -135,7 +143,7 @@ export class MemoryDatabase implements Database {
     accounts: new Map(),
     bookings: new Map(),
     // Closed until the operator sets opening times.
-    opening: { windows: [], closed: [], capacity: 1 },
+    opening: { windows: [], hosting: [], closed: [], capacity: 1 },
     challenges: new Map(),
     counters: new Map(),
     tokens: new Map(),

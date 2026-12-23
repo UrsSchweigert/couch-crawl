@@ -1,4 +1,6 @@
 /** The mails to a team lead, and the sender behind an interface. */
+import { SIZE_TARIFFS } from "@couch-crawl/protocol";
+import { PLANS } from "../../game/src/limits";
 import type { Booking } from "./database";
 
 export interface Mail {
@@ -24,11 +26,12 @@ export const signInMail = (code: string): Mail => ({
     "If you did not ask for it, ignore this mail.",
 });
 
-export type Change = "booked" | "moved" | "cancelled";
+export type Change = "booked" | "moved" | "upgraded" | "cancelled";
 
 const SUBJECTS: Record<Change, string> = {
   booked: "Your Couch Crawl session is booked",
   moved: "Your Couch Crawl session has a new time",
+  upgraded: "Your Couch Crawl session has more seats",
   cancelled: "Your Couch Crawl session is cancelled",
 };
 
@@ -39,12 +42,19 @@ export function bookingMail(
   accountPage?: string,
 ): Mail {
   const when = `${new Date(booking.start).toISOString().slice(0, 16).replace("T", " ")} UTC`;
-  const what =
-    booking.kind === "trial" ? "Trial (1 hour, 2 players)" : "Play (4 hours, 10 players)";
+  const { size, host } = booking;
+  const what = size
+    ? `Play (4 hours, ${SIZE_TARIFFS[size].from} to ${SIZE_TARIFFS[size].seats} players)`
+    : `Trial (1 hour, ${PLANS.trial.players} players)`;
   const lines = [`${what}\nStart: ${when}`];
+  if (host && change !== "cancelled") {
+    lines.push(`With a host for ${host === "kickoff" ? "the kick-off" : "the whole session"}.`);
+  }
   if (change === "cancelled") {
     lines.push("The link of this session no longer works.");
-    if (booking.kind === "play") lines.push("The credit is back in your account.");
+    if (booking.kind === "play") {
+      lines.push(`${host ? "The credits are" : "The credit is"} back in your account.`);
+    }
   } else {
     lines.push(
       `Link: ${link}\nSend it to your team. It opens at the start time, without an account.`,

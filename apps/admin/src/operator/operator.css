@@ -17,6 +17,7 @@ input[type="number"] {
   list-style: none;
 }
 #windows li,
+#hosting li,
 #closed li,
 .line {
   display: flex;
@@ -25,10 +26,12 @@ input[type="number"] {
   gap: 8px;
   padding: 4px 0;
 }
-#windows select {
+#windows select,
+#hosting select {
   flex: 1 1 100%;
 }
-#windows input {
+#windows input,
+#hosting input {
   flex: 1;
   min-width: 0;
 }
@@ -71,7 +74,8 @@ summary {
   color: var(--gold);
 }
 @media (min-width: 420px) {
-  #windows select {
+  #windows select,
+  #hosting select {
     flex: 1 1 0;
   }
 }

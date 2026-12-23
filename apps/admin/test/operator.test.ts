@@ -84,18 +84,18 @@ describe("operator calls", () => {
     }) as typeof fetch;
     const api = new OperatorApi("http://a.test", () => "abc", request);
     await api.opening();
-    await api.setOpening({ windows: [], closed: [], capacity: 1 });
+    await api.setOpening({ windows: [], hosting: [], closed: [], capacity: 1 });
     expect(await api.bookings()).toEqual([]);
     await api.moveAny("a/b", "x");
     await api.cancelAny("c");
-    expect(await api.grant("lead@example.test", -1)).toMatchObject({ credits: 3 });
+    expect(await api.grant("lead@example.test", "medium", -1)).toMatchObject({ credits: 3 });
     expect(asked).toEqual([
       "GET http://a.test/operator/opening ",
-      'PUT http://a.test/operator/opening {"windows":[],"closed":[],"capacity":1}',
+      'PUT http://a.test/operator/opening {"windows":[],"hosting":[],"closed":[],"capacity":1}',
       "GET http://a.test/operator/bookings ",
       'PUT http://a.test/operator/bookings/a%2Fb {"start":"x"}',
       "DELETE http://a.test/operator/bookings/c ",
-      'POST http://a.test/operator/credits {"email":"lead@example.test","change":-1}',
+      'POST http://a.test/operator/credits {"email":"lead@example.test","product":"medium","change":-1}',
     ]);
   });
 

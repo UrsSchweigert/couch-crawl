@@ -10,8 +10,11 @@ const asGame = { "X-Server-Key": SERVER_KEY };
 async function booked(kind: "trial" | "play" = "trial") {
   await service.open();
   const token = await service.signIn(EMAIL);
-  if (kind === "play") await service.ask("POST", "/purchases", { credits: 1 }, token);
-  const { body } = await service.ask("POST", "/bookings", { kind, start: at(DAY) }, token);
+  if (kind === "play") {
+    await service.ask("POST", "/purchases", { product: "full", count: 1 }, token);
+  }
+  const size = kind === "play" ? "full" : undefined;
+  const { body } = await service.ask("POST", "/bookings", { kind, start: at(DAY), size }, token);
   const code = new URL(body.link as string).searchParams.get("code")!;
   const own = async () => (await service.ask("GET", "/account", undefined, token)).body;
   const session = () => service.ask("GET", `/session/${code}`, undefined, undefined, asGame);
@@ -58,6 +61,23 @@ describe("the link of a booking", () => {
     });
     expect(await lookup("AAAAAAAA")).toBeUndefined();
     await expect(accountBookings("http://127.0.0.1:1", SERVER_KEY)(code)).rejects.toThrow();
+  });
+
+  it("gives the game server a plan for every size", async () => {
+    await service.open(3);
+    const token = await service.signIn(EMAIL);
+    const lookup = accountBookings(service.url, SERVER_KEY);
+    for (const [size, plan] of [
+      ["small", "small"],
+      ["medium", "medium"],
+      ["full", "team"],
+    ]) {
+      await service.ask("POST", "/purchases", { product: size, count: 1 }, token);
+      const asked = { kind: "play", start: at(DAY), size };
+      const { body } = await service.ask("POST", "/bookings", asked, token);
+      const code = new URL(body.link as string).searchParams.get("code")!;
+      expect(await lookup(code)).toMatchObject({ plan });
+    }
   });
 
   it("goes out by mail with the account page", async () => {

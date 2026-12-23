@@ -1,4 +1,14 @@
 /** Days, times and the words of the account page. No DOM, so it is tested in Node. */
+import {
+  HOST_PRICES,
+  KICKOFF_MINUTES,
+  SIZE_TARIFFS,
+  hostProduct,
+  priceOf,
+  type Host,
+  type Product,
+  type Size,
+} from "@couch-crawl/protocol";
 import type { Booking } from "./api";
 
 const two = (n: number): string => String(n).padStart(2, "0");
@@ -35,8 +45,39 @@ export function timeRange({ start, end }: Pick<Booking, "start" | "end">): strin
 
 export const KIND_NAMES: Record<Booking["kind"], string> = {
   trial: "Free trial (1 hour, 2 players)",
-  play: "Play session (4 hours, 10 players)",
+  play: "Play session (4 hours)",
 };
+
+export const sizeName = (size: Size): string =>
+  `${SIZE_TARIFFS[size].from} to ${SIZE_TARIFFS[size].seats} players`;
+
+export const HOST_NAMES: Record<Host, string> = {
+  kickoff: `Host for the kick-off (${KICKOFF_MINUTES} minutes)`,
+  session: "Host for the whole session",
+};
+
+export const PRODUCT_NAMES: Record<Product, string> = {
+  small: `Session, ${sizeName("small")}`,
+  medium: `Session, ${sizeName("medium")}`,
+  full: `Session, ${sizeName("full")}`,
+  [hostProduct("kickoff")]: HOST_NAMES.kickoff,
+  [hostProduct("session")]: HOST_NAMES.session,
+} as Record<Product, string>;
+
+/** "Play session (4 hours), 6 to 7 players, host for the whole session" */
+export const bookingName = ({
+  kind,
+  size,
+  host,
+}: Pick<Booking, "kind" | "size" | "host">): string =>
+  [KIND_NAMES[kind], size && sizeName(size), host && HOST_NAMES[host].toLowerCase()]
+    .filter(Boolean)
+    .join(", ");
+
+export const euros = (amount: number): string => `${amount} EUR`;
+export const totalOf = (products: Product[]): number =>
+  products.reduce((sum, product) => sum + priceOf(product), 0);
+export const hostPrice = (host: Host): number => HOST_PRICES[host];
 
 const PROBLEMS: Record<string, string> = {
   offline: "No answer from the server. Check your connection and try again.",
@@ -46,7 +87,10 @@ const PROBLEMS: Record<string, string> = {
   "wrong-code": "That code is not right, or it has expired. Ask for a new one if in doubt.",
   "signed-out": "You were signed out. Sign in again.",
   "trial-used": "The free trial of this account is used or already booked.",
-  "no-credit": "You have no play credit left.",
+  "no-credit": "You do not have the credits for this yet. Buy them first.",
+  "no-host": "The host is not free at that time. Choose another, or book without a host.",
+  "not-larger": "That booking already has this many seats.",
+  changed: "That booking changed meanwhile. Look at it again.",
   "credit-limit": "The account cannot hold more credits.",
   "not-paid": "The purchase did not go through.",
   closed: "That time is not open for bookings. Choose another.",

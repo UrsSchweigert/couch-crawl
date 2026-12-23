@@ -2,6 +2,7 @@
  * Booked sessions: asks the account service what a session link opens. The server creates such a
  * session when it is first asked for between its start and its end.
  */
+import { isSize } from "@couch-crawl/protocol";
 import type { Plan } from "./limits";
 
 export interface Booked {
@@ -27,12 +28,12 @@ export function accountBookings(url: string, key: string): BookingLookup {
     });
     if (response.status === 404) return undefined;
     if (!response.ok) throw new Error(`account service: ${response.status}`);
-    const { kind, start, startsIn, endsIn, adminKey } = (await response.json()) as Record<
+    const { kind, size, start, startsIn, endsIn, adminKey } = (await response.json()) as Record<
       string,
       unknown
     >;
     if (
-      (kind !== "trial" && kind !== "play") ||
+      (kind !== "trial" && (kind !== "play" || !isSize(size))) ||
       typeof start !== "string" ||
       typeof startsIn !== "number" ||
       typeof endsIn !== "number" ||
@@ -41,6 +42,7 @@ export function accountBookings(url: string, key: string): BookingLookup {
     ) {
       throw new Error("account service: not a booking");
     }
-    return { plan: kind === "trial" ? "trial" : "team", start, startsIn, endsIn, adminKey };
+    const plan = kind === "trial" ? "trial" : size === "full" ? "team" : (size as Plan);
+    return { plan, start, startsIn, endsIn, adminKey };
   };
 }
