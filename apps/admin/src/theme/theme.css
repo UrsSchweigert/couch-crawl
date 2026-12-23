@@ -148,6 +148,7 @@ input:is([type="radio"], [type="checkbox"]) {
 }
 .controls li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 4px 0;
@@ -156,4 +157,69 @@ input:is([type="radio"], [type="checkbox"]) {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.controls .acts {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.controls .about {
+  color: var(--dim);
+  margin-bottom: 0;
+}
+.controls .progress .label {
+  margin-top: 8px;
+}
+.controls .progress .bar {
+  position: relative;
+  height: 14px;
+  margin-top: 4px;
+  background: var(--stone);
+  border: 1px solid var(--edge);
+}
+.controls .progress .fill {
+  height: 100%;
+  background: var(--brass);
+}
+.controls .progress .time .fill {
+  background: var(--ember);
+}
+/* A boss stands at the end of its floor. */
+.controls .progress .boss {
+  position: absolute;
+  top: 1px;
+  width: 10px;
+  height: 10px;
+  margin: 0 0 0 -11px;
+  background: var(--ink);
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.controls .progress .boss.beaten {
+  background: var(--gold);
+  border-color: var(--ink);
+}
+.controls .progress .mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--bone);
+}
+.controls .progress .scale {
+  position: relative;
+  height: 1.3em;
+  font-size: 14px;
+  color: var(--dim);
+}
+.controls .progress .scale div {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.controls .progress .pace {
+  margin-top: 4px;
+  color: var(--gold);
 }

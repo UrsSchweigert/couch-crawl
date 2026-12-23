@@ -144,11 +144,63 @@ const PATCH_TICKS = 240;
 /** Fiends called by a boss alive at the same time, by the number of heroes. */
 const mostCalled = (heroes: number): number => Math.min(3 + 2 * heroes, 16);
 /** Every hero gets so many pieces, at least this good, by boss. */
+/** Divine intervention: so often per boss, and so much of its full strength each time. */
+export const MAX_INTERVENTIONS = 2;
+export const INTERVENTION_PERCENT = 25;
 const BOSS_GEAR = 2;
 const LEAST_RARITY = [3, 4, 4];
 
 export const bossOf = (level: number): number => Math.ceil(level / 3);
 export const bossFactor = (heroes: number): number => 1 + 0.7 * (Math.max(heroes, 1) - 1);
+
+/** Health and damage of a boss, 1 to 4, as a share of its full strength. */
+export const strengthOf = (world: World, boss: number): number =>
+  1 - (INTERVENTION_PERCENT * (world.interventions[boss - 1] ?? 0)) / 100;
+
+export interface InterventionTarget {
+  /** 1 to 4, and its `EnemyType`. */
+  boss: number;
+  type: number;
+  /** How often it can still be weakened. */
+  left: number;
+}
+
+/**
+ * The boss of the place the party has got to, asleep, awake or still ahead; undefined once it is
+ * beaten or the run is over.
+ */
+export function interventionTarget(world: World): InterventionTarget | undefined {
+  const boss = bossOf(Math.max(world.deepest, 1));
+  if (world.result !== RunResult.None || world.bossesBeaten >= boss) return undefined;
+  const type = 9 + boss;
+  if (world.enemies.some((e) => e.type === type && e.health <= 0)) return undefined;
+  return { boss, type, left: MAX_INTERVENTIONS - (world.interventions[boss - 1] ?? 0) };
+}
+
+/**
+ * Weakens that boss by a quarter of its full health and damage. It keeps the share of health it
+ * has, so this cannot beat it, and the thirds of the King's shield stay where they were.
+ */
+export function intervene(world: World): InterventionTarget | undefined {
+  const target = interventionTarget(world);
+  if (!target || target.left === 0) return undefined;
+  const { boss, type } = target;
+  const before = strengthOf(world, boss);
+  world.interventions[boss - 1] = (world.interventions[boss - 1] ?? 0) + 1;
+  const after = strengthOf(world, boss);
+  const enemy = world.enemies.find((e) => e.type === type);
+  if (enemy) {
+    const share = after / before;
+    const held = enemy.health > enemy.least;
+    enemy.maxHealth = Math.round(enemy.maxHealth * share);
+    enemy.least = Math.round(enemy.least * share);
+    enemy.health = Math.max(1, Math.round(enemy.health * share));
+    // Rounding alone must not end a window of the King's.
+    if (held) enemy.health = Math.max(enemy.health, enemy.least + 1);
+    enemy.power = Math.round(100 * after);
+  }
+  return { ...target, left: target.left - 1 };
+}
 
 /** Whether the way on is still barred by the boss of this floor. */
 export const barred = (world: World): boolean =>
@@ -163,8 +215,12 @@ export function placeBoss(world: World): void {
   if (!arena || world.boss || !world.spawnPacks || !barred(world)) return;
   const kind = BOSSES[arena.boss]!;
   const id = nextId(world);
+  const strength = strengthOf(world, arena.boss - 9);
+  const health = Math.round(kind.health * strength);
   world.enemies.push({
-    ...dummyEnemy(id, arena.x, arena.y, kind.health, kind.radius),
+    ...dummyEnemy(id, arena.x, arena.y, health, kind.radius),
+    // Of its charge; what it throws takes the strength when it is thrown.
+    power: Math.round(100 * strength),
     type: arena.boss as Enemy["type"],
     state: EnemyState.Asleep,
     immune: true,
@@ -181,10 +237,10 @@ export function placeBoss(world: World): void {
 }
 
 /** More heroes, more health; it keeps its share and never gets less. */
-function scale(boss: Boss, enemy: Enemy, heroes: number): void {
+function scale(boss: Boss, enemy: Enemy, heroes: number, strength: number): void {
   if (heroes <= boss.scaledFor) return;
   boss.scaledFor = heroes;
-  const most = Math.round(BOSSES[enemy.type]!.health * bossFactor(heroes));
+  const most = Math.round(BOSSES[enemy.type]!.health * bossFactor(heroes) * strength);
   const grown = most / enemy.maxHealth;
   enemy.health = Math.round(enemy.health * grown);
   enemy.least = Math.round(enemy.least * grown);
@@ -217,7 +273,7 @@ export function stepBoss(world: World, enemy: Enemy): void {
   if (enemy.state === EnemyState.Asleep) {
     const standing = world.heroes.filter((h) => h && h.health > 0 && !h.away).length;
     if (inside.filter((h) => !h.away).length * 2 <= standing) return;
-    scale(boss, enemy, inside.length);
+    scale(boss, enemy, inside.length, strengthOf(world, enemy.type - 9));
     enter(enemy, EnemyState.Recover, RECOVER);
     return;
   }
@@ -231,7 +287,7 @@ export function stepBoss(world: World, enemy: Enemy): void {
     beaten(world, enemy);
     return;
   }
-  scale(boss, enemy, inside.length);
+  scale(boss, enemy, inside.length, strengthOf(world, enemy.type - 9));
   // Nobody shoots it from the doorway in safety.
   enemy.immune = inside.length === 0;
   if (enemy.tauntTicks > 0)
@@ -283,7 +339,7 @@ export function stepBoss(world: World, enemy: Enemy): void {
 }
 
 function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero[]): void {
-  const power = powerOf(world, boss.scaledFor);
+  const power = Math.round(powerOf(world, boss.scaledFor) * strengthOf(world, enemy.type - 9));
   const { damage, radius, patch } = next;
   const drop = (at: Point, targetSlot: number): void => {
     const hammer = next.do === "hammer";

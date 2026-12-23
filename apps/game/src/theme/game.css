@@ -181,6 +181,7 @@ h1 {
 #quests button:hover {
   color: var(--gold);
 }
+#mercy,
 #news {
   box-sizing: border-box;
   max-width: min(520px, var(--w) - var(--from) - var(--to));

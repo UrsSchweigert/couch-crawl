@@ -77,3 +77,23 @@ form button {
   padding-left: 20px;
   overflow-wrap: anywhere;
 }
+#invitations .again ul {
+  list-style: none;
+  padding: 0;
+}
+#invitations .again li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+#invitations .again li span {
+  flex: 1;
+  min-width: 0;
+}
+#invitations .again button {
+  padding: 10px 14px;
+}
+#invitations .again > button {
+  margin-right: 8px;
+}

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MemoryNetwork, QUEST_LIMITS } from "@couch-crawl/protocol";
+import {
+  MemoryNetwork,
+  QUEST_LIMITS,
+  decodeServerMessage,
+  encodeMessage,
+  joinMessage,
+} from "@couch-crawl/protocol";
 import { Session } from "../../../services/game/src/session";
 import { AdminClient } from "../src/client";
 import { QUEST_CHOICES } from "../src/quests";
@@ -48,6 +54,64 @@ describe("admin client", () => {
       expect([client.quests, session.quests]).toEqual([mask, mask]);
     }
     expect(QUEST_CHOICES).toHaveLength(QUEST_LIMITS.length);
+  });
+
+  it("follows the run, brings a player to the party and intervenes", () => {
+    const network = new MemoryNetwork();
+    let time = 0;
+    const session = new Session("TEST", network.server, 1, () => "token", "key");
+    session.now = () => time;
+    const player = network.connect("client");
+    const seen: string[] = [];
+    player.onReliable((text) => seen.push(decodeServerMessage(text)!.type));
+    player.sendReliable(encodeMessage(joinMessage("Anna")));
+    const client = new AdminClient(network.connect("admin"), "key");
+    const flush = () => {
+      for (let i = 0; i < 3; i++) network.advance(1);
+    };
+    flush();
+    expect(client.progress).toMatchObject({ floor: 0, used: 0, limit: 4 * 3600, target: 10 });
+    client.send("intervene");
+    flush();
+    // Not before the start, which brings a new world.
+    expect(client.progress!.left).toBe(2);
+    client.send("start");
+    flush();
+    expect(client.progress!.used).toBe(1);
+    time = 600_000;
+    client.send("intervene");
+    flush();
+    expect(client.progress).toMatchObject({ target: 10, left: 1, used: 600 });
+    expect(client.note).toBe("Done: Old Clapper is weakened.");
+    expect(seen).toContain("intervention");
+    expect(seen).not.toContain("progress");
+    client.send("bring", 0);
+    flush();
+    expect(client.note).toBe("Anna was not moved: nobody else is on their feet.");
+
+    // A page loaded again gets the times from the server.
+    time = 900_000;
+    const again = new AdminClient(network.connect("admin"), "key");
+    flush();
+    expect(again.progress).toMatchObject({ used: 900, left: 1 });
+  });
+
+  it("counts the time from the start, also when nothing else changes", () => {
+    const network = new MemoryNetwork();
+    const session = new Session("TEST", network.server, 1, () => "token", "key");
+    const client = new AdminClient(network.connect("admin"), "key");
+    const flush = () => {
+      for (let i = 0; i < 3; i++) network.advance(1);
+    };
+    flush();
+    // A floor further down: the start changes neither floor nor boss.
+    session.world.deepest = 1;
+    client.send("lock");
+    flush();
+    client.send("start");
+    session.world.deepest = 1;
+    flush();
+    expect(client.progress!.used).toBe(1);
   });
 
   it("says when the key is wrong", () => {

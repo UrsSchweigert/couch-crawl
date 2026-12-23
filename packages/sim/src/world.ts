@@ -175,6 +175,8 @@ export interface World {
   bossesBeaten: number;
   /** The boss of this floor, once it is there. */
   boss: Boss | undefined;
+  /** By boss, 0 to 3: how often divine intervention has weakened it (bosses.ts). */
+  interventions: number[];
   /** Which puzzle the last boss sets, 1 to 5; 0: as the seed says. */
   puzzle: number;
   /** Which quests are on (quests.ts), one bit for each; set before the run and then left alone. */
@@ -259,6 +261,7 @@ export function createWorld(
     // Whoever starts further down has them behind them.
     bossesBeaten: Math.max(bossOf(room.level ?? 1) - 1, 0),
     boss: undefined,
+    interventions: [0, 0, 0, 0],
     puzzle: 0,
     quests: 0,
     questDone: [0, 0],
@@ -759,6 +762,7 @@ export function hashWorld(world: World): number {
   mix(world.revives);
   mix(world.bossesBeaten);
   mix(world.puzzle);
+  if (world.interventions.some(Boolean)) for (const count of world.interventions) mix(count);
   if (world.quests) {
     const { quests, cageKeys, gifts, giftGold, rubbed } = world;
     for (const value of [quests, cageKeys, gifts, giftGold, rubbed]) mix(value);

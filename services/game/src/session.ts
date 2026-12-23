@@ -39,6 +39,9 @@ import {
 import {
   Action,
   Missile,
+  bringToParty,
+  intervene,
+  interventionTarget,
   TICK_RATE,
   addHero,
   catchUp,
@@ -174,6 +177,10 @@ export class Session {
   /** From the first start; restarts, pauses and an empty session do not move it. */
   private endsAt: number | undefined;
   private warned = false;
+  /** The last progress told to the admin controls, without the time. */
+  private toldProgress = "";
+  /** Seconds of the session that had passed when this run began. */
+  private runSince = 0;
   /** Whether enemies come once the run has started; the server turns this on. */
   spawnPacks = false;
   /** Which puzzle the last boss sets; 0: as the run's seed says. */
@@ -263,6 +270,7 @@ export class Session {
       this.admins.add(peer);
       this.sendState(peer);
       this.sendTimeLeft(peer);
+      this.sendProgress(peer);
       this.sendReward();
       this.sendRoster();
     } else if (this.admins.has(peer) && message?.type === "reward") {
@@ -355,8 +363,65 @@ export class Session {
       member.muted = command === "mute";
       this.sendRoster();
       return;
+    } else if (command === "bring" && slot !== undefined) {
+      this.bring(slot);
+      return;
+    } else if (command === "intervene") {
+      this.intervention();
+      return;
     } else return;
     this.sendState();
+    this.sendProgress();
+  }
+
+  private bring(slot: number): void {
+    const member = this.memberAt(slot);
+    if (!member) return;
+    const ok = bringToParty(this.world, slot);
+    // Whoever is with the others is waited for like them.
+    if (ok) member.settlingTicks = 0;
+    this.tell(this.admins, encodeMessage({ type: "brought", slot, ok }));
+  }
+
+  /** Only in a run: the start would bring a new world, with the boss as strong as ever. */
+  private intervention(): void {
+    if (this.phase !== "running" && this.phase !== "paused") return;
+    const done = intervene(this.world);
+    if (!done) return;
+    const { type: boss, left } = done;
+    const message = encodeMessage({ type: "intervention", boss, left });
+    this.tell([...this.players.keys(), ...this.admins], message);
+    this.sendProgress();
+  }
+
+  private tell(peers: Iterable<number>, message: string): void {
+    for (const peer of peers) this.transport.sendReliable(message, peer);
+  }
+
+  /** To one that has just connected, or to all when something but the time has changed. */
+  private sendProgress(only?: number): void {
+    if (only === undefined && this.admins.size === 0) return;
+    const { world } = this;
+    const limit = PLANS[this.plan].seconds;
+    const to = interventionTarget(world);
+    const state = {
+      floor: world.deepest,
+      bosses: world.bossesBeaten,
+      result: world.result,
+      limit,
+      since: this.runSince,
+      target: to?.type ?? 0,
+      left: to?.left ?? 0,
+    };
+    // The start is news too: from then on the page counts the time.
+    const key = JSON.stringify([state, this.endsAt !== undefined]);
+    if (only === undefined && key === this.toldProgress) return;
+    if (only === undefined) this.toldProgress = key;
+    // From the start on at least a second: 0 says that the run has not been started.
+    const least = this.endsAt === undefined ? 0 : 1;
+    const used = Math.max(Math.floor(this.secondsUsed()), least);
+    const message = encodeMessage({ type: "progress", ...state, used });
+    this.tell(only === undefined ? this.admins : [only], message);
   }
 
   /** A fresh world with the same players in the same colours. */
@@ -386,6 +451,13 @@ export class Session {
       this.endsAt = this.now() + PLANS[this.plan].seconds * 1000;
       this.sendTimeLeft();
     }
+    this.runSince = Math.floor(this.secondsUsed());
+  }
+
+  private secondsUsed(): number {
+    const limit = PLANS[this.plan].seconds;
+    if (this.endsAt === undefined) return 0;
+    return Math.min(Math.max(limit - (this.endsAt - this.now()) / 1000, 0), limit);
   }
 
   private sendTimeLeft(only?: number): void {
@@ -716,6 +788,7 @@ export class Session {
       this.sendSummary();
     }
     if (this.world.tick % TICKS_PER_SNAPSHOT === 0) {
+      this.sendProgress();
       this.sendFloor();
       this.sendParty();
       this.sendHall();

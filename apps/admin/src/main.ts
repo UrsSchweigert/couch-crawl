@@ -1,7 +1,7 @@
 /** The admin page: a placeholder sign-in, a new session, then its controls. */
 import { gameServer, isHosted, startUrl } from "./config";
 import { CreateError, createSession, type Owned } from "./create";
-import { mountInvitations, sendInvitations } from "./invitations";
+import { forgetInvited, mountInvitations, sendInvitations } from "./invitations";
 import { mountControls } from "./panel";
 
 const EMAIL_KEY = "cc.lead.email";
@@ -44,14 +44,17 @@ function show(): void {
   if (owned && email !== null) {
     mountControls(controls, owned.code, owned.adminKey, inviteLink(owned.code));
     invitations.hidden = false;
-    mountInvitations(invitations, (from, players) =>
-      sendInvitations({
-        server: gameServer().http,
-        code: owned.code,
-        key: isHosted() ? keyInput.value.trim() : undefined,
-        from,
-        players,
-      }),
+    mountInvitations(
+      invitations,
+      (from, players) =>
+        sendInvitations({
+          server: gameServer().http,
+          code: owned.code,
+          key: isHosted() ? keyInput.value.trim() : undefined,
+          from,
+          players,
+        }),
+      owned.code,
     );
   }
 }
@@ -95,6 +98,8 @@ create.onclick = async () => {
       },
     });
     localStorage.setItem(SESSION_KEY, JSON.stringify(owned));
+    // They had the link of the session that is left now.
+    forgetInvited(localStorage);
     if (isHosted()) localStorage.setItem(KEY_NAME, key);
     // A reload drops the controls of the previous session with its connection.
     window.location.reload();

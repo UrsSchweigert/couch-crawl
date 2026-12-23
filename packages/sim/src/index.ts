@@ -128,7 +128,23 @@ export { openDoor, setDoor, useDoor } from "./doors";
 export { DropKind, TrapPhase, breakContainer, type Drop, type TrapPhaseValue } from "./loot";
 export { CONTAINER_RADIUS, TRAP_HALF, TRAPS, TRAP_WARN_TICKS } from "./constants";
 export { REVIVE_HEALTH, REVIVE_RANGE, REVIVE_TICKS, SECOND_WIND_TICKS } from "./constants";
-export { BOSSES, barred, bossFactor, bossOf, fuseOf, inArena, isBoss, type Boss } from "./bosses";
+export {
+  BOSSES,
+  INTERVENTION_PERCENT,
+  MAX_INTERVENTIONS,
+  barred,
+  bossFactor,
+  bossOf,
+  fuseOf,
+  inArena,
+  intervene,
+  interventionTarget,
+  isBoss,
+  strengthOf,
+  type Boss,
+  type InterventionTarget,
+} from "./bosses";
+export { GROUP_RANGE, bringToParty } from "./party";
 export {
   EMBER_TICKS,
   HAMMER_FUSE,
