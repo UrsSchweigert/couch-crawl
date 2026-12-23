@@ -3,6 +3,7 @@ import { accountServer, gameServer } from "@couch-crawl/admin/config";
 import { mountControls } from "@couch-crawl/admin/panel";
 import { webSocketTransport, type Transport } from "@couch-crawl/protocol";
 import { startDay, startFloor, startPuzzle } from "./start";
+import { codeIn } from "./link";
 import { DEAD_LINKS, type DeadLink } from "./trouble";
 import { untilOpen, type AccountAnswer, type ServerAnswer } from "./waiting";
 
@@ -31,9 +32,8 @@ export function mountHostPanel(code: string): void {
 /** Makes sure the address names a session, creating one if needed, and returns its code. */
 export async function sessionFromAddress(): Promise<string> {
   const url = new URL(window.location.href);
-  const existing = url.searchParams.get("code");
-  // As it may have been typed, or cut out of a sentence.
-  if (existing !== null) return existing.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const existing = codeIn(url.href);
+  if (existing !== undefined) return existing;
   const floor = startFloor();
   const from = new URLSearchParams();
   if (floor > 0) {

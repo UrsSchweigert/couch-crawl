@@ -1,6 +1,6 @@
 /**
  * The controls as DOM, the same on the admin page and beside the game. Player names go in as
- * text, never as HTML. Ending, restarting and removing take a second tap.
+ * text, never as HTML. Restarting and removing take a second tap; ending says first what it means.
  */
 import {
   DEFAULT_REWARD,
@@ -13,6 +13,7 @@ import {
 } from "@couch-crawl/protocol";
 import { AdminClient } from "./client";
 import { gameServer } from "./config";
+import { afterEnding, beforeEnding, canReopen } from "./ending";
 import { bossName, progressView, usedNow } from "./progress";
 import { QUEST_CHOICES } from "./quests";
 
@@ -41,10 +42,14 @@ export function mountControls(
   link: string,
   /** How many the session lets in. */
   seats = MAX_PLAYERS,
+  /** It was booked, so its end is the end of a booking. */
+  booked = false,
 ): void {
   let client: AdminClient;
   /** The action waiting for its second tap. */
   let armed = "";
+  /** The lead has asked for the end and has not said yet that it is meant. */
+  let ending = false;
   let disarm: ReturnType<typeof setTimeout> | undefined;
   let unanswered = 0;
   // Kept across updates, so the link stays selected.
@@ -129,6 +134,34 @@ export function mountControls(
     return node;
   }
 
+  /** No timeout as for a second tap: this is to be read. */
+  function plain(label: string, act: () => void): HTMLButtonElement {
+    const node = element("button", label);
+    node.type = "button";
+    node.onclick = () => {
+      node.blur();
+      act();
+      render();
+    };
+    return node;
+  }
+
+  function endQuestion(): HTMLElement {
+    const box = element("div", "", "ending");
+    box.setAttribute("role", "alertdialog");
+    box.setAttribute("aria-label", "End the session?");
+    const row = element("div", "", "row");
+    row.append(
+      plain("Keep playing", () => (ending = false)),
+      plain(booked ? "End my booking" : "End for everybody", () => {
+        ending = false;
+        client.send("end");
+      }),
+    );
+    box.append(element("p", beforeEnding(booked, client.endsAt, Date.now())), row);
+    return box;
+  }
+
   /** The button for divine intervention, and what it would do. */
   function mercy({ target, left }: { target: number; left: number }): HTMLElement[] {
     const running = client.phase === "running" || client.phase === "paused";
@@ -156,10 +189,10 @@ export function mountControls(
       ended: "Ended",
     };
     const minutes = Math.ceil(((client.endsAt ?? Infinity) - Date.now()) / 60_000);
-    const ending = phase !== "ended" && minutes <= 10 ? ` · ends in ${minutes} min` : "";
+    const soon = phase !== "ended" && minutes <= 10 ? ` · ends in ${minutes} min` : "";
     header.textContent =
       status === "ready"
-        ? `${words[phase]}${locked ? " · locked" : ""}${ending}`
+        ? `${words[phase]}${locked ? " · locked" : ""}${soon}`
         : status === "denied"
           ? "This browser may not control the session."
           : unanswered >= MAX_UNANSWERED
@@ -186,7 +219,15 @@ export function mountControls(
           ? " Saved. The players see it when they have won."
           : " Empty: the text in grey is shown.";
     }
-    if (status !== "ready" || phase === "ended") return;
+    if (status !== "ready") return;
+    if (phase === "ended") {
+      ending = false;
+      body.append(element("p", afterEnding(client.endsAt, Date.now())));
+      // The server opens an ended session again on this command.
+      const again = plain("Open it again", () => client.send("restart"));
+      if (canReopen(client.endsAt, Date.now())) body.append(again);
+      return;
+    }
 
     const run = element("div", "", "row");
     if (phase === "lobby") run.append(button("Start", "start"));
@@ -194,7 +235,7 @@ export function mountControls(
     if (phase === "paused") run.append(button("Resume", "resume"));
     if (phase !== "lobby") run.append(button("Restart", "restart", undefined, true));
     run.append(locked ? button("Unlock", "unlock") : button("Lock", "lock"));
-    run.append(button("End session", "end", undefined, true));
+    if (!ending) run.append(plain("End session", () => (ending = true)));
 
     const list = element("ul");
     for (const player of roster) {
@@ -219,6 +260,7 @@ export function mountControls(
     const note = element("p", client.note);
     note.setAttribute("role", "status");
     body.append(run);
+    if (ending) body.append(endQuestion());
     const { progress } = client;
     if (progress) {
       body.append(progressView(progress, usedNow(progress, Date.now())), ...mercy(progress));

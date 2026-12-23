@@ -84,3 +84,5 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 **Original pages (2026-12-23):** a computer without compressed textures now keeps only the present floor in graphics memory and fetches the neighbours' files into the browser's cache (`docs/specs/limits.md`, "Original pages"). On `main` and deployed; not tried on a real graphics chip.
 
 **Boss balance (2026-12-23):** overlapping circles of one attack hurt once, and missing secrets make bosses 2.5x (King 5.5x) as tough at most, not 4x and 10x. Protocol 35, so server and pages go up together; not deployed.
+
+**Journeys (2026-12-23):** the game comes back by itself after a lost connection, dead links say why, an ended session shows its awards also to who comes later, the lead can undo the end, sends invitations from a booked session's controls, and gets mails in their own time zone and a notice before a request lapses. No new protocol version; not deployed. Server, pages and account function belong together, though old and new ones get along.

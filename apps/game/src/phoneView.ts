@@ -3,13 +3,19 @@
  * there. It connects to nothing, so an invitation opened here takes no seat.
  */
 import { isHosted } from "@couch-crawl/admin/config";
-import { mailWith } from "./phone";
+import { codeIn } from "./link";
+import { controlsPage, mailWith } from "./phone";
 
 /** The team lead's controls: at /admin/ of a public site, on their own port in development. */
 function controlsAddress(): string | undefined {
-  if (isHosted()) return "/admin/";
+  const { DEV, VITE_ACCOUNT_URL, VITE_ACCOUNT_PORT, VITE_ADMIN_PORT } = import.meta.env;
+  const code = codeIn(window.location.href);
+  // Without an account service nobody has a booking to run from here.
+  if (isHosted()) return VITE_ACCOUNT_URL ? controlsPage("/admin/", code) : undefined;
   // The playtest build on GitHub Pages has none.
-  return import.meta.env.DEV ? `http://${window.location.hostname}:5174/` : undefined;
+  if (!DEV) return undefined;
+  const local = `http://${window.location.hostname}:${VITE_ADMIN_PORT || 5174}/`;
+  return VITE_ACCOUNT_PORT ? controlsPage(local, code) : local;
 }
 
 export function showPhonePage(): void {

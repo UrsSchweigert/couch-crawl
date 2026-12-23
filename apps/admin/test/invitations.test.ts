@@ -33,6 +33,24 @@ describe("sending invitations", () => {
     expect(JSON.parse(calls[0]!.init.body as string)).toEqual({ from: "Urs", players: PLAYERS });
   });
 
+  it("shows the key of the controls for a booked session", async () => {
+    let headers: unknown;
+    const answer = await sendInvitations({
+      server: "https://game.test",
+      code: "ABCDEFGH",
+      adminKey: "lead",
+      from: "Urs",
+      players: PLAYERS,
+      fetch: (async (_: unknown, init: RequestInit) => {
+        headers = init.headers;
+        return new Response("{}", { status: 403 });
+      }) as typeof fetch,
+    });
+    expect(headers).toEqual({ "X-Admin-Key": "lead" });
+    // Nothing about a key: a team lead has never seen one.
+    expect("problem" in answer && answer.problem).not.toMatch(/key/);
+  });
+
   it("says why nothing was sent", async () => {
     const problem = async (answer: () => Response): Promise<string> => {
       const { result } = await ask(answer);

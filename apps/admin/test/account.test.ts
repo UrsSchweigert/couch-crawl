@@ -3,8 +3,10 @@ import { AccountApi } from "../src/account/api";
 import {
   PRODUCT_NAMES,
   bookingName,
+  bookingOf,
   dayRange,
   dayValue,
+  mailOf,
   problemText,
   stateText,
   timeRange,
@@ -88,5 +90,23 @@ describe("days and times", () => {
   it("has words for every refusal", () => {
     expect(problemText("trial-used")).toContain("trial");
     expect(problemText("something-new")).toBe("That did not work. Try again.");
+  });
+});
+
+describe("the link of a booking", () => {
+  const link = "https://game.test/play/?code=ABCD2345";
+  const times = { start: "2027-01-05T13:00:00.000Z", end: "2027-01-05T17:00:00.000Z" };
+
+  it("goes into a mail of the lead's own, with the time and what is needed", () => {
+    const body = new URL(mailOf(link, times)).searchParams.get("body")!;
+    expect(body).toContain(link);
+    expect(body).toContain(timeRange(times));
+    expect(body).toContain("mouse and a keyboard");
+  });
+
+  it("finds the booking it belongs to", () => {
+    const bookings = [{ id: "a" }, { id: "b", link }] as Parameters<typeof bookingOf>[0];
+    expect(bookingOf(bookings, "ABCD2345")?.id).toBe("b");
+    expect(bookingOf(bookings, "ZZZZ2345")).toBeUndefined();
   });
 });

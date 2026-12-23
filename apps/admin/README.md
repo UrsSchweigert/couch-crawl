@@ -2,7 +2,7 @@
 
 The team lead's remote control for a session. It is not a game controller.
 
-Built (M1-07): a mobile web page with a placeholder sign-in, creating a session, the invite link, the lobby list, lock, remove, start, pause, restart and end. The same controls (`src/panel.ts`) appear as "Host controls" in the game app for whoever created the session there with `?online`. `npm run dev` serves it on port 5174.
+Built (M1-07): a mobile web page with a placeholder sign-in, creating a session, the invite link, the lobby list, lock, remove, start, pause, restart and end (asked about first, `src/ending.ts`, and undone with "Open it again"). The same controls (`src/panel.ts`) appear as "Host controls" in the game app for whoever created the session there with `?online`. `npm run dev` serves it on port 5174.
 
 The server gives the creator of a session an admin key and obeys only connections that show it. Payment and the Capacitor apps come later.
 
@@ -12,7 +12,7 @@ The server gives the creator of a session an admin key and obeys only connection
 
 For a running session the page also has "Bring to party" for each player, "Divine intervention" against the boss of the place, and the progress of the run against the session's time (`src/progress.ts`; `docs/03-system-design.md`).
 
-"Invite by email" (`src/invitations.ts`, M2-07) sends the link to up to ten players through the server and shows what became of each mail. Whom a mail went to is kept in the lead's browser for the current session, to send the link again per person or to all. It needs the create key where there is one; a local server sends nothing and the page says so.
+"Invite by email" (`src/invitations.ts`, M2-07) sends the link to up to ten players through the server and shows what became of each mail. Whom a mail went to is kept in the lead's browser for the current session, to send the link again per person or to all. It needs the create key where there is one, or the controls of a booked session; a local server sends nothing and the page says so.
 
 ## Built for the web
 

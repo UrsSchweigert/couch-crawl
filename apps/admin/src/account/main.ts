@@ -1,6 +1,7 @@
 /**
  * The team lead's account page: sign in by a mailed code, request, change, pay and cancel
- * sessions, and run one that is open (`?session=<booking id>`). Everything from the server goes in as text.
+ * sessions, and run one that is open (`?session=<booking id>`, or `?code=<code of its link>`, as the
+ * page a phone shows for the link has it). Everything from the server goes in as text.
  */
 import {
   HOSTS,
@@ -14,7 +15,7 @@ import {
   type Product,
   type Size,
 } from "@couch-crawl/protocol";
-import { accountServer, gameServer, isHosted } from "../config";
+import { accountServer, gameServer } from "../config";
 import { mountInvitations, sendInvitations } from "../invitations";
 import { mountControls } from "../panel";
 import { AccountApi, ApiError, type Account, type Booking } from "./api";
@@ -25,11 +26,13 @@ import {
   KIND_NAMES,
   PRODUCT_NAMES,
   bookingName,
+  bookingOf,
   dayRange,
   dayValue,
   euros,
   hostPrice,
   isLive,
+  mailOf,
   problemText,
   sizeName,
   stateText,
@@ -289,15 +292,19 @@ function row(booking: Booking): HTMLLIElement {
     copier.type = "button";
     copier.onclick = () => copy(field, copier);
     const share = element("div", "", "link");
+    const mail = element("a", "Mail it to your team");
+    mail.href = mailOf(link, booking);
+    const mailing = element("p");
+    mailing.append(mail);
     share.append(field, copier);
-    item.append(share);
+    item.append(share, mailing);
   }
   const acts = element("div", "", "acts");
   const started = Date.now() >= Date.parse(booking.start);
   if (booking.adminKey) {
     const open = element("a", "Open the controls");
     open.href = `account.html?session=${encodeURIComponent(id)}`;
-    item.append(element("p", "Running now."), open);
+    item.append(element("p", "Your booked time is running."), open);
   } else if (!started) {
     if (state === "awaiting-payment" && account!.payOnline) acts.append(payment(booking));
     const change = element("button", "Change time");
@@ -393,14 +400,14 @@ async function openSession(id: string): Promise<void> {
   }
   const seats = found.size ? SIZE_TARIFFS[found.size].seats : TRIAL_SEATS;
   const controls = root.querySelector<HTMLElement>(".controls")!;
-  mountControls(controls, session, found.adminKey, found.link, seats);
-  // A hosted game server asks for the create key, which a team lead does not have (M1-25).
-  if (isHosted()) return;
+  const { adminKey } = found;
+  mountControls(controls, session, adminKey, found.link, seats, true);
   const invitations = byId("invitations");
   invitations.hidden = false;
   mountInvitations(
     invitations,
-    (from, players) => sendInvitations({ server: gameServer().http, code: session, from, players }),
+    (from, players) =>
+      sendInvitations({ server: gameServer().http, code: session, adminKey, from, players }),
     session,
     localStorage,
     `The link works until your booked time is over. The session has ${seats} seats.`,
@@ -418,9 +425,25 @@ function showSession(id: string): void {
   );
 }
 
-const sessionAsked = new URLSearchParams(window.location.search).get("session");
+const address = new URLSearchParams(window.location.search);
+let sessionAsked = address.get("session");
+let codeAsked = address.get("code");
 
 async function enter(): Promise<void> {
+  if (sessionAsked === null && codeAsked !== null) {
+    const found = bookingOf((await api.account()).bookings, codeAsked);
+    codeAsked = null;
+    sessionAsked = found?.id ?? null;
+    const query = found ? `?session=${encodeURIComponent(found.id)}` : "";
+    history.replaceState(null, "", `account.html${query}`);
+    if (!found) {
+      await load();
+      notice.textContent =
+        "The link you came from belongs to no open booking of this account. " +
+        "If you booked with another address, sign out and sign in with that one.";
+      return;
+    }
+  }
   if (sessionAsked !== null) showSession(sessionAsked);
   else await load();
 }
@@ -488,7 +511,7 @@ day.value = dayValue(new Date(now.getTime() + 60 * 60 * 1000));
 
 /** Also gets the page going if its first answer never came. */
 function refresh(): void {
-  if (!localStorage.getItem(TOKEN_KEY) || sessionAsked !== null) return;
+  if (!localStorage.getItem(TOKEN_KEY) || sessionAsked !== null || codeAsked !== null) return;
   // Not under the finger of somebody about to tap a second time.
   if (document.hidden || confirm.armed || busy) return;
   load().then(

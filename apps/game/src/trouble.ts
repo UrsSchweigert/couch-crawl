@@ -76,16 +76,25 @@ const LONG_DROP = 45;
 
 /**
  * Undefined while there is none. `lost`: for how many seconds the connection has been gone; the
- * page is trying to get back all that time.
+ * page is trying to get back all that time. `joined`: they have been in the session before.
  */
 export function troubleOf(
   status: "connecting" | "playing" | "disconnected" | "gone" | "unreachable" | Refusal,
   lost = 0,
   dead: DeadLink = "not-found",
+  joined = true,
 ): Trouble | undefined {
   if (status === "connecting" || status === "playing") return undefined;
   if (status === "gone") return deadLink(dead);
   if (status !== "disconnected") return REFUSED[status];
+  if (!joined) {
+    return {
+      title: "No connection yet",
+      text:
+        "This page keeps trying to let you in. " +
+        "If it takes longer, check your network or VPN, or tell your team lead.",
+    };
+  }
   if (lost < LONG_DROP) {
     return {
       title: "Connection lost",

@@ -24,18 +24,24 @@ export async function sendInvitations(options: {
   /** The server's HTTP origin. */
   server: string;
   code: string;
+  /** The owner's key for creating sessions, on the page that makes them. */
   key?: string | undefined;
+  /** Or the key of the controls of a booked session. */
+  adminKey?: string | undefined;
   from: string;
   players: Invitee[];
   fetch?: typeof fetch;
 }): Promise<InviteAnswer> {
-  const { server, code, key, from, players } = options;
+  const { server, code, key, adminKey, from, players } = options;
   const request = options.fetch ?? ((input, init) => fetch(input, init));
   let response: Response;
   try {
     response = await request(`${server}/sessions/${encodeURIComponent(code)}/invitations`, {
       method: "POST",
-      headers: key ? { "X-Create-Key": key } : {},
+      headers: {
+        ...(key ? { "X-Create-Key": key } : {}),
+        ...(adminKey ? { "X-Admin-Key": adminKey } : {}),
+      },
       body: JSON.stringify({ from, players }),
       signal: AbortSignal.timeout(REQUEST_MS),
     });
@@ -44,7 +50,13 @@ export async function sendInvitations(options: {
   }
   const answer = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   const { results } = answer;
-  if (response.status === 403) return { problem: "The key for creating sessions is not right." };
+  if (response.status === 403) {
+    return {
+      problem: adminKey
+        ? "The server does not take this session's controls. Reload this page and try again."
+        : "The key for creating sessions is not right.",
+    };
+  }
   if (response.status === 404) return { problem: "This session no longer exists." };
   if (response.status === 400) return { problem: "The server did not accept these entries." };
   if (response.status === 429) {

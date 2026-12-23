@@ -1618,7 +1618,9 @@ class GameScene extends Phaser.Scene {
     const { net } = this;
     const status = this.unreachable ? "unreachable" : (net?.status ?? "playing");
     const told = status === "ended" && net?.summary !== undefined;
-    const trouble = told ? undefined : troubleOf(status, net?.lostFor(), net?.dead);
+    const trouble = told
+      ? undefined
+      : troubleOf(status, net?.lostFor(), net?.dead, net?.slot !== undefined);
     this.trouble.show(trouble);
     return trouble !== undefined;
   }
