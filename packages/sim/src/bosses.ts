@@ -23,6 +23,7 @@ import {
   type Enemy,
 } from "./enemies";
 import { shareGear } from "./gear";
+import { toughness } from "./secrets";
 import { HAMMER_FUSE, HAMMER_RADIUS, hammerTarget, newHall, stepHall, type Hall } from "./king";
 import { Missile } from "./bolts";
 import { shuffled } from "./rng";
@@ -123,8 +124,9 @@ export interface Boss {
   wait: number;
   /** How often it has called for help. */
   calls: number;
-  /** The number of heroes its health is made for. */
+  /** The number of heroes its health is made for, and the factor of the secrets still missing. */
   scaledFor: number;
+  tough: number;
   lastTarget: number;
   /** The King's puzzle. */
   hall?: Hall;
@@ -216,7 +218,8 @@ export function placeBoss(world: World): void {
   const kind = BOSSES[arena.boss]!;
   const id = nextId(world);
   const strength = strengthOf(world, arena.boss - 9);
-  const health = Math.round(kind.health * strength);
+  const tough = toughness(world.found, arena.boss);
+  const health = Math.round(kind.health * strength * tough);
   world.enemies.push({
     ...dummyEnemy(id, arena.x, arena.y, health, kind.radius),
     // Of its charge; what it throws takes the strength when it is thrown.
@@ -231,19 +234,30 @@ export function placeBoss(world: World): void {
     wait: FIRST_ATTACK,
     calls: 0,
     scaledFor: 0,
+    tough,
     lastTarget: -1,
     ...(world.room.level === FINAL_FLOOR ? { hall: newHall(world) } : {}),
   };
 }
 
-/** More heroes, more health; it keeps its share and never gets less. */
-function scale(boss: Boss, enemy: Enemy, heroes: number, strength: number): void {
-  if (heroes <= boss.scaledFor) return;
-  boss.scaledFor = heroes;
-  const most = Math.round(BOSSES[enemy.type]!.health * bossFactor(heroes) * strength);
+/**
+ * More heroes, more health; a secret found, less. It keeps its share either way, so neither beats
+ * it, and heroes who leave take nothing off.
+ */
+function scale(world: World, boss: Boss, enemy: Enemy, heroes: number): void {
+  const tough = toughness(world.found, enemy.type);
+  if (heroes <= boss.scaledFor && tough === boss.tough) return;
+  boss.scaledFor = Math.max(heroes, boss.scaledFor);
+  boss.tough = tough;
+  const strength = strengthOf(world, enemy.type - 9);
+  const full = BOSSES[enemy.type]!.health * bossFactor(boss.scaledFor);
+  const most = Math.round(full * strength * tough);
   const grown = most / enemy.maxHealth;
-  enemy.health = Math.round(enemy.health * grown);
+  const held = enemy.health > enemy.least;
+  enemy.health = Math.max(enemy.health > 0 ? 1 : 0, Math.round(enemy.health * grown));
   enemy.least = Math.round(enemy.least * grown);
+  // Rounding alone must not end a window of the King's.
+  if (held) enemy.health = Math.max(enemy.health, enemy.least + 1);
   enemy.maxHealth = most;
 }
 
@@ -273,7 +287,7 @@ export function stepBoss(world: World, enemy: Enemy): void {
   if (enemy.state === EnemyState.Asleep) {
     const standing = world.heroes.filter((h) => h && h.health > 0 && !h.away).length;
     if (inside.filter((h) => !h.away).length * 2 <= standing) return;
-    scale(boss, enemy, inside.length, strengthOf(world, enemy.type - 9));
+    scale(world, boss, enemy, inside.length);
     enter(enemy, EnemyState.Recover, RECOVER);
     return;
   }
@@ -287,7 +301,7 @@ export function stepBoss(world: World, enemy: Enemy): void {
     beaten(world, enemy);
     return;
   }
-  scale(boss, enemy, inside.length, strengthOf(world, enemy.type - 9));
+  scale(world, boss, enemy, inside.length);
   // Nobody shoots it from the doorway in safety.
   enemy.immune = inside.length === 0;
   if (enemy.tauntTicks > 0)

@@ -61,7 +61,9 @@ export class SecretView {
     const level = sight?.room.level ?? 0;
     const found = sight?.progress.found ?? 0;
     const done = !!secret && (found & (1 << (level - 1))) !== 0;
-    const line = sight ? this.news.line(level, found, !!secret && !done, now) : "";
+    const line = sight
+      ? this.news.line(level, found, sight.progress.beaten, !!secret && !done, now)
+      : "";
     if (this.panel.textContent !== line) this.panel.textContent = line;
     this.panel.hidden = line === "";
     if (!sight || !secret) return;

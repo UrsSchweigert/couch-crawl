@@ -17,7 +17,7 @@ const nothing = {
   gold: 0,
   camp: 0,
   stairs: false,
-  secret: { found: 0, step: 0, lit: [0, 0, 0], hint: false },
+  secret: { found: 0, beaten: 0, step: 0, lit: [0, 0, 0], hint: false },
   shop,
 };
 const floorWith = (quest: unknown): string =>

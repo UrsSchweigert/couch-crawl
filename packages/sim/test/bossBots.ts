@@ -12,6 +12,7 @@ import {
   type HeroInput,
   type Point,
   type World,
+  ALL_SECRETS,
 } from "../src/index";
 import { distance, errand, nearest } from "../../../tools/playtest/bots";
 
@@ -21,6 +22,8 @@ const PARTY: HeroClassValue[] = [HeroClass.Warrior, HeroClass.Cleric, HeroClass.
 export function bossWorld(level: number, players: number, seed = 1, puzzle = 0): World {
   const world = createWorld(seed, generateFloor(seed + level, level));
   world.spawnPacks = true;
+  // All found: the bosses as they are without secrets.
+  world.found = ALL_SECRETS;
   world.puzzle = puzzle;
   world.packsSpawned.fill(true);
   for (let i = 0; i < players; i++) {

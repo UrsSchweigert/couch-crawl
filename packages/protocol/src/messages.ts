@@ -106,6 +106,8 @@ export const NO_QUESTS: QuestState = {
 export interface SecretProgress {
   /** One bit for every floor whose secret has been found. */
   found: number;
+  /** How many bosses have fallen: their toughness no longer matters. */
+  beaten: number;
   /** On this floor: stones trodden in order, and what is left of each lamp's light in tenths. */
   step: number;
   lit: number[];
@@ -570,7 +572,10 @@ function shopOf(value: unknown): ShopState | undefined {
 
 function secretOf(value: unknown): SecretProgress | undefined {
   const m = (value ?? {}) as Record<string, unknown>;
-  const { found, step, lit, hint } = m;
+  const { found, beaten, step, lit, hint } = m;
+  if (!Number.isInteger(beaten) || (beaten as number) < 0 || (beaten as number) > 4) {
+    return undefined;
+  }
   // Floors 1 to 9, four stones and three lamps.
   if (!Number.isInteger(found) || (found as number) < 0 || (found as number) > 511)
     return undefined;
@@ -578,7 +583,13 @@ function secretOf(value: unknown): SecretProgress | undefined {
   if (!Array.isArray(lit) || lit.length !== 3) return undefined;
   if (!lit.every((n) => Number.isInteger(n) && n >= 0 && n <= 10)) return undefined;
   if (typeof hint !== "boolean") return undefined;
-  return { found: found as number, step: step as number, lit: lit as number[], hint };
+  return {
+    found: found as number,
+    beaten: beaten as number,
+    step: step as number,
+    lit: lit as number[],
+    hint,
+  };
 }
 
 function questOf(value: unknown): QuestState | undefined {

@@ -1389,7 +1389,7 @@ class GameScene extends Phaser.Scene {
     const king = enemies.find((e) => e.type === EnemyType.King && e.state !== EnemyState.Dying);
     this.hall.draw(this.room(), hall, views, king, time);
     const now = this.online ? (this.net?.timerTick() ?? 0) : this.world.tick;
-    this.boss.show(this.over() ? undefined : bossPanel(enemies, hall, now));
+    this.boss.show(this.over() ? undefined : bossPanel(enemies, hall, now, this.foundSecrets()));
     this.help.refresh();
     this.party.draw(
       partyLines(
@@ -1526,6 +1526,10 @@ class GameScene extends Phaser.Scene {
     if (net?.slot === undefined) return "waiting";
     if (net.status !== "playing") return "closed";
     return net.muted ? "muted" : "open";
+  }
+
+  private foundSecrets(): number {
+    return this.online ? (this.net?.secrets?.found ?? 0) : this.world.found;
   }
 
   private showPlace(): void {

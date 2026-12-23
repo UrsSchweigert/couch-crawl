@@ -157,6 +157,7 @@ export {
   PlateLook,
   Puzzle,
   WINDOW_TICKS,
+  WINDOW_TICKS_A_TOUGH,
   hallState,
   plateAt,
   puzzleOf,

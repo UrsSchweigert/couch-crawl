@@ -55,7 +55,7 @@ const NOTHING = {
   gold: 0,
   camp: 0,
   stairs: false,
-  secret: { found: 0, step: 0, lit: [0, 0, 0], hint: false },
+  secret: { found: 0, beaten: 0, step: 0, lit: [0, 0, 0], hint: false },
 };
 const SHOP = { offers: [], proposals: [], bought: [], shopped: 0, needed: 1 };
 const run = (world: World, ticks: number): void => {

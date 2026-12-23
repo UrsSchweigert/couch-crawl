@@ -29,6 +29,7 @@ import {
   catchUp,
   freed,
   createWorld,
+  ALL_SECRETS,
   doneShopping,
   generateFloor,
   pickBoon,
@@ -184,6 +185,8 @@ export interface Options extends PlanOptions {
   shop?: boolean;
   /** One bit for each quest (whole runs only); the bots do them with `seek`. */
   quests?: number;
+  /** Which floor secrets count as found; the bots do not look for them. All, unless said. */
+  secrets?: number;
 }
 
 const newRun = (room: Room, players: number): Run => ({
@@ -213,6 +216,7 @@ export function play(options: Options): Run {
   const room = generateFloor(floor, level);
   const world = createWorld(floor * 1000 + players, room, difficulty);
   world.spawnPacks = true;
+  world.found = options.secrets ?? ALL_SECRETS;
   const run = newRun(room, players);
   watchGold(world, () => run);
   const bots: Bot[] = [];
@@ -231,6 +235,7 @@ export function playRun(options: Omit<Options, "level">): Run[] {
   const world = createWorld(floor * 1000 + players, generateFloor(floor * 100, 1), difficulty);
   world.spawnPacks = true;
   world.quests = options.quests ?? 0;
+  world.found = options.secrets ?? ALL_SECRETS;
   const floors: Run[] = [];
   let run: Run | undefined;
   let last: Run | undefined;

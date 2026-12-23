@@ -4,12 +4,15 @@
  *
  *   npx tsx tools/playtest/runs.ts [--runs 20] [--sizes 6] [--party wcr] [--profiles casual]
  *       [--route full|rush] [--difficulty relaxed|normal] [--jobs 6] [--safe] [--shop] [--loot 40]
- *       [--quests fifty,doors] [--seek]
+ *       [--quests fifty,doors] [--seek] [--secrets all|some|none]
  *
  * `--safe`: the last one standing takes no damage, so that every run gets to the end.
  * `--shop`: the bots buy at the camp merchant's. `--loot`: percent of the barrels they go for.
  *
  * `--quests`: which quests are on; `--seek`: the bots do them, and go back up for a door.
+ *
+ * `--secrets`: how many floor secrets count as found, and so how tough the bosses are: all (as
+ * without secrets), some (one a place) or none. The bots do not look for them.
  *
  * The bots and what they can and cannot do: bots.ts and docs/playtests/m1-balance.md.
  */
@@ -31,6 +34,7 @@ interface Job {
   loot: number;
   quests: number;
   seek: boolean;
+  secrets: number | undefined;
 }
 
 const simulate = (job: Job): Run[] =>
@@ -46,6 +50,7 @@ const simulate = (job: Job): Run[] =>
     loot: job.loot,
     quests: job.quests,
     seek: job.seek,
+    secrets: job.secrets,
   });
 
 function report(title: string, runs: Run[][]): void {
@@ -102,6 +107,9 @@ function report(title: string, runs: Run[][]): void {
   console.log(`gold a run: ${found} found, ${gear} for gear, ${spent} spent`);
 }
 
+/** One a place: those of floors 1, 4 and 7. */
+const SECRETS: Record<string, number> = { all: 511, some: 0b1001001, none: 0 };
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const arg = (name: string, fallback: string): string => {
@@ -110,6 +118,8 @@ async function main(): Promise<void> {
   };
   const ids = arg("quests", "").split(",");
   const quests = QUESTS.reduce((mask, { id }, i) => (ids.includes(id) ? mask | (1 << i) : mask), 0);
+  const secrets = SECRETS[arg("secrets", "all")];
+  if (secrets === undefined) throw new Error("--secrets takes all, some or none");
   const groups: Job[][] = [];
   for (const profile of arg("profiles", "casual").split(",")) {
     if (!PROFILES[profile]) throw new Error(`unknown profile ${profile}`);
@@ -129,6 +139,7 @@ async function main(): Promise<void> {
             loot: Number(arg("loot", "0")),
             quests,
             seek: args.includes("--seek"),
+            secrets,
           })),
         );
       }

@@ -1,5 +1,13 @@
 /** The words about floor secrets. */
-import { FINAL_FLOOR, foundCount, type Point, type SecretKind } from "@couch-crawl/sim";
+import {
+  BOSSES,
+  FINAL_FLOOR,
+  bossOf,
+  foundCount,
+  toughness,
+  type Point,
+  type SecretKind,
+} from "@couch-crawl/sim";
 
 export const SECRET_LINES: Record<SecretKind, string> = {
   stones: "Step on the stones: one dot first",
@@ -14,8 +22,16 @@ export const FOUND_MS = 3000;
 
 export const ARRIVAL_LINE = "Something is hidden on this floor";
 
-export const countLine = (found: number): string =>
-  `Secrets found: ${foundCount(found)} of ${FINAL_FLOOR - 1}`;
+/** What has been found, and how tough the boss of this place and the last one are for it. */
+export function countLine(found: number, level: number, beaten: number): string {
+  const count = `Secrets found: ${foundCount(found)} of ${FINAL_FLOOR - 1}`;
+  if (level < 1) return count;
+  const king = `King x${toughness(found, 13)}`;
+  if (level >= FINAL_FLOOR) return `${count} · ${king}`;
+  if (beaten >= bossOf(level)) return `${count} · ${king}`;
+  const boss = 9 + bossOf(level);
+  return `${count} · ${BOSSES[boss]!.name} x${toughness(found, boss)} · ${king}`;
+}
 
 /** What to say at the top of the screen, and until when something else is said. */
 export class SecretNews {
@@ -24,7 +40,7 @@ export class SecretNews {
   private text = "";
   private until = 0;
 
-  line(level: number, found: number, hidden: boolean, now: number): string {
+  line(level: number, found: number, beaten: number, hidden: boolean, now: number): string {
     if (this.found !== undefined && foundCount(found) > foundCount(this.found)) {
       [this.text, this.until] = ["Secret found!", now + FOUND_MS];
     } else if (level !== this.level) {
@@ -32,7 +48,8 @@ export class SecretNews {
     }
     [this.level, this.found] = [level, found];
     const news = now < this.until ? this.text : "";
-    return news || (found ? countLine(found) : "");
+    // On the surface nothing is known of secrets yet.
+    return news || (level > 0 ? countLine(found, level, beaten) : "");
   }
 }
 

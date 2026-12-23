@@ -10,6 +10,7 @@ import { EnemyState, enter, nextId, type Enemy, type Shot } from "./enemies";
 import { Rng, shuffled } from "./rng";
 import type { Point } from "./room";
 import { RunResult } from "./run";
+import { toughness } from "./secrets";
 import type { Hero, World } from "./world";
 
 export const Puzzle = { Echo: 1, Together: 2, Callings: 3, Embers: 4, Hammer: 5 } as const;
@@ -19,6 +20,8 @@ export const PLATE_RADIUS = 40;
 /** All of it fits on the screen of somebody who stands beside him. */
 export const PLATE_RING = 150;
 export const WINDOW_TICKS = 720;
+/** For every time he is tougher he stays open this much longer, or ten times him never ends. */
+export const WINDOW_TICKS_A_TOUGH = 360;
 export const HAMMER_FUSE = 90;
 export const HAMMER_RADIUS = 60;
 export const EMBER_TICKS = 900;
@@ -184,7 +187,7 @@ export function stepHall(world: World, king: Enemy, hall: Hall): boolean {
     callFiends(world, Math.max(1, Math.floor(able(world).length * 1.5)));
   }
   if (!solve(world, hall)) return false;
-  hall.window = WINDOW_TICKS;
+  hall.window = WINDOW_TICKS + WINDOW_TICKS_A_TOUGH * (toughness(world.found, king.type) - 1);
   hall.plates = [];
   hall.embers = [];
   hall.hands.fill(0);

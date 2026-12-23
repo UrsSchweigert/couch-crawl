@@ -42,6 +42,21 @@ export function secretKind(seed: number, level: number): SecretKind | undefined 
 
 const bit = (level: number): number => 1 << (level - 1);
 
+/**
+ * How many times as tough the secrets still missing make a boss, by its `EnemyType`: 4 for those
+ * of the places, one less for every secret found in the place; 10 for the last, one less for every
+ * secret of the run.
+ */
+export function toughness(found: number, boss: number): number {
+  if (boss === LAST_BOSS) return 1 + FINAL_FLOOR - 1 - foundCount(found);
+  const place = boss - FIRST_BOSS;
+  return 4 - foundCount(found & (0b111 << (place * 3)));
+}
+const FIRST_BOSS = 10;
+const LAST_BOSS = 13;
+/** Every secret of the run. */
+export const ALL_SECRETS = (1 << (FINAL_FLOOR - 1)) - 1;
+
 /** The floor's secret has been found, in this visit or an earlier one. */
 export const secretFound = (world: World): boolean =>
   !!world.room.secret && (world.found & bit(world.room.level!)) !== 0;
@@ -95,6 +110,7 @@ export function stepSecret(world: World): void {
 /** What the players are shown of all this; the server sends it. */
 export const secretProgress = (world: World): SecretProgress => ({
   found: world.found,
+  beaten: world.bossesBeaten,
   step: world.secret.step,
   lit: world.secret.lit.map((left) => Math.ceil((10 * left) / LAMP_TICKS)),
   hint: secretHinted(world),

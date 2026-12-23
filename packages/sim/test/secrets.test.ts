@@ -4,6 +4,14 @@ import {
   breakContainer,
   SECRET_HINT_TICKS,
   STONE_TICKS,
+  WINDOW_TICKS,
+  WINDOW_TICKS_A_TOUGH,
+  FINAL_FLOOR,
+  ALL_SECRETS,
+  EnemyState,
+  isBoss,
+  toughness,
+  type Enemy,
   addHero,
   createWorld,
   generateFloor,
@@ -16,6 +24,7 @@ import {
   type SecretKind,
   type World,
 } from "../src";
+import { bossWorld, think } from "./bossBots";
 
 /** The first floor of a run that has a secret of the kind. */
 function floorWith(kind: SecretKind): { seed: number; level: number } {
@@ -137,5 +146,55 @@ describe("floor secrets", () => {
     expect(secretHinted(world)).toBe(true);
     world.found = 1 << (level - 1);
     expect(secretHinted(world)).toBe(false);
+  });
+});
+
+describe("bosses and the secrets still missing", () => {
+  it("are 4 times as tough with none, the last one 10 times, and today's with all", () => {
+    for (const [boss, found, times] of [
+      [10, 0, 4],
+      [10, 0b1, 3],
+      [10, 0b111, 1],
+      [11, 0b111, 4],
+      [11, 0b101000, 2],
+      [13, 0, 10],
+      [13, 0b111, 7],
+      [13, ALL_SECRETS, 1],
+    ] as const) {
+      expect(toughness(found, boss), `${boss} ${found}`).toBe(times);
+    }
+  });
+
+  it("takes the health off a boss already awake, keeping the share it has left", () => {
+    const world = bossWorld(3, 3);
+    world.found = 0;
+    const boss = (): Enemy => world.enemies.find((e) => isBoss(e.type))!;
+    for (let i = 0; i < 600 && boss()?.state !== EnemyState.Recover; i++) run(world, 1);
+    const full = boss().maxHealth;
+    boss().health = Math.round(full / 2);
+    world.found = 0b11;
+    run(world, 1);
+    expect(boss().maxHealth).toBe(Math.round(full / 2));
+    expect(boss().health / boss().maxHealth).toBeCloseTo(0.5, 2);
+  });
+});
+
+describe("the King's window", () => {
+  it("is longer for every time he is tougher", () => {
+    for (const [found, ticks] of [
+      [ALL_SECRETS, WINDOW_TICKS],
+      [0, WINDOW_TICKS + 9 * WINDOW_TICKS_A_TOUGH],
+    ] as const) {
+      const world = bossWorld(FINAL_FLOOR, 3, 1, 2);
+      world.found = found;
+      const hall = (): number => world.boss?.hall?.window ?? 0;
+      for (let t = 0; t < 60 * 60 * 5 && hall() === 0; t++) {
+        const inputs = new Map(world.heroes.flatMap((h) => (h ? [[h.slot, think(world, h)]] : [])));
+        for (const hero of world.heroes) if (hero) hero.health = 1000;
+        step(world, inputs);
+      }
+      // One tick of it may have passed already.
+      expect(ticks - hall()).toBeLessThanOrEqual(1);
+    }
   });
 });

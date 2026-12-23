@@ -75,7 +75,7 @@ The boss sleeps in its arena and wakes when more than half of the standing, stee
 | Mother Morel (6), a mushroom matron | **Spore rain**: 5 circles of 50 that leave slow patches. **Root rush**: charge lane. **Stamp**: ring 120 | 10, 14, 14 |
 | The Hoarfrost Hog (9) | **Rush** three times, one right after the other, each at another hero. **Icefall**: circles on every hero (max 8). **Stomp**: ring 160 | 14, 8, 13 |
 
-`health = base x (1 + 0.7 x (N - 1))`, bases 2600 / 4000 / 6200. The floor health percent does not apply. N = living heroes in the arena at waking; it only rises when more arrive (current health keeps its share). Ring and circle damage hits everyone inside once.
+`health = base x (1 + 0.7 x (N - 1)) x tough`, bases 2600 / 4000 / 6200; `tough` is 4, one less for each floor secret of the place found (`secrets.md`; the King: 10, one less for each of the run). The floor health percent does not apply. N = living heroes in the arena at waking; it only rises when more arrive (current health keeps its share). Ring and circle damage hits everyone inside once.
 
 | N | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -99,7 +99,7 @@ Floor 10 is one plain square room of 720 x 720 units with nothing in it: no wall
 
 `P = 1, 1, 2, 2, 3, 3, 4, 4, 5, 5` for 1 to 10 standing, steered heroes: about half the party solves, the other half fights. It follows the party at once when somebody goes down.
 
-- **The window.** When solved, the shield is down for 720 ticks (12 s): "His shield is broken: hit him!". The King sits dazed and does not attack. Then the next round starts. His health never drops past the end of a third (2/3, 1/3, 0) in one window; when it gets there early, the window ends at once. So there are always at least three rounds and a strong party cannot skip the puzzle.
+- **The window.** When solved, the shield is down for 720 ticks (12 s), and 360 more for each time secrets still missing make him tougher (`secrets.md`): "His shield is broken: hit him!". The King sits dazed and does not attack. Then the next round starts. His health never drops past the end of a third (2/3, 1/3, 0) in one window; when it gets there early, the window ends at once. So there are always at least three rounds and a strong party cannot skip the puzzle.
 - **While the shield is up** he follows a cycle, one attack every 130 ticks: **Lantern fall** (circles of radius 40 on up to 3 heroes) and **Sweep** (a ring of radius 100 around himself). With puzzle 5 the hammer takes the place of both. Damage before the floor: 7, 8, hammer 9; his fiends are the main danger. One second into every round and then every 360 ticks he calls 3 small fiends per 2 heroes, at least 1. No boss ever has more than 3 + 2 per hero of them alive, and at most 16.
 - **What each class is for.** Warriors taunt the fiends (and the hammer) away from the plates, Clerics keep those who stand still alive, Rangers thin out the fiends from a plate. None is needed: every class can do every part of every puzzle.
 - **Alone** there is one plate, one fiend at a time (two with the embers) and the second wind.
