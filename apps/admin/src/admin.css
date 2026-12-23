@@ -100,3 +100,9 @@ a {
 #invitations .again > button {
   margin-right: 8px;
 }
+
+/* As high as a finger. */
+#account-link a {
+  display: inline-block;
+  padding: 12px 0;
+}

@@ -281,7 +281,7 @@ def account_service():
             "ACCOUNT_SECRET": hmac_key,
             "SERVER_KEY": key,
             "OPERATOR_EMAILS": operators,
-            "SITE_URL": f"https://{SITE}/",
+            "SITE_URL": f"https://{SITE}/play/",
             "ACCOUNT_PAGE": f"https://{SITE}/admin/account.html",
             "START_URL": start_url,
             "CREATE_KEY": create,

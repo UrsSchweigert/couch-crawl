@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds the site (game at /, admin page under /admin/) and the server program, and uploads them.
+# Builds the site (website at /, game under /play/, the lead's pages under /admin/) and the server
+# program, and uploads them.
 # Used by create.py and the "Deploy to AWS" workflow; it uses the AWS credentials of its
 # environment. The server takes the new program at its next start.
 #
@@ -28,10 +29,12 @@ export VITE_SERVER_URL="${VITE_SERVER_URL:-https://game.$SITE}"
 
 # The game's build is two vite runs, so an --outDir would reach only the second: copy instead.
 npm run build -w @couch-crawl/game
-mkdir -p "$out/site"
-cp -R apps/game/dist/. "$out/site/"
+mkdir -p "$out/site/play"
+cp -R apps/game/dist/. "$out/site/play/"
+# The website has no build step.
+cp -R apps/site/{index.html,site.css,fonts,img} "$out/site/"
 npm run build -w @couch-crawl/admin -- --outDir "$out/site/admin" --emptyOutDir
-for page in index.html gallery.html admin/index.html; do
+for page in index.html play/index.html play/gallery.html admin/index.html; do
   [ -f "$out/site/$page" ] || { echo "the build has no $page" >&2; exit 1; }
 done
 if [ -n "${VITE_ACCOUNT_URL:-}" ]; then
@@ -41,6 +44,7 @@ if [ -n "${VITE_ACCOUNT_URL:-}" ]; then
   infra/aws/build_account.sh "$out/account.zip"
 else
   echo "VITE_ACCOUNT_URL is not set: no account pages, the account function stays as it is"
+  echo "WARNING: the website links to admin/account.html, which this build does not have"
 fi
 
 # The server and the mail program as one file each: nothing to install on the machine. esbuild comes with vite and tsx.
@@ -65,8 +69,10 @@ fi
 aws s3 cp "$out/server.tar.gz" "s3://$DEPLOY_BUCKET/server.tar.gz"
 aws s3 cp --recursive "$out/site" "s3://$WEB_BUCKET/" --cache-control "public, max-age=60"
 # S3 has no index pages below the root: an object named "admin/" answers /admin/.
-aws s3api put-object --bucket "$WEB_BUCKET" --key admin/ --body "$out/site/admin/index.html" \
-  --content-type "text/html; charset=utf-8" --cache-control "public, max-age=60" >/dev/null
+for folder in admin play; do
+  aws s3api put-object --bucket "$WEB_BUCKET" --key "$folder/" --body "$out/site/$folder/index.html" \
+    --content-type "text/html; charset=utf-8" --cache-control "public, max-age=60" >/dev/null
+done
 if [ -n "${DISTRIBUTION_ID:-}" ]; then
   aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*" >/dev/null
 fi
