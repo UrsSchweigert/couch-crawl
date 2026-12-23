@@ -13,6 +13,10 @@ export interface SesSenderOptions {
   now?: () => number;
 }
 
+/** Ten pictures are several megabytes. */
+const RAW_MS = 20_000;
+const SIMPLE_MS = 6000;
+
 const base64Lines = (data: Buffer): string => data.toString("base64").replace(/.{76}/g, "$&\r\n");
 
 /** A header of any characters, as encoded words of at most 75 characters (RFC 2047). */
@@ -30,10 +34,9 @@ export function headerText(text: string): string {
   return words.map((word) => `=?UTF-8?B?${Buffer.from(word).toString("base64")}?=`).join("\r\n ");
 }
 
-/** A mail with one file, as SES takes it raw. The addresses are checked before. */
-export function rawMail(from: string, to: string, mail: Mail & Required<Pick<Mail, "attachment">>) {
+/** A mail with files, as SES takes it raw. The addresses are checked before. */
+export function rawMail(from: string, to: string, mail: Mail): string {
   const boundary = `part-${randomBytes(16).toString("hex")}`;
-  const { name, type, data } = mail.attachment;
   return [
     `From: ${from}`,
     `To: ${to}`,
@@ -47,12 +50,14 @@ export function rawMail(from: string, to: string, mail: Mail & Required<Pick<Mai
     "Content-Transfer-Encoding: base64",
     "",
     base64Lines(Buffer.from(mail.text)),
-    `--${boundary}`,
-    `Content-Type: ${type}; name="${name}"`,
-    `Content-Disposition: attachment; filename="${name}"`,
-    "Content-Transfer-Encoding: base64",
-    "",
-    base64Lines(data),
+    ...(mail.attachments ?? []).flatMap(({ name, type, data }) => [
+      `--${boundary}`,
+      `Content-Type: ${type}; name="${name}"`,
+      `Content-Disposition: attachment; filename="${name}"`,
+      "Content-Transfer-Encoding: base64",
+      "",
+      base64Lines(data),
+    ]),
     `--${boundary}--`,
     "",
   ].join("\r\n");
@@ -65,25 +70,20 @@ export function sesSender(options: SesSenderOptions): MailSender {
   const text = (data: string) => ({ Data: data, Charset: "UTF-8" });
   return {
     async send(address, mail) {
-      const { attachment, replyTo } = mail;
+      const { attachments = [], replyTo } = mail;
+      const raw = attachments.length > 0;
       const body = JSON.stringify({
         FromEmailAddress: from,
         Destination: { ToAddresses: [address] },
-        ...(replyTo && !attachment ? { ReplyToAddresses: [replyTo] } : {}),
-        Content: attachment
-          ? {
-              Raw: {
-                Data: Buffer.from(rawMail(from, address, { ...mail, attachment })).toString(
-                  "base64",
-                ),
-              },
-            }
+        ...(replyTo && !raw ? { ReplyToAddresses: [replyTo] } : {}),
+        Content: raw
+          ? { Raw: { Data: Buffer.from(rawMail(from, address, mail)).toString("base64") } }
           : { Simple: { Subject: text(mail.subject), Body: { Text: text(mail.text) } } },
         ConfigurationSetName: configurationSet,
       });
       const date = new Date(now()).toISOString().replace(/[-:]|\.\d+/g, "");
       const headers = signedHeaders(url, body, date, region, credentials());
-      const signal = AbortSignal.timeout(6000);
+      const signal = AbortSignal.timeout(raw ? RAW_MS : SIMPLE_MS);
       const response = await ask(url, { method: "POST", headers, body, signal });
       if (response.ok) return;
       // Only the kind of error: its message repeats the address.

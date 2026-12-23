@@ -7,7 +7,13 @@ export interface Mail {
   subject: string;
   text: string;
   replyTo?: string;
-  attachment?: { name: string; type: string; data: Buffer };
+  attachments?: Attachment[];
+}
+
+export interface Attachment {
+  name: string;
+  type: string;
+  data: Buffer;
 }
 
 export interface MailSender {
@@ -22,8 +28,10 @@ export const toMail = ({ subject, body }: MailTemplate, more: Partial<Mail> = {}
 
 /** Local mode only: the sign-in code is read off the console. */
 export const consoleMail: MailSender = {
-  send: async (address, { subject, text, attachment }) => {
-    const attached = attachment ? `\n[${attachment.name}, ${attachment.data.length} bytes]` : "";
+  send: async (address, { subject, text, attachments = [] }) => {
+    const attached = attachments
+      .map(({ name, data }) => `\n[${name}, ${data.length} bytes]`)
+      .join("");
     console.log(`--- mail to ${address}\nSubject: ${subject}\n\n${text}${attached}\n---`);
   },
 };

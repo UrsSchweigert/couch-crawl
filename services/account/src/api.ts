@@ -9,8 +9,12 @@
  *   GET    /link/<code>                    -> 200 {kind, start, end, open}; no sign-in. 404 with why
  *                                             it is dead: not-found, link-waiting, link-cancelled,
  *                                             link-over
- *   GET    /session/<code>                 -> 200 {kind, size?, start, startsIn, endsIn, adminKey};
- *                                             only for the game server, header `X-Server-Key`
+ * Only for the game server, header `X-Server-Key`:
+ *   GET    /session/<code>                 -> 200 {kind, size?, start, startsIn, endsIn, adminKey,
+ *                                             pictures}
+ *   POST   /session/<code>/pictures {id, score, drop?, jpeg} -> 204
+ *   PUT    /session/<code>/pictures {on}   -> 204; off deletes
+ * Everybody signed in:
  *   POST   /signout                        -> 204
  *   GET    /account?zone=<time zone>       -> 200 {email, credits, trialAvailable, bookings, operator,
  *                                             known}
@@ -21,6 +25,9 @@
  *   POST   /payments {booking}             -> 200 booking; only where there is a store
  *   PUT    /bookings/<id> {start}          -> 200 booking, requested again
  *   DELETE /bookings/<id>                  -> 200 booking
+ *   PUT    /pictures/<booking> {on}        -> 204; off deletes. The lead's own, or any for an operator
+ *   GET    /pictures/<booking>/<picture>   -> 200 {jpeg} in base64
+ *   DELETE /pictures/<booking>/<picture>   -> 204
  * Operators only (403 for others):
  *   GET    /operator/opening               -> 200 {windows, hosting, closed, capacity}
  *   PUT    /operator/opening               -> 204
@@ -30,6 +37,8 @@
  *   POST   /operator/paid {booking}        -> 200 booking
  *   PUT    /operator/bookings/<id> {start} -> 200 booking
  *   DELETE /operator/bookings/<id>         -> 200 booking
+ *   POST   /operator/thanks {booking, pictures, subject, body} -> 200 {subject, body}; mails the
+ *                                             team lead. With `preview` only the words
  *   POST   /operator/credits {email, product, change} -> 200 {credits}
  *
  * A refusal is `{"error": "<word>"}`.
@@ -43,6 +52,7 @@ import { loadFonts } from "./invoice/fonts";
 import type { Fonts } from "./invoice/pdf";
 import { Invoicing } from "./invoices";
 import type { MailSender } from "./mail";
+import { BookingPictures, MAX_PICTURE_BODY, type PictureFiles } from "./pictures";
 import { Refusal } from "./refusal";
 import { randomSecrets, type Secrets } from "./secrets";
 import { CodeSignIn, type SignIn } from "./signIn";
@@ -72,6 +82,8 @@ export interface ApiOptions {
   /** The invoice's fonts; by default those of the installed package. */
   fonts?: Fonts;
   publishInvitation?: PublishInvitation;
+  /** Where pictures of the sessions are kept; without it none are taken. */
+  pictures?: PictureFiles | undefined;
 }
 
 export interface ApiRequest {
@@ -82,8 +94,8 @@ export interface ApiRequest {
   serverKey?: string | undefined;
   /** Where it comes from, for the rate limits. */
   source: string;
-  /** Undefined if it was too large. */
-  body: () => Promise<string | undefined>;
+  /** Undefined if it was larger than `max` bytes; `MAX_BODY_BYTES` if nothing is said. */
+  body: (max?: number) => Promise<string | undefined>;
 }
 
 export type Answer = [status: number, body?: unknown];
@@ -100,8 +112,8 @@ function address(value: unknown): string {
   return email.toLowerCase();
 }
 
-async function body(request: ApiRequest): Promise<Record<string, unknown>> {
-  const text = await request.body();
+async function body(request: ApiRequest, max?: number): Promise<Record<string, unknown>> {
+  const text = await request.body(max);
   let value: unknown;
   try {
     value = JSON.parse(text ?? "");
@@ -124,9 +136,12 @@ export function createApi(options: ApiOptions): Api {
   const operators = new Set(options.operators.map((email) => email.trim().toLowerCase()));
   operators.delete("");
   const signIn = options.signIn ?? new CodeSignIn({ database, mail, secrets, now, key, operators });
+  const files = options.pictures;
+  const pictures = new BookingPictures({ database, files, mail, now });
   const bookings = new Bookings({
     ...{ database, key, mail, store, secrets, now, site, accountPage },
     operators: [...operators],
+    ...(files ? { pictures } : {}),
   });
   const fonts = options.fonts ?? loadFonts();
   const invoicing = new Invoicing({ database, mail, fonts, now });
@@ -167,11 +182,41 @@ export function createApi(options: ApiOptions): Api {
       }
     }
 
+    if (first === "session" && second !== undefined && third === "pictures") {
+      // Before anything is read: only the game server may send this much.
+      if (!isGameServer(request.serverKey) || !CODE_PATTERN.test(second)) {
+        throw new Refusal(404, "not-found");
+      }
+      if (request.method === "POST") {
+        await pictures.take(second, await body(request, MAX_PICTURE_BODY));
+        return [204];
+      }
+      if (request.method === "PUT") {
+        await pictures.switchSession(second, (await body(request)).on);
+        return [204];
+      }
+    }
+
     // Everything else is for somebody signed in, also what does not exist.
     const token = /^Bearer ([0-9a-f]{1,128})$/.exec(request.authorization ?? "")?.[1];
     const email = token === undefined ? undefined : await signIn.who(token);
     if (token === undefined || email === undefined) throw new Refusal(401, "signed-out");
 
+    if (first === "pictures" && second !== undefined) {
+      const whose = operators.has(email) ? undefined : email;
+      if (request.method === "PUT" && third === undefined) {
+        await pictures.switchBooking(second, (await body(request)).on, whose);
+        return [204];
+      }
+      if (request.method === "GET" && third !== undefined) {
+        return [200, await pictures.show(second, third, whose)];
+      }
+      if (request.method === "DELETE" && third !== undefined) {
+        await pictures.delete(second, third, whose);
+        return [204];
+      }
+      throw new Refusal(404, "not-found");
+    }
     if (first === "operator") {
       if (!operators.has(email)) throw new Refusal(403, "not-operator");
       if (third !== undefined && second === "invoices") {
@@ -232,6 +277,9 @@ export function createApi(options: ApiOptions): Api {
         if (what === "POST /operator/resend") {
           return [200, await invoicing.resend((await body(request)).invoice)];
         }
+        if (what === "POST /operator/thanks") {
+          return [200, await pictures.thank(await body(request))];
+        }
         if (what === "POST /operator/credits") {
           const { email: whose, product, change } = await body(request);
           return [200, { credits: await bookings.grant(address(whose), product, change) }];
@@ -250,6 +298,7 @@ export function createApi(options: ApiOptions): Api {
         return [200, { ...found, operator: operators.has(email), known }];
       }
       if (what === "DELETE /account") {
+        await pictures.deleteAll(email);
         await bookings.delete(email);
         await signIn.forget(email);
         return [204];

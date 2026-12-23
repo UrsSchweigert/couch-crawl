@@ -12,6 +12,8 @@ export interface AccountServerOptions extends ApiOptions {
 
 export interface AccountServer {
   port: number;
+  /** What the timer does on AWS; nothing calls it here but tests. */
+  sweep(): Promise<unknown>;
   close(): Promise<void>;
 }
 
@@ -37,7 +39,7 @@ export async function startAccountServer(options: AccountServerOptions): Promise
         authorization: request.headers.authorization,
         serverKey: request.headers["x-server-key"] as string | undefined,
         source: options.source?.(request) ?? request.socket.remoteAddress ?? "",
-        body: () => readBody(request, MAX_BODY_BYTES),
+        body: (max = MAX_BODY_BYTES) => readBody(request, max),
       })
       .then(([status, value]) => {
         response.writeHead(status, {
@@ -55,6 +57,7 @@ export async function startAccountServer(options: AccountServerOptions): Promise
   const listening = http.address();
   return {
     port: typeof listening === "object" && listening ? listening.port : 0,
+    sweep: () => api.bookings.sweep(),
     close: () =>
       new Promise<void>((resolve) => {
         http.close(() => resolve());

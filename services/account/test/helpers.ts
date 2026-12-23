@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { MemoryDatabase } from "../src/database";
 import type { Mail, MailSender } from "../src/mail";
+import { MemoryPictures } from "../src/pictures";
 import { randomSecrets } from "../src/secrets";
 import { startAccountServer, type AccountServer } from "../src/server";
 import { fakeStore, type Store } from "../src/store";
@@ -38,7 +39,7 @@ export interface Reply {
  * A server for every test with a clock, mails that are kept and codes that are known. After each
  * test nothing personal may have been logged.
  */
-export function testService({ shop = true } = {}) {
+export function testService({ shop = true, pictures = true } = {}) {
   let server: AccountServer;
   let logged: string[] = [];
   let codes = 0;
@@ -47,6 +48,7 @@ export function testService({ shop = true } = {}) {
     database: new MemoryDatabase(),
     mails: [] as { address: string; mail: Mail }[],
     mailDown: false,
+    pictures: new MemoryPictures(),
     /** What the browser of `signIn` has kept. */
     known: [] as string[],
     /** The operator's token, once signed in. */
@@ -98,6 +100,8 @@ export function testService({ shop = true } = {}) {
       return service.ask(method, path, body, service.operator);
     },
 
+    sweep: (): Promise<unknown> => server.sweep(),
+
     async grant(email: string, product: string, change = 1): Promise<Reply> {
       return service.asOperator("POST", "/operator/credits", { email, product, change });
     },
@@ -139,6 +143,7 @@ export function testService({ shop = true } = {}) {
     service.database = new MemoryDatabase();
     service.mails = [];
     service.mailDown = false;
+    service.pictures = new MemoryPictures();
     service.store = fakeStore;
     service.operator = "";
     service.known = [];
@@ -147,6 +152,7 @@ export function testService({ shop = true } = {}) {
       database: service.database,
       mail,
       ...(shop ? { store: { pay: (...args) => service.store.pay(...args) } } : {}),
+      ...(pictures ? { pictures: service.pictures } : {}),
       key: "test key",
       operators: [OPERATOR],
       // All of a test comes from one computer.

@@ -1,8 +1,11 @@
 /** The function as AWS calls it, on a made-up table and a made-up SES. */
+import { MAX_PICTURE_BYTES } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import { DynamoDatabase, MAX_STATE_BYTES, type Stored, type Table } from "../src/dynamo";
 import { createFunction, type FunctionEvent } from "../src/lambda";
+import { MemoryPictures } from "../src/pictures";
 import { headerText, sesSender } from "../src/sesSender";
+import { frame, jpeg, segment } from "../../../packages/protocol/test/jpeg";
 import { BILLING, DAY, HOUR } from "./helpers";
 
 const OPERATOR = "operator@example.test";
@@ -43,7 +46,9 @@ function setup() {
       return new Response("{}");
     },
   });
+  const pictures = new MemoryPictures();
   const handler = createFunction({
+    pictures,
     database: new DynamoDatabase(table),
     mail,
     key: "secret key",
@@ -53,13 +58,16 @@ function setup() {
     now: () => time,
     wake: async () => void woken++,
   });
-  async function call(method: string, path: string, body?: unknown, token?: string) {
+  async function call(method: string, path: string, body?: unknown, token?: string, key?: string) {
     const [rawPath, rawQueryString = ""] = path.split("?");
     const event: FunctionEvent = {
       requestContext: { http: { method, sourceIp: "192.0.2.1" } },
       rawPath: rawPath!,
       rawQueryString,
-      headers: token ? { authorization: `Bearer ${token}` } : {},
+      headers: {
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(key ? { "x-server-key": key } : {}),
+      },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     };
     const answer = (await handler(event)) as { statusCode: number; body?: string };
@@ -76,6 +84,7 @@ function setup() {
   return {
     table,
     sent,
+    pictures,
     call,
     signIn,
     tick: () => handler({ source: "aws.events" }),
@@ -204,6 +213,60 @@ describe("the function", () => {
     expect((await s.call("POST", "/payments", { booking: "x" }, lead)).status).toBe(409);
     const large = { email: "x".repeat(20_000) };
     expect((await s.call("POST", "/signin/code", large)).status).toBeGreaterThanOrEqual(400);
+  });
+
+  it("takes a large picture from the game server alone, and mails it raw with others", async () => {
+    const s = setup();
+    const operator = await s.signIn(OPERATOR);
+    const allWeek = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 }));
+    const opening = { windows: allWeek, hosting: [], closed: [], capacity: 1 };
+    await s.call("PUT", "/operator/opening", opening, operator);
+    const lead = await s.signIn("lead@example.test");
+    const start = Date.parse("2027-01-05T10:00:00Z");
+    const asked = { kind: "trial", start: new Date(start).toISOString() };
+    const { id } = (await s.call("POST", "/bookings", asked, lead)).body;
+    const { link } = (await s.call("POST", "/operator/confirm", { booking: id }, operator)).body;
+    s.at(start + HOUR / 2);
+
+    // As large as they get: the marker of a scan, then nothing but its data.
+    const filler = new Array<number>(MAX_PICTURE_BYTES - 2000).fill(7);
+    const large = jpeg([], [...frame(1280, 720), ...segment(0xda, [1, 1, 0]), ...filler]);
+    const path = `/session/${new URL(link).searchParams.get("code")}/pictures`;
+    const picture = (n: number) => ({
+      id: String(n).repeat(32),
+      score: 50 + n,
+      jpeg: Buffer.from(large).toString("base64"),
+    });
+    expect((await s.call("POST", path, picture(1), lead)).status).toBe(404);
+    for (const n of [1, 2]) {
+      expect((await s.call("POST", path, picture(n), undefined, "server key")).status).toBe(204);
+    }
+    expect(s.pictures.files.size).toBe(2);
+    // Another call may not be as large, key or not.
+    const padded = { on: false, more: "x".repeat(20_000) };
+    expect((await s.call("PUT", path, padded, undefined, "server key")).status).toBe(400);
+
+    const settings = {
+      ...{ name: "Erika Muster", street: "Weg 2", zip: "00000", city: "Musterstadt" },
+      ...{ country: "DE", email: "billing@example.test", taxNumber: "000/000/00000", vatId: "" },
+      ...{ iban: "DE02120300000000202051", bic: "", accountHolder: "", paymentDays: 14 },
+      ...{ replyTo: "reply@example.test", smallBusiness: true },
+    };
+    await s.call("PUT", "/operator/settings", settings, operator);
+    const chosen = { booking: id, pictures: [1, 2].map((n) => String(n).repeat(32)) };
+    const words = { subject: "Thank you", body: "Hello" };
+    const sent = await s.call("POST", "/operator/thanks", { ...chosen, ...words }, operator);
+    expect(sent.status).toBe(200);
+    const { to, body } = s.sent.at(-1)!;
+    expect(to).toBe("lead@example.test");
+    const raw = Buffer.from(body.Content.Raw.Data, "base64").toString();
+    expect(raw.match(/filename="couch-crawl-\d\.jpg"/g)).toHaveLength(2);
+    expect(raw).toContain("Reply-To: reply@example.test");
+    const parts = raw.split("Content-Type: image/jpeg").slice(1);
+    for (const part of parts) {
+      const data = part.split("\r\n\r\n")[1]!.split("\r\n--")[0]!;
+      expect(Buffer.from(data, "base64").equals(Buffer.from(large))).toBe(true);
+    }
   });
 
   it("writes nothing when nothing changed", async () => {

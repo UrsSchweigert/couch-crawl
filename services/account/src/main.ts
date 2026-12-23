@@ -5,6 +5,7 @@
 import { randomBytes } from "node:crypto";
 import { MemoryDatabase } from "./database";
 import { consoleMail } from "./mail";
+import { MemoryPictures } from "./pictures";
 import { startAccountServer } from "./server";
 import { fakeStore } from "./store";
 
@@ -26,6 +27,7 @@ const server = await startAccountServer({
   database,
   mail: consoleMail,
   store: fakeStore,
+  pictures: new MemoryPictures(),
   key: randomBytes(32).toString("hex"),
   operators: (process.env.OPERATOR_EMAILS ?? "operator@example.test").split(","),
   site: process.env.SITE_URL ?? "http://localhost:5173/",

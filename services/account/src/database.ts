@@ -17,6 +17,13 @@ export interface Account {
 
 export type Kind = "trial" | "play";
 
+export interface BookingPicture {
+  /** The file is `<booking>/<id>.jpg` in the picture store. */
+  id: string;
+  at: number;
+  score: number;
+}
+
 export interface Booking {
   id: string;
   email: string;
@@ -42,6 +49,12 @@ export interface Booking {
   noticed?: boolean;
   /** Whom the invoice goes to; paid sessions only. */
   billing?: Billing;
+  /** The team lead wants none; those there were are being deleted. */
+  noPictures?: boolean;
+  /** Of the session, at most ten (`pictures.ts`). */
+  pictures?: BookingPicture[];
+  /** When the thank-you mail went out. */
+  thanked?: number;
 }
 
 /** The operator's details on invoices. Kept here only, never in the repository. */

@@ -10,6 +10,7 @@ import {
   type Billing,
   type Credits,
   type Host,
+  type Pictures,
   type Product,
   type Size,
 } from "@couch-crawl/protocol";
@@ -27,6 +28,7 @@ import {
   START_STEP_MS,
 } from "./limits";
 import { isZone, toMail, whatText, whenText, type MailSender } from "./mail";
+import { picturesView, type BookingPictures, type PicturesView } from "./pictures";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
 import type { Secrets } from "./secrets";
@@ -59,6 +61,8 @@ export interface BookingsOptions {
   /** The game's address; the session's code is added. */
   site: string;
   accountPage?: string | undefined;
+  /** Whether pictures of the sessions can be kept, and are deleted here when they are too old. */
+  pictures?: BookingPictures | undefined;
 }
 
 export interface BookingView {
@@ -76,6 +80,8 @@ export interface BookingView {
   link?: string;
   /** Only for its team lead and only while it runs: opens their controls on the game server. */
   adminKey?: string;
+  /** Only where pictures can be kept. */
+  pictures?: PicturesView;
 }
 
 export interface AccountView {
@@ -142,6 +148,12 @@ export class Bookings {
       tx.prune(now);
       return tx.bookings();
     });
+    try {
+      await this.options.pictures?.purge();
+    } catch {
+      // The timer comes again.
+      console.error("account: old pictures could not be deleted");
+    }
     for (const booking of lapsing) {
       const due = booking.state === "awaiting-payment" ? `${euros(dueOf(booking))}.00 EUR` : "";
       await this.tell("lapsing", booking, {
@@ -204,6 +216,7 @@ export class Bookings {
   private view(booking: Booking): BookingView {
     const { id, kind, size, host, start, state, billing } = booking;
     const over = state === "booked" && this.options.now() >= endOf(booking);
+    const pictures = this.options.pictures && picturesView(booking, this.options.now());
     return {
       id,
       kind,
@@ -215,6 +228,7 @@ export class Bookings {
       state: over ? "over" : state,
       ...(state === "awaiting-payment" ? { due: euros(dueOf(booking)) } : {}),
       ...(state === "booked" && !over ? { link: this.link(booking) } : {}),
+      ...(pictures ? { pictures } : {}),
     };
   }
 
@@ -642,6 +656,7 @@ export class Bookings {
         startsIn: number;
         endsIn: number;
         adminKey: string;
+        pictures: Pictures;
       }
     | undefined
   > {
@@ -657,6 +672,7 @@ export class Bookings {
         startsIn: Math.max(booking.start - now, 0),
         endsIn: endOf(booking) - now,
         adminKey: this.adminKey(booking),
+        pictures: this.options.pictures?.stateOf(booking) ?? "none",
       };
     });
   }

@@ -79,7 +79,7 @@ describe("sending an invoice", () => {
     expect(mail!.address).toBe(EMAIL);
     expect(mail!.mail.replyTo).toBe("reply@example.test");
     expect(mail!.mail.subject).toContain(sent.number);
-    const pdf = mail!.mail.attachment!.data;
+    const pdf = mail!.mail.attachments![0]!.data;
     expect(pdf.toString("base64")).toBe(sent.pdf);
     expect(pdf.subarray(0, 8).toString()).toBe("%PDF-1.7");
     const xml = embedded(pdf);
@@ -95,7 +95,7 @@ describe("sending an invoice", () => {
     // The same document again, never a new number.
     await settings({ name: "Another name" });
     expect((await operator("POST", "resend", { invoice: sent.number })).status).toBe(200);
-    expect(service.mails.at(-1)!.mail.attachment!.data.equals(pdf)).toBe(true);
+    expect(service.mails.at(-1)!.mail.attachments![0]!.data.equals(pdf)).toBe(true);
     expect(await operator("POST", "invoices", { booking: id })).toEqual({
       status: 409,
       body: { error: "already-invoiced" },

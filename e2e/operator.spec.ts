@@ -206,7 +206,7 @@ for (const [size, viewport] of [
     await operator.getByRole("button", { name: "Send invoice" }).click();
     await operator.getByRole("button", { name: "Confirm: send invoice" }).click();
     await expect(operator.locator("#notice")).toContainText("-0001 sent");
-    expect(mail().attachment!.data.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(mail().attachments![0]!.data.subarray(0, 5).toString()).toBe("%PDF-");
     expect(mail().replyTo).toBe("reply@example.test");
     await expect(booking).toContainText("issued");
 

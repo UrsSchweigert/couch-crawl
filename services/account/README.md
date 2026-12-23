@@ -10,4 +10,5 @@ npm run dev -w @couch-crawl/account    # http://127.0.0.1:8788
 - The sign-in code is in the console. Operator calls, and so the panel `apps/admin/operator.html`, work for the addresses in `OPERATOR_EMAILS` (default `operator@example.test`).
 - `ACCOUNT_PORT` changes the port, `SITE_URL` the address in the links (default `http://localhost:5173/`).
 - The API is listed at the top of `src/server.ts`. Database, mail, sign-in, store, clock and code generation are interfaces, so that AWS can take their place later.
+- Pictures of sessions (`docs/specs/pictures.md`, `src/pictures.ts`) are kept in memory here and in a private S3 bucket on AWS.
 - It may log no address and no code; only the console mail of local mode shows them.

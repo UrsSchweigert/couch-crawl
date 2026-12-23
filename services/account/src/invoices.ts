@@ -363,11 +363,9 @@ export class Invoicing {
   ): Promise<void> {
     const mail: Mail = toMail(words, {
       ...(replyTo ? { replyTo } : {}),
-      attachment: {
-        name: `${number}.pdf`,
-        type: "application/pdf",
-        data: Buffer.from(pdf, "base64"),
-      },
+      attachments: [
+        { name: `${number}.pdf`, type: "application/pdf", data: Buffer.from(pdf, "base64") },
+      ],
     });
     try {
       await this.options.mail.send(buyer.email, mail);

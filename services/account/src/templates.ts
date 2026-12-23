@@ -196,6 +196,19 @@ export const DEFINITIONS = {
     "attached is cancellation invoice {number}. It cancels invoice {original} for {company}.",
     "Kind regards",
   ),
+  thanks: mail(
+    "Thank you, with the pictures (sent by hand)",
+    ["pictures"],
+    ["time", "what", "delete_date"],
+    "Thank you for playing Couch Crawl",
+    "Hello,",
+    "thank you for playing Couch Crawl with your team on {time}. Attached: {pictures} of your " +
+      "session.",
+    "If you have a minute, reply and tell us what your team liked and what it missed. If we may " +
+      "quote you, please say so, and with which name. Without your written yes we quote nothing.",
+    "The pictures show the game only. Our copies are deleted from {delete_date} on.",
+    "Kind regards",
+  ),
   invoice_intro: words(
     "Invoice: introduction",
     ["what", "time", "company"],
@@ -284,4 +297,6 @@ export const SAMPLES: Record<string, string> = {
   due_date: "2027-01-11",
   name: "Alex",
   from: "Sam",
+  pictures: "3 pictures",
+  delete_date: "2027-02-03",
 };

@@ -9,6 +9,7 @@ import { dynamoTable, DynamoDatabase } from "./dynamo";
 import { loadFonts } from "./invoice/fonts";
 import { MAX_BODY_BYTES } from "./limits";
 import { sesSender } from "./sesSender";
+import type { PictureFiles } from "./pictures";
 import type { PublishInvitation } from "./texts";
 import { endOf } from "./times";
 
@@ -56,7 +57,8 @@ export function createFunction({ wake, ...options }: FunctionOptions) {
       authorization: event.headers?.authorization,
       serverKey: event.headers?.["x-server-key"],
       source: sourceIp,
-      body: () => Promise.resolve(sent.length > MAX_BODY_BYTES ? undefined : sent.toString("utf8")),
+      body: (max = MAX_BODY_BYTES) =>
+        Promise.resolve(sent.length > max ? undefined : sent.toString("utf8")),
     });
     return {
       statusCode: status,
@@ -91,6 +93,39 @@ async function invitationObject(bucket: string): Promise<PublishInvitation> {
   };
 }
 
+/** A bucket of its own, which nobody else reads and which deletes after 30 days. */
+async function pictureBucket(bucket: string): Promise<PictureFiles> {
+  const sdk = "@aws-sdk/client-s3";
+  const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectsCommand } = await import(
+    /* @vite-ignore */ sdk
+  );
+  const client = new S3Client({});
+  return {
+    async put(Key, Body) {
+      await client.send(
+        new PutObjectCommand({ Bucket: bucket, Key, Body, ContentType: "image/jpeg" }),
+      );
+    },
+    async get(Key) {
+      try {
+        const { Body } = await client.send(new GetObjectCommand({ Bucket: bucket, Key }));
+        return Buffer.from(await Body.transformToByteArray());
+      } catch (error) {
+        if ((error as Error).name === "NoSuchKey") return undefined;
+        throw error;
+      }
+    },
+    async remove(keys) {
+      // At most a thousand in one call: more than an account can have.
+      const Objects = keys.map((Key) => ({ Key }));
+      const { Errors = [] } = await client.send(
+        new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects, Quiet: true } }),
+      );
+      if (Errors.length > 0) throw new Error("not all pictures were deleted");
+    },
+  };
+}
+
 async function fromEnvironment() {
   const startUrl = need("START_URL");
   const createKey = need("CREATE_KEY");
@@ -114,6 +149,10 @@ async function fromEnvironment() {
     site: need("SITE_URL"),
     accountPage: need("ACCOUNT_PAGE"),
     fonts: loadFonts(dirname(fileURLToPath(import.meta.url))),
+    // Not set until the bucket is there (infra/aws/README.md): then no pictures are taken.
+    ...(process.env.PHOTO_BUCKET
+      ? { pictures: await pictureBucket(process.env.PHOTO_BUCKET) }
+      : {}),
     publishInvitation: await invitationObject(need("DEPLOY_BUCKET")),
     async wake() {
       const response = await fetch(startUrl, {
