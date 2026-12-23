@@ -66,6 +66,7 @@ import {
   type KeptHero,
   type SavedRun,
   shopState,
+  skipIntro,
   questState,
   stairsHinted,
   secretProgress,
@@ -224,6 +225,8 @@ export class Session {
   private checkpoint: Checkpoint | undefined;
   /** Whether enemies come once the run has started; the server turns this on. */
   spawnPacks = false;
+  /** Whether bosses are introduced with a film; the server turns this on too. */
+  intros = false;
   /** Set by the server where a media server is configured; without one there is no voice chat. */
   voice: VoiceRoom | undefined;
   /** Which puzzle the last boss sets; 0: as the run's seed says. */
@@ -498,8 +501,11 @@ export class Session {
       this.phase = "paused";
       // A dodge is over once the game stops; the clients drop theirs too.
       for (const hero of this.world.heroes) if (hero) hero.dodgeTicks = 0;
-    } else if (command === "resume" && phase === "paused") this.phase = "running";
-    else if (command === "end") this.end();
+    } else if (command === "resume" && phase === "paused") {
+      this.phase = "running";
+      // What ends at a tick ends later now: told first, so that nothing seems to be over.
+      this.sendFloor();
+    } else if (command === "end") this.end();
     else if (command === "remove" && slot !== undefined) this.remove(slot);
     else if ((command === "mute" || command === "unmute") && slot !== undefined) {
       const member = this.memberAt(slot);
@@ -513,6 +519,12 @@ export class Session {
       return;
     } else if (command === "intervene") {
       this.intervention();
+      return;
+    } else if (command === "skip") {
+      if (!skipIntro(this.world)) return;
+      // Seen at once, in a pause too.
+      for (const player of this.players.values()) player.toldFloor = "";
+      this.sendProgress();
       return;
     } else return;
     this.sendState();
@@ -558,6 +570,7 @@ export class Session {
       target: to?.type ?? 0,
       left: to?.left ?? 0,
       retry: this.checkpoint?.run.floor ?? 0,
+      intro: world.introTicks > 0 ? (world.room.arena?.boss ?? 0) : 0,
     };
     // The start is news too: from then on the page counts the time.
     const key = JSON.stringify([state, this.endsAt !== undefined]);
@@ -600,6 +613,7 @@ export class Session {
     this.farewell = this.lastWords();
     this.world = this.freshWorld();
     this.world.spawnPacks = this.spawnPacks;
+    this.world.intros = this.intros;
     this.world.puzzle = this.puzzle;
     this.world.quests = this.quests;
     for (const { member } of [...this.players.values(), ...this.away.values()]) {
@@ -1070,7 +1084,7 @@ export class Session {
   private floorMessage(): string | undefined {
     const { room, doorsOpen } = this.world;
     if (room.seed === undefined) return undefined;
-    const { broken, traps, drops, gold, campTicks, tick } = this.world;
+    const { broken, traps, drops, gold, campTicks, introTicks, tick } = this.world;
     const set = (flags: boolean[]): number[] => flags.flatMap((flag, i) => (flag ? [i] : []));
     return encodeMessage({
       type: "floor",
@@ -1095,6 +1109,7 @@ export class Session {
       ]),
       gold,
       camp: campTicks > 0 ? tick + campTicks : 0,
+      intro: introTicks > 0 ? tick + introTicks : 0,
       shop: shopState(this.world),
       quest: questState(this.world),
       holiday: this.holiday(),
@@ -1161,7 +1176,7 @@ export class Session {
   }
 
   private sendSelf(): void {
-    const { tick, campTicks } = this.world;
+    const { tick, campTicks, introTicks } = this.world;
     for (const player of this.players.values()) {
       // While paused the ready ticks move with every tick; only newcomers need telling.
       if (this.phase === "paused" && player.toldSelf !== "") continue;
@@ -1185,11 +1200,13 @@ export class Session {
         gear: hero.gear,
         speed: paceOf(hero),
         shrine: hero.shrine,
-        // It stands still in a camp: counted from the camp's end, the same all through it.
-        shrineUntil: hero.shrineTicks > 0 ? tick + campTicks + hero.shrineTicks : 0,
+        // It stands still in a camp and while a boss is introduced: counted from the end of that,
+        // the same all through it.
+        shrineUntil: hero.shrineTicks > 0 ? tick + campTicks + introTicks + hero.shrineTicks : 0,
       };
-      // Timers stand still in a camp, so the ticks at which they end move all the time.
-      const key = JSON.stringify(campTicks > 0 ? { ...state, ready: hero.skillCooldown } : state);
+      // Timers stand still then, so the ticks at which they end move all the time.
+      const still = { ready: hero.skillCooldown, stealthUntil: hero.stealthTicks, windUntil: 0 };
+      const key = JSON.stringify(campTicks + introTicks > 0 ? { ...state, ...still } : state);
       if (key === player.toldSelf) continue;
       player.toldSelf = key;
       this.transport.sendReliable(encodeMessage(state), player.peer);

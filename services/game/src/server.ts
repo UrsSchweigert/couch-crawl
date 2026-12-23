@@ -196,6 +196,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     const room = generateFloor(seed, floor);
     const session = new Session(code, transport, seed, makeToken, adminKey, room);
     session.spawnPacks = true;
+    session.intros = true;
     session.plan = plan;
     session.puzzle = puzzle;
     session.now = () => performance.now();

@@ -1,7 +1,7 @@
 /** Opens the online mode: joins the session in the page address, or creates one. */
 import { accountServer, gameServer, isHosted } from "@couch-crawl/admin/config";
 import { mountControls } from "@couch-crawl/admin/panel";
-import { webSocketTransport, type Transport } from "@couch-crawl/protocol";
+import { webSocketTransport, type AdminCommand, type Transport } from "@couch-crawl/protocol";
 import { startDay, startFloor, startPuzzle } from "./start";
 import { codeIn } from "./link";
 import { DEAD_LINKS, type DeadLink } from "./trouble";
@@ -15,6 +15,9 @@ export function wantsOnline(): boolean {
 
 const adminKeyName = (code: string): string => `cc.admin.${code}`;
 
+/** Sends a command of the team lead; undefined where this browser does not lead the session. */
+export let command: ((command: AdminCommand) => void) | undefined;
+
 /** Shows the host controls if this browser created the session. */
 export function mountHostPanel(code: string): void {
   let key: string | null = null;
@@ -26,7 +29,8 @@ export function mountHostPanel(code: string): void {
   if (key === null) return;
   const panel = document.querySelector<HTMLDetailsElement>("#host")!;
   panel.hidden = false;
-  mountControls(panel.querySelector<HTMLElement>(".controls")!, code, key, window.location.href);
+  const controls = panel.querySelector<HTMLElement>(".controls")!;
+  command = mountControls(controls, code, key, window.location.href);
 }
 
 /**

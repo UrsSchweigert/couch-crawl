@@ -13,6 +13,7 @@ const at = (floor: number, result = 0, limit = 4 * 3600): ProgressState => ({
   target: 0,
   left: 0,
   retry: 0,
+  intro: 0,
 });
 const minutes = (n: number): number => n * 60;
 

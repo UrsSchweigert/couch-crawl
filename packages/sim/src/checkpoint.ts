@@ -23,6 +23,7 @@ type KeptWorld = Pick<
   | "difficulty"
   | "room"
   | "spawnPacks"
+  | "intros"
   | "gold"
   | "found"
   | "fallen"
@@ -69,6 +70,7 @@ const keepWorld = (world: KeptWorld): KeptWorld => ({
   // Only its seed and level matter: the party leaves it at once.
   room: world.room,
   spawnPacks: world.spawnPacks,
+  intros: world.intros,
   gold: world.gold,
   found: world.found,
   fallen: world.fallen,
@@ -119,17 +121,19 @@ export interface Returning {
 
 /**
  * A new world from a saved run, which stays as it is and can be used again. The tick and the
- * generator go on from `now`: the floors are the same, the luck on them is not.
+ * generator go on from `now`: the floors are the same, the luck on them is not. Nor is a boss
+ * introduced again.
  */
 export function resumeRun(
   saved: SavedRun,
-  now: Pick<World, "tick" | "rng">,
+  now: Pick<World, "tick" | "rng" | "introsSeen">,
   party: readonly Returning[],
 ): World {
   const { seed, room, difficulty } = saved.world;
   const world = Object.assign(createWorld(seed, room, difficulty), keepWorld(saved.world), {
     tick: now.tick,
     rng: now.rng,
+    introsSeen: now.introsSeen,
   });
   for (const { slot, heroClass, kept } of party) {
     if (addHero(world, slot, kept?.heroClass ?? heroClass) === -1) continue;

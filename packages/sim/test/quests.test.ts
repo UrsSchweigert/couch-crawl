@@ -54,6 +54,7 @@ const NOTHING = {
   drops: [],
   gold: 0,
   camp: 0,
+  intro: 0,
   stairs: false,
   secret: { found: 0, beaten: 0, step: 0, lit: [0, 0, 0], hint: false },
   shrines: { count: 0, used: 0 },

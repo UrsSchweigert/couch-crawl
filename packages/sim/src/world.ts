@@ -167,6 +167,13 @@ export interface World {
   result: RunResultValue;
   /** Left of the camp in which everybody picks a boon; nothing else moves meanwhile. */
   campTicks: number;
+  /**
+   * Whether bosses are introduced (intro.ts); what is left of the introduction being shown, in
+   * which nothing else moves; and one bit for every boss that has had its own in this run.
+   */
+  intros: boolean;
+  introTicks: number;
+  introsSeen: number;
   /** What is up for the vote at the merchant's (merchant.ts), and what was bought for this floor. */
   proposals: Proposal[];
   bought: Purchase[];
@@ -266,6 +273,9 @@ export function createWorld(
     exploredBefore: new Map(),
     result: RunResult.None,
     campTicks: 0,
+    intros: false,
+    introTicks: 0,
+    introsSeen: 0,
     proposals: [],
     bought: [],
     wick: false,
@@ -417,12 +427,13 @@ const NEUTRAL: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
 
 /** Advances the world by exactly one tick. Missing inputs count as a neutral stick. */
 export function step(world: World, inputs: Inputs): void {
-  if (world.campTicks > 0) {
+  if (world.campTicks > 0 || world.introTicks > 0) {
     // Keys held now are not pressed anew when it goes on.
     for (const hero of world.heroes) {
       if (hero) hero.prevButtons = inputs.get(hero.slot)?.buttons ?? hero.prevButtons;
     }
-    stepCamp(world);
+    if (world.introTicks > 0) world.introTicks--;
+    else stepCamp(world);
     world.tick++;
     return;
   }
@@ -786,6 +797,8 @@ export function hashWorld(world: World): number {
   mix(world.room.level ?? -1);
   mix(world.result);
   mix(world.campTicks);
+  mix(world.introTicks);
+  mix(world.introsSeen);
   mix(world.wick ? 1 : 0);
   mix(world.proposals.length);
   for (const { ware, by, target, yes } of world.proposals) {

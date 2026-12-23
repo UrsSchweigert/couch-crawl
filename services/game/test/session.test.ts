@@ -750,6 +750,73 @@ describe("names and colours", () => {
   });
 });
 
+describe("a boss's introduction in a session", () => {
+  function reached() {
+    const network = new MemoryNetwork();
+    const s = new Session("TEST", network.server, 1, makeToken, "key", generateFloor(4, 3));
+    s.spawnPacks = s.intros = true;
+    const lead = network.connect("admin");
+    const told: ServerMessage[] = [];
+    lead.onReliable((text) => told.push(decodeServerMessage(text)!));
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    const player = joined(network);
+    const send = (command: AdminCommand): void => {
+      lead.sendReliable(encodeMessage({ type: "admin", command }));
+      network.advance(1);
+    };
+    const run = (ticks: number): void => {
+      for (let t = 0; t < ticks; t++) s.tick();
+      network.advance(1);
+    };
+    send("start");
+    run(3);
+    Object.assign(s.world.heroes[0]!, { x: s.world.room.arena!.x, y: s.world.room.arena!.y + 150 });
+    run(3);
+    const ends = (): number =>
+      (player.messages.filter((m) => m.type === "floor").at(-1) as { intro: number }).intro;
+    const progress = () => told.filter((m) => m.type === "progress").at(-1);
+    return { network, s, player, send, run, ends, progress };
+  }
+
+  it("is told to everybody with its end, and to the lead", () => {
+    const { s, run, ends, progress } = reached();
+    expect(s.world.introTicks).toBeGreaterThan(0);
+    expect(ends()).toBe(s.world.tick + s.world.introTicks);
+    expect(progress()).toMatchObject({ intro: s.world.room.arena!.boss });
+    run(s.world.introTicks + 3);
+    expect(ends()).toBe(0);
+    expect(progress()).toMatchObject({ intro: 0 });
+  });
+
+  it("is ended by the lead for everybody, and by nobody else", () => {
+    const { network, s, player, send, run, ends } = reached();
+    player.client.sendReliable(encodeMessage({ type: "admin", command: "skip" }));
+    network.advance(1);
+    run(3);
+    expect(s.world.introTicks).toBeGreaterThan(0);
+    send("skip");
+    expect(s.world.introTicks).toBe(0);
+    run(3);
+    expect(ends()).toBe(0);
+  });
+
+  it("stands still in a pause, in which it can be skipped too", () => {
+    const { s, send, run, ends } = reached();
+    send("pause");
+    const left = s.world.introTicks;
+    run(60);
+    expect(s.world.introTicks).toBe(left);
+    send("resume");
+    // Told at once: until then it would seem to have run on.
+    expect(ends()).toBe(s.world.tick + left);
+    send("pause");
+    send("skip");
+    run(3);
+    expect(ends()).toBe(0);
+    expect(s.phase).toBe("paused");
+  });
+});
+
 describe("a camp in a session", () => {
   it("waits for everybody's choice, and gives late and returning players theirs", () => {
     const network = new MemoryNetwork();

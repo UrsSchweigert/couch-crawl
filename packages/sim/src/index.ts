@@ -263,6 +263,7 @@ export { Difficulty, outOfCombat, type DifficultyValue } from "./recovery";
 export * from "./checkpoint";
 export { ELITE_NAMES, eliteName } from "./names";
 export * from "./hints";
+export * from "./intro";
 export * from "./secrets";
 export {
   Shrine,

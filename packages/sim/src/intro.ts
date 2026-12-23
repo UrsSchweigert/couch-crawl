@@ -1,0 +1,26 @@
+/**
+ * Boss introductions: when most of the party stands before a boss for the first time in a run, the
+ * world waits while everybody is shown a short film. The design is in docs/specs/run.md.
+ */
+import { TICK_RATE } from "./constants";
+import type { World } from "./world";
+
+/** The film, and a moment on its last picture. */
+export const INTRO_TICKS = 6.5 * TICK_RATE;
+
+/** Shows the introduction of a boss, 1 to 4, unless this run has had it. */
+export function startIntro(world: World, boss: number): void {
+  const bit = 1 << (boss - 1);
+  if (!world.intros || world.introsSeen & bit) return;
+  world.introsSeen |= bit;
+  world.introTicks = INTRO_TICKS;
+  // As in a pause: the clients drop their dodges too.
+  for (const hero of world.heroes) if (hero) hero.dodgeTicks = 0;
+}
+
+/** Ends it for everybody. False if none is shown. */
+export function skipIntro(world: World): boolean {
+  if (world.introTicks === 0) return false;
+  world.introTicks = 0;
+  return true;
+}

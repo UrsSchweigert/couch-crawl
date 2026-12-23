@@ -312,6 +312,7 @@ export class ClientNet {
     const same = this.room.seed === seed && this.room.level === level;
     // The run was taken back to before that: the wall stands again.
     const whole = same && !fallen && this.wallFallen;
+    if (floor.intro > 0 && !this.floor?.intro) this.endDodge();
     this.floor = floor;
     // Before the puzzle of the last hall there is a camp, also when it begins again.
     if (floor.camp > 0) this.hall = undefined;
@@ -340,11 +341,15 @@ export class ClientNet {
     if (phase === "paused" && this.phase !== "paused") {
       // A newcomer hears of the pause before the first snapshot: that one sets the tick.
       this.pausedAt = this.clockOffset === undefined ? -1 : this.serverTick();
-      // As on the server: a dodge in progress ends here.
-      for (const dodge of this.dodges.values()) dodge.dodgeTicks = 0;
-      if (this.own) this.own.dodgeTicks = 0;
+      this.endDodge();
     }
     this.phase = phase;
+  }
+
+  /** As on the server when everything stops: a dodge in progress ends there. */
+  private endDodge(): void {
+    for (const dodge of this.dodges.values()) dodge.dodgeTicks = 0;
+    if (this.own) this.own.dodgeTicks = 0;
   }
 
   /** Seconds until the session ends, once it has started. */
@@ -409,9 +414,9 @@ export class ClientNet {
     this.transport.sendReliable(encodeMessage({ type: "shop", act, ware, target }));
   }
 
-  /** Neither in a pause nor in a camp does the server move anybody. */
+  /** Neither in a pause, nor in a camp, nor while a boss is introduced does the server move anybody. */
   private get still(): boolean {
-    return this.phase === "paused" || (this.floor?.camp ?? 0) > 0;
+    return this.phase === "paused" || (this.floor?.camp || this.floor?.intro || 0) > 0;
   }
 
   /** The most health a hero can have; undefined until the server has said. */

@@ -977,6 +977,55 @@ body[data-around="none"] #practice {
   border: 1px solid #4e3d28;
 }
 
+/* The film that introduces a boss lies over the whole play area. */
+#intro {
+  position: fixed;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #241a2c, #050508 75%);
+}
+#intro :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#intro b {
+  position: absolute;
+  inset: auto 0 0;
+  padding: calc(60px * var(--k)) 16px calc(38px * var(--k));
+  font: var(--title);
+  font-size: calc(76px * var(--k));
+  text-align: center;
+  color: var(--gold);
+  text-shadow: var(--outline);
+  background: linear-gradient(transparent, #050508d0);
+  opacity: 0;
+}
+#intro b.shown {
+  opacity: 1;
+}
+/* The host controls lie over the lower right corner. */
+#intro :is(p, button) {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+#intro p {
+  font-size: 14px;
+  color: var(--bone);
+  text-shadow: var(--outline);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #intro b.shown {
+    transition: opacity 0.5s;
+  }
+}
+
 #camp {
   width: min(760px, 94vw);
   text-align: center;

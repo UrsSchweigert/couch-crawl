@@ -66,6 +66,7 @@ import {
   Shrine,
   exploreCell,
   secretProgress,
+  skipIntro,
   PACK_TRIGGER_RANGE,
   eliteName,
 } from "@couch-crawl/sim";
@@ -93,6 +94,7 @@ import {
 } from "./profile";
 import { SCREEN_HEIGHT, SCREEN_WIDTH, Sharpness } from "./sharpness";
 import { BossView } from "./bossView";
+import { IntroView, type IntroState } from "./introView";
 import { MercyView } from "./mercyView";
 import { bossPanel } from "./bossText";
 import { HallRenderer, plateMarks } from "./hallView";
@@ -118,7 +120,7 @@ import { troubleOf } from "./trouble";
 import { TroubleView } from "./troubleView";
 import { LOOKS } from "./hudState";
 import { MissileRenderer, type MissileView } from "./missiles";
-import { wantsOnline } from "./connect";
+import { command, wantsOnline } from "./connect";
 import { EnemyRenderer, type EnemyView, type ShotView } from "./enemyView";
 import { LootView, type LootState } from "./lootView";
 import { announcement, reviveProgress } from "./downed";
@@ -282,6 +284,11 @@ class GameScene extends Phaser.Scene {
   private quests!: QuestView;
   private readonly boss = new BossView();
   private readonly mercy = new MercyView();
+  /** Alone one is one's own team lead. */
+  private readonly intro = new IntroView(() => {
+    if (!this.online) return () => skipIntro(this.world);
+    return command && (() => command?.("skip"));
+  });
   private gearNote!: Phaser.GameObjects.Text;
   private gearBefore: number[] | undefined;
   private gearOf: string | undefined;
@@ -351,6 +358,7 @@ class GameScene extends Phaser.Scene {
       addHero(this.world, 0, startClass());
       catchUp(this.world, this.world.heroes[0]!);
       this.world.spawnPacks = true;
+      this.world.intros = true;
       this.world.puzzle = startPuzzle();
     }
     if (!this.online) this.world.quests = startQuests();
@@ -798,6 +806,7 @@ class GameScene extends Phaser.Scene {
     const old = this.world;
     this.world = createWorld(seed, generateFloor(seed, this.firstLevel), old.difficulty);
     this.world.spawnPacks = old.spawnPacks;
+    this.world.intros = old.intros;
     this.world.puzzle = old.puzzle;
     this.world.quests = old.quests;
     for (const hero of old.heroes) {
@@ -871,6 +880,17 @@ class GameScene extends Phaser.Scene {
     const shopped = (net.floor.shop.shopped & (1 << (net.slot ?? 0))) !== 0;
     const gift = giftLine(net.floor.quest.gift);
     return { ...net.self, shopped, story: campLine(net.floor.level), gift, seconds };
+  }
+
+  /** The introduction of a boss that everybody is being shown. */
+  private introState(): IntroState | undefined {
+    const { net, online } = this;
+    const boss = this.room().arena?.boss;
+    if (boss === undefined || (online && net?.status !== "playing")) return undefined;
+    const ends = online ? (net?.floor?.intro ?? 0) : this.world.tick + this.world.introTicks;
+    const now = online ? net!.timerTick() : this.world.tick;
+    if (ends === 0 || (!online && ends === now)) return undefined;
+    return { boss, left: (ends - now) / TICK_RATE, paused: net?.phase === "paused" };
   }
 
   /** What this player knows of the quests; undefined before there is a floor. */
@@ -1187,14 +1207,16 @@ class GameScene extends Phaser.Scene {
   /** Something lies over the middle of the game. */
   private get covered(): boolean {
     const beside = page.cramped && (this.chat.open || this.guide.open);
-    return this.help.open || beside || this.campState() !== undefined;
+    const waiting = this.campState() !== undefined || this.introState() !== undefined;
+    return this.help.open || beside || waiting;
   }
 
   /** What the own input means for the guided first minute. */
   private practise({ buttons }: HeroInput, at: Point): void {
     const { level, exit } = this.room();
     // Nobody acts in a pause or a camp, whatever is pressed.
-    const still = this.net?.phase === "paused" || this.campState() !== undefined;
+    const waiting = this.campState() !== undefined || this.introState() !== undefined;
+    const still = this.net?.phase === "paused" || waiting;
     const heroClass = this.ownClass();
     if (still || level === undefined || heroClass === undefined || !this.ownHealth()) return;
     this.onboarding.tick(
@@ -1562,6 +1584,10 @@ class GameScene extends Phaser.Scene {
     );
     const camp = this.campState();
     this.camp.show(camp);
+    // Its film is fetched on its floor and dropped once the boss is beaten.
+    const ahead = room.arena && !this.exitOpen() && !this.over() && !watching;
+    this.intro.expect(ahead ? room.arena!.boss : undefined);
+    this.intro.show(this.introState());
     // Greeted once a run: in its first camp.
     this.barrow.show(this.shopView(), room.walls, camp !== undefined, room.level === 2);
     const ended = this.net?.status === "ended";

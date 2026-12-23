@@ -136,6 +136,8 @@ export interface FloorState {
   gold: number;
   /** The server tick at which the camp ends in which everybody picks a boon; 0: no camp. */
   camp: number;
+  /** The server tick at which the boss's introduction ends; 0: none is shown. */
+  intro: number;
   /** The party has been here so long that the map shows the stairs down. */
   stairs: boolean;
   secret: SecretProgress;
@@ -167,6 +169,8 @@ export const ADMIN_COMMANDS = [
   "bring",
   /** Divine intervention: weakens the boss of the place. */
   "intervene",
+  /** Ends the introduction of a boss for everybody. */
+  "skip",
 ] as const;
 export type AdminCommand = (typeof ADMIN_COMMANDS)[number];
 
@@ -252,6 +256,8 @@ export interface ProgressState {
   left: number;
   /** The floor below the last boss beaten, where "retry" leads; 0: no boss beaten yet. */
   retry: number;
+  /** The boss whose introduction is being shown, 10 to 13, or 0: none. */
+  intro: number;
 }
 
 /** The Lantern King's puzzle as it stands. */
@@ -666,8 +672,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "timeLeft", seconds: seconds as number };
   }
   if (m.type === "progress") {
-    const { floor, bosses, result, used, limit, since, target, left, retry } = m;
-    const state = { floor, bosses, result, used, limit, since, target, left, retry };
+    const { floor, bosses, result, used, limit, since, target, left, retry, intro } = m;
+    const state = { floor, bosses, result, used, limit, since, target, left, retry, intro };
     if (!ints(Object.values(state))) return undefined;
     return { type: "progress", ...state } as { type: "progress" } & ProgressState;
   }
@@ -680,11 +686,11 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "intervention", boss: m.boss as number, left: m.left as number };
   }
   if (m.type === "floor") {
-    const { seed, level, open, broken, traps, drops, gold, camp, stairs, holiday } = m;
+    const { seed, level, open, broken, traps, drops, gold, camp, intro, stairs, holiday } = m;
     if (!Number.isInteger(seed) || !ints(open) || !ints(broken)) return undefined;
     if (!Number.isInteger(level) || (level as number) < 0) return undefined;
     if (!rows(traps, 2) || !rows(drops, 6)) return undefined;
-    if (![gold, camp].every(Number.isInteger)) return undefined;
+    if (![gold, camp, intro].every(Number.isInteger)) return undefined;
     if (typeof stairs !== "boolean") return undefined;
     if (holiday !== "" && !isHoliday(holiday)) return undefined;
     const shop = shopOf(m.shop);
@@ -702,6 +708,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       drops: drops as DropRow[],
       gold: gold as number,
       camp: camp as number,
+      intro: intro as number,
       stairs,
       secret,
       shrines,

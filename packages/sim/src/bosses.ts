@@ -23,6 +23,7 @@ import {
   type Enemy,
 } from "./enemies";
 import { shareGear } from "./gear";
+import { startIntro } from "./intro";
 import { toughness } from "./secrets";
 import { HAMMER_FUSE, HAMMER_RADIUS, hammerTarget, newHall, stepHall, type Hall } from "./king";
 import { Missile } from "./bolts";
@@ -289,6 +290,7 @@ export function stepBoss(world: World, enemy: Enemy): void {
     if (inside.filter((h) => !h.away).length * 2 <= standing) return;
     scale(world, boss, enemy, inside.length);
     enter(enemy, EnemyState.Recover, RECOVER);
+    startIntro(world, enemy.type - 9);
     return;
   }
   if (enemy.state === EnemyState.Dying) {

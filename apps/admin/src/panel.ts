@@ -34,7 +34,10 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** Connects to a session as its owner and keeps `root` showing its controls. */
+/**
+ * Connects to a session as its owner and keeps `root` showing its controls. Returns the way to send
+ * a command from elsewhere on the page.
+ */
 export function mountControls(
   root: HTMLElement,
   code: string,
@@ -44,7 +47,7 @@ export function mountControls(
   seats = MAX_PLAYERS,
   /** It was booked, so its end is the end of a booking. */
   booked = false,
-): void {
+): (command: AdminCommand) => void {
   let client: AdminClient;
   /** The action waiting for its second tap. */
   let armed = "";
@@ -235,6 +238,8 @@ export function mountControls(
     if (phase === "lobby") run.append(button("Start", "start"));
     if (phase === "running") run.append(button("Pause", "pause"));
     if (phase === "paused") run.append(button("Resume", "resume"));
+    // For everybody: the players themselves cannot.
+    if (client.progress?.intro) run.append(button("Skip the introduction", "skip"));
     const back = phase === "lobby" ? 0 : (client.progress?.retry ?? 0);
     if (back > 0) run.append(button(`Restart from floor ${back}`, "retry", undefined, true));
     if (phase !== "lobby") run.append(button("New run", "restart", undefined, true));
@@ -292,4 +297,5 @@ export function mountControls(
   setInterval(() => {
     if (client.endsAt !== undefined) render();
   }, 30_000);
+  return (command) => client.send(command);
 }
