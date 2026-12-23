@@ -2,7 +2,7 @@
 
 Updated at the end of every agent run. Keep it under one screen.
 
-- **Current milestone:** M1 Prototype (M0 gate waits for the owner: `ops/gates/M0.md`)
+- **Current milestone:** M2 Vertical slice (M1 gate passed on the owner's word, `ops/gates/M1.md`; M0 gate waits for the owner: `ops/gates/M0.md`)
 - **Last completed task:** account service and panels for AWS (#56): code and deploy scripts written, nothing deployed yet (`infra/aws/README.md`, "Account service")
 - **Next task:** the open `task` issue with the lowest id in M1
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
