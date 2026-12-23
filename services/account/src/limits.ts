@@ -25,7 +25,10 @@ export const CODES_PER_SOURCE: Rule[] = [
 ];
 /** Every code is a mail that costs money and reputation. */
 export const CODES_IN_ALL: Rule[] = [{ ms: DAY, max: 200 }];
-export const TRIES_PER_SOURCE: Rule[] = [{ ms: HOUR, max: 30 }];
+export const TRIES_PER_SOURCE: Rule[] = [
+  { ms: HOUR, max: 30 },
+  { ms: DAY, max: 100 },
+];
 
 /** How long somebody stays signed in. */
 export const TOKEN_MS = 30 * DAY;
@@ -48,4 +51,4 @@ export const MAX_CREDITS = 100;
 export const MAX_CAPACITY = 20;
 export const MAX_WINDOWS = 50;
 export const MAX_CLOSED_DATES = 366;
-export const MAX_BODY_BYTES = 8 * 1024;
+export const MAX_BODY_BYTES = 16 * 1024;

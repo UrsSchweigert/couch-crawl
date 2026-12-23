@@ -1,0 +1,284 @@
+/** Invoices, the cancellation invoice and the operator's texts. All values are made up. */
+import { priceOf, PRODUCTS } from "@couch-crawl/protocol";
+import { inflateSync } from "node:zlib";
+import { describe, expect, it } from "vitest";
+import { layout } from "../src/invoice/layout";
+import { loadFonts } from "../src/invoice/fonts";
+import { totals, type Invoice } from "../src/invoice/model";
+import { invoiceXml } from "../src/invoice/xml";
+import { DEFINITIONS, problemWith, type TemplateId } from "../src/templates";
+import { at, BILLING, DAY, testService } from "./helpers";
+
+const service = testService({ shop: false });
+const EMAIL = "lead@example.test";
+const SETTINGS = {
+  name: "Erika Mustermann Spiele",
+  street: "Musterweg 2",
+  zip: "00000",
+  city: "Musterstadt",
+  country: "DE",
+  email: "billing@example.test",
+  taxNumber: "000/000/00000",
+  vatId: "",
+  iban: "DE02 1203 0000 0000 2020 51",
+  bic: "BYLADEM1001",
+  accountHolder: "",
+  paymentDays: 14,
+  replyTo: "reply@example.test",
+  smallBusiness: true,
+};
+
+/** A confirmed request for play that awaits payment. */
+async function awaiting(more: object = {}) {
+  await service.open(3);
+  const token = await service.signIn(EMAIL);
+  const asked = { kind: "play", start: at(3 * DAY), size: "small", ...more };
+  const { body } = await service.confirmed(token, asked);
+  return { token, id: body.id as string };
+}
+const operator = (method: string, path: string, body?: unknown) =>
+  service.asOperator(method, `/operator/${path}`, body);
+const settings = (more: object = {}) => operator("PUT", "settings", { ...SETTINGS, ...more });
+const invoices = async () => (await operator("GET", "invoices")).body.invoices;
+
+/** The XML that is embedded in the PDF. */
+function embedded(pdf: Buffer): string {
+  const at = pdf.indexOf("/Type /EmbeddedFile");
+  const start = pdf.indexOf("stream\n", at) + 7;
+  return inflateSync(pdf.subarray(start, pdf.indexOf("\nendstream", start))).toString();
+}
+const value = (xml: string, name: string): string[] =>
+  [...xml.matchAll(new RegExp(`<ram:${name}(?: [^>]*)?>([^<]*)</ram:${name}>`, "g"))].map(
+    (found) => found[1]!,
+  );
+
+describe("sending an invoice", () => {
+  it("is refused while settings are missing, and previewed without taking a number", async () => {
+    const { id } = await awaiting();
+    const draft = await operator("POST", "invoices", { booking: id, preview: true });
+    expect(draft.body).toMatchObject({ number: "DRAFT" });
+    expect(draft.body.missing).toContain("iban");
+    expect(await operator("POST", "invoices", { booking: id })).toEqual({
+      status: 409,
+      body: { error: "no-settings" },
+    });
+    expect((await settings({ iban: "DE00 0000" })).status).toBe(400);
+    expect((await settings()).status).toBe(204);
+    expect((await operator("GET", "settings")).body.iban).toBe("DE02120300000000202051");
+    await operator("POST", "invoices", { booking: id, preview: true });
+    expect(await invoices()).toEqual([]);
+    expect((await operator("POST", "invoices", { booking: id })).body.number).toBe("CC-2027-0001");
+  });
+
+  it("mails an e-invoice without VAT under §19 and keeps it as it is", async () => {
+    const { id, token } = await awaiting({ host: "kickoff" });
+    await settings();
+    const before = service.mails.length;
+    const sent = (await operator("POST", "invoices", { booking: id })).body;
+    const [mail] = service.mails.slice(before);
+    expect(mail!.address).toBe(EMAIL);
+    expect(mail!.mail.replyTo).toBe("reply@example.test");
+    expect(mail!.mail.subject).toContain(sent.number);
+    const pdf = mail!.mail.attachment!.data;
+    expect(pdf.toString("base64")).toBe(sent.pdf);
+    expect(pdf.subarray(0, 8).toString()).toBe("%PDF-1.7");
+    const xml = embedded(pdf);
+    expect(value(xml, "ID")).toContain("urn:cen.eu:en16931:2017");
+    expect(value(xml, "CategoryCode")).toEqual(["E", "E", "E"]);
+    expect(value(xml, "ExemptionReason")[0]).toContain("§ 19 UStG");
+    expect(value(xml, "GrandTotalAmount")).toEqual(["140.00"]);
+    expect(value(xml, "TaxTotalAmount")).toEqual(["0.00"]);
+    expect(value(xml, "DuePayableAmount")).toEqual(["140.00"]);
+    expect(xml).toContain(BILLING.company);
+    expect(xml).toContain("20270107");
+
+    // The same document again, never a new number.
+    await settings({ name: "Another name" });
+    expect((await operator("POST", "resend", { invoice: sent.number })).status).toBe(200);
+    expect(service.mails.at(-1)!.mail.attachment!.data.equals(pdf)).toBe(true);
+    expect(await operator("POST", "invoices", { booking: id })).toEqual({
+      status: 409,
+      body: { error: "already-invoiced" },
+    });
+    // It stays when the account goes.
+    await service.ask("DELETE", "/account", undefined, token);
+    expect((await invoices())[0]).toMatchObject({ number: sent.number, email: EMAIL });
+    expect((await operator("GET", `invoices/${sent.number}`)).body.pdf).toBe(sent.pdf);
+  });
+
+  it("is kept when the mail fails, and can be sent again", async () => {
+    const { id } = await awaiting();
+    await settings();
+    service.mailDown = true;
+    expect((await operator("POST", "invoices", { booking: id })).status).toBe(503);
+    expect((await invoices())[0]).not.toHaveProperty("sent");
+    service.mailDown = false;
+    await operator("POST", "resend", { invoice: "CC-2027-0001" });
+    expect((await invoices())[0]).toHaveProperty("sent");
+  });
+
+  it("takes a corrected buyer and purchase order number", async () => {
+    const { id } = await awaiting();
+    await settings({ smallBusiness: false, vatId: "DE000000000" });
+    const billing = { ...BILLING, vatId: "DE 111 111 111", po: "PO-4711" };
+    const sent = (await operator("POST", "invoices", { booking: id, billing })).body;
+    const xml = embedded(Buffer.from(sent.pdf, "base64"));
+    expect(xml).toContain("PO-4711");
+    expect(xml).toContain("DE111111111");
+    expect(value(xml, "TaxBasisTotalAmount")).toEqual(["75.63"]);
+    expect(value(xml, "TaxTotalAmount")).toEqual(["14.37"]);
+    expect(value(xml, "GrandTotalAmount")).toEqual(["90.00"]);
+    const bad = { ...billing, company: "" };
+    expect((await operator("POST", "invoices", { booking: id, billing: bad })).status).toBe(400);
+  });
+
+  it("shows what a credit had paid already", async () => {
+    await service.open(3);
+    const token = await service.signIn(EMAIL);
+    await service.grant(EMAIL, "small");
+    const asked = { kind: "play", start: at(DAY), size: "small", host: "kickoff" };
+    const { body } = await service.confirmed(token, asked);
+    await settings();
+    const sent = (await operator("POST", "invoices", { booking: body.id })).body;
+    const xml = embedded(Buffer.from(sent.pdf, "base64"));
+    expect(value(xml, "TotalPrepaidAmount")).toEqual(["90.00"]);
+    expect(value(xml, "DuePayableAmount")).toEqual(["50.00"]);
+  });
+});
+
+describe("a cancellation invoice", () => {
+  it("is owed once the billed booking falls through, and mirrors the invoice", async () => {
+    const { id, token } = await awaiting();
+    await settings({ smallBusiness: false, vatId: "DE000000000" });
+    const first = (await operator("POST", "invoices", { booking: id })).body;
+    expect((await invoices())[0].needsCancellation).toBe(false);
+    await service.ask("DELETE", `/bookings/${id}`, undefined, token);
+    expect((await invoices())[0].needsCancellation).toBe(true);
+
+    const draft = await operator("POST", "storno", { invoice: first.number, preview: true });
+    expect(draft.body.number).toBe("DRAFT");
+    const storno = (await operator("POST", "storno", { invoice: first.number })).body;
+    expect(storno.number).toBe("CC-2027-0002");
+    expect(service.mails.at(-1)!.mail.text).toContain(first.number);
+    const xml = embedded(Buffer.from(storno.pdf, "base64"));
+    expect(value(xml, "TypeCode")[0]).toBe("384");
+    expect(value(xml, "BilledQuantity")).toEqual(["-1"]);
+    expect(value(xml, "GrandTotalAmount")).toEqual(["-90.00"]);
+    expect(value(xml, "TaxTotalAmount")).toEqual(["-14.37"]);
+    expect(value(xml, "IssuerAssignedID")).toContain(first.number);
+    const [original, cancellation] = await invoices();
+    expect(original).toMatchObject({ cancelledBy: storno.number, needsCancellation: false });
+    expect(cancellation).toMatchObject({ cancels: first.number, total: -9000 });
+    for (const invoice of [first.number, storno.number]) {
+      expect((await operator("POST", "storno", { invoice })).status).toBe(409);
+    }
+  });
+
+  it("is owed when the session moves to another day, and lets a new invoice follow", async () => {
+    const { id } = await awaiting();
+    await settings();
+    await operator("POST", "invoices", { booking: id });
+    await operator("PUT", `bookings/${id}`, { start: at(4 * DAY) });
+    expect((await invoices())[0].needsCancellation).toBe(true);
+    await operator("POST", "storno", { invoice: "CC-2027-0001" });
+    expect((await operator("POST", "invoices", { booking: id })).body.number).toBe("CC-2027-0003");
+  });
+});
+
+describe("totals", () => {
+  const invoice = (
+    names: readonly (typeof PRODUCTS)[number][],
+    smallBusiness: boolean,
+  ): Invoice => ({
+    number: "CC-2027-0001",
+    issued: "2027-01-04",
+    service: "2027-01-07",
+    due: "2027-01-07",
+    seller: { ...SETTINGS, accountHolder: SETTINGS.name },
+    buyer: { ...BILLING, email: EMAIL },
+    lines: names.map((name) => ({ name, quantity: 1, price: priceOf(name) * 100 })),
+    smallBusiness,
+    prepaid: 0,
+    intro: "",
+    payment: "",
+    footer: "",
+  });
+
+  it("come to the price for every product and pair, with and without VAT", () => {
+    for (const size of ["small", "medium", "full"] as const) {
+      for (const host of [undefined, "host-kickoff", "host-session"] as const) {
+        const names = host ? ([size, host] as const) : ([size] as const);
+        const price = names.reduce((sum, name) => sum + priceOf(name) * 100, 0);
+        for (const small of [true, false]) {
+          const sums = totals(invoice(names, small));
+          expect(sums.net + sums.tax).toBe(sums.gross);
+          expect(sums.gross + sums.rounding).toBe(price);
+          expect(sums.due).toBe(price);
+          expect(Math.abs(sums.rounding)).toBeLessThanOrEqual(1);
+          expect(invoiceXml(invoice(names, small))).toContain("<ram:LineTotalAmount>");
+        }
+      }
+    }
+  });
+
+  it("fit on the page with the longest texts", () => {
+    const long = (max: number): string => "Wort ".repeat(max / 5).trim();
+    const full = invoice(["full", "host-session"], false);
+    const wide = "W".repeat(60);
+    const page = layout(
+      {
+        ...full,
+        buyer: { ...full.buyer, company: wide, vatId: "DE000000000", po: "P".repeat(40) },
+        cancels: { number: "CC-2027-0000", issued: "2027-01-01" },
+        prepaid: 100,
+        intro: long(250),
+        payment: long(300),
+        footer: long(250),
+      },
+      loadFonts(),
+    );
+    expect(Math.max(...page.texts.map((t) => t.y).filter((y) => y < 800))).toBeLessThan(790);
+  });
+});
+
+describe("the operator's texts", () => {
+  it("have defaults that pass their own rules", () => {
+    for (const [id, { subject, body }] of Object.entries(DEFINITIONS)) {
+      expect(problemWith(id as TemplateId, { subject, body })).toBeUndefined();
+    }
+  });
+
+  it("are checked, previewed, used and reset", async () => {
+    await service.open();
+    const save = (id: string, subject: string, body: string) =>
+      operator("PUT", "templates", { id, subject, body });
+    const error = (word: string) => ({ status: 400, body: { error: word } });
+    expect(await save("signin", "Code", "No code here")).toEqual(error("missing-placeholder"));
+    expect(await save("signin", "Code", "{code} {secret}")).toEqual(error("unknown-placeholder"));
+    expect(await save("signin", "Code\nBcc: x", "{code}")).toEqual(error("bad-template"));
+    expect(await save("invitation", "Hi", "{link} http://else.example")).toEqual(
+      error("bad-template"),
+    );
+    const preview = await operator("POST", "preview", {
+      id: "signin",
+      subject: "Hallo",
+      body: "Code: {code}",
+    });
+    expect(preview.body).toEqual({ subject: "Hallo", body: "Code: 123456" });
+    expect((await save("signin", "Hallo", "Your code: {code}")).status).toBe(204);
+    await service.signIn(EMAIL);
+    expect(service.mails.at(-1)!.mail.subject).toBe("Hallo");
+    await operator("PUT", "templates", { id: "signin", reset: true });
+    await service.signIn(EMAIL);
+    expect(service.mails.at(-1)!.mail.subject).toContain("sign-in code");
+    const listed = (await operator("GET", "templates")).body.templates;
+    expect(listed.map((t: { id: string }) => t.id)).toEqual(Object.keys(DEFINITIONS));
+  });
+
+  it("include the mail about a lapsed request", async () => {
+    const { token } = await awaiting();
+    service.time = Date.parse(at(3 * DAY));
+    await service.ask("GET", "/account", undefined, token);
+    expect(service.mails.at(-1)!.mail.subject).toContain("lapsed");
+  });
+});

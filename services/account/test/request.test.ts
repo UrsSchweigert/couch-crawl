@@ -43,7 +43,7 @@ describe("where there is no store (a public server)", () => {
     const made = await a.play(DAY);
     expect(made.body).toMatchObject({ state: "requested" });
     expect(made.body).not.toHaveProperty("link");
-    expect(service.mails.slice(before).map((m) => m.address)).toEqual([OPERATOR]);
+    expect(service.mails.slice(before).map((m) => m.address)).toEqual([EMAIL, OPERATOR]);
     expect((await a.account()).payOnline).toBe(false);
     const code = storedCode(service);
     expect((await session(service, code)).status).toBe(404);

@@ -18,6 +18,7 @@ import { accountServer, gameServer, isHosted } from "../config";
 import { mountInvitations, sendInvitations } from "../invitations";
 import { mountControls } from "../panel";
 import { AccountApi, ApiError, type Account, type Booking } from "./api";
+import { billingFields } from "./billing";
 import { TOKEN_KEY, byId, confirmer, element, storedToken, wireSignIn } from "./ui";
 import {
   HOST_NAMES,
@@ -63,6 +64,10 @@ const sizes = radios("size");
 const hosts = radios("host");
 const checked = (of: HTMLInputElement[]): string | undefined => of.find((r) => r.checked)?.value;
 
+const billing = billingFields();
+/** Whether the fields have been given what was entered last time. */
+let billingFilled = false;
+
 let account: Account | undefined;
 /** The booking that is being given a new time. */
 let moving: Booking | undefined;
@@ -91,6 +96,8 @@ function signedOut(): void {
   byId("operator-link").hidden = true;
   account = undefined;
   moving = undefined;
+  billing.write(undefined);
+  billingFilled = false;
   notice.textContent = "";
   code.value = "";
   show("ask-code");
@@ -227,6 +234,14 @@ function renderForm(): void {
     radio.nextElementSibling!.textContent = `${HOST_NAMES[host]}, ${euros(hostPrice(host))}`;
   }
   byId("sizes").hidden = byId("hosts").hidden = !!moving || chosenKind() !== "play";
+  // Hidden and off: a trial and a new time ask for no address.
+  const paid_for = byId<HTMLFieldSetElement>("billing");
+  paid_for.hidden = paid_for.disabled = !!moving || chosenKind() !== "play";
+  const last = account.bookings.filter((b) => b.billing).at(-1)?.billing;
+  if (!billingFilled && last) {
+    billing.write(last);
+    billingFilled = true;
+  }
   const held = PRODUCTS.filter((product) => credits[product] > 0).map((product) =>
     element("li", `${credits[product]} × ${PRODUCT_NAMES[product]}`),
   );
@@ -421,7 +436,10 @@ form.onsubmit = (event) => {
   const extras = chosenExtras();
   void act(bookButton, async () => {
     if (booking) await api.move(booking.id, at);
-    else await api.book(kind, at, extras);
+    else {
+      const buyer = kind === "play" ? { billing: billing.read() } : {};
+      await api.book(kind, at, { ...extras, ...buyer });
+    }
     moving = undefined;
     // A host is chosen for one booking, not for the next one too.
     hosts[0]!.checked = true;

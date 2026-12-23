@@ -13,6 +13,22 @@ export const at = (ms: number): string => new Date(START + ms).toISOString();
 export const OPERATOR = "boss@example.test";
 export const SERVER_KEY = "the game server's key";
 
+/** A made-up buyer. */
+export const BILLING = {
+  company: "Muster Testfirma GmbH",
+  street: "Beispielweg 1",
+  zip: "00000",
+  city: "Musterstadt",
+  country: "DE",
+};
+
+/** A request for play names a buyer; tests that are not about that give none. */
+export function withBilling(method: string, path: string, body: unknown): unknown {
+  const asked = body as { kind?: string } | undefined;
+  const play = method === "POST" && path === "/bookings" && asked?.kind === "play";
+  return play ? { billing: BILLING, ...asked } : body;
+}
+
 export interface Reply {
   status: number;
   body: any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -50,7 +66,7 @@ export function testService({ shop = true } = {}) {
       const response = await fetch(`${service.url}${path}`, {
         method,
         headers: { ...extra, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(body === undefined ? {} : { body: JSON.stringify(withBilling(method, path, body)) }),
       });
       const text = await response.text();
       return { status: response.status, body: text ? JSON.parse(text) : undefined };

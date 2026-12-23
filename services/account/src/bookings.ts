@@ -1,11 +1,13 @@
 import { createHmac } from "node:crypto";
 import {
+  decodeBilling,
   hostProduct,
   isHost,
   isProduct,
   isSize,
   noCredits,
   priceOf,
+  type Billing,
   type Credits,
   type Host,
   type Product,
@@ -24,11 +26,12 @@ import {
   REQUESTS_PER_ACCOUNT,
   START_STEP_MS,
 } from "./limits";
-import { bookingMail, requestMail, type Change, type Mail, type MailSender } from "./mail";
+import { toMail, whatText, whenText, type MailSender } from "./mail";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
 import type { Secrets } from "./secrets";
 import type { Store } from "./store";
+import { render, type TemplateId } from "./templates";
 import {
   endOf,
   hasRoom,
@@ -67,6 +70,7 @@ export interface BookingView {
   state: Booking["state"] | "over";
   /** EUR still to pay, while it awaits payment. */
   due?: number;
+  billing?: Billing;
   /** Only while it works or will work. */
   link?: string;
   /** Only for its team lead and only while it runs: opens their controls on the game server. */
@@ -104,19 +108,34 @@ export class Bookings {
   constructor(private readonly options: BookingsOptions) {}
 
   /** Every look at the bookings first lets those lapse whose time has come. */
-  private run<T>(work: (tx: Tx) => T): Promise<T> {
-    return this.options.database.atomically((tx) => {
+  private async run<T>(work: (tx: Tx) => T): Promise<T> {
+    let lapsed: Booking[] = [];
+    const result = await this.options.database.atomically((tx) => {
       const now = this.options.now();
+      // Anew at every try: what was not written did not happen.
+      lapsed = [];
       for (const booking of tx.bookings()) {
-        if (isRequest(booking) && now >= booking.start) this.drop(tx, booking, "lapsed");
+        if (!isRequest(booking) || now < booking.start) continue;
+        this.drop(tx, booking, "lapsed");
+        lapsed.push(booking);
       }
       return work(tx);
+    });
+    for (const booking of lapsed) await this.tell("lapsed", booking);
+    return result;
+  }
+
+  /** Lets what is due lapse and forgets what is old (the timer on AWS). Says what there is. */
+  sweep(): Promise<Booking[]> {
+    return this.run((tx) => {
+      tx.prune(this.options.now());
+      return tx.bookings();
     });
   }
 
   /** It falls through: what was paid for it comes back as credit. */
   private drop(tx: Tx, booking: Booking, state: "declined" | "cancelled" | "lapsed"): Booking {
-    const dropped: Booking = { ...booking, state, held: [] };
+    const dropped: Booking = { ...booking, state, held: [], byCredit: [] };
     tx.putBooking(dropped);
     this.settle(
       tx,
@@ -155,13 +174,14 @@ export class Bookings {
   }
 
   private view(booking: Booking): BookingView {
-    const { id, kind, size, host, start, state } = booking;
+    const { id, kind, size, host, start, state, billing } = booking;
     const over = state === "booked" && this.options.now() >= endOf(booking);
     return {
       id,
       kind,
       ...(size ? { size } : {}),
       ...(host ? { host } : {}),
+      ...(billing ? { billing } : {}),
       start: iso(start),
       end: iso(endOf(booking)),
       state: over ? "over" : state,
@@ -170,26 +190,53 @@ export class Bookings {
     };
   }
 
-  private async send(to: string, mail: Mail): Promise<void> {
+  /** One mail in the operator's words. What was done stands, also when it cannot be sent. */
+  private async send(to: string, id: TemplateId, values: Record<string, string>): Promise<void> {
+    const { templates, replyTo } = await this.options.database.atomically((tx) => ({
+      templates: tx.templates(),
+      replyTo: tx.settings()?.replyTo,
+    }));
+    const mail = toMail(render(templates, id, values), replyTo ? { replyTo } : {});
     try {
       await this.options.mail.send(to, mail);
     } catch {
-      // What was done stands. Not the error: it may repeat the address.
+      // Not the error: it may repeat the address.
       console.error("account: a booking mail could not be sent");
     }
   }
 
-  private tell(change: Change, booking: Booking): Promise<void> {
+  private values(booking: Booking): Record<string, string> {
     const { accountPage, store } = this.options;
-    const details = { accountPage, payOnline: !!store, due: euros(dueOf(booking)) };
-    return this.send(booking.email, bookingMail(change, booking, this.link(booking), details));
+    const link = this.link(booking);
+    const booked = booking.state === "booked";
+    return {
+      what: whatText(booking),
+      time: whenText(booking.start),
+      account_page: accountPage ?? "",
+      link,
+      amount: `${euros(dueOf(booking))}.00 EUR`,
+      how_to_pay: store
+        ? "Pay on your account page."
+        : "Payment details follow from the organiser.",
+      credit_note:
+        booking.held.length > 0 ? "What was paid is back in your account as credit." : "",
+      link_note: booked
+        ? `Your link stays the same: ${link}`
+        : "The link follows once it is confirmed and paid.",
+    };
+  }
+
+  private tell(id: TemplateId, booking: Booking): Promise<void> {
+    return this.send(booking.email, id, this.values(booking));
   }
 
   /** A request waits for the operator. */
   private async notify(booking: Booking): Promise<void> {
-    const page = this.options.accountPage?.replace(/account\.html$/, "operator.html");
-    const mail = requestMail(booking, page);
-    for (const operator of this.options.operators) await this.send(operator, mail);
+    const panel = this.options.accountPage?.replace(/account\.html$/, "operator.html") ?? "";
+    const values = { ...this.values(booking), email: booking.email, panel };
+    for (const operator of this.options.operators) {
+      await this.send(operator, "operator_request", values);
+    }
   }
 
   private accountOf(tx: Tx, email: string) {
@@ -342,6 +389,7 @@ export class Bookings {
     at: unknown,
     size?: unknown,
     host?: unknown,
+    billing?: unknown,
   ): Promise<BookingView> {
     if (kind !== "trial" && kind !== "play") throw new Refusal(400, "bad-request");
     // A play session has a size; a trial has neither size nor host.
@@ -350,9 +398,13 @@ export class Bookings {
         ? isSize(size) && (host === undefined || isHost(host))
         : size === undefined && host === undefined;
     if (!extras) throw new Refusal(400, "bad-request");
+    // A paid session gets an invoice.
+    const buyer = kind === "play" ? decodeBilling(billing) : undefined;
+    if (kind === "play" && !buyer) throw new Refusal(400, "bad-billing");
     const wanted: Pick<Booking, "size" | "host"> = {
       ...(isSize(size) ? { size } : {}),
       ...(isHost(host) ? { host } : {}),
+      ...(buyer ? { billing: buyer } : {}),
     };
     const start = this.startOf(at);
     const booking = await this.run((tx) => {
@@ -378,6 +430,7 @@ export class Bookings {
       tx.putBooking(made);
       return made;
     });
+    await this.tell("received", booking);
     await this.notify(booking);
     return this.view(booking);
   }
@@ -412,7 +465,7 @@ export class Bookings {
     if (operator) await this.tell("moved", booking);
     else {
       // Somebody who had a link or a price has to know that it waits again.
-      if (was !== "requested") await this.tell("rerequested", booking);
+      if (was !== "requested") await this.tell("changed", booking);
       await this.notify(booking);
     }
     return this.view(booking);
@@ -452,11 +505,12 @@ export class Bookings {
       const held = [...found.held, ...used];
       const paid = dueOf({ ...found, held }).length === 0;
       const state = paid ? "booked" : "awaiting-payment";
-      const confirmed: Booking = { ...found, held, state };
+      const byCredit = [...(found.byCredit ?? []), ...used];
+      const confirmed: Booking = { ...found, held, byCredit, state };
       tx.putBooking(confirmed);
       return confirmed;
     });
-    await this.tell(booking.state === "booked" ? "booked" : "payment", booking);
+    await this.tell(booking.state === "booked" ? "confirmed" : "payment", booking);
     return this.view(booking);
   }
 
@@ -480,7 +534,7 @@ export class Bookings {
     const booking = await this.run((tx) =>
       this.paidFor(tx, this.waiting(tx, id, "awaiting-payment")),
     );
-    await this.tell("booked", booking);
+    await this.tell("released", booking);
     return this.view(booking);
   }
 
@@ -497,7 +551,7 @@ export class Bookings {
     if (!(await store.pay(email, due))) throw new Refusal(402, "not-paid");
     // Refused if it fell through or was paid meanwhile: see `store.ts`.
     const booking = await this.run((tx) => this.paidFor(tx, own(tx)));
-    await this.tell("booked", booking);
+    await this.tell("released", booking);
     return this.view(booking);
   }
 

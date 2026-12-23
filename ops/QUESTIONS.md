@@ -43,3 +43,6 @@ Closed on 2026-12-22: Q2 (pixel art tile size and palette) no longer applies, th
 
 - 2026-12-22, invitation mails (#52): AWS expects senders to write only to people who asked for it and to handle bounces, usually with its suppression list. That list keeps addresses, which D17 rules out. Default: no list, small limits, and the request to AWS says so openly. If AWS declines, the owner decides whether bounced addresses may be kept.
 - 2026-12-23: deleting an account. **Answered by the owner:** keep a keyed hash of the address saying only "trial used", named in the privacy text.
+
+- 2026-12-23, invoices: without § 19 every buyer is charged 19% German VAT. A business in another EU country would normally get a reverse-charge invoice without VAT; that case is not built. It matters only once the small business exemption is given up.
+- 2026-12-23, invoices: a team lead cannot change the billing address after the request; the operator corrects it in the preview before issuing, or cancels the invoice and issues a new one.

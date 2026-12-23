@@ -10,6 +10,9 @@ import { PRODUCT_NAMES, bookingName, euros, isLive, timeRange } from "../account
 import { accountServer } from "../config";
 import { OperatorApi, type OperatorBooking } from "./api";
 import { DAY_NAMES, closedDaySpan, fromRows, operatorProblem, toRows, type Row } from "./hours";
+import { invoicePanel } from "./invoices";
+import type { Panel } from "./panel";
+import { templatePanel } from "./templates";
 
 const REFRESH_MS = 30_000;
 
@@ -43,6 +46,17 @@ let loads = 0;
 let session = 0;
 let listed = "";
 
+const panel: Panel = {
+  act: (button, work) => act(button, work),
+  say: (text) => (notice.textContent = text),
+  changed: () => {
+    listed = "";
+    renderBookings();
+  },
+};
+const invoicing = invoicePanel(api, panel);
+const texts = templatePanel(api, panel);
+
 type View = "ask-code" | "enter-code" | "refused" | "operator";
 
 function show(id: View): void {
@@ -65,6 +79,8 @@ function forget(): void {
   notice.textContent = hoursNote.textContent = creditResult.textContent = "";
   creditEmail.value = "";
   byId<HTMLInputElement>("code").value = "";
+  invoicing.forget();
+  texts.forget();
 }
 
 function signedOut(): void {
@@ -138,6 +154,7 @@ function moveForm(booking: OperatorBooking): HTMLFormElement {
       if (mine !== session) return;
       moving = undefined;
       await loadBookings();
+      await invoicing.refresh();
       notice.textContent = "Moved. The team lead got a mail.";
     });
   };
@@ -160,6 +177,7 @@ function answer(
       if (mine !== session) return;
       if (moving?.id === booking.id) moving = undefined;
       await loadBookings();
+      await invoicing.refresh();
       const next = state === "awaiting-payment" ? " It awaits payment." : "";
       notice.textContent = `${done}${next} The team lead got a mail.`;
     });
@@ -189,6 +207,14 @@ function row(booking: OperatorBooking): HTMLLIElement {
       }),
       answer(booking, "Decline", () => api.decline(id), { done: "Declined." }),
     );
+  }
+  const invoice = invoicing.of(id);
+  if (invoice) item.append(element("p", `Invoice ${invoice.number} issued.`));
+  else if (booking.size && (state === "awaiting-payment" || state === "booked")) {
+    const bill = element("button", "Invoice");
+    bill.type = "button";
+    bill.onclick = () => invoicing.open(booking);
+    acts.append(bill);
   }
   if (state === "awaiting-payment") {
     acts.append(answer(booking, "Mark as paid", () => api.markPaid(id), { done: "Paid." }));
@@ -379,6 +405,8 @@ async function enter(): Promise<void> {
   }
   await loadOpening();
   await loadBookings();
+  await invoicing.load();
+  await texts.load();
   if (mine !== session) return;
   byId("who").textContent = `Signed in as ${account.email}`;
   show("operator");

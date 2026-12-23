@@ -116,6 +116,8 @@ const PROBLEMS: Record<string, string> = {
   "no-host": "The host is not free at that time. Choose another, or book without a host.",
   "too-many-requests":
     "You already have 3 requests waiting. Cancel one, or wait until one is confirmed and paid.",
+  "bad-billing":
+    "Check the invoice address: company, street, postcode and city are needed, and only Latin, Greek or Cyrillic letters.",
   "no-shop": "Paying on this page is not possible. Payment details follow from the organiser.",
   changed: "That booking changed meanwhile. Look at it again.",
   "credit-limit": "The account cannot hold more credits.",

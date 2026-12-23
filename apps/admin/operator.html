@@ -55,6 +55,112 @@
         </details>
       </section>
 
+      <section id="draft" hidden>
+        <h2 id="draft-title">Invoice</h2>
+        <form id="draft-form">
+          <fieldset id="draft-billing">
+            <legend>Invoice to</legend>
+            <label for="draft-company">Company</label>
+            <input id="draft-company" maxlength="100" required />
+            <label for="draft-street">Street and number</label>
+            <input id="draft-street" maxlength="100" required />
+            <label for="draft-zip">Postcode</label>
+            <input id="draft-zip" maxlength="12" required />
+            <label for="draft-city">City</label>
+            <input id="draft-city" maxlength="60" required />
+            <label for="draft-country">Country</label>
+            <select id="draft-country"></select>
+            <label for="draft-vatId">VAT ID</label>
+            <input id="draft-vatId" maxlength="20" />
+            <label for="draft-po">Purchase order number</label>
+            <input id="draft-po" maxlength="40" />
+          </fieldset>
+          <button id="draft-preview" type="submit">Preview</button>
+        </form>
+        <div id="draft-mail" hidden>
+          <p><a id="draft-pdf" target="_blank" rel="noopener">Open the PDF preview</a></p>
+          <h3 id="draft-subject"></h3>
+          <pre id="draft-body"></pre>
+        </div>
+        <p id="draft-missing" role="status"></p>
+        <div class="line">
+          <button id="draft-send" type="button" disabled>Send invoice</button>
+          <button id="draft-close" type="button">Close</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Invoices</h2>
+        <ul id="invoices" class="plain cards"></ul>
+      </section>
+
+      <section>
+        <details>
+          <summary>Invoice details</summary>
+          <form id="settings">
+            <p class="about">
+              Kept in the database only. They go on every invoice issued from now on.
+            </p>
+            <label for="set-name">Your name or business name</label>
+            <input id="set-name" maxlength="100" />
+            <label for="set-street">Street and number</label>
+            <input id="set-street" maxlength="100" />
+            <label for="set-zip">Postcode</label>
+            <input id="set-zip" maxlength="12" />
+            <label for="set-city">City</label>
+            <input id="set-city" maxlength="60" />
+            <label for="set-country">Country code</label>
+            <input id="set-country" maxlength="2" value="DE" />
+            <label for="set-email">Email shown on invoices</label>
+            <input id="set-email" type="email" />
+            <label for="set-replyTo">Replies to mails go to</label>
+            <input id="set-replyTo" type="email" />
+            <label for="set-taxNumber">Tax number (Steuernummer)</label>
+            <input id="set-taxNumber" maxlength="30" />
+            <label for="set-vatId">VAT ID, if you have one</label>
+            <input id="set-vatId" maxlength="20" />
+            <label for="set-iban">IBAN</label>
+            <input id="set-iban" maxlength="42" />
+            <label for="set-bic">BIC</label>
+            <input id="set-bic" maxlength="11" />
+            <label for="set-accountHolder">Account holder, if not the name above</label>
+            <input id="set-accountHolder" maxlength="100" />
+            <label for="set-paymentDays">Payment term in days</label>
+            <input id="set-paymentDays" type="number" min="1" max="60" value="14" />
+            <label class="check">
+              <input id="set-smallBusiness" type="checkbox" checked />
+              Small business (§ 19 UStG): no VAT shown. Unticked: 19% VAT included in the price.
+            </label>
+            <button id="save-settings" type="submit">Save invoice details</button>
+            <p id="settings-note" role="status"></p>
+          </form>
+        </details>
+      </section>
+
+      <section>
+        <details>
+          <summary>Mail and invoice texts</summary>
+          <form id="template-form">
+            <label for="template">Text</label>
+            <select id="template"></select>
+            <div id="template-subject-row">
+              <label for="template-subject">Subject</label>
+              <input id="template-subject" maxlength="150" />
+            </div>
+            <label for="template-body">Text</label>
+            <textarea id="template-body" rows="12" maxlength="2500"></textarea>
+            <p id="template-placeholders" class="about"></p>
+            <div class="line">
+              <button id="template-try" type="button">Preview</button>
+              <button id="template-save" type="submit">Save</button>
+              <button id="template-reset" type="button">Reset to default</button>
+            </div>
+            <p id="template-note" role="status"></p>
+          </form>
+          <div id="template-preview" hidden></div>
+        </details>
+      </section>
+
       <section>
         <h2>Credits</h2>
         <form id="credit-form">

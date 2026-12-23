@@ -27,6 +27,12 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] An AWS spend cap in `ops/SPEND.md` (and ideally an AWS budget alert). Sessions between real computers (M1 gate) and voice chat (M2) cannot be tested without it
 - [ ] Optional: a domain name
 
+## Needed for invoices
+
+- [ ] Before the first real invoice: have a tax adviser check a sample (operator panel, preview), the § 19 wording, the number scheme and how long invoices and billing data are kept
+- [ ] Fill in "Invoice details" in the operator panel
+- [ ] Say yes or no to downloading the free e-invoice validator (Mustang-CLI 2.27.0, about 60 MB, from Maven Central) so that `tools/invoice/validate.sh` can be run; until then the e-invoices are not checked against the official EN 16931 and PDF/A-3 rules
+
 ## Needed for invitation mails (#52)
 
 - [ ] Read the text for AWS in `infra/aws/setup_mail.py` (`USE_CASE`), which speaks for you, and give the go-ahead to run that script once as admin

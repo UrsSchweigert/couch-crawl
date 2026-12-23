@@ -66,6 +66,23 @@
           <input id="day" type="date" required />
           <label for="start">Start, in your time zone</label>
           <select id="start" required></select>
+          <fieldset id="billing">
+            <legend>Invoice to</legend>
+            <label for="company">Company</label>
+            <input id="company" autocomplete="organization" maxlength="100" required />
+            <label for="street">Street and number</label>
+            <input id="street" autocomplete="street-address" maxlength="100" required />
+            <label for="zip">Postcode</label>
+            <input id="zip" autocomplete="postal-code" maxlength="12" required />
+            <label for="city">City</label>
+            <input id="city" autocomplete="address-level2" maxlength="60" required />
+            <label for="country">Country</label>
+            <select id="country" autocomplete="country"></select>
+            <label for="vatId">VAT ID (if you have one)</label>
+            <input id="vatId" maxlength="20" />
+            <label for="po">Your purchase order number (if any)</label>
+            <input id="po" maxlength="40" />
+          </fieldset>
           <p id="price"></p>
           <p id="book-hint" class="about"></p>
           <button id="book-button" type="submit">Request a session</button>

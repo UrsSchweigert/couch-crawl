@@ -1,5 +1,5 @@
 /** The account service's calls that only an operator may make; the service refuses others. */
-import type { Credits, Product } from "@couch-crawl/protocol";
+import type { Billing, Credits, MailTemplate, Product } from "@couch-crawl/protocol";
 import { AccountApi, type Booking } from "../account/api";
 import type { UtcWindow } from "./hours";
 
@@ -16,6 +16,54 @@ export interface Opening {
 
 export interface OperatorBooking extends Booking {
   email: string;
+}
+
+export interface Settings {
+  name: string;
+  street: string;
+  zip: string;
+  city: string;
+  country: string;
+  email: string;
+  taxNumber: string;
+  vatId: string;
+  iban: string;
+  bic: string;
+  accountHolder: string;
+  paymentDays: number;
+  replyTo: string;
+  smallBusiness: boolean;
+}
+
+export interface Invoice {
+  number: string;
+  booking: string;
+  email: string;
+  company: string;
+  issued: string;
+  /** Cents. */
+  total: number;
+  cancels?: string;
+  cancelledBy?: string;
+  sent?: number;
+  needsCancellation: boolean;
+}
+
+export interface Draft {
+  number: string;
+  /** Base64. */
+  pdf: string;
+  subject: string;
+  body: string;
+  missing: string[];
+}
+
+export interface Template extends MailTemplate {
+  id: string;
+  title: string;
+  hasSubject: boolean;
+  custom: boolean;
+  placeholders: { name: string; required: boolean }[];
 }
 
 export class OperatorApi extends AccountApi {
@@ -50,6 +98,50 @@ export class OperatorApi extends AccountApi {
 
   cancelAny(id: string): Promise<Booking> {
     return this.call("DELETE", `/operator/bookings/${encodeURIComponent(id)}`);
+  }
+
+  async templates(): Promise<Template[]> {
+    return (await this.call<{ templates: Template[] }>("GET", "/operator/templates")).templates;
+  }
+
+  /** `undefined`: back to the default. */
+  async saveTemplate(id: string, template: MailTemplate | undefined): Promise<void> {
+    await this.call("PUT", "/operator/templates", { id, ...(template ?? { reset: true }) });
+  }
+
+  previewTemplate(id: string, template: MailTemplate): Promise<MailTemplate> {
+    return this.call("POST", "/operator/preview", { id, ...template });
+  }
+
+  settings(): Promise<Settings> {
+    return this.call("GET", "/operator/settings");
+  }
+
+  async saveSettings(settings: Settings): Promise<void> {
+    await this.call("PUT", "/operator/settings", settings);
+  }
+
+  async invoices(): Promise<Invoice[]> {
+    return (await this.call<{ invoices: Invoice[] }>("GET", "/operator/invoices")).invoices;
+  }
+
+  /** `preview`: nothing is issued or sent. */
+  invoice(booking: string, billing: Billing, preview: boolean): Promise<Draft> {
+    return this.call("POST", "/operator/invoices", { booking, billing, preview });
+  }
+
+  /** The cancellation invoice of `invoice`. */
+  storno(invoice: string, preview: boolean): Promise<Draft> {
+    return this.call("POST", "/operator/storno", { invoice, preview });
+  }
+
+  async resend(invoice: string): Promise<void> {
+    await this.call("POST", "/operator/resend", { invoice });
+  }
+
+  async invoicePdf(number: string): Promise<string> {
+    const path = `/operator/invoices/${encodeURIComponent(number)}`;
+    return (await this.call<{ pdf: string }>("GET", path)).pdf;
   }
 
   /** Gives (positive) or takes back (negative) credits; answers with what the account has then. */

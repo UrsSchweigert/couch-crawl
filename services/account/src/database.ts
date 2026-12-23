@@ -1,8 +1,11 @@
 /**
- * What is kept, behind an interface: in memory on one computer, later in DynamoDB. Every record
- * with an `expires` may be dropped after that time.
+ * What is kept, behind an interface: in memory on one computer, in DynamoDB on AWS. Every record
+ * with an `expires` may be dropped after that time; `prune` also drops what has not been used for
+ * long. Invoices are never dropped.
  */
-import type { Credits, Host, Product, Size } from "@couch-crawl/protocol";
+import type { Billing, Credits, Host, Product, Size } from "@couch-crawl/protocol";
+import type { Templates } from "./templates";
+import { endOf, isLive } from "./times";
 
 export interface Account {
   email: string;
@@ -31,6 +34,50 @@ export interface Booking {
   state: "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed";
   /** What has been paid for it, by credit or money; given back as credits when it falls through. */
   held: Product[];
+  /** Of `held`, what a credit paid: an earlier payment. */
+  byCredit?: Product[];
+  /** Whom the invoice goes to; paid sessions only. */
+  billing?: Billing;
+}
+
+/** The operator's details on invoices. Kept here only, never in the repository. */
+export interface InvoiceSettings {
+  name: string;
+  street: string;
+  zip: string;
+  city: string;
+  country: string;
+  email: string;
+  taxNumber: string;
+  vatId: string;
+  iban: string;
+  bic: string;
+  accountHolder: string;
+  paymentDays: number;
+  replyTo: string;
+  /** §19 UStG: no VAT. */
+  smallBusiness: boolean;
+}
+
+/**
+ * An issued invoice, as the list shows it. The document itself, which holds all of it, is kept
+ * apart under `invoice:<number>`.
+ */
+export interface InvoiceEntry {
+  number: string;
+  booking: string;
+  email: string;
+  company: string;
+  issued: string;
+  /** The day of the session, and its start as written in mails. */
+  service: string;
+  start: string;
+  /** Cents; negative for a cancellation invoice. */
+  total: number;
+  /** The invoice that this one cancels. */
+  cancels?: string;
+  cancelledBy?: string;
+  sent?: number;
 }
 
 /** A weekly window in UTC: `day` 0 is Sunday, `from` and `to` are minutes after midnight. */
@@ -91,6 +138,16 @@ export interface Tx {
   deleteToken(hash: string): void;
   deleteTokensOf(email: string): void;
   prune(now: number): void;
+  settings(): InvoiceSettings | undefined;
+  putSettings(settings: InvoiceSettings): void;
+  templates(): Templates;
+  putTemplates(templates: Templates): void;
+  invoices(): InvoiceEntry[];
+  putInvoice(entry: InvoiceEntry): void;
+  /** 1, 2, 3 and on: a number is taken once, with what is written in the same go. */
+  nextInvoiceNumber(): number;
+  /** A document that is written once and never changed. */
+  putDocument(key: string, data: Buffer): void;
 }
 
 export interface Database {
@@ -99,9 +156,10 @@ export interface Database {
    * attempts depend on it. If it throws, nothing is written.
    */
   atomically<T>(work: (tx: Tx) => T): Promise<T>;
+  document(key: string): Promise<Buffer | undefined>;
 }
 
-interface Data {
+export interface Data {
   accounts: Map<string, Account>;
   bookings: Map<string, Booking>;
   opening: Opening;
@@ -109,9 +167,72 @@ interface Data {
   counters: Map<string, Counter>;
   tokens: Map<string, Token>;
   spentTrials: Set<string>;
+  settings?: InvoiceSettings;
+  templates: Templates;
+  invoices: Map<string, InvoiceEntry>;
+  invoiceSeq: number;
 }
 
-function over(data: Data): Tx {
+export const emptyData = (): Data => ({
+  accounts: new Map(),
+  bookings: new Map(),
+  // Closed until the operator sets opening times.
+  opening: { windows: [], hosting: [], closed: [], capacity: 1 },
+  challenges: new Map(),
+  counters: new Map(),
+  tokens: new Map(),
+  spentTrials: new Set(),
+  templates: {},
+  invoices: new Map(),
+  invoiceSeq: 0,
+});
+
+const MAPS = ["accounts", "bookings", "challenges", "counters", "tokens", "invoices"] as const;
+
+export const encodeData = (data: Data): string =>
+  JSON.stringify(data, (_key, value: unknown) =>
+    value instanceof Map || value instanceof Set ? [...value] : value,
+  );
+
+export function decodeData(text: string): Data {
+  const kept = JSON.parse(text) as Record<string, unknown>;
+  const data: Data = { ...emptyData(), ...(kept as Partial<Data>) };
+  const maps = data as unknown as Record<string, Map<string, unknown>>;
+  for (const name of MAPS) maps[name] = new Map(kept[name] as [string, unknown][] | undefined);
+  data.spentTrials = new Set(kept.spentTrials as string[] | undefined);
+  return data;
+}
+
+/** Sign-ins of one address that stay; the oldest go first. */
+const TOKENS_PER_ACCOUNT = 5;
+/** Sessions that are over or fell through are kept this long, and no more than this of each account. */
+const KEPT_MS = 90 * 24 * 60 * 60 * 1000;
+const KEPT_PER_ACCOUNT = 20;
+
+/**
+ * Old sessions go (not a trial that counts as used: its booking says so), and accounts with
+ * nothing in them.
+ */
+function forgetOld(data: Data, now: number): void {
+  const spent = (b: Booking): boolean => b.kind === "trial" && b.state === "booked";
+  const closed = [...data.bookings.values()]
+    .filter((b) => (isLive(b) ? b.state === "booked" && endOf(b) <= now : true) && !spent(b))
+    .sort((a, b) => b.start - a.start);
+  const counts = new Map<string, number>();
+  for (const booking of closed) {
+    const count = (counts.get(booking.email) ?? 0) + 1;
+    counts.set(booking.email, count);
+    if (count > KEPT_PER_ACCOUNT || booking.start < now - KEPT_MS) data.bookings.delete(booking.id);
+  }
+  const used = new Set([...data.bookings.values(), ...data.tokens.values()].map((x) => x.email));
+  for (const { email, credits, created } of data.accounts.values()) {
+    const empty = Object.values(credits).every((count) => !count);
+    if (empty && !used.has(email) && created < now - KEPT_MS) data.accounts.delete(email);
+  }
+}
+
+/** The transaction over `data`; what it writes as documents is put into `documents`. */
+export function over(data: Data, documents: Map<string, Buffer>): Tx {
   const copy = <T>(value: T): T => structuredClone(value);
   return {
     account: (email) => copy(data.accounts.get(email)),
@@ -131,7 +252,13 @@ function over(data: Data): Tx {
     putCounter: (key, counter) => void data.counters.set(key, copy(counter)),
     deleteCounter: (key) => void data.counters.delete(key),
     token: (hash) => copy(data.tokens.get(hash)),
-    putToken: (hash, token) => void data.tokens.set(hash, copy(token)),
+    putToken: (hash, token) => {
+      data.tokens.set(hash, copy(token));
+      const own = [...data.tokens]
+        .filter(([, kept]) => kept.email === token.email)
+        .sort(([, a], [, b]) => b.expires - a.expires);
+      for (const [old] of own.slice(TOKENS_PER_ACCOUNT)) data.tokens.delete(old);
+    },
     deleteToken: (hash) => void data.tokens.delete(hash),
     deleteTokensOf: (email) => {
       for (const [hash, token] of data.tokens) if (token.email === email) data.tokens.delete(hash);
@@ -140,36 +267,44 @@ function over(data: Data): Tx {
       for (const map of [data.challenges, data.counters, data.tokens]) {
         for (const [key, { expires }] of map) if (expires <= now) map.delete(key);
       }
+      forgetOld(data, now);
     },
+    settings: () => copy(data.settings),
+    putSettings: (settings) => void (data.settings = copy(settings)),
+    templates: () => copy(data.templates),
+    putTemplates: (templates) => void (data.templates = copy(templates)),
+    invoices: () => copy([...data.invoices.values()]),
+    putInvoice: (entry) => void data.invoices.set(entry.number, copy(entry)),
+    nextInvoiceNumber: () => ++data.invoiceSeq,
+    putDocument: (key, bytes) => void documents.set(key, Buffer.from(bytes)),
   };
 }
 
 /** Everything is gone when the program ends. */
 export class MemoryDatabase implements Database {
-  private data: Data = {
-    accounts: new Map(),
-    bookings: new Map(),
-    // Closed until the operator sets opening times.
-    opening: { windows: [], hosting: [], closed: [], capacity: 1 },
-    challenges: new Map(),
-    counters: new Map(),
-    tokens: new Map(),
-    spentTrials: new Set(),
-  };
+  private data = emptyData();
+  private readonly documents = new Map<string, Buffer>();
 
   atomically<T>(work: (tx: Tx) => T): Promise<T> {
     return new Promise((resolve) => {
       const draft = structuredClone(this.data);
-      const result = work(over(draft));
+      const written = new Map<string, Buffer>();
+      const result = work(over(draft, written));
+      for (const key of written.keys()) {
+        if (this.documents.has(key)) throw new Error("a document is written once");
+      }
+      for (const [key, data] of written) this.documents.set(key, data);
       this.data = draft;
       resolve(result);
     });
   }
 
+  document(key: string): Promise<Buffer | undefined> {
+    return Promise.resolve(this.documents.get(key));
+  }
+
   /** For tests: everything, as text. */
   dump(): string {
-    return JSON.stringify(this.data, (_key, value: unknown) =>
-      value instanceof Map ? [...value] : value,
-    );
+    return encodeData(this.data);
   }
 }

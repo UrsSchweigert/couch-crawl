@@ -117,6 +117,21 @@ const OPERATOR_PROBLEMS: Record<string, string> = {
   "out-of-reach": "That time is in the past.",
   full: "That time is taken. Raise the number of sessions at once, or choose another.",
   "bad-start": "Starts are on quarter hours.",
+  "bad-settings":
+    "Check the invoice details: IBAN, BIC, VAT ID, email addresses and a payment term of 1 to 60 days.",
+  "no-settings": "Fill in the invoice details first.",
+  "bad-billing": "Check the invoice address: company, street, postcode and city are needed.",
+  "no-billing": "Enter whom the invoice goes to.",
+  "already-invoiced": "This booking has an invoice. Send it again, or cancel it first.",
+  "not-billable": "Only a confirmed paid session is invoiced.",
+  "already-cancelled": "That invoice is cancelled already.",
+  "no-invoice": "There is no such invoice.",
+  "no-mail": "The mail could not be sent. The invoice is kept: use Send again.",
+  "bad-template":
+    "Check the text: one-line subject, not too long, no web address in an invitation.",
+  "unknown-placeholder": "The text has a placeholder that does not exist.",
+  "missing-placeholder": "A required placeholder is missing.",
+  "not-published": "The game server could not be given the text. Try again.",
   "bad-request": "The server refused that. Check the values.",
 };
 

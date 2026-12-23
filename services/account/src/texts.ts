@@ -1,0 +1,89 @@
+/** The operator's changes to the texts (`templates.ts`). */
+import type { MailTemplate } from "@couch-crawl/protocol";
+import type { Database } from "./database";
+import { Refusal } from "./refusal";
+import {
+  DEFINITIONS,
+  SAMPLES,
+  isTemplateId,
+  problemWith,
+  render,
+  type Definition,
+  type TemplateId,
+} from "./templates";
+
+export interface TemplateView extends MailTemplate {
+  id: TemplateId;
+  title: string;
+  hasSubject: boolean;
+  /** Whether the operator has changed it. */
+  custom: boolean;
+  placeholders: { name: string; required: boolean }[];
+}
+
+/** Hands the invitation's words to the game server; undefined: back to its own. */
+export type PublishInvitation = (template: MailTemplate | undefined) => Promise<void>;
+
+export class Texts {
+  constructor(
+    private readonly database: Database,
+    private readonly publish?: PublishInvitation,
+  ) {}
+
+  list(): Promise<TemplateView[]> {
+    return this.database.atomically((tx) => {
+      const changed = tx.templates();
+      return (Object.entries(DEFINITIONS) as [TemplateId, Definition][]).map(([id, fixed]) => ({
+        id,
+        title: fixed.title,
+        hasSubject: fixed.hasSubject,
+        custom: !!changed[id],
+        subject: changed[id]?.subject ?? fixed.subject,
+        body: changed[id]?.body ?? fixed.body,
+        placeholders: Object.entries(fixed.placeholders).map(([name, need]) => ({
+          name,
+          required: need === "required",
+        })),
+      }));
+    });
+  }
+
+  private checked(id: unknown, subject: unknown, body: unknown): [TemplateId, MailTemplate] {
+    if (!isTemplateId(id) || typeof subject !== "string" || typeof body !== "string") {
+      throw new Refusal(400, "bad-request");
+    }
+    const template = { subject: subject.trim(), body: body.replace(/\r\n/g, "\n").trim() };
+    const problem = problemWith(id, template);
+    if (problem) throw new Refusal(400, problem);
+    return [id, template];
+  }
+
+  /** `reset`: back to the default. */
+  async save(id: unknown, subject: unknown, body: unknown, reset: unknown): Promise<void> {
+    let change: [TemplateId, MailTemplate | undefined];
+    if (reset === true) {
+      if (!isTemplateId(id)) throw new Refusal(400, "bad-request");
+      change = [id, undefined];
+    } else change = this.checked(id, subject, body);
+    const [which, template] = change;
+    if (which === "invitation") {
+      try {
+        await this.publish?.(template);
+      } catch {
+        console.error("account: the invitation's words could not be handed on");
+        throw new Refusal(503, "not-published");
+      }
+    }
+    await this.database.atomically((tx) => {
+      const templates = tx.templates();
+      if (template) templates[which] = template;
+      else delete templates[which];
+      tx.putTemplates(templates);
+    });
+  }
+
+  preview(id: unknown, subject: unknown, body: unknown): MailTemplate {
+    const [which, template] = this.checked(id, subject, body);
+    return render({ [which]: template }, which, SAMPLES);
+  }
+}

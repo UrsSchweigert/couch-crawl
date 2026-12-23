@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { decodeInvitations, type InviteOutcome } from "@couch-crawl/protocol";
+import { decodeInvitations, type InviteOutcome, type MailTemplate } from "@couch-crawl/protocol";
 import type { SendResult } from "./invitations";
 import { CODE_PATTERN, MAILS_PER_DAY, MAX_INVITATION_BYTES, SENDING_MS } from "./limits";
 import { invitationMail } from "./mailText";
@@ -50,6 +50,8 @@ export interface MailerOptions {
   site: string;
   limit: DailyLimit;
   send: SendMail;
+  /** The operator's words, if they are not the program's own. */
+  text?: MailTemplate | undefined;
   now?: () => number;
 }
 
@@ -79,7 +81,7 @@ export async function sendInvitations(
     const outcome: InviteOutcome =
       down || now() > until
         ? "failed"
-        : await options.send(player.address, invitationMail(from, player, link));
+        : await options.send(player.address, invitationMail(from, player, link, options.text));
     // The next ones would only wait as long.
     down ||= outcome === "failed" || outcome === "unsure";
     results.push(outcome);

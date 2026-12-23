@@ -33,6 +33,11 @@ install -m 644 "$here"/{crawl-game,crawl-mail,caddy}.service /etc/systemd/system
 (umask 077 && aws s3 cp "s3://$BUCKET/secrets/server.env" /etc/crawl/server.env) ||
   [ -s /etc/crawl/server.env ]
 
+# The operator's words for invitations, written by the account service. This server can only read
+# them; without the object the mail program uses its own.
+aws s3 cp "s3://$BUCKET/templates/invitation.json" /etc/crawl/invitation.json ||
+  rm -f /etc/crawl/invitation.json
+
 # The public address is new at every start: point the name at it.
 token=$(curl -fsS -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60')
 address=$(curl -fsS -H "X-aws-ec2-metadata-token: $token" http://169.254.169.254/latest/meta-data/public-ipv4)

@@ -14,7 +14,7 @@ RuntimeDirectoryMode=0750
 StateDirectory=crawl-mail
 StateDirectoryMode=0700
 UMask=0007
-Environment=NODE_ENV=production MAIL_SOCKET=/run/crawl-mail/socket MAIL_COUNT_FILE=/var/lib/crawl-mail/count.json
+Environment=NODE_ENV=production MAIL_SOCKET=/run/crawl-mail/socket MAIL_COUNT_FILE=/var/lib/crawl-mail/count.json MAIL_TEXT_FILE=/etc/crawl/invitation.json
 Environment=SITE_URL=https://couchcrawl.derschweigert.de/ MAIL_REGION=eu-central-1 MAIL_CONFIGURATION_SET=crawl-invitations
 Environment="MAIL_FROM=Couch Crawl <invite@couchcrawl.derschweigert.de>"
 ExecStart=/usr/bin/env node-22 /opt/crawl/current/mail.mjs

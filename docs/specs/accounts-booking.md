@@ -56,6 +56,14 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Limits:** 3 requests not yet confirmed and paid per account at a time; 10 requests and new times a day per account, 100 in all.
 - **Credits:** one per product (three sizes, two kinds of host). They come back from a cancelled, declined or lapsed booking that held them, or the operator grants them. They are not sold on their own.
 
+## As built: invoices and texts (2026-12-23)
+
+- **Who and what.** A request for play carries whom the invoice goes to (company, address, optionally VAT ID and purchase order number); the account page prefills it from the last request. The operator may correct it before issuing. The issuer's details (name, address, tax number or VAT ID, bank details, payment term, reply-to, § 19 switch) are entered in the panel and kept in the database only. § 19 UStG (no VAT) is the default; without it 19% is taken to be included in the price.
+- **Flow.** For a confirmed paid session: preview (PDF and mail, number "DRAFT", nothing kept), then "Send invoice". Numbers are `CC-<year>-<sequence>`, one sequence, taken only when the document is stored with it. A sent document is never changed; "Send again" mails the same bytes. A booking has at most one invoice that is not cancelled. When it is cancelled, lapses or moves to another day the panel asks for a cancellation invoice (Storno), which has its own number and takes the lines back.
+- **E-invoice.** ZUGFeRD / Factur-X, profile EN 16931: a PDF/A-3b with the CII XML inside (`services/account/src/invoice/`). § 19 is tax category E with the reason; a cancellation is type 384 referring to the invoice. Checked by our tests (content and sums) and `xmllint` (well-formed) only; `tools/invoice/validate.sh` runs the schema, EN 16931 and PDF/A-3 checks once somebody gives it the Mustang validator.
+- **Texts.** Every mail, the invoice's introduction, payment note and footer, and the invitation have a default and can be changed in the panel, with named placeholders, required ones enforced, preview and reset. The invitation is sent by the game server's mail program: it takes the operator's words at its next start from a file it cannot write, keeps the sender, the link and the closing lines its own, and accepts no address in the text.
+- **Data.** Billing details are kept with the booking. Issued invoices (all that is printed on them, and the address they went to) are kept apart and outlive a deleted account, as tax law asks.
+
 ## Order
 
 1. `services/account` with tests (M1-22).

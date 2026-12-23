@@ -137,6 +137,10 @@ for (const [size, viewport] of [
     await expect(request).toHaveText("Request a session");
     await shot(lead, `${size}-1b-price`);
     await fits(lead);
+    await lead.locator("#company").fill("Muster Testfirma GmbH");
+    await lead.locator("#street").fill("Beispielweg 1");
+    await lead.locator("#zip").fill("00000");
+    await lead.locator("#city").fill("Musterstadt");
     await request.click();
     const play = lead.locator("#bookings li", { hasText: "Play session" });
     await expect(play).toContainText("waiting for our confirmation");
@@ -155,7 +159,7 @@ for (const [size, viewport] of [
     await play.getByRole("button", { name: /^Pay 140 EUR/ }).click();
     await play.getByRole("button", { name: /Confirm: pay 140 EUR/ }).click();
     await expect(play.getByLabel("Session link")).toBeVisible();
-    expect(mail().subject).toContain("confirmed");
+    expect(mail().subject).toContain("link");
 
     // A trial needs the confirmation only.
     await lead.getByRole("radio", { name: /Free trial/ }).check();

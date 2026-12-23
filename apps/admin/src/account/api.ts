@@ -1,5 +1,5 @@
 /** The account service's calls, as the team lead's pages make them (`services/account`). */
-import type { Credits, Host, Size } from "@couch-crawl/protocol";
+import type { Billing, Credits, Host, Size } from "@couch-crawl/protocol";
 
 export interface Booking {
   id: string;
@@ -14,6 +14,7 @@ export interface Booking {
   state: "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed" | "over";
   /** EUR still to pay, while it awaits payment. */
   due?: number;
+  billing?: Billing;
   link?: string;
   /** While the session runs: opens its controls on the game server. */
   adminKey?: string;
@@ -112,7 +113,7 @@ export class AccountApi {
   book(
     kind: Booking["kind"],
     start: string,
-    extras: Pick<Booking, "size" | "host"> = {},
+    extras: Pick<Booking, "size" | "host" | "billing"> = {},
   ): Promise<Booking> {
     return this.call("POST", "/bookings", { kind, start, ...extras });
   }

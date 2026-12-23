@@ -8,6 +8,7 @@
     "start": "tsx src/main.ts"
   },
   "dependencies": {
-    "@couch-crawl/protocol": "*"
+    "@couch-crawl/protocol": "*",
+    "dejavu-fonts-ttf": "^2.37.3"
   }
 }
