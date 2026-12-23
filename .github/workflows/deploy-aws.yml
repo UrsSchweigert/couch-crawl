@@ -18,12 +18,12 @@ on:
         description: "EMERGENCY ONLY: deploy although CI has not succeeded for this release"
         type: boolean
         default: false
+      only_latest:
+        description: Only if no newer release was published meanwhile (release.yml sets it)
+        type: boolean
+        default: false
 
 run-name: Deploy ${{ inputs.tag }} to AWS
-
-concurrency:
-  group: aws
-  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -65,12 +65,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ steps.release.outputs.commit }}
         run: node infra/aws/ci-gate.mjs "$COMMIT"
+      # Of two releases in a row the older one may be done waiting last.
+      - name: Ask for the latest release
+        if: ${{ inputs.only_latest }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          latest=$(gh api "repos/$REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ $latest != "$TAG" ]]; then
+            echo "::error::$latest is newer than $TAG, which is therefore not deployed"; exit 1
+          fi
       - name: Note the emergency
         if: ${{ inputs.skip_ci_check }}
         run: echo "::warning::Deployed without asking whether CI has succeeded"
 
   deploy:
     needs: check
+    # Here and not for the whole run: waiting for CI must not hold up going back to a release.
+    concurrency:
+      group: aws
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write
