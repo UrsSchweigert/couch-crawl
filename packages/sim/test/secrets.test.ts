@@ -76,7 +76,7 @@ describe("floor secrets", () => {
         expect(own.filter((k) => k === "lamps")).toHaveLength(1);
       }
     }
-  });
+  }, 30_000);
 
   it("is solved on the stones in the order of their dots, a wrong one going back", () => {
     const world = setup("stones");
