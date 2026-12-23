@@ -141,6 +141,31 @@
       <button type="submit">Join</button>
       <label>Invite link <input name="link" readonly /></label>
     </form>
-    <script type="module" src="/src/main.ts"></script>
+    <main id="phone" hidden>
+      <div>
+        <img class="logo" src="./logo/wordmark.svg" alt="Couch Crawl" />
+        <h1>Open this on your computer</h1>
+        <p>
+          Couch Crawl is a game for a laptop or desktop computer, with a keyboard and a mouse. It
+          cannot be played on a phone.
+        </p>
+        <p class="invited">Your invitation works there: open the same link to join your team.</p>
+      </div>
+      <div>
+        <label>The link <input readonly /></label>
+        <div class="ways">
+          <button type="button" class="send">Send the link</button>
+          <a class="mail" hidden>Mail the link</a>
+          <button type="button" class="copy">Copy the link</button>
+        </div>
+        <p class="note" role="status"></p>
+        <div class="lead">
+          <h2>Are you the team lead?</h2>
+          <p>Create a session here and run it from this phone.</p>
+          <a>Open the controls</a>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/entry.ts"></script>
   </body>
 </html>
