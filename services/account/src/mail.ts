@@ -28,8 +28,25 @@ export const consoleMail: MailSender = {
   },
 };
 
-export const whenText = (start: number): string =>
-  `${new Date(start).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+/** Whether it names a time zone that this program knows. */
+export function isZone(zone: unknown): zone is string {
+  if (typeof zone !== "string" || !/^[A-Za-z0-9_+/-]{1,64}$/.test(zone)) return false;
+  try {
+    return !!new Intl.DateTimeFormat("en-GB", { timeZone: zone });
+  } catch {
+    return false;
+  }
+}
+
+/** "Tue, 5 January 2027, 14:00 CET (Europe/Berlin)", as on the account page; else in UTC. */
+export function whenText(start: number, zone?: string): string {
+  const part = (options: Intl.DateTimeFormatOptions): string =>
+    new Intl.DateTimeFormat("en-GB", { ...options, timeZone: zone ?? "UTC" }).format(start);
+  // The weekday apart: whether a comma follows it depends on the runtime.
+  const day = `${part({ weekday: "short" })}, ${part({ day: "numeric", month: "long", year: "numeric" })}`;
+  const time = part({ hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+  return `${day}, ${time}${zone && zone !== "UTC" ? ` (${zone})` : ""}`;
+}
 
 export function whatText({ size, host }: Pick<Booking, "size" | "host">): string {
   const session = size

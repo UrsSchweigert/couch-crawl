@@ -145,6 +145,32 @@ describe("where there is no store (a public server)", () => {
   });
 });
 
+describe("the times in the mails", () => {
+  const service = testService({ shop: false });
+  const lead = scenario(service);
+  const last = (address: string): string =>
+    service.mails.filter((m) => m.address === address).at(-1)!.mail.text;
+
+  it("are in the lead's time zone, as the account page last said it", async () => {
+    await service.open();
+    const a = await lead();
+    await a.ask("GET", "/account?zone=Europe%2FBerlin");
+    const { body } = await a.play(DAY + 9 * HOUR);
+    const berlin = "Start: Tue, 5 January 2027, 10:00 CET (Europe/Berlin)";
+    expect(last(EMAIL)).toContain(berlin);
+    // Nothing is known of the operator's own.
+    expect(last(OPERATOR)).toContain(berlin);
+
+    await service.asOperator("GET", "/account?zone=America%2FNew_York");
+    // Not a time zone: the last good one stays.
+    await a.ask("GET", "/account?zone=Mars%2FBase");
+    await a.ask("PUT", `/bookings/${body.id}`, { start: at(DAY + 10 * HOUR) });
+    expect(last(OPERATOR)).toContain("05:00 GMT-5 (America/New_York)");
+    await answer(service, "confirm", body.id);
+    expect(last(EMAIL)).toContain("11:00 CET (Europe/Berlin)");
+  });
+});
+
 describe("where there is a store (one computer)", () => {
   const service = testService();
   const lead = scenario(service);

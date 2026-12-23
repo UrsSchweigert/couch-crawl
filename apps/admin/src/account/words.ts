@@ -82,10 +82,10 @@ export const isLive = ({ state }: Pick<Booking, "state">): boolean =>
 export function stateText({ state, due }: Booking, payOnline: boolean): string {
   switch (state) {
     case "requested":
-      return "Requested: waiting for our confirmation.";
+      return "Requested: waiting for our confirmation. It lapses if we have not confirmed it by its start.";
     case "awaiting-payment": {
       const next = payOnline ? "" : " Payment details follow from the organiser.";
-      return `Confirmed, awaiting payment of ${euros(due ?? 0)}.${next}`;
+      return `Confirmed, awaiting payment of ${euros(due ?? 0)}.${next} It lapses if it is not paid by its start.`;
     }
     case "declined":
       return "Declined.";

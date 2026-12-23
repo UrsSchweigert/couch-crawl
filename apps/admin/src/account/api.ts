@@ -83,8 +83,10 @@ export class AccountApi {
     return this.call("POST", "/signout");
   }
 
+  /** Says the time zone of this browser too: the mails give times in it. */
   account(): Promise<Account> {
-    return this.call("GET", "/account");
+    const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return this.call("GET", `/account?${new URLSearchParams({ zone })}`);
   }
 
   delete(): Promise<void> {

@@ -26,7 +26,7 @@ import {
   REQUESTS_PER_ACCOUNT,
   START_STEP_MS,
 } from "./limits";
-import { toMail, whatText, whenText, type MailSender } from "./mail";
+import { isZone, toMail, whatText, whenText, type MailSender } from "./mail";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
 import type { Secrets } from "./secrets";
@@ -41,6 +41,7 @@ import {
   isLive,
   isOpen,
   lengthMs,
+  noticeAt,
   onGrid,
 } from "./times";
 
@@ -86,6 +87,9 @@ export interface AccountView {
   bookings: BookingView[];
 }
 
+/** Why a link does not open: `link-waiting` is one whose new time is not confirmed yet. */
+export type DeadLink = "not-found" | "link-waiting" | "link-cancelled" | "link-over";
+
 const iso = (time: number): string => new Date(time).toISOString();
 
 /** What a play booking costs; a trial costs nothing. */
@@ -125,12 +129,35 @@ export class Bookings {
     return result;
   }
 
-  /** Lets what is due lapse and forgets what is old (the timer on AWS). Says what there is. */
-  sweep(): Promise<Booking[]> {
-    return this.run((tx) => {
-      tx.prune(this.options.now());
+  /**
+   * Lets what is due lapse, tells of what soon will and forgets what is old (the timer on AWS).
+   * Says what there is.
+   */
+  async sweep(): Promise<Booking[]> {
+    let lapsing: Booking[] = [];
+    const bookings = await this.run((tx) => {
+      const now = this.options.now();
+      lapsing = tx.bookings().filter((b) => isRequest(b) && !b.noticed && now >= noticeAt(b));
+      for (const booking of lapsing) tx.putBooking({ ...booking, noticed: true });
+      tx.prune(now);
       return tx.bookings();
     });
+    for (const booking of lapsing) {
+      const due = booking.state === "awaiting-payment" ? `${euros(dueOf(booking))}.00 EUR` : "";
+      await this.tell("lapsing", booking, {
+        missing: due
+          ? `It is not paid yet: ${due}. If you have paid already, or do not have the payment ` +
+            "details, tell the organiser now, so that your link can be released in time."
+          : "We have not confirmed it yet. We have just been reminded of it.",
+      });
+      await this.notify(booking, "operator_lapsing", {
+        missing: due
+          ? `It is not paid yet: ${due}. Mark it as paid in the panel once the money is there, or ` +
+            "move it to a later time."
+          : "You have not confirmed it yet. Confirm it, decline it or move it in the panel.",
+      });
+    }
+    return bookings;
   }
 
   /** It falls through: what was paid for it comes back as credit. */
@@ -192,11 +219,19 @@ export class Bookings {
   }
 
   /** One mail in the operator's words. What was done stands, also when it cannot be sent. */
-  private async send(to: string, id: TemplateId, values: Record<string, string>): Promise<void> {
-    const { templates, replyTo } = await this.options.database.atomically((tx) => ({
+  private async send(
+    to: string,
+    id: TemplateId,
+    booking: Booking,
+    more: Record<string, string> = {},
+  ): Promise<void> {
+    const { templates, replyTo, zone } = await this.options.database.atomically((tx) => ({
       templates: tx.templates(),
       replyTo: tx.settings()?.replyTo,
+      // The reader's own time; an operator whose zone is not known gets the lead's.
+      zone: tx.account(to)?.zone ?? tx.account(booking.email)?.zone,
     }));
+    const values = { ...this.values(booking), time: whenText(booking.start, zone), ...more };
     const mail = toMail(render(templates, id, values), replyTo ? { replyTo } : {});
     try {
       await this.options.mail.send(to, mail);
@@ -212,7 +247,6 @@ export class Bookings {
     const booked = booking.state === "booked";
     return {
       what: whatText(booking),
-      time: whenText(booking.start),
       account_page: accountPage ?? "",
       link,
       amount: `${euros(dueOf(booking))}.00 EUR`,
@@ -227,16 +261,19 @@ export class Bookings {
     };
   }
 
-  private tell(id: TemplateId, booking: Booking): Promise<void> {
-    return this.send(booking.email, id, this.values(booking));
+  private tell(id: TemplateId, booking: Booking, more?: Record<string, string>): Promise<void> {
+    return this.send(booking.email, id, booking, more);
   }
 
   /** A request waits for the operator. */
-  private async notify(booking: Booking): Promise<void> {
+  private async notify(
+    booking: Booking,
+    id: TemplateId = "operator_request",
+    more: Record<string, string> = {},
+  ): Promise<void> {
     const panel = this.options.accountPage?.replace(/account\.html$/, "operator.html") ?? "";
-    const values = { ...this.values(booking), email: booking.email, panel };
     for (const operator of this.options.operators) {
-      await this.send(operator, "operator_request", values);
+      await this.send(operator, id, booking, { email: booking.email, panel, ...more });
     }
   }
 
@@ -246,8 +283,17 @@ export class Bookings {
     return account;
   }
 
-  account(email: string): Promise<AccountView> {
-    return this.run((tx) => ({
+  /** `zone`: the time zone of the page that asks; kept for the mails if it is a new one. */
+  account(email: string, zone?: unknown): Promise<AccountView> {
+    return this.run((tx) => {
+      const account = this.accountOf(tx, email);
+      if (isZone(zone) && zone !== account.zone) tx.putAccount({ ...account, zone });
+      return this.accountView(tx, email);
+    });
+  }
+
+  private accountView(tx: Tx, email: string): AccountView {
+    return {
       email,
       credits: this.accountOf(tx, email).credits,
       trialAvailable: !this.hasTrial(tx, email),
@@ -260,7 +306,7 @@ export class Bookings {
           ...this.view(b),
           ...(this.running(b) ? { adminKey: this.adminKey(b) } : {}),
         })),
-    }));
+    };
   }
 
   /**
@@ -438,6 +484,7 @@ export class Bookings {
         code,
         state: "requested",
         held: [],
+        since: this.options.now(),
       };
       tx.putBooking(made);
       return made;
@@ -470,7 +517,10 @@ export class Bookings {
       if (this.options.now() >= found.start) throw new Refusal(409, "started");
       this.check(tx, { ...found, start }, id, operator);
       if (!operator) this.countRequest(tx, found.email, id);
-      const moved: Booking = { ...found, start, ...(operator ? {} : { state: "requested" }) };
+      const moved: Booking = {
+        ...{ ...found, start, since: this.options.now(), noticed: false },
+        ...(operator ? {} : { state: "requested" }),
+      };
       tx.putBooking(moved);
       return { booking: moved, was: found.state };
     });
@@ -517,7 +567,8 @@ export class Bookings {
       const held = [...found.held, ...used];
       const paid = dueOf({ ...found, held }).length === 0;
       const state = paid ? "booked" : "awaiting-payment";
-      const confirmed: Booking = { ...found, held, state };
+      const since = this.options.now();
+      const confirmed: Booking = { ...found, held, state, since, noticed: false };
       tx.putBooking(confirmed);
       return confirmed;
     });
@@ -566,12 +617,17 @@ export class Bookings {
     return this.view(booking);
   }
 
-  /** What the link's holder may know; undefined for a link that is dead or never was. */
-  linked(code: string): Promise<{ kind: Kind; start: string; end: string; open: boolean } | void> {
+  /** What the link's holder may know: when it opens, or why it does not. */
+  linked(
+    code: string,
+  ): Promise<{ kind: Kind; start: string; end: string; open: boolean } | { dead: DeadLink }> {
     return this.run((tx) => {
-      const booking = tx.bookings().find((b) => b.code === code && b.state === "booked");
+      const booking = tx.bookings().find((b) => b.code === code);
       const now = this.options.now();
-      if (!booking || now >= endOf(booking)) return;
+      if (!booking) return { dead: "not-found" };
+      if (isRequest(booking)) return { dead: "link-waiting" };
+      if (booking.state !== "booked") return { dead: "link-cancelled" };
+      if (now >= endOf(booking)) return { dead: "link-over" };
       const { kind, start } = booking;
       return { kind, start: iso(start), end: iso(endOf(booking)), open: now >= start };
     });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DynamoDatabase, MAX_STATE_BYTES, type Stored, type Table } from "../src/dynamo";
 import { createFunction, type FunctionEvent } from "../src/lambda";
 import { headerText, sesSender } from "../src/sesSender";
-import { BILLING, DAY } from "./helpers";
+import { BILLING, DAY, HOUR } from "./helpers";
 
 const OPERATOR = "operator@example.test";
 
@@ -142,6 +142,59 @@ describe("the function", () => {
       operator,
     );
     expect(got.body.pdf).toBe(invoice.body.pdf);
+  });
+
+  it("warns the lead and the operator once before an unpaid request lapses", async () => {
+    const s = setup();
+    const operator = await s.signIn(OPERATOR);
+    const allWeek = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 }));
+    const opening = { windows: allWeek, hosting: [], closed: [], capacity: 3 };
+    await s.call("PUT", "/operator/opening", opening, operator);
+    const lead = await s.signIn("lead@example.test");
+    /** Of the mails since the last look: to whom, and what is missing. */
+    let seen = s.sent.length;
+    const mails = async (): Promise<string[]> => {
+      await s.tick();
+      const fresh = s.sent.slice(seen).map(({ body }) => {
+        const text: string = body.Content.Simple.Body.Text.Data;
+        const what = /not paid yet|not confirmed it yet|not confirmed and paid before/.exec(text);
+        return `${body.Destination.ToAddresses[0]}: ${what?.[0]}`;
+      });
+      seen = s.sent.length;
+      return fresh;
+    };
+    const request = async (start: number): Promise<string> => {
+      const asked = { kind: "play", size: "small", start: new Date(start).toISOString() };
+      const made = await s.call("POST", "/bookings", { ...asked, billing: BILLING }, lead);
+      seen = s.sent.length;
+      return made.body.id;
+    };
+    const both = (what: string) => [`lead@example.test: ${what}`, `${OPERATOR}: ${what}`];
+
+    const start = Date.parse("2027-01-08T00:00:00Z");
+    const id = await request(start);
+    await s.call("POST", "/operator/confirm", { booking: id }, operator);
+    seen = s.sent.length;
+    s.at(start - DAY - 1);
+    expect(await mails()).toEqual([]);
+    s.at(start - DAY);
+    expect(await mails()).toEqual(both("not paid yet"));
+    expect(await mails()).toEqual([]);
+
+    // Asked for shortly before: halfway to the start, and again once it waits for the money.
+    const late = await request(start - DAY + HOUR);
+    s.at(start - DAY + HOUR / 2 - 1);
+    expect(await mails()).toEqual([]);
+    s.at(start - DAY + HOUR / 2);
+    expect(await mails()).toEqual(both("not confirmed it yet"));
+    await s.call("POST", "/operator/confirm", { booking: late }, operator);
+    seen = s.sent.length;
+    s.at(start - DAY + (HOUR * 3) / 4);
+    expect(await mails()).toEqual(both("not paid yet"));
+    await s.call("POST", "/operator/paid", { booking: id }, operator);
+    seen = s.sent.length;
+    s.at(start);
+    expect(await mails()).toEqual(["lead@example.test: not confirmed and paid before"]);
   });
 
   it("has no payment, no account for strangers and no large bodies", async () => {

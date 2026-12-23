@@ -196,14 +196,14 @@ describe("moving, cancelling and the link", () => {
     const confirmation = service.mails.at(-1)!;
     expect(confirmation.address).toBe(EMAIL);
     expect(confirmation.mail.text).toContain(link);
-    expect(confirmation.mail.text).toContain("2027-01-05 00:00 UTC");
+    expect(confirmation.mail.text).toContain("Tue, 5 January 2027, 00:00 UTC");
     const before = service.mails.length;
     await a.ask("PUT", `/bookings/${id}`, { start: at(2 * DAY) });
     await a.ask("DELETE", `/bookings/${id}`);
     expect((await linked(link)).status).toBe(404);
     const [again, request, gone] = service.mails.slice(before);
     expect([again!.address, request!.address, gone!.address]).toEqual([EMAIL, OPERATOR, EMAIL]);
-    expect(again!.mail.text).toContain("2027-01-06 00:00 UTC");
+    expect(again!.mail.text).toContain("Wed, 6 January 2027, 00:00 UTC");
     expect(request!.mail.text).toContain(EMAIL);
     for (const { mail } of [again!, request!, gone!]) expect(mail.text).not.toContain(link);
     expect((await a.account()).credits.full).toBe(1);

@@ -6,11 +6,13 @@
  *                                             or not; `known`: from earlier sign-ins in this browser
  *   POST   /signin {email, code, ticket}   -> 200 {token, email, operator, known}; with a
  *                                             long code the ticket may be any
- *   GET    /link/<code>                    -> 200 {kind, start, end, open}; no sign-in
+ *   GET    /link/<code>                    -> 200 {kind, start, end, open}; no sign-in. 404 with why
+ *                                             it is dead: not-found, link-waiting, link-cancelled,
+ *                                             link-over
  *   GET    /session/<code>                 -> 200 {kind, size?, start, startsIn, endsIn, adminKey};
  *                                             only for the game server, header `X-Server-Key`
  *   POST   /signout                        -> 204
- *   GET    /account                        -> 200 {email, credits, trialAvailable, bookings, operator,
+ *   GET    /account?zone=<time zone>       -> 200 {email, credits, trialAvailable, bookings, operator,
  *                                             known}
  *   DELETE /account                        -> 204
  *   GET    /starts?kind=&from=&to=         -> 200 {starts}; `&booking=<id>`: for moving that one;
@@ -151,8 +153,9 @@ export function createApi(options: ApiOptions): Api {
         return [200, { ...signedIn, email, operator: operators.has(email) }];
       }
       if (request.method === "GET" && first === "link" && second !== undefined) {
-        const found = CODE_PATTERN.test(second) ? await bookings.linked(second) : undefined;
-        if (!found) throw new Refusal(404, "not-found");
+        if (!CODE_PATTERN.test(second)) throw new Refusal(404, "not-found");
+        const found = await bookings.linked(second);
+        if ("dead" in found) throw new Refusal(404, found.dead);
         return [200, found];
       }
       if (request.method === "GET" && first === "session" && second !== undefined) {
@@ -240,9 +243,11 @@ export function createApi(options: ApiOptions): Api {
         return [204];
       }
       if (what === "GET /account") {
+        const zone = new URLSearchParams(query).get("zone");
         // `known` also for who signed in before there was such a thing.
         const known = signIn.proof(email);
-        return [200, { ...(await bookings.account(email)), operator: operators.has(email), known }];
+        const found = await bookings.account(email, zone);
+        return [200, { ...found, operator: operators.has(email), known }];
       }
       if (what === "DELETE /account") {
         await bookings.delete(email);
