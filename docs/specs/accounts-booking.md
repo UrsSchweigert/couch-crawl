@@ -97,7 +97,7 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Link:** the game asks `GET /sessions/<code>` on the game server. The server asks the account service (`GET /session/<code>`, header `X-Server-Key`) and, once the booked time has begun, makes the session with the booking's plan (trial: 2 players; play: the seats of its size) and admin key. It ends at the end of the booked time, however late the run was started. Before the start the page says when it begins and opens by itself. While the game server does not answer (it is stopped until 10 minutes before), a game built with `VITE_ACCOUNT_URL` asks `GET /link/<code>` instead, at most every 5 minutes, shows the same screen, and says so if the link is dead; the game server is still asked every 30 s (10 s once the time has begun).
 - **Controls:** the admin key goes only to the game server and to the signed-in team lead while the session runs.
 - **Cancelled while it runs** (operator, or account deleted): the game server asks every 30 s and ends the session. If the service does not answer, the session goes on.
-- **A booked session is kept** for all of its time, also with nobody in it. Ended by the lead, it stays ended; a restarted game server makes it anew.
+- **A booked session is kept** for all of its time, also with nobody in it. Ended by the lead, it can be opened again while its time runs; a restarted game server makes it anew.
 - **Run locally:** `npm run dev:account`; the codes are in the console. Browser test: `npm run e2e:account`.
 
 ## As built: the operator panel (M1-24)
@@ -109,7 +109,7 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Opening times:** weekly windows shown in the operator's time zone at today's offset (where clocks change, they show an hour later or earlier; stored UTC does not move); windows that touch come back as one. Closed dates are days in UTC, and the panel says when such a day begins and ends locally. One save for windows, dates and capacity; the last save wins.
 - **Run locally:** `npm run dev:account`, then http://localhost:5174/operator.html as `operator@example.test`. Browser test: `npm run e2e:operator`.
 
-**Left for M1-25 (AWS):** waking the server 10 minutes ahead; the create-key way to make sessions still exists beside booked ones (the keyless one is closed on public servers since 2026-12-23); invitations need the create key on a hosted server, so the account page hides them there, and they can only be sent once the session runs.
+**Left for M1-25 (AWS):** waking the server 10 minutes ahead; the create-key way to make sessions still exists beside booked ones (the keyless one is closed on public servers since 2026-12-23); invitation mails can only be sent once the session is open (from then on also by the lead of a booked session on a hosted server; before, the page has the link to copy).
 
 ## AWS cost estimate (M1-25, 2026-12-23; approved by the owner the same day with a cap of 11 EUR)
 

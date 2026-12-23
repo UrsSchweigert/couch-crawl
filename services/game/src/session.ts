@@ -225,6 +225,10 @@ export class Session {
   private readonly gone = new Map<string, Member>();
   /** Tokens the team lead has removed. */
   private readonly removed = new Set<string>();
+  /** The end screen that everybody is shown at the end, as messages; empty before there is one. */
+  private farewell: string[] = [];
+  /** That of the last run that was won. */
+  private won: string[] | undefined;
   /** Connected admin controls that have shown the key. */
   private readonly admins = new Set<number>();
   /** Connections that have not said who they are yet: ticks left to do so. */
@@ -261,11 +265,15 @@ export class Session {
     this.deadline = time;
   }
 
-  /** The booking is gone: over at once, and everybody is told. */
+  /** The booking is gone: over at once and for good, and everybody is told. */
   cancel(): void {
-    if (this.phase === "ended") return;
-    this.end();
-    this.sendState();
+    this.endsAt = this.now();
+    if (this.phase !== "ended") {
+      this.end();
+      this.sendState();
+    }
+    // No time left, so the lead cannot open it again either.
+    this.sendTimeLeft();
   }
 
   /** Whether there is anything to simulate or to time out. */
@@ -459,7 +467,10 @@ export class Session {
 
   private command(command: AdminCommand, slot?: number): void {
     const { phase } = this;
-    if (phase === "ended") return;
+    if (phase === "ended") {
+      if (command === "restart") this.reopen();
+      return;
+    }
     if (command === "lock") this.locked = true;
     else if (command === "unlock") this.locked = false;
     else if (command === "start" && phase === "lobby") this.startRun();
@@ -539,19 +550,35 @@ export class Session {
     this.tell(only === undefined ? this.admins : [only], message);
   }
 
+  /** A new run is a new floor. */
+  private freshWorld(): World {
+    const { tick, seed, room, difficulty } = this.world;
+    const next = ((room.seed ?? seed) + 1) >>> 0;
+    const first = room.seed === undefined ? room : generateFloor(next, this.firstLevel);
+    // The tick goes on: clients discard snapshots older than the newest they have.
+    return Object.assign(createWorld(next, first, difficulty), { tick });
+  }
+
+  /**
+   * The lead takes the end back, while there is time: an empty lobby, which everybody joins anew.
+   * The time that has passed stays used.
+   */
+  private reopen(): void {
+    const end = this.endsAt ?? this.deadline;
+    if (end !== undefined && end <= this.now()) return;
+    this.world = this.freshWorld();
+    this.phase = "lobby";
+    // Nobody is known any more, so a lock would keep everybody out.
+    this.locked = false;
+    this.sendState();
+    this.sendTimeLeft();
+    this.sendProgress();
+  }
+
   /** A fresh world with the same players in the same colours. */
   private startRun(): void {
-    const { tick, seed, room } = this.world;
-    const next = ((room.seed ?? seed) + 1) >>> 0;
-    // A new run is a new floor.
-    const { difficulty } = this.world;
-    this.world = createWorld(
-      next,
-      room.seed === undefined ? room : generateFloor(next, this.firstLevel),
-      difficulty,
-    );
-    // The tick goes on: clients discard snapshots older than the newest they have.
-    this.world.tick = tick;
+    this.farewell = this.lastWords();
+    this.world = this.freshWorld();
     this.world.spawnPacks = this.spawnPacks;
     this.world.puzzle = this.puzzle;
     this.world.quests = this.quests;
@@ -605,16 +632,40 @@ export class Session {
   }
 
   private end(): void {
+    this.farewell = this.lastWords();
     this.phase = "ended";
     for (const peer of [...this.players.keys()]) {
       this.players.delete(peer);
-      this.refuse(peer, "ended");
+      this.dismiss(peer);
     }
     this.away.clear();
     this.gone.clear();
     void this.voice?.close();
     this.world = createWorld(this.world.seed, this.world.room, this.world.difficulty);
     this.sendRoster();
+  }
+
+  /** Says that the session has ended, after how its last run went. */
+  private dismiss(peer: number): void {
+    for (const message of this.farewell) this.transport.sendReliable(message, peer);
+    this.refuse(peer, "ended");
+  }
+
+  /** The end screen: of a run that was won, else of the last one that left the surface. */
+  private lastWords(): string[] {
+    const { phase, world, won, farewell } = this;
+    if (won) return won;
+    const played = phase === "over" || (phase !== "lobby" && world.deepest > 0);
+    return played ? this.endScreen() : farewell;
+  }
+
+  /** For somebody who may know nothing of the session: who they were, too. */
+  private endScreen(): string[] {
+    const { locked, decorations, quests } = this;
+    // "over": won or lost; "ended": stopped on the way.
+    const phase = this.phase === "over" ? "over" : "ended";
+    const state = encodeMessage({ type: "state", phase, locked, decorations, quests });
+    return [state, this.rosterMessage(), this.summaryMessage()];
   }
 
   /** Whoever has this number now, connected or away. */
@@ -640,12 +691,16 @@ export class Session {
     this.retell();
   }
 
-  private sendSummary(only?: number): void {
-    const message = encodeMessage({
+  private summaryMessage(): string {
+    return encodeMessage({
       type: "summary",
       ...summarise(this.world),
       ...(this.world.result === RunResult.Won ? { reward: this.reward || DEFAULT_REWARD } : {}),
     });
+  }
+
+  private sendSummary(only?: number): void {
+    const message = this.summaryMessage();
     for (const peer of only === undefined ? this.players.keys() : [only]) {
       this.transport.sendReliable(message, peer);
     }
@@ -670,7 +725,7 @@ export class Session {
     }
     this.checkTime();
     if (this.phase === "ended") {
-      this.refuse(peer, "ended");
+      this.dismiss(peer);
       return;
     }
     if (message.token !== undefined && this.removed.has(message.token)) {
@@ -834,7 +889,7 @@ export class Session {
     this.sendRoster();
   }
 
-  private sendRoster(): void {
+  private rosterMessage(): string {
     const players = [
       ...[...this.players.values()].map((p) => ({ member: p.member, away: false })),
       ...[...this.away.values()].map((a) => ({ member: a.member, away: true })),
@@ -847,7 +902,11 @@ export class Session {
         muted: member.muted,
       }))
       .sort((a, b) => a.slot - b.slot);
-    const message = encodeMessage({ type: "roster", players });
+    return encodeMessage({ type: "roster", players });
+  }
+
+  private sendRoster(): void {
+    const message = this.rosterMessage();
     for (const peer of [...this.players.keys(), ...this.admins]) {
       this.transport.sendReliable(message, peer);
     }
@@ -915,6 +974,7 @@ export class Session {
     else this.advance();
     if (this.world.result !== RunResult.None && this.phase === "running") {
       this.phase = "over";
+      if (this.world.result === RunResult.Won) this.won = this.endScreen();
       this.sendState();
       this.sendSummary();
     }

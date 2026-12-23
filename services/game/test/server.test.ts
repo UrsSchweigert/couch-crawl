@@ -169,7 +169,7 @@ describe("create key", () => {
     const response = await fetch(`http://127.0.0.1:${server.port}/sessions`, { method: "OPTIONS" });
     expect(response.status).toBe(204);
     expect(response.headers.get("access-control-allow-origin")).toBe("*");
-    expect(response.headers.get("access-control-allow-headers")).toBe("X-Create-Key");
+    expect(response.headers.get("access-control-allow-headers")).toBe("X-Create-Key, X-Admin-Key");
   });
 });
 

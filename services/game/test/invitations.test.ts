@@ -76,6 +76,34 @@ describe("invitations", () => {
     expect(asked).toEqual([]);
   });
 
+  it("takes them from the lead of a booked session, with the key of its controls", async () => {
+    const { asked, sender } = fakeSender();
+    const booking = { plan: "trial", start: "", startsIn: 0, endsIn: 60_000 } as const;
+    const { code } = await start({
+      createKey: "secret",
+      invitations: sender,
+      bookings: async (link) =>
+        link === "BBBBBBBB" ? { ...booking, adminKey: "the lead's" } : undefined,
+    });
+    const url = `http://127.0.0.1:${server!.port}/sessions`;
+    const invite = async (to: string, key: string): Promise<number> => {
+      const headers = { "X-Admin-Key": key };
+      const init = { method: "POST", headers, body: invitation() };
+      return (await fetch(`${url}/${to}/invitations`, init)).status;
+    };
+    await fetch(`${url}/BBBBBBBB`);
+    expect(await invite("BBBBBBBB", "the lead's")).toBe(200);
+    expect(await invite("BBBBBBBB", "wrong")).toBe(403);
+    // The controls of a session that was not booked send nothing by themselves.
+    const made = await fetch(url, { method: "POST", headers: { "X-Create-Key": "secret" } });
+    const { code: own, adminKey } = (await made.json()) as Record<string, string>;
+    expect(await invite(own!, adminKey!)).toBe(403);
+    expect(await invite(code, "the lead's")).toBe(403);
+    expect(asked.map((a) => a.code)).toEqual(["BBBBBBBB"]);
+    server!.sessions.get("BBBBBBBB")!.cancel();
+    expect(await invite("BBBBBBBB", "the lead's")).toBe(404);
+  });
+
   it("refuses what is not right without repeating it", async () => {
     const { asked, sender } = fakeSender();
     const { invite } = await start({ createKey: "secret", invitations: sender });
