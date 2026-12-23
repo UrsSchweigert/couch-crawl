@@ -1344,3 +1344,124 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
     display: none;
   }
 }
+
+/* In place of the game on a phone (phoneView.ts): one page that scrolls. */
+.phone,
+.phone body {
+  height: auto;
+  overflow: visible;
+}
+.phone body {
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+}
+.phone body > :not(#phone) {
+  display: none;
+}
+#phone {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px max(24px, env(safe-area-inset-right)) 24px max(24px, env(safe-area-inset-left));
+  font-size: 18px;
+  line-height: 1.4;
+}
+#phone .logo {
+  display: block;
+  width: 160px;
+  margin-bottom: 28px;
+}
+#phone h1 {
+  margin-bottom: 14px;
+  font-size: 42px;
+  line-height: 1;
+  text-wrap: balance;
+}
+#phone p {
+  text-wrap: pretty;
+}
+#phone .invited {
+  margin-top: 10px;
+}
+#phone label {
+  display: block;
+  margin-top: 22px;
+  color: var(--dim);
+}
+#phone input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  margin-top: 6px;
+  padding: 0 12px;
+  text-overflow: ellipsis;
+}
+#phone .ways {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+#phone :is(button, a) {
+  box-sizing: border-box;
+  display: block;
+  min-height: 50px;
+  padding: 11px 16px;
+  color: var(--bone);
+  background: linear-gradient(#3a2d28, #241b1b);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+#phone :is(.send, .mail) {
+  color: #1b1208;
+  background: linear-gradient(#e6bb5c, #a87a2f);
+}
+#phone :is(button, a):active {
+  border-color: var(--gold);
+}
+#phone a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+#phone .note {
+  min-height: 1.4em;
+  margin-top: 8px;
+  color: var(--gold);
+}
+#phone .lead {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+#phone h2 {
+  margin: 0 0 2px;
+  font-size: 20px;
+}
+#phone .lead a {
+  margin-top: 12px;
+}
+/* Held sideways: the words on the left, what to do on the right. */
+@media (orientation: landscape) {
+  #phone {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: center;
+    max-width: 860px;
+    padding-block: 16px;
+  }
+  #phone h1 {
+    font-size: 36px;
+  }
+  #phone label {
+    margin-top: 0;
+  }
+  #phone .ways {
+    grid-template-columns: 1fr 1fr;
+  }
+}
