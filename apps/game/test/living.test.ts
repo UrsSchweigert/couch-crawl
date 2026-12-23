@@ -17,7 +17,8 @@ function lifeOf(seed: number, level: number): Living {
 const apart = (a: Point, others: readonly Point[]): number =>
   Math.min(Infinity, ...others.map((b) => Math.hypot(a.x - b.x, a.y - b.y)));
 
-describe("life on the floors", () => {
+// Builds whole floors over and over: past the default 5 s on a busy machine or in CI.
+describe("life on the floors", { timeout: 30_000 }, () => {
   it("is the same for everybody on a floor, and differs between floors", () => {
     expect(lifeOf(7, 1)).toEqual(lifeOf(7, 1));
     expect(lifeOf(8, 1)).not.toEqual(lifeOf(7, 1));
