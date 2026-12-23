@@ -31,6 +31,20 @@ export VITE_SERVER_URL="${VITE_SERVER_URL:-https://game.$SITE}"
 npm run build -w @couch-crawl/game
 mkdir -p "$out/site/play"
 cp -R apps/game/dist/. "$out/site/play/"
+# The test with compressed art (M1-33): only when asked for, and smaller for the way there.
+bc7="$out/site/play/assets/bc7"
+if [ "${VITE_COMPRESSED:-}" != 1 ]; then
+  rm -rf "$bc7"
+else
+  [ -f "$bc7/atlas.bc7" ] || { echo "VITE_COMPRESSED=1 but tools/art/compress.py has not run" >&2; exit 1; }
+  node -e '
+    const fs = require("fs"), zlib = require("zlib"), dir = process.argv[1];
+    for (const name of fs.readdirSync(dir)) {
+      const data = fs.readFileSync(`${dir}/${name}`);
+      const params = { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 };
+      fs.writeFileSync(`${dir}/${name}`, zlib.brotliCompressSync(data, { params }));
+    }' "$bc7"
+fi
 # The website has no build step.
 cp -R apps/site/{index.html,site.css,fonts,img} "$out/site/"
 npm run build -w @couch-crawl/admin -- --outDir "$out/site/admin" --emptyOutDir
@@ -67,7 +81,13 @@ if [ -n "${VITE_ACCOUNT_URL:-}" ]; then
   echo "account function updated"
 fi
 aws s3 cp "$out/server.tar.gz" "s3://$DEPLOY_BUCKET/server.tar.gz"
-aws s3 cp --recursive "$out/site" "s3://$WEB_BUCKET/" --cache-control "public, max-age=60"
+aws s3 cp --recursive "$out/site" "s3://$WEB_BUCKET/" --cache-control "public, max-age=60" \
+  --exclude "play/assets/bc7/*"
+if [ -d "$bc7" ]; then
+  # Brotli on the way; the browser unpacks it by itself.
+  aws s3 cp --recursive "$bc7" "s3://$WEB_BUCKET/play/assets/bc7/" --cache-control "public, max-age=60" \
+    --content-encoding br --content-type application/octet-stream
+fi
 # S3 has no index pages below the root: an object named "admin/" answers /admin/.
 for folder in admin play; do
   aws s3api put-object --bucket "$WEB_BUCKET" --key "$folder/" --body "$out/site/$folder/index.html" \

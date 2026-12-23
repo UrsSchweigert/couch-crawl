@@ -32,4 +32,4 @@ While the game runs, pictures are decoded beside it (`pageLoader.ts`): on an M1 
 
 ## Test: compressed art (M1-33)
 
-`scripts/solo-compressed.command` (or `?compressed` on the dev server, after `python3 tools/art/compress.py`) loads BC7 copies of the pages, keeps only the present floor's, and shows a loading screen with the time and the graphics memory of the art. The originals stay and are what is published. Not tried on an office laptop.
+`scripts/solo-compressed.command` (or `?compressed` on the dev server, after `python3 tools/art/compress.py`) loads BC7 copies of the pages, keeps only the present floor's, and shows a loading screen with the time and the graphics memory of the art. The originals stay and are the default. The deploy to AWS also uploads the copies, Brotli-packed, for `/play/?compressed`. Not tried on an office laptop.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A test (M1-33): compressed copies (BC7) of the atlas pages, beside the originals, which stay.
-The game reads them on the dev server with `?compressed`. Not committed, never part of a build
-that is published. Needs `pip install etcpak pillow`; scripts/solo.command installs them.
+The game reads them with `?compressed`, on the dev server and where publish.sh was told to take
+them (VITE_COMPRESSED=1). Not committed. Needs `pip install etcpak pillow`; scripts/solo.command installs them.
 
     python3 tools/art/compress.py
 """

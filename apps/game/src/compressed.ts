@@ -1,12 +1,21 @@
 /**
- * A test (M1-33), on the dev server only: `?compressed` loads the compressed copies of the atlas
+ * A test (M1-33), on the dev server and in a build made with `VITE_COMPRESSED=1`: `?compressed` loads the compressed copies of the atlas
  * pages (tools/art/compress.py), keeps only the present floor's, and covers the loading of a floor
  * with a screen that says how long it took and what the art takes of the graphics memory.
  */
 import Phaser from "phaser";
 
+/** Without it the figures would be black, so such a computer gets the original pages. */
+const canShowBC7 = (): boolean =>
+  !!document
+    .createElement("canvas")
+    .getContext("webgl2")
+    ?.getExtension("EXT_texture_compression_bptc");
+
 export const COMPRESSED =
-  import.meta.env.DEV && new URLSearchParams(window.location.search).has("compressed");
+  (import.meta.env.DEV || import.meta.env.VITE_COMPRESSED === "1") &&
+  new URLSearchParams(window.location.search).has("compressed") &&
+  canShowBC7();
 
 /** COMPRESSED_RGBA_BPTC_UNORM: BC7. */
 const BC7 = 0x8e8c;
