@@ -38,7 +38,7 @@ export function inView(hero: Place, { x, y }: Place): boolean {
 
 /** How much is going on in what the player of `hero` sees; 0 where nothing is fought. */
 export function sceneScore(world: World, hero: Hero): number {
-  const quiet = world.campTicks + world.introTicks + world.clearedTicks > 0;
+  const quiet = world.campTicks + world.introTicks + world.loadTicks + world.clearedTicks > 0;
   // A fallen hero's screen, and a hidden one's, look like that.
   if (quiet || world.result !== RunResult.None || hero.health <= 0 || hero.stealthTicks > 0)
     return 0;

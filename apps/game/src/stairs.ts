@@ -87,3 +87,20 @@ export function stairsSign(
   if (joined) return `Stairs ${way}: you are in (${count}), ${wait}`;
   return `Stairs ${way}: click them or press E to go (${count}), ${wait}`;
 }
+
+/** The same at the stairs to the last hall, which one hero is enough to take for everybody. */
+export function lastStairsSign(
+  open: boolean,
+  { near, party }: Gathering,
+  departing: boolean,
+  boss?: string,
+): string {
+  if (!open && boss) return `Stairs down: beat ${boss} to open them`;
+  if (!open) return "Stairs down: they open when the run starts";
+  if (departing) return `Going down: at once when everyone is close (${near} of ${party})`;
+  return "Down to the last hall: click or press E. All go, and there is no way back";
+}
+
+/** At stairs up that lead nowhere: those of the last hall, or while the party is going down. */
+export const lockedSign = (departing: boolean): string =>
+  departing ? "The party is about to go down" : "The door is locked: there is no way back";

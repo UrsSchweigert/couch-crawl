@@ -25,6 +25,8 @@ import {
   BOSSES,
   EnemyType,
   FINAL_FLOOR,
+  LAST_FLOOR,
+  wayUp,
   hallState,
   isBoss,
   isSolidAt,
@@ -73,7 +75,7 @@ import {
   eliteName,
 } from "@couch-crawl/sim";
 import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voiceOf } from "./anim";
-import { HERO_GLOW, addStartPages, fit, heroArt, preloadArt } from "./art";
+import { HERO_GLOW, addStartPages, fit, hasFloor, heroArt, preloadArt } from "./art";
 import { FONT, loadFonts } from "./fonts";
 import { RARITY_COLORS, gearCard } from "./gearText";
 import { GuideView } from "./guideView";
@@ -96,6 +98,7 @@ import {
 } from "./profile";
 import { SCREEN_HEIGHT, SCREEN_WIDTH, Sharpness } from "./sharpness";
 import { BossView } from "./bossView";
+import { DepartView, type Departing } from "./departView";
 import { IntroView, type IntroState } from "./introView";
 import { MercyView } from "./mercyView";
 import { bossPanel } from "./bossText";
@@ -139,7 +142,14 @@ import { FLOOR_DEPTH, Scenery } from "./scenery";
 import { spreadNames } from "./nameTags";
 import { Onboarding } from "./onboarding";
 import { pointer } from "./practice";
-import { STAIRS_NEAR, gathering, stairsSign, stepHeight } from "./stairs";
+import {
+  STAIRS_NEAR,
+  gathering,
+  lastStairsSign,
+  lockedSign,
+  stairsSign,
+  stepHeight,
+} from "./stairs";
 import type { ShopView } from "./shopText";
 import { campLine } from "./storyText";
 import { HeldKeys, isGameKey, isTyping, sampleInput } from "./input";
@@ -291,6 +301,7 @@ class GameScene extends Phaser.Scene {
   private readonly boss = new BossView();
   private readonly mercy = new MercyView();
   /** Alone one is one's own team lead. */
+  private readonly departing = new DepartView();
   private readonly intro = new IntroView(() => {
     if (!this.online) return () => skipIntro(this.world);
     return command && (() => command?.("skip"));
@@ -792,6 +803,7 @@ class GameScene extends Phaser.Scene {
     while (this.accumulator >= TICK_SECONDS) {
       if (this.online) this.net?.sendInput(this.ownInput(this.net.own));
       else {
+        this.localHero!.loading = this.hallMissing();
         if (watching) watching.step(this.world);
         else step(this.world, this.collectInputs());
         this.restartWhenOver();
@@ -805,6 +817,27 @@ class GameScene extends Phaser.Scene {
     }
     this.draw(time);
     this.drawOnboarding(time);
+    if (this.net?.room.level === FINAL_FLOOR && !this.hallMissing()) this.net.tellLoaded();
+  }
+
+  /** The party is in the last hall, and this computer is still loading it. */
+  private hallMissing(): boolean {
+    return this.room().level === FINAL_FLOOR && !hasFloor(this, FINAL_FLOOR);
+  }
+
+  /** Seconds until the party goes down to the last hall, and those the hall waits at most. */
+  private departState(): Departing {
+    const { net, online } = this;
+    if (this.over() || (online && net?.status !== "playing")) return { depart: 0, load: 0 };
+    const { departTicks, loadTicks } = this.world;
+    const left = (until = 0): number => (until ? Math.max(until - net!.timerTick(), 1) : 0);
+    const [depart, load] = online
+      ? [left(net?.floor?.depart), left(net?.floor?.load)]
+      : [departTicks, loadTicks];
+    return {
+      depart: Math.ceil(depart / TICK_RATE),
+      load: this.campState() ? 0 : Math.ceil(load / TICK_RATE),
+    };
   }
 
   /** Local play has no team lead to restart a run that is over. */
@@ -967,7 +1000,7 @@ class GameScene extends Phaser.Scene {
     });
     // A staircase is clicked like a door: walk there and use it. A standing shrine too.
     const shrines = this.freeShrines();
-    const stairs = [room.up, room.exit, ...shrines].flatMap((at) =>
+    const stairs = [wayUp(room), room.exit, ...shrines].flatMap((at) =>
       at && room.level !== undefined
         ? [
             {
@@ -1228,7 +1261,7 @@ class GameScene extends Phaser.Scene {
     const { level, exit } = this.room();
     // Nobody acts in a pause or a camp, whatever is pressed.
     const waiting = this.campState() !== undefined || this.introState() !== undefined;
-    const still = this.net?.phase === "paused" || waiting;
+    const still = this.net?.phase === "paused" || waiting || this.departState().load > 0;
     const heroClass = this.ownClass();
     if (still || level === undefined || heroClass === undefined || !this.ownHealth()) return;
     this.onboarding.tick(
@@ -1596,6 +1629,7 @@ class GameScene extends Phaser.Scene {
     );
     const camp = this.campState();
     this.camp.show(camp);
+    this.departing.show(this.departState());
     // Its film is fetched on its floor and dropped once the boss is beaten.
     const ahead = room.arena && !this.exitOpen() && !this.over() && !watching;
     this.intro.expect(ahead ? room.arena!.boss : undefined);
@@ -1920,6 +1954,7 @@ class GameScene extends Phaser.Scene {
   ): void {
     const room = this.room();
     const open = this.exitOpen() || this.cleared();
+    const departing = this.departState().depart > 0;
     this.scenery.openStairs(open);
     this.gather.clear();
     const away = new Set(this.net?.roster.filter((p) => p.away).map((p) => p.slot));
@@ -1933,12 +1968,21 @@ class GameScene extends Phaser.Scene {
       const near = at && own && Math.hypot(own.x - at.x, own.y - at.y) < STAIRS_NEAR;
       sign.setVisible(!!near && !fighting);
       if (!at) continue;
-      const usable = way === "up" || open;
+      const last = way === "down" && room.level === LAST_FLOOR;
+      const locked = way === "up" && (departing || !wayUp(room));
+      const usable = !locked && (way === "up" || open);
       const party = gathering(at, present);
+      if (last) party.needed = 1;
       const middle = toScreen(at.x, at.y);
       if (near)
         sign
-          .setText(stairsSign(way, usable, party, !!own?.ready, this.bossName()))
+          .setText(
+            locked
+              ? lockedSign(departing)
+              : last
+                ? lastStairsSign(usable, party, departing, this.bossName())
+                : stairsSign(way, usable, party, !!own?.ready, this.bossName()),
+          )
           .setPosition(middle.x, middle.y + 62);
       if (!usable) continue;
       const color = way === "up" ? WAY_UP_COLOR : WAY_DOWN_COLOR;

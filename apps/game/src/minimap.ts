@@ -5,7 +5,14 @@
  */
 import type Phaser from "phaser";
 import { colorOf } from "./playerColors";
-import { EXPLORE_CELL, exploreCell, exploreColumns, type Point, type Room } from "@couch-crawl/sim";
+import {
+  EXPLORE_CELL,
+  exploreCell,
+  exploreColumns,
+  wayUp,
+  type Point,
+  type Room,
+} from "@couch-crawl/sim";
 import { minimapPoint } from "./view";
 
 export const MINIMAP_WIDTH = 360;
@@ -182,7 +189,7 @@ export class Minimap {
     const g = this.marks;
     for (const [stairs, color, way] of [
       [room.exit, WAY_DOWN_COLOR, 1],
-      [room.up, WAY_UP_COLOR, -1],
+      [wayUp(room), WAY_UP_COLOR, -1],
     ] as const) {
       if (!stairs) continue;
       const given = way === 1 && wayDown;

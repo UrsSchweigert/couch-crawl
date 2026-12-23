@@ -20,7 +20,14 @@ import { countShrines, Shrine, stepShrine, type ShrineValue } from "./shrines";
 import { DOOR_KEYS, KEY_LIES, enterQuests, stepQuests } from "./quests";
 import { cooldownOf, heroSpeed, maxHealth } from "./strength";
 import { hasSecondWind, stepRevive } from "./revive";
-import { RunResult, newStats, type HeroStats, type RunResultValue } from "./run";
+import {
+  FINAL_FLOOR,
+  LAST_FLOOR,
+  RunResult,
+  newStats,
+  type HeroStats,
+  type RunResultValue,
+} from "./run";
 import { Difficulty, stepRecovery, type DifficultyValue } from "./recovery";
 import { stepLoot, stepTraps, TrapPhase, type Drop, type TrapState, DropKind } from "./loot";
 import { collide, lineOfSight, openRoom, type Point, type Room, openSecret } from "./room";
@@ -29,6 +36,7 @@ import {
   ARENA_HEIGHT,
   ARENA_WIDTH,
   CLEARED_TICKS,
+  DEPART_TICKS,
   EXIT_RADIUS,
   DODGE_COOLDOWN,
   DODGE_INVULNERABLE_TICKS,
@@ -36,6 +44,7 @@ import {
   DODGE_TICKS,
   HERO_RADIUS,
   HERO_SPEED,
+  LOAD_TICKS,
   STAIR_ARRIVAL,
   STAIR_RADIUS,
   STAIR_GATHER,
@@ -120,6 +129,8 @@ export interface Hero {
   away: boolean;
   /** Has used the stairs they stand at, to say they want to go. */
   ready: boolean;
+  /** Their computer is still loading the last hall; whoever runs the world says so. */
+  loading: boolean;
 }
 
 /** What `moveHero` reads and writes; a client predicts exactly this. */
@@ -218,6 +229,10 @@ export interface World {
   rubbed: number;
   /** Ticks left of the pause after a hero reached the open exit; 0 otherwise. */
   clearedTicks: number;
+  /** On the last floor: left until the whole party goes down to the last hall; 0: nobody has begun. */
+  departTicks: number;
+  /** In the last hall: how much longer it waits at most for those still loading it. */
+  loadTicks: number;
   /** Which way that pause leads: 1 down, -1 up. */
   travel: 1 | -1;
   /** The lowest floor reached; the floors above it stay empty from then on. */
@@ -266,6 +281,8 @@ export function createWorld(
     packsSpawned: room.packs.map(() => false),
     exitOpen: false,
     clearedTicks: 0,
+    departTicks: 0,
+    loadTicks: 0,
     travel: 1,
     deepest: room.level ?? 1,
     deepBroken: [],
@@ -367,6 +384,7 @@ export function addHero(
     arrows: 0,
     away: false,
     ready: false,
+    loading: false,
   };
   return slot;
 }
@@ -427,16 +445,20 @@ const NEUTRAL: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
 
 /** Advances the world by exactly one tick. Missing inputs count as a neutral stick. */
 export function step(world: World, inputs: Inputs): void {
-  if (world.campTicks > 0 || world.introTicks > 0) {
+  // The time runs in the camp too, which is long enough for most computers.
+  if (world.loadTicks > 0) world.loadTicks--;
+  if (world.campTicks > 0 || world.introTicks > 0 || awaitsLoading(world)) {
     // Keys held now are not pressed anew when it goes on.
     for (const hero of world.heroes) {
       if (hero) hero.prevButtons = inputs.get(hero.slot)?.buttons ?? hero.prevButtons;
     }
     if (world.introTicks > 0) world.introTicks--;
-    else stepCamp(world);
+    else if (world.campTicks > 0) stepCamp(world);
+    if (world.campTicks === 0 && !awaitsLoading(world)) world.loadTicks = 0;
     world.tick++;
     return;
   }
+  world.loadTicks = 0;
   if (world.spawnPacks && world.result === RunResult.None) {
     world.runTicks++;
     const level = world.room.level ?? 0;
@@ -478,9 +500,16 @@ export function step(world: World, inputs: Inputs): void {
   world.tick++;
 }
 
+const awaitsLoading = (world: World): boolean =>
+  world.loadTicks > 0 && world.heroes.some((hero) => hero?.loading && !hero.away);
+
+/** The door of the last hall locks behind the party. */
+export const wayUp = (room: Room): Point | undefined =>
+  room.level === FINAL_FLOOR ? undefined : room.up;
+
 /** Using a staircase says one wants to take it; walking away takes that back. */
 function confirmStairs(hero: Hero, buttons: number, room: Room): void {
-  const at = [room.up, room.exit].some(
+  const at = [wayUp(room), room.exit].some(
     (stairs) => stairs && Math.hypot(hero.x - stairs.x, hero.y - stairs.y) <= STAIR_RADIUS,
   );
   if (!at || hero.health === 0) hero.ready = false;
@@ -503,18 +532,30 @@ function stepExit(world: World): void {
   const lost = (h: Hero): boolean => h.health === 0 && !hasSecondWind(world, h);
   if (world.spawnPacks && present.length > 0 && present.every(lost)) {
     world.result = RunResult.Wiped;
+    world.departTicks = 0;
     return;
   }
   const standing = present.filter((h) => h.health > 0 && !h.away);
+  const near = (h: Hero, at: Point, reach: number): boolean =>
+    Math.hypot(h.x - at.x, h.y - at.y) <= reach;
+  const assembled = (at: Point): boolean =>
+    standing.length > 0 && standing.every((h) => near(h, at, STAIR_GATHER));
   /** Everybody standing is near, and more than half of them have used the stairs. */
   const gathered = (at: Point): boolean =>
-    standing.every((h) => Math.hypot(h.x - at.x, h.y - at.y) <= STAIR_GATHER) &&
-    standing.filter((h) => h.ready).length * 2 > standing.length;
+    assembled(at) && standing.filter((h) => h.ready).length * 2 > standing.length;
   const leave = (travel: 1 | -1, ticks: number): void => {
     world.travel = travel;
     world.clearedTicks = ticks;
   };
-  const { up, level } = world.room;
+  const { level } = world.room;
+  if (world.departTicks > 0 && exit) {
+    if (--world.departTicks === 0 || assembled(exit)) {
+      world.departTicks = 0;
+      leave(1, STAIR_TICKS);
+    }
+    return;
+  }
+  const up = wayUp(world.room);
   if (up && gathered(up)) return leave(-1, STAIR_TICKS);
   if (!exit) return;
   // Whoever finds the way down may take it, unless a boss sleeps before it; before the run starts
@@ -526,6 +567,12 @@ function stepExit(world: World): void {
     if (standing.some((h) => Math.hypot(h.x - exit.x, h.y - exit.y) <= EXIT_RADIUS)) {
       leave(1, CLEARED_TICKS);
     }
+  } else if (level === LAST_FLOOR) {
+    // To the last hall the party goes as a whole, for there is no way back: the first to take the
+    // stairs begins the countdown, and walking away does not end it.
+    if (!standing.some((h) => h.ready && near(h, exit, STAIR_RADIUS))) return;
+    if (assembled(exit)) leave(1, STAIR_TICKS);
+    else world.departTicks = DEPART_TICKS;
   } else if (gathered(exit)) {
     leave(1, STAIR_TICKS);
   }
@@ -570,6 +617,8 @@ export function resetRoom(world: World): void {
   world.packsSpawned = floor.packs.map(() => cleared);
   world.boss = undefined;
   world.shrineCount = 0;
+  world.departTicks = 0;
+  world.loadTicks = floor.level === FINAL_FLOOR ? LOAD_TICKS : 0;
   world.exitOpen = world.spawnPacks && !barred(world);
   world.enemies = [];
   world.shots = [];
@@ -730,6 +779,7 @@ export function hashWorld(world: World): number {
     mix(hero.arrows);
     mix(hero.away ? 1 : 0);
     mix(hero.ready ? 1 : 0);
+    mix(hero.loading ? 1 : 0);
   }
   for (const enemy of world.enemies) {
     mix(enemy.id);
@@ -791,6 +841,8 @@ export function hashWorld(world: World): number {
   for (const spawned of world.packsSpawned) mix(spawned ? 1 : 0);
   mix(world.exitOpen ? 1 : 0);
   mix(world.clearedTicks);
+  mix(world.departTicks);
+  mix(world.loadTicks);
   mix(world.travel);
   mix(world.deepest);
   for (const broken of world.deepBroken) mix(broken ? 1 : 0);

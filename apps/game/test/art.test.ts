@@ -47,12 +47,33 @@ describe("the pages kept on a floor", () => {
   });
 
   it("leave the rest of the floors beside it to be fetched ahead, the next one's first", () => {
-    expect(nearPages(0)).toEqual(["mudling"]);
-    expect(nearPages(7)[0]).toBe("rimespitter");
-    expect(nearPages(7)).toContain("moss");
-    for (let level = 0; level <= 10; level++) {
-      const both = [...keptPages(level, false), ...nearPages(level)];
+    expect(nearPages(0, false)).toEqual(["mudling"]);
+    expect(nearPages(7, false)[0]).toBe("rimespitter");
+    expect(nearPages(7, false)).toContain("moss");
+    // Of nine floors: the last hall is the exception below.
+    for (let level = 0; level <= 8; level++) {
+      expect(nearPages(level, true)).toEqual([]);
+      const both = [...keptPages(level, false), ...nearPages(level, false)];
       expect(both.sort()).toEqual([...keptPages(level, true)].sort());
+    }
+  });
+});
+
+describe("the pages of the last hall", () => {
+  const hall = floorPages(10);
+
+  it("are not in graphics memory before the party is there, but their files are fetched", () => {
+    const kept = keptPages(9, true);
+    expect([...kept].sort()).toEqual([...new Set([...floorPages(8), ...floorPages(9)])].sort());
+    expect(kept.filter((page) => hall.includes(page))).toEqual([]);
+    expect(nearPages(9, true)).toEqual(hall);
+    expect(nearPages(9, false)).toEqual(expect.arrayContaining([...hall]));
+  });
+
+  it("are alone there: nobody goes back up", () => {
+    for (const compressed of [true, false]) {
+      expect(keptPages(10, compressed)).toEqual(hall);
+      expect(nearPages(10, compressed)).toEqual([]);
     }
   });
 });

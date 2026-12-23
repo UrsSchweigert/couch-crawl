@@ -34,8 +34,11 @@ const asset = (name: string): URL =>
 const read = (page: string): Record<string, Frame> =>
   (JSON.parse(readFileSync(asset(`${page}.json`), "utf8")) as { frames: Record<string, Frame> })
     .frames;
-/** Measured, plus a little; what three floors of original pages would take. Compressed: a quarter. */
-const MOST_MIB = 600;
+/**
+ * Measured, plus a little; what the floors kept would take as original pages. Compressed: a
+ * quarter. It was 600 while floor 10 was kept beside floor 9.
+ */
+const MOST_MIB = 480;
 /** The same for one floor, which is all that is kept of the original pages. */
 const MOST_ORIGINAL_MIB = 480;
 const HEROES = ["warrior", "cleric", "ranger"];
@@ -111,6 +114,14 @@ describe("the atlas", () => {
         most * 2 ** 20,
       );
     }
+  });
+
+  it("does not hold the last hall's pages before the party is there", () => {
+    const most = (level: number): number =>
+      sum([...CORE, ...keptPages(level, true)].map(memory)) / 2 ** 20;
+    // 594 each when the hall was loaded ahead.
+    expect(Math.ceil(most(9))).toBe(464);
+    expect(Math.ceil(most(10))).toBe(313);
   });
 
   it("has a page for every fiend and boss, each with only its own frames", () => {

@@ -2,6 +2,8 @@ export { AIM_ASSIST_HALF_ANGLE, AIM_ASSIST_RANGE, assistAim, type Target } from 
 export { Rng } from "./rng";
 export {
   CLEARED_TICKS,
+  DEPART_TICKS,
+  LOAD_TICKS,
   STAIR_ARRIVAL,
   STAIR_TICKS,
   STAIR_RADIUS,
@@ -52,6 +54,7 @@ export {
   addHero,
   chooseClass,
   createWorld,
+  wayUp,
   hashWorld,
   heroCount,
   moveHero,

@@ -101,3 +101,8 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 - Done: more detail on all four bosses, passed by the owner from before and after pictures ("pass all bosses"). Rendered on the computer at hand, no cost. Memory on floors 9 and 10: `docs/specs/limits.md`. Not tried in a running game or on an office laptop.
 - Boss films (#67): postponed by the owner ("skip the films", "for now"). Introductions stay switched off (`FILMED = 0`); render nothing until asked.
+
+## The way to the last hall (#72)
+
+- Done: the party goes down to floor 10 as a whole after a countdown of 30 s, the door back up is locked, everybody starts the King at full health, and floor 10 is loaded on arrival while the fight waits, 30 s at most (`docs/specs/run.md`). Protocol 40: server and pages must go up together. Not deployed.
+- Needs people: whether half a minute is enough to find what is left, and how long an office laptop on a company network loads the hall.

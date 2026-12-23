@@ -18,6 +18,7 @@ import {
   decodeProfileMessage,
   decodeShopMessage,
   decodeVoiceRequest,
+  isLoadedMessage,
   voiceIdentity,
   type ProfileMessage,
   decodeClassMessage,
@@ -175,6 +176,8 @@ export interface Player {
   toldHall: string;
   /** The squares of the floor already sent: how many of which set. */
   toldExplored: { of: Set<number> | undefined; count: number };
+  /** Has said that the last hall is loaded, since the party came there. */
+  loaded: boolean;
   /** When the last voice token was made for them. */
   voiceAt?: number;
 }
@@ -331,6 +334,7 @@ export class Session {
       const call = decodeSignalMessage(text);
       if (call) this.signal(peer, player, call.signal, call.on);
       if (decodeVoiceRequest(text)) this.offerVoice(player);
+      if (isLoadedMessage(text)) player.loaded = true;
       return;
     }
     const message = decodeAdminMessage(text);
@@ -677,6 +681,7 @@ export class Session {
       if (kept) member.heroClass = kept.heroClass;
     }
     this.forgetHall();
+    this.awaitLoading();
     this.phase = "running";
     // As if the time since the boss fell had not been played; the session's clock goes on.
     this.runSince = Math.max(Math.floor(this.secondsUsed() - taken), 0);
@@ -687,6 +692,11 @@ export class Session {
   /** The puzzle of the next run may begin with the very state that was told last. */
   private forgetHall(): void {
     for (const player of this.players.values()) player.toldHall = "";
+  }
+
+  /** Everybody has to say anew that the last hall is loaded: they come from another floor. */
+  private awaitLoading(): void {
+    for (const player of this.players.values()) player.loaded = false;
   }
 
   private secondsUsed(): number {
@@ -873,6 +883,7 @@ export class Session {
       toldParty: "",
       toldHall: "",
       toldExplored: { of: undefined, count: 0 },
+      loaded: false,
     });
     const { slot, token } = joined;
     this.transport.sendReliable(
@@ -1116,6 +1127,7 @@ export class Session {
     const { room, doorsOpen } = this.world;
     if (room.seed === undefined) return undefined;
     const { broken, traps, drops, gold, campTicks, introTicks, tick } = this.world;
+    const { departTicks, loadTicks } = this.world;
     const set = (flags: boolean[]): number[] => flags.flatMap((flag, i) => (flag ? [i] : []));
     return encodeMessage({
       type: "floor",
@@ -1141,6 +1153,8 @@ export class Session {
       gold,
       camp: campTicks > 0 ? tick + campTicks : 0,
       intro: introTicks > 0 ? tick + introTicks : 0,
+      depart: departTicks > 0 ? tick + departTicks : 0,
+      load: loadTicks > 0 ? tick + loadTicks : 0,
       shop: shopState(this.world),
       quest: questState(this.world),
       holiday: this.holiday(),
@@ -1207,7 +1221,9 @@ export class Session {
   }
 
   private sendSelf(): void {
-    const { tick, campTicks, introTicks } = this.world;
+    const { tick, campTicks, introTicks, loadTicks } = this.world;
+    // After the camp the last hall may still wait for somebody's computer.
+    const wait = campTicks + introTicks || loadTicks;
     for (const player of this.players.values()) {
       // While paused the ready ticks move with every tick; only newcomers need telling.
       if (this.phase === "paused" && player.toldSelf !== "") continue;
@@ -1233,11 +1249,11 @@ export class Session {
         shrine: hero.shrine,
         // It stands still in a camp and while a boss is introduced: counted from the end of that,
         // the same all through it.
-        shrineUntil: hero.shrineTicks > 0 ? tick + campTicks + introTicks + hero.shrineTicks : 0,
+        shrineUntil: hero.shrineTicks > 0 ? tick + wait + hero.shrineTicks : 0,
       };
       // Timers stand still then, so the ticks at which they end move all the time.
       const still = { ready: hero.skillCooldown, stealthUntil: hero.stealthTicks, windUntil: 0 };
-      const key = JSON.stringify(campTicks + introTicks > 0 ? { ...state, ...still } : state);
+      const key = JSON.stringify(wait > 0 ? { ...state, ...still } : state);
       if (key === player.toldSelf) continue;
       player.toldSelf = key;
       this.transport.sendReliable(encodeMessage(state), player.peer);
@@ -1274,8 +1290,12 @@ export class Session {
       if (hero) hero.away = true;
     }
     this.settle();
-    const { bossesBeaten } = this.world;
+    for (const { slot, loaded } of this.players.values()) {
+      this.world.heroes[slot]!.loading = !loaded;
+    }
+    const { bossesBeaten, room } = this.world;
     step(this.world, inputs);
+    if (this.world.room.seed !== room.seed) this.awaitLoading();
     if (this.world.bossesBeaten > bossesBeaten) this.saveCheckpoint();
   }
 
@@ -1284,7 +1304,8 @@ export class Session {
     const players = [...this.players.values()];
     // In a camp their choice is waited for. With nobody else there is nobody to go ahead.
     const over =
-      this.world.campTicks > 0 || players.every(({ member }) => member.settlingTicks > 0);
+      this.world.campTicks + this.world.loadTicks > 0 ||
+      players.every(({ member }) => member.settlingTicks > 0);
     for (const { member, current } of players) {
       if (member.settlingTicks === 0) continue;
       const uses = ((current?.buttons ?? 0) & Button.Use) !== 0;

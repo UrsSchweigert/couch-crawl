@@ -23,6 +23,10 @@ export const EXIT_RADIUS = 32;
 export const CLEARED_TICKS = 300;
 /** Pause on the stairs when the party leaves floor 0 or goes back up. */
 export const STAIR_TICKS = 90;
+/** The stairs to the last hall: from the first hero who takes them until the whole party goes. */
+export const DEPART_TICKS = 30 * TICK_RATE;
+/** The last hall waits so long, from arriving, for players whose computers are still loading it. */
+export const LOAD_TICKS = 30 * TICK_RATE;
 /** Heroes arrive this far in front of a staircase, so arriving does not use it. */
 export const STAIR_ARRIVAL = 60;
 /** This close to a staircase a hero can say they want to take it, and stays counted. */

@@ -46,16 +46,26 @@ export const floorPages = (level: number): readonly string[] => [
   ...(WHO[level] ?? []).flatMap((type) => FIGURE_PAGES[type]!),
 ];
 
+/** The last hall, below which there is nothing and out of which nobody comes back. */
+const HALL = 10;
+/** Where the party can go from a floor: the next one first. */
+const beside = (level: number): readonly number[] => (level === HALL ? [] : [level + 1, level - 1]);
+
 /**
  * All that stays in graphics memory on a floor. Compressed: its own, the next one's and the one's
- * before (owner's rule). The original pages take four times the room: its own only.
+ * before (owner's rule), but the last hall comes and stays alone (owner's exception): it is loaded
+ * on arrival. The original pages take four times the room: its own only.
  */
 export const keptPages = (level: number, compressed: boolean): readonly string[] =>
-  compressed ? [...new Set([level, level + 1, level - 1].flatMap(floorPages))] : floorPages(level);
+  compressed
+    ? [...new Set([level, ...beside(level).filter((at) => at !== HALL)].flatMap(floorPages))]
+    : floorPages(level);
 
-/** What the next floor and the one before need and this one does not, the next one's first. */
-export const nearPages = (level: number): readonly string[] =>
-  keptPages(level, true).filter((page) => !floorPages(level).includes(page));
+/** What the floors beside this one need besides: only the files are fetched ahead. */
+export const nearPages = (level: number, compressed: boolean): readonly string[] => {
+  const kept = keptPages(level, compressed);
+  return [...new Set(beside(level).flatMap(floorPages))].filter((page) => !kept.includes(page));
+};
 
 /** Loaded with the floors that need them; every other page is loaded at the start. */
 export const FLOOR_PAGES: readonly string[] = [

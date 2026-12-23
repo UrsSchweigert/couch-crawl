@@ -139,6 +139,10 @@ export interface FloorState {
   camp: number;
   /** The server tick at which the boss's introduction ends; 0: none is shown. */
   intro: number;
+  /** The server tick at which the whole party goes down to the last hall; 0: nobody has begun. */
+  depart: number;
+  /** The server tick until which the last hall waits at most for those still loading it; 0: no wait. */
+  load: number;
   /** The party has been here so long that the map shows the stairs down. */
   stairs: boolean;
   secret: SecretProgress;
@@ -440,6 +444,7 @@ export function encodeMessage(
     | JoinMessage
     | ClassMessage
     | BoonMessage
+    | LoadedMessage
     | ShopMessage
     | ProfileMessage
     | ChatMessage
@@ -543,6 +548,12 @@ export function decodeSignalMessage(text: string): SignalMessage | undefined {
 export function decodeVoiceRequest(text: string): VoiceRequest | undefined {
   return parseObject(text)?.type === "voice" ? { type: "voice" } : undefined;
 }
+
+/** A player's computer has loaded the last hall, which waits for it (`FloorState.load`). */
+export interface LoadedMessage {
+  type: "loaded";
+}
+export const isLoadedMessage = (text: string): boolean => parseObject(text)?.type === "loaded";
 
 /** Returns undefined for anything that is not a well-formed wish for a colour or name. */
 export function decodeProfileMessage(text: string): ProfileMessage | undefined {
@@ -701,10 +712,11 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   }
   if (m.type === "floor") {
     const { seed, level, open, broken, traps, drops, gold, camp, intro, stairs, holiday } = m;
+    const { depart, load } = m;
     if (!Number.isInteger(seed) || !ints(open) || !ints(broken)) return undefined;
     if (!Number.isInteger(level) || (level as number) < 0) return undefined;
     if (!rows(traps, 2) || !rows(drops, 6)) return undefined;
-    if (![gold, camp, intro].every(Number.isInteger)) return undefined;
+    if (![gold, camp, intro, depart, load].every(Number.isInteger)) return undefined;
     if (typeof stairs !== "boolean") return undefined;
     if (holiday !== "" && !isHoliday(holiday)) return undefined;
     const shop = shopOf(m.shop);
@@ -723,6 +735,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       gold: gold as number,
       camp: camp as number,
       intro: intro as number,
+      depart: depart as number,
+      load: load as number,
       stairs,
       secret,
       shrines,

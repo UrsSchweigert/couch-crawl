@@ -50,6 +50,8 @@ describe("the words before a boss", () => {
     });
     expect(asleep(10, 0b1)?.line).toContain("1 of 3 secrets found here. Old Clapper is 2 times");
     expect(asleep(13, 0)?.line).toContain("0 of 9 secrets found. The Lantern King is 5.5 times");
+    // Nobody can go back for them from the last hall.
+    expect(asleep(13, 0)?.line).not.toContain("fetched");
     expect(asleep(13, ALL_SECRETS)).toBeUndefined();
   });
 

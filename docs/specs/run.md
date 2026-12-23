@@ -22,7 +22,7 @@ Units: ticks (60 per second) and world units. Extends `enemies.md` and `loot.md`
 
 Target total: up to **90 min** (owner: the floors stay their size, a run can take 90 min). A party that heads straight for the stairs is much faster; clearing packs pays in gear.
 
-- **Stairs** work as now (gather, more than half click), in both directions. Cleared floors stay empty.
+- **Stairs** work as now (gather, more than half click), in both directions. Cleared floors stay empty. The stairs from floor 9 to 10 are the exception: "The way to the last hall" below.
 - **Camp.** The first time the party reaches floors 2 to 10, the world waits (no enemies, no timers) while each player picks a boon: 30 s at most, ends when all have picked. Unpicked: the first card. With gold for something, also the merchant (`merchant.md`), then 45 s at most.
 
 ## Strength of the enemies
@@ -95,9 +95,21 @@ When a boss wakes, everybody is first shown a film of 6 seconds with its name, o
 - **Loading**: the files are fetched on the boss's floor and dropped once the boss has fallen. A film that is not there within the first second is not shown: its still is, with the same camera; without a still there is the name on a dark ground. With reduced motion there is only the still, which does not move, and no film is fetched.
 - **The camera** moves in the game, on every frame; the film itself has 12 pictures a second and a camera that stands still. Rendered with `tools/blender/film.py`, made into WebM, MP4 and WebP with `tools/blender/film.sh`.
 
+## The way to the last hall
+
+Floor 10 only (owner, 2026-12-23; #72), an exception to "everybody goes where they like":
+
+- **The party goes down as a whole.** The first standing hero who takes the stairs down on floor 9 (Use within 48) starts a countdown of 30 s (`DEPART_TICKS`). Everybody sees it at the top of the screen, with the words that what is not found on this floor by then is gone. Nothing takes it back: not walking away, and the stairs up do not work meanwhile. The fight goes on, a pause holds it, and a party that falls before its end has lost as ever.
+- **It ends sooner** as soon as every hero who can act is within 110 of the stairs, clicked or not. Downed, disconnected and settling heroes (`onboarding.md`) are not waited for. Alone, or with everybody there, there is no countdown.
+- **Everybody comes along**, also who is down or disconnected. A disconnected player's hero leaves after 30 s as everywhere; whoever comes back then stands in the hall.
+- **Everybody is whole there:** up and at full health, what the camp and the soup add included; also after a restart onto floor 10.
+- **The door back up is locked.** The sign says so, and the map shows no way up.
+- **The hall is loaded on arrival** (`limits.md`), behind a loading screen, and camp and merchant are as on every new floor. After the camp the world waits, as in a camp, until every connected player's page has said that it has the hall (`loaded`), but no longer than 30 s from the arrival (`LOAD_TICKS`; a camp may take longer). A page that is reloaded meanwhile, or a new player, is waited for too, within the same time. After that nobody is waited for. In local play the own computer is waited for in the same way; bots never are.
+- `?floor=10` on the dev server starts there without the camp and the wait.
+
 ## The last boss: the Lantern King
 
-Floor 10 is one plain square room of 720 x 720 units with nothing in it: no walls, doors, barrels, traps or packs, only the stairs up at its south end and the King asleep in the middle. He wakes like the other bosses and carries a shield of light. **While the shield is up nothing hurts him.** A puzzle takes it down while the fight goes on. The puzzle itself never hurts anybody, and a mistake costs a little time, not the round.
+Floor 10 is one plain square room of 720 x 720 units with nothing in it: no walls, doors, barrels, traps or packs, only the locked door at its south end and the King asleep in the middle. He wakes like the other bosses and carries a shield of light. **While the shield is up nothing hurts him.** A puzzle takes it down while the fight goes on. The puzzle itself never hurts anybody, and a mistake costs a little time, not the round.
 
 **Five puzzles, one per run,** picked by the seed of the run. Eight round plates of radius 40 lie in a ring of radius 150 around him, so that all of them fit on the screen of somebody beside him (the minimap shows them too); which of them are used changes every round. The line stands at the top of the screen while the shield is up:
 
@@ -192,7 +204,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 | Drop | `owner`, `slot`, `rarity`, `ticks` |
 | Shot | `radius`, `kind` (spore, ring, patch), `damage` |
 | Kind tables | `behaviour`, per floor `health %`, `damage %` |
-| Messages | `boon`; `self`: gear, boons, offer, speed (halved in a patch); `shop` (`merchant.md`); `floor`: camp, shop, drops, holiday surprise (`holidays.md`); `hall`: the puzzle; `reward` (admin only); `summary` |
+| Messages | `boon`; `loaded`; `self`: gear, boons, offer, speed (halved in a patch); `shop` (`merchant.md`); `floor`: camp, depart, load, shop, drops, holiday surprise (`holidays.md`); `hall`: the puzzle; `reward` (admin only); `summary` |
 
 `hashWorld` includes all of it; the protocol version goes up. Offers and drops come from the world's seeded generator. Puffcaps still stop at 8 shots, a boss's come on top; the boss is listed first in the snapshot.
 

@@ -9,16 +9,16 @@ The server sets the plan when it creates a session; no client can. On one's own 
 
 ## Atlas pages
 
-The game always has `atlas` (the room), `living` (small plants and critters) and the heroes that are played (on floor 0 all three). On top come, with compressed pages, those of three floors: the one the party is on, the one before and the next one, also across places. With the original pages it is only the floor the party is on ("Original pages" below). All else is freed. Lists: `apps/game/src/pages.ts`. `tools/art/test/atlas.test.ts` checks:
+The game always has `atlas` (the room), `living` (small plants and critters) and the heroes that are played (on floor 0 all three). On top come, with compressed pages, those of three floors: the one the party is on, the one before and the next one, also across places. The last hall is the exception (owner, 2026-12-23, #72): it is not loaded ahead, so floor 9 keeps floors 8 and 9, and floor 10 only its own, since nobody goes back up. Its files are fetched into the browser's cache on floor 9, not decoded. With the original pages it is only the floor the party is on ("Original pages" below). All else is freed. Lists: `apps/game/src/pages.ts`. `tools/art/test/atlas.test.ts` checks:
 
 | Limit | Value | Now |
 | --- | --- | --- |
 | Download at the start (with `surface` and the plain weapons) | under 10 MB | 8.7 MB |
 | Download a floor adds to the one before | under 7 MB | 6.6 MB (floor 9), 6.0 (floor 6), 5.5 (floor 10) |
-| Three floors and all three heroes, counted in original pages; compressed it is a quarter | under 600 MiB | 594 MiB (floors 9 and 10) since the bosses' fidelity pass (#71), 579 before |
+| The floors kept and all three heroes, counted in original pages; compressed it is a quarter | under 480 MiB (600 until #72) | 464 MiB (floors 8 and 9); 594 (floors 9 and 10) while the last hall was loaded ahead |
 | Graphics memory with the original pages: one floor and all three heroes | under 480 MiB | 464 MiB (floor 9) |
 | Better weapons and armour of the heroes (#65), on top of that; all looks of all classes worn at once | under 160 MiB, download under 8 MB | 148 MiB, 6.7 MB |
-| Of that, the quest page (`quests`), only with a quest on; not in the 594 | under 4 MiB | 3 MiB |
+| Of that, the quest page (`quests`), only with a quest on; not in the 464 | under 4 MiB | 3 MiB |
 | Of that, one holiday page (`fest-...`), only in its season | under 2 MiB | 0.8 MiB at most (`fest-lunarnewyear`) |
 | Each page | at most 4096 pixels either way | 4096 x 4018 (`stumphorn`) |
 
@@ -26,10 +26,10 @@ In MiB of original pages, normals at half size included, with all three heroes; 
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Three floors (kept if compressed, at a quarter of this) | 219 | 244 | 368 | 393 | 420 | 406 | 431 | 457 | 464 | 594 | 594 |
+| Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 219 | 243 | 368 | 393 | 420 | 406 | 431 | 457 | 464 | 464 | 313 |
 | The floor alone (kept of the original pages) | 196 | 204 | 229 | 368 | 207 | 234 | 406 | 208 | 233 | 464 | 313 |
 
-This is what fiends and bosses at twice the canvas cost, and the owner's choice (2026-12-22: "all bosses", "yes. always keep three floors"); before, one place at a time was loaded and the limit was 300 MiB. Not yet tried on an office laptop with shared graphics memory. If it is too much there, the cheapest cut is the bosses' second pages.
+This is what fiends and bosses at twice the canvas cost, and the owner's choice (2026-12-22: "all bosses", "yes. always keep three floors"), with the exception for the last hall since 2026-12-23; before, one place at a time was loaded and the limit was 300 MiB. Not yet tried on an office laptop with shared graphics memory. If it is too much there, the cheapest cut is the bosses' second pages.
 
 While the game runs, pictures are decoded beside it (`pageLoader.ts`): on an M1 Pro the largest page stops the game for 30 to 50 ms, seldom 90, instead of 200 to 240 ms.
 
@@ -62,4 +62,6 @@ The later load does come from the cache. CloudFront sends the art with `cache-co
 
 ## Compressed art (M1-33, default since 2026-12-23)
 
-The game loads BC7 copies of the pages (`tools/art/compress.py`), a byte a pixel instead of four, so the graphics memory in the table above is about a quarter; three floors are kept, the owner's choice. The download is larger, Brotli-packed: about 19 MiB at the start instead of 8, and about 32 MiB for floor 9's figures instead of 7. The owner chose this, so the download limits above hold for the original pages only. A floor that is not there within 0.3 s is covered by a loading screen. The copies are used by `scripts/solo.command` and on AWS. The originals are used on GitHub Pages, where the copies were not made, on a computer without BC7, and with `?original`. Not yet tried on an office laptop.
+The game loads BC7 copies of the pages (`tools/art/compress.py`), a byte a pixel instead of four, so the graphics memory in the table above is about a quarter; three floors are kept, the owner's choice, but for the last hall. The download is larger, Brotli-packed: about 19 MiB at the start instead of 8, and about 32 MiB for floor 9's figures instead of 7. The owner chose this, so the download limits above hold for the original pages only. A floor that is not there within 0.3 s is covered by a loading screen. The copies are used by `scripts/solo.command` and on AWS. The originals are used on GitHub Pages, where the copies were not made, on a computer without BC7, and with `?original`. Not yet tried on an office laptop.
+
+**The last hall is loaded on arrival** (#72). Measured in headless Chromium without a graphics chip, two players online (Warrior and Cleric) on one machine, files from the same machine: 121 to 123 MiB of art in graphics memory on floor 9, 76 on floor 10; the hall was there 1.1 to 1.3 s after the arrival, 1.5 s with the original pages. The fight waits for it, 30 s at most (`run.md`). With a cache on disk, as usual, all of the King's compressed files came from it on arrival; a browser that keeps its cache in memory only (a private window, and this measurement) fetched the two largest, 15 and 6 MiB, again. Not measured on a slow line, on an office laptop or on the live site.

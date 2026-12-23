@@ -50,7 +50,9 @@ export function bossPanel(
   if (boss.state === EnemyState.Asleep) {
     // What is missing and what it costs, while there is still time to fetch it.
     if (!before || tough === 1) return undefined;
-    const line = `${secretsFor(found, boss.type)} ${BOSSES[boss.type]!.name} is ${tough} times as tough. Missed ones can still be fetched.`;
+    // From the last hall there is no way back to them.
+    const fetch = boss.type === EnemyType.King ? "" : " Missed ones can still be fetched.";
+    const line = `${secretsFor(found, boss.type)} ${BOSSES[boss.type]!.name} is ${tough} times as tough.${fetch}`;
     return { name, health: boss.health, shielded: false, line };
   }
   if (!hall) return { name, health: boss.health, shielded: false, line: "" };

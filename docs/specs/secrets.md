@@ -30,7 +30,7 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 
 - **The window grows with him:** `window = 720 + 360 x (tough - 1)` ticks. With 12 s a 5.5x King would need about 55 puzzle rounds; with this, about 17. A window still takes at most a third of his health.
 - A secret found while a boss is awake counts at once: maximum health, health and the King's `least` shrink by the same share. The window length is fixed when a puzzle is solved.
-- A secret found after its place's boss has fallen still counts for the King. Unsolved ones can be fetched later: the stairs go both ways.
+- A secret found after its place's boss has fallen still counts for the King. Unsolved ones can be fetched later: the stairs go both ways, until the party goes down to floor 10 (`run.md`, "The way to the last hall").
 
 ## Which secret, and where
 
@@ -73,7 +73,7 @@ The secrets are hidden, but players must be led to them: most are not gamers, an
 
 - **HUD**, under the gold: "Secrets 1 of 3 · Old Clapper x2 · King x5". After a boss has fallen its part goes. On floor 10: "Secrets 5 of 9 · King x3".
 - **Found:** a gold banner for 3 s for everybody, with the new numbers, and a tick in the HUD.
-- **Before the boss:** while it sleeps and a hero is in the arena (on floor 10: from arrival until he wakes), a panel at the top: "2 of 3 secrets found here. Mother Morel is 1.5 times as tough. Missed ones can still be fetched." It never pauses or blocks anything.
+- **Before the boss:** while it sleeps and a hero is in the arena (on floor 10: from arrival until he wakes), a panel at the top: "2 of 3 secrets found here. Mother Morel is 1.5 times as tough. Missed ones can still be fetched." On floor 10 the last sentence is left out: there is no way back. It never pauses or blocks anything.
 - **Boss bar:** the name carries the factor ("Old Clapper x2"). The end screen shows "Secrets found: 7 of 9".
 - **Ten heroes:** one secret per floor, objects lie flat or stand in corners, gold and white only (no warning red, no healing green), and lines are shown only to those close by.
 - **Network delay:** the server decides everything. Timers (30 ticks and more) are longer than a round trip. The hollow wall only ever opens, so a late client is held back briefly and never put inside a wall. Lamps are sent as end ticks, so a countdown does not drift.

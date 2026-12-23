@@ -113,6 +113,10 @@ const wornAt = new Map<string, number>();
 const isWorn = (page: string): boolean =>
   performance.now() - (wornAt.get(page) ?? -Infinity) < UNWORN_MS;
 
+/** All that is drawn of a floor and its fiends is in graphics memory. */
+export const hasFloor = (scene: Phaser.Scene, level: number): boolean =>
+  floorPages(level).every((page) => hasPage(scene, page));
+
 export const hasPage = (scene: Phaser.Scene, key: string): boolean => scene.textures.exists(key);
 
 /** How many pages are on their way. */
@@ -124,7 +128,7 @@ let fetching: AbortController | undefined;
 
 /** Fetches the files of one more page of the floors beside this one, if none is on its way. */
 function fetchNear(level: number): void {
-  const page = nearPages(level).find((key) => !fetched.has(key));
+  const page = nearPages(level, COMPRESSED).find((key) => !fetched.has(key));
   if (fetching || !page) return;
   const stop = new AbortController();
   fetching = stop;
@@ -195,7 +199,8 @@ let neighbours: ReturnType<typeof setInterval> | undefined;
 
 /**
  * Loads what a floor needs, then quietly what the next one and the one before need: compressed
- * pages for good, of the original ones only the files, into the browser's cache. All else
+ * pages for good, but of the last hall and of all original ones only the files, into the browser's
+ * cache. All else
  * gives its graphics memory back: other floors, and below floor 0, where nobody changes class,
  * heroes nobody plays. Nothing may show those any more.
  */
@@ -236,7 +241,7 @@ export function loadFloor(
     if (loading) return;
     const page = kept.find((key) => !asked.has(key));
     if (page) request(scene, [page]);
-    else if (!COMPRESSED) fetchNear(level);
+    else fetchNear(level);
   }, NEXT_PAGE_MS);
 }
 

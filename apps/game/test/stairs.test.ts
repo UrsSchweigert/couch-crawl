@@ -1,6 +1,6 @@
 import { STAIR_GATHER, generateFloor } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
-import { gathering, stairsSign, stepHeight } from "../src/stairs";
+import { gathering, lastStairsSign, lockedSign, stairsSign, stepHeight } from "../src/stairs";
 
 const room = generateFloor(11, 2);
 const exit = room.exit!;
@@ -37,6 +37,15 @@ describe("the stairs", () => {
       here: 1,
       needed: 2,
     });
+  });
+
+  it("say at the last ones that there is no way back", () => {
+    const party = { near: 2, party: 4, here: 0, needed: 1 };
+    expect(lastStairsSign(false, party, false, "The Hoarfrost Hog")).toContain("beat");
+    expect(lastStairsSign(true, party, false)).toMatch(/All go.*no way back/);
+    expect(lastStairsSign(true, party, true)).toContain("2 of 4");
+    expect(lockedSign(false)).toContain("locked");
+    expect(lockedSign(true)).toContain("about to go down");
   });
 
   it("say what to do", () => {
