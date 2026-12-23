@@ -120,9 +120,10 @@ export const nearest = <T extends Point>(to: Point, all: readonly T[]): T | unde
 /** Nobody is wiped: the last one standing takes no damage until somebody is up again. */
 export function guard(world: World): void {
   const up = world.heroes.filter((h): h is Hero => !!h && h.health > 0);
-  // With two left both might fall in the same tick.
-  if (up.length > 2) return;
   const share = (h: Hero): number => h.health / maxHealth(h);
+  // With two left both might fall in the same tick; three or four too, when a boss hits them all
+  // and nobody is whole any more.
+  if (up.length > 4 || (up.length > 2 && up.some((h) => share(h) > 0.75))) return;
   const last = up.sort((a, b) => share(b) - share(a))[0];
   if (last) last.invulnTicks = Math.max(last.invulnTicks, 2);
 }

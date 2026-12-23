@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FINAL_FLOOR, RunResult, generateFloor } from "@couch-crawl/sim";
-import { PROFILES } from "./bots";
+import { PROFILES, guard } from "./bots";
 import { BotParty, STUCK_TICKS, WATCHED, watchedWorld } from "./party";
 
 const SECOND = 60;
@@ -43,6 +43,14 @@ describe("the party of bots to be watched", () => {
       party.step();
       expect(world.result).toBe(RunResult.None);
     }
+  });
+
+  it("keeps one of three hurt heroes from falling with the others", () => {
+    const world = watchedWorld(3, 1);
+    const up = world.heroes.slice(0, 3).map((h) => h!);
+    for (const hero of world.heroes) if (hero) hero.health = up.includes(hero) ? 20 : 0;
+    guard(world);
+    expect(up.filter((h) => h.invulnTicks > 0)).toHaveLength(1);
   });
 
   it("is set down where it was going when it does not get on", () => {
