@@ -108,15 +108,17 @@
               <div class="tell">
                 <h3>Exploring the dungeon</h3>
                 <p>
-                  You go down room by room, through the Crypt, the Mossworks and the Icehouse.
-                  Behind a door may wait a pack of fiends, a trap, or a shrine that makes one of you
-                  stronger.
+                  You go down room by room, through the Crypt, the Mossworks and the Icehouse. You
+                  decide where to look.
                 </p>
-                <p>
-                  You decide where to look, and the stairs down only work when the party stands
-                  together. Between floors you rest in a camp and vote on what to buy from the
-                  shared gold.
-                </p>
+                <details class="fold">
+                  <summary>More on exploring</summary>
+                  <p>
+                    Behind a door may wait a pack of fiends, a trap, or a shrine that makes one of
+                    you stronger. The stairs down only work when the party stands together. Between
+                    floors you rest in a camp and vote on what to buy from the shared gold.
+                  </p>
+                </details>
               </div>
               <figure>
                 <!-- A plan of the floor. The picture is one of its rooms. -->
@@ -186,20 +188,20 @@
                 <h3>Completing quests</h3>
                 <p>As the lead you can give the team up to two quests.</p>
                 <div class="bills">
-                  <div>
-                    <h4>Free the Fifty</h4>
+                  <details open>
+                    <summary><h4>Free the Fifty</h4></summary>
                     <p>
                       The King has locked up fifty townsfolk. Beat the big fiends for their keys and
                       let the prisoners out.
                     </p>
-                  </div>
-                  <div>
-                    <h4>The Sealed Doors</h4>
+                  </details>
+                  <details open>
+                    <summary><h4>The Sealed Doors</h4></summary>
                     <p>
                       Three sealed doors have presents behind them, and the keys lie scattered over
                       the floors.
                     </p>
-                  </div>
+                  </details>
                 </div>
               </div>
             </div>
@@ -215,7 +217,6 @@
                   <li>stones to step on in the right order</li>
                   <li>a wall that sounds hollow</li>
                 </ul>
-                <p>Solve it, and the next boss is easier to beat.</p>
               </div>
               <figure>
                 <div class="lock">
@@ -249,10 +250,14 @@
               </figure>
               <div class="told">
                 <p class="big">Often one of you knows what another needs.</p>
-                <p>
-                  Whoever carries a key to a sealed door has to be told by the others which sign its
-                  lock wants.
-                </p>
+                <details class="fold">
+                  <summary>More on puzzles</summary>
+                  <p>Solve a puzzle, and the next boss is easier to beat.</p>
+                  <p>
+                    Whoever carries a key to a sealed door has to be told by the others which sign
+                    its lock wants.
+                  </p>
+                </details>
               </div>
             </div>
           </li>
@@ -262,42 +267,8 @@
               <div class="tell">
                 <h3>Fighting monsters</h3>
                 <p>Everybody picks one of three classes, and they need each other.</p>
+                <p>Somebody is down? A colleague who stands by them gets them back up.</p>
               </div>
-              <ul class="roles" role="list">
-                <li>
-                  <img
-                    src="./img/hero-warrior.webp"
-                    width="480"
-                    height="912"
-                    loading="lazy"
-                    alt="A warrior in plate armour with a red crest, sword and round shield"
-                  />
-                  <h4>Warrior <span>the tank</span></h4>
-                  <p>Stands in front and shouts, so the fiends leave the others alone.</p>
-                </li>
-                <li>
-                  <img
-                    src="./img/hero-cleric.webp"
-                    width="480"
-                    height="912"
-                    loading="lazy"
-                    alt="A cleric in a long robe with a tall staff"
-                  />
-                  <h4>Cleric <span>the healer</span></h4>
-                  <p>Keeps everybody on their feet. One key heals whoever is hurt.</p>
-                </li>
-                <li>
-                  <img
-                    src="./img/hero-ranger.webp"
-                    width="480"
-                    height="912"
-                    loading="lazy"
-                    alt="A ranger in a green hood drawing a bow"
-                  />
-                  <h4>Ranger <span>the damage dealer</span></h4>
-                  <p>Shoots from a distance and can walk past fiends unseen.</p>
-                </li>
-              </ul>
               <figure>
                 <img
                   src="./img/step-fight.webp"
@@ -311,7 +282,41 @@
                   behind.
                 </figcaption>
               </figure>
-              <p class="big">Somebody is down? A colleague who stands by them gets them back up.</p>
+              <ul class="roles" role="list">
+                <li>
+                  <img
+                    src="./img/hero-warrior.webp"
+                    width="464"
+                    height="912"
+                    loading="lazy"
+                    alt="A warrior in plate armour with a red crest, sword and round shield"
+                  />
+                  <h4>Warrior <span>the tank</span></h4>
+                  <p>Stands in front and shouts, so the fiends leave the others alone.</p>
+                </li>
+                <li>
+                  <img
+                    src="./img/hero-cleric.webp"
+                    width="464"
+                    height="912"
+                    loading="lazy"
+                    alt="A cleric in a long robe with a tall staff"
+                  />
+                  <h4>Cleric <span>the healer</span></h4>
+                  <p>Keeps everybody on their feet. One key heals whoever is hurt.</p>
+                </li>
+                <li>
+                  <img
+                    src="./img/hero-ranger.webp"
+                    width="464"
+                    height="912"
+                    loading="lazy"
+                    alt="A ranger in a green hood drawing a bow"
+                  />
+                  <h4>Ranger <span>the damage dealer</span></h4>
+                  <p>Shoots from a distance and can walk past fiends unseen.</p>
+                </li>
+              </ul>
             </div>
           </li>
 
@@ -320,9 +325,9 @@
               <h3>Defeating bosses</h3>
               <p class="lede">A boss waits on every third floor.</p>
               <ol class="names" role="list">
-                <li><span>Floor 3</span> Old Clapper <small>a walking bell</small></li>
-                <li><span>Floor 6</span> Mother Morel</li>
-                <li><span>Floor 9</span> Hoarfrost Hog</li>
+                <li>Old Clapper <span>floor 3, a walking bell</span></li>
+                <li>Mother Morel <span>floor 6</span></li>
+                <li>Hoarfrost Hog <span>floor 9</span></li>
               </ol>
               <figure>
                 <img
@@ -352,34 +357,34 @@
             It is not about the fantasy or the fighting. It is about what they ask of the team.
           </p>
           <div class="glass">
-            <dl>
-              <div>
-                <dt>Communication</dt>
-                <dd>One sees what another needs to know, so people talk.</dd>
-              </div>
-              <div>
-                <dt>Collaboration</dt>
-                <dd>A winch here, a cage there: many things want several pairs of hands.</dd>
-              </div>
-              <div>
-                <dt>Strategic thinking</dt>
-                <dd>Spend the gold or save it? Move on, or go back for the puzzle you missed?</dd>
-              </div>
-              <div>
-                <dt>Leadership</dt>
-                <dd>Somebody calls the next move. In the next room it can be somebody else.</dd>
-              </div>
-              <div>
-                <dt>Trust</dt>
-                <dd>
+            <div class="panes">
+              <details open>
+                <summary><h3>Communication</h3></summary>
+                <p>One sees what another needs to know, so people talk.</p>
+              </details>
+              <details open>
+                <summary><h3>Collaboration</h3></summary>
+                <p>A winch here, a cage there: many things want several pairs of hands.</p>
+              </details>
+              <details open>
+                <summary><h3>Strategic thinking</h3></summary>
+                <p>Spend the gold or save it? Move on, or go back for the puzzle you missed?</p>
+              </details>
+              <details open>
+                <summary><h3>Leadership</h3></summary>
+                <p>Somebody calls the next move. In the next room it can be somebody else.</p>
+              </details>
+              <details open>
+                <summary><h3>Trust</h3></summary>
+                <p>
                   The Cleric counts on the Warrior in front, and the Warrior on the Cleric behind.
-                </dd>
-              </div>
-              <div>
-                <dt>Collective achievement</dt>
-                <dd>When the last boss falls, everybody had a hand in it.</dd>
-              </div>
-            </dl>
+                </p>
+              </details>
+              <details open>
+                <summary><h3>Collective achievement</h3></summary>
+                <p>When the last boss falls, everybody had a hand in it.</p>
+              </details>
+            </div>
           </div>
           <div class="closer">
             <img
@@ -421,34 +426,34 @@
             <p>The booking runs for 4 hours, so a late start or a second try is included.</p>
           </div>
           <div class="more">
-            <div>
-              <h3>Room for people who never play</h3>
+            <details>
+              <summary><h3>Room for people who never play</h3></summary>
               <p>
                 Click to walk, click to hit. The game teaches the rest in a yard where nothing
                 attacks.
               </p>
-            </div>
-            <div>
-              <h3>Nobody has to be on time</h3>
+            </details>
+            <details>
+              <summary><h3>Nobody has to be on time</h3></summary>
               <p>
                 Late arrivals join at any time and land beside the others. Whoever drops out comes
                 back to their own hero.
               </p>
-            </div>
-            <div>
-              <h3>One line in the budget</h3>
+            </details>
+            <details>
+              <summary><h3>One line in the budget</h3></summary>
               <p>
                 One booking and one invoice for the whole team, with your purchase order number on
                 it. Your colleagues never pay and need no account.
               </p>
-            </div>
-            <div>
-              <h3>A proper ending</h3>
+            </details>
+            <details>
+              <summary><h3>A proper ending</h3></summary>
               <p>
                 Every player gets a friendly award, not a rank. If the team beats the King, it reads
                 the reward that you have promised.
               </p>
-            </div>
+            </details>
           </div>
         </div>
       </section>
@@ -564,60 +569,67 @@
           <h2>What your IT will ask</h2>
           <p>This describes the game as it is today. Forward it as it stands.</p>
         </div>
-        <dl class="facts">
-          <div>
-            <dt>Installation</dt>
-            <dd>None. A current desktop browser with WebGL and a keyboard are enough.</dd>
-          </div>
-          <div>
-            <dt>Network</dt>
-            <dd>
-              HTTPS and one secure WebSocket, both on port 443. No connections between players.
-              About 8 MB to start, more while playing. The team lead’s account page also calls an
-              address of Amazon under on.aws.
-            </dd>
-          </div>
-          <div>
-            <dt>Player data</dt>
-            <dd>
-              The name a player types. It stays on the game server while the session exists, and in
-              that player’s own browser.
-            </dd>
-          </div>
-          <div>
-            <dt>Team lead account</dt>
-            <dd>
-              Email address, bookings and, for paid sessions, the billing address. The privacy text
-              below says what else and for how long.
-            </dd>
-          </div>
-          <div>
-            <dt>Chat</dt>
-            <dd>Passed on to the team, never stored or logged.</dd>
-          </div>
-          <div>
-            <dt>Invitations</dt>
-            <dd>
-              Names and addresses are used to send the mail through Amazon SES. The game does not
-              keep them.
-            </dd>
-          </div>
-          <div>
-            <dt>Microphone, camera</dt>
-            <dd>Never asked for.</dd>
-          </div>
-          <div>
-            <dt>Tracking</dt>
-            <dd>No cookies, no analytics, no advertising.</dd>
-          </div>
-          <div>
-            <dt>Hosting</dt>
-            <dd>
-              Amazon Web Services. The game server and the accounts are in Frankfurt; the files of
-              the page come from Amazon’s delivery network.
-            </dd>
-          </div>
-        </dl>
+        <div class="answers">
+          <dl class="facts">
+            <div>
+              <dt>Installation</dt>
+              <dd>None. A current desktop browser with WebGL and a keyboard are enough.</dd>
+            </div>
+            <div>
+              <dt>Network</dt>
+              <dd>
+                HTTPS and one secure WebSocket, both on port 443. No connections between players.
+                About 8 MB to start, more while playing. The team lead’s account page also calls an
+                address of Amazon under on.aws.
+              </dd>
+            </div>
+            <div>
+              <dt>Player data</dt>
+              <dd>
+                The name a player types. It stays on the game server while the session exists, and
+                in that player’s own browser.
+              </dd>
+            </div>
+            <div>
+              <dt>Tracking</dt>
+              <dd>No cookies, no analytics, no advertising.</dd>
+            </div>
+            <div>
+              <dt>Hosting</dt>
+              <dd>
+                Amazon Web Services. The game server and the accounts are in Frankfurt; the files of
+                the page come from Amazon’s delivery network.
+              </dd>
+            </div>
+          </dl>
+          <details class="fold">
+            <summary>More: team lead account, chat, invitations, microphone and camera</summary>
+            <dl class="facts">
+              <div>
+                <dt>Team lead account</dt>
+                <dd>
+                  Email address, bookings and, for paid sessions, the billing address. The privacy
+                  text below says what else and for how long.
+                </dd>
+              </div>
+              <div>
+                <dt>Chat</dt>
+                <dd>Passed on to the team, never stored or logged.</dd>
+              </div>
+              <div>
+                <dt>Invitations</dt>
+                <dd>
+                  Names and addresses are used to send the mail through Amazon SES. The game does
+                  not keep them.
+                </dd>
+              </div>
+              <div>
+                <dt>Microphone, camera</dt>
+                <dd>Never asked for.</dd>
+              </div>
+            </dl>
+          </details>
+        </div>
       </section>
 
       <section id="start" class="start">
@@ -660,36 +672,39 @@
             address and the request in order to deliver them (Art. 6(1)(f) GDPR, our interest in a
             working and secure service). Logs of our server are deleted after 14 days.
           </p>
-          <p>
-            In the game, the name you type is kept while the session exists and in your own browser.
-            Chat is passed on to your team and not stored. When a team lead sends invitations, names
-            and addresses are used to send the mail through Amazon SES (Art. 6(1)(f) GDPR) and are
-            not kept by the game.
-          </p>
-          <p>
-            A team lead who asks for a session has an account. We keep the email address, requests
-            and bookings, credits, sign-in records and, for paid sessions, the company, address, VAT
-            ID and purchase order number for the invoice. We use them to run and bill the bookings
-            (Art. 6(1)(b) GDPR). Sessions that are over are removed after about 90 days; the record
-            of a free trial stays with the account.
-          </p>
-          <p>
-            Deleting the account removes this. Two things stay: invoices we have issued, for as long
-            as tax law asks (Art. 6(1)(c) GDPR), and, if the free trial was used, a keyed
-            fingerprint of the email address that says only that the trial is used (Art. 6(1)(f)
-            GDPR).
-          </p>
-          <p>
-            Our mails to team leads are sent through Amazon SES. To limit misuse, a keyed hash of
-            your IP address is kept for about a day. Your browser keeps you signed in for 30 days
-            (in its local storage, not in a cookie).
-          </p>
-          <p>No cookies, no analytics, no advertising.</p>
-          <p>
-            You may ask for access, correction, deletion, restriction or a copy of your data, object
-            to its use, and complain to a supervisory authority. For us that is the Bavarian State
-            Office for Data Protection Supervision (BayLDA).
-          </p>
+          <details class="fold">
+            <summary>More: the game, accounts, mails, your rights</summary>
+            <p>
+              In the game, the name you type is kept while the session exists and in your own
+              browser. Chat is passed on to your team and not stored. When a team lead sends
+              invitations, names and addresses are used to send the mail through Amazon SES (Art.
+              6(1)(f) GDPR) and are not kept by the game.
+            </p>
+            <p>
+              A team lead who asks for a session has an account. We keep the email address, requests
+              and bookings, credits, sign-in records and, for paid sessions, the company, address,
+              VAT ID and purchase order number for the invoice. We use them to run and bill the
+              bookings (Art. 6(1)(b) GDPR). Sessions that are over are removed after about 90 days;
+              the record of a free trial stays with the account.
+            </p>
+            <p>
+              Deleting the account removes this. Two things stay: invoices we have issued, for as
+              long as tax law asks (Art. 6(1)(c) GDPR), and, if the free trial was used, a keyed
+              fingerprint of the email address that says only that the trial is used (Art. 6(1)(f)
+              GDPR).
+            </p>
+            <p>
+              Our mails to team leads are sent through Amazon SES. To limit misuse, a keyed hash of
+              your IP address is kept for about a day. Your browser keeps you signed in for 30 days
+              (in its local storage, not in a cookie).
+            </p>
+            <p>No cookies, no analytics, no advertising.</p>
+            <p>
+              You may ask for access, correction, deletion, restriction or a copy of your data,
+              object to its use, and complain to a supervisory authority. For us that is the
+              Bavarian State Office for Data Protection Supervision (BayLDA).
+            </p>
+          </details>
         </section>
         <p class="note">
           The first picture, the pictures of the five steps and the video are recorded from the
@@ -700,6 +715,11 @@
       </div>
     </footer>
     <script>
+      // On a phone the notices and the window show their titles first.
+      if (matchMedia("(max-width: 560px)").matches) {
+        for (const pane of document.querySelectorAll(".bills details, .panes details"))
+          pane.open = false;
+      }
       // The film runs while it is in view, unless the reader stopped it or wants no motion. Nothing
       // of it is loaded before that.
       const film = document.querySelector("video");
