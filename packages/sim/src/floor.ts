@@ -3,7 +3,9 @@
  * joined by doorways. The same seed gives the same floor, on the server and in every tab.
  */
 import { FINAL_FLOOR, isBossFloor } from "./run";
-import { Rng } from "./rng";
+import { Rng, shuffled } from "./rng";
+import { placeSecret } from "./secretPlace";
+import { secretKind } from "./secrets";
 import type { Container, Door, PackSpot, Point, Room } from "./room";
 
 /** World units per cell: walls are one cell thick. */
@@ -115,6 +117,21 @@ function layWays(rng: Rng, start: number): { ways: Way[]; far: number[] } {
     }
   }
   return { ways, far };
+}
+
+/** The sections of the shortest way from the start to the goal. */
+function wayBack(
+  far: readonly number[],
+  links: (section: number) => number[],
+  goal: number,
+): Set<number> {
+  const found = new Set([goal]);
+  let here = goal;
+  while (far[here]! > 0) {
+    here = links(here).find((next) => far[next] === far[here]! - 1)!;
+    found.add(here);
+  }
+  return found;
 }
 
 /** The yard above the dungeon: nothing to fight, a few things to break, the stairs down. */
@@ -389,9 +406,54 @@ export function generateFloor(seed: number, level = 1): Room {
     }
   }
 
+  // The secret last: nothing before this depends on it.
+  const kind = secretKind(seed, level);
+  const sectionOf = ({ x, y }: Point): number =>
+    Math.floor(y / FLOOR_CELL / SECTION) * SECTIONS_ACROSS + Math.floor(x / FLOOR_CELL / SECTION);
+  const shortest = wayBack(far, links, goal);
+  const fits = [...chambers].filter(
+    (s) => s !== start && s !== goal && !arena.has(s) && !links(s).includes(start),
+  );
+  const order = shuffled(new Rng(seed ^ 0x5ec), fits);
+  const hidden =
+    kind &&
+    placeSecret(
+      seed,
+      kind,
+      {
+        centre,
+        // Off the way to the stairs first: a secret on it is stumbled over.
+        choices: [
+          ...order.filter((s) => !shortest.has(s)),
+          ...order.filter((s) => shortest.has(s)),
+        ],
+        around: (section) => {
+          const near = new Set([section]);
+          for (let step = 0; step < 3; step++) {
+            for (const s of [...near]) for (const next of links(s)) near.add(next);
+          }
+          near.delete(section);
+          return [...near].filter((s) => fits.includes(s));
+        },
+        inside: (section, at) => sectionOf(at) === section,
+        empty: (section) =>
+          carve(
+            column(section) * SECTION + 1,
+            row(section) * SECTION + 1,
+            SECTION - 1,
+            SECTION - 1,
+          ),
+        free: (at) =>
+          clear(at) && !wall(Math.floor(at.x / FLOOR_CELL), Math.floor(at.y / FLOOR_CELL)),
+      },
+      containers,
+      traps,
+    );
+
   const solid = walls.slice();
   for (const door of doors) for (const cell of door.cells) solid[cell] = true;
   return {
+    ...(hidden ? { secret: hidden.secret } : {}),
     seed,
     tile: FLOOR_CELL,
     width: COLUMNS * FLOOR_CELL,
@@ -401,8 +463,8 @@ export function generateFloor(seed: number, level = 1): Room {
     solid,
     walls,
     doors,
-    containers,
-    traps,
+    containers: hidden?.containers ?? containers,
+    traps: hidden?.traps ?? traps,
     level,
     spawn: centre(start),
     up: centre(start),

@@ -15,6 +15,7 @@ import { noBoons, startCamp, stepCamp } from "./boons";
 import { barred, bossOf, type Boss } from "./bosses";
 import { noGear, stepGear } from "./gear";
 import { clearShop, leaveShop, type Proposal, type Purchase } from "./merchant";
+import { newSecretState, secretFound, stepSecret, type SecretState } from "./secrets";
 import { DOOR_KEYS, KEY_LIES, enterQuests, stepQuests } from "./quests";
 import { cooldownOf, heroSpeed, maxHealth } from "./strength";
 import { hasSecondWind, stepRevive } from "./revive";
@@ -170,6 +171,9 @@ export interface World {
   /** How long the run has taken, and how much of it on each floor, by level (hints.ts). */
   runTicks: number;
   floorTicks: number[];
+  /** One bit for every floor whose secret has been found, and how far this floor's is (secrets.ts). */
+  found: number;
+  secret: SecretState;
   /** For the end of the run: enemies beaten, heroes helped up, bosses beaten. */
   fallen: number;
   revives: number;
@@ -258,6 +262,8 @@ export function createWorld(
     wick: false,
     runTicks: 0,
     floorTicks: [],
+    found: 0,
+    secret: newSecretState(),
     fallen: 0,
     revives: 0,
     // Whoever starts further down has them behind them.
@@ -435,6 +441,7 @@ export function step(world: World, inputs: Inputs): void {
   });
   stepRevive(world);
   stepQuests(world);
+  stepSecret(world);
   stepLoot(world);
   stepTraps(world);
   stepEnemies(world);
@@ -528,6 +535,9 @@ function resetRoom(world: World): void {
   if (returning) world.deepBroken = [];
   world.traps = floor.traps.map(() => ({ phase: TrapPhase.Armed, ticks: 0 }));
   for (const drop of world.drops) if (drop.kind === DropKind.Gear) stepGear(world, drop, true);
+  // An unsolved secret starts afresh; a solved one is shown solved.
+  world.secret = newSecretState();
+  for (const i of floor.secret?.containers ?? []) world.broken[i] = secretFound(world);
   world.drops = [];
   world.packsSpawned = floor.packs.map(() => cleared);
   world.boss = undefined;
@@ -768,6 +778,10 @@ export function hashWorld(world: World): number {
   mix(world.fallen);
   mix(world.revives);
   mix(world.bossesBeaten);
+  mix(world.found);
+  mix(world.secret.step);
+  for (const left of world.secret.lit) mix(left);
+  for (const stand of world.secret.stands) for (const value of stand ?? [-1, 0]) mix(value);
   mix(world.puzzle);
   if (world.interventions.some(Boolean)) for (const count of world.interventions) mix(count);
   if (world.quests) {

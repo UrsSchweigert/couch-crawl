@@ -109,6 +109,8 @@ export {
   parseRoom,
   doorLeaf,
   type Container,
+  type Secret,
+  type SecretKind,
   type Door,
   type PackSpot,
   type Point,
@@ -254,3 +256,4 @@ export {
 export { AUTO_POTION_PERCENT, RELAXED_DAMAGE_PERCENT, REST_RANGE } from "./constants";
 export { Difficulty, outOfCombat, type DifficultyValue } from "./recovery";
 export * from "./hints";
+export * from "./secrets";

@@ -60,6 +60,7 @@ import {
   shopState,
   questState,
   stairsHinted,
+  secretProgress,
   vote,
   HeroWays,
   generateFloor,
@@ -941,6 +942,7 @@ export class Session {
     return encodeMessage({
       type: "floor",
       stairs: stairsHinted(this.world),
+      secret: secretProgress(this.world),
       seed: room.seed,
       level: room.level ?? 1,
       open: set(doorsOpen),

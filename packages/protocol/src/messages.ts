@@ -102,6 +102,17 @@ export const NO_QUESTS: QuestState = {
   rubbed: 0,
 };
 
+/** The secrets of the run as far as the players see them (packages/sim, secrets.ts). */
+export interface SecretProgress {
+  /** One bit for every floor whose secret has been found. */
+  found: number;
+  /** On this floor: stones trodden in order, and what is left of each lamp's light in tenths. */
+  step: number;
+  lit: number[];
+  /** The party has been here so long that the map shows where to look. */
+  hint: boolean;
+}
+
 export interface FloorState {
   seed: number;
   /** 0 is the surface. */
@@ -118,6 +129,7 @@ export interface FloorState {
   camp: number;
   /** The party has been here so long that the map shows the stairs down. */
   stairs: boolean;
+  secret: SecretProgress;
   shop: ShopState;
   quest: QuestState;
   /** Whose surprise is on it; "": nobody's, or the lead has switched them off. */
@@ -556,6 +568,19 @@ function shopOf(value: unknown): ShopState | undefined {
   return { offers, proposals, bought, shopped, needed } as ShopState;
 }
 
+function secretOf(value: unknown): SecretProgress | undefined {
+  const m = (value ?? {}) as Record<string, unknown>;
+  const { found, step, lit, hint } = m;
+  // Floors 1 to 9, four stones and three lamps.
+  if (!Number.isInteger(found) || (found as number) < 0 || (found as number) > 511)
+    return undefined;
+  if (!Number.isInteger(step) || (step as number) < 0 || (step as number) > 4) return undefined;
+  if (!Array.isArray(lit) || lit.length !== 3) return undefined;
+  if (!lit.every((n) => Number.isInteger(n) && n >= 0 && n <= 10)) return undefined;
+  if (typeof hint !== "boolean") return undefined;
+  return { found: found as number, step: step as number, lit: lit as number[], hint };
+}
+
 function questOf(value: unknown): QuestState | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const { active, done, work, turned, cageKeys, keyHolder, elitesAhead, gift, rubbed } =
@@ -630,7 +655,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     if (holiday !== "" && !isHoliday(holiday)) return undefined;
     const shop = shopOf(m.shop);
     const quest = questOf(m.quest);
-    if (!shop || !quest) return undefined;
+    const secret = secretOf(m.secret);
+    if (!shop || !quest || !secret) return undefined;
     return {
       type: "floor",
       seed: seed as number,
@@ -642,6 +668,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       gold: gold as number,
       camp: camp as number,
       stairs,
+      secret,
       shop,
       quest,
       holiday,

@@ -26,6 +26,22 @@ export interface Arena extends Point {
 
 export interface Container extends Point {
   kind: "barrel" | "crate";
+  /** Marked with chalk: part of the floor's secret, and nothing is in it (secrets.ts). */
+  chalk?: boolean;
+}
+
+export type SecretKind = "stones" | "lamps" | "barrels";
+
+export interface Secret {
+  kind: SecretKind;
+  /** The middle of the chamber it is in, or starts from. */
+  chamber: Point;
+  /** Stones or lamps. */
+  spots: Point[];
+  /** By stone: its dots, 1 to 4. */
+  order: number[];
+  /** The chalk barrels, by index of the room's containers. */
+  containers: number[];
 }
 
 /** Where a door's leaf stands: from its hinge to its free end, closed or swung open. */
@@ -80,6 +96,7 @@ export interface Room {
   exit: Point | undefined;
   packs: readonly PackSpot[];
   arena?: Arena;
+  secret?: Secret;
 }
 
 /** A rectangle without walls, packs or exit. */

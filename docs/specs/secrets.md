@@ -4,6 +4,13 @@ Every floor from 1 to 9 hides one secret. You notice a draught, a chalk mark or 
 
 Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where they differ (boss health, the King's window), this spec wins.
 
+## As built so far (2026-12-23)
+
+- Three kinds: Counting stones, Three lamps, Chalk barrels. The Hollow wall, the guide wisp, chime and motes, bots that seek, and the tougher bosses are not built yet: until they are, a secret only counts.
+- The map's "?" shows after 5 minutes on the floor, not on seeing the chamber or after 4 minutes (owner, issue #62, later than this spec). The wisp, once built, comes at the same time, not after 45 s.
+- The line near an object shows within 120; "Something is hidden on this floor" for 4 s on arriving; "Secrets found: N of 9" from the first one on.
+- Protocol 29.
+
 ## Boss toughness
 
 "Tough" is health only (owner's default). Damage, attacks, speed and called fiends stay as in `run.md`.

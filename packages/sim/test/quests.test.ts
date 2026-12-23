@@ -47,7 +47,16 @@ import {
 } from "../src/index";
 
 const BOTH = 3;
-const NOTHING = { open: [], broken: [], traps: [], drops: [], gold: 0, camp: 0, stairs: false };
+const NOTHING = {
+  open: [],
+  broken: [],
+  traps: [],
+  drops: [],
+  gold: 0,
+  camp: 0,
+  stairs: false,
+  secret: { found: 0, step: 0, lit: [0, 0, 0], hint: false },
+};
 const SHOP = { offers: [], proposals: [], bought: [], shopped: 0, needed: 1 };
 const run = (world: World, ticks: number): void => {
   for (let t = 0; t < ticks; t++) step(world, new Map());

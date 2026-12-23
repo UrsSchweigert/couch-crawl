@@ -38,6 +38,7 @@ export function openCells(room: Room, square: number): Point[] {
 export class Minimap {
   private readonly ground: Phaser.Textures.CanvasTexture | null;
   private readonly marks: Phaser.GameObjects.Graphics;
+  private readonly question: Phaser.GameObjects.Text;
   private laid: readonly boolean[] | undefined;
   private shown: ReadonlySet<number> | undefined;
   /** How many of the explored squares are painted. */
@@ -62,6 +63,19 @@ export class Minimap {
       .setScrollFactor(0)
       .setDepth(depth + 1)
       .setAlpha(MARKS_ALPHA);
+    this.question = scene.add
+      .text(0, 0, "?", {
+        fontFamily: "sans-serif",
+        fontStyle: "bold",
+        fontSize: "22px",
+        color: "#f0c766",
+        stroke: "#000000",
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(depth + 2)
+      .setVisible(false);
   }
 
   /** Once per frame. A set only ever grows; another one means to start over. */
@@ -76,6 +90,8 @@ export class Minimap {
     calls: readonly (Point & { color: number; help: boolean })[] = [],
     /** The stairs down are shown though nobody has been there. */
     wayDown = false,
+    /** Where to look for the floor's secret, once the map gives it away. */
+    secret?: Point,
   ): void {
     if (room.walls !== this.laid || explored !== this.shown) {
       this.clear(room);
@@ -84,6 +100,9 @@ export class Minimap {
     if (explored.size !== this.painted) this.paint(room, explored);
     this.marks.clear();
     this.stairs(room, explored, wayDown);
+    const asked = secret && this.place(secret, room);
+    this.question.setVisible(!!asked);
+    if (asked) this.question.setPosition(asked.x, asked.y);
     for (const place of places) {
       const at = this.place(place, room);
       this.marks.lineStyle(2, place.color, 1).strokeEllipse(at.x, at.y, 14, 7);

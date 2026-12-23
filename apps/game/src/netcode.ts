@@ -15,6 +15,7 @@ import {
   isHeroClass,
   joinMessage,
   type ChatRefusal,
+  type SecretProgress,
   type Signal,
   type HeroClassValue,
   type Phase,
@@ -194,6 +195,10 @@ export class ClientNet {
       if (this.status === "connecting" || this.status === "playing") this.status = "disconnected";
       this.onOut();
     });
+  }
+
+  get secrets(): SecretProgress | undefined {
+    return this.floor?.secret;
   }
 
   get stairsHinted(): boolean {

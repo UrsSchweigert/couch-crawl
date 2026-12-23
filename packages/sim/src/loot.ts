@@ -45,6 +45,7 @@ export function breakContainer(world: World, index: number, breaker?: Hero): voi
   if (!container || world.broken[index]) return;
   world.broken[index] = true;
   if (breaker) breaker.stats.barrels++;
+  if (container.chalk) return;
   const roll = world.rng.next();
   const { x, y } = container;
   if (roll < 0.3) world.drops.push({ x, y, kind: DropKind.Gold });

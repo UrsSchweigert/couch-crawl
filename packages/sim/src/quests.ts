@@ -148,7 +148,11 @@ function layOut(room: Room): QuestSpot[] {
   if (seed === undefined || level < 1 || packs.length === 0) return [];
   const free = shuffled(
     new Rng(seed ^ QUEST_SALT),
-    packs.filter((p) => p.x !== exit?.x || p.y !== exit.y).map(({ x, y }) => ({ x, y })),
+    packs
+      .filter((p) => p.x !== exit?.x || p.y !== exit.y)
+      // The secret has a chamber to itself.
+      .filter((p) => p.x !== room.secret?.chamber.x || p.y !== room.secret.chamber.y)
+      .map(({ x, y }) => ({ x, y })),
   );
   const beside = (p: Point): Point => ({ x: p.x + PARTNER_AWAY, y: p.y });
   // Nobody should have to stand on a trap, or look for a lock behind a barrel or a wall.

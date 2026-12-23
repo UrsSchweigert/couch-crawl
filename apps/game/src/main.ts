@@ -60,6 +60,7 @@ import {
   type Room,
   type World,
   stairsHinted,
+  secretProgress,
 } from "@couch-crawl/sim";
 import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voiceOf } from "./anim";
 import { HERO_GLOW, addStartPages, fit, heroArt, preloadArt } from "./art";
@@ -69,6 +70,7 @@ import { GuideView } from "./guideView";
 import { HeroPanel } from "./heroPanel";
 import { SignalButtons } from "./signalButtons";
 import { SignalView } from "./signalView";
+import { SecretView } from "./secretView";
 import { colorIndex, colorOf, cssColor, setColors, setOwnColor } from "./playerColors";
 import {
   browser,
@@ -226,6 +228,7 @@ class GameScene extends Phaser.Scene {
   private guide!: GuideView;
   private heroPanel!: HeroPanel;
   private signals!: SignalView;
+  private secretView!: SecretView;
   private signalButtons!: SignalButtons;
   private sharpness!: Sharpness;
   /** The colours the figures wear, by slot. */
@@ -403,6 +406,7 @@ class GameScene extends Phaser.Scene {
     this.guide = new GuideView();
     // Over the map: an arrow up and to the right would be hidden under it.
     this.signals = new SignalView(this, HUD_DEPTH + 2);
+    this.secretView = new SecretView(this);
     this.signalButtons = new SignalButtons((signal, on) => this.net?.signal(signal, on));
     this.heroPanel = new HeroPanel(
       (name) => this.rename(name),
@@ -1457,6 +1461,11 @@ class GameScene extends Phaser.Scene {
     );
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
     const calls = this.net?.calls.others(ownSlot) ?? [];
+    const secrets = this.online ? this.net?.secrets : secretProgress(this.world);
+    this.secretView.draw(
+      secrets && { room: this.room(), progress: secrets, broken: this.lootState().broken, own },
+      time,
+    );
     this.signalButtons.reflect((signal) => this.net?.calls.has(ownSlot!, signal) ?? false);
     this.minimap.draw(
       this.room(),
@@ -1471,6 +1480,7 @@ class GameScene extends Phaser.Scene {
           : [];
       }),
       this.online ? (this.net?.stairsHinted ?? false) : stairsHinted(this.world),
+      secrets?.hint ? this.room().secret?.chamber : undefined,
     );
     this.signals.draw(calls, views, middle, (slot) => this.nameOf(slot));
 
