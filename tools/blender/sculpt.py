@@ -361,6 +361,8 @@ class Figure:
             o["cloth"] = True
         if self.layer:
             o["layer"] = self.layer
+            # Elsewhere (site.py) a hero carries the plain weapon and nothing more.
+            o.hide_render = self.layer != "w0"
         scene.collection.objects.link(o)
         objs.append(o)
         weights = auto(points, self.b) if skin == "auto" else skin(points) if callable(skin) else rigid(points, skin)
