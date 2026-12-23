@@ -29,6 +29,8 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 
 ## Needed for invoices
 
+- [ ] Have the privacy note checked (account page, "Privacy"; and the site's privacy text) and the imprint link
+
 - [ ] Before the first real invoice: have a tax adviser check a sample (operator panel, preview), the § 19 wording, the number scheme and how long invoices and billing data are kept
 - [ ] Fill in "Invoice details" in the operator panel
 - [ ] Say yes or no to downloading the free e-invoice validator (Mustang-CLI 2.27.0, about 60 MB, from Maven Central) so that `tools/invoice/validate.sh` can be run; until then the e-invoices are not checked against the official EN 16931 and PDF/A-3 rules

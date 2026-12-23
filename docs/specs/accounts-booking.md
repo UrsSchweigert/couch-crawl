@@ -32,7 +32,7 @@ Owner's wish of 2026-12-23: whoever asks for a session needs an account; an oper
 
 ## Data
 
-Email address, credits, bookings (time, kind, state), sign-in records. No player names or addresses (invitations stay as they are). Deleting an account removes all of it, except that an account whose trial had begun leaves a keyed fingerprint (HMAC) of its address, saying only that the trial is spent (owner, 2026-12-23; the privacy text must name it); invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
+Email address, credits, bookings (time, kind, state, for paid ones whom the invoice goes to), sign-in records; the operator's invoice details and texts; issued invoices. No player names or addresses (invitations stay as they are). Deleting an account removes all of it, except that an account whose trial had begun leaves a keyed fingerprint (HMAC) of its address, saying only that the trial is spent (owner, 2026-12-23; the privacy text must name it); invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
 
 ## Not now
 
@@ -116,3 +116,4 @@ Assumes at most one session a day. List prices from memory, not rechecked; befor
 - **Design that keeps the code small:** the storage interface is synchronous, so the Lambda runs one request at a time, loads the whole state from one item and writes it back. Good up to the item limit of 400 KB.
 - **Needs one admin run** (owner's instruction): a role for the function (table, mail, starting the server) and the timer; `crawl-agent` has neither.
 - SES has production access (read on 2026-12-23), so mails can reach any address.
+- **As built** (`infra/aws/README.md`, "Account service"): as above; invoices are items of their own, the timer also calls through the existing start function (the account role has no right on EC2), and the function has a reserved concurrency of 2 and the table a bound on its throughput. A flood can therefore use up the day's sign-in codes (200) or a known address's codes, not run up a large bill; signed-in people stay signed in for 30 days.

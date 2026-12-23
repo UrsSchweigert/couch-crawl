@@ -29,7 +29,7 @@ function fakeTable() {
 
 function setup() {
   const table = fakeTable();
-  const sent: { to: string; body: Record<string, any> }[] = [];
+  const sent: { to: string; body: Record<string, any> }[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
   let time = Date.parse("2027-01-04T08:00:00Z");
   let woken = 0;
   const mail = sesSender({

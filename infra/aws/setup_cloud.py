@@ -89,8 +89,11 @@ def render_policy(account):
               {**tagged, "NumericLessThanEquals": {"ec2:VolumeSize": "30"}}),
         allow("ec2:RunInstances", arn("network-interface"), tagged),
         allow("ec2:RunInstances", [arn("subnet"), arn("security-group")], ours),
-        allow("ec2:RunInstances", [arn("spot-instances-request"),
-                                   f"arn:aws:ec2:{REGION}::image/*", f"arn:aws:ec2:{REGION}::snapshot/*"]),
+        allow("ec2:RunInstances", arn("spot-instances-request")),
+        # Amazon's own images only.
+        allow("ec2:RunInstances",
+              [f"arn:aws:ec2:{REGION}::image/*", f"arn:aws:ec2:{REGION}::snapshot/*"],
+              {"StringEquals": {"ec2:Owner": "amazon"}}),
         allow("ec2:CreateTags", f"arn:aws:ec2:{REGION}:{account}:*/*",
               {"StringEquals": {"ec2:CreateAction": "RunInstances"}}),
         # Render servers only: the game server has another name.
@@ -141,13 +144,14 @@ def main():
     account = aws("sts", "get-caller-identity")["Account"]
     wrong = []
 
-    def role(name, trust):
+    def role(name, trust, seconds=3600):
         found = aws("iam", "get-role", "--role-name", name, missing=("NoSuchEntity",))
         if found is None:
             if args.check:
                 return wrong.append(f"role {name} is not there")
             aws("iam", "create-role", "--role-name", name, "--assume-role-policy-document",
-                json.dumps(trust), "--tags", json.dumps(TAGS))
+                json.dumps(trust), "--tags", json.dumps(TAGS),
+                "--max-session-duration", str(seconds))
             return
         if TAGS[0] not in found["Role"].get("Tags", []):
             sys.exit(f"role {name} exists without the project tag")
@@ -156,6 +160,10 @@ def main():
                 return wrong.append(f"role {name} trusts something else")
             aws("iam", "update-assume-role-policy", "--role-name", name, "--policy-document",
                 json.dumps(trust))
+        if found["Role"].get("MaxSessionDuration") != seconds:
+            if args.check:
+                return wrong.append(f"role {name} has another longest session")
+            aws("iam", "update-role", "--role-name", name, "--max-session-duration", str(seconds))
 
     def policy(role_name, name, wanted):
         found = aws("iam", "get-role-policy", "--role-name", role_name, "--policy-name", name,
@@ -174,7 +182,8 @@ def main():
     role(ACCOUNT_ROLE, lambda_trust())
     policy(ACCOUNT_ROLE, ACCOUNT_ROLE, account_policy(account))
     policy(DEPLOY_ROLE, DEPLOY_POLICY, deploy_policy(account))
-    role(RENDER_ROLE, github_trust(account))
+    # As long as the longest render.
+    role(RENDER_ROLE, github_trust(account), 4 * 3600)
     policy(RENDER_ROLE, RENDER_ROLE, render_policy(account))
 
     target = f"arn:aws:lambda:{REGION}:{account}:function:{FUNCTION}"

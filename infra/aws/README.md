@@ -65,4 +65,36 @@ python3 -I infra/aws/setup_mail.py             # once, as admin, on the owner's 
 
 ## Spend
 
-The cap is in `ops/SPEND.md`: 10 EUR a month, budget alert at 5 EUR.
+The caps are in `ops/SPEND.md`; budget alert at 5 EUR.
+
+## Account service (M1-25)
+
+The account page and the operator panel are `.../admin/account.html` and `.../admin/operator.html`. Behind them is one Lambda with a function URL, `crawl-account` (`services/account/src/lambda.ts`), with its state in the DynamoDB table `crawl-account` and mail through SES.
+
+In this order, from a checkout of `main`, after `npm ci`:
+
+```
+# 1. Once, from a root or admin session, on the owner's instruction: roles and timer.
+python3 -I infra/aws/setup_cloud.py --profile <admin profile> --check
+python3 -I infra/aws/setup_cloud.py --profile <admin profile>
+# 2. As crawl-agent: table, secrets, function, URL, pages, the game server's settings.
+OPERATOR_EMAILS=<address>[,<address>] python3 -I infra/aws/create.py --account
+python3 -I infra/aws/create.py --check
+```
+
+- **Operator addresses, keys:** SSM SecureStrings `/crawl/operator-emails`, `/crawl/account-key` (shown by the game server) and `/crawl/account-secret` (hashes of sign-in codes and spent trials; never change it). `OPERATOR_EMAILS` is needed at the first run and whenever the addresses change.
+- **Game server:** `secrets/server.env` in the deploy bucket gets `ACCOUNT_URL` and `ACCOUNT_KEY`. The server reads it, and takes a new program, at every start: after a deploy it has them once it has stopped (30 idle minutes) and started again. `--replace` is not needed.
+- **Timer:** `crawl-account-timer` calls the function every 5 minutes. It lets unpaid requests lapse and, from 15 minutes before a confirmed and paid session until its end, calls the start function.
+- **The store** is one item (`pk = state`), gzipped, at most 390 KB; beyond that nothing is written and the log says `THE STORE IS FULL` (a warning from 300 KB). Old sessions, sign-ins and empty accounts are pruned. Each invoice is an item of its own and is never removed. The table has deletion protection and a bound on its throughput; it has no backup (point-in-time recovery would cost extra).
+- **Invitation words** changed in the panel are written to `templates/invitation.json` in the deploy bucket; the server reads it at its next start.
+- **No payment:** there is no store on AWS; the operator marks bookings as paid.
+- **Logs:** `/crawl/account`, 14 days.
+
+## Deploy and render from GitHub
+
+| Workflow | Does | Role |
+| --- | --- | --- |
+| `deploy-aws.yml` | site, server program, account pages and the account function's program | `crawl-owner-deploy` |
+| `render-aws.yml` | `render.py` on a spot server; the frames are the run's artifact | `crawl-owner-render` |
+
+Both are started by hand, only from `main` (the GitHub environment `aws`, which both roles trust). `setup_cloud.py` prints the commands that set the secrets `AWS_DEPLOY_ROLE` and `AWS_RENDER_ROLE` and the variables `AWS_DISTRIBUTION_ID`, `START_URL` and `ACCOUNT_URL`. The workflows cannot change the function's settings, the table or any role; that stays with `create.py` and the setup scripts.
