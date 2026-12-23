@@ -70,3 +70,5 @@ Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprite
 **Group sizes and host (#59, 2026-12-23):** a play booking has a size (90/120/150 EUR, 5/7/10 seats on the game server) and optionally the owner as host (50 or 150 EUR) in hosting times set in the operator panel; fake store, local only. Open defaults: Q21 to Q24.
 
 **Online (2026-12-23):** website, game (`/play/`), account and operator pages and the account service are on AWS; deploy from GitHub with `deploy-aws.yml`. Handover to cloud sessions: `ops/log/2026-12-23.md`.
+
+**Cloud session (2026-12-23):** compressed art (BC7) is the default on AWS and in `scripts/solo.command`, deployed and checked live (`docs/specs/limits.md`); not tried on an office laptop. `scripts/solo.command` plays alone with the lead's controls. In progress: balance per size (#58). Baseline with 24 bot runs a size (casual, `wcr`): won 15, 18, 19, 20, 20, 23, 23 of 24 for 4 to 10 heroes. New from the owner: M1-29 to M1-34 (#61 to #66); for #65 the owner chose new models (three looks of weapon and armour).
