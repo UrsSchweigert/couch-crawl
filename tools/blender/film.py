@@ -108,13 +108,13 @@ def clapper_film():
         tolled = 1.0 if t >= TOLL else 0.0
         burst = math.exp(-(t - TOLL) / 0.28) * tolled
         for m, was in zip(glow_, base):
-            strength(m).default_value = was * (0.03 + awake * (1.0 + 0.8 * burst + 0.5 * smooth(5.2, 5.6, t)))
+            strength(m).default_value = was * (0.015 + awake * (0.42 + 0.5 * burst + 0.2 * smooth(5.2, 5.6, t)))
         flash.energy = 260 * burst + 9 * awake
-        front.energy = 14 + 46 * smooth(TOLL, TOLL + 0.5, t)
+        front.energy = 5 + 55 * smooth(TOLL, TOLL + 0.5, t)
         rng = random.Random(round(t * FPS))
         for i, (flames, data) in enumerate(fires):
             late = TOLL + (0.05 if i < 2 else 0.2)
-            up = 0.16 + (0.84 * smooth(late, late + 0.15, t) + 0.35 * math.exp(-((t - late - 0.2) / 0.15) ** 2)) * (t >= late)
+            up = 0.05 + (0.95 * smooth(late, late + 0.15, t) + 0.35 * math.exp(-((t - late - 0.2) / 0.15) ** 2)) * (t >= late)
             data.energy = 62 * up * rng.uniform(0.88, 1.08)
             for o, at in flames:
                 # The tongues were built standing at the bowl: they grow out of it.
@@ -147,6 +147,8 @@ def render_entry(entry, out, only):
         for o in moving:
             for path in ("location", "rotation_euler", "scale"):
                 o.keyframe_insert(path, frame=half / 2)
+    # The cores are shared with the other processes.
+    scene.render.threads = max(3, (os.cpu_count() or 1) // shares)
     scene.render.use_motion_blur = True
     scene.render.motion_blur_shutter = 0.5
     # Kept data leaves stale copies of moved parts (redress.py).

@@ -36,3 +36,4 @@ Model usage for the agent itself is limited by the workflow: schedule, `timeout-
 | 2026-12-23 | fal.ai | 2 image edits of the website team picture (nano-banana-pro and nano-banana), owner asked | about 0.19 USD (estimate) | Livelier faces and poses on the website |
 | 2026-12-23 | fal.ai | 1 image edit (nano-banana-pro): the stained glass frame of the website, owner asked | about 0.15 USD (estimate) | Website window frame |
 | 2026-12-23 | AWS | Warrior, Cleric and Ranger with all gear layers and movements (#65), one spot c7i.8xlarge for 53 min (run 51325292267) | about 0.71 USD (estimate, at 0.80 USD an hour) | Owner authorized the package (up to 3.50 EUR); the three runs together about 0.86 USD |
+| 2026-12-23 | AWS | 6 stills of the introduction of Old Clapper (#67), one spot c7i.8xlarge for 6.5 min (run 51397931273) | about 0.09 USD (estimate, at 0.80 USD an hour) | Owner approved up to 3 EUR for the boss films, one boss first |
