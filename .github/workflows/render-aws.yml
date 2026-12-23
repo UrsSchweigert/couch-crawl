@@ -24,6 +24,10 @@ on:
       only:
         description: Only the frames whose names match this expression (empty for all)
         default: ""
+      draft:
+        description: Scenes and films coarse, for a cheap look
+        type: boolean
+        default: false
 
 concurrency:
   group: render
@@ -56,9 +60,10 @@ jobs:
           TYPE: ${{ inputs.type }}
           HOURS: ${{ inputs.hours }}
           ONLY_FRAMES: ${{ inputs.only }}
+          DRAFT: ${{ inputs.draft }}
         run: |
           read -ra ids <<< "$IDS"
-          python3 infra/aws/render.py "${ids[@]}" --type "$TYPE" --hours "$HOURS" --only "$ONLY_FRAMES"
+          python3 infra/aws/render.py "${ids[@]}" --type "$TYPE" --hours "$HOURS" --only "$ONLY_FRAMES" $([ "$DRAFT" = true ] && echo --draft)
       - name: End the server if it is still there
         if: always()
         run: |
