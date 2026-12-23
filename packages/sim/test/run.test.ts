@@ -99,6 +99,8 @@ describe("the end of a run", () => {
   it("is won when the last boss is beaten, below the last floor", () => {
     const world = on(LAST_FLOOR);
     world.bossesBeaten = 3;
+    // The stairs open; a click before that would not count.
+    run(world, 1);
     descend(world);
     expect([world.room.level, world.result]).toEqual([FINAL_FLOOR, RunResult.None]);
     world.campTicks = 0;

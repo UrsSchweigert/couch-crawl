@@ -102,6 +102,7 @@ import { DepartView, type Departing } from "./departView";
 import { IntroView, type IntroState } from "./introView";
 import { MercyView } from "./mercyView";
 import { bossPanel } from "./bossText";
+import { missingLine } from "./secretText";
 import { HallRenderer, plateMarks } from "./hallView";
 import { startClass, startDay, startFloor, startPuzzle, startQuests, startReward } from "./start";
 import { giftLine, nextStep, type QuestSight } from "./questText";
@@ -407,6 +408,7 @@ class GameScene extends Phaser.Scene {
           fontStyle: "bold",
           fontSize: "18px",
           color,
+          align: "center",
           stroke: "#000000",
           strokeThickness: 4,
         })
@@ -1980,7 +1982,13 @@ class GameScene extends Phaser.Scene {
             locked
               ? lockedSign(departing)
               : last
-                ? lastStairsSign(usable, party, departing, this.bossName())
+                ? lastStairsSign(
+                    usable,
+                    party,
+                    departing,
+                    this.bossName(),
+                    missingLine(this.foundSecrets()),
+                  )
                 : stairsSign(way, usable, party, !!own?.ready, this.bossName()),
           )
           .setPosition(middle.x, middle.y + 62);

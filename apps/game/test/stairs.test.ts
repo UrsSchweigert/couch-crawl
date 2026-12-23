@@ -1,5 +1,6 @@
-import { STAIR_GATHER, generateFloor } from "@couch-crawl/sim";
+import { FINAL_FLOOR, STAIR_GATHER, generateFloor } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
+import { missingLine } from "../src/secretText";
 import { gathering, lastStairsSign, lockedSign, stairsSign, stepHeight } from "../src/stairs";
 
 const room = generateFloor(11, 2);
@@ -44,6 +45,13 @@ describe("the stairs", () => {
     expect(lastStairsSign(false, party, false, "The Hoarfrost Hog")).toContain("beat");
     expect(lastStairsSign(true, party, false)).toMatch(/All go.*no way back/);
     expect(lastStairsSign(true, party, true)).toContain("2 of 4");
+    // What it costs is there before anybody clicks, as long as there is something to fetch.
+    const sign = lastStairsSign(true, party, false, undefined, missingLine(0b111_000_110));
+    expect(sign).toMatch(/no way back\n4 of 9 secrets are.*Lantern King is 3 times as tough/);
+    expect(missingLine(0b111_111_110)).toMatch(/^1 of 9 secrets is .* 1.5 times/);
+    expect(
+      lastStairsSign(true, party, false, undefined, missingLine((1 << (FINAL_FLOOR - 1)) - 1)),
+    ).toBe(lastStairsSign(true, party, false));
     expect(lockedSign(false)).toContain("locked");
     expect(lockedSign(true)).toContain("about to go down");
   });

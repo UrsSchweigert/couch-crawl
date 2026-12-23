@@ -14,7 +14,7 @@ export function departLine({ depart, load }: Departing): string {
   if (depart > 0) {
     return (
       "The whole party goes down to the last hall, or sooner if all are at the stairs. " +
-      "What is not found on this floor by then is gone: there is no way back."
+      "What is not found by then, on this floor or above, is gone: there is no way back."
     );
   }
   return load > 0 ? "Waiting until the last hall is loaded for everybody, at most this long." : "";

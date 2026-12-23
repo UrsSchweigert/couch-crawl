@@ -44,6 +44,7 @@ import {
   DODGE_TICKS,
   HERO_RADIUS,
   HERO_SPEED,
+  LOAD_LEAST_TICKS,
   LOAD_TICKS,
   STAIR_ARRIVAL,
   STAIR_RADIUS,
@@ -445,7 +446,7 @@ const NEUTRAL: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
 
 /** Advances the world by exactly one tick. Missing inputs count as a neutral stick. */
 export function step(world: World, inputs: Inputs): void {
-  // The time runs in the camp too, which is long enough for most computers.
+  // The time runs in the camp too, but some of it is left after that for whoever still needs it.
   if (world.loadTicks > 0) world.loadTicks--;
   if (world.campTicks > 0 || world.introTicks > 0 || awaitsLoading(world)) {
     // Keys held now are not pressed anew when it goes on.
@@ -453,7 +454,12 @@ export function step(world: World, inputs: Inputs): void {
       if (hero) hero.prevButtons = inputs.get(hero.slot)?.buttons ?? hero.prevButtons;
     }
     if (world.introTicks > 0) world.introTicks--;
-    else if (world.campTicks > 0) stepCamp(world);
+    else if (world.campTicks > 0) {
+      stepCamp(world);
+      if (world.campTicks === 0 && world.room.level === FINAL_FLOOR) {
+        world.loadTicks = Math.max(world.loadTicks, LOAD_LEAST_TICKS);
+      }
+    }
     if (world.campTicks === 0 && !awaitsLoading(world)) world.loadTicks = 0;
     world.tick++;
     return;
@@ -478,7 +484,7 @@ export function step(world: World, inputs: Inputs): void {
     if (hidden && hero.stealthTicks === 0)
       hero.skillCooldown[2] = cooldownOf(hero, STEALTH_COOLDOWN);
     applyAim(hero, input, world.enemies, world.room);
-    confirmStairs(hero, input.buttons, world.room);
+    confirmStairs(world, hero, input.buttons);
     stepShrine(world, hero, input.buttons);
     act(world, hero, input);
   }
@@ -508,8 +514,11 @@ export const wayUp = (room: Room): Point | undefined =>
   room.level === FINAL_FLOOR ? undefined : room.up;
 
 /** Using a staircase says one wants to take it; walking away takes that back. */
-function confirmStairs(hero: Hero, buttons: number, room: Room): void {
-  const at = [wayUp(room), room.exit].some(
+function confirmStairs(world: World, hero: Hero, buttons: number): void {
+  const { room, exitOpen } = world;
+  // One is enough for the last hall: a click while the boss still stood must not count later.
+  const shut = room.level === LAST_FLOOR && !exitOpen;
+  const at = [wayUp(room), shut ? undefined : room.exit].some(
     (stairs) => stairs && Math.hypot(hero.x - stairs.x, hero.y - stairs.y) <= STAIR_RADIUS,
   );
   if (!at || hero.health === 0) hero.ready = false;

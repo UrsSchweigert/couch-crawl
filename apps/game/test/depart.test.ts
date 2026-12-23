@@ -13,7 +13,7 @@ import { ClientNet } from "../src/netcode";
 describe("the words on the way to the last hall", () => {
   it("say what is lost while the countdown runs, and nothing otherwise", () => {
     expect(departLine({ depart: 30, load: 0 })).toMatch(
-      /not found on this floor.*gone.*no way back/,
+      /not found by then, on this floor or above, is gone.*no way back/,
     );
     expect(departLine({ depart: 0, load: 12 })).toContain("loaded for everybody");
     expect(departLine({ depart: 0, load: 0 })).toBe("");
@@ -62,6 +62,12 @@ describe("a client in the last hall", () => {
     expect(say()).toBe(3);
     hall(0);
     expect(say()).toBe(3);
+  });
+
+  it("says so in a camp that is longer than the wait, for the wait goes on after it", () => {
+    const { hall, say } = setup();
+    hall(0, 5000);
+    expect(say()).toBe(1);
   });
 
   it("does not walk ahead while the hall waits for the others", () => {

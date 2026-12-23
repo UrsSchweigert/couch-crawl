@@ -65,6 +65,7 @@ import {
   keepHero,
   resumeRun,
   saveRun,
+  LAST_FLOOR,
   type KeptHero,
   type SavedRun,
   shopState,
@@ -182,12 +183,15 @@ export interface Player {
   voiceAt?: number;
 }
 
-/** The run as it was when the last boss fell; it lasts as long as the session. */
+/**
+ * The run as it was when the last boss fell, or when the party left floor 9 after that. It lasts as
+ * long as the session.
+ */
 interface Checkpoint {
   run: SavedRun;
   /** By token, for a slot may pass to somebody else: also of those who had left by then. */
   heroes: Map<string, KeptHero>;
-  /** Seconds the run had taken of the session. */
+  /** Seconds the run had taken of the session by then. */
   taken: number;
 }
 
@@ -645,7 +649,10 @@ export class Session {
     this.runSince = Math.floor(this.secondsUsed());
   }
 
-  /** After a boss has fallen, unless it was the last one: nothing is below that. */
+  /**
+   * After a boss has fallen, unless it was the last one: nothing is below that. And when the party
+   * goes down to the last hall.
+   */
   private saveCheckpoint(): void {
     if (this.world.result === RunResult.Won) {
       this.checkpoint = undefined;
@@ -661,7 +668,7 @@ export class Session {
     this.checkpoint = { run, heroes, taken: this.secondsUsed() - this.runSince };
   }
 
-  /** The same players on the floor below the last boss beaten, with what they had when it fell. */
+  /** The same players on the floor below the last boss beaten, with what they had at the checkpoint. */
   private retryRun({ run, heroes, taken }: Checkpoint): void {
     this.farewell = this.lastWords();
     const members = [...this.players.values(), ...this.away.values()].map(({ member }) => member);
@@ -683,7 +690,7 @@ export class Session {
     this.forgetHall();
     this.awaitLoading();
     this.phase = "running";
-    // As if the time since the boss fell had not been played; the session's clock goes on.
+    // As if the time since the checkpoint had not been played; the session's clock goes on.
     this.runSince = Math.max(Math.floor(this.secondsUsed() - taken), 0);
     // Who heals may have changed.
     this.retell();
@@ -1293,7 +1300,9 @@ export class Session {
     for (const { slot, loaded } of this.players.values()) {
       this.world.heroes[slot]!.loading = !loaded;
     }
-    const { bossesBeaten, room } = this.world;
+    const { bossesBeaten, room, clearedTicks, travel } = this.world;
+    // Nobody comes back from the last hall: what was found after the boss fell is kept too.
+    if (clearedTicks === 1 && travel === 1 && room.level === LAST_FLOOR) this.saveCheckpoint();
     step(this.world, inputs);
     if (this.world.room.seed !== room.seed) this.awaitLoading();
     if (this.world.bossesBeaten > bossesBeaten) this.saveCheckpoint();

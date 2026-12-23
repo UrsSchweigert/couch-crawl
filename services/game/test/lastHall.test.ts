@@ -195,6 +195,31 @@ describe("the wait for the last hall", () => {
     expect(session.world.loadTicks).toBe(0);
   });
 
+  it("begins again there with all that was found after the boss of floor 9 had fallen", () => {
+    const { session, run, command, clients, descend, endCamp } = setup(2);
+    const { found, gold } = session.world;
+    session.world.found = found | 0b101;
+    session.world.gold = gold + 70;
+    session.world.heroes[1]!.gear[0] = 4;
+    descend();
+    const kept = structuredClone(session.world.heroes[1]!.gear);
+    const had = session.world.gold;
+    expect(kept[0]).toBe(4);
+    for (const client of clients) client.loaded();
+    endCamp();
+    // What happens in the hall itself is not kept.
+    session.world.gold += 500;
+    for (const hero of session.world.heroes) {
+      if (hero) Object.assign(hero, { health: 0, secondWindUsed: true });
+    }
+    run(3);
+    expect(session.phase).toBe("over");
+    command("retry");
+    expect(session.world.room.level).toBe(FINAL_FLOOR);
+    expect(session.world).toMatchObject({ found: found | 0b101, gold: had });
+    expect(session.world.heroes[1]!.gear).toEqual(kept);
+  });
+
   it("is there after a restart onto floor 10 too, with everybody up and whole", () => {
     const { session, run, command, clients, descend, endCamp } = setup(2);
     descend();

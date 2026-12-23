@@ -49,7 +49,7 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 - Downed and away heroes do not count for standing, leaning or touching. Every class can do every kind.
 - Solved: the floor's bit is set in `found`, for good. There is no other loot.
 - Leaving a floor resets an unsolved secret, chalk barrels included (a cleared floor otherwise shows all barrels broken). A solved one is shown solved (wall open, lamps lit, barrels broken).
-- A new run sets `found` to 0; a restart from the last boss beaten, to what it was when that boss fell.
+- A new run sets `found` to 0; a restart from the last boss beaten, to what it was when that boss fell. A restart from floor 10 keeps what was found until the party left floor 9.
 
 ## Hints (never required, never a gate)
 
@@ -74,6 +74,7 @@ The secrets are hidden, but players must be led to them: most are not gamers, an
 - **HUD**, under the gold: "Secrets 1 of 3 · Old Clapper x2 · King x5". After a boss has fallen its part goes. On floor 10: "Secrets 5 of 9 · King x3".
 - **Found:** a gold banner for 3 s for everybody, with the new numbers, and a tick in the HUD.
 - **Before the boss:** while it sleeps and a hero is in the arena (on floor 10: from arrival until he wakes), a panel at the top: "2 of 3 secrets found here. Mother Morel is 1.5 times as tough. Missed ones can still be fetched." On floor 10 the last sentence is left out: there is no way back. It never pauses or blocks anything.
+- **At the stairs to floor 10**, once they are open: "3 of 9 secrets are still missing: The Lantern King is 2.5 times as tough". The countdown there says that what is not found by then, on this floor or above, is gone (`run.md`).
 - **Boss bar:** the name carries the factor ("Old Clapper x2"). The end screen shows "Secrets found: 7 of 9".
 - **Ten heroes:** one secret per floor, objects lie flat or stand in corners, gold and white only (no warning red, no healing green), and lines are shown only to those close by.
 - **Network delay:** the server decides everything. Timers (30 ticks and more) are longer than a round trip. The hollow wall only ever opens, so a late client is held back briefly and never put inside a wall. Lamps are sent as end ticks, so a countdown does not drift.

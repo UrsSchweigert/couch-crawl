@@ -13,12 +13,15 @@ const BOSS_NAMES: Record<number, string> = {
 };
 export const bossName = (boss: number): string => BOSS_NAMES[boss] ?? "the boss";
 
+export const FLOORS = 10;
+
 /** What going back to the floor below the last boss beaten brings. */
 export const aboutRetry = (floor: number): string =>
   `Restart from floor ${floor}: everybody has the class, gear and boons, and the party the gold, ` +
-  `from when ${bossName(9 + (floor - 1) / 3)} fell. The session's time goes on.`;
+  // Down to the last hall there is no way back, so what was found until then is kept as well.
+  `from when ${floor === FLOORS ? "it left floor 9 or, before that, from when " : ""}` +
+  `${bossName(9 + (floor - 1) / 3)} fell. The session's time goes on.`;
 
-export const FLOORS = 10;
 const BOSS_FLOORS = [3, 6, 9, 10];
 /** The planned run, and twice that, which is still fine. In seconds. */
 export const TIME_MARKS = [90 * 60, 180 * 60];

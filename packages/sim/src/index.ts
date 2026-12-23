@@ -3,6 +3,7 @@ export { Rng } from "./rng";
 export {
   CLEARED_TICKS,
   DEPART_TICKS,
+  LOAD_LEAST_TICKS,
   LOAD_TICKS,
   STAIR_ARRIVAL,
   STAIR_TICKS,

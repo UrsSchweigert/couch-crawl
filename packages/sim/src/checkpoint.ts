@@ -1,7 +1,7 @@
 /**
- * The run as it was when a boss fell, and the way back to it: the party arrives on the floor below
- * as if it had taken the stairs right then. Whoever runs the world keeps it. The design is in
- * docs/specs/run.md, "Down, win, lose, again".
+ * The run as it was when a boss fell, or when the party left the last floor for good, and the way
+ * back to it: the party arrives on the floor below as if it had taken the stairs right then. Whoever
+ * runs the world keeps it. The design is in docs/specs/run.md, "Down, win, lose, again".
  */
 import type { HeroClassValue } from "@couch-crawl/protocol";
 import { catchUp } from "./boons";
@@ -94,8 +94,9 @@ const keepWorld = (world: KeptWorld): KeptWorld => ({
 });
 
 /**
- * To be called in the tick a boss has fallen, with floors still below it. Gear that lies there,
- * the boss's own above all, is counted as taken, as on leaving a floor.
+ * To be called in the tick a boss has fallen, with floors still below it, and again just before the
+ * party goes down to the last hall. Gear that lies there, the boss's own above all, is counted as
+ * taken, as on leaving a floor.
  */
 export function saveRun(world: World): SavedRun {
   const copy: World = {

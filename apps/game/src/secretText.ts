@@ -38,6 +38,15 @@ export function countLine(found: number, level: number, beaten: number): string 
   return `${count} · ${BOSSES[boss]!.name} x${toughness(found, boss)} · ${king}`;
 }
 
+/** What the secrets not found will cost in the last hall; nothing if all are found. */
+export function missingLine(found: number): string {
+  const all = FINAL_FLOOR - 1;
+  const missing = all - foundCount(found);
+  if (missing === 0) return "";
+  const secrets = missing === 1 ? `1 of ${all} secrets is` : `${missing} of ${all} secrets are`;
+  return `${secrets} still missing: ${BOSSES[13]!.name} is ${toughness(found, 13)} times as tough`;
+}
+
 /** What to say at the top of the screen, and until when something else is said. */
 export class SecretNews {
   private level: number | undefined;

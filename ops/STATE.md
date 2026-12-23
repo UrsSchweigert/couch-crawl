@@ -104,5 +104,5 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 ## The way to the last hall (#72)
 
-- Done: the party goes down to floor 10 as a whole after a countdown of 30 s, the door back up is locked, everybody starts the King at full health, and floor 10 is loaded on arrival while the fight waits, 30 s at most (`docs/specs/run.md`). Protocol 40: server and pages must go up together. Not deployed.
+- Done: the party goes down to floor 10 as a whole after a countdown of 30 s, the door back up is locked, everybody starts the King at full health, and floor 10 is loaded on arrival while the fight waits, 30 s at most (`docs/specs/run.md`). A restart from floor 10 keeps everything found until the party left floor 9, and after a long camp at least 10 s are left for loading. Protocol 40: server and pages must go up together. Not deployed.
 - Needs people: whether half a minute is enough to find what is left, and how long an office laptop on a company network loads the hall.

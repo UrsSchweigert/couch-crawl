@@ -312,12 +312,12 @@ export class ClientNet {
 
   /** The hollow wall of this floor, if it has one, has fallen in. */
   private wallFallen = false;
-  /** The wait for the last hall that has been answered. */
+  /** The end of the wait for the last hall, or of a longer camp there, that has been answered. */
   private toldLoad = 0;
 
   /** The last hall is loaded here: the server may be waiting to hear that. */
   tellLoaded(): void {
-    const load = this.floor?.load ?? 0;
+    const load = this.floor?.load || this.floor?.camp || 0;
     if (this.status !== "playing" || load === 0 || load === this.toldLoad) return;
     this.toldLoad = load;
     this.transport.sendReliable(encodeMessage({ type: "loaded" }));

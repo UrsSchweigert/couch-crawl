@@ -27,6 +27,8 @@ export const STAIR_TICKS = 90;
 export const DEPART_TICKS = 30 * TICK_RATE;
 /** The last hall waits so long, from arriving, for players whose computers are still loading it. */
 export const LOAD_TICKS = 30 * TICK_RATE;
+/** And at least so long after the camp there, however long that has taken. */
+export const LOAD_LEAST_TICKS = 10 * TICK_RATE;
 /** Heroes arrive this far in front of a staircase, so arriving does not use it. */
 export const STAIR_ARRIVAL = 60;
 /** This close to a staircase a hero can say they want to take it, and stays counted. */

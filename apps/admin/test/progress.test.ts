@@ -25,7 +25,8 @@ describe("progress on the lead's page", () => {
   it("says which boss a restart goes back to", () => {
     expect(aboutRetry(4)).toMatch(/floor 4: .*Old Clapper fell/);
     expect(aboutRetry(7)).toMatch(/floor 7: .*Mother Morel fell/);
-    expect(aboutRetry(10)).toMatch(/floor 10: .*Hoarfrost Hog fell/);
+    expect(aboutRetry(7)).not.toContain("left floor");
+    expect(aboutRetry(10)).toMatch(/floor 10: .*left floor 9.*Hoarfrost Hog fell/);
   });
 
   it("says whether the team is on pace", () => {

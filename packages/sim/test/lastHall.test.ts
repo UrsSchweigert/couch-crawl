@@ -2,10 +2,12 @@
 import { Button } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
+  CAMP_TICKS,
   DEPART_TICKS,
   EnemyState,
   FINAL_FLOOR,
   LAST_FLOOR,
+  LOAD_LEAST_TICKS,
   LOAD_TICKS,
   RunResult,
   STAIR_GATHER,
@@ -32,6 +34,8 @@ function last(heroes: number, level = LAST_FLOOR): World {
   world.bossesBeaten = 3;
   world.packsSpawned.fill(true);
   for (let i = 0; i < heroes; i++) addHero(world, i);
+  // The stairs down open.
+  step(world, new Map());
   return world;
 }
 
@@ -114,6 +118,23 @@ describe("the stairs to the last hall", () => {
     expect([world.result, world.departTicks]).toEqual([RunResult.Wiped, 0]);
   });
 
+  it("are not taken by a click from before the boss fell", () => {
+    const world = last(3);
+    world.bossesBeaten = 2;
+    run(world, 1);
+    expect(world.exitOpen).toBe(false);
+    place(world, 0);
+    step(world, new Map([[0, USE]]));
+    expect(world.heroes[0]!.ready).toBe(false);
+    world.bossesBeaten = 3;
+    // The key is still held as it falls.
+    run(world, 10, new Map([[0, USE]]));
+    expect([world.exitOpen, world.departTicks]).toEqual([true, 0]);
+    run(world, 1);
+    step(world, new Map([[0, USE]]));
+    expect(world.departTicks).toBe(DEPART_TICKS);
+  });
+
   it("are the only ones that work so: higher up more than half have to say yes", () => {
     const world = last(3, 8);
     place(world, 0);
@@ -183,6 +204,30 @@ describe("the last hall", () => {
     run(world, 1);
     expect(world.loadTicks).toBe(0);
     expect(world.enemies.some((e) => e.state === EnemyState.Asleep)).toBe(true);
+  });
+
+  it("leaves some of the wait after a camp that has used it up, but no more than that", () => {
+    const world = arrived();
+    world.heroes[1]!.loading = true;
+    // Nobody picks; as long as with the merchant.
+    world.campTicks = CAMP_TICKS + 15 * 60;
+    run(world, LOAD_TICKS + 1);
+    expect(world.loadTicks).toBe(0);
+    expect(world.campTicks).toBeGreaterThan(0);
+    while (world.campTicks > 0) run(world, 1);
+    expect(world.loadTicks).toBe(LOAD_LEAST_TICKS);
+    run(world, LOAD_LEAST_TICKS - 1);
+    expect([world.loadTicks, world.enemies.length]).toEqual([1, 0]);
+    run(world, 1);
+    expect(world.loadTicks).toBe(0);
+    expect(world.enemies).toHaveLength(1);
+  });
+
+  it("does not wait after a long camp if everybody has it", () => {
+    const world = arrived();
+    world.campTicks = CAMP_TICKS + 15 * 60;
+    while (world.campTicks > 0) run(world, 1);
+    expect(world.loadTicks).toBe(0);
   });
 
   it("starts everybody at full health, whatever they pick, also after a restart there", () => {
