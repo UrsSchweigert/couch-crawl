@@ -1,36 +1,46 @@
 /**
- * A test (M1-33), on the dev server and in a build made with `VITE_COMPRESSED=1`: `?compressed` loads the compressed copies of the atlas
- * pages (tools/art/compress.py), keeps only the present floor's, and covers the loading of a floor
- * with a screen that says how long it took and what the art takes of the graphics memory.
+ * Compressed copies of the atlas pages (BC7, tools/art/compress.py): a quarter of the graphics
+ * memory for a larger download. The default wherever the page says it has them (vite.config.ts) and
+ * the computer can show them; `?original` takes the original pages, `?stats` says how long a floor
+ * took to load and what the art takes of the graphics memory.
  */
 import Phaser from "phaser";
+
+/** COMPRESSED_RGBA_BPTC_UNORM: BC7. */
+const BC7 = 0x8e8c;
+/** A floor that is there within this time is not covered at all. */
+const PATIENCE_MS = 300;
+const NOTE_MS = 8000;
+/** The server goes on: after this the game shows through, with a note that it is still loading. */
+const COVER_MS = 8000;
+
+const params = new URLSearchParams(window.location.search);
 
 /** Without it the figures would be black, so such a computer gets the original pages. */
 const canShowBC7 = (): boolean =>
   !!document
     .createElement("canvas")
-    .getContext("webgl2")
+    // The kind of context Phaser draws with.
+    .getContext("webgl")
     ?.getExtension("EXT_texture_compression_bptc");
 
 export const COMPRESSED =
-  (import.meta.env.DEV || import.meta.env.VITE_COMPRESSED === "1") &&
-  new URLSearchParams(window.location.search).has("compressed") &&
+  !!document.querySelector('meta[name="compressed-art"]') &&
+  !params.has("original") &&
   canShowBC7();
-
-/** COMPRESSED_RGBA_BPTC_UNORM: BC7. */
-const BC7 = 0x8e8c;
-/** The screen stays at least this long, to be seen at all; the note after it this long. */
-const SHOWN_MS = 800;
-const NOTE_MS = 8000;
 
 export const compressedFiles = (key: string) => ({
   color: `assets/bc7/${key}.bc7`,
   normal: `assets/bc7/${key}_n.bc7`,
 });
 
-/** A file of compress.py as Phaser takes a compressed texture. */
+/** A file of compress.py as Phaser takes a compressed texture; throws if it is not one. */
 function texture(file: ArrayBuffer): Phaser.Types.Textures.CompressedTextureData {
   const [width, height] = new Uint32Array(file, 0, 2) as unknown as [number, number];
+  // Cut short, or something else under its name: better the original page than a black one.
+  if (!width || !height || file.byteLength !== 8 + width * height) {
+    throw new Error("not a compressed page");
+  }
   return {
     compressed: true,
     generateMipmap: false,
@@ -49,8 +59,10 @@ export function addCompressedPage(
   normal: ArrayBuffer,
   frames: object,
 ): void {
-  const page = textures.addCompressedTexture(key, texture(color), frames);
-  page?.setDataSource(texture(normal) as unknown as HTMLImageElement);
+  // Both are checked before anything is added.
+  const [colors, normals] = [texture(color), texture(normal)];
+  const page = textures.addCompressedTexture(key, colors, frames);
+  page?.setDataSource(normals as unknown as HTMLImageElement);
 }
 
 /** What these pages take of the graphics memory, in MiB: a byte a pixel compressed, else four. */
@@ -69,7 +81,17 @@ let screen: HTMLElement | undefined;
 let timer: ReturnType<typeof setInterval> | undefined;
 let hide: ReturnType<typeof setTimeout> | undefined;
 
-/** Covers the page until `ready`. */
+/** Starts over with the original pages, when a compressed one needed at the start is not there. */
+export function takeOriginals(): void {
+  const url = new URL(window.location.href);
+  url.searchParams.set("original", "");
+  window.location.replace(url);
+}
+
+/**
+ * Covers the page while a floor is not `ready` in time, which is on a slow connection. It takes no
+ * clicks, and gives way to a note after a while, since the game goes on behind it.
+ */
 export function loadingScreen(scene: Phaser.Scene, level: number, ready: () => boolean): void {
   if (!screen) {
     screen = document.createElement("div");
@@ -79,26 +101,29 @@ export function loadingScreen(scene: Phaser.Scene, level: number, ready: () => b
   }
   const node = screen;
   const full =
-    "position:fixed;inset:0;z-index:1000;display:flex;align-items:center;" +
+    "position:fixed;inset:0;z-index:1000;pointer-events:none;display:flex;align-items:center;" +
     "justify-content:center;background:#0d0b10;color:#e8dcc0;font:28px serif";
   const note =
     "position:fixed;left:8px;bottom:8px;z-index:1000;pointer-events:none;" +
     "background:#0d0b10cc;color:#e8dcc0;font:14px sans-serif;padding:4px 8px";
   clearInterval(timer);
   clearTimeout(hide);
-  node.hidden = false;
-  node.style.cssText = full;
-  node.textContent = `Loading floor ${level}…`;
+  node.style.cssText = "display:none";
   const from = performance.now();
-  let took: number | undefined;
   timer = setInterval(() => {
-    if (took === undefined && ready()) took = performance.now() - from;
-    if (took === undefined || performance.now() - from < SHOWN_MS) return;
+    const took = performance.now() - from;
+    if (!ready()) {
+      if (took < PATIENCE_MS) return;
+      node.style.cssText = took < COVER_MS ? full : note;
+      node.textContent = `Loading floor ${level}…`;
+      return;
+    }
     clearInterval(timer);
-    node.style.cssText = note;
+    node.style.cssText = params.has("stats") ? note : "display:none";
+    if (!params.has("stats")) return;
     node.textContent =
-      `Compressed test: floor ${level} loaded in ${(took / 1000).toFixed(1)} s, ` +
+      `Floor ${level} loaded in ${(took / 1000).toFixed(1)} s, ` +
       `art in graphics memory ${memory(scene.textures)} MiB`;
-    hide = setTimeout(() => (node.hidden = true), NOTE_MS);
+    hide = setTimeout(() => (node.style.cssText = "display:none"), NOTE_MS);
   }, 50);
 }

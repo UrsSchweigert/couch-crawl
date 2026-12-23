@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""A test (M1-33): compressed copies (BC7) of the atlas pages, beside the originals, which stay.
-The game reads them with `?compressed`, on the dev server and where publish.sh was told to take
-them (VITE_COMPRESSED=1). Not committed. Needs `pip install etcpak pillow`; scripts/solo.command installs them.
+"""Compressed copies (BC7) of the atlas pages, beside the originals, which stay. The game takes them
+where all of them are there (apps/game/vite.config.ts). Not committed: scripts/solo.command and the
+deploy to AWS make them. Needs `pip install etcpak pillow`.
 
     python3 tools/art/compress.py
 """
@@ -28,7 +28,10 @@ def compress(name, size):
     # As the game hands pictures to the graphics card: bottom row first, colour times alpha.
     data = page.transpose(Image.Transpose.FLIP_TOP_BOTTOM).convert("RGBa").tobytes()
     out = TARGET / f"{name}.bc7"
-    out.write_bytes(struct.pack("<II", *size) + etcpak.compress_bc7(data, *size))
+    # In one step, so that an interrupted run leaves no half a file that looks done.
+    part = out.with_suffix(".part")
+    part.write_bytes(struct.pack("<II", *size) + etcpak.compress_bc7(data, *size))
+    part.replace(out)
     return out.stat().st_size
 
 

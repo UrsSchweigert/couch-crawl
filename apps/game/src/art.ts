@@ -3,7 +3,13 @@ import Phaser from "phaser";
 import { HeroClass, type HeroClassValue, type Holiday } from "@couch-crawl/protocol";
 import { FIRST_PAGE, HOLIDAY_PAGE, QUEST_PAGE, floorPages, keptPages } from "./pages";
 import { loadPage, pageFiles } from "./pageLoader";
-import { COMPRESSED, addCompressedPage, compressedFiles, loadingScreen } from "./compressed";
+import {
+  COMPRESSED,
+  addCompressedPage,
+  compressedFiles,
+  loadingScreen,
+  takeOriginals,
+} from "./compressed";
 import { holidayFrames } from "./surprise";
 import { VIEW_SCALE } from "./view";
 
@@ -52,17 +58,22 @@ export function preloadArt(load: Phaser.Loader.LoaderPlugin): void {
 export function addStartPages(scene: Phaser.Scene): void {
   if (!COMPRESSED) return;
   const { binary, json } = scene.cache;
-  for (const key of [...CORE, FIRST_PAGE]) {
-    addCompressedPage(
-      scene.textures,
-      key,
-      binary.get(`${key}.bc7`) as ArrayBuffer,
-      binary.get(`${key}_n.bc7`) as ArrayBuffer,
-      json.get(`${key}.frames`) as object,
-    );
-    // The graphics card has them now.
-    binary.remove(`${key}.bc7`);
-    binary.remove(`${key}_n.bc7`);
+  try {
+    for (const key of [...CORE, FIRST_PAGE]) {
+      addCompressedPage(
+        scene.textures,
+        key,
+        binary.get(`${key}.bc7`) as ArrayBuffer,
+        binary.get(`${key}_n.bc7`) as ArrayBuffer,
+        json.get(`${key}.frames`) as object,
+      );
+      // The graphics card has them now.
+      binary.remove(`${key}.bc7`);
+      binary.remove(`${key}_n.bc7`);
+    }
+  } catch (error) {
+    console.warn("compressed pages not loaded", error);
+    takeOriginals();
   }
 }
 
@@ -148,8 +159,7 @@ export function loadFloor(
 ): void {
   const party = classes.map((heroClass) => FIGURES[heroClass]);
   const kept: readonly string[] = [
-    // The test keeps one floor only, and shows its loading.
-    ...(COMPRESSED ? floorPages(level) : keptPages(level)),
+    ...keptPages(level),
     ...(level === 0 || !party.length ? HEROES : party),
   ];
   for (const old of asked) {

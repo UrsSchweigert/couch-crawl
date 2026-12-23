@@ -81,13 +81,14 @@ if [ -n "${VITE_ACCOUNT_URL:-}" ]; then
   echo "account function updated"
 fi
 aws s3 cp "$out/server.tar.gz" "s3://$DEPLOY_BUCKET/server.tar.gz"
-aws s3 cp --recursive "$out/site" "s3://$WEB_BUCKET/" --cache-control "public, max-age=60" \
-  --exclude "play/assets/bc7/*"
+# The compressed art first: the new page asks for it.
 if [ -d "$bc7" ]; then
   # Brotli on the way; the browser unpacks it by itself.
   aws s3 cp --recursive "$bc7" "s3://$WEB_BUCKET/play/assets/bc7/" --cache-control "public, max-age=60" \
     --content-encoding br --content-type application/octet-stream
 fi
+aws s3 cp --recursive "$out/site" "s3://$WEB_BUCKET/" --cache-control "public, max-age=60" \
+  --exclude "play/assets/bc7/*"
 # S3 has no index pages below the root: an object named "admin/" answers /admin/.
 for folder in admin play; do
   aws s3api put-object --bucket "$WEB_BUCKET" --key "$folder/" --body "$out/site/$folder/index.html" \

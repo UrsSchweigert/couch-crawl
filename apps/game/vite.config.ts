@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import { galleryFiles } from "./gallery.vite";
 import { atlasPages } from "./src/pages";
@@ -22,10 +22,39 @@ function pages(): Plugin {
   };
 }
 
+/**
+ * Says so in the page when there is a compressed copy of every atlas page, no older than the page
+ * (tools/art/compress.py). A build takes them only with `VITE_COMPRESSED=1`: they are large, and
+ * only a server that packs them should hand them out (infra/aws/publish.sh).
+ */
+function compressedArt(): Plugin {
+  let dir = "";
+  let build = false;
+  const fresh = (file: string): boolean => {
+    const copy = `${dir}/bc7/${file.replace(".webp", ".bc7")}`;
+    return existsSync(copy) && statSync(copy).mtimeMs >= statSync(`${dir}/atlas/${file}`).mtimeMs;
+  };
+  return {
+    name: "compressed-art",
+    configResolved: ({ publicDir, command }) => {
+      dir = `${publicDir}/assets`;
+      build = command === "build";
+    },
+    transformIndexHtml: () => {
+      if (build && process.env.VITE_COMPRESSED !== "1") return [];
+      const all = readdirSync(`${dir}/atlas`)
+        .filter((file) => file.endsWith(".webp"))
+        .every(fresh);
+      if (build && !all) throw new Error("VITE_COMPRESSED=1: run tools/art/compress.py first");
+      return all ? [{ tag: "meta", attrs: { name: "compressed-art" }, injectTo: "head" }] : [];
+    },
+  };
+}
+
 // Relative base so the build works on GitHub Pages under /<repo>/ and on any static host.
 export default defineConfig({
   base: "./",
   // The gallery's plugin is for the development server; its build is vite.gallery.config.ts.
-  plugins: [pages(), galleryFiles()],
+  plugins: [pages(), compressedArt(), galleryFiles()],
   build: { outDir: "dist", chunkSizeWarningLimit: 2500 },
 });

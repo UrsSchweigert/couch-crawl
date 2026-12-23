@@ -69,7 +69,14 @@ export async function loadPage(
   key: string,
   wanted: () => boolean,
 ): Promise<void> {
-  if (COMPRESSED) return loadCompressedPage(scene, key, wanted);
+  if (COMPRESSED) {
+    try {
+      return await loadCompressedPage(scene, key, wanted);
+    } catch (error) {
+      // The original page instead.
+      console.warn("compressed page not loaded", error);
+    }
+  }
   const webgl = scene.renderer.type === Phaser.WEBGL;
   const { textureURL, normalMap, atlasURL } = pageFiles(key);
   const [color, normal, frames] = await Promise.all([
