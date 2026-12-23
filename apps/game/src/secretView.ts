@@ -5,6 +5,7 @@ import { type SecretProgress } from "@couch-crawl/protocol";
 import { FONT } from "./fonts";
 import { SecretNews, secretLine } from "./secretText";
 import { toScreen } from "./view";
+import { Wisp } from "./wisp";
 
 /** With the quest rings, under the figures. */
 const FLOOR_DEPTH = -4.75;
@@ -22,7 +23,11 @@ export interface SecretSight {
   progress: SecretProgress;
   broken: ReadonlySet<number>;
   own: Point | undefined;
+  heroes: readonly Point[];
 }
+
+/** From the floor to the guide light, in screen pixels. */
+const WISP_HIGH = 34;
 
 export class SecretView {
   private readonly floor: Phaser.GameObjects.Graphics;
@@ -30,11 +35,15 @@ export class SecretView {
   private readonly near: Phaser.GameObjects.Text;
   private readonly lamps: Phaser.GameObjects.Graphics[] = [];
   private readonly news = new SecretNews();
+  private readonly wisp = new Wisp();
+  private readonly light: Phaser.GameObjects.Graphics;
+  private last = 0;
   private readonly panel = document.querySelector<HTMLElement>("#secrets")!;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.floor = scene.add.graphics().setDepth(FLOOR_DEPTH);
     this.marks = scene.add.graphics().setDepth(SIGN_DEPTH);
+    this.light = scene.add.graphics().setDepth(SIGN_DEPTH - 1);
     this.near = scene.add
       .text(0, 0, "", {
         fontFamily: FONT,
@@ -56,13 +65,24 @@ export class SecretView {
     this.floor.clear();
     this.marks.clear();
     this.near.setVisible(false);
+    this.light.clear();
+    // Long frames would have it jump: a tab that was in the background.
+    const ms = Math.min(now - this.last, 100);
+    this.last = now;
     for (const lamp of this.lamps) lamp.setVisible(false);
     const secret = sight?.room.secret;
     const level = sight?.room.level ?? 0;
     const found = sight?.progress.found ?? 0;
     const done = !!secret && (found & (1 << (level - 1))) !== 0;
     const line = sight
-      ? this.news.line(level, found, sight.progress.beaten, !!secret && !done, now)
+      ? this.news.line(
+          level,
+          found,
+          sight.progress.beaten,
+          !!secret && !done,
+          now,
+          sight.progress.hint,
+        )
       : "";
     if (this.panel.textContent !== line) this.panel.textContent = line;
     this.panel.hidden = line === "";
@@ -78,8 +98,9 @@ export class SecretView {
     }
     const barrels = secret.containers.filter((i) => !broken.has(i)).map((i) => room.containers[i]!);
     for (const barrel of barrels) this.chalk(barrel);
-    if (done || !own) return;
     const parts = secret.kind === "barrels" ? barrels : secret.spots;
+    if (!done && progress.hint) this.guide(room, parts, sight.heroes, ms, now);
+    if (done || !own) return;
     const near = secretLine(secret.kind, parts, own);
     if (!near) return;
     const at = toScreen(near.at.x, near.at.y);
@@ -87,6 +108,25 @@ export class SecretView {
       .setText(near.text)
       .setPosition(at.x, at.y + LINE_DOWN)
       .setVisible(true);
+  }
+
+  /** The light that leads there, bobbing as it goes. */
+  private guide(
+    room: Room,
+    parts: readonly Point[],
+    heroes: readonly Point[],
+    ms: number,
+    now: number,
+  ): void {
+    const at = this.wisp.step(room, parts, heroes, ms);
+    if (!at) return;
+    const { x, y } = toScreen(at.x, at.y);
+    const high = y - WISP_HIGH + Math.sin(now / 260) * 5;
+    const g = this.light;
+    g.fillStyle(GOLD, 0.14).fillCircle(x, high, 22);
+    g.fillStyle(GOLD, 0.35).fillCircle(x, high, 11);
+    g.fillStyle(CHALK, 1).fillCircle(x, high, 4.5);
+    g.fillStyle(GOLD, 0.2).fillEllipse(x, y, 26, 13);
   }
 
   /** A round stone in the floor with its dots. */

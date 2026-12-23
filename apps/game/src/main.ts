@@ -1463,7 +1463,13 @@ class GameScene extends Phaser.Scene {
     const calls = this.net?.calls.others(ownSlot) ?? [];
     const secrets = this.online ? this.net?.secrets : secretProgress(this.world);
     this.secretView.draw(
-      secrets && { room: this.room(), progress: secrets, broken: this.lootState().broken, own },
+      secrets && {
+        room: this.room(),
+        progress: secrets,
+        broken: this.lootState().broken,
+        own,
+        heroes: views,
+      },
       time,
     );
     this.signalButtons.reflect((signal) => this.net?.calls.has(ownSlot!, signal) ?? false);

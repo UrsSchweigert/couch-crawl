@@ -6,7 +6,7 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 
 ## As built so far (2026-12-23)
 
-- Three kinds: Counting stones, Three lamps, Chalk barrels. The Hollow wall, the guide wisp, chime and motes, and bots that seek are not built yet.
+- Three kinds: Counting stones, Three lamps, Chalk barrels. The guide wisp is built (from 5 minutes, drawn on each client). The Hollow wall, chime and motes, and bots that seek are not built yet.
 - The tougher bosses are built (the table below). The boss's name carries the factor, and the line under the goal reads "Secrets found: 1 of 9 · Old Clapper x3 · King x9". The panel before the boss, the gold banner and the count on the end screen are not built.
 - Playtests count all as found unless told otherwise (`runs.ts --secrets all|some|none`), so the balance numbers are those of a party that finds everything. Runs with none are not measured yet.
 - The map's "?" shows after 5 minutes on the floor, not on seeing the chamber or after 4 minutes (owner, issue #62, later than this spec). The wisp, once built, comes at the same time, not after 45 s.

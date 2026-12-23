@@ -21,6 +21,8 @@ export const ARRIVAL_MS = 4000;
 export const FOUND_MS = 3000;
 
 export const ARRIVAL_LINE = "Something is hidden on this floor";
+export const GUIDE_LINE = "Follow the little light to what is hidden here";
+export const FOUND_LINE = "Secret found! The bosses grow weaker.";
 
 /** What has been found, and how tough the boss of this place and the last one are for it. */
 export function countLine(found: number, level: number, beaten: number): string {
@@ -39,12 +41,25 @@ export class SecretNews {
   private found: number | undefined;
   private text = "";
   private until = 0;
+  private hinted = false;
 
-  line(level: number, found: number, beaten: number, hidden: boolean, now: number): string {
+  line(
+    level: number,
+    found: number,
+    beaten: number,
+    hidden: boolean,
+    now: number,
+    hint: boolean,
+  ): string {
     if (this.found !== undefined && foundCount(found) > foundCount(this.found)) {
-      [this.text, this.until] = ["Secret found!", now + FOUND_MS];
+      [this.text, this.until] = [FOUND_LINE, now + FOUND_MS];
     } else if (level !== this.level) {
       [this.text, this.until] = [hidden ? ARRIVAL_LINE : "", now + ARRIVAL_MS];
+      this.hinted = false;
+    }
+    if (hint && hidden && !this.hinted) {
+      this.hinted = true;
+      [this.text, this.until] = [GUIDE_LINE, now + ARRIVAL_MS];
     }
     [this.level, this.found] = [level, found];
     const news = now < this.until ? this.text : "";
