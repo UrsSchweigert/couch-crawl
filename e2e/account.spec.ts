@@ -1,7 +1,8 @@
 /// <reference types="node" />
 /**
- * A team lead signs in with the mailed code, books, moves and cancels, and a player joins by the
- * booked link once its time has come; at the width of a phone and of a desktop.
+ * A team lead signs in with the mailed code and requests sessions, the operator confirms them, the
+ * lead pays, moves and cancels, and a player joins by the link once its time has come; at the width
+ * of a phone and of a desktop.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { MemoryDatabase } from "../services/account/src/database";
@@ -19,6 +20,27 @@ const errors: string[] = [];
 let accounts: AccountServer;
 let games: GameServer;
 let ports: { server: number; account: number; game: number; admin: number };
+const OPERATOR = "operator@example.test";
+let operator = "";
+
+/** The operator's calls, made as the panel would (`operator.spec.ts` drives the panel). */
+async function ask(path: string, body?: unknown): Promise<Record<string, unknown>> {
+  const response = await fetch(`http://127.0.0.1:${ports.account}${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers: operator ? { Authorization: `Bearer ${operator}` } : {},
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  expect(response.ok).toBe(true);
+  return (await response.json()) as Record<string, unknown>;
+}
+
+async function confirmRequest(email: string): Promise<void> {
+  const { bookings } = await ask("/operator/bookings");
+  const found = (bookings as { id: string; email: string; state: string }[]).find(
+    (b) => b.email === email && b.state === "requested",
+  );
+  await ask("/operator/confirm", { booking: found!.id });
+}
 
 // Playwright wants the fixtures as a pattern, also where none is used.
 // eslint-disable-next-line no-empty-pattern
@@ -35,11 +57,14 @@ test.beforeAll(async ({}, info) => {
     store: fakeStore,
     key: "test key",
     serverKey: "test server key",
-    operators: [],
+    operators: [OPERATOR],
     site: `http://localhost:${ports.game}/`,
     accountPage: `http://localhost:${ports.admin}/account.html`,
     now: () => Date.now() + ahead,
   });
+  await ask("/signin/code", { email: OPERATOR });
+  const code = /\d{6}/.exec(mail().text)![0];
+  operator = (await ask("/signin", { email: OPERATOR, code })).token as string;
   games = await startGameServer({
     port: ports.server,
     bookings: accountBookings(`http://127.0.0.1:${ports.account}`, "test server key"),
@@ -73,7 +98,7 @@ for (const [size, viewport] of [
   ["phone", { width: 375, height: 812 }],
   ["desktop", { width: 1440, height: 900 }],
 ] as const) {
-  test(`sign in, book, move, cancel and join on a ${size}`, async ({ browser }) => {
+  test(`sign in, request, pay, move, cancel and join on a ${size}`, async ({ browser }) => {
     ahead = 0;
     const open = async (): Promise<Page> => {
       const context = await browser.newContext({ viewport });
@@ -95,7 +120,8 @@ for (const [size, viewport] of [
     await lead.getByRole("button", { name: "Sign in" }).click();
     await expect(lead.locator("#who")).toContainText(address);
 
-    // A play session needs the credits of its size and host, which cost nothing here.
+    // A play session is requested; nothing is charged yet.
+    const request = lead.locator("#book-button");
     await lead.getByRole("radio", { name: /Play session/ }).check();
     await lead.getByRole("radio", { name: "4 to 5 players, 90 EUR" }).check();
     await lead.getByRole("radio", { name: /kick-off.*50 EUR/ }).check();
@@ -106,45 +132,62 @@ for (const [size, viewport] of [
     await expect(lead.locator("#start option:checked")).toHaveText("10:00");
     await lead.getByRole("radio", { name: /kick-off.*50 EUR/ }).check();
     await expect(lead.locator("#price")).toContainText("140 EUR");
+    await expect(lead.locator("#price")).toContainText("Nothing is charged now");
     await expect(lead.locator("#start option:checked")).toHaveText("10:00");
-    await expect(lead.locator("#book-button")).toBeDisabled();
+    await expect(request).toHaveText("Request a session");
     await shot(lead, `${size}-1b-price`);
     await fits(lead);
-    await lead.getByRole("button", { name: "Buy for 140 EUR" }).click();
-    await expect(lead.locator("#credits")).toContainText("1 × Session, 4 to 5 players");
-    await lead.getByRole("button", { name: "Book", exact: true }).click();
-    await expect(lead.locator("#credits")).toContainText("None.");
-    expect(mail().subject).toContain("booked");
+    await request.click();
     const play = lead.locator("#bookings li", { hasText: "Play session" });
+    await expect(play).toContainText("waiting for our confirmation");
     await expect(play).toContainText("4 to 5 players, host for the kick-off");
-    await play.getByRole("button", { name: "Upgrade to 6 to 7 players (+30 EUR)" }).click();
-    await play.getByRole("button", { name: /Confirm: upgrade to 6 to 7 players/ }).click();
-    await expect(play).toContainText("6 to 7 players, host for the kick-off");
-    expect(mail().subject).toContain("more seats");
+    await expect(play.getByLabel("Session link")).toHaveCount(0);
+    expect(mails.at(-1)!.address).toBe(OPERATOR);
+    expect(mail().subject).toContain("request");
 
+    await confirmRequest(address);
+    expect(mail().subject).toContain("payment");
+    await lead.reload();
+    await expect(play).toContainText("awaiting payment of 140 EUR");
+    await expect(play.getByLabel("Session link")).toHaveCount(0);
+    await shot(lead, `${size}-1c-payment`);
+    await fits(lead);
+    await play.getByRole("button", { name: /^Pay 140 EUR/ }).click();
+    await play.getByRole("button", { name: /Confirm: pay 140 EUR/ }).click();
+    await expect(play.getByLabel("Session link")).toBeVisible();
+    expect(mail().subject).toContain("confirmed");
+
+    // A trial needs the confirmation only.
     await lead.getByRole("radio", { name: /Free trial/ }).check();
     await chooseStart(lead, 1, "14:00");
-    await lead.getByRole("button", { name: "Book", exact: true }).click();
+    await request.click();
     const trial = lead.locator("#bookings li", { hasText: "Free trial" });
-    const link = await trial.getByLabel("Session link").inputValue();
+    await expect(trial).toContainText("waiting for our confirmation");
     await expect(lead.getByRole("radio", { name: /Free trial/ })).toBeDisabled();
+    await confirmRequest(address);
+    await lead.reload();
+    const link = await trial.getByLabel("Session link").inputValue();
     await shot(lead, `${size}-2-booked`);
     await fits(lead);
 
+    // A new time has to be confirmed again.
     await trial.getByRole("button", { name: "Change time" }).click();
     await expect(lead.locator("#form-title")).toContainText("New time");
     // Its own time does not stand in the way.
     await chooseStart(lead, 1, "14:15");
     await shot(lead, `${size}-3-moving`);
-    await lead.getByRole("button", { name: "Move booking" }).click();
+    await lead.getByRole("button", { name: "Request the new time" }).click();
     await expect(trial).toContainText("14:15 to 15:15");
-    expect(mail().subject).toContain("new time");
+    await expect(trial).toContainText("waiting for our confirmation");
+    await expect(trial.getByLabel("Session link")).toHaveCount(0);
+    await confirmRequest(address);
+    await lead.reload();
     expect(await trial.getByLabel("Session link").inputValue()).toBe(link);
 
     await play.getByRole("button", { name: "Cancel booking" }).click();
     await play.getByRole("button", { name: "Confirm: cancel booking" }).click();
     await expect(play).toContainText("Cancelled");
-    await expect(lead.locator("#credits")).toContainText("1 × Session, 6 to 7 players");
+    await expect(lead.locator("#credits")).toContainText("1 × Session, 4 to 5 players");
     await expect(lead.locator("#credits")).toContainText("1 × Host for the kick-off");
     expect(mail().subject).toContain("cancelled");
 

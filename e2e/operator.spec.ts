@@ -1,6 +1,6 @@
 /**
- * The operator signs in, sets opening times, grants and takes back credits, and moves and cancels a
- * team lead's booking; somebody else gets nothing. At the width of a phone and of a desktop.
+ * The operator signs in, sets opening times, grants and takes back credits, confirms, declines,
+ * marks as paid, moves and cancels a team lead's requests; somebody else gets nothing. At the width of a phone and of a desktop.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { MemoryDatabase } from "../services/account/src/database";
@@ -131,7 +131,7 @@ for (const [size, viewport] of [
     await operator.getByRole("button", { name: "Grant" }).click();
     await expect(operator.locator("#problem")).toContainText("No account");
 
-    // A booking, made as the team lead's page would.
+    // Two requests, made as the team lead's page would.
     const start = Math.ceil((Date.now() + 2 * DAY) / (15 * 60_000)) * 15 * 60_000;
     await database.atomically((tx) =>
       tx.putBooking({
@@ -142,14 +142,41 @@ for (const [size, viewport] of [
         host: "kickoff",
         start,
         code: "ABCDE",
-        state: "booked",
+        state: "requested",
+        held: [],
+      }),
+    );
+    await database.atomically((tx) =>
+      tx.putBooking({
+        id: "b2",
+        email: address,
+        kind: "trial",
+        start: start + DAY,
+        code: "FGHJK",
+        state: "requested",
+        held: [],
       }),
     );
     await operator.reload();
-    const booking = operator.locator("#bookings li", { hasText: address });
+    const booking = operator.locator("#bookings li", { hasText: "Play session" });
+    const trial = operator.locator("#bookings li", { hasText: "Free trial" });
     await expect(booking).toContainText("6 to 7 players, host for the kick-off");
     await shot(operator, `${size}-operator-1`);
     await fits(operator);
+    await trial.getByRole("button", { name: "Decline" }).click();
+    await trial.getByRole("button", { name: "Confirm: decline" }).click();
+    await expect(operator.locator("#notice")).toContainText("Declined");
+    expect(mail().subject).toContain("declined");
+    // A medium credit pays the session; the host is still to pay.
+    await booking.getByRole("button", { name: "Confirm request" }).click();
+    await expect(booking).toContainText("Awaiting payment of 50 EUR");
+    expect(mail().subject).toContain("payment");
+    await shot(operator, `${size}-operator-1b`);
+    await fits(operator);
+    await booking.getByRole("button", { name: "Mark as paid" }).click();
+    await booking.getByRole("button", { name: "Confirm: mark as paid" }).click();
+    await expect(booking).toContainText("Confirmed.");
+    expect(mail().text).toContain("?code=ABCDE");
     await booking.getByRole("button", { name: "Change time" }).click();
     const day = new Date(Date.now() + 3 * DAY).toISOString().slice(0, 10);
     await booking.getByLabel("New start").fill(`${day}T21:15`);

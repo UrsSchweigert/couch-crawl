@@ -2,7 +2,7 @@
  * What is kept, behind an interface: in memory on one computer, later in DynamoDB. Every record
  * with an `expires` may be dropped after that time.
  */
-import type { Credits, Host, Size } from "@couch-crawl/protocol";
+import type { Credits, Host, Product, Size } from "@couch-crawl/protocol";
 
 export interface Account {
   email: string;
@@ -23,7 +23,14 @@ export interface Booking {
   start: number;
   /** The game server's session code, which the link carries. */
   code: string;
-  state: "booked" | "cancelled";
+  /**
+   * `requested`: the operator has not confirmed it. `awaiting-payment`: confirmed, not paid.
+   * `booked`: confirmed and paid (or a trial): only this one has a link that opens.
+   * `lapsed`: its start came before it was confirmed and paid.
+   */
+  state: "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed";
+  /** What has been paid for it, by credit or money; given back as credits when it falls through. */
+  held: Product[];
 }
 
 /** A weekly window in UTC: `day` 0 is Sunday, `from` and `to` are minutes after midnight. */

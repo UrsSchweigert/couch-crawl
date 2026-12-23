@@ -43,7 +43,7 @@
       <p id="operator-link" hidden><a href="operator.html">Operator panel</a></p>
 
       <section>
-        <h2 id="form-title">Book a session</h2>
+        <h2 id="form-title">Request a session</h2>
         <form id="book">
           <fieldset id="kinds">
             <legend>Which session</legend>
@@ -68,8 +68,7 @@
           <select id="start" required></select>
           <p id="price"></p>
           <p id="book-hint" class="about"></p>
-          <button id="buy" type="button" hidden></button>
-          <button id="book-button" type="submit">Book</button>
+          <button id="book-button" type="submit">Request a session</button>
           <button id="keep" type="button" hidden>Keep the old time</button>
         </form>
       </section>
@@ -78,13 +77,13 @@
         <h2>Your credits</h2>
         <ul id="credits"></ul>
         <p class="about">
-          A session takes its credits when you book it; cancelling gives them back. Test mode: no
-          payment is taken and nothing is charged.
+          A cancelled session that was paid comes back as a credit. It pays for your next request of
+          the same size (or the same kind of host).
         </p>
       </section>
 
       <section>
-        <h2>Your sessions</h2>
+        <h2>Your sessions and requests</h2>
         <p id="notice" role="status"></p>
         <ul id="bookings"></ul>
       </section>

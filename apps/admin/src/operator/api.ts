@@ -31,6 +31,19 @@ export class OperatorApi extends AccountApi {
     return (await this.call<{ bookings: OperatorBooking[] }>("GET", "/operator/bookings")).bookings;
   }
 
+  /** A request is confirmed: it is booked, or awaits payment. */
+  confirm(booking: string): Promise<Booking> {
+    return this.call("POST", "/operator/confirm", { booking });
+  }
+
+  decline(booking: string): Promise<Booking> {
+    return this.call("POST", "/operator/decline", { booking });
+  }
+
+  markPaid(booking: string): Promise<Booking> {
+    return this.call("POST", "/operator/paid", { booking });
+  }
+
   moveAny(id: string, start: string): Promise<Booking> {
     return this.call("PUT", `/operator/bookings/${encodeURIComponent(id)}`, { start });
   }

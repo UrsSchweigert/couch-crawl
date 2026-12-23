@@ -26,42 +26,79 @@ export const signInMail = (code: string): Mail => ({
     "If you did not ask for it, ignore this mail.",
 });
 
-export type Change = "booked" | "moved" | "upgraded" | "cancelled";
+export type Change = "booked" | "payment" | "declined" | "moved" | "rerequested" | "cancelled";
 
 const SUBJECTS: Record<Change, string> = {
-  booked: "Your Couch Crawl session is booked",
+  booked: "Your Couch Crawl session is confirmed",
+  payment: "Your Couch Crawl request is confirmed: payment is next",
+  declined: "Your Couch Crawl request is declined",
   moved: "Your Couch Crawl session has a new time",
-  upgraded: "Your Couch Crawl session has more seats",
+  rerequested: "Your new Couch Crawl time waits for confirmation",
   cancelled: "Your Couch Crawl session is cancelled",
 };
 
+const when = (start: number): string =>
+  `${new Date(start).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+
+function what({ size }: Booking): string {
+  return size
+    ? `Play (4 hours, ${SIZE_TARIFFS[size].from} to ${SIZE_TARIFFS[size].seats} players)`
+    : `Trial (1 hour, ${PLANS.trial.players} players)`;
+}
+
+export interface MailDetails {
+  accountPage?: string | undefined;
+  /** Whether the lead can pay on the account page. */
+  payOnline?: boolean;
+  /** EUR still to pay. */
+  due?: number;
+}
+
+/** To the team lead. The link goes out only for a booking that is confirmed and paid. */
 export function bookingMail(
   change: Change,
   booking: Booking,
   link: string,
-  accountPage?: string,
+  { accountPage, payOnline, due }: MailDetails = {},
 ): Mail {
-  const when = `${new Date(booking.start).toISOString().slice(0, 16).replace("T", " ")} UTC`;
-  const { size, host } = booking;
-  const what = size
-    ? `Play (4 hours, ${SIZE_TARIFFS[size].from} to ${SIZE_TARIFFS[size].seats} players)`
-    : `Trial (1 hour, ${PLANS.trial.players} players)`;
-  const lines = [`${what}\nStart: ${when}`];
-  if (host && change !== "cancelled") {
+  const { host } = booking;
+  const lines = [`${what(booking)}\nStart: ${when(booking.start)}`];
+  const gone = change === "cancelled" || change === "declined";
+  if (host && !gone) {
     lines.push(`With a host for ${host === "kickoff" ? "the kick-off" : "the whole session"}.`);
   }
-  if (change === "cancelled") {
-    lines.push("The link of this session no longer works.");
-    if (booking.kind === "play") {
-      lines.push(`${host ? "The credits are" : "The credit is"} back in your account.`);
-    }
-  } else {
+  if (gone) {
+    if (change === "cancelled") lines.push("There is no link to this session any more.");
+    if (booking.held.length > 0) lines.push("What was paid is back in your account as credit.");
+  } else if (booking.state === "booked") {
     lines.push(
       `Link: ${link}\nSend it to your team. It opens at the start time, without an account.`,
     );
-    if (accountPage) {
-      lines.push(`Sign in to start the run, or to change or cancel the booking:\n${accountPage}`);
-    }
+  } else if (booking.state === "awaiting-payment") {
+    lines.push(`To pay: ${due} EUR, VAT included.`);
+    lines.push(
+      payOnline
+        ? "Pay on your account page. The link follows once it is paid."
+        : "Payment details follow from the organiser. The link follows once it is paid.",
+    );
+    lines.push("If it is not paid by the start time, the request lapses.");
+  } else {
+    lines.push("We confirm it or decline it by mail. Until then there is no link.");
+  }
+  if (!gone && accountPage) {
+    lines.push(`Sign in to see, change or cancel it:\n${accountPage}`);
   }
   return { subject: SUBJECTS[change], text: lines.join("\n\n") };
+}
+
+/** To the operator, about a request that waits. */
+export function requestMail(booking: Booking, operatorPage?: string): Mail {
+  const lines = [`${booking.email}\n${what(booking)}\nStart: ${when(booking.start)}`];
+  if (booking.host) {
+    lines.push(`Asks for a host for ${booking.host === "kickoff" ? "the kick-off" : "all of it"}.`);
+  }
+  lines.push(
+    `Confirm or decline it in the operator panel.${operatorPage ? `\n${operatorPage}` : ""}`,
+  );
+  return { subject: "Couch Crawl: a session request", text: lines.join("\n\n") };
 }

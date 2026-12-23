@@ -6,19 +6,18 @@
  */
 import { noCredits } from "@couch-crawl/protocol";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import type { Database, Tx } from "./database";
+import type { Database } from "./database";
 import {
   CODES_IN_ALL,
   CODES_PER_ADDRESS,
   CODES_PER_SOURCE,
   CODE_ATTEMPTS,
   CODE_MS,
-  DAY,
   TOKEN_MS,
   TRIES_PER_SOURCE,
-  type Rule,
 } from "./limits";
 import { signInMail, type MailSender } from "./mail";
+import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
 import type { Secrets } from "./secrets";
 
@@ -49,27 +48,12 @@ export class CodeSignIn implements SignIn {
     return createHmac("sha256", this.options.key).update(parts.join("\n")).digest("hex");
   }
 
-  /** Counts one for every key, or none and refuses if one of them is full. */
-  private count(tx: Tx, limits: [string, Rule[]][]): boolean {
-    const now = this.options.now();
-    const counted = limits.map(([key, rules]) => {
-      const times = (tx.counter(key)?.times ?? []).filter((time) => now - time < DAY);
-      const full = rules.some(({ ms, max }) => times.filter((t) => now - t < ms).length >= max);
-      return { key, times, full };
-    });
-    if (counted.some(({ full }) => full)) return false;
-    for (const { key, times } of counted) {
-      tx.putCounter(key, { times: [...times, now], expires: now + DAY });
-    }
-    return true;
-  }
-
   async start(email: string, source: string): Promise<void> {
     const code = this.options.secrets.signInCode();
     const allowed = await this.options.database.atomically((tx) => {
       const now = this.options.now();
       tx.prune(now);
-      const ok = this.count(tx, [
+      const ok = countWithin(tx, now, [
         [this.hash("codes", email), CODES_PER_ADDRESS],
         [this.hash("source", source), CODES_PER_SOURCE],
         ["codes in all", CODES_IN_ALL],
@@ -95,7 +79,8 @@ export class CodeSignIn implements SignIn {
     const outcome = await this.options.database.atomically((tx) => {
       const now = this.options.now();
       tx.prune(now);
-      if (!this.count(tx, [[this.hash("tries", source), TRIES_PER_SOURCE]])) return "too-many";
+      if (!countWithin(tx, now, [[this.hash("tries", source), TRIES_PER_SOURCE]]))
+        return "too-many";
       const key = this.hash("address", email);
       const challenge = tx.challenge(key);
       // Compared even without a challenge, so that both take as long.

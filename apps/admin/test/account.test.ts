@@ -6,6 +6,7 @@ import {
   dayRange,
   dayValue,
   problemText,
+  stateText,
   timeRange,
   totalOf,
 } from "../src/account/words";
@@ -73,6 +74,15 @@ describe("days and times", () => {
     expect(totalOf(["full", "host-session"])).toBe(300);
     expect(totalOf(["medium"])).toBe(120);
     expect(Object.values(PRODUCT_NAMES).every(Boolean)).toBe(true);
+  });
+
+  it("say what a request waits for", () => {
+    const booking = { id: "a", kind: "play" as const, start: "", end: "" };
+    expect(stateText({ ...booking, state: "requested" }, false)).toContain("confirmation");
+    const waiting = { ...booking, state: "awaiting-payment" as const, due: 90 };
+    expect(stateText(waiting, false)).toContain("90 EUR. Payment details follow");
+    expect(stateText(waiting, true)).not.toContain("organiser");
+    expect(stateText({ ...booking, state: "booked" }, true)).toBe("");
   });
 
   it("has words for every refusal", () => {

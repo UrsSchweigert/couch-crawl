@@ -2,22 +2,24 @@
 
 Owner's wish of 2026-12-23: whoever asks for a session needs an account; an operator panel manages trial and play slots and their times; session keys and links reach the team lead through the account and by email, and can be viewed and changed in the account and in the app. Built now with a fake store (D7). Players still need no account (D17).
 
+**Since 2026-12-23 a session is requested, not bought** (D19, "As built: request and confirmation" below). Where the older "As built" sections speak of booking and buying, that section counts.
+
 ## Roles
 
 | Who | Signs in | Can |
 | --- | --- | --- |
-| Team lead | Email address and a one-time code | Request a trial, buy (fake) and book sessions, see the link, move or cancel, send invitations, delete the account |
-| Operator (the owner) | The same sign-in, for addresses in the server's operator list | Set opening times and how many sessions run at once, see and change every booking, grant or take back credits |
+| Team lead | Email address and a one-time code | Request a trial or a session, pay once confirmed, see the link, ask for a new time or cancel, send invitations, delete the account |
+| Operator (the owner) | The same sign-in, for addresses in the server's operator list | Set opening times and how many sessions run at once, confirm or decline requests, mark as paid, see and change every booking, grant or take back credits |
 | Player | Nobody | Join by link with a name |
 
 ## Rules
 
 - **Group size and host** (M1-27): a play booking has a size (4 to 5, 6 to 7 or 8 to 10 players) that sets its price and the seats the server allows. A host can be added, kick-off or whole session, only in times the operator has marked as hosting times. Prices: `pricing.md`.
-- **Trial:** once per account, 1 hour, 2 players (D15). **Play:** a credit of its size, 4 hours from the start, 5, 7 or 10 players. The game server enforces both.
+- **Trial:** once per account, 1 hour, 2 players (D15). **Play:** paid after confirmation, 4 hours from the start, 5, 7 or 10 players. The game server enforces both.
 - **Opening times** are weekly windows plus closed dates. Times are stored in UTC and shown in the viewer's time zone.
 - **Capacity:** sessions that may run at the same time, 1 by default. A play booking holds 4 hours, a trial 1 hour.
-- **Booking:** pick a free start, at least 15 minutes ahead and at most 90 days. Move or cancel until the start; a cancelled play booking returns the credit, a cancelled trial can be booked again.
-- **Link:** made when the booking is made, the same after a move, dead after a cancellation or when the time is over. The team lead's controls open only for the signed-in team lead.
+- **Request:** pick a free start, at least 15 minutes ahead and at most 90 days. New time or cancel until the start; a cancelled paid booking returns a credit, a cancelled or declined trial can be asked for again.
+- **Link:** released when the booking is confirmed and paid, the same after a new time is confirmed, dead after a cancellation or when the time is over. The team lead's controls open only for the signed-in team lead.
 - **Before the start** the link shows when the session begins. The server is woken 10 minutes ahead.
 - **Mails:** sign-in code; booking confirmation with link and time; change; cancellation. Sent from the address invitations use.
 
@@ -39,12 +41,20 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 ## As built: group sizes and host (M1-27)
 
 - **Credits:** one for each thing that can be bought: a session for 4 to 5, 6 to 7 or 8 to 10 players, a host for the kick-off, a host for the whole session (`packages/protocol/src/tariffs.ts`, prices in `pricing.md`). At most 100 of each. A play booking takes one of its size and, with a host, one of that host; cancelling gives both back.
-- **Buying:** the booking form shows the price of the choice and buys what is missing with one button (fake store).
 - **Seats:** the game server gets the booking's size and lets 5, 7 or 10 players in; the lead's controls count against that number.
-- **Upgrade:** a play booking that has not started can get a larger size. A spare credit of that size is swapped for the booked one, otherwise the difference is paid. The link stays; a mail goes out. There is no downgrade.
 - **Host:** chosen when booking and kept when the booking moves; to add or drop one, cancel and book again. Never on a trial.
 - **Hosting times:** weekly windows of their own in the operator panel; closed dates shut them too. A kick-off needs its first 20 minutes inside them, a whole session all 4 hours. The session itself still needs the opening times. There is one host: two bookings never have them at once, whatever the capacity. The operator may move a hosted booking outside the hosting times, but not onto another hosted one.
 - **Not built:** the host takes a seat if they join by link; the operator sees hosted bookings in the panel but gets no mail about them (`ops/QUESTIONS.md`).
+
+## As built: request and confirmation (D19)
+
+- **States:** `requested`, `awaiting-payment`, `booked` (confirmed and paid, or a confirmed trial), `declined`, `cancelled`, `lapsed`. A request holds its time (and its host) like a booking. A request that is not confirmed and paid by its start lapses and frees the time.
+- **Lead:** "Request a session" (trial too). The operator gets a mail about it; the lead gets one when it is confirmed or declined. Cancel at any time before the start.
+- **Confirm:** credits of the asked size and host pay what they can; if nothing is left to pay, or for a trial, the booking is `booked` and the link is mailed. Else it awaits payment.
+- **Payment:** no provider yet and no real payment before Beta (D7). A public server has no store: the lead is told that payment details follow from the organiser, and the operator has "Mark as paid". On one computer there is a fake "Pay now".
+- **Changes:** a new time (lead) puts the booking back to `requested`: it has to be confirmed again, what was paid stays with it, and the link does not work meanwhile. Another size or host: cancel and request anew. There is no upgrade. A move by the operator keeps the state.
+- **Limits:** 3 requests not yet confirmed and paid per account at a time; 10 requests and new times a day per account, 100 in all.
+- **Credits:** one per product (three sizes, two kinds of host). They come back from a cancelled, declined or lapsed booking that held them, or the operator grants them. They are not sold on their own.
 
 ## Order
 

@@ -22,7 +22,7 @@ export interface Reply {
  * A server for every test with a clock, mails that are kept and codes that are known. After each
  * test nothing personal may have been logged.
  */
-export function testService() {
+export function testService({ shop = true } = {}) {
   let server: AccountServer;
   let logged: string[] = [];
   let codes = 0;
@@ -31,6 +31,8 @@ export function testService() {
     database: new MemoryDatabase(),
     mails: [] as { address: string; mail: Mail }[],
     mailDown: false,
+    /** The operator's token, once signed in. */
+    operator: "",
     /** A test may put another store here. */
     store: fakeStore as Store,
 
@@ -67,9 +69,26 @@ export function testService() {
       return body.token as string;
     },
 
+    async asOperator(method: string, path: string, body?: unknown): Promise<Reply> {
+      service.operator ||= await service.signIn(OPERATOR);
+      return service.ask(method, path, body, service.operator);
+    },
+
+    async grant(email: string, product: string, change = 1): Promise<Reply> {
+      return service.asOperator("POST", "/operator/credits", { email, product, change });
+    },
+
+    /** Requested by `token` and confirmed by the operator. */
+    async confirmed(token: string, asked: object): Promise<Reply> {
+      const made = await service.ask("POST", "/bookings", asked, token);
+      if (made.status !== 201) return made;
+      return service.asOperator("POST", "/operator/confirm", { booking: made.body.id });
+    },
+
     /** Opens every day around the clock. */
     async open(capacity = 1): Promise<string> {
       const operator = await service.signIn(OPERATOR);
+      service.operator = operator;
       const windows = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 }));
       await service.ask(
         "PUT",
@@ -97,14 +116,12 @@ export function testService() {
     service.mails = [];
     service.mailDown = false;
     service.store = fakeStore;
+    service.operator = "";
     server = await startAccountServer({
       port: 0,
       database: service.database,
       mail,
-      store: {
-        buy: (...args) => service.store.buy(...args),
-        upgrade: (...args) => service.store.upgrade(...args),
-      },
+      ...(shop ? { store: { pay: (...args) => service.store.pay(...args) } } : {}),
       key: "test key",
       operators: [OPERATOR],
       site: "https://game.example.test/",

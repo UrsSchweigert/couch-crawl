@@ -10,18 +10,19 @@
  *   POST   /signout                        -> 204
  *   GET    /account                        -> 200 {email, credits, trialAvailable, bookings, operator}
  *   DELETE /account                        -> 204
- *   POST   /purchases {product, count}     -> 200 {credits}: how many of each product there are
  *   GET    /starts?kind=&from=&to=         -> 200 {starts}; `&booking=<id>`: for moving that one;
  *                                             `&host=`: only where the host is free too
- *   POST   /bookings {kind, start, size?, host?} -> 201 booking; `size` for play only
- *   POST   /upgrades {booking, size, spare?} -> 200 booking with more seats; `spare`: refused if it
- *                                             would have to be paid
- *   PUT    /bookings/<id> {start}          -> 200 booking
+ *   POST   /bookings {kind, start, size?, host?} -> 201 booking, requested; `size` for play only
+ *   POST   /payments {booking}             -> 200 booking; only where there is a store
+ *   PUT    /bookings/<id> {start}          -> 200 booking, requested again
  *   DELETE /bookings/<id>                  -> 200 booking
  * Operators only (403 for others):
  *   GET    /operator/opening               -> 200 {windows, hosting, closed, capacity}
  *   PUT    /operator/opening               -> 204
  *   GET    /operator/bookings              -> 200 {bookings}
+ *   POST   /operator/confirm {booking}     -> 200 booking: booked, or awaiting payment
+ *   POST   /operator/decline {booking}     -> 200 booking
+ *   POST   /operator/paid {booking}        -> 200 booking
  *   PUT    /operator/bookings/<id> {start} -> 200 booking
  *   DELETE /operator/bookings/<id>         -> 200 booking
  *   POST   /operator/credits {email, product, change} -> 200 {credits}
@@ -47,7 +48,8 @@ export interface AccountServerOptions {
   port?: number;
   database: Database;
   mail: MailSender;
-  store: Store;
+  /** Without one, nothing is paid here: the operator marks bookings as paid. */
+  store?: Store;
   /** Key for the hashes of sign-in codes. */
   key: string;
   /** Addresses that may use the operator calls. */
@@ -96,11 +98,15 @@ export async function startAccountServer(options: AccountServerOptions): Promise
   const secrets = options.secrets ?? randomSecrets;
   const signIn = options.signIn ?? new CodeSignIn({ database, mail, secrets, now, key });
   const { accountPage } = options;
-  const bookings = new Bookings({ database, key, mail, store, secrets, now, site, accountPage });
   const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
   const isGameServer = (given: unknown): boolean =>
     !!options.serverKey && timingSafeEqual(digest(String(given)), digest(options.serverKey));
   const operators = new Set(options.operators.map((email) => email.trim().toLowerCase()));
+  operators.delete("");
+  const bookings = new Bookings({
+    ...{ database, key, mail, store, secrets, now, site, accountPage },
+    operators: [...operators],
+  });
 
   async function answer(request: IncomingMessage): Promise<Answer> {
     const [path = "", query] = (request.url ?? "").split("?", 2);
@@ -157,6 +163,15 @@ export async function startAccountServer(options: AccountServerOptions): Promise
         if (route === "GET /operator/bookings") {
           return [200, { bookings: await bookings.operatorBookings() }];
         }
+        if (route === "POST /operator/confirm") {
+          return [200, await bookings.confirm((await body(request)).booking)];
+        }
+        if (route === "POST /operator/decline") {
+          return [200, await bookings.decline((await body(request)).booking)];
+        }
+        if (route === "POST /operator/paid") {
+          return [200, await bookings.markPaid((await body(request)).booking)];
+        }
         if (route === "POST /operator/credits") {
           const { email: whose, product, change } = await body(request);
           return [200, { credits: await bookings.grant(address(whose), product, change) }];
@@ -175,13 +190,8 @@ export async function startAccountServer(options: AccountServerOptions): Promise
         await signIn.forget(email);
         return [204];
       }
-      if (route === "POST /purchases") {
-        const { product, count } = await body(request);
-        return [200, { credits: await bookings.buy(email, product, count) }];
-      }
-      if (route === "POST /upgrades") {
-        const { booking, size, spare } = await body(request);
-        return [200, await bookings.upgrade(email, booking, size, spare)];
+      if (route === "POST /payments") {
+        return [200, await bookings.pay(email, (await body(request)).booking)];
       }
       if (route === "GET /starts") {
         const asked = new URLSearchParams(query);

@@ -13,7 +13,9 @@ The agent never waits on these. Each has a default that is used until the owner 
 | Q21 | How long is a kick-off with a host? | 20 minutes (`KICKOFF_MINUTES`) | |
 | Q22 | A host who joins by link takes a seat of the team. Should a hosted session have one seat more? A full team has no room for an 11th hero | No extra seat: the size's seats include the host if they play along | |
 | Q23 | A host can be booked 15 minutes ahead, like any session, wherever you marked hosting times. Do you need more notice, and a mail when somebody books you? | Same 15 minutes, no mail to you; the operator panel shows it | |
-| Q24 | May a team lead add or drop the host, or go down a size, on an existing booking? | No: cancelling returns the credits and they book again; a credit keeps its size. Only an upgrade changes a booking | |
+| Q24 | May a team lead add or drop the host, or change the size, on an existing booking? | No: cancel (a paid session comes back as credits of its size and host) and request anew | |
+| Q25 | pricing.md says an upgrade costs the difference. Since the request flow (D19) there is no upgrade in the app. Do you want it back before real payments? | No: settle a difference by hand (grant or take back credits) | |
+| Q26 | A request can be made up to 15 minutes ahead and lapses at its start. Do you want more notice for confirming and payment? | Same 15 minutes; a late request just lapses | |
 | Q20 | Does the smallest PixelLab subscription include API access, or is the API billed separately? Not verified | Assume it does; if not, stop and open a `needs-human` issue | |
 | Q15 | Details of the offer: how often is the trial free, how long is a paid session valid, what happens when a session fails on our side? | Trial once per team lead account; paid session valid 4 hours from its start; a failed session returns the credit | |
 | Q16 | Is the price of 150 EUR including or excluding VAT? Companies usually compare net prices | 150 EUR including VAT | |

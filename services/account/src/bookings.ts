@@ -1,11 +1,11 @@
 import { createHmac } from "node:crypto";
 import {
-  SIZE_TARIFFS,
   hostProduct,
   isHost,
   isProduct,
   isSize,
   noCredits,
+  priceOf,
   type Credits,
   type Host,
   type Product,
@@ -16,12 +16,30 @@ import {
  * team lead, and the `operator` methods are only called for an operator.
  */
 import type { Booking, Database, Kind, Opening, Tx } from "./database";
-import { LIST_MS, MAX_CREDITS, MAX_PURCHASE, START_STEP_MS } from "./limits";
-import { bookingMail, type Change, type MailSender } from "./mail";
+import {
+  LIST_MS,
+  MAX_CREDITS,
+  MAX_OPEN_REQUESTS,
+  REQUESTS_IN_ALL,
+  REQUESTS_PER_ACCOUNT,
+  START_STEP_MS,
+} from "./limits";
+import { bookingMail, requestMail, type Change, type Mail, type MailSender } from "./mail";
+import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
 import type { Secrets } from "./secrets";
 import type { Store } from "./store";
-import { endOf, hasRoom, hostFree, hostMs, inReach, isOpen, lengthMs, onGrid } from "./times";
+import {
+  endOf,
+  hasRoom,
+  hostFree,
+  hostMs,
+  inReach,
+  isLive,
+  isOpen,
+  lengthMs,
+  onGrid,
+} from "./times";
 
 export interface BookingsOptions {
   database: Database;
@@ -29,7 +47,10 @@ export interface BookingsOptions {
   key: string;
   mail: MailSender;
   secrets: Secrets;
-  store: Store;
+  /** Without one, nothing is paid here: the operator marks bookings as paid. */
+  store?: Store | undefined;
+  /** They get a mail about every request. */
+  operators: string[];
   now: () => number;
   /** The game's address; the session's code is added. */
   site: string;
@@ -43,7 +64,9 @@ export interface BookingView {
   host?: Host;
   start: string;
   end: string;
-  state: "booked" | "cancelled" | "over";
+  state: Booking["state"] | "over";
+  /** EUR still to pay, while it awaits payment. */
+  due?: number;
   /** Only while it works or will work. */
   link?: string;
   /** Only for its team lead and only while it runs: opens their controls on the game server. */
@@ -54,22 +77,54 @@ export interface AccountView {
   email: string;
   credits: Credits;
   trialAvailable: boolean;
+  /** Whether a confirmed request can be paid on the page. */
+  payOnline: boolean;
   bookings: BookingView[];
 }
 
 const iso = (time: number): string => new Date(time).toISOString();
 
-/** The credits a play booking holds, and gets back when it is cancelled. */
+/** What a play booking costs; a trial costs nothing. */
 const productsOf = ({ size, host }: Pick<Booking, "size" | "host">): Product[] => [
   ...(size ? [size] : []),
   ...(host ? [hostProduct(host)] : []),
 ];
 
-export class Bookings {
-  /** Bookings whose upgrade is being paid for: not to be paid twice. */
-  private readonly upgrading = new Set<string>();
+const dueOf = (booking: Booking): Product[] =>
+  productsOf(booking).filter((product) => !booking.held.includes(product));
 
+const euros = (products: Product[]): number =>
+  products.reduce((sum, product) => sum + priceOf(product), 0);
+
+/** Not yet confirmed and paid: these lapse at their start and count against the limit. */
+const isRequest = ({ state }: Booking): boolean =>
+  state === "requested" || state === "awaiting-payment";
+
+export class Bookings {
   constructor(private readonly options: BookingsOptions) {}
+
+  /** Every look at the bookings first lets those lapse whose time has come. */
+  private run<T>(work: (tx: Tx) => T): Promise<T> {
+    return this.options.database.atomically((tx) => {
+      const now = this.options.now();
+      for (const booking of tx.bookings()) {
+        if (isRequest(booking) && now >= booking.start) this.drop(tx, booking, "lapsed");
+      }
+      return work(tx);
+    });
+  }
+
+  /** It falls through: what was paid for it comes back as credit. */
+  private drop(tx: Tx, booking: Booking, state: "declined" | "cancelled" | "lapsed"): Booking {
+    const dropped: Booking = { ...booking, state, held: [] };
+    tx.putBooking(dropped);
+    this.settle(
+      tx,
+      booking.email,
+      booking.held.map((product) => [product, 1]),
+    );
+    return dropped;
+  }
 
   /** Says nothing about the address to anybody who does not have the key. */
   private fingerprint(email: string): string {
@@ -88,9 +143,7 @@ export class Bookings {
   }
 
   private trialOf(tx: Tx, email: string): Booking | undefined {
-    return tx
-      .bookings()
-      .find((b) => b.email === email && b.kind === "trial" && b.state === "booked");
+    return tx.bookings().find((b) => b.email === email && b.kind === "trial" && isLive(b));
   }
 
   private hasTrial(tx: Tx, email: string): boolean {
@@ -112,19 +165,31 @@ export class Bookings {
       start: iso(start),
       end: iso(endOf(booking)),
       state: over ? "over" : state,
+      ...(state === "awaiting-payment" ? { due: euros(dueOf(booking)) } : {}),
       ...(state === "booked" && !over ? { link: this.link(booking) } : {}),
     };
   }
 
-  private async tell(change: Change, booking: Booking): Promise<void> {
+  private async send(to: string, mail: Mail): Promise<void> {
     try {
-      const { accountPage } = this.options;
-      const mail = bookingMail(change, booking, this.link(booking), accountPage);
-      await this.options.mail.send(booking.email, mail);
+      await this.options.mail.send(to, mail);
     } catch {
-      // The booking stands. Not the error: it may repeat the address.
+      // What was done stands. Not the error: it may repeat the address.
       console.error("account: a booking mail could not be sent");
     }
+  }
+
+  private tell(change: Change, booking: Booking): Promise<void> {
+    const { accountPage, store } = this.options;
+    const details = { accountPage, payOnline: !!store, due: euros(dueOf(booking)) };
+    return this.send(booking.email, bookingMail(change, booking, this.link(booking), details));
+  }
+
+  /** A request waits for the operator. */
+  private async notify(booking: Booking): Promise<void> {
+    const page = this.options.accountPage?.replace(/account\.html$/, "operator.html");
+    const mail = requestMail(booking, page);
+    for (const operator of this.options.operators) await this.send(operator, mail);
   }
 
   private accountOf(tx: Tx, email: string) {
@@ -134,10 +199,11 @@ export class Bookings {
   }
 
   account(email: string): Promise<AccountView> {
-    return this.options.database.atomically((tx) => ({
+    return this.run((tx) => ({
       email,
       credits: this.accountOf(tx, email).credits,
       trialAvailable: !this.hasTrial(tx, email),
+      payOnline: !!this.options.store,
       bookings: tx
         .bookings()
         .filter((b) => b.email === email)
@@ -154,9 +220,10 @@ export class Bookings {
    * fingerprint of the address stays, so that there is no second one (owner, 2026-12-23).
    */
   delete(email: string): Promise<void> {
-    return this.options.database.atomically((tx) => {
+    return this.run((tx) => {
       const trial = this.trialOf(tx, email);
-      if (trial && this.options.now() >= trial.start) tx.putTrialSpent(this.fingerprint(email));
+      if (trial?.state === "booked" && this.options.now() >= trial.start)
+        tx.putTrialSpent(this.fingerprint(email));
       for (const { id } of tx.bookings().filter((b) => b.email === email)) tx.deleteBooking(id);
       tx.deleteAccount(email);
     });
@@ -179,79 +246,6 @@ export class Bookings {
     for (const [product, change] of changes) credits[product] += change;
     tx.putAccount({ ...account, credits });
     return credits;
-  }
-
-  async buy(email: string, product: unknown, amount: unknown): Promise<Credits> {
-    const count = amount as number;
-    if (!isProduct(product) || !Number.isInteger(count) || count < 1 || count > MAX_PURCHASE) {
-      throw new Refusal(400, "bad-request");
-    }
-    await this.options.database.atomically((tx) => {
-      if (this.accountOf(tx, email).credits[product] + count > MAX_CREDITS) {
-        throw new Refusal(409, "credit-limit");
-      }
-    });
-    if (!(await this.options.store.buy(email, product, count))) throw new Refusal(402, "not-paid");
-    // Added even if a grant came in between.
-    return this.options.database.atomically((tx) => this.settle(tx, email, [[product, count]]));
-  }
-
-  /** While an upgrade is being paid for, its booking takes no other upgrade and no cancellation. */
-  private notBeingPaid(id: string): void {
-    if (this.upgrading.has(id)) throw new Refusal(409, "changed");
-  }
-
-  /**
-   * More seats for a play booking that has not started. A spare credit of the larger size is
-   * swapped for the booked one; otherwise the difference is paid. `spare`: the lead was told that
-   * a spare credit is used, so nothing may be charged.
-   */
-  async upgrade(email: string, id: unknown, to: unknown, spare?: unknown): Promise<BookingView> {
-    if (typeof id !== "string" || !isSize(to)) throw new Refusal(400, "bad-request");
-    const first = await this.options.database.atomically((tx) => {
-      const found = this.changeable(tx, id, email);
-      this.notBeingPaid(id);
-      if (this.options.now() >= found.start) throw new Refusal(409, "started");
-      const { size } = found;
-      if (!size || SIZE_TARIFFS[to].seats <= SIZE_TARIFFS[size].seats) {
-        throw new Refusal(409, "not-larger");
-      }
-      if (this.accountOf(tx, email).credits[to] < 1) {
-        if (spare === true) throw new Refusal(409, "changed");
-        this.upgrading.add(id);
-        return { from: size };
-      }
-      this.settle(tx, email, [
-        [to, -1],
-        [size, 1],
-      ]);
-      const upgraded = { ...found, size: to };
-      tx.putBooking(upgraded);
-      return { done: upgraded };
-    });
-    let booking: Booking;
-    if (first.done) booking = first.done;
-    else {
-      try {
-        booking = await this.payAndUpgrade(email, id, first.from, to);
-      } finally {
-        this.upgrading.delete(id);
-      }
-    }
-    await this.tell("upgraded", booking);
-    return this.view(booking);
-  }
-
-  private async payAndUpgrade(email: string, id: string, from: Size, to: Size): Promise<Booking> {
-    if (!(await this.options.store.upgrade(email, from, to))) {
-      throw new Refusal(402, "not-paid");
-    }
-    return this.options.database.atomically((tx) => {
-      // Gone only if the account was deleted meanwhile: see `store.ts`.
-      const upgraded: Booking = { ...this.changeable(tx, id, email), size: to };
-      tx.putBooking(upgraded);
-      return upgraded;
-    });
   }
 
   private startOf(value: unknown): number {
@@ -312,7 +306,7 @@ export class Bookings {
     if (!(last >= first - START_STEP_MS) || last - first > LIST_MS) {
       throw new Refusal(400, "bad-request");
     }
-    return this.options.database.atomically((tx) => {
+    return this.run((tx) => {
       const opening = tx.opening();
       const all = tx.bookings();
       const moved = all.find((b) => b.id === moving && b.email === email);
@@ -330,6 +324,18 @@ export class Bookings {
     });
   }
 
+  /** Refuses one request too many, open or in a day. */
+  private countRequest(tx: Tx, email: string, own?: string): void {
+    const open = tx.bookings().filter((b) => b.email === email && b.id !== own && isRequest(b));
+    if (open.length >= MAX_OPEN_REQUESTS) throw new Refusal(409, "too-many-requests");
+    const counted = countWithin(tx, this.options.now(), [
+      [this.fingerprint(`requests\n${email}`), REQUESTS_PER_ACCOUNT],
+      ["requests in all", REQUESTS_IN_ALL],
+    ]);
+    if (!counted) throw new Refusal(429, "too-many");
+  }
+
+  /** A request: it holds its time, and the operator confirms or declines it. */
   async book(
     email: string,
     kind: unknown,
@@ -349,29 +355,30 @@ export class Bookings {
       ...(isHost(host) ? { host } : {}),
     };
     const start = this.startOf(at);
-    const booking = await this.options.database.atomically((tx) => {
-      const account = this.accountOf(tx, email);
+    const booking = await this.run((tx) => {
+      this.accountOf(tx, email);
       if (kind === "trial" && this.hasTrial(tx, email)) throw new Refusal(409, "trial-used");
-      const needed = productsOf(wanted);
-      if (needed.some((product) => account.credits[product] < 1)) {
-        throw new Refusal(409, "no-credit");
-      }
       this.check(tx, { kind, start, ...wanted });
+      this.countRequest(tx, email);
       const taken = new Set(tx.bookings().map((b) => b.code));
       let code: string;
       do code = this.options.secrets.sessionCode();
       while (taken.has(code));
       const id = this.options.secrets.token();
-      const made: Booking = { id, email, kind, ...wanted, start, code, state: "booked" };
-      tx.putBooking(made);
-      this.settle(
-        tx,
+      const made: Booking = {
+        id,
         email,
-        needed.map((product) => [product, -1]),
-      );
+        kind,
+        ...wanted,
+        start,
+        code,
+        state: "requested",
+        held: [],
+      };
+      tx.putBooking(made);
       return made;
     });
-    await this.tell("booked", booking);
+    await this.notify(booking);
     return this.view(booking);
   }
 
@@ -382,48 +389,121 @@ export class Bookings {
     if (!booking || (email !== undefined && booking.email !== email)) {
       throw new Refusal(404, "no-booking");
     }
-    if (booking.state === "cancelled") throw new Refusal(409, "cancelled");
+    if (!isLive(booking)) throw new Refusal(409, "cancelled");
     return booking;
   }
 
-  /** `email` undefined: the operator, see `check`. */
+  /**
+   * A new time. The team lead's (`email`) has to be confirmed again; the operator's (`email`
+   * undefined, see `check`) leaves the state as it is. What was paid stays with the booking.
+   */
   async move(id: string, at: unknown, email?: string): Promise<BookingView> {
     const start = this.startOf(at);
-    const booking = await this.options.database.atomically((tx) => {
+    const operator = email === undefined;
+    const { booking, was } = await this.run((tx) => {
       const found = this.changeable(tx, id, email);
       if (this.options.now() >= found.start) throw new Refusal(409, "started");
-      this.check(tx, { ...found, start }, id, email === undefined);
-      const moved = { ...found, start };
+      this.check(tx, { ...found, start }, id, operator);
+      if (!operator) this.countRequest(tx, found.email, id);
+      const moved: Booking = { ...found, start, ...(operator ? {} : { state: "requested" }) };
       tx.putBooking(moved);
-      return moved;
+      return { booking: moved, was: found.state };
     });
-    await this.tell("moved", booking);
+    if (operator) await this.tell("moved", booking);
+    else {
+      // Somebody who had a link or a price has to know that it waits again.
+      if (was !== "requested") await this.tell("rerequested", booking);
+      await this.notify(booking);
+    }
     return this.view(booking);
   }
 
   /** The team lead until the start, the operator until the end. */
   async cancel(id: string, email?: string): Promise<BookingView> {
-    const booking = await this.options.database.atomically((tx) => {
+    const { booking, paid } = await this.run((tx) => {
       const found = this.changeable(tx, id, email);
-      this.notBeingPaid(id);
       const until = email === undefined ? endOf(found) : found.start;
       if (this.options.now() >= until) throw new Refusal(409, "started");
-      const cancelled: Booking = { ...found, state: "cancelled" };
-      tx.putBooking(cancelled);
+      return { booking: this.drop(tx, found, "cancelled"), paid: found.held };
+    });
+    await this.tell("cancelled", { ...booking, held: paid });
+    return this.view(booking);
+  }
+
+  /** The operator's answer to a request, and to a payment. */
+  private waiting(tx: Tx, id: unknown, state: Booking["state"]): Booking {
+    if (typeof id !== "string") throw new Refusal(400, "bad-request");
+    const found = this.changeable(tx, id);
+    if (found.state !== state) throw new Refusal(409, "changed");
+    return found;
+  }
+
+  /** Credits pay what they can; a booking with nothing left to pay is booked. */
+  async confirm(id: unknown): Promise<BookingView> {
+    const booking = await this.run((tx) => {
+      const found = this.waiting(tx, id, "requested");
+      const { credits } = this.accountOf(tx, found.email);
+      const used = dueOf(found).filter((product) => credits[product] > 0);
       this.settle(
         tx,
         found.email,
-        productsOf(found).map((product) => [product, 1]),
+        used.map((product) => [product, -1]),
       );
-      return cancelled;
+      const held = [...found.held, ...used];
+      const paid = dueOf({ ...found, held }).length === 0;
+      const state = paid ? "booked" : "awaiting-payment";
+      const confirmed: Booking = { ...found, held, state };
+      tx.putBooking(confirmed);
+      return confirmed;
     });
-    await this.tell("cancelled", booking);
+    await this.tell(booking.state === "booked" ? "booked" : "payment", booking);
+    return this.view(booking);
+  }
+
+  async decline(id: unknown): Promise<BookingView> {
+    const { booking, paid } = await this.run((tx) => {
+      const found = this.waiting(tx, id, "requested");
+      return { booking: this.drop(tx, found, "declined"), paid: found.held };
+    });
+    await this.tell("declined", { ...booking, held: paid });
+    return this.view(booking);
+  }
+
+  private paidFor(tx: Tx, found: Booking): Booking {
+    const booked: Booking = { ...found, held: productsOf(found), state: "booked" };
+    tx.putBooking(booked);
+    return booked;
+  }
+
+  /** The operator has the money. */
+  async markPaid(id: unknown): Promise<BookingView> {
+    const booking = await this.run((tx) =>
+      this.paidFor(tx, this.waiting(tx, id, "awaiting-payment")),
+    );
+    await this.tell("booked", booking);
+    return this.view(booking);
+  }
+
+  /** The team lead pays on the page, where there is a store. */
+  async pay(email: string, id: unknown): Promise<BookingView> {
+    const { store } = this.options;
+    if (!store) throw new Refusal(409, "no-shop");
+    if (typeof id !== "string") throw new Refusal(400, "bad-request");
+    const own = (tx: Tx): Booking => {
+      this.changeable(tx, id, email);
+      return this.waiting(tx, id, "awaiting-payment");
+    };
+    const due = await this.run((tx) => dueOf(own(tx)));
+    if (!(await store.pay(email, due))) throw new Refusal(402, "not-paid");
+    // Refused if it fell through or was paid meanwhile: see `store.ts`.
+    const booking = await this.run((tx) => this.paidFor(tx, own(tx)));
+    await this.tell("booked", booking);
     return this.view(booking);
   }
 
   /** What the link's holder may know; undefined for a link that is dead or never was. */
   linked(code: string): Promise<{ kind: Kind; start: string; end: string; open: boolean } | void> {
-    return this.options.database.atomically((tx) => {
+    return this.run((tx) => {
       const booking = tx.bookings().find((b) => b.code === code && b.state === "booked");
       const now = this.options.now();
       if (!booking || now >= endOf(booking)) return;
@@ -444,7 +524,7 @@ export class Bookings {
       }
     | undefined
   > {
-    return this.options.database.atomically((tx) => {
+    return this.run((tx) => {
       const booking = tx.bookings().find((b) => b.code === code && b.state === "booked");
       const now = this.options.now();
       if (!booking || now >= endOf(booking)) return undefined;
@@ -461,7 +541,7 @@ export class Bookings {
   }
 
   operatorBookings(): Promise<(BookingView & { email: string })[]> {
-    return this.options.database.atomically((tx) =>
+    return this.run((tx) =>
       tx
         .bookings()
         .sort((a, b) => a.start - b.start)

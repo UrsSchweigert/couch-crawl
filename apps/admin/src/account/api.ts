@@ -1,5 +1,5 @@
 /** The account service's calls, as the team lead's pages make them (`services/account`). */
-import type { Credits, Host, Product, Size } from "@couch-crawl/protocol";
+import type { Credits, Host, Size } from "@couch-crawl/protocol";
 
 export interface Booking {
   id: string;
@@ -10,7 +10,10 @@ export interface Booking {
   /** ISO times. */
   start: string;
   end: string;
-  state: "booked" | "cancelled" | "over";
+  /** `booked` is confirmed and paid; only that one has a link. */
+  state: "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed" | "over";
+  /** EUR still to pay, while it awaits payment. */
+  due?: number;
   link?: string;
   /** While the session runs: opens its controls on the game server. */
   adminKey?: string;
@@ -20,6 +23,8 @@ export interface Account {
   email: string;
   credits: Credits;
   trialAvailable: boolean;
+  /** Whether a confirmed request can be paid on the page. */
+  payOnline: boolean;
   bookings: Booking[];
   /** Whether the operator panel is theirs. The service checks it at every call. */
   operator: boolean;
@@ -82,13 +87,9 @@ export class AccountApi {
     return this.call("DELETE", "/account");
   }
 
-  buy(product: Product, count = 1): Promise<{ credits: Credits }> {
-    return this.call("POST", "/purchases", { product, count });
-  }
-
-  /** More seats for a booking that has not started. `spare`: only with a spare credit. */
-  upgrade(booking: string, size: Size, spare: boolean): Promise<Booking> {
-    return this.call("POST", "/upgrades", { booking, size, spare });
+  /** Only where `payOnline`. */
+  pay(booking: string): Promise<Booking> {
+    return this.call("POST", "/payments", { booking });
   }
 
   /**
