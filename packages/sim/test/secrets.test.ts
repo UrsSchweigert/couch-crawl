@@ -154,15 +154,15 @@ describe("floor secrets", () => {
 });
 
 describe("bosses and the secrets still missing", () => {
-  it("are 4 times as tough with none, the last one 10 times, and today's with all", () => {
+  it("are 2.5 times as tough with none, the last one 5.5 times, and as designed with all", () => {
     for (const [boss, found, times] of [
-      [10, 0, 4],
-      [10, 0b1, 3],
+      [10, 0, 2.5],
+      [10, 0b1, 2],
       [10, 0b111, 1],
-      [11, 0b111, 4],
-      [11, 0b101000, 2],
-      [13, 0, 10],
-      [13, 0b111, 7],
+      [11, 0b111, 2.5],
+      [11, 0b101000, 1.5],
+      [13, 0, 5.5],
+      [13, 0b111, 4],
       [13, ALL_SECRETS, 1],
     ] as const) {
       expect(toughness(found, boss), `${boss} ${found}`).toBe(times);
@@ -178,7 +178,7 @@ describe("bosses and the secrets still missing", () => {
     boss().health = Math.round(full / 2);
     world.found = 0b11;
     run(world, 1);
-    expect(boss().maxHealth).toBe(Math.round(full / 2));
+    expect(boss().maxHealth).toBe(Math.round(full * 0.6));
     expect(boss().health / boss().maxHealth).toBeCloseTo(0.5, 2);
   });
 });
@@ -187,7 +187,7 @@ describe("the King's window", () => {
   it("is longer for every time he is tougher", () => {
     for (const [found, ticks] of [
       [ALL_SECRETS, WINDOW_TICKS],
-      [0, WINDOW_TICKS + 9 * WINDOW_TICKS_A_TOUGH],
+      [0, WINDOW_TICKS + 4.5 * WINDOW_TICKS_A_TOUGH],
     ] as const) {
       const world = bossWorld(FINAL_FLOOR, 3, 1, 2);
       world.found = found;

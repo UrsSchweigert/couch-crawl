@@ -105,6 +105,8 @@ export interface Shot {
   /** Leaves a patch that slows; is the King's hammer. */
   patch?: boolean | undefined;
   hammer?: boolean;
+  /** Circles dropped in one go share a number: where they overlap they hurt a hero once. */
+  volley?: number;
 }
 
 export type FiendType = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
@@ -364,13 +366,20 @@ function hurt(world: World, hero: Hero, damage: number, power: number): void {
 }
 
 function stepShots(world: World): void {
+  /** Whom each volley has hurt; all of its circles come down in the same tick. */
+  const struck = new Map<number, Set<number>>();
   world.shots = world.shots.filter((shot) => {
     if (--shot.fuse > 0) return true;
     const { radius = SHOT_RADIUS, damage = ENEMY_KINDS[2].damage } = shot;
+    const { volley } = shot;
+    const already = (volley !== undefined && struck.get(volley)) || new Set<number>();
+    if (volley !== undefined) struck.set(volley, already);
     for (const hero of world.heroes) {
       // Whoever it was meant for has slipped away unseen.
       if (hero?.slot === shot.targetSlot && hero.stealthTicks > 0) continue;
-      if (hero && hero.health > 0 && Math.hypot(hero.x - shot.x, hero.y - shot.y) <= radius) {
+      if (!hero || already.has(hero.slot)) continue;
+      if (hero.health > 0 && Math.hypot(hero.x - shot.x, hero.y - shot.y) <= radius) {
+        already.add(hero.slot);
         hurt(world, hero, damage, shot.power);
       }
     }

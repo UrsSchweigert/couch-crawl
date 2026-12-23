@@ -752,6 +752,7 @@ export function hashWorld(world: World): number {
     mix(shot.damage ?? -1);
     mix(shot.radius ?? -1);
     mix((shot.patch ? 1 : 0) | (shot.hammer ? 2 : 0));
+    mix(shot.volley ?? -1);
   }
   for (const bolt of world.bolts) {
     mix(bolt.id);

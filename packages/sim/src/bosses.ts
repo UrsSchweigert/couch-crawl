@@ -355,6 +355,8 @@ export function stepBoss(world: World, enemy: Enemy): void {
 function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero[]): void {
   const power = Math.round(powerOf(world, boss.scaledFor) * strengthOf(world, enemy.type - 9));
   const { damage, radius, patch } = next;
+  // Its number among the attacks: one attack is one volley.
+  const volley = boss.step;
   const drop = (at: Point, targetSlot: number): void => {
     const hammer = next.do === "hammer";
     const { x, y } = at;
@@ -369,6 +371,7 @@ function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero
       radius,
       patch,
       hammer,
+      volley,
     });
   };
   const seen = inside.filter(inSight);

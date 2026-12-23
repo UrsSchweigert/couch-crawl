@@ -20,7 +20,7 @@ export const PLATE_RADIUS = 40;
 /** All of it fits on the screen of somebody who stands beside him. */
 export const PLATE_RING = 150;
 export const WINDOW_TICKS = 720;
-/** For every time he is tougher he stays open this much longer, or ten times him never ends. */
+/** For every time he is tougher he stays open this much longer, or a tough one never ends. */
 export const WINDOW_TICKS_A_TOUGH = 360;
 export const HAMMER_FUSE = 90;
 export const HAMMER_RADIUS = 60;

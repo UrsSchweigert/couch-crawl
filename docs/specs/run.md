@@ -75,7 +75,7 @@ The boss sleeps in its arena and wakes when more than half of the standing, stee
 | Mother Morel (6), a mushroom matron | **Spore rain**: 5 circles of 50 that leave slow patches. **Root rush**: charge lane. **Stamp**: ring 120 | 10, 14, 14 |
 | The Hoarfrost Hog (9) | **Rush** three times, one right after the other, each at another hero. **Icefall**: circles on every hero (max 8). **Stomp**: ring 160 | 14, 8, 13 |
 
-`health = base x (1 + 0.7 x (N - 1)) x tough`, bases 2600 / 4000 / 6200; `tough` is 4, one less for each floor secret of the place found (`secrets.md`; the King: 10, one less for each of the run). The floor health percent does not apply. N = living heroes in the arena at waking; it only rises when more arrive (current health keeps its share). Ring and circle damage hits everyone inside once.
+`health = base x (1 + 0.7 x (N - 1)) x tough`, bases 2600 / 4000 / 6200; `tough` is 2.5, half less for each floor secret of the place found (`secrets.md`; the King: 5.5, half less for each of the run). The floor health percent does not apply. N = living heroes in the arena at waking; it only rises when more arrive (current health keeps its share). Ring and circle damage hits everyone inside once, also where several circles of one attack overlap; the next attack counts anew.
 
 | N | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

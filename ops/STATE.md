@@ -82,3 +82,5 @@ Later the same day: the guide light to the secret (#43), the shrine spec (#63) a
 Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three looks of weapon and two of added armour in each class, seen by every player, and attacks in the colour of the weapon. Protocol 34, so deploy server and pages together, after `tools/art/compress.py`. Measured in `docs/specs/limits.md`; not tried on an office laptop.
 
 **Original pages (2026-12-23):** a computer without compressed textures now keeps only the present floor in graphics memory and fetches the neighbours' files into the browser's cache (`docs/specs/limits.md`, "Original pages"). On `main` and deployed; not tried on a real graphics chip.
+
+**Boss balance (2026-12-23):** overlapping circles of one attack hurt once, and missing secrets make bosses 2.5x (King 5.5x) as tough at most, not 4x and 10x. Protocol 35, so server and pages go up together; not deployed.

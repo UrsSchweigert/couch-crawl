@@ -6,8 +6,8 @@ import {
   EnemyType,
   Puzzle,
   TICK_RATE,
-  foundCount,
   isBoss,
+  secretsOf,
   toughness,
 } from "@couch-crawl/sim";
 
@@ -29,8 +29,9 @@ export interface BossPanel {
 
 /** "1 of 3 secrets found here.", or for the last boss those of the whole run. */
 function secretsFor(found: number, boss: number): string {
-  if (boss === EnemyType.King) return `${foundCount(found)} of 9 secrets found.`;
-  return `${4 - toughness(found, boss)} of 3 secrets found here.`;
+  const secrets = secretsOf(found, boss);
+  const here = boss === EnemyType.King ? "" : " here";
+  return `${secrets.found} of ${secrets.of} secrets found${here}.`;
 }
 
 export function bossPanel(

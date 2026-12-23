@@ -116,6 +116,68 @@ describe("a boss", () => {
     expect(ticks).toBeGreaterThan(60 * 30);
   });
 
+  it.each([
+    [3, 1, 3],
+    [6, 0, 5],
+    [9, 3, 8],
+    [FINAL_FLOOR, 0, 3],
+  ])(
+    "of floor %i hurts a hero once where the circles of one volley overlap",
+    (level, at, count) => {
+      // What the first circles cost heroes who all stand on one spot, with only so many of them left.
+      const lost = (left: number): number[] => {
+        const world = bossWorld(level, 8, 1, Puzzle.Together);
+        const { x, y } = world.room.arena!;
+        const together = (): void => {
+          for (const hero of world.heroes) {
+            // So healthy that nobody drinks a potion.
+            if (hero) Object.assign(hero, { x, y: y + 200, health: 1000, invulnTicks: 0 });
+          }
+        };
+        do run(world, 1);
+        while (boss(world).state === EnemyState.Asleep);
+        Object.assign(world.boss!, { step: at, wait: 1 });
+        for (let t = 0; world.shots.length === 0 && t < 100; t++) {
+          together();
+          run(world, 1);
+        }
+        expect(world.shots).toHaveLength(count);
+        expect(new Set(world.shots.map((s) => s.volley)).size).toBe(1);
+        const spot = { x, y: y + 200 };
+        world.shots = world.shots.slice(0, left).map((s) => ({ ...s, ...spot, targetSlot: -1 }));
+        while (world.shots.length > 0) {
+          together();
+          world.enemies = world.enemies.filter((e) => e.id === world.boss!.id);
+          run(world, 1);
+        }
+        return world.heroes.flatMap((h) => (h ? [1000 - h.health] : []));
+      };
+      const one = lost(1);
+      expect(Math.min(...one)).toBeGreaterThan(0);
+      expect(lost(count)).toEqual(one);
+    },
+  );
+
+  it("hurts once for each volley, and fiends' spores each for themselves", () => {
+    const cost = (volleys: (number | undefined)[]): number => {
+      const world = bossWorld(3, 1);
+      const hero = world.heroes[0]!;
+      const { x, y } = hero;
+      const circle = { x, y, fuse: 1, targetSlot: -1, power: 100, damage: 10, radius: 40 };
+      volleys.forEach((volley, i) =>
+        world.shots.push({ ...circle, id: 900 + i, ...(volley === undefined ? {} : { volley }) }),
+      );
+      const before = hero.health;
+      run(world, 1);
+      return before - hero.health;
+    };
+    const one = cost([1]);
+    expect(one).toBeGreaterThan(0);
+    expect(cost([1, 1, 1])).toBe(one);
+    expect(cost([1, 1, 2])).toBe(2 * one);
+    expect(cost([undefined, undefined])).toBe(2 * one);
+  });
+
   it("warns long enough to walk out from beside it, and longer the larger the circle", () => {
     const step = HERO_SPEED / TICK_RATE;
     for (const [type, { cycle, radius }] of Object.entries(BOSSES)) {

@@ -53,15 +53,19 @@ export function secretKind(seed: number, level: number): SecretKind | undefined 
 
 const bit = (level: number): number => 1 << (level - 1);
 
-/**
- * How many times as tough the secrets still missing make a boss, by its `EnemyType`: 4 for those
- * of the places, one less for every secret found in the place; 10 for the last, one less for every
- * secret of the run.
- */
+/** The secrets that count for a boss, by its `EnemyType`: its place's three, or all nine. */
+export function secretsOf(found: number, boss: number): { found: number; of: number } {
+  if (boss === LAST_BOSS) return { found: foundCount(found), of: FINAL_FLOOR - 1 };
+  return { found: foundCount(found & (0b111 << ((boss - FIRST_BOSS) * 3))), of: 3 };
+}
+
+/** So much tougher for each secret missing: 2.5 times at most for a place's boss, 5.5 the last. */
+const TOUGH_A_SECRET = 0.5;
+
+/** How many times as tough the secrets still missing make a boss, by its `EnemyType`. */
 export function toughness(found: number, boss: number): number {
-  if (boss === LAST_BOSS) return 1 + FINAL_FLOOR - 1 - foundCount(found);
-  const place = boss - FIRST_BOSS;
-  return 4 - foundCount(found & (0b111 << (place * 3)));
+  const secrets = secretsOf(found, boss);
+  return 1 + TOUGH_A_SECRET * (secrets.of - secrets.found);
 }
 const FIRST_BOSS = 10;
 const LAST_BOSS = 13;
