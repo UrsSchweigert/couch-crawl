@@ -13,7 +13,8 @@
  *   GET    /session/<code>                 -> 200 {kind, size?, start, startsIn, endsIn, adminKey,
  *                                             pictures}
  *   POST   /session/<code>/pictures {id, score, drop?, jpeg} -> 204
- *   PUT    /session/<code>/pictures {on}   -> 204; off deletes
+ *   PUT    /session/<code>/pictures {on}   -> 204; off deletes, also after the end. 404 "no-booking":
+ *                                             there is nothing (any more) to delete
  * Everybody signed in:
  *   POST   /signout                        -> 204
  *   GET    /account?zone=<time zone>       -> 200 {email, credits, trialAvailable, bookings, operator,
@@ -298,8 +299,7 @@ export function createApi(options: ApiOptions): Api {
         return [200, { ...found, operator: operators.has(email), known }];
       }
       if (what === "DELETE /account") {
-        await pictures.deleteAll(email);
-        await bookings.delete(email);
+        await pictures.deleteAll(email, () => bookings.delete(email));
         await signIn.forget(email);
         return [204];
       }

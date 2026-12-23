@@ -1,7 +1,7 @@
 /** The service's mails through Amazon SES, signed with the function's own role. */
 import { randomBytes } from "node:crypto";
 import { signedHeaders, type Credentials } from "../../game/src/ses";
-import type { Mail, MailSender } from "./mail";
+import { MailRefused, type Mail, type MailSender } from "./mail";
 
 export interface SesSenderOptions {
   region: string;
@@ -89,7 +89,7 @@ export function sesSender(options: SesSenderOptions): MailSender {
       // Only the kind of error: its message repeats the address.
       const kind = /^[A-Za-z]{1,60}/.exec(response.headers.get("x-amzn-errortype") ?? "")?.[0];
       console.error(`account: SES answered ${response.status} ${kind ?? ""}`.trim());
-      throw new Error("mail not sent");
+      throw new MailRefused("mail not sent");
     },
   };
 }

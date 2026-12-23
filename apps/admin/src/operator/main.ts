@@ -238,7 +238,13 @@ function row(booking: OperatorBooking): HTMLLIElement {
     acts.append(answer(booking, what, () => api.cancelAny(id), { done: "Cancelled." }));
   }
   const pictures = booking.pictures?.list.length ?? 0;
-  if (booking.pictures?.thanked) item.append(element("p", "The thank-you mail is sent."));
+  if (booking.pictures?.thanked) {
+    const { unsure } = booking.pictures;
+    const text = unsure
+      ? "It is not known whether the thank-you mail went out. It is not sent again."
+      : "The thank-you mail is sent.";
+    item.append(element("p", text));
+  }
   if (pictures > 0) {
     const look = element("button", `Pictures and thank-you mail (${pictures})`);
     look.type = "button";

@@ -53,8 +53,12 @@ export interface Booking {
   noPictures?: boolean;
   /** Of the session, at most ten (`pictures.ts`). */
   pictures?: BookingPicture[];
+  /** Goes up with every switch: a picture from before one is not kept after it. */
+  pictureSwitches?: number;
   /** When the thank-you mail went out. */
   thanked?: number;
+  /** The mail service has not said whether it took that mail. */
+  thanksUnsure?: boolean;
 }
 
 /** The operator's details on invoices. Kept here only, never in the repository. */
@@ -163,6 +167,13 @@ export interface Tx {
   putToken(hash: string, token: Token): void;
   deleteToken(hash: string): void;
   deleteTokensOf(email: string): void;
+  /**
+   * What has to go from the picture store, and from when on: files, or all of a booking
+   * (`<booking>/`). It stays here until the store has confirmed it.
+   */
+  doomed(): [target: string, from: number][];
+  doom(target: string, from: number): void;
+  undoom(target: string): void;
   prune(now: number): void;
   settings(): InvoiceSettings | undefined;
   putSettings(settings: InvoiceSettings): void;
@@ -193,6 +204,7 @@ export interface Data {
   counters: Map<string, Counter>;
   tokens: Map<string, Token>;
   spentTrials: Set<string>;
+  doomed: Map<string, number>;
   settings?: InvoiceSettings;
   templates: Templates;
   invoices: Map<string, InvoiceEntry>;
@@ -208,12 +220,15 @@ export const emptyData = (): Data => ({
   counters: new Map(),
   tokens: new Map(),
   spentTrials: new Set(),
+  doomed: new Map(),
   templates: {},
   invoices: new Map(),
   invoiceSeq: 0,
 });
 
-const MAPS = ["accounts", "bookings", "challenges", "counters", "tokens", "invoices"] as const;
+const MAPS = [
+  ...["accounts", "bookings", "challenges", "counters", "tokens", "invoices", "doomed"],
+] as const;
 
 export const encodeData = (data: Data): string =>
   JSON.stringify(data, (_key, value: unknown) =>
@@ -237,7 +252,8 @@ const KEPT_PER_ACCOUNT = 20;
 
 /**
  * Old sessions go (not a trial that counts as used: its booking says so), and accounts with
- * nothing in them.
+ * nothing in them. One with pictures stays until those are gone, which is long before `KEPT_MS`:
+ * the picture store deletes by itself after 30 days.
  */
 function forgetOld(data: Data, now: number): void {
   const spent = (b: Booking): boolean => b.kind === "trial" && b.state === "booked";
@@ -248,7 +264,8 @@ function forgetOld(data: Data, now: number): void {
   for (const booking of closed) {
     const count = (counts.get(booking.email) ?? 0) + 1;
     counts.set(booking.email, count);
-    if (count > KEPT_PER_ACCOUNT || booking.start < now - KEPT_MS) data.bookings.delete(booking.id);
+    const surplus = count > KEPT_PER_ACCOUNT && !booking.pictures?.length;
+    if (surplus || booking.start < now - KEPT_MS) data.bookings.delete(booking.id);
   }
   const used = new Set([...data.bookings.values(), ...data.tokens.values()].map((x) => x.email));
   for (const { email, credits, created } of data.accounts.values()) {
@@ -291,6 +308,9 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
     deleteTokensOf: (email) => {
       for (const [hash, token] of data.tokens) if (token.email === email) data.tokens.delete(hash);
     },
+    doomed: () => [...data.doomed],
+    doom: (target, from) => void data.doomed.set(target, from),
+    undoom: (target) => void data.doomed.delete(target),
     prune: (now) => {
       for (const map of [data.challenges, data.counters, data.tokens]) {
         for (const [key, { expires }] of map) if (expires <= now) map.delete(key);

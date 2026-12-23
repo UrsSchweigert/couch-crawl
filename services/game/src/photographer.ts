@@ -132,8 +132,13 @@ export class Photographer {
     if (!on) this.kept = [];
   }
 
+  /** Whether there are pictures that the store has not been told to delete yet. */
+  get owesOff(): boolean {
+    return this.owed.includes(false);
+  }
+
   /** Tells the store what it does not know yet, one after the other; what fails is tried again. */
-  private settle(): Promise<void> {
+  settle(): Promise<void> {
     this.settling ??= this.tell().finally(() => (this.settling = undefined));
     return this.settling;
   }

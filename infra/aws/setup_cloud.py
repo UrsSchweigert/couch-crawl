@@ -66,7 +66,7 @@ def account_policy(account):
         allow(["s3:PutObject", "s3:DeleteObject"],
               f"arn:aws:s3:::{BUCKET}/templates/invitation.json"),
         allow(["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], f"arn:aws:s3:::{PHOTO_BUCKET}/*"),
-        # Without it S3 calls a picture that is gone "access denied".
+        # To delete all of a booking. Without it S3 also calls a picture that is gone "access denied".
         allow("s3:ListBucket", f"arn:aws:s3:::{PHOTO_BUCKET}"),
     )
 

@@ -26,6 +26,8 @@ const SCAN = 0xda;
 const TABLES = new Set([0xdb, 0xc4, 0xdd]);
 /** Baseline, extended and progressive: what browsers write. */
 const FRAMES = new Set([0xc0, 0xc1, 0xc2]);
+/** Browsers write about ten at most. Many more only keep whoever draws the picture busy. */
+export const MAX_SCANS = 20;
 /** Application data and comments: where a camera or a program would say who and where. */
 const isExtra = (marker: number): boolean => (marker >= 0xe0 && marker <= 0xef) || marker === 0xfe;
 
@@ -38,13 +40,13 @@ export function cleanJpeg(bytes: Uint8Array): Uint8Array | undefined {
   if (bytes.length > MAX_PICTURE_BYTES || bytes[0] !== 0xff || bytes[1] !== START) return undefined;
   const kept: Uint8Array[] = [bytes.subarray(0, 2)];
   let framed = false;
-  let scanned = false;
+  let scans = 0;
   let at = 2;
   while (at + 1 < bytes.length) {
     const marker = bytes[at + 1]!;
     if (bytes[at] !== 0xff) return undefined;
     if (marker === END) {
-      if (!scanned) return undefined;
+      if (scans === 0) return undefined;
       kept.push(bytes.subarray(at, at + 2));
       return joined(kept);
     }
@@ -56,8 +58,7 @@ export function cleanJpeg(bytes: Uint8Array): Uint8Array | undefined {
       if (framed || !rightSides(bytes.subarray(at + 4, end))) return undefined;
       framed = true;
     } else if (marker === SCAN) {
-      if (!framed) return undefined;
-      scanned = true;
+      if (!framed || ++scans > MAX_SCANS) return undefined;
       end = endOfScan(bytes, end);
     } else if (!TABLES.has(marker) && !isExtra(marker)) return undefined;
     if (!isExtra(marker)) kept.push(bytes.subarray(at, end));

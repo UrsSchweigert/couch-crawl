@@ -34,6 +34,7 @@ What this cannot stop: a player who changes the program can send another picture
 ## Keeping them
 
 - The account service writes each picture to a private S3 bucket of its own (`crawl-photos-couchcrawl`), as `<booking>/<number>.jpg`, and its number, time and score to the booking. The bucket deletes after 30 days by itself; the service stops showing them and deletes them then too.
+- What has to go is written down before it is deleted, and stays written down until the bucket has confirmed it; the timer tries again every 5 minutes. A picture is written down as "to be deleted" before it is stored, too, so that one whose call ends halfway does not stay. "Off" and the deletion of an account delete everything under `<booking>/`, not only what the booking lists.
 - The game server cannot read the bucket. Browsers get a picture through the service only, never by an address of its own.
 - Without the bucket (a service that has not been set up for it) nothing is taken, and nothing is shown.
 - A session without a booking has nobody to show pictures to: none are taken.
@@ -44,7 +45,9 @@ On the account page, under a booking with pictures: "Look at the pictures", each
 
 ## The switch
 
-On by default, one switch per booking, on the account page (until the session is over; after that each picture can be deleted) and in the controls of the running session. Off stops at once and deletes. A game server that cannot reach the account service takes no more pictures and tries again until the deletion has worked.
+On by default, one switch per booking, on the account page (until the session is over; after that each picture can be deleted) and in the controls of the running session. Off stops at once and deletes. A picture that was on its way at that moment is not kept, also if the switch goes on again at once.
+
+A game server that cannot reach the account service takes no more pictures and tries again every 30 seconds, also after the end of the session, until the service has deleted them or says that there is no such booking. It remembers this only in its memory: if it stops or restarts before that, also because it was idle, this "off" is lost. The pictures already kept then stay, visible to the team lead and the operator, until one of them deletes them or the team lead switches them off on the account page, at the latest until they are 30 days old; and if the session is still running, it goes on with the switch as the account service knows it, which is on. The account page shows what the service knows.
 
 ## Who is told
 
@@ -53,4 +56,4 @@ On by default, one switch per booking, on the account page (until the session is
 
 ## The mail
 
-In the operator panel, under a booking with pictures: the pictures with a tick each, and the mail to be edited. It thanks, says that the pictures are attached, asks in two sentences for feedback, and says that nothing is quoted without a written yes. It goes to the address of the booking only, once, and only on "Send". Replies go to the reply address of the invoice settings; without one it cannot be sent, because it asks for a reply. The default words are in `templates.ts` and can be changed like every mail.
+In the operator panel, under a booking with pictures: the pictures with a tick each, and the mail to be edited. It thanks, says that the pictures are attached, asks in two sentences for feedback, and says that nothing is quoted without a written yes. It goes to the address of the booking only, once, and only on "Send". It can be sent again only if a picture could not be read or the mail service has refused the mail. If the mail service does not answer, the mail may have gone out: the panel says that this is not known, and it is not sent again. Replies go to the reply address of the invoice settings; without one it cannot be sent, because it asks for a reply. The default words are in `templates.ts` and can be changed like every mail.

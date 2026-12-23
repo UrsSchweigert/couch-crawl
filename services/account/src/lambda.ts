@@ -96,9 +96,13 @@ async function invitationObject(bucket: string): Promise<PublishInvitation> {
 /** A bucket of its own, which nobody else reads and which deletes after 30 days. */
 async function pictureBucket(bucket: string): Promise<PictureFiles> {
   const sdk = "@aws-sdk/client-s3";
-  const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectsCommand } = await import(
-    /* @vite-ignore */ sdk
-  );
+  const {
+    S3Client,
+    PutObjectCommand,
+    GetObjectCommand,
+    DeleteObjectsCommand,
+    ListObjectsV2Command,
+  } = await import(/* @vite-ignore */ sdk);
   const client = new S3Client({});
   return {
     async put(Key, Body) {
@@ -122,6 +126,18 @@ async function pictureBucket(bucket: string): Promise<PictureFiles> {
         new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects, Quiet: true } }),
       );
       if (Errors.length > 0) throw new Error("not all pictures were deleted");
+    },
+    async list(Prefix) {
+      const keys: string[] = [];
+      let ContinuationToken: string | undefined;
+      do {
+        const page = (await client.send(
+          new ListObjectsV2Command({ Bucket: bucket, Prefix, ContinuationToken }),
+        )) as { Contents?: { Key: string }[]; NextContinuationToken?: string };
+        keys.push(...(page.Contents ?? []).map(({ Key }) => Key));
+        ContinuationToken = page.NextContinuationToken;
+      } while (ContinuationToken);
+      return keys;
     },
   };
 }

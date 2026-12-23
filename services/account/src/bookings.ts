@@ -335,6 +335,7 @@ export class Bookings {
       for (const { id, start } of tx.bookings().filter((b) => b.email === email)) {
         if (start > this.options.now()) this.oweCancellation(tx, id);
         tx.deleteBooking(id);
+        this.options.pictures?.forget(tx, id);
       }
       tx.deleteAccount(email);
     });

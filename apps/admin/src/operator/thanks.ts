@@ -2,7 +2,7 @@
  * The thank-you mail with the pictures of a session: the operator looks at them, leaves some out,
  * changes the words and sends it. Nothing is sent without that.
  */
-import type { Booking } from "../account/api";
+import { ApiError, type Booking } from "../account/api";
 import { gallery } from "../account/gallery";
 import { byId, confirmer } from "../account/ui";
 import { bookingName, timeRange } from "../account/words";
@@ -18,6 +18,7 @@ export function thanksPanel(api: OperatorApi, panel: Panel, reload: () => Promis
   const confirm = confirmer(() => sendButton());
   let email = "";
   let thanked = false;
+  let unsure = false;
   /** The words are the operator's own by now: they are not replaced. */
   let edited = false;
   /** Only the answer to the newest question counts. */
@@ -40,7 +41,9 @@ export function thanksPanel(api: OperatorApi, panel: Panel, reload: () => Promis
     const chosen = pictures.chosen();
     const count = chosen.length === 1 ? "1 picture" : `${chosen.length} pictures`;
     note.textContent = thanked
-      ? "This mail has been sent. It goes only once."
+      ? unsure
+        ? "It is not known whether this mail went out. It is not sent again."
+        : "This mail has been sent. It goes only once."
       : chosen.length === 0
         ? "Tick at least one picture."
         : `To ${email}, with ${count}.${edited ? " Check that your text still fits." : ""}`;
@@ -59,12 +62,20 @@ export function thanksPanel(api: OperatorApi, panel: Panel, reload: () => Promis
     send.disabled = !booking || thanked || !ready || pictures.chosen().length === 0;
     confirm.twice(send, `thanks:${booking?.id}`, "Send the mail", () => {
       void panel.act(send, async () => {
-        await api.thank({
-          booking: booking!.id,
-          pictures: pictures.chosen(),
-          subject: subject.value,
-          body: body.value,
-        });
+        try {
+          await api.thank({
+            booking: booking!.id,
+            pictures: pictures.chosen(),
+            subject: subject.value,
+            body: body.value,
+          });
+        } catch (error) {
+          if (error instanceof ApiError && error.reason === "mail-unknown") {
+            close();
+            await reload();
+          }
+          throw error;
+        }
         const to = email;
         close();
         await reload();
@@ -96,6 +107,7 @@ export function thanksPanel(api: OperatorApi, panel: Panel, reload: () => Promis
       close();
       email = booking.email;
       thanked = !!booking.pictures?.thanked;
+      unsure = !!booking.pictures?.unsure;
       edited = false;
       byId("thanks-title").textContent = `Pictures: ${bookingName(booking)}, ${timeRange(booking)}`;
       byId("thanks-mail").hidden = thanked;

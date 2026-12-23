@@ -16,7 +16,11 @@ export interface Attachment {
   data: Buffer;
 }
 
+/** The mail service has answered that it does not take the mail: it did not go out. */
+export class MailRefused extends Error {}
+
 export interface MailSender {
+  /** Rejects with `MailRefused`, or with anything else if it may have gone out all the same. */
   send(address: string, mail: Mail): Promise<void>;
 }
 

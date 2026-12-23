@@ -1,8 +1,9 @@
 /** The function as AWS calls it, on a made-up table and a made-up SES. */
 import { MAX_PICTURE_BYTES } from "@couch-crawl/protocol";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DynamoDatabase, MAX_STATE_BYTES, type Stored, type Table } from "../src/dynamo";
 import { createFunction, type FunctionEvent } from "../src/lambda";
+import { MailRefused } from "../src/mail";
 import { MemoryPictures } from "../src/pictures";
 import { headerText, sesSender } from "../src/sesSender";
 import { frame, jpeg, segment } from "../../../packages/protocol/test/jpeg";
@@ -315,5 +316,23 @@ describe("a subject", () => {
       expect(line).toMatch(/^=\?UTF-8\?B\?[A-Za-z0-9+/=]+\?=$/);
       expect(line.length).toBeLessThanOrEqual(75);
     }
+  });
+});
+
+describe("a mail that SES has not taken", () => {
+  const sender = (answer: () => Promise<Response>) =>
+    sesSender({
+      ...{ region: "eu-central-1", from: "invite@example.test", configurationSet: "set" },
+      credentials: () => ({ accessKeyId: "id", secretAccessKey: "secret", sessionToken: "token" }),
+      fetch: answer,
+    }).send("lead@example.test", { subject: "a", text: "b" });
+
+  it("is told from one of which nothing is known", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const refused = sender(async () => new Response("{}", { status: 400 }));
+    await expect(refused).rejects.toBeInstanceOf(MailRefused);
+    const silent = sender(() => Promise.reject(new DOMException("late", "TimeoutError")));
+    await expect(silent).rejects.not.toBeInstanceOf(MailRefused);
+    vi.restoreAllMocks();
   });
 });
