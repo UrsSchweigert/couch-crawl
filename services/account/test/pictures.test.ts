@@ -241,6 +241,141 @@ describe("when they go", () => {
     expect(service.pictures.files.size).toBe(0);
     expect((await s.flip(true)).status).toBe(204);
   });
+
+  const nothingLeft = (id: string): void => {
+    expect(service.pictures.files.size).toBe(0);
+    expect(service.database.dump()).not.toContain(`${id}/`);
+  };
+
+  it("is later for one that was replaced while the store could not delete", async () => {
+    await service.open();
+    const s = await playing();
+    for (let n = 1; n <= PICTURES_PER_SESSION; n++) await s.send(picture(n, 50 + n));
+    const { remove } = service.pictures;
+    service.pictures.remove = () => Promise.reject(new Error("down"));
+    expect((await s.send(picture(20, 90, { drop: idOf(5) }))).status).toBe(204);
+    expect(service.pictures.files.size).toBe(PICTURES_PER_SESSION + 1);
+    await service.sweep();
+    expect(service.pictures.files.size).toBe(PICTURES_PER_SESSION + 1);
+    service.pictures.remove = remove;
+    await service.sweep();
+    expect([...service.pictures.files.keys()]).not.toContain(`${s.id}/${idOf(5)}.jpg`);
+    expect(ids(await s.view())).toHaveLength(PICTURES_PER_SESSION);
+    expect(service.pictures.files.size).toBe(PICTURES_PER_SESSION);
+  });
+
+  it("includes files that no list knows of", async () => {
+    await service.open();
+    const s = await playing();
+    await s.send(picture(1));
+    const stray = `${s.id}/${idOf(7)}.jpg`;
+    const other = `another/${idOf(7)}.jpg`;
+    await service.pictures.put(stray, Buffer.from("x"));
+    await service.pictures.put(other, Buffer.from("x"));
+    expect((await s.flip(false)).status).toBe(204);
+    expect([...service.pictures.files.keys()]).toEqual([other]);
+    await service.pictures.put(stray, Buffer.from("x"));
+    expect((await service.ask("DELETE", "/account", undefined, s.token)).status).toBe(204);
+    expect([...service.pictures.files.keys()]).toEqual([other]);
+  });
+
+  it("includes one that arrives while the account is being deleted", async () => {
+    await service.open();
+    const s = await playing();
+    await s.send(picture(1));
+    const { remove } = service.pictures;
+    let late: Reply | undefined;
+    service.pictures.remove = async (keys) => {
+      service.pictures.remove = remove;
+      await remove.call(service.pictures, keys);
+      late = await s.send(picture(2));
+    };
+    expect((await service.ask("DELETE", "/account", undefined, s.token)).status).toBe(204);
+    // It was kept with the booking, which then went.
+    expect(late!.status).toBe(204);
+    nothingLeft(s.id);
+  });
+
+  it("includes one whose call ended after the file was written", async () => {
+    await service.open();
+    const s = await playing();
+    const { put } = service.pictures;
+    const { atomically } = service.database;
+    service.pictures.put = async (key, data) => {
+      await put.call(service.pictures, key, data);
+      // As if the function had been stopped here: nothing more is written.
+      service.database.atomically = () => Promise.reject(new Error("stopped"));
+    };
+    expect((await s.send(picture(1))).status).toBe(500);
+    service.database.atomically = atomically;
+    service.pictures.put = put;
+    expect(service.pictures.files.size).toBe(1);
+    // Not at once: another call could still be writing.
+    await service.sweep();
+    expect(service.pictures.files.size).toBe(1);
+    service.time += 5 * 60_000;
+    await service.sweep();
+    nothingLeft(s.id);
+  });
+
+  it("is not forgotten when the lead has many newer bookings", async () => {
+    await service.open();
+    const s = await playing();
+    await s.send(picture(1));
+    await service.database.atomically((tx) => {
+      const found = tx.bookings().find((b) => b.id === s.id)!;
+      // Not a trial that was used up: that one stays anyway.
+      const booking = { ...found, kind: "play", size: "full", state: "cancelled" } as const;
+      tx.putBooking(booking);
+      for (let n = 0; n < 25; n++) {
+        const start = booking.start + (n + 1) * 1000;
+        tx.putBooking({ ...booking, id: `newer-${n}`, code: `N${n}`, start, pictures: [] });
+      }
+    });
+    await service.sweep();
+    expect(ids(await s.view())).toEqual([1]);
+    service.time += PICTURE_DAYS * DAY;
+    await service.sweep();
+    nothingLeft(s.id);
+    await service.sweep();
+    expect(service.database.dump()).not.toContain(s.id);
+  });
+
+  it("includes one from before they were switched off and on again", async () => {
+    await service.open();
+    const s = await playing();
+    const { put } = service.pictures;
+    service.pictures.put = async (key, data) => {
+      service.pictures.put = put;
+      expect((await s.flip(false)).status).toBe(204);
+      expect((await s.flip(true)).status).toBe(204);
+      await put.call(service.pictures, key, data);
+    };
+    expect(await s.send(picture(1))).toEqual({ status: 409, body: { error: "pictures-off" } });
+    expect(await s.view()).toEqual({ on: true, list: [] });
+    nothingLeft(s.id);
+    expect((await s.send(picture(2))).status).toBe(204);
+  });
+
+  it("is also when the game server says so long after the end", async () => {
+    await service.open();
+    const s = await playing();
+    await s.send(picture(1));
+    service.time += HOUR + DAY;
+    const store = accountPictures(service.url, SERVER_KEY)(s.code);
+    const wrongKey = accountPictures(service.url, "wrong")(s.code);
+    // "Not found" to a stranger is no "done".
+    await expect(wrongKey.switch(false)).rejects.toThrow("404");
+    expect(service.pictures.files.size).toBe(1);
+    await store.switch(false);
+    nothingLeft(s.id);
+    // On again changes nothing any more, and is not tried for ever.
+    await store.switch(true);
+    s.token = await service.signIn(LEAD);
+    expect((await s.view())?.on).toBe(false);
+    expect((await service.ask("DELETE", "/account", undefined, s.token)).status).toBe(204);
+    await expect(store.switch(false)).resolves.toBe(undefined);
+  });
 });
 
 describe("the thank-you mail", () => {
@@ -278,6 +413,7 @@ describe("the thank-you mail", () => {
     expect(first!.equals(Buffer.from(jpeg([], undefined, 1)))).toBe(true);
     expect(second!.equals(Buffer.from(jpeg([], undefined, 3)))).toBe(true);
     expect((await view()).thanked).toBeDefined();
+    expect((await view()).unsure).toBe(undefined);
     expect(await thank({ subject: "Again", body: "x" })).toEqual({
       status: 409,
       body: { error: "thanked" },
@@ -314,5 +450,26 @@ describe("the thank-you mail", () => {
     expect((await thank({ subject: "a", body: "b" })).status).toBe(200);
     expect(service.mails).toHaveLength(before + 1);
     expect(service.mails.at(-1)!.address).not.toBe(OPERATOR);
+  });
+
+  it("can be tried again if a picture could not be read", async () => {
+    const { thank, before } = await played();
+    const { get } = service.pictures;
+    service.pictures.get = () => Promise.reject(new Error("down"));
+    expect((await thank({ subject: "a", body: "b" })).body).toEqual({ error: "no-mail" });
+    service.pictures.get = get;
+    expect((await thank({ subject: "a", body: "b" })).status).toBe(200);
+    expect(service.mails).toHaveLength(before + 1);
+  });
+
+  it("does not go twice if the mail service took it without an answer", async () => {
+    const { thank, before, view } = await played();
+    service.mailSilent = true;
+    const words = { subject: "a", body: "b" };
+    expect(await thank(words)).toEqual({ status: 503, body: { error: "mail-unknown" } });
+    service.mailSilent = false;
+    expect(await view()).toMatchObject({ thanked: expect.any(String), unsure: true });
+    expect((await thank(words)).body).toEqual({ error: "thanked" });
+    expect(service.mails).toHaveLength(before + 1);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_PICTURE_BYTES,
+  MAX_SCANS,
   PICTURE_HEIGHT,
   PICTURE_WIDTH,
   cleanJpeg,
@@ -38,6 +39,18 @@ describe("a picture that is sent in", () => {
       ...END,
     ]);
     expect(cleanJpeg(several)).toEqual(several);
+  });
+
+  it("has no more scans than a browser writes", () => {
+    const file = (scans: number): Uint8Array =>
+      new Uint8Array([
+        ...[0xff, 0xd8],
+        ...frame(PICTURE_WIDTH, PICTURE_HEIGHT, 0xc2),
+        ...Array.from({ length: scans }, () => SCAN).flat(),
+        ...END,
+      ]);
+    expect(cleanJpeg(file(MAX_SCANS))).toBeDefined();
+    expect(cleanJpeg(file(MAX_SCANS + 1))).toBe(undefined);
   });
 
   it("is refused if it is anything else", () => {

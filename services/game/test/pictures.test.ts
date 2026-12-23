@@ -203,10 +203,11 @@ const booking: Booked = {
 async function online(pictures: Pictures = "on", withStore = true) {
   const store = fakeStore();
   const booked = { ...booking, pictures };
+  let there = true;
   server = await startGameServer({
     port: 0,
     bookingCheckMs: 20,
-    bookings: async () => ({ ...booked }),
+    bookings: async () => (there ? { ...booked } : undefined),
     ...(withStore ? { pictures: () => store } : {}),
   });
   const base = `http://127.0.0.1:${server.port}/sessions/${CODE}`;
@@ -221,7 +222,8 @@ async function online(pictures: Pictures = "on", withStore = true) {
   };
   const session = server.sessions.get(CODE)!;
   const last = (messages: ServerMessage[]) => messages.filter((m) => m.type === "state").at(-1);
-  return { store, booked, base, asked, connect, session, last };
+  const over = (): void => void (there = false);
+  return { store, booked, base, asked, connect, session, last, over };
 }
 
 const post = (base: string, ticket: string | undefined, body: Uint8Array<ArrayBuffer>) =>
@@ -308,6 +310,25 @@ describe("the game server", () => {
     booked.pictures = "off";
     await vi.waitFor(() => expect(last(player.messages)).toMatchObject({ pictures: "off" }));
     expect(session.photographer!.state).toBe("off");
+  });
+
+  it('hands on an "off" also after the session is over', async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { store, connect, session, over } = await online();
+    const lead = connect("admin", encodeMessage({ type: "auth", key: "the-lead-key" }));
+    await vi.waitFor(() => expect(lead.messages.length).toBeGreaterThan(0));
+    store.down = true;
+    lead.transport.sendReliable(encodeMessage({ type: "pictures", on: false }));
+    await vi.waitFor(() => expect(session.photographer!.state).toBe("off"));
+    // The account service does not know the session as a running one any more.
+    over();
+    await vi.waitFor(() => expect(session.phase).toBe("ended"));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(store.switches).toEqual([]);
+    store.down = false;
+    await vi.waitFor(() => expect(store.switches).toEqual([false]));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(store.switches).toEqual([false]);
   });
 
   it("takes none where there is nowhere to keep them", async () => {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { MemoryDatabase } from "../src/database";
-import type { Mail, MailSender } from "../src/mail";
+import { MailRefused, type Mail, type MailSender } from "../src/mail";
 import { MemoryPictures } from "../src/pictures";
 import { randomSecrets } from "../src/secrets";
 import { startAccountServer, type AccountServer } from "../src/server";
@@ -47,7 +47,10 @@ export function testService({ shop = true, pictures = true } = {}) {
     time: START,
     database: new MemoryDatabase(),
     mails: [] as { address: string; mail: Mail }[],
+    /** The mail service refuses every mail. */
     mailDown: false,
+    /** It takes them, but its answer does not arrive. */
+    mailSilent: false,
     pictures: new MemoryPictures(),
     /** What the browser of `signIn` has kept. */
     known: [] as string[],
@@ -129,8 +132,9 @@ export function testService({ shop = true, pictures = true } = {}) {
   };
   const mail: MailSender = {
     send: async (address, sent) => {
-      if (service.mailDown) throw new Error(`cannot send to ${address}`);
+      if (service.mailDown) throw new MailRefused(`cannot send to ${address}`);
       service.mails.push({ address, mail: sent });
+      if (service.mailSilent) throw new Error(`no answer about ${address}`);
     },
   };
 
@@ -143,6 +147,7 @@ export function testService({ shop = true, pictures = true } = {}) {
     service.database = new MemoryDatabase();
     service.mails = [];
     service.mailDown = false;
+    service.mailSilent = false;
     service.pictures = new MemoryPictures();
     service.store = fakeStore;
     service.operator = "";

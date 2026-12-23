@@ -107,6 +107,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const emptySince = new Map<string, number>();
   /** Booked sessions, with the end of their time in `performance.now` milliseconds. */
   const bookedUntil = new Map<string, number>();
+  /** Of sessions that are over: an "off" which the account service has not taken yet. */
+  const unsettled = new Set<Photographer>();
   /** Hashes of the admin keys of booked sessions: whoever was confirmed may send invitations. */
   const leadKeys = new Map<string, Buffer>();
 
@@ -376,10 +378,15 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     http.once("error", reject);
     http.listen(options.port ?? 8787, options.host ?? "127.0.0.1", resolve);
   });
+  const keepOwed = (code: string): void => {
+    const photographer = sessions.get(code)?.photographer;
+    if (photographer?.owesOff) unsettled.add(photographer);
+  };
   const closeSession = (code: string): void => {
     sockets.get(code)?.close();
     sockets.delete(code);
     void sessions.get(code)?.voice?.close();
+    keepOwed(code);
     sessions.delete(code);
     visitors.delete(code);
     invited.delete(code);
@@ -390,6 +397,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
 
   /** A cancelled booking, or one of a deleted account, ends its session. */
   const checkBookings = async (): Promise<void> => {
+    for (const photographer of [...unsettled]) {
+      await photographer.settle();
+      if (!photographer.owesOff) unsettled.delete(photographer);
+    }
     for (const code of [...bookedUntil.keys()]) {
       try {
         const photographer = sessions.get(code)?.photographer;
@@ -405,6 +416,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         // Not to be found out now: the session goes on.
         continue;
       }
+      // Nobody asks about this session again.
+      keepOwed(code);
       leadKeys.delete(code);
       if (bookedUntil.delete(code)) sessions.get(code)?.cancel();
     }

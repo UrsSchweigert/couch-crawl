@@ -17,7 +17,7 @@ import {
 } from "@couch-crawl/protocol";
 import type { Booking, BookingPicture, Database, Tx } from "./database";
 import { DAY } from "./limits";
-import { toMail, whatText, whenText, type MailSender } from "./mail";
+import { MailRefused, toMail, whatText, whenText, type Attachment, type MailSender } from "./mail";
 import { Refusal } from "./refusal";
 import { render } from "./templates";
 import { endOf, isLive } from "./times";
@@ -28,6 +28,8 @@ export interface PictureFiles {
   get(key: string): Promise<Buffer | undefined>;
   /** What is not there is no failure. */
   remove(keys: string[]): Promise<void>;
+  /** The keys that begin with `prefix`. */
+  list(prefix: string): Promise<string[]>;
 }
 
 /** Everything is gone when the program ends. */
@@ -44,15 +46,23 @@ export class MemoryPictures implements PictureFiles {
     for (const key of keys) this.files.delete(key);
     return Promise.resolve();
   }
+  list(prefix: string): Promise<string[]> {
+    return Promise.resolve([...this.files.keys()].filter((key) => key.startsWith(prefix)));
+  }
 }
 
 const KEPT_MS = PICTURE_DAYS * DAY;
 /** The last picture may still be on its way when the time is up. */
 const LATE_MS = 10 * 60_000;
+/** A file that is in no list after this time never will be: the function runs 30 seconds at most. */
+const WRITING_MS = 5 * 60_000;
 /** The body of the game server's call: the picture in base64 and a little about it. */
 export const MAX_PICTURE_BODY = Math.ceil((MAX_PICTURE_BYTES * 4) / 3) + 1024;
 
-const keyOf = (booking: string, picture: string): string => `${booking}/${picture}.jpg`;
+/** All files of a booking, also those that are in no list. */
+const allOf = (booking: string): string => `${booking}/`;
+const bookingOf = (target: string): string => target.slice(0, target.indexOf("/"));
+const keyOf = (booking: string, picture: string): string => `${allOf(booking)}${picture}.jpg`;
 
 /** Those to be seen: not what is switched off or too old, even if it could not be deleted yet. */
 const shown = ({ noPictures, pictures = [] }: Booking, now: number): BookingPicture[] =>
@@ -65,6 +75,8 @@ export interface PicturesView {
   list: { id: string; at: string; until: string }[];
   /** When the thank-you mail went out. */
   thanked?: string;
+  /** It is not known whether it did. */
+  unsure?: boolean;
 }
 
 /** Undefined for a booking that has none and can have none. */
@@ -78,6 +90,7 @@ export function picturesView(booking: Booking, now: number): PicturesView | unde
       .sort((a, b) => a.at - b.at)
       .map(({ id, at }) => ({ id, at: iso(at), until: iso(at + KEPT_MS) })),
     ...(booking.thanked ? { thanked: iso(booking.thanked) } : {}),
+    ...(booking.thanked && booking.thanksUnsure ? { unsure: true } : {}),
   };
 }
 
@@ -128,48 +141,101 @@ export class BookingPictures {
     if (!isTicket(id) || !Number.isFinite(score) || !picture) throw new Refusal(400, "bad-request");
     if (drop !== undefined && !isTicket(drop)) throw new Refusal(400, "bad-request");
     const { files } = this;
+    const { database, now } = this.options;
     const wanted = (tx: Tx): Booking => {
       const booking = this.running(tx, code);
       if (booking.noPictures) throw new Refusal(409, "pictures-off");
       return booking;
     };
-    const { database, now } = this.options;
-    const booking = await database.atomically((tx) => wanted(tx).id);
-    const key = keyOf(booking, id);
+    const has = ({ pictures }: Booking): boolean => !!pictures?.some((p) => p.id === id);
+    const begun = await database.atomically((tx) => {
+      const booking = wanted(tx);
+      // Before the file is there: if this ends halfway, `sweep` finds it here.
+      if (!has(booking)) tx.doom(keyOf(booking.id, id), now() + WRITING_MS);
+      return booking;
+    });
+    if (has(begun)) return;
+    const key = keyOf(begun.id, id);
+    // If this fails, the file may arrive all the same: `sweep` deletes it then.
     await files.put(key, Buffer.from(picture));
-    let gone: BookingPicture[];
     try {
-      gone = await database.atomically((tx) => {
+      await database.atomically((tx) => {
         // Again: it may have been switched off or deleted while the picture was written.
         const found = wanted(tx);
-        const all = [
-          ...(found.pictures ?? []).filter((p) => p.id !== id),
-          { id, at: now(), score: score as number },
-        ];
+        if (has(found)) return;
+        // Off and on again: what was seen before that is not wanted any more.
+        if (found.pictureSwitches !== begun.pictureSwitches) {
+          throw new Refusal(409, "pictures-off");
+        }
+        // It has taken too long, and the file is deleted or about to be.
+        if (!tx.doomed().some(([target]) => target === key)) throw new Refusal(503, "failed");
+        const all = [...(found.pictures ?? []), { id, at: now(), score: score as number }];
         // A game server that was started again does not know those from before.
         const best = all.filter((p) => p.id !== drop).sort((a, b) => b.score - a.score);
         const kept = best.slice(0, PICTURES_PER_SESSION);
         tx.putBooking({ ...found, pictures: kept });
-        return all.filter((p) => !kept.includes(p));
+        tx.undoom(key);
+        for (const p of all) if (!kept.includes(p)) tx.doom(keyOf(found.id, p.id), now());
       });
     } catch (error) {
-      await files.remove([key]);
+      await this.tidy([begun.id], (tx) => tx.doom(key, now()));
       throw error;
     }
-    if (gone.length > 0) await this.discard(gone.map((p) => keyOf(booking, p.id)));
+    await this.tidy([begun.id]);
   }
 
-  /** Nobody can see them any more; if they cannot be deleted now, the store does it by their age. */
-  private async discard(keys: string[]): Promise<void> {
+  /** Nobody can see them any more; if they cannot be deleted now, `sweep` tries again. */
+  private async tidy(bookings: string[], first?: (tx: Tx) => void): Promise<void> {
     try {
-      await this.options.files?.remove(keys);
+      if (first) await this.options.database.atomically(first);
+      await this.deleteDoomed(bookings);
     } catch {
       console.error("account: pictures could not be deleted at once");
     }
   }
 
+  /** Deletes what is due, of these bookings or of all. What fails stays due. */
+  private async deleteDoomed(only?: string[]): Promise<void> {
+    const { database, files, now } = this.options;
+    if (!files) return;
+    const due = await database.atomically((tx) => {
+      const listed = new Set(
+        tx.bookings().flatMap((b) => (b.pictures ?? []).map((p) => keyOf(b.id, p.id))),
+      );
+      // Taken after all, although the answer to that was lost.
+      for (const [target] of tx.doomed()) if (listed.has(target)) tx.undoom(target);
+      return tx
+        .doomed()
+        .filter(([target, from]) => from <= now() && (!only || only.includes(bookingOf(target))));
+    });
+    if (due.length === 0) return;
+    const deletions = await Promise.allSettled(
+      due.map(async ([target]) => {
+        const keys = target.endsWith("/") ? await files.list(target) : [target];
+        if (keys.length > 0) await files.remove(keys);
+      }),
+    );
+    const done = due.filter((_, i) => deletions[i]!.status === "fulfilled");
+    await database.atomically((tx) => {
+      const still = new Map(tx.doomed());
+      // Not what has been asked for again meanwhile.
+      for (const [target, from] of done) if (still.get(target) === from) tx.undoom(target);
+    });
+    if (done.length < due.length) throw new Error("not all pictures were deleted");
+  }
+
+  /**
+   * By the game server. An "off" may come late, when the server could not reach this service
+   * before: it counts for as long as there is the booking. Only "no-booking" says that there is
+   * nothing left to delete.
+   */
   switchSession(code: string, on: unknown): Promise<void> {
-    return this.switch((tx) => this.running(tx, code), on);
+    return this.switch((tx) => {
+      if (on !== false) return this.running(tx, code);
+      const booking = tx.bookings().find((b) => b.code === code);
+      if (!booking) throw new Refusal(404, "no-booking");
+      return booking;
+    }, on);
   }
 
   switchBooking(id: string, on: unknown, email?: string): Promise<void> {
@@ -182,30 +248,38 @@ export class BookingPictures {
     if (!this.options.files) throw new Refusal(409, "no-pictures");
     const id = await this.options.database.atomically((tx) => {
       const booking = find(tx);
-      // Those that could not be deleted must not come back with the switch.
-      if (on && booking.noPictures && booking.pictures?.length) throw new Refusal(503, "failed");
-      if (!!booking.noPictures === on) tx.putBooking({ ...booking, noPictures: !on });
+      const all = allOf(booking.id);
+      // Those that could not be deleted must not come back with the switch, nor take new ones along.
+      if (on && tx.doomed().some(([target]) => target === all)) throw new Refusal(503, "failed");
+      const pictureSwitches = (booking.pictureSwitches ?? 0) + 1;
+      if (!!booking.noPictures === on) {
+        tx.putBooking({
+          ...booking,
+          noPictures: !on,
+          pictureSwitches,
+          ...(on ? {} : { pictures: [] }),
+        });
+      }
+      if (!on) tx.doom(all, this.options.now());
       return booking.id;
     });
-    if (!on) await this.purge(id);
+    if (!on) await this.deleteDoomed([id]);
   }
 
-  /** Deletes what must not be kept: of one booking, or of all. */
-  async purge(only?: string): Promise<void> {
+  /** Deletes what is too old, and what could not be deleted before. */
+  async purge(): Promise<void> {
     const { database, files, now } = this.options;
     if (!files) return;
-    const doomed = await database.atomically((tx) =>
-      tx.bookings().flatMap((booking) => {
-        if (only !== undefined && booking.id !== only) return [];
+    await database.atomically((tx) => {
+      for (const booking of tx.bookings()) {
         const seen = shown(booking, now());
         const old = (booking.pictures ?? []).filter(({ id }) => !seen.some((p) => p.id === id));
-        return old.length > 0 ? [{ id: booking.id, old: old.map((p) => p.id) }] : [];
-      }),
-    );
-    for (const { id, old } of doomed) {
-      await files.remove(old.map((picture) => keyOf(id, picture)));
-      await this.forgetPictures(id, old);
-    }
+        if (old.length === 0) continue;
+        tx.putBooking({ ...booking, pictures: seen });
+        for (const { id } of old) tx.doom(keyOf(booking.id, id), now());
+      }
+    });
+    await this.deleteDoomed();
   }
 
   private forgetPictures(booking: string, pictures: string[]): Promise<void> {
@@ -236,17 +310,25 @@ export class BookingPictures {
     await this.forgetPictures(booking, [picture]);
   }
 
-  /** Before an account goes: if they cannot be deleted, it does not go either. */
-  async deleteAll(email: string): Promise<void> {
+  /**
+   * With the bookings of an account. If their pictures cannot be deleted, the bookings stay too.
+   * `goes` deletes the bookings; what arrived meanwhile is deleted after it.
+   */
+  async deleteAll(email: string, goes: () => Promise<void>): Promise<void> {
     const { database, files } = this.options;
-    if (!files) return;
-    const keys = await database.atomically((tx) =>
-      tx
-        .bookings()
-        .filter((b) => b.email === email)
-        .flatMap((b) => (b.pictures ?? []).map(({ id }) => keyOf(b.id, id))),
+    if (!files) return goes();
+    const bookings = await database.atomically((tx) =>
+      tx.bookings().flatMap((b) => (b.email === email ? [b.id] : [])),
     );
+    const keys = (await Promise.all(bookings.map((id) => files.list(allOf(id))))).flat();
     if (keys.length > 0) await files.remove(keys);
+    await goes();
+    await this.tidy(bookings);
+  }
+
+  /** In the transaction in which a booking goes: whatever is there of it goes too. */
+  forget(tx: Tx, booking: string): void {
+    tx.doom(allOf(booking), this.options.now());
   }
 
   /**
@@ -285,29 +367,46 @@ export class BookingPictures {
         ? render(tx.templates(), "thanks", values)
         : { subject: (subject as string).trim(), body: (body as string).trim() };
       // Taken before it goes, so that two clicks send one.
-      if (!draft) tx.putBooking({ ...booking, thanked: now() });
+      if (!draft) tx.putBooking({ ...booking, thanked: now(), thanksUnsure: true });
       return { booking, words, replyTo };
     });
     if (draft) return words;
+    const settle = (change: (found: Booking) => void): Promise<void> =>
+      database.atomically((tx) => {
+        const found = tx.bookings().find((b) => b.id === booking.id);
+        if (!found) return;
+        change(found);
+        tx.putBooking(found);
+      });
+    let attachments: Attachment[] | undefined;
     try {
       const list = shown(booking, now()).filter((p) => chosen.includes(p.id));
       const data = await Promise.all(list.map((p) => files.get(keyOf(booking.id, p.id))));
       if (data.some((jpeg) => !jpeg)) throw new Error("a picture is missing");
-      const attachments = data.map((jpeg, i) => ({
+      attachments = data.map((jpeg, i) => ({
         name: `couch-crawl-${i + 1}.jpg`,
         type: "image/jpeg",
         data: jpeg!,
       }));
       await mail.send(booking.email, toMail(words, { replyTo, attachments }));
-    } catch {
+    } catch (error) {
+      // Without an answer it may have gone out: never a second one.
+      if (attachments && !(error instanceof MailRefused)) {
+        console.error("account: it is not known whether a thank-you mail was sent");
+        throw new Refusal(503, "mail-unknown");
+      }
       console.error("account: a thank-you mail could not be sent");
-      await database.atomically((tx) => {
-        const found = tx.bookings().find((b) => b.id === booking.id);
-        if (!found) return;
+      await settle((found) => {
         delete found.thanked;
-        tx.putBooking(found);
+        delete found.thanksUnsure;
       });
       throw new Refusal(503, "no-mail");
+    }
+    try {
+      await settle((found) => void delete found.thanksUnsure);
+    } catch {
+      // It went out all the same.
+      console.error("account: a thank-you mail was sent, but that could not be written down");
     }
     return words;
   }

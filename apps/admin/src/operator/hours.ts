@@ -127,7 +127,9 @@ const OPERATOR_PROBLEMS: Record<string, string> = {
   "already-cancelled": "That invoice is cancelled already.",
   "no-invoice": "There is no such invoice.",
   "no-mail": "The mail could not be sent. Try again; an invoice is kept and has Send again.",
-  thanked: "That thank-you mail has been sent already.",
+  "mail-unknown":
+    "The mail service did not answer: it is not known whether the mail went out. It is not sent again.",
+  thanked: "That thank-you mail has been sent already, or may have been. It goes only once.",
   "no-reply-address":
     'The mail asks for a reply: enter under "Invoice details" where replies go, then try again.',
   "bad-template":

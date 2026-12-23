@@ -54,15 +54,15 @@ export function accountBookings(url: string, key: string): BookingLookup {
 
 /** Hands the pictures of a session to the account service. */
 export function accountPictures(url: string, key: string): (code: string) => PictureStore {
-  const ask = async (code: string, method: string, body: unknown): Promise<Response> => {
+  const ask = async (code: string, method: string, body: unknown) => {
     const response = await fetch(`${url.replace(/\/+$/, "")}/session/${code}/pictures`, {
       method,
       headers: { "X-Server-Key": key, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(PICTURE_MS),
     });
-    await response.arrayBuffer();
-    return response;
+    const { ok, status } = response;
+    return { ok, status, text: await response.text() };
   };
   return (code) => ({
     async keep({ jpeg, ...about }) {
@@ -73,8 +73,11 @@ export function accountPictures(url: string, key: string): (code: string) => Pic
       return ok;
     },
     async switch(on) {
-      const { ok, status } = await ask(code, "PUT", { on });
-      if (!ok && status !== 404) throw new Error(`account service: ${status}`);
+      const { ok, status, text } = await ask(code, "PUT", { on });
+      // An "on" for a session that is over changes nothing. An "off" is only done with where there
+      // is no booking (any more): any other 404, such as for a wrong key, has deleted nothing.
+      const gone = status === 404 && (on || text.includes('"no-booking"'));
+      if (!ok && !gone) throw new Error(`account service: ${status}`);
     },
   });
 }

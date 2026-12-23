@@ -24,6 +24,8 @@ export interface Booking {
     list: { id: string; at: string; until: string }[];
     /** When the thank-you mail went out. */
     thanked?: string;
+    /** It is not known whether it did. */
+    unsure?: boolean;
   };
 }
 
