@@ -33,6 +33,10 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 
 - [ ] Have the privacy note checked (account page, "Privacy"; and the site's privacy text) and the imprint link
 
+- [ ] Have the text about pictures checked too (#66; same two places), and whether the thank-you mail with its question for feedback may be sent without consent: German law (§ 7 UWG) may treat it as advertising
+- [ ] Switch pictures on for AWS (#66), after the release that contains them, from an up-to-date `main` after `npm ci`. Until then none are taken. First `python3 -I infra/aws/setup_cloud.py --profile <admin profile>`, then `python3 -I infra/aws/create.py --account`; the second also puts the pages and the function of that checkout live. Check with `--check` on both
+- [ ] Enter "Replies to mails go to" under "Invoice details" in the operator panel: without it the thank-you mail cannot be sent
+
 - [ ] Before the first real invoice: have a tax adviser check a sample (operator panel, preview), the § 19 wording, the number scheme and how long invoices and billing data are kept
 - [ ] Fill in "Invoice details" in the operator panel
 - [ ] Say yes or no to downloading the free e-invoice validator (Mustang-CLI 2.27.0, about 60 MB, from Maven Central) so that `tools/invoice/validate.sh` can be run; until then the e-invoices are not checked against the official EN 16931 and PDF/A-3 rules
