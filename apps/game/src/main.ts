@@ -156,6 +156,8 @@ const GEAR_NOTE_UP = { framed: 60, covered: 190 };
 /** Time in a frame for the bots and the simulation in `?watch`. */
 const WATCH_BUDGET_MS = 25;
 /** Explored squares before the server has told any. */
+/** So far before a boss's arena the missing secrets are said. */
+const BOSS_NOTICE = 240;
 const NOTHING: ReadonlySet<number> = new Set();
 
 /** A hero as the renderer needs it, from the local world or from the server. */
@@ -1458,7 +1460,14 @@ class GameScene extends Phaser.Scene {
     const king = enemies.find((e) => e.type === EnemyType.King && e.state !== EnemyState.Dying);
     this.hall.draw(this.room(), hall, views, king, time);
     const now = this.online ? (this.net?.timerTick() ?? 0) : this.world.tick;
-    this.boss.show(this.over() ? undefined : bossPanel(enemies, hall, now, this.foundSecrets()));
+    const arena = this.room().arena;
+    // On the way in already: the boss wakes as soon as most of the party is inside.
+    const near = arena ? arena.half + BOSS_NOTICE : 0;
+    const before =
+      !!own && !!arena && Math.abs(own.x - arena.x) <= near && Math.abs(own.y - arena.y) <= near;
+    this.boss.show(
+      this.over() ? undefined : bossPanel(enemies, hall, now, this.foundSecrets(), before),
+    );
     this.help.refresh();
     this.party.draw(
       partyLines(

@@ -23,7 +23,7 @@ import { hasSecondWind, stepRevive } from "./revive";
 import { RunResult, newStats, type HeroStats, type RunResultValue } from "./run";
 import { Difficulty, stepRecovery, type DifficultyValue } from "./recovery";
 import { stepLoot, stepTraps, TrapPhase, type Drop, type TrapState, DropKind } from "./loot";
-import { collide, lineOfSight, openRoom, type Point, type Room } from "./room";
+import { collide, lineOfSight, openRoom, type Point, type Room, openSecret } from "./room";
 
 import {
   ARENA_HEIGHT,
@@ -554,6 +554,7 @@ function resetRoom(world: World): void {
   // An unsolved secret starts afresh; a solved one is shown solved.
   world.secret = newSecretState();
   for (const i of floor.secret?.containers ?? []) world.broken[i] = secretFound(world);
+  if (secretFound(world)) world.room = openSecret(world.room);
   world.drops = [];
   world.packsSpawned = floor.packs.map(() => cleared);
   world.boss = undefined;
@@ -802,6 +803,7 @@ export function hashWorld(world: World): number {
   for (const used of world.shrineUsed) mix(used ?? 0);
   for (const stood of world.shrineStood) mix(stood ?? 0);
   mix(world.secret.step);
+  mix(world.secret.lean);
   for (const left of world.secret.lit) mix(left);
   for (const stand of world.secret.stands) for (const value of stand ?? [-1, 0]) mix(value);
   mix(world.puzzle);

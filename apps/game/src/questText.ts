@@ -206,7 +206,8 @@ const STARTS = [
 /** Notices what has changed from one frame to the next. */
 export class QuestNews {
   private run: number | undefined;
-  private walls: readonly boolean[] | undefined;
+  /** By level, not by its walls: those change when a hollow one falls in. */
+  private level: number | undefined;
   private before: { quest: QuestState; held: readonly number[] } | undefined;
 
   update({ room, quest, own }: QuestSight): News[] {
@@ -250,11 +251,15 @@ export class QuestNews {
       if (taken !== undefined) add("own", `You have the ${name(taken)} key.`);
     }
     const door = questSpots(room).find((s) => nodeOf(s).kind === "door");
-    if (room.walls !== this.walls && door && openSpots({ room, quest }).includes(door)) {
+    if (
+      (room.level !== this.level || run !== this.run) &&
+      door &&
+      openSpots({ room, quest }).includes(door)
+    ) {
       add("floor", "A sealed door is on this floor.");
     }
     this.run = run;
-    this.walls = room.walls;
+    this.level = room.level;
     this.before = { quest, held };
     return news;
   }

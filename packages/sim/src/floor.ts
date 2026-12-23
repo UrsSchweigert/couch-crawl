@@ -25,6 +25,8 @@ const DOOR_FROM = 1;
 const TRAP_CHANCE = 0.5;
 const DOOR_CHANCE = 0.65;
 const MAX_PACKS = 36;
+/** The wall line of a hollow corner, in cells from the chamber's north-west wall. */
+const CORNER = 5;
 /** So many of the packs off the way to the exit are led by an elite. */
 export const ELITE_PACKS = 5;
 export const BOSS_FLOOR_PACKS = 16;
@@ -444,6 +446,21 @@ export function generateFloor(seed: number, level = 1): Room {
             SECTION - 1,
             SECTION - 1,
           ),
+        corner: (section) => {
+          const [left, top] = [column(section) * SECTION, row(section) * SECTION];
+          // Four cells each way inside, on the two sides the viewer sees from the chamber.
+          carve(left + CORNER, top + 1, 1, CORNER, true);
+          carve(left + 1, top + CORNER, CORNER, 1, true);
+          const at = (c: number, r: number): Point => ({
+            x: (left + c) * FLOOR_CELL,
+            y: (top + r) * FLOOR_CELL,
+          });
+          return {
+            spot: at(CORNER + 0.5, 3),
+            chest: at(3, 3),
+            cells: [2, 3].map((r) => (top + r) * COLUMNS + left + CORNER),
+          };
+        },
         free: (at) =>
           clear(at) && !wall(Math.floor(at.x / FLOOR_CELL), Math.floor(at.y / FLOOR_CELL)),
       },

@@ -1,6 +1,15 @@
 /** What stands at the top of the screen in a boss fight. No DOM or Phaser, so it is tested. */
 import type { HallState } from "@couch-crawl/protocol";
-import { BOSSES, EnemyState, Puzzle, TICK_RATE, isBoss, toughness } from "@couch-crawl/sim";
+import {
+  BOSSES,
+  EnemyState,
+  EnemyType,
+  Puzzle,
+  TICK_RATE,
+  foundCount,
+  isBoss,
+  toughness,
+} from "@couch-crawl/sim";
 
 const LINES: Record<number, string> = {
   [Puzzle.Echo]: "Watch the plates light up, then step on them in the same order",
@@ -18,18 +27,31 @@ export interface BossPanel {
   line: string;
 }
 
+/** "1 of 3 secrets found here.", or for the last boss those of the whole run. */
+function secretsFor(found: number, boss: number): string {
+  if (boss === EnemyType.King) return `${foundCount(found)} of 9 secrets found.`;
+  return `${4 - toughness(found, boss)} of 3 secrets found here.`;
+}
+
 export function bossPanel(
   enemies: readonly { type: number; health: number; state: number }[],
   hall: HallState | undefined,
   tick: number,
   /** The secrets found: each one missing makes him tougher, and that is in the name. */
   found: number,
+  /** The own hero stands before a boss who still sleeps. */
+  before = false,
 ): BossPanel | undefined {
   const boss = enemies.find((e) => isBoss(e.type));
-  if (!boss || boss.state === EnemyState.Asleep || boss.state === EnemyState.Dying)
-    return undefined;
+  if (!boss || boss.state === EnemyState.Dying) return undefined;
   const tough = toughness(found, boss.type);
   const name = tough > 1 ? `${BOSSES[boss.type]!.name} x${tough}` : BOSSES[boss.type]!.name;
+  if (boss.state === EnemyState.Asleep) {
+    // What is missing and what it costs, while there is still time to fetch it.
+    if (!before || tough === 1) return undefined;
+    const line = `${secretsFor(found, boss.type)} ${BOSSES[boss.type]!.name} is ${tough} times as tough. Missed ones can still be fetched.`;
+    return { name, health: boss.health, shielded: false, line };
+  }
   if (!hall) return { name, health: boss.health, shielded: false, line: "" };
   if (hall.until > 0) {
     const seconds = Math.max(Math.ceil((hall.until - tick) / TICK_RATE), 0);

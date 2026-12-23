@@ -272,3 +272,5 @@ export {
   type ShrineValue,
 } from "./shrines";
 export type { ShrineSpot } from "./room";
+export { openSecret } from "./room";
+export { WALL_RANGE, WALL_TICKS, CHEST_RANGE } from "./secrets";

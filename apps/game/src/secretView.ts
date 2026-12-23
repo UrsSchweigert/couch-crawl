@@ -3,7 +3,7 @@ import Phaser from "phaser";
 import { STONE_RADIUS, type Point, type Room } from "@couch-crawl/sim";
 import { type SecretProgress } from "@couch-crawl/protocol";
 import { FONT } from "./fonts";
-import { SecretNews, secretLine } from "./secretText";
+import { CHEST_LINE, SecretNews, secretLine } from "./secretText";
 import { toScreen } from "./view";
 import { Wisp } from "./wisp";
 
@@ -34,6 +34,7 @@ export class SecretView {
   private readonly marks: Phaser.GameObjects.Graphics;
   private readonly near: Phaser.GameObjects.Text;
   private readonly lamps: Phaser.GameObjects.Graphics[] = [];
+  private hollow: Phaser.GameObjects.Graphics | undefined;
   private readonly news = new SecretNews();
   private readonly wisp = new Wisp();
   private readonly light: Phaser.GameObjects.Graphics;
@@ -70,6 +71,7 @@ export class SecretView {
     const ms = Math.min(now - this.last, 100);
     this.last = now;
     for (const lamp of this.lamps) lamp.setVisible(false);
+    this.hollow?.setVisible(false);
     const secret = sight?.room.secret;
     const level = sight?.room.level ?? 0;
     const found = sight?.progress.found ?? 0;
@@ -98,14 +100,25 @@ export class SecretView {
     }
     const barrels = secret.containers.filter((i) => !broken.has(i)).map((i) => room.containers[i]!);
     for (const barrel of barrels) this.chalk(barrel);
-    const parts = secret.kind === "barrels" ? barrels : secret.spots;
+    let parts: readonly Point[] = secret.kind === "barrels" ? barrels : secret.spots;
+    const fallen = secret.kind === "wall" && (done || progress.step > 0);
+    if (secret.kind === "wall") {
+      if (fallen) {
+        this.chest(secret.chest!, done);
+        parts = [secret.chest!];
+      } else {
+        this.pale(secret.spots[0]!, now);
+        // In front of the wall, where one can stand.
+        parts = [{ x: secret.spots[0]!.x + room.tile, y: secret.spots[0]!.y }];
+      }
+    }
     if (!done && progress.hint) this.guide(room, parts, sight.heroes, ms, now);
     if (done || !own) return;
     const near = secretLine(secret.kind, parts, own);
     if (!near) return;
     const at = toScreen(near.at.x, near.at.y);
     this.near
-      .setText(near.text)
+      .setText(fallen ? CHEST_LINE : near.text)
       .setPosition(at.x, at.y + LINE_DOWN)
       .setVisible(true);
   }
@@ -159,6 +172,47 @@ export class SecretView {
     if (!lit) return;
     this.floor.lineStyle(4, GOLD, 0.9).beginPath();
     this.floor.arc(x, y, 20, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * tenths) / 10).strokePath();
+  }
+
+  /** The paler stretch of a hollow wall, with dust trickling from it. */
+  private pale(at: Point, now: number): void {
+    const from = toScreen(at.x, at.y - 20);
+    const to = toScreen(at.x, at.y + 20);
+    const g = (this.hollow ??= this.scene.add.graphics());
+    g.clear()
+      .setVisible(true)
+      .setDepth(at.x + at.y + 20);
+    const quad = [
+      new Phaser.Math.Vector2(from.x, from.y - 14),
+      new Phaser.Math.Vector2(to.x, to.y - 14),
+      new Phaser.Math.Vector2(to.x, to.y - 52),
+      new Phaser.Math.Vector2(from.x, from.y - 52),
+    ];
+    g.fillStyle(CHALK, 0.28).fillPoints(quad, true);
+    g.lineStyle(2, CHALK, 0.5).strokePoints(quad, true);
+    for (let i = 0; i < 6; i++) {
+      const fall = (now / 900 + i / 6) % 1;
+      const along = ((i * 37) % 10) / 10;
+      const x = from.x + (to.x - from.x) * along;
+      const y = from.y + (to.y - from.y) * along - 40 + fall * 44;
+      g.fillStyle(CHALK, 0.8 * (1 - fall)).fillCircle(x, y, 2);
+    }
+  }
+
+  /** A chest on the floor; opened, it shines. */
+  private chest(at: Point, open: boolean): void {
+    const { x, y } = toScreen(at.x, at.y);
+    // Among the walls by where it stands, so that what is left of them hides it.
+    const g = (this.hollow ??= this.scene.add.graphics());
+    g.clear()
+      .setVisible(true)
+      .setDepth(at.x + at.y);
+    g.fillStyle(DARK, 0.7).fillEllipse(x, y + 4, 52, 22);
+    g.fillStyle(0x6b4423, 1).fillRect(x - 18, y - 20, 36, 22);
+    g.fillStyle(open ? GOLD : 0x8a5a2e, 1).fillRect(x - 18, y - (open ? 34 : 28), 36, 9);
+    g.lineStyle(2, DARK, 1).strokeRect(x - 18, y - 20, 36, 22);
+    g.fillStyle(GOLD, 1).fillRect(x - 3, y - 18, 6, 8);
+    if (open) g.fillStyle(GOLD, 0.3).fillCircle(x, y - 24, 24);
   }
 
   /** A chalk lantern over a barrel. */

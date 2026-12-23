@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   LAMP_TICKS,
+  WALL_TICKS,
+  distanceMap,
   breakContainer,
   SECRET_HINT_TICKS,
   STONE_TICKS,
@@ -19,6 +21,7 @@ import {
   secretHinted,
   step,
   HeroWays,
+  openSecret,
   type Point,
   type Room,
   type SecretKind,
@@ -62,8 +65,8 @@ describe("floor secrets", () => {
         const { secret } = room;
         expect(secret, `${runSeed} ${level}`).toBeDefined();
         kinds.push(secret!.kind);
-        // Everything of it can be walked to from the stairs.
-        const map = new HeroWays().map(room, room.spawn);
+        // Everything of it can be walked to from the stairs, once a hollow wall has fallen.
+        const map = new HeroWays().map(openSecret(room), room.spawn);
         const places = [...secret!.spots, ...secret!.containers.map((i) => room.containers[i]!)];
         for (const at of places) {
           const cell = Math.floor(at.y / room.tile) * room.columns + Math.floor(at.x / room.tile);
@@ -73,7 +76,8 @@ describe("floor secrets", () => {
       // A place has no kind twice, unless barrels found no room and became stones.
       for (let place = 0; place < 3; place++) {
         const own = kinds.slice(place * 3, place * 3 + 3);
-        expect(own.filter((k) => k === "lamps")).toHaveLength(1);
+        const others = own.filter((k) => k !== "stones");
+        expect(new Set(others).size, `${runSeed} ${place}`).toBe(others.length);
       }
     }
   }, 30_000);
@@ -196,5 +200,34 @@ describe("the King's window", () => {
       // One tick of it may have passed already.
       expect(ticks - hall()).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe("the hollow wall", () => {
+  const at = () => {
+    for (let seed = 101; ; seed += 100) {
+      const room = generateFloor(seed, 1);
+      if (room.secret?.kind === "wall") return room;
+    }
+  };
+
+  it("falls in when leant on, and the chest behind it solves the secret", () => {
+    const world = createWorld(1, at());
+    const hero = world.heroes[addHero(world)]!;
+    const { spots, chest, cells } = world.room.secret!;
+    const reachable = () => distanceMap(world.room, hero)[cellOf(chest!)]! >= 0;
+    const cellOf = (p: { x: number; y: number }) =>
+      Math.floor(p.y / world.room.tile) * world.room.columns + Math.floor(p.x / world.room.tile);
+    [hero.x, hero.y] = [spots[0]!.x + 24, spots[0]!.y];
+    expect(reachable()).toBe(false);
+    for (let t = 1; t < WALL_TICKS; t++) step(world, new Map());
+    expect(world.room.walls[cells![0]!]).toBe(true);
+    step(world, new Map());
+    expect(world.room.walls[cells![0]!]).toBe(false);
+    expect(reachable()).toBe(true);
+    expect(world.found).toBe(0);
+    [hero.x, hero.y] = [chest!.x, chest!.y];
+    step(world, new Map());
+    expect(world.found).toBe(1);
   });
 });

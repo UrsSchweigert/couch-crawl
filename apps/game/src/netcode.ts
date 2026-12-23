@@ -36,6 +36,7 @@ import {
 import {
   ARENA,
   generateFloor,
+  openSecret,
   setDoor,
   STEALTH_TICKS,
   TICK_RATE,
@@ -232,6 +233,10 @@ export class ClientNet {
     }
     const state = this.room.doors.map(() => false);
     this.room.doors.forEach((_, i) => setDoor(this.room, state, i, open.includes(i)));
+    // A hollow wall that has fallen in, now or on an earlier visit.
+    if (floor.secret.step > 0 || (level > 0 && floor.secret.found & (1 << (level - 1)))) {
+      this.room = openSecret(this.room);
+    }
   }
 
   /** The server's tick at the pause, for timers that must stand still with it. */

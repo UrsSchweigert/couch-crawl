@@ -10,6 +10,7 @@ import {
 } from "@couch-crawl/sim";
 
 export const SECRET_LINES: Record<SecretKind, string> = {
+  wall: "This wall sounds hollow. Lean on it",
   stones: "Step on the stones: one dot first",
   lamps: "Light all three lamps before the first goes out",
   barrels: "Break the three barrels marked with chalk",
@@ -19,6 +20,8 @@ const LINE_RANGE = 120;
 /** How long the news stay: on arriving, and on finding one. */
 export const ARRIVAL_MS = 4000;
 export const FOUND_MS = 3000;
+
+export const CHEST_LINE = "The wall has fallen in: go to the chest";
 
 export const ARRIVAL_LINE = "Something is hidden on this floor";
 export const GUIDE_LINE = "Follow the little light to what is hidden here";

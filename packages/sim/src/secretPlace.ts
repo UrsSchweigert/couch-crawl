@@ -20,6 +20,8 @@ export interface Chambers {
   inside(section: number, at: Point): boolean;
   /** Takes the furnishings out of the chamber. */
   empty(section: number): void;
+  /** Walls off the chamber's north-west corner; `cells` are those that will fall in. */
+  corner(section: number): { spot: Point; chest: Point; cells: number[] };
   /** Whether a barrel can stand there. */
   free(at: Point): boolean;
 }
@@ -73,7 +75,10 @@ export function placeSecret(
       kept.push(...barrels.map((p): Container => ({ ...p, kind: "barrel", chalk: true })));
     } else secret.kind = "stones";
   }
-  if (secret.kind === "stones") {
+  if (secret.kind === "wall") {
+    const { spot, chest: box, cells } = chambers.corner(section);
+    Object.assign(secret, { spots: [spot], chest: box, cells });
+  } else if (secret.kind === "stones") {
     secret.spots = corners;
     secret.order = shuffled(rng, [1, 2, 3, 4]);
   } else if (secret.kind === "lamps") secret.spots = corners.slice(0, 3);

@@ -7,6 +7,7 @@ import {
   FLOOR_CELL,
   HERO_RADIUS,
   generateFloor,
+  openSecret,
   TILE_SIZE,
   addEnemy,
   addHero,
@@ -171,8 +172,10 @@ describe("a generated floor", () => {
       for (const place of [floor.exit!, ...floor.packs, ...floor.doors]) {
         expect(at(place), `seed ${seed}`).toBeGreaterThan(0);
       }
-      // Every floor cell belongs to the one dungeon.
-      expect(floor.walls.every((wall, i) => wall || map[i]! >= 0)).toBe(true);
+      // Every floor cell belongs to the one dungeon, a hollow corner once its wall has fallen.
+      const open = openSecret(floor);
+      const all = distanceMap({ ...open, solid: open.walls as boolean[] }, open.spawn);
+      expect(open.walls.every((wall, i) => wall || all[i]! >= 0)).toBe(true);
       expect(floor.doors.length).toBeGreaterThan(5);
       expect(floor.packs).toHaveLength(36);
     }

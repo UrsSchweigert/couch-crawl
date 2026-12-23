@@ -30,7 +30,7 @@ export interface Container extends Point {
   chalk?: boolean;
 }
 
-export type SecretKind = "stones" | "lamps" | "barrels";
+export type SecretKind = "wall" | "stones" | "lamps" | "barrels";
 
 export interface Secret {
   kind: SecretKind;
@@ -42,6 +42,9 @@ export interface Secret {
   order: number[];
   /** The chalk barrels, by index of the room's containers. */
   containers: number[];
+  /** A hollow wall: the pale cells that fall in, and the chest behind them. */
+  cells?: number[];
+  chest?: Point;
 }
 
 /** Where a door's leaf stands: from its hinge to its free end, closed or swung open. */
@@ -279,4 +282,13 @@ function neighbours(column: number, row: number): [number, number][] {
     [column, row + 1],
     [column, row - 1],
   ];
+}
+
+/** The room with the hollow wall fallen in, as new arrays: whoever built on the walls looks again. */
+export function openSecret(room: Room): Room {
+  const cells = room.secret?.cells;
+  if (!cells || !room.walls[cells[0]!]) return room;
+  const [walls, solid] = [room.walls.slice(), room.solid.slice()];
+  for (const cell of cells) walls[cell] = solid[cell] = false;
+  return { ...room, walls, solid };
 }
