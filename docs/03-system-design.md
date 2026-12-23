@@ -198,7 +198,7 @@ The agent works on the owner's computer (decision D11); checks and deploys run i
 | Game server, networking, join, reconnect | Local server, browsers and bot clients; on AWS once connected | Hardening |
 | Voice chat | Local media server; on AWS once connected | Hardening on company networks |
 | Admin controls | Mobile web page | Capacitor projects for iOS and Android, store listings |
-| Accounts | Fake sign-in | Real email sign-in |
+| Accounts | Email code sign-in and booking with a fake store (`docs/specs/accounts-booking.md`, owner, 2026-12-23) | Hardening |
 | Payment | Fake store that grants credits | Web payment with invoices, StoreKit, Google Play Billing |
 
 ## Trust and safety

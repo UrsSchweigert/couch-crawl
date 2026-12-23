@@ -13,7 +13,7 @@ A party of 1 to 10 heroes fights through procedurally generated dungeon floors. 
 - **Join in 30 seconds.** Open the invite link, enter a name, pick a hero, play. No account, no download. Players drop in and out mid-run.
 - **One person runs the table.** The team lead decides who is in, when the run starts and how hard it is, from the phone, without leaving the fight.
 - **Anyone can play.** A colleague with no gaming experience and a trackpad is useful within two minutes. Depth is there for those who want it.
-- **Fits a meeting slot.** Joining, one full run and the wrap-up fit in 60 minutes.
+- **Fits a meeting slot.** Joining, one full run of 60 to 90 minutes and the wrap-up fit in a two-hour slot.
 - **The team wins together.** Roles, revives and shared goals matter more than individual skill; nobody is singled out for playing badly.
 - **One tab is the whole event.** Voice chat is built in, so the team needs no separate call.
 - **Diablo feel, party pace.** Fast kills, loot showers, readable skills, and no menu that stops the other nine players.

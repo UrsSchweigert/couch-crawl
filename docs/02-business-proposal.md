@@ -4,7 +4,7 @@ All budget figures, prices and scenarios in this file are planning assumptions, 
 
 ## Opportunity
 
-Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 45-minute co-op dungeon run for up to 10 people the same afternoon: the lead pays 150 EUR for the session and runs it from a phone, everyone else opens a link in the browser on their work laptop. Voice chat is built in, so the game tab is the whole event and no separate call is needed. Nothing is installed, and guests need no account.
+Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 60 to 90 minute co-op dungeon run for up to 10 people the same afternoon: the lead pays 150 EUR for the session and runs it from a phone, everyone else opens a link in the browser on their work laptop. Voice chat is built in, so the game tab is the whole event and no separate call is needed. Nothing is installed, and guests need no account.
 
 The positioning changed twice. The first plan was a couch game with phones as controllers on one TV. On 2026-12-21 the owner changed the premise to an online browser game and then set the market: team building for distributed teams. The game is sold as a team activity, not as a consumer game.
 
@@ -17,7 +17,7 @@ The positioning changed twice. The first plan was a couch game with phones as co
 What this audience demands from the product:
 
 - **Anyone can play.** A colleague who never plays games must be useful within two minutes.
-- **It fits a meeting slot.** A complete session, including joining and a wrap-up, fits in 60 minutes.
+- **It fits a meeting slot.** A complete session, including joining and a wrap-up, fits in two hours; the run itself takes 60 to 90 minutes.
 - **It rewards cooperation.** Roles, revives and shared goals give a team something to talk about afterwards.
 - **It works on a locked-down laptop.** No install, no plugin, no unusual network ports.
 - **It is appropriate at work.** Fantasy action without gore, and nothing a team lead has to explain to HR.
