@@ -1,4 +1,4 @@
-/* Hallmark · checked form · genre: atmospheric · theme: the game's own (docs/specs/interface.md) · job: try · nav: wordmark and four links · footer: legal texts · hero: the logo's window with the team in it · posture: dark, brass · signature: the arched window */
+/* Hallmark · checked form · genre: atmospheric · theme: the game's own (docs/specs/interface.md) · job: try · nav: wordmark and four links · footer: legal texts · hero: the logo's window, lit, in a dark hall that fills the screen · posture: dark, brass · signature: the arched window */
 /*
  * Colours and fonts are those of the game (apps/admin/src/theme/theme.css). They are repeated here
  * because this page is built by nothing and shares no files with the game.
@@ -70,6 +70,8 @@ body {
 }
 html {
   scroll-behavior: smooth;
+  /* The bar at the top stays. */
+  scroll-padding-top: 5.5rem;
 }
 body {
   margin: 0;
@@ -136,10 +138,6 @@ a:hover {
   outline: 3px solid var(--gold);
   outline-offset: 4px;
 }
-[id] {
-  scroll-margin-top: var(--space-3);
-}
-
 .wrap {
   width: min(100% - 2.5rem, 78rem);
   margin-inline: auto;
@@ -155,16 +153,26 @@ a:hover {
 .aside + .aside {
   margin-top: var(--space-1);
 }
+/* The bar with the way to a trial is always there. */
 .top {
+  position: sticky;
+  z-index: 2;
+  top: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+  gap: var(--space-3);
   align-items: center;
-  justify-content: space-between;
-  padding-block: var(--space-2);
+  padding: 0.6rem max(1.25rem, 50vw - 39rem);
+  border-bottom: 1px solid rgb(125 96 54 / 0.55);
+  background: rgb(12 10 13 / 0.94);
+}
+.mast {
+  display: contents;
+}
+.home {
+  margin-right: auto;
 }
 .home img {
-  width: 9rem;
+  width: 7.5rem;
 }
 .top nav {
   display: flex;
@@ -179,17 +187,97 @@ a:hover {
 .top nav a:hover {
   color: var(--gold);
 }
-
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
-  gap: var(--space-5);
-  align-items: center;
-  padding-bottom: var(--space-5);
+.top .button {
+  order: 1;
+  padding-block: 0.45rem;
 }
-.hero .say {
+
+/*
+ * The hall fills the screen, and the window shows the same picture lit. Everything hangs on the
+ * middle of the window (--cx, --cy), which lies on the point --fx, --fy of the picture.
+ */
+.hero {
+  --bar: 4.75rem;
+  --w: min(41rem, 46vw, (100svh - 15rem) * 1.06);
+  --h: calc(var(--w) * 0.9393);
+  --cx: calc(50vw + min(50vw - 1.25rem, 39rem) - var(--w) / 2);
+  --cy: 50%;
+  --fx: 0.705;
+  --fy: 0.56;
+  /* Wide enough for both edges, but never so large that the window shows only a piece of the fight. */
+  --pw: min(max(var(--cx) / var(--fx), (100vw - var(--cx)) / (1 - var(--fx))), var(--w) / 0.4);
+  --ph: calc(var(--pw) * 0.5625);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  align-items: center;
+  min-height: clamp(30rem, 100svh - var(--bar) - 7.5rem, 54rem);
+  padding-block: var(--space-3);
+}
+.hero > img {
+  position: absolute;
+  z-index: -1;
+  max-width: none;
+}
+.scene {
+  top: calc(var(--cy) - var(--fy) * var(--ph));
+  left: calc(var(--cx) - var(--fx) * var(--pw));
+  width: var(--pw);
+  height: var(--ph);
+}
+.scene:not(.bright) {
+  filter: brightness(0.5) saturate(0.75);
+  mask:
+    linear-gradient(#000 60%, transparent 96%),
+    linear-gradient(90deg, transparent, #000 14% 90%, transparent);
+  mask-composite: intersect;
+}
+.bright {
+  mask: url("./img/arch.svg") calc(var(--fx) * var(--pw) - var(--w) / 2)
+    calc(var(--fy) * var(--ph) - var(--h) / 2) / var(--w) var(--h) no-repeat;
+}
+.frame,
+.halo {
+  top: calc(var(--cy) - var(--h) / 2);
+  left: calc(var(--cx) - var(--w) / 2);
+  width: var(--w);
+  height: var(--h);
+}
+/* The coloured light that falls out of the window. */
+.halo {
+  scale: 1.12;
+  filter: blur(3rem) saturate(1.7);
+  opacity: 0.6;
+}
+/* Behind the words the hall is darker. */
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(12 10 13 / 0.82) 30%, transparent 58%);
+}
+.say {
   display: grid;
   gap: var(--space-3);
+  max-width: 36rem;
+}
+.hero h1,
+.hero .lede {
+  text-shadow: 0 0 1.2rem var(--ink);
+}
+/* The window lights up once. */
+@media (prefers-reduced-motion: no-preference) {
+  .bright,
+  .halo {
+    animation: light 1.6s 0.15s ease-out backwards;
+  }
+  @keyframes light {
+    from {
+      opacity: 0;
+    }
+  }
 }
 .actions {
   display: flex;
@@ -197,11 +285,18 @@ a:hover {
   gap: var(--space-2) var(--space-3);
   align-items: center;
 }
+/* Brass that catches the light, in a rim of its own. */
 .button {
+  display: inline-block;
   padding: 0.7rem var(--space-3);
-  border-radius: 3px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
   color: var(--ink);
-  background: var(--gold);
+  background: linear-gradient(#ffe6a6, var(--gold) 45%, #d49f43);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 246 214 / 0.6),
+    0 0 0 1px var(--brass),
+    0 0 1.6rem rgb(240 199 102 / 0.28);
   font-weight: 700;
   line-height: 1.4;
   text-decoration: none;
@@ -209,14 +304,43 @@ a:hover {
 }
 .button:hover {
   color: var(--ink);
-  background: var(--bone);
+  background: linear-gradient(#fff3cf, #ffdf8f 45%, #e8b659);
 }
 .button:active {
   background: var(--brass);
 }
-.arch {
-  width: 100%;
-  max-height: clamp(18rem, 100svh - 11rem, 38rem);
+/* On paper, beside the first one. */
+.quiet,
+.quiet:hover {
+  color: var(--ink);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--umber);
+}
+.quiet:hover {
+  background: rgb(91 69 38 / 0.18);
+}
+
+/* The sill of the window: what a buyer asks first. */
+.sill {
+  position: relative;
+  padding-block: calc(1.25rem + var(--space-2)) var(--space-3);
+  background: url("./img/sill.webp") top left / auto 1.25rem repeat-x var(--stone);
+}
+.sill ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-5);
+}
+.sill li {
+  grid-column: auto;
+  color: var(--dim);
+  line-height: 1.35;
+}
+.sill b {
+  display: block;
+  color: var(--gold);
+  font: 600 1.9rem / 1.15 var(--font-display);
+  font-variant-numeric: lining-nums;
 }
 .watch {
   padding-top: var(--space-5);
@@ -241,7 +365,7 @@ a:hover {
   gap: var(--space-4) var(--space-5);
   align-items: start;
 }
-.wrap > :where(:not(.say, .arch)) {
+.wrap > :where(*) {
   grid-column: 1 / -1;
 }
 .wrap > h2 {
@@ -320,8 +444,29 @@ summary:hover {
 }
 .steps > li {
   counter-increment: step;
-  padding-block: clamp(3.5rem, 5.5vw, 4.5rem);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-block: clamp(4rem, 7vw, 6.5rem);
   background: linear-gradient(var(--from), var(--here) 14rem);
+}
+/* A step into a new place begins with the place, empty: the same stairs, one level further down. */
+.steps > :is(.explore, .quests, .puzzles) {
+  padding-top: 19rem;
+}
+/* The plan is drawn below the stairs, not over them. */
+.steps > li.explore {
+  padding-top: 21.5rem;
+}
+.place {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 33rem;
+  object-fit: cover;
+  object-position: 50% 32%;
+  mask: linear-gradient(transparent, #000 18% 45%, transparent 98%);
 }
 .steps h3 {
   max-width: 12ch;
@@ -572,16 +717,48 @@ h4 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 var(--space-5);
 }
-/* The figures begin where their names do. */
-.roles li {
-  background: radial-gradient(closest-side, rgb(216 96 47 / 0.32), transparent) 0 0 / 15rem 25rem
-    no-repeat;
+/* Each stands in front of a window in the colour of the class. */
+.niche {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath d='M0 140V52C2 30 26 12 50 0C74 12 98 30 100 52V140Z'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  height: 30rem;
 }
-.roles img {
-  width: 100%;
-  height: 25rem;
-  object-fit: contain;
-  object-position: 0 100%;
+.niche::before,
+.niche::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 1.5rem;
+  background: linear-gradient(#f0cd84, #a87a36);
+  mask: var(--shape);
+}
+.niche::after {
+  inset: 5px 5px calc(1.5rem + 5px);
+  background:
+    radial-gradient(60% 45% at 50% 42%, rgb(255 236 190 / 0.4), transparent),
+    linear-gradient(transparent 40%, rgb(12 10 13 / 0.75)),
+    repeating-linear-gradient(60deg, rgb(12 10 13 / 0.55) 0 2px, transparent 2px 3.5rem),
+    repeating-linear-gradient(-60deg, rgb(12 10 13 / 0.55) 0 2px, transparent 2px 3.5rem),
+    var(--pane);
+}
+.roles li:nth-child(1) {
+  --pane: #7d1d2c;
+}
+.roles li:nth-child(2) {
+  --pane: #8a5a12;
+}
+.roles li:nth-child(3) {
+  --pane: #1d5a3c;
+}
+.niche img {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  width: auto;
+  height: 27.5rem;
+  filter: drop-shadow(0 0.6rem 0.8rem rgb(12 10 13 / 0.7));
 }
 .roles h4 {
   margin-block: var(--space-2) var(--space-1);
@@ -724,7 +901,10 @@ video {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
+  border: 6px solid var(--ink);
+  outline: 2px solid var(--brass);
   background: var(--ink);
+  box-shadow: 0 0 5rem rgb(240 199 102 / 0.14);
 }
 
 .value {
@@ -741,6 +921,7 @@ video {
 .long {
   color: var(--gold);
   font: 600 var(--text-section) / 1.08 var(--font-display);
+  font-variant-numeric: lining-nums;
 }
 .three {
   margin-bottom: var(--space-2);
@@ -756,6 +937,27 @@ video {
   font-size: 1.5em;
   font-weight: 600;
   line-height: 0.95;
+}
+/* The four hours of a booking, and the run in them. */
+.hours {
+  display: grid;
+  grid-template-columns: 3fr 5fr;
+  max-width: 30rem;
+  margin-top: var(--space-3);
+  border: 1px solid var(--brass);
+  outline: 3px solid var(--ink);
+}
+.hours i {
+  padding: 0.3rem 0.8rem;
+  color: var(--dim);
+  background: var(--ink);
+  font-size: var(--text-small);
+  font-style: normal;
+}
+.hours i:first-child {
+  color: var(--ink);
+  background: linear-gradient(var(--gold), #d49f43);
+  font-weight: 700;
 }
 .more details {
   padding-block: 0.8rem;
@@ -783,13 +985,21 @@ figcaption {
   color: var(--dim);
 }
 
+/* The end of the way down: the picture, and the words where it goes dark. */
+.king {
+  margin-top: var(--space-4);
+}
 .king img {
   width: 100%;
-  max-height: 80svh;
+  max-height: 86svh;
   object-fit: cover;
+  object-position: 50% 30%;
+  mask: linear-gradient(transparent, #000 14% 72%, transparent);
 }
 .king .wrap {
-  padding-block: var(--space-4) var(--space-6);
+  position: relative;
+  margin-top: -2.5rem;
+  padding-block: 0 var(--space-4);
 }
 .mine {
   background: var(--hall);
@@ -883,8 +1093,11 @@ figcaption {
     bottom / 100% 100% no-repeat;
   color: var(--gold);
 }
-.price tbody tr:last-child > * {
+.price tbody tr:nth-last-child(-n + 2) > * {
   border-bottom: 0;
+}
+.price .ask > * {
+  padding-bottom: var(--space-3);
 }
 
 .it {
@@ -897,24 +1110,26 @@ figcaption {
   grid-column: 5 / -1;
 }
 
+/* The way in: the door at the head of the stairs is open. */
 .start {
+  position: relative;
+  isolation: isolate;
   overflow: clip;
-  padding-block: var(--space-6);
-  background: var(--hall);
+  padding-block: clamp(5rem, 11vw, 10rem);
+}
+.start .place {
+  height: 100%;
+  object-position: 78% 40%;
+  mask:
+    linear-gradient(transparent, #000 25% 75%, transparent),
+    linear-gradient(90deg, rgb(0 0 0 / 0.1) 42%, #000 66%);
+  mask-composite: intersect;
 }
 .start .wrap {
   row-gap: var(--space-3);
 }
 .start .wrap > :nth-child(n) {
-  grid-column: 1 / span 8;
-}
-/* The window of the logo, with the light on. */
-.lit {
-  width: 15rem;
-  filter: drop-shadow(0 0 5rem rgb(240 199 102 / 0.45));
-}
-.start .wrap > img.lit:nth-child(n) {
-  grid-area: 1 / 9 / span 4 / -1;
+  grid-column: 1 / span 6;
 }
 
 footer {
@@ -947,29 +1162,68 @@ footer h2 {
   }
 }
 @media (max-width: 800px) {
-  .top nav {
-    gap: var(--space-2);
+  .top {
+    display: contents;
+  }
+  .mast {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 1.25rem;
+    border-bottom: 1px solid rgb(125 96 54 / 0.55);
+    background: rgb(12 10 13 / 0.94);
   }
   .home img {
-    width: 7rem;
+    width: 6.5rem;
   }
+  .top nav {
+    justify-content: space-between;
+    gap: var(--space-1);
+    padding-inline: 1.25rem;
+    font-size: 1rem;
+  }
+  .top nav a {
+    padding-block: 0.6rem;
+  }
+  /* The window first, the words under it. */
   .hero {
+    --w: min(100vw - 2.5rem, 30rem, 38svh);
+    --cx: 50vw;
+    --cy: calc(var(--h) / 2 + 0.5rem);
+    min-height: 0;
+    padding-block: calc(var(--h) + 1.5rem) var(--space-4);
+  }
+  .hero::before {
+    background: linear-gradient(transparent, var(--ink) calc(var(--h) + 4rem));
+  }
+  .say {
+    gap: var(--space-2);
+  }
+  .sill ul {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
+  }
+  .steps > li:is(.explore, .quests, .puzzles) {
+    padding-top: 13rem;
+  }
+  .steps .place {
+    height: 19rem;
+    object-position: 80% 32%;
+  }
+  .quests > .place {
+    object-position: 46% 32%;
   }
   /* One column, and everything begins at its edge. */
-  .wrap.wrap:not(.hero, .top) {
+  .wrap.wrap:not(.hero .wrap, .sill ul) {
     grid-template-columns: minmax(0, 1fr);
     row-gap: var(--space-3);
   }
-  .wrap.wrap:not(.hero, .top) > :nth-child(n):nth-child(n) {
+  .wrap.wrap:not(.hero .wrap, .sill ul) > :nth-child(n):nth-child(n) {
     grid-area: auto / 1 / auto / -1;
   }
   .wrap > h2 + p {
     margin-top: calc(-1 * var(--space-1));
-  }
-  .arch {
-    max-height: none;
   }
   .steps figure {
     max-width: min(20rem, 78%);
@@ -1006,8 +1260,15 @@ footer h2 {
   .price .wrap > p {
     order: 1;
   }
-  .lit {
-    width: 8rem;
+  .king .wrap {
+    margin-top: -2rem;
+  }
+  .start {
+    padding-block: 17rem var(--space-5);
+  }
+  .start .place {
+    height: 24rem;
+    mask: linear-gradient(transparent, #000 15% 55%, transparent);
   }
 }
 /* A phone held sideways. */
@@ -1015,8 +1276,16 @@ footer h2 {
   :root {
     --space-6: 3.5rem;
   }
-  .top {
-    padding-block: var(--space-1);
+  .top,
+  .mast {
+    position: static;
+  }
+  .hero {
+    --w: min(32vw, 88svh);
+    min-height: 0;
+  }
+  .hero h1 {
+    font-size: 2.3rem;
   }
 }
 @media (max-width: 560px) {
@@ -1025,26 +1294,6 @@ footer h2 {
     --space-6: 3rem;
     --text-lede: 1.3rem;
     --text-body: 1.125rem;
-  }
-  /* The four links in one line, each as high as a finger. */
-  .top {
-    padding-block: var(--space-2) var(--space-1);
-  }
-  .top nav {
-    flex: 1 0 100%;
-    justify-content: space-between;
-    gap: var(--space-1);
-    border-block: 1px solid var(--edge);
-    font-size: 1rem;
-  }
-  .top nav a {
-    padding-block: 0.65rem;
-  }
-  .top .more {
-    display: none;
-  }
-  .hero {
-    padding-top: var(--space-2);
   }
   .actions {
     column-gap: var(--space-2);
@@ -1067,13 +1316,24 @@ footer h2 {
   }
   .roles li {
     display: grid;
-    grid-template: "figure name" auto "figure text" 1fr / 6.5rem minmax(0, 1fr);
+    grid-template: "figure name" auto "figure text" 1fr / 8rem minmax(0, 1fr);
     column-gap: var(--space-2);
-    background-size: 9rem 100%;
   }
-  .roles img {
+  .roles li + li {
+    margin-top: var(--space-2);
+  }
+  .niche {
     grid-area: figure;
-    height: 11.5rem;
+    height: 13.5rem;
+  }
+  .niche::before {
+    bottom: 0.75rem;
+  }
+  .niche::after {
+    inset: 3px 3px calc(0.75rem + 3px);
+  }
+  .niche img {
+    height: 12.5rem;
   }
   .roles h4 {
     grid-area: name;
@@ -1120,6 +1380,7 @@ footer h2 {
   }
   /* Film and pictures from edge to edge: every pixel counts here. */
   video {
+    border-inline: 0;
     width: 100vw;
     max-width: none;
     margin-inline: calc(50% - 50vw);
@@ -1157,6 +1418,11 @@ footer h2 {
   }
   .price tr > :last-child {
     padding-inline: var(--space-2);
+  }
+  .price .button {
+    padding-inline: 0.6rem;
+    font-size: 1rem;
+    white-space: normal;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -18,8 +18,11 @@
     <link rel="stylesheet" href="./site.css" />
   </head>
   <body>
-    <header class="wrap top">
-      <a href="#top" class="home"><img src="./img/wordmark.svg" alt="Couch Crawl" /></a>
+    <header class="top">
+      <div class="mast">
+        <a href="#top" class="home"><img src="./img/wordmark.svg" alt="Couch Crawl" /></a>
+        <a class="button" href="#start">Try it for free</a>
+      </div>
       <nav aria-label="On this page">
         <a href="#value">What you get</a>
         <a href="#phone">Your part</a>
@@ -29,50 +32,39 @@
     </header>
 
     <main id="top">
-      <section class="wrap hero">
-        <div class="say">
-          <h1>A team event for 4&nbsp;to&nbsp;10 colleagues, wherever they sit</h1>
-          <p class="lede">
-            Your team goes down into one dungeon together, each in their own browser. You share one
-            link and run it from your phone.
-          </p>
-          <p class="actions">
-            <a class="button" href="#start">Try it for free</a>
-            <a class="plain" href="#watch">Watch 35 seconds of it</a>
-          </p>
+      <section class="hero">
+        <!-- One picture twice: dark over the whole width, and lit where the window is. -->
+        <img class="scene" src="./img/hero.webp" width="2560" height="1440" alt="" />
+        <img class="halo" src="./img/window.webp" width="1346" height="1268" alt="" />
+        <img
+          class="scene bright"
+          src="./img/hero.webp"
+          width="2560"
+          height="1440"
+          alt="A picture from the game, framed in stained glass: in a torchlit crypt two warriors with their names over their heads swing at a whole crowd of round fiends with shells, an archer behind them"
+        />
+        <img class="frame" src="./img/window.webp" width="1346" height="1268" alt="" />
+        <div class="wrap">
+          <div class="say">
+            <h1>A team event for 4&nbsp;to&nbsp;10 colleagues, wherever they sit</h1>
+            <p class="lede">
+              Your team goes down into one dungeon together, each in their own browser. You share
+              one link and run it from your phone.
+            </p>
+            <p class="actions">
+              <a class="button" href="#start">Try it for free</a>
+              <a class="plain" href="#watch">Watch 35 seconds of it</a>
+            </p>
+          </div>
         </div>
-        <svg
-          class="arch"
-          viewBox="0 0 676 635"
-          role="img"
-          aria-label="A picture from the game, framed in stained glass: heroes with their names over their heads strike at a giant bell in a round stone hall"
-        >
-          <defs>
-            <clipPath id="arch">
-              <path
-                d="M46.0 589.0L46.0 313.0L46.0 311.1L46.0 309.1L46.1 307.2L46.2 305.3L46.3 303.3L46.4 301.4L46.5 299.5L46.7 297.6L46.9 295.7L47.1 293.8L47.3 291.9L47.5 290.1L47.8 288.2L48.1 286.3L48.4 284.5L48.7 282.6L49.0 280.8L49.4 278.9L49.8 277.1L50.2 275.3L50.6 273.4L51.0 271.6L51.5 269.8L52.0 268.0L52.5 266.2L53.0 264.4L53.5 262.6L54.1 260.9L54.7 259.1L55.2 257.3L55.9 255.6L56.5 253.8L57.1 252.1L57.8 250.3L58.5 248.6L59.2 246.9L59.9 245.1L60.6 243.4L61.4 241.7L62.2 240.0L62.9 238.3L63.8 236.6L64.6 234.9L65.4 233.3L66.3 231.6L67.1 229.9L68.0 228.3L68.9 226.6L69.9 225.0L70.8 223.3L71.8 221.7L72.7 220.1L73.7 218.4L74.7 216.8L75.8 215.2L76.8 213.6L77.8 212.0L78.9 210.4L80.0 208.8L81.1 207.3L82.2 205.7L83.3 204.1L84.5 202.6L85.6 201.0L86.8 199.5L88.0 197.9L89.2 196.4L90.4 194.8L91.7 193.3L92.9 191.8L94.2 190.3L95.5 188.8L96.7 187.3L98.0 185.8L99.4 184.3L100.7 182.8L102.0 181.4L103.4 179.9L104.8 178.4L106.2 177.0L107.6 175.5L109.0 174.1L110.4 172.6L111.8 171.2L113.3 169.8L114.7 168.4L116.2 166.9L117.7 165.5L119.2 164.1L120.7 162.7L122.2 161.4L123.8 160.0L125.3 158.6L126.9 157.2L128.5 155.9L130.0 154.5L131.6 153.1L133.3 151.8L134.9 150.5L136.5 149.1L138.1 147.8L139.8 146.5L141.5 145.2L143.1 143.8L144.8 142.5L146.5 141.2L148.2 140.0L149.9 138.7L151.7 137.4L153.4 136.1L155.1 134.8L156.9 133.6L158.7 132.3L160.4 131.1L162.2 129.8L164.0 128.6L165.8 127.4L167.6 126.1L169.4 124.9L171.3 123.7L173.1 122.5L175.0 121.3L176.8 120.1L178.7 118.9L180.6 117.7L182.5 116.6L184.3 115.4L186.2 114.2L188.2 113.1L190.1 111.9L192.0 110.8L193.9 109.6L195.9 108.5L197.8 107.4L199.8 106.2L201.7 105.1L203.7 104.0L205.7 102.9L207.7 101.8L209.7 100.7L211.7 99.6L213.7 98.5L215.7 97.5L217.7 96.4L219.7 95.3L221.8 94.3L223.8 93.2L225.8 92.2L227.9 91.1L229.9 90.1L232.0 89.1L234.1 88.1L236.1 87.0L238.2 86.0L240.3 85.0L242.4 84.0L244.5 83.0L246.6 82.1L248.7 81.1L250.8 80.1L252.9 79.1L255.0 78.2L257.2 77.2L259.3 76.3L261.4 75.3L263.6 74.4L265.7 73.5L267.8 72.5L270.0 71.6L272.1 70.7L274.3 69.8L276.5 68.9L278.6 68.0L280.8 67.1L283.0 66.2L285.1 65.3L287.3 64.5L289.5 63.6L291.7 62.7L293.9 61.9L296.0 61.0L298.2 60.2L300.4 59.3L302.6 58.5L304.8 57.7L307.0 56.9L309.2 56.1L311.4 55.2L313.6 54.4L315.8 53.6L318.1 52.9L320.3 52.1L322.5 51.3L324.7 50.5L326.9 49.7L329.1 49.0L331.3 48.2L333.6 47.5L335.8 46.7L338.0 46.0L340.2 46.7L342.4 47.5L344.7 48.2L346.9 49.0L349.1 49.7L351.3 50.5L353.5 51.3L355.7 52.1L357.9 52.9L360.2 53.6L362.4 54.4L364.6 55.2L366.8 56.1L369.0 56.9L371.2 57.7L373.4 58.5L375.6 59.3L377.8 60.2L380.0 61.0L382.1 61.9L384.3 62.7L386.5 63.6L388.7 64.5L390.9 65.3L393.0 66.2L395.2 67.1L397.4 68.0L399.5 68.9L401.7 69.8L403.9 70.7L406.0 71.6L408.2 72.5L410.3 73.5L412.4 74.4L414.6 75.3L416.7 76.3L418.8 77.2L421.0 78.2L423.1 79.1L425.2 80.1L427.3 81.1L429.4 82.1L431.5 83.0L433.6 84.0L435.7 85.0L437.8 86.0L439.9 87.0L441.9 88.1L444.0 89.1L446.1 90.1L448.1 91.1L450.2 92.2L452.2 93.2L454.2 94.3L456.3 95.3L458.3 96.4L460.3 97.5L462.3 98.5L464.3 99.6L466.3 100.7L468.3 101.8L470.3 102.9L472.3 104.0L474.3 105.1L476.2 106.2L478.2 107.4L480.1 108.5L482.1 109.6L484.0 110.8L485.9 111.9L487.8 113.1L489.8 114.2L491.7 115.4L493.5 116.6L495.4 117.7L497.3 118.9L499.2 120.1L501.0 121.3L502.9 122.5L504.7 123.7L506.6 124.9L508.4 126.1L510.2 127.4L512.0 128.6L513.8 129.8L515.6 131.1L517.3 132.3L519.1 133.6L520.9 134.8L522.6 136.1L524.3 137.4L526.1 138.7L527.8 140.0L529.5 141.2L531.2 142.5L532.9 143.8L534.5 145.2L536.2 146.5L537.9 147.8L539.5 149.1L541.1 150.5L542.7 151.8L544.4 153.1L546.0 154.5L547.5 155.9L549.1 157.2L550.7 158.6L552.2 160.0L553.8 161.4L555.3 162.7L556.8 164.1L558.3 165.5L559.8 166.9L561.3 168.4L562.7 169.8L564.2 171.2L565.6 172.6L567.0 174.1L568.4 175.5L569.8 177.0L571.2 178.4L572.6 179.9L574.0 181.4L575.3 182.8L576.6 184.3L578.0 185.8L579.3 187.3L580.5 188.8L581.8 190.3L583.1 191.8L584.3 193.3L585.6 194.8L586.8 196.4L588.0 197.9L589.2 199.5L590.4 201.0L591.5 202.6L592.7 204.1L593.8 205.7L594.9 207.3L596.0 208.8L597.1 210.4L598.2 212.0L599.2 213.6L600.2 215.2L601.3 216.8L602.3 218.4L603.3 220.1L604.2 221.7L605.2 223.3L606.1 225.0L607.1 226.6L608.0 228.3L608.9 229.9L609.7 231.6L610.6 233.3L611.4 234.9L612.2 236.6L613.1 238.3L613.8 240.0L614.6 241.7L615.4 243.4L616.1 245.1L616.8 246.9L617.5 248.6L618.2 250.3L618.9 252.1L619.5 253.8L620.1 255.6L620.8 257.3L621.3 259.1L621.9 260.9L622.5 262.6L623.0 264.4L623.5 266.2L624.0 268.0L624.5 269.8L625.0 271.6L625.4 273.4L625.8 275.3L626.2 277.1L626.6 278.9L627.0 280.8L627.3 282.6L627.6 284.5L627.9 286.3L628.2 288.2L628.5 290.1L628.7 291.9L628.9 293.8L629.1 295.7L629.3 297.6L629.5 299.5L629.6 301.4L629.7 303.3L629.8 305.3L629.9 307.2L630.0 309.1L630.0 311.1L630.0 313.0L630.0 589.0Z"
-              />
-            </clipPath>
-          </defs>
-          <image
-            href="./img/action.webp"
-            x="38"
-            y="37"
-            width="600"
-            height="560"
-            preserveAspectRatio="xMidYMid slice"
-            clip-path="url(#arch)"
-          />
-          <image
-            href="./img/window.webp"
-            x="1.5"
-            y="-0.7"
-            width="673.0"
-            height="634.2"
-            preserveAspectRatio="none"
-          />
-        </svg>
       </section>
+      <div class="sill">
+        <ul class="wrap" role="list">
+          <li><b>4 to 10 people</b> One booking for the whole team</li>
+          <li><b>About 90 minutes</b> Fits an afternoon, with time to spare</li>
+          <li><b>Nothing to install</b> A browser and a keyboard, no gamers needed</li>
+        </ul>
+      </div>
 
       <section id="watch" class="watch">
         <div class="wrap">
@@ -104,6 +96,14 @@
         </div>
         <ol class="steps" role="list">
           <li class="explore">
+            <img
+              class="place"
+              src="./img/place-crypt.webp"
+              width="1920"
+              height="1080"
+              loading="lazy"
+              alt=""
+            />
             <div class="wrap">
               <div class="tell">
                 <h3>Exploring the dungeon</h3>
@@ -155,6 +155,14 @@
           </li>
 
           <li class="quests">
+            <img
+              class="place"
+              src="./img/place-moss.webp"
+              width="1920"
+              height="1080"
+              loading="lazy"
+              alt=""
+            />
             <div class="wrap">
               <figure>
                 <div class="rope">
@@ -208,6 +216,14 @@
           </li>
 
           <li class="puzzles">
+            <img
+              class="place"
+              src="./img/place-ice.webp"
+              width="1920"
+              height="1080"
+              loading="lazy"
+              alt=""
+            />
             <div class="wrap">
               <h3>Solving puzzles</h3>
               <div class="riddles">
@@ -284,35 +300,41 @@
               </figure>
               <ul class="roles" role="list">
                 <li>
-                  <img
-                    src="./img/hero-warrior.webp"
-                    width="464"
-                    height="912"
-                    loading="lazy"
-                    alt="A warrior in plate armour with a red crest, sword and round shield"
-                  />
+                  <div class="niche">
+                    <img
+                      src="./img/hero-warrior.webp"
+                      width="464"
+                      height="912"
+                      loading="lazy"
+                      alt="A warrior in plate armour with a red crest, sword and round shield"
+                    />
+                  </div>
                   <h4>Warrior <span>the tank</span></h4>
                   <p>Stands in front and shouts, so the fiends leave the others alone.</p>
                 </li>
                 <li>
-                  <img
-                    src="./img/hero-cleric.webp"
-                    width="464"
-                    height="912"
-                    loading="lazy"
-                    alt="A cleric in a long robe with a tall staff"
-                  />
+                  <div class="niche">
+                    <img
+                      src="./img/hero-cleric.webp"
+                      width="464"
+                      height="912"
+                      loading="lazy"
+                      alt="A cleric in a long robe with a tall staff"
+                    />
+                  </div>
                   <h4>Cleric <span>the healer</span></h4>
                   <p>Keeps everybody on their feet. One key heals whoever is hurt.</p>
                 </li>
                 <li>
-                  <img
-                    src="./img/hero-ranger.webp"
-                    width="464"
-                    height="912"
-                    loading="lazy"
-                    alt="A ranger in a green hood drawing a bow"
-                  />
+                  <div class="niche">
+                    <img
+                      src="./img/hero-ranger.webp"
+                      width="464"
+                      height="912"
+                      loading="lazy"
+                      alt="A ranger in a green hood drawing a bow"
+                    />
+                  </div>
                   <h4>Ranger <span>the damage dealer</span></h4>
                   <p>Shoots from a distance and can walk past fiends unseen.</p>
                 </li>
@@ -348,6 +370,24 @@
             </div>
           </li>
         </ol>
+      </section>
+
+      <section class="king">
+        <img
+          src="./img/king.webp"
+          width="2000"
+          height="1000"
+          loading="lazy"
+          alt="Seven heroes seen from behind stand before the Lantern King, a huge violet figure with a glowing eye in his chest"
+        />
+        <div class="wrap">
+          <h2>Nine floors down, and one very cross King</h2>
+          <p>
+            The Lantern King has taken every light in town. Your team gets them back. At the very
+            bottom, his shield only breaks when the team solves a puzzle in the middle of the fight.
+            It is fantasy action without gore.
+          </p>
+        </div>
       </section>
 
       <section class="why">
@@ -424,6 +464,7 @@
             <p class="long"><b>About 90</b> minutes</p>
             <h3>It fits an afternoon</h3>
             <p>The booking runs for 4 hours, so a late start or a second try is included.</p>
+            <div class="hours" aria-hidden="true"><i>One run</i><i>Room for more</i></div>
           </div>
           <div class="more">
             <details>
@@ -503,24 +544,6 @@
         </div>
       </section>
 
-      <section class="king">
-        <img
-          src="./img/king.webp"
-          width="2000"
-          height="1000"
-          loading="lazy"
-          alt="Seven heroes seen from behind stand before the Lantern King, a huge violet figure with a glowing eye in his chest"
-        />
-        <div class="wrap">
-          <h2>Nine floors down, and one very cross King</h2>
-          <p>
-            The Lantern King has taken every light in town. Your team gets them back. At the very
-            bottom, his shield only breaks when the team solves a puzzle in the middle of the fight.
-            It is fantasy action without gore.
-          </p>
-        </div>
-      </section>
-
       <section id="price" class="price">
         <div class="wrap">
           <h2>Small team or full team, one booking</h2>
@@ -552,6 +575,11 @@
                 <th scope="row">Content</th>
                 <td>Everything</td>
                 <td>Everything</td>
+              </tr>
+              <tr class="ask">
+                <td></td>
+                <td><a class="button quiet" href="admin/account.html">Ask for a trial</a></td>
+                <td><a class="button" href="admin/account.html">Ask for a session</a></td>
               </tr>
             </tbody>
           </table>
@@ -633,6 +661,14 @@
       </section>
 
       <section id="start" class="start">
+        <img
+          class="place"
+          src="./img/place-crypt.webp"
+          width="1920"
+          height="1080"
+          loading="lazy"
+          alt=""
+        />
         <div class="wrap">
           <h2>Bring one colleague and an hour</h2>
           <p class="lede">
@@ -647,7 +683,6 @@
           <p class="actions">
             <a class="button" href="admin/account.html">Open your account</a>
           </p>
-          <img class="lit" src="./img/couch.svg" width="48" height="58" loading="lazy" alt="" />
         </div>
       </section>
     </main>
@@ -708,10 +743,10 @@
           </details>
         </section>
         <p class="note">
-          The first picture, the pictures of the five steps and the video are recorded from the
-          running game, the video cut together from several runs. The heroes in them are played by
-          our test bots, and all names are made up. The single heroes, the team photo and the large
-          picture of the King are rendered with the game’s own figures.
+          The first picture, the pictures and places of the five steps and the video are recorded
+          from the running game, the video cut together from several runs. The heroes in them are
+          played by our test bots, and all names are made up. The single heroes, the team photo and
+          the large picture of the King are rendered with the game’s own figures.
         </p>
       </div>
     </footer>
