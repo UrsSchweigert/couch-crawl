@@ -82,7 +82,7 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 
 **Left for M1-25 (AWS):** waking the server 10 minutes ahead; the keyless and create-key ways to make sessions still exist beside booked ones; invitations need the create key on a hosted server, so the account page hides them there, and they can only be sent once the session runs.
 
-## AWS cost estimate (M1-25, 2026-12-23; not yet approved, nothing created)
+## AWS cost estimate (M1-25, 2026-12-23; approved by the owner the same day with a cap of 11 EUR)
 
 Assumes at most one session a day. List prices from memory, not rechecked; before tax.
 
