@@ -1,0 +1,105 @@
+/**
+ * The run against the session's time, as the team lead reads it. No DOM here but in
+ * `progressView`, so the words are tested in Node.
+ */
+import type { ProgressState } from "@couch-crawl/protocol";
+
+/** As in packages/sim (`BOSSES`), which this app does not load; a test holds them together. */
+const BOSS_NAMES: Record<number, string> = {
+  10: "Old Clapper",
+  11: "Mother Morel",
+  12: "The Hoarfrost Hog",
+  13: "The Lantern King",
+};
+export const bossName = (boss: number): string => BOSS_NAMES[boss] ?? "the boss";
+
+export const FLOORS = 10;
+const BOSS_FLOORS = [3, 6, 9, 10];
+/** The planned run, and twice that, which is still fine. In seconds. */
+export const TIME_MARKS = [90 * 60, 180 * 60];
+/** By this much time each floor of the planned run should be done. */
+const FLOOR_SECONDS = TIME_MARKS[0]! / FLOORS;
+
+/** Seconds used by now: the server's figure, and the time since it was said. */
+export const usedNow = (progress: ProgressState & { at: number }, now: number): number =>
+  progress.used === 0
+    ? 0
+    : Math.min(progress.used + Math.floor((now - progress.at) / 1000), progress.limit);
+
+/** "1:05" for an hour and five minutes. */
+export const clock = (seconds: number): string =>
+  `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds / 60) % 60).padStart(2, "0")}`;
+
+export function paceLine(progress: ProgressState, used: number): string {
+  const { floor, result, limit, since } = progress;
+  if (result === 1) return "The run is won.";
+  if (result === 2) return "The whole party is down. Restart to try again.";
+  if (used === 0) return "Not started. The run is planned for 90 minutes.";
+  if (limit < TIME_MARKS[0]!) return "A trial: it ends before a whole run of 90 minutes does.";
+  if (since > 0 && limit - since < TIME_MARKS[0]!) {
+    return "Less than 90 minutes of the session were left when this run began.";
+  }
+  // The pace is that of this run; what it has of the session is what was left when it began.
+  const taken = Math.max(used - since, 0);
+  // The floor they are on should be done by this time.
+  const due = Math.max(floor, 1) * FLOOR_SECONDS;
+  if (taken > (due * (limit - since)) / TIME_MARKS[0]!) {
+    return "At this pace the run will not be finished in the session.";
+  }
+  if (taken <= due) return "On pace for the planned 90 minutes.";
+  if (taken <= 2 * due) return "Slower than planned, still fine: on course for under 3 hours.";
+  return "Slow: more than 3 hours at this pace, but inside the session.";
+}
+
+/** The two bars and the line under them. */
+export function progressView(progress: ProgressState, used: number): HTMLElement {
+  const div = (className: string, text = ""): HTMLDivElement => {
+    const node = document.createElement("div");
+    node.className = className;
+    node.textContent = text;
+    return node;
+  };
+  const share = (part: number, whole: number): string => `${Math.min(part / whole, 1) * 100}%`;
+  const bar = (className: string, filled: string, marks: [at: string, className: string][]) => {
+    const node = div(`bar ${className}`);
+    const fill = div("fill");
+    fill.style.width = filled;
+    node.append(fill);
+    for (const [at, kind] of marks) {
+      const mark = div(kind);
+      mark.style.left = at;
+      node.append(mark);
+    }
+    return node;
+  };
+  const { floor, bosses, result, limit } = progress;
+  const done = result === 1 ? FLOORS : Math.max(floor - 1, 0);
+  const where = floor === 0 ? "Not below yet" : `Floor ${floor} of ${FLOORS}`;
+  const root = div("progress");
+  root.append(
+    div("label", `${where} · ${bosses} of ${BOSS_FLOORS.length} bosses beaten`),
+    bar(
+      "floors",
+      share(done, FLOORS),
+      BOSS_FLOORS.map((at, i) => [share(at, FLOORS), i < bosses ? "boss beaten" : "boss"]),
+    ),
+    div("label", `Time used ${clock(used)} of ${clock(limit)}`),
+    bar(
+      "time",
+      share(used, limit),
+      TIME_MARKS.filter((at) => at < limit).map((at) => [share(at, limit), "mark"]),
+    ),
+  );
+  const marks = TIME_MARKS.filter((at) => at < limit);
+  if (marks.length > 0) {
+    const scale = div("scale");
+    for (const at of marks) {
+      const label = div("", `${clock(at)} ${at === TIME_MARKS[0] ? "planned" : "double"}`);
+      label.style.left = share(at, limit);
+      scale.append(label);
+    }
+    root.append(scale);
+  }
+  root.append(div("pace", paceLine(progress, used)));
+  return root;
+}

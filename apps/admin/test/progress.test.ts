@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import type { ProgressState } from "@couch-crawl/protocol";
+import { BOSSES } from "../../../packages/sim/src/index";
+import { bossName, clock, paceLine, usedNow } from "../src/progress";
+
+const at = (floor: number, result = 0, limit = 4 * 3600): ProgressState => ({
+  floor,
+  bosses: 0,
+  result,
+  used: 0,
+  limit,
+  since: 0,
+  target: 0,
+  left: 0,
+});
+const minutes = (n: number): number => n * 60;
+
+describe("progress on the lead's page", () => {
+  it("names the bosses as the game does", () => {
+    for (const [type, { name }] of Object.entries(BOSSES)) expect(bossName(+type)).toBe(name);
+  });
+
+  it("says whether the team is on pace", () => {
+    const line = (floor: number, used: number) => paceLine(at(floor), minutes(used));
+    expect(line(0, 0)).toMatch(/Not started/);
+    // After a restart the pace is that of the new run.
+    expect(paceLine({ ...at(0), since: minutes(40) }, minutes(41))).toMatch(/On pace/);
+    expect(paceLine({ ...at(1), since: minutes(180) }, minutes(181))).toMatch(/were left/);
+    expect(line(5, 45)).toMatch(/On pace/);
+    expect(line(5, 46)).toMatch(/still fine/);
+    expect(line(5, 91)).toMatch(/Slow:/);
+    expect(line(5, 121)).toMatch(/not be finished/);
+    expect(line(10, 180)).toMatch(/still fine/);
+    expect(paceLine(at(10, 1), minutes(100))).toMatch(/won/);
+    expect(paceLine(at(2, 2), minutes(10))).toMatch(/down/);
+    expect(paceLine(at(1, 0, 3600), minutes(10))).toMatch(/trial/);
+  });
+
+  it("counts the time on from what the server said, up to the end of the session", () => {
+    const state = { ...at(2), used: 100, at: 5000 };
+    expect(usedNow(state, 15_000)).toBe(110);
+    expect(usedNow({ ...state, used: 0 }, 15_000)).toBe(0);
+    expect(usedNow(state, 1e9)).toBe(4 * 3600);
+    expect(clock(3905)).toBe("1:05");
+  });
+});

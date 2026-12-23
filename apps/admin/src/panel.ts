@@ -13,6 +13,7 @@ import {
 } from "@couch-crawl/protocol";
 import { AdminClient } from "./client";
 import { gameServer } from "./config";
+import { bossName, progressView, usedNow } from "./progress";
 import { QUEST_CHOICES } from "./quests";
 
 const RECONNECT_MS = 2000;
@@ -94,7 +95,11 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
 
   function button(label: string, command: AdminCommand, slot?: number, confirm = false) {
     // The name too: the slot may have passed to somebody else since the first tap.
-    const who = client.roster.find((p) => p.slot === slot)?.name ?? "";
+    // For intervention the boss: the party may have got to the next one.
+    const who =
+      command === "intervene"
+        ? (client.progress?.target ?? "")
+        : (client.roster.find((p) => p.slot === slot)?.name ?? "");
     const id = `${command}:${slot ?? ""}:${who}`;
     const node = element("button", armed === id ? `Confirm: ${label.toLowerCase()}` : label);
     node.type = "button";
@@ -115,6 +120,23 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
       render();
     };
     return node;
+  }
+
+  /** The button for divine intervention, and what it would do. */
+  function mercy({ target, left }: { target: number; left: number }): HTMLElement[] {
+    const running = client.phase === "running" || client.phase === "paused";
+    const act = button("Divine intervention", "intervene", undefined, true);
+    act.disabled = !running || !target || left === 0;
+    const what = !target
+      ? "No boss to weaken here now."
+      : left === 0
+        ? `${bossName(target)} cannot be weakened any further.`
+        : `Takes a quarter off the health and damage of ${bossName(target)}: ` +
+          `${left === 1 ? "once more" : "twice"}. Everybody sees it.` +
+          (running ? "" : " Once the run has started.");
+    const row = element("div", "", "row");
+    row.append(act);
+    return [row, element("p", what, "about")];
   }
 
   function render(): void {
@@ -174,14 +196,25 @@ export function mountControls(root: HTMLElement, code: string, key: string, link
       dot.style.color = `#${(PLAYER_COLORS[player.color] ?? 0xffffff).toString(16).padStart(6, "0")}`;
       const name = element("span", `${player.name}${player.away ? " (away)" : ""}`, "name");
       // Of the chat; taken back as easily, so without a second tap.
+      const bring = button("Bring to party", "bring", player.slot);
+      bring.title = "Move their hero to the others";
       const mute = player.muted
         ? button("Unmute", "unmute", player.slot)
         : button("Mute", "mute", player.slot);
       mute.title = player.muted ? "Let them write in the chat again" : "No more chat from them";
-      item.append(dot, name, mute, button("Remove", "remove", player.slot, true));
+      const acts = element("span", "", "acts");
+      acts.append(bring, mute, button("Remove", "remove", player.slot, true));
+      item.append(dot, name, acts);
       list.append(item);
     }
-    body.append(run, element("p", `${roster.length} of ${MAX_PLAYERS} players`), list);
+    const note = element("p", client.note);
+    note.setAttribute("role", "status");
+    body.append(run);
+    const { progress } = client;
+    if (progress) {
+      body.append(progressView(progress, usedNow(progress, Date.now())), ...mercy(progress));
+    }
+    body.append(note, element("p", `${roster.length} of ${MAX_PLAYERS} players`), list);
   }
 
   function open(): void {

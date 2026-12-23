@@ -81,7 +81,7 @@ The team lead's game tab is a client like any other. All players have the same n
 | Private state | Server to client | Own health, resource, cooldowns, loot, inventory changes | On change |
 | Explored | Server to client | Squares of the floor that anybody of the party has seen, for the minimap; all of them on joining and on a new floor, then only new ones | On change, at most 4 per second |
 | Control | Client to server | Join, hero choice, equip, spend point, shop, vote | On action |
-| Admin | Admin controls to server and back | Lock, remove or mute a player, start, pause, restart, settings; lobby and run state | On action or change |
+| Admin | Admin controls to server and back | Lock, remove or mute a player, bring a hero to the party, divine intervention, start, pause, restart, settings; lobby, run state and progress | On action or change |
 
 Input packets that arrive late or out of order are ignored. The server applies one input per tick from a short queue that evens out jitter, drains a backlog at double speed (button presses are kept), and stops a hero whose tab has sent nothing for a fifth of a second. The client eases corrections in over about 200 ms. Messages carry a version field so an outdated client can be told to reload.
 
@@ -122,13 +122,22 @@ Voice is separate from the game traffic, so a problem in one does not break the 
 7. If the team lead's tab or phone drops, the session goes on. Admin controls return when the team lead reconnects.
 8. The session ends when the team lead ends it or its time limit is reached; players get a warning 10 minutes before.
 
+## The lead's help during a run
+
+All three are on the admin page and in the host controls (protocol 25).
+
+- **Bring to party.** Moves a player's hero, the lead's own included, to a free spot beside the largest group of the others on their feet (heroes within 200 units, one to the next, are a group; those with a player at the controls count first). A downed hero is moved and stays down, to be revived there; an away hero is moved too. Nothing happens when nobody else stands.
+- **Divine intervention.** Weakens the boss of the place the party has got to, awake or still ahead, by a quarter of its full health and damage, at most twice per boss and run, only in a started run, after a second tap. The boss keeps the share of health it has, so this cannot beat it, and the thirds of the Lantern King's shield stay. Called fiends are not weakened. Everybody sees a line about it.
+- **Progress.** Floors 1 to 10 with the bosses marked, and the session time used with marks at 90 minutes (the planned run) and 180 (double, still fine), with a line on the pace: on the planned pace a floor takes 9 minutes. The server gives the times, so a reload keeps them.
+
 ## Invitation mails
 
 - **Path.** On the admin page the team lead enters their own name and up to ten lines of name and address. The page sends them to the game server, which passes them to a second program on the same machine; that one writes the mail and sends it through Amazon SES. The game server itself has no AWS credentials.
 - **Who may send.** Only somebody with the create key, for a session that exists. 30 mails for a session, 100 a day (UTC); mails that were not sent do not count.
 - **Content.** Fixed words, in text and HTML: what the game is, the link, a laptop with mouse and keyboard, and that the lead says when to join, because the server sleeps when idle. Of what was entered only the checked names appear in it, never in the subject.
 - **How long the link works.** A session that has invited is kept for 30 minutes with nobody in it instead of 10; the server on AWS stops after 30 minutes without players as well. So invitations go out shortly before playing.
-- **Privacy.** Names and addresses are used for the mail and forgotten: not stored, not logged, not repeated in errors. Only the number of mails of the day is kept. SES is told not to put addresses on its suppression list; it necessarily handles them for the delivery.
+- **Sending again.** The admin page keeps whom a mail may have reached in the lead's browser, for the current session only, and offers the link again per person or to all, within the same limits. The list is dropped when the lead forgets it or creates a new session.
+- **Privacy.** On the server, names and addresses are used for the mail and forgotten: not stored, not logged, not repeated in errors. Only the number of mails of the day is kept. SES is told not to put addresses on its suppression list; it necessarily handles them for the delivery.
 - **Result.** The page shows for each address whether SES took the mail or refused it. A bounce later is not seen.
 
 ## Game simulation

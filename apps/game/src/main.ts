@@ -79,6 +79,7 @@ import {
 } from "./profile";
 import { SCREEN_HEIGHT, SCREEN_WIDTH, Sharpness } from "./sharpness";
 import { BossView } from "./bossView";
+import { MercyView } from "./mercyView";
 import { bossPanel } from "./bossText";
 import { HallRenderer, plateMarks } from "./hallView";
 import { startClass, startDay, startFloor, startPuzzle, startQuests, startReward } from "./start";
@@ -245,6 +246,7 @@ class GameScene extends Phaser.Scene {
   private hall!: HallRenderer;
   private quests!: QuestView;
   private readonly boss = new BossView();
+  private readonly mercy = new MercyView();
   private gearNote!: Phaser.GameObjects.Text;
   private gearBefore: number[] | undefined;
   private gearOf: number | undefined;
@@ -288,6 +290,7 @@ class GameScene extends Phaser.Scene {
       joinFromAddress().then(
         (net) => {
           this.net = net;
+          net.onIntervention = (boss) => this.mercy.show(boss);
           net.onChat = (from, text) => this.chat.add(from, text, from.slot === net.slot);
           net.onChatRefused = (reason, text) => this.chat.refused(reason, text);
           // For the end-to-end test; not in the built game.

@@ -134,6 +134,10 @@ export const ADMIN_COMMANDS = [
   "remove",
   "mute",
   "unmute",
+  /** Moves the hero of a slot to the others. */
+  "bring",
+  /** Divine intervention: weakens the boss of the place. */
+  "intervene",
 ] as const;
 export type AdminCommand = (typeof ADMIN_COMMANDS)[number];
 
@@ -197,6 +201,24 @@ export interface RunSummary {
   reward?: string;
 }
 
+/** How far the run has got and what it has cost, for the team lead's page. */
+export interface ProgressState {
+  /** The lowest floor reached: 0 is the surface, 10 the last hall. */
+  floor: number;
+  bosses: number;
+  /** `RunResult` in packages/sim: 0 going on, 1 won, 2 wiped. */
+  result: number;
+  /** Seconds since the first start, and how long the session lasts. */
+  used: number;
+  limit: number;
+  /** How much of it had been used when this run began: more than 0 after a restart. */
+  since: number;
+  /** The boss that divine intervention would weaken, 10 to 13, or 0: none. */
+  target: number;
+  /** How often it still can. */
+  left: number;
+}
+
 /** The Lantern King's puzzle as it stands. */
 export interface HallState {
   /** 1 to 5. */
@@ -239,6 +261,12 @@ export type ServerMessage =
   | { type: "chat"; slot: number; text: string }
   /** To the writer only, with the line that was not passed on. */
   | { type: "chatRefused"; reason: ChatRefusal; text: string }
+  /** Only to the admin controls, on joining and on every change but that of the time. */
+  | ({ type: "progress" } & ProgressState)
+  /** Only to the admin controls: whether the hero of `slot` was brought to the others. */
+  | { type: "brought"; slot: number; ok: boolean }
+  /** To everybody: divine intervention has weakened this boss; `left`: how often it still can. */
+  | { type: "intervention"; boss: number; left: number }
   /** Only to the admin controls: the reward as it is set. */
   | { type: "reward"; text: string }
   /**
@@ -473,7 +501,7 @@ export function decodeAdminMessage(text: string): AdminMessage | undefined {
     return { type: "quests", mask: m.mask };
   const command = ADMIN_COMMANDS.find((c) => c === m?.command);
   if (m?.type !== "admin" || !command) return undefined;
-  if (!["remove", "mute", "unmute"].includes(command)) return { type: "admin", command };
+  if (!["remove", "mute", "unmute", "bring"].includes(command)) return { type: "admin", command };
   return Number.isInteger(m.slot) ? { type: "admin", command, slot: m.slot as number } : undefined;
 }
 
@@ -541,6 +569,20 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     const { seconds } = m;
     if (!Number.isInteger(seconds) || (seconds as number) < 0) return undefined;
     return { type: "timeLeft", seconds: seconds as number };
+  }
+  if (m.type === "progress") {
+    const { floor, bosses, result, used, limit, since, target, left } = m;
+    if (!ints([floor, bosses, result, used, limit, since, target, left])) return undefined;
+    const state = { floor, bosses, result, used, limit, since, target, left };
+    return { type: "progress", ...state } as { type: "progress" } & ProgressState;
+  }
+  if (m.type === "brought") {
+    if (!Number.isInteger(m.slot) || typeof m.ok !== "boolean") return undefined;
+    return { type: "brought", slot: m.slot as number, ok: m.ok };
+  }
+  if (m.type === "intervention") {
+    if (!ints([m.boss, m.left])) return undefined;
+    return { type: "intervention", boss: m.boss as number, left: m.left as number };
   }
   if (m.type === "floor") {
     const { seed, level, open, broken, traps, drops, gold, camp, holiday } = m;

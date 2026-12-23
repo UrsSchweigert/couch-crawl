@@ -88,6 +88,8 @@ export class ClientNet {
   onChatRefused: (reason: ChatRefusal, text: string) => void = () => {};
   /** The team lead removed this player. */
   onRemoved: () => void = () => {};
+  /** Divine intervention has weakened this boss. */
+  onIntervention: (boss: number) => void = () => {};
   slot: number | undefined;
   /** The own hero as it will be once the server has seen every input sent so far. */
   own: Predicted | undefined;
@@ -140,6 +142,8 @@ export class ClientNet {
     transport.onReliable((text) => {
       const message = decodeServerMessage(text);
       if (!message || message.type === "denied" || message.type === "reward") return;
+      // The team lead's page alone is told these.
+      if (message.type === "progress" || message.type === "brought") return;
       if (message.type === "timeLeft") this.endsAt = this.now() + message.seconds * 1000;
       else if (message.type === "floor") this.setFloor(message);
       else if (message.type === "explored") {
@@ -152,6 +156,7 @@ export class ClientNet {
       else if (message.type === "party") this.party = message.heroes;
       else if (message.type === "summary") this.summary = message;
       else if (message.type === "hall") this.hall = message;
+      else if (message.type === "intervention") this.onIntervention(message.boss);
       else if (message.type === "chat") {
         const from = this.roster.find((p) => p.slot === message.slot);
         if (from && message.text) this.onChat(from, message.text);

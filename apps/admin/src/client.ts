@@ -7,9 +7,13 @@ import {
   encodeMessage,
   type AdminCommand,
   type Phase,
+  type ProgressState,
   type RosterEntry,
   type Transport,
 } from "@couch-crawl/protocol";
+import { bossName } from "./progress";
+
+const NOTE_MS = 8000;
 
 export class AdminClient {
   status: "connecting" | "ready" | "denied" | "disconnected" = "connecting";
@@ -26,6 +30,11 @@ export class AdminClient {
   rewardsTold = 0;
   /** When the session's time is up, as a `Date.now` time. */
   endsAt: number | undefined;
+  /** How the run goes; `at`: when that was said, as a `Date.now` time. */
+  progress: (ProgressState & { at: number }) | undefined;
+  /** What became of the last thing done to the run, to be read by the lead. */
+  note = "";
+  private forget: ReturnType<typeof setTimeout> | undefined;
   onChange: () => void = () => {};
 
   constructor(
@@ -42,6 +51,17 @@ export class AdminClient {
         this.quests = message.quests;
       } else if (message?.type === "timeLeft") {
         this.endsAt = Date.now() + message.seconds * 1000;
+      } else if (message?.type === "progress") {
+        this.progress = { ...message, at: Date.now() };
+      } else if (message?.type === "brought") {
+        const who = this.roster.find((p) => p.slot === message.slot)?.name ?? "The player";
+        this.say(
+          message.ok
+            ? `${who} was brought to the party.`
+            : `${who} was not moved: nobody else is on their feet.`,
+        );
+      } else if (message?.type === "intervention") {
+        this.say(`Done: ${bossName(message.boss)} is weakened.`);
       } else if (message?.type === "roster") this.roster = message.players;
       else if (message?.type === "reward") {
         this.reward = message.text;
@@ -55,6 +75,16 @@ export class AdminClient {
       this.onChange();
     });
     transport.sendReliable(encodeMessage({ type: "auth", key }));
+  }
+
+  /** Read and gone: later it would be about something else. */
+  private say(note: string): void {
+    this.note = note;
+    clearTimeout(this.forget);
+    this.forget = setTimeout(() => {
+      this.note = "";
+      this.onChange();
+    }, NOTE_MS);
   }
 
   setReward(text: string): void {
