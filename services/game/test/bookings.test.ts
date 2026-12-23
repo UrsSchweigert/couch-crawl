@@ -25,6 +25,7 @@ const booking: Booked = {
   startsIn: 0,
   endsIn: 60_000,
   adminKey: "the-lead-key",
+  pictures: "none",
 };
 
 async function ask(code = CODE): Promise<{ status: number; body: unknown }> {

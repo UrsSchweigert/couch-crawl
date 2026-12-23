@@ -8,9 +8,13 @@
  *                                header X-Create-Key, or for a booked session X-Admin-Key with
  *                                the key of its controls; needed wherever mail is really sent
  *                                -> 200 {"results": ["sent", ...]}, 429 {"left": 0}
- *   GET  /sessions/<code>     -> 200 {} if it can be joined, 200 {"ended": true} if joining only
+ *   GET  /sessions/<code>     -> 200 {"pictures": true} if it can be joined, with whether pictures
+ *                                are taken in it, 200 {"ended": true} if joining only
  *                                shows how it ended, 200 {"start": "..."} if it is booked for
  *                                later, 404 if there is none, 503 if that cannot be found out
+ *   POST /sessions/<code>/pictures   a JPEG, header X-Ticket: the server has asked this player for it
+ *                                -> 204, 403 for a ticket that is not (or no longer) good, 400 if
+ *                                it is no picture of the game
  *   GET  /voice               -> 200 {"voice": true} where there is a media server
  *   GET  /health              -> 200 {"idleSeconds": 0, "players": 0}
  *   WS   /s/<code>?role=client
@@ -18,7 +22,12 @@
  */
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
-import { decodeInvitations } from "@couch-crawl/protocol";
+import {
+  MAX_PICTURE_BYTES,
+  TICKET_MS,
+  decodeInvitations,
+  type Pictures,
+} from "@couch-crawl/protocol";
 import {
   ALL_INTROS,
   FILMED,
@@ -39,12 +48,14 @@ import {
   MAX_INVITATION_BYTES,
   type Plan,
 } from "./limits";
-import { readBody } from "./readBody";
+import { Photographer, type PictureStore } from "./photographer";
+import { readBody, readBytes } from "./readBody";
 import { Session } from "./session";
 import { SessionSockets } from "./socketServer";
 import { VOICE_SWEEP_MS, VoiceRoom, type MediaServer } from "./voice";
 
 const invitationPath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})/invitations$`);
+const picturePath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})/pictures$`);
 const sessionPath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})$`);
 const MAX_SESSIONS = 100;
 /** Ten players, two sets of admin controls (phone and panel) and two spares for reconnects. */
@@ -73,6 +84,8 @@ export interface GameServerOptions {
   invitations?: InvitationSender;
   /** What booked links open (the account service); without it none do. */
   bookings?: BookingLookup;
+  /** Where the pictures of booked sessions are kept; without it none are taken. */
+  pictures?: (code: string) => PictureStore;
   /** How often a booked session is checked for still being booked. */
   bookingCheckMs?: number;
   /** For voice chat; without it there is none. */
@@ -222,7 +235,11 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   /** Whether a link can be joined; a booked session is created by the first who asks. */
   const open = async (code: string): Promise<{ status: number; body: unknown }> => {
     const there = sessions.get(code);
-    if (there) return { status: 200, body: there.phase === "ended" ? { ended: true } : {} };
+    const joinable = (): unknown => {
+      const pictures = sessions.get(code)?.photographer?.state === "on";
+      return pictures ? { pictures } : {};
+    };
+    if (there) return { status: 200, body: there.phase === "ended" ? { ended: true } : joinable() };
     const booking = await options.bookings?.(code);
     if (!booking) return { status: 404, body: {} };
     if (booking.startsIn > 0) return { status: 200, body: { start: booking.start } };
@@ -231,13 +248,31 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       if (sessions.size >= MAX_SESSIONS) return { status: 503, body: {} };
       createSession(booking.plan, 0, 0, undefined, { code, adminKey: booking.adminKey });
       const until = performance.now() + booking.endsIn;
-      sessions.get(code)!.closeBy(until);
+      const session = sessions.get(code)!;
+      session.closeBy(until);
+      if (options.pictures && booking.pictures !== "none") {
+        const token = (): string => randomBytes(16).toString("hex");
+        const on = booking.pictures === "on";
+        session.photographer = new Photographer(options.pictures(code), token, now, on);
+        session.photographer.onSwitched = () => session.sendState();
+      }
       bookedUntil.set(code, until);
       leadKeys.set(code, digest(booking.adminKey));
       // The team is on its way: the server must not stop before it arrives.
       lastBusy = now();
     }
-    return { status: 200, body: {} };
+    return { status: 200, body: joinable() };
+  };
+
+  /** From a player's browser: read only with a ticket, and never more than a picture's worth. */
+  const takePicture = async (code: string, request: IncomingMessage): Promise<number> => {
+    const photographer = sessions.get(code)?.photographer;
+    if (!photographer) return 403;
+    const received = await photographer.receive(request.headers["x-ticket"], () =>
+      readBytes(request, MAX_PICTURE_BYTES, TICKET_MS),
+    );
+    if (received === "no-ticket") return 403;
+    return received === "no-picture" ? 400 : 204;
   };
 
   const http = createServer((request, response) => {
@@ -254,7 +289,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       response
         .writeHead(204, {
           "Access-Control-Allow-Methods": "GET, POST",
-          "Access-Control-Allow-Headers": "X-Create-Key, X-Admin-Key",
+          "Access-Control-Allow-Headers": "X-Create-Key, X-Admin-Key, X-Ticket, Content-Type",
           "Access-Control-Max-Age": "600",
         })
         .end();
@@ -302,6 +337,17 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
           response.end();
         },
       );
+    } else if (request.method === "POST" && picturePath.test(request.url ?? "")) {
+      takePicture(picturePath.exec(request.url ?? "")![1]!, request)
+        .catch(() => {
+          console.error("pictures: one could not be kept");
+          return 503;
+        })
+        .then((status) => {
+          // What was not read is not waited for.
+          if (status !== 204) response.setHeader("Connection", "close");
+          response.writeHead(status).end();
+        });
     } else {
       response.writeHead(404).end();
     }
@@ -346,7 +392,15 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const checkBookings = async (): Promise<void> => {
     for (const code of [...bookedUntil.keys()]) {
       try {
-        if (await options.bookings!(code)) continue;
+        const photographer = sessions.get(code)?.photographer;
+        let found = true;
+        const look = async (): Promise<Pictures | undefined> => {
+          const booking = await options.bookings!(code);
+          found = booking !== undefined;
+          return booking?.pictures;
+        };
+        await (photographer ? photographer.follow(look) : look());
+        if (found) continue;
       } catch {
         // Not to be found out now: the session goes on.
         continue;

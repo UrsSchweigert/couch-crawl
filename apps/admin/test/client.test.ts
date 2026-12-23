@@ -7,6 +7,7 @@ import {
   joinMessage,
 } from "@couch-crawl/protocol";
 import { Session } from "../../../services/game/src/session";
+import { Photographer } from "../../../services/game/src/photographer";
 import { AdminClient } from "../src/client";
 import { QUEST_CHOICES } from "../src/quests";
 
@@ -42,6 +43,25 @@ describe("admin client", () => {
       network.advance(1);
       expect(client.decorations).toBe(on);
     }
+  });
+
+  it("switches pictures where they can be kept, and nowhere else", () => {
+    const { network, session, client } = setup("key");
+    expect(client.pictures).toBe("none");
+    const told: boolean[] = [];
+    const store = { keep: async () => true, switch: async (on: boolean) => void told.push(on) };
+    session.photographer = new Photographer(
+      store,
+      () => "0".repeat(32),
+      () => 0,
+    );
+    for (const on of [false, true]) {
+      client.setPictures(on);
+      network.advance(1);
+      network.advance(1);
+      expect(client.pictures).toBe(on ? "on" : "off");
+    }
+    expect(told[0]).toBe(false);
   });
 
   it("ticks quests, of which there are none at first", () => {

@@ -5,6 +5,7 @@ import { isHoliday, type Holiday } from "./holidays";
 import { MAX_PLAYERS } from "./index";
 import { PROTOCOL_VERSION } from "./version";
 import type { VoiceRequest } from "./voice";
+import { PICTURE_STATES, isTicket, type Pictures } from "./pictures";
 import { isSignal, type Signal } from "./signals";
 
 export const MAX_NAME_LENGTH = 16;
@@ -183,7 +184,9 @@ export type AdminMessage =
   /** Whether floors have holiday surprises. */
   | { type: "decorations"; on: boolean }
   /** Which quests the next run has, one bit for each. */
-  | { type: "quests"; mask: number };
+  | { type: "quests"; mask: number }
+  /** Whether pictures are taken; off also deletes those of this session. */
+  | { type: "pictures"; on: boolean };
 
 /** Why a player gets no hero, or loses it. */
 export const REFUSALS = ["full", "outdated", "locked", "removed", "ended"] as const;
@@ -322,9 +325,19 @@ export type ServerMessage =
   | { type: "reward"; text: string }
   /**
    * Sent to everyone on joining and on every change. `quests`: those the team lead has ticked for
-   * the next start, which need not be those of this run.
+   * the next start, which need not be those of this run. `pictures`: whether some may be taken of
+   * what the players see.
    */
-  | { type: "state"; phase: Phase; locked: boolean; decorations: boolean; quests: number }
+  | {
+      type: "state";
+      phase: Phase;
+      locked: boolean;
+      decorations: boolean;
+      quests: number;
+      pictures: Pictures;
+    }
+  /** To one player: a picture of what they see now, to be sent in with this ticket. */
+  | { type: "picture"; ticket: string }
   /**
    * full: all 10 hero slots are taken. outdated: reload for the current protocol version.
    * locked, removed, ended: by the team lead.
@@ -570,6 +583,7 @@ export function decodeAdminMessage(text: string): AdminMessage | undefined {
   if (m?.type === "decorations" && typeof m.on === "boolean") {
     return { type: "decorations", on: m.on };
   }
+  if (m?.type === "pictures" && typeof m.on === "boolean") return { type: "pictures", on: m.on };
   if (m?.type === "quests" && within(m.mask, 0, ALL_QUESTS))
     return { type: "quests", mask: m.mask };
   const command = ADMIN_COMMANDS.find((c) => c === m?.command);
@@ -800,17 +814,21 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       type: "hall";
     } & HallState;
   }
+  if (m.type === "picture")
+    return isTicket(m.ticket) ? { type: "picture", ticket: m.ticket } : undefined;
   const { locked, decorations, quests } = m;
+  const pictures = PICTURE_STATES.find((state) => state === m.pictures);
   if (
     m.type === "state" &&
     typeof locked === "boolean" &&
     typeof decorations === "boolean" &&
-    within(quests, 0, ALL_QUESTS)
+    within(quests, 0, ALL_QUESTS) &&
+    pictures
   ) {
     const phase = (["lobby", "running", "paused", "over", "ended"] as const).find(
       (p) => p === m.phase,
     );
-    return phase ? { type: "state", phase, locked, decorations, quests } : undefined;
+    return phase ? { type: "state", phase, locked, decorations, quests, pictures } : undefined;
   }
   if (
     m.type === "welcome" &&

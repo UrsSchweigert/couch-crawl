@@ -194,7 +194,8 @@ h1 {
   color: var(--gold);
 }
 #mercy,
-#news {
+#news,
+#pictures {
   box-sizing: border-box;
   max-width: min(520px, var(--w) - var(--from) - var(--to));
   margin: 0 var(--to) 0 var(--from);
@@ -207,6 +208,16 @@ h1 {
   color: var(--gold);
   background: #0c0a0de0;
   border: 1px solid var(--gold);
+}
+#pictures {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--bone);
+}
+#join .pictures,
+#help .pictures {
+  font-size: 15px;
+  color: var(--dim);
 }
 body[data-around="none"] #place {
   zoom: var(--k);

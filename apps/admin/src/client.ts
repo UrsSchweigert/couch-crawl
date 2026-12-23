@@ -7,6 +7,7 @@ import {
   encodeMessage,
   type AdminCommand,
   type Phase,
+  type Pictures,
   type ProgressState,
   type RosterEntry,
   type Transport,
@@ -23,6 +24,8 @@ export class AdminClient {
   decorations = true;
   /** Which quests the next start has, one bit for each. */
   quests = 0;
+  /** Whether pictures of the best fights are taken; "none": they cannot be kept here. */
+  pictures: Pictures = "none";
   roster: RosterEntry[] = [];
   /** The special reward as the server has it; undefined until it has said. */
   reward: string | undefined;
@@ -49,6 +52,7 @@ export class AdminClient {
         this.locked = message.locked;
         this.decorations = message.decorations;
         this.quests = message.quests;
+        this.pictures = message.pictures;
       } else if (message?.type === "timeLeft") {
         this.endsAt = Date.now() + message.seconds * 1000;
       } else if (message?.type === "progress") {
@@ -93,6 +97,11 @@ export class AdminClient {
 
   setDecorations(on: boolean): void {
     this.transport.sendReliable(encodeMessage({ type: "decorations", on }));
+  }
+
+  /** Off also deletes those of this session. */
+  setPictures(on: boolean): void {
+    this.transport.sendReliable(encodeMessage({ type: "pictures", on }));
   }
 
   setQuests(mask: number): void {

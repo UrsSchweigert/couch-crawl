@@ -160,6 +160,7 @@ describe("messages about decorations", () => {
         locked: false,
         decorations: on,
         quests: 0,
+        pictures: "none",
       } as const;
       expect(decodeServerMessage(encodeMessage(state))).toEqual(state);
     }

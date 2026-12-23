@@ -1,4 +1,4 @@
-import { accountBookings } from "./bookings";
+import { accountBookings, accountPictures } from "./bookings";
 import { mailProgram } from "./invitations";
 import { mediaFromEnv } from "./livekit";
 import { startGameServer } from "./server";
@@ -17,7 +17,10 @@ const server = await startGameServer({
   media: mediaFromEnv(process.env),
   // Booked links open only where the account service is named (`npm run dev:account`).
   ...(process.env.ACCOUNT_URL && process.env.ACCOUNT_KEY
-    ? { bookings: accountBookings(process.env.ACCOUNT_URL, process.env.ACCOUNT_KEY) }
+    ? {
+        bookings: accountBookings(process.env.ACCOUNT_URL, process.env.ACCOUNT_KEY),
+        pictures: accountPictures(process.env.ACCOUNT_URL, process.env.ACCOUNT_KEY),
+      }
     : {}),
   // Set on AWS only: anywhere else invitations are not sent.
   ...(process.env.MAIL_SOCKET ? { invitations: mailProgram(process.env.MAIL_SOCKET) } : {}),

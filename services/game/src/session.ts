@@ -36,6 +36,7 @@ import {
   type JoinMessage,
   type PartyRow,
   type Phase,
+  type Pictures,
   type Refusal,
   type SelfState,
   type ShopMessage,
@@ -92,6 +93,7 @@ import {
   type World,
 } from "@couch-crawl/sim";
 import { CHAT_BURST, CHAT_REFILL_MS, PLANS, WARNING_SECONDS, type Plan } from "./limits";
+import type { Photographer } from "./photographer";
 import type { VoiceRoom } from "./voice";
 
 /** Inputs held back to even out network jitter. More than this and the oldest are dropped. */
@@ -102,6 +104,8 @@ export const TARGET_QUEUED_INPUTS = 2;
 export const STALE_INPUT_TICKS = 12;
 /** 20 snapshots per second. */
 export const TICKS_PER_SNAPSHOT = 3;
+/** Between two looks for a scene worth a picture. */
+const TICKS_PER_LOOK = 15;
 /** Enemies further than this from a player's hero are not sent to that player. */
 export const VIEW_RADIUS = 640;
 
@@ -229,6 +233,8 @@ export class Session {
   intros = 0;
   /** Set by the server where a media server is configured; without one there is no voice chat. */
   voice: VoiceRoom | undefined;
+  /** Set by the server where pictures can be kept; without one none are taken. */
+  photographer: Photographer | undefined;
   /** Which puzzle the last boss sets; 0: as the run's seed says. */
   puzzle = 0;
   /** Which quests the next run has, by the team lead; those of the running one are the world's. */
@@ -350,6 +356,9 @@ export class Session {
       this.decorations = message.on;
       // Seen at once, in a pause too.
       for (const player of this.players.values()) player.toldFloor = "";
+      this.sendState();
+    } else if (this.admins.has(peer) && message?.type === "pictures") {
+      void this.photographer?.switch(message.on);
       this.sendState();
     } else if (this.admins.has(peer) && message?.type === "quests") {
       this.quests = message.mask;
@@ -746,11 +755,29 @@ export class Session {
 
   /** For somebody who may know nothing of the session: who they were, too. */
   private endScreen(): string[] {
-    const { locked, decorations, quests } = this;
+    const { locked, decorations, quests, pictures } = this;
     // "over": won or lost; "ended": stopped on the way.
     const phase = this.phase === "over" ? "over" : "ended";
-    const state = encodeMessage({ type: "state", phase, locked, decorations, quests });
+    const state = encodeMessage({ type: "state", phase, locked, decorations, quests, pictures });
     return [state, this.rosterMessage(), this.summaryMessage()];
+  }
+
+  private get pictures(): Pictures {
+    return this.photographer?.state ?? "none";
+  }
+
+  /** Asks a player for a picture if there is a scene worth one. */
+  private lookForScene(): void {
+    const { photographer, players } = this;
+    if (!photographer || this.phase !== "running") return;
+    const asked = photographer.look(
+      this.world,
+      [...players.values()].map(({ slot }) => slot),
+    );
+    const player = asked && [...players.values()].find(({ slot }) => slot === asked.slot);
+    if (!player) return;
+    const message = encodeMessage({ type: "picture", ticket: asked.ticket });
+    this.transport.sendReliable(message, player.peer);
   }
 
   /** Whoever has this number now, connected or away. */
@@ -791,13 +818,15 @@ export class Session {
     }
   }
 
-  private sendState(only?: number): void {
+  /** To everybody, or to one that has just connected. */
+  sendState(only?: number): void {
     const message = encodeMessage({
       type: "state",
       phase: this.phase,
       locked: this.locked,
       decorations: this.decorations,
       quests: this.quests,
+      pictures: this.pictures,
     });
     const peers = only === undefined ? [...this.players.keys(), ...this.admins] : [only];
     for (const peer of peers) this.transport.sendReliable(message, peer);
@@ -1072,6 +1101,8 @@ export class Session {
       this.sendSelf();
       this.sendSnapshots();
     }
+    // Right after a snapshot: what the player draws is what was looked at.
+    if (this.world.tick % TICKS_PER_LOOK === 0) this.lookForScene();
   }
 
   private holiday(): Holiday | "" {

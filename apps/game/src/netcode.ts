@@ -21,6 +21,7 @@ import {
   type Signal,
   type HeroClassValue,
   type Phase,
+  type Pictures,
   type Refusal,
   type PartyRow,
   type HallState,
@@ -92,6 +93,8 @@ export class ClientNet {
   /** A connection has been made, and the server has neither let the player in nor refused. */
   awaitsWelcome = true;
   phase: Phase = "lobby";
+  /** Whether pictures are taken in this session. */
+  pictures: Pictures = "none";
   roster: RosterEntry[] = [];
   /** Set by the welcome; keep it to take the same hero up again. */
   token: string | undefined;
@@ -110,6 +113,8 @@ export class ClientNet {
   onOut: (final: boolean) => void = () => {};
   /** The team lead removed this player. */
   onRemoved: () => void = () => {};
+  /** The server wants a picture of what is on the screen. */
+  onPicture: (ticket: string) => void = () => {};
   /** Divine intervention has weakened this boss. */
   onIntervention: (boss: number) => void = () => {};
   slot: number | undefined;
@@ -193,7 +198,10 @@ export class ClientNet {
         if (message.seed !== this.room.seed) return;
         if (message.all) this.explored = new Set();
         for (const cell of fromRuns(message.runs)) this.explored.add(cell);
-      } else if (message.type === "state") this.setPhase(message.phase);
+      } else if (message.type === "state") {
+        this.setPhase(message.phase);
+        this.pictures = message.pictures;
+      } else if (message.type === "picture") this.onPicture(message.ticket);
       else if (message.type === "roster") this.roster = message.players;
       else if (message.type === "self") this.self = message;
       else if (message.type === "party") this.party = message.heroes;

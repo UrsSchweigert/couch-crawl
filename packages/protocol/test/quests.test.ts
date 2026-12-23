@@ -48,7 +48,7 @@ describe("messages about quests", () => {
       expect(decodeAdminMessage(encodeMessage(message))).toEqual(message);
       const state: ServerMessage = {
         ...{ type: "state", phase: "lobby", locked: false },
-        ...{ decorations: true, quests: mask },
+        ...{ decorations: true, quests: mask, pictures: "none" },
       };
       expect(decodeServerMessage(encodeMessage(state))).toEqual(state);
     }

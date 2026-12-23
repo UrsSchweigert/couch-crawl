@@ -18,6 +18,9 @@ import { aboutRetry, bossName, progressView, usedNow } from "./progress";
 import { QUEST_CHOICES } from "./quests";
 
 const RECONNECT_MS = 2000;
+const PICTURES_ON =
+  "Pictures of the best fights are taken, without names, chat or voice. The players are told. " +
+  "You find them on your account page. Off also deletes those of this session.";
 /** A forgotten first tap must not fire much later. */
 const CONFIRM_MS = 4000;
 /** After this many connections that never got an answer, the session is taken to be gone. */
@@ -106,7 +109,8 @@ export function mountControls(
     quests.append(choice);
     return tick;
   });
-  root.replaceChildren(header, invite, body, quests, reward, extras);
+  const pictures = element("div");
+  root.replaceChildren(header, invite, body, quests, reward, extras, pictures);
 
   function button(label: string, command: AdminCommand, slot?: number, confirm = false) {
     // The name too: the slot may have passed to somebody else since the first tap.
@@ -167,6 +171,29 @@ export function mountControls(
     return box;
   }
 
+  /** Whether pictures are taken. A second tap for "off", which deletes. */
+  function pictureSwitch(): HTMLElement[] {
+    const on = client.pictures === "on";
+    const act = !on
+      ? plain("Take pictures", () => client.setPictures(true))
+      : armed === "pictures"
+        ? plain("Confirm: switch off and delete", () => {
+            armed = "";
+            client.setPictures(false);
+          })
+        : plain("Switch pictures off", () => {
+            armed = "pictures";
+            clearTimeout(disarm);
+            disarm = setTimeout(() => {
+              armed = "";
+              render();
+            }, CONFIRM_MS);
+          });
+    const row = element("div", "", "row");
+    row.append(act);
+    return [row, element("p", on ? PICTURES_ON : "No pictures are taken.", "about")];
+  }
+
   /** The button for divine intervention, and what it would do. */
   function mercy({ target, left }: { target: number; left: number }): HTMLElement[] {
     const running = client.phase === "running" || client.phase === "paused";
@@ -207,6 +234,8 @@ export function mountControls(
     reward.hidden = status !== "ready" || phase === "ended";
     extras.hidden = reward.hidden;
     decorations.checked = client.decorations;
+    pictures.hidden = reward.hidden || client.pictures === "none";
+    pictures.replaceChildren(...pictureSwitch());
     quests.hidden = reward.hidden;
     ticks.forEach((tick, i) => {
       tick.checked = (client.quests & (1 << i)) !== 0;

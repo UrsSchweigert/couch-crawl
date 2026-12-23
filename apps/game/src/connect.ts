@@ -85,6 +85,9 @@ export async function sessionFromAddress(): Promise<string> {
 
 const ASK_MS = 5000;
 
+/** Whether pictures are taken in the session, as the server last said to `askServer`. */
+export let takesPictures = false;
+
 export async function askServer(code: string): Promise<ServerAnswer> {
   try {
     const response = await fetch(`${gameServer().http}/sessions/${encodeURIComponent(code)}`, {
@@ -92,8 +95,9 @@ export async function askServer(code: string): Promise<ServerAnswer> {
     });
     if (response.status === 404) return "none";
     if (!response.ok) return undefined;
-    const { start, ended } = (await response.json()) as { start?: unknown; ended?: unknown };
+    const { start, ended, pictures } = (await response.json()) as Record<string, unknown>;
     if (ended === true) return "ended";
+    takesPictures = pictures === true;
     return typeof start === "string" ? new Date(start) : "join";
   } catch {
     return undefined;

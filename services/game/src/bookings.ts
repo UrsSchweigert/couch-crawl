@@ -2,8 +2,9 @@
  * Booked sessions: asks the account service what a session link opens. The server creates such a
  * session when it is first asked for between its start and its end.
  */
-import { isSize } from "@couch-crawl/protocol";
+import { PICTURE_STATES, isSize, type Pictures } from "@couch-crawl/protocol";
 import type { Plan } from "./limits";
+import type { PictureStore } from "./photographer";
 
 export interface Booked {
   plan: Plan;
@@ -13,12 +14,16 @@ export interface Booked {
   /** In how many ms it is over. */
   endsIn: number;
   adminKey: string;
+  /** Whether pictures are taken; "none": there is nowhere to keep them. */
+  pictures: Pictures;
 }
 
 /** Undefined for a link with no booking. Rejects when that cannot be found out. */
 export type BookingLookup = (code: string) => Promise<Booked | undefined>;
 
 const REQUEST_MS = 5000;
+/** A picture is larger, and is written to a store of its own. */
+const PICTURE_MS = 15_000;
 
 export function accountBookings(url: string, key: string): BookingLookup {
   return async (code) => {
@@ -28,10 +33,8 @@ export function accountBookings(url: string, key: string): BookingLookup {
     });
     if (response.status === 404) return undefined;
     if (!response.ok) throw new Error(`account service: ${response.status}`);
-    const { kind, size, start, startsIn, endsIn, adminKey } = (await response.json()) as Record<
-      string,
-      unknown
-    >;
+    const answer = (await response.json()) as Record<string, unknown>;
+    const { kind, size, start, startsIn, endsIn, adminKey } = answer;
     if (
       (kind !== "trial" && (kind !== "play" || !isSize(size))) ||
       typeof start !== "string" ||
@@ -43,6 +46,35 @@ export function accountBookings(url: string, key: string): BookingLookup {
       throw new Error("account service: not a booking");
     }
     const plan = kind === "trial" ? "trial" : size === "full" ? "team" : (size as Plan);
-    return { plan, start, startsIn, endsIn, adminKey };
+    // An account service from before there were pictures says nothing about them.
+    const pictures = PICTURE_STATES.find((state) => state === answer.pictures) ?? "none";
+    return { plan, start, startsIn, endsIn, adminKey, pictures };
   };
+}
+
+/** Hands the pictures of a session to the account service. */
+export function accountPictures(url: string, key: string): (code: string) => PictureStore {
+  const ask = async (code: string, method: string, body: unknown): Promise<Response> => {
+    const response = await fetch(`${url.replace(/\/+$/, "")}/session/${code}/pictures`, {
+      method,
+      headers: { "X-Server-Key": key, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(PICTURE_MS),
+    });
+    await response.arrayBuffer();
+    return response;
+  };
+  return (code) => ({
+    async keep({ jpeg, ...about }) {
+      const data = Buffer.from(jpeg).toString("base64");
+      const { ok, status } = await ask(code, "POST", { ...about, jpeg: data });
+      // The booking is gone, or its pictures are switched off.
+      if (!ok && status !== 404 && status !== 409) throw new Error(`account service: ${status}`);
+      return ok;
+    },
+    async switch(on) {
+      const { ok, status } = await ask(code, "PUT", { on });
+      if (!ok && status !== 404) throw new Error(`account service: ${status}`);
+    },
+  });
 }

@@ -106,6 +106,7 @@ import { QuestView, questMarks } from "./questView";
 import { HelpView } from "./helpView";
 import { HeroGear } from "./heroGear";
 import { PageLayout } from "./pageLayout";
+import { PictureTaker, PicturesNote, sendPicture } from "./pictures";
 import { goal, notice, placeName } from "./placeText";
 import { PlaceView } from "./placeView";
 import { PartyList } from "./partyList";
@@ -113,6 +114,7 @@ import { partyLines } from "./partyRows";
 import { BarrowView } from "./barrowView";
 import { CampView, type CampState } from "./campView";
 import { ChatView, type ChatState } from "./chatView";
+import { codeIn } from "./link";
 import { MIC_STORE, joinFromAddress } from "./join";
 import { Voice } from "./voice";
 import { MIC_KEY, MicButton } from "./voiceView";
@@ -241,6 +243,8 @@ class GameScene extends Phaser.Scene {
   private frameStart = 0;
   private workMs = 0;
   private minimap!: Minimap;
+  private pictures: PictureTaker | undefined;
+  private readonly picturesNote = new PicturesNote();
   private enemies!: EnemyRenderer;
   private names: Phaser.GameObjects.Text[] = [];
   private readonly place = new PlaceView();
@@ -336,6 +340,12 @@ class GameScene extends Phaser.Scene {
         (net) => {
           this.net = net;
           net.onIntervention = (boss) => this.mercy.show(boss);
+          const code = codeIn(window.location.href)!;
+          const camera = new PictureTaker(this, HUD_DEPTH - 2, (ticket, picture) =>
+            sendPicture(code, ticket, picture),
+          );
+          net.onPicture = (ticket) => camera.ask(ticket);
+          this.pictures = camera;
           net.onChat = (from, text) => this.chat.add(from, text, from.slot === net.slot);
           net.onChatRefused = (reason, text) => this.chat.refused(reason, text);
           net.onSignal = () => this.audio.play("revived", 0.5);
@@ -1651,6 +1661,8 @@ class GameScene extends Phaser.Scene {
     this.showPlace();
     this.chat.show(this.chatState());
     this.updateVoice();
+    if (this.net?.status === "playing") this.picturesNote.show(this.net.pictures);
+    this.pictures?.frame();
   }
 
   /** Why the player is not in the session. False if there is no reason, or the end screen says it. */

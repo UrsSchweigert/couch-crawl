@@ -460,6 +460,7 @@ describe("team lead controls", () => {
       locked: false,
       decorations: true,
       quests: 0,
+      pictures: "none",
     });
     lead.send("start");
     expect(s.phase).toBe("ended");

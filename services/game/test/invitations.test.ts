@@ -78,7 +78,8 @@ describe("invitations", () => {
 
   it("takes them from the lead of a booked session, with the key of its controls", async () => {
     const { asked, sender } = fakeSender();
-    const booking = { plan: "trial", start: "", startsIn: 0, endsIn: 60_000 } as const;
+    const time = { start: "", startsIn: 0, endsIn: 60_000 };
+    const booking = { plan: "trial", pictures: "none", ...time } as const;
     const { code } = await start({
       createKey: "secret",
       invitations: sender,

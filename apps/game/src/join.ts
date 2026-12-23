@@ -11,11 +11,13 @@ import {
   connection,
   mountHostPanel,
   sessionFromAddress,
+  takesPictures,
   waitForStart,
 } from "./connect";
 import { chooseIdentity } from "./identity";
 import { ClientNet } from "./netcode";
 import { CHECK_MS, Rejoin } from "./rejoin";
+import { PICTURES_TEXT } from "./pictures";
 import { browser, nameIn, read, rememberName, tab, wishedColor, write } from "./profile";
 import { mountMicCheck } from "./voiceView";
 
@@ -108,6 +110,9 @@ function askPlayer(): Promise<{ name: string; heroClass: HeroClassValue | undefi
   input.value = nameIn(browser);
   const chosen = mountClassChoice(form.querySelector<HTMLElement>(".classes")!);
   const microphone = micCheck(form.querySelector<HTMLElement>(".mic")!);
+  const pictures = form.querySelector<HTMLElement>(".pictures")!;
+  pictures.textContent = PICTURES_TEXT;
+  pictures.hidden = !takesPictures;
   link.value = window.location.href;
   link.onfocus = () => link.select();
   form.hidden = false;
