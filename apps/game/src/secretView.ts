@@ -84,6 +84,7 @@ export class SecretView {
           !!secret && !done,
           now,
           sight.progress.hint,
+          (sight.room.seed ?? 0) - level,
         )
       : "";
     if (this.panel.textContent !== line) this.panel.textContent = line;

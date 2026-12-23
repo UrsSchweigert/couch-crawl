@@ -284,7 +284,7 @@ class GameScene extends Phaser.Scene {
   private readonly mercy = new MercyView();
   private gearNote!: Phaser.GameObjects.Text;
   private gearBefore: number[] | undefined;
-  private gearOf: number | undefined;
+  private gearOf: string | undefined;
   private gearUntil = 0;
   private gearNoteUp = GEAR_NOTE_UP.framed;
   /** 0, the surface, unless the address says otherwise on the dev server. */
@@ -992,8 +992,11 @@ class GameScene extends Phaser.Scene {
   /** Something better was found: what it gives, for a few seconds. */
   private showGear(gear: readonly number[]): void {
     // What one starts with further down is no find.
-    const other = this.gearOf !== this.ownSlot();
-    this.gearOf = this.ownSlot();
+    // Nor is what an earlier run had, when the lead takes it up again.
+    const room = this.room();
+    const whose = `${this.ownSlot()}:${(room.seed ?? 0) - (room.level ?? 0)}`;
+    const other = this.gearOf !== whose;
+    this.gearOf = whose;
     const card = !other && this.gearBefore && gearCard(this.gearBefore, gear);
     this.gearBefore = [...gear];
     if (card) {

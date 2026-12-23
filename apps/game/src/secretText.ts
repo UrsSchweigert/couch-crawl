@@ -45,6 +45,7 @@ export class SecretNews {
   private text = "";
   private until = 0;
   private hinted = false;
+  private run: number | undefined;
 
   line(
     level: number,
@@ -53,7 +54,10 @@ export class SecretNews {
     hidden: boolean,
     now: number,
     hint: boolean,
+    run = 0,
   ): string {
+    // Another run, also an earlier one taken up again: what it has found is not found now.
+    if (run !== this.run) [this.run, this.level, this.found] = [run, undefined, undefined];
     if (this.found !== undefined && foundCount(found) > foundCount(this.found)) {
       [this.text, this.until] = [FOUND_LINE, now + FOUND_MS];
     } else if (level !== this.level) {
