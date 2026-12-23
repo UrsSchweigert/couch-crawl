@@ -292,7 +292,9 @@ export class Scenery {
     this.room = room;
     // Only now, since it removes the pages of the floor before.
     const { page } = this;
-    if (classes) loadFloor(this.scene, room.level ?? 1, classes);
+    // A room without a floor's number only stands in until the server names the floor: going by
+    // it would give up the page of the yard that was loaded at the start.
+    if (classes && room.level !== undefined) loadFloor(this.scene, room.level, classes);
     this.dressed = !page || hasPage(this.scene, page);
     // Of floor 0 nearly everything is on its own page: wait for it (view()).
     const ready = this.dressed || !this.outdoors;

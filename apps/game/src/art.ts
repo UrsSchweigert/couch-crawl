@@ -129,12 +129,13 @@ function fetchNear(level: number): void {
   const stop = new AbortController();
   fetching = stop;
   fetchAhead(page, stop.signal)
-    .catch(() => {
-      // Left to the floor that needs it, which tries again and says so.
-    })
-    .finally(() => {
+    .then(() => {
       if (!stop.signal.aborted) fetched.add(page);
       fetching = undefined;
+    })
+    .catch(() => {
+      // Tried again after a while; the floor that needs it loads it anyway and says so.
+      setTimeout(() => (fetching = undefined), stop.signal.aborted ? 0 : RETRY_MS);
     });
 }
 
