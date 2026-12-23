@@ -2,7 +2,7 @@
 /**
  * Candidates for the fiend sounds, ability icons and music loops from fal.ai, as listed in `prompts.json`.
  *
- *   npx tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=sounds|icons|music]
+ *   npx tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=sounds|icons|music] [--match=<part of a file name>]
  *
  * Reads FAL_KEY from the environment. A file that is there is not asked for again, and a
  * request that was sent but not fetched is fetched, not sent (and paid) a second time.
@@ -170,14 +170,20 @@ async function main(): Promise<void> {
   const flags = args.filter((a) => a.startsWith("--"));
   const paths = args.filter((a) => !a.startsWith("--"));
   const known = ["--dry-run", "--only=sounds", "--only=icons", "--only=music"];
-  if (paths.length !== 1 || flags.some((f) => !known.includes(f))) {
+  const match = flags.find((f) => f.startsWith("--match="))?.slice(8);
+  if (paths.length !== 1 || flags.some((f) => !known.includes(f) && !f.startsWith("--match="))) {
     throw new Fatal(
-      "usage: tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=sounds|icons|music]",
+      "usage: tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=...] [--match=...]",
     );
   }
   const dir = resolve(paths[0]!);
   const only = flags.find((f) => f.startsWith("--only="))?.slice(7);
-  const todo = jobs().filter((j) => (!only || j.kind === only) && !existsSync(join(dir, j.file)));
+  const todo = jobs().filter(
+    (j) =>
+      (!only || j.kind === only) &&
+      (!match || j.file.includes(match)) &&
+      !existsSync(join(dir, j.file)),
+  );
   const total = todo.reduce((sum, j) => sum + j.usd, 0);
   const summary = `${todo.length} calls, about ${total.toFixed(2)} USD (ceiling ${MAX_CALLS} calls)`;
 
