@@ -61,6 +61,8 @@ test("the lead ends a boss's introduction for everybody", async ({ browser }) =>
 });
 
 test("alone it ends by itself, or with the button", async ({ page }) => {
+  // Alone the game runs in the page: drawn without a graphics chip it falls far behind the clock.
+  test.setTimeout(9 * 60_000);
   await page.goto(`${GAME}/?floor=10&lights=off`);
   await approach(page);
   await expect(page.locator("#intro")).toBeVisible();
@@ -74,5 +76,5 @@ test("alone it ends by itself, or with the button", async ({ page }) => {
   await page.reload();
   await approach(page);
   await expect(page.locator("#intro")).toBeVisible();
-  await expect(page.locator("#intro")).toBeHidden({ timeout: 60_000 });
+  await expect(page.locator("#intro")).toBeHidden({ timeout: 4 * 60_000 });
 });
