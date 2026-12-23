@@ -76,8 +76,8 @@ def clapper(root):
                  0.017, GOLD, BRONZE))
     for a in (-10, 30, 70, 110, 150, 190):
         frame_ = [bell_at(a + dx, z, 0.006) for dx, z in ((-13, 0.66), (13, 0.66), (13, 0.88), (9, 0.95), (0, 0.985), (-9, 0.95), (-13, 0.88))]
-        put(b, tube(bent(frame_ + [frame_[0]], 40), 0.0095, tuple(c * 1.5 for c in BELL), VERDIGRIS, seg=6))
-        put(b, tube([bell_at(a, 0.71, 0.008), bell_at(a, 0.90, 0.008)], 0.011, dark_gold, BRONZE, seg=6),
+        put(b, pipe(curve(frame_ + [frame_[0]], 40), 0.0095, tuple(c * 1.5 for c in BELL), VERDIGRIS, seg=6))
+        put(b, pipe([bell_at(a, 0.71, 0.008), bell_at(a, 0.90, 0.008)], 0.011, dark_gold, BRONZE, seg=6),
             studs([bell_at(a, 0.915, 0.008)], 0.022, GOLD, BRONZE, 1.0),
             dress(ring(bell_at(a, 0.735, 0.012), 0.034, 0.009, GOLD, rot=(math.pi / 2, 0, math.radians(a + 90))), BRONZE, dark_gold))
     # A riveted patch over an old wound.
@@ -102,7 +102,7 @@ def clapper(root):
         x, z = 0.262 * math.cos(t), 0.825 + 0.248 * math.sin(t)
         r = bell_at(0, z)[0]
         arch_.append(Vector((x, -math.sqrt(max(0.01, r * r - x * x)) - 0.018, z)))
-    put(b, tube(arch_, 0.024, GOLD, BRONZE, closed=True),
+    put(b, pipe(arch_, 0.024, GOLD, BRONZE, closed=True),
         studs([(p + Vector((0, -0.020, 0)), Vector((0, -1, 0.2))) for p in arch_[::4]], 0.016, tuple(c * 1.35 for c in GOLD), BRONZE))
     for k in (-1, 1):
         eye_at = (k * 0.105, -0.445, 0.86)
@@ -115,7 +115,7 @@ def clapper(root):
     # A crack that glows, and its branches.
     for line in (((-56, 1.12), (-50, 1.05), (-57, 0.99), (-49, 0.90), (-52, 0.80), (-45, 0.70), (-47, 0.62)),
                  ((-50, 1.05), (-42, 1.01), (-39, 0.95)), ((-49, 0.90), (-40, 0.86)), ((-52, 0.80), (-58, 0.74), (-56, 0.68))):
-        put(b, tube([bell_at(a, z, 0.002) for a, z in line], lambda t: 0.017 * (1 - 0.75 * t), SOUL, mat(SOUL, emit=1.2), seg=6))
+        put(b, pipe([bell_at(a, z, 0.002) for a, z in line], lambda t: 0.017 * (1 - 0.75 * t), SOUL, mat(SOUL, emit=1.2), seg=6))
     # The chain that held it, slung round it from high over the face to low behind.
     sling = [bell_at(a, 0.855 - 0.235 * math.sin(math.radians(a)), 0.036) for a in range(-38, 323, 6)]
     put(b, chain(sling, METAL_LIGHT, IRON_, long=0.125, wide=0.086, wire=0.0185))
@@ -140,12 +140,12 @@ def clapper(root):
             spike((0, 0, 0), (k * 0.20, -0.06, -0.20), 0.065, METAL_, IRON_, tip=0.055),
             orb(0.070, (k * 0.22, -0.07, -0.22), BELL_DARK, VERDIGRIS),
             studs([(Vector((k * 0.10 * math.cos(q), 0.10 * math.sin(q), 0.03)), Vector((k * math.cos(q), math.sin(q), 0.3))) for q in (-1.2, -0.4, 0.4, 1.2)], 0.016, GOLD, BRONZE),
-            tube([(k * 0.075, -0.022, -0.075), (k * 0.095, -0.028, -0.095)], 0.078, GOLD, BRONZE, seg=16),
-            tube([(k * 0.145, -0.043, -0.145), (k * 0.190, -0.057, -0.190)], lambda t: 0.066 + 0.018 * t, BELL, VERDIGRIS, seg=16),
-            tube([(k * 0.186, -0.056, -0.186), (k * 0.200, -0.060, -0.200)], 0.088, GOLD, BRONZE, seg=16))
+            pipe([(k * 0.075, -0.022, -0.075), (k * 0.095, -0.028, -0.095)], 0.078, GOLD, BRONZE, seg=16),
+            pipe([(k * 0.145, -0.043, -0.145), (k * 0.190, -0.057, -0.190)], lambda t: 0.066 + 0.018 * t, BELL, VERDIGRIS, seg=16),
+            pipe([(k * 0.186, -0.056, -0.186), (k * 0.200, -0.060, -0.200)], 0.088, GOLD, BRONZE, seg=16))
         # Fingers closed round the chain.
         for i in range(3):
-            put(arm, tube(bent([(k * (0.265 + 0.0 * i), -0.045 - 0.030 * i, -0.215), (k * 0.300, -0.060 - 0.030 * i, -0.262), (k * 0.245, -0.075 - 0.026 * i, -0.300)], 6),
+            put(arm, pipe(curve([(k * (0.265 + 0.0 * i), -0.045 - 0.030 * i, -0.215), (k * 0.300, -0.060 - 0.030 * i, -0.262), (k * 0.245, -0.075 - 0.026 * i, -0.300)], 6),
                           0.022, METAL_, IRON_, seg=7))
         hand = n["bell." + s] = empty((k * 0.24, -0.08, -0.27), arm)
         put(hand, chain([(0, 0, 0.03), (0, 0, -0.145)], METAL_LIGHT, IRON_, long=0.078, wide=0.056, wire=0.012),
@@ -159,8 +159,8 @@ def clapper(root):
             studs([(Vector((d, -0.262, -0.30)), Vector((0, -1, 0.5))) for d in (-0.07, 0.0, 0.07)], 0.015, METAL_, IRON_),
             band(-0.22, 0.10, 0.03, GOLD, BRONZE))
         # A shackle with what is left of its chain.
-        put(leg, tube([(0, 0, -0.145), (0, 0, -0.185)], 0.105, METAL_LIGHT, IRON_, seg=18),
-            chain(bent([(k * 0.06, 0.10, -0.165), (k * 0.10, 0.17, -0.27), (k * 0.10, 0.26, -0.365), (k * 0.17, 0.36, -0.372)], 14), METAL_LIGHT, IRON_,
+        put(leg, pipe([(0, 0, -0.145), (0, 0, -0.185)], 0.105, METAL_LIGHT, IRON_, seg=18),
+            chain(curve([(k * 0.06, 0.10, -0.165), (k * 0.10, 0.17, -0.27), (k * 0.10, 0.26, -0.365), (k * 0.17, 0.36, -0.372)], 14), METAL_LIGHT, IRON_,
                   long=0.092, wide=0.064, wire=0.014))
     return n
 

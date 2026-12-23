@@ -127,7 +127,7 @@ def frames_along(points, closed=False):
     return out
 
 
-def tube(points, r, color, material, seg=8, closed=False, flat=1.0, seed=1):
+def pipe(points, r, color, material, seg=8, closed=False, flat=1.0, seed=1):
     """`r`: a number, or a function of the way along (0 to 1). `flat` squeezes it across."""
     points = [Vector(p) for p in points]
     n = len(points)
@@ -159,11 +159,11 @@ def rope(points, r, color, material, turns=3.0, seed=1):
         for p, s_, (_, a, b) in zip(points, long, frames_along(points)):
             t = 2 * math.pi * (turns * s_ + k / 3)
             line.append(p + a * (0.55 * r * math.cos(t)) + b * (0.55 * r * math.sin(t)))
-        made.append(tube(line, 0.62 * r, color, material, seg=7, seed=seed + k))
+        made.append(pipe(line, 0.62 * r, color, material, seg=7, seed=seed + k))
     return made
 
 
-def bent(points, count):
+def curve(points, count):
     """A smooth line through a few places (Catmull and Rom)."""
     p = [Vector(q) for q in points]
     p = [p[0] * 2 - p[1], *p, p[-1] * 2 - p[-2]]
@@ -282,7 +282,7 @@ def tassel(at, long, r, color, band_, metal):
     return [orb(r * 0.85, (x, y, z), band_, metal), fringe]
 
 
-def cage(at, r, color, metal, light_, glow_=1.5, sides=6):
+def lantern_cage(at, r, color, metal, light_, glow_=1.5, sides=6):
     """A lantern on its ring: a foot, bars, a roof and the light it holds."""
     x, y, z = at
     made = [loft([(z - 2.3 * r, x, y, 0.75 * r, 0.75 * r), (z - 2.12 * r, x, y, 1.05 * r, 1.05 * r), (z - 1.95 * r, x, y, 0.95 * r, 0.95 * r)],

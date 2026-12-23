@@ -276,7 +276,7 @@ def veil():
 
 def toadstool(at, size, color, lean=0.0):
     x, y, z = at
-    return [tube(bent([(x, y, z), (x + lean * 0.4, y, z + size * 0.7), (x + lean, y, z + size * 1.4)], 6), lambda t: size * (0.34 - 0.10 * t), FACE, FLESH, seg=8),
+    return [pipe(curve([(x, y, z), (x + lean * 0.4, y, z + size * 0.7), (x + lean, y, z + size * 1.4)], 6), lambda t: size * (0.34 - 0.10 * t), FACE, FLESH, seg=8),
             loft([(z + size * 1.15, x + lean, y, size * 0.6, size * 0.6), (z + size * 1.2, x + lean, y, size, size), (z + size * 1.55, x + lean, y, size * 0.72, size * 0.72),
                   (z + size * 1.8, x + lean, y, size * 0.15, size * 0.15)], color, CAP, seg=16, dent=0.004),
             studs([(Vector((x + lean + size * 0.66 * math.cos(q), y + size * 0.66 * math.sin(q), z + size * 1.60)), Vector((math.cos(q), math.sin(q), 1))) for q in (0.3, 2.3, 4.2)],
@@ -291,10 +291,10 @@ def morel(root):
     cloths = n["cloths"] = [gown(), overskirt(), apron(), shawl()]
     put(b, *cloths, orb(0.18, (0, 0, 0.98), FACE, FLESH, (1, 0.9, 0.7)))
     # Her sash, tied behind, and what a housekeeper carries on it.
-    put(b, tube([skirt_at(a, 0.695, 0.060) for a in range(0, 360, 10)], 0.030, STITCH, CLOTH, closed=True, flat=0.55))
+    put(b, pipe([skirt_at(a, 0.695, 0.060) for a in range(0, 360, 10)], 0.030, STITCH, CLOTH, closed=True, flat=0.55))
     for k in (-1, 1):
-        put(b, tube(bent([(0, 0.32, 0.70), (k * 0.12, 0.40, 0.78), (k * 0.20, 0.41, 0.70), (k * 0.11, 0.38, 0.655), (0, 0.33, 0.69)], 18), 0.030, STITCH, CLOTH, flat=0.5),
-            tube(bent([(k * 0.02, 0.33, 0.69), (k * 0.07, 0.42, 0.55), (k * 0.10, 0.50, 0.40)], 10), lambda t: 0.028 + 0.014 * t, STITCH, CLOTH, flat=0.35))
+        put(b, pipe(curve([(0, 0.32, 0.70), (k * 0.12, 0.40, 0.78), (k * 0.20, 0.41, 0.70), (k * 0.11, 0.38, 0.655), (0, 0.33, 0.69)], 18), 0.030, STITCH, CLOTH, flat=0.5),
+            pipe(curve([(k * 0.02, 0.33, 0.69), (k * 0.07, 0.42, 0.55), (k * 0.10, 0.50, 0.40)], 10), lambda t: 0.028 + 0.014 * t, STITCH, CLOTH, flat=0.35))
     put(b, orb(0.045, (0, 0.335, 0.695), STITCH, CLOTH),
         dress(ring((0, -0.402, 0.775), 0.056, 0.014, IRONWARE, rot=(math.pi / 2 - 0.3, 0, 0)), CAP, (0.60, 0.40, 0.10)),
         orb(0.048, (0, -0.400, 0.775), AMBER, HORN, (1, 0.6, 1)))
@@ -313,14 +313,14 @@ def morel(root):
         put(head, orb(0.066, (k * 0.092, -0.21, 0.035), BLACK, DULL, (1, 0.5, 0.85)),
             ball(0.045, (k * 0.092, -0.243, 0.035), (0.65, 1.0, 0.25), scale=(1, 0.6, 0.75), emit=1.9),
             dress(ring((k * 0.096, -0.262, 0.035), 0.078, 0.012, BLACK), DULL, (0.50, 0.32, 0.08)),
-            tube(bent([(k * 0.172, -0.258, 0.04), (k * 0.215, -0.19, 0.05), (k * 0.235, -0.05, 0.045)], 8), 0.009, (0.50, 0.32, 0.08), DULL),
+            pipe(curve([(k * 0.172, -0.258, 0.04), (k * 0.215, -0.19, 0.05), (k * 0.235, -0.05, 0.045)], 8), 0.009, (0.50, 0.32, 0.08), DULL),
             orb(0.05, (k * 0.16, -0.185, -0.055), (0.80, 0.30, 0.55), FLESH, (1, 0.5, 0.7)),
             # Lines of age, a brow, and the bead chain of her glasses.
-            tube(bent([(k * 0.04, -0.243, 0.125), (k * 0.10, -0.235, 0.135), (k * 0.165, -0.195, 0.105)], 6), 0.016, (0.62, 0.50, 0.42), FLESH, flat=0.8),
-            studs(bent([(k * 0.178, -0.250, 0.03), (k * 0.235, -0.235, -0.08), (k * 0.215, -0.215, -0.165), (k * 0.17, -0.16, -0.20)], 13), 0.0145, (0.62, 0.42, 0.10), DULL, 1.0))
+            pipe(curve([(k * 0.04, -0.243, 0.125), (k * 0.10, -0.235, 0.135), (k * 0.165, -0.195, 0.105)], 6), 0.016, (0.62, 0.50, 0.42), FLESH, flat=0.8),
+            studs(curve([(k * 0.178, -0.250, 0.03), (k * 0.235, -0.235, -0.08), (k * 0.215, -0.215, -0.165), (k * 0.17, -0.16, -0.20)], 13), 0.0145, (0.62, 0.42, 0.10), DULL, 1.0))
     put(head, orb(0.042, (0, -0.258, -0.035), (0.80, 0.55, 0.52), FLESH, (1, 1, 0.9)),
         orb(0.013, (0.026, -0.292, -0.026), (0.45, 0.24, 0.20), FLESH),
-        tube(bent([(-0.075, -0.222, -0.092), (0, -0.236, -0.112), (0.075, -0.222, -0.092)], 8), 0.011, (0.20, 0.03, 0.08), DULL))
+        pipe(curve([(-0.075, -0.222, -0.092), (0, -0.236, -0.112), (0.075, -0.222, -0.092)], 8), 0.011, (0.20, 0.03, 0.08), DULL))
     cap = n["cap"] = empty((0, 0.03, 0.17), head)
     veil_ = veil()
     cloths.append(veil_)
@@ -334,25 +334,25 @@ def morel(root):
     for s, k in (("l", 1), ("r", -1)):
         arm = n["arm." + s] = empty((k * 0.32, -0.02, 0.82), b)
         way = Vector((k * 0.19, -0.10, -0.24))
-        sleeve = tube([way * t for t in (i / 14 for i in range(15))], lambda t: 0.100 + 0.030 * math.sin(math.pi * min(1, t * 1.25)) - 0.022 * t + 0.006 * math.sin(t * 38), GOWN, CLOTH, seg=22)
+        sleeve = pipe([way * t for t in (i / 14 for i in range(15))], lambda t: 0.100 + 0.030 * math.sin(math.pi * min(1, t * 1.25)) - 0.022 * t + 0.006 * math.sin(t * 38), GOWN, CLOTH, seg=22)
         ruff = sheet(lambda u, v, way=way: way * (0.93 + 0.22 * v) + way.orthogonal().normalized() * ((0.080 + 0.045 * v + 0.012 * v * math.cos(2 * math.pi * 9 * u)) * math.cos(2 * math.pi * u))
                      + way.cross(way.orthogonal()).normalized() * ((0.080 + 0.045 * v + 0.012 * v * math.cos(2 * math.pi * 9 * u)) * math.sin(2 * math.pi * u)),
                      54, 8, lambda u, v: (0.55, 0.33, 0.09) if v > 0.86 else LINEN, closed=True, still=True)
         put(arm, sleeve, ruff, orb(0.11, (0, 0, 0), SHAWL, CLOTH), orb(0.072, (k * 0.215, -0.118, -0.275), FACE, FLESH))
         for i in range(4):
-            put(arm, tube(bent([(k * 0.225 + (i - 1.5) * 0.030, -0.155, -0.262), (k * 0.225 + (i - 1.5) * 0.032, -0.185, -0.300), (k * 0.222 + (i - 1.5) * 0.028, -0.150, -0.332)], 5),
+            put(arm, pipe(curve([(k * 0.225 + (i - 1.5) * 0.030, -0.155, -0.262), (k * 0.225 + (i - 1.5) * 0.032, -0.185, -0.300), (k * 0.222 + (i - 1.5) * 0.028, -0.150, -0.332)], 5),
                           0.0185, FACE, FLESH, seg=7))
     # A gnarled root for a walking stick, bound with cord; a jar of glowing spores hangs in its crook.
     stick = n["arm.r"]
-    put(stick, tube(bent([(-0.245, -0.165, -0.74), (-0.215, -0.150, -0.55), (-0.250, -0.150, -0.36), (-0.215, -0.140, -0.18), (-0.245, -0.135, 0.02), (-0.235, -0.125, 0.20),
+    put(stick, pipe(curve([(-0.245, -0.165, -0.74), (-0.215, -0.150, -0.55), (-0.250, -0.150, -0.36), (-0.215, -0.140, -0.18), (-0.245, -0.135, 0.02), (-0.235, -0.125, 0.20),
                           (-0.290, -0.120, 0.325), (-0.375, -0.120, 0.335), (-0.410, -0.120, 0.265)], 44), lambda t: 0.034 + 0.018 * math.sin(math.pi * min(1, t * 1.3)) + 0.006 * math.sin(t * 60), ROOT, BARK_, seg=11),
-        *rope(bent([(-0.262, -0.180, -0.05), (-0.195, -0.115, -0.035), (-0.285, -0.120, -0.015), (-0.225, -0.185, 0.005), (-0.200, -0.115, 0.025), (-0.285, -0.135, 0.045)], 30), 0.017, (0.55, 0.42, 0.22), CLOTH, turns=6),
-        tube(bent([(-0.250, -0.20, -0.60), (-0.185, -0.130, -0.50), (-0.270, -0.105, -0.42), (-0.285, -0.18, -0.34), (-0.19, -0.18, -0.26)], 26), 0.013, (0.10, 0.24, 0.06), CLOTH),
+        *rope(curve([(-0.262, -0.180, -0.05), (-0.195, -0.115, -0.035), (-0.285, -0.120, -0.015), (-0.225, -0.185, 0.005), (-0.200, -0.115, 0.025), (-0.285, -0.135, 0.045)], 30), 0.017, (0.55, 0.42, 0.22), CLOTH, turns=6),
+        pipe(curve([(-0.250, -0.20, -0.60), (-0.185, -0.130, -0.50), (-0.270, -0.105, -0.42), (-0.285, -0.18, -0.34), (-0.19, -0.18, -0.26)], 26), 0.013, (0.10, 0.24, 0.06), CLOTH),
         *toadstool((-0.215, -0.145, 0.19), 0.036, (0.45, 0.06, 0.42), 0.03))
     for at, turn in (((-0.19, -0.175, -0.49), 0.6), ((-0.295, -0.13, -0.38), 2.2), ((-0.20, -0.195, -0.28), -0.8)):
         put(stick, slab((0.055, 0.035, 0.010), at, (0.12, 0.34, 0.07), CLOTH, 3, (0.5, 0.4, turn), r=0.004))
     jar = n["jar"] = empty((-0.410, -0.120, 0.265), stick)
-    put(jar, chain([(0, 0, 0.0), (0, 0, -0.13)], IRONWARE, DULL_METAL, long=0.055, wide=0.040, wire=0.009), *cage((0, 0, -0.155), 0.062, (0.40, 0.27, 0.09), DULL_METAL, GLOW_, 1.3))
+    put(jar, chain([(0, 0, 0.0), (0, 0, -0.13)], IRONWARE, DULL_METAL, long=0.055, wide=0.040, wire=0.009), *lantern_cage((0, 0, -0.155), 0.062, (0.40, 0.27, 0.09), DULL_METAL, GLOW_, 1.3))
     rng = random.Random(70)
     for s, k in (("l", 1), ("r", -1)):
         leg = n["leg." + s] = empty((k * 0.28, -0.30, 0.10), root)
@@ -360,9 +360,9 @@ def morel(root):
             a = -math.pi / 2 + k * 0.40 + (i - 1.5) * 0.42
             c, s_ = math.cos(a), math.sin(a)
             long = 0.36 + rng.uniform(-0.05, 0.03)
-            put(leg, tube(bent([(0, 0.10, 0.02), (c * long * 0.45 + 0.02 * k, s_ * long * 0.45, 0.005 + rng.uniform(0, 0.02)), (c * long * 0.8, s_ * long * 0.8, -0.055), (c * long * 1.02, s_ * long, -0.088)], 12),
+            put(leg, pipe(curve([(0, 0.10, 0.02), (c * long * 0.45 + 0.02 * k, s_ * long * 0.45, 0.005 + rng.uniform(0, 0.02)), (c * long * 0.8, s_ * long * 0.8, -0.055), (c * long * 1.02, s_ * long, -0.088)], 12),
                           lambda t: 0.066 * (1 - t) ** 0.7 + 0.010, (0.24, 0.13, 0.075), BARK_, seg=9),
-                tube(bent([(c * long * 0.55, s_ * long * 0.55, -0.01), (c * long * 0.75 + 0.05, s_ * long * 0.68, -0.05), (c * long * 0.85 + 0.09, s_ * long * 0.72, -0.088)], 6),
+                pipe(curve([(c * long * 0.55, s_ * long * 0.55, -0.01), (c * long * 0.75 + 0.05, s_ * long * 0.68, -0.05), (c * long * 0.85 + 0.09, s_ * long * 0.72, -0.088)], 6),
                      lambda t: 0.022 * (1 - t) + 0.005, (0.24, 0.13, 0.075), BARK_, seg=6))
     for at, size in (((0.56, 0.22, 0.02), 0.095), ((0.50, 0.36, 0.01), 0.062), ((-0.54, 0.26, 0.02), 0.105), ((0.18, 0.55, 0.01), 0.080), ((0.05, 0.58, 0.01), 0.050)):
         put(b, *toadstool(at, size, (0.45, 0.06, 0.42)))

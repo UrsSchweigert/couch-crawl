@@ -222,10 +222,10 @@ def hog(root):
     cloths = n["cloths"] = [blanket(1), blanket(-1)]
     put(b, *cloths)
     for y in (-0.21, 0.30):
-        put(b, tube([trunk_at(a, y, 0.075) for a in range(0, 360, 10)], 0.034, LEATHER, DULL, closed=True, flat=0.4),
+        put(b, pipe([trunk_at(a, y, 0.075) for a in range(0, 360, 10)], 0.034, LEATHER, DULL, closed=True, flat=0.4),
             studs([(trunk_at(a, y, 0.090), trunk_at(a, y, 1.0) - trunk_at(a, y)) for a in (-30, -10, 10, 30, 150, 170, 190, 210)], 0.018, BRAID, HOG_METAL))
         for a in (20, 160):
-            put(b, tube([trunk_at(a - 5, y - 0.035, 0.10), trunk_at(a + 5, y - 0.035, 0.10), trunk_at(a + 5, y + 0.035, 0.10), trunk_at(a - 5, y + 0.035, 0.10)], 0.012, BRAID, HOG_METAL, closed=True, seg=6))
+            put(b, pipe([trunk_at(a - 5, y - 0.035, 0.10), trunk_at(a + 5, y - 0.035, 0.10), trunk_at(a + 5, y + 0.035, 0.10), trunk_at(a - 5, y + 0.035, 0.10)], 0.012, BRAID, HOG_METAL, closed=True, seg=6))
     # Icicles that grew on the hem.
     for k in (-1, 1):
         for i in range(8):
@@ -243,7 +243,7 @@ def hog(root):
                 icicle((k * 0.09, y + 0.09, z - 0.10), (k * (0.10 + long * 0.22), y + 0.09 + long * 0.35, z - 0.08 + long * 0.45), r * 0.42))
     # The stump of a harpoon with a rag of its flag.
     foot, top = Vector((-0.17, 0.30, 0.30)), Vector((-0.29, 0.43, 0.70))
-    put(b, tube([foot, top], 0.020, (0.24, 0.13, 0.06), DULL, seg=8), tube([top - (top - foot) * 0.13, top - (top - foot) * 0.06], 0.030, IRON_H, HOG_METAL),
+    put(b, pipe([foot, top], 0.020, (0.24, 0.13, 0.06), DULL, seg=8), pipe([top - (top - foot) * 0.13, top - (top - foot) * 0.06], 0.030, IRON_H, HOG_METAL),
         *[spike(top, top + Vector(d), 0.012, (0.42, 0.27, 0.13), DULL) for d in ((-0.02, 0.0, 0.05), (0.012, 0.012, 0.035))])
     torn = rag(9, 4, 0.4)
     flag = n["flag"] = empty(top - (top - foot) * 0.10, b)
@@ -252,11 +252,11 @@ def hog(root):
     put(flag, flag_cloth)
     cloths.append(flag_cloth)
     # The tail, with a tuft.
-    put(b, tube(bent([(0, 0.62, 0.02), (0.04, 0.73, 0.10), (-0.02, 0.80, 0.16), (0.02, 0.84, 0.10)], 16), lambda t: 0.050 - 0.022 * t, HIDE, FUR),
+    put(b, pipe(curve([(0, 0.62, 0.02), (0.04, 0.73, 0.10), (-0.02, 0.80, 0.16), (0.02, 0.84, 0.10)], 16), lambda t: 0.050 - 0.022 * t, HIDE, FUR),
         fur([(Vector((0.02, 0.83, 0.11)), Vector((math.cos(q), 0.4, math.sin(q))), Vector((0.35 * math.cos(q), 0.5, -0.8 + 0.3 * math.sin(q))), 0.17, 0.07, HIDE) for q in (0, 1.2, 2.4, 3.6, 4.8)], 6))
     # The collar he broke loose from, and its chains.
     ring_at = [Vector((0.415 * math.cos(math.radians(a)), -0.43 + 0.10 * math.sin(math.radians(a)), 0.0 + 0.405 * math.sin(math.radians(a)))) for a in range(0, 360, 10)]
-    put(b, tube(ring_at, 0.048, IRON_H, HOG_METAL, closed=True, flat=0.75, seg=10),
+    put(b, pipe(ring_at, 0.048, IRON_H, HOG_METAL, closed=True, flat=0.75, seg=10),
         *[spike(p + (p - Vector((0, -0.43, 0))).normalized() * 0.03, p + (p - Vector((0, -0.43, 0))).normalized() * 0.145, 0.034, IRON_H, HOG_METAL, tip=0.004)
           for p in ring_at[1::5]])
     for name, k, long in (("chain.l", 1, 0.44), ("chain.r", -1, 0.36)):
@@ -270,10 +270,10 @@ def hog(root):
         loft([(-0.58, 0, -0.10, 0.15, 0.13), (-0.53, 0, -0.097, 0.158, 0.14), (-0.50, 0, -0.093, 0.172, 0.153), (-0.46, 0, -0.088, 0.170, 0.152), (-0.43, 0, -0.084, 0.188, 0.168),
               (-0.38, 0, -0.078, 0.188, 0.168), (-0.26, 0, -0.06, 0.21, 0.19)], SNOUT, SKINLIKE, axis="y", seed=2),
         orb(0.17, (0, -0.575, -0.10), SNOUT, SKINLIKE, (1.0, 0.45, 0.88), 3),
-        tube([(0.150 * math.cos(q), -0.625 - 0.012 * abs(math.sin(q)), -0.10 + 0.132 * math.sin(q)) for q in (i * math.pi / 14 for i in range(28))], 0.018, tuple(c * 1.2 for c in SNOUT), SKINLIKE, closed=True),
+        pipe([(0.150 * math.cos(q), -0.625 - 0.012 * abs(math.sin(q)), -0.10 + 0.132 * math.sin(q)) for q in (i * math.pi / 14 for i in range(28))], 0.018, tuple(c * 1.2 for c in SNOUT), SKINLIKE, closed=True),
         slab((0.30, 0.30, 0.12), (0, -0.36, -0.26), HIDE_DARK, FUR, 5, r=0.05),
         # The ring through his snout.
-        tube([(0.062 * math.cos(q), -0.668 - 0.018 * math.sin(q), -0.165 + 0.062 * math.sin(q)) for q in (math.radians(d) for d in range(-205, 26, 10))], 0.0145, BRAID, HOG_METAL))
+        pipe([(0.062 * math.cos(q), -0.668 - 0.018 * math.sin(q), -0.165 + 0.062 * math.sin(q)) for q in (math.radians(d) for d in range(-205, 26, 10))], 0.0145, BRAID, HOG_METAL))
     mane = []
     for ring_, (y, r, long) in enumerate(((0.06, 0.33, 0.25), (-0.06, 0.34, 0.24), (-0.17, 0.32, 0.20), (-0.27, 0.275, 0.15))):
         for i in range(27):
@@ -288,10 +288,10 @@ def hog(root):
     put(head, fur(mane, 8))
     for k in (-1, 1):
         # Tusks, ringed with age and shod in iron, and a second, smaller pair.
-        line = bent([(k * 0.17, -0.36, -0.23), (k * 0.31, -0.48, -0.235), (k * 0.415, -0.55, -0.14), (k * 0.445, -0.57, 0.01), (k * 0.415, -0.56, 0.16)], 26)
-        put(head, tube(line, lambda t: 0.080 * (1 - t) ** 0.75 + 0.003 + 0.0035 * math.sin(t * 70) * (1 - t), TUSK, HORN, seg=14),
-            tube(line[8:11], 0.079, IRON_H, HOG_METAL, seg=14), tube(line[13:15], 0.062, BRAID, HOG_METAL, seg=14),
-            tube(bent([(k * 0.15, -0.46, -0.19), (k * 0.215, -0.55, -0.17), (k * 0.225, -0.58, -0.06)], 10), lambda t: 0.036 * (1 - t) + 0.003, TUSK, HORN),
+        line = curve([(k * 0.17, -0.36, -0.23), (k * 0.31, -0.48, -0.235), (k * 0.415, -0.55, -0.14), (k * 0.445, -0.57, 0.01), (k * 0.415, -0.56, 0.16)], 26)
+        put(head, pipe(line, lambda t: 0.080 * (1 - t) ** 0.75 + 0.003 + 0.0035 * math.sin(t * 70) * (1 - t), TUSK, HORN, seg=14),
+            pipe(line[8:11], 0.079, IRON_H, HOG_METAL, seg=14), pipe(line[13:15], 0.062, BRAID, HOG_METAL, seg=14),
+            pipe(curve([(k * 0.15, -0.46, -0.19), (k * 0.215, -0.55, -0.17), (k * 0.225, -0.58, -0.06)], 10), lambda t: 0.036 * (1 - t) + 0.003, TUSK, HORN),
             orb(0.045, (k * 0.065, -0.655, -0.085), BLACK, DULL, (0.8, 0.5, 1.1)),
             orb(0.075, (k * 0.165, -0.375, 0.065), BLACK, DULL, (1, 0.6, 0.85)),
             ball(0.050, (k * 0.165, -0.41, 0.065), (0.30, 0.95, 1.0), scale=(1, 0.6, 0.8), emit=2.3),
@@ -303,7 +303,7 @@ def hog(root):
                   gone=(lambda u, v: u > 0.80 and 0.50 < v < 0.64) if k > 0 else None))
         put(head, *[icicle((k * x, -0.40 + d, -0.30), (k * x * 1.06, -0.42 + d, -0.30 - long), r) for x, d, long, r in ((0.10, 0, 0.18, 0.035), (0.04, -0.05, 0.12, 0.026), (0.14, 0.09, 0.11, 0.024))])
         for i in range(4):
-            put(head, tube(bent([(k * 0.13, -0.50, -0.04 - 0.022 * i), (k * 0.22, -0.54, -0.01 - 0.035 * i), (k * 0.27, -0.55, -0.03 - 0.055 * i)], 6), 0.0055, WHITE, SNOW, seg=5))
+            put(head, pipe(curve([(k * 0.13, -0.50, -0.04 - 0.022 * i), (k * 0.22, -0.54, -0.01 - 0.035 * i), (k * 0.27, -0.55, -0.03 - 0.055 * i)], 6), 0.0055, WHITE, SNOW, seg=5))
     put(head, dress(ring((-0.405, -0.02, 0.33), 0.040, 0.011, BRAID, rot=(math.pi / 2, 0, 0.5)), HOG_METAL, BRAID))
     for part, y in (("front", -0.30), ("back", 0.40)):
         for s, k in (("l", 1), ("r", -1)):
@@ -322,8 +322,8 @@ def hog(root):
             put(leg, fur(locks, 30 + k), orb(0.118, (k * 0.02, -0.015, -0.285), WHITE, SNOW, (1.08, 1.12, 0.36), seed=k + 3, lumps=0.08))
     # An iron on one foreleg, with the end of its chain.
     leg = n["front.l"]
-    put(leg, tube([(0.02, 0, -0.165), (0.02, 0, -0.225)], 0.142, IRON_H, HOG_METAL, seg=20),
-        chain(bent([(0.15, 0.02, -0.20), (0.21, 0.07, -0.33), (0.20, 0.17, -0.395), (0.26, 0.27, -0.395)], 14), IRON_H, HOG_METAL, long=0.100, wide=0.070, wire=0.0150))
+    put(leg, pipe([(0.02, 0, -0.165), (0.02, 0, -0.225)], 0.142, IRON_H, HOG_METAL, seg=20),
+        chain(curve([(0.15, 0.02, -0.20), (0.21, 0.07, -0.33), (0.20, 0.17, -0.395), (0.26, 0.27, -0.395)], 14), IRON_H, HOG_METAL, long=0.100, wide=0.070, wire=0.0150))
     return n
 
 

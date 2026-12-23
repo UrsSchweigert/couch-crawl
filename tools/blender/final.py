@@ -88,7 +88,7 @@ def shoulder_cape():
     return sheet(at, 180, 30, tint, move=0.05, ripples=0.25)
 
 
-def hood():
+def king_hood():
     """The night watchman's hood under the crown, open at the face."""
     def at(u, v):
         a = math.radians(90 + (0.5 - u) * mix(356, 262, ease((v - 0.10) / 0.40)))
@@ -126,7 +126,7 @@ def pauldron(k):
             return mid + Vector((k * p.x, p.y, p.z))
         shade_ = (1.0, 1.35, 1.75)[i]
         made.append(shell(at, 0.04, 0.96, 0.0, 1.0, 0.022, lambda u, v: tuple(c * shade_ * (1.15 - 0.3 * v) for c in STONE_F), out=k))
-        made.append(tube([at(u / 16, 1.0, 0.016) for u in range(17)], 0.014, GOLD_F, GILT))
+        made.append(pipe([at(u / 16, 1.0, 0.016) for u in range(17)], 0.014, GOLD_F, GILT))
         made.append(studs([at(u / 6, 0.80, 0.026) for u in range(1, 6)], 0.013, GOLD_F, GILT))
     return made
 
@@ -161,10 +161,10 @@ def gauntlet(fist, k):
     for i in range(4):
         x = (i - 1.5) * 0.068
         put(fist, orb(0.044, (x, -0.165, -0.075), GOLD_F, GILT),
-            tube(bent([(x, -0.16, -0.075), (x * 1.04, -0.205, -0.15), (x * 1.0, -0.16, -0.215)], 8), lambda t: 0.040 - 0.008 * t, STONE_F, OBSIDIAN, seg=9),
-            tube([(x * 1.03, -0.200, -0.135), (x * 1.03, -0.200, -0.155)], 0.044, GOLD_F, GILT, seg=9),
+            pipe(curve([(x, -0.16, -0.075), (x * 1.04, -0.205, -0.15), (x * 1.0, -0.16, -0.215)], 8), lambda t: 0.040 - 0.008 * t, STONE_F, OBSIDIAN, seg=9),
+            pipe([(x * 1.03, -0.200, -0.135), (x * 1.03, -0.200, -0.155)], 0.044, GOLD_F, GILT, seg=9),
             spike((x * 1.0, -0.16, -0.205), (x * 0.96, -0.10, -0.255), 0.030, STONE_DARK, OBSIDIAN, tip=0.006, seg=7))
-    put(fist, tube(bent([(-k * 0.13, -0.06, 0.0), (-k * 0.185, -0.13, -0.08), (-k * 0.13, -0.18, -0.15)], 8), lambda t: 0.045 - 0.012 * t, STONE_F, OBSIDIAN, seg=9))
+    put(fist, pipe(curve([(-k * 0.13, -0.06, 0.0), (-k * 0.185, -0.13, -0.08), (-k * 0.13, -0.18, -0.15)], 8), lambda t: 0.045 - 0.012 * t, STONE_F, OBSIDIAN, seg=9))
     torn = rag(20 + k, 9, 0.5)
     wrist = sheet(lambda u, v: Vector(((0.150 + 0.05 * v + 0.012 * folds(u, 9, k)) * math.cos(2 * math.pi * u),
                                        (0.150 + 0.05 * v + 0.012 * folds(u, 9, k)) * math.sin(2 * math.pi * u), 0.115 - 0.17 * v * torn(u))),
@@ -205,16 +205,16 @@ def finalboss(root):
     for k in (-1, 1):
         plate = lambda u, v, off, k=k: chest_at(-90 + k * u, v, off + 0.014)
         put(torso, shell(plate, 5, 66, 0.72, 0.40, 0.034, lambda u, v: tuple(c * (1.35 - 0.45 * v) for c in STONE_F), out=-k),
-            tube(outline(plate, 5, 66, 0.72, 0.40, 0.022), 0.013, GOLD_F, GILT, closed=True),
+            pipe(outline(plate, 5, 66, 0.72, 0.40, 0.022), 0.013, GOLD_F, GILT, closed=True),
             studs([plate(u, 0.44, 0.036) for u in (40, 48, 56)], 0.013, GOLD_F, GILT))
         # Runes, cut in and lit from within.
         for u, z in ((27, 0.63), (36, 0.62)):
-            put(torso, tube([plate(u - 4, z + 0.035, 0.036), plate(u + 1, z, 0.036), plate(u - 4, z - 0.045, 0.036)], 0.0075, CORE, mat(CORE, emit=1.2), seg=5))
+            put(torso, pipe([plate(u - 4, z + 0.035, 0.036), plate(u + 1, z, 0.036), plate(u - 4, z - 0.045, 0.036)], 0.0075, CORE, mat(CORE, emit=1.2), seg=5))
     for i in range(3):
         lame = lambda u, v, off: chest_at(-90 + u, v, off + 0.006 * i)
         z = 0.10 + 0.085 * i
         put(torso, shell(lame, -64, 64, z + 0.095, z, 0.024, lambda u, v: tuple(c * (1.5 - 0.7 * v) for c in STONE_F)),
-            tube([lame(u, z, 0.014) for u in range(-64, 65, 8)], 0.0105, GOLD_F, GILT))
+            pipe([lame(u, z, 0.014) for u in range(-64, 65, 8)], 0.0105, GOLD_F, GILT))
     # The eye in its chest, lidded in gold, with rays.
     eye_ = n["core"] = empty((0, -0.345, 0.45), torso)
     put(eye_, ball(0.14, (0, 0, 0), CORE, scale=(1, 0.55, 1), emit=1.3), ball(0.05, (0, -0.075, 0), (1.0, 0.9, 1.0), scale=(0.55, 0.5, 1.5), emit=1.8),
@@ -230,8 +230,8 @@ def finalboss(root):
         cloths["cloak"].append(o)
     for k in (-1, 1):
         put(torso, *pauldron(k),
-            tube(bent([(k * 0.50, 0.02, 0.78), (k * 0.64, 0.05, 0.90), (k * 0.68, 0.06, 1.06)], 8), lambda t: 0.075 * (1 - t) + 0.004, STONE_DARK, OBSIDIAN, seg=7),
-            tube(bent([(k * 0.50, 0.02, 0.78), (k * 0.535, 0.03, 0.81)], 3), 0.080, GOLD_F, GILT),
+            pipe(curve([(k * 0.50, 0.02, 0.78), (k * 0.64, 0.05, 0.90), (k * 0.68, 0.06, 1.06)], 8), lambda t: 0.075 * (1 - t) + 0.004, STONE_DARK, OBSIDIAN, seg=7),
+            pipe(curve([(k * 0.50, 0.02, 0.78), (k * 0.535, 0.03, 0.81)], 3), 0.080, GOLD_F, GILT),
             spike((k * 0.44, -0.11, 0.80), (k * 0.50, -0.15, 0.95), 0.045, GOLD_F, GILT, tip=0.005, seg=6),
             dress(ring((k * 0.56, -0.05, 0.545), 0.045, 0.014, STEEL_F, rot=(math.pi / 2, 0, 0.4 * k)), GILT, STEEL_F))
     # The chain of his office, under the eye, with a seal.
@@ -246,11 +246,11 @@ def finalboss(root):
     for name, a, parts_ in (("keys", -138, lambda: [dress(ring((0, 0, -0.055), 0.055, 0.010, STEEL_F, rot=(math.pi / 2, 0, 0.8)), GILT, STEEL_F)]
                              + [o for i, long in enumerate((0.10, 0.13, 0.085)) for o in key_(((i - 1) * 0.034, (i - 1) * 0.034, -0.085), long, 0.5 + i)]),
                             ("lamp", -42, lambda: [chain([(0, 0, 0), (0, 0, -0.10)], STEEL_F, GILT, long=0.055, wide=0.040, wire=0.009),
-                                                   *cage((0, 0, -0.125), 0.055, (0.34, 0.20, 0.05), GILT, FLAME_F, 1.9)])):
+                                                   *lantern_cage((0, 0, -0.125), 0.055, (0.34, 0.20, 0.05), GILT, FLAME_F, 1.9)])):
         joint = n[name] = empty(chest_at(a, 0.045, 0.055), torso)
         put(joint, *parts_())
     head = n["head"] = empty((0, -0.05, 0.93), torso)
-    put(head, orb(0.19, (0, 0, 0.03), STONE_DARK, OBSIDIAN, (0.95, 0.9, 1.1), 3), hood(),
+    put(head, orb(0.19, (0, 0, 0.03), STONE_DARK, OBSIDIAN, (0.95, 0.9, 1.1), 3), king_hood(),
         # The mask: brow, nose, cheeks and chin.
         slab((0.32, 0.08, 0.055), (0, -0.155, 0.105), GOLD_F, GILT, 4, r=0.022, rot=(-0.2, 0, 0)),
         spike((0, -0.185, 0.11), (0, -0.205, -0.045), 0.026, GOLD_F, GILT, tip=0.018, seg=5))
@@ -277,19 +277,19 @@ def finalboss(root):
     crown = n["crown"] = empty((0, 0.20, 0.02), head)
     points = [Vector((0.52 * math.sin(a), 0, -0.52 * math.cos(a) + 0.20)) for a in
               (math.radians(d) for d in range(-125, 126, 5))]
-    put(crown, tube(points, lambda t: 0.012 + 0.080 * math.sin(math.pi * t) ** 0.8, GOLD_F, GILT, seg=14, flat=0.7))
+    put(crown, pipe(points, lambda t: 0.012 + 0.080 * math.sin(math.pi * t) ** 0.8, GOLD_F, GILT, seg=14, flat=0.7))
     for i in (6, 9, 12, 15, 35, 38, 41, 44):
         t = i / 50
         r = 0.012 + 0.080 * math.sin(math.pi * t) ** 0.8
         way = (points[i + 1] - points[i - 1]).normalized() * 0.011
-        put(crown, tube([points[i] - way, points[i] + way], r + 0.010, (0.45, 0.27, 0.05), GILT, seg=14, flat=0.75))
+        put(crown, pipe([points[i] - way, points[i] + way], r + 0.010, (0.45, 0.27, 0.05), GILT, seg=14, flat=0.75))
     for s, k, i in (("l", 1, 47), ("r", -1, 3)):
         # The crook that holds it clear of the horn.
         hook = points[0 if k < 0 else -1] + Vector((k * 0.17, -0.02, 0.0))
-        put(crown, tube(bent([points[i], points[i] + Vector((k * 0.03, 0, 0.09)), hook + Vector((-k * 0.03, 0, 0.055)), hook], 12), 0.016, GOLD_F, GILT))
+        put(crown, pipe(curve([points[i], points[i] + Vector((k * 0.03, 0, 0.09)), hook + Vector((-k * 0.03, 0, 0.055)), hook], 12), 0.016, GOLD_F, GILT))
         joint = n["lantern." + s] = empty(hook, crown)
         put(joint, chain([(0, 0, 0.02), (0, 0, -0.17)], STEEL_F, GILT, long=0.066, wide=0.048, wire=0.0105),
-            *cage((0, 0, -0.205), 0.092, (0.34, 0.20, 0.05), GILT, FLAME_F, 2.0))
+            *lantern_cage((0, 0, -0.205), 0.092, (0.34, 0.20, 0.05), GILT, FLAME_F, 2.0))
     n["chains"] = []
     for s, k in (("l", 1), ("r", -1)):
         fist = n["fist." + s] = empty((k * 0.80, -0.10, 0.92), b)
