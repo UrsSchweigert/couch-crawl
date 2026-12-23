@@ -206,18 +206,101 @@ def staff(f):
     f.sculpt(head, (-0.23, -0.03, TIP - 0.15), (0.23, 0.03, TIP + 0.24), GOLD, GILT, "weapon", voxel=0.0045, both=False)
     # the crystal: a long eight-sided gem
     f.lathe([(TIP - 0.062, 0.001), (TIP - 0.012, 0.036), (TIP + 0.012, 0.036), (TIP + 0.068, 0.001)], CRYSTAL, LIGHT, "weapon", 8)
-    # the burst of a cast, flat towards the viewer: long thin rays and sparks, scaled by the pose
+    burst(f, RAY, CRYSTAL)
+
+
+def burst(f, ray, spark, big=1.0):
+    """The burst of a cast, flat towards the viewer: long thin rays and sparks, scaled by the pose."""
     r = random.Random(5)
     rays, sparks = [], []
     for i in range(22):
         a = i * 2 * math.pi / 22 + r.uniform(-0.1, 0.1)
-        lo, hi = r.uniform(0.11, 0.17), r.uniform(0.21, 0.36)
+        lo, hi = r.uniform(0.11, 0.17), r.uniform(0.21, 0.36) * big
         d = np.array([math.cos(a), 0, math.sin(a)])
         rays.append(np.array([d * mix(lo, hi, t) for t in np.linspace(0, 1, 6)]))
         if i % 2:
             sparks.append(d * (hi + r.uniform(0.02, 0.07)))
-    f.cords(rays, lambda t: 0.0085 * math.sin(math.pi * (0.12 + 0.88 * t)) ** 0.8 + 0.0008, RAY, LIGHT, "loose.1", seg=5, up=(0, 1, 0))
-    f.sculpt(lambda p: np.minimum.reduce([ell(p, c, (0.009,) * 3) for c in sparks]), (-0.46, -0.02, -0.46), (0.46, 0.02, 0.46), CRYSTAL, LIGHT, "loose.1", voxel=0.006, both=False)
+    f.cords(rays, lambda t: 0.0085 * big * math.sin(math.pi * (0.12 + 0.88 * t)) ** 0.8 + 0.0008, ray, LIGHT, "loose.1", seg=5, up=(0, 1, 0))
+    f.sculpt(lambda p: np.minimum.reduce([ell(p, c, (0.009 * big,) * 3) for c in sparks]), (-0.52, -0.02, -0.52), (0.52, 0.02, 0.52), spark, LIGHT, "loose.1", voxel=0.006, both=False)
+
+
+def shaft(f, wood, wood_material, metal, material, thick):
+    f.lathe([(z, thick + 0.0022 * math.sin(z * 23) + 0.0015 * math.sin(z * 61 + 1)) for z in np.linspace(-0.98, 0.74, 70)], wood, wood_material, "weapon", 14)
+    f.lathe([(-1.04, 0.001), (-1.01, 0.022), (-0.96, 0.033), (-0.92, 0.030), (-0.91, 0.015)], metal, material, "weapon", 16)
+    f.lathe([(z, thick + 0.0045 + 0.002 * math.sin(z * 480)) for z in np.linspace(-0.10, 0.11, 50)], LEATHER, HIDE, "weapon", 14)
+    for z in (-0.55, 0.30, 0.52):
+        f.lathe([(z - 0.022, thick), (z - 0.012, thick + 0.012), (z + 0.012, thick + 0.012), (z + 0.022, thick)], metal, material, "weapon", 16)
+
+
+def flat_cords(f, curves, thick, color, material, taper=1.0):
+    """Tapering prongs in the plane of the staff's head."""
+    f.cords([np.array([(x, 0, TIP + z) for x, z in curve]) for curve in curves], lambda t: thick * (1 - taper * t) + 0.003, color, material, "weapon", seg=8, up=(0, 1, 0))
+
+
+def staff_fine(f):
+    """A white staff that ends in a wide silver crescent holding a blue crystal."""
+    shaft(f, (0.62, 0.66, 0.72), TIMBER, BRIGHT, PLATE, 0.021)
+    f.lathe([(0.66, 0.018), (0.68, 0.045), (0.72, 0.038), (0.76, 0.050), (0.79, 0.018)], BRIGHT, PLATE, "weapon", 24)
+    moon = [[(k * 0.175 * math.sin(a), 0.01 - 0.175 * math.cos(a)) for a in np.linspace(0, 2.45, 16)] for k in (1, -1)]
+    flat_cords(f, moon, 0.036, BRIGHT, PLATE, 0.92)
+    f.lathe([(TIP - 0.095, 0.001), (TIP - 0.020, 0.058), (TIP + 0.030, 0.058), (TIP + 0.135, 0.001)], ICE_GLOW, LIGHT, "weapon", 8)
+    burst(f, ICE_GLOW, ICE, 1.1)
+
+
+def staff_legend(f):
+    """A golden staff crowned by a great sun: a thick ring, long rays and a burning heart."""
+    shaft(f, SUN, GILT, SUN, GILT, 0.023)
+    f.lathe([(0.60, 0.018), (0.63, 0.050), (0.68, 0.036), (0.72, 0.055), (0.76, 0.020)], SUN, GILT, "weapon", 24)
+    ring_ = lambda p: np.sqrt((np.hypot(p[0], p[2] - TIP) - 0.135) ** 2 + p[1] ** 2) - 0.024
+    f.sculpt(ring_, (-0.18, -0.03, TIP - 0.18), (0.18, 0.03, TIP + 0.18), SUN, GILT, "weapon", voxel=0.005, both=False)
+    rays = []
+    for i in range(12):
+        a = i * math.pi / 6
+        long = 0.31 if i % 2 == 0 else 0.23
+        if abs(a - math.pi) < 0.6:
+            continue
+        rays.append([(r * math.sin(a), r * math.cos(a)) for r in np.linspace(0.14, long, 5)])
+    flat_cords(f, rays, 0.030, SUN, GILT)
+    flat_cords(f, [[(k * x, z) for x, z in ((0.03, -0.20), (0.15, -0.17), (0.23, -0.06), (0.25, 0.05))] for k in (1, -1)], 0.028, SUN, GILT)
+    f.sculpt(lambda p: ell(p, (0, 0, TIP), (0.085, 0.055, 0.085)), (-0.1, -0.07, TIP - 0.1), (0.1, 0.07, TIP + 0.1), EMBER, LIGHT, "weapon", voxel=0.005, both=False)
+    f.lathe([(TIP - 0.10, 0.001), (TIP, 0.040), (TIP + 0.10, 0.001)], (1.0, 0.85, 0.45), LIGHT, "weapon", 8)
+    burst(f, (1.0, 0.35, 0.05), (1.0, 0.85, 0.45), 1.35)
+
+
+def priest_fine(f, b):
+    """A tall silver crown with a blue stone, and round silver plates on the shoulders."""
+    spots = ((0.0, 0.20, 0.0), (0.55, 0.15, 0.03), (-0.55, 0.15, 0.03), (1.1, 0.11, 0.05), (-1.1, 0.11, 0.05))
+    curves = [np.array([(math.sin(a) * (0.106 + 0.05 * t * high * 3), 0.022 - math.cos(a) * (0.122 + 0.02 * t), 1.69 - low * 0.2 + high * t) for t in np.linspace(0, 1, 6)])
+              for a, high, low in spots]
+    f.cords(curves, lambda t: 0.021 * (1 - t) + 0.003, BRIGHT, PLATE, "head", seg=8)
+    band_ = lambda p: np.maximum(np.abs(tube(p, (0, 0.022), 0.109, 0.126)) - 0.008, np.abs(p[2] - 1.685) - 0.020)
+    f.sculpt(band_, (0, -0.14, 1.64), (0.14, 0.17, 1.73), BRIGHT, PLATE, "head", voxel=0.0042)
+    f.sculpt(lambda p: ell(p, (0, -0.128, 1.695), (0.022, 0.016, 0.030)), (0, -0.16, 1.65), (0.04, -0.09, 1.74), ICE_GLOW, LIGHT, "head", voxel=0.0035)
+    dome(f, b, NIGHT_STEEL, PLATE, BRIGHT, PLATE, 0.112, (0.075, 0.040), 0.55)
+    for k in (1, -1):
+        at = on_arm(b, k, 0.075, -0.035, 0.145)
+        f.sculpt(lambda p: ell(p, at, (0.028, 0.028, 0.028)), at - 0.05, at + 0.05, ICE_GLOW, LIGHT, arm_share(0.55), voxel=0.004, both=False)
+
+
+def priest_legend(f, b):
+    """A golden halo behind the head and golden wings on the shoulders."""
+    centre, radius = np.array([0, 0.125, 1.70]), 0.245
+    f.sculpt(lambda p: np.sqrt((np.hypot(p[0] - centre[0], p[2] - centre[2]) - radius) ** 2 + (p[1] - centre[1]) ** 2) - 0.019,
+             (-0.30, 0.09, 1.42), (0.30, 0.16, 1.99), SUN, GILT, "head", voxel=0.005, both=False)
+    rays = []
+    for i in range(16):
+        a = i * math.pi / 8
+        if math.cos(a) < -0.6:
+            continue
+        long = 0.11 if i % 2 == 0 else 0.065
+        rays.append(np.array([centre + np.array([math.sin(a), 0, math.cos(a)]) * r for r in np.linspace(radius, radius + long, 4)]))
+    f.cords(rays, lambda t: 0.020 * (1 - t) + 0.002, SUN, GILT, "head", seg=7, up=(0, 1, 0))
+    dome(f, b, SUN, GILT, BRIGHT, PLATE, 0.112, (0.075, 0.040), 0.55)
+    for i, (lift, out) in enumerate(((0.25, 0.10), (0.19, 0.17), (0.11, 0.20))):
+        curve = [(0.05 + out * t, 0.03 + 0.03 * i, 0.13 - 0.02 * i + lift * t * t) for t in np.linspace(0, 1, 8)]
+        for k in (1, -1):
+            f.cords([np.array([on_arm(b, k, *q) for q in curve])], lambda t: 0.036 * math.sin(math.pi * (0.25 + 0.75 * t)) + 0.002,
+                    (1.0, 0.80, 0.30) if i == 0 else SUN, GILT, arm_share(0.55), seg=8, flat=0.45, up=(0, 1, 0))
 
 
 def robe(f, b):
@@ -289,8 +372,14 @@ def make_cleric(root):
     cleric_clothes(f, b)
     fist_right = lambda p: fist(in_arm([-p[0], p[1], p[2]], b), 1.02)
     f.sculpt(fist_right, (-0.76, -0.10, 0.80), (-0.50, 0.10, 1.10), SKIN_FAIR, FLESH, "hand.r", voxel=0.0045, both=False)
-    staff(f)
     robe(f, b)
+    for name, make in (("w0", staff), ("w1", staff_fine), ("w2", staff_legend)):
+        f.layer = name
+        make(f)
+    for name, make in (("a1", priest_fine), ("a2", priest_legend)):
+        f.layer = name
+        make(f, b)
+    f.layer = None
 
     def pose_at(clip, t, camera=None):
         turn = 2 * math.pi * t
@@ -532,20 +621,93 @@ def bow(f):
     f.lathe([(z, 0.0215 + 0.0022 * math.sin(z * 450)) for z in np.linspace(-0.065, 0.065, 40)], LEATHER, HIDE, "weapon", 14)
     marks = [bow_line(u) for u in (-0.985, 0.985)] + [bow_line(u) for u in (-0.19, 0.19, -0.55, 0.55)]
     f.sculpt(lambda p: np.minimum.reduce([ell(p, c, (0.016, 0.016, 0.018 if i < 2 else 0.010)) for i, c in enumerate(marks)]), (-0.03, -0.03, -0.66), (0.03, 0.25, 0.66), GOLD, GILT, "weapon", voxel=0.0045, both=False)
-    # the string: two threads one unit long, laid from tip to hand by the pose; an arrow
+    nocked(f, STRING, PLAIN, PALE_WOOD, STEEL, PLATE, FEATHER)
+
+
+def nocked(f, string, string_material, shaft_color, head_color, head_material, vane_color):
+    """The string: two threads one unit long, laid from tip to hand by the pose; an arrow."""
     thread = [np.array([(0, 0, z) for z in (0, 0.5, 1)])]
-    f.cords(thread, lambda t: 0.0042, STRING, PLAIN, "loose.1", seg=6, up=(0, 1, 0))
-    f.cords(thread, lambda t: 0.0042, STRING, PLAIN, "loose.2", seg=6, up=(0, 1, 0))
-    f.cords([np.array([(0, 0, z) for z in (0, 0.4, ARROW)])], lambda t: 0.0062, PALE_WOOD, TIMBER, "loose.3", seg=8, up=(0, 1, 0))
+    f.cords(thread, lambda t: 0.0042, string, string_material, "loose.1", seg=6, up=(0, 1, 0))
+    f.cords(thread, lambda t: 0.0042, string, string_material, "loose.2", seg=6, up=(0, 1, 0))
+    f.cords([np.array([(0, 0, z) for z in (0, 0.4, ARROW)])], lambda t: 0.0062, shaft_color, TIMBER, "loose.3", seg=8, up=(0, 1, 0))
     f.mesh(np.array([(0, 0, ARROW + 0.075), (0.021, 0, ARROW - 0.008), (0, 0.009, ARROW + 0.01), (-0.021, 0, ARROW - 0.008), (0, -0.009, ARROW + 0.01), (0, 0, ARROW - 0.012)]),
-           [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 1), (5, 2, 1), (5, 3, 2), (5, 4, 3), (5, 1, 4)], STEEL, PLATE, "loose.3", smooth=False)
+           [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 1), (5, 2, 1), (5, 3, 2), (5, 4, 3), (5, 1, 4)], head_color, head_material, "loose.3", smooth=False)
     vane, faces = [], []
     for w in range(3):
         a = w * 2 * math.pi / 3 + 0.5
         c, s = math.cos(a), math.sin(a)
         faces.append(tuple(range(len(vane), len(vane) + 4)))
         vane += [(0, 0, 0.115), (0.024 * c, 0.024 * s, 0.085), (0.026 * c, 0.026 * s, 0.022), (0, 0, 0.012)]
-    f.mesh(np.array(vane), faces, FEATHER, WEAVE, "loose.3", smooth=False)
+    f.mesh(np.array(vane), faces, vane_color, WEAVE, "loose.3", smooth=False)
+
+
+def limbs(f, color, material, thick, wide=1.0):
+    """The bow itself: the same line for every look, so that the string fits."""
+    line = np.array([bow_line(u) for u in np.linspace(-1, 1, 61)])
+    f.cords([line], lambda t: thick - 0.45 * thick * abs(2 * t - 1) ** 1.2, color, material, "weapon", seg=12, flat=wide, up=(0, 1, 0))
+
+
+def tips(f, curves, thick, color, material):
+    """Tapering blades that grow from the bow, each given for the upper half as (ahead, height)."""
+    for k in (1, -1):
+        f.cords([np.array([(0, -ahead, k * z) for ahead, z in curve]) for curve in curves],
+                lambda t: thick * (1 - t) ** 0.8 + 0.002, color, material, "weapon", seg=8, flat=0.5, up=(1, 0, 0))
+
+
+def bow_fine(f):
+    """Blackened steel with a line of blue light and long bright blades at both ends."""
+    limbs(f, NIGHT_STEEL, PLATE, 0.031)
+    f.cords([np.array([bow_line(u) - np.array([0, 0.026, 0]) for u in np.linspace(a, b_, 14)]) for a, b_ in ((-0.90, -0.14), (0.14, 0.90))],
+            lambda t: 0.0125, ICE_GLOW, LIGHT, "weapon", seg=6, up=(0, 1, 0))
+    tip = bow_line(1.0)
+    tips(f, [[(-tip[1], tip[2] - 0.03), (-tip[1] + 0.02, tip[2] + 0.09), (-tip[1] - 0.04, tip[2] + 0.19)],
+             [(-0.10, 0.40), (0.02, 0.47), (0.06, 0.58)]], 0.040, BRIGHT, PLATE)
+    f.lathe([(z, 0.036 + 0.0022 * math.sin(z * 450)) for z in np.linspace(-0.070, 0.070, 40)], DARK_LEATHER, HIDE, "weapon", 14)
+    f.sculpt(lambda p: ell(p, (0, -0.030, 0), (0.030, 0.030, 0.038)), (-0.05, -0.07, -0.05), (0.05, 0.02, 0.05), ICE_GLOW, LIGHT, "weapon", voxel=0.004, both=False)
+    nocked(f, ICE_GLOW, LIGHT, BRIGHT, ICE_GLOW, LIGHT, ICE)
+
+
+def bow_legend(f):
+    """A great golden bow whose limbs carry wings, with a burning heart at the grip."""
+    limbs(f, SUN, GILT, 0.034)
+    tip = bow_line(1.0)
+    feathers = []
+    for u, long in ((0.30, 0.13), (0.48, 0.19), (0.66, 0.24), (0.84, 0.27)):
+        at = bow_line(u)
+        feathers.append([(-at[1], at[2]), (-at[1] + long * 0.62, at[2] + long * 0.30), (-at[1] + long * 0.85, at[2] + long * 0.95)])
+    feathers.append([(-tip[1], tip[2] - 0.02), (-tip[1] - 0.06, tip[2] + 0.11), (-tip[1] - 0.14, tip[2] + 0.15)])
+    tips(f, feathers, 0.044, SUN, GILT)
+    f.lathe([(z, 0.038 + 0.0022 * math.sin(z * 450)) for z in np.linspace(-0.070, 0.070, 40)], (0.22, 0.02, 0.02), HIDE, "weapon", 14)
+    for z in (-0.095, 0.095):
+        f.sculpt(lambda p: ell(p, (0, -0.012, z), (0.046, 0.046, 0.028)), (-0.06, -0.08, z - 0.04), (0.06, 0.05, z + 0.04), SUN, GILT, "weapon", voxel=0.004, both=False)
+    f.sculpt(lambda p: ell(p, (0, -0.040, 0), (0.042, 0.036, 0.052)), (-0.06, -0.09, -0.07), (0.06, 0.01, 0.07), EMBER, LIGHT, "weapon", voxel=0.004, both=False)
+    nocked(f, (1.0, 0.55, 0.08), LIGHT, SUN, EMBER, LIGHT, SUN)
+
+
+def hunter_fine(f, b):
+    """Three tall white feathers on the hood and steel plates on the shoulders."""
+    for i, (x, long, back) in enumerate(((0.0, 0.29, 0.06), (0.052, 0.23, 0.11), (-0.052, 0.23, 0.11))):
+        curve = np.array([(x * (1 + 1.6 * t), 0.01 + back * t + 0.10 * t * t, 1.74 + long * t - 0.05 * t * t) for t in np.linspace(0, 1, 9)])
+        f.cords([curve], lambda t: 0.036 * math.sin(math.pi * (0.18 + 0.82 * t)) + 0.002, (0.86, 0.88, 0.92), WEAVE, "head", seg=8, flat=0.35, up=(0, 1, 0))
+    f.sculpt(lambda p: ell(p, (0, -0.070, 1.755), (0.030, 0.020, 0.030)), (-0.05, -0.11, 1.71), (0.05, -0.04, 1.80), ICE_GLOW, LIGHT, "head", voxel=0.0038, both=False)
+    dome(f, b, NIGHT_STEEL, PLATE, BRIGHT, PLATE, 0.122, (0.072, 0.040), 0.55)
+
+
+def hunter_legend(f, b):
+    """A crown of golden antlers over the hood and gilt shoulder guards with three thorns."""
+    for k in (1, -1):
+        beam = [(0.075, -0.01, 1.735), (0.150, 0.01, 1.800), (0.215, 0.03, 1.875), (0.235, 0.02, 1.975), (0.200, 0.0, 2.035)]
+        tines = [[(0.150, 0.01, 1.800), (0.130, -0.02, 1.885), (0.095, -0.04, 1.925)],
+                 [(0.215, 0.03, 1.875), (0.295, 0.02, 1.915), (0.335, 0.0, 1.985)]]
+        f.cords([np.array([(k * x, y, z) for x, y, z in beam])], lambda t: 0.028 * (1 - t) + 0.006, SUN, GILT, "head", seg=8, up=(0, 1, 0))
+        f.cords([np.array([(k * x, y, z) for x, y, z in tine]) for tine in tines], lambda t: 0.020 * (1 - t) + 0.003, SUN, GILT, "head", seg=8, up=(0, 1, 0))
+    band_ = lambda p: np.maximum(np.abs(tube(p, (0, 0.022), 0.110, 0.132)) - 0.010, np.abs(p[2] - 1.722 - 0.10 * p[1]) - 0.018)
+    f.sculpt(band_, (0, -0.14, 1.66), (0.14, 0.19, 1.77), SUN, GILT, "head", voxel=0.0045)
+    f.sculpt(lambda p: ell(p, (0, -0.116, 1.712), (0.024, 0.018, 0.032)), (-0.04, -0.15, 1.67), (0.04, -0.08, 1.76), EMBER, LIGHT, "head", voxel=0.0035, both=False)
+    dome(f, b, SUN, GILT, (1.0, 0.82, 0.35), GILT, 0.130, (0.072, 0.040), 0.55)
+    spikes(f, b, [((0.04, 0.0, 0.15), (0.05, 0.0, 0.23), (0.04, 0.0, 0.30)),
+                  ((0.11, -0.05, 0.14), (0.15, -0.075, 0.21), (0.17, -0.085, 0.27)),
+                  ((0.11, 0.05, 0.14), (0.15, 0.075, 0.21), (0.17, 0.085, 0.27))], 0.030, SUN, GILT, 0.55)
 
 
 ARROW = 0.66
@@ -604,9 +766,15 @@ def make_ranger(root):
     hood(f, b)
     ranger_clothes(f, b)
     quiver(f)
-    bow(f)
     ranger_cloth(f, b)
-    tips = [bow_line(-0.985), bow_line(0.985)]
+    for name, make in (("w0", bow), ("w1", bow_fine), ("w2", bow_legend)):
+        f.layer = name
+        make(f)
+    for name, make in (("a1", hunter_fine), ("a2", hunter_legend)):
+        f.layer = name
+        make(f, b)
+    f.layer = None
+    ends = [bow_line(-0.985), bow_line(0.985)]
 
     def pose_at(clip, t, camera=None):
         turn = 2 * math.pi * t
@@ -652,7 +820,7 @@ def make_ranger(root):
             m = basis(up, ahead)
             turn_ = np.array(Matrix((m.col[2], -m.col[1], m.col[0])).transposed())
             hand = grip("l")
-            low, high = (hand + turn_ @ p for p in tips)
+            low, high = (hand + turn_ @ p for p in ends)
             nock = grip("r", (0.02, 0, 0)) if drawn else (low + high) / 2
 
             def thread(a, c_):

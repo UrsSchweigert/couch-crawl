@@ -95,6 +95,6 @@ python3 -I infra/aws/create.py --check
 | Workflow | Does | Role |
 | --- | --- | --- |
 | `deploy-aws.yml` | site, server program, account pages and the account function's program | `crawl-owner-deploy` |
-| `render-aws.yml` | `render.py` on a spot server; the frames are the run's artifact | `crawl-owner-render` |
+| `render-aws.yml` | `render.py` on a spot server; the frames are the run's artifact; `only` limits it to the frames whose names match | `crawl-owner-render` |
 
 Both are started by hand, only from `main` (the GitHub environment `aws`, which both roles trust). `setup_cloud.py` prints the commands that set the secrets `AWS_DEPLOY_ROLE` and `AWS_RENDER_ROLE` and the variables `AWS_DISTRIBUTION_ID`, `START_URL` and `ACCOUNT_URL`. The workflows cannot change the function's settings, the table or any role; that stays with `create.py` and the setup scripts.

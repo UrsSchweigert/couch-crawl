@@ -49,6 +49,7 @@ for entry in manifest["assets"]:
     # Heroes see to it themselves (sculpt.py).
     bpy.context.scene.render.resolution_percentage = 100 if entry["kind"] == "character" else 100 * entry.get("sharp", 1)
     render_entry(entry, out, only)
-    if not only:
+    # A part of a figure (sculpt.py) does not make it rendered.
+    if not (only or os.environ.get("DIRS")):
         open(stamp_file, "w").write(stamp.hexdigest())
     print("RENDERED", entry["id"], round(time.time() - started), "s", flush=True)

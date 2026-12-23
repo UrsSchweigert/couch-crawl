@@ -343,6 +343,8 @@ class Figure:
     def __init__(self, build, turner):
         self.b, self.turner = build, turner
         self.parts, self.drapes, self.sheets = [], [], []
+        # What is made while this is set is a piece of gear, rendered as a layer of its own.
+        self.layer = None
 
     # ------------------------------------------------ making parts
     def mesh(self, points, faces, color, material, skin="auto", cloth=False, smooth=True):
@@ -357,6 +359,8 @@ class Figure:
         o.color = (*(CLOTH_GREY if cloth else color), 1)
         if cloth:
             o["cloth"] = True
+        if self.layer:
+            o["layer"] = self.layer
         scene.collection.objects.link(o)
         objs.append(o)
         weights = auto(points, self.b) if skin == "auto" else skin(points) if callable(skin) else rigid(points, skin)
@@ -890,15 +894,144 @@ def simulate(figure, pose_at, clip, count):
     return frames
 
 
+def arm_share(share):
+    """Weights of what sits on the shoulders: this much goes with the upper arm, the rest with the chest."""
+    def weights(v):
+        w = np.zeros((len(v), len(JOINTS)), F)
+        for s, k in SIDES:
+            side = v[:, 0] * k > 0
+            w[side, INDEX["upper." + s]] = share
+            w[side, INDEX["chest"]] = 1 - share
+        return w
+    return weights
+
+
+# Gear by rarity (M1-33), shared by the heroes: blackened blue steel with bright edges and pale blue
+# light for fine and rare, gilt with a burning core for epic and legendary.
+NIGHT_STEEL, BRIGHT = (0.035, 0.055, 0.12), (0.78, 0.82, 0.88)
+ICE, ICE_GLOW = (0.45, 0.72, 0.95), (0.10, 0.55, 1.0)
+SUN, EMBER = (0.95, 0.60, 0.07), (1.0, 0.09, 0.0)
+
+
+def on_arm(b, k, u, front, up):
+    """A place by the shoulder in arm space, on the side `k`."""
+    at = np.array([b.shoulder, 0, Z_SHOULDER]) + ARM * u + ARM_UP * up + np.array([0, front, 0])
+    return at * np.array([k, 1, 1])
+
+
+def dome(f, b, color, material, rim, rim_material, radius, centre, share=0.6):
+    """A large shell over each shoulder with a thick raised edge."""
+    cu, cup = centre
+
+    def shell(p, off):
+        q = in_arm(p, b)
+        d = np.abs(ell(q, (cu, 0.0, cup), (radius * 1.08, radius, radius * 0.92))) - 0.009 - off
+        return d, q
+
+    def body_(p):
+        d, q = shell(p, 0)
+        return np.maximum(d, np.maximum(between(q[0], cu - 0.10, cu + 0.13 - 0.10 * np.abs(q[1]) / radius), cup - 0.015 - q[2]))
+
+    def edge(p):
+        d, q = shell(p, 0.010)
+        low = cup - 0.015 - q[2]
+        side = q[0] - (cu + 0.13 - 0.10 * np.abs(q[1]) / radius)
+        band_ = np.minimum(np.abs(low + 0.013) - 0.015, np.abs(side + 0.013) - 0.015)
+        return np.maximum.reduce([d, band_, low, side, cu - 0.10 - q[0]])
+    box_ = ((b.shoulder - 0.152, -radius - 0.045, 1.10), (b.shoulder + 0.348, radius + 0.045, 1.66))
+    f.sculpt(body_, *box_, color, material, arm_share(share), voxel=0.0065)
+    f.sculpt(edge, *box_, rim, rim_material, arm_share(share), voxel=0.0055)
+
+
+def spikes(f, b, curves, thick, color, material, share=0.6):
+    """Tapering spikes on the shoulders, each a list of places in arm space."""
+    for k in (1, -1):
+        f.cords([np.array([on_arm(b, k, *q) for q in curve]) for curve in curves],
+                lambda t: thick * (1 - t) ** 0.8 + 0.002, color, material, arm_share(share), seg=8, up=(0, 1, 0))
+
+
+class Reach:
+    """Where a layer's surface lies in the picture: spots spread evenly over its faces."""
+
+    def __init__(self, pieces, spots=9000):
+        self.pieces, self.picks = pieces, []
+        r = np.random.default_rng(1)
+        areas = []
+        for o in pieces:
+            o.data.calc_loop_triangles()
+            n = len(o.data.loop_triangles)
+            corners, area = np.zeros(n * 3, np.int32), np.zeros(n, F)
+            o.data.loop_triangles.foreach_get("vertices", corners)
+            o.data.loop_triangles.foreach_get("area", area)
+            areas.append((corners.reshape(-1, 3), area))
+        whole = sum(float(a.sum()) for _, a in areas) or 1.0
+        for corners, area in areas:
+            count = max(60, int(spots * float(area.sum()) / whole))
+            pick = r.choice(len(area), count, p=area.astype(float) / float(area.astype(float).sum()))
+            self.picks.append((corners[pick], r.dirichlet((1, 1, 1), count)))
+
+    def depths(self, cells):
+        """For each of `cells` by `cells` parts of the canvas the depth of the nearest spot (infinite
+        where there is none), and the share of the spots that lie outside the canvas."""
+        bpy.context.view_layer.update()
+        camera = scene.camera
+        view = np.array(camera.matrix_world.normalized().inverted())
+        size = camera.data.ortho_scale
+        grid, outside, count = np.full((cells, cells), np.inf), 0, 0
+        for o, (corners, shares) in zip(self.pieces, self.picks):
+            co = np.zeros(len(o.data.vertices) * 3, F)
+            o.data.vertices.foreach_get("co", co)
+            m = view @ np.array(o.matrix_world)
+            at = np.einsum("nc,ncj->nj", shares, co.reshape(-1, 3)[corners])
+            if np.ptp(at, axis=0).max() < 1e-3:  # a loose thing that is not there in this pose
+                continue
+            at = at @ m[:3, :3].T + m[:3, 3]
+            x = np.floor((at[:, 0] / size - camera.data.shift_x + 0.5) * cells).astype(int)
+            y = np.floor((at[:, 1] / size - camera.data.shift_y + 0.5) * cells).astype(int)
+            inside = (x >= 0) & (x < cells) & (y >= 0) & (y < cells)
+            outside, count = outside + int((~inside).sum()), count + len(x)
+            np.minimum.at(grid, (y[inside], x[inside]), -at[inside, 2])
+        return grid, outside / max(1, count)
+
+
+def overlaps(reach, cells=96):
+    """Which added armour hides which weapon in this pose: the layers are drawn whole, one over the
+    other, so the larger part decides. {weapon: {armour: [parts in front, parts behind]}}"""
+    seen = {layer: r.depths(cells) for layer, r in reach.items()}
+    order = {}
+    for w in (k for k in seen if k[0] == "w"):
+        order[w] = {}
+        for a in (k for k in seen if k[0] == "a"):
+            both = np.isfinite(seen[w][0]) & np.isfinite(seen[a][0])
+            front = int((seen[a][0][both] < seen[w][0][both]).sum())
+            order[w][a] = [front, int(both.sum()) - front]
+    return order, {layer: round(cut_, 4) for layer, (_, cut_) in seen.items() if cut_ > 0}
+
+
 def render_figure(entry, out, only, make):
     """Colour, normals and dyed cloth of every frame; the entry's `sharp` is how many pixels a side
-    stand for one of the other sprites'."""
+    stand for one of the other sprites'.
+
+    The entry's `layers` name the pieces of gear: weapons (`w0` to `w2`) and added armour (`a1`,
+    `a2`). The figure is rendered without any of them, then each by itself with the figure as a
+    hole, so that the game can lay it over the figure: `<id>_<layer>_<clip>_<direction>_<frame>`.
+    `<frame>.json` says which armour hides which weapon.
+    DIRS=0,1 renders only these directions, so that one figure can be split between processes."""
     sharp = entry["sharp"]
     turner = empty()
     figure, pose_at = make(turner)
     turner.scale = (entry["scale"] * figure.b.size,) * 3
-    dyed = [o for o in objs if o.type == "MESH" and o.get("cloth")]
-    others = [o for o in objs if o.type == "MESH" and not o.get("cloth")]
+    meshes = [o for o in objs if o.type == "MESH"]
+    layers = entry.get("layers", [])
+    assert {o["layer"] for o in meshes if o.get("layer")} == set(layers), "the entry's layers are not the model's"
+    worn = {name: [o for o in meshes if o.get("layer") == name] for name in layers}
+    body = [o for o in meshes if not o.get("layer")]
+    dyed = [o for o in body if o.get("cloth")]
+    others = [o for o in body if not o.get("cloth")]
+    for o in meshes:
+        o.hide_render = bool(o.get("layer"))
+    directions = [int(d) for d in os.environ["DIRS"].split(",")] if os.environ.get("DIRS") else range(entry["directions"])
+    reach = {name: Reach(pieces) for name, pieces in worn.items()}
     lamps = studio()
     # Kept data can leave stale copies of moved parts on the graphics chip (redress.py).
     scene.render.use_persistent_data = False
@@ -914,7 +1047,7 @@ def render_figure(entry, out, only, make):
             for i in range(count):
                 t = i / (count if clip in ("idle", "run") else count - 1)
                 shaped = False
-                for d_ in range(entry["directions"]):
+                for d_ in directions:
                     name = names[i][d_]
                     if only and not only.fullmatch(name):
                         continue
@@ -936,6 +1069,27 @@ def render_figure(entry, out, only, make):
                     for o in dyed:
                         o.color = (*CLOTH_GREY, 1)
                     for o in others:
+                        o.is_holdout = False
+                    if not layers:
+                        continue
+                    order, outside = overlaps(reach)
+                    with open(os.path.join(out, name + ".json"), "w") as file:
+                        json.dump(order, file)
+                    if outside:
+                        print("OUTSIDE", name, outside, flush=True)
+                    for o in body:
+                        o.is_holdout = True
+                    for layer, pieces in worn.items():
+                        for o in pieces:
+                            o.hide_render = False
+                        piece = os.path.join(out, name.replace(entry["id"], f"{entry['id']}_{layer}", 1))
+                        scene.view_settings.exposure = math.log2(figure.b.bright)
+                        colour_shot(piece + ".png", entry["samples"])
+                        scene.view_settings.exposure = 0
+                        normal_shot(piece + "_n.png", 8)
+                        for o in pieces:
+                            o.hide_render = True
+                    for o in body:
                         o.is_holdout = False
     finally:
         strike(lamps)

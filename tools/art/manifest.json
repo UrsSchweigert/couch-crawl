@@ -209,6 +209,7 @@
       "sharp": 2,
       "samples": 32,
       "directions": 8,
+      "layers": ["w0", "w1", "w2", "a1", "a2"],
       "animations": {
         "idle": 4,
         "run": 8,
@@ -227,6 +228,7 @@
       "sharp": 2,
       "samples": 32,
       "directions": 8,
+      "layers": ["w0", "w1", "w2", "a1", "a2"],
       "animations": {
         "idle": 4,
         "run": 8,
@@ -245,6 +247,7 @@
       "sharp": 2,
       "samples": 32,
       "directions": 8,
+      "layers": ["w0", "w1", "w2", "a1", "a2"],
       "animations": {
         "idle": 4,
         "run": 8,

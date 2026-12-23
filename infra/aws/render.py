@@ -2,7 +2,10 @@
 """Renders figures of tools/art/manifest.json on a rented spot server, which ends itself.
 Costs money (ops/SPEND.md: AWS render, 5 EUR a month). Needs setup_render.py once.
 
-    python3 infra/aws/render.py <id> [<id> ...] [--type c7i.8xlarge] [--hours 3]
+    python3 infra/aws/render.py <id> [<id> ...] [--type c7i.8xlarge] [--hours 3] [--only <expression>]
+
+Figures with layers of gear (`layers` in the manifest) are split between processes, one for each
+direction. --only renders just the frames whose names match, for a look before the whole.
 
 The frames arrive in tools/blender/out/<id>/, as after a local render. Then, as always:
 python3 tools/blender/pack.py
@@ -45,12 +48,13 @@ tar -xf blender-{version}-linux-x64.tar.xz -C blender --strip-components=1
 aws s3 cp $S3/in.tgz . && tar -xzf in.tgz
 # Blender's kept render data leaves some parts black (seen with redress.py and a pine).
 sed -i 's/use_persistent_data = True/use_persistent_data = False/' tools/blender/stage.py
-# Figures side by side, the cores shared between them.
+# Figures (or their directions) side by side, the cores shared between them.
 JOBS=$(( $(nproc) / 4 ))
 [ $JOBS -gt {count} ] && JOBS={count}
 THREADS=$(( $(nproc) / JOBS ))
-printf '%s\\n' {ids} | xargs -P $JOBS -I X sh -c \\
-  'ID=X FORCE=1 blender/blender -b --factory-startup -t '$THREADS' -P tools/blender/render.py -- {width} > X.log 2>&1 || touch X.failed'
+export ONLY='{only}'
+printf '%s\\n' {tasks} | xargs -P $JOBS -I X sh -c \\
+  'T=X; ID=${{T%%:*}} DIRS=${{T#*:}} FORCE=1 blender/blender -b --factory-startup -t '$THREADS' -P tools/blender/render.py -- {width} > ${{T%%:*}}_${{T#*:}}.log 2>&1 || touch ${{T%%:*}}_${{T#*:}}.failed'
 aws s3 cp . $S3/logs/ --recursive --exclude '*' --include '*.log' --include '*.failed'
 tar -czf out.tgz -C tools/blender/out .
 aws s3 cp out.tgz $S3/out.tgz
@@ -96,16 +100,23 @@ def main():
     parser.add_argument("ids", nargs="+")
     parser.add_argument("--type", default="c7i.8xlarge")
     parser.add_argument("--hours", type=float, default=3)
+    parser.add_argument("--only", default="", help="regular expression of the frames to render")
     parser.add_argument("--double", action="store_true", help="two pixels a side for one, to a folder of its own")
     parser.add_argument("--out", default=os.path.join(ROOT, "tools/blender/out"))
     args = parser.parse_args()
     if not 0.1 <= args.hours <= MAX_HOURS:
         sys.exit(f"--hours is between 0.1 and {MAX_HOURS}")
     manifest = json.load(open(os.path.join(ROOT, "tools/art/manifest.json")))
-    known = {entry["id"] for entry in manifest["assets"]}
+    known = {entry["id"]: entry for entry in manifest["assets"]}
     for name in args.ids:
         if name not in known or not re.fullmatch(r"\w+", name):
             sys.exit(f"no asset called {name}")
+    # It becomes part of the server's script, so only what names of frames need.
+    if not re.fullmatch(r"[\w.|()\[\]]*", args.only):
+        sys.exit("--only takes letters, digits, _ . | ( ) [ ]")
+    # An empty share of the directions means all of them.
+    tasks = [f"{name}:{share}" for name in args.ids
+             for share in (range(known[name]["directions"]) if known[name].get("layers") else ("",))]
     style = json.load(open(os.path.join(ROOT, "tools/art/style.json")))
     if args.double:
         if args.out == os.path.join(ROOT, "tools/blender/out"):
@@ -136,7 +147,7 @@ def main():
         data = os.path.join(work, "server.sh")
         open(data, "w").write(SERVER.format(
             minutes=int(args.hours * 60), bucket=BUCKET, job=job, version=BLENDER,
-            series=BLENDER.rsplit(".", 1)[0], ids=" ".join(args.ids), count=len(args.ids), width=width))
+            series=BLENDER.rsplit(".", 1)[0], tasks=" ".join(tasks), count=len(tasks), only=args.only, width=width))
         subnets = [
             found["Subnets"][0]["SubnetId"]
             for name in ("crawl-render-c", "crawl-render-b", "crawl-public")
@@ -199,10 +210,16 @@ def main():
                     wanted.append(member)
             tar.extractall(args.out, members=wanted)
         print(f"{len(wanted)} files in {args.out}")
-        failed = aws("s3", "ls", f"{s3}/logs/", check=False) or ""
-        for line in str(failed).splitlines():
-            if line.endswith(".failed"):
-                print("FAILED:", line.split()[-1])
+        logs = os.path.join(work, "logs")
+        aws("s3", "cp", f"{s3}/logs/", logs, "--recursive", check=False)
+        for name in sorted(os.listdir(logs)) if os.path.isdir(logs) else []:
+            if name.endswith(".failed"):
+                print("FAILED:", name)
+                continue
+            # How long each took, what lies outside the canvas, and what went wrong.
+            for line in open(os.path.join(logs, name), errors="replace"):
+                if re.match(r"(RENDERED|CLOTH|OUTSIDE|Traceback|\w*(Error|Exception)\b)", line):
+                    print(name.removesuffix(".log"), line.strip()[:300])
     aws("s3", "rm", s3, "--recursive", check=False)
 
 
