@@ -322,9 +322,7 @@
         "y": 159
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "cleric_w0_down_4_01": {
       "frame": {
@@ -344,10 +342,7 @@
         "y": 158
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_down_4_02": {
       "frame": {
@@ -367,10 +362,7 @@
         "y": 145
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_down_4_03": {
       "frame": {
@@ -390,10 +382,7 @@
         "y": 141
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_down_5_00": {
       "frame": {
@@ -413,10 +402,7 @@
         "y": 144
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_down_5_01": {
       "frame": {
@@ -436,10 +422,7 @@
         "y": 146
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_down_5_02": {
       "frame": {
@@ -459,10 +442,7 @@
         "y": 140
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_down_5_03": {
       "frame": {
@@ -482,10 +462,7 @@
         "y": 138
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_down_6_00": {
       "frame": {
@@ -543,9 +520,7 @@
         "y": 165
       },
       "trimmed": true,
-      "under": [
-        "a1"
-      ]
+      "under": ["a1"]
     },
     "cleric_w0_down_6_03": {
       "frame": {
@@ -565,9 +540,7 @@
         "y": 167
       },
       "trimmed": true,
-      "under": [
-        "a1"
-      ]
+      "under": ["a1"]
     },
     "cleric_w0_down_7_00": {
       "frame": {
@@ -967,9 +940,7 @@
         "y": 159
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "cleric_w0_idle_4_01": {
       "frame": {
@@ -989,9 +960,7 @@
         "y": 158
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "cleric_w0_idle_4_02": {
       "frame": {
@@ -1011,9 +980,7 @@
         "y": 159
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "cleric_w0_idle_4_03": {
       "frame": {
@@ -1033,9 +1000,7 @@
         "y": 159
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "cleric_w0_idle_5_00": {
       "frame": {
@@ -1055,10 +1020,7 @@
         "y": 144
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_idle_5_01": {
       "frame": {
@@ -1078,10 +1040,7 @@
         "y": 144
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_idle_5_02": {
       "frame": {
@@ -1101,10 +1060,7 @@
         "y": 144
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_idle_5_03": {
       "frame": {
@@ -1124,10 +1080,7 @@
         "y": 144
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_idle_6_00": {
       "frame": {
@@ -1907,10 +1860,7 @@
         "y": 146
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_4_01": {
       "frame": {
@@ -1930,10 +1880,7 @@
         "y": 148
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_4_02": {
       "frame": {
@@ -1953,10 +1900,7 @@
         "y": 148
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_4_03": {
       "frame": {
@@ -1976,10 +1920,7 @@
         "y": 151
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_4_04": {
       "frame": {
@@ -1999,10 +1940,7 @@
         "y": 156
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_4_05": {
       "frame": {
@@ -2022,9 +1960,7 @@
         "y": 156
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "cleric_w0_run_4_06": {
       "frame": {
@@ -2044,9 +1980,7 @@
         "y": 149
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "cleric_w0_run_4_07": {
       "frame": {
@@ -2066,10 +2000,7 @@
         "y": 144
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_5_00": {
       "frame": {
@@ -2089,10 +2020,7 @@
         "y": 136
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_5_01": {
       "frame": {
@@ -2112,10 +2040,7 @@
         "y": 137
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_5_02": {
       "frame": {
@@ -2135,10 +2060,7 @@
         "y": 135
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_5_03": {
       "frame": {
@@ -2158,10 +2080,7 @@
         "y": 136
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_5_04": {
       "frame": {
@@ -2181,10 +2100,7 @@
         "y": 141
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_5_05": {
       "frame": {
@@ -2204,10 +2120,7 @@
         "y": 141
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_5_06": {
       "frame": {
@@ -2227,10 +2140,7 @@
         "y": 136
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_5_07": {
       "frame": {
@@ -2250,10 +2160,7 @@
         "y": 133
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_run_6_00": {
       "frame": {
@@ -3204,9 +3111,7 @@
         "y": 120
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "cleric_w0_swing_4_02": {
       "frame": {
@@ -3226,10 +3131,7 @@
         "y": 102
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_4_03": {
       "frame": {
@@ -3249,10 +3151,7 @@
         "y": 98
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_4_04": {
       "frame": {
@@ -3272,10 +3171,7 @@
         "y": 92
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_4_05": {
       "frame": {
@@ -3295,10 +3191,7 @@
         "y": 88
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_4_06": {
       "frame": {
@@ -3318,9 +3211,7 @@
         "y": 131
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "cleric_w0_swing_4_07": {
       "frame": {
@@ -3340,9 +3231,7 @@
         "y": 154
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "cleric_w0_swing_5_00": {
       "frame": {
@@ -3362,10 +3251,7 @@
         "y": 148
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_5_01": {
       "frame": {
@@ -3385,10 +3271,7 @@
         "y": 106
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_5_02": {
       "frame": {
@@ -3408,10 +3291,7 @@
         "y": 108
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_5_03": {
       "frame": {
@@ -3431,10 +3311,7 @@
         "y": 109
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_5_04": {
       "frame": {
@@ -3454,10 +3331,7 @@
         "y": 102
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_5_05": {
       "frame": {
@@ -3477,10 +3351,7 @@
         "y": 93
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_5_06": {
       "frame": {
@@ -3500,10 +3371,7 @@
         "y": 127
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_5_07": {
       "frame": {
@@ -3523,10 +3391,7 @@
         "y": 142
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_6_00": {
       "frame": {
@@ -3546,10 +3411,7 @@
         "y": 117
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_6_01": {
       "frame": {
@@ -3569,10 +3431,7 @@
         "y": 134
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_6_02": {
       "frame": {
@@ -3592,10 +3451,7 @@
         "y": 167
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_6_03": {
       "frame": {
@@ -3615,10 +3471,7 @@
         "y": 174
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_6_04": {
       "frame": {
@@ -3638,10 +3491,7 @@
         "y": 169
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "cleric_w0_swing_6_05": {
       "frame": {

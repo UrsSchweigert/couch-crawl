@@ -284,10 +284,7 @@
         "y": 317
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_down_3_03": {
       "frame": {
@@ -307,9 +304,7 @@
         "y": 307
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "warrior_w2_down_4_00": {
       "frame": {
@@ -329,10 +324,7 @@
         "y": 182
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_down_4_01": {
       "frame": {
@@ -352,10 +344,7 @@
         "y": 221
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_down_4_02": {
       "frame": {
@@ -375,10 +364,7 @@
         "y": 303
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_down_4_03": {
       "frame": {
@@ -398,10 +384,7 @@
         "y": 283
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_down_5_00": {
       "frame": {
@@ -421,10 +404,7 @@
         "y": 172
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_down_5_01": {
       "frame": {
@@ -444,10 +424,7 @@
         "y": 215
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_down_5_02": {
       "frame": {
@@ -467,10 +444,7 @@
         "y": 303
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_down_5_03": {
       "frame": {
@@ -490,10 +464,7 @@
         "y": 288
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_down_6_00": {
       "frame": {
@@ -513,10 +484,7 @@
         "y": 214
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_down_6_01": {
       "frame": {
@@ -536,10 +504,7 @@
         "y": 266
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_down_6_02": {
       "frame": {
@@ -578,10 +543,7 @@
         "y": 312
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_down_7_00": {
       "frame": {
@@ -981,10 +943,7 @@
         "y": 186
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_idle_4_01": {
       "frame": {
@@ -1004,10 +963,7 @@
         "y": 181
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_idle_4_02": {
       "frame": {
@@ -1027,10 +983,7 @@
         "y": 186
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_idle_4_03": {
       "frame": {
@@ -1050,10 +1003,7 @@
         "y": 193
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_idle_5_00": {
       "frame": {
@@ -1073,10 +1023,7 @@
         "y": 176
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_idle_5_01": {
       "frame": {
@@ -1096,10 +1043,7 @@
         "y": 170
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_idle_5_02": {
       "frame": {
@@ -1119,10 +1063,7 @@
         "y": 176
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_idle_5_03": {
       "frame": {
@@ -1142,10 +1083,7 @@
         "y": 181
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_idle_6_00": {
       "frame": {
@@ -1165,10 +1103,7 @@
         "y": 216
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_idle_6_01": {
       "frame": {
@@ -1188,10 +1123,7 @@
         "y": 210
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_idle_6_02": {
       "frame": {
@@ -1211,10 +1143,7 @@
         "y": 216
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_idle_6_03": {
       "frame": {
@@ -1234,10 +1163,7 @@
         "y": 223
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_idle_7_00": {
       "frame": {
@@ -1390,10 +1316,7 @@
         "y": 203
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_0_04": {
       "frame": {
@@ -1413,10 +1336,7 @@
         "y": 206
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_0_05": {
       "frame": {
@@ -1949,10 +1869,7 @@
         "y": 148
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_4_01": {
       "frame": {
@@ -1972,10 +1889,7 @@
         "y": 160
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_4_02": {
       "frame": {
@@ -2071,10 +1985,7 @@
         "y": 155
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_4_07": {
       "frame": {
@@ -2094,10 +2005,7 @@
         "y": 143
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_5_00": {
       "frame": {
@@ -2117,10 +2025,7 @@
         "y": 128
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_5_01": {
       "frame": {
@@ -2140,10 +2045,7 @@
         "y": 133
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_5_02": {
       "frame": {
@@ -2163,10 +2065,7 @@
         "y": 134
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_5_03": {
       "frame": {
@@ -2186,9 +2085,7 @@
         "y": 139
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "warrior_w2_run_5_04": {
       "frame": {
@@ -2227,10 +2124,7 @@
         "y": 138
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_5_06": {
       "frame": {
@@ -2250,10 +2144,7 @@
         "y": 127
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_5_07": {
       "frame": {
@@ -2273,10 +2164,7 @@
         "y": 123
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_6_00": {
       "frame": {
@@ -2296,10 +2184,7 @@
         "y": 161
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_6_01": {
       "frame": {
@@ -2319,10 +2204,7 @@
         "y": 155
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_6_02": {
       "frame": {
@@ -2342,10 +2224,7 @@
         "y": 136
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_6_03": {
       "frame": {
@@ -2365,10 +2244,7 @@
         "y": 125
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_6_04": {
       "frame": {
@@ -2388,10 +2264,7 @@
         "y": 130
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_6_05": {
       "frame": {
@@ -2411,10 +2284,7 @@
         "y": 138
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_6_06": {
       "frame": {
@@ -2434,10 +2304,7 @@
         "y": 147
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_6_07": {
       "frame": {
@@ -2457,10 +2324,7 @@
         "y": 155
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_7_00": {
       "frame": {
@@ -2518,10 +2382,7 @@
         "y": 176
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_7_03": {
       "frame": {
@@ -2541,10 +2402,7 @@
         "y": 152
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_7_04": {
       "frame": {
@@ -2564,10 +2422,7 @@
         "y": 155
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_7_05": {
       "frame": {
@@ -2587,10 +2442,7 @@
         "y": 177
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_run_7_06": {
       "frame": {
@@ -3047,10 +2899,7 @@
         "y": 155
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_2_06": {
       "frame": {
@@ -3070,10 +2919,7 @@
         "y": 146
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_2_07": {
       "frame": {
@@ -3169,10 +3015,7 @@
         "y": 102
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_3_04": {
       "frame": {
@@ -3192,10 +3035,7 @@
         "y": 127
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_3_05": {
       "frame": {
@@ -3215,10 +3055,7 @@
         "y": 224
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_3_06": {
       "frame": {
@@ -3238,10 +3075,7 @@
         "y": 129
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_3_07": {
       "frame": {
@@ -3261,10 +3095,7 @@
         "y": 166
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_4_00": {
       "frame": {
@@ -3341,10 +3172,7 @@
         "y": 90
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_4_04": {
       "frame": {
@@ -3364,10 +3192,7 @@
         "y": 204
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_4_05": {
       "frame": {
@@ -3387,10 +3212,7 @@
         "y": 232
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_4_06": {
       "frame": {
@@ -3410,10 +3232,7 @@
         "y": 183
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_4_07": {
       "frame": {
@@ -3433,10 +3252,7 @@
         "y": 130
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_5_00": {
       "frame": {
@@ -3494,10 +3310,7 @@
         "y": 70
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_5_03": {
       "frame": {
@@ -3517,10 +3330,7 @@
         "y": 187
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_5_04": {
       "frame": {
@@ -3559,9 +3369,7 @@
         "y": 257
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "warrior_w2_swing_5_06": {
       "frame": {
@@ -3581,10 +3389,7 @@
         "y": 252
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_5_07": {
       "frame": {
@@ -3604,10 +3409,7 @@
         "y": 146
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_6_00": {
       "frame": {
@@ -3646,10 +3448,7 @@
         "y": 68
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_6_02": {
       "frame": {
@@ -3764,10 +3563,7 @@
         "y": 232
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_7_00": {
       "frame": {
@@ -3787,10 +3583,7 @@
         "y": 64
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "warrior_w2_swing_7_01": {
       "frame": {

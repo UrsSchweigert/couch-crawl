@@ -12,6 +12,7 @@ size and the graphics memory it takes. Run: python3 tools/blender/pack.py [page 
 import glob
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -225,7 +226,9 @@ def write_part(page, width, height, quality, normal_quality, places, more):
     normals = normals.resize((width // 2, height // 2), Image.Resampling.BOX)
     normals.convert("RGB").save(os.path.join(FOLDER, f"{page}_n.webp"), quality=normal_quality, method=6)
     with open(os.path.join(FOLDER, f"{page}.json"), "w") as out:
-        json.dump({"frames": frames}, out, indent=2, sort_keys=True)
+        text = json.dumps({"frames": frames}, indent=2, sort_keys=True)
+        # Short lists on one line, as the format check wants them.
+        out.write(re.sub(r"\[\s+([^\[\]{}]*?)\s+\]", lambda m: "[" + re.sub(r"\s*\n\s*", " ", m[1]) + "]", text))
         out.write("\n")
     names = (f"{page}.webp", f"{page}_n.webp", f"{page}.json")
     sizes = {name: os.path.getsize(os.path.join(FOLDER, name)) for name in names}

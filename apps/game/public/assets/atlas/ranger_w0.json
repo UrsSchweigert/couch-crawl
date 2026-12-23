@@ -170,10 +170,7 @@
         "y": 206
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_down_2_01": {
       "frame": {
@@ -193,10 +190,7 @@
         "y": 217
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_down_2_02": {
       "frame": {
@@ -216,10 +210,7 @@
         "y": 247
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_down_2_03": {
       "frame": {
@@ -239,10 +230,7 @@
         "y": 260
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_down_3_00": {
       "frame": {
@@ -262,10 +250,7 @@
         "y": 207
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_down_3_01": {
       "frame": {
@@ -285,10 +270,7 @@
         "y": 214
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_down_3_02": {
       "frame": {
@@ -308,10 +290,7 @@
         "y": 237
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_down_3_03": {
       "frame": {
@@ -331,10 +310,7 @@
         "y": 249
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_down_4_00": {
       "frame": {
@@ -354,9 +330,7 @@
         "y": 228
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "ranger_w0_down_4_01": {
       "frame": {
@@ -376,9 +350,7 @@
         "y": 238
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "ranger_w0_down_4_02": {
       "frame": {
@@ -816,10 +788,7 @@
         "y": 212
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_idle_2_01": {
       "frame": {
@@ -839,10 +808,7 @@
         "y": 211
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_idle_2_02": {
       "frame": {
@@ -862,10 +828,7 @@
         "y": 212
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_idle_2_03": {
       "frame": {
@@ -885,10 +848,7 @@
         "y": 213
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_idle_3_00": {
       "frame": {
@@ -908,10 +868,7 @@
         "y": 212
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_idle_3_01": {
       "frame": {
@@ -931,10 +888,7 @@
         "y": 211
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_idle_3_02": {
       "frame": {
@@ -954,10 +908,7 @@
         "y": 212
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_idle_3_03": {
       "frame": {
@@ -977,10 +928,7 @@
         "y": 212
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_idle_4_00": {
       "frame": {
@@ -1000,10 +948,7 @@
         "y": 231
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_idle_4_01": {
       "frame": {
@@ -1023,9 +968,7 @@
         "y": 230
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "ranger_w0_idle_4_02": {
       "frame": {
@@ -1045,10 +988,7 @@
         "y": 231
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_idle_4_03": {
       "frame": {
@@ -1068,10 +1008,7 @@
         "y": 232
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_idle_5_00": {
       "frame": {
@@ -1623,10 +1560,7 @@
         "y": 233
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_2_01": {
       "frame": {
@@ -1646,10 +1580,7 @@
         "y": 234
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_2_02": {
       "frame": {
@@ -1669,10 +1600,7 @@
         "y": 227
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_2_03": {
       "frame": {
@@ -1730,10 +1658,7 @@
         "y": 236
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_2_06": {
       "frame": {
@@ -1753,10 +1678,7 @@
         "y": 232
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_2_07": {
       "frame": {
@@ -1776,10 +1698,7 @@
         "y": 229
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_3_00": {
       "frame": {
@@ -1799,10 +1718,7 @@
         "y": 217
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_3_01": {
       "frame": {
@@ -1822,10 +1738,7 @@
         "y": 215
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_3_02": {
       "frame": {
@@ -1845,10 +1758,7 @@
         "y": 204
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_3_03": {
       "frame": {
@@ -1868,10 +1778,7 @@
         "y": 200
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_3_04": {
       "frame": {
@@ -1891,10 +1798,7 @@
         "y": 206
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_3_05": {
       "frame": {
@@ -1914,10 +1818,7 @@
         "y": 213
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_3_06": {
       "frame": {
@@ -1937,10 +1838,7 @@
         "y": 212
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_3_07": {
       "frame": {
@@ -1960,10 +1858,7 @@
         "y": 212
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_4_00": {
       "frame": {
@@ -1983,10 +1878,7 @@
         "y": 229
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_4_01": {
       "frame": {
@@ -2006,10 +1898,7 @@
         "y": 227
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_4_02": {
       "frame": {
@@ -2029,10 +1918,7 @@
         "y": 215
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_4_03": {
       "frame": {
@@ -2052,10 +1938,7 @@
         "y": 209
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_4_04": {
       "frame": {
@@ -2075,10 +1958,7 @@
         "y": 216
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_4_05": {
       "frame": {
@@ -2098,10 +1978,7 @@
         "y": 223
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_4_06": {
       "frame": {
@@ -2121,10 +1998,7 @@
         "y": 224
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_4_07": {
       "frame": {
@@ -2144,10 +2018,7 @@
         "y": 225
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_run_5_00": {
       "frame": {
@@ -3079,10 +2950,7 @@
         "y": 176
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_3_01": {
       "frame": {
@@ -3159,10 +3027,7 @@
         "y": 185
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_3_05": {
       "frame": {
@@ -3182,10 +3047,7 @@
         "y": 189
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_3_06": {
       "frame": {
@@ -3205,10 +3067,7 @@
         "y": 198
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_3_07": {
       "frame": {
@@ -3228,10 +3087,7 @@
         "y": 215
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_4_00": {
       "frame": {
@@ -3251,10 +3107,7 @@
         "y": 168
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_4_01": {
       "frame": {
@@ -3274,10 +3127,7 @@
         "y": 161
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_4_02": {
       "frame": {
@@ -3297,10 +3147,7 @@
         "y": 160
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_4_03": {
       "frame": {
@@ -3320,10 +3167,7 @@
         "y": 163
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_4_04": {
       "frame": {
@@ -3343,10 +3187,7 @@
         "y": 168
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_4_05": {
       "frame": {
@@ -3366,10 +3207,7 @@
         "y": 178
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_4_06": {
       "frame": {
@@ -3389,10 +3227,7 @@
         "y": 198
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_4_07": {
       "frame": {
@@ -3412,10 +3247,7 @@
         "y": 220
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_5_00": {
       "frame": {
@@ -3435,10 +3267,7 @@
         "y": 191
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_5_01": {
       "frame": {
@@ -3458,10 +3287,7 @@
         "y": 183
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_5_02": {
       "frame": {
@@ -3481,10 +3307,7 @@
         "y": 182
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_5_03": {
       "frame": {
@@ -3504,10 +3327,7 @@
         "y": 189
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_5_04": {
       "frame": {
@@ -3527,10 +3347,7 @@
         "y": 196
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_5_05": {
       "frame": {
@@ -3607,9 +3424,7 @@
         "y": 224
       },
       "trimmed": true,
-      "under": [
-        "a2"
-      ]
+      "under": ["a2"]
     },
     "ranger_w0_swing_6_01": {
       "frame": {
@@ -3629,10 +3444,7 @@
         "y": 215
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_6_02": {
       "frame": {
@@ -3785,10 +3597,7 @@
         "y": 240
       },
       "trimmed": true,
-      "under": [
-        "a1",
-        "a2"
-      ]
+      "under": ["a1", "a2"]
     },
     "ranger_w0_swing_7_02": {
       "frame": {
