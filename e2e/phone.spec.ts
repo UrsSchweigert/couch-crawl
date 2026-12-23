@@ -50,7 +50,11 @@ test("a laptop with a touch screen gets the game", async ({ browser }) => {
     hasTouch: true,
   });
   const page = await context.newPage();
+  // A link that opens nothing says so before anybody types a name.
   await page.goto(LINK);
+  await expect(page.locator("#waiting")).toContainText("This link does not work");
+  await expect(page.locator("#join")).toBeHidden();
+  await page.goto(`${GAME}/?online`);
   await expect(page.locator("#join")).toBeVisible();
   await expect(page.locator("#phone")).toBeHidden();
   await context.close();

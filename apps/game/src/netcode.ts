@@ -4,6 +4,7 @@
  * interface, so it is tested over the in-memory network.
  */
 import { Calls } from "./signals";
+import type { DeadLink } from "./trouble";
 import {
   EntityKind,
   HeroClass,
@@ -81,7 +82,15 @@ function dodgeState(own: Predicted): DodgeState {
 }
 
 export class ClientNet {
-  status: "connecting" | "playing" | "disconnected" | Refusal = "connecting";
+  /**
+   * "disconnected": the connection is lost, and `Rejoin` tries to get it back. "gone": there is no
+   * session to come back to.
+   */
+  status: "connecting" | "playing" | "disconnected" | "gone" | Refusal = "connecting";
+  /** Why it is "gone". */
+  dead: DeadLink = "not-found";
+  /** A connection has been made, and the server has neither let the player in nor refused. */
+  awaitsWelcome = true;
   phase: Phase = "lobby";
   roster: RosterEntry[] = [];
   /** Set by the welcome; keep it to take the same hero up again. */
@@ -97,8 +106,8 @@ export class ClientNet {
   onSignal: () => void = () => {};
   /** The way into the voice room, where the server has one. */
   onVoice: (url: string, token: string) => void = () => {};
-  /** Removed, ended or disconnected: no longer in the session. */
-  onOut: () => void = () => {};
+  /** No longer in the session: `final` if removed or ended, else the connection is lost. */
+  onOut: (final: boolean) => void = () => {};
   /** The team lead removed this player. */
   onRemoved: () => void = () => {};
   /** Divine intervention has weakened this boss. */
@@ -143,18 +152,37 @@ export class ClientNet {
   summary: RunSummary | undefined;
   /** Local time at which the session's time is up. */
   private endsAt: number | undefined;
+  /** Local time of the last message from the server, and of the loss of the connection. */
+  private heardAt: number;
+  private lostAt: number | undefined;
   private snapshots: Snapshot[] = [];
   /** Local time of server tick 0, smoothed over the arrival times of the snapshots. */
   private clockOffset: number | undefined;
 
   constructor(
-    private readonly transport: Transport,
+    private transport: Transport,
     private readonly now: () => number,
     /** The walls the prediction stops at, until the server names its floor. */
     room: Room = ARENA,
   ) {
     this.room = room;
+    this.heardAt = now();
+    this.listen(transport);
+  }
+
+  /** Takes a new connection in place of a lost one; `join` comes next. */
+  reconnect(transport: Transport): void {
+    this.transport.close();
+    this.transport = transport;
+    this.awaitsWelcome = true;
+    this.listen(transport);
+  }
+
+  /** What still comes from a connection that has been replaced is not heard. */
+  private listen(transport: Transport): void {
     transport.onReliable((text) => {
+      if (transport !== this.transport) return;
+      this.heardAt = this.now();
       const message = decodeServerMessage(text);
       if (!message || message.type === "denied" || message.type === "reward") return;
       // The team lead's page alone is told these.
@@ -181,24 +209,72 @@ export class ClientNet {
         if (fresh && message.slot !== this.slot) this.onSignal();
       } else if (message.type === "voice") this.onVoice(message.url, message.token);
       else if (message.type === "welcome") {
-        // The server tells anew what is on.
-        this.calls.clear();
+        this.resync();
         this.slot = message.slot;
         this.status = "playing";
+        this.awaitsWelcome = false;
+        this.lostAt = undefined;
         this.token = message.token;
         this.onWelcome(message.token);
       } else {
         this.status = message.type;
-        this.onOut();
+        this.awaitsWelcome = false;
+        this.onOut(true);
         if (message.type === "removed") this.onRemoved();
       }
     });
-    transport.onUnreliable((data) => this.receive(data));
-    transport.onPeerDisconnected(() => {
-      // A refusal explains the disconnect better than the disconnect does.
-      if (this.status === "connecting" || this.status === "playing") this.status = "disconnected";
-      this.onOut();
+    transport.onUnreliable((data) => {
+      if (transport !== this.transport) return;
+      this.heardAt = this.now();
+      this.receive(data);
     });
+    transport.onPeerDisconnected(() => {
+      if (transport === this.transport) this.lose();
+    });
+  }
+
+  private lose(): void {
+    this.awaitsWelcome = false;
+    // A refusal explains the disconnect better than the disconnect does.
+    if (this.status === "connecting" || this.status === "playing") {
+      this.status = "disconnected";
+      this.lostAt = this.now();
+    }
+    if (this.status === "disconnected") this.onOut(false);
+  }
+
+  /** Gives a connection up that is as good as lost, without waiting for the browser to say so. */
+  cut(): void {
+    this.transport.close();
+    this.lose();
+  }
+
+  /** There is no session to come back to. */
+  gone(why: DeadLink): void {
+    this.dead = why;
+    this.status = "gone";
+    this.onOut(true);
+  }
+
+  /** Milliseconds since the server was last heard. */
+  silentFor(): number {
+    return this.now() - this.heardAt;
+  }
+
+  /** Seconds since the connection was lost, while it is. */
+  lostFor(): number | undefined {
+    return this.lostAt === undefined ? undefined : (this.now() - this.lostAt) / 1000;
+  }
+
+  /** The server tells everything anew, on a clock that may be another one. */
+  private resync(): void {
+    this.calls.clear();
+    this.snapshots = [];
+    this.clockOffset = undefined;
+    this.pausedAt = -1;
+    this.pending = [];
+    this.dodges.clear();
+    this.offset = { x: 0, y: 0 };
   }
 
   get shrines(): ShrineState | undefined {

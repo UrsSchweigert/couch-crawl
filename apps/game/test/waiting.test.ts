@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ASK_ACCOUNT_AGAIN_MS,
   untilOpen,
@@ -49,10 +49,30 @@ describe("waiting for a booked session", () => {
     expect(run.at).toBe(60);
   });
 
-  it("says that a dead link does not work, and still asks the server", async () => {
-    const run = await wait({ from: 700, up: 600, account: () => "dead" });
-    expect(run.titles).toEqual(["Link not working", "Not yet open"]);
-    expect(run.accountCalls).toBe(1);
+  it("says why a link is dead, and still asks the server", async () => {
+    for (const [why, title] of [
+      ["not-found", "This link does not work"],
+      ["link-waiting", "Not confirmed yet"],
+      ["link-cancelled", "This session does not take place"],
+      ["link-over", "This session is over"],
+    ] as const) {
+      const run = await wait({ from: 700, up: 600, account: () => why });
+      expect(run.titles).toEqual([title, "Not yet open"]);
+      expect(run.accountCalls).toBe(1);
+    }
+  });
+
+  it("does not let anybody join a session that the server does not know", async () => {
+    const show = vi.fn();
+    const answers: ServerAnswer[] = ["none", "none", "ended"];
+    const server = async (): Promise<ServerAnswer> => answers.shift();
+    const waiting = { server, show, sleep: async () => {}, now: () => 0 };
+    expect(await untilOpen(waiting)).toBe("ended");
+    expect(show.mock.calls.map(([title]) => title)).toEqual(
+      Array(2).fill("This link does not work"),
+    );
+    // No account service here to say more, so this is all that is known.
+    expect(show.mock.calls[0]![1]).toContain("ask your team lead");
   });
 
   it("connects at once without an account service, or without its answer", async () => {

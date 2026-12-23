@@ -139,6 +139,11 @@ export class Voice {
   stop(): void {
     if (this.stopped) return;
     this.stopped = true;
+    this.pause();
+  }
+
+  /** Out of the game for now: silent until the server offers voice again. */
+  pause(): void {
     this.cancelRetry();
     this.drop();
   }

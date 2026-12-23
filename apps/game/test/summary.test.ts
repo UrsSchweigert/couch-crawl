@@ -38,6 +38,13 @@ describe("the end screen", () => {
     ]);
   });
 
+  it("does not call a run lost that the end of the session stopped", () => {
+    const screen = endScreen({ ...run, awards: [[0, 0, 1]] }, true);
+    expect(screen.title).toBe("The session has ended");
+    expect(screen.story).not.toContain("down");
+    expect(screen.awards).toHaveLength(1);
+  });
+
   it("tells a win from a defeat", () => {
     const won = endScreen({ ...run, won: true, awards: [], reward: "Pizza" });
     expect(won.title).toContain("did it");

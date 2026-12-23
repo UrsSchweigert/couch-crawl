@@ -1,5 +1,5 @@
 /** The words in the corner of the game: where the party is and what to do. No DOM. */
-import type { Phase, Refusal } from "@couch-crawl/protocol";
+import type { Phase } from "@couch-crawl/protocol";
 import { FINAL_FLOOR } from "@couch-crawl/sim";
 import { placeLook } from "./places";
 
@@ -29,26 +29,14 @@ export function goal({ level, boss, exitOpen, leaving, goingUp }: Whereabouts): 
   return level === FINAL_FLOOR ? "The run is won" : "Find the stairs down";
 }
 
-type Status = "connecting" | "playing" | "disconnected" | Refusal;
-
-const TROUBLE: Record<Exclude<Status, "playing">, string> = {
-  connecting: "Connecting to the server",
-  disconnected: "The connection is lost. Reload the page to come back.",
-  full: "This party is full.",
-  outdated: "There is a newer version of the game. Reload the page.",
-  locked: "The team lead has locked the session.",
-  removed: "The team lead has removed you from the session.",
-  ended: "The session has ended.",
-};
-
-/** What stands in the way of playing, or soon will; mostly nothing. */
+/** What a player in the session has to know; mostly nothing. Who is not in it: `trouble.ts`. */
 export function notice(
-  status: Status | "unreachable",
+  status: string,
   phase: Phase | undefined,
   secondsLeft: number | undefined,
 ): string {
-  if (status === "unreachable") return "The game server cannot be reached.";
-  if (status !== "playing") return TROUBLE[status];
+  if (status === "connecting") return "Connecting to the server";
+  if (status !== "playing") return "";
   const time = sessionEnds(secondsLeft);
   if (phase === "paused") return `Paused by the team lead. ${time}`.trim();
   if (phase === "lobby") return `Waiting for the team lead to start. ${time}`.trim();

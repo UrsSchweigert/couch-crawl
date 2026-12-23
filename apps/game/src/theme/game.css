@@ -112,6 +112,7 @@ body[data-around="none"] #right {
 #help,
 #join,
 #waiting,
+#trouble,
 #camp,
 #summary,
 #host {
@@ -125,6 +126,7 @@ body[data-around="none"] #right {
 #help,
 #join,
 #waiting,
+#trouble,
 #camp,
 #summary {
   position: fixed;
@@ -584,7 +586,8 @@ body[data-around="none"] #bar > div {
   color: #b9c2d4;
 }
 
-#waiting {
+#waiting,
+#trouble {
   left: 50%;
   width: min(460px, 94vw);
   text-align: center;
