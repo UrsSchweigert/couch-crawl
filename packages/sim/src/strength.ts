@@ -11,6 +11,14 @@ import {
   VOLLEY_ARROWS,
   kitOf,
 } from "./classes";
+import {
+  hasKnack,
+  KNACK_ARROWS,
+  KNACK_CIRCLE,
+  KNACK_CIRCLE_TICKS,
+  KNACK_REACH,
+  Shrine,
+} from "./shrines";
 import { GEAR_PERCENT } from "./gear";
 import { REVIVE_HEALTH, TICK_RATE } from "./constants";
 
@@ -22,10 +30,16 @@ export interface Build {
   gear?: readonly number[];
   /** Has had the merchant's soup, which lasts for the floor. */
   soup?: boolean;
+  /** The shrine whose boon is running; 0 or left out: none. */
+  shrine?: number;
 }
 
 /** What fits in the snapshot's byte, with a little to spare. */
 export const HEALTH_CAP = 252;
+/** What the Hare, Ember and Tortoise shrines give. */
+export const SHRINE_PERCENT = 20;
+/** However much protects, a quarter of a hit goes through. */
+const ARMOUR_CAP = 75;
 /** Percent of health from the merchant's soup. */
 export const SOUP_PERCENT = 15;
 
@@ -43,7 +57,11 @@ export function maxHealth(hero: Build): number {
 
 /** Percent of the damage and healing of the class. */
 export const might = (hero: Build): number =>
-  100 + 8 * held(hero, Boon.Sharp) + 5 * held(hero, Boon.WideSwing) + worn(hero, 0);
+  100 +
+  8 * held(hero, Boon.Sharp) +
+  5 * held(hero, Boon.WideSwing) +
+  worn(hero, 0) +
+  (hero.shrine === Shrine.Ember ? SHRINE_PERCENT : 0);
 
 export const mighty = (hero: Build, amount: number): number =>
   Math.round((amount * might(hero)) / 100);
@@ -54,11 +72,20 @@ export const cooldownOf = (hero: Build, ticks: number): number =>
 
 /** Percent of `HERO_SPEED`, whole so that server and client step alike. */
 export const heroSpeed = (hero: Build): number =>
-  Math.round((kitOf(hero).speed * (100 + 5 * held(hero, Boon.Fleet))) / 100);
+  Math.round(
+    (kitOf(hero).speed *
+      (100 + 5 * held(hero, Boon.Fleet) + (hero.shrine === Shrine.Hare ? SHRINE_PERCENT : 0))) /
+      100,
+  );
 
 /** Percent of damage that is kept off; `shouting`: while the own Taunt lasts. */
 export const armour = (hero: Build, shouting: boolean): number =>
-  6 * held(hero, Boon.ThickSkin) + (shouting ? 15 * held(hero, Boon.IronShout) : 0);
+  Math.min(
+    6 * held(hero, Boon.ThickSkin) +
+      (shouting ? 15 * held(hero, Boon.IronShout) : 0) +
+      (hero.shrine === Shrine.Tortoise ? SHRINE_PERCENT : 0),
+    ARMOUR_CAP,
+  );
 
 /** How much one helper adds to a revive in a tick, and what a hero helped up starts with. */
 export const helpingSpeed = (hero: Build): number => 1 + 0.25 * held(hero, Boon.HelpingHands);
@@ -66,7 +93,12 @@ export const revivedHealth = (helper: Build): number =>
   REVIVE_HEALTH + 15 * held(helper, Boon.HelpingHands);
 
 export const swingReach = (hero: Build): number =>
-  kitOf(hero).attack.range + 10 * held(hero, Boon.WideSwing);
+  kitOf(hero).attack.range +
+  10 * held(hero, Boon.WideSwing) +
+  (hasKnack(hero, "warrior") ? KNACK_REACH : 0);
+/** How far round the basic attack goes: -1 is all round. */
+export const swingArc = (hero: Build): number =>
+  hasKnack(hero, "warrior") ? -1 : kitOf(hero).attack.cos;
 export const tauntTicks = (hero: Build): number =>
   TAUNT_TICKS + TICK_RATE * held(hero, Boon.IronShout);
 export const mendHeal = (hero: Build): number =>
@@ -74,7 +106,7 @@ export const mendHeal = (hero: Build): number =>
 export const boltDamage = (hero: Build, damage: number): number =>
   mighty(hero, damage + 3 * held(hero, Boon.BrightBolt));
 export const volleyArrows = (hero: Build): number =>
-  VOLLEY_ARROWS + 2 * held(hero, Boon.FullQuiver);
+  VOLLEY_ARROWS + 2 * held(hero, Boon.FullQuiver) + (hasKnack(hero, "ranger") ? KNACK_ARROWS : 0);
 /** Every so many arrows one deals double; 0: none does. */
 export const keenEvery = (hero: Build): number => {
   const keen = held(hero, Boon.KeenArrows);
@@ -82,8 +114,14 @@ export const keenEvery = (hero: Build): number => {
 };
 
 export const circleSize = (hero: Build): { radius: number; ticks: number } => ({
-  radius: CIRCLE_RADIUS + 20 * held(hero, Boon.BroadCircle),
-  ticks: CIRCLE_TICKS + TICK_RATE * held(hero, Boon.BroadCircle),
+  radius:
+    CIRCLE_RADIUS +
+    20 * held(hero, Boon.BroadCircle) +
+    (hasKnack(hero, "cleric") ? KNACK_CIRCLE : 0),
+  ticks:
+    CIRCLE_TICKS +
+    TICK_RATE * held(hero, Boon.BroadCircle) +
+    (hasKnack(hero, "cleric") ? KNACK_CIRCLE_TICKS : 0),
 });
 export const netSize = (hero: Build): { radius: number; ticks: number } => ({
   radius: SNARE_RADIUS + 15 * held(hero, Boon.StrongNet),

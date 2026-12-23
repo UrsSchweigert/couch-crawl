@@ -60,6 +60,9 @@ import {
   type Room,
   type World,
   stairsHinted,
+  SHRINE_RADIUS,
+  Shrine,
+  exploreCell,
   secretProgress,
 } from "@couch-crawl/sim";
 import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voiceOf } from "./anim";
@@ -71,6 +74,8 @@ import { HeroPanel } from "./heroPanel";
 import { SignalButtons } from "./signalButtons";
 import { SignalView } from "./signalView";
 import { SecretView } from "./secretView";
+import { ShrineView, type ShrineSight } from "./shrineView";
+import { SHRINES } from "./shrineText";
 import { colorIndex, colorOf, cssColor, setColors, setOwnColor } from "./playerColors";
 import {
   browser,
@@ -229,6 +234,7 @@ class GameScene extends Phaser.Scene {
   private heroPanel!: HeroPanel;
   private signals!: SignalView;
   private secretView!: SecretView;
+  private shrineView!: ShrineView;
   private signalButtons!: SignalButtons;
   private sharpness!: Sharpness;
   /** The colours the figures wear, by slot. */
@@ -407,6 +413,7 @@ class GameScene extends Phaser.Scene {
     // Over the map: an arrow up and to the right would be hidden under it.
     this.signals = new SignalView(this, HUD_DEPTH + 2);
     this.secretView = new SecretView(this);
+    this.shrineView = new ShrineView(this);
     this.signalButtons = new SignalButtons((signal, on) => this.net?.signal(signal, on));
     this.heroPanel = new HeroPanel(
       (name) => this.rename(name),
@@ -908,8 +915,9 @@ class GameScene extends Phaser.Scene {
       const open = !room.solid[door.cells[0]!];
       return { index, x: door.x, y: door.y, open, leaf: doorLeaf(room, door, open) };
     });
-    // A staircase is clicked like a door: walk there and use it.
-    const stairs = [room.up, room.exit].flatMap((at) =>
+    // A staircase is clicked like a door: walk there and use it. A standing shrine too.
+    const shrines = this.freeShrines();
+    const stairs = [room.up, room.exit, ...shrines].flatMap((at) =>
       at && room.level !== undefined
         ? [
             {
@@ -919,12 +927,22 @@ class GameScene extends Phaser.Scene {
               open: true,
               leaf: { hinge: { x: at.x - 20, y: at.y }, end: { x: at.x + 20, y: at.y } },
               margin: 30,
+              ...(shrines.includes(at) ? { reach: SHRINE_RADIUS } : {}),
             },
           ]
         : [],
     );
     // Unseen one walks through doors and leaves them as they are.
     return this.ownStealth() > 0 ? stairs : [...doors, ...stairs];
+  }
+
+  private freeShrines(): Point[] {
+    const room = this.room();
+    const count = this.online ? (this.net?.shrines?.count ?? 0) : this.world.shrineCount;
+    const used = this.online
+      ? (this.net?.shrines?.used ?? 0)
+      : (this.world.shrineUsed[room.level ?? 0] ?? 0);
+    return (room.shrines ?? []).slice(0, count).filter((_, i) => !(used & (1 << i)));
   }
 
   /** What has changed on the floor: from the world, or from what the server told. */
@@ -1064,6 +1082,54 @@ class GameScene extends Phaser.Scene {
         radius: HERO_RADIUS,
         hurt: h.health < h.most,
       }));
+  }
+
+  /** What the shrines' view needs, from the world or from what the server told. */
+  private shrineSight(
+    views: readonly HeroView[],
+    ownSlot: number | undefined,
+  ): ShrineSight | undefined {
+    const room = this.room();
+    const level = room.level ?? 0;
+    const state = this.online
+      ? this.net?.shrines
+      : { count: this.world.shrineCount, used: this.world.shrineUsed[level] ?? 0 };
+    if (!state || !room.shrines) return undefined;
+    const local = this.localHero;
+    const boon = this.online
+      ? (this.net?.boon ?? { type: 0, ticks: 0 })
+      : { type: local?.shrine ?? 0, ticks: local?.shrineTicks ?? 0 };
+    const own = views.find((view) => view.slot === ownSlot);
+    const auraOf = (slot: number): number => {
+      if (this.online) return this.net?.auraOf(slot) ?? 0;
+      const hero = this.world.heroes[slot];
+      return hero && hero.health > 0 ? hero.shrine : 0;
+    };
+    return {
+      room,
+      ...state,
+      own: own && {
+        x: own.x,
+        y: own.y,
+        heroClass: own.heroClass,
+        shrine: boon.type,
+        ticks: boon.ticks,
+      },
+      auras: views.map((view) => ({ x: view.x, y: view.y, type: auraOf(view.slot) })),
+    };
+  }
+
+  /** Shrines the party has seen, in their colours, on the map. */
+  private shrineMarks(
+    sight: ShrineSight | undefined,
+    explored: ReadonlySet<number>,
+  ): { x: number; y: number; color: number }[] {
+    if (!sight) return [];
+    return (sight.room.shrines ?? []).slice(0, sight.count).flatMap((shrine, i) => {
+      const color = SHRINES[shrine.type]?.color;
+      const seen = explored.has(exploreCell(sight.room, shrine.x, shrine.y));
+      return seen && !(sight.used & (1 << i)) && color ? [{ x: shrine.x, y: shrine.y, color }] : [];
+    });
   }
 
   private ownSlot(): number | undefined {
@@ -1338,6 +1404,9 @@ class GameScene extends Phaser.Scene {
       time,
       own,
       enemies.filter((e) => (e.elite || isBoss(e.type)) && e.state !== EnemyState.Dying),
+      !!own &&
+        own.health > 0 &&
+        (this.online ? this.net?.boon.type : this.localHero?.shrine) === Shrine.Lantern,
     );
     const { gold, traps, broken } = this.lootState();
     const gear = this.ownGear();
@@ -1472,13 +1541,19 @@ class GameScene extends Phaser.Scene {
       },
       time,
     );
+    const shrines = this.shrineSight(views, ownSlot);
+    this.shrineView.draw(shrines, time);
     this.signalButtons.reflect((signal) => this.net?.calls.has(ownSlot!, signal) ?? false);
     this.minimap.draw(
       this.room(),
       explored,
       views,
       ownSlot,
-      [...plateMarks(this.room(), hall), ...(sight ? questMarks(sight) : [])],
+      [
+        ...plateMarks(this.room(), hall),
+        ...(sight ? questMarks(sight) : []),
+        ...this.shrineMarks(shrines, explored),
+      ],
       calls.flatMap((call) => {
         const from = views.find((view) => view.slot === call.slot);
         return from

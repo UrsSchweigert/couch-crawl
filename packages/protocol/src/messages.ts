@@ -115,6 +115,13 @@ export interface SecretProgress {
   hint: boolean;
 }
 
+/** The shrines of this floor (packages/sim, shrines.ts). */
+export interface ShrineState {
+  /** How many of the floor's places have one, and one bit for each that has been taken. */
+  count: number;
+  used: number;
+}
+
 export interface FloorState {
   seed: number;
   /** 0 is the surface. */
@@ -132,6 +139,7 @@ export interface FloorState {
   /** The party has been here so long that the map shows the stairs down. */
   stairs: boolean;
   secret: SecretProgress;
+  shrines: ShrineState;
   shop: ShopState;
   quest: QuestState;
   /** Whose surprise is on it; "": nobody's, or the lead has switched them off. */
@@ -196,10 +204,14 @@ export interface SelfState {
   gear: number[];
   /** Percent of the usual speed. */
   speed: number;
+  /** The shrine whose boon the hero has, and when it ends; 0: none. */
+  shrine: number;
+  shrineUntil: number;
 }
 
 /** What everybody has to know of a hero beyond the snapshot. */
-export type PartyRow = [slot: number, maxHealth: number];
+/** `shrine`: whose aura the hero shows, 0 for none or while down. */
+export type PartyRow = [slot: number, maxHealth: number, shrine: number];
 
 /** What is shown when a run is over. */
 export interface RunSummary {
@@ -592,6 +604,12 @@ function secretOf(value: unknown): SecretProgress | undefined {
   };
 }
 
+function shrinesOf(value: unknown): ShrineState | undefined {
+  const { count, used } = (value ?? {}) as Record<string, unknown>;
+  if (!within(count, 0, 5) || !within(used, 0, 31)) return undefined;
+  return { count, used };
+}
+
 function questOf(value: unknown): QuestState | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const { active, done, work, turned, cageKeys, keyHolder, elitesAhead, gift, rubbed } =
@@ -667,7 +685,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     const shop = shopOf(m.shop);
     const quest = questOf(m.quest);
     const secret = secretOf(m.secret);
-    if (!shop || !quest || !secret) return undefined;
+    const shrines = shrinesOf(m.shrines);
+    if (!shop || !quest || !secret || !shrines) return undefined;
     return {
       type: "floor",
       seed: seed as number,
@@ -680,6 +699,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       camp: camp as number,
       stairs,
       secret,
+      shrines,
       shop,
       quest,
       holiday,
@@ -695,6 +715,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   }
   if (m.type === "self") {
     const { resource, ready, stealthUntil, windUntil, boons, offer, picked, gear, speed } = m;
+    const { shrine, shrineUntil } = m;
+    if (!within(shrine, 0, 5) || !Number.isInteger(shrineUntil)) return undefined;
     if (!ints(boons) || !ints(offer) || !ints(gear, 3) || !ints([picked, speed])) return undefined;
     if (typeof resource !== "number" || typeof stealthUntil !== "number") return undefined;
     if (typeof windUntil !== "number") return undefined;
@@ -711,10 +733,12 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       picked: picked as number,
       gear,
       speed: speed as number,
+      shrine,
+      shrineUntil: shrineUntil as number,
     };
   }
   if (m.type === "party") {
-    if (!rows(m.heroes, 2)) return undefined;
+    if (!rows(m.heroes, 3)) return undefined;
     return { type: "party", heroes: m.heroes as PartyRow[] };
   }
   if (m.type === "summary") {

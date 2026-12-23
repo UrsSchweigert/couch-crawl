@@ -791,11 +791,11 @@ export class Session {
     member.color = this.freeColor(member.color, member);
     const hero = this.world.heroes[slot]!;
     if (member.left) {
-      const { boons, gear, speed, stats } = member.left;
+      const { boons, gear, speed, stats, shrine, shrineTicks } = member.left;
       // On another floor the others have been whole again since, and stand somewhere else.
       if (member.leftFloor === this.world.room.seed) Object.assign(hero, member.left, { slot });
       else {
-        Object.assign(hero, { boons, gear, speed, stats });
+        Object.assign(hero, { boons, gear, speed, stats, shrine, shrineTicks });
         hero.health = maxHealth(hero);
       }
     }
@@ -943,6 +943,10 @@ export class Session {
       type: "floor",
       stairs: stairsHinted(this.world),
       secret: secretProgress(this.world),
+      shrines: {
+        count: this.world.shrineCount,
+        used: this.world.shrineUsed[room.level ?? 0] ?? 0,
+      },
       seed: room.seed,
       level: room.level ?? 1,
       open: set(doorsOpen),
@@ -979,7 +983,7 @@ export class Session {
 
   private sendParty(): void {
     const heroes = this.world.heroes.flatMap((h): PartyRow[] =>
-      h ? [[h.slot, maxHealth(h)]] : [],
+      h ? [[h.slot, maxHealth(h), h.health > 0 ? h.shrine : 0]] : [],
     );
     const message = encodeMessage({ type: "party", heroes });
     for (const player of this.players.values()) {
@@ -1046,6 +1050,9 @@ export class Session {
         picked: hero.picked,
         gear: hero.gear,
         speed: paceOf(hero),
+        shrine: hero.shrine,
+        // It stands still in a camp: counted from the camp's end, the same all through it.
+        shrineUntil: hero.shrineTicks > 0 ? tick + campTicks + hero.shrineTicks : 0,
       };
       // Timers stand still in a camp, so the ticks at which they end move all the time.
       const key = JSON.stringify(campTicks > 0 ? { ...state, ready: hero.skillCooldown } : state);

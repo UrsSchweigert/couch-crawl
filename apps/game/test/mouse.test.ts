@@ -329,4 +329,19 @@ describe("typing with the mouse button held", () => {
       expect(mouse.input(still, me, [], ARENA).stickX).toBeGreaterThan(0.9);
     }
   });
+
+  it("walks all the way to something with a shorter reach, then uses it", () => {
+    const mouse = new MouseControl();
+    const me = hero(100, 100);
+    const at = { x: 300, y: 100 };
+    const leaf = { hinge: { x: 280, y: 100 }, end: { x: 320, y: 100 } };
+    mouse.leftPress(at, [], at, [{ index: -1, ...at, leaf, open: true, reach: 40 }], me);
+    let pressedAt: number | undefined;
+    for (let t = 0; t < 400 && pressedAt === undefined; t++) {
+      const input = mouse.input(still, me, [], ARENA);
+      if (input.buttons & Button.Use) pressedAt = Math.hypot(at.x - me.x, at.y - me.y);
+      moveHero(me, input, ARENA);
+    }
+    expect(pressedAt).toBeLessThanOrEqual(40);
+  });
 });

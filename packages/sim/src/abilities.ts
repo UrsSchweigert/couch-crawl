@@ -27,6 +27,7 @@ import {
   might,
   mighty,
   netSize,
+  swingArc,
   swingReach,
   tauntTicks,
   volleyArrows,
@@ -115,9 +116,10 @@ export function act(
       return;
     }
     const reach = swingReach(hero);
-    const hits = targetsHit(world, hero, reach, attack.cos);
+    const arc = swingArc(hero);
+    const hits = targetsHit(world, hero, reach, arc);
     for (const target of hits) damageTarget(target, mighty(hero, attack.damage), hero.slot);
-    smash(world, hero, reach, attack.cos);
+    smash(world, hero, reach, arc);
     if (hits.length > 0) hero.resource = Math.min(hero.resource + GRIT_PER_SWING, RESOURCE_MAX);
   }
 }

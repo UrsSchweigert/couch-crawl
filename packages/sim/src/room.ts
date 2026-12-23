@@ -68,6 +68,11 @@ export interface Door extends Point {
   cells: readonly number[];
 }
 
+export interface ShrineSpot extends Point {
+  /** Which shrine (shrines.ts). */
+  type: number;
+}
+
 export interface Room {
   /** Size in world units. */
   width: number;
@@ -97,6 +102,8 @@ export interface Room {
   packs: readonly PackSpot[];
   arena?: Arena;
   secret?: Secret;
+  /** Places for shrines, the first ones used first. */
+  shrines?: ShrineSpot[];
 }
 
 /** A rectangle without walls, packs or exit. */

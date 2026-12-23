@@ -29,6 +29,8 @@ export interface DoorTarget {
   open: boolean;
   /** How close to the line a click has to be; a door's leaf is thin. */
   margin?: number;
+  /** How close the hero has to be to use it; a door unless said. */
+  reach?: number;
 }
 
 export interface Target extends Point {
@@ -186,7 +188,8 @@ export class MouseControl {
       // A click on a door is not a walk that follows the held button.
       this.leftDown = false;
       this.destination = { x: door.x, y: door.y };
-      const atHand = hero && Math.hypot(door.x - hero.x, door.y - hero.y) <= DOOR_REACH;
+      const atHand =
+        hero && Math.hypot(door.x - hero.x, door.y - hero.y) <= (door.reach ?? DOOR_REACH);
       // A shut door further off opens by itself as the hero arrives.
       if (door.open || atHand) this.door = door;
     }
@@ -314,7 +317,10 @@ export class MouseControl {
       else Object.assign(input, heading(this.ways, room, hero, this.destination));
     }
 
-    if (this.door && Math.hypot(this.door.x - hero.x, this.door.y - hero.y) <= DOOR_REACH - 4) {
+    if (
+      this.door &&
+      Math.hypot(this.door.x - hero.x, this.door.y - hero.y) <= (this.door.reach ?? DOOR_REACH) - 4
+    ) {
       this.door = undefined;
       this.destination = undefined;
       this.using = 1;

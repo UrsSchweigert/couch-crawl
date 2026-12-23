@@ -45,6 +45,9 @@ const AMBIENT = 0x11141f;
 const AMBIENT_OFF = 0xffffff;
 /** How far the own hero sees, on screen. */
 const HERO_LIGHT_RADIUS = 465;
+/** By the Lantern shrine: a third further and a fifth brighter. */
+const LANTERN_RADIUS = 620;
+const LANTERN_BRIGHTER = 1.2;
 const HERO_LIGHT_COLOR = 0xffdcb4;
 const HERO_LIGHT = {
   x: 0,
@@ -805,7 +808,12 @@ export class Scenery {
   }
 
   /** Flicker, and the lights that go with the own hero and with elite fiends. */
-  update(time: number, hero: Point | undefined, elites: readonly Point[] = []): void {
+  update(
+    time: number,
+    hero: Point | undefined,
+    elites: readonly Point[] = [],
+    lantern = false,
+  ): void {
     if (!this.lit) return;
     this.lightElites(time, hero, elites);
     const t = time / 1000;
@@ -819,7 +827,11 @@ export class Scenery {
     const look = this.outdoors ? SUN : HERO_LIGHT;
     this.heroLight.setPosition(at.x + look.x, at.y + look.y);
     const color = this.outdoors ? look.color : (this.look.heroLight ?? look.color);
-    this.heroLight.setRadius(look.radius).setColor(color).setIntensity(look.intensity);
+    const wide = lantern && !this.outdoors;
+    this.heroLight
+      .setRadius(wide ? LANTERN_RADIUS : look.radius)
+      .setColor(color)
+      .setIntensity(look.intensity * (wide ? LANTERN_BRIGHTER : 1));
     this.heroLight.z = look.height;
   }
 

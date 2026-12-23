@@ -16,6 +16,7 @@ import { barred, bossOf, type Boss } from "./bosses";
 import { noGear, stepGear } from "./gear";
 import { clearShop, leaveShop, type Proposal, type Purchase } from "./merchant";
 import { newSecretState, secretFound, stepSecret, type SecretState } from "./secrets";
+import { countShrines, Shrine, stepShrine, type ShrineValue } from "./shrines";
 import { DOOR_KEYS, KEY_LIES, enterQuests, stepQuests } from "./quests";
 import { cooldownOf, heroSpeed, maxHealth } from "./strength";
 import { hasSecondWind, stepRevive } from "./revive";
@@ -103,6 +104,9 @@ export interface Hero {
   /** Wants nothing more from the merchant in this camp, and has had her soup on this floor. */
   shopped: boolean;
   soup: boolean;
+  /** The shrine whose boon is running, and how long it still does (shrines.ts). */
+  shrine: ShrineValue;
+  shrineTicks: number;
   /** Percent of `HERO_SPEED`. */
   speed: number;
   /** An attack was pressed while it could not start yet: it comes as soon as it can. */
@@ -174,6 +178,11 @@ export interface World {
   /** One bit for every floor whose secret has been found, and how far this floor's is (secrets.ts). */
   found: number;
   secret: SecretState;
+  /** How many shrines stand on this floor, and by level one bit for each that has been taken. */
+  shrineCount: number;
+  shrineUsed: number[];
+  /** By level: the most there have been, so that a floor seen again has them all. */
+  shrineStood: number[];
   /** For the end of the run: enemies beaten, heroes helped up, bosses beaten. */
   fallen: number;
   revives: number;
@@ -264,6 +273,9 @@ export function createWorld(
     floorTicks: [],
     found: 0,
     secret: newSecretState(),
+    shrineCount: 0,
+    shrineUsed: [],
+    shrineStood: [],
     fallen: 0,
     revives: 0,
     // Whoever starts further down has them behind them.
@@ -336,6 +348,8 @@ export function addHero(
     picked: -1,
     shopped: false,
     soup: false,
+    shrine: Shrine.None,
+    shrineTicks: 0,
     speed: CLASSES[heroClass].speed,
     attackQueued: false,
     slowTicks: 0,
@@ -417,6 +431,7 @@ export function step(world: World, inputs: Inputs): void {
     const level = world.room.level ?? 0;
     world.floorTicks[level] = (world.floorTicks[level] ?? 0) + 1;
   }
+  countShrines(world);
   for (const hero of world.heroes) {
     if (hero === undefined) continue;
     const given = inputs.get(hero.slot);
@@ -431,6 +446,7 @@ export function step(world: World, inputs: Inputs): void {
       hero.skillCooldown[2] = cooldownOf(hero, STEALTH_COOLDOWN);
     applyAim(hero, input, world.enemies, world.room);
     confirmStairs(hero, input.buttons, world.room);
+    stepShrine(world, hero, input.buttons);
     act(world, hero, input);
   }
   stepBolts(world);
@@ -541,6 +557,7 @@ function resetRoom(world: World): void {
   world.drops = [];
   world.packsSpawned = floor.packs.map(() => cleared);
   world.boss = undefined;
+  world.shrineCount = 0;
   world.exitOpen = world.spawnPacks && !barred(world);
   world.enemies = [];
   world.shots = [];
@@ -694,6 +711,8 @@ export function hashWorld(world: World): number {
     for (const list of [hero.boons, hero.gear, hero.offer]) for (const value of list) mix(value);
     mix(hero.picked);
     mix((hero.shopped ? 1 : 0) | (hero.soup ? 2 : 0));
+    mix(hero.shrine);
+    mix(hero.shrineTicks);
     mix(hero.shoutTicks);
     mix(hero.attackQueued ? 1 : 0);
     mix(hero.arrows);
@@ -779,6 +798,9 @@ export function hashWorld(world: World): number {
   mix(world.revives);
   mix(world.bossesBeaten);
   mix(world.found);
+  mix(world.shrineCount);
+  for (const used of world.shrineUsed) mix(used ?? 0);
+  for (const stood of world.shrineStood) mix(stood ?? 0);
   mix(world.secret.step);
   for (const left of world.secret.lit) mix(left);
   for (const stand of world.secret.stands) for (const value of stand ?? [-1, 0]) mix(value);

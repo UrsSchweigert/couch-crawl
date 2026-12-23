@@ -258,3 +258,17 @@ export { AUTO_POTION_PERCENT, RELAXED_DAMAGE_PERCENT, REST_RANGE } from "./const
 export { Difficulty, outOfCombat, type DifficultyValue } from "./recovery";
 export * from "./hints";
 export * from "./secrets";
+export {
+  Shrine,
+  SHRINE_RADIUS,
+  SHRINE_SPOTS,
+  SHRINE_TICKS,
+  shrinesFor,
+  shrineUsed,
+  standingShrines,
+  KNACK_ARROWS,
+  KNACK_CIRCLE,
+  KNACK_REACH,
+  type ShrineValue,
+} from "./shrines";
+export type { ShrineSpot } from "./room";

@@ -3,6 +3,7 @@
  * squares are found once any hero comes near. Shared by everybody and kept per floor.
  */
 import type { Room } from "./room";
+import { Shrine } from "./shrines";
 import type { World } from "./world";
 
 /** World units per side of a square. */
@@ -29,14 +30,17 @@ export function stepExplore(world: World): void {
   const rows = Math.ceil(room.height / EXPLORE_CELL);
   for (const hero of world.heroes) {
     if (!hero) continue;
-    const from = (at: number): number => Math.max(Math.floor((at - radius) / EXPLORE_CELL), 0);
+    // By the Lantern shrine's light a dungeon looks as far as the surface does.
+    const sees =
+      hero.shrine === Shrine.Lantern && hero.health > 0 ? EXPLORE_RADIUS_SURFACE : radius;
+    const from = (at: number): number => Math.max(Math.floor((at - sees) / EXPLORE_CELL), 0);
     const to = (at: number, count: number): number =>
-      Math.min(Math.floor((at + radius) / EXPLORE_CELL), count - 1);
+      Math.min(Math.floor((at + sees) / EXPLORE_CELL), count - 1);
     for (let row = from(hero.y); row <= to(hero.y, rows); row++) {
       for (let column = from(hero.x); column <= to(hero.x, columns); column++) {
         const x = (column + 0.5) * EXPLORE_CELL - hero.x;
         const y = (row + 0.5) * EXPLORE_CELL - hero.y;
-        if (x * x + y * y > radius * radius) continue;
+        if (x * x + y * y > sees * sees) continue;
         const cell = row * columns + column;
         if (explored.has(cell)) continue;
         explored.add(cell);

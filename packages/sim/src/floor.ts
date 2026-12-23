@@ -5,6 +5,7 @@
 import { FINAL_FLOOR, isBossFloor } from "./run";
 import { Rng, shuffled } from "./rng";
 import { placeSecret } from "./secretPlace";
+import { placeShrines } from "./shrinePlace";
 import { secretKind } from "./secrets";
 import type { Container, Door, PackSpot, Point, Room } from "./room";
 
@@ -450,10 +451,28 @@ export function generateFloor(seed: number, level = 1): Room {
       traps,
     );
 
+  // And the shrines after that, on floors with packs.
+  const left = [...(hidden?.containers ?? containers), ...(hidden?.traps ?? traps)];
+  const secretAt = hidden ? sectionOf(hidden.secret.chamber) : -1;
+  const shrines =
+    level >= 1 && level < FINAL_FLOOR
+      ? placeShrines(
+          seed,
+          fits.filter((s) => s !== secretAt),
+          centre,
+          (at) => {
+            const [c, r] = [Math.floor(at.x / FLOOR_CELL), Math.floor(at.y / FLOOR_CELL)];
+            const open = [-1, 0, 1].every((x) => [-1, 0, 1].every((y) => !wall(c + x, r + y)));
+            return open && left.every((o) => Math.hypot(o.x - at.x, o.y - at.y) > 60);
+          },
+        )
+      : undefined;
+
   const solid = walls.slice();
   for (const door of doors) for (const cell of door.cells) solid[cell] = true;
   return {
     ...(hidden ? { secret: hidden.secret } : {}),
+    ...(shrines ? { shrines } : {}),
     seed,
     tile: FLOOR_CELL,
     width: COLUMNS * FLOOR_CELL,

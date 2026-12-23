@@ -92,3 +92,9 @@ The issue draft said the Warrior's sweep goes all round; Big Sweep already does,
 7. Same seed and inputs give the same `hashWorld`; 10 heroes and 100 enemies step below 4 ms and fit 1200 bytes.
 8. Particle store test: 10 auras never exceed 46 live aura particles.
 9. Balance, parties of 1, 6 and 10, 10 seeds each: with shrines on, at most 2 more runs won out of 10 than with them off, and median run time within 10%.
+
+## As built (2026-12-23, protocol 31)
+
+- The five default shrines, their effects, counts, placement, activation and floor carry, the chip as a line under the goal, the near line, click to use, map dots, the Lantern's wider light and sight.
+- Auras and stones are drawn with plain shapes (8 points at most for each hero), not with the particle system, and do not thin in the last 15 seconds; the chip does not blink.
+- Not built: Hourglass and Kinship; another player's all-round swing is drawn as an ordinary one; bots do not take shrines and there is no balance report with them (step 6, criteria 8 and 9).

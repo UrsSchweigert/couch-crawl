@@ -165,6 +165,7 @@ h1 {
   font-weight: 700;
   color: var(--gold);
 }
+#boon,
 #secrets {
   margin: 2px 0;
   color: var(--gold);

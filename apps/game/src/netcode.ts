@@ -16,6 +16,7 @@ import {
   joinMessage,
   type ChatRefusal,
   type SecretProgress,
+  type ShrineState,
   type Signal,
   type HeroClassValue,
   type Phase,
@@ -195,6 +196,22 @@ export class ClientNet {
       if (this.status === "connecting" || this.status === "playing") this.status = "disconnected";
       this.onOut();
     });
+  }
+
+  get shrines(): ShrineState | undefined {
+    return this.floor?.shrines;
+  }
+
+  /** The own boon and how long it still runs, in ticks. */
+  get boon(): { type: number; ticks: number } {
+    const type = this.self?.shrine ?? 0;
+    const at = this.timerTick();
+    return { type, ticks: type ? Math.max(this.self!.shrineUntil - at, 0) : 0 };
+  }
+
+  /** Whose aura a hero shows, 0 for none. */
+  auraOf(slot: number): number {
+    return this.party.find(([s]) => s === slot)?.[2] ?? 0;
   }
 
   get secrets(): SecretProgress | undefined {
