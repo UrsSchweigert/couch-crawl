@@ -52,6 +52,7 @@ describe("messages about the camp merchant", () => {
       ...nothing,
       gold: 70,
       camp: 5000,
+      stairs: false,
       shop,
       quest: NO_QUESTS,
       holiday: "",

@@ -196,6 +196,10 @@ export class ClientNet {
     });
   }
 
+  get stairsHinted(): boolean {
+    return this.floor?.stairs ?? false;
+  }
+
   private setFloor(floor: FloorState): void {
     const { seed, level, open } = floor;
     this.floor = floor;

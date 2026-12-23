@@ -59,6 +59,7 @@ import {
   propose,
   shopState,
   questState,
+  stairsHinted,
   vote,
   HeroWays,
   generateFloor,
@@ -939,6 +940,7 @@ export class Session {
     const set = (flags: boolean[]): number[] => flags.flatMap((flag, i) => (flag ? [i] : []));
     return encodeMessage({
       type: "floor",
+      stairs: stairsHinted(this.world),
       seed: room.seed,
       level: room.level ?? 1,
       open: set(doorsOpen),

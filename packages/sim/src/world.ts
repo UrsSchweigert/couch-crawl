@@ -167,8 +167,9 @@ export interface World {
   bought: Purchase[];
   /** The merchant's wick is still there: the next who would stay down gets up alone. */
   wick: boolean;
-  /** How long the run has taken. */
+  /** How long the run has taken, and how much of it on each floor, by level (hints.ts). */
   runTicks: number;
+  floorTicks: number[];
   /** For the end of the run: enemies beaten, heroes helped up, bosses beaten. */
   fallen: number;
   revives: number;
@@ -256,6 +257,7 @@ export function createWorld(
     bought: [],
     wick: false,
     runTicks: 0,
+    floorTicks: [],
     fallen: 0,
     revives: 0,
     // Whoever starts further down has them behind them.
@@ -404,7 +406,11 @@ export function step(world: World, inputs: Inputs): void {
     world.tick++;
     return;
   }
-  if (world.spawnPacks && world.result === RunResult.None) world.runTicks++;
+  if (world.spawnPacks && world.result === RunResult.None) {
+    world.runTicks++;
+    const level = world.room.level ?? 0;
+    world.floorTicks[level] = (world.floorTicks[level] ?? 0) + 1;
+  }
   for (const hero of world.heroes) {
     if (hero === undefined) continue;
     const given = inputs.get(hero.slot);
@@ -758,6 +764,7 @@ export function hashWorld(world: World): number {
     for (const value of [ware, target, price]) mix(value);
   }
   mix(world.runTicks);
+  for (const ticks of world.floorTicks) mix(ticks ?? 0);
   mix(world.fallen);
   mix(world.revives);
   mix(world.bossesBeaten);

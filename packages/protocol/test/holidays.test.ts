@@ -131,6 +131,7 @@ describe("messages about decorations", () => {
     ...empty,
     gold: 0,
     camp: 0,
+    stairs: false,
     shop,
     quest,
   } as const;

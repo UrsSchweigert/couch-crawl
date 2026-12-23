@@ -9,7 +9,16 @@ import {
 } from "../src/index";
 
 const shop = { offers: [], proposals: [], bought: [], shopped: 0, needed: 1 };
-const nothing = { open: [], broken: [], traps: [], drops: [], gold: 0, camp: 0, shop };
+const nothing = {
+  open: [],
+  broken: [],
+  traps: [],
+  drops: [],
+  gold: 0,
+  camp: 0,
+  stairs: false,
+  shop,
+};
 const floorWith = (quest: unknown): string =>
   JSON.stringify({ type: "floor", seed: 1, level: 2, ...nothing, quest, holiday: "" });
 

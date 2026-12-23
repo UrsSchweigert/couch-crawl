@@ -116,6 +116,8 @@ export interface FloorState {
   gold: number;
   /** The server tick at which the camp ends in which everybody picks a boon; 0: no camp. */
   camp: number;
+  /** The party has been here so long that the map shows the stairs down. */
+  stairs: boolean;
   shop: ShopState;
   quest: QuestState;
   /** Whose surprise is on it; "": nobody's, or the lead has switched them off. */
@@ -619,11 +621,12 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "intervention", boss: m.boss as number, left: m.left as number };
   }
   if (m.type === "floor") {
-    const { seed, level, open, broken, traps, drops, gold, camp, holiday } = m;
+    const { seed, level, open, broken, traps, drops, gold, camp, stairs, holiday } = m;
     if (!Number.isInteger(seed) || !ints(open) || !ints(broken)) return undefined;
     if (!Number.isInteger(level) || (level as number) < 0) return undefined;
     if (!rows(traps, 2) || !rows(drops, 6)) return undefined;
     if (![gold, camp].every(Number.isInteger)) return undefined;
+    if (typeof stairs !== "boolean") return undefined;
     if (holiday !== "" && !isHoliday(holiday)) return undefined;
     const shop = shopOf(m.shop);
     const quest = questOf(m.quest);
@@ -638,6 +641,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       drops: drops as DropRow[],
       gold: gold as number,
       camp: camp as number,
+      stairs,
       shop,
       quest,
       holiday,

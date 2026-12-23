@@ -1,6 +1,6 @@
 /**
- * The map at the top right: only what somebody of the party has seen, the stairs once found, and
- * every hero. The ground is painted into one picture, a few squares at a time as they are found,
+ * The map at the top right: only what somebody of the party has seen, the stairs once found (or
+ * given away after a while), and every hero. The ground is painted into one picture, a few squares at a time as they are found,
  * because thousands of shapes are too dear every frame.
  */
 import type Phaser from "phaser";
@@ -74,6 +74,8 @@ export class Minimap {
     places: readonly (Point & { color: number })[] = [],
     /** Calls of others, at the sender: a ring that beats, with a cross for "help". */
     calls: readonly (Point & { color: number; help: boolean })[] = [],
+    /** The stairs down are shown though nobody has been there. */
+    wayDown = false,
   ): void {
     if (room.walls !== this.laid || explored !== this.shown) {
       this.clear(room);
@@ -81,7 +83,7 @@ export class Minimap {
     }
     if (explored.size !== this.painted) this.paint(room, explored);
     this.marks.clear();
-    this.stairs(room, explored);
+    this.stairs(room, explored, wayDown);
     for (const place of places) {
       const at = this.place(place, room);
       this.marks.lineStyle(2, place.color, 1).strokeEllipse(at.x, at.y, 14, 7);
@@ -157,13 +159,15 @@ export class Minimap {
   }
 
   /** An arrow head for each of the stairs that somebody has found, pointing the way they lead. */
-  private stairs(room: Room, explored: ReadonlySet<number>): void {
+  private stairs(room: Room, explored: ReadonlySet<number>, wayDown: boolean): void {
     const g = this.marks;
     for (const [stairs, color, way] of [
       [room.exit, WAY_DOWN_COLOR, 1],
       [room.up, WAY_UP_COLOR, -1],
     ] as const) {
-      if (!stairs || !explored.has(exploreCell(room, stairs.x, stairs.y))) continue;
+      if (!stairs) continue;
+      const given = way === 1 && wayDown;
+      if (!given && !explored.has(exploreCell(room, stairs.x, stairs.y))) continue;
       const { x, y } = this.place(stairs, room);
       const wide = y - 4 * way;
       g.fillStyle(color, 1).fillTriangle(x - 7, wide, x + 7, wide, x, y + 6 * way);

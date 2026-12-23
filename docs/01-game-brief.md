@@ -44,7 +44,7 @@ The game borrows genre mechanics only. Names, art, story, item names and UI must
 
 ## Designing for 10 players online
 
-- **Camera.** Each player's camera follows their own hero. Heroes may be anywhere on the floor; there is no leash. A see-through minimap shows the other heroes in their player colours, the parts of the floor that anybody of the party has explored, and the stairs once found.
+- **Camera.** Each player's camera follows their own hero. Heroes may be anywhere on the floor; there is no leash. A see-through minimap shows the other heroes in their player colours, the parts of the floor that anybody of the party has explored, and the stairs once found; after eight minutes on a floor (camps, pauses and the lobby not counted) it shows the stairs down anyway.
 - **Identity.** Each player has a fixed colour ring, a number and a name label.
 - **Small parties work too.** 1 to 3 players is the common case and must be fun; 10 is the party mode.
 - **Roles matter in a crowd.** Auras, heals and crowd control reward grouping instead of ten solo players.

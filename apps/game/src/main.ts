@@ -59,6 +59,7 @@ import {
   type Point,
   type Room,
   type World,
+  stairsHinted,
 } from "@couch-crawl/sim";
 import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voiceOf } from "./anim";
 import { HERO_GLOW, addStartPages, fit, heroArt, preloadArt } from "./art";
@@ -1469,6 +1470,7 @@ class GameScene extends Phaser.Scene {
           ? [{ x: from.x, y: from.y, color: colorOf(call.slot), help: call.signal === "help" }]
           : [];
       }),
+      this.online ? (this.net?.stairsHinted ?? false) : stairsHinted(this.world),
     );
     this.signals.draw(calls, views, middle, (slot) => this.nameOf(slot));
 
