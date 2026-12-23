@@ -68,3 +68,5 @@ Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprite
 **Voice chat (#46, 2026-12-23):** local and in CI; `npm run dev:voice`, `npm run e2e:voice`. Not deployed: without a media server on AWS nothing of it shows. Needs people: real microphones and speakers, echo without headsets, company networks.
 
 **Group sizes and host (#59, 2026-12-23):** a play booking has a size (90/120/150 EUR, 5/7/10 seats on the game server) and optionally the owner as host (50 or 150 EUR) in hosting times set in the operator panel; fake store, local only. Open defaults: Q21 to Q24.
+
+**Online (2026-12-23):** website, game (`/play/`), account and operator pages and the account service are on AWS; deploy from GitHub with `deploy-aws.yml`. Handover to cloud sessions: `ops/log/2026-12-23.md`.
