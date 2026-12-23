@@ -81,7 +81,7 @@ The team lead's game tab is a client like any other. All players have the same n
 | Private state | Server to client | Own health, resource, cooldowns, loot, inventory changes | On change |
 | Explored | Server to client | Squares of the floor that anybody of the party has seen, for the minimap; all of them on joining and on a new floor, then only new ones | On change, at most 4 per second |
 | Control | Client to server | Join, hero choice, equip, spend point, shop, vote | On action |
-| Admin | Admin controls to server and back | Lock, remove or mute a player, bring a hero to the party, divine intervention, start, pause, restart, settings; lobby, run state and progress | On action or change |
+| Admin | Admin controls to server and back | Lock, remove or mute a player, bring a hero to the party, divine intervention, start, pause, new run, restart from the last boss beaten, settings; lobby, run state and progress | On action or change |
 
 Input packets that arrive late or out of order are ignored. The server applies one input per tick from a short queue that evens out jitter, drains a backlog at double speed (button presses are kept), and stops a hero whose tab has sent nothing for a fifth of a second. The client eases corrections in over about 200 ms. Messages carry a version field so an outdated client can be told to reload.
 

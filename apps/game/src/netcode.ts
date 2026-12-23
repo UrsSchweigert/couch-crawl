@@ -301,10 +301,22 @@ export class ClientNet {
     return this.floor?.stairs ?? false;
   }
 
+  /** The hollow wall of this floor, if it has one, has fallen in. */
+  private wallFallen = false;
+
   private setFloor(floor: FloorState): void {
     const { seed, level, open } = floor;
+    // A hollow wall that has fallen in, now or on an earlier visit.
+    const found = level > 0 && (floor.secret.found & (1 << (level - 1))) !== 0;
+    const fallen = floor.secret.step > 0 || found;
+    const same = this.room.seed === seed && this.room.level === level;
+    // The run was taken back to before that: the wall stands again.
+    const whole = same && !fallen && this.wallFallen;
     this.floor = floor;
-    if (this.room.seed !== seed || this.room.level !== level) {
+    // Before the puzzle of the last hall there is a camp, also when it begins again.
+    if (floor.camp > 0) this.hall = undefined;
+    if (whole) this.room = generateFloor(seed, level);
+    if (!same) {
       this.room = generateFloor(seed, level);
       this.explored = new Set();
       this.hall = undefined;
@@ -317,10 +329,8 @@ export class ClientNet {
     }
     const state = this.room.doors.map(() => false);
     this.room.doors.forEach((_, i) => setDoor(this.room, state, i, open.includes(i)));
-    // A hollow wall that has fallen in, now or on an earlier visit.
-    if (floor.secret.step > 0 || (level > 0 && floor.secret.found & (1 << (level - 1)))) {
-      this.room = openSecret(this.room);
-    }
+    if (fallen) this.room = openSecret(this.room);
+    this.wallFallen = fallen && this.room.secret?.kind === "wall";
   }
 
   /** The server's tick at the pause, for timers that must stand still with it. */

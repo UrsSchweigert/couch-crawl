@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProgressState } from "@couch-crawl/protocol";
 import { BOSSES } from "../../../packages/sim/src/index";
-import { bossName, clock, paceLine, usedNow } from "../src/progress";
+import { aboutRetry, bossName, clock, paceLine, usedNow } from "../src/progress";
 
 const at = (floor: number, result = 0, limit = 4 * 3600): ProgressState => ({
   floor,
@@ -12,12 +12,19 @@ const at = (floor: number, result = 0, limit = 4 * 3600): ProgressState => ({
   since: 0,
   target: 0,
   left: 0,
+  retry: 0,
 });
 const minutes = (n: number): number => n * 60;
 
 describe("progress on the lead's page", () => {
   it("names the bosses as the game does", () => {
     for (const [type, { name }] of Object.entries(BOSSES)) expect(bossName(+type)).toBe(name);
+  });
+
+  it("says which boss a restart goes back to", () => {
+    expect(aboutRetry(4)).toMatch(/floor 4: .*Old Clapper fell/);
+    expect(aboutRetry(7)).toMatch(/floor 7: .*Mother Morel fell/);
+    expect(aboutRetry(10)).toMatch(/floor 10: .*Hoarfrost Hog fell/);
   });
 
   it("says whether the team is on pace", () => {
@@ -32,7 +39,8 @@ describe("progress on the lead's page", () => {
     expect(line(5, 121)).toMatch(/not be finished/);
     expect(line(10, 180)).toMatch(/still fine/);
     expect(paceLine(at(10, 1), minutes(100))).toMatch(/won/);
-    expect(paceLine(at(2, 2), minutes(10))).toMatch(/down/);
+    expect(paceLine(at(2, 2), minutes(10))).toMatch(/down. Start a new run/);
+    expect(paceLine({ ...at(5, 2), retry: 4 }, minutes(50))).toMatch(/from floor 4, or/);
     expect(paceLine(at(1, 0, 3600), minutes(10))).toMatch(/trial/);
   });
 

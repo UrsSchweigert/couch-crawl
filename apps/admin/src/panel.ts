@@ -14,7 +14,7 @@ import {
 import { AdminClient } from "./client";
 import { gameServer } from "./config";
 import { afterEnding, beforeEnding, canReopen } from "./ending";
-import { bossName, progressView, usedNow } from "./progress";
+import { aboutRetry, bossName, progressView, usedNow } from "./progress";
 import { QUEST_CHOICES } from "./quests";
 
 const RECONNECT_MS = 2000;
@@ -88,7 +88,7 @@ export function mountControls(
   };
   extras.append(decorations, " Small holiday decorations in the dungeon");
   const quests = element("fieldset", "", "quests");
-  quests.append(element("legend", "Quests (from the next start)"));
+  quests.append(element("legend", "Quests (from the next new run)"));
   const ticks = QUEST_CHOICES.map(({ name, text }) => {
     const choice = element("label");
     const tick = element("input");
@@ -107,11 +107,13 @@ export function mountControls(
 
   function button(label: string, command: AdminCommand, slot?: number, confirm = false) {
     // The name too: the slot may have passed to somebody else since the first tap.
-    // For intervention the boss: the party may have got to the next one.
+    // For intervention the boss, and for going back the floor: the party may have got further.
     const who =
       command === "intervene"
         ? (client.progress?.target ?? "")
-        : (client.roster.find((p) => p.slot === slot)?.name ?? "");
+        : command === "retry"
+          ? (client.progress?.retry ?? "")
+          : (client.roster.find((p) => p.slot === slot)?.name ?? "");
     const id = `${command}:${slot ?? ""}:${who}`;
     const node = element("button", armed === id ? `Confirm: ${label.toLowerCase()}` : label);
     node.type = "button";
@@ -214,7 +216,7 @@ export function mountControls(
       if (document.activeElement !== prize) prize.value = kept;
       sent = undefined;
       saved.textContent = refused
-        ? " Not changed: this run is won. Restart first."
+        ? " Not changed: this run is won. Start a new run first."
         : kept
           ? " Saved. The players see it when they have won."
           : " Empty: the text in grey is shown.";
@@ -233,7 +235,9 @@ export function mountControls(
     if (phase === "lobby") run.append(button("Start", "start"));
     if (phase === "running") run.append(button("Pause", "pause"));
     if (phase === "paused") run.append(button("Resume", "resume"));
-    if (phase !== "lobby") run.append(button("Restart", "restart", undefined, true));
+    const back = phase === "lobby" ? 0 : (client.progress?.retry ?? 0);
+    if (back > 0) run.append(button(`Restart from floor ${back}`, "retry", undefined, true));
+    if (phase !== "lobby") run.append(button("New run", "restart", undefined, true));
     run.append(locked ? button("Unlock", "unlock") : button("Lock", "lock"));
     if (!ending) run.append(plain("End session", () => (ending = true)));
 
@@ -260,6 +264,7 @@ export function mountControls(
     const note = element("p", client.note);
     note.setAttribute("role", "status");
     body.append(run);
+    if (back > 0) body.append(element("p", aboutRetry(back), "about"));
     if (ending) body.append(endQuestion());
     const { progress } = client;
     if (progress) {

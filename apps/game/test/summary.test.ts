@@ -1,6 +1,6 @@
 import type { RunSummary } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
-import { endScreen } from "../src/summary";
+import { endScreen, whatNext } from "../src/summary";
 
 const run = {
   ...{ won: false, floor: 4, bosses: 1, seconds: 605, beaten: 210, revives: 1 },
@@ -25,6 +25,12 @@ describe("the end screen", () => {
       { slot: 0, name: "Lifesaver", reason: "helped up 1 teammate" },
       { slot: 3, name: "Good company", reason: "was there" },
     ]);
+  });
+
+  it("says what the team lead can do next", () => {
+    expect(whatNext(run)).toContain("below the last boss");
+    expect(whatNext({ won: false, bosses: 0 })).toBe("Your team lead can start a new run.");
+    expect(whatNext({ won: true, bosses: 4 })).toBe("Your team lead can start a new run.");
   });
 
   it("counts what was done of the quests that were on", () => {

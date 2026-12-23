@@ -155,7 +155,10 @@ export const ADMIN_COMMANDS = [
   "start",
   "pause",
   "resume",
+  /** A new run. */
   "restart",
+  /** Back to the floor below the last boss beaten, with what the party had then. */
+  "retry",
   "end",
   "remove",
   "mute",
@@ -247,6 +250,8 @@ export interface ProgressState {
   target: number;
   /** How often it still can. */
   left: number;
+  /** The floor below the last boss beaten, where "retry" leads; 0: no boss beaten yet. */
+  retry: number;
 }
 
 /** The Lantern King's puzzle as it stands. */
@@ -661,9 +666,9 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "timeLeft", seconds: seconds as number };
   }
   if (m.type === "progress") {
-    const { floor, bosses, result, used, limit, since, target, left } = m;
-    if (!ints([floor, bosses, result, used, limit, since, target, left])) return undefined;
-    const state = { floor, bosses, result, used, limit, since, target, left };
+    const { floor, bosses, result, used, limit, since, target, left, retry } = m;
+    const state = { floor, bosses, result, used, limit, since, target, left, retry };
+    if (!ints(Object.values(state))) return undefined;
     return { type: "progress", ...state } as { type: "progress" } & ProgressState;
   }
   if (m.type === "brought") {

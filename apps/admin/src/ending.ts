@@ -16,7 +16,7 @@ export function beforeEnding(booked: boolean, endsAt: number | undefined, now: n
   const early = minutes > 0 ? `, although ${left} are left` : "";
   return (
     `${what} for everybody${early}: all players are sent out and see the final screen with the awards. ` +
-    "For another run with the same team, choose Restart instead."
+    "For another run with the same team, choose New run instead."
   );
 }
 

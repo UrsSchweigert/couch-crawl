@@ -16,6 +16,7 @@ import {
   TICK_RATE,
   type HeroInput,
   type Room,
+  generateFloor,
   parseRoom,
 } from "@couch-crawl/sim";
 import { Session } from "../../../services/game/src/session";
@@ -250,6 +251,48 @@ describe("a new floor", () => {
     expect(kinds()).toHaveLength(3);
     enter(7);
     expect(kinds()).toEqual([EntityKind.Hero]);
+  });
+});
+
+describe("a floor begun again", () => {
+  it("has its hollow wall whole, nothing explored and no puzzle", () => {
+    const network = new MemoryNetwork();
+    const client = new ClientNet(network.connect("client"), () => 0, ARENA);
+    let seed = 0;
+    while (generateFloor(seed, 4).secret?.kind !== "wall") seed++;
+    const tell = (message: ServerMessage): void => {
+      network.server.sendReliable(encodeMessage(message), 1);
+      network.advance(1);
+    };
+    const floor = (step: number, camp = 0): void =>
+      tell({
+        type: "floor",
+        seed,
+        level: 4,
+        ...{ open: [], broken: [], traps: [], drops: [], gold: 0, camp, stairs: false },
+        secret: { found: 0, beaten: 1, step, lit: [0, 0, 0], hint: false },
+        shrines: { count: 0, used: 0 },
+        shop: { offers: [], proposals: [], bought: [], shopped: 0, needed: 1 },
+        quest: NO_QUESTS,
+        holiday: "",
+      });
+    network.advance(1);
+    floor(0);
+    const cell = client.room.secret!.cells![0]!;
+    expect(client.room.walls[cell]).toBe(true);
+    floor(1);
+    const open = client.room.walls;
+    expect(open[cell]).toBe(false);
+    floor(1);
+    expect(client.room.walls).toBe(open);
+    tell({ type: "explored", seed, all: true, runs: [3, 2] });
+    const hall = { puzzle: 1, round: 1, until: 0, done: 0, need: 2 };
+    tell({ type: "hall", ...hall, plates: [], embers: [], hands: [] });
+    floor(0, 500);
+    tell({ type: "explored", seed, all: true, runs: [] });
+    expect(client.room.walls[cell]).toBe(true);
+    expect(client.explored.size).toBe(0);
+    expect(client.hall).toBeUndefined();
   });
 });
 

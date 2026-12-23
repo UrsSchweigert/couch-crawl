@@ -524,7 +524,7 @@ function stepExit(world: World): void {
  * After the pause on the stairs: the next floor down or up, heroes beside the stairs with full
  * health, and packs back to their spots unless the party has been below that floor before.
  */
-function resetRoom(world: World): void {
+export function resetRoom(world: World): void {
   const { room } = world;
   let cleared = false;
   let found = false;

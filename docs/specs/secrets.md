@@ -49,7 +49,7 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 - Downed and away heroes do not count for standing, leaning or touching. Every class can do every kind.
 - Solved: the floor's bit is set in `found`, for good. There is no other loot.
 - Leaving a floor resets an unsolved secret, chalk barrels included (a cleared floor otherwise shows all barrels broken). A solved one is shown solved (wall open, lamps lit, barrels broken).
-- A new run (restart) sets `found` to 0.
+- A new run sets `found` to 0; a restart from the last boss beaten, to what it was when that boss fell.
 
 ## Hints (never required, never a gate)
 

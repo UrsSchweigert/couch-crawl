@@ -13,6 +13,11 @@ const BOSS_NAMES: Record<number, string> = {
 };
 export const bossName = (boss: number): string => BOSS_NAMES[boss] ?? "the boss";
 
+/** What going back to the floor below the last boss beaten brings. */
+export const aboutRetry = (floor: number): string =>
+  `Restart from floor ${floor}: everybody has the class, gear and boons, and the party the gold, ` +
+  `from when ${bossName(9 + (floor - 1) / 3)} fell. The session's time goes on.`;
+
 export const FLOORS = 10;
 const BOSS_FLOORS = [3, 6, 9, 10];
 /** The planned run, and twice that, which is still fine. In seconds. */
@@ -33,7 +38,11 @@ export const clock = (seconds: number): string =>
 export function paceLine(progress: ProgressState, used: number): string {
   const { floor, result, limit, since } = progress;
   if (result === 1) return "The run is won.";
-  if (result === 2) return "The whole party is down. Restart to try again.";
+  if (result === 2) {
+    return progress.retry > 0
+      ? `The whole party is down. Restart from floor ${progress.retry}, or start a new run.`
+      : "The whole party is down. Start a new run to try again.";
+  }
   if (used === 0) return "Not started. The run is planned for 90 minutes.";
   if (limit < TIME_MARKS[0]!) return "A trial: it ends before a whole run of 90 minutes does.";
   if (since > 0 && limit - since < TIME_MARKS[0]!) {

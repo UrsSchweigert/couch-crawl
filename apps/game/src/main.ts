@@ -110,6 +110,7 @@ import { ChatView, type ChatState } from "./chatView";
 import { MIC_STORE, joinFromAddress } from "./join";
 import { Voice } from "./voice";
 import { MIC_KEY, MicButton } from "./voiceView";
+import { whatNext } from "./summary";
 import { SummaryView } from "./summaryView";
 import { troubleOf } from "./trouble";
 import { TroubleView } from "./troubleView";
@@ -1564,7 +1565,7 @@ class GameScene extends Phaser.Scene {
       ended
         ? troubleOf("ended")!.text
         : this.online
-          ? "Your team lead can start a new run."
+          ? whatNext(this.net?.summary ?? { won: false, bosses: 0 })
           : watching && this.world.result === RunResult.Won
             ? "Press Enter to watch another run."
             : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press Enter.`,

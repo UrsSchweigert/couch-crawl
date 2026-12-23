@@ -1,6 +1,6 @@
 # The run (game loop)
 
-Your team walks down from the yard through nine floors in three places, each ending in a boss. On every new floor you pick one of three boons, and better gear puts itself on. Behind the third boss waits the last one, the Lantern King, in a bare arena: beat him to win the run and the special reward the team lead has set. If everybody is down at once, the run is over and the lead starts a new one.
+Your team walks down from the yard through nine floors in three places, each ending in a boss. On every new floor you pick one of three boons, and better gear puts itself on. Behind the third boss waits the last one, the Lantern King, in a bare arena: beat him to win the run and the special reward the team lead has set. If everybody is down at once, the run is over: the lead starts a new one, or goes back to the floor below the last boss beaten.
 
 Units: ticks (60 per second) and world units. Extends `enemies.md` and `loot.md`; where they differ (items, floor size, pack count, exit rule), this spec wins.
 
@@ -161,7 +161,13 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 - Downed and revive as in `revive.md`. A wipe (nobody standing, no Second wind left) ends the run.
 - Beating the Lantern King (floor 10) wins the run and shows the special reward.
 - **End screen** (won or lost): floor reached and boss fallen, run time, fiends beaten, revives, and one friendly award per player, each different where the numbers allow (Lifesaver: revives; Medic: healing; Bulwark: damage taken; Pest control: kills; Demolition: barrels; Trailblazer: most ground seen). No damage ranking, no death count.
-- **Again:** the lead's Restart goes to the yard with a new seed; gear, boons and gold are gone, classes can be changed. Local mode: Enter, or 20 s.
+- **New run:** the lead's "New run" goes to the yard with a new seed; gear, boons and gold are gone, classes can be changed. Local mode: Enter, or 20 s.
+- **Restart from the last boss beaten** (owner, 2026-12-23; `packages/sim/src/checkpoint.ts`). Once a boss has fallen, the lead's controls also have "Restart from floor 4" (7, 10), in a run, in a pause and after a wipe, with a second tap. The party arrives there as if it had taken the stairs in the moment the boss fell: camp with a boon and the merchant, everybody on their feet.
+  - **Kept as it was then:** class, gear, boons, awards so far and a running shrine boon of each player; gold, secrets found, bosses beaten, quests with their keys, the map of the floors above, the run time. Gear lying there, the boss's own above all, counts as taken.
+  - **The floors are the same** (same seed), so what the party has learned helps; packs, drops and boon cards are rolled anew.
+  - **Players, not numbers:** each player gets back their own, also if they left and came back. Who has joined since is treated as a late joiner. Quests are those of that run, not what the lead has ticked meanwhile.
+  - **The session's time goes on.** The pace line counts the run as if the time since the boss fell had not been played.
+  - The game server holds one such state: the latest boss beaten replaces it, a new run does not touch it, a won run and the end of the session clear it. Local play without a lead does not have it.
 - **Late join:** one auto-picked boon per camp held, and gear of the rarity rolled for the current place in all slots. A rejoin keeps its own.
 
 ## Data
@@ -199,6 +205,6 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 4. A higher rarity replaces the slot; an equal or lower one adds 10 gold. Nobody can take another's drop. Health never exceeds 252.
 5. Each boss follows its cycle; health matches the factor for N = 1 to 10 and rises, never falls, as heroes arrive; killing the boss of floor 10 sets `result = won`. He takes no damage while his shield is up, one window never takes more than a third, and bots solve each of the five puzzles with 1, 6 and 10 heroes.
 6. All down sets `wiped`, except that Second wind raises a hero once per floor when the session has 1 or 2.
-7. Restart clears floor, gear, boons, gold and stats.
+7. A new run clears floor, gear, boons, gold and stats; a restart from the last boss beaten equals taking the stairs when it fell, any number of times.
 8. Same seed and inputs give the same `hashWorld`; 10 heroes and 100 enemies step below 4 ms and fit 1200 bytes.
 9. Bot runs, relaxed: parties of 1, 2, 6 (2 of each class) and 10 finish a run in at least 8 of 10 seeds, each floor within its target time x 0.7 (bots are faster than people), with 6 heroes downed at least once in most runs.

@@ -54,11 +54,17 @@ import {
   chooseClass,
   looksOf,
   weaponLook,
+  heroSpeed,
   maxHealth,
   pickBoon,
   createWorld,
   doneShopping,
   propose,
+  keepHero,
+  resumeRun,
+  saveRun,
+  type KeptHero,
+  type SavedRun,
   shopState,
   questState,
   stairsHinted,
@@ -139,10 +145,10 @@ interface Member {
   called: Partial<Record<Signal, number>>;
   /** Ticks left in which nobody waits for them; a reload does not end it. */
   settlingTicks: number;
-  /** The hero as it left, to be restored. */
-  left: Hero | undefined;
+  /** The hero as it left, to be restored: all of it on the floor it left, else what it keeps. */
+  left: Hero | KeptHero | undefined;
   /** The floor it stood on: its place means nothing on another one. */
-  leftFloor?: number;
+  leftFloor?: number | undefined;
   /** Who they are in the voice room; made with their first token. */
   voiceKey?: string;
 }
@@ -166,6 +172,15 @@ export interface Player {
   toldExplored: { of: Set<number> | undefined; count: number };
   /** When the last voice token was made for them. */
   voiceAt?: number;
+}
+
+/** The run as it was when the last boss fell; it lasts as long as the session. */
+interface Checkpoint {
+  run: SavedRun;
+  /** By token, for a slot may pass to somebody else: also of those who had left by then. */
+  heroes: Map<string, KeptHero>;
+  /** Seconds the run had taken of the session. */
+  taken: number;
 }
 
 /** The next input to apply. A skipped one passes its buttons on, so no key press is lost. */
@@ -205,6 +220,8 @@ export class Session {
   private toldProgress = "";
   /** Seconds of the session that had passed when this run began. */
   private runSince = 0;
+  /** Where the lead can restart from, once a boss has been beaten. */
+  private checkpoint: Checkpoint | undefined;
   /** Whether enemies come once the run has started; the server turns this on. */
   spawnPacks = false;
   /** Set by the server where a media server is configured; without one there is no voice chat. */
@@ -475,7 +492,9 @@ export class Session {
     else if (command === "unlock") this.locked = false;
     else if (command === "start" && phase === "lobby") this.startRun();
     else if (command === "restart" && phase !== "lobby") this.startRun();
-    else if (command === "pause" && phase === "running") {
+    else if (command === "retry" && phase !== "lobby" && this.checkpoint) {
+      this.retryRun(this.checkpoint);
+    } else if (command === "pause" && phase === "running") {
       this.phase = "paused";
       // A dodge is over once the game stops; the clients drop theirs too.
       for (const hero of this.world.heroes) if (hero) hero.dodgeTicks = 0;
@@ -538,6 +557,7 @@ export class Session {
       since: this.runSince,
       target: to?.type ?? 0,
       left: to?.left ?? 0,
+      retry: this.checkpoint?.run.floor ?? 0,
     };
     // The start is news too: from then on the page counts the time.
     const key = JSON.stringify([state, this.endsAt !== undefined]);
@@ -588,6 +608,7 @@ export class Session {
       catchUp(this.world, this.world.heroes[member.slot]!);
     }
     for (const member of this.gone.values()) member.left = undefined;
+    this.forgetHall();
     this.phase = "running";
     if (this.endsAt === undefined) {
       const full = this.now() + PLANS[this.plan].seconds * 1000;
@@ -595,6 +616,54 @@ export class Session {
       this.sendTimeLeft();
     }
     this.runSince = Math.floor(this.secondsUsed());
+  }
+
+  /** After a boss has fallen, unless it was the last one: nothing is below that. */
+  private saveCheckpoint(): void {
+    if (this.world.result === RunResult.Won) {
+      this.checkpoint = undefined;
+      return;
+    }
+    const run = saveRun(this.world);
+    const heroes = new Map<string, KeptHero>();
+    for (const { token, left } of this.gone.values()) if (left) heroes.set(token, keepHero(left));
+    for (const { member } of [...this.players.values(), ...this.away.values()]) {
+      const hero = run.heroes[member.slot];
+      if (hero) heroes.set(member.token, hero);
+    }
+    this.checkpoint = { run, heroes, taken: this.secondsUsed() - this.runSince };
+  }
+
+  /** The same players on the floor below the last boss beaten, with what they had when it fell. */
+  private retryRun({ run, heroes, taken }: Checkpoint): void {
+    this.farewell = this.lastWords();
+    const members = [...this.players.values(), ...this.away.values()].map(({ member }) => member);
+    for (const member of members) {
+      member.settlingTicks = 0;
+      member.heroClass = heroes.get(member.token)?.heroClass ?? member.heroClass;
+    }
+    this.world = resumeRun(
+      run,
+      this.world,
+      members.map(({ slot, heroClass, token }) => ({ slot, heroClass, kept: heroes.get(token) })),
+    );
+    for (const member of this.gone.values()) {
+      const kept = heroes.get(member.token);
+      member.left = kept && keepHero(kept);
+      member.leftFloor = undefined;
+      if (kept) member.heroClass = kept.heroClass;
+    }
+    this.forgetHall();
+    this.phase = "running";
+    // As if the time since the boss fell had not been played; the session's clock goes on.
+    this.runSince = Math.max(Math.floor(this.secondsUsed() - taken), 0);
+    // Who heals may have changed.
+    this.retell();
+  }
+
+  /** The puzzle of the next run may begin with the very state that was told last. */
+  private forgetHall(): void {
+    for (const player of this.players.values()) player.toldHall = "";
   }
 
   private secondsUsed(): number {
@@ -640,6 +709,8 @@ export class Session {
     }
     this.away.clear();
     this.gone.clear();
+    // Nobody is known any more who could be given back what they had.
+    this.checkpoint = undefined;
     void this.voice?.close();
     this.world = createWorld(this.world.seed, this.world.room, this.world.difficulty);
     this.sendRoster();
@@ -848,11 +919,11 @@ export class Session {
     member.color = this.freeColor(member.color, member);
     const hero = this.world.heroes[slot]!;
     if (member.left) {
-      const { boons, gear, speed, stats, shrine, shrineTicks } = member.left;
       // On another floor the others have been whole again since, and stand somewhere else.
       if (member.leftFloor === this.world.room.seed) Object.assign(hero, member.left, { slot });
       else {
-        Object.assign(hero, { boons, gear, speed, stats, shrine, shrineTicks });
+        Object.assign(hero, keepHero(member.left));
+        hero.speed = heroSpeed(hero);
         hero.health = maxHealth(hero);
       }
     }
@@ -1076,7 +1147,8 @@ export class Session {
     for (const player of this.players.values()) {
       const { toldExplored: told } = player;
       const known = told.of === explored ? told.count : 0;
-      if (known === explored.size) continue;
+      // Nothing seen yet of a floor begun again is news too.
+      if (known === explored.size && (told.of === explored || told.count === 0)) continue;
       let message = messages.get(known);
       if (message === undefined) {
         const runs = toRuns([...explored].slice(known));
@@ -1154,7 +1226,9 @@ export class Session {
       if (hero) hero.away = true;
     }
     this.settle();
+    const { bossesBeaten } = this.world;
     step(this.world, inputs);
+    if (this.world.bossesBeaten > bossesBeaten) this.saveCheckpoint();
   }
 
   /** Late joiners get their bearings: to the simulation they are away, to the others they play. */

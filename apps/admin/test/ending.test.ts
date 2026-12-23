@@ -8,7 +8,7 @@ describe("ending a session", () => {
     const text = beforeEnding(true, 2.5 * HOUR, 0);
     expect(text).toContain("ends your booking for everybody");
     expect(text).toContain("2 h 30 min are left");
-    expect(text).toContain("Restart");
+    expect(text).toContain("New run");
     expect(beforeEnding(false, undefined, 0)).toContain("ends the session for everybody:");
   });
 

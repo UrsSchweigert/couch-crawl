@@ -27,6 +27,8 @@ import {
   EnemyState,
   FINAL_FLOOR,
   STAIR_TICKS,
+  addHero,
+  createWorld,
   generateFloor,
 } from "@couch-crawl/sim";
 import {
@@ -40,6 +42,9 @@ import {
 let tokens = 0;
 const enemy = (id: number, x: number, y: number) => dummyEnemy(id, x, y);
 const makeToken = (): string => `token-${++tokens}`;
+
+const tokenOf = (welcome: ServerMessage | undefined): string =>
+  (welcome as { token: string }).token;
 
 /** A connected client that has asked to join, with what the server told it. */
 function joined(network: MemoryNetwork, name = "", token?: string, takeover?: boolean) {
@@ -359,8 +364,6 @@ describe("team lead controls", () => {
     };
     return { transport, messages, send };
   }
-  const tokenOf = (welcome: ServerMessage | undefined): string =>
-    (welcome as { token: string }).token;
 
   it("obeys only the owner", () => {
     const { network, session: s } = session();
@@ -1269,5 +1272,155 @@ describe("the quests of the team lead", () => {
     expect(ticked()).toBe(0);
     choose(7);
     expect(session.quests).toBe(0);
+  });
+});
+
+describe("restarting from the last boss beaten", () => {
+  /** A session below, whose clock stands at `clock.now`; `beat` lets the boss of a floor fall. */
+  function below() {
+    const network = new MemoryNetwork();
+    const session = new Session("TEST", network.server, 5, makeToken, "key", generateFloor(8, 3));
+    const clock = { now: 0 };
+    session.now = () => clock.now;
+    session.spawnPacks = true;
+    const lead = network.connect("admin");
+    const heard: ServerMessage[] = [];
+    lead.onReliable((text) => heard.push(decodeServerMessage(text)!));
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    const run = (ticks = 6): void => {
+      for (let i = 0; i < ticks; i++) {
+        network.advance(1);
+        session.tick();
+      }
+      network.advance(1);
+    };
+    const command = (name: AdminCommand): void => {
+      lead.sendReliable(encodeMessage({ type: "admin", command: name }));
+      run();
+    };
+    const beat = (): void => {
+      const { world } = session;
+      const boss = world.enemies.find((e) => e.id === world.boss?.id)!;
+      Object.assign(boss, { state: EnemyState.Walk, immune: false, health: 0 });
+      run(3);
+    };
+    const wipe = (): void => {
+      session.world.campTicks = 0;
+      for (const hero of session.world.heroes) {
+        if (hero) Object.assign(hero, { health: 0, secondWindUsed: true });
+      }
+      run(3);
+    };
+    run();
+    const progress = () => heard.filter((m) => m.type === "progress").at(-1)!;
+    return { network, session, clock, command, run, beat, wipe, progress };
+  }
+
+  it("is offered once a boss has fallen, not before", () => {
+    const { network, session, command, run, beat, progress } = below();
+    joined(network, "Ada");
+    command("start");
+    const { world } = session;
+    command("retry");
+    expect(session.world).toBe(world);
+    expect(progress().retry).toBe(0);
+    beat();
+    run();
+    expect(progress().retry).toBe(4);
+  });
+
+  it("gives everybody back what they had, after a wipe and in a run, without touching the clock", () => {
+    const { network, session, clock, command, beat, wipe, progress } = below();
+    const ada = joined(network, "Ada");
+    joined(network, "Bob");
+    command("start");
+    const before = session.world.heroes[1]!;
+    before.gear = [5, 5, 5];
+    before.boons = before.boons.map((_, i) => (i === 1 ? 2 : 0));
+    session.world.gold = 50;
+    session.world.found = 0b11;
+    clock.now = 1000 * 1000;
+    beat();
+    const gold = session.world.gold;
+    clock.now = 3000 * 1000;
+    for (const lose of [true, false]) {
+      Object.assign(session.world, { gold: 9999, found: 0b11111 });
+      session.world.heroes[1]!.gear = [1, 1, 1];
+      if (lose) {
+        wipe();
+        expect(session.phase).toBe("over");
+      }
+      command("retry");
+      expect(session.phase).toBe("running");
+      expect(session.world).toMatchObject({ bossesBeaten: 1, found: 0b11, result: 0 });
+      // The boss's own pieces were worth ten gold each to who had better.
+      expect(session.world.gold).toBeGreaterThanOrEqual(gold);
+      expect(session.world.gold).toBeLessThan(200);
+      expect(session.world.room).toMatchObject({ level: 4, seed: 10 });
+      expect(session.world.campTicks).toBeGreaterThan(0);
+      const bob = session.world.heroes[1]!;
+      expect([bob.gear, bob.boons[1]]).toEqual([[5, 5, 5], 2]);
+      // 1000 seconds had gone when the boss fell, and all 3000 stay used.
+      expect(progress()).toMatchObject({ used: 3000, since: 2000, floor: 4, retry: 4 });
+    }
+    const floor = ada.messages.filter((m) => m.type === "floor").at(-1)!;
+    expect(floor).toMatchObject({ level: 4, secret: { found: 0b11, beaten: 1 } });
+  });
+
+  it("goes by the player and not by the number, also for who has left since", () => {
+    const { network, session, command, run, beat } = below();
+    const ada = joined(network, "Ada");
+    const bob = joined(network, "Bob");
+    command("start");
+    session.world.heroes[0]!.gear = [5, 5, 5];
+    session.world.heroes[1]!.gear = [4, 4, 4];
+    beat();
+    const classes = session.world.heroes.map((h) => h?.heroClass);
+    // Both leave, and somebody new gets the first number.
+    joined(network, "Cy");
+    ada.client.close();
+    bob.client.close();
+    run(AUTOPILOT_TICKS + 6);
+    joined(network, "Di");
+    expect(session.world.heroes.filter(Boolean)).toHaveLength(2);
+    command("retry");
+    expect(session.world.heroes[0]!.gear).not.toEqual([5, 5, 5]);
+    const again = joined(network, "", tokenOf(bob.welcome));
+    expect(again.welcome).toMatchObject({ slot: 1 });
+    expect(session.world.heroes[1]).toMatchObject({ gear: [4, 4, 4], heroClass: classes[1] });
+    const back = joined(network, "", tokenOf(ada.welcome));
+    const slot = back.welcome!.type === "welcome" ? back.welcome!.slot : -1;
+    expect(slot).toBe(3);
+    expect(session.world.heroes[slot]).toMatchObject({ gear: [5, 5, 5], heroClass: classes[0] });
+  });
+
+  it("outlives a new run, but not a run that was won, nor the end", () => {
+    const { network, session, command, run, beat, progress } = below();
+    joined(network, "Ada");
+    command("start");
+    beat();
+    command("restart");
+    expect(session.world.bossesBeaten).toBe(0);
+    expect(progress().retry).toBe(4);
+    command("retry");
+    expect(session.world.room.level).toBe(4);
+    command("end");
+    command("restart");
+    expect(session.phase).toBe("lobby");
+    expect(progress().retry).toBe(0);
+
+    const last = below();
+    joined(last.network, "Ada");
+    last.command("start");
+    last.beat();
+    last.session.world = createWorld(5, generateFloor(15, FINAL_FLOOR));
+    addHero(last.session.world, 0);
+    last.session.world.spawnPacks = true;
+    last.run();
+    last.beat();
+    expect(last.session.phase).toBe("over");
+    last.run();
+    expect(last.progress().retry).toBe(0);
+    run();
   });
 });

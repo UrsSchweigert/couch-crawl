@@ -36,6 +36,12 @@ export interface EndScreen {
   awards: { slot: number; name: string; reason: string }[];
 }
 
+/** What can come next, for players who wait for the team lead. */
+export const whatNext = ({ won, bosses }: Pick<RunSummary, "won" | "bosses">): string =>
+  won || bosses === 0
+    ? "Your team lead can start a new run."
+    : "Your team lead can restart below the last boss you beat, or start a new run.";
+
 /** `stopped`: the session ended before the run was won or lost. */
 export function endScreen(summary: RunSummary, stopped = false): EndScreen {
   const { won, floor, bosses, seconds, beaten, revives, awards, quests } = summary;
