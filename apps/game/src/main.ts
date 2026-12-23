@@ -61,7 +61,7 @@ import {
   type World,
 } from "@couch-crawl/sim";
 import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voiceOf } from "./anim";
-import { HERO_GLOW, fit, heroArt, preloadArt } from "./art";
+import { HERO_GLOW, addStartPages, fit, heroArt, preloadArt } from "./art";
 import { FONT, loadFonts } from "./fonts";
 import { RARITY_COLORS, gearCard } from "./gearText";
 import { GuideView } from "./guideView";
@@ -281,6 +281,7 @@ class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    addStartPages(this);
     this.sharpness = new Sharpness(this);
     this.sharpness.sharp = read(browser, SHARP_STORE) !== "0";
     this.audio = new GameAudio();

@@ -3,6 +3,7 @@ import Phaser from "phaser";
 import { HeroClass, type HeroClassValue, type Holiday } from "@couch-crawl/protocol";
 import { FIRST_PAGE, HOLIDAY_PAGE, QUEST_PAGE, floorPages, keptPages } from "./pages";
 import { loadPage, pageFiles } from "./pageLoader";
+import { COMPRESSED, addCompressedPage, compressedFiles, loadingScreen } from "./compressed";
 import { holidayFrames } from "./surprise";
 import { VIEW_SCALE } from "./view";
 
@@ -31,11 +32,38 @@ export const HERO_GLOW = 0x77747c;
 export const FIEND_GLOW = 0x4c6066;
 
 export function preloadArt(load: Phaser.Loader.LoaderPlugin): void {
-  for (const key of [...CORE, FIRST_PAGE]) load.atlas({ key, ...pageFiles(key) });
+  for (const key of [...CORE, FIRST_PAGE]) {
+    if (!COMPRESSED) {
+      load.atlas({ key, ...pageFiles(key) });
+      continue;
+    }
+    const files = compressedFiles(key);
+    load.binary(`${key}.bc7`, files.color);
+    load.binary(`${key}_n.bc7`, files.normal);
+    load.json(`${key}.frames`, pageFiles(key).atlasURL);
+  }
   // Forgotten after a while, so that it is asked for again.
   load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, ({ key }: Phaser.Loader.File) => {
     setTimeout(() => asked.delete(key), RETRY_MS);
   });
+}
+
+/** The compressed pages loaded at the start become textures here, before anything shows them. */
+export function addStartPages(scene: Phaser.Scene): void {
+  if (!COMPRESSED) return;
+  const { binary, json } = scene.cache;
+  for (const key of [...CORE, FIRST_PAGE]) {
+    addCompressedPage(
+      scene.textures,
+      key,
+      binary.get(`${key}.bc7`) as ArrayBuffer,
+      binary.get(`${key}_n.bc7`) as ArrayBuffer,
+      json.get(`${key}.frames`) as object,
+    );
+    // The graphics card has them now.
+    binary.remove(`${key}.bc7`);
+    binary.remove(`${key}_n.bc7`);
+  }
 }
 
 const FIGURES = {
@@ -120,7 +148,8 @@ export function loadFloor(
 ): void {
   const party = classes.map((heroClass) => FIGURES[heroClass]);
   const kept: readonly string[] = [
-    ...keptPages(level),
+    // The test keeps one floor only, and shows its loading.
+    ...(COMPRESSED ? floorPages(level) : keptPages(level)),
     ...(level === 0 || !party.length ? HEROES : party),
   ];
   for (const old of asked) {
@@ -129,7 +158,9 @@ export function loadFloor(
     asked.delete(old);
     if (hasPage(scene, old)) scene.textures.remove(old);
   }
-  request(scene, [...floorPages(level), ...party]);
+  const own = [...floorPages(level), ...party];
+  request(scene, own);
+  if (COMPRESSED) loadingScreen(scene, level, () => own.every((key) => hasPage(scene, key)));
   clearInterval(neighbours);
   // Goes on all the time: a page that did not arrive is asked for again here.
   neighbours = setInterval(() => {

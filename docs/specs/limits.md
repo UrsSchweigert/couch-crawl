@@ -29,3 +29,7 @@ Graphics memory in MiB, normals at half size included, with all three heroes; a 
 This is what fiends and bosses at twice the canvas cost, and the owner's choice (2026-12-22: "all bosses", "yes. always keep three floors"); before, one place at a time was loaded and the limit was 300 MiB. Not yet tried on an office laptop with shared graphics memory. If it is too much there, the cheapest cuts are the floor before and the bosses' second pages.
 
 While the game runs, pictures are decoded beside it (`pageLoader.ts`): on an M1 Pro the largest page stops the game for 30 to 50 ms, seldom 90, instead of 200 to 240 ms.
+
+## Test: compressed art (M1-33)
+
+`scripts/solo-compressed.command` (or `?compressed` on the dev server, after `python3 tools/art/compress.py`) loads BC7 copies of the pages, keeps only the present floor's, and shows a loading screen with the time and the graphics memory of the art. The originals stay and are what is published. Not tried on an office laptop.

@@ -4,6 +4,7 @@
  * for a large page. Here the browser decodes it beside the game first.
  */
 import Phaser from "phaser";
+import { COMPRESSED, addCompressedPage, compressedFiles } from "./compressed";
 
 interface Picture {
   /** Undecoded: what Phaser keeps, in case the graphics card forgets its textures. */
@@ -42,12 +43,33 @@ async function picture(url: string, webgl: boolean): Promise<Picture> {
   return { image, bitmap };
 }
 
+async function binary(url: string): Promise<ArrayBuffer> {
+  return (await get(url)).arrayBuffer();
+}
+
+async function loadCompressedPage(
+  scene: Phaser.Scene,
+  key: string,
+  wanted: () => boolean,
+): Promise<void> {
+  const files = compressedFiles(key);
+  const [color, normal, frames] = await Promise.all([
+    binary(files.color),
+    binary(files.normal),
+    get(pageFiles(key).atlasURL).then((response) => response.json() as Promise<object>),
+  ]);
+  if (wanted() && !scene.textures.exists(key)) {
+    addCompressedPage(scene.textures, key, color, normal, frames);
+  }
+}
+
 /** Adds the page unless `wanted` says no by the time it is here. Rejects if it cannot be loaded. */
 export async function loadPage(
   scene: Phaser.Scene,
   key: string,
   wanted: () => boolean,
 ): Promise<void> {
+  if (COMPRESSED) return loadCompressedPage(scene, key, wanted);
   const webgl = scene.renderer.type === Phaser.WEBGL;
   const { textureURL, normalMap, atlasURL } = pageFiles(key);
   const [color, normal, frames] = await Promise.all([
