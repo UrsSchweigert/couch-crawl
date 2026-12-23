@@ -1,8 +1,8 @@
-# Pricing and group sizes: proposal
+# Pricing, group sizes and host
 
-**Not decided.** D15 (one paid session, 150 EUR) holds until the owner changes it. The website shows group sizes but no amounts (owner, 2026-12-23). Balance per size is M1-26 (#58).
+**Decided by the owner on 2026-12-23** (D15). The website shows group sizes and the host, but no amounts. Balance per size is M1-26 (#58); booking a host is M1-27.
 
-## Proposal
+## Prices
 
 | Tier | Players | Price, VAT included | Per head | Net of 19% VAT |
 | --- | --- | --- | --- | --- |
@@ -25,6 +25,15 @@ With an equal mix of the three tiers the net per session is about 101 EUR instea
 
 Online team events listed by German providers start at about 20 to 29 EUR per person ([gokonfetti: online escape room](https://gokonfetti.com/en-us/e/online-escape-room-das-virtuelle-teamevent-z3opvz), undated listings, VAT not always stated, looked up 2026-12-23). Those often include a host, which we do not.
 
-## Open for the owner
+## Host
 
-Amounts; whether a lower first paid session is offered; prices with or without VAT for company buyers.
+| Option | Price, VAT included |
+| --- | --- |
+| Kick-off: gets the party started | 50 EUR |
+| Whole session | 150 EUR |
+
+The owner hosts; no freelancers for now. A host can only be booked where the owner has marked themselves free in the operator panel.
+
+## Still open
+
+How long a kick-off lasts (assumed 20 minutes), the host's languages, whether a lower first paid session is offered, prices with or without VAT for company buyers.

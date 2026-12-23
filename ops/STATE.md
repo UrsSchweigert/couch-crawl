@@ -60,3 +60,5 @@ Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprite
 **Website draft (2026-12-22):** `apps/site/` (#48), not published. Open for the owner: trial contact, imprint and privacy texts, offer wording, name. Look with `npx vite apps/site --port 5290`.
 
 **Account service (M1-22, #53, 2026-12-23):** `services/account`, local only (memory, console mail, fake store): `npm run dev -w @couch-crawl/account`. Next: team lead pages (M1-23), operator panel (M1-24). Not connected to the game server.
+
+**Accounts, prices, host (2026-12-23):** `services/account` is built and runs locally (#53; `npm run dev -w @couch-crawl/account`, port 8788). Next: team lead pages (#54), operator panel (#55), group sizes and host booking (#59), balance per size (#58); AWS (#56) waits for the owner's cost confirmation. Prices by group size and the bookable host are decided (D15, `docs/specs/pricing.md`). Voice chat (#46) is being built.

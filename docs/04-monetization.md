@@ -9,7 +9,13 @@ All figures are planning assumptions, not forecasts. The plan was rewritten on 2
 | Product | Price (EUR) | What it includes |
 | --- | --- | --- |
 | Trial session | 0 | 1 hour, 2 people (the team lead and one colleague), all content, voice chat |
-| Team session | 150, including VAT | Up to 10 people, all classes and content, voice chat, team summary |
+| Team session, 4 to 5 players | 90, including VAT | All classes and content, voice chat, team summary |
+| Team session, 6 to 7 players | 120, including VAT | The same |
+| Team session, 8 to 10 players | 150, including VAT | The same |
+| Host, kick-off (optional) | 50, including VAT | The owner gets the party started |
+| Host, whole session (optional) | 150, including VAT | The owner stays throughout |
+
+See `docs/specs/pricing.md` (owner, 2026-12-23). The unit economics below still assume 150 EUR.
 
 Nothing else is sold: no cosmetic packs, no expansions, no supporter pack, no subscription. A paid session includes everything, so there is no content gating.
 

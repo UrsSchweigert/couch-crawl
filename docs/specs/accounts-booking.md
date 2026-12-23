@@ -12,6 +12,7 @@ Owner's wish of 2026-12-23: whoever asks for a session needs an account; an oper
 
 ## Rules
 
+- **Group size and host** (M1-27): a play booking has a size (4 to 5, 6 to 7 or 8 to 10 players) that sets its price and the seats the server allows. A host can be added, kick-off or whole session, only in times the operator has marked as hosting times. Prices: `pricing.md`.
 - **Trial:** once per account, 1 hour, 2 players (D15). **Play:** one credit, 4 hours from the start, 10 players. The game server enforces both.
 - **Opening times** are weekly windows plus closed dates. Times are stored in UTC and shown in the viewer's time zone.
 - **Capacity:** sessions that may run at the same time, 1 by default. A play booking holds 4 hours, a trial 1 hour.
