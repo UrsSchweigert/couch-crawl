@@ -1,0 +1,12 @@
+# Account service
+
+Sign-in, accounts, credits, bookings and opening times for team leads (`docs/specs/accounts-booking.md`). Local only so far: it keeps everything in memory, prints mails to the console and takes no money.
+
+```
+npm run dev -w @couch-crawl/account    # http://127.0.0.1:8788
+```
+
+- The sign-in code is in the console. Operator calls work for the addresses in `OPERATOR_EMAILS` (default `operator@example.test`).
+- `ACCOUNT_PORT` changes the port, `SITE_URL` the address in the links (default `http://localhost:5173/`).
+- The API is listed at the top of `src/server.ts`. Database, mail, sign-in, store, clock and code generation are interfaces, so that AWS can take their place later.
+- It may log no address and no code; only the console mail of local mode shows them.

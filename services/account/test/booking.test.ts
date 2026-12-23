@@ -1,0 +1,278 @@
+import { describe, expect, it } from "vitest";
+import { isOpen } from "../src/times";
+import { at, DAY, HOUR, OPERATOR, START, testService } from "./helpers";
+
+const service = testService();
+const EMAIL = "lead@example.test";
+
+async function lead(email = EMAIL, credits = 0) {
+  const token = await service.signIn(email);
+  const ask = (method: string, path: string, body?: unknown) =>
+    service.ask(method, path, body, token);
+  if (credits) await ask("POST", "/purchases", { credits });
+  return {
+    ask,
+    book: (kind: string, start: string) => ask("POST", "/bookings", { kind, start }),
+    account: async () => (await ask("GET", "/account")).body,
+  };
+}
+const refused = (error: string) => ({ status: 409, body: { error } });
+const codeOf = (link: string): string => new URL(link).searchParams.get("code")!;
+const linked = (link: string) => service.ask("GET", `/link/${codeOf(link)}`);
+
+describe("trial and credits", () => {
+  it("gives one trial, which can be booked again after cancelling", async () => {
+    await service.open();
+    const a = await lead();
+    expect((await a.account()).trialAvailable).toBe(true);
+    const first = await a.book("trial", at(DAY));
+    expect(first.status).toBe(201);
+    expect((await a.account()).trialAvailable).toBe(false);
+    expect(await a.book("trial", at(2 * DAY))).toEqual(refused("trial-used"));
+    await a.ask("DELETE", `/bookings/${first.body.id}`);
+    expect((await a.book("trial", at(2 * DAY))).status).toBe(201);
+    // Also once it is over.
+    service.time = START + 3 * DAY;
+    expect(await a.book("trial", at(4 * DAY))).toEqual(refused("trial-used"));
+  });
+
+  it("takes a credit for play and returns it on cancelling", async () => {
+    await service.open();
+    const a = await lead();
+    expect(await a.book("play", at(DAY))).toEqual(refused("no-credit"));
+    expect((await a.ask("POST", "/purchases", { credits: 1 })).body).toEqual({ credits: 1 });
+    const booked = await a.book("play", at(DAY));
+    expect(booked.body).toMatchObject({ start: at(DAY), end: at(DAY + 4 * HOUR) });
+    expect((await a.account()).credits).toBe(0);
+    expect(await a.book("play", at(2 * DAY))).toEqual(refused("no-credit"));
+    expect((await a.ask("DELETE", `/bookings/${booked.body.id}`)).body.state).toBe("cancelled");
+    expect((await a.account()).credits).toBe(1);
+    // Not a second time.
+    expect(await a.ask("DELETE", `/bookings/${booked.body.id}`)).toEqual(refused("cancelled"));
+    expect((await a.account()).credits).toBe(1);
+  });
+
+  it("refuses odd purchases", async () => {
+    const a = await lead();
+    for (const credits of [0, -1, 1.5, 11, "2"]) {
+      expect((await a.ask("POST", "/purchases", { credits })).status).toBe(400);
+    }
+    for (let i = 0; i < 10; i++) await a.ask("POST", "/purchases", { credits: 10 });
+    expect(await a.ask("POST", "/purchases", { credits: 1 })).toEqual(refused("credit-limit"));
+  });
+
+  it("removes everything when the account is deleted", async () => {
+    await service.open();
+    const a = await lead(EMAIL, 2);
+    const { link } = (await a.book("play", at(DAY))).body;
+    expect((await a.ask("DELETE", "/account")).status).toBe(204);
+    expect((await a.ask("GET", "/account")).status).toBe(401);
+    expect((await linked(link)).status).toBe(404);
+    expect(service.database.dump()).not.toContain(EMAIL);
+  });
+});
+
+describe("times and capacity", () => {
+  it("does not overlap with one session at once", async () => {
+    await service.open();
+    const a = await lead(EMAIL, 2);
+    const b = await lead("other@example.test", 2);
+    expect((await a.book("play", at(DAY + 10 * HOUR))).status).toBe(201);
+    for (const start of [6.25, 10, 13.75]) {
+      expect(await b.book("play", at(DAY + start * HOUR))).toEqual(refused("full"));
+    }
+    expect(await b.book("trial", at(DAY + 9.25 * HOUR))).toEqual(refused("full"));
+    // Back to back is fine; a trial holds one hour.
+    expect((await b.book("play", at(DAY + 6 * HOUR))).status).toBe(201);
+    expect((await b.book("trial", at(DAY + 14 * HOUR))).status).toBe(201);
+  });
+
+  it("runs as many at once as the capacity says", async () => {
+    await service.open(2);
+    const a = await lead(EMAIL, 10);
+    expect((await a.book("play", at(DAY))).status).toBe(201);
+    expect((await a.book("play", at(DAY + 4 * HOUR))).status).toBe(201);
+    // Over both of them, but never more than one of them at a time.
+    expect((await a.book("play", at(DAY + 2 * HOUR))).status).toBe(201);
+    expect(await a.book("play", at(DAY + 3 * HOUR))).toEqual(refused("full"));
+  });
+
+  it("books on quarter hours, 15 minutes to 90 days ahead", async () => {
+    await service.open();
+    const a = await lead(EMAIL, 3);
+    service.time = START + HOUR;
+    expect(await a.book("play", at(HOUR))).toEqual(refused("out-of-reach"));
+    expect((await a.book("play", at(DAY + 1000))).status).toBe(400);
+    expect((await a.book("play", "tomorrow")).status).toBe(400);
+    expect(await a.book("play", at(91 * DAY))).toEqual(refused("out-of-reach"));
+    expect((await a.book("play", at(HOUR + 15 * 60_000))).status).toBe(201);
+    expect((await a.book("play", at(HOUR + 90 * DAY))).status).toBe(201);
+  });
+
+  it("keeps to opening times and closed dates", async () => {
+    const operator = await service.open();
+    // Monday 22:00 to 24:00 and Tuesday 00:00 to 02:00, and Wednesday 09:00 to 17:00.
+    const windows = [
+      { day: 1, from: 22 * 60, to: 1440 },
+      { day: 2, from: 0, to: 120 },
+      { day: 3, from: 9 * 60, to: 17 * 60 },
+    ];
+    const opening = { windows, closed: ["2027-01-13"], capacity: 1 };
+    expect((await service.ask("PUT", "/operator/opening", opening, operator)).status).toBe(204);
+    const a = await lead(EMAIL, 5);
+    expect((await a.book("play", at(22 * HOUR))).status).toBe(201);
+    expect(await a.book("play", at(2 * DAY + 13.25 * HOUR))).toEqual(refused("closed"));
+    expect(await a.book("play", at(9 * DAY + 9 * HOUR))).toEqual(refused("closed"));
+    const from = at(2 * DAY);
+    const starts = await a.ask("GET", `/starts?kind=play&from=${from}&to=${at(3 * DAY)}`);
+    expect(starts.body.starts[0]).toBe(at(2 * DAY + 9 * HOUR));
+    expect(starts.body.starts.at(-1)).toBe(at(2 * DAY + 13 * HOUR));
+    expect(starts.body.starts).toHaveLength(17);
+  });
+
+  it("is closed until opening times are set", () => {
+    expect(isOpen({ windows: [], closed: [], capacity: 1 }, START, START + HOUR)).toBe(false);
+  });
+});
+
+describe("moving, cancelling and the link", () => {
+  it("keeps the link over a move and frees the old time", async () => {
+    await service.open();
+    const a = await lead(EMAIL, 2);
+    const booked = (await a.book("play", at(DAY))).body;
+    // Its own time is no obstacle.
+    const moved = await a.ask("PUT", `/bookings/${booked.id}`, { start: at(DAY + HOUR) });
+    expect(moved.body).toMatchObject({ start: at(DAY + HOUR), link: booked.link });
+    expect((await a.account()).credits).toBe(1);
+    expect((await a.book("play", at(2 * DAY))).status).toBe(201);
+    expect(await a.ask("PUT", `/bookings/${booked.id}`, { start: at(2 * DAY) })).toEqual(
+      refused("full"),
+    );
+    expect((await linked(booked.link)).body).toEqual({
+      kind: "play",
+      start: at(DAY + HOUR),
+      end: at(DAY + 5 * HOUR),
+      open: false,
+    });
+  });
+
+  it("allows both only until the start, and the link dies with the time", async () => {
+    await service.open();
+    const a = await lead(EMAIL, 1);
+    const { id, link } = (await a.book("play", at(DAY))).body;
+    service.time = START + DAY;
+    expect((await linked(link)).body.open).toBe(true);
+    expect(await a.ask("DELETE", `/bookings/${id}`)).toEqual(refused("started"));
+    expect(await a.ask("PUT", `/bookings/${id}`, { start: at(2 * DAY) })).toEqual(
+      refused("started"),
+    );
+    service.time = START + DAY + 4 * HOUR;
+    expect((await linked(link)).status).toBe(404);
+    expect((await a.account()).bookings).toEqual([expect.not.objectContaining({ link })]);
+    expect((await a.account()).bookings[0].state).toBe("over");
+  });
+
+  it("kills the link on cancelling and mails booking, change and cancellation", async () => {
+    await service.open();
+    const a = await lead(EMAIL, 1);
+    const { id, link } = (await a.book("play", at(DAY))).body;
+    await a.ask("PUT", `/bookings/${id}`, { start: at(2 * DAY) });
+    await a.ask("DELETE", `/bookings/${id}`);
+    expect((await linked(link)).status).toBe(404);
+    const mails = service.mails.slice(-3);
+    expect(mails.map((m) => m.address)).toEqual([EMAIL, EMAIL, EMAIL]);
+    expect(mails[0]!.mail.text).toContain(link);
+    expect(mails[0]!.mail.text).toContain("2027-01-05 00:00 UTC");
+    expect(mails[1]!.mail.text).toContain("2027-01-06 00:00 UTC");
+    expect(mails[2]!.mail.text).not.toContain(link);
+  });
+
+  it("books also when the mail cannot be sent", async () => {
+    await service.open();
+    const a = await lead(EMAIL, 1);
+    service.mailDown = true;
+    expect((await a.book("play", at(DAY))).status).toBe(201);
+  });
+
+  it("hides one team lead's bookings from another", async () => {
+    await service.open();
+    const a = await lead(EMAIL, 1);
+    const b = await lead("other@example.test");
+    const { id } = (await a.book("play", at(DAY))).body;
+    const none = { status: 404, body: { error: "no-booking" } };
+    expect(await b.ask("DELETE", `/bookings/${id}`)).toEqual(none);
+    expect(await b.ask("PUT", `/bookings/${id}`, { start: at(2 * DAY) })).toEqual(none);
+    expect((await b.account()).bookings).toEqual([]);
+  });
+});
+
+describe("operator", () => {
+  const calls: [string, string, unknown?][] = [
+    ["GET", "/operator/opening"],
+    ["PUT", "/operator/opening", { windows: [], closed: [], capacity: 0 }],
+    ["GET", "/operator/bookings"],
+    ["PUT", "/operator/bookings/abc", { start: at(DAY) }],
+    ["DELETE", "/operator/bookings/abc"],
+    ["POST", "/operator/credits", { email: EMAIL, change: 5 }],
+    ["GET", "/operator/anything"],
+  ];
+
+  it("refuses everybody else", async () => {
+    const a = await lead();
+    for (const [method, path, body] of calls) {
+      expect((await a.ask(method, path, body)).status).toBe(403);
+      expect((await service.ask(method, path, body)).status).toBe(401);
+    }
+    expect((await a.account()).credits).toBe(0);
+  });
+
+  it("sees and changes every booking and grants credits", async () => {
+    const token = await service.open();
+    const a = await lead();
+    const ask = (method: string, path: string, body?: unknown) =>
+      service.ask(method, path, body, token);
+    const grant = (change: number) => ask("POST", "/operator/credits", { email: EMAIL, change });
+    expect((await grant(2)).body).toEqual({ credits: 2 });
+    expect((await grant(-1)).body).toEqual({ credits: 1 });
+    expect(await grant(-2)).toEqual(refused("credit-limit"));
+    const { id } = (await a.book("play", at(DAY))).body;
+    expect((await ask("GET", "/operator/bookings")).body.bookings).toEqual([
+      expect.objectContaining({ id, email: EMAIL }),
+    ]);
+    // Outside the opening times too.
+    await ask("PUT", "/operator/opening", { windows: [], closed: [], capacity: 1 });
+    expect((await ask("PUT", `/operator/bookings/${id}`, { start: at(2 * DAY) })).status).toBe(200);
+    // Also while it runs.
+    service.time = START + 2 * DAY + HOUR;
+    expect((await ask("DELETE", `/operator/bookings/${id}`)).body.state).toBe("cancelled");
+    expect((await a.account()).credits).toBe(1);
+    expect(service.mails.at(-1)!.address).toBe(EMAIL);
+    expect((await ask("GET", "/account")).body).toMatchObject({ email: OPERATOR, operator: true });
+  });
+
+  it("takes credits back also when a refund left more than the ceiling", async () => {
+    const operator = await service.open();
+    const a = await lead(EMAIL, 1);
+    const { id } = (await a.book("play", at(DAY))).body;
+    for (let i = 0; i < 10; i++) await a.ask("POST", "/purchases", { credits: 10 });
+    await a.ask("DELETE", `/bookings/${id}`);
+    const grant = (change: number) =>
+      service.ask("POST", "/operator/credits", { email: EMAIL, change }, operator);
+    expect(await grant(1)).toEqual(refused("credit-limit"));
+    expect((await grant(-1)).body).toEqual({ credits: 100 });
+  });
+
+  it("refuses opening times that make no sense", async () => {
+    const operator = await service.open();
+    const good = { windows: [], closed: [], capacity: 1 };
+    for (const bad of [
+      { ...good, capacity: -1 },
+      { ...good, windows: [{ day: 7, from: 0, to: 60 }] },
+      { ...good, windows: [{ day: 1, from: 60, to: 60 }] },
+      { ...good, closed: ["2027-02-30"] },
+      { ...good, closed: "no" },
+    ]) {
+      expect((await service.ask("PUT", "/operator/opening", bad, operator)).status).toBe(400);
+    }
+  });
+});

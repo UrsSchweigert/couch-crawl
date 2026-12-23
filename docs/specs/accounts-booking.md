@@ -41,3 +41,12 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 2. Team lead pages and mails, locally (M1-23).
 3. Operator panel (M1-24).
 4. AWS, after the cost is confirmed (M1-25).
+
+## As built: the service (M1-22, `services/account`)
+
+- **Sign-in:** 6 digits, 10 minutes, 5 tries, then a token for 30 days. Codes: 1 a minute, 5 an hour and 10 a day for an address; 20 an hour and 30 a day from one place; 200 a day in all. Tries: 30 an hour from one place.
+- **Times:** starts are on quarter hours. The whole booked time must lie in opening windows (windows that touch count as one, also over midnight) and touch no closed date, both in UTC. Nothing is open until the operator sets windows; `npm run dev` opens every day around the clock.
+- **Operator:** may move a booking outside opening times and notice, but not beyond capacity and not after its start, and may cancel one while it runs. The lead gets the same mails. Lowering capacity or changing opening times leaves bookings as they are.
+- **Credits:** at most 100 by purchase or grant, 10 in one purchase.
+- **Mails** are plain text with the time in UTC.
+- **Link:** `GET /link/<code>` says when the session begins and ends. The game server does not ask yet: making the session with its plan and admin key, and waking the server 10 minutes ahead, come with M1-25.

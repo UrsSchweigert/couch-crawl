@@ -1,0 +1,100 @@
+import { afterEach, beforeEach, expect, vi } from "vitest";
+import { MemoryDatabase } from "../src/database";
+import type { Mail, MailSender } from "../src/mail";
+import { randomSecrets } from "../src/secrets";
+import { startAccountServer, type AccountServer } from "../src/server";
+import { fakeStore } from "../src/store";
+
+export const HOUR = 60 * 60 * 1000;
+export const DAY = 24 * HOUR;
+/** A Monday, 00:00 UTC. */
+export const START = Date.parse("2027-01-04T00:00:00Z");
+export const at = (ms: number): string => new Date(START + ms).toISOString();
+export const OPERATOR = "boss@example.test";
+
+export interface Reply {
+  status: number;
+  body: any; // eslint-disable-line @typescript-eslint/no-explicit-any
+}
+
+/**
+ * A server for every test with a clock, mails that are kept and codes that are known. After each
+ * test nothing personal may have been logged.
+ */
+export function testService() {
+  let server: AccountServer;
+  let logged: string[] = [];
+  let codes = 0;
+  const service = {
+    time: START,
+    database: new MemoryDatabase(),
+    mails: [] as { address: string; mail: Mail }[],
+    mailDown: false,
+
+    async ask(method: string, path: string, body?: unknown, token?: string): Promise<Reply> {
+      const response = await fetch(`http://127.0.0.1:${server.port}${path}`, {
+        method,
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      const text = await response.text();
+      return { status: response.status, body: text ? JSON.parse(text) : undefined };
+    },
+
+    /** The code in the last sign-in mail. */
+    lastCode(): string {
+      return /Your code: (\d{6})/.exec(service.mails.at(-1)!.mail.text)![1]!;
+    },
+
+    async signIn(email: string): Promise<string> {
+      // Past the one code a minute.
+      service.time += 61_000;
+      await service.ask("POST", "/signin/code", { email });
+      const { body } = await service.ask("POST", "/signin", { email, code: service.lastCode() });
+      return body.token as string;
+    },
+
+    /** Opens every day around the clock. */
+    async open(capacity = 1): Promise<string> {
+      const operator = await service.signIn(OPERATOR);
+      const windows = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 }));
+      await service.ask("PUT", "/operator/opening", { windows, closed: [], capacity }, operator);
+      return operator;
+    },
+  };
+  const mail: MailSender = {
+    send: async (address, sent) => {
+      if (service.mailDown) throw new Error(`cannot send to ${address}`);
+      service.mails.push({ address, mail: sent });
+    },
+  };
+
+  beforeEach(async () => {
+    logged = [];
+    for (const kind of ["log", "error", "warn", "info"] as const) {
+      vi.spyOn(console, kind).mockImplementation((...args) => void logged.push(args.join(" ")));
+    }
+    service.time = START;
+    service.database = new MemoryDatabase();
+    service.mails = [];
+    service.mailDown = false;
+    server = await startAccountServer({
+      port: 0,
+      database: service.database,
+      mail,
+      store: fakeStore,
+      key: "test key",
+      operators: [OPERATOR],
+      site: "https://game.example.test/",
+      now: () => service.time,
+      // Codes that are never the right one by chance in a test.
+      secrets: { ...randomSecrets, signInCode: () => String(100_000 + ++codes) },
+    });
+  });
+  afterEach(async () => {
+    await server.close();
+    vi.restoreAllMocks();
+    expect(logged.join("\n")).not.toMatch(/@|example|\d{6}/);
+  });
+  return service;
+}

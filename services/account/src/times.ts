@@ -1,0 +1,79 @@
+/** Opening times and capacity: which starts are free. All times are UTC. */
+import { PLANS } from "../../game/src/limits";
+import type { Booking, Kind, Opening } from "./database";
+import {
+  AHEAD_MS,
+  DAY,
+  MAX_CAPACITY,
+  MAX_CLOSED_DATES,
+  MAX_WINDOWS,
+  NOTICE_MS,
+  START_STEP_MS,
+} from "./limits";
+
+/** How long a booking holds its place: as long as the game server lets the session run (D15). */
+export const lengthMs = (kind: Kind): number =>
+  PLANS[kind === "trial" ? "trial" : "team"].seconds * 1000;
+
+export const endOf = ({ kind, start }: Booking): number => start + lengthMs(kind);
+
+/** Whether all of the time from `start` to `end` lies in windows and on no closed date. */
+export function isOpen(opening: Opening, start: number, end: number): boolean {
+  for (let day = Math.floor(start / DAY) * DAY; day < end; day += DAY) {
+    if (opening.closed.includes(new Date(day).toISOString().slice(0, 10))) return false;
+  }
+  let time = start;
+  while (time < end) {
+    const midnight = Math.floor(time / DAY) * DAY;
+    const minute = (time - midnight) / 60_000;
+    const weekday = new Date(time).getUTCDay();
+    // Windows that touch or overlap count as one, also over midnight.
+    const until = opening.windows
+      .filter((w) => w.day === weekday && w.from <= minute && minute < w.to)
+      .reduce((latest, w) => Math.max(latest, midnight + w.to * 60_000), time);
+    if (until === time) return false;
+    time = until;
+  }
+  return true;
+}
+
+/** Whether one more session fits from `start` to `end` beside those in `others`. */
+export function hasRoom(others: Booking[], capacity: number, start: number, end: number): boolean {
+  const held = others.filter((b) => b.state === "booked" && b.start < end && endOf(b) > start);
+  // The number running only goes up where one starts.
+  const moments = [start, ...held.map((b) => b.start).filter((time) => time > start)];
+  return moments.every(
+    (time) => held.filter((b) => b.start <= time && time < endOf(b)).length < capacity,
+  );
+}
+
+export const onGrid = (start: number): boolean => start % START_STEP_MS === 0;
+
+export const inReach = (start: number, now: number): boolean =>
+  start >= now + NOTICE_MS && start <= now + AHEAD_MS;
+
+const DATE = /^\d{4}-\d\d-\d\d$/;
+const isDate = (text: unknown): text is string =>
+  typeof text === "string" &&
+  DATE.test(text) &&
+  new Date(`${text}T00:00:00Z`).toJSON()?.slice(0, 10) === text;
+
+const within = (value: unknown, min: number, max: number): value is number =>
+  Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
+
+/** Undefined unless everything in it is right. */
+export function decodeOpening(value: unknown): Opening | undefined {
+  const { windows, closed, capacity } = (value ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(windows) || windows.length > MAX_WINDOWS) return undefined;
+  if (!Array.isArray(closed) || closed.length > MAX_CLOSED_DATES) return undefined;
+  if (!within(capacity, 0, MAX_CAPACITY) || !closed.every(isDate)) return undefined;
+  const checked = [];
+  for (const window of windows as unknown[]) {
+    const { day, from, to } = (window ?? {}) as Record<string, unknown>;
+    if (!within(day, 0, 6) || !within(from, 0, 1439) || !within(to, from + 1, 1440)) {
+      return undefined;
+    }
+    checked.push({ day, from, to });
+  }
+  return { windows: checked, closed, capacity };
+}

@@ -1,0 +1,46 @@
+/** Numbers of accounts and booking (`docs/specs/accounts-booking.md`). Times in milliseconds. */
+const MINUTE = 60_000;
+export const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
+
+/** Sign-in codes: digits, how long one works and how often it may be tried. */
+export const CODE_DIGITS = 6;
+export const CODE_MS = 10 * MINUTE;
+export const CODE_ATTEMPTS = 5;
+
+/** At most `max` within the last `ms`. */
+export interface Rule {
+  ms: number;
+  max: number;
+}
+export const CODES_PER_ADDRESS: Rule[] = [
+  { ms: MINUTE, max: 1 },
+  { ms: HOUR, max: 5 },
+  { ms: DAY, max: 10 },
+];
+/** Well below the limit for all, so that one place cannot use that up. */
+export const CODES_PER_SOURCE: Rule[] = [
+  { ms: HOUR, max: 20 },
+  { ms: DAY, max: 30 },
+];
+/** Every code is a mail that costs money and reputation. */
+export const CODES_IN_ALL: Rule[] = [{ ms: DAY, max: 200 }];
+export const TRIES_PER_SOURCE: Rule[] = [{ ms: HOUR, max: 30 }];
+
+/** How long somebody stays signed in. */
+export const TOKEN_MS = 30 * DAY;
+
+/** Starts are on this grid. */
+export const START_STEP_MS = 15 * MINUTE;
+/** How long before its start a session can be booked at the latest, and at the earliest. */
+export const NOTICE_MS = 15 * MINUTE;
+export const AHEAD_MS = 90 * DAY;
+/** Free starts are listed for this long at most in one request. */
+export const LIST_MS = 31 * DAY;
+
+export const MAX_PURCHASE = 10;
+export const MAX_CREDITS = 100;
+export const MAX_CAPACITY = 20;
+export const MAX_WINDOWS = 50;
+export const MAX_CLOSED_DATES = 366;
+export const MAX_BODY_BYTES = 8 * 1024;
