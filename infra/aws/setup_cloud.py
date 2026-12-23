@@ -8,7 +8,7 @@ setup_render.py. Safe to run again.
 
 It touches only things named crawl:
 - crawl-pass-account, the role of the account function: its one table, its log, mail from the
-  invitation address, and one object of the deploy bucket
+  invitation address, one object of the deploy bucket, and the pictures of sessions
 - crawl-account-timer, a rule that calls the function every 5 minutes
 - a second policy on crawl-owner-deploy: the workflow may give the function a new program
 - crawl-owner-render, the role of the workflow "Render on AWS"
@@ -23,6 +23,7 @@ import sys
 REGION = "eu-central-1"
 SITE = "couchcrawl.derschweigert.de"
 BUCKET = "crawl-deploy-couchcrawl"
+PHOTO_BUCKET = "crawl-photos-couchcrawl"
 FUNCTION = "crawl-account"
 TIMER = "crawl-account-timer"
 EVERY = "rate(5 minutes)"
@@ -64,6 +65,9 @@ def account_policy(account):
               {"StringEquals": {"ses:FromAddress": f"invite@{SITE}"}}),
         allow(["s3:PutObject", "s3:DeleteObject"],
               f"arn:aws:s3:::{BUCKET}/templates/invitation.json"),
+        allow(["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], f"arn:aws:s3:::{PHOTO_BUCKET}/*"),
+        # Without it S3 calls a picture that is gone "access denied".
+        allow("s3:ListBucket", f"arn:aws:s3:::{PHOTO_BUCKET}"),
     )
 
 

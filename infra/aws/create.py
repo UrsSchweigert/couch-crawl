@@ -31,6 +31,9 @@ PROFILE = "crawl-agent"
 REGION = "eu-central-1"
 SITE = "couchcrawl.derschweigert.de"
 DEPLOY_BUCKET = "crawl-deploy-couchcrawl"
+# Only the account function may use it; the game server reads all of the deploy bucket.
+PHOTO_BUCKET = "crawl-photos-couchcrawl"
+PHOTO_DAYS = 30
 INSTANCE = "crawl-game"
 FUNCTION = "crawl-start"
 KEY_PARAMETER = "/crawl/create-key"
@@ -234,6 +237,24 @@ def account_table():
     print("table ready")
 
 
+def photo_bucket():
+    """Pictures of sessions (docs/specs/pictures.md): private, and gone after 30 days by itself."""
+    if aws("s3api", "head-bucket", "--bucket", PHOTO_BUCKET, allow_missing=True) is None:
+        aws("s3api", "create-bucket", "--bucket", PHOTO_BUCKET,
+            "--create-bucket-configuration", f"LocationConstraint={REGION}")
+    aws("s3api", "put-public-access-block", "--bucket", PHOTO_BUCKET,
+        "--public-access-block-configuration",
+        "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true")
+    aws("s3api", "put-bucket-lifecycle-configuration", "--bucket", PHOTO_BUCKET,
+        "--lifecycle-configuration", json.dumps({"Rules": [{
+            "ID": "delete", "Status": "Enabled", "Filter": {"Prefix": ""},
+            "Expiration": {"Days": PHOTO_DAYS},
+        }]}))
+    aws("s3api", "put-bucket-tagging", "--bucket", PHOTO_BUCKET,
+        "--tagging", json.dumps({"TagSet": tags(PHOTO_BUCKET)}))
+    print("picture bucket ready")
+
+
 def operator_emails(folder):
     """From the environment at the first run, then from SSM. Never printed, never in the repository."""
     given = os.environ.get("OPERATOR_EMAILS")
@@ -260,7 +281,7 @@ def random_parameter(folder, name):
 
 
 def account_service():
-    """Table, secrets, function, URL and pages. The role and the timer are setup_cloud.py's."""
+    """Table, picture bucket, secrets, function, URL and pages. The role and the timer are setup_cloud.py's."""
     account, _, _, site_id = preflight()
     if aws("iam", "get-role", "--role-name", ACCOUNT_ROLE, ok=("NoSuchEntity",)) is None:
         sys.exit(f"no role {ACCOUNT_ROLE}: run setup_cloud.py from an admin session first")
@@ -268,6 +289,7 @@ def account_service():
     if not (start_url and create):
         sys.exit("run create.py without --account first: no start function or create key")
     account_table()
+    photo_bucket()
     log_groups()
     with tempfile.TemporaryDirectory() as folder:
         operators = operator_emails(folder)
@@ -286,6 +308,7 @@ def account_service():
             "START_URL": start_url,
             "CREATE_KEY": create,
             "DEPLOY_BUCKET": DEPLOY_BUCKET,
+            "PHOTO_BUCKET": PHOTO_BUCKET,
             "MAIL_FROM": f"Couch Crawl <invite@{SITE}>",
             "MAIL_CONFIGURATION_SET": "crawl-invitations",
         }}))
@@ -384,6 +407,8 @@ def check():
     table = aws("dynamodb", "describe-table", "--table-name", ACCOUNT,
                 ok=("ResourceNotFoundException",))
     print(f"account table: {'found' if table else 'not there'}")
+    photos = aws("s3api", "head-bucket", "--bucket", PHOTO_BUCKET, allow_missing=True)
+    print(f"picture bucket: {'not there' if photos is None else 'found'}")
     print(f"account function: {function_url(ACCOUNT) or 'not there'}")
     for name in (ACCOUNT_KEY_PARAMETER, SECRET_PARAMETER, OPERATORS_PARAMETER):
         print(f"{name} stored: {'yes' if parameter(name) else 'no'}")
