@@ -27,6 +27,12 @@ const BOSSES: Partial<Record<number, { type: number; wakes: StoryKey; falls?: St
   10: { type: EnemyType.King, wakes: "king" },
 };
 
+/**
+ * No frame takes more than this from a caption. While pages load, or on a computer that draws a
+ * frame a second, a caption would otherwise be gone before anybody could read or close it.
+ */
+export const MAX_FRAME_MS = 100;
+
 export const captionMs = (text: string): number => Math.min(3000 + 50 * text.length, 10_000);
 
 export class Story {
@@ -48,7 +54,7 @@ export class Story {
     if (state.lobby) this.waited = true;
     if (state.level !== this.level) this.enter(state);
     if (this.current && !state.covered) {
-      this.current.left -= ms;
+      this.current.left -= Math.min(ms, MAX_FRAME_MS);
       if (this.current.left <= 0) this.close();
     }
     this.watchBoss(state);

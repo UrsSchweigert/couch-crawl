@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { HeroClass } from "@couch-crawl/protocol";
 import { EnemyState, EnemyType, FINAL_FLOOR } from "@couch-crawl/sim";
-import { Story, captionMs, type StoryState } from "../src/story";
-import { SKILL_TEXT, STEP_TEXT, STORY, TIP_TEXT, campLine } from "../src/storyText";
+import { MAX_FRAME_MS, Story, captionMs, type StoryState } from "../src/story";
+import { SKILL_TEXT, STEP_TEXT, STORY, TIP_TEXT, campLine, type Line } from "../src/storyText";
 
 const state = (change: Partial<StoryState> = {}): StoryState => ({
   run: 7,
@@ -14,7 +14,12 @@ const state = (change: Partial<StoryState> = {}): StoryState => ({
   exitOpen: false,
   ...change,
 });
-const LONG = 11_000;
+/** Longer than any caption stays, in frames that all count in full. */
+function long(story: Story, state: StoryState): Line | undefined {
+  let line: Line | undefined;
+  for (let ms = 0; ms < 11_000; ms += MAX_FRAME_MS) line = story.frame(state, MAX_FRAME_MS);
+  return line;
+}
 
 describe("the words", () => {
   it("are all there and short enough", () => {
@@ -37,9 +42,9 @@ describe("captions", () => {
   it("open the story in the yard, and go on after the practice", () => {
     const story = new Story();
     expect(story.frame(state(), 16)).toBe(STORY.yard1);
-    expect(story.frame(state(), LONG)).toBeUndefined();
+    expect(long(story, state())).toBeUndefined();
     expect(story.frame(state({ practising: false }), 16)).toBe(STORY.yard2);
-    expect(story.frame(state({ practising: false }), LONG)).toBeUndefined();
+    expect(long(story, state({ practising: false }))).toBeUndefined();
     expect(story.frame(state({ practising: false }), 16)).toBeUndefined();
   });
 
@@ -50,6 +55,13 @@ describe("captions", () => {
     expect(story.frame(known, 16)).toBe(STORY.yard1);
     story.close();
     expect(story.frame(known, 16)).toBe(STORY.yard2);
+  });
+
+  it("stay for many frames where each takes seconds", () => {
+    const story = new Story();
+    let frames = 0;
+    while (story.frame(state(), 3000)) frames++;
+    expect(frames).toBeGreaterThan(50);
   });
 
   it("come again in a new run, but not when the lobby ends", () => {
@@ -64,7 +76,7 @@ describe("captions", () => {
     const story = new Story();
     const deep = state({ level: 4, practising: false });
     expect(story.frame(deep, 16)).toBe(STORY.late);
-    expect(story.frame(deep, LONG)).toBeUndefined();
+    expect(long(story, deep)).toBeUndefined();
     expect(story.frame(deep, 16)).toBeUndefined();
     expect(story.frame({ ...deep, level: 1 }, 16)).toBeUndefined();
   });
@@ -72,7 +84,7 @@ describe("captions", () => {
   it("wait while something covers them", () => {
     const story = new Story();
     expect(story.frame(state({ covered: true }), 16)).toBeUndefined();
-    expect(story.frame(state({ covered: true }), LONG)).toBeUndefined();
+    expect(long(story, state({ covered: true }))).toBeUndefined();
     expect(story.frame(state(), 16)).toBe(STORY.yard1);
     expect(captionMs("x".repeat(20))).toBe(4000);
     expect(captionMs("x".repeat(200))).toBe(10_000);
@@ -106,7 +118,7 @@ describe("captions", () => {
   it("do not take the boss of the last floor, still drawn, for beaten", () => {
     const story = new Story();
     const enemies = [{ type: EnemyType.Clapper, state: EnemyState.Asleep }];
-    story.frame(state({ level: 3, enemies }), LONG);
+    long(story, state({ level: 3, enemies }));
     expect(story.frame(state({ level: 2, enemies, exitOpen: true }), 16)).toBeUndefined();
     expect(story.frame(state({ level: 3, enemies }), 16)).toBeUndefined();
     expect(story.frame(state({ level: 3, enemies, exitOpen: true }), 16)).toBe(STORY.clapperDown);
@@ -114,7 +126,7 @@ describe("captions", () => {
 
   it("say nothing about open stairs without a boss", () => {
     const story = new Story();
-    story.frame(state({ level: 3 }), LONG);
+    long(story, state({ level: 3 }));
     story.close();
     expect(story.frame(state({ level: 3, exitOpen: true }), 16)).toBeUndefined();
   });

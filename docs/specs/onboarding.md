@@ -126,6 +126,7 @@ Settling is in `services/game/src/session.ts`. Where the table above leaves room
 - The run gets a new seed when the lead starts it. What was read in the lobby is not shown again then.
 - `yard2` waits until `yard1` has gone, and comes on the surface or floor 1 only, to those who have seen `yard1`. A new floor ends the caption under way.
 - A boss speaks only to those who have seen it asleep: who joins in the middle of the fight gets `late`.
+- A frame takes at most 100 ms from a caption's time: a computer that stalls or draws slowly shows it longer, or it would be gone unread.
 - Captions, `friends`, `done` and tips do not run out while something covers them. Where the panels lie over the game and the window is under 560 px high or 1040 px wide, that includes the open chat and class guide.
 - Whoever has found the stairs before going down is not told of `friends` below.
 - "Good." comes after every skill of every class, without a Next button. X closes a tip first, then skips the practice.
