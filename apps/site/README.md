@@ -9,3 +9,4 @@ Look at it with `npx vite apps/site --port 5290`.
 - **Claims** are what the game does today. When voice chat, accounts or payment are built, change "You play along", the price note and the IT section. The IT section follows `docs/03-system-design.md`.
 - **Pictures** are screenshots of the game on the dev server: the dungeon with `?watch&floor=N` (bots, with made-up names in place of "Bot 1"), the yard and the phone from a real local session.
 - **Colours and fonts** are copied from the game (`docs/specs/interface.md`), the logo from `docs/art/logo/2-window-*`.
+- **Phones** (up to 560 px wide) get their own cuts of the same pictures in `site.css`. After changing a picture, look at the page at 360 by 740 as well: the cuts leave out the names of the places and half a card.
