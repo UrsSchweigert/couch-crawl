@@ -2,19 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- The game is at play/. Invitations and bookmarks from before name it at the root. -->
+    <script>
+      if (/[?&](code|online|watch|floor|stress|perf)(=|&|$)/.test(location.search)) {
+        location.replace("play/" + location.search + location.hash);
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Couch Crawl: an online co-op game for distributed teams</title>
     <meta
       name="description"
       content="Up to ten colleagues go down into one dungeon together, each in their own browser."
     />
-    <!-- Draft: not published anywhere. Remove when the owner has approved the page. -->
-    <meta name="robots" content="noindex" />
     <link rel="icon" type="image/svg+xml" href="./img/mark.svg" />
     <link rel="stylesheet" href="./site.css" />
   </head>
   <body>
-    <p class="draft">Draft, not published. Dashed boxes are for the owner to fill in.</p>
     <header class="wrap top">
       <a href="#top" class="home"><img src="./img/wordmark.svg" alt="Couch Crawl" /></a>
       <nav aria-label="On this page">
@@ -320,8 +323,9 @@
           </table>
           <p>
             Your team never pays. If you like, book a host to get the party started or to stay for
-            the whole session, also on request. Team sessions cannot be bought yet. We are still
-            tuning how hard the dungeon is for each group size.
+            the whole session, also on request. You ask for a team session from your account, and we
+            confirm it before anything is paid. We are still tuning how hard the dungeon is for each
+            group size.
           </p>
         </div>
       </section>
@@ -340,7 +344,8 @@
             <dt>Network</dt>
             <dd>
               HTTPS and one secure WebSocket, both on port 443. No connections between players.
-              About 8 MB to start, more while playing.
+              About 8 MB to start, more while playing. The team lead’s account page also calls an
+              address of Amazon under on.aws.
             </dd>
           </div>
           <div>
@@ -348,6 +353,13 @@
             <dd>
               The name a player types. It stays on the game server while the session exists, and in
               that player’s own browser.
+            </dd>
+          </div>
+          <div>
+            <dt>Team lead account</dt>
+            <dd>
+              Email address, bookings and, for paid sessions, the billing address. The privacy text
+              below says what else and for how long.
             </dd>
           </div>
           <div>
@@ -372,8 +384,8 @@
           <div>
             <dt>Hosting</dt>
             <dd>
-              Amazon Web Services. The game server is in Frankfurt; the files of the page come from
-              Amazon’s delivery network.
+              Amazon Web Services. The game server and the accounts are in Frankfurt; the files of
+              the page come from Amazon’s delivery network.
             </dd>
           </div>
         </dl>
@@ -387,8 +399,12 @@
             invite the others.
           </p>
           <p>
-            You will ask for a trial with a free account: sign in with your email address and pick a
-            time. Accounts are not open yet, because Couch Crawl is still being built.
+            You ask for a trial with a free account: sign in with your email address and pick a
+            time. We confirm or decline your request by mail. A team session is asked for the same
+            way, and payment follows once we have confirmed it.
+          </p>
+          <p class="actions">
+            <a class="button" href="admin/account.html">Open your account</a>
           </p>
         </div>
       </section>
@@ -405,7 +421,6 @@
         </section>
         <section id="privacy">
           <h2>Privacy</h2>
-          <p class="owner">Owner: this is a draft. Have it checked before the page goes online.</p>
           <p>
             Controller: DerSchweigert, see the
             <a href="https://derschweigert.de/impressum">imprint</a>.
@@ -420,6 +435,24 @@
             Chat is passed on to your team and not stored. When a team lead sends invitations, names
             and addresses are used to send the mail through Amazon SES (Art. 6(1)(f) GDPR) and are
             not kept by the game.
+          </p>
+          <p>
+            A team lead who asks for a session has an account. We keep the email address, requests
+            and bookings, credits, sign-in records and, for paid sessions, the company, address, VAT
+            ID and purchase order number for the invoice. We use them to run and bill the bookings
+            (Art. 6(1)(b) GDPR). Sessions that are over are removed after about 90 days; the record
+            of a free trial stays with the account.
+          </p>
+          <p>
+            Deleting the account removes this. Two things stay: invoices we have issued, for as long
+            as tax law asks (Art. 6(1)(c) GDPR), and, if the free trial was used, a keyed
+            fingerprint of the email address that says only that the trial is used (Art. 6(1)(f)
+            GDPR).
+          </p>
+          <p>
+            Our mails to team leads are sent through Amazon SES. To limit misuse, a keyed hash of
+            your IP address is kept for about a day. Your browser keeps you signed in for 30 days
+            (in its local storage, not in a cookie).
           </p>
           <p>No cookies, no analytics, no advertising.</p>
           <p>

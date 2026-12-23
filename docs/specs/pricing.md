@@ -12,7 +12,7 @@
 | Full team | 8 to 10 | 150 EUR | 15 to 19 | about 126 |
 
 - Every tier has all content and 4 hours. Only the number of seats differs, enforced by the server.
-- Upgrading a booking before it starts costs the difference.
+- Upgrading a booking before it starts costs the difference. Not in the app since the request flow (D19): another size is cancel and request anew, and the organiser settles the difference (`ops/QUESTIONS.md` Q25).
 - More than 10 people book two sessions.
 - Teams of 3 pay the small tier; the game runs with any number.
 - The top price stays at 150, so the website and budget need no rework.

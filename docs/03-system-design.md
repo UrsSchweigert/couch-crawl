@@ -117,7 +117,7 @@ Voice is separate from the game traffic, so a problem in one does not break the 
 
 ## Join flow
 
-1. The team lead signs in with an email address, in the admin app or on the web, and creates a session: a free trial (1 hour, 2 people) or a team session, which uses one purchased credit.
+1. The team lead signs in with an email address, in the admin app or on the web, and requests a session: a free trial (1 hour, 2 people) or a team session. The owner confirms it, a team session is then paid, and the link is released (D19).
 2. The game server creates the session and returns an invite link.
 3. The team lead opens the link on a computer to play, and shares it with the team. The admin controls stay open on the phone, or in a panel next to the game for a team lead without a phone at hand.
 4. A player opens the link in a desktop browser, enters a name, checks the microphone (optional), picks a class and spawns next to the party. Team members need no account. On a phone the link shows a page that says the game needs a computer, with ways to send the link there and the way to the admin controls; it loads no game and takes no seat (`apps/game/src/phone.ts`). Tablets and laptops with touch screens get the game.

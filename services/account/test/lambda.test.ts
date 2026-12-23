@@ -1,0 +1,203 @@
+/** The function as AWS calls it, on a made-up table and a made-up SES. */
+import { describe, expect, it } from "vitest";
+import { DynamoDatabase, MAX_STATE_BYTES, type Stored, type Table } from "../src/dynamo";
+import { createFunction, type FunctionEvent } from "../src/lambda";
+import { headerText, sesSender } from "../src/sesSender";
+import { BILLING, DAY } from "./helpers";
+
+const OPERATOR = "operator@example.test";
+
+function fakeTable() {
+  const items = new Map<string, Stored>();
+  const table: Table & { items: typeof items; writes: number } = {
+    items,
+    writes: 0,
+    async get(key) {
+      return items.get(key);
+    },
+    async write(state, seen, documents) {
+      if ((items.get("state")?.version ?? 0) !== seen) return false;
+      if (documents.some(([key]) => items.has(key))) return false;
+      items.set("state", state);
+      for (const [key, data] of documents) items.set(key, { version: 1, data });
+      table.writes++;
+      return true;
+    },
+  };
+  return table;
+}
+
+function setup() {
+  const table = fakeTable();
+  const sent: { to: string; body: Record<string, any> }[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
+  let time = Date.parse("2027-01-04T08:00:00Z");
+  let woken = 0;
+  const mail = sesSender({
+    region: "eu-central-1",
+    from: "Couch Crawl <invite@example.test>",
+    configurationSet: "set",
+    credentials: () => ({ accessKeyId: "id", secretAccessKey: "secret", sessionToken: "token" }),
+    fetch: async (_url, init) => {
+      const body = JSON.parse(init!.body as string);
+      sent.push({ to: body.Destination.ToAddresses[0], body });
+      return new Response("{}");
+    },
+  });
+  const handler = createFunction({
+    database: new DynamoDatabase(table),
+    mail,
+    key: "secret key",
+    serverKey: "server key",
+    operators: [OPERATOR],
+    site: "https://game.example.test/",
+    now: () => time,
+    wake: async () => void woken++,
+  });
+  async function call(method: string, path: string, body?: unknown, token?: string) {
+    const [rawPath, rawQueryString = ""] = path.split("?");
+    const event: FunctionEvent = {
+      requestContext: { http: { method, sourceIp: "192.0.2.1" } },
+      rawPath: rawPath!,
+      rawQueryString,
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    };
+    const answer = (await handler(event)) as { statusCode: number; body?: string };
+    return {
+      status: answer.statusCode,
+      body: answer.body ? JSON.parse(answer.body) : undefined,
+    };
+  }
+  async function signIn(email: string): Promise<string> {
+    await call("POST", "/signin/code", { email });
+    const code = /\d{6}/.exec(sent.at(-1)!.body.Content.Simple.Body.Text.Data)![0];
+    return (await call("POST", "/signin", { email, code })).body.token;
+  }
+  return {
+    table,
+    sent,
+    call,
+    signIn,
+    tick: () => handler({ source: "aws.events" }),
+    at: (ms: number) => (time = ms),
+    woken: () => woken,
+  };
+}
+
+describe("the function", () => {
+  it("keeps its state in the table and wakes the server for a paid session only", async () => {
+    const s = setup();
+    const operator = await s.signIn(OPERATOR);
+    const allWeek = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 }));
+    const opening = { windows: allWeek, hosting: [], closed: [], capacity: 1 };
+    expect((await s.call("PUT", "/operator/opening", opening, operator)).status).toBe(204);
+    const lead = await s.signIn("lead@example.test");
+    const start = Date.parse("2027-01-05T10:00:00Z");
+    const asked = { kind: "play", size: "small", start: new Date(start).toISOString() };
+    const booking = await s.call("POST", "/bookings", { ...asked, billing: BILLING }, lead);
+    expect(booking.status).toBe(201);
+    const id = booking.body.id;
+    await s.call("POST", "/operator/confirm", { booking: id }, operator);
+
+    // Not paid: no wake, however near.
+    s.at(start - 5 * 60_000);
+    await s.tick();
+    expect(s.woken()).toBe(0);
+    s.at(start - DAY / 2);
+    await s.call("POST", "/operator/paid", { booking: id }, operator);
+    await s.tick();
+    expect(s.woken()).toBe(0);
+    s.at(start - 14 * 60_000);
+    await s.tick();
+    expect(s.woken()).toBe(1);
+
+    // An invoice is an item of its own, and its mail goes raw with the file.
+    const settings = {
+      name: "Erika Mustermann Spiele",
+      street: "Musterweg 2",
+      zip: "00000",
+      city: "Musterstadt",
+      country: "DE",
+      email: "billing@example.test",
+      taxNumber: "000/000/00000",
+      vatId: "",
+      iban: "DE02120300000000202051",
+      bic: "",
+      accountHolder: "",
+      paymentDays: 14,
+      replyTo: "reply@example.test",
+      smallBusiness: true,
+    };
+    await s.call("PUT", "/operator/settings", settings, operator);
+    const invoice = await s.call("POST", "/operator/invoices", { booking: id }, operator);
+    expect(invoice.status).toBe(200);
+    expect([...s.table.items.keys()]).toContain(`invoice:${invoice.body.number}`);
+    const raw = Buffer.from(s.sent.at(-1)!.body.Content.Raw.Data, "base64").toString();
+    expect(raw).toContain("Reply-To: reply@example.test");
+    expect(raw).toContain(`filename="${invoice.body.number}.pdf"`);
+    const got = await s.call(
+      "GET",
+      `/operator/invoices/${invoice.body.number}`,
+      undefined,
+      operator,
+    );
+    expect(got.body.pdf).toBe(invoice.body.pdf);
+  });
+
+  it("has no payment, no account for strangers and no large bodies", async () => {
+    const s = setup();
+    expect((await s.call("GET", "/account")).status).toBe(401);
+    const lead = await s.signIn("lead@example.test");
+    expect((await s.call("POST", "/payments", { booking: "x" }, lead)).status).toBe(409);
+    const large = { email: "x".repeat(20_000) };
+    expect((await s.call("POST", "/signin/code", large)).status).toBeGreaterThanOrEqual(400);
+  });
+
+  it("writes nothing when nothing changed", async () => {
+    const s = setup();
+    await s.call("GET", "/link/ABCDEFGH");
+    await s.tick();
+    const before = s.table.writes;
+    await s.call("GET", "/link/ABCDEFGH");
+    await s.tick();
+    expect(s.table.writes).toBe(before);
+  });
+});
+
+describe("the table", () => {
+  const opening = (capacity: number) => ({ windows: [], hosting: [], closed: [], capacity });
+
+  it("runs again on what another wrote meanwhile", async () => {
+    const table = fakeTable();
+    const first = new DynamoDatabase(table);
+    const second = new DynamoDatabase(table);
+    await Promise.all([
+      first.atomically((tx) => tx.putTrialSpent("one")),
+      second.atomically((tx) => tx.putTrialSpent("two")),
+    ]);
+    const spent = await first.atomically((tx) => [tx.trialSpent("one"), tx.trialSpent("two")]);
+    expect(spent).toEqual([true, true]);
+  });
+
+  it("refuses loudly to grow past an item", async () => {
+    const table = fakeTable();
+    const database = new DynamoDatabase(table);
+    await database.atomically((tx) => tx.putOpening(opening(2)));
+    let noise = "";
+    for (let i = 0; noise.length < 2 * MAX_STATE_BYTES; i++) noise += Math.sin(i).toString(36);
+    await expect(database.atomically((tx) => tx.putTrialSpent(noise))).rejects.toMatchObject({
+      reason: "store-full",
+    });
+    expect(table.writes).toBe(1);
+  });
+});
+
+describe("a subject", () => {
+  it("is encoded and cannot bring a header", () => {
+    const made = headerText("Rechnung über\r\nBcc: x@example.test ".repeat(4));
+    for (const line of made.split("\r\n ")) {
+      expect(line).toMatch(/^=\?UTF-8\?B\?[A-Za-z0-9+/=]+\?=$/);
+      expect(line.length).toBeLessThanOrEqual(75);
+    }
+  });
+});

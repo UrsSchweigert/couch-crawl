@@ -1,8 +1,9 @@
 name: Deploy to AWS
 
-# Uploads the site and the server program; the server takes the program at its next start.
-# Needs the repository secret AWS_DEPLOY_ROLE and the variables AWS_DISTRIBUTION_ID and
-# START_URL, which infra/aws/create.py tells how to set. Without the variable nothing runs.
+# Uploads the site and the server program; the server takes the program at its next start. With
+# ACCOUNT_URL set, also the account and operator pages and the account function's program.
+# Needs the repository secret AWS_DEPLOY_ROLE and the variables AWS_DISTRIBUTION_ID, START_URL
+# and ACCOUNT_URL (infra/aws/README.md). Without AWS_DISTRIBUTION_ID nothing runs.
 
 # By hand only, until the owner says to upload on every push.
 on:
@@ -40,4 +41,5 @@ jobs:
       - run: infra/aws/publish.sh
         env:
           VITE_START_URL: ${{ vars.START_URL }}
+          VITE_ACCOUNT_URL: ${{ vars.ACCOUNT_URL }}
           DISTRIBUTION_ID: ${{ vars.AWS_DISTRIBUTION_ID }}

@@ -22,6 +22,10 @@ export const hostMs = (host: Host): number =>
 
 export const endOf = ({ kind, start }: Booking): number => start + lengthMs(kind);
 
+/** Whether it takes its time: a request holds its slot until it falls through. */
+export const isLive = ({ state }: Booking): boolean =>
+  state === "requested" || state === "awaiting-payment" || state === "booked";
+
 /** Whether all of the time from `start` to `end` lies in windows and on no closed date. */
 export function isOpen(
   opening: Pick<Opening, "windows" | "closed">,
@@ -48,7 +52,7 @@ export function isOpen(
 
 /** Whether one more session fits from `start` to `end` beside those in `others`. */
 export function hasRoom(others: Booking[], capacity: number, start: number, end: number): boolean {
-  const held = others.filter((b) => b.state === "booked" && b.start < end && endOf(b) > start);
+  const held = others.filter((b) => isLive(b) && b.start < end && endOf(b) > start);
   // The number running only goes up where one starts.
   const moments = [start, ...held.map((b) => b.start).filter((time) => time > start)];
   return moments.every(
@@ -58,9 +62,7 @@ export function hasRoom(others: Booking[], capacity: number, start: number, end:
 
 /** Whether no other booking has the host from `start` to `end`: there is only one. */
 export const hostFree = (others: Booking[], start: number, end: number): boolean =>
-  !others.some(
-    (b) => b.state === "booked" && b.host && b.start < end && b.start + hostMs(b.host) > start,
-  );
+  !others.some((b) => isLive(b) && b.host && b.start < end && b.start + hostMs(b.host) > start);
 
 export const onGrid = (start: number): boolean => start % START_STEP_MS === 0;
 

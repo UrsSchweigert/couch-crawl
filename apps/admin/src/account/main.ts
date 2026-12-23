@@ -1,6 +1,6 @@
 /**
- * The team lead's account page: sign in by a mailed code, book, change and cancel sessions, and
- * run one that is open (`?session=<booking id>`). Everything from the server goes in as text.
+ * The team lead's account page: sign in by a mailed code, request, change, pay and cancel
+ * sessions, and run one that is open (`?session=<booking id>`). Everything from the server goes in as text.
  */
 import {
   HOSTS,
@@ -18,6 +18,7 @@ import { accountServer, gameServer, isHosted } from "../config";
 import { mountInvitations, sendInvitations } from "../invitations";
 import { mountControls } from "../panel";
 import { AccountApi, ApiError, type Account, type Booking } from "./api";
+import { billingFields } from "./billing";
 import { TOKEN_KEY, byId, confirmer, element, storedToken, wireSignIn } from "./ui";
 import {
   HOST_NAMES,
@@ -28,8 +29,10 @@ import {
   dayValue,
   euros,
   hostPrice,
+  isLive,
   problemText,
   sizeName,
+  stateText,
   timeOfDay,
   timeRange,
   totalOf,
@@ -53,7 +56,6 @@ const bookButton = byId<HTMLButtonElement>("book-button");
 const keep = byId<HTMLButtonElement>("keep");
 const list = byId<HTMLUListElement>("bookings");
 const notice = byId("notice");
-const buyButton = byId<HTMLButtonElement>("buy");
 const radios = (name: string): HTMLInputElement[] => [
   ...form.querySelectorAll<HTMLInputElement>(`input[name=${name}]`),
 ];
@@ -61,6 +63,10 @@ const kinds = radios("kind");
 const sizes = radios("size");
 const hosts = radios("host");
 const checked = (of: HTMLInputElement[]): string | undefined => of.find((r) => r.checked)?.value;
+
+const billing = billingFields();
+/** Whether the fields have been given what was entered last time. */
+let billingFilled = false;
 
 let account: Account | undefined;
 /** The booking that is being given a new time. */
@@ -90,6 +96,8 @@ function signedOut(): void {
   byId("operator-link").hidden = true;
   account = undefined;
   moving = undefined;
+  billing.write(undefined);
+  billingFilled = false;
   notice.textContent = "";
   code.value = "";
   show("ask-code");
@@ -132,39 +140,35 @@ function chosenExtras(): Pick<Booking, "size" | "host"> {
   return { ...(isSize(size) ? { size } : {}), ...(isHost(host) ? { host } : {}) };
 }
 
-/** What the choice takes from the account. */
-function needed(): Product[] {
+/** What the choice costs beyond what the account's credits cover. */
+function toPay(): Product[] {
   const { size, host } = chosenExtras();
-  return [...(size ? [size] : []), ...(host ? [hostProduct(host)] : [])];
+  const needed: Product[] = [...(size ? [size] : []), ...(host ? [hostProduct(host)] : [])];
+  return needed.filter((product) => !account || account.credits[product] < 1);
 }
 
-const missing = (): Product[] =>
-  moving || !account ? [] : needed().filter((product) => account!.credits[product] < 1);
+function priceText(): string {
+  if (moving) {
+    return moving.state === "requested"
+      ? "We confirm the new time, or decline it, by mail."
+      : "A new time has to be confirmed again. Until then your link does not work.";
+  }
+  if (chosenKind() !== "play") return "The trial is free. We confirm your request first.";
+  const due = toPay();
+  if (due.length === 0) return "Covered by your credit: nothing to pay. We confirm it first.";
+  return `Price: ${euros(totalOf(due))}, VAT included. Nothing is charged now: payment starts only after we confirm.`;
+}
 
 function checkForm(): void {
   const none = start.options.length
     ? "The time you chose is no longer free. Choose another."
     : chosenExtras().host
-      ? `No time with a free host on this day. Try another day${moving ? "" : ", or book without a host"}.`
+      ? `No time with a free host on this day. Try another day${moving ? "" : ", or ask without a host"}.`
       : "No free start on this day. Try another.";
-  const lacking = missing();
-  const why = start.value
-    ? lacking.length > 0
-      ? `Buy first: ${lacking.map((product) => PRODUCT_NAMES[product]).join("; ")}.`
-      : ""
-    : none;
+  const why = start.value ? "" : none;
   byId("book-hint").textContent = why;
   bookButton.disabled = busy > 0 || why !== "";
-  // Nothing is sold for a day on which it cannot be booked.
-  buyButton.hidden = lacking.length === 0 || !start.value;
-  buyButton.disabled = busy > 0;
-  buyButton.textContent = `Buy for ${euros(totalOf(lacking))}`;
-  const price = byId("price");
-  price.hidden = !!moving;
-  price.textContent =
-    chosenKind() === "play"
-      ? `Price: ${euros(totalOf(needed()))}, VAT included.`
-      : "The trial is free.";
+  byId("price").textContent = priceText();
 }
 
 async function loadStarts(): Promise<void> {
@@ -198,7 +202,6 @@ async function loadStarts(): Promise<void> {
 function refreshStarts(): void {
   start.replaceChildren();
   bookButton.disabled = true;
-  buyButton.hidden = true;
   byId("book-hint").textContent = "Looking for free starts…";
   void loadStarts().catch(complain);
 }
@@ -208,15 +211,15 @@ function renderForm(): void {
   const { trialAvailable, credits } = account;
   byId("form-title").textContent = moving
     ? `New time for your ${moving.kind === "trial" ? "trial" : "play session"}`
-    : "Book a session";
+    : "Request a session";
   byId("kinds").hidden = !!moving;
   keep.hidden = !moving;
-  bookButton.textContent = moving ? "Move booking" : "Book";
+  bookButton.textContent = moving ? "Request the new time" : "Request a session";
   const [trial, play] = kinds as [HTMLInputElement, HTMLInputElement];
   trial.disabled = !trialAvailable;
   trial.nextElementSibling!.textContent = trialAvailable
     ? KIND_NAMES.trial
-    : `${KIND_NAMES.trial}: used or booked`;
+    : `${KIND_NAMES.trial}: used or requested`;
   play.nextElementSibling!.textContent = KIND_NAMES.play;
   if (trial.checked && !trialAvailable) trial.checked = false;
   const paid = SIZES.find((size) => credits[size] > 0);
@@ -231,6 +234,14 @@ function renderForm(): void {
     radio.nextElementSibling!.textContent = `${HOST_NAMES[host]}, ${euros(hostPrice(host))}`;
   }
   byId("sizes").hidden = byId("hosts").hidden = !!moving || chosenKind() !== "play";
+  // Hidden and off: a trial and a new time ask for no address.
+  const paid_for = byId<HTMLFieldSetElement>("billing");
+  paid_for.hidden = paid_for.disabled = !!moving || chosenKind() !== "play";
+  const last = account.bookings.filter((b) => b.billing).at(-1)?.billing;
+  if (!billingFilled && last) {
+    billing.write(last);
+    billingFilled = true;
+  }
   const held = PRODUCTS.filter((product) => credits[product] > 0).map((product) =>
     element("li", `${credits[product]} × ${PRODUCT_NAMES[product]}`),
   );
@@ -245,50 +256,42 @@ function copy(link: HTMLInputElement, button: HTMLButtonElement): void {
   navigator.clipboard.writeText(link.value).then(done, () => {});
 }
 
-/** A button for every larger size, each with what it costs. */
-function upgrades({ id, size }: Booking): HTMLElement[] {
-  if (!size) return [];
-  const buttons = SIZES.filter((to) => SIZE_TARIFFS[to].seats > SIZE_TARIFFS[size].seats).map(
-    (to) => {
-      const button = element("button");
-      button.type = "button";
-      const spare = account!.credits[to] > 0;
-      const cost = spare ? "uses your spare credit" : `+${euros(priceOf(to) - priceOf(size))}`;
-      const label = `Upgrade to ${sizeName(to)} (${cost})`;
-      confirm.twice(button, `upgrade:${id}:${to}`, label, () => {
-        void act(button, async () => {
-          await api.upgrade(id, to, spare);
-          await load();
-          notice.textContent = "Upgraded. We sent you a mail.";
-        });
-      });
-      return button;
-    },
-  );
-  if (buttons.length === 0) return [];
-  const acts = element("div", "", "acts");
-  acts.append(...buttons);
-  return [acts];
+/** For a confirmed request, where it can be paid on the page. */
+function payment({ id, due }: Booking): HTMLElement {
+  const button = element("button");
+  button.type = "button";
+  const label = `Pay ${euros(due ?? 0)} now (test: nothing is charged)`;
+  confirm.twice(button, `pay:${id}`, label, () => {
+    void act(button, async () => {
+      await api.pay(id);
+      await load();
+      notice.textContent = "Paid. We mailed you the link.";
+    });
+  });
+  return button;
 }
 
 function row(booking: Booking): HTMLLIElement {
   const { id, state, link } = booking;
-  const item = element("li", "", state === "booked" ? "" : "past");
-  const status = { booked: "", cancelled: "Cancelled", over: "Over" }[state];
+  const live = isLive(booking);
+  const item = element("li", "", live ? "" : "past");
   item.append(element("h3", timeRange(booking)), element("p", bookingName(booking)));
+  const status = stateText(booking, account!.payOnline);
   if (status) item.append(element("p", status));
-  if (!link) return item;
-  const field = element("input");
-  field.readOnly = true;
-  field.value = link;
-  field.setAttribute("aria-label", "Session link");
-  field.onfocus = () => field.select();
-  const copier = element("button", "Copy link");
-  copier.type = "button";
-  copier.onclick = () => copy(field, copier);
-  const share = element("div", "", "link");
-  share.append(field, copier);
-  item.append(share);
+  if (!live) return item;
+  if (link) {
+    const field = element("input");
+    field.readOnly = true;
+    field.value = link;
+    field.setAttribute("aria-label", "Session link");
+    field.onfocus = () => field.select();
+    const copier = element("button", "Copy link");
+    copier.type = "button";
+    copier.onclick = () => copy(field, copier);
+    const share = element("div", "", "link");
+    share.append(field, copier);
+    item.append(share);
+  }
   const acts = element("div", "", "acts");
   const started = Date.now() >= Date.parse(booking.start);
   if (booking.adminKey) {
@@ -296,6 +299,7 @@ function row(booking: Booking): HTMLLIElement {
     open.href = `account.html?session=${encodeURIComponent(id)}`;
     item.append(element("p", "Running now."), open);
   } else if (!started) {
+    if (state === "awaiting-payment" && account!.payOnline) acts.append(payment(booking));
     const change = element("button", "Change time");
     change.type = "button";
     change.onclick = () => {
@@ -308,7 +312,8 @@ function row(booking: Booking): HTMLLIElement {
     };
     const cancel = element("button");
     cancel.type = "button";
-    confirm.twice(cancel, `cancel:${id}`, "Cancel booking", () => {
+    const what = state === "booked" ? "Cancel booking" : "Cancel request";
+    confirm.twice(cancel, `cancel:${id}`, what, () => {
       void act(cancel, async () => {
         await api.cancel(id);
         if (moving?.id === id) moving = undefined;
@@ -317,7 +322,7 @@ function row(booking: Booking): HTMLLIElement {
       });
     });
     acts.append(change, cancel);
-    item.append(acts, ...upgrades(booking));
+    item.append(acts);
   }
   return item;
 }
@@ -328,8 +333,8 @@ function render(): void {
   byId("operator-link").hidden = !account.operator;
   renderForm();
   // What is to come first, then what is past, newest first.
-  const current = account.bookings.filter((b) => b.state === "booked");
-  const past = account.bookings.filter((b) => b.state !== "booked").reverse();
+  const current = account.bookings.filter(isLive);
+  const past = account.bookings.filter((b) => !isLive(b)).reverse();
   const rows = [...current, ...past];
   const showing = JSON.stringify([
     rows.map((b) => [b, Date.now() >= Date.parse(b.start)]),
@@ -339,7 +344,7 @@ function render(): void {
   if (showing !== listed) {
     listed = showing;
     list.replaceChildren(...rows.map(row));
-    if (rows.length === 0) list.append(element("li", "Nothing booked yet."));
+    if (rows.length === 0) list.append(element("li", "Nothing requested yet."));
   }
   confirm.twice(byId<HTMLButtonElement>("delete"), "delete", "Delete account", () => {
     void act(byId<HTMLButtonElement>("delete"), async () => {
@@ -426,19 +431,22 @@ form.onsubmit = (event) => {
   event.preventDefault();
   const kind = chosenKind();
   const at = start.value;
-  if (!kind || !at || missing().length > 0) return;
+  if (!kind || !at) return;
   const booking = moving;
   const extras = chosenExtras();
   void act(bookButton, async () => {
     if (booking) await api.move(booking.id, at);
-    else await api.book(kind, at, extras);
+    else {
+      const buyer = kind === "play" ? { billing: billing.read() } : {};
+      await api.book(kind, at, { ...extras, ...buyer });
+    }
     moving = undefined;
     // A host is chosen for one booking, not for the next one too.
     hosts[0]!.checked = true;
     // Taken now, by this booking: not to be reported as lost.
     start.replaceChildren();
     await load();
-    notice.textContent = `${booking ? "Moved" : "Booked"}. We mailed you the link and the time.`;
+    notice.textContent = `${booking ? "New time requested" : "Requested"}. We mail you when it is confirmed.`;
     notice.scrollIntoView({ block: "nearest" });
   });
 };
@@ -460,20 +468,11 @@ for (const host of hosts) {
   host.onchange = () => {
     // The list stays until the answer: a chosen time that the host cannot make is not replaced.
     bookButton.disabled = true;
-    buyButton.hidden = true;
     void loadStarts().catch(complain);
   };
 }
 start.onchange = checkForm;
 
-buyButton.onclick = () => {
-  notice.textContent = "";
-  const products = missing();
-  void act(buyButton, async () => {
-    for (const product of products) await api.buy(product);
-    await load();
-  });
-};
 byId<HTMLButtonElement>("sign-out").onclick = () => {
   // Signed out here also when the server cannot be told.
   void api.signOut().catch(() => {});

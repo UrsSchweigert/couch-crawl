@@ -1,0 +1,69 @@
+name: Render on AWS
+
+# Renders figures of tools/art/manifest.json on a rented spot server (infra/aws/render.py) and keeps
+# the frames as the run's artifact. Costs money: at most 5 EUR a month (ops/SPEND.md), which nothing
+# here counts, so note each run there. Needs the repository secret AWS_RENDER_ROLE, made by
+# infra/aws/setup_cloud.py.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: Asset ids, separated by spaces
+        required: true
+      type:
+        description: Server
+        type: choice
+        options: [c7i.4xlarge, c7i.8xlarge]
+        default: c7i.8xlarge
+      hours:
+        description: The server ends itself after this many hours
+        type: choice
+        options: ["1", "2", "3"]
+        default: "1"
+
+concurrency:
+  group: render
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  render:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    # The role trusts only jobs in this environment.
+    environment: aws
+    env:
+      RENDER_INSTANCE_FILE: ${{ github.workspace }}/render-instance
+    steps:
+      - uses: actions/checkout@v6
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_RENDER_ROLE }}
+          aws-region: eu-central-1
+          role-duration-seconds: 12600
+          mask-aws-account-id: true
+      - name: Render
+        env:
+          # Through the environment, never into the script's text.
+          IDS: ${{ inputs.ids }}
+          TYPE: ${{ inputs.type }}
+          HOURS: ${{ inputs.hours }}
+        run: |
+          read -ra ids <<< "$IDS"
+          python3 infra/aws/render.py "${ids[@]}" --type "$TYPE" --hours "$HOURS"
+      - name: End the server if it is still there
+        if: always()
+        run: |
+          if [ -s "$RENDER_INSTANCE_FILE" ]; then
+            aws ec2 terminate-instances --instance-ids "$(cat "$RENDER_INSTANCE_FILE")" >/dev/null
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames
+          path: tools/blender/out/
+          if-no-files-found: error

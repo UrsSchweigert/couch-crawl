@@ -43,7 +43,7 @@
       <p id="operator-link" hidden><a href="operator.html">Operator panel</a></p>
 
       <section>
-        <h2 id="form-title">Book a session</h2>
+        <h2 id="form-title">Request a session</h2>
         <form id="book">
           <fieldset id="kinds">
             <legend>Which session</legend>
@@ -66,10 +66,26 @@
           <input id="day" type="date" required />
           <label for="start">Start, in your time zone</label>
           <select id="start" required></select>
+          <fieldset id="billing">
+            <legend>Invoice to</legend>
+            <label for="company">Company</label>
+            <input id="company" autocomplete="organization" maxlength="100" required />
+            <label for="street">Street and number</label>
+            <input id="street" autocomplete="street-address" maxlength="100" required />
+            <label for="zip">Postcode</label>
+            <input id="zip" autocomplete="postal-code" maxlength="12" required />
+            <label for="city">City</label>
+            <input id="city" autocomplete="address-level2" maxlength="60" required />
+            <label for="country">Country</label>
+            <select id="country" autocomplete="country"></select>
+            <label for="vatId">VAT ID (if you have one)</label>
+            <input id="vatId" maxlength="20" />
+            <label for="po">Your purchase order number (if any)</label>
+            <input id="po" maxlength="40" />
+          </fieldset>
           <p id="price"></p>
           <p id="book-hint" class="about"></p>
-          <button id="buy" type="button" hidden></button>
-          <button id="book-button" type="submit">Book</button>
+          <button id="book-button" type="submit">Request a session</button>
           <button id="keep" type="button" hidden>Keep the old time</button>
         </form>
       </section>
@@ -78,13 +94,13 @@
         <h2>Your credits</h2>
         <ul id="credits"></ul>
         <p class="about">
-          A session takes its credits when you book it; cancelling gives them back. Test mode: no
-          payment is taken and nothing is charged.
+          A cancelled session that was paid comes back as a credit. It pays for your next request of
+          the same size (or the same kind of host).
         </p>
       </section>
 
       <section>
-        <h2>Your sessions</h2>
+        <h2>Your sessions and requests</h2>
         <p id="notice" role="status"></p>
         <ul id="bookings"></ul>
       </section>
@@ -99,6 +115,37 @@
           second one.
         </p>
       </section>
+      <footer class="legal">
+        <details>
+          <summary>Privacy</summary>
+          <p>
+            Controller: DerSchweigert, see the
+            <a href="https://derschweigert.de/impressum">imprint</a>.
+          </p>
+          <p>
+            We keep your email address, your requests and bookings, your credits, sign-in records
+            and, for paid sessions, whom the invoice goes to (company, address, VAT ID, purchase
+            order number). We use them to run your bookings and to bill them (Art. 6(1)(b) GDPR).
+            Sessions that are over are removed after about 90 days; that of a free trial stays with
+            the account.
+          </p>
+          <p>
+            Deleting your account removes this. Two things stay: invoices we have issued, for as
+            long as tax law asks (Art. 6(1)(c)), and, if you have used your free trial, a keyed
+            fingerprint of your address that says only that the trial is used (Art. 6(1)(f)).
+          </p>
+          <p>
+            Amazon Web Services hosts the service in Frankfurt and sends our mails. It processes
+            your IP address to answer requests and to limit misuse; server logs are deleted after 14
+            days. No cookies, no analytics, no advertising.
+          </p>
+          <p>
+            You may ask for access, correction, deletion, restriction or a copy of your data, object
+            to its use, and complain to a supervisory authority.
+          </p>
+        </details>
+        <p><a href="https://derschweigert.de/impressum">Imprint</a></p>
+      </footer>
     </main>
 
     <section id="session" hidden>

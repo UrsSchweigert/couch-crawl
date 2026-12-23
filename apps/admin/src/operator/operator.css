@@ -40,6 +40,54 @@ input[type="number"] {
   flex: 1;
   min-width: 0;
 }
+#draft-form label,
+#settings label,
+#template-form label {
+  display: block;
+  padding: 6px 0 2px;
+}
+#draft-form input,
+#draft-form select,
+#settings input,
+#template-form input,
+#template-form select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+}
+#settings label.check {
+  display: flex;
+  gap: 8px;
+  padding: 10px 0;
+}
+#settings label.check input {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+textarea {
+  color: var(--bone);
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  font: inherit;
+}
+pre {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 10px;
+  background: var(--stone);
+  border: 1px solid var(--edge);
+}
+.cards li {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: var(--stone);
+  border: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
 #past {
   margin: 8px 0 0;
   padding: 0;

@@ -7,7 +7,7 @@ import type { InviteOutcome } from "@couch-crawl/protocol";
 import { mailProgram } from "../src/invitations";
 import { MAILS_PER_DAY, SENDING_MS } from "../src/limits";
 import { DailyLimit, startMailer } from "../src/mailer";
-import { invitationMail, type Mail } from "../src/mailText";
+import { decodeInvitationText, invitationMail, type Mail } from "../src/mailText";
 import { sesMail, signedHeaders } from "../src/ses";
 
 const SITE = "https://game.test/";
@@ -217,5 +217,26 @@ describe("SES", () => {
     });
     expect(await lost.send()).toBe("unsure");
     expect(logged).toContain("mail: SES answered 400 MessageRejected");
+  });
+});
+
+describe("the operator's words for invitations", () => {
+  const written = { subject: "Los geht's", body: "Hi {name} <b>, {from} asks you.\n\n{link}" };
+
+  it("stand around the program's own link and footer", () => {
+    const template = decodeInvitationText(JSON.stringify(written));
+    const mail = invitationMail("Urs", ANNA, `${SITE}?code=ABCDEFGH`, template);
+    expect(mail.subject).toBe(written.subject);
+    expect(mail.text).toContain(`${SITE}?code=ABCDEFGH`);
+    expect(mail.text).toContain("entered your name and address");
+    expect(mail.html).toContain("&lt;b&gt;");
+    expect(mail.html).toContain(`href="${SITE}?code=ABCDEFGH"`);
+  });
+
+  it("are refused with an address of their own, without the link or when broken", () => {
+    for (const body of ["no link", "{link} https://else.example", "{link} {code}"]) {
+      expect(decodeInvitationText(JSON.stringify({ ...written, body }))).toBeUndefined();
+    }
+    expect(decodeInvitationText("{")).toBeUndefined();
   });
 });

@@ -28,8 +28,8 @@ function stored(): Owned | undefined {
 }
 
 function inviteLink(code: string): string {
-  // Built for the web: one site, the game at its root and this page under /admin/.
-  if (isHosted()) return new URL(`../?code=${code}`, window.location.href).href;
+  // Built for the web: one site, the game under /play/ and this page under /admin/.
+  if (isHosted()) return new URL(`../play/?code=${code}`, window.location.href).href;
   return `${window.location.protocol}//${window.location.hostname}:${GAME_PORT}/?code=${code}`;
 }
 

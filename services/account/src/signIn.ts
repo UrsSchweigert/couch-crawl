@@ -6,21 +6,21 @@
  */
 import { noCredits } from "@couch-crawl/protocol";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import type { Database, Tx } from "./database";
+import type { Database } from "./database";
 import {
   CODES_IN_ALL,
   CODES_PER_ADDRESS,
   CODES_PER_SOURCE,
   CODE_ATTEMPTS,
   CODE_MS,
-  DAY,
   TOKEN_MS,
   TRIES_PER_SOURCE,
-  type Rule,
 } from "./limits";
-import { signInMail, type MailSender } from "./mail";
+import { toMail, type MailSender } from "./mail";
+import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
 import type { Secrets } from "./secrets";
+import { render } from "./templates";
 
 export interface SignIn {
   /** Sends a code. `source` says where the request came from, for the rate limit. */
@@ -49,27 +49,13 @@ export class CodeSignIn implements SignIn {
     return createHmac("sha256", this.options.key).update(parts.join("\n")).digest("hex");
   }
 
-  /** Counts one for every key, or none and refuses if one of them is full. */
-  private count(tx: Tx, limits: [string, Rule[]][]): boolean {
-    const now = this.options.now();
-    const counted = limits.map(([key, rules]) => {
-      const times = (tx.counter(key)?.times ?? []).filter((time) => now - time < DAY);
-      const full = rules.some(({ ms, max }) => times.filter((t) => now - t < ms).length >= max);
-      return { key, times, full };
-    });
-    if (counted.some(({ full }) => full)) return false;
-    for (const { key, times } of counted) {
-      tx.putCounter(key, { times: [...times, now], expires: now + DAY });
-    }
-    return true;
-  }
-
-  async start(email: string, source: string): Promise<void> {
+  async start(email: string, from: string): Promise<void> {
+    const source = placeOf(from);
     const code = this.options.secrets.signInCode();
     const allowed = await this.options.database.atomically((tx) => {
       const now = this.options.now();
       tx.prune(now);
-      const ok = this.count(tx, [
+      const ok = countWithin(tx, now, [
         [this.hash("codes", email), CODES_PER_ADDRESS],
         [this.hash("source", source), CODES_PER_SOURCE],
         ["codes in all", CODES_IN_ALL],
@@ -78,11 +64,12 @@ export class CodeSignIn implements SignIn {
         const hash = this.hash("code", email, code);
         tx.putChallenge(this.hash("address", email), { hash, tries: 0, expires: now + CODE_MS });
       }
-      return ok;
+      return ok && { templates: tx.templates() };
     });
     if (!allowed) throw new Refusal(429, "too-many");
     try {
-      await this.options.mail.send(email, signInMail(code));
+      const words = render(allowed.templates, "signin", { code });
+      await this.options.mail.send(email, toMail(words));
     } catch {
       // Not the error: it may repeat the address.
       console.error("account: a sign-in mail could not be sent");
@@ -90,19 +77,23 @@ export class CodeSignIn implements SignIn {
     }
   }
 
-  async finish(email: string, code: string, source: string): Promise<string> {
+  async finish(email: string, code: string, from: string): Promise<string> {
+    const source = placeOf(from);
     const token = this.options.secrets.token();
     const outcome = await this.options.database.atomically((tx) => {
       const now = this.options.now();
       tx.prune(now);
-      if (!this.count(tx, [[this.hash("tries", source), TRIES_PER_SOURCE]])) return "too-many";
       const key = this.hash("address", email);
       const challenge = tx.challenge(key);
       // Compared even without a challenge, so that both take as long.
       const given = Buffer.from(this.hash("code", email, code), "hex");
       const kept = Buffer.from(challenge?.hash ?? this.hash("none"), "hex");
       const right = timingSafeEqual(given, kept);
+      // Nothing is written where there is nothing to guess: nobody can fill the store with that.
+      // Codes are bounded in a day, and so are these counters.
       if (!challenge) return "wrong";
+      if (!countWithin(tx, now, [[this.hash("tries", source), TRIES_PER_SOURCE]]))
+        return "too-many";
       if (!right) {
         const tries = challenge.tries + 1;
         if (tries >= CODE_ATTEMPTS) tx.deleteChallenge(key);
@@ -137,6 +128,24 @@ export class CodeSignIn implements SignIn {
       tx.deleteCounter(this.hash("codes", email));
     });
   }
+}
+
+/**
+ * What counts as one place: an address, and for IPv6 its /64, which one user has all of.
+ */
+export function placeOf(address: string): string {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];
+  if (mapped) return mapped;
+  if (!address.includes(":")) return address;
+  const [head = "", tail] = address.toLowerCase().split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const zeros = tail === undefined ? 0 : Math.max(8 - left.length - right.length, 0);
+  const groups = [...left, ...Array<string>(zeros).fill("0"), ...right];
+  return `${groups
+    .slice(0, 4)
+    .map((group) => Number.parseInt(group, 16).toString(16))
+    .join(":")}::/64`;
 }
 
 /** A token is long and random, so a plain hash is enough. */

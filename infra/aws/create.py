@@ -5,6 +5,8 @@ create key, the log groups, the start function, the uploads and the server. Safe
     python3 -I infra/aws/create.py --check                 look only, change nothing
     python3 -I infra/aws/create.py --zone-id <zone id>     create or update
     python3 -I infra/aws/create.py --replace               also replace the server machine
+    OPERATOR_EMAILS=a@b,c@d python3 -I infra/aws/create.py --account
+                                                           the account service, see README.md
 
 It always uses the profile `crawl-agent`. That profile has no access to Route 53, so the id of
 the zone derschweigert.de has to be given once; it is then kept in SSM under /crawl/.
@@ -33,7 +35,13 @@ INSTANCE = "crawl-game"
 FUNCTION = "crawl-start"
 KEY_PARAMETER = "/crawl/create-key"
 ZONE_PARAMETER = "/crawl/zone-id"
-LOG_GROUPS = ("/crawl/game", "/crawl/start")
+LOG_GROUPS = ("/crawl/game", "/crawl/start", "/crawl/account")
+ACCOUNT = "crawl-account"
+ACCOUNT_ROLE = "crawl-pass-account"
+ACCOUNT_KEY_PARAMETER = "/crawl/account-key"
+SECRET_PARAMETER = "/crawl/account-secret"
+OPERATORS_PARAMETER = "/crawl/operator-emails"
+TIMER = "crawl-account-timer"
 IMAGE = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
 ALIVE = "pending,running,stopping,stopped"
 HERE = Path(__file__).resolve().parent
@@ -87,8 +95,8 @@ def distribution():
     return next((d for d in listed if SITE in d.get("Aliases", {}).get("Items", [])), None)
 
 
-def function_url():
-    found = aws("lambda", "get-function-url-config", "--function-name", FUNCTION,
+def function_url(name=FUNCTION):
+    found = aws("lambda", "get-function-url-config", "--function-name", name,
                 ok=("ResourceNotFoundException",))
     return found["FunctionUrl"] if found else None
 
@@ -116,11 +124,26 @@ def create_key(folder):
         request = private_file(folder, "key.json", json.dumps(
             {"Name": KEY_PARAMETER, "Value": key, "Type": "SecureString", "Overwrite": True}))
         aws("ssm", "put-parameter", "--cli-input-json", f"file://{request}")
-    env = private_file(folder, "server.env", f"CREATE_KEY={key}\n")
-    aws("s3api", "put-object", "--bucket", DEPLOY_BUCKET, "--key", "secrets/server.env",
-        "--body", str(env))
+    server_env(folder, key)
     print("create key in place")
     return key
+
+
+def server_env(folder, create_key):
+    """What the game server reads at every start."""
+    lines = [f"CREATE_KEY={create_key}"]
+    url, account_key = function_url(ACCOUNT), parameter(ACCOUNT_KEY_PARAMETER)
+    if url and account_key:
+        lines += [f"ACCOUNT_URL={url}", f"ACCOUNT_KEY={account_key}"]
+    env = private_file(folder, "server.env", "".join(f"{line}\n" for line in lines))
+    aws("s3api", "put-object", "--bucket", DEPLOY_BUCKET, "--key", "secrets/server.env",
+        "--body", str(env))
+
+
+def secret_parameter(folder, name, value):
+    request = private_file(folder, "parameter.json", json.dumps(
+        {"Name": name, "Value": value, "Type": "SecureString", "Overwrite": True}))
+    aws("ssm", "put-parameter", "--cli-input-json", f"file://{request}")
 
 
 def log_groups():
@@ -130,19 +153,19 @@ def log_groups():
         aws("logs", "put-retention-policy", "--log-group-name", name, "--retention-in-days", "14")
 
 
-def limit_concurrency():
-    """At most 2 copies of the start function at once, so calls to its public URL stay cheap."""
+def limit_concurrency(function=FUNCTION):
+    """At most 2 copies of a function at once, so calls to its public URL stay cheap."""
     settings = aws("lambda", "get-account-settings", allow_missing=True)
     limits = (settings or {}).get("AccountLimit", {})
     free = limits.get("UnreservedConcurrentExecutions")
     # AWS keeps 100 executions unreserved. The profile may not be allowed to read the figure.
     if free is None or free >= 102:
-        run = aws("lambda", "put-function-concurrency", "--function-name", FUNCTION,
+        run = aws("lambda", "put-function-concurrency", "--function-name", function,
                   "--reserved-concurrent-executions", "2", allow_missing=True)
         if run is not None:
-            print("start function limited to 2 at once")
+            print(f"{function} limited to 2 at once")
             return
-    print("WARNING: could not reserve a concurrency of 2 for the start function; the account's "
+    print(f"WARNING: could not reserve a concurrency of 2 for {function}; the account's "
           "Lambda limit is probably too low (it must leave 100 unreserved). It stays unlimited "
           "up to the account limit.")
 
@@ -159,34 +182,139 @@ def start_function(account, key, folder):
         # Its role may write only under /crawl/.
         "--logging-config", "LogFormat=Text,LogGroup=/crawl/start",
     ]
-    if aws("lambda", "get-function", "--function-name", FUNCTION,
+    put_function(FUNCTION, settings, package)
+    cors = {"AllowOrigins": [f"https://{SITE}"], "AllowMethods": ["POST"],
+            "AllowHeaders": ["x-create-key"]}
+    public_url(FUNCTION, cors)
+    limit_concurrency()
+    print("start function ready")
+    return function_url()
+
+
+def put_function(name, settings, package):
+    """Makes the function, or gives it these settings and this program."""
+    if aws("lambda", "get-function", "--function-name", name,
            ok=("ResourceNotFoundException",)) is None:
         aws("lambda", "create-function", *settings, "--zip-file", f"fileb://{package}",
             "--architectures", "arm64", "--tags", "Project=crawl")
-        aws("lambda", "wait", "function-active-v2", "--function-name", FUNCTION)
+        aws("lambda", "wait", "function-active-v2", "--function-name", name)
     else:
         aws("lambda", "update-function-configuration", *settings)
-        aws("lambda", "wait", "function-updated-v2", "--function-name", FUNCTION)
-        aws("lambda", "update-function-code", "--function-name", FUNCTION,
+        aws("lambda", "wait", "function-updated-v2", "--function-name", name)
+        aws("lambda", "update-function-code", "--function-name", name,
             "--zip-file", f"fileb://{package}")
-        aws("lambda", "wait", "function-updated-v2", "--function-name", FUNCTION)
+        aws("lambda", "wait", "function-updated-v2", "--function-name", name)
 
-    cors = json.dumps({"AllowOrigins": [f"https://{SITE}"], "AllowMethods": ["POST"],
-                       "AllowHeaders": ["x-create-key"]})
-    verb = "update" if function_url() else "create"
-    aws("lambda", f"{verb}-function-url-config", "--function-name", FUNCTION,
-        "--auth-type", "NONE", "--cors", cors)
-    # A public URL needs both permissions; the function itself checks the key.
-    public = ["--function-name", FUNCTION, "--principal", "*"]
+
+def public_url(name, cors):
+    verb = "update" if function_url(name) else "create"
+    aws("lambda", f"{verb}-function-url-config", "--function-name", name,
+        "--auth-type", "NONE", "--cors", json.dumps(cors))
+    # A public URL needs both permissions; the function itself checks who calls.
+    public = ["--function-name", name, "--principal", "*"]
     aws("lambda", "add-permission", *public, "--statement-id", "url",
         "--action", "lambda:InvokeFunctionUrl", "--function-url-auth-type", "NONE",
         ok=("ResourceConflictException",))
     aws("lambda", "add-permission", *public, "--statement-id", "url-invoke",
         "--action", "lambda:InvokeFunction", "--invoked-via-function-url",
         ok=("ResourceConflictException",))
-    limit_concurrency()
-    print("start function ready")
-    return function_url()
+
+
+def account_table():
+    if aws("dynamodb", "describe-table", "--table-name", ACCOUNT,
+           ok=("ResourceNotFoundException",)) is None:
+        aws("dynamodb", "create-table", "--table-name", ACCOUNT,
+            "--attribute-definitions", "AttributeName=pk,AttributeType=S",
+            "--key-schema", "AttributeName=pk,KeyType=HASH",
+            "--billing-mode", "PAY_PER_REQUEST",
+            # A bound on what a flood can cost; one write of a full store takes 800 units.
+            "--on-demand-throughput", "MaxReadRequestUnits=1000,MaxWriteRequestUnits=2000",
+            "--deletion-protection-enabled", "--tags", "Key=Project,Value=crawl")
+        aws("dynamodb", "wait", "table-exists", "--table-name", ACCOUNT)
+    print("table ready")
+
+
+def operator_emails(folder):
+    """From the environment at the first run, then from SSM. Never printed, never in the repository."""
+    given = os.environ.get("OPERATOR_EMAILS")
+    if not given:
+        given = parameter(OPERATORS_PARAMETER)
+        if not given:
+            sys.exit("give the operator's addresses once: OPERATOR_EMAILS=a@b,c@d python3 -I ...")
+        return given
+    addresses = [a.strip() for a in given.split(",") if a.strip()]
+    if not addresses or any(a.count("@") != 1 or " " in a for a in addresses):
+        sys.exit("OPERATOR_EMAILS is a comma-separated list of addresses")
+    given = ",".join(addresses)
+    secret_parameter(folder, OPERATORS_PARAMETER, given)
+    return given
+
+
+def random_parameter(folder, name):
+    """Made once and then kept."""
+    value = parameter(name)
+    if not value:
+        value = secrets.token_urlsafe(32)
+        secret_parameter(folder, name, value)
+    return value
+
+
+def account_service():
+    """Table, secrets, function, URL and pages. The role and the timer are setup_cloud.py's."""
+    account, _, _, site_id = preflight()
+    if aws("iam", "get-role", "--role-name", ACCOUNT_ROLE, ok=("NoSuchEntity",)) is None:
+        sys.exit(f"no role {ACCOUNT_ROLE}: run setup_cloud.py from an admin session first")
+    start_url, create = function_url(), parameter(KEY_PARAMETER)
+    if not (start_url and create):
+        sys.exit("run create.py without --account first: no start function or create key")
+    account_table()
+    log_groups()
+    with tempfile.TemporaryDirectory() as folder:
+        operators = operator_emails(folder)
+        key = random_parameter(folder, ACCOUNT_KEY_PARAMETER)
+        # Never to be changed: the hashes of sign-in codes and of spent trials hang on it.
+        hmac_key = random_parameter(folder, SECRET_PARAMETER)
+        package = Path(folder) / "account.zip"
+        subprocess.run(["bash", str(HERE / "build_account.sh"), str(package)], check=True)
+        environment = private_file(folder, "env.json", json.dumps({"Variables": {
+            "TABLE_NAME": ACCOUNT,
+            "ACCOUNT_SECRET": hmac_key,
+            "SERVER_KEY": key,
+            "OPERATOR_EMAILS": operators,
+            "SITE_URL": f"https://{SITE}/play/",
+            "ACCOUNT_PAGE": f"https://{SITE}/admin/account.html",
+            "START_URL": start_url,
+            "CREATE_KEY": create,
+            "DEPLOY_BUCKET": DEPLOY_BUCKET,
+            "MAIL_FROM": f"Couch Crawl <invite@{SITE}>",
+            "MAIL_CONFIGURATION_SET": "crawl-invitations",
+        }}))
+        put_function(ACCOUNT, [
+            "--function-name", ACCOUNT, "--runtime", "nodejs22.x", "--handler", "index.handler",
+            "--role", f"arn:aws:iam::{account}:role/{ACCOUNT_ROLE}", "--timeout", "30",
+            "--memory-size", "512", "--environment", f"file://{environment}",
+            "--logging-config", "LogFormat=Text,LogGroup=/crawl/account",
+        ], package)
+        public_url(ACCOUNT, {
+            "AllowOrigins": [f"https://{SITE}"],
+            "AllowMethods": ["GET", "POST", "PUT", "DELETE"],
+            "AllowHeaders": ["authorization", "content-type"],
+            "MaxAge": 600,
+        })
+        aws("lambda", "add-permission", "--function-name", ACCOUNT, "--statement-id", "timer",
+            "--principal", "events.amazonaws.com", "--action", "lambda:InvokeFunction",
+            "--source-arn", f"arn:aws:events:{REGION}:{account}:rule/{TIMER}",
+            ok=("ResourceConflictException",))
+        limit_concurrency(ACCOUNT)
+        url = function_url(ACCOUNT)
+        server_env(folder, create)
+    print("account function ready; the game server takes its settings at its next start")
+    environment = {**os.environ, "AWS_PROFILE": PROFILE, "AWS_REGION": REGION,
+                   "VITE_START_URL": start_url, "VITE_ACCOUNT_URL": url, "DISTRIBUTION_ID": site_id}
+    subprocess.run(["bash", str(HERE / "publish.sh")], env=environment, check=True)
+    print(f"""
+Done. For the workflow "Deploy to AWS" set one more repository variable:
+  gh variable set ACCOUNT_URL --body {url}""")
 
 
 def security_group(vpc):
@@ -251,6 +379,14 @@ def check():
     print(f"start function: {function_url() or 'not there'}")
     states = [i["State"]["Name"] for i in server_instances()]
     print(f"server: {', '.join(states) or 'not there'}")
+    role = aws("iam", "get-role", "--role-name", ACCOUNT_ROLE, ok=("NoSuchEntity",))
+    print(f"account role (setup_cloud.py): {'found' if role else 'not there'}")
+    table = aws("dynamodb", "describe-table", "--table-name", ACCOUNT,
+                ok=("ResourceNotFoundException",))
+    print(f"account table: {'found' if table else 'not there'}")
+    print(f"account function: {function_url(ACCOUNT) or 'not there'}")
+    for name in (ACCOUNT_KEY_PARAMETER, SECRET_PARAMETER, OPERATORS_PARAMETER):
+        print(f"{name} stored: {'yes' if parameter(name) else 'no'}")
 
 
 def main():
@@ -258,9 +394,12 @@ def main():
     options.add_argument("--zone-id")
     options.add_argument("--check", action="store_true")
     options.add_argument("--replace", action="store_true")
+    options.add_argument("--account", action="store_true")
     args = options.parse_args()
     if args.check:
         return check()
+    if args.account:
+        return account_service()
     account, vpc, subnet, site_id = preflight()
     zone = args.zone_id or parameter(ZONE_PARAMETER)
     if not zone:
@@ -277,6 +416,8 @@ def main():
         # Before the server: its first boot fetches the program.
         environment = {**os.environ, "AWS_PROFILE": PROFILE, "AWS_REGION": REGION,
                        "VITE_START_URL": url, "DISTRIBUTION_ID": site_id}
+        if function_url(ACCOUNT):
+            environment["VITE_ACCOUNT_URL"] = function_url(ACCOUNT)
         subprocess.run(["bash", str(HERE / "publish.sh")], env=environment, check=True)
         server(subnet, security_group(vpc), zone, args.replace, folder)
     role = (f'"arn:aws:iam::$(aws sts get-caller-identity --profile {PROFILE} '

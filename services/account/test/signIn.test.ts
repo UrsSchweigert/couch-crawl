@@ -72,8 +72,11 @@ describe("one-time codes", () => {
   it("limits how many codes and tries come from one place", async () => {
     for (let i = 0; i < 20; i++) expect((await request(`p${i}@example.test`)).status).toBe(202);
     expect(await request("one-more@example.test")).toEqual(TOO_MANY);
-    for (let i = 0; i < 30; i++) expect(await enter("000000", "p0@example.test")).toEqual(WRONG);
-    expect(await enter("000000", "p1@example.test")).toEqual(TOO_MANY);
+    // Five wrong ones end a code.
+    for (let i = 0; i < 30; i++) {
+      expect(await enter("000000", `p${Math.floor(i / 5)}@example.test`)).toEqual(WRONG);
+    }
+    expect(await enter("000000", "p6@example.test")).toEqual(TOO_MANY);
   });
 
   it("does not let one place use up the codes of a day", async () => {

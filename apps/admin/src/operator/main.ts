@@ -6,10 +6,13 @@
 import { PRODUCTS, type Product } from "@couch-crawl/protocol";
 import { ApiError } from "../account/api";
 import { TOKEN_KEY, byId, confirmer, element, storedToken, wireSignIn } from "../account/ui";
-import { PRODUCT_NAMES, bookingName, timeRange } from "../account/words";
+import { PRODUCT_NAMES, bookingName, euros, isLive, timeRange } from "../account/words";
 import { accountServer } from "../config";
 import { OperatorApi, type OperatorBooking } from "./api";
 import { DAY_NAMES, closedDaySpan, fromRows, operatorProblem, toRows, type Row } from "./hours";
+import { invoicePanel } from "./invoices";
+import type { Panel } from "./panel";
+import { templatePanel } from "./templates";
 
 const REFRESH_MS = 30_000;
 
@@ -43,6 +46,17 @@ let loads = 0;
 let session = 0;
 let listed = "";
 
+const panel: Panel = {
+  act: (button, work) => act(button, work),
+  say: (text) => (notice.textContent = text),
+  changed: () => {
+    listed = "";
+    renderBookings();
+  },
+};
+const invoicing = invoicePanel(api, panel);
+const texts = templatePanel(api, panel);
+
 type View = "ask-code" | "enter-code" | "refused" | "operator";
 
 function show(id: View): void {
@@ -65,6 +79,8 @@ function forget(): void {
   notice.textContent = hoursNote.textContent = creditResult.textContent = "";
   creditEmail.value = "";
   byId<HTMLInputElement>("code").value = "";
+  invoicing.forget();
+  texts.forget();
 }
 
 function signedOut(): void {
@@ -138,22 +154,72 @@ function moveForm(booking: OperatorBooking): HTMLFormElement {
       if (mine !== session) return;
       moving = undefined;
       await loadBookings();
+      await invoicing.refresh();
       notice.textContent = "Moved. The team lead got a mail.";
     });
   };
   return form;
 }
 
+/** One tap, or two, on a booking; then the list is loaded again. */
+function answer(
+  booking: OperatorBooking,
+  label: string,
+  work: () => Promise<{ state: string }>,
+  { twice = true, done = "" } = {},
+): HTMLButtonElement {
+  const button = element("button", label);
+  button.type = "button";
+  const run = (): void =>
+    void act(button, async () => {
+      const mine = session;
+      const { state } = await work();
+      if (mine !== session) return;
+      if (moving?.id === booking.id) moving = undefined;
+      await loadBookings();
+      await invoicing.refresh();
+      const next = state === "awaiting-payment" ? " It awaits payment." : "";
+      notice.textContent = `${done}${next} The team lead got a mail.`;
+    });
+  if (twice) confirm.twice(button, `${label}:${booking.id}`, label, run);
+  else button.onclick = run;
+  return button;
+}
+
+function stateLine({ state, due, start }: OperatorBooking): string {
+  if (state === "requested") return "Requested: confirm or decline.";
+  if (state === "awaiting-payment") return `Awaiting payment of ${euros(due ?? 0)}.`;
+  if (state === "booked") return Date.now() >= Date.parse(start) ? "Running now." : "Confirmed.";
+  return state === "over" ? "Over" : state.charAt(0).toUpperCase() + state.slice(1);
+}
+
 function row(booking: OperatorBooking): HTMLLIElement {
   const { id, state, email } = booking;
   const item = element("li");
   item.append(element("h3", timeRange(booking)), element("p", email));
-  item.append(element("p", bookingName(booking)));
-  const started = Date.now() >= Date.parse(booking.start);
-  if (state !== "booked") item.append(element("p", state === "over" ? "Over" : "Cancelled"));
-  else if (started) item.append(element("p", "Running now."));
+  item.append(element("p", bookingName(booking)), element("p", stateLine(booking)));
   const acts = element("div", "", "acts line");
-  if (state === "booked" && !started) {
+  if (state === "requested") {
+    acts.append(
+      answer(booking, "Confirm request", () => api.confirm(id), {
+        twice: false,
+        done: "Confirmed.",
+      }),
+      answer(booking, "Decline", () => api.decline(id), { done: "Declined." }),
+    );
+  }
+  const invoice = invoicing.of(id);
+  if (invoice) item.append(element("p", `Invoice ${invoice.number} issued.`));
+  else if (booking.size && (state === "awaiting-payment" || state === "booked")) {
+    const bill = element("button", "Invoice");
+    bill.type = "button";
+    bill.onclick = () => invoicing.open(booking);
+    acts.append(bill);
+  }
+  if (state === "awaiting-payment") {
+    acts.append(answer(booking, "Mark as paid", () => api.markPaid(id), { done: "Paid." }));
+  }
+  if (movable(booking) && moving?.id !== id) {
     const change = element("button", "Change time");
     change.type = "button";
     change.onclick = () => {
@@ -161,22 +227,11 @@ function row(booking: OperatorBooking): HTMLLIElement {
       problem.textContent = notice.textContent = "";
       render();
     };
-    if (moving?.id !== id) acts.append(change);
+    acts.append(change);
   }
-  if (state === "booked") {
-    const cancel = element("button");
-    cancel.type = "button";
-    confirm.twice(cancel, `cancel:${id}`, "Cancel booking", () => {
-      void act(cancel, async () => {
-        const mine = session;
-        await api.cancelAny(id);
-        if (mine !== session) return;
-        if (moving?.id === id) moving = undefined;
-        await loadBookings();
-        notice.textContent = "Cancelled. The team lead got a mail.";
-      });
-    });
-    acts.append(cancel);
+  if (isLive(booking)) {
+    const what = state === "booked" ? "Cancel booking" : "Cancel request";
+    acts.append(answer(booking, what, () => api.cancelAny(id), { done: "Cancelled." }));
   }
   const credits = element("button", "Credits");
   credits.type = "button";
@@ -190,18 +245,22 @@ function row(booking: OperatorBooking): HTMLLIElement {
   };
   acts.append(credits);
   item.append(acts);
-  if (moving?.id === id && state === "booked" && !started) item.append(moveForm(booking));
+  if (moving?.id === id && movable(booking)) item.append(moveForm(booking));
   return item;
 }
 
 const movable = (booking: OperatorBooking): boolean =>
-  booking.state === "booked" && Date.now() < Date.parse(booking.start);
+  isLive(booking) && Date.now() < Date.parse(booking.start);
+
+/** What waits for the operator comes first. */
+const urgency = ({ state }: OperatorBooking): number =>
+  state === "requested" ? 0 : state === "awaiting-payment" ? 1 : 2;
 
 function renderBookings(): void {
   // A session that started or was cancelled meanwhile can no longer be moved.
   if (moving && !bookings.some((b) => b.id === moving!.id && movable(b))) moving = undefined;
-  const current = bookings.filter((b) => b.state === "booked");
-  const past = bookings.filter((b) => b.state !== "booked").reverse();
+  const current = bookings.filter(isLive).sort((a, b) => urgency(a) - urgency(b));
+  const past = bookings.filter((b) => !isLive(b)).reverse();
   const showing = JSON.stringify([
     bookings.map((b) => [b, Date.now() >= Date.parse(b.start)]),
     confirm.armed,
@@ -210,9 +269,9 @@ function renderBookings(): void {
   if (showing === listed) return;
   listed = showing;
   byId("bookings").replaceChildren(...current.map(row));
-  if (current.length === 0) byId("bookings").append(element("li", "Nothing booked."));
+  if (current.length === 0) byId("bookings").append(element("li", "No request and no booking."));
   byId("past").replaceChildren(...past.map(row));
-  byId("past-title").textContent = `Past and cancelled (${past.length})`;
+  byId("past-title").textContent = `Past and dropped (${past.length})`;
 }
 
 function takeBackButton(): void {
@@ -346,6 +405,8 @@ async function enter(): Promise<void> {
   }
   await loadOpening();
   await loadBookings();
+  await invoicing.load();
+  await texts.load();
   if (mine !== session) return;
   byId("who").textContent = `Signed in as ${account.email}`;
   show("operator");

@@ -1,6 +1,6 @@
-/** Group sizes, upgrades and the host (D15). */
+/** Group sizes and the host (D15). */
 import { noCredits, type Credits } from "@couch-crawl/protocol";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { at, DAY, HOUR, SERVER_KEY, testService } from "./helpers";
 
 const service = testService();
@@ -14,10 +14,14 @@ async function lead(email = EMAIL) {
     service.ask(method, path, body, token);
   return {
     ask,
-    buy: (...products: string[]) =>
-      Promise.all(products.map((product) => ask("POST", "/purchases", { product, count: 1 }))),
+    buy: async (...products: string[]) => {
+      for (const product of products) await service.grant(email, product);
+    },
+    /** A request. */
     play: (start: number, size = "small", host?: string) =>
       ask("POST", "/bookings", { kind: "play", start: at(start), size, host }),
+    confirmed: (start: number, size = "small", host?: string) =>
+      service.confirmed(token, { kind: "play", start: at(start), size, host }),
     credits: async () => (await ask("GET", "/account")).body.credits as Credits,
     starts: async (query: string) => {
       const range = `from=${at(DAY)}&to=${at(DAY + 10 * HOUR)}`;
@@ -44,12 +48,15 @@ async function open(capacity = 3) {
 }
 
 describe("group sizes", () => {
-  it("need a credit of their own size, which comes back on cancelling", async () => {
+  it("are paid by a credit of their own size, which comes back on cancelling", async () => {
     await open();
     const a = await lead();
     await a.buy("small");
-    expect(await a.play(DAY, "medium")).toEqual(refused("no-credit"));
-    const booked = await a.play(DAY, "small");
+    const medium = await a.confirmed(DAY, "medium");
+    expect(medium.body).toMatchObject({ state: "awaiting-payment", due: 120 });
+    expect(await a.credits()).toEqual(credits({ small: 1 }));
+    await a.ask("DELETE", `/bookings/${medium.body.id}`);
+    const booked = await a.confirmed(DAY, "small");
     expect(booked.body).toMatchObject({ size: "small" });
     expect(await a.credits()).toEqual(credits());
     await a.ask("DELETE", `/bookings/${booked.body.id}`);
@@ -76,87 +83,8 @@ describe("group sizes", () => {
     await open();
     const a = await lead();
     await a.buy("medium");
-    const { link } = (await a.play(DAY, "medium")).body;
+    const { link } = (await a.confirmed(DAY, "medium")).body;
     expect((await session(link)).body).toMatchObject({ kind: "play", size: "medium" });
-  });
-});
-
-describe("upgrading", () => {
-  it("pays the difference, keeps the link and returns the larger credit later", async () => {
-    await open();
-    const a = await lead();
-    await a.buy("small");
-    const booked = (await a.play(DAY)).body;
-    const up = await a.ask("POST", "/upgrades", { booking: booked.id, size: "full" });
-    expect(up.body).toMatchObject({ size: "full", link: booked.link });
-    expect(await a.credits()).toEqual(credits());
-    expect(service.mails.at(-1)!.mail.text).toContain("8 to 10 players");
-    expect((await session(booked.link)).body.size).toBe("full");
-    await a.ask("DELETE", `/bookings/${booked.id}`);
-    expect(await a.credits()).toEqual(credits({ full: 1 }));
-  });
-
-  it("takes a spare credit of the larger size and gives the smaller one back", async () => {
-    await open();
-    const a = await lead();
-    await a.buy("small", "medium");
-    const booked = (await a.play(DAY)).body;
-    await a.ask("POST", "/upgrades", { booking: booked.id, size: "medium" });
-    expect(await a.credits()).toEqual(credits({ small: 1 }));
-  });
-
-  it("changes nothing when it is not paid, or would be charged unasked", async () => {
-    await open();
-    service.store = { buy: async () => true, upgrade: async () => false };
-    const a = await lead();
-    await a.buy("small");
-    const { id } = (await a.play(DAY)).body;
-    const up = (spare?: boolean) =>
-      a.ask("POST", "/upgrades", { booking: id, size: "full", spare });
-    expect(await up()).toEqual({ status: 402, body: { error: "not-paid" } });
-    expect(await up(true)).toEqual(refused("changed"));
-    expect((await a.ask("GET", "/account")).body.bookings[0].size).toBe("small");
-    expect((await a.ask("DELETE", `/bookings/${id}`)).status).toBe(200);
-    expect(await a.credits()).toEqual(credits({ small: 1 }));
-  });
-
-  it("is paid once, and nothing is cancelled while the payment runs", async () => {
-    await open();
-    let paid = 0;
-    let finish: (done: boolean) => void = () => {};
-    service.store = {
-      buy: async () => true,
-      upgrade: () => (paid++, new Promise((resolve) => (finish = resolve))),
-    };
-    const a = await lead();
-    await a.buy("small");
-    const { id } = (await a.play(DAY)).body;
-    const up = () => a.ask("POST", "/upgrades", { booking: id, size: "full" });
-    const first = up();
-    await vi.waitFor(() => expect(paid).toBe(1));
-    expect(await up()).toEqual(refused("changed"));
-    expect(await a.ask("DELETE", `/bookings/${id}`)).toEqual(refused("changed"));
-    finish(true);
-    expect((await first).body.size).toBe("full");
-    expect(paid).toBe(1);
-    expect((await a.ask("DELETE", `/bookings/${id}`)).status).toBe(200);
-    expect(await a.credits()).toEqual(credits({ full: 1 }));
-  });
-
-  it("is only upwards, before the start and of an own booking", async () => {
-    await open();
-    const a = await lead();
-    const other = await lead("other@example.test");
-    await a.buy("medium");
-    const { id } = (await a.play(DAY, "medium")).body;
-    const up = (as: typeof a, size: string) => as.ask("POST", "/upgrades", { booking: id, size });
-    expect(await up(a, "small")).toEqual(refused("not-larger"));
-    expect(await up(a, "medium")).toEqual(refused("not-larger"));
-    expect((await up(a, "huge")).status).toBe(400);
-    expect((await up(other, "full")).status).toBe(404);
-    service.time = Date.parse(at(DAY));
-    expect(await up(a, "full")).toEqual(refused("started"));
-    expect(await a.credits()).toEqual(credits());
   });
 });
 
@@ -165,9 +93,12 @@ describe("a host", () => {
     await open();
     const a = await lead();
     await a.buy("small");
-    expect(await a.play(DAY + 10 * HOUR, "small", "kickoff")).toEqual(refused("no-credit"));
+    const part = await a.confirmed(DAY + 10 * HOUR, "small", "kickoff");
+    expect(part.body).toMatchObject({ state: "awaiting-payment", due: 50 });
+    await a.ask("DELETE", `/bookings/${part.body.id}`);
+    expect(await a.credits()).toEqual(credits({ small: 1 }));
     await a.buy("host-kickoff");
-    const booked = await a.play(DAY + 10 * HOUR, "small", "kickoff");
+    const booked = await a.confirmed(DAY + 10 * HOUR, "small", "kickoff");
     expect(booked.body).toMatchObject({ host: "kickoff" });
     expect(service.mails.at(-1)!.mail.text).toContain("host for the kick-off");
     expect(await a.credits()).toEqual(credits());

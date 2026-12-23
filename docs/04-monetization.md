@@ -27,7 +27,7 @@ Defaults the agent uses until the owner decides otherwise (question Q15):
 
 ## How the team lead pays
 
-Both routes exist (D16). A purchase adds session credits to the team lead's account; starting a team session uses one credit.
+Both routes exist (D16). A team lead requests a session, the owner confirms it, then it is paid (D19). Credits on the account come from cancelled paid sessions and grants by the owner.
 
 | Route | For whom | Notes |
 | --- | --- | --- |
@@ -72,6 +72,6 @@ Year-one scenarios have not been made for this market. They need a number that d
 
 ## What this means for implementation
 
-- Purchases sit behind a `Store` interface with two real implementations in Beta (web payment, In-App Purchase). Until then a fake store grants credits.
+- Purchases sit behind a `Store` interface with two real implementations in Beta (web payment, In-App Purchase). Until then the owner marks a confirmed request as paid (a fake "Pay now" on one computer).
 - The team lead's account holds session credits. The game server checks the credit when a team session starts and enforces the limits: 2 players and 1 hour for a trial, the seats of the booked size (5, 7 or 10) and 4 hours for a paid session.
 - Limits are checked on the server, never in the client.

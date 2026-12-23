@@ -1,0 +1,284 @@
+/**
+ * The account service's HTTP API. Signed-in calls carry `Authorization: Bearer <token>`; there are
+ * no cookies. Nothing of a request is logged.
+ *
+ *   POST   /signin/code {email}            -> 202, the same whether there is an account or not
+ *   POST   /signin {email, code}           -> 200 {token, email, operator}
+ *   GET    /link/<code>                    -> 200 {kind, start, end, open}; no sign-in
+ *   GET    /session/<code>                 -> 200 {kind, size?, start, startsIn, endsIn, adminKey};
+ *                                             only for the game server, header `X-Server-Key`
+ *   POST   /signout                        -> 204
+ *   GET    /account                        -> 200 {email, credits, trialAvailable, bookings, operator}
+ *   DELETE /account                        -> 204
+ *   GET    /starts?kind=&from=&to=         -> 200 {starts}; `&booking=<id>`: for moving that one;
+ *                                             `&host=`: only where the host is free too
+ *   POST   /bookings {kind, start, size?, host?} -> 201 booking, requested; `size` for play only
+ *   POST   /payments {booking}             -> 200 booking; only where there is a store
+ *   PUT    /bookings/<id> {start}          -> 200 booking, requested again
+ *   DELETE /bookings/<id>                  -> 200 booking
+ * Operators only (403 for others):
+ *   GET    /operator/opening               -> 200 {windows, hosting, closed, capacity}
+ *   PUT    /operator/opening               -> 204
+ *   GET    /operator/bookings              -> 200 {bookings}
+ *   POST   /operator/confirm {booking}     -> 200 booking: booked, or awaiting payment
+ *   POST   /operator/decline {booking}     -> 200 booking
+ *   POST   /operator/paid {booking}        -> 200 booking
+ *   PUT    /operator/bookings/<id> {start} -> 200 booking
+ *   DELETE /operator/bookings/<id>         -> 200 booking
+ *   POST   /operator/credits {email, product, change} -> 200 {credits}
+ *
+ * A refusal is `{"error": "<word>"}`.
+ */
+import { inviteAddress } from "@couch-crawl/protocol";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { CODE_PATTERN } from "../../game/src/limits";
+import { Bookings } from "./bookings";
+import type { Database } from "./database";
+import { loadFonts } from "./invoice/fonts";
+import type { Fonts } from "./invoice/pdf";
+import { Invoicing } from "./invoices";
+import type { MailSender } from "./mail";
+import { Refusal } from "./refusal";
+import { randomSecrets, type Secrets } from "./secrets";
+import { CodeSignIn, type SignIn } from "./signIn";
+import type { Store } from "./store";
+import { Texts, type PublishInvitation } from "./texts";
+import { decodeOpening } from "./times";
+
+export interface ApiOptions {
+  database: Database;
+  mail: MailSender;
+  /** Without one, nothing is paid here: the operator marks bookings as paid. */
+  store?: Store;
+  /** Key for the hashes of sign-in codes. */
+  key: string;
+  /** Addresses that may use the operator calls. */
+  operators: string[];
+  /** The game's address, for the links. */
+  site: string;
+  /** The address of the team lead's account page, for the mails. */
+  accountPage?: string;
+  /** What the game server shows to learn what a link opens. Without it, it learns nothing. */
+  serverKey?: string;
+  secrets?: Secrets;
+  /** Instead of the one-time codes sent by `mail`. */
+  signIn?: SignIn;
+  now?: () => number;
+  /** The invoice's fonts; by default those of the installed package. */
+  fonts?: Fonts;
+  publishInvitation?: PublishInvitation;
+}
+
+export interface ApiRequest {
+  method: string;
+  /** With the query. */
+  url: string;
+  authorization?: string | undefined;
+  serverKey?: string | undefined;
+  /** Where it comes from, for the rate limits. */
+  source: string;
+  /** Undefined if it was too large. */
+  body: () => Promise<string | undefined>;
+}
+
+export type Answer = [status: number, body?: unknown];
+
+export interface Api {
+  answer(request: ApiRequest): Promise<Answer>;
+  bookings: Bookings;
+}
+
+/** One form of an address, or the request is refused. */
+function address(value: unknown): string {
+  const email = inviteAddress(typeof value === "string" ? value.trim() : value);
+  if (!email) throw new Refusal(400, "bad-email");
+  return email.toLowerCase();
+}
+
+async function body(request: ApiRequest): Promise<Record<string, unknown>> {
+  const text = await request.body();
+  let value: unknown;
+  try {
+    value = JSON.parse(text ?? "");
+  } catch {
+    throw new Refusal(400, "bad-request");
+  }
+  if (typeof value !== "object" || value === null) throw new Refusal(400, "bad-request");
+  return value as Record<string, unknown>;
+}
+
+/** The HTTP API without the HTTP: for the local server and for the function on AWS. */
+export function createApi(options: ApiOptions): Api {
+  const { database, mail, store, key, site } = options;
+  const now = options.now ?? Date.now;
+  const secrets = options.secrets ?? randomSecrets;
+  const signIn = options.signIn ?? new CodeSignIn({ database, mail, secrets, now, key });
+  const { accountPage } = options;
+  const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
+  const isGameServer = (given: unknown): boolean =>
+    !!options.serverKey && timingSafeEqual(digest(String(given)), digest(options.serverKey));
+  const operators = new Set(options.operators.map((email) => email.trim().toLowerCase()));
+  operators.delete("");
+  const bookings = new Bookings({
+    ...{ database, key, mail, store, secrets, now, site, accountPage },
+    operators: [...operators],
+  });
+  const fonts = options.fonts ?? loadFonts();
+  const invoicing = new Invoicing({ database, mail, fonts, now });
+  const texts = new Texts(database, options.publishInvitation);
+
+  async function route(request: ApiRequest): Promise<Answer> {
+    const [path = "", query] = (request.url ?? "").split("?", 2);
+    const [, first, second, third, ...rest] = path.split("/");
+    if (rest.length > 0) throw new Refusal(404, "not-found");
+    const what = `${request.method} /${first}${second === undefined ? "" : `/${second}`}`;
+    const { source } = request;
+
+    if (third === undefined) {
+      if (what === "POST /signin/code") {
+        await signIn.start(address((await body(request)).email), source);
+        return [202, {}];
+      }
+      if (what === "POST /signin") {
+        const { email: given, code } = await body(request);
+        const email = address(given);
+        const token = await signIn.finish(email, String(code), source);
+        return [200, { token, email, operator: operators.has(email) }];
+      }
+      if (request.method === "GET" && first === "link" && second !== undefined) {
+        const found = CODE_PATTERN.test(second) ? await bookings.linked(second) : undefined;
+        if (!found) throw new Refusal(404, "not-found");
+        return [200, found];
+      }
+      if (request.method === "GET" && first === "session" && second !== undefined) {
+        // As if there were no such call, to everybody but the game server.
+        if (!isGameServer(request.serverKey)) throw new Refusal(404, "not-found");
+        const found = CODE_PATTERN.test(second) ? await bookings.session(second) : undefined;
+        if (!found) throw new Refusal(404, "not-found");
+        return [200, found];
+      }
+    }
+
+    // Everything else is for somebody signed in, also what does not exist.
+    const token = /^Bearer ([0-9a-f]{1,128})$/.exec(request.authorization ?? "")?.[1];
+    const email = token === undefined ? undefined : await signIn.who(token);
+    if (token === undefined || email === undefined) throw new Refusal(401, "signed-out");
+
+    if (first === "operator") {
+      if (!operators.has(email)) throw new Refusal(403, "not-operator");
+      if (third !== undefined && second === "invoices") {
+        if (request.method === "GET") return [200, await invoicing.pdf(third)];
+      } else if (third !== undefined && second === "bookings") {
+        if (request.method === "PUT") {
+          return [200, await bookings.move(third, (await body(request)).start)];
+        }
+        if (request.method === "DELETE") return [200, await bookings.cancel(third)];
+      } else if (third === undefined) {
+        if (what === "GET /operator/opening") return [200, await bookings.opening()];
+        if (what === "PUT /operator/opening") {
+          const opening = decodeOpening(await body(request));
+          if (!opening) throw new Refusal(400, "bad-request");
+          await bookings.setOpening(opening);
+          return [204];
+        }
+        if (what === "GET /operator/bookings") {
+          return [200, { bookings: await bookings.operatorBookings() }];
+        }
+        if (what === "POST /operator/confirm") {
+          return [200, await bookings.confirm((await body(request)).booking)];
+        }
+        if (what === "POST /operator/decline") {
+          return [200, await bookings.decline((await body(request)).booking)];
+        }
+        if (what === "POST /operator/paid") {
+          return [200, await bookings.markPaid((await body(request)).booking)];
+        }
+        if (what === "GET /operator/templates") {
+          return [200, { templates: await texts.list() }];
+        }
+        if (what === "PUT /operator/templates") {
+          const { id, subject, body: text, reset } = await body(request);
+          await texts.save(id, subject, text, reset);
+          return [204];
+        }
+        if (what === "POST /operator/preview") {
+          const { id, subject, body: text } = await body(request);
+          return [200, texts.preview(id, subject, text)];
+        }
+        if (what === "GET /operator/settings") return [200, await invoicing.settings()];
+        if (what === "PUT /operator/settings") {
+          await invoicing.putSettings(await body(request));
+          return [204];
+        }
+        if (what === "GET /operator/invoices") {
+          return [200, { invoices: await invoicing.list() }];
+        }
+        if (what === "POST /operator/invoices") {
+          const { booking, billing, preview } = await body(request);
+          return [200, await invoicing.issue(booking, billing, preview === true)];
+        }
+        if (what === "POST /operator/storno") {
+          const { invoice, preview } = await body(request);
+          return [200, await invoicing.cancel(invoice, preview === true)];
+        }
+        if (what === "POST /operator/resend") {
+          return [200, await invoicing.resend((await body(request)).invoice)];
+        }
+        if (what === "POST /operator/credits") {
+          const { email: whose, product, change } = await body(request);
+          return [200, { credits: await bookings.grant(address(whose), product, change) }];
+        }
+      }
+    } else if (third === undefined) {
+      if (what === "POST /signout") {
+        await signIn.end(token);
+        return [204];
+      }
+      if (what === "GET /account") {
+        return [200, { ...(await bookings.account(email)), operator: operators.has(email) }];
+      }
+      if (what === "DELETE /account") {
+        await bookings.delete(email);
+        await signIn.forget(email);
+        return [204];
+      }
+      if (what === "POST /payments") {
+        return [200, await bookings.pay(email, (await body(request)).booking)];
+      }
+      if (what === "GET /starts") {
+        const asked = new URLSearchParams(query);
+        const starts = await bookings.starts(
+          asked.get("kind"),
+          asked.get("from"),
+          asked.get("to"),
+          asked.get("booking"),
+          email,
+          asked.get("host"),
+        );
+        return [200, { starts }];
+      }
+      if (what === "POST /bookings") {
+        const { kind, start, size, host, billing } = await body(request);
+        return [201, await bookings.book(email, kind, start, size, host, billing)];
+      }
+      if (first === "bookings" && second !== undefined) {
+        if (request.method === "PUT") {
+          return [200, await bookings.move(second, (await body(request)).start, email)];
+        }
+        if (request.method === "DELETE") return [200, await bookings.cancel(second, email)];
+      }
+    }
+    throw new Refusal(404, "not-found");
+  }
+
+  return {
+    bookings,
+    answer: (request) =>
+      route(request).catch((error: unknown): Answer => {
+        if (error instanceof Refusal) return [error.status, { error: error.reason }];
+        // Without the error: it may hold an address. Its kind alone says what broke.
+        console.error(`account: a request failed (${error instanceof Error ? error.name : "?"})`);
+        return [500, { error: "failed" }];
+      }),
+  };
+}

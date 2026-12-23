@@ -6,6 +6,8 @@ Costs money (ops/SPEND.md: AWS render, 5 EUR a month). Needs setup_render.py onc
 
 The frames arrive in tools/blender/out/<id>/, as after a local render. Then, as always:
 python3 tools/blender/pack.py
+
+The workflow "Render on AWS" runs this too, with its own role instead of the profile.
 """
 
 import argparse
@@ -55,9 +57,15 @@ aws s3 cp out.tgz $S3/out.tgz
 """
 
 
+# A server ends itself after this at the latest.
+MAX_HOURS = 3
+
+
 def aws(*args, check=True):
+    # On GitHub the credentials are those of the job.
+    profile = [] if os.environ.get("GITHUB_ACTIONS") == "true" else ["--profile", PROFILE]
     run = subprocess.run(
-        ["aws", *args, "--profile", PROFILE, "--region", REGION, "--output", "json"],
+        ["aws", *args, *profile, "--region", REGION, "--output", "json"],
         capture_output=True,
         text=True,
     )
@@ -91,6 +99,8 @@ def main():
     parser.add_argument("--double", action="store_true", help="two pixels a side for one, to a folder of its own")
     parser.add_argument("--out", default=os.path.join(ROOT, "tools/blender/out"))
     args = parser.parse_args()
+    if not 0.1 <= args.hours <= MAX_HOURS:
+        sys.exit(f"--hours is between 0.1 and {MAX_HOURS}")
     manifest = json.load(open(os.path.join(ROOT, "tools/art/manifest.json")))
     known = {entry["id"] for entry in manifest["assets"]}
     for name in args.ids:
@@ -154,17 +164,28 @@ def main():
                 break
         started = answer["Instances"][0]["InstanceId"]
         print(f"server started for job {job}", flush=True)
+        # For the workflow's clean-up, should this program be killed.
+        if os.environ.get("RENDER_INSTANCE_FILE"):
+            open(os.environ["RENDER_INSTANCE_FILE"], "w").write(started)
+
+        def end():
+            aws("ec2", "terminate-instances", "--instance-ids", started, check=False)
 
         begun = time.time()
-        while True:
-            time.sleep(30)
-            if aws("s3api", "head-object", "--bucket", BUCKET, "--key", f"render/{job}/out.tgz", check=False):
-                break
-            state = aws("ec2", "describe-instances", "--instance-ids", started, check=False)
-            state = state and state["Reservations"][0]["Instances"][0]["State"]["Name"]
-            if state in ("terminated", "stopped") or time.time() - begun > args.hours * 3600 + 600:
-                aws("ec2", "terminate-instances", "--instance-ids", started, check=False)
-                sys.exit(f"the server ended without a result; see {s3}/log.txt")
+        try:
+            while True:
+                time.sleep(30)
+                if aws("s3api", "head-object", "--bucket", BUCKET, "--key", f"render/{job}/out.tgz",
+                       check=False):
+                    break
+                state = aws("ec2", "describe-instances", "--instance-ids", started, check=False)
+                state = state and state["Reservations"][0]["Instances"][0]["State"]["Name"]
+                if state in ("terminated", "stopped") or time.time() - begun > args.hours * 3600 + 600:
+                    sys.exit(f"the server ended without a result; see {s3}/log.txt")
+        except BaseException:
+            # Also when this program is stopped: nothing is left running.
+            end()
+            raise
         print(f"rendered after {round((time.time() - begun) / 60)} minutes", flush=True)
 
         result = os.path.join(work, "out.tgz")

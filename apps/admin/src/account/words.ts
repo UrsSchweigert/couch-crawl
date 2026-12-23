@@ -74,6 +74,32 @@ export const bookingName = ({
     .filter(Boolean)
     .join(", ");
 
+/** Whether it still holds its time and can be changed. */
+export const isLive = ({ state }: Pick<Booking, "state">): boolean =>
+  state === "requested" || state === "awaiting-payment" || state === "booked";
+
+/** What to say about a booking's state; `payOnline`: the lead can pay on the page. */
+export function stateText({ state, due }: Booking, payOnline: boolean): string {
+  switch (state) {
+    case "requested":
+      return "Requested: waiting for our confirmation.";
+    case "awaiting-payment": {
+      const next = payOnline ? "" : " Payment details follow from the organiser.";
+      return `Confirmed, awaiting payment of ${euros(due ?? 0)}.${next}`;
+    }
+    case "declined":
+      return "Declined.";
+    case "cancelled":
+      return "Cancelled";
+    case "lapsed":
+      return "Lapsed: it was not confirmed and paid before its start.";
+    case "over":
+      return "Over";
+    case "booked":
+      return "";
+  }
+}
+
 export const euros = (amount: number): string => `${amount} EUR`;
 export const totalOf = (products: Product[]): number =>
   products.reduce((sum, product) => sum + priceOf(product), 0);
@@ -87,18 +113,22 @@ const PROBLEMS: Record<string, string> = {
   "wrong-code": "That code is not right, or it has expired. Ask for a new one if in doubt.",
   "signed-out": "You were signed out. Sign in again.",
   "trial-used": "The free trial of this account is used or already booked.",
-  "no-credit": "You do not have the credits for this yet. Buy them first.",
   "no-host": "The host is not free at that time. Choose another, or book without a host.",
-  "not-larger": "That booking already has this many seats.",
+  "too-many-requests":
+    "You already have 3 requests waiting. Cancel one, or wait until one is confirmed and paid.",
+  "bad-billing":
+    "Check the invoice address: company, street, postcode and city are needed, and only Latin, Greek or Cyrillic letters.",
+  "no-shop": "Paying on this page is not possible. Payment details follow from the organiser.",
   changed: "That booking changed meanwhile. Look at it again.",
   "credit-limit": "The account cannot hold more credits.",
-  "not-paid": "The purchase did not go through.",
+  "not-paid": "The payment did not go through.",
   closed: "That time is not open for bookings. Choose another.",
   full: "That time has just been taken. Choose another.",
   "out-of-reach": "Book between 15 minutes and 90 days ahead.",
   started: "That session has already started.",
   cancelled: "That booking is already cancelled.",
   "no-booking": "That booking no longer exists.",
+  "not-found": "That no longer exists.",
 };
 
 export const problemText = (reason: string): string =>

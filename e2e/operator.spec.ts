@@ -1,6 +1,6 @@
 /**
- * The operator signs in, sets opening times, grants and takes back credits, and moves and cancels a
- * team lead's booking; somebody else gets nothing. At the width of a phone and of a desktop.
+ * The operator signs in, sets opening times, grants and takes back credits, confirms, declines,
+ * marks as paid, moves and cancels a team lead's requests; somebody else gets nothing. At the width of a phone and of a desktop.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { MemoryDatabase } from "../services/account/src/database";
@@ -87,7 +87,7 @@ for (const [size, viewport] of [
     await expect(operator.locator("#closed-note")).toContainText("05:30 to 05:30 the day after");
 
     await operator.getByRole("button", { name: "Add a window" }).click();
-    await operator.getByLabel("Day").selectOption("2");
+    await operator.getByLabel("Day", { exact: true }).selectOption("2");
     await operator.getByLabel("From", { exact: true }).fill("10:00");
     await operator.getByLabel("To", { exact: true }).fill("18:00");
     await operator.getByRole("button", { name: "Add a hosting time" }).click();
@@ -131,7 +131,7 @@ for (const [size, viewport] of [
     await operator.getByRole("button", { name: "Grant" }).click();
     await expect(operator.locator("#problem")).toContainText("No account");
 
-    // A booking, made as the team lead's page would.
+    // Two requests, made as the team lead's page would.
     const start = Math.ceil((Date.now() + 2 * DAY) / (15 * 60_000)) * 15 * 60_000;
     await database.atomically((tx) =>
       tx.putBooking({
@@ -142,14 +142,94 @@ for (const [size, viewport] of [
         host: "kickoff",
         start,
         code: "ABCDE",
-        state: "booked",
+        state: "requested",
+        held: [],
+      }),
+    );
+    await database.atomically((tx) =>
+      tx.putBooking({
+        id: "b2",
+        email: address,
+        kind: "trial",
+        start: start + DAY,
+        code: "FGHJK",
+        state: "requested",
+        held: [],
       }),
     );
     await operator.reload();
-    const booking = operator.locator("#bookings li", { hasText: address });
+    const booking = operator.locator("#bookings li", { hasText: "Play session" });
+    const trial = operator.locator("#bookings li", { hasText: "Free trial" });
     await expect(booking).toContainText("6 to 7 players, host for the kick-off");
     await shot(operator, `${size}-operator-1`);
     await fits(operator);
+    await trial.getByRole("button", { name: "Decline" }).click();
+    await trial.getByRole("button", { name: "Confirm: decline" }).click();
+    await expect(operator.locator("#notice")).toContainText("Declined");
+    expect(mail().subject).toContain("declined");
+    // A medium credit pays the session; the host is still to pay.
+    await booking.getByRole("button", { name: "Confirm request" }).click();
+    await expect(booking).toContainText("Awaiting payment of 50 EUR");
+    expect(mail().subject).toContain("payment");
+    await shot(operator, `${size}-operator-1b`);
+    await fits(operator);
+
+    // The invoice: looked at first, and not sendable without the issuer's details.
+    await booking.getByRole("button", { name: "Invoice", exact: true }).click();
+    await operator.locator("#draft-company").fill("Muster Testfirma GmbH");
+    await operator.locator("#draft-street").fill("Beispielweg 1");
+    await operator.locator("#draft-zip").fill("00000");
+    await operator.locator("#draft-city").fill("Musterstadt");
+    await operator.getByRole("button", { name: "Preview" }).first().click();
+    await expect(operator.locator("#draft-missing")).toContainText("iban");
+    await expect(operator.getByRole("button", { name: "Send invoice" })).toBeDisabled();
+    await operator.getByText("Invoice details", { exact: true }).click();
+    for (const [name, value] of Object.entries({
+      name: "Erika Mustermann Spiele",
+      street: "Musterweg 2",
+      zip: "00000",
+      city: "Musterstadt",
+      email: "billing@example.test",
+      replyTo: "reply@example.test",
+      taxNumber: "000/000/00000",
+      iban: "DE02 1203 0000 0000 2020 51",
+    })) {
+      await operator.locator(`#set-${name}`).fill(value);
+    }
+    await operator.getByRole("button", { name: "Save invoice details" }).click();
+    await expect(operator.locator("#settings-note")).toHaveText("Saved.");
+    await operator.locator("#draft-preview").click();
+    await expect(operator.locator("#draft-subject")).toContainText("invoice");
+    await expect(operator.locator("#draft-pdf")).toHaveAttribute("href", /^blob:/);
+    await shot(operator, `${size}-operator-1c`);
+    await fits(operator);
+    await operator.getByRole("button", { name: "Send invoice" }).click();
+    await operator.getByRole("button", { name: "Confirm: send invoice" }).click();
+    await expect(operator.locator("#notice")).toContainText("-0001 sent");
+    expect(mail().attachment!.data.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(mail().replyTo).toBe("reply@example.test");
+    await expect(booking).toContainText("issued");
+
+    // The operator's own words for the mail with the link.
+    await operator.getByText("Mail and invoice texts").click();
+    await operator.locator("#template").selectOption("released");
+    await operator.locator("#template-subject").fill("Your link is here");
+    await operator.locator("#template-body").fill("No link");
+    await operator.locator("#template-save").click();
+    await expect(operator.locator("#problem")).toContainText("placeholder is missing");
+    await operator.locator("#template-body").fill("Go: {link}\nStart: {time}");
+    await operator.locator("#template-try").click();
+    await expect(operator.locator("#template-preview")).toContainText("Go: https://example.com");
+    await operator.locator("#template-save").click();
+    await expect(operator.locator("#template-note")).toContainText("Saved");
+    await shot(operator, `${size}-operator-1d`);
+    await fits(operator);
+
+    await booking.getByRole("button", { name: "Mark as paid" }).click();
+    await booking.getByRole("button", { name: "Confirm: mark as paid" }).click();
+    await expect(booking).toContainText("Confirmed.");
+    expect(mail().subject).toBe("Your link is here");
+    expect(mail().text).toContain("?code=ABCDE");
     await booking.getByRole("button", { name: "Change time" }).click();
     const day = new Date(Date.now() + 3 * DAY).toISOString().slice(0, 10);
     await booking.getByLabel("New start").fill(`${day}T21:15`);
@@ -163,6 +243,18 @@ for (const [size, viewport] of [
     await booking.getByRole("button", { name: "Confirm: cancel booking" }).click();
     await expect(operator.locator("#notice")).toContainText("Cancelled");
     expect(mail().subject).toContain("cancelled");
+
+    // What was billed did not happen: the panel says so, and the cancellation invoice follows.
+    const issued = operator.locator("#invoices li").first();
+    await expect(issued).toContainText("send a cancellation invoice");
+    await issued.getByRole("button", { name: "Cancellation invoice" }).click();
+    await expect(operator.locator("#draft-subject")).toContainText("cancellation invoice");
+    await operator.getByRole("button", { name: "Send cancellation invoice" }).click();
+    await operator.getByRole("button", { name: "Confirm: send cancellation invoice" }).click();
+    await expect(operator.locator("#notice")).toContainText("-0002 sent");
+    await expect(operator.locator("#invoices li")).toHaveCount(2);
+    await shot(operator, `${size}-operator-2b`);
+    await fits(operator);
     await operator.locator("#past-title").click();
     await expect(operator.locator("#past")).toContainText("Cancelled");
     await fits(operator);
