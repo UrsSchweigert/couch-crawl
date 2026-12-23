@@ -29,3 +29,4 @@ Model usage for the agent itself is limited by the workflow: schedule, `timeout-
 | 2026-12-22 | fal.ai | 18 dungeon sound clips (owner authorized; run by the owner) | about 0.05 USD | Door, barrel, drip, rat, bog bubble, frost wind |
 | 2026-12-22 | AWS | game server deployed (t4g.small, 20 GB disk, stops when idle) | about 2 USD a month fixed, plus running hours (estimate from PLAN-M1) | Owner asked to deploy |
 | 2026-12-22 | AWS SES | invitation mails: setup and one test mail | about 0 (0.10 USD per 1,000 mails) | Owner approved |
+| 2026-12-23 | fal.ai | 1 sound clip from GitHub, to test the `art-fal` workflow | under 0.01 USD | Owner asked for fal.ai in cloud work |
