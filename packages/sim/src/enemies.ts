@@ -264,7 +264,7 @@ export function packOf(
 }
 
 /** Per pack size: percent of an enemy's damage. A party has healers; one or two heroes do not. */
-export const PACK_POWER = [36, 140, 170, 205, 240, 260, 265, 270, 290, 270];
+export const PACK_POWER = [36, 140, 170, 205, 240, 260, 265, 270, 290, 280];
 
 /** A target without behaviour, for tests of what heroes do. */
 export function dummyEnemy(id: number, x: number, y: number, health = 36, radius = 12): Enemy {
