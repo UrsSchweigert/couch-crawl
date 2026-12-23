@@ -212,30 +212,6 @@ a:hover {
   width: 100%;
   max-height: clamp(18rem, 100svh - 11rem, 38rem);
 }
-.arch .frame {
-  fill: none;
-  stroke: var(--brass);
-  stroke-width: 6;
-  stroke-linejoin: round;
-}
-.arch .frame.outer {
-  stroke-width: 9;
-}
-/* The stained glass round the window: panes in lead, lit from inside. */
-.arch .glass path {
-  stroke: var(--ink);
-  stroke-width: 4;
-  stroke-linejoin: round;
-}
-.arch .light {
-  fill: url(#light);
-  fill-rule: evenodd;
-}
-.arch .gems circle {
-  stroke: var(--brass);
-  stroke-width: 4;
-}
-
 .watch {
   padding-block: var(--space-5) var(--space-6);
   background: var(--moss);
