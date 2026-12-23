@@ -37,8 +37,8 @@ describe("the words in the corner", () => {
       "Paused by the team lead. The session ends in 45 seconds.",
     );
     expect(notice("playing", "lobby", undefined)).toBe("Waiting for the team lead to start.");
-    expect(notice("removed", "running", 20)).toContain("removed you");
-    expect(notice("unreachable", undefined, undefined)).toContain("cannot be reached");
+    // The panel over the game says why somebody is out.
+    expect(notice("removed", "running", 20)).toBe("");
   });
 });
 

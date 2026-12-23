@@ -7,14 +7,22 @@ export class SummaryView {
   private readonly panel = document.querySelector<HTMLElement>("#summary")!;
   private shown = "";
 
-  /** Once per drawn frame: the run that is over, or undefined while one is running. */
-  show(summary: RunSummary | undefined, nameOf: (slot: number) => string, next: string): void {
+  /**
+   * Once per drawn frame: the run that is over, or undefined while one is running. `stopped`: see
+   * `endScreen`.
+   */
+  show(
+    summary: RunSummary | undefined,
+    nameOf: (slot: number) => string,
+    next: string,
+    stopped = false,
+  ): void {
     this.panel.hidden = summary === undefined;
     if (!summary) {
       this.shown = "";
       return;
     }
-    const screen = endScreen(summary);
+    const screen = endScreen(summary, stopped);
     const names = screen.awards.map((a) => nameOf(a.slot));
     const key = JSON.stringify([screen, names, next]);
     if (key === this.shown) return;

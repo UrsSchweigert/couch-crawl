@@ -36,13 +36,18 @@ export interface EndScreen {
   awards: { slot: number; name: string; reason: string }[];
 }
 
-export function endScreen(summary: RunSummary): EndScreen {
+/** `stopped`: the session ended before the run was won or lost. */
+export function endScreen(summary: RunSummary, stopped = false): EndScreen {
   const { won, floor, bosses, seconds, beaten, revives, awards, quests } = summary;
   const fallen = BOSS_NAMES.slice(0, bosses);
   const minutes = Math.floor(seconds / 60);
   return {
-    title: won ? "You did it: the dungeon is yours" : "The party is down",
-    story: STORY[won ? "won" : "wiped"].text,
+    title: stopped
+      ? "The session has ended"
+      : won
+        ? "You did it: the dungeon is yours"
+        : "The party is down",
+    story: stopped ? "This is how far you came together." : STORY[won ? "won" : "wiped"].text,
     reward: won ? summary.reward : undefined,
     lines: [
       won

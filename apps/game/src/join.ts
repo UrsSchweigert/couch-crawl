@@ -5,9 +5,17 @@
 import { MAX_NAME_LENGTH, cleanName, type HeroClassValue } from "@couch-crawl/protocol";
 import { mountClassChoice } from "./classPicker";
 import { gameServer } from "@couch-crawl/admin/config";
-import { connect, mountHostPanel, sessionFromAddress, waitForStart } from "./connect";
+import {
+  accountAsker,
+  askServer,
+  connection,
+  mountHostPanel,
+  sessionFromAddress,
+  waitForStart,
+} from "./connect";
 import { chooseIdentity } from "./identity";
-import type { ClientNet } from "./netcode";
+import { ClientNet } from "./netcode";
+import { CHECK_MS, Rejoin } from "./rejoin";
 import { browser, nameIn, read, rememberName, tab, wishedColor, write } from "./profile";
 import { mountMicCheck } from "./voiceView";
 
@@ -47,13 +55,15 @@ function claim(token: string): Promise<boolean | undefined> {
 
 export async function joinFromAddress(): Promise<ClientNet> {
   const code = await sessionFromAddress();
-  await waitForStart(code);
+  const open = await waitForStart(code);
   mountHostPanel(code);
   const own = read(tab, tokenKey(code));
   const stored = read(browser, tokenKey(code));
   // The tab's own name on a reload: another tab may have changed the browser's since.
   const { name, heroClass } =
-    own === undefined ? await askPlayer() : { name: nameIn(tab), heroClass: undefined };
+    own === undefined && open === "join"
+      ? await askPlayer()
+      : { name: nameIn(tab), heroClass: undefined };
   // After a removal another tab presents the removed token too, and is refused with it.
   const { token, takeover } = read(browser, removedKey(code))
     ? { token: own ?? stored, takeover: false }
@@ -62,7 +72,8 @@ export async function joinFromAddress(): Promise<ClientNet> {
   if (own !== undefined && token !== own) write(tab, MIC_STORE, "0");
   // A second player in this browser must not overwrite the first one's token.
   const secondPlayer = token === undefined && stored !== undefined;
-  const net = connect(code);
+  const now = (): number => performance.now();
+  const net = new ClientNet(connection(code), now);
   net.onWelcome = (welcomed) => {
     if (welcomed !== token) void claim(welcomed);
     write(tab, tokenKey(code), welcomed);
@@ -72,6 +83,20 @@ export async function joinFromAddress(): Promise<ClientNet> {
   // Here and not on the welcome, which comes again: the name may have changed since.
   rememberName(tab, name);
   net.join(name, token, takeover, heroClass, wishedColor());
+  const rejoin = new Rejoin(net, {
+    server: () => askServer(code),
+    account: accountAsker(code),
+    join: () => {
+      net.reconnect(connection(code));
+      // Once let in, the token is this tab's own: a connection still using it is the lost one.
+      if (net.token === undefined) net.join(name, token, takeover, heroClass, wishedColor());
+      else net.join(nameIn(tab), net.token, true, net.heroClass, wishedColor());
+    },
+    now,
+  });
+  // Not from the drawing loop: a hidden tab draws nothing.
+  setInterval(() => rejoin.check(), CHECK_MS);
+  window.addEventListener("online", () => rejoin.hurry());
   return net;
 }
 

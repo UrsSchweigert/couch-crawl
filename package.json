@@ -17,7 +17,7 @@
     "format": "prettier --write .",
     "check": "npm run typecheck && npm run lint && npm run test",
     "dev": "concurrently -k -n server,game,admin \"npm run dev -w @couch-crawl/game-server\" \"npm run dev -w @couch-crawl/game\" \"npm run dev -w @couch-crawl/admin\"",
-    "dev:account": "ACCOUNT_URL=http://127.0.0.1:8788 ACCOUNT_KEY=local-dev-only concurrently -k -n account,dev \"npm run dev -w @couch-crawl/account\" \"npm run dev\"",
+    "dev:account": "VITE_ACCOUNT_PORT=8788 ACCOUNT_URL=http://127.0.0.1:8788 ACCOUNT_KEY=local-dev-only concurrently -k -n account,dev \"npm run dev -w @couch-crawl/account\" \"npm run dev\"",
     "e2e:account": "playwright test -c playwright.account.config.ts",
     "e2e:operator": "playwright test -c playwright.operator.config.ts",
     "media": "livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1",

@@ -1,9 +1,9 @@
 /** Opens the online mode: joins the session in the page address, or creates one. */
 import { accountServer, gameServer, isHosted } from "@couch-crawl/admin/config";
 import { mountControls } from "@couch-crawl/admin/panel";
-import { webSocketTransport } from "@couch-crawl/protocol";
+import { webSocketTransport, type Transport } from "@couch-crawl/protocol";
 import { startDay, startFloor, startPuzzle } from "./start";
-import { ClientNet } from "./netcode";
+import { DEAD_LINKS, type DeadLink } from "./trouble";
 import { untilOpen, type AccountAnswer, type ServerAnswer } from "./waiting";
 
 /** True with `?online` or `?code=` in the address; otherwise the app runs in local mode. */
@@ -49,7 +49,8 @@ function askForLink(): Promise<never> {
 export async function sessionFromAddress(): Promise<string> {
   const url = new URL(window.location.href);
   const existing = url.searchParams.get("code");
-  if (existing !== null) return existing;
+  // As it may have been typed, or cut out of a sentence.
+  if (existing !== null) return existing.toUpperCase().replace(/[^A-Z0-9]/g, "");
   // Not even asked: the server is mostly asleep.
   if (isHosted()) return askForLink();
   const floor = startFloor();
@@ -80,41 +81,51 @@ export async function sessionFromAddress(): Promise<string> {
 
 const ASK_MS = 5000;
 
-async function askServer(code: string): Promise<ServerAnswer> {
+export async function askServer(code: string): Promise<ServerAnswer> {
   try {
     const response = await fetch(`${gameServer().http}/sessions/${encodeURIComponent(code)}`, {
       signal: AbortSignal.timeout(ASK_MS),
     });
-    // No such session: the connection that follows says so.
-    if (response.status === 404) return "join";
+    if (response.status === 404) return "none";
     if (!response.ok) return undefined;
-    const { start } = (await response.json()) as { start?: unknown };
+    const { start, ended } = (await response.json()) as { start?: unknown; ended?: unknown };
+    if (ended === true) return "ended";
     return typeof start === "string" ? new Date(start) : "join";
   } catch {
     return undefined;
   }
 }
 
-async function askAccount(code: string): Promise<AccountAnswer> {
-  try {
-    const response = await fetch(`${accountServer()}/link/${encodeURIComponent(code)}`, {
-      signal: AbortSignal.timeout(ASK_MS),
-    });
-    if (response.status === 404) return "dead";
-    if (!response.ok) return undefined;
-    const { start } = (await response.json()) as { start?: unknown };
-    return typeof start === "string" ? new Date(start) : undefined;
-  } catch {
-    return undefined;
-  }
+/** Undefined where the build names no account service. */
+export function accountAsker(code: string): (() => Promise<AccountAnswer>) | undefined {
+  if (!import.meta.env.VITE_ACCOUNT_URL && !import.meta.env.VITE_ACCOUNT_PORT) return undefined;
+  return async () => {
+    try {
+      const response = await fetch(`${accountServer()}/link/${encodeURIComponent(code)}`, {
+        signal: AbortSignal.timeout(ASK_MS),
+      });
+      if (response.status === 404) {
+        const { error } = (await response.json().catch(() => ({}))) as { error?: unknown };
+        return DEAD_LINKS.find((why) => why === error) ?? ("not-found" satisfies DeadLink);
+      }
+      if (!response.ok) return undefined;
+      const { start } = (await response.json()) as { start?: unknown };
+      return typeof start === "string" ? new Date(start) : undefined;
+    } catch {
+      return undefined;
+    }
+  };
 }
 
-/** Returns at once unless the link is booked for later; then it waits and says until when. */
-export async function waitForStart(code: string): Promise<void> {
+/**
+ * Returns at once unless the link is booked for later or dead; then it waits and says what is the
+ * matter. "ended": the session is over, and joining only shows how it went.
+ */
+export async function waitForStart(code: string): Promise<"join" | "ended"> {
   const panel = document.querySelector<HTMLElement>("#waiting")!;
-  await untilOpen({
+  const open = await untilOpen({
     server: () => askServer(code),
-    account: import.meta.env.VITE_ACCOUNT_URL ? () => askAccount(code) : undefined,
+    account: accountAsker(code),
     show: (title, text) => {
       panel.querySelector("h1")!.textContent = title;
       panel.querySelector("p")!.textContent = text;
@@ -124,9 +135,10 @@ export async function waitForStart(code: string): Promise<void> {
     now: () => Date.now(),
   });
   panel.hidden = true;
+  return open;
 }
 
-export function connect(code: string): ClientNet {
+export function connection(code: string): Transport {
   const socket = new WebSocket(`${gameServer().ws}/s/${encodeURIComponent(code)}?role=client`);
-  return new ClientNet(webSocketTransport(socket, "client"), () => performance.now());
+  return webSocketTransport(socket, "client");
 }

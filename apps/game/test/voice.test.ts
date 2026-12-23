@@ -178,6 +178,15 @@ describe("the voice chat of a tab", () => {
     expect([voice.connected, closed(), waits.length]).toEqual([false, 1, 0]);
   });
 
+  it("is silent while the game is cut off, and comes back with it", async () => {
+    const { voice, offer, closed, microphone, waits } = setup(true);
+    await offer();
+    voice.pause();
+    expect([voice.connected, closed(), waits.length]).toEqual([false, 1, 0]);
+    await offer();
+    expect([voice.connected, microphone]).toEqual([true, [true, true]]);
+  });
+
   it("closes a connection that comes after the end", async () => {
     const { voice, closed } = setup();
     voice.offer("ws://media.test", "token");

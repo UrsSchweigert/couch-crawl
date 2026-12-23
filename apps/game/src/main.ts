@@ -111,6 +111,8 @@ import { MIC_STORE, joinFromAddress } from "./join";
 import { Voice } from "./voice";
 import { MIC_KEY, MicButton } from "./voiceView";
 import { SummaryView } from "./summaryView";
+import { troubleOf } from "./trouble";
+import { TroubleView } from "./troubleView";
 import { LOOKS } from "./hudState";
 import { MissileRenderer, type MissileView } from "./missiles";
 import { wantsOnline } from "./connect";
@@ -250,6 +252,7 @@ class GameScene extends Phaser.Scene {
   /** In local play; online the server has it. */
   private ownName = "";
   private summary!: SummaryView;
+  private trouble!: TroubleView;
   private camp!: CampView;
   private barrow!: BarrowView;
   private help!: HelpView;
@@ -335,7 +338,7 @@ class GameScene extends Phaser.Scene {
           this.voice = voice;
           net.onVoice = (url, token) => voice.offer(url, token);
           // Not from the drawing loop: a hidden tab draws nothing, and its microphone is live.
-          net.onOut = () => voice.stop();
+          net.onOut = (final) => (final ? voice.stop() : voice.pause());
           // For the end-to-end test; not in the built game.
           if (import.meta.env.DEV) Object.assign(window, { couchNet: net });
         },
@@ -454,6 +457,7 @@ class GameScene extends Phaser.Scene {
     this.waves = this.add.graphics().setDepth(HUD_DEPTH - 2);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.voice?.stop());
     this.summary = new SummaryView();
+    this.trouble = new TroubleView();
     this.camp = new CampView((index) => this.chooseBoon(index));
     this.barrow = new BarrowView((act, ware, target) => this.shop(act, ware, target));
     this.stealthTime = this.add
@@ -1548,14 +1552,23 @@ class GameScene extends Phaser.Scene {
     this.camp.show(camp);
     // Greeted once a run: in its first camp.
     this.barrow.show(this.shopView(), room.walls, camp !== undefined, room.level === 2);
+    const ended = this.net?.status === "ended";
+    const out = this.showTrouble();
     this.summary.show(
-      this.over() ? (this.online ? this.net?.summary : this.localSummary()) : undefined,
+      (this.over() || ended) && !out
+        ? this.online
+          ? this.net?.summary
+          : this.localSummary()
+        : undefined,
       (slot) => this.nameOf(slot),
-      this.online
-        ? "Your team lead can start a new run."
-        : watching && this.world.result === RunResult.Won
-          ? "Press Enter to watch another run."
-          : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press Enter.`,
+      ended
+        ? troubleOf("ended")!.text
+        : this.online
+          ? "Your team lead can start a new run."
+          : watching && this.world.result === RunResult.Won
+            ? "Press Enter to watch another run."
+            : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press Enter.`,
+      ended && !this.over(),
     );
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
     const calls = this.net?.calls.others(ownSlot) ?? [];
@@ -1598,6 +1611,16 @@ class GameScene extends Phaser.Scene {
     this.showPlace();
     this.chat.show(this.chatState());
     this.updateVoice();
+  }
+
+  /** Why the player is not in the session. False if there is no reason, or the end screen says it. */
+  private showTrouble(): boolean {
+    const { net } = this;
+    const status = this.unreachable ? "unreachable" : (net?.status ?? "playing");
+    const told = status === "ended" && net?.summary !== undefined;
+    const trouble = told ? undefined : troubleOf(status, net?.lostFor(), net?.dead);
+    this.trouble.show(trouble);
+    return trouble !== undefined;
   }
 
   private updateVoice(): void {
