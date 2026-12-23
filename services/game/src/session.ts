@@ -10,7 +10,13 @@ import {
   decodeAdminMessage,
   PLAYER_COLORS,
   decodeBoonMessage,
+  HeroClass,
+  SIGNALS,
+  SIGNAL_COOLDOWN_MS,
+  SIGNAL_SLACK_MS,
   decodeChatMessage,
+  decodeSignalMessage,
+  type Signal,
   decodeProfileMessage,
   decodeShopMessage,
   decodeVoiceRequest,
@@ -125,6 +131,8 @@ interface Member {
   muted: boolean;
   /** Lines they may still write in the chat, as of a time; a reload does not fill it up. */
   chat: { left: number; at: number };
+  /** When they last sent each kind of call. */
+  called: Partial<Record<Signal, number>>;
   /** Ticks left in which nobody waits for them; a reload does not end it. */
   settlingTicks: number;
   /** The hero as it left, to be restored. */
@@ -282,6 +290,8 @@ export class Session {
       if (wanted && this.phase !== "paused") this.shop(player.slot, wanted);
       const line = decodeChatMessage(text);
       if (line) this.chat(peer, player.member, line.text);
+      const call = decodeSignalMessage(text);
+      if (call) this.signal(peer, player, call.signal);
       if (decodeVoiceRequest(text)) this.offerVoice(player);
       return;
     }
@@ -336,6 +346,26 @@ export class Session {
     chat.left--;
     const message = encodeMessage({ type: "chat", slot, text });
     for (const to of this.players.keys()) this.transport.sendReliable(message, to);
+  }
+
+  /**
+   * "here" goes to every other player, "help" to those with a healer, or to everyone if there is
+   * none among the others.
+   */
+  private signal(peer: number, { slot, member }: Player, signal: Signal): void {
+    const now = this.now();
+    const last = member.called[signal];
+    const early = last !== undefined && now - last < SIGNAL_COOLDOWN_MS - SIGNAL_SLACK_MS;
+    if (!SIGNALS.includes(signal) || early) return;
+    member.called[signal] = now;
+    const others = [...this.players].filter(([to]) => to !== peer);
+    const healers = others.filter(
+      ([, other]) => this.world.heroes[other.slot]?.heroClass === HeroClass.Cleric,
+    );
+    const message = encodeMessage({ type: "signal", slot, signal });
+    for (const [to] of signal === "help" && healers.length > 0 ? healers : others) {
+      this.transport.sendReliable(message, to);
+    }
   }
 
   /** A token for the voice room, where there is one. */
@@ -676,6 +706,7 @@ export class Session {
       color: this.freeColor(color ?? slot),
       muted: false,
       chat: { left: CHAT_BURST, at: this.now() },
+      called: {},
       settlingTicks: this.settling(),
       left: undefined,
     };

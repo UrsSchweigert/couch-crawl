@@ -115,6 +115,10 @@ Voice is separate from the game traffic, so a problem in one does not break the 
 - **Mute.** The team lead mutes a player from the admin page or the host controls. It holds through reloads and restarts; `muted` is part of the roster. Somebody who opens the invite link in another tab is a new player and not muted: the lead can lock or remove.
 - **Privacy.** Nothing is stored or logged: a message is passed on and forgotten, so whoever joins later or reloads does not see earlier ones. The admin controls do not receive messages.
 
+## Calls
+
+"To me" (G) and "Help" (R), also as buttons. The client sends `signal`; the server passes it on to every other player ("to me") or to the other Clerics, to everyone if there is none ("help"), at most one of each kind per player in 5 s. Those who get it see a ring on the minimap (with a cross for help) and a word over the sender, or an arrow at the border, for 8 s. Protocol 27.
+
 ## Join flow
 
 1. The team lead signs in with an email address, in the admin app or on the web, and requests a session: a free trial (1 hour, 2 people) or a team session. The owner confirms it, a team session is then paid, and the link is released (D19).

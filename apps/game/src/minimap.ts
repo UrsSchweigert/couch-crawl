@@ -72,6 +72,8 @@ export class Minimap {
     ownSlot: number | undefined,
     /** Other places of note. */
     places: readonly (Point & { color: number })[] = [],
+    /** Calls of others, at the sender: a ring that beats, with a cross for "help". */
+    calls: readonly (Point & { color: number; help: boolean })[] = [],
   ): void {
     if (room.walls !== this.laid || explored !== this.shown) {
       this.clear(room);
@@ -94,6 +96,14 @@ export class Minimap {
       this.marks.fillStyle(colorOf(hero.slot), 1);
       this.marks.fillCircle(at.x, at.y, mine ? 5 : 4);
       if (mine) this.marks.lineStyle(1, 0xffffff, 1).strokeCircle(at.x, at.y, 7);
+    }
+    const beat = 9 + 5 * ((performance.now() / 600) % 1);
+    for (const call of calls) {
+      const at = this.place(call, room);
+      this.marks.lineStyle(3, call.color, 1).strokeCircle(at.x, at.y, beat);
+      if (!call.help) continue;
+      this.marks.fillStyle(0xffffff, 1);
+      this.marks.fillRect(at.x - 2, at.y - 17, 4, 11).fillRect(at.x - 5.5, at.y - 13.5, 11, 4);
     }
   }
 

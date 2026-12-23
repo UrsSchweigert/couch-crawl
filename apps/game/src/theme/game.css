@@ -756,6 +756,7 @@ button[aria-pressed="true"] {
   flex: none;
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 #help-hint {
   flex: 1;

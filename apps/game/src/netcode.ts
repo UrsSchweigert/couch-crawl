@@ -14,6 +14,7 @@ import {
   isHeroClass,
   joinMessage,
   type ChatRefusal,
+  type Signal,
   type HeroClassValue,
   type Phase,
   type Refusal,
@@ -86,6 +87,8 @@ export class ClientNet {
   onChat: (from: RosterEntry, text: string) => void = () => {};
   /** An own line that the server has not passed on. */
   onChatRefused: (reason: ChatRefusal, text: string) => void = () => {};
+  /** Somebody calls: to them, or for help. */
+  onSignal: (slot: number, signal: Signal) => void = () => {};
   /** The way into the voice room, where the server has one. */
   onVoice: (url: string, token: string) => void = () => {};
   /** Removed, ended or disconnected: no longer in the session. */
@@ -165,6 +168,7 @@ export class ClientNet {
         const from = this.roster.find((p) => p.slot === message.slot);
         if (from && message.text) this.onChat(from, message.text);
       } else if (message.type === "chatRefused") this.onChatRefused(message.reason, message.text);
+      else if (message.type === "signal") this.onSignal(message.slot, message.signal);
       else if (message.type === "voice") this.onVoice(message.url, message.token);
       else if (message.type === "welcome") {
         this.slot = message.slot;
@@ -248,6 +252,11 @@ export class ClientNet {
   say(text: string): void {
     if (this.status !== "playing") return;
     this.transport.sendReliable(encodeMessage({ type: "chat", text }));
+  }
+
+  signal(signal: Signal): void {
+    if (this.status !== "playing") return;
+    this.transport.sendReliable(encodeMessage({ type: "signal", signal }));
   }
 
   /** Asks for a fresh voice token. */

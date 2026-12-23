@@ -5,6 +5,7 @@ import { isHoliday, type Holiday } from "./holidays";
 import { MAX_PLAYERS } from "./index";
 import { PROTOCOL_VERSION } from "./version";
 import type { VoiceRequest } from "./voice";
+import { isSignal, type Signal } from "./signals";
 
 export const MAX_NAME_LENGTH = 16;
 /** Of the special reward the team lead sets. */
@@ -260,6 +261,8 @@ export type ServerMessage =
   | ({ type: "hall" } & HallState)
   /** A line in the chat, to every player, the writer included. The roster has their name. */
   | { type: "chat"; slot: number; text: string }
+  /** A call of the player in `slot`, to those it is meant for. */
+  | { type: "signal"; slot: number; signal: Signal }
   /**
    * Only where a media server is configured: how to get into the voice room of the session. Sent
    * on joining and on request. The token is short-lived.
@@ -322,6 +325,12 @@ export interface ChatMessage {
   text: string;
 }
 
+/** A player calls the others to them, or for help. */
+export interface SignalMessage {
+  type: "signal";
+  signal: Signal;
+}
+
 /** A player takes one of the three boons on offer, 0 to 2. */
 export interface BoonMessage {
   type: "boon";
@@ -378,6 +387,7 @@ export function encodeMessage(
     | ShopMessage
     | ProfileMessage
     | ChatMessage
+    | SignalMessage
     | VoiceRequest
     | AdminMessage,
 ): string {
@@ -463,6 +473,14 @@ export function decodeChatMessage(text: string): ChatMessage | undefined {
   if (m?.type !== "chat" || typeof m.text !== "string") return undefined;
   const line = cleanChat(m.text);
   return line ? { type: "chat", text: line } : undefined;
+}
+
+/** Returns undefined for anything that is not one of the two calls. */
+export function decodeSignalMessage(text: string): SignalMessage | undefined {
+  const m = parseObject(text);
+  return m?.type === "signal" && isSignal(m.signal)
+    ? { type: "signal", signal: m.signal }
+    : undefined;
 }
 
 /** Returns undefined for anything that is not a request for a voice token. */
@@ -686,6 +704,10 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     }
     const reason = CHAT_REFUSALS.find((r) => r === m.reason);
     return reason ? { type: "chatRefused", reason, text: line } : undefined;
+  }
+  if (m.type === "signal") {
+    if (!Number.isInteger(m.slot) || !isSignal(m.signal)) return undefined;
+    return { type: "signal", slot: m.slot as number, signal: m.signal };
   }
   if (m.type === "hall") {
     const { puzzle, round, until, done, need, plates, embers, hands } = m;

@@ -66,6 +66,9 @@ import { FONT, loadFonts } from "./fonts";
 import { RARITY_COLORS, gearCard } from "./gearText";
 import { GuideView } from "./guideView";
 import { HeroPanel } from "./heroPanel";
+import { SignalButtons } from "./signalButtons";
+import { SignalView } from "./signalView";
+import { Calls } from "./signals";
 import { colorIndex, colorOf, cssColor, setColors, setOwnColor } from "./playerColors";
 import {
   browser,
@@ -222,6 +225,9 @@ class GameScene extends Phaser.Scene {
   private missiles!: MissileRenderer;
   private guide!: GuideView;
   private heroPanel!: HeroPanel;
+  private readonly calls = new Calls();
+  private signals!: SignalView;
+  private signalButtons!: SignalButtons;
   private sharpness!: Sharpness;
   /** The colours the figures wear, by slot. */
   private readonly worn: number[] = [];
@@ -301,6 +307,11 @@ class GameScene extends Phaser.Scene {
           net.onIntervention = (boss) => this.mercy.show(boss);
           net.onChat = (from, text) => this.chat.add(from, text, from.slot === net.slot);
           net.onChatRefused = (reason, text) => this.chat.refused(reason, text);
+          net.onSignal = (slot, signal) => {
+            this.calls.add(slot, signal, performance.now());
+            this.audio.play("revived", 0.5);
+          };
+          this.signalButtons.show();
           const voice = new Voice({
             // The library is fetched only where there is voice chat.
             connect: async (...to) => (await import("./voiceLink")).connectVoice(...to),
@@ -394,6 +405,9 @@ class GameScene extends Phaser.Scene {
     this.effects = new Effects(this);
     this.missiles = new MissileRenderer(this, () => this.scenery.lit);
     this.guide = new GuideView();
+    // Over the map: an arrow up and to the right would be hidden under it.
+    this.signals = new SignalView(this, HUD_DEPTH + 2);
+    this.signalButtons = new SignalButtons((signal) => this.net?.signal(signal));
     this.heroPanel = new HeroPanel(
       (name) => this.rename(name),
       (heroClass) => this.chooseClass(heroClass),
@@ -663,6 +677,10 @@ class GameScene extends Phaser.Scene {
         this.onboarding.skip();
       } else if (event.code === "KeyL") {
         this.toggleLights();
+      } else if (event.code === "KeyG") {
+        this.signalButtons.press("here");
+      } else if (event.code === "KeyR") {
+        this.signalButtons.press("help");
       } else if (event.code === MIC_KEY) {
         this.voice?.toggle();
       } else if (this.online) {
@@ -1442,10 +1460,21 @@ class GameScene extends Phaser.Scene {
           : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press Enter.`,
     );
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
-    this.minimap.draw(this.room(), explored, views, ownSlot, [
-      ...plateMarks(this.room(), hall),
-      ...(sight ? questMarks(sight) : []),
-    ]);
+    const calls = this.calls.active(performance.now());
+    this.minimap.draw(
+      this.room(),
+      explored,
+      views,
+      ownSlot,
+      [...plateMarks(this.room(), hall), ...(sight ? questMarks(sight) : [])],
+      calls.flatMap((call) => {
+        const from = views.find((view) => view.slot === call.slot);
+        return from
+          ? [{ x: from.x, y: from.y, color: colorOf(call.slot), help: call.signal === "help" }]
+          : [];
+      }),
+    );
+    this.signals.draw(calls, views, middle, (slot) => this.nameOf(slot));
 
     this.hud.draw(this.ownState());
     this.showPlace();

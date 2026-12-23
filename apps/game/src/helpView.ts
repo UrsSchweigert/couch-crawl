@@ -34,7 +34,11 @@ export class HelpView {
     const list = this.panel.querySelector("dl")!;
     const controls = local
       ? [...CONTROLS, ["B / N", "add or remove a bot (local play)"] as const]
-      : [...CONTROLS, ["Enter", "write to the others; Esc goes back to the game"] as const];
+      : [
+          ...CONTROLS,
+          ["Enter", "write to the others; Esc goes back to the game"] as const,
+          ["G / R", "call the others to you; call a healer for help"] as const,
+        ];
     for (const [keys, text] of controls) {
       const term = document.createElement("dt");
       const what = document.createElement("dd");
