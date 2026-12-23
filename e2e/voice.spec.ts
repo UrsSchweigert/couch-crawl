@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * Voice chat with the browser's fake microphone against a local media server: join, speak, the
+ * Voice chat with a made-up microphone against a local media server: join, speak, the
  * key, the team lead's mute, a reload, and a media server that cannot be reached.
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
@@ -9,8 +9,9 @@ import { RoomServiceClient } from "livekit-server-sdk";
 const errors: string[] = [];
 
 /**
- * On a Mac a headless browser waits for the system to allow the microphone, the fake one too.
- * There a tone made in the page stands in; elsewhere (CI) it is the browser's fake microphone.
+ * A steady tone made in the page stands in for the microphone, on every system: the browser's own
+ * fake one only beeps now and then, which did not show as speaking in CI, and on a Mac it waits
+ * for the system to allow the microphone.
  */
 const toneForMicrophone = (): void => {
   navigator.mediaDevices.getUserMedia = () => {
@@ -25,7 +26,7 @@ const toneForMicrophone = (): void => {
 
 async function open(browser: Browser): Promise<Page> {
   const context = await browser.newContext({ permissions: ["microphone"] });
-  if (process.platform === "darwin") await context.addInitScript(toneForMicrophone);
+  await context.addInitScript(toneForMicrophone);
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   return page;
@@ -58,7 +59,7 @@ test("two players talk, and the team lead mutes one", async ({ browser }, info) 
   await expect(bo.locator("#mic")).toHaveText("Microphone on (V)");
   await expect(ada.locator("audio[data-voice]")).toHaveCount(1);
   await expect(bo.locator("audio[data-voice]")).toHaveCount(0);
-  // The fake microphone beeps: Bo is shown as speaking on both.
+  // Bo's tone is heard: Bo is shown as speaking on both.
   await expect(row(ada, "Bo")).toHaveClass(/speaking/);
   await expect(row(bo, "Bo")).toHaveClass(/speaking/);
   await expect(row(ada, "Ada")).not.toHaveClass(/speaking/);

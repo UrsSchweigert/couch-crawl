@@ -28,7 +28,7 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     launchOptions: {
       args: [
-        // A microphone that beeps, and no question whether it may be used.
+        // A device to list, and no question whether it may be used; the test makes the sound.
         "--use-fake-device-for-media-stream",
         "--use-fake-ui-for-media-stream",
         "--autoplay-policy=no-user-gesture-required",
