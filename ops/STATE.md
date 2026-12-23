@@ -43,7 +43,7 @@ For the final balance pass (owner, 2026-12-22): floor 1 feels empty; ten heroes 
 
 Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprites and plays sounds and music; effects drawn in code are not played. Dungeon sounds (doors, barrels, rats, drips, bubbles, wind) are in.
 
-**Deployed to AWS (2026-12-22):** https://couchcrawl.derschweigert.de/ (admin under /admin/), server at game.couchcrawl.derschweigert.de. Redeploy with `python3 -I infra/aws/create.py` (profile crawl-agent); the server takes a new program at its next start. The "Deploy to AWS" workflow has no secrets or variables set yet. Open: the M1 gate (the owner plays), the final balance pass, floor secrets (#43, parked).
+**Deployed to AWS (2026-12-22):** https://couchcrawl.derschweigert.de/ (admin under /admin/), server at game.couchcrawl.derschweigert.de. Since 2026-12-23 deployed by a GitHub release: `npm run release` after `scripts/ship.sh` (`infra/aws/README.md`, "Deploy and render from GitHub"); the server takes a new program at its next start. Open: the M1 gate (the owner plays), the final balance pass, floor secrets (#43, parked).
 
 **Text chat (#45, 2026-12-22):** in the right column, or behind a button in small windows; `docs/03-system-design.md`. Not deployed: the server and both pages on AWS are still at protocol 21 and must go up together.
 
@@ -84,3 +84,5 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 **Original pages (2026-12-23):** a computer without compressed textures now keeps only the present floor in graphics memory and fetches the neighbours' files into the browser's cache (`docs/specs/limits.md`, "Original pages"). On `main` and deployed; not tried on a real graphics chip.
 
 **Boss balance (2026-12-23):** overlapping circles of one attack hurt once, and missing secrets make bosses 2.5x (King 5.5x) as tough at most, not 4x and 10x. Protocol 35, so server and pages go up together; not deployed.
+
+**Releases, server hours, links and sign-in (2026-12-23):** on `main`, live with the first release (v0.1.0), the game server's part at its next start after that. A release goes live only when CI has succeeded for its commit. The server stays up as long as players are connected (off after 30 idle minutes, and 24 hours after its start in any case). On the public server sessions come from bookings or the owner's key, so `/play/?online` there says that a link is needed. Sign-in codes belong to the page that asked, and known browsers and the operator have a share of the day's 200 codes of their own. Not tried on GitHub yet: `release.yml` and the new "Deploy to AWS".
