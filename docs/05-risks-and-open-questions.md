@@ -17,6 +17,7 @@
 | Server failure during a paid event | A crash or bad deploy ruins an event the team lead paid for and scheduled | Session state saved at each floor, automatic return of the credit, no deploys onto running sessions, monitoring |
 | Readability with 10 players | The screen becomes noise | Colour rings, effect budgets per player; design 4-player first |
 | Content cost | ARPGs need many enemies, items and effects, all inside small monthly generation caps | Procedural generation, code-made effects and sounds first, batches spread over months, a tight scope table |
+| Dispute over a late cancellation | From 48 hours before the start a paid session is binding (#100), but there are no written terms of sale; a customer may not accept that nothing comes back | Said before the request, in the mails, on the account page, at the second tap and on the website, and the service refuses to take anything from a page that did not say it; the owner can give a credit by hand; a lawyer looks at the rule and at terms of sale (`ops/HUMAN_TODO.md`) |
 | Revenue below break-even | About 96 paid sessions of full teams (about 128 with an equal mix of group sizes) are needed to cover the budget, before running costs and agent usage; demand is unproven | Pilot sessions early, price test, new content so teams book again |
 | Similarity to Diablo | Too-close naming or art invites legal trouble | Original world, names and art; legal check before naming |
 | Generated assets: rights | Commercial-use terms differ per tool, and copyright protection of purely generated art, sound and music is unverified | Owner checks the terms of each tool before launch; prefer tools with clear commercial terms; original designs |
@@ -34,7 +35,7 @@ Each has a default the agent uses until the owner answers. See `ops/QUESTIONS.md
 | --- | --- |
 | Final name (answered 2026-12-24: Wickwardens, #88) | "Wickwardens" wherever people outside the project see it; internal names stay |
 | Which browsers to support | Current Chrome, Edge, Firefox and Safari on desktop |
-| Trial, session length and refunds | Trial as often as asked, each confirmed by the owner (answered 2026-12-24); a paid session is valid 4 hours from its start; a session lost through our fault returns the credit |
+| Trial, session length and refunds | Trial as often as asked, each confirmed by the owner (answered 2026-12-24); a paid session is valid 4 hours from its start; a session lost through our fault returns the credit; cancelling a paid session is free until 48 hours before its start, later nothing comes back (answered 2026-12-24, #100) |
 
 ## Sources
 

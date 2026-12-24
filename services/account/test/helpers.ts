@@ -1,4 +1,4 @@
-import { priceOf, PRODUCTS } from "@couch-crawl/protocol";
+import { FREE_CANCEL_HOURS, priceOf, PRODUCTS } from "@couch-crawl/protocol";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { MemoryDatabase } from "../src/database";
 import { MailRefused, type Mail, type MailSender } from "../src/mail";
@@ -29,11 +29,12 @@ export const BILLING = {
 /** As a page of today shows them. */
 export const PRICES = () => Object.fromEntries(PRODUCTS.map((p) => [p, priceOf(p)]));
 
-/** A request for play names a buyer and prices; tests that are not about that give none. */
+/** A request for play names a buyer, prices and conditions; tests that are not about that give none. */
 export function withBilling(method: string, path: string, body: unknown): unknown {
   const asked = body as { kind?: string } | undefined;
   const play = method === "POST" && path === "/bookings" && asked?.kind === "play";
-  return play ? { billing: BILLING, prices: PRICES(), ...asked } : body;
+  const shown = { billing: BILLING, prices: PRICES(), freeHours: FREE_CANCEL_HOURS };
+  return play ? { ...shown, ...asked } : body;
 }
 
 export interface Reply {

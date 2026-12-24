@@ -14,6 +14,8 @@ export interface Step {
   due?: number;
   /** Confirmed: credits paid for some or all of it. Fell through: what was paid became credit. */
   credit?: boolean;
+  /** Cancelled by the lead less than so many hours before the start: nothing came back. */
+  late?: number;
 }
 
 export interface Booking {
@@ -32,6 +34,12 @@ export interface Booking {
   /** What of it a credit can still pay, while it is requested. */
   unpaid?: Product[];
   billing?: Billing;
+  /** While it is to come: cancelling is free until so many hours before the start. */
+  freeHours?: number;
+  /** The last moment at which cancelling is free; missing if it is until the start. */
+  freeUntil?: string;
+  /** If the lead cancels it now nothing comes back, or that is how it was cancelled. */
+  late?: boolean;
   link?: string;
   /** While the session runs: opens its controls on the game server. */
   adminKey?: string;
@@ -121,8 +129,9 @@ export class AccountApi {
     return this.call("GET", `/account?${new URLSearchParams({ zone })}`);
   }
 
+  /** The page says that nothing comes back, also of a session that is paid. */
   delete(): Promise<void> {
-    return this.call("DELETE", "/account");
+    return this.call("DELETE", "/account?credit=none");
   }
 
   /** Only where `payOnline`. */
@@ -150,9 +159,10 @@ export class AccountApi {
   book(
     kind: Booking["kind"],
     start: string,
-    /** `prices`: as this page shows them; the service refuses others than today's. */
+    /** `prices`, `freeHours`: as this page shows them; the service refuses others than today's. */
     extras: Pick<Booking, "size" | "host" | "billing"> & {
       prices?: Partial<Record<Product, number>>;
+      freeHours?: number;
     } = {},
   ): Promise<Booking> {
     return this.call("POST", "/bookings", { kind, start, ...extras });
@@ -162,8 +172,12 @@ export class AccountApi {
     return this.call("PUT", `/bookings/${encodeURIComponent(id)}`, { start });
   }
 
-  cancel(id: string): Promise<Booking> {
-    return this.call("DELETE", `/bookings/${encodeURIComponent(id)}`);
+  /**
+   * `told`: what the page said would come back of what was paid. The service refuses if nothing
+   * does and the page did not say so.
+   */
+  cancel(id: string, told: "back" | "none"): Promise<Booking> {
+    return this.call("DELETE", `/bookings/${encodeURIComponent(id)}?credit=${told}`);
   }
 
   /** Off deletes those there are. */

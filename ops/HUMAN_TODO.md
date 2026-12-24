@@ -45,6 +45,8 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] Fill in "Invoice details" in the operator panel
 - [ ] Say yes or no to downloading the free e-invoice validator (Mustang-CLI 2.27.0, about 60 MB, from Maven Central) so that `tools/invoice/validate.sh` can be run; until then the e-invoices are not checked against the official EN 16931 and PDF/A-3 rules
 
+- [ ] Before the first paid session: have a lawyer look at the cancellation rule (#100: free until 48 hours before the start, later nothing comes back and the invoice stands; the words on the account page, in the mails and on the website) and say what written terms of sale are needed. There are none, and the agent has written none
+
 ## Needed for invitation mails (#52)
 
 - [ ] Read the text for AWS in `infra/aws/setup_mail.py` (`USE_CASE`), which speaks for you, and give the go-ahead to run that script once as admin

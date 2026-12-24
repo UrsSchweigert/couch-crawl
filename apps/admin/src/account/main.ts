@@ -4,6 +4,7 @@
  * page a phone shows for the link has it). Everything from the server goes in as text.
  */
 import {
+  FREE_CANCEL_HOURS,
   HOSTS,
   PRODUCTS,
   SIZES,
@@ -29,6 +30,8 @@ import {
   PRODUCT_NAMES,
   bookingName,
   bookingOf,
+  cancelText,
+  conditionsText,
   dayRange,
   dayValue,
   euros,
@@ -36,6 +39,7 @@ import {
   isLive,
   mailOf,
   nextText,
+  outcomeText,
   picturesText,
   problemText,
   requestText,
@@ -194,9 +198,18 @@ function priceText(): string {
   return `Price: ${euros(totalOf(due))}. No VAT is charged (§ 19 UStG). Nothing is charged now: payment starts only after we confirm.`;
 }
 
-/** Always both: the button must not name another thing than the price does. */
+/** Until when cancelling is free, for the start that is chosen; a trial has no such limit. */
+function conditions(): string {
+  if (chosenKind() !== "play" || !start.value) return "";
+  // A moved booking keeps its own conditions, and one from before there were any has none.
+  if (!moving) return conditionsText(start.value, Date.now());
+  return moving.freeHours ? conditionsText(start.value, Date.now(), moving.freeHours) : "";
+}
+
+/** Always all: the button must not name another thing than the price does. */
 function showPrice(): void {
   byId("price").textContent = priceText();
+  byId("conditions").textContent = conditions();
   bookButton.textContent = moving
     ? "Request the new time"
     : requestText({ kind: chosenKind(), ...chosenExtras() }, toPay());
@@ -374,7 +387,7 @@ function linkOf(link: string, booking: Booking): HTMLElement[] {
 
 /** New time and cancelling, until the start. */
 function changesOf(booking: Booking): HTMLElement {
-  const { id, state } = booking;
+  const { id, state, late } = booking;
   const acts = element("div", "", "acts");
   const change = element("button", "Change time");
   change.type = "button";
@@ -391,15 +404,19 @@ function changesOf(booking: Booking): HTMLElement {
   cancel.type = "button";
   cancel.dataset.key = `cancel:${id}`;
   const what = state === "booked" ? "Cancel booking" : "Cancel request";
-  confirm.twice(cancel, `cancel:${id}`, what, () => {
+  // With what will happen: if that changes meanwhile, the first tap does not count for it.
+  const outcome = outcomeText(booking);
+  const work = (): void =>
     void act(cancel, async () => {
-      await api.cancel(id);
+      await api.cancel(id, late ? "none" : "back");
       if (moving?.id === id) moving = undefined;
       await load();
       notice.textContent = "Cancelled. We sent you a mail.";
     });
-  });
-  acts.append(change, cancel);
+  confirm.twice(cancel, `cancel:${id}:${outcome}`, what, work, outcome);
+  // The service refuses a new time for it.
+  if (!late) acts.append(change);
+  acts.append(cancel);
   return acts;
 }
 
@@ -430,6 +447,8 @@ function row(booking: Booking): HTMLLIElement {
   became.append(element("p", stateName(booking), "state"));
   const next = nextText(booking, account!.payOnline);
   if (next) became.append(element("p", next));
+  const rule = booking.adminKey ? "" : cancelText(booking, Date.now());
+  if (rule) became.append(element("p", rule, booking.late ? "rule late" : "rule"));
   const todo = element("div", "", "todo");
   if (booking.adminKey) {
     const open = element("a", "Open the controls");
@@ -448,7 +467,7 @@ function row(booking: Booking): HTMLLIElement {
   const inside = [
     history.length > 0 && "History",
     live && booking.pictures && "pictures",
-    changeable && "change",
+    changeable && !booking.late && "change",
     changeable && "cancel",
   ].filter((part) => typeof part === "string");
   // Also from a service that sends no history yet.
@@ -526,14 +545,19 @@ function render(): void {
   }
   shown.follow(account.bookings);
   if (!shown.booking?.pictures?.list.length) closePictures();
-  confirm.twice(byId<HTMLButtonElement>("delete"), "delete", "Delete account", () => {
-    void act(byId<HTMLButtonElement>("delete"), async () => {
+  const remove = byId<HTMLButtonElement>("delete");
+  const loses =
+    PRODUCTS.some((product) => account!.credits[product] > 0) ||
+    current.some((b) => b.kind === "play" && b.state === "booked");
+  const work = (): void =>
+    void act(remove, async () => {
       await api.delete();
       if (account) dropProof(account.known);
       signedOut();
       problem.textContent = "Your account is deleted.";
     });
-  });
+  const outcome = loses ? "nothing that was paid comes back" : "";
+  confirm.twice(remove, `delete:${outcome}`, "Delete account", work, outcome);
 }
 
 async function load(): Promise<void> {
@@ -637,7 +661,8 @@ form.onsubmit = (event) => {
     let asked = booking;
     if (booking) await api.move(booking.id, at);
     else {
-      const buyer = kind === "play" ? { billing: billing.read(), prices } : {};
+      const buyer =
+        kind === "play" ? { billing: billing.read(), prices, freeHours: FREE_CANCEL_HOURS } : {};
       asked = await api.book(kind, at, { ...extras, ...buyer });
     }
     moving = undefined;

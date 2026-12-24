@@ -53,11 +53,11 @@ describe("group sizes", () => {
     await open();
     const a = await lead();
     await a.buy("small");
-    const medium = await a.confirmed(DAY, "medium");
+    const medium = await a.confirmed(3 * DAY, "medium");
     expect(medium.body).toMatchObject({ state: "awaiting-payment", due: 149 });
     expect(await a.credits()).toEqual(credits({ small: 1 }));
     await a.ask("DELETE", `/bookings/${medium.body.id}`);
-    const booked = await a.confirmed(DAY, "small");
+    const booked = await a.confirmed(3 * DAY, "small");
     expect(booked.body).toMatchObject({ size: "small" });
     expect(await a.credits()).toEqual(credits());
     await a.ask("DELETE", `/bookings/${booked.body.id}`);
@@ -191,12 +191,12 @@ describe("a host", () => {
     await open();
     const a = await lead();
     await a.buy("small");
-    const part = await a.confirmed(DAY + 10 * HOUR, "small", "kickoff");
+    const part = await a.confirmed(8 * DAY + 10 * HOUR, "small", "kickoff");
     expect(part.body).toMatchObject({ state: "awaiting-payment", due: 50 });
     await a.ask("DELETE", `/bookings/${part.body.id}`);
     expect(await a.credits()).toEqual(credits({ small: 1 }));
     await a.buy("host-kickoff");
-    const booked = await a.confirmed(DAY + 10 * HOUR, "small", "kickoff");
+    const booked = await a.confirmed(8 * DAY + 10 * HOUR, "small", "kickoff");
     expect(booked.body).toMatchObject({ host: "kickoff" });
     expect(service.mails.at(-1)!.mail.text).toContain("host for the kick-off");
     expect(await a.credits()).toEqual(credits());

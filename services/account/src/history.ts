@@ -14,6 +14,7 @@ export interface StepView {
   start?: string;
   due?: number;
   credit?: true;
+  late?: number;
 }
 
 /**
@@ -40,8 +41,10 @@ function known(booking: Booking): Step[] {
       // By the rule, whenever that was noticed.
       steps.push({ what: "lapsed", at: start });
       break;
-    default:
-      steps.push({ what: state });
+    default: {
+      const { late, freeHours } = booking;
+      steps.push({ what: state, ...(late ? { by: "lead", late: freeHours! } : {}) });
+    }
   }
   return steps;
 }

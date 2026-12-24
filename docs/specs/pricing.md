@@ -19,6 +19,7 @@
 - A booking keeps the price it was requested at, also with a new time. The amounts stand in one place, `packages/protocol/src/tariffs.ts`; requests from before 2026-12-24 keep 90, 120 and 150 EUR.
 - A page that shows other prices than today's (left open over a change) is told to reload; nothing is booked.
 - A credit pays for a session of its size, whatever that cost when it was paid. The booking and its invoice then state what was received for the credit: 90 EUR for one from a 90 EUR session, 0 ("free of charge") for one the operator gave. For a credit from before 2026-12-24, and for what was already paid on a booking from before then, that is not known: it still pays, but the panel makes no invoice for it, and the owner writes that one by hand. Credits that were paid for are used first, then gifts, then those.
+- Cancelling is free until 48 hours before the start; later nothing comes back and the invoice stands (#100, `accounts-booking.md`). The number stands beside the prices, `FREE_CANCEL_HOURS`.
 - Taking a credit back in the panel is for gifts, not for refunds: it removes credits of unknown worth first, then gifts, and only then those that were paid for.
 - If a credit pays for a booking that has an open invoice, the panel asks for a cancellation invoice.
 

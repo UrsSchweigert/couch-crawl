@@ -33,21 +33,21 @@ describe("the history of a booking", () => {
     await service.open();
     const a = await lead();
     const asked = now();
-    const { id, history } = await a.book({ ...PLAY, start: at(2 * DAY) });
-    const steps: object[] = [{ at: asked, what: "requested", start: at(2 * DAY) }];
+    const { id, history } = await a.book({ ...PLAY, start: at(4 * DAY) });
+    const steps: object[] = [{ at: asked, what: "requested", start: at(4 * DAY) }];
     expect(history).toEqual(steps);
 
-    steps.push({ at: later(), what: "confirmed", start: at(2 * DAY), due: 99 });
+    steps.push({ at: later(), what: "confirmed", start: at(4 * DAY), due: 99 });
     await answer("confirm", id);
     steps.push({ at: later(), what: "paid" });
     await answer("paid", id);
-    steps.push({ at: later(), what: "moved", by: "lead", start: at(3 * DAY) });
-    await a.ask("PUT", `/bookings/${id}`, { start: at(3 * DAY) });
-    steps.push({ at: later(), what: "confirmed", start: at(3 * DAY) });
+    steps.push({ at: later(), what: "moved", by: "lead", start: at(5 * DAY) });
+    await a.ask("PUT", `/bookings/${id}`, { start: at(5 * DAY) });
+    steps.push({ at: later(), what: "confirmed", start: at(5 * DAY) });
     await answer("confirm", id);
-    steps.push({ at: later(), what: "moved", by: "us", start: at(4 * DAY) });
-    await service.asOperator("PUT", `/operator/bookings/${id}`, { start: at(4 * DAY) });
-    steps.push({ at: later(), what: "cancelled", by: "lead", start: at(4 * DAY), credit: true });
+    steps.push({ at: later(), what: "moved", by: "us", start: at(6 * DAY) });
+    await service.asOperator("PUT", `/operator/bookings/${id}`, { start: at(6 * DAY) });
+    steps.push({ at: later(), what: "cancelled", by: "lead", start: at(6 * DAY), credit: true });
     await a.ask("DELETE", `/bookings/${id}`);
 
     expect((await a.booking()).history).toEqual(steps);

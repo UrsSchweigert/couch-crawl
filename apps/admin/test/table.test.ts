@@ -72,6 +72,9 @@ describe("the table of bookings", () => {
     expect(payment({ kind: "trial", state: "requested" })).toBe("Free");
     expect(payment({ state: "requested", due: 50 })).toBe("50 EUR");
     expect(payment({ state: "requested" })).toBe("Paid");
+    expect(payment({ state: "cancelled" })).toBe("");
+    const late = lineOf(booking("a", 5, { state: "cancelled", late: true }), undefined, NOW);
+    expect(late).toMatchObject({ state: "Cancelled late", payment: "Paid, kept" });
     expect(payment({ state: "awaiting-payment", due: 100 })).toBe("100 EUR open");
     expect(payment({ state: "over" })).toBe("Paid");
     expect(payment({ state: "lapsed" })).toBe("");

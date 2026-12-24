@@ -118,6 +118,10 @@ const linesOf = (booking: Booking): Line[] =>
     price: received(booking, product),
   }));
 
+/** Confirmed and not fallen through. What the lead cancelled too late stays paid. */
+const isBillable = ({ state, late }: Booking): boolean =>
+  state === "awaiting-payment" || state === "booked" || !!late;
+
 export interface InvoiceView extends InvoiceEntry {
   /** A cancellation invoice is owed: what it bills fell through or moved to another day. */
   needsCancellation: boolean;
@@ -173,9 +177,7 @@ export class Invoicing {
         // A booking that was pruned long after its session is not one that fell through.
         const fell =
           entry.dropped ||
-          (booking !== undefined &&
-            (!["awaiting-payment", "booked"].includes(booking.state) ||
-              !this.sameDay(booking, entry)));
+          (booking !== undefined && (!isBillable(booking) || !this.sameDay(booking, entry)));
         return { ...entry, needsCancellation: open && fell };
       });
     });
@@ -248,7 +250,7 @@ export class Invoicing {
     const made = await this.options.database.atomically((tx) => {
       const booking = tx.bookings().find((b) => b.id === bookingId);
       if (!booking) throw new Refusal(404, "no-booking");
-      if (!booking.size || !["awaiting-payment", "booked"].includes(booking.state)) {
+      if (!booking.size || !isBillable(booking)) {
         throw new Refusal(409, "not-billable");
       }
       const open = tx

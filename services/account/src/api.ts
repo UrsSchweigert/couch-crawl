@@ -19,15 +19,21 @@
  *   POST   /signout                        -> 204
  *   GET    /account?zone=<time zone>       -> 200 {email, credits, trialAvailable, bookings, operator,
  *                                             known}
- *   DELETE /account                        -> 204
+ *   DELETE /account?credit=none            -> 204; `credit` as for a booking, needed if one of them
+ *                                             is too late to be cancelled for a credit
  *   GET    /starts?kind=&from=&to=         -> 200 {starts}; `&booking=<id>`: for moving that one;
  *                                             `&host=`: only where the host is free too
- *   POST   /bookings {kind, start, size?, host?, billing?, prices?} -> 201 booking, requested; all
- *                                             but the first two for play only. `prices`: EUR for each
- *                                             product as shown; 409 "old-page" if they are not today's
+ *   POST   /bookings {kind, start, size?, host?, billing?, prices?, freeHours?} -> 201 booking, requested;
+ *                                             all but the first two for play only. `prices`: EUR for
+ *                                             each product as shown, `freeHours`: until how many hours
+ *                                             before the start cancelling is free, as shown; 409
+ *                                             "old-page" if they are not today's
  *   POST   /payments {booking}             -> 200 booking; only where there is a store
- *   PUT    /bookings/<id> {start}          -> 200 booking, requested again
- *   DELETE /bookings/<id>                  -> 200 booking
+ *   PUT    /bookings/<id> {start}          -> 200 booking, requested again; 409 "too-late" for a paid
+ *                                             one so close to its start that nothing would come back
+ *   DELETE /bookings/<id>?credit=          -> 200 booking. `credit`: what the page said of what was
+ *                                             paid, "back" or "none". If nothing comes back and the
+ *                                             page did not say so: 409 "late", without it "old-page"
  *   PUT    /pictures/<booking> {on}        -> 204; off deletes. The lead's own, or any for an operator
  *   GET    /pictures/<booking>/<picture>   -> 200 {jpeg} in base64
  *   DELETE /pictures/<booking>/<picture>   -> 204
@@ -306,6 +312,7 @@ export function createApi(options: ApiOptions): Api {
         }
       }
     } else if (third === undefined) {
+      const told = new URLSearchParams(query).get("credit");
       if (what === "POST /signout") {
         await signIn.end(token);
         return [204];
@@ -318,6 +325,7 @@ export function createApi(options: ApiOptions): Api {
         return [200, { ...found, operator: operators.has(email), known }];
       }
       if (what === "DELETE /account") {
+        await bookings.checkDelete(email, told);
         await pictures.deleteAll(email, () => bookings.delete(email));
         await signIn.forget(email);
         return [204];
@@ -338,14 +346,15 @@ export function createApi(options: ApiOptions): Api {
         return [200, { starts }];
       }
       if (what === "POST /bookings") {
-        const { kind, start, size, host, billing, prices } = await body(request);
-        return [201, await bookings.book(email, kind, start, size, host, billing, prices)];
+        const { kind, start, size, host, billing, prices, freeHours } = await body(request);
+        const made = bookings.book(email, kind, start, size, host, billing, prices, freeHours);
+        return [201, await made];
       }
       if (first === "bookings" && second !== undefined) {
         if (request.method === "PUT") {
           return [200, await bookings.move(second, (await body(request)).start, email)];
         }
-        if (request.method === "DELETE") return [200, await bookings.cancel(second, email)];
+        if (request.method === "DELETE") return [200, await bookings.cancel(second, email, told)];
       }
     }
     throw new Refusal(404, "not-found");

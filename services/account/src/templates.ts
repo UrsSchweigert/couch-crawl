@@ -72,10 +72,11 @@ export const DEFINITIONS = {
   received: mail(
     "Request received (to the team lead)",
     ["time"],
-    ["what", "price_note", "account_page"],
+    ["what", "price_note", "cancel_note", "account_page"],
     "We have your Wickwardens request",
     SESSION + "\n{price_note}",
     "We confirm it or decline it by mail. Until then there is no link.",
+    "{cancel_note}",
     SIGN_IN,
   ),
   operator_request: mail(
@@ -89,29 +90,32 @@ export const DEFINITIONS = {
   confirmed: mail(
     "Confirmed, nothing to pay (with the link)",
     ["link", "time"],
-    ["what", "account_page"],
+    ["what", "cancel_note", "account_page"],
     "Your Wickwardens session is confirmed",
     SESSION,
     "Link: {link}\nSend it to your team. It opens at the start time, without an account.",
+    "{cancel_note}",
     SIGN_IN,
   ),
   payment: mail(
     "Confirmed, payment details",
     ["amount", "time"],
-    ["what", "how_to_pay", "account_page"],
+    ["what", "how_to_pay", "cancel_note", "account_page"],
     "Your Wickwardens request is confirmed: payment is next",
     SESSION,
     "To pay: {amount}.\n{how_to_pay}",
     "The link follows once it is paid. If it is not paid by the start time, the request lapses.",
+    "{cancel_note}",
     SIGN_IN,
   ),
   released: mail(
     "Paid: the link",
     ["link", "time"],
-    ["what", "account_page"],
+    ["what", "cancel_note", "account_page"],
     "Your Wickwardens link",
     SESSION,
     "Link: {link}\nSend it to your team. It opens at the start time, without an account.",
+    "{cancel_note}",
     SIGN_IN,
   ),
   declined: mail(
@@ -125,19 +129,21 @@ export const DEFINITIONS = {
   moved: mail(
     "Moved by the operator",
     ["time"],
-    ["what", "link_note", "account_page"],
+    ["what", "link_note", "cancel_note", "account_page"],
     "Your Wickwardens session has a new time",
     SESSION,
     "{link_note}",
+    "{cancel_note}",
     SIGN_IN,
   ),
   changed: mail(
     "New time asked by the team lead",
     ["time"],
-    ["what", "account_page"],
+    ["what", "cancel_note", "account_page"],
     "Your new Wickwardens time waits for confirmation",
     SESSION,
     "We confirm it or decline it by mail. Until then the link does not work.",
+    "{cancel_note}",
     SIGN_IN,
   ),
   cancelled: mail(
@@ -151,12 +157,13 @@ export const DEFINITIONS = {
   lapsing: mail(
     "About to lapse (to the team lead)",
     ["time", "missing"],
-    ["what", "account_page"],
+    ["what", "cancel_note", "account_page"],
     "Your Wickwardens request is about to lapse",
     SESSION,
     "{missing}",
     "A request that is still open at its start lapses: there is no session then and it costs " +
       "nothing. You can choose a later time on your account page until the start.",
+    "{cancel_note}",
     SIGN_IN,
   ),
   operator_lapsing: mail(
@@ -276,6 +283,17 @@ export function render(
   return { subject: fill(subject, values), body: fill(body, values) };
 }
 
+/**
+ * The templates with `note` in the one of `id`, as a paragraph of its own at the end if the
+ * operator's words are without it. Nothing changes for a mail that has no such note.
+ */
+export function insisting(templates: Templates, id: TemplateId, note: string): Templates {
+  const own = templates[id];
+  const { placeholders }: Definition = DEFINITIONS[id];
+  if (!own || !(note in placeholders) || own.body.includes(`{${note}}`)) return templates;
+  return { ...templates, [id]: { ...own, body: `${own.body}\n\n{${note}}` } };
+}
+
 /** Made-up values, for the preview. */
 export const SAMPLES: Record<string, string> = {
   code: "123456",
@@ -290,6 +308,10 @@ export const SAMPLES: Record<string, string> = {
   price_note: "Price: 199.00 EUR, to be paid once we have confirmed it.",
   how_to_pay: "Payment details follow from the organiser.",
   credit_note: "What was paid is back in your account as credit.",
+  cancel_note:
+    "Cancelling is free until Sat, 2 January 2027, 10:00 CET (Europe/Berlin), 48 hours before the " +
+    "start: what was paid then comes back as credit. After that a session that is confirmed and " +
+    "paid is binding: nothing comes back if you cancel, and you cannot change its time.",
   missing: "It is not paid yet: 199.00 EUR.",
   link_note: "Your link stays the same: https://example.com/?code=ABCDEFGH",
   number: "CC-2027-0001",

@@ -251,7 +251,7 @@ describe("sending an invoice", () => {
       });
     await forget();
     const unknown = { status: 409, body: { error: "unknown-credit" } };
-    expect(await withCredit(token)).toEqual(unknown);
+    expect(await withCredit(token, { start: at(5 * DAY) })).toEqual(unknown);
     // Cancelling does not make it known, and taking back takes such a one first.
     const { bookings } = (await service.ask("GET", "/account", undefined, token)).body;
     expect(bookings[0].state).toBe("booked");

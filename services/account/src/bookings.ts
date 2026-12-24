@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import {
+  FREE_CANCEL_HOURS,
   decodeBilling,
   isHost,
   isProduct,
@@ -16,6 +17,7 @@ import {
  * team lead, and the `operator` methods are only called for an operator.
  */
 import type { Booking, Database, Kind, Opening, Step, Tx } from "./database";
+import { checkTold, conditionsShown, freeUntil, isLate, waivedBy } from "./conditions";
 import { historyOf, historyView, noted, type StepView } from "./history";
 import {
   LIST_MS,
@@ -25,6 +27,7 @@ import {
   REQUESTS_PER_ACCOUNT,
   START_STEP_MS,
 } from "./limits";
+import { germanDay } from "./invoices";
 import type { CustomerMails } from "./mails";
 import { isZone, toMail, whatText, whenText, type MailSender } from "./mail";
 import { picturesView, type BookingPictures, type PicturesView } from "./pictures";
@@ -44,7 +47,7 @@ import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
 import type { Secrets } from "./secrets";
 import type { Store } from "./store";
-import { render, type TemplateId } from "./templates";
+import { insisting, render, type TemplateId } from "./templates";
 import {
   endOf,
   hasRoom,
@@ -92,6 +95,12 @@ export interface BookingView {
   /** What of it a credit can still pay, while it is requested. */
   unpaid?: Product[];
   billing?: Billing;
+  /** While it is still to come, if cancelling is not free until the start whatever its time is. */
+  freeHours?: number;
+  /** The last moment at which cancelling is free; missing if it is until the start. */
+  freeUntil?: string;
+  /** If the lead cancels it now nothing comes back, or that is how it was cancelled. */
+  late?: true;
   /** Only while it works or will work. */
   link?: string;
   /** Only for its team lead and only while it runs: opens their controls on the game server. */
@@ -193,28 +202,31 @@ export class Bookings {
     return bookings;
   }
 
-  /** It falls through: what was paid for it comes back as credit. */
+  /** It falls through: what was paid for it comes back as credit, unless the lead was too `late`. */
   private drop(
     tx: Tx,
     booking: Booking,
     state: "declined" | "cancelled" | "lapsed",
     by?: Step["by"],
+    late = false,
   ): Booking {
     const { start, held } = booking;
     const dropped = noted(
       booking,
-      { ...booking, state, held: [] },
+      { ...booking, state, ...(late ? { late } : { held: [] }) },
       {
         // It lapses at its start, whenever somebody looks.
         at: state === "lapsed" ? start : this.options.now(),
         what: state,
         ...(by ? { by } : {}),
         start,
-        ...(held.length > 0 ? { credit: true } : {}),
+        ...(late ? { late: booking.freeHours! } : held.length > 0 ? { credit: true } : {}),
       },
     );
-    this.oweCancellation(tx, booking.id);
     tx.putBooking(dropped);
+    // The invoice stands, and so does what was paid.
+    if (late) return dropped;
+    this.oweCancellation(tx, booking.id);
     // Without a limit: paid is paid.
     let account = this.accountOf(tx, booking.email);
     for (const product of booking.held) {
@@ -246,7 +258,10 @@ export class Bookings {
 
   private view(booking: Booking): BookingView {
     const { id, kind, size, host, start, state, billing } = booking;
-    const over = state === "booked" && this.options.now() >= endOf(booking);
+    const now = this.options.now();
+    const over = state === "booked" && now >= endOf(booking);
+    const until = freeUntil(booking);
+    const coming = isLive(booking) && now < start;
     const pictures = this.options.pictures && picturesView(booking, this.options.now());
     return {
       id,
@@ -254,6 +269,9 @@ export class Bookings {
       ...(size ? { size } : {}),
       ...(host ? { host } : {}),
       ...(billing ? { billing } : {}),
+      ...(coming && booking.freeHours !== undefined ? { freeHours: booking.freeHours } : {}),
+      ...(coming && until !== undefined ? { freeUntil: iso(until) } : {}),
+      ...(booking.late || (coming && isLate(booking, now)) ? { late: true } : {}),
       start: iso(start),
       end: iso(endOf(booking)),
       state: over ? "over" : state,
@@ -284,8 +302,15 @@ export class Bookings {
       // The reader's own time; an operator whose zone is not known gets the lead's.
       zone: tx.account(to)?.zone ?? tx.account(booking.email)?.zone,
     }));
-    const values = { ...this.values(booking), time: whenText(booking.start, zone), ...more };
-    const mail = toMail(render(templates, id, values), replyTo ? { replyTo } : {});
+    const values = {
+      ...this.values(booking),
+      cancel_note: this.cancelNote(booking, zone),
+      time: whenText(booking.start, zone),
+      ...more,
+    };
+    // Words the operator wrote before there was this rule do not leave it out.
+    const words = insisting(templates, id, booking.late ? "credit_note" : "cancel_note");
+    const mail = toMail(render(words, id, values), replyTo ? { replyTo } : {});
     try {
       if (operator === undefined) await this.options.mails.send(booking, mail);
       else await this.options.mail.send(operator, mail);
@@ -293,6 +318,33 @@ export class Bookings {
       // Not the error: it may repeat the address.
       console.error("account: a booking mail could not be sent");
     }
+  }
+
+  /** Until when cancelling is free, or that it no longer is; nothing where there is no such rule. */
+  private cancelNote(booking: Booking, zone?: string): string {
+    const { freeHours: hours, state, waived } = booking;
+    if (hours === undefined) return "";
+    if (waived) {
+      return (
+        `Cancelling stays free until the start, because we moved it to less than ${hours} hours ` +
+        "ahead. What was paid then comes back as credit."
+      );
+    }
+    const until = freeUntil(booking)!;
+    const paid = state === "booked";
+    if (this.options.now() <= until) {
+      return (
+        `Cancelling is free until ${whenText(until, zone)}, ${hours} hours before the start: ` +
+        "what was paid then comes back as credit. After that a session that is confirmed and paid " +
+        "is binding: nothing comes back if you cancel, and you cannot change its time."
+      );
+    }
+    return paid
+      ? `It starts in less than ${hours} hours, so it is binding: nothing comes back if you ` +
+          "cancel, and you cannot change its time."
+      : `It starts in less than ${hours} hours: once it is confirmed and paid it is binding. ` +
+          "Nothing comes back then if you cancel, and you cannot change its time. " +
+          "Until then you can withdraw it free of charge.";
   }
 
   private values(booking: Booking): Record<string, string> {
@@ -311,8 +363,12 @@ export class Bookings {
       how_to_pay: store
         ? "Pay on your account page."
         : "Payment details follow from the organiser.",
-      credit_note:
-        booking.held.length > 0 ? "What was paid is back in your account as credit." : "",
+      credit_note: booking.late
+        ? `You cancelled it less than ${booking.freeHours} hours before the start, so what was ` +
+          "paid does not come back as credit. An invoice for it stays valid."
+        : booking.held.length > 0
+          ? "What was paid is back in your account as credit."
+          : "",
       link_note: booked
         ? `Your link stays the same: ${link}`
         : `The link follows once it is confirmed${booking.kind === "trial" ? "" : " and paid"}.`,
@@ -367,13 +423,26 @@ export class Bookings {
     };
   }
 
+  /** Before an account is deleted: `shown` as in `checkTold`, if that cancels a session too late. */
+  checkDelete(email: string, shown: unknown): Promise<void> {
+    return this.run((tx) => {
+      const now = this.options.now();
+      const late = tx.bookings().some((b) => b.email === email && now < b.start && isLate(b, now));
+      if (late) checkTold(shown);
+    });
+  }
+
   /** Everything of the account goes; its links are dead at once. */
   async delete(email: string): Promise<void> {
     const mails = await this.run((tx) => {
       const own = new Set(tx.bookings().flatMap((b) => (b.email === email ? [b.id] : [])));
       const gone = tx.mails().filter(({ booking }) => own.has(booking));
-      for (const { id, start } of tx.bookings().filter((b) => b.email === email)) {
-        if (start > this.options.now()) this.oweCancellation(tx, id);
+      const now = this.options.now();
+      for (const booking of tx.bookings().filter((b) => b.email === email)) {
+        const { id, start } = booking;
+        // Too late to be free: what was billed stands, unless it was for another day.
+        const late = booking.late || isLate(booking, now);
+        if (start > now) this.oweCancellation(tx, id, late ? germanDay(start) : undefined);
         tx.deleteBooking(id);
         this.options.pictures?.forget(tx, id);
       }
@@ -383,10 +452,14 @@ export class Bookings {
     await this.options.mails.forget(mails);
   }
 
-  /** Invoices are kept: one for what does not happen has to say so after the booking is gone. */
-  private oweCancellation(tx: Tx, booking: string): void {
+  /**
+   * Invoices are kept: one for what does not happen has to say so after the booking is gone. One
+   * for the day `valid` stands.
+   */
+  private oweCancellation(tx: Tx, booking: string, valid?: string): void {
     for (const entry of tx.invoices()) {
       if (entry.booking !== booking || entry.cancels || entry.cancelledBy) continue;
+      if (valid !== undefined && (entry.service ?? valid) === valid) continue;
       tx.putInvoice({ ...entry, dropped: true });
     }
   }
@@ -500,6 +573,8 @@ export class Bookings {
     billing?: unknown,
     /** EUR for each thing asked for, as the page showed it. */
     shown?: unknown,
+    /** Until how many hours before the start cancelling is free, as the page showed it. */
+    freeHours?: unknown,
   ): Promise<BookingView> {
     if (kind !== "trial" && kind !== "play") throw new Refusal(400, "bad-request");
     // A play session has a size; a trial has neither size nor host.
@@ -518,6 +593,8 @@ export class Bookings {
     };
     // A page from before a change of prices must not book at another price than it shows (#91).
     if (!shownNow(productsOf(wanted), shown)) throw new Refusal(409, "old-page");
+    // Nor on conditions that it does not show (#100). A trial has none.
+    if (kind === "play" && !conditionsShown(freeHours)) throw new Refusal(409, "old-page");
     const start = this.startOf(at);
     const booking = await this.run((tx) => {
       this.accountOf(tx, email);
@@ -534,7 +611,9 @@ export class Bookings {
         email,
         kind,
         ...wanted,
-        ...(kind === "play" ? { prices: pricesNow(productsOf(wanted)) } : {}),
+        ...(kind === "play"
+          ? { prices: pricesNow(productsOf(wanted)), freeHours: FREE_CANCEL_HOURS }
+          : {}),
         start,
         code,
         state: "requested",
@@ -563,21 +642,27 @@ export class Bookings {
 
   /**
    * A new time. The team lead's (`email`) has to be confirmed again; the operator's (`email`
-   * undefined, see `check`) leaves the state as it is. What was paid stays with the booking, and so does its price.
+   * undefined, see `check`) leaves the state as it is. What was paid stays with the booking, and so
+   * do its price and conditions. The lead cannot move what they can no longer cancel for a credit:
+   * else moving it first would get round that.
    */
   async move(id: string, at: unknown, email?: string): Promise<BookingView> {
     const start = this.startOf(at);
     const operator = email === undefined;
     const { booking, was } = await this.run((tx) => {
       const found = this.changeable(tx, id, email);
-      if (this.options.now() >= found.start) throw new Refusal(409, "started");
+      const since = this.options.now();
+      if (since >= found.start) throw new Refusal(409, "started");
+      if (!operator && isLate(found, since)) throw new Refusal(409, "too-late");
       this.check(tx, { ...found, start }, id, operator);
       if (!operator) this.countRequest(tx, found.email, id);
-      const since = this.options.now();
+      const rest = { ...found };
+      delete rest.waived;
       const moved = noted(
         found,
         {
-          ...{ ...found, start, since, noticed: false },
+          ...{ ...rest, start, since, noticed: false },
+          ...(operator && waivedBy(found, start, since) ? { waived: true } : {}),
           ...(operator ? {} : { state: "requested" }),
         },
         { at: since, what: "moved", by: operator ? "us" : "lead", start },
@@ -594,14 +679,19 @@ export class Bookings {
     return this.view(booking);
   }
 
-  /** The team lead until the start, the operator until the end. */
-  async cancel(id: string, email?: string): Promise<BookingView> {
+  /**
+   * The team lead until the start, the operator until the end. `shown`: what the lead's page said
+   * would come back (`checkTold`).
+   */
+  async cancel(id: string, email?: string, shown?: unknown): Promise<BookingView> {
     const { booking, paid } = await this.run((tx) => {
       const found = this.changeable(tx, id, email);
       const until = email === undefined ? endOf(found) : found.start;
       if (this.options.now() >= until) throw new Refusal(409, "started");
+      const late = email !== undefined && isLate(found, this.options.now());
+      if (late) checkTold(shown);
       const by = email === undefined ? "us" : "lead";
-      return { booking: this.drop(tx, found, "cancelled", by), paid: found.held };
+      return { booking: this.drop(tx, found, "cancelled", by, late), paid: found.held };
     });
     await this.tell("cancelled", { ...booking, held: paid });
     return this.view(booking);

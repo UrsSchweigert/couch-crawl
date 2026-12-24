@@ -61,11 +61,13 @@ const STATES: Record<OperatorBooking["state"], string> = {
   lapsed: "Lapsed",
 };
 
-function paymentText({ kind, state, due }: OperatorBooking): string {
+function paymentText({ kind, state, due, late }: OperatorBooking): string {
   if (kind === "trial") return "Free";
   // A request that was moved may have been paid before.
   if (state === "requested") return due ? euros(due) : "Paid";
   if (state === "awaiting-payment") return `${euros(due ?? 0)} open`;
+  // Nothing came back: what was received stays ours.
+  if (state === "cancelled" && late) return "Paid, kept";
   return state === "booked" || state === "over" ? "Paid" : "";
 }
 
@@ -75,7 +77,8 @@ export function lineOf(
   invoice: Invoice | undefined,
   now: number,
 ): Record<Column, string> {
-  const { start, email, kind, size, host, state, billing } = booking;
+  const { start, email, kind, size, host, state, billing, late } = booking;
+  const became = state === "cancelled" && late ? "Cancelled late" : STATES[state];
   return {
     day: shortDay(start),
     contact: email,
@@ -86,7 +89,7 @@ export function lineOf(
         ? "Play"
         : "Trial",
     host: host === "kickoff" ? "Kick-off" : host ? "Whole session" : "",
-    state: isRunning(booking, now) ? "Running" : STATES[state],
+    state: isRunning(booking, now) ? "Running" : became,
     payment: paymentText(booking),
     invoice: invoice?.number ?? "",
   };

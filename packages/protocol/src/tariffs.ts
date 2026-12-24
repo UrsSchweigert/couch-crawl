@@ -34,6 +34,12 @@ export const priceOf = (product: Product): number =>
       ? HOST_PRICES.session
       : SIZE_TARIFFS[product].price;
 
+/**
+ * A paid session is cancelled free of charge until so many hours before its start (#100). Bookings
+ * keep the number they were requested at.
+ */
+export const FREE_CANCEL_HOURS = 48;
+
 /** What was asked until 2026-12-24 (#91), for bookings that do not say their price themselves. */
 export const FIRST_PRICES: Record<Product, number> = {
   small: 90,

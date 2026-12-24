@@ -117,6 +117,9 @@ ul#bookings .state {
 ul#bookings :is(.requested, .awaiting-payment, .booked) .state {
   color: var(--gold);
 }
+ul#bookings .rule.late {
+  font-weight: 700;
+}
 ul#bookings .past {
   color: var(--dim);
 }

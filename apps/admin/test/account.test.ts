@@ -1,15 +1,18 @@
 import { noCredits } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
-import { AccountApi, type Step } from "../src/account/api";
+import { AccountApi, type Booking, type Step } from "../src/account/api";
 import { dropProof, keepMissingProof, keepProof, knownProofs } from "../src/account/known";
 import {
   PRODUCT_NAMES,
   bookingName,
   bookingOf,
+  cancelText,
+  conditionsText,
   dayRange,
   dayValue,
   mailOf,
   nextText,
+  outcomeText,
   problemText,
   requestText,
   spareCredits,
@@ -199,7 +202,46 @@ describe("days and times", () => {
     expect(stepText({ what: "lapsed", at }, "trial", "lead")).not.toContain("paid");
   });
 
+  it("say until when cancelling is free, and what it will do (#100)", () => {
+    const start = new Date(2027, 0, 8, 10, 0);
+    const hours = (n: number): Date => new Date(start.getTime() - n * 3_600_000);
+    const asked = (n: number) => conditionsText(start.toISOString(), hours(n).getTime());
+    // Free at exactly 48 hours, as the service has it.
+    for (const n of [100, 48]) {
+      expect(asked(n)).toMatch(/^Cancelling is free until Wed.*6 Jan 2027, 10:00 \(48 hours/);
+      expect(asked(n)).toContain("After that a confirmed and paid session is binding");
+    }
+    expect(asked(47.99)).toMatch(/less than 48 hours ahead: once .* paid it is binding/);
+
+    const booked: Booking = {
+      ...{ id: "a", kind: "play", size: "small", state: "booked" },
+      ...{ start: start.toISOString(), end: start.toISOString() },
+      freeUntil: hours(48).toISOString(),
+    };
+    const [early, close] = [hours(60).getTime(), hours(10).getTime()];
+    expect(cancelText(booked, early)).toMatch(/^Cancelling is free until Wed.*10:00\.$/);
+    expect(outcomeText(booked)).toBe("what was paid comes back as credit");
+    const late = { ...booked, late: true };
+    expect(cancelText(late, close)).toContain("nothing comes back");
+    expect(outcomeText(late)).toBe("nothing comes back");
+    const requested: Booking = { ...booked, state: "requested" };
+    expect(cancelText(requested, close)).toContain("binding once it is confirmed and paid");
+    expect(outcomeText(requested)).toBe("free of charge");
+    // From before there was the rule, or moved so close by us.
+    const { freeUntil, ...old } = booked;
+    expect(freeUntil).toBeDefined();
+    expect(cancelText(old, close)).toBe("Cancelling is free until the start.");
+    expect(cancelText({ ...old, kind: "trial" }, close)).toBe("");
+    expect(cancelText({ ...late, state: "cancelled" }, close)).toBe("");
+    expect(stepText({ what: "cancelled", by: "lead", late: 48 }, "play", "lead")).toMatch(
+      /^You cancelled it less than 48 hours before the start\. What was paid does not come back/,
+    );
+  });
+
   it("has words for every refusal", () => {
+    for (const reason of ["late", "too-late"]) {
+      expect(problemText(reason)).not.toBe(problemText("something-new"));
+    }
     expect(problemText("too-many-requests")).toContain("3 requests");
     expect(problemText("something-new")).toBe("That did not work. Try again.");
   });

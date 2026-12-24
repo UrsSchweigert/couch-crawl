@@ -18,7 +18,7 @@ Owner's wish of 2026-12-23: whoever asks for a session needs an account; an oper
 - **Trial:** 1 hour, 2 players (D15), as often as somebody asks, also beside another one (owner, 2026-12-24, #86); each needs the operator's confirmation. **Play:** paid after confirmation, 4 hours from the start, 5, 7 or 10 players. The game server enforces both.
 - **Opening times** are weekly windows plus closed dates. Times are stored in UTC and shown in the viewer's time zone.
 - **Capacity:** sessions that may run at the same time, 1 by default. A play booking holds 4 hours, a trial 1 hour.
-- **Request:** pick a free start, at least 15 minutes ahead and at most 90 days. New time or cancel until the start; a cancelled paid booking returns a credit.
+- **Request:** pick a free start, at least 15 minutes ahead and at most 90 days. New time or cancel until the start; a paid booking is free to cancel or move until 48 hours before it ("As built: cancelling" below).
 - **Link:** released when the booking is confirmed and paid, the same after a new time is confirmed, dead after a cancellation or when the time is over. The team lead's controls open only for the signed-in team lead.
 - **Before the start** the link shows when the session begins. The server is woken 10 minutes ahead.
 - **Mails:** sign-in code; booking confirmation with link and time; change; cancellation. Sent from the address invitations use.
@@ -40,7 +40,7 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 
 ## As built: group sizes and host (M1-27)
 
-- **Credits:** one for each thing that can be bought: a session for 4 to 5, 6 to 7 or 8 to 10 players, a host for the kick-off, a host for the whole session (`packages/protocol/src/tariffs.ts`, prices in `pricing.md`). At most 100 of each. A play booking takes one of its size and, with a host, one of that host; cancelling gives both back.
+- **Credits:** one for each thing that can be bought: a session for 4 to 5, 6 to 7 or 8 to 10 players, a host for the kick-off, a host for the whole session (`packages/protocol/src/tariffs.ts`, prices in `pricing.md`). At most 100 of each. A play booking takes one of its size and, with a host, one of that host; cancelling in time gives both back.
 - **Seats:** the game server gets the booking's size and lets 5, 7 or 10 players in; the lead's controls count against that number.
 - **Host:** chosen when booking and kept when the booking moves; to add or drop one, cancel and book again. Never on a trial.
 - **Hosting times:** weekly windows of their own in the operator panel; closed dates shut them too. A kick-off needs its first 20 minutes inside them, a whole session all 4 hours. The session itself still needs the opening times. There is one host: two bookings never have them at once, whatever the capacity. The operator may move a hosted booking outside the hosting times, but not onto another hosted one.
@@ -49,13 +49,13 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 ## As built: request and confirmation (D19)
 
 - **States:** `requested`, `awaiting-payment`, `booked` (confirmed and paid, or a confirmed trial), `declined`, `cancelled`, `lapsed`. A request holds its time (and its host) like a booking. A request that is not confirmed and paid by its start lapses and frees the time.
-- **Lead:** the button names what is asked for and what it costs ("Request a free trial: 0 EUR"). Only the lead changes between trial and play session, never the page (#86). The operator gets a mail about it; the lead gets one when it is confirmed or declined. Cancel at any time before the start.
+- **Lead:** the button names what is asked for and what it costs ("Request a free trial: 0 EUR"). Only the lead changes between trial and play session, never the page (#86). The operator gets a mail about it; the lead gets one when it is confirmed or declined. Cancel at any time before the start; from 48 hours before it a paid session gives nothing back.
 - **Confirm:** credits of the asked size and host pay what they can; if nothing is left to pay, or for a trial, the booking is `booked` and the link is mailed. Else it awaits payment.
 - **Payment:** no provider yet and no real payment before Beta (D7). A public server has no store: the lead is told that payment details follow from the organiser, and the operator has "Mark as paid". On one computer there is a fake "Pay now".
 - **Changes:** a new time (lead) puts the booking back to `requested`: it has to be confirmed again, what was paid stays with it, and the link does not work meanwhile. Another size or host: cancel and request anew. There is no upgrade. A move by the operator keeps the state.
 - **About to lapse:** the timer that wakes the game server also mails the lead and the operator once when a request is still not confirmed or not paid: 24 hours before the start, or for one made later than that after an hour, or halfway to the start if that is sooner. A new time or the confirmation starts this anew. It needs no new service.
 - **Limits:** trials included, 3 requests not yet confirmed and paid per account at a time; 10 requests and new times a day per account, 100 in all.
-- **Credits:** one per product (three sizes, two kinds of host). They come back from a cancelled, declined or lapsed booking that held them, or the operator grants them. They are not sold on their own.
+- **Credits:** one per product (three sizes, two kinds of host). They come back from a declined or lapsed booking that held them, or one cancelled in time or by us, or the operator grants them. They are not sold on their own.
 
 ## As built: invoices and texts (2026-12-23)
 
@@ -119,6 +119,18 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Steps:** requested, new time (asked for by the lead, or moved by us), confirmed (with what was left to pay, or paid by credit), paid, declined, cancelled (by whom), lapsed. Each keeps its time, the start of the session it was about, and amounts; never text that somebody typed. A request lapses at its start, so that is the time shown, whenever the service noticed.
 - **Bookings from before** show what is certain, with "Time not recorded" where nobody knows. The time of the request is known if the booking was neither moved nor confirmed since.
 - **Limits:** the request and the newest 29 steps (`MAX_HISTORY`). They are part of the booking, so they go with it and with the account. If the database has no room, histories are dropped before a booking is refused: first the mails go, then the histories of what is over, then the others.
+
+## As built: cancelling (#100)
+
+The owner's rule: free until 48 hours before. The rest was chosen by the agent.
+
+- **The rule:** cancelling a session that is confirmed and paid (by money or credit, host included) brings back credits until exactly 48 hours before its start, counted in hours also when the clocks change. Later nothing comes back, and the lead can no longer move it: else moving first would get round the rule. A request at shorter notice is binding once it is confirmed and paid.
+- **Always free, until the start:** a request that is not yet confirmed or not fully paid (credits already used for it come back), and a trial.
+- **Ours:** if we decline or cancel, or a request lapses, everything comes back, however late. We may move a paid session at any time. If the lead could still cancel free of charge and our new start is less than 48 hours ahead, cancelling stays free until the start; a session that was already binding stays so, unless its new start is more than 48 hours ahead.
+- **What was requested before** keeps the old conditions, free until the start, also after a new time. Each booking carries the number of hours it was requested at (`freeHours`), as it does its prices.
+- **The service decides** (`services/account/src/conditions.ts`), and takes nothing that the page did not announce. A request says which hours the page showed; without them it is refused ("reload"), as with prices. Cancelling says whether the page announced that nothing comes back; if not, it is refused and nothing is cancelled. The same goes for deleting an account with such a session. Everything else works from pages opened before.
+- **Where it is said:** above the request button for the chosen start; in the line of the booking; at the second tap on "Cancel" ("Confirm: cancel booking, nothing comes back"), which stays for 10 seconds; in the history; on the website; in the mails about the request, its confirmation, payment, new time, coming lapse and cancellation (`cancel_note`, `credit_note`). If the operator's own words for a mail lack that placeholder, the sentence is added at the end.
+- **A late cancellation keeps the money:** the invoice stands and no cancellation invoice is asked for, unless it was for another day. The panel shows "Cancelled late" and "Paid, kept"; if there is no invoice yet, it can still be made. Deleting the account then has the same effect on the invoice. The time is free for others at once. As goodwill the operator can give a credit by hand.
 
 ## As built: mails kept (#85)
 

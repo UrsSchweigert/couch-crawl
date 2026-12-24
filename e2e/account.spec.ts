@@ -142,7 +142,7 @@ for (const [size, viewport] of [
     await lead.getByRole("radio", { name: /Play session/ }).check();
     await lead.getByRole("radio", { name: "4 to 5 players, 99 EUR" }).check();
     await lead.getByRole("radio", { name: /kick-off.*50 EUR/ }).check();
-    await chooseStart(lead, 2, "10:00");
+    await chooseStart(lead, 3, "10:00");
     // Another host keeps the chosen time.
     await lead.getByRole("radio", { name: /whole session/ }).check();
     await expect(lead.locator("#price")).toContainText("249 EUR");
@@ -150,6 +150,7 @@ for (const [size, viewport] of [
     await lead.getByRole("radio", { name: /kick-off.*50 EUR/ }).check();
     await expect(lead.locator("#price")).toContainText("149 EUR");
     await expect(lead.locator("#price")).toContainText("Nothing is charged now");
+    await expect(lead.locator("#conditions")).toContainText("Cancelling is free until");
     await expect(lead.locator("#start option:checked")).toHaveText("10:00");
     await expect(request).toHaveText(/4 to 5 players, host for the kick-off: 149 EUR$/);
     await shot(lead, `${size}-1b-price`);
@@ -231,7 +232,9 @@ for (const [size, viewport] of [
     await unfold(play);
     const cancelled = await play.getByLabel("Session link").inputValue();
     await play.getByRole("button", { name: "Cancel booking" }).click();
-    await play.getByRole("button", { name: "Confirm: cancel booking" }).click();
+    await play
+      .getByRole("button", { name: "Confirm: cancel booking, what was paid comes back as credit" })
+      .click();
     await expect(play).toContainText("Cancelled");
     await expect(play).toContainText("You cancelled it. What was paid is back as credit.");
     await shot(lead, `${size}-3c-cancelled`);
@@ -444,6 +447,97 @@ test("the free trial can be asked for again and again, and never becomes a paid 
   await fits(lead);
   await trial.check();
   await expect(request).toHaveText("Request a free trial: 0 EUR");
+  expect(errors).toEqual([]);
+});
+
+test("less than 48 hours before the start nothing comes back, and the page says so first (#100)", async ({
+  browser,
+}) => {
+  ahead = 0;
+  const address = "late@example.test";
+  const lead = await leadPage(browser, address);
+  await ask("/operator/credits", { email: address, product: "small", change: 1 });
+  await lead.reload();
+  const conditions = lead.locator("#conditions");
+  const request = lead.locator("#book-button");
+  await expect(conditions).toBeEmpty();
+  await lead.getByRole("radio", { name: /Play session/ }).check();
+  await chooseStart(lead, 5, "10:00");
+  await expect(conditions).toContainText(/Cancelling is free until .*10:00 \(48 hours before/);
+  await shot(lead, "cancel-1-request-free");
+  await chooseStart(lead, 1, "10:00");
+  await expect(conditions).toContainText("once the session is confirmed and paid it is binding");
+  await shot(lead, "cancel-2-request-short-notice");
+  for (const [name, value] of Object.entries({
+    company: "Muster Testfirma GmbH",
+    street: "Beispielweg 1",
+    zip: "00000",
+    city: "Musterstadt",
+  })) {
+    await lead.locator(`#${name}`).fill(value);
+  }
+  // A page from before the conditions books nothing.
+  await lead.route("**/bookings", (route) => {
+    const { freeHours, ...old } = route.request().postDataJSON();
+    expect(freeHours).toBe(48);
+    return route.continue({ postData: JSON.stringify(old) });
+  });
+  await request.click();
+  await expect(lead.locator("#problem")).toContainText("out of date. Reload it");
+  await lead.unroute("**/bookings");
+  await request.click();
+  const row = lead.locator("#bookings > li");
+  await expect(row).toContainText("binding once it is confirmed and paid");
+  expect(mails.at(-2)!.mail.text).toContain("once it is confirmed and paid it is binding");
+
+  // Paid by the credit.
+  await confirmRequest(address);
+  expect(mail().text).toContain("so it is binding");
+  await lead.reload();
+  await expect(row).toContainText("Binding: nothing comes back if you cancel now");
+  await row.getByRole("button", { name: /^History/ }).click();
+  await expect(row.getByRole("button", { name: "Change time" })).toHaveCount(0);
+  await row.getByRole("button", { name: "Cancel booking" }).click();
+  const second = row.getByRole("button", {
+    name: "Confirm: cancel booking, nothing comes back",
+  });
+  await expect(second).toBeVisible();
+  await shot(lead, "cancel-3-second-tap");
+  await lead.setViewportSize({ width: 375, height: 812 });
+  await shot(lead, "cancel-3b-second-tap-phone");
+  await fits(lead);
+  await lead.setViewportSize({ width: 1440, height: 900 });
+
+  // A page that says nothing about it cancels nothing.
+  await lead.route("**/bookings/*", (route) =>
+    route.continue({ url: route.request().url().split("?")[0]! }),
+  );
+  await second.click();
+  await expect(lead.locator("#problem")).toContainText("out of date. Reload it");
+  await expect(row).toContainText("Confirmed");
+  await lead.unroute("**/bookings/*");
+  await row.getByRole("button", { name: "Cancel booking" }).click();
+  await second.click();
+  await expect(lead.locator("#notice")).toContainText("Cancelled");
+  await expect(row).toContainText("What was paid does not come back");
+  await expect(lead.locator("#credits")).toContainText("None.");
+  expect(mail().text).toContain("does not come back as credit");
+  await shot(lead, "cancel-4-cancelled-late");
+
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const panel = await context.newPage();
+  await panel.addInitScript((token) => localStorage.setItem("cc.account.token", token), operator);
+  await panel.goto(`http://localhost:${ports.admin}/operator.html`);
+  await panel.locator("#search").fill(address);
+  const line = panel.locator("#archived tr.line");
+  await expect(line).toContainText("Cancelled late");
+  await expect(line).toContainText("Paid, kept");
+  await expect(line.getByRole("button", { name: "Invoice" })).toBeVisible();
+  await line.getByRole("button", { name: "Cancelled late" }).click();
+  await expect(panel.locator("#archived .history")).toContainText(
+    "The team lead cancelled it less than 48 hours before the start.",
+  );
+  await shot(panel, "cancel-5-panel");
   expect(errors).toEqual([]);
 });
 

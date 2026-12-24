@@ -106,6 +106,7 @@
             <input id="po" maxlength="40" />
           </fieldset>
           <p id="price"></p>
+          <p id="conditions"></p>
           <p id="book-hint" class="about"></p>
           <button id="book-button" type="submit">Request a session</button>
           <button id="keep" type="button" hidden>Keep the old time</button>
@@ -117,8 +118,9 @@
           <h2>Your credits</h2>
           <ul id="credits"></ul>
           <p class="about">
-            A cancelled session that was paid comes back as a credit. It pays for your next request
-            of the same size (or the same kind of host).
+            If you cancel a paid session at least 48 hours before its start, it comes back as a
+            credit; later nothing comes back. A credit pays for your next request of the same size
+            (or the same kind of host).
           </p>
         </section>
 
@@ -128,7 +130,7 @@
           <button id="delete" type="button">Delete account</button>
           <p class="about">
             Deleting removes your address, credits, bookings and the mails kept with them, and ends
-            every link.
+            every link. Nothing that was paid comes back.
           </p>
         </section>
       </div>

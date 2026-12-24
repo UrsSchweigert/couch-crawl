@@ -49,6 +49,8 @@ export interface Step {
   due?: number;
   /** Confirmed: credits paid for some or all of it. Fell through: what was paid became credit. */
   credit?: true;
+  /** Cancelled by the lead less than so many hours before the start: nothing came back. */
+  late?: number;
 }
 
 export interface Booking {
@@ -68,7 +70,10 @@ export interface Booking {
    * `lapsed`: its start came before it was confirmed and paid.
    */
   state: "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed";
-  /** What has been paid for it, by credit or money; given back as credits when it falls through. */
+  /**
+   * What has been paid for it, by credit or money; given back as credits when it falls through, and
+   * kept here if the lead cancelled too late for that.
+   */
   held: Product[];
   /**
    * EUR for each thing asked for, as it was when it was requested: later prices do not change it.
@@ -76,6 +81,15 @@ export interface Booking {
    * Missing on a trial and on requests from before 2026-12-24 (`prices.ts`).
    */
   prices?: Partial<Record<Product, number | null>>;
+  /**
+   * Cancelling is free until so many hours before the start (`conditions.ts`). Missing on a trial
+   * and on requests from before there was such a rule: those are free until the start.
+   */
+  freeHours?: number;
+  /** We moved it so close that the lead could no longer have cancelled: free until the start. */
+  waived?: true;
+  /** Cancelled by the lead when it was too late: nothing came back, and its invoice stands. */
+  late?: true;
   /** When it was requested, moved or confirmed, whichever came last. */
   since?: number;
   /** The lead and the operator have been told that it is about to lapse. */

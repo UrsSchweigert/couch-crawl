@@ -164,3 +164,8 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 - Done: the account page starts with the requests and sessions as a list, one line each, with what became of it, what comes next, the link, and a dated history that unfolds; the same history in the operator panel (`docs/specs/accounts-booking.md`). Tried in headless Chromium with local services on a desktop and a phone. Not deployed: pages and account function belong together, though old and new ones get along.
 - For the owner: look at the pictures before the release.
+
+## Cancelling is free until 48 hours before the start (#100)
+
+- Done: the service enforces it, for a confirmed and paid session with its host; the lead cannot move one that close either. Said before requesting, at the second tap, in mails, history and on the website; a late cancellation leaves the invoice valid and shows as "Cancelled late" in the panel (`docs/specs/accounts-booking.md`). Bookings from before keep the old conditions. Tried in headless Chromium with local services. Not deployed: pages and account function belong together; a page left open over the release has to be reloaded before it can request a paid session.
+- For the owner: the parts of the rule that the agent chose (`docs/decisions.md`), and a lawyer's look (`ops/HUMAN_TODO.md`).

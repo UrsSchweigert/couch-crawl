@@ -133,7 +133,9 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       const paid = () => api.markPaid(id);
       acts.append(answer(booking, "Mark as paid", "The money is there", paid, { done: "Paid." }));
     }
-    const billable = booking.size && (state === "awaiting-payment" || state === "booked");
+    // What the lead cancelled too late stays paid, so it can still be billed.
+    const kept = state === "cancelled" && booking.late;
+    const billable = booking.size && (state === "awaiting-payment" || state === "booked" || kept);
     if (billable && !invoicing.of(id)) {
       const bill = () => invoicing.open(booking);
       acts.append(button("Invoice", `bill:${id}`, "Preview and send an invoice", bill));
@@ -150,8 +152,10 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     }
     if (isLive(booking)) {
       const what = state === "booked" ? "booking" : "request";
+      const back = ". What was paid comes back as credit, however late it is";
+      const title = `Cancel this ${what}${booking.size ? back : ""}`;
       acts.append(
-        answer(booking, "Cancel", `Cancel this ${what}`, () => api.cancelAny(id), {
+        answer(booking, "Cancel", title, () => api.cancelAny(id), {
           done: "Cancelled.",
         }),
       );
@@ -270,7 +274,9 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       moving = undefined;
       render();
     });
-    form.append(element("p", "New start, in your time zone, also outside opening times."), field);
+    const free = `If the team lead can still cancel free of charge, a start less than ${booking.freeHours} hours ahead does not change that.`;
+    const words = "New start, in your time zone, also outside opening times.";
+    form.append(element("p", booking.freeHours ? `${words} ${free}` : words), field);
     form.append(save, keep);
     form.onsubmit = (event) => {
       event.preventDefault();

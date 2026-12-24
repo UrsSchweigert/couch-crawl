@@ -1,5 +1,6 @@
 /** Days, times and the words of the account page. No DOM, so it is tested in Node. */
 import {
+  FREE_CANCEL_HOURS,
   HOST_PRICES,
   KICKOFF_MINUTES,
   SIZE_TARIFFS,
@@ -102,6 +103,43 @@ export function spareCredits(credits: Credits, bookings: Booking[]): Credits {
   return spare;
 }
 
+/** The conditions of a paid session that starts at `start`, before it is asked for. */
+export function conditionsText(start: string, now: number, hours = FREE_CANCEL_HOURS): string {
+  const until = Date.parse(start) - hours * 60 * 60 * 1000;
+  if (now > until) {
+    return (
+      `This start is less than ${hours} hours ahead: once the session is confirmed and paid it is ` +
+      "binding. Nothing comes back then if you cancel, and you cannot change its time."
+    );
+  }
+  return (
+    `Cancelling is free until ${momentText(new Date(until).toISOString())} (${hours} hours before ` +
+    "the start): what was paid comes back as credit. After that a confirmed and paid session is " +
+    "binding: nothing comes back, and you cannot change its time."
+  );
+}
+
+/** The same in a line, for a booking that is still to come; nothing for a trial. */
+export function cancelText(booking: Booking, now: number): string {
+  const { kind, state, start, freeUntil, late } = booking;
+  if (kind === "trial" || !isLive(booking) || now >= Date.parse(start)) return "";
+  if (late) {
+    return "Binding: nothing comes back if you cancel now, and its time can no longer be changed.";
+  }
+  if (!freeUntil) return "Cancelling is free until the start.";
+  if (state === "booked" || now <= Date.parse(freeUntil)) {
+    return `Cancelling is free until ${momentText(freeUntil)}.`;
+  }
+  return "It starts soon: binding once it is confirmed and paid. Until then cancelling is free.";
+}
+
+/** What a second tap on "Cancel" will do. */
+export function outcomeText({ kind, state, late }: Booking): string {
+  if (late) return "nothing comes back";
+  if (kind === "trial") return "free of charge";
+  return state === "booked" ? "what was paid comes back as credit" : "free of charge";
+}
+
 /** The button's words: what is asked for and what it costs, so that neither changes unnoticed. */
 export function requestText(choice: Pick<Booking, "kind" | "size" | "host">, due: Product[]) {
   if (choice.kind === "trial") return `Request a free trial: ${euros(0)}`;
@@ -190,7 +228,7 @@ export const stepTime = ({ at }: Step): string => (at ? momentText(at) : "Time n
 
 /** One step in plain words. `reader`: the team lead ("you"), or the operator in the panel. */
 export function stepText(
-  { what, by, start, due, credit, at }: Step,
+  { what, by, start, due, credit, late, at }: Step,
   kind: Booking["kind"],
   reader: "lead" | "operator",
 ): string {
@@ -215,6 +253,9 @@ export function stepText(
     case "declined":
       return `We declined it${time ? ` for ${time}` : ""}.${back}`;
     case "cancelled":
+      if (late) {
+        return `${lead} cancelled it less than ${late} hours before the start. What was paid does not come back, and an invoice for it stays valid.`;
+      }
       return `${by === "lead" ? `${lead} cancelled it.` : by === "us" ? "We cancelled it." : "It was cancelled."}${back}`;
     case "lapsed":
       return `It lapsed: not confirmed ${kind === "trial" ? "" : "and paid "}by its start.${back}`;
@@ -247,6 +288,9 @@ const PROBLEMS: Record<string, string> = {
   closed: "That time is not open for bookings. Choose another.",
   full: "That time has just been taken. Choose another.",
   "out-of-reach": "Book between 15 minutes and 90 days ahead.",
+  "too-late":
+    "It is too close to its start: the time of a paid session can no longer be changed here. Answer one of our mails if it has to be.",
+  late: "Nothing was cancelled: by now it is too close to the start for anything to come back. Look at it again.",
   started: "That session has already started.",
   cancelled: "That booking is already cancelled.",
   "no-picture": "That picture no longer exists.",

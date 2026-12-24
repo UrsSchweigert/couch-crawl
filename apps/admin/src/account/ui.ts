@@ -7,6 +7,8 @@ export const TOKEN_KEY = "cc.account.token";
 export const storedToken = (): string | undefined => localStorage.getItem(TOKEN_KEY) ?? undefined;
 
 const CONFIRM_MS = 4000;
+/** Where the button says more than its name, that has to be read first. */
+const READ_MS = 10_000;
 
 export const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -37,9 +39,18 @@ export function confirmer(render: () => void) {
       clearTimeout(timer);
       armed = "";
     },
-    /** `id` says what would be done; another one does not count as the second tap. */
-    twice(button: HTMLButtonElement, id: string, label: string, work: () => void): void {
-      const asked = `Confirm: ${label.charAt(0).toLowerCase()}${label.slice(1)}`;
+    /**
+     * `id` says what would be done; another one does not count as the second tap. `outcome`: what
+     * will happen then, to be read before it.
+     */
+    twice(
+      button: HTMLButtonElement,
+      id: string,
+      label: string,
+      work: () => void,
+      outcome = "",
+    ): void {
+      const asked = `Confirm: ${label.charAt(0).toLowerCase()}${label.slice(1)}${outcome && `, ${outcome}`}`;
       button.textContent = armed === id ? asked : label;
       button.onclick = () => {
         clearTimeout(timer);
@@ -51,10 +62,13 @@ export function confirmer(render: () => void) {
         }
         armed = id;
         render();
-        timer = setTimeout(() => {
-          armed = "";
-          render();
-        }, CONFIRM_MS);
+        timer = setTimeout(
+          () => {
+            armed = "";
+            render();
+          },
+          outcome ? READ_MS : CONFIRM_MS,
+        );
       };
     },
   };

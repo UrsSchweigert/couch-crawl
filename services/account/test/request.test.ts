@@ -115,7 +115,7 @@ describe("where there is no store (a public server)", () => {
   it("pays the next request with the credit of a cancelled paid booking", async () => {
     await service.open();
     const a = await lead();
-    const first = (await a.play(DAY)).body;
+    const first = (await a.play(3 * DAY)).body;
     await answer(service, "confirm", first.id);
     await answer(service, "paid", first.id);
     await a.ask("DELETE", `/bookings/${first.id}`);

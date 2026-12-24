@@ -68,7 +68,7 @@ describe("trial and credits", () => {
   it("removes everything when the account is deleted", async () => {
     await service.open();
     const a = await lead(EMAIL, 2);
-    const { link } = (await a.confirmed("play", at(DAY))).body;
+    const { link } = (await a.confirmed("play", at(3 * DAY))).body;
     expect((await a.ask("DELETE", "/account")).status).toBe(204);
     expect((await a.ask("GET", "/account")).status).toBe(401);
     expect((await linked(link)).status).toBe(404);
@@ -163,24 +163,24 @@ describe("moving, cancelling and the link", () => {
   it("has a new time confirmed again, keeping the link and what was paid", async () => {
     await service.open();
     const a = await lead(EMAIL, 2);
-    const booked = (await a.confirmed("play", at(DAY))).body;
+    const booked = (await a.confirmed("play", at(3 * DAY))).body;
     // Its own time is no obstacle.
-    const moved = await a.ask("PUT", `/bookings/${booked.id}`, { start: at(DAY + HOUR) });
-    expect(moved.body).toMatchObject({ start: at(DAY + HOUR), state: "requested" });
+    const moved = await a.ask("PUT", `/bookings/${booked.id}`, { start: at(3 * DAY + HOUR) });
+    expect(moved.body).toMatchObject({ start: at(3 * DAY + HOUR), state: "requested" });
     expect(moved.body).not.toHaveProperty("link");
     expect((await linked(booked.link)).status).toBe(404);
     const again = await service.asOperator("POST", "/operator/confirm", { booking: booked.id });
     // Paid already: nothing is taken again.
     expect(again.body).toMatchObject({ state: "booked", link: booked.link });
     expect((await a.account()).credits.full).toBe(1);
-    expect((await a.confirmed("play", at(2 * DAY))).status).toBe(200);
-    expect(await a.ask("PUT", `/bookings/${booked.id}`, { start: at(2 * DAY) })).toEqual(
+    expect((await a.confirmed("play", at(4 * DAY))).status).toBe(200);
+    expect(await a.ask("PUT", `/bookings/${booked.id}`, { start: at(4 * DAY) })).toEqual(
       refused("full"),
     );
     expect((await linked(booked.link)).body).toEqual({
       kind: "play",
-      start: at(DAY + HOUR),
-      end: at(DAY + 5 * HOUR),
+      start: at(3 * DAY + HOUR),
+      end: at(3 * DAY + 5 * HOUR),
       open: false,
     });
   });
@@ -204,18 +204,18 @@ describe("moving, cancelling and the link", () => {
   it("kills the link on cancelling and mails each step", async () => {
     await service.open();
     const a = await lead(EMAIL, 1);
-    const { id, link } = (await a.confirmed("play", at(DAY))).body;
+    const { id, link } = (await a.confirmed("play", at(3 * DAY))).body;
     const confirmation = service.mails.at(-1)!;
     expect(confirmation.address).toBe(EMAIL);
     expect(confirmation.mail.text).toContain(link);
-    expect(confirmation.mail.text).toContain("Tue, 5 January 2027, 00:00 UTC");
+    expect(confirmation.mail.text).toContain("Thu, 7 January 2027, 00:00 UTC");
     const before = service.mails.length;
-    await a.ask("PUT", `/bookings/${id}`, { start: at(2 * DAY) });
+    await a.ask("PUT", `/bookings/${id}`, { start: at(4 * DAY) });
     await a.ask("DELETE", `/bookings/${id}`);
     expect((await linked(link)).status).toBe(404);
     const [again, request, gone] = service.mails.slice(before);
     expect([again!.address, request!.address, gone!.address]).toEqual([EMAIL, OPERATOR, EMAIL]);
-    expect(again!.mail.text).toContain("Wed, 6 January 2027, 00:00 UTC");
+    expect(again!.mail.text).toContain("Fri, 8 January 2027, 00:00 UTC");
     expect(request!.mail.text).toContain(EMAIL);
     for (const { mail } of [again!, request!, gone!]) expect(mail.text).not.toContain(link);
     expect((await a.account()).credits.full).toBe(1);
@@ -293,7 +293,7 @@ describe("operator", () => {
   it("takes credits back also when a refund left more than the ceiling", async () => {
     await service.open();
     const a = await lead(EMAIL, 1);
-    const { id } = (await a.confirmed("play", at(DAY))).body;
+    const { id } = (await a.confirmed("play", at(3 * DAY))).body;
     expect((await a.grant("full", 100)).status).toBe(200);
     await a.ask("DELETE", `/bookings/${id}`);
     expect(await a.grant("full", 1)).toEqual(refused("credit-limit"));
