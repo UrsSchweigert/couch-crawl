@@ -115,3 +115,7 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 - Done: neither gets health back by itself; the potion, the Cleric, revive, Second wind and full health on a new floor are unchanged. Bot numbers before and after: `docs/playtests/m1-balance.md`. Not deployed.
 - Open for the balance pass #84: 7, 8 and 10 heroes win 71 to 75 percent (aim 50 to 70), size 9 is not measured, and a party without a Cleric wins 0 of 24 (1 of 24 before).
+
+## The text at the upper left fades (#80)
+
+- Done: floor, goal, quests, secrets and boon fade out 30 s after the last change and come back at the next; notices stay (`docs/specs/interface.md`). Seen in local play in headless Chromium. Not deployed.

@@ -169,6 +169,21 @@ h1 {
   font-weight: 700;
   color: var(--gold);
 }
+/* Nothing new for a while. The notice stays: it is a warning. */
+#place.faded > :not(.notice) {
+  opacity: 0;
+  visibility: hidden;
+}
+#place.faded #quests button {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #place > :not(.notice) {
+    transition:
+      opacity 1s,
+      visibility 1s;
+  }
+}
 #boon,
 #secrets {
   margin: 2px 0;

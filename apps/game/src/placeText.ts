@@ -50,3 +50,35 @@ function sessionEnds(secondsLeft: number | undefined): string {
     ? `The session ends in ${Math.ceil(secondsLeft / 60)} minutes.`
     : `The session ends in ${secondsLeft} seconds.`;
 }
+
+/** How long the words in the corner stay after the last change. */
+export const CORNER_MS = 30_000;
+
+/** What is told in the corner: whenever one of these changes, it shows again. */
+export interface CornerNews {
+  /** Tells one floor from another, also in a new run. */
+  seed: number;
+  goal: string;
+  quests: readonly string[];
+  /** Of the secrets: which are found, the bosses beaten, and whether the map gives this one away. */
+  found: number;
+  beaten: number;
+  hint: boolean;
+  /** The boon of a shrine that runs, without its clock: that alone is no news. */
+  boon: number;
+}
+
+/** Fades the corner out when nothing in it has changed for a while. */
+export class CornerClock {
+  private last = "";
+  private left = CORNER_MS;
+
+  /** Once per drawn frame, `ms` after the last one. True while the words show. */
+  shows(news: CornerNews, ms: number): boolean {
+    const { seed, goal, quests, found, beaten, hint, boon } = news;
+    const key = JSON.stringify([seed, goal, quests, found, beaten, hint, boon]);
+    this.left = key === this.last ? Math.max(this.left - ms, 0) : CORNER_MS;
+    this.last = key;
+    return this.left > 0;
+  }
+}

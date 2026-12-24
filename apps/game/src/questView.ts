@@ -69,6 +69,8 @@ export class QuestView {
   private readonly panel = document.querySelector<HTMLElement>("#news")!;
   private readonly tracker = document.querySelector<HTMLElement>("#quests")!;
   private shown = "";
+  /** The lines under the goal, as they are shown. */
+  lines: readonly string[] = [];
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -252,6 +254,7 @@ export class QuestView {
     const key = JSON.stringify(lines);
     if (key === this.shown) return;
     this.shown = key;
+    this.lines = lines.map(({ text }) => text);
     this.tracker.hidden = lines.length === 0;
     // Kept while their words change, or a click could fall between two buttons.
     while (this.tracker.children.length > lines.length) this.tracker.lastElementChild!.remove();

@@ -113,7 +113,7 @@ import { HelpView } from "./helpView";
 import { HeroGear } from "./heroGear";
 import { PageLayout } from "./pageLayout";
 import { PictureTaker, PicturesNote, sendPicture } from "./pictures";
-import { goal, notice, placeName } from "./placeText";
+import { CornerClock, goal, notice, placeName } from "./placeText";
 import { PlaceView } from "./placeView";
 import { PartyList } from "./partyList";
 import { partyLines } from "./partyRows";
@@ -261,6 +261,7 @@ class GameScene extends Phaser.Scene {
   private enemies!: EnemyRenderer;
   private names: Phaser.GameObjects.Text[] = [];
   private readonly place = new PlaceView();
+  private readonly corner = new CornerClock();
   private hud!: Hud;
   private loot!: LootView;
   private missiles!: MissileRenderer;
@@ -1792,6 +1793,22 @@ class GameScene extends Phaser.Scene {
       // Above ground there is nothing to be found.
       known && level > 0 ? { gold: this.lootState().gold, gear: this.ownGear() } : undefined,
     );
+    const secrets = this.online ? net?.secrets : secretProgress(this.world);
+    const shows = this.corner.shows(
+      {
+        seed: this.room().seed ?? 0,
+        goal: known ? words : "",
+        quests: this.quests.lines,
+        found: secrets?.found ?? 0,
+        beaten: secrets?.beaten ?? 0,
+        hint: secrets?.hint ?? false,
+        boon: (this.online ? net?.boon.type : this.localHero?.shrine) ?? 0,
+      },
+      // The time a tab was in the background does not count: nobody saw it.
+      Math.min(this.game.loop.rawDelta, 250),
+    );
+    // The frame times are there to be watched.
+    this.place.fade(shows || this.perf() !== "");
   }
 
   private perf(): string {

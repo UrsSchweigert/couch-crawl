@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ICONS } from "../src/hudState";
 import { iconSvg } from "../src/effectsIcons";
-import { goal, notice, placeName } from "../src/placeText";
+import { CORNER_MS, CornerClock, goal, notice, placeName, type CornerNews } from "../src/placeText";
 
 describe("the words in the corner", () => {
   it("name every place of a run", () => {
@@ -39,6 +39,55 @@ describe("the words in the corner", () => {
     expect(notice("playing", "lobby", undefined)).toBe("Waiting for the team lead to start.");
     // The panel over the game says why somebody is out.
     expect(notice("removed", "running", 20)).toBe("");
+  });
+});
+
+describe("the clock of the corner", () => {
+  const news: CornerNews = {
+    seed: 7,
+    goal: "Find the stairs down",
+    quests: ["Free the Fifty: 3 of 50 · keys 0"],
+    found: 0b1,
+    beaten: 0,
+    hint: false,
+    boon: 0,
+  };
+  /** Frame by frame, for so long. Whether it shows at the end. */
+  const watch = (clock: CornerClock, what: CornerNews, ms: number): boolean => {
+    let shows = clock.shows(what, 0);
+    for (let t = 0; t < ms; t += 100) shows = clock.shows(what, 100);
+    return shows;
+  };
+
+  it("lets the words go 30 seconds after the last change", () => {
+    expect(CORNER_MS).toBe(30_000);
+    const clock = new CornerClock();
+    expect(watch(clock, news, CORNER_MS - 100)).toBe(true);
+    expect(watch(clock, news, 100)).toBe(false);
+    expect(watch(clock, news, CORNER_MS * 3)).toBe(false);
+  });
+
+  it.each([
+    ["another floor", { seed: 8 }],
+    ["another goal", { goal: "Down the stairs" }],
+    ["a prisoner freed", { quests: ["Free the Fifty: 4 of 50 · keys 0"] }],
+    ["a secret found", { found: 0b11 }],
+    ["a boss beaten", { beaten: 1 }],
+    ["the mark on the map", { hint: true }],
+    ["the boon of a shrine", { boon: 2 }],
+  ])("brings them back for another 30 at %s", (_, change) => {
+    const clock = new CornerClock();
+    expect(watch(clock, news, CORNER_MS)).toBe(false);
+    const now = { ...news, ...change };
+    expect(clock.shows(now, 16)).toBe(true);
+    expect(watch(clock, now, CORNER_MS - 100)).toBe(true);
+    expect(watch(clock, now, 100)).toBe(false);
+  });
+
+  it("starts again at a change while they still show", () => {
+    const clock = new CornerClock();
+    watch(clock, news, CORNER_MS - 1000);
+    expect(watch(clock, { ...news, found: 0b11 }, CORNER_MS - 100)).toBe(true);
   });
 });
 

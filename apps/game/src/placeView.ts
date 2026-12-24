@@ -1,4 +1,4 @@
-/** The name of the place with the goal below it, and the own gold and gear. */
+/** The corner with the name of the place and the goal below it, and the own gold and gear. */
 import { RARITIES, RARITY_COLORS } from "./gearText";
 import { cssColor } from "./playerColors";
 
@@ -23,6 +23,11 @@ export class PlaceView {
   private readonly notice = this.panel.querySelector<HTMLElement>(".notice")!;
   private readonly purse = document.querySelector<HTMLElement>("#purse")!;
   private shown = "";
+
+  /** Whether the corner shows; the notice in it always does. */
+  fade(shows: boolean): void {
+    this.panel.classList.toggle("faded", !shows);
+  }
 
   /** Once per drawn frame. `purse`: undefined where there is nothing to find yet. */
   show(place: PlaceState, purse: Purse | undefined): void {
