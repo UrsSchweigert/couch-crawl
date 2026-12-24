@@ -16,7 +16,7 @@ import { type PlaceLook, placeLook } from "./places";
 import { DOOR_HALF, WALL_HALF, hidesHero } from "./seeThrough";
 import { CastShadows } from "./shadows";
 import { OUTSIDE, isTree, meadowFrame, surfaceDecorations } from "./surface";
-import { VIEW_SCALE, nearest, toScreen } from "./view";
+import { VIEW_SCALE, nearest, toScreen, toWorld } from "./view";
 import { isDrawn } from "./wallShape";
 
 export const FLOOR_DEPTH = -10;
@@ -40,23 +40,12 @@ const SUN_SHADE = 0.6;
  * each one sorted between the walls would split the room into two more.
  */
 const GLARE_DEPTH = 40000;
-/** Beyond the light radius it is almost dark, and cold; fires make their own warm pools. */
-const AMBIENT = 0x11141f;
 const AMBIENT_OFF = 0xffffff;
-/** How far the own hero sees, on screen. */
-const HERO_LIGHT_RADIUS = 465;
 /** By the Lantern shrine: a third further and a fifth brighter. */
-const LANTERN_RADIUS = 620;
+const LANTERN_FURTHER = 4 / 3;
 const LANTERN_BRIGHTER = 1.2;
-const HERO_LIGHT_COLOR = 0xffdcb4;
-const HERO_LIGHT = {
-  x: 0,
-  y: 0,
-  radius: HERO_LIGHT_RADIUS,
-  color: HERO_LIGHT_COLOR,
-  intensity: 1.6,
-  height: 180,
-};
+/** Of the light the own hero carries; the rest is the place's (places.ts). */
+const HERO_LIGHT_HEIGHT = 180;
 /**
  * Floor 0 lies in a warm late afternoon: a bright sky, and instead of the hero's light a sun that
  * stands at the top left of whatever is in view.
@@ -104,6 +93,8 @@ const BLOCK = 160;
 const REACH = 130;
 type Thing = Phaser.GameObjects.Image | Phaser.GameObjects.Particles.ParticleEmitter;
 const HALO_ALPHA = 0.32;
+/** Candles glow without being a light: lights cost frame time, and there are many candles. */
+const CANDLE_GLOW = { color: 0xffa040, own: 0xc09060, rise: 16, scale: 0.55, alpha: 0.5 };
 /** Lamps burn steadily: this share of a fire's flicker. */
 const LAMP_FLICKER = 0.3;
 /** These shine by themselves, also when nothing else is lit. */
@@ -312,6 +303,7 @@ export class Scenery {
       else {
         const image = this.tile(frame, x, y, flat ? LITTER_DEPTH : x + y);
         if (isTree(frame)) this.trees.push(image);
+        if (frame === "candles") this.candleGlow(image);
       }
       if (!flat && cell === undefined) this.shade(x, y).setScale(isTree(frame) ? 1.7 : 0.6);
     }
@@ -381,7 +373,7 @@ export class Scenery {
     this.keep(x, y, image);
   }
 
-  private get look(): PlaceLook {
+  get look(): PlaceLook {
     return placeLook(this.room?.level);
   }
 
@@ -398,6 +390,22 @@ export class Scenery {
   /** Under the sun shadows are long. */
   private shadeFrame(): string {
     return this.outdoors ? "cast" : "shade";
+  }
+
+  private candleGlow(candles: Phaser.GameObjects.Image): void {
+    // Without WebGL there is no tint, and it would be a white disc.
+    if (!this.possible) return;
+    const { color, own, rise, scale, alpha } = CANDLE_GLOW;
+    candles.setTint2(own);
+    const { x, y } = toWorld(candles.x, candles.y);
+    const glow = this.scene.add
+      .image(candles.x, candles.y - rise, "glow")
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(color)
+      .setAlpha(alpha)
+      .setScale(scale)
+      .setDepth(GLARE_DEPTH);
+    this.keep(x, y, glow);
   }
 
   /** A soft shadow where something meets the floor. */
@@ -753,7 +761,7 @@ export class Scenery {
     this.lit = on && this.possible;
     if (this.lit) this.scene.lights.enable();
     else this.scene.lights.disable();
-    const ambient = this.outdoors ? SKY : AMBIENT;
+    const ambient = this.outdoors ? SKY : this.look.light.ambient;
     this.scene.lights.setAmbientColor(this.lit ? ambient : AMBIENT_OFF);
     const flat = this.outdoors ? UNLIT_SURFACE_TINT : UNLIT_ROOM_TINT;
     for (const { image, tint } of this.tiles) {
@@ -829,22 +837,27 @@ export class Scenery {
     if (!this.lit) return;
     this.lightElites(time, hero, elites);
     const t = time / 1000;
+    const { fires } = this.look.light;
     this.burning.forEach(({ fire, light, flame }, i) => {
       const flicker = 0.08 * Math.sin(t * 13 + i * 2) + 0.05 * Math.sin(t * 31 + i * 5);
-      light.intensity = FIRES[fire.kind].intensity * (1 + flicker * (flame ? 1 : LAMP_FLICKER));
+      const strength = FIRES[fire.kind].intensity * fires;
+      light.intensity = strength * (1 + flicker * (flame ? 1 : LAMP_FLICKER));
     });
     if (!hero) return;
     this.heroLight ??= this.scene.lights.addLight();
     const at = toScreen(hero.x, hero.y);
-    const look = this.outdoors ? SUN : HERO_LIGHT;
-    this.heroLight.setPosition(at.x + look.x, at.y + look.y);
-    const color = this.outdoors ? look.color : (this.look.heroLight ?? look.color);
-    const wide = lantern && !this.outdoors;
+    if (this.outdoors) {
+      this.heroLight.setPosition(at.x + SUN.x, at.y + SUN.y);
+      this.heroLight.setRadius(SUN.radius).setColor(SUN.color).setIntensity(SUN.intensity);
+      this.heroLight.z = SUN.height;
+      return;
+    }
+    const { hero: color, radius, power } = this.look.light;
+    this.heroLight.setPosition(at.x, at.y).setColor(color);
     this.heroLight
-      .setRadius(wide ? LANTERN_RADIUS : look.radius)
-      .setColor(color)
-      .setIntensity(look.intensity * (wide ? LANTERN_BRIGHTER : 1));
-    this.heroLight.z = look.height;
+      .setRadius(radius * (lantern ? LANTERN_FURTHER : 1))
+      .setIntensity(power * (lantern ? LANTERN_BRIGHTER : 1));
+    this.heroLight.z = HERO_LIGHT_HEIGHT;
   }
 
   /**

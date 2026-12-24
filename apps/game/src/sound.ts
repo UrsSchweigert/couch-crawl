@@ -7,6 +7,7 @@
 import { isTyping } from "./input";
 import { EnemyState, EnemyType, isBoss } from "@couch-crawl/sim";
 import { type Fight, Music } from "./music";
+import { type Echo, placeLook } from "./places";
 import {
   CALLS,
   CLIP_FAMILIES,
@@ -45,9 +46,6 @@ const FIEND_SOUNDS: readonly CueName[] = ["hit", "kill", "roar", ...CALLS];
 /** These are heard however full it is. */
 const VITAL_SOUNDS: readonly CueName[] = ["hurt", "downed", "revived", "cleared", "over", "roar"];
 const GESTURES = ["pointerdown", "keydown", "touchend"];
-/** The echo of a stone room: how long it rings, and how loud it is beside the sound itself. */
-const ECHO_SECONDS = 1.8;
-const ECHO_LEVEL = 0.5;
 /** What a place is heard to do now and then: the Crypt, the Mossworks, the Icehouse. */
 const AMBIENCE: readonly PlaceSound[] = ["drip", "bubble", "wind"];
 /** Seconds between two of those, at least and at most. */
@@ -69,7 +67,9 @@ export class GameAudio {
   private ducked = false;
   /** Underground: every sound but the clicks of buttons rings in the stone. */
   echo = false;
+  /** The sounds of the present place go through this one; made when a place is first entered. */
   private reverb: AudioNode | undefined;
+  private readonly rooms = new Map<Echo, AudioNode | undefined>();
   private context: AudioContext | undefined;
   private output: AudioNode | undefined;
   private music: Music | undefined;
@@ -118,6 +118,7 @@ export class GameAudio {
     void this.context?.close();
     this.context = undefined;
     this.reverb = undefined;
+    this.rooms.clear();
     this.music = undefined;
     this.musicSwitch = undefined;
     this.buffers.clear();
@@ -134,6 +135,11 @@ export class GameAudio {
    */
   floor(level: number | undefined): void {
     this.echo = (level ?? 1) > 0;
+    if (this.echo && this.context && this.output) {
+      const { echo } = placeLook(level);
+      if (!this.rooms.has(echo)) this.rooms.set(echo, stoneRoom(this.context, this.output, echo));
+      this.reverb = this.rooms.get(echo);
+    }
     if (level === undefined || this.muted || this.context?.state !== "running") return;
     this.music?.update(level, this.fight);
     this.place(level, this.context.currentTime);
@@ -268,7 +274,6 @@ export class GameAudio {
         const limiter = this.context.createDynamicsCompressor();
         master.connect(limiter).connect(this.context.destination);
         this.output = master;
-        this.reverb = stoneRoom(this.context, master);
         const families = Object.keys(CLIP_FAMILIES) as ClipFamily[];
         this.loadClips(
           this.context,
@@ -301,10 +306,10 @@ export class GameAudio {
 }
 
 /** A convolver with a made-up stone room, feeding `output`; undefined where there is none. */
-function stoneRoom(context: AudioContext, output: AudioNode): AudioNode | undefined {
+function stoneRoom(context: AudioContext, output: AudioNode, echo: Echo): AudioNode | undefined {
   if (typeof context.createConvolver !== "function") return undefined;
   const rate = context.sampleRate;
-  const length = Math.round(ECHO_SECONDS * rate);
+  const length = Math.round(echo.seconds * rate);
   const impulse = context.createBuffer(2, length, rate);
   for (let channel = 0; channel < 2; channel++) {
     const samples = impulse.getChannelData(channel);
@@ -314,14 +319,14 @@ function stoneRoom(context: AudioContext, output: AudioNode): AudioNode | undefi
     for (let i = Math.round(0.02 * rate); i < length; i++) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       const t = i / length;
-      held += (seed / 0x80000000 - 1 - held) * (0.7 - 0.55 * t);
+      held += (seed / 0x80000000 - 1 - held) * (1 - 0.5 * echo.dull) * (1 - 0.8 * t);
       samples[i] = held * (1 - t) ** 3;
     }
   }
   const reverb = context.createConvolver();
   reverb.buffer = impulse;
   const level = context.createGain();
-  level.gain.value = ECHO_LEVEL;
+  level.gain.value = echo.level;
   reverb.connect(level).connect(output);
   return reverb;
 }

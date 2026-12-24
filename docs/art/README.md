@@ -56,6 +56,23 @@ python3 tools/blender/pack.py                                    # apps/game/pub
 - `slowPatch` (on `moss`) is a flat patch of radius 40 world units; scale it for other radii.
 - Figures render with `use_persistent_data` off (`redress.py`): with it on, parts came out black now and then.
 
+## Four places at a glance
+
+Told apart by brightness first, then colour, then shape (owner, 2026-12-24, #93). All of it is in `apps/game/src/places.ts` (`light`, `echo`, `life`).
+
+| | Crypt: the cellar | Mossworks: the garden | Icehouse: the winter fair | Last Hall: the stolen lamps |
+| --- | --- | --- | --- | --- |
+| At a glance | dark, amber, cluttered | dim green dusk, overgrown | bright, pale, open | black and violet, small lamps |
+| Dark beyond the lamp (`ambient`) | `0x1c1310` | `0x4a7470` | `0x465674` | `0x140c22` |
+| The own hero's light: colour, reach, strength | `0xffcc98`, 430, 1.85 | `0xe8f0d0`, 520, 2.2 | `0xf4f4ff`, 560, 1.1 | `0xe8d0ff`, 465, 1.6 |
+| In the air | dust at the fires | fireflies, rising spores | steady snow, breath of heroes | candles only |
+| Echo | 2.6 s | 0.5 s, hardly any | 1.4 s, bright | 3.2 s |
+
+- Candles glow (a halo, and a minimum brightness of their own) without being a light: lights cost frame time.
+- Kept readable: no scenery in warning red, no glow in healing green, no landmark that looks breakable. In the Icehouse the warnings have a dark edge and a stronger fill (`warningEdge`), since red alone looks pink on pale ground. The minimum brightness of heroes and fiends is the same everywhere.
+- With lighting off only the tint of the stone is left of this.
+- `?seed=11` on the dev server gives the same floors every time, to compare pictures.
+
 ## Biomes and their life
 
 | Biome | Living details | Props and hazards |
@@ -85,7 +102,7 @@ The floor is a patch of five by five tiles whose flagstones lie across the edges
 
 A wall or door turns see-through only if its sprite covers the own hero's figure (`seeThrough.ts`); what hangs on it fades with it.
 
-The room is almost dark (ambient) beyond the own hero's light. Braziers in corners and torches on walls make their own pools and are not placed by doors. With lighting off (L, or a slow machine) there is no light radius.
+How dark the room is beyond the own hero's light (ambient), and how far that light reaches, belongs to the place ("Four places at a glance"). Braziers in corners and torches on walls make their own pools and are not placed by doors. With lighting off (L, or a slow machine) there is no light radius.
 
 ## Floor 0 and the stairs
 
@@ -103,16 +120,16 @@ The stairs (`stairs.py`, `apps/game/src/stairs.ts`) stop nobody; figures are dra
 
 | Place | Small plants | Critters | In the air | Fog |
 | --- | --- | --- | --- | --- |
-| Crypt | roots out of the walls, weeds, brown toadstools | rats, beetles | moths at the fires | grey violet |
-| Mossworks | the same and clover, twice as many | frogs, beetles | fireflies | pale green |
-| Icehouse | frost over the floor, frozen straw | white mice | moths at the lanterns, a little snow | pale blue |
+| Crypt | roots out of the walls, weeds, brown toadstools | rats, beetles | moths and dust at the fires | grey violet |
+| Mossworks | the same and clover, twice as many | frogs, beetles | fireflies, spores | pale green |
+| Icehouse | frost over the floor, frozen straw | white mice | moths at the lanterns, snow, breath | pale blue |
 | Yard (floor 0) | the meadow has its own | a few sparrows that fly off | butterflies at the flowers | none |
 | Last hall | nothing: it must not distract from the puzzles | | | |
 
 - Critters sit beside fires and lamps, run to a crack in the wall (sparrows fly off) when a hero is within about 55 to 85 units, and return after 14 quiet seconds. Rats and mice are heard (`scurry`).
 - No plant or home is by a find, trap, door or stairs, no fog over traps and stairs, and critters and fog keep out of the arenas of bosses. All of that lies under every figure, find, mark and warning (`LIVING_DEPTH` in `scenery.ts`). Only moths, fireflies, butterflies and snow, a few pixels each, fly over the room; the insects keep to places without finds.
 - Plants and critters are rendered (`tools/blender/living.py`, page `living`, always loaded, 2 MiB): critters in eight directions, the rat pale so that the game can tint it brown or leave it as a mouse. `pack.py` bends the normals of leaves upwards, or they would be black when lit from behind. Moths, motes and fog are painted in `livingTexture.ts`.
-- Measured on an M1 Pro: 4 to 13 draw calls and 0.05 ms a frame. With lighting off there is no fog, snow, moth or firefly.
+- Measured on an M1 Pro: 4 to 13 draw calls and 0.05 ms a frame. With lighting off there is no fog, snow, spore, dust, breath, moth or firefly.
 
 ### Holiday surprises
 

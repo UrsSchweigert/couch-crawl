@@ -148,3 +148,7 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 - Consequence: local play with one hero, the page on GitHub included, ends at Old Clapper. On the dev server `?floor=4` starts behind him.
 - Open for #84: whole runs with 5, 7, 8 and 9 heroes are not measured; a casual pair without a Cleric nearly always loses to Old Clapper.
 - For the owner: listen to the twelve new clips (`apps/game/public/assets/sfx/*-hit-*.mp3` of clapper, morel, hog and finalboss, also in the gallery).
+
+## Four places that look different (#93)
+
+- Step 1 done: light, colour, weather and echo per place. Seen in headless Chromium on floors 2, 5, 8 and 10, with fiends and warnings.

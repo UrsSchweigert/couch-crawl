@@ -106,7 +106,15 @@ import { StandInView } from "./standInView";
 import { LoneWatch, bossPanel } from "./bossText";
 import { missingLine } from "./secretText";
 import { HallRenderer, plateMarks } from "./hallView";
-import { startClass, startDay, startFloor, startPuzzle, startQuests, startReward } from "./start";
+import {
+  startClass,
+  startDay,
+  startFloor,
+  startPuzzle,
+  startQuests,
+  startReward,
+  startSeed,
+} from "./start";
 import { giftLine, nextStep, type QuestSight } from "./questText";
 import { QuestView, questMarks } from "./questView";
 import { HelpView } from "./helpView";
@@ -344,7 +352,7 @@ class GameScene extends Phaser.Scene {
     this.sharpness.sharp = read(browser, SHARP_STORE) !== "0";
     this.audio = new GameAudio();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.audio.dispose());
-    const seed = watching?.seed ?? Date.now() >>> 0;
+    const seed = watching?.seed ?? (startSeed() ?? Date.now()) >>> 0;
     // The stress test needs a dungeon floor; every other run starts on the surface.
     this.firstLevel = new URLSearchParams(window.location.search).has("stress") ? 1 : startFloor();
     this.world =

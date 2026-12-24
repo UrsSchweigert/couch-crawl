@@ -1,5 +1,5 @@
 /**
- * Draws what lives on a floor (living.ts): critters, fog, moths and snow. The plants are drawn by
+ * Draws what lives on a floor (living.ts): critters, fog, moths, dust, snow, spores and breath. The plants are drawn by
  * scenery.ts with the rest of the room. All that is on the floor lies under every figure, mark,
  * find and warning, in a few draw calls; only what flies is over the room.
  */
@@ -8,17 +8,18 @@ import type { Point, Room } from "@couch-crawl/sim";
 import { isSolidAt } from "@couch-crawl/sim";
 import { LIVING, fit, sprite } from "./art";
 import { Critter, type CritterKind, compass } from "./critters";
-import { type Flyer, type Living, flyerAt, fogAt } from "./living";
+import { type Flyer, type Living, breathAt, flyerAt, fogAt } from "./living";
 import { AIR, AIR_CELL, type AirFrame, FOG_WIDTH, makeAirTexture } from "./livingTexture";
-import { type PlaceLife, placeLook } from "./places";
+import { type Air, type PlaceLife, placeLook } from "./places";
 import { toScreen } from "./view";
 
 /** World units from the middle of the view beyond which nothing is moved or drawn. */
 const IN_VIEW = 500;
 const FOG_ALPHA = 0.8;
-const SNOWFLAKES = 18;
 /** Screen pixels the falling snow repeats after: more than the view, so nobody sees it happen. */
-const SNOW_FIELD = { x: 1500, y: 900 };
+const AIR_FIELD = { x: 1500, y: 900 };
+/** Screen pixels from a hero's feet to the mouth. */
+const MOUTH = 74;
 /** Fiends are drawn a hundred pixels high; these are small, dull and cast no light. */
 const LOOKS: Readonly<
   Record<CritterKind, { figure: string; size: number; tint: number; beat: number; wide: number }>
@@ -102,7 +103,7 @@ export class LivingView {
   }
 
   /**
-   * Once per frame. Without light there is no fog, no snow and nothing that glows. Returns where
+   * Once per frame. Without light there is no fog, no snow, no breath and nothing that glows. Returns where
    * rats and mice have just been startled, for the sound of it. `tone` darkens a colour like the
    * rest of the room.
    */
@@ -146,7 +147,8 @@ export class LivingView {
             .setLighting(true);
         }
       }
-      if (this.life?.snow && !this.outdoors) this.snow(middle, t);
+      if (this.life?.air && !this.outdoors) this.air(this.life.air, middle, t);
+      if (this.life?.breath && !this.outdoors) this.breathe(heroes, t);
     }
     for (const flyer of this.living.flyers) {
       if (inView(flyer) && (lit || this.outdoors)) this.drawFlyer(flyer, t);
@@ -182,16 +184,17 @@ export class LivingView {
   private drawFlyer(flyer: Flyer, t: number): void {
     const { x, y, z } = flyerAt(flyer, t);
     const at = toScreen(x, y);
-    if (flyer.frame === "firefly") {
+    if (flyer.frame === "firefly" || flyer.frame === "dust") {
       if (!this.possible) return;
-      const glow = Math.max(0, Math.sin(t * 1.4 + flyer.phase)) ** 0.7;
+      const dust = flyer.frame === "dust";
+      const glow = Math.max(0, Math.sin(t * (dust ? 0.6 : 1.4) + flyer.phase)) ** 0.7;
       this.pools.lights
         .next()
         .setFrame("mote")
         .setPosition(at.x, at.y - z)
-        .setScale(9 / AIR_CELL)
+        .setScale((dust ? 5 : 9) / AIR_CELL)
         .setTint(flyer.tint)
-        .setAlpha(0.15 + 0.75 * glow);
+        .setAlpha(dust ? 0.55 * glow : 0.15 + 0.75 * glow);
       return;
     }
     const beat = flyer.frame === "moth" ? 55 : 130;
@@ -205,22 +208,38 @@ export class LivingView {
       .setAlpha(0.85);
   }
 
-  /** A few flakes that sink through the light, each at its own pace. */
-  private snow(middle: Point, t: number): void {
+  /** Snow that sinks through the light, or spores that rise, each at its own pace. */
+  private air({ many, fall, tint, size, alpha }: Air, middle: Point, t: number): void {
     const eye = toScreen(middle.x, middle.y);
     const wrap = (n: number, by: number): number => (((n % by) + by) % by) - by / 2;
-    for (let i = 0; i < SNOWFLAKES; i++) {
+    for (let i = 0; i < many; i++) {
       const [a, b] = [(i * 0.618) % 1, (i * 0.414) % 1];
       // Of the room, not of the screen: walking leaves them behind.
-      const x = a * SNOW_FIELD.x + 26 * Math.sin(t * 0.5 + i) + t * 9;
-      const y = b * SNOW_FIELD.y + t * (17 + 14 * a);
+      const x = a * AIR_FIELD.x + 26 * Math.sin(t * 0.5 + i) + t * 9;
+      const y = b * AIR_FIELD.y + t * fall * (0.7 + 0.6 * a);
       this.pools.lights
         .next()
         .setFrame("mote")
-        .setPosition(eye.x + wrap(x - eye.x, SNOW_FIELD.x), eye.y + wrap(y - eye.y, SNOW_FIELD.y))
-        .setScale((6 + 5 * b) / AIR_CELL)
-        .setTint(0xd4e6ff)
-        .setAlpha(0.22 + 0.2 * a);
+        .setPosition(eye.x + wrap(x - eye.x, AIR_FIELD.x), eye.y + wrap(y - eye.y, AIR_FIELD.y))
+        .setScale((size[0] + (size[1] - size[0]) * b) / AIR_CELL)
+        .setTint(tint)
+        .setAlpha(alpha[0] + (alpha[1] - alpha[0]) * a);
     }
+  }
+
+  /** A small cloud before each mouth now and then. */
+  private breathe(heroes: readonly Point[], t: number): void {
+    heroes.forEach((hero, i) => {
+      const gone = breathAt(i, t);
+      if (gone === undefined) return;
+      const at = toScreen(hero.x, hero.y);
+      this.pools.lights
+        .next()
+        .setFrame("mote")
+        .setPosition(at.x + 6 + 12 * gone, at.y - MOUTH - 14 * gone)
+        .setScale((12 + 30 * gone) / AIR_CELL)
+        .setTint(0xdce8ff)
+        .setAlpha(0.4 * Math.min(1, gone * 6) * (1 - gone));
+    });
   }
 }

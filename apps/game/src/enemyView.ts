@@ -61,6 +61,8 @@ export interface ShotView {
 
 /** Red, and no player's colour, so a warning is never mistaken for somebody's attack. */
 const WARNING = 0xff1f4b;
+/** Around it on pale ground (places.ts): on snow the red alone looks pink. */
+const WARNING_EDGE = 0x3a0614;
 const BURST_MS = 200;
 /** A shove (Back Off) moves an enemy at once; the figure slides there over this long. */
 const SLIDE_MS = 320;
@@ -278,11 +280,16 @@ export class EnemyRenderer {
   }
 
   private warn(outline: Phaser.Math.Vector2[], fill: Phaser.Math.Vector2[]): void {
-    this.warnings.lineStyle(3, WARNING, 0.6);
+    const edged = this.scenery.look.warningEdge;
+    if (edged) {
+      this.warnings.lineStyle(9, WARNING_EDGE, 0.55);
+      this.warnings.strokePoints(outline, true, true);
+    }
+    this.warnings.lineStyle(3, WARNING, edged ? 1 : 0.6);
     this.warnings.strokePoints(outline, true, true);
-    this.warnings.fillStyle(WARNING, 0.08);
+    this.warnings.fillStyle(WARNING, edged ? 0.2 : 0.08);
     this.warnings.fillPoints(outline, true);
-    this.warnings.fillStyle(WARNING, 0.18);
+    this.warnings.fillStyle(WARNING, edged ? 0.3 : 0.18);
     this.warnings.fillPoints(fill, true);
   }
 

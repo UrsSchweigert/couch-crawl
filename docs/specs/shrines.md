@@ -11,7 +11,7 @@ Percentages add to boons and gear of the same kind, they do not multiply.
 | Default | Shrine | Effect for 3 minutes | Aura (existing particles) | Line when taken |
 | --- | --- | --- | --- | --- |
 | **yes** | Hare | +20% speed | pale sky-blue `streak`s running round the feet | "Hare: you run 20% faster for 3 minutes" |
-| **yes** | Lantern | own light radius 465 to 620 and 20% brighter; own sight for the minimap 170 to 340 | warm gold `mote`s drifting up slowly | "Lantern: you see further for 3 minutes" |
+| **yes** | Lantern | own light a third further and 20% brighter; own sight for the minimap 170 to 340 | warm gold `mote`s drifting up slowly | "Lantern: you see further for 3 minutes" |
 | **yes** | Ember | +20% damage and healing | orange `glow` sparks rising fast | "Ember: you hit and heal 20% stronger for 3 minutes" |
 | **yes** | Tortoise | 20% less damage taken (all reductions together at most 75%) | grey `chip`s circling low and slowly | "Tortoise: you take 20% less damage for 3 minutes" |
 | **yes** | Knack | changes one thing of the class (below) | violet `shard`s standing in a slow ring | by class |

@@ -40,7 +40,7 @@ export interface Bank extends Point {
 }
 
 export interface Flyer extends Point {
-  frame: "moth" | "firefly" | "butterfly";
+  frame: "moth" | "firefly" | "butterfly" | "dust";
   tint: number;
   /** Screen pixels from the floor to the middle of its rounds. */
   rise: number;
@@ -72,6 +72,7 @@ const DEN_REACH = 5;
 /** From the edge of a cell towards the wall: the wall's face is a little beyond it. */
 const FOOT = -4;
 const YARD_CRITTERS: readonly CritterKind[] = ["sparrow"];
+const DUST = 0xffd8a0;
 const BUTTERFLIES = [0xf0e8d8, 0xe8b070, 0xa8b8e8];
 const SIDES = [
   [-1, 0],
@@ -235,6 +236,16 @@ export function living(room: Room, lights: readonly Fire[], things: readonly Dec
       found.flyers.push({ ...flyers, ...at, rise: 34, roam: 26, phase });
     }
   }
+  for (const [i, { flame, rise }] of lights.entries()) {
+    if (inArena(flame, tile)) continue;
+    for (let n = 0; n < (life.dust ?? 0); n++) {
+      const phase = roll(i, n, 27) * 100;
+      const angle = roll(i, n, 28) * Math.PI * 2;
+      const at = { x: flame.x + 22 * Math.cos(angle), y: flame.y + 22 * Math.sin(angle) };
+      if (!far(at, finds, 2 * tile)) continue;
+      found.flyers.push({ ...at, frame: "dust", tint: DUST, rise: rise + 10, roam: 20, phase });
+    }
+  }
   return found;
 }
 
@@ -261,14 +272,24 @@ function denNear(
 /** Where something that flies is, `seconds` into the game: rounds that never quite repeat. */
 export function flyerAt(flyer: Flyer, seconds: number): Point & { z: number } {
   const t = seconds + flyer.phase;
-  const hurry = flyer.frame === "moth" ? 2.6 : flyer.frame === "butterfly" ? 1 : 0.45;
+  const hurry = { moth: 2.6, butterfly: 1, firefly: 0.45, dust: 0.16 }[flyer.frame];
   const wave = (rate: number, shift: number): number =>
     0.65 * Math.sin(t * hurry * rate + shift) + 0.35 * Math.sin(t * hurry * rate * 2.3 + shift * 2);
   return {
     x: flyer.x + flyer.roam * wave(1, 0),
     y: flyer.y + flyer.roam * wave(0.83, 1.7),
-    z: flyer.rise + 13 * wave(1.31, 0.6),
+    z: flyer.rise + (flyer.frame === "dust" ? 40 : 13) * wave(1.31, 0.6),
   };
+}
+
+/** Seconds from one breath to the next, and how long its cloud is seen. */
+export const BREATH = { every: 3.4, seen: 1.5 };
+
+/** How far the cloud of a hero's breath has gone, 0 to 1; undefined between two breaths. */
+export function breathAt(slot: number, seconds: number): number | undefined {
+  // Each in its own time, so that a party does not puff like one engine.
+  const t = (seconds + slot * 0.77) % BREATH.every;
+  return t < BREATH.seen ? t / BREATH.seen : undefined;
 }
 
 /**

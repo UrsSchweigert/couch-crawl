@@ -14,6 +14,9 @@ export function startFloor(): number {
   return Number.isInteger(floor) && floor > 0 && floor <= FINAL_FLOOR ? floor : 0;
 }
 
+/** `&seed=11`: the same floors every time, to compare pictures of them. */
+export const startSeed = (): number | undefined => Number(param("seed")) || undefined;
+
 /** `&puzzle=3`: the last boss's puzzle; 0: as the run says. */
 export function startPuzzle(): number {
   const puzzle = Number(param("puzzle"));

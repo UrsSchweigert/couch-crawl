@@ -4,6 +4,7 @@ import { Action, EnemyState, EnemyType, REVIVE_HEALTH } from "@couch-crawl/sim";
 import manifest from "../../../tools/audio/manifest.json" with { type: "json" };
 import { checkAll, measure, problems } from "../../../tools/audio/loudness";
 import { CALL_REPEAT_SECONDS, GameAudio, MAX_FIEND_VOICES, MAX_VOICES } from "../src/sound";
+import { placeLook } from "../src/places";
 import { musicPath, trackFor } from "../src/music";
 import { CLIP_FAMILIES, type ClipFamily, clipFamily, clipPath } from "../src/soundClips";
 import { HEARING_RANGE, SoundWatcher, type SoundFrame } from "../src/soundEvents";
@@ -501,6 +502,26 @@ describe("music in the game", () => {
     expect(gains.filter((g) => g.gain.value === 0)).toHaveLength(1);
     press("KeyM");
     expect(gains.filter((g) => g.gain.value === 0)).toHaveLength(0);
+  });
+
+  it("rings in the room of the place, one made for each and kept", async () => {
+    const { context, make, press } = setup(bytes);
+    const made: number[] = [];
+    Object.assign(context, {
+      createConvolver: () => {
+        const room = { connect: (to: unknown) => to };
+        Object.defineProperty(room, "buffer", {
+          set: ({ duration }: { duration: number }) => made.push(duration),
+        });
+        return room;
+      },
+    });
+    const audio = make();
+    press("KeyW");
+    await loaded();
+    for (const level of [0, 1, 2, 4, 1, 7, 10]) audio.floor(level);
+    const rooms = [1, 4, 7, 10].map((level) => placeLook(level).echo.seconds);
+    expect(made.map((seconds) => Math.round(seconds * 10) / 10)).toEqual(rooms);
   });
 
   it("is not loaded for someone who has muted the game", async () => {

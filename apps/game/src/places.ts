@@ -1,6 +1,6 @@
 /**
- * How the places of the run differ to the eye: the page of the atlas with their own pictures, the
- * tint of the Crypt's stone, their light, what stands and lies about, and their trap. No Phaser.
+ * How the places of the run differ to eye and ear: how bright they are, the tint of the stone, what
+ * stands, lies and flies about, how they ring, and their trap. No Phaser.
  */
 import { FINAL_FLOOR, placeOf } from "@couch-crawl/sim";
 import type { CritterKind } from "./critters";
@@ -36,7 +36,42 @@ export interface PlaceLife {
   flyers?: { frame: "moth" | "firefly"; tint: number };
   /** The colour of the fog on the floor. */
   fog: number;
-  snow?: boolean;
+  air?: Air;
+  /** Specks of dust that hang about each fire. */
+  dust?: number;
+  /** Heroes breathe clouds. */
+  breath?: boolean;
+}
+
+/** What fills the air of a whole place: specks that sink or rise through the view. */
+export interface Air {
+  /** In a view of 1500 by 900 pixels. */
+  many: number;
+  /** Screen pixels a second, downwards. */
+  fall: number;
+  tint: number;
+  /** Screen pixels across, at least and at most. */
+  size: readonly [number, number];
+  alpha: readonly [number, number];
+}
+
+/** How bright a place is: what tells the four apart first. */
+export interface PlaceLight {
+  /** Beyond every lamp. */
+  ambient: number;
+  /** The light the own hero carries, how far it reaches on screen and how strong it is. */
+  hero: number;
+  radius: number;
+  power: number;
+  /** Of the strength of fires and lamps. */
+  fires: number;
+}
+
+/** How a place rings: for how long, how loud beside the sound itself, and how dull (0 to 1). */
+export interface Echo {
+  seconds: number;
+  level: number;
+  dull: number;
 }
 
 export interface PlaceLook {
@@ -46,8 +81,10 @@ export interface PlaceLook {
   /** Multiplied with the tint of the stone. */
   floor: number;
   wall: number;
-  /** The light the own hero carries; warm if left out. */
-  heroLight?: number;
+  light: PlaceLight;
+  echo: Echo;
+  /** A dark edge under the red of warnings, where the floor is pale. */
+  warningEdge?: boolean;
   /** In place of a burning brazier. */
   lamp?: Lamp;
   standing: readonly Standing[];
@@ -65,12 +102,16 @@ const SPIKES = { armed: "trapSpikesArmed", up: "trapSpikesUp" };
 /** Nothing here looks as if it held loot: barrels and crates are the simulation's. */
 const CRYPT: PlaceLook = {
   name: "The Crypt",
-  floor: 0xffffff,
-  wall: 0xffffff,
+  floor: 0xf0d0a8,
+  wall: 0xf0c898,
+  // The cellar: short sight, a warm lamp and many candles.
+  light: { ambient: 0x1c1310, hero: 0xffcc98, radius: 430, power: 1.85, fires: 1.1 },
+  echo: { seconds: 2.6, level: 0.6, dull: 0.7 },
   standing: [
+    { frame: "candles", out: 6 },
+    { frame: "candles", out: 6 },
     { frame: "urn1", out: 7 },
     { frame: "stump", out: 8 },
-    { frame: "candles", out: 6 },
   ],
   onWalls: ["banner", "banner", "chains"],
   lying: [
@@ -86,15 +127,19 @@ const CRYPT: PlaceLook = {
     often: { byWalls: 0.17, lying: 0.16 },
     critters: ["rat", "rat", "beetle"],
     flyers: { frame: "moth", tint: 0xd8c4a0 },
-    fog: 0x8a90a8,
+    fog: 0x988c80,
+    dust: 5,
   },
 };
 
 const MOSSWORKS: PlaceLook = {
   name: "The Mossworks",
   page: "moss",
-  floor: 0x9cb470,
-  wall: 0xc0826c,
+  floor: 0x86b068,
+  wall: 0xc88468,
+  // The walled garden at dusk: dim, but the whole room is seen.
+  light: { ambient: 0x4a7470, hero: 0xe8f0d0, radius: 520, power: 2.2, fires: 1 },
+  echo: { seconds: 0.5, level: 0.18, dull: 0.9 },
   lamp: {
     frame: "lampMoss",
     dx: 0,
@@ -123,16 +168,21 @@ const MOSSWORKS: PlaceLook = {
     often: { byWalls: 0.28, lying: 0.4 },
     critters: ["frog", "frog", "beetle"],
     flyers: { frame: "firefly", tint: 0xffc860 },
-    fog: 0x88a894,
+    fog: 0xa0d8c8,
+    // Spores, which rise.
+    air: { many: 34, fall: -9, tint: 0xd8f0b0, size: [3, 6], alpha: [0.2, 0.45] },
   },
 };
 
 const ICEHOUSE: PlaceLook = {
   name: "The Icehouse",
   page: "ice",
-  floor: 0x9ac0ff,
-  wall: 0xc8e0ff,
-  heroLight: 0xdce8ff,
+  floor: 0xdcf0ff,
+  wall: 0xc4e0ff,
+  // The winter fair: pale daylight off the snow.
+  light: { ambient: 0x465674, hero: 0xf4f4ff, radius: 560, power: 1.1, fires: 0.75 },
+  echo: { seconds: 1.4, level: 0.4, dull: 0.2 },
+  warningEdge: true,
   lamp: { frame: "lanternIce", dx: -14, rise: 72, color: 0xb4d8ff, halo: 0x86b8ff },
   standing: [
     { frame: "iceBlock", out: 11 },
@@ -151,7 +201,8 @@ const ICEHOUSE: PlaceLook = {
     critters: ["mouse"],
     flyers: { frame: "moth", tint: 0xc4d8f0 },
     fog: 0xa8bcd8,
-    snow: true,
+    air: { many: 170, fall: 24, tint: 0xe4eeff, size: [6, 11], alpha: [0.3, 0.6] },
+    breath: true,
   },
 };
 
@@ -163,6 +214,8 @@ const LAST_HALL: PlaceLook = {
   life: undefined,
   floor: 0xc0b0e0,
   wall: 0xb0a0d8,
+  light: { ambient: 0x140c22, hero: 0xe8d0ff, radius: 465, power: 1.6, fires: 1 },
+  echo: { seconds: 3.2, level: 0.55, dull: 0.4 },
   lamp: {
     frame: "finalBrazierLit",
     dx: 0,
