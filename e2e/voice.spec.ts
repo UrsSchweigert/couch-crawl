@@ -89,7 +89,7 @@ test("two players talk, and the team lead mutes one", async ({ browser }, info) 
 
   // Ada made the session, so she has the controls of the team lead.
   await ada.locator("#host summary").click();
-  const boRow = ada.locator("#host li", { hasText: "Bo" });
+  const boRow = ada.locator("#host li", { has: ada.locator(".name", { hasText: "Bo" }) });
   await boRow.getByRole("button", { name: "Mute", exact: true }).click();
   await expect(bo.locator("#mic")).toHaveText("Muted by the team lead");
   await expect(ada.locator("audio[data-voice]")).toHaveCount(0);

@@ -112,7 +112,7 @@ for (const [size, viewport] of [
     // Ada made the session, so she has the controls of the team lead.
     await ada.locator("#host summary").click();
     await ada
-      .locator("#host li", { hasText: "Bo" })
+      .locator("#host li", { has: ada.locator(".name", { hasText: "Bo" }) })
       .getByRole("button", { name: "Mute", exact: true })
       .click();
     await expect(bo.locator("#chat .note")).toContainText("muted");

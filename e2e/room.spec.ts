@@ -40,6 +40,11 @@ const seen = (page: Page): Promise<Seen | undefined> =>
     };
   });
 
+/** Else the pages of this test go on drawing while the next one runs. */
+test.afterEach(async ({ browser }) => {
+  await Promise.all(browser.contexts().map((context) => context.close()));
+});
+
 test("10 players and the lead play a session", async ({ browser }) => {
   const errors: string[] = [];
   const open = async (url: string): Promise<Page> => {
