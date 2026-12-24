@@ -1,5 +1,5 @@
 #!/usr/bin/env -S python3 -IS
-"""Stands in for the AWS CLI in setup_domain.test.ts: a small AWS in the file $FAKE_AWS. Every call
+"""Stands in for the AWS CLI in setup_domain.test.ts and setup_replies.test.ts: a small AWS in the file $FAKE_AWS. Every call
 that changes something is noted under "changes"."""
 import json
 import os
@@ -50,7 +50,7 @@ def done(out=None, change=False):
 if s.get("fail") == name:
     fail("AccessDenied")
 TAGS = [{"Key": "Project", "Value": "crawl"}]
-site = s["distribution"]
+site = s.get("distribution")
 
 if name == "sts get-caller-identity":
     done({"Account": "123456789012", "Arn": s["arn"]})
@@ -154,6 +154,76 @@ if name == "lambda update-function-configuration":
         fail("a secret in the process list")
     s["settings"] = json.loads(body(o["environment"]))["Variables"]
     done({"Environment": {"Variables": s["settings"]}}, True)
+# What setup_replies.py uses.
+if "replies" in s:
+    r = s["replies"]
+    if service == "s3api" and command != "create-bucket":
+        if o["bucket"] != "crawl-mail-couchcrawl" or o["expected-bucket-owner"] != "123456789012":
+            fail("AccessDenied")
+        if not r["bucket"]:
+            fail("404")
+    bucket = r["bucket"]
+    if name == "s3api create-bucket":
+        r["bucket"] = {"objects": {}}
+        done({}, True)
+    if name == "s3api head-bucket":
+        done({})
+    if name == "s3api get-bucket-tagging":
+        done({"TagSet": bucket["tags"]}) if "tags" in bucket else fail("NoSuchTagSet")
+    if name == "s3api put-bucket-tagging":
+        bucket["tags"] = json.loads(o["tagging"])["TagSet"]
+        done(change=True)
+    if name in ("s3api put-public-access-block", "s3api put-bucket-lifecycle-configuration", "s3api put-bucket-policy"):
+        given = [v for k, v in o.items() if k not in ("bucket", "expected-bucket-owner", "profile", "region", "output")]
+        # The same once more is no change.
+        changed = bucket.get(command) != given[0]
+        bucket[command] = given[0]
+        done(change=changed)
+    if name == "s3api list-objects-v2":
+        done({"Contents": [{"Key": k} for k in bucket["objects"] if k.startswith(o["prefix"])]} if bucket["objects"] else {})
+    if name == "s3api get-object":
+        with open(o["range"][1], "w") as f:
+            f.write(bucket["objects"][o["key"]])
+        done({})
+    if name == "s3api delete-object":
+        del bucket["objects"][o["key"]]
+        done({}, True)
+    if name == "ses describe-active-receipt-rule-set":
+        done({"Metadata": {"Name": r["active"]}, "Rules": r["sets"][r["active"]]} if r["active"] else None)
+    if name == "ses create-receipt-rule-set":
+        if o["rule-set-name"] in r["sets"]:
+            fail("AlreadyExists")
+        r["sets"][o["rule-set-name"]] = []
+        done({}, True)
+    if name == "ses describe-receipt-rule-set":
+        done({"Rules": r["sets"][o["rule-set-name"]]})
+    if name in ("ses create-receipt-rule", "ses update-receipt-rule"):
+        rule = json.loads(o["rule"])
+        wanted = f"receipt-rule-set/{o['rule-set-name']}:receipt-rule/{rule['Name']}"
+        if wanted not in bucket["put-bucket-policy"]:
+            fail("InvalidS3Configuration")
+        bucket["objects"]["inbox/AMAZON_SES_SETUP_NOTIFICATION"] = "a note"
+        rules = r["sets"][o["rule-set-name"]]
+        rules[:] = [rule] + [x for x in rules if x["Name"] != rule["Name"]]
+        done({}, True)
+    if name == "ses set-active-receipt-rule-set":
+        r["active"] = o["rule-set-name"]
+        done({}, True)
+    if name == "sesv2 send-email":
+        to = json.loads(o["destination"])["ToAddresses"][0]
+        host = to.split("@")[1]
+        there = any(x["Type"] == "MX" and x["Name"] == f"{host}." for z in s["zones"].values() for x in z["records"])
+        if r["delivers"] and there and any(host in x["Recipients"] for x in r["sets"].get(r["active"], [])):
+            subject = json.loads(o["content"])["Simple"]["Subject"]["Data"]
+            bucket["objects"]["inbox/probe"] = f"To: {to}\r\nSubject: {subject}\r\n\r\n"
+        done({"MessageId": "m"}, True)
+    if name == "ssm get-parameter":
+        done({"Parameter": {"Value": r["parameter"]}}) if r["parameter"] else fail("ParameterNotFound")
+    if name == "ssm put-parameter":
+        if o["name"] != "/crawl/reply-domain":
+            fail("AccessDenied")
+        r["parameter"] = o["value"]
+        done({}, True)
 if name == "ssm get-parameter":
     done({"Parameter": {"Value": s["site"]}}) if s["site"] else fail("ParameterNotFound")
 if name == "ssm put-parameter":
