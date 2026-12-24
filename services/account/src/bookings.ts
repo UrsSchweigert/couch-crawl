@@ -32,6 +32,7 @@ import {
   giveCredit,
   priceIn,
   pricesNow,
+  pricesOf,
   productsOf,
   shownNow,
   spendCredit,
@@ -569,13 +570,17 @@ export class Bookings {
       const found = this.waiting(tx, id, "requested");
       let account = this.accountOf(tx, found.email);
       const used = dueOf(found).filter((product) => account.credits[product] > 0);
-      const prices = Object.fromEntries(productsOf(found).map((p) => [p, priceIn(found, p)]));
+      const prices = pricesOf(found);
       for (const product of used) {
         const spent = spendCredit(account, product);
         account = spent.account;
         prices[product] = spent.price;
       }
-      if (used.length > 0) tx.putAccount(account);
+      if (used.length > 0) {
+        tx.putAccount(account);
+        // An invoice from before a new time asks for money that is no longer due.
+        this.oweCancellation(tx, found.id);
+      }
       const held = [...found.held, ...used];
       const paid = dueOf({ ...found, held }).length === 0;
       const state = paid ? "booked" : "awaiting-payment";
@@ -601,7 +606,10 @@ export class Bookings {
   }
 
   private paidFor(tx: Tx, found: Booking): Booking {
-    const booked: Booking = { ...found, held: productsOf(found), state: "booked" };
+    const booked: Booking = {
+      ...{ ...found, held: productsOf(found), state: "booked" },
+      ...(found.size ? { prices: pricesOf(found) } : {}),
+    };
     tx.putBooking(booked);
     return booked;
   }

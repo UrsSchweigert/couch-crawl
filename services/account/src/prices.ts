@@ -19,11 +19,22 @@ export const pricesNow = (products: Product[]): Booking["prices"] =>
 export const shownNow = (products: Product[], shown: unknown): boolean =>
   products.every((product) => (shown as Booking["prices"])?.[product] === priceOf(product));
 
-/** null: paid by a credit of which nobody knows what was received for it. */
-export const priceIn = ({ prices }: Pick<Booking, "prices">, product: Product): number | null => {
+/**
+ * null: nobody knows what was received for it. So it is for what a credit of unknown worth paid,
+ * and for what was paid on a booking that kept no prices: it may have been a gift.
+ */
+export const priceIn = (
+  { prices, held }: Pick<Booking, "prices" | "held">,
+  product: Product,
+): number | null => {
   const price = prices?.[product];
-  return price === undefined ? FIRST_PRICES[product] : price;
+  if (price !== undefined) return price;
+  return held.includes(product) ? null : FIRST_PRICES[product];
 };
+
+/** All of them, to be written down before something is paid. */
+export const pricesOf = (booking: Booking): NonNullable<Booking["prices"]> =>
+  Object.fromEntries(productsOf(booking).map((product) => [product, priceIn(booking, product)]));
 
 export const dueOf = (booking: Booking): Product[] =>
   productsOf(booking).filter((product) => !booking.held.includes(product));
@@ -40,7 +51,11 @@ function change(account: Account, product: Product, by: number, worth: number[])
   };
 }
 
-const worthOf = (account: Account, product: Product): number[] => account.worth?.[product] ?? [];
+/** More than there are credits: a program that does not know of it has spent some. */
+const worthOf = ({ worth, credits }: Account, product: Product): number[] => {
+  const known = worth?.[product] ?? [];
+  return known.length > (credits[product] ?? 0) ? [] : known;
+};
 
 /** `price`: what was received for it; 0 for a gift, null if nobody knows. */
 export const giveCredit = (account: Account, product: Product, price: number | null): Account =>

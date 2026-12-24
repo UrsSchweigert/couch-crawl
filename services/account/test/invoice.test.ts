@@ -193,6 +193,52 @@ describe("sending an invoice", () => {
     expect((sent as { name: string }).name).toContain("free of charge");
   });
 
+  it("is not made for what was paid on a booking that kept no prices", async () => {
+    const { id, token } = await awaiting();
+    await operator("POST", "paid", { booking: id });
+    await service.database.atomically((tx) => {
+      const { prices, ...old } = tx.bookings().find((b) => b.id === id)!;
+      expect(prices).toEqual({ small: 99 });
+      tx.putBooking(old);
+    });
+    await settings();
+    const unknown = { status: 409, body: { error: "unknown-credit" } };
+    expect(await operator("POST", "invoices", { booking: id })).toEqual(unknown);
+    // A new time, confirmed again, does not make it known, and neither does its credit.
+    await service.ask("PUT", `/bookings/${id}`, { start: at(4 * DAY) }, token);
+    const again = await operator("POST", "confirm", { booking: id });
+    expect(again.body.state).toBe("booked");
+    expect(await operator("POST", "invoices", { booking: id })).toEqual(unknown);
+    await service.ask("DELETE", `/bookings/${id}`, undefined, token);
+    expect(await withCredit(token)).toEqual(unknown);
+  });
+
+  it("takes credits for unknown when more was noted than there are", async () => {
+    await service.open(3);
+    const token = await service.signIn(EMAIL);
+    await service.grant(EMAIL, "small", 2);
+    // As if a program that does not know of the notes had spent one.
+    await service.database.atomically((tx) => {
+      const account = tx.account(EMAIL)!;
+      tx.putAccount({ ...account, credits: { ...account.credits, small: 1 } });
+    });
+    expect(await withCredit(token)).toEqual({ status: 409, body: { error: "unknown-credit" } });
+  });
+
+  it("is to be cancelled once a credit pays what it asks for", async () => {
+    const { id, token } = await awaiting();
+    await settings();
+    await operator("POST", "invoices", { booking: id });
+    await service.ask("PUT", `/bookings/${id}`, { start: at(3 * DAY + 3_600_000) }, token);
+    await operator("POST", "confirm", { booking: id });
+    // The same day and nothing paid: the invoice still stands.
+    expect((await invoices())[0].needsCancellation).toBe(false);
+    await service.grant(EMAIL, "small");
+    await service.ask("PUT", `/bookings/${id}`, { start: at(3 * DAY) }, token);
+    expect((await operator("POST", "confirm", { booking: id })).body.state).toBe("booked");
+    expect((await invoices())[0].needsCancellation).toBe(true);
+  });
+
   it("is not made for a credit of which nobody knows what was paid", async () => {
     await service.open(3);
     const token = await service.signIn(EMAIL);
