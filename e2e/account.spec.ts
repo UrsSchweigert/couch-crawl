@@ -517,8 +517,8 @@ test("a picture of a fight reaches the lead, and the lead's mail", async ({ brow
   const boss = await open(1440, 900);
   await boss.addInitScript((token) => localStorage.setItem("cc.account.token", token), operator);
   await boss.goto(`http://localhost:${ports.admin}/operator.html`);
-  const theirs = boss.locator("#bookings li", { hasText: address });
-  await theirs.getByRole("button", { name: "Pictures and thank-you mail (1)" }).click();
+  const theirs = boss.locator("#bookings tr.line", { hasText: address });
+  await theirs.getByRole("button", { name: "Pictures (1)" }).click();
   await expect(boss.locator("#thanks-body")).toHaveValue(/Attached: 1 picture of your/);
   await expect.poll(() => sides(boss, "#thanks-pictures")).toEqual([1280, 720]);
   await boss.getByLabel("Attach picture 1").uncheck();
@@ -536,7 +536,7 @@ test("a picture of a fight reaches the lead, and the lead's mail", async ({ brow
   expect(mails.at(-1)!.address).toBe(address);
   expect(mail().subject).toBe("Thank you, and a picture");
   expect(mail().attachments!.map(({ name }) => name)).toEqual(["wickwardens-1.jpg"]);
-  await expect(theirs).toContainText("The thank-you mail is sent.");
+  await expect(theirs).toContainText("Thank-you mail sent");
 
   // Off deletes them, and the players hear of it.
   session.world.enemies = [];

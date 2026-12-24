@@ -67,7 +67,7 @@ export function invoicePanel(api: OperatorApi, panel: Panel) {
     byId("draft-body").textContent = draft.body;
     byId("draft-mail").hidden = false;
     byId("draft-missing").textContent = draft.missing.length
-      ? `Fill in under "Invoice details" before sending: ${draft.missing.join(", ")}.`
+      ? `Fill in, in the settings under "Invoice details", before sending: ${draft.missing.join(", ")}.`
       : "";
     previewed = draft.missing.length === 0;
     render();
@@ -103,6 +103,7 @@ export function invoicePanel(api: OperatorApi, panel: Panel) {
     if ("booking" in next) buyer.write(next.booking.billing);
     render();
     section.scrollIntoView({ block: "start" });
+    section.focus({ preventScroll: true });
     // A booking without an address yet has to be given one first.
     if (!("booking" in next) || next.booking.billing) void panel.act(null, preview);
   }
@@ -123,6 +124,7 @@ export function invoicePanel(api: OperatorApi, panel: Panel) {
     const acts = element("div", "", "acts line");
     const download = element("button", "Open PDF");
     download.type = "button";
+    download.dataset.key = `pdf:${invoice.number}`;
     download.onclick = () => {
       // Opened before the answer: a browser blocks a window that opens later.
       const tab = window.open("", "_blank");
@@ -133,6 +135,7 @@ export function invoicePanel(api: OperatorApi, panel: Panel) {
     };
     const again = element("button");
     again.type = "button";
+    again.dataset.key = `again:${invoice.number}`;
     confirm.twice(again, `again:${invoice.number}`, "Send again", () => {
       void panel.act(again, async () => {
         await api.resend(invoice.number);
@@ -144,6 +147,7 @@ export function invoicePanel(api: OperatorApi, panel: Panel) {
     if (!invoice.cancels && !invoice.cancelledBy) {
       const cancel = element("button", "Cancellation invoice");
       cancel.type = "button";
+      cancel.dataset.key = `storno:${invoice.number}`;
       cancel.onclick = () => open({ cancel: invoice.number }, `Cancellation of ${invoice.number}`);
       acts.append(cancel);
     }
@@ -152,6 +156,8 @@ export function invoicePanel(api: OperatorApi, panel: Panel) {
   }
 
   function render(): void {
+    // The lines of the bookings show the same invoices.
+    panel.changed();
     list.replaceChildren(...[...invoices].reverse().map(item));
     if (invoices.length === 0) list.append(element("li", "No invoice yet."));
     sendButton();
@@ -161,7 +167,6 @@ export function invoicePanel(api: OperatorApi, panel: Panel) {
     const found = await api.invoices();
     invoices = found;
     render();
-    panel.changed();
   }
 
   async function loadSettings(): Promise<void> {
@@ -206,6 +211,9 @@ export function invoicePanel(api: OperatorApi, panel: Panel) {
     /** The invoice of a booking that still counts. */
     of: (booking: string): Invoice | undefined =>
       invoices.find((i) => i.booking === booking && !i.cancels && !i.cancelledBy),
+    /** All of a booking, cancelled ones and cancellations too, the newest first. */
+    all: (booking: string): Invoice[] => invoices.filter((i) => i.booking === booking).reverse(),
+    item,
     open: (booking: OperatorBooking): void =>
       open({ booking }, `Invoice: ${bookingName(booking)}, ${timeRange(booking)}`),
     forget: (): void => {

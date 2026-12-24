@@ -16,6 +16,28 @@ export interface Opening {
 
 export interface OperatorBooking extends Booking {
   email: string;
+  /** How many are kept. */
+  mails?: { sent: number; received: number };
+}
+
+/** A mail to or from the team lead of a booking. */
+export interface KeptMail {
+  id: string;
+  received: boolean;
+  at: string;
+  subject: string;
+  text?: string;
+  /** Names only. */
+  files: string[];
+  /** A sent one that did not go out, or of which that is not known. */
+  outcome?: "failed" | "unknown";
+  from?: string;
+  /** Found by the sender's address, not by an answered mail. */
+  guessed?: boolean;
+  /** The mail service's checks speak against the sender. */
+  doubtful?: boolean;
+  /** The operator's own inbox has a copy. */
+  forwarded?: boolean;
 }
 
 export interface Settings {
@@ -75,8 +97,15 @@ export class OperatorApi extends AccountApi {
     await this.call("PUT", "/operator/opening", opening);
   }
 
-  async bookings(): Promise<OperatorBooking[]> {
-    return (await this.call<{ bookings: OperatorBooking[] }>("GET", "/operator/bookings")).bookings;
+  /** `receiving`: whether mails from team leads arrive at the service. */
+  bookings(): Promise<{ bookings: OperatorBooking[]; receiving?: boolean }> {
+    return this.call("GET", "/operator/bookings");
+  }
+
+  /** Those of one booking, the newest first. */
+  async mails(booking: string): Promise<KeptMail[]> {
+    const path = `/operator/mails/${encodeURIComponent(booking)}`;
+    return (await this.call<{ mails: KeptMail[] }>("GET", path)).mails;
   }
 
   /** A request is confirmed: it is booked, or awaits payment. */

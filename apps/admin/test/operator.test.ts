@@ -80,12 +80,13 @@ describe("operator calls", () => {
     const request = (async (url: string, init: RequestInit) => {
       asked.push(`${init.method} ${url} ${String(init.body ?? "")}`);
       expect(init.headers).toEqual({ Authorization: "Bearer abc" });
-      return new Response(JSON.stringify({ bookings: [], credits: 3 }), { status: 200 });
+      return new Response(JSON.stringify({ bookings: [], mails: [], credits: 3 }), { status: 200 });
     }) as typeof fetch;
     const api = new OperatorApi("http://a.test", () => "abc", request);
     await api.opening();
     await api.setOpening({ windows: [], hosting: [], closed: [], capacity: 1 });
-    expect(await api.bookings()).toEqual([]);
+    expect(await api.bookings()).toMatchObject({ bookings: [] });
+    expect(await api.mails("a/b")).toEqual([]);
     await api.moveAny("a/b", "x");
     await api.cancelAny("c");
     await api.confirm("c");
@@ -96,6 +97,7 @@ describe("operator calls", () => {
       "GET http://a.test/operator/opening ",
       'PUT http://a.test/operator/opening {"windows":[],"hosting":[],"closed":[],"capacity":1}',
       "GET http://a.test/operator/bookings ",
+      "GET http://a.test/operator/mails/a%2Fb ",
       'PUT http://a.test/operator/bookings/a%2Fb {"start":"x"}',
       "DELETE http://a.test/operator/bookings/c ",
       'POST http://a.test/operator/confirm {"booking":"c"}',

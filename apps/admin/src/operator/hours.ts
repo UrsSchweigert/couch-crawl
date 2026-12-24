@@ -133,7 +133,7 @@ const OPERATOR_PROBLEMS: Record<string, string> = {
     "The mail service did not answer: it is not known whether the mail went out. It is not sent again.",
   thanked: "That thank-you mail has been sent already, or may have been. It goes only once.",
   "no-reply-address":
-    'The mail asks for a reply: enter under "Invoice details" where replies go, then try again.',
+    'The mail asks for a reply: enter in the settings, under "Invoice details", where replies go, then try again.',
   "bad-template":
     "Check the text: one-line subject, not too long, no web address in an invitation.",
   "unknown-placeholder": "The text has a placeholder that does not exist.",

@@ -1,4 +1,333 @@
+/*
+ * The operator panel: made for a desktop screen, mouse and keyboard. The table has the whole width
+ * and dense lines; on a narrow screen each line becomes a card.
+ */
 @import "../account/account.css";
+
+body {
+  max-width: none;
+  padding: 0 16px 24px;
+  font-size: 15px;
+}
+#bar {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  margin: 0 -16px;
+  padding: 8px 16px;
+  background: var(--ink);
+  border-bottom: 1px solid var(--edge);
+}
+#bar .top,
+#tools,
+#find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+#tools,
+#find {
+  flex: 1;
+}
+#bar img {
+  height: 26px;
+}
+#bar h1 {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  border: 0;
+}
+#bar p {
+  margin: 6px 0 0;
+}
+#bar p:empty {
+  display: none;
+}
+#bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+}
+#wheel[aria-expanded="true"] {
+  color: var(--ink);
+  background: var(--gold);
+}
+#search {
+  width: min(320px, 100%);
+  padding: 6px 10px;
+}
+#waiting,
+#notice {
+  color: var(--gold);
+}
+#who {
+  margin-left: auto;
+  color: var(--dim);
+}
+#ask-code,
+#enter-code,
+#refused {
+  max-width: 480px;
+  margin: 32px auto;
+  font-size: 17px;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.warn {
+  color: var(--gold);
+}
+
+/* The table. */
+#bookings {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+#bookings th,
+#bookings td {
+  padding: 4px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+#bookings td {
+  border-bottom: 1px solid #ffffff12;
+}
+#bookings thead th {
+  position: sticky;
+  z-index: 1;
+  top: var(--bar, 48px);
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--dim);
+  background: var(--stone);
+  border-bottom: 1px solid var(--edge);
+}
+#bookings thead button {
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+#bookings thead button:hover,
+#bookings [aria-sort] button {
+  color: var(--gold);
+}
+#bookings [aria-sort="ascending"] button::after {
+  content: " \2191" / "";
+}
+#bookings [aria-sort="descending"] button::after {
+  content: " \2193" / "";
+}
+#bookings .part th {
+  padding: 16px 8px 4px;
+  border-bottom: 1px solid var(--edge);
+}
+#bookings h2 {
+  margin: 0;
+  font-size: 17px;
+}
+#bookings h2 small {
+  display: inline;
+  margin-left: 12px;
+  font:
+    400 14px "Alegreya Sans",
+    sans-serif;
+  color: var(--dim);
+}
+#bookings button {
+  padding: 2px 8px;
+}
+#bookings .part button {
+  padding: 0;
+  color: inherit;
+  font-weight: inherit;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.fold::after {
+  content: " \25B8" / "";
+}
+.fold[aria-expanded="true"]::after {
+  content: " \25BE" / "";
+}
+#bookings .line:hover {
+  background: #ffffff0a;
+}
+#bookings .line.requested td {
+  background: #f0c76614;
+}
+#archived .line {
+  color: var(--dim);
+}
+#bookings .day,
+#bookings .time,
+#bookings .host,
+#bookings .session,
+#bookings .payment,
+#bookings .url,
+#bookings .fold {
+  white-space: nowrap;
+}
+#bookings .contact,
+#bookings .company {
+  overflow-wrap: anywhere;
+}
+#bookings .contact {
+  min-width: 150px;
+}
+#bookings .company {
+  min-width: 100px;
+}
+#bookings small {
+  display: block;
+  font-size: 13px;
+}
+#bookings .state.requested {
+  color: var(--gold);
+}
+#bookings .url button {
+  margin-left: 6px;
+}
+#bookings .mails {
+  min-width: 100px;
+}
+#bookings .mails button {
+  margin: 0 4px 4px 0;
+}
+#bookings .actions {
+  min-width: 150px;
+}
+#bookings td .acts {
+  gap: 4px;
+}
+#bookings .empty {
+  color: var(--dim);
+}
+
+/* What opens under a line. */
+#bookings .under > td {
+  padding: 8px 8px 16px 24px;
+  background: var(--stone);
+}
+.under section {
+  max-width: 1100px;
+  margin: 0;
+}
+.under section + section,
+.under form + section {
+  margin-top: 16px;
+}
+.under h3 {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.under p {
+  margin: 4px 0;
+}
+#bookings .move {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+#bookings .move p {
+  flex-basis: 100%;
+}
+#bookings .move input,
+#bookings .move button {
+  padding: 4px 10px;
+}
+.mail {
+  border-top: 1px solid var(--edge);
+}
+.mail summary {
+  overflow-wrap: anywhere;
+}
+.mail summary time {
+  margin-right: 12px;
+  color: var(--dim);
+}
+.mail summary span {
+  margin-left: 12px;
+}
+.mail summary span:not(.warn) {
+  color: var(--dim);
+}
+.mail pre {
+  max-height: 60vh;
+  margin: 0 0 10px;
+  overflow-y: auto;
+  background: var(--ink);
+}
+
+/* Invoice and thank-you mail, above the table. */
+#draft,
+#thanks {
+  max-width: 1100px;
+  margin: 16px 0;
+  padding: 12px 16px;
+  scroll-margin-top: calc(var(--bar, 48px) + 8px);
+  background: var(--stone);
+  border: 1px solid var(--edge);
+}
+#draft:focus,
+#thanks:focus {
+  outline: none;
+}
+
+/* Behind the wheel. */
+#settings-view > .line {
+  margin-top: 12px;
+}
+#settings-view h2 {
+  margin: 0 12px 0 0;
+}
+#settings-view h3 {
+  margin-bottom: 4px;
+  color: var(--gold);
+}
+#settings-view h3:not(:first-child) {
+  margin-top: 20px;
+}
+.blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+  margin-top: 16px;
+}
+#opening .blocks {
+  margin-top: 0;
+}
+/* Very unequal in height: one below the other, in as many columns as there is room for. */
+#opening + .blocks {
+  display: block;
+  columns: 400px;
+}
+#opening + .blocks section {
+  margin-bottom: 16px;
+  break-inside: avoid;
+}
+main .blocks section {
+  min-width: 0;
+  margin: 0;
+  padding: 12px 16px;
+  background: #ffffff08;
+  border: 1px solid #ffffff1c;
+}
+#invoices {
+  max-height: 70vh;
+  overflow-y: auto;
+}
 
 input[type="time"],
 input[type="datetime-local"],
@@ -8,8 +337,15 @@ input[type="number"] {
   border: 1px solid var(--edge);
   border-radius: 2px;
   font: inherit;
-  padding: 10px;
+  padding: 6px 10px;
   min-height: 1.4em;
+}
+main button {
+  padding: 6px 12px;
+}
+form input,
+select {
+  padding: 6px 10px;
 }
 .plain {
   margin: 0;
@@ -19,7 +355,7 @@ input[type="number"] {
 #windows li,
 #hosting li,
 #closed li,
-.line {
+.line:not(tr) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -27,9 +363,7 @@ input[type="number"] {
   padding: 4px 0;
 }
 #windows select,
-#hosting select {
-  flex: 1 1 100%;
-}
+#hosting select,
 #windows input,
 #hosting input {
   flex: 1;
@@ -56,7 +390,7 @@ input[type="number"] {
 textarea {
   box-sizing: border-box;
   width: 100%;
-  padding: 10px;
+  padding: 6px 10px;
 }
 #settings label.check {
   display: flex;
@@ -84,33 +418,14 @@ pre {
   border: 1px solid var(--edge);
 }
 .cards li {
-  margin-bottom: 12px;
-  padding: 10px 12px;
-  background: var(--stone);
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  background: var(--ink);
   border: 1px solid var(--edge);
   overflow-wrap: anywhere;
 }
-#past {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-#bookings li,
-#past li {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 10px 12px;
-  background: var(--stone);
-  border: 1px solid var(--edge);
-  overflow-wrap: anywhere;
-}
-#past li {
-  color: var(--dim);
-}
-#past p {
-  margin: 0;
+.cards p {
+  margin: 2px 0;
 }
 summary {
   cursor: pointer;
@@ -123,9 +438,79 @@ summary {
 #credit-result {
   color: var(--gold);
 }
-@media (min-width: 420px) {
-  #windows select,
-  #hosting select {
-    flex: 1 1 0;
+
+@media (max-width: 1500px) {
+  #bookings {
+    font-size: 14px;
+  }
+  #bookings :is(th, td) {
+    padding-inline: 4px;
+  }
+  #bookings button {
+    padding-inline: 6px;
+  }
+}
+/* Narrower than a laptop: a card for each session, with the name of what stands there. */
+@media (max-width: 1270px) {
+  #bookings,
+  #bookings :is(tbody, tr, td, .part th) {
+    display: block;
+  }
+  #bookings thead {
+    display: none;
+  }
+  #bookings td {
+    min-width: 0;
+    border: 0;
+  }
+  #bookings .line {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+    margin: 8px 0;
+    padding: 6px 0;
+    border: 1px solid var(--edge);
+  }
+  #bookings .line td::before {
+    content: attr(data-label) ": ";
+    color: var(--dim);
+  }
+  #bookings .line .none,
+  #bookings .line .actions::before {
+    display: none;
+  }
+  #bookings .line .actions {
+    grid-column: 1 / -1;
+  }
+  #bookings .state small {
+    display: inline;
+    margin-left: 8px;
+  }
+  #bookings .under > td {
+    padding: 8px;
+  }
+}
+@media (max-width: 600px) {
+  #find {
+    flex-basis: 100%;
+  }
+  #search {
+    flex: 1 1 100%;
+  }
+}
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse), (max-width: 600px) {
+  body {
+    font-size: 17px;
+  }
+  #bar {
+    position: static;
+  }
+  #bar button,
+  main button,
+  #bookings td button,
+  #bookings .part button,
+  form input,
+  select {
+    min-height: 44px;
   }
 }

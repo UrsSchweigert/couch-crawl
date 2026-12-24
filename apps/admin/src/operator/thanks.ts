@@ -114,6 +114,7 @@ export function thanksPanel(api: OperatorApi, panel: Panel, reload: () => Promis
       section.hidden = false;
       pictures.open(booking);
       section.scrollIntoView({ block: "start" });
+      section.focus({ preventScroll: true });
       void panel.act(null, words);
     },
     follow(bookings: readonly Booking[]): void {

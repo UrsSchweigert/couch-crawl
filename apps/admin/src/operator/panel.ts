@@ -6,4 +6,6 @@ export interface Panel {
   say(text: string): void;
   /** Something shows that the bookings' rows depend on. */
   changed(): void;
+  /** Asked now and again later: whether nobody has signed out in between. */
+  still(): () => boolean;
 }

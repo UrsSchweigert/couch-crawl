@@ -1,10 +1,12 @@
 /**
  * The operator signs in, sets opening times, grants and takes back credits, confirms, declines,
- * marks as paid, moves and cancels a team lead's requests; somebody else gets nothing. At the width of a phone and of a desktop.
+ * marks as paid, moves and cancels a team lead's requests, and reads the mails with them; somebody
+ * else gets nothing. At the width of a phone and of a desktop.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
+import { INBOX, MemoryMails } from "../services/account/src/mails";
 import { startAccountServer, type AccountServer } from "../services/account/src/server";
 import { fakeStore } from "../services/account/src/store";
 
@@ -14,6 +16,7 @@ const mails: { address: string; mail: Mail }[] = [];
 const errors: string[] = [];
 let accounts: AccountServer;
 let database: MemoryDatabase;
+let received: MemoryMails;
 let ports: { account: number; admin: number };
 
 // Playwright wants the fixtures as a pattern, also where none is used.
@@ -21,6 +24,7 @@ let ports: { account: number; admin: number };
 test.beforeEach(async ({}, info) => {
   ports = info.config.metadata as typeof ports;
   database = new MemoryDatabase();
+  received = new MemoryMails();
   accounts = await startAccountServer({
     port: ports.account,
     database,
@@ -28,6 +32,8 @@ test.beforeEach(async ({}, info) => {
     store: fakeStore,
     key: "test key",
     operators: [OPERATOR],
+    received,
+    replyDomain: "reply.example.test",
     site: "http://game.example.test/",
   });
 });
@@ -60,7 +66,8 @@ const stored = () => database.atomically((tx) => tx.opening());
 
 for (const [size, viewport] of [
   ["phone", { width: 375, height: 812 }],
-  ["desktop", { width: 1440, height: 900 }],
+  ["laptop", { width: 1280, height: 720 }],
+  ["desktop", { width: 1920, height: 1080 }],
 ] as const) {
   test(`opening times, credits and bookings on a ${size}`, async ({ browser }) => {
     const open = async (): Promise<Page> => {
@@ -83,6 +90,10 @@ for (const [size, viewport] of [
     await operator.goto(panel);
     await signIn(operator, OPERATOR);
     await expect(operator.locator("#who")).toContainText(OPERATOR);
+    // Everything that is set once in a while is behind the wheel.
+    await expect(operator.locator("#settings-view")).toBeHidden();
+    await operator.getByRole("button", { name: "Settings" }).click();
+    await expect(operator.locator("#bookings")).toBeHidden();
     await expect(operator.locator("#windows")).toContainText("nothing can be booked");
     await expect(operator.locator("#closed-note")).toContainText("05:30 to 05:30 the day after");
 
@@ -157,10 +168,14 @@ for (const [size, viewport] of [
         held: [],
       }),
     );
+    await operator.getByRole("button", { name: "Back to the bookings" }).click();
     await operator.reload();
-    const booking = operator.locator("#bookings li", { hasText: "Play session" });
-    const trial = operator.locator("#bookings li", { hasText: "Free trial" });
-    await expect(booking).toContainText("6 to 7 players, host for the kick-off");
+    const future = operator.locator("#future");
+    const booking = future.locator("tr.line", { hasText: /Play, / });
+    const trial = future.locator("tr.line", { hasText: "Trial" });
+    await expect(booking).toContainText("Play, 6 to 7");
+    await expect(booking).toContainText("Kick-off");
+    await expect(operator.locator("#waiting")).toHaveText("2 wait for your answer");
     await shot(operator, `${size}-operator-1`);
     await fits(operator);
     await trial.getByRole("button", { name: "Decline" }).click();
@@ -168,8 +183,8 @@ for (const [size, viewport] of [
     await expect(operator.locator("#notice")).toContainText("Declined");
     expect(mail().subject).toContain("declined");
     // A medium credit pays the session; the host is still to pay.
-    await booking.getByRole("button", { name: "Confirm request" }).click();
-    await expect(booking).toContainText("Awaiting payment of 50 EUR");
+    await booking.getByRole("button", { name: "Confirm" }).click();
+    await expect(booking).toContainText("50 EUR open");
     expect(mail().subject).toContain("payment");
     await shot(operator, `${size}-operator-1b`);
     await fits(operator);
@@ -180,10 +195,10 @@ for (const [size, viewport] of [
     await operator.locator("#draft-street").fill("Beispielweg 1");
     await operator.locator("#draft-zip").fill("00000");
     await operator.locator("#draft-city").fill("Musterstadt");
-    await operator.getByRole("button", { name: "Preview" }).first().click();
+    await operator.getByRole("button", { name: "Preview", exact: true }).first().click();
     await expect(operator.locator("#draft-missing")).toContainText("iban");
     await expect(operator.getByRole("button", { name: "Send invoice" })).toBeDisabled();
-    await operator.getByText("Invoice details", { exact: true }).click();
+    await operator.getByRole("button", { name: "Settings" }).click();
     for (const [name, value] of Object.entries({
       name: "Erika Mustermann Spiele",
       street: "Musterweg 2",
@@ -207,11 +222,15 @@ for (const [size, viewport] of [
     await operator.getByRole("button", { name: "Confirm: send invoice" }).click();
     await expect(operator.locator("#notice")).toContainText("-0001 sent");
     expect(mail().attachments![0]!.data.subarray(0, 5).toString()).toBe("%PDF-");
-    expect(mail().replyTo).toBe("reply@example.test");
-    await expect(booking).toContainText("issued");
+    expect(mail().replyTo).toContain("@reply.example.test>");
+    await operator.getByRole("button", { name: "Back to the bookings" }).click();
+    await booking.getByRole("button", { name: "-0001" }).click();
+    await expect(future.getByRole("button", { name: "Open PDF" })).toBeVisible();
+    await booking.getByRole("button", { name: "-0001" }).click();
+    await expect(future.getByRole("button", { name: "Open PDF" })).toHaveCount(0);
 
     // The operator's own words for the mail with the link.
-    await operator.getByText("Mail and invoice texts").click();
+    await operator.getByRole("button", { name: "Settings" }).click();
     await operator.locator("#template").selectOption("released");
     await operator.locator("#template-subject").fill("Your link is here");
     await operator.locator("#template-body").fill("No link");
@@ -225,38 +244,103 @@ for (const [size, viewport] of [
     await shot(operator, `${size}-operator-1d`);
     await fits(operator);
 
+    // The way back of the browser leads out of the settings too.
+    await operator.goBack();
     await booking.getByRole("button", { name: "Mark as paid" }).click();
     await booking.getByRole("button", { name: "Confirm: mark as paid" }).click();
-    await expect(booking).toContainText("Confirmed.");
+    await expect(booking).toContainText("Confirmed");
     expect(mail().subject).toBe("Your link is here");
     expect(mail().text).toContain("?code=ABCDE");
-    await booking.getByRole("button", { name: "Change time" }).click();
+    await expect(booking.getByRole("link", { name: "ABCDE" })).toBeVisible();
+
+    // The mails: what went out, and an answer that tries to be more than text.
+    await booking.getByRole("button", { name: "Sent 3" }).click();
+    const sent = future.getByRole("region", { name: "Mails sent to" });
+    await expect(sent.locator("details")).toHaveCount(3);
+    await sent.getByText("Your link is here").click();
+    await expect(sent.locator("pre").first()).toContainText("?code=ABCDE");
+    const answered = mails.filter((m) => m.address === address).at(-1)!.mail.replyTo!;
+    expect(answered).toContain("@reply.example.test");
+    const asked: string[] = [];
+    operator.on("request", (request) => asked.push(request.url()));
+    await received.put(
+      `${INBOX}one`,
+      Buffer.from(
+        `From: <${address}>\r\nTo: ${answered}\r\nSubject: <b>Re: link</b>\r\n` +
+          "Content-Type: text/plain\r\n\r\n" +
+          'See <img src="http://evil.example.test/x.png" onerror="document.title=1"> it',
+      ),
+    );
+    await accounts.sweep();
+    expect(mails.at(-1)!.address).toBe("reply@example.test");
+    await operator.reload();
+    await booking.getByRole("button", { name: "Received 1" }).click();
+    const answers = future.getByRole("region", { name: "Mails received from" });
+    await answers.getByText("<b>Re: link</b>").click();
+    await expect(answers.locator("pre")).toContainText('See <img src="http://evil');
+    await expect(answers.locator("img, a, b img")).toHaveCount(0);
+    expect(asked.filter((url) => url.includes("evil"))).toEqual([]);
+    await booking.getByRole("button", { name: "Sent 3" }).click();
+    await shot(operator, `${size}-operator-1e`);
+    await fits(operator);
+    // Drawn again by a tap on a button: the keyboard is still on it.
+    await expect(booking.getByRole("button", { name: "Sent 3" })).toBeFocused();
+    await booking.getByRole("button", { name: "Sent 3" }).press("Enter");
+    await booking.getByRole("button", { name: "Received 1" }).click();
+    await expect(future.locator(".under")).toHaveCount(0);
+
+    await booking.getByRole("button", { name: "Move" }).click();
     const day = new Date(Date.now() + 3 * DAY).toISOString().slice(0, 10);
-    await booking.getByLabel("New start").fill(`${day}T21:15`);
-    await booking.getByRole("button", { name: "Move booking" }).click();
+    await future.getByLabel("New start").fill(`${day}T21:15`);
+    await future.getByRole("button", { name: "Move booking" }).click();
     await expect(operator.locator("#notice")).toContainText("Moved");
     await expect(booking).toContainText("21:15 to 01:15");
     expect(mail().subject).toContain("new time");
 
-    await booking.getByRole("button", { name: "Cancel booking" }).click();
+    await booking.getByRole("button", { name: "Cancel" }).click();
     await shot(operator, `${size}-operator-2`);
-    await booking.getByRole("button", { name: "Confirm: cancel booking" }).click();
+    await booking.getByRole("button", { name: "Confirm: cancel" }).click();
     await expect(operator.locator("#notice")).toContainText("Cancelled");
     expect(mail().subject).toContain("cancelled");
 
     // What was billed did not happen: the panel says so, and the cancellation invoice follows.
-    const issued = operator.locator("#invoices li").first();
+    await operator.locator("#archive").click();
+    const over = operator.locator("#archived");
+    const gone = over.locator("tr.line", { hasText: /Play, / });
+    await expect(gone).toContainText("Cancellation owed");
+    await gone.getByRole("button", { name: "-0001" }).click();
+    const issued = over.locator(".cards li").first();
     await expect(issued).toContainText("send a cancellation invoice");
     await issued.getByRole("button", { name: "Cancellation invoice" }).click();
     await expect(operator.locator("#draft-subject")).toContainText("cancellation invoice");
     await operator.getByRole("button", { name: "Send cancellation invoice" }).click();
     await operator.getByRole("button", { name: "Confirm: send cancellation invoice" }).click();
     await expect(operator.locator("#notice")).toContainText("-0002 sent");
-    await expect(operator.locator("#invoices li")).toHaveCount(2);
+    await expect(over.locator(".cards li")).toHaveCount(2);
     await shot(operator, `${size}-operator-2b`);
     await fits(operator);
-    await operator.locator("#past-title").click();
-    await expect(operator.locator("#past")).toContainText("Cancelled");
+    await expect(over).toContainText("Cancelled");
+    await expect(over.locator("tr.line")).toHaveCount(2);
+
+    // Search and order.
+    await operator.locator("body").press("/");
+    await operator.locator("#search").fill("muster 6 to 7");
+    await expect(over.locator("tr.line")).toHaveCount(1);
+    await operator.locator("#search").fill("");
+    await expect(over.locator("tr.line")).toHaveCount(2);
+    if (size !== "phone") {
+      await operator.getByRole("button", { name: "Session", exact: true }).click();
+      await expect(over.locator("tr.line .session")).toContainText([/^Play/, /^Trial/]);
+      await operator.getByRole("button", { name: "Session", exact: true }).click();
+      await expect(over.locator("tr.line .session")).toContainText([/^Trial/, /^Play/]);
+      const head = operator.getByRole("columnheader", { name: "Session" });
+      await expect(head).toHaveAttribute("aria-sort", "descending");
+    }
+    await gone.getByRole("button", { name: "Credits" }).click();
+    await expect(operator.locator("#credit-email")).toHaveValue(address);
+    await shot(operator, `${size}-operator-settings`);
+    await fits(operator);
+    await operator.getByRole("button", { name: "Back to the bookings" }).click();
     await fits(operator);
     await shot(operator, `${size}-operator-3`);
 

@@ -10,9 +10,41 @@
     <link rel="stylesheet" href="/src/operator/operator.css" />
   </head>
   <body>
-    <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />
-    <h1>Operator panel</h1>
-    <p id="problem" role="alert"></p>
+    <header id="bar">
+      <div class="top">
+        <img src="./logo/wordmark.svg" alt="Wickwardens" />
+        <h1>Operator panel</h1>
+        <div id="tools" hidden>
+          <div id="find">
+            <input
+              id="search"
+              type="search"
+              placeholder="Search (press /)"
+              aria-label="Search the bookings"
+              autocomplete="off"
+            />
+            <span id="waiting" role="status"></span>
+          </div>
+          <span id="who"></span>
+          <a href="account.html">Your own account</a>
+          <button id="wheel" type="button" aria-expanded="false" aria-controls="settings-view">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                d="M10.4 5.2L10.6 2.3L13.4 2.3L13.6 5.2L15.7 6.1L17.9 4.2L19.8 6.1L17.9 8.3L18.8 10.4L21.7 10.6L21.7 13.4L18.8 13.6L17.9 15.7L19.8 17.9L17.9 19.8L15.7 17.9L13.6 18.8L13.4 21.7L10.6 21.7L10.4 18.8L8.3 17.9L6.1 19.8L4.2 17.9L6.1 15.7L5.2 13.6L2.3 13.4L2.3 10.6L5.2 10.4L6.1 8.3L4.2 6.1L6.1 4.2L8.3 6.1z"
+              />
+              <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2" />
+            </svg>
+            Settings
+          </button>
+          <button id="sign-out" type="button">Sign out</button>
+        </div>
+      </div>
+      <p id="problem" role="alert"></p>
+      <p id="notice" role="status"></p>
+    </header>
 
     <form id="ask-code" hidden>
       <label for="email">Operator email</label>
@@ -42,20 +74,7 @@
     </div>
 
     <main id="operator" hidden>
-      <p id="who"></p>
-      <p><a href="account.html">Your own account</a></p>
-
-      <section>
-        <h2>Requests and bookings</h2>
-        <p id="notice" role="status"></p>
-        <ul id="bookings" class="plain"></ul>
-        <details>
-          <summary id="past-title">Past and dropped</summary>
-          <ul id="past"></ul>
-        </details>
-      </section>
-
-      <section id="draft" hidden>
+      <section id="draft" tabindex="-1" hidden>
         <h2 id="draft-title">Invoice</h2>
         <form id="draft-form">
           <fieldset id="draft-billing">
@@ -89,7 +108,7 @@
         </div>
       </section>
 
-      <section id="thanks" hidden>
+      <section id="thanks" tabindex="-1" hidden>
         <h2 id="thanks-title">Pictures</h2>
         <p class="about">
           Look at every picture before you send it: they come from the players' browsers. The team
@@ -109,132 +128,188 @@
         </div>
       </section>
 
-      <section>
-        <h2>Invoices</h2>
-        <ul id="invoices" class="plain cards"></ul>
-      </section>
+      <div id="bookings-view">
+        <table id="bookings">
+          <caption class="unseen">
+            Bookings, times in your time zone
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <button id="by-day" type="button" title="Sort by this">Day</button>
+              </th>
+              <th scope="col">Time</th>
+              <th scope="col">
+                <button id="by-contact" type="button" title="Sort by this">Contact</button>
+              </th>
+              <th scope="col">
+                <button id="by-company" type="button" title="Sort by this">Company</button>
+              </th>
+              <th scope="col">
+                <button id="by-session" type="button" title="Sort by this">Session</button>
+              </th>
+              <th scope="col">
+                <button id="by-host" type="button" title="Sort by this">Host</button>
+              </th>
+              <th scope="col">
+                <button id="by-state" type="button" title="Sort by this">State</button>
+              </th>
+              <th scope="col">
+                <button id="by-payment" type="button" title="Sort by this">Payment</button>
+              </th>
+              <th scope="col">
+                <button id="by-invoice" type="button" title="Sort by this">Invoice</button>
+              </th>
+              <th scope="col">Link</th>
+              <th scope="col">Mails</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="future"></tbody>
+          <tbody id="ongoing"></tbody>
+          <tbody id="archived"></tbody>
+        </table>
+      </div>
 
-      <section>
-        <details>
-          <summary>Invoice details</summary>
-          <form id="settings">
-            <p class="about">
-              Kept in the database only. They go on every invoice issued from now on.
-            </p>
-            <label for="set-name">Your name or business name</label>
-            <input id="set-name" maxlength="100" />
-            <label for="set-street">Street and number</label>
-            <input id="set-street" maxlength="100" />
-            <label for="set-zip">Postcode</label>
-            <input id="set-zip" maxlength="12" />
-            <label for="set-city">City</label>
-            <input id="set-city" maxlength="60" />
-            <label for="set-country">Country code</label>
-            <input id="set-country" maxlength="2" value="DE" />
-            <label for="set-email">Email shown on invoices</label>
-            <input id="set-email" type="email" />
-            <label for="set-replyTo">Replies to mails go to</label>
-            <input id="set-replyTo" type="email" />
-            <label for="set-taxNumber">Tax number (Steuernummer)</label>
-            <input id="set-taxNumber" maxlength="30" />
-            <label for="set-vatId">VAT ID, if you have one</label>
-            <input id="set-vatId" maxlength="20" />
-            <label for="set-iban">IBAN</label>
-            <input id="set-iban" maxlength="42" />
-            <label for="set-bic">BIC</label>
-            <input id="set-bic" maxlength="11" />
-            <label for="set-accountHolder">Account holder, if not the name above</label>
-            <input id="set-accountHolder" maxlength="100" />
-            <label for="set-paymentDays">Payment term in days</label>
-            <input id="set-paymentDays" type="number" min="1" max="60" value="14" />
-            <label class="check">
-              <input id="set-smallBusiness" type="checkbox" checked />
-              Small business (§ 19 UStG): no VAT shown. Unticked: 19% VAT included in the price.
-            </label>
-            <button id="save-settings" type="submit">Save invoice details</button>
-            <p id="settings-note" role="status"></p>
-          </form>
-        </details>
-      </section>
-
-      <section>
-        <details>
-          <summary>Mail and invoice texts</summary>
-          <form id="template-form">
-            <label for="template">Text</label>
-            <select id="template"></select>
-            <div id="template-subject-row">
-              <label for="template-subject">Subject</label>
-              <input id="template-subject" maxlength="150" />
-            </div>
-            <label for="template-body">Text</label>
-            <textarea id="template-body" rows="12" maxlength="2500"></textarea>
-            <p id="template-placeholders" class="about"></p>
-            <div class="line">
-              <button id="template-try" type="button">Preview</button>
-              <button id="template-save" type="submit">Save</button>
-              <button id="template-reset" type="button">Reset to default</button>
-            </div>
-            <p id="template-note" role="status"></p>
-          </form>
-          <div id="template-preview" hidden></div>
-        </details>
-      </section>
-
-      <section>
-        <h2>Credits</h2>
-        <p class="about">
-          A granted credit is a gift. Take back is for gifts, not for refunds: it removes credits of
-          unknown worth and gifts first.
-        </p>
-        <form id="credit-form">
-          <label for="credit-email">Team lead's email</label>
-          <input id="credit-email" type="email" autocomplete="off" required />
-          <label for="credit-product">Of what</label>
-          <select id="credit-product"></select>
-          <label for="credit-count">How many credits</label>
-          <input id="credit-count" type="number" min="1" max="100" step="1" value="1" required />
-          <div class="line">
-            <button id="grant" type="submit">Grant</button>
-            <button id="take-back" type="button">Take back</button>
-          </div>
-        </form>
-        <p id="credit-result" role="status"></p>
-      </section>
-
-      <section>
-        <h2>Opening times</h2>
+      <div id="settings-view" hidden>
+        <div class="line">
+          <h2>Settings</h2>
+          <button id="to-bookings" type="button">Back to the bookings</button>
+        </div>
         <form id="opening" novalidate>
-          <p class="about" id="zone-note"></p>
-          <ul id="windows" class="plain"></ul>
-          <button id="add-window" type="button">Add a window</button>
-          <h2>Hosting times</h2>
-          <p class="about">
-            When you are free to host. A host can be booked only here: a kick-off needs its first
-            minutes inside, a whole session all four hours. The session itself also needs an opening
-            window.
-          </p>
-          <ul id="hosting" class="plain"></ul>
-          <button id="add-hosting" type="button">Add a hosting time</button>
-          <h2>Closed dates</h2>
-          <p class="about" id="closed-note"></p>
-          <ul id="closed" class="plain"></ul>
-          <div class="line">
-            <input id="closed-date" type="date" aria-label="Date to close" />
-            <button id="add-closed" type="button">Add date</button>
+          <div class="blocks">
+            <section>
+              <h3>Opening times</h3>
+              <p class="about" id="zone-note"></p>
+              <ul id="windows" class="plain"></ul>
+              <button id="add-window" type="button">Add a window</button>
+            </section>
+            <section>
+              <h3>Hosting times</h3>
+              <p class="about">
+                When you are free to host. A host can be booked only here: a kick-off needs its
+                first minutes inside, a whole session all four hours. The session itself also needs
+                an opening window.
+              </p>
+              <ul id="hosting" class="plain"></ul>
+              <button id="add-hosting" type="button">Add a hosting time</button>
+            </section>
+            <section>
+              <h3>Closed dates</h3>
+              <p class="about" id="closed-note"></p>
+              <ul id="closed" class="plain"></ul>
+              <div class="line">
+                <input id="closed-date" type="date" aria-label="Date to close" />
+                <button id="add-closed" type="button">Add date</button>
+              </div>
+              <h3>Capacity</h3>
+              <label for="capacity">Sessions that may run at the same time</label>
+              <input id="capacity" type="number" min="0" max="20" step="1" />
+              <p class="about">Bookings already made stay, also outside new times.</p>
+            </section>
           </div>
-          <h2>Capacity</h2>
-          <label for="capacity">Sessions that may run at the same time</label>
-          <input id="capacity" type="number" min="0" max="20" step="1" />
-          <p class="about">Bookings already made stay, also outside new times.</p>
-          <button id="save-opening" type="submit">Save opening times</button>
-          <p id="hours-note" role="status"></p>
+          <div class="line">
+            <button id="save-opening" type="submit">Save opening times</button>
+            <span id="hours-note" role="status"></span>
+          </div>
         </form>
-      </section>
-
-      <section>
-        <button id="sign-out" type="button">Sign out</button>
-      </section>
+        <div class="blocks">
+          <section>
+            <h3>Credits</h3>
+            <p class="about">
+              A granted credit is a gift. Take back is for gifts, not for refunds: it removes
+              credits of unknown worth and gifts first.
+            </p>
+            <form id="credit-form">
+              <label for="credit-email">Team lead's email</label>
+              <input id="credit-email" type="email" autocomplete="off" required />
+              <label for="credit-product">Of what</label>
+              <select id="credit-product"></select>
+              <label for="credit-count">How many credits</label>
+              <input
+                id="credit-count"
+                type="number"
+                min="1"
+                max="100"
+                step="1"
+                value="1"
+                required
+              />
+              <div class="line">
+                <button id="grant" type="submit">Grant</button>
+                <button id="take-back" type="button">Take back</button>
+              </div>
+            </form>
+            <p id="credit-result" role="status"></p>
+          </section>
+          <section>
+            <h3>Mail and invoice texts</h3>
+            <form id="template-form">
+              <label for="template">Text</label>
+              <select id="template"></select>
+              <div id="template-subject-row">
+                <label for="template-subject">Subject</label>
+                <input id="template-subject" maxlength="150" />
+              </div>
+              <label for="template-body">Text</label>
+              <textarea id="template-body" rows="12" maxlength="2500"></textarea>
+              <p id="template-placeholders" class="about"></p>
+              <div class="line">
+                <button id="template-try" type="button">Preview</button>
+                <button id="template-save" type="submit">Save</button>
+                <button id="template-reset" type="button">Reset to default</button>
+              </div>
+              <p id="template-note" role="status"></p>
+            </form>
+            <div id="template-preview" hidden></div>
+          </section>
+          <section>
+            <h3>Invoice details</h3>
+            <form id="settings">
+              <p class="about">
+                Kept in the database only. They go on every invoice issued from now on.
+              </p>
+              <label for="set-name">Your name or business name</label>
+              <input id="set-name" maxlength="100" />
+              <label for="set-street">Street and number</label>
+              <input id="set-street" maxlength="100" />
+              <label for="set-zip">Postcode</label>
+              <input id="set-zip" maxlength="12" />
+              <label for="set-city">City</label>
+              <input id="set-city" maxlength="60" />
+              <label for="set-country">Country code</label>
+              <input id="set-country" maxlength="2" value="DE" />
+              <label for="set-email">Email shown on invoices</label>
+              <input id="set-email" type="email" />
+              <label for="set-replyTo">Replies to mails go to</label>
+              <input id="set-replyTo" type="email" />
+              <label for="set-taxNumber">Tax number (Steuernummer)</label>
+              <input id="set-taxNumber" maxlength="30" />
+              <label for="set-vatId">VAT ID, if you have one</label>
+              <input id="set-vatId" maxlength="20" />
+              <label for="set-iban">IBAN</label>
+              <input id="set-iban" maxlength="42" />
+              <label for="set-bic">BIC</label>
+              <input id="set-bic" maxlength="11" />
+              <label for="set-accountHolder">Account holder, if not the name above</label>
+              <input id="set-accountHolder" maxlength="100" />
+              <label for="set-paymentDays">Payment term in days</label>
+              <input id="set-paymentDays" type="number" min="1" max="60" value="14" />
+              <label class="check">
+                <input id="set-smallBusiness" type="checkbox" checked />
+                Small business (§ 19 UStG): no VAT shown. Unticked: 19% VAT included in the price.
+              </label>
+              <button id="save-settings" type="submit">Save invoice details</button>
+              <p id="settings-note" role="status"></p>
+            </form>
+          </section>
+          <section>
+            <h3>All invoices</h3>
+            <p class="about">Also those of bookings and accounts that no longer exist.</p>
+            <ul id="invoices" class="plain cards"></ul>
+          </section>
+        </div>
+      </div>
     </main>
 
     <script type="module" src="/src/operator/main.ts"></script>
