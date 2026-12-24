@@ -42,6 +42,12 @@ export function startDay(): string {
 /** `&reward=...`: what local play promises, where there is no team lead to set it. */
 export const startReward = (): string => cleanReward(param("reward") ?? "") || DEFAULT_REWARD;
 
+/** `?healers=2`: so many Cleric bots come along in local play, in the built game too. */
+export function startHealers(): number {
+  const count = Number(new URLSearchParams(window.location.search).get("healers"));
+  return Number.isInteger(count) && count > 0 ? count : 0;
+}
+
 export function startClass(): HeroClassValue {
   const name = param("class")?.toLowerCase();
   const found = Object.entries(HeroClass).find(([key]) => key.toLowerCase() === name);

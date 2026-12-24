@@ -81,7 +81,7 @@ Requires Node 22.
 npm ci
 npm run check    # typecheck + tests
 scripts/solo.command   # play alone with the team lead controls; on a Mac double-click it. `scripts/solo.command 5` starts on floor 5
-npm run dev      # server, game at http://localhost:5173, team lead page at http://localhost:5174 (WASD moves, B adds a bot, N removes one)
+npm run dev      # server, game at http://localhost:5173, team lead page at http://localhost:5174 (WASD moves, B adds a bot, N removes one, `?healers=2` starts with two healer bots)
 npm run dev:voice   # the same with voice chat; needs `brew install livekit`
 npm run build
 ```

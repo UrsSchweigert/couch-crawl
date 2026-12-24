@@ -45,6 +45,7 @@ import {
   addEnemy,
   addHero,
   catchUp,
+  HeroWays,
   doneShopping,
   pickBoon,
   propose,
@@ -75,6 +76,7 @@ import {
   PACK_TRIGGER_RANGE,
   eliteName,
 } from "@couch-crawl/sim";
+import { addHealers, botInputs } from "./bots";
 import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voiceOf } from "./anim";
 import { HERO_GLOW, addStartPages, fit, hasFloor, heroArt, preloadArt } from "./art";
 import { FONT, loadFonts } from "./fonts";
@@ -110,6 +112,7 @@ import {
   startClass,
   startDay,
   startFloor,
+  startHealers,
   startPuzzle,
   startQuests,
   startReward,
@@ -236,7 +239,7 @@ const SHARP_STORE = "cc.sharp";
  * online mode (`?online`, then open the resulting address in more tabs on this computer) is a
  * client of the game server.
  * Controls are in `input.ts` and `mouse.ts`; keyboard and mouse work side by side. In local
- * mode B adds a wandering bot hero and N removes the newest one.
+ * mode B adds a bot hero and N removes the newest one; `?healers=2` starts with two (`bots.ts`).
  */
 class GameScene extends Phaser.Scene {
   private world!: World;
@@ -338,6 +341,7 @@ class GameScene extends Phaser.Scene {
   /** Kept from the start, so that midnight changes nothing on the floor. */
   private readonly day = startDay();
   private botSlots: number[] = [];
+  private readonly ways = new HeroWays();
   private online = false;
   private net: ClientNet | undefined;
   private audio!: GameAudio;
@@ -404,6 +408,7 @@ class GameScene extends Phaser.Scene {
       this.world.spawnPacks = true;
       this.world.intros = import.meta.env.DEV ? ALL_INTROS : FILMED;
       this.world.puzzle = startPuzzle();
+      this.botSlots.push(...addHealers(this.world, startHealers()));
     }
     if (!this.online) this.world.quests = startQuests();
 
@@ -1353,22 +1358,19 @@ class GameScene extends Phaser.Scene {
   private collectInputs(): Map<number, HeroInput> {
     const inputs = new Map<number, HeroInput>();
     inputs.set(0, this.ownInput(this.world.heroes[0]));
-    // Placeholder bots: they follow the player, so the party can gather on the stairs, and
-    // mill about when close. In the stress test they only circle.
+    if (!this.stress) {
+      for (const [slot, input] of botInputs(this.world, this.botSlots, this.ways)) {
+        inputs.set(slot, input);
+      }
+      return inputs;
+    }
+    // In the stress test they only circle.
     const t = this.world.tick / 60;
-    const leader = this.localHero;
     for (const slot of this.botSlots) {
       const bot = this.world.heroes[slot];
-      // Bots do not count on stairs: one stuck behind a wall must not hold the player back.
       if (bot) bot.away = true;
-      const dx = leader && bot ? leader.x - bot.x : 0;
-      const dy = leader && bot ? leader.y - bot.y : 0;
-      const far = !this.stress && Math.hypot(dx, dy) > 24;
-      inputs.set(slot, {
-        stickX: far ? dx / Math.hypot(dx, dy) : this.stress ? Math.cos(t + slot) : 0,
-        stickY: far ? dy / Math.hypot(dx, dy) : this.stress ? Math.sin(t * 0.7 + slot * 2) : 0,
-        buttons: 0,
-      });
+      const [stickX, stickY] = [Math.cos(t + slot), Math.sin(t * 0.7 + slot * 2)];
+      inputs.set(slot, { stickX, stickY, buttons: 0 });
     }
     return inputs;
   }
