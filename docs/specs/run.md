@@ -88,7 +88,7 @@ Six heroes (2 of each class) should need 2 to 3 min per boss.
 When a boss wakes, everybody is first shown a film of 6 seconds with its name, over the whole play area (`packages/sim/src/intro.ts`, `apps/game/src/intro.ts`).
 
 - **The world waits** for 390 ticks as in a camp: nobody moves, no timer runs, nobody can be hurt, and the run's time stands still. The boss counts as awake, so its music begins. A pause by the lead holds the film too.
-- **Only bosses whose film is made** have one (`FILMED`, so far Old Clapper; the owner sees each film first), and only their files are fetched. The dev server introduces all four.
+- **Only bosses whose film is made** have one (`FILMED`, so far Old Clapper; the owner sees each film first), and only their files are fetched; the other three films are made and wait for that. The dev server introduces all four.
 - **Once a run and boss**: not again after leaving the arena or the floor, nor after a restart from the last boss beaten. A new run shows it again.
 - **Only the team lead can end it**, for everybody: "Skip for everybody" on the lead's own game page and "Skip the introduction" on the controls (command `skip`). In local play the player is the lead.
 - **Everybody sees the same moment**: the server names the tick at which it ends (`intro` in `floor`), and the film jumps to where it should be.

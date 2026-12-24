@@ -93,7 +93,7 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 **Names for elite fiends (#68, 2026-12-23):** on `main`, not deployed when this was written. Protocol 37 together with #69, so server and pages go up together.
 
-**Boss introductions (#67, 2026-12-23):** the game side is built for all four bosses (`docs/specs/run.md`, "Introductions"), protocol 38, so server and pages must go up together. The film of Old Clapper is made, seen by the owner ("movie looks good") and switched on (`FILMED` in `packages/sim/src/intro.ts`), but not deployed. The scenes of Mother Morel, the Hoarfrost Hog and the Lantern King come next; each stays off until the owner has seen it.
+**Boss introductions (#67, 2026-12-23):** the game side is built for all four bosses (`docs/specs/run.md`, "Introductions"), protocol 38, so server and pages must go up together. The film of Old Clapper is made, seen by the owner ("movie looks good") and switched on (`FILMED` in `packages/sim/src/intro.ts`), but not deployed. The films of Mother Morel, the Hoarfrost Hog and the Lantern King are made and in `apps/game/public/assets/intro`, but switched off: the released game neither shows nor fetches them, the dev server does. Next: the owner looks at them, then their bits in `FILMED` (and the test that names who is introduced).
 
 **Pictures of a session (#66, 2026-12-23):** up to ten pictures of the best fights of a booked session, on the account page and in the operator panel, with a thank-you mail that a person sends (`docs/specs/pictures.md`). Protocol 39, not deployed. On AWS nothing is taken until the owner has run the two commands in `ops/HUMAN_TODO.md`. Needs people: whether the scores pick good scenes, and whether a weak laptop notices the copy of a frame.
 

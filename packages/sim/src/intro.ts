@@ -9,7 +9,7 @@ import type { World } from "./world";
 /** The film, and a moment on its last picture. */
 export const INTRO_TICKS = 6.5 * TICK_RATE;
 
-/** One bit for every boss, 1 to 4: all of them, and those whose film is made. */
+/** One bit for every boss, 1 to 4: all of them, and those whose film the owner has seen. */
 export const ALL_INTROS = 0b1111;
 export const FILMED = 0b0001;
 
