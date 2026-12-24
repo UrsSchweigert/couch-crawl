@@ -7,10 +7,10 @@
 | Game too hard for non-gamers | Many team members never play action games and use a trackpad; a frustrated colleague spoils the event | Keyboard-only scheme with aim assist, relaxed default difficulty, guided first minute; test with non-gamers at every gate |
 | Company networks and laptops | Proxies and firewalls block unusual traffic; old or locked-down browsers; weak graphics hardware | Relay over standard HTTPS WebSockets on port 443 as the permanent fallback, light pixel art, a connection test page for the team lead |
 | Tone unsuitable for work | Combat and dark fantasy can put off colleagues or HR | No gore or horror, humorous tone, original art reviewed for workplace fit |
-| Payment on the web only (D16) | It needs a payment account, a legal entity, invoices and VAT handling; the stores may object to an app for sessions that are paid for elsewhere | Owner sets up the payment account; the app sells nothing, shows no prices and links to no checkout; read both stores' rules before Beta; in a store that refuses, the web page does the same |
+| Payment on the web only (D16) | It needs a payment account, a legal entity, invoices without VAT (§ 19 UStG); the stores may object to an app for sessions that are paid for elsewhere | Owner sets up the payment account; the app sells nothing, shows no prices and links to no checkout; read both stores' rules before Beta; in a store that refuses, the web page does the same |
 | Corporate data protection | Works councils and IT security ask what data is collected | No video, no recording (up to ten still pictures of the game without names, which the team lead can switch off, D17), text chat passed on but never stored or logged, no accounts for team members, voice only forwarded, minimal telemetry, a one-page data statement for team leads |
 | Voice chat on company networks | Firewalls can block voice traffic; a failed call spoils the event | Fallback to TLS on port 443, microphone and connection check before joining, test on real company networks from the vertical slice on; the team can fall back to its usual call |
-| Cost per session | Each session uses game server time and a little voice traffic, and free trials cost too | Trial limited to 2 people and 1 hour and once per account, estimate cost per session in the vertical slice, AWS spend cap |
+| Cost per session | Each session uses game server time and a little voice traffic, and free trials cost too | Trial limited to 2 people and 1 hour, each confirmed by the owner, estimate cost per session in the vertical slice, AWS spend cap |
 | Unproven demand | Team building is a new market for this game; no team lead has been asked yet | Pilot sessions with real teams before the vertical slice is finished |
 | Team-building value is thin | A dungeon run alone may feel like "just a game" to a buyer | Role dependence, shared goals, end-of-run team summary as a talking point |
 | Latency over the internet | Every player sees the server's world late; action combat can feel soft, more so for colleagues far from the server region | Client prediction for own movement, interpolation, aim assist; test with simulated latency in CI; choose the server region near the team |
@@ -34,7 +34,7 @@ Each has a default the agent uses until the owner answers. See `ops/QUESTIONS.md
 | --- | --- |
 | Final name; "Couch Crawl" is a placeholder and no longer fits | Keep the placeholder; keep the name in one constant |
 | Which browsers to support | Current Chrome, Edge, Firefox and Safari on desktop |
-| Trial, session length and refunds | Trial once per team lead account; a paid session is valid 4 hours from its start; a session lost through our fault returns the credit |
+| Trial, session length and refunds | Trial as often as asked, each confirmed by the owner (answered 2026-12-24); a paid session is valid 4 hours from its start; a session lost through our fault returns the credit |
 
 ## Sources
 

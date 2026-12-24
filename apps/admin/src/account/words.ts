@@ -69,6 +69,11 @@ export const HOST_NAMES: Record<Host, string> = {
   session: "Host for the whole session",
 };
 
+const HOST_WORDS: Record<Host, string> = {
+  kickoff: "host for the kick-off",
+  session: "host for the whole session",
+};
+
 export const PRODUCT_NAMES: Record<Product, string> = {
   small: `Session, ${sizeName("small")}`,
   medium: `Session, ${sizeName("medium")}`,
@@ -87,6 +92,15 @@ export const bookingName = ({
     .filter(Boolean)
     .join(", ");
 
+/** The button's words: what is asked for and what it costs, so that neither changes unnoticed. */
+export function requestText(choice: Pick<Booking, "kind" | "size" | "host">, due: Product[]) {
+  if (choice.kind === "trial") return `Request a free trial: ${euros(0)}`;
+  const { size, host } = choice;
+  const what = ["Request a play session", size && sizeName(size), host && HOST_WORDS[host]];
+  const cost = due.length > 0 ? euros(totalOf(due)) : "covered by your credit";
+  return `${what.filter(Boolean).join(", ")}: ${cost}`;
+}
+
 /** What the lead is told about pictures of a session that is still to come, or running. */
 export const picturesText = (on: boolean): string =>
   on
@@ -99,7 +113,7 @@ export const isLive = ({ state }: Pick<Booking, "state">): boolean =>
   state === "requested" || state === "awaiting-payment" || state === "booked";
 
 /** What to say about a booking's state; `payOnline`: the lead can pay on the page. */
-export function stateText({ state, due }: Booking, payOnline: boolean): string {
+export function stateText({ kind, state, due }: Booking, payOnline: boolean): string {
   switch (state) {
     case "requested":
       return "Requested: waiting for our confirmation. It lapses if we have not confirmed it by its start.";
@@ -112,7 +126,9 @@ export function stateText({ state, due }: Booking, payOnline: boolean): string {
     case "cancelled":
       return "Cancelled";
     case "lapsed":
-      return "Lapsed: it was not confirmed and paid before its start.";
+      return kind === "trial"
+        ? "Lapsed: it was not confirmed before its start."
+        : "Lapsed: it was not confirmed and paid before its start.";
     case "over":
       return "Over";
     case "booked":
@@ -134,7 +150,6 @@ const PROBLEMS: Record<string, string> = {
   "no-mail": "The mail could not be sent. Try again later.",
   "wrong-code": "That code is not right, or it has expired. Ask for a new one if in doubt.",
   "signed-out": "You were signed out. Sign in again.",
-  "trial-used": "The free trial of this account is used or already booked.",
   "no-host": "The host is not free at that time. Choose another, or book without a host.",
   "too-many-requests":
     "You already have 3 requests waiting. Cancel one, or wait until one is confirmed and paid.",

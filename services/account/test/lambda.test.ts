@@ -167,7 +167,7 @@ describe("the function", () => {
       await s.tick();
       const fresh = s.sent.slice(seen).map(({ body }) => {
         const text: string = body.Content.Simple.Body.Text.Data;
-        const what = /not paid yet|not confirmed it yet|not confirmed and paid before/.exec(text);
+        const what = /not paid yet|not confirmed it yet|still open at its start/.exec(text);
         return `${body.Destination.ToAddresses[0]}: ${what?.[0]}`;
       });
       seen = s.sent.length;
@@ -204,7 +204,7 @@ describe("the function", () => {
     await s.call("POST", "/operator/paid", { booking: id }, operator);
     seen = s.sent.length;
     s.at(start);
-    expect(await mails()).toEqual(["lead@example.test: not confirmed and paid before"]);
+    expect(await mails()).toEqual(["lead@example.test: still open at its start"]);
   });
 
   it("has no payment, no account for strangers and no large bodies", async () => {
@@ -289,11 +289,11 @@ describe("the table", () => {
     const first = new DynamoDatabase(table);
     const second = new DynamoDatabase(table);
     await Promise.all([
-      first.atomically((tx) => tx.putTrialSpent("one")),
-      second.atomically((tx) => tx.putTrialSpent("two")),
+      first.atomically((tx) => tx.doom("one", 1)),
+      second.atomically((tx) => tx.doom("two", 2)),
     ]);
-    const spent = await first.atomically((tx) => [tx.trialSpent("one"), tx.trialSpent("two")]);
-    expect(spent).toEqual([true, true]);
+    const kept = await first.atomically((tx) => tx.doomed());
+    expect(kept.map(([target]) => target).sort()).toEqual(["one", "two"]);
   });
 
   it("refuses loudly to grow past an item", async () => {
@@ -302,7 +302,7 @@ describe("the table", () => {
     await database.atomically((tx) => tx.putOpening(opening(2)));
     let noise = "";
     for (let i = 0; noise.length < 2 * MAX_STATE_BYTES; i++) noise += Math.sin(i).toString(36);
-    await expect(database.atomically((tx) => tx.putTrialSpent(noise))).rejects.toMatchObject({
+    await expect(database.atomically((tx) => tx.doom(noise, 0))).rejects.toMatchObject({
       reason: "store-full",
     });
     expect(table.writes).toBe(1);

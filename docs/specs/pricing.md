@@ -4,13 +4,14 @@
 
 ## Prices
 
-| Tier | Players | Price, VAT included | Per head | Net of 19% VAT |
-| --- | --- | --- | --- | --- |
-| Trial | 2, 1 hour, once per account | 0 | | |
-| Small team | 4 to 5 | 90 EUR | 18 to 23 | about 76 |
-| Team | 6 to 7 | 120 EUR | 17 to 20 | about 101 |
-| Full team | 8 to 10 | 150 EUR | 15 to 19 | about 126 |
+| Tier | Players | Price | Per head |
+| --- | --- | --- | --- |
+| Trial | 2, 1 hour, as often as asked and confirmed | 0 | |
+| Small team | 4 to 5 | 90 EUR | 18 to 23 |
+| Team | 6 to 7 | 120 EUR | 17 to 20 |
+| Full team | 8 to 10 | 150 EUR | 15 to 19 |
 
+- No VAT is charged (§ 19 UStG; the owner is a small business, 2026-12-24): the prices are final.
 - Every tier has all content and 4 hours. Only the number of seats differs, enforced by the server.
 - Upgrading a booking before it starts costs the difference. Not in the app since the request flow (D19): another size is cancel and request anew, and the organiser settles the difference (`ops/QUESTIONS.md` Q25).
 - More than 10 people book two sessions.
@@ -27,7 +28,7 @@ Online team events listed by German providers start at about 20 to 29 EUR per pe
 
 ## Host
 
-| Option | Price, VAT included |
+| Option | Price |
 | --- | --- |
 | Kick-off: gets the party started | 50 EUR |
 | Whole session | 150 EUR |
@@ -36,4 +37,4 @@ The owner hosts; no freelancers for now. A host can only be booked where the own
 
 ## Still open
 
-How long a kick-off lasts (assumed 20 minutes), the host's languages, whether a lower first paid session is offered, prices with or without VAT for company buyers.
+How long a kick-off lasts (assumed 20 minutes), the host's languages, whether a lower first paid session is offered.

@@ -9,19 +9,19 @@ All figures are planning assumptions, not forecasts. The plan was rewritten on 2
 | Product | Price (EUR) | What it includes |
 | --- | --- | --- |
 | Trial session | 0 | 1 hour, 2 people (the team lead and one colleague), all content, voice chat |
-| Team session, 4 to 5 players | 90, including VAT | All classes and content, voice chat, team summary |
-| Team session, 6 to 7 players | 120, including VAT | The same |
-| Team session, 8 to 10 players | 150, including VAT | The same |
-| Host, kick-off (optional) | 50, including VAT | The owner gets the party started |
-| Host, whole session (optional) | 150, including VAT | The owner stays throughout |
+| Team session, 4 to 5 players | 90 | All classes and content, voice chat, team summary |
+| Team session, 6 to 7 players | 120 | The same |
+| Team session, 8 to 10 players | 150 | The same |
+| Host, kick-off (optional) | 50 | The owner gets the party started |
+| Host, whole session (optional) | 150 | The owner stays throughout |
 
-See `docs/specs/pricing.md` (owner, 2026-12-23). The unit economics below still assume 150 EUR.
+No VAT is charged (§ 19 UStG; owner, 2026-12-24): these are the final prices. See `docs/specs/pricing.md` (owner, 2026-12-23). The unit economics below still assume 150 EUR.
 
 Nothing else is sold: no cosmetic packs, no expansions, no supporter pack, no subscription. A paid session includes everything, so there is no content gating.
 
 Defaults the agent uses until the owner decides otherwise (question Q15):
 
-- **Trial.** Once per team lead account.
+- **Trial.** As often as a team lead asks (owner, 2026-12-24); each one waits for the owner's confirmation.
 - **Session length.** A paid session is valid for 4 hours from its start; restarts within that time are included.
 - **Failed sessions.** If a session cannot be played because of a fault on our side, the credit is returned automatically.
 
@@ -31,7 +31,7 @@ On the web only, by card or invoice (D16). The team lead app sells nothing, show
 
 | Route | For whom | Notes |
 | --- | --- | --- |
-| Web payment, by card or invoice | Team leads who expense the cost or pay by company card | Card through a payment provider; invoice with company name and VAT. Needs a payment account and a legal entity (see `ops/HUMAN_TODO.md`). |
+| Web payment, by card or invoice | Team leads who expense the cost or pay by company card | Card through a payment provider; invoice with company name, without VAT (§ 19 UStG). Needs a payment account and a legal entity (see `ops/HUMAN_TODO.md`). |
 
 There is no purchase in the app, so that no commission goes to Apple or Google (owner, 2026-12-24).
 

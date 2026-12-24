@@ -32,7 +32,6 @@ export interface Booking {
 export interface Account {
   email: string;
   credits: Credits;
-  trialAvailable: boolean;
   /** Whether a confirmed request can be paid on the page. */
   payOnline: boolean;
   bookings: Booking[];

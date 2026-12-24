@@ -294,7 +294,7 @@ def account_service():
     with tempfile.TemporaryDirectory() as folder:
         operators = operator_emails(folder)
         key = random_parameter(folder, ACCOUNT_KEY_PARAMETER)
-        # Never to be changed: the hashes of sign-in codes and of spent trials hang on it.
+        # Never to be changed: the hashes of sign-in codes and the keys of sessions' controls hang on it.
         hmac_key = random_parameter(folder, SECRET_PARAMETER)
         package = Path(folder) / "account.zip"
         subprocess.run(["bash", str(HERE / "build_account.sh"), str(package)], check=True)

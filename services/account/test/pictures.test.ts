@@ -324,7 +324,6 @@ describe("when they go", () => {
     await s.send(picture(1));
     await service.database.atomically((tx) => {
       const found = tx.bookings().find((b) => b.id === s.id)!;
-      // Not a trial that was used up: that one stays anyway.
       const booking = { ...found, kind: "play", size: "full", state: "cancelled" } as const;
       tx.putBooking(booking);
       for (let n = 0; n < 25; n++) {

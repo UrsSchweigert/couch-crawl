@@ -83,7 +83,7 @@ OPERATOR_EMAILS=<address>[,<address>] python3 -I infra/aws/create.py --account
 python3 -I infra/aws/create.py --check
 ```
 
-- **Operator addresses, keys:** SSM SecureStrings `/crawl/operator-emails`, `/crawl/account-key` (shown by the game server) and `/crawl/account-secret` (hashes of sign-in codes and spent trials; never change it). `OPERATOR_EMAILS` is needed at the first run and whenever the addresses change.
+- **Operator addresses, keys:** SSM SecureStrings `/crawl/operator-emails`, `/crawl/account-key` (shown by the game server) and `/crawl/account-secret` (hashes of sign-in codes, keys of the sessions' controls; never change it). `OPERATOR_EMAILS` is needed at the first run and whenever the addresses change.
 - **Game server:** `secrets/server.env` in the deploy bucket gets `ACCOUNT_URL` and `ACCOUNT_KEY`. The server reads it, and takes a new program, at every start: after a deploy it has them once it has stopped (30 idle minutes) and started again. `--replace` is not needed.
 - **Timer:** `crawl-account-timer` calls the function every 5 minutes. It lets unpaid requests lapse and, from 15 minutes before a confirmed and paid session until its end, calls the start function.
 - **The store** is one item (`pk = state`), gzipped, at most 390 KB; beyond that nothing is written and the log says `THE STORE IS FULL` (a warning from 300 KB). Old sessions, sign-ins and empty accounts are pruned. Each invoice is an item of its own and is never removed. The table has deletion protection and a bound on its throughput; it has no backup (point-in-time recovery would cost extra).

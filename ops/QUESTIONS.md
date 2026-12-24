@@ -17,8 +17,8 @@ The agent never waits on these. Each has a default that is used until the owner 
 | Q25 | pricing.md says an upgrade costs the difference. Since the request flow (D19) there is no upgrade in the app. Do you want it back before real payments? | No: settle a difference by hand (grant or take back credits) | |
 | Q26 | A request can be made up to 15 minutes ahead and lapses at its start. Do you want more notice for confirming and payment? | Same 15 minutes; a late request just lapses | |
 | Q20 | Does the smallest PixelLab subscription include API access, or is the API billed separately? Not verified | Assume it does; if not, stop and open a `needs-human` issue | |
-| Q15 | Details of the offer: how often is the trial free, how long is a paid session valid, what happens when a session fails on our side? | Trial once per team lead account; paid session valid 4 hours from its start; a failed session returns the credit | |
-| Q16 | Is the price of 150 EUR including or excluding VAT? Companies usually compare net prices | 150 EUR including VAT | |
+| Q15 | Details of the offer: how often is the trial free, how long is a paid session valid, what happens when a session fails on our side? | Paid session valid 4 hours from its start; a failed session returns the credit | Partly, 2026-12-24: more than one free trial per person (#86) |
+| Q16 | Is the price of 150 EUR including or excluding VAT? Companies usually compare net prices | No VAT is charged | Answered 2026-12-24: small business under § 19 UStG, no VAT |
 | Q17 | Players keep no progress between sessions; the team lead's account keeps a team record instead. Is that right? | Yes | |
 | Q18 | Which AWS region runs the servers? It decides the delay for each player | One region in central Europe | |
 
@@ -42,7 +42,7 @@ Closed on 2026-12-22: Q2 (pixel art tile size and palette) no longer applies, th
 - 2026-12-22, floor secrets (#43): the first factors (bosses 4x, King 10x) made runs too long. **Answered by the owner on 2026-12-23:** half the extra toughness, see the entry of that day below.
 
 - 2026-12-22, invitation mails (#52): AWS expects senders to write only to people who asked for it and to handle bounces, usually with its suppression list. That list keeps addresses, which D17 rules out. Default: no list, small limits, and the request to AWS says so openly. If AWS declines, the owner decides whether bounced addresses may be kept.
-- 2026-12-23: deleting an account. **Answered by the owner:** keep a keyed hash of the address saying only "trial used", named in the privacy text.
+- 2026-12-23: deleting an account. **Answered by the owner:** keep a keyed hash of the address saying only "trial used", named in the privacy text. **Changed by the owner on 2026-12-24:** more than one free trial per person, so nothing is kept (#86).
 
 - 2026-12-23, invoices: without § 19 every buyer is charged 19% German VAT. A business in another EU country would normally get a reverse-charge invoice without VAT; that case is not built. It matters only once the small business exemption is given up.
 - 2026-12-23, invoices: a team lead cannot change the billing address after the request; the operator corrects it in the preview before issuing, or cancels the invoice and issues a new one.

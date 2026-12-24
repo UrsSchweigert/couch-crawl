@@ -9,6 +9,7 @@ import {
   dayValue,
   mailOf,
   problemText,
+  requestText,
   stateText,
   timeRange,
   totalOf,
@@ -117,6 +118,18 @@ describe("days and times", () => {
     expect(Object.values(PRODUCT_NAMES).every(Boolean)).toBe(true);
   });
 
+  it("name on the button what is asked for and what it costs", () => {
+    expect(requestText({ kind: "trial" }, [])).toBe("Request a free trial: 0 EUR");
+    const play = { kind: "play", size: "small", host: "kickoff" } as const;
+    const price = totalOf(["small", "host-kickoff"]);
+    expect(requestText(play, ["small", "host-kickoff"])).toBe(
+      `Request a play session, 4 to 5 players, host for the kick-off: ${price} EUR`,
+    );
+    expect(requestText({ kind: "play", size: "small" }, [])).toBe(
+      "Request a play session, 4 to 5 players: covered by your credit",
+    );
+  });
+
   it("say what a request waits for", () => {
     const booking = { id: "a", kind: "play" as const, start: "", end: "" };
     expect(stateText({ ...booking, state: "requested" }, false)).toContain("confirmation");
@@ -124,10 +137,11 @@ describe("days and times", () => {
     expect(stateText(waiting, false)).toContain("90 EUR. Payment details follow");
     expect(stateText(waiting, true)).not.toContain("organiser");
     expect(stateText({ ...booking, state: "booked" }, true)).toBe("");
+    expect(stateText({ ...booking, kind: "trial", state: "lapsed" }, true)).not.toContain("paid");
   });
 
   it("has words for every refusal", () => {
-    expect(problemText("trial-used")).toContain("trial");
+    expect(problemText("too-many-requests")).toContain("3 requests");
     expect(problemText("something-new")).toBe("That did not work. Try again.");
   });
 });

@@ -72,10 +72,8 @@ describe("where there is no store (a public server)", () => {
     const first = (await a.trial(DAY)).body;
     expect((await answer(service, "decline", first.id)).body.state).toBe("declined");
     expect(service.mails.at(-1)!.mail.subject).toContain("declined");
-    expect((await a.account()).trialAvailable).toBe(true);
     const second = (await a.trial(DAY)).body;
     expect((await answer(service, "confirm", second.id)).body.state).toBe("booked");
-    expect((await a.account()).trialAvailable).toBe(false);
   });
 
   it("lets what is not confirmed or paid lapse at its start and frees the slot", async () => {

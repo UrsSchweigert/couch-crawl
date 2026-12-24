@@ -15,10 +15,10 @@ Owner's wish of 2026-12-23: whoever asks for a session needs an account; an oper
 ## Rules
 
 - **Group size and host** (M1-27): a play booking has a size (4 to 5, 6 to 7 or 8 to 10 players) that sets its price and the seats the server allows. A host can be added, kick-off or whole session, only in times the operator has marked as hosting times. Prices: `pricing.md`.
-- **Trial:** once per account, 1 hour, 2 players (D15). **Play:** paid after confirmation, 4 hours from the start, 5, 7 or 10 players. The game server enforces both.
+- **Trial:** 1 hour, 2 players (D15), as often as somebody asks, also beside another one (owner, 2026-12-24, #86); each needs the operator's confirmation. **Play:** paid after confirmation, 4 hours from the start, 5, 7 or 10 players. The game server enforces both.
 - **Opening times** are weekly windows plus closed dates. Times are stored in UTC and shown in the viewer's time zone.
 - **Capacity:** sessions that may run at the same time, 1 by default. A play booking holds 4 hours, a trial 1 hour.
-- **Request:** pick a free start, at least 15 minutes ahead and at most 90 days. New time or cancel until the start; a cancelled paid booking returns a credit, a cancelled or declined trial can be asked for again.
+- **Request:** pick a free start, at least 15 minutes ahead and at most 90 days. New time or cancel until the start; a cancelled paid booking returns a credit.
 - **Link:** released when the booking is confirmed and paid, the same after a new time is confirmed, dead after a cancellation or when the time is over. The team lead's controls open only for the signed-in team lead.
 - **Before the start** the link shows when the session begins. The server is woken 10 minutes ahead.
 - **Mails:** sign-in code; booking confirmation with link and time; change; cancellation. Sent from the address invitations use.
@@ -32,7 +32,7 @@ Owner's wish of 2026-12-23: whoever asks for a session needs an account; an oper
 
 ## Data
 
-Email address, time zone, credits, bookings (time, kind, state, for paid ones whom the invoice goes to), sign-in records; the operator's invoice details and texts; issued invoices; for 30 days up to ten pictures of a session (`pictures.md`), files in a private bucket, their number and time with the booking, and when the thank-you mail went out. No player names or addresses (invitations stay as they are). Deleting an account removes all of it, except that an account whose trial had begun leaves a keyed fingerprint (HMAC) of its address, saying only that the trial is spent (owner, 2026-12-23; the privacy text must name it); invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
+Email address, time zone, credits, bookings (time, kind, state, for paid ones whom the invoice goes to), sign-in records; the operator's invoice details and texts; issued invoices; for 30 days up to ten pictures of a session (`pictures.md`), files in a private bucket, their number and time with the booking, and when the thank-you mail went out. No player names or addresses (invitations stay as they are). Deleting an account removes all of it; nothing of a trial stays (#86). Fingerprints of spent trials kept before that are dropped at the first write; invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
 
 ## Not now
 
@@ -49,17 +49,17 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 ## As built: request and confirmation (D19)
 
 - **States:** `requested`, `awaiting-payment`, `booked` (confirmed and paid, or a confirmed trial), `declined`, `cancelled`, `lapsed`. A request holds its time (and its host) like a booking. A request that is not confirmed and paid by its start lapses and frees the time.
-- **Lead:** "Request a session" (trial too). The operator gets a mail about it; the lead gets one when it is confirmed or declined. Cancel at any time before the start.
+- **Lead:** the button names what is asked for and what it costs ("Request a free trial: 0 EUR"). Only the lead changes between trial and play session, never the page (#86). The operator gets a mail about it; the lead gets one when it is confirmed or declined. Cancel at any time before the start.
 - **Confirm:** credits of the asked size and host pay what they can; if nothing is left to pay, or for a trial, the booking is `booked` and the link is mailed. Else it awaits payment.
 - **Payment:** no provider yet and no real payment before Beta (D7). A public server has no store: the lead is told that payment details follow from the organiser, and the operator has "Mark as paid". On one computer there is a fake "Pay now".
 - **Changes:** a new time (lead) puts the booking back to `requested`: it has to be confirmed again, what was paid stays with it, and the link does not work meanwhile. Another size or host: cancel and request anew. There is no upgrade. A move by the operator keeps the state.
 - **About to lapse:** the timer that wakes the game server also mails the lead and the operator once when a request is still not confirmed or not paid: 24 hours before the start, or for one made later than that after an hour, or halfway to the start if that is sooner. A new time or the confirmation starts this anew. It needs no new service.
-- **Limits:** 3 requests not yet confirmed and paid per account at a time; 10 requests and new times a day per account, 100 in all.
+- **Limits:** trials included, 3 requests not yet confirmed and paid per account at a time; 10 requests and new times a day per account, 100 in all.
 - **Credits:** one per product (three sizes, two kinds of host). They come back from a cancelled, declined or lapsed booking that held them, or the operator grants them. They are not sold on their own.
 
 ## As built: invoices and texts (2026-12-23)
 
-- **Who and what.** A request for play carries whom the invoice goes to (company, address, optionally VAT ID and purchase order number); the account page prefills it from the last request. The operator may correct it before issuing. The issuer's details (name, address, tax number or VAT ID, bank details, payment term, reply-to, § 19 switch) are entered in the panel and kept in the database only. § 19 UStG (no VAT) is the default; without it 19% is taken to be included in the price.
+- **Who and what.** A request for play carries whom the invoice goes to (company, address, optionally VAT ID and purchase order number); the account page prefills it from the last request. The operator may correct it before issuing. The issuer's details (name, address, tax number or VAT ID, bank details, payment term, reply-to, § 19 switch) are entered in the panel and kept in the database only. § 19 UStG (no VAT) is the default and what applies (owner, 2026-12-24); with the switch off 19% would be taken to be included in the price.
 - **Flow.** For a confirmed paid session: preview (PDF and mail, number "DRAFT", nothing kept), then "Send invoice". Numbers are `CC-<year>-<sequence>`, one sequence, taken only when the document is stored with it. A sent document is never changed; "Send again" mails the same bytes. A booking has at most one invoice that is not cancelled. When it is cancelled, lapses or moves to another day the panel asks for a cancellation invoice (Storno), which has its own number and takes the lines back.
 - **E-invoice.** ZUGFeRD / Factur-X, profile EN 16931: a PDF/A-3b with the CII XML inside (`services/account/src/invoice/`). § 19 is tax category E with the reason; a cancellation is type 384 referring to the invoice. Checked by our tests (content and sums) and `xmllint` (well-formed) only; `tools/invoice/validate.sh` runs the schema, EN 16931 and PDF/A-3 checks once somebody gives it the Mustang validator.
 - **Texts.** Every mail, the invoice's introduction, payment note and footer, and the invitation have a default and can be changed in the panel, with named placeholders, required ones enforced, preview and reset. The invitation is sent by the game server's mail program: it takes the operator's words at its next start from a file it cannot write, keeps the sender, the link and the closing lines its own, and accepts no address in the text.

@@ -49,7 +49,7 @@ import {
 
 export interface BookingsOptions {
   database: Database;
-  /** For the fingerprint of a deleted account. */
+  /** For the keys of the sessions' controls, and so that no counter holds an address. */
   key: string;
   mail: MailSender;
   secrets: Secrets;
@@ -87,7 +87,11 @@ export interface BookingView {
 export interface AccountView {
   email: string;
   credits: Credits;
-  trialAvailable: boolean;
+  /**
+   * Always true. A page opened before #86 that does not find it takes the trial for used and asks
+   * for a paid session instead. To be removed once no such page can be open any more.
+   */
+  trialAvailable: true;
   /** Whether a confirmed request can be paid on the page. */
   payOnline: boolean;
   bookings: BookingView[];
@@ -159,8 +163,10 @@ export class Bookings {
       await this.tell("lapsing", booking, {
         missing: due
           ? `It is not paid yet: ${due}. If you have paid already, or do not have the payment ` +
-            "details, tell the organiser now, so that your link can be released in time."
-          : "We have not confirmed it yet. We have just been reminded of it.",
+            "details, tell the organiser now, so that your link can be released in time. " +
+            "What was paid before comes back as credit."
+          : "We have not confirmed it yet. We have just been reminded of it." +
+            (booking.kind === "play" ? " What was paid before comes back as credit." : ""),
       });
       await this.notify(booking, "operator_lapsing", {
         missing: due
@@ -186,8 +192,8 @@ export class Bookings {
   }
 
   /** Says nothing about the address to anybody who does not have the key. */
-  private fingerprint(email: string): string {
-    return createHmac("sha256", this.options.key).update(`trial-spent\n${email}`).digest("hex");
+  private requestsOf(email: string): string {
+    return createHmac("sha256", this.options.key).update(`requests\n${email}`).digest("hex");
   }
 
   /** The key of the session's controls: the same however often it is asked for. */
@@ -199,14 +205,6 @@ export class Bookings {
   private running(booking: Booking): boolean {
     const now = this.options.now();
     return booking.state === "booked" && now >= booking.start && now < endOf(booking);
-  }
-
-  private trialOf(tx: Tx, email: string): Booking | undefined {
-    return tx.bookings().find((b) => b.email === email && b.kind === "trial" && isLive(b));
-  }
-
-  private hasTrial(tx: Tx, email: string): boolean {
-    return !!this.trialOf(tx, email) || tx.trialSpent(this.fingerprint(email));
   }
 
   private link(booking: Booking): string {
@@ -271,7 +269,7 @@ export class Bookings {
         booking.held.length > 0 ? "What was paid is back in your account as credit." : "",
       link_note: booked
         ? `Your link stays the same: ${link}`
-        : "The link follows once it is confirmed and paid.",
+        : `The link follows once it is confirmed${booking.kind === "trial" ? "" : " and paid"}.`,
     };
   }
 
@@ -310,7 +308,7 @@ export class Bookings {
     return {
       email,
       credits: this.accountOf(tx, email).credits,
-      trialAvailable: !this.hasTrial(tx, email),
+      trialAvailable: true,
       payOnline: !!this.options.store,
       bookings: tx
         .bookings()
@@ -323,15 +321,9 @@ export class Bookings {
     };
   }
 
-  /**
-   * Everything of the account goes; its links are dead at once. Only if the trial had begun, a
-   * fingerprint of the address stays, so that there is no second one (owner, 2026-12-23).
-   */
+  /** Everything of the account goes; its links are dead at once. */
   delete(email: string): Promise<void> {
     return this.run((tx) => {
-      const trial = this.trialOf(tx, email);
-      if (trial?.state === "booked" && this.options.now() >= trial.start)
-        tx.putTrialSpent(this.fingerprint(email));
       for (const { id, start } of tx.bookings().filter((b) => b.email === email)) {
         if (start > this.options.now()) this.oweCancellation(tx, id);
         tx.deleteBooking(id);
@@ -449,7 +441,7 @@ export class Bookings {
     const open = tx.bookings().filter((b) => b.email === email && b.id !== own && isRequest(b));
     if (open.length >= MAX_OPEN_REQUESTS) throw new Refusal(409, "too-many-requests");
     const counted = countWithin(tx, this.options.now(), [
-      [this.fingerprint(`requests\n${email}`), REQUESTS_PER_ACCOUNT],
+      [this.requestsOf(email), REQUESTS_PER_ACCOUNT],
       ["requests in all", REQUESTS_IN_ALL],
     ]);
     if (!counted) throw new Refusal(429, "too-many");
@@ -482,7 +474,6 @@ export class Bookings {
     const start = this.startOf(at);
     const booking = await this.run((tx) => {
       this.accountOf(tx, email);
-      if (kind === "trial" && this.hasTrial(tx, email)) throw new Refusal(409, "trial-used");
       this.check(tx, { kind, start, ...wanted });
       this.countRequest(tx, email);
       const taken = new Set(tx.bookings().map((b) => b.code));

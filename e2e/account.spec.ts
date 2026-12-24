@@ -4,7 +4,8 @@
  * lead pays, moves and cancels, and a player joins by the link once its time has come; at the width
  * of a phone and of a desktop.
  */
-import { devices, expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Browser, type Page } from "@playwright/test";
+import type { Booking } from "../apps/admin/src/account/api";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
 import { MemoryPictures } from "../services/account/src/pictures";
@@ -150,7 +151,7 @@ for (const [size, viewport] of [
     await expect(lead.locator("#price")).toContainText("140 EUR");
     await expect(lead.locator("#price")).toContainText("Nothing is charged now");
     await expect(lead.locator("#start option:checked")).toHaveText("10:00");
-    await expect(request).toHaveText("Request a session");
+    await expect(request).toHaveText(/4 to 5 players, host for the kick-off: 140 EUR$/);
     await shot(lead, `${size}-1b-price`);
     await fits(lead);
     await lead.locator("#company").fill("Muster Testfirma GmbH");
@@ -183,7 +184,6 @@ for (const [size, viewport] of [
     await request.click();
     const trial = lead.locator("#bookings li", { hasText: "Free trial" });
     await expect(trial).toContainText("waiting for our confirmation");
-    await expect(lead.getByRole("radio", { name: /Free trial/ })).toBeDisabled();
     await confirmRequest(address);
     await lead.reload();
     const link = await trial.getByLabel("Session link").inputValue();
@@ -311,6 +311,85 @@ for (const [size, viewport] of [
     expect(errors).toEqual([]);
   });
 }
+
+/** Signs in on a new page. */
+async function leadPage(browser: Browser, address: string): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`http://localhost:${ports.admin}/account.html`);
+  await page.locator("#email").fill(address);
+  await page.getByRole("button", { name: "Send me a code" }).click();
+  await expect(page.locator("#enter-code")).toBeVisible();
+  await page.locator("#code").fill(/\d{6}/.exec(mail().text)![0]);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator("#who")).toContainText(address);
+  return page;
+}
+
+test("the free trial can be asked for again and again, and never becomes a paid session (#86)", async ({
+  browser,
+}) => {
+  ahead = 0;
+  const address = "trials@example.test";
+  const lead = await leadPage(browser, address);
+  const stored = async (): Promise<Booking[]> =>
+    ((await ask("/operator/bookings")).bookings as (Booking & { email: string })[]).filter(
+      (b) => b.email === address,
+    );
+  const trial = lead.getByRole("radio", { name: /Free trial/ });
+  const request = lead.locator("#book-button");
+  const before = mails.length;
+
+  await expect(trial).toBeChecked();
+  await expect(request).toHaveText("Request a free trial: 0 EUR");
+  await shot(lead, "trial-1-first");
+  await chooseStart(lead, 3, "10:00");
+  await request.click();
+  await expect(lead.locator("#notice")).toContainText("Requested");
+
+  // The same button once more: another trial, not a session for 4 to 5 players.
+  await expect(trial).toBeEnabled();
+  await expect(trial).toBeChecked();
+  await expect(lead.locator("#price")).toContainText("The trial is free");
+  await expect(request).toHaveText("Request a free trial: 0 EUR");
+  await shot(lead, "trial-2-again");
+  await chooseStart(lead, 4, "10:00");
+  await request.click();
+  await expect(lead.locator("#bookings li")).toHaveCount(2);
+
+  // One is booked, and there is a credit for a paid session: a new page still offers the trial.
+  await confirmRequest(address);
+  await ask("/operator/credits", { email: address, product: "medium", change: 1 });
+  await lead.reload();
+  await expect(lead.locator("#credits")).toContainText("1 × Session, 6 to 7 players");
+  await expect(trial).toBeEnabled();
+  await expect(trial).toBeChecked();
+  await chooseStart(lead, 5, "10:00");
+  await request.click();
+  await expect(lead.locator("#bookings li")).toHaveCount(3);
+
+  const kept = await stored();
+  expect(kept.map((b) => b.kind)).toEqual(["trial", "trial", "trial"]);
+  expect(kept.map((b) => b.due)).toEqual([undefined, undefined, undefined]);
+  for (const { mail } of mails.slice(before)) {
+    expect(`${mail.subject}\n${mail.text}`).not.toMatch(/EUR|\bpa(y|id)|invoice/i);
+  }
+  await expect(lead.locator("#bookings")).not.toContainText(/EUR|\bpa(y|id)|invoice/i);
+
+  // What is asked for changes only by the lead's hand, and the button says it.
+  await lead.getByRole("radio", { name: /Play session/ }).check();
+  await expect(request).toHaveText(/^Request a play session, 6 to 7 players: covered by/);
+  await lead.getByRole("radio", { name: /^8 to 10 players/ }).check();
+  await expect(request).toHaveText(/^Request a play session, 8 to 10 players: \d+ EUR$/);
+  await expect(lead.locator("#price")).toContainText("No VAT is charged (§ 19 UStG)");
+  await expect(lead.locator("body")).not.toContainText("VAT included");
+  await shot(lead, "trial-3-play");
+  await fits(lead);
+  await trial.check();
+  await expect(request).toHaveText("Request a free trial: 0 EUR");
+  expect(errors).toEqual([]);
+});
 
 test("a picture of a fight reaches the lead, and the lead's mail", async ({ browser }) => {
   // Drawn without a graphics chip, and a picture is asked for once a minute at most.

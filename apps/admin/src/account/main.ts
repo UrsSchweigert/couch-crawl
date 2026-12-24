@@ -37,6 +37,7 @@ import {
   mailOf,
   picturesText,
   problemText,
+  requestText,
   sizeName,
   stateText,
   timeOfDay,
@@ -146,8 +147,8 @@ async function act(button: HTMLButtonElement | null, work: () => Promise<void>):
   }
 }
 
-const chosenKind = (): Booking["kind"] | undefined =>
-  moving?.kind ?? (checked(kinds) as Booking["kind"] | undefined);
+/** The trial is ticked in the page itself, so that one of them always is. */
+const chosenKind = (): Booking["kind"] => moving?.kind ?? (checked(kinds) as Booking["kind"]);
 
 /** The size and host of what is to be booked; a moved booking keeps its own. */
 function chosenExtras(): Pick<Booking, "size" | "host"> {
@@ -174,7 +175,15 @@ function priceText(): string {
   if (chosenKind() !== "play") return "The trial is free. We confirm your request first.";
   const due = toPay();
   if (due.length === 0) return "Covered by your credit: nothing to pay. We confirm it first.";
-  return `Price: ${euros(totalOf(due))}, VAT included. Nothing is charged now: payment starts only after we confirm.`;
+  return `Price: ${euros(totalOf(due))}. No VAT is charged (§ 19 UStG). Nothing is charged now: payment starts only after we confirm.`;
+}
+
+/** Always both: the button must not name another thing than the price does. */
+function showPrice(): void {
+  byId("price").textContent = priceText();
+  bookButton.textContent = moving
+    ? "Request the new time"
+    : requestText({ kind: chosenKind(), ...chosenExtras() }, toPay());
 }
 
 function checkForm(): void {
@@ -186,15 +195,14 @@ function checkForm(): void {
   const why = start.value ? "" : none;
   byId("book-hint").textContent = why;
   bookButton.disabled = busy > 0 || why !== "";
-  byId("price").textContent = priceText();
+  showPrice();
 }
 
 async function loadStarts(): Promise<void> {
   const question = ++asked;
   const kind = chosenKind();
   const range = dayRange(day.value);
-  const starts =
-    kind && range ? await api.starts(kind, ...range, moving?.id, chosenExtras().host) : [];
+  const starts = range ? await api.starts(kind, ...range, moving?.id, chosenExtras().host) : [];
   if (question !== asked) return;
   // Read now: it may have been chosen while the answer was under way.
   const wanted = start.value;
@@ -226,22 +234,17 @@ function refreshStarts(): void {
 
 function renderForm(): void {
   if (!account) return;
-  const { trialAvailable, credits } = account;
+  const { credits } = account;
   byId("form-title").textContent = moving
     ? `New time for your ${moving.kind === "trial" ? "trial" : "play session"}`
     : "Request a session";
   byId("kinds").hidden = !!moving;
   keep.hidden = !moving;
-  bookButton.textContent = moving ? "Request the new time" : "Request a session";
   const [trial, play] = kinds as [HTMLInputElement, HTMLInputElement];
-  trial.disabled = !trialAvailable;
-  trial.nextElementSibling!.textContent = trialAvailable
-    ? KIND_NAMES.trial
-    : `${KIND_NAMES.trial}: used or requested`;
+  // Which one is chosen is the lead's alone: the page never changes it (#86).
+  trial.nextElementSibling!.textContent = KIND_NAMES.trial;
   play.nextElementSibling!.textContent = KIND_NAMES.play;
-  if (trial.checked && !trialAvailable) trial.checked = false;
   const paid = SIZES.find((size) => credits[size] > 0);
-  if (!trial.checked && !play.checked) (trialAvailable && !paid ? trial : play).checked = true;
   if (!checked(sizes)) sizes.find((r) => r.value === (paid ?? "small"))!.checked = true;
   for (const radio of sizes) {
     const size = radio.value as Size;
@@ -263,6 +266,7 @@ function renderForm(): void {
   const held = PRODUCTS.filter((product) => credits[product] > 0).map((product) =>
     element("li", `${credits[product]} × ${PRODUCT_NAMES[product]}`),
   );
+  showPrice();
   byId("credits").replaceChildren(...(held.length ? held : [element("li", "None.")]));
 }
 
@@ -517,7 +521,7 @@ form.onsubmit = (event) => {
   event.preventDefault();
   const kind = chosenKind();
   const at = start.value;
-  if (!kind || !at) return;
+  if (!at) return;
   const booking = moving;
   const extras = chosenExtras();
   void act(bookButton, async () => {
@@ -552,6 +556,7 @@ for (const kind of kinds) {
 for (const size of sizes) size.onchange = checkForm;
 for (const host of hosts) {
   host.onchange = () => {
+    showPrice();
     // The list stays until the answer: a chosen time that the host cannot make is not replaced.
     bookButton.disabled = true;
     void loadStarts().catch(complain);

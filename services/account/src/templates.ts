@@ -155,8 +155,8 @@ export const DEFINITIONS = {
     "Your Couch Crawl request is about to lapse",
     SESSION,
     "{missing}",
-    "A request that is not confirmed and paid by its start lapses: there is no session then and " +
-      "nothing to pay, and what was paid before comes back as credit. You can choose a later time on your account page until the start.",
+    "A request that is still open at its start lapses: there is no session then and it costs " +
+      "nothing. You can choose a later time on your account page until the start.",
     SIGN_IN,
   ),
   operator_lapsing: mail(
@@ -174,7 +174,7 @@ export const DEFINITIONS = {
     ["what", "credit_note"],
     "Your Couch Crawl request has lapsed",
     SESSION,
-    "It was not confirmed and paid before its start.\n{credit_note}",
+    "It was still open at its start.\n{credit_note}",
   ),
   invoice: mail(
     "Invoice mail",

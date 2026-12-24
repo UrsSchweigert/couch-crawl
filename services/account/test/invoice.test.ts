@@ -58,6 +58,11 @@ describe("sending an invoice", () => {
     const draft = await operator("POST", "invoices", { booking: id, preview: true });
     expect(draft.body).toMatchObject({ number: "DRAFT" });
     expect(draft.body.missing).toContain("iban");
+    // Nothing is stored yet: a small business, so no VAT (§ 19 UStG).
+    expect((await operator("GET", "settings")).body.smallBusiness).toBe(true);
+    const xml = embedded(Buffer.from(draft.body.pdf, "base64"));
+    expect(value(xml, "TaxTotalAmount")).toEqual(["0.00"]);
+    expect(value(xml, "ExemptionReason")[0]).toContain("§ 19 UStG");
     expect(await operator("POST", "invoices", { booking: id })).toEqual({
       status: 409,
       body: { error: "no-settings" },

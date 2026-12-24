@@ -56,7 +56,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 
 ## Needed in Beta
 
-- [ ] Web payment: a legal entity that can issue invoices, an account with a payment provider, VAT set-up; keys as secrets
+- [ ] Web payment: a legal entity that can issue invoices, an account with a payment provider, no VAT (§ 19 UStG); keys as secrets
 - [ ] Read the App Store and Google Play rules on an app that controls sessions paid for on the web, and sells nothing itself (D16)
 - [ ] App Store Connect: app record, API key, signing certificate as secrets
 - [ ] Google Play Console: developer account, app record, service account key and upload key as secrets

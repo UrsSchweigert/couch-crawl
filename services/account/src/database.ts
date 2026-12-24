@@ -147,9 +147,6 @@ export interface Tx {
   account(email: string): Account | undefined;
   putAccount(account: Account): void;
   deleteAccount(email: string): void;
-  /** Fingerprints of deleted accounts that had their trial; they outlive the account. */
-  trialSpent(fingerprint: string): boolean;
-  putTrialSpent(fingerprint: string): void;
   bookings(): Booking[];
   putBooking(booking: Booking): void;
   deleteBooking(id: string): void;
@@ -203,7 +200,6 @@ export interface Data {
   challenges: Map<string, Challenge>;
   counters: Map<string, Counter>;
   tokens: Map<string, Token>;
-  spentTrials: Set<string>;
   doomed: Map<string, number>;
   settings?: InvoiceSettings;
   templates: Templates;
@@ -219,7 +215,6 @@ export const emptyData = (): Data => ({
   challenges: new Map(),
   counters: new Map(),
   tokens: new Map(),
-  spentTrials: new Set(),
   doomed: new Map(),
   templates: {},
   invoices: new Map(),
@@ -231,16 +226,15 @@ const MAPS = [
 ] as const;
 
 export const encodeData = (data: Data): string =>
-  JSON.stringify(data, (_key, value: unknown) =>
-    value instanceof Map || value instanceof Set ? [...value] : value,
-  );
+  JSON.stringify(data, (_key, value: unknown) => (value instanceof Map ? [...value] : value));
 
 export function decodeData(text: string): Data {
   const kept = JSON.parse(text) as Record<string, unknown>;
   const data: Data = { ...emptyData(), ...(kept as Partial<Data>) };
   const maps = data as unknown as Record<string, Map<string, unknown>>;
   for (const name of MAPS) maps[name] = new Map(kept[name] as [string, unknown][] | undefined);
-  data.spentTrials = new Set(kept.spentTrials as string[] | undefined);
+  // Fingerprints of spent trials, from when there was one trial a person: the next write drops them.
+  delete (data as { spentTrials?: unknown }).spentTrials;
   return data;
 }
 
@@ -251,14 +245,12 @@ const KEPT_MS = 90 * 24 * 60 * 60 * 1000;
 const KEPT_PER_ACCOUNT = 20;
 
 /**
- * Old sessions go (not a trial that counts as used: its booking says so), and accounts with
- * nothing in them. One with pictures stays until those are gone, which is long before `KEPT_MS`:
+ * Old sessions go, and accounts with nothing in them. One with pictures stays until those are gone, which is long before `KEPT_MS`:
  * the picture store deletes by itself after 30 days.
  */
 function forgetOld(data: Data, now: number): void {
-  const spent = (b: Booking): boolean => b.kind === "trial" && b.state === "booked";
   const closed = [...data.bookings.values()]
-    .filter((b) => (isLive(b) ? b.state === "booked" && endOf(b) <= now : true) && !spent(b))
+    .filter((b) => (isLive(b) ? b.state === "booked" && endOf(b) <= now : true))
     .sort((a, b) => b.start - a.start);
   const counts = new Map<string, number>();
   for (const booking of closed) {
@@ -281,8 +273,6 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
     account: (email) => copy(data.accounts.get(email)),
     putAccount: (account) => void data.accounts.set(account.email, copy(account)),
     deleteAccount: (email) => void data.accounts.delete(email),
-    trialSpent: (fingerprint) => data.spentTrials.has(fingerprint),
-    putTrialSpent: (fingerprint) => void data.spentTrials.add(fingerprint),
     bookings: () => copy([...data.bookings.values()]),
     putBooking: (booking) => void data.bookings.set(booking.id, copy(booking)),
     deleteBooking: (id) => void data.bookings.delete(id),

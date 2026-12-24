@@ -1,5 +1,6 @@
 import { noCredits, type Credits } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
+import { decodeData, emptyData, encodeData } from "../src/database";
 import { isOpen } from "../src/times";
 import { at, DAY, HOUR, OPERATOR, START, testService } from "./helpers";
 
@@ -36,19 +37,32 @@ const codeOf = (link: string): string => new URL(link).searchParams.get("code")!
 const linked = (link: string) => service.ask("GET", `/link/${codeOf(link)}`);
 
 describe("trial and credits", () => {
-  it("gives one trial, which can be booked again after cancelling", async () => {
+  it("gives a trial as often as it is asked for, also beside another one (#86)", async () => {
     await service.open();
     const a = await lead();
-    expect((await a.account()).trialAvailable).toBe(true);
+    const before = service.mails.length;
     const first = await a.book("trial", at(DAY));
     expect(first.status).toBe(201);
-    expect((await a.account()).trialAvailable).toBe(false);
-    expect(await a.book("trial", at(2 * DAY))).toEqual(refused("trial-used"));
+    expect((await a.book("trial", at(2 * DAY))).status).toBe(201);
     await a.ask("DELETE", `/bookings/${first.body.id}`);
-    expect((await a.confirmed("trial", at(2 * DAY))).status).toBe(200);
-    // Also once it is over.
-    service.time = START + 3 * DAY;
-    expect(await a.book("trial", at(4 * DAY))).toEqual(refused("trial-used"));
+    expect((await a.confirmed("trial", at(3 * DAY))).body.state).toBe("booked");
+    // Also once it is over, and with a credit on the account.
+    service.time = START + 4 * DAY;
+    await a.grant("full");
+    expect((await a.confirmed("trial", at(5 * DAY))).body.state).toBe("booked");
+    const { bookings, trialAvailable } = await a.account();
+    expect(bookings).toHaveLength(4);
+    for (const booking of bookings) {
+      expect(booking.kind).toBe("trial");
+      expect(booking).not.toHaveProperty("due");
+      expect(booking).not.toHaveProperty("size");
+    }
+    expect((await a.account()).credits).toEqual(credits({ full: 1 }));
+    for (const { mail } of service.mails.slice(before)) {
+      expect(`${mail.subject}\n${mail.text}`).not.toMatch(/EUR|\bpa(y|id)|invoice/i);
+    }
+    // For pages from before, which would take a missing word for "used".
+    expect(trialAvailable).toBe(true);
   });
 
   it("removes everything when the account is deleted", async () => {
@@ -62,25 +76,23 @@ describe("trial and credits", () => {
   });
 });
 
-describe("a second trial after deleting the account", () => {
-  it("is refused once the first had begun", async () => {
+describe("deleting an account whose trial had begun", () => {
+  it("leaves nothing of it, and a new one gets a trial again", async () => {
     await service.open();
+    const empty = service.database.dump();
     const a = await lead();
     await a.confirmed("trial", at(DAY));
     service.time = Date.parse(at(DAY));
     await a.ask("DELETE", "/account");
     expect(service.database.dump()).not.toContain(EMAIL);
-    const again = await lead();
-    expect((await again.account()).trialAvailable).toBe(false);
-    expect(await again.book("trial", at(2 * DAY))).toEqual(refused("trial-used"));
+    const kept = (text: string): string[] => Object.keys(JSON.parse(text)).sort();
+    expect(kept(service.database.dump())).toEqual(kept(empty));
+    expect((await (await lead()).book("trial", at(2 * DAY))).status).toBe(201);
   });
 
-  it("is given if the first never began", async () => {
-    await service.open();
-    const a = await lead();
-    await a.book("trial", at(DAY));
-    await a.ask("DELETE", "/account");
-    expect((await (await lead()).account()).trialAvailable).toBe(true);
+  it("forgets the fingerprints of spent trials that were kept before", () => {
+    const old = JSON.stringify({ ...JSON.parse(encodeData(emptyData())), spentTrials: ["abc"] });
+    expect(encodeData(decodeData(old))).toBe(encodeData(emptyData()));
   });
 });
 

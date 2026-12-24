@@ -123,3 +123,7 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 ## No floating light to the secret (#81)
 
 - Done: the guide wisp is removed; the "?" on the map after five minutes, the lines near an object and the arrival line stay (`docs/specs/secrets.md`). The chime and the motes of that spec were never built. Not deployed.
+
+## Free trials and no VAT (#86)
+
+- Done: asking for a trial can no longer turn into a paid session, a trial can be asked for again and again, and no VAT is named (§ 19 UStG). Tried in headless Chromium against a local account service. Not deployed: account pages, website and account function belong together.
