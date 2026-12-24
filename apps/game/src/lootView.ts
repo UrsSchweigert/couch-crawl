@@ -2,7 +2,7 @@
 import Phaser from "phaser";
 import { TrapPhase, TRAP_HALF, type Room } from "@couch-crawl/sim";
 import { RARITY_COLORS } from "./gearText";
-import { ATLAS, fit, sprite } from "./art";
+import { ATLAS, fit, hasPage, pageOf, sprite } from "./art";
 import { floorShade } from "./decor";
 import { placeLook } from "./places";
 import { LITTER_DEPTH, STONE_TINT, dim } from "./scenery";
@@ -49,7 +49,7 @@ export class LootView {
     this.wasBroken = new Set();
     this.containers = room.containers.map((c) => this.image(c.kind, c.x, c.y, c.x + c.y));
     for (const image of this.containers) this.stand(image, true);
-    const stone = placeLook(room.level).page ? 0xffffff : STONE_TINT;
+    const stone = placeLook(room.level).trap.stone ? STONE_TINT : 0xffffff;
     this.traps = room.traps.map((t) => {
       // Tinted like the floor around it, so that it belongs to it.
       const [column, row] = [Math.floor(t.x / room.tile), Math.floor(t.y / room.tile)];
@@ -62,30 +62,35 @@ export class LootView {
   view(room: Room, state: LootState, time: number): void {
     if (this.laid?.walls !== room.walls) this.lay(room);
     const lit = this.lit();
+    const look = placeLook(room.level);
+    // The room has the same barrels and crates on its own page.
+    const page = (frame: string): string => pageOf(this.scene, look.page, frame) ?? ATLAS;
     this.containers.forEach((image, i) => {
       const broken = state.broken.has(i);
       if (broken !== this.wasBroken.has(i)) {
         // Both ways: a new run or floor has them whole again.
-        const { x, y, kind } = room.containers[i]!;
-        image.setFrame(broken ? `${kind}Broken` : kind).setDepth(broken ? LITTER_DEPTH : x + y);
+        const { x, y } = room.containers[i]!;
+        image.setDepth(broken ? LITTER_DEPTH : x + y);
         // What is left of a broken one lies flat.
         this.stand(image, !broken);
         if (broken) this.wasBroken.add(i);
         else this.wasBroken.delete(i);
       }
+      const { kind } = room.containers[i]!;
+      const frame = broken ? `${kind}Broken` : kind;
+      const home = page(frame);
+      if (image.texture.key !== home || image.frame.name !== frame) image.setTexture(home, frame);
       image.setLighting(lit);
     });
     this.marks.clear();
-    const look = placeLook(room.level);
     // Spikes stand in while the page of the place is still loading.
-    const own = look.page && this.scene.textures.exists(look.page) ? look.page : undefined;
-    const trapFrames = own ? look.trap : placeLook(1).trap;
+    const trapFrames = hasPage(this.scene, look.page) ? look.trap : placeLook(1).trap;
     this.traps.forEach((image, i) => {
       const trap = room.traps[i]!;
       const phase = state.traps.get(i) ?? TrapPhase.Armed;
       // Unseen while armed, except to the scout; everybody sees it click and strike.
       const frame = phase === TrapPhase.Up ? trapFrames.up : trapFrames.armed;
-      fit(image.setTexture(own ?? ATLAS, frame))
+      fit(image.setTexture(page(frame), frame))
         .setVisible(phase !== TrapPhase.Armed || this.seesTraps)
         // Spikes stand up from the floor, so they sort with the figures.
         // Sorted by the plate's far corner, so it never covers who stands on it.

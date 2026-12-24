@@ -31,10 +31,15 @@ const WHO: readonly (readonly number[])[] = [
   ...[[7], [7, 8], [7, 8, 9, 12]],
   [1, 13],
 ];
-/** The tiles and props of a place; the Crypt's are always loaded. */
+/**
+ * The stone of a place, its props, and copies of what stands between its walls on every floor, so
+ * that a room is drawn from one page (tools/blender/pack.py).
+ */
+export const PLACE_PAGES = ["crypt", "moss", "ice", "final"] as const;
+export type PlacePage = (typeof PLACE_PAGES)[number];
 const TILES: readonly (readonly string[])[] = [
   [FIRST_PAGE],
-  ...[[], [], []],
+  ...[["crypt"], ["crypt"], ["crypt"]],
   ...[["moss"], ["moss"], ["moss"]],
   ...[["ice"], ["ice"], ["ice"]],
   ["final"],

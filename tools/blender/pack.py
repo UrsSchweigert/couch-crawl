@@ -1,11 +1,13 @@
 """Packs everything render.py wrote into atlas pages, each with its normal atlas: with lighting
 on, Phaser draws everything that shares a texture in one call, so there are as few pages as
-possible. `atlas` holds the room: the crypt's tiles are under every floor; `living` its small plants
+possible. `atlas` holds the room: what every floor needs; `living` its small plants
 and critters, drawn in a layer of their own; `quests` the things of the
 quests; `fest-...` one holiday surprise each. Each hero, fiend and boss
 has a page of its own, or two if it is too large (`hog`, `hog2`); so has each weapon and armour of a
-hero (`warrior_w1`, the manifest's `layers`), whose frames say which armour hides the weapon; `surface` (floor 0), `moss`, `ice`
-and `final` hold the tiles and props of a place. The game loads what the floors around the party
+hero (`warrior_w1`, the manifest's `layers`), whose frames say which armour hides the weapon; `surface` (floor 0), `crypt`,
+`moss`, `ice` and `final` hold the stone and props of a place: stone.py recolours the crypt's
+floors and walls, and what stands between walls on every floor is copied (SHARED), or walls and doors
+in turn would switch between pages and take a draw call each. The game loads what the floors around the party
 need (apps/game/src/pages.ts).
 Adds what needs no 3D: the soft shadows and the flames. Prints the
 size and the graphics memory it takes. Run: python3 tools/blender/pack.py [page ...]"""
@@ -18,18 +20,23 @@ import sys
 import numpy as np
 from PIL import Image
 
+import stone
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(HERE, "..", "..", "apps", "game", "public", "assets", "atlas")
 MANIFEST = os.path.join(HERE, "..", "art", "manifest.json")
 # The pages of tiles, and the figures' for each kind of entry: width, then the WebP quality of
 # colour and normals (download limits: tools/art/test/atlas.test.ts). `quality` in the manifest sets
 # others for one figure: much fine detail needs less.
-PAGES = {"atlas": (4096, 90, 85), "surface": (4096, 90, 85),
-         "living": (512, 90, 85), "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85),
+PAGES = {"atlas": (2048, 90, 85), "surface": (4096, 90, 85),
+         "living": (512, 90, 85), "crypt": (2048, 90, 85), "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85),
          "quests": (1024, 90, 85)}
 FIGURES = {"character": (4096, 82, 78), "enemy": (4096, 80, 76)}
 TILES = {"crypt": "atlas", "stairs": "atlas", "surface": "surface", "living": "living", "mossworks": "moss", "icehouse": "ice",
          "finale": "final", "quests": "quests"}
+COMMON = r"door\d+|torch[xy]|chains[xy]|barrel|crate"
+WARM = COMMON + r"|flame\d|banner[xy]|cobweb|candles|urn1|stump"
+SHARED = {"crypt": WARM + "|brazier", "moss": COMMON + "|cobweb", "ice": COMMON, "final": WARM}
 # Normals are stored at half the size, to spare graphics memory; the texture coordinates of both
 # are shares of the page, so the game need not know.
 GAP = 2  # round every sprite
@@ -155,6 +162,13 @@ def main():
         if entry["id"].startswith("fest-"):  # a page for each holiday surprise
             TILES[entry["id"]], PAGES[entry["id"]] = entry["id"], (512, 90, 85)
     tiles = {page: [] for page in PAGES if not wanted or page in wanted}
+    places = [page for page in stone.PAGES if page in tiles]
+
+    def share(item):
+        for place in places:
+            if re.fullmatch(SHARED[place], item[0]):
+                tiles[place].append(item)
+
     for entry in entries:
         page = TILES[entry["id"]] if entry["kind"] == "tile" else entry["id"]
         if entry["kind"] != "tile" and (not wanted or page in wanted):
@@ -162,12 +176,26 @@ def main():
             write(page, width, *entry.get("quality", quality), [trimmed(*frame) for frame in rendered(entry)])
             for layer in entry.get("layers", []):
                 gear(entry, layer)
-        elif page in tiles:
-            tiles[page] += [trimmed(*frame) for frame in rendered(entry)]
-    if "atlas" in tiles:
+        elif page in tiles or entry["id"] == "crypt" and places:
+            for frame in rendered(entry):
+                item = trimmed(*frame)
+                if entry["id"] == "crypt" and stone.STONE.match(item[0]):
+                    for place in places:
+                        tiles[place].append(stone.dress(stone.PAGES[place], item))
+                    # Four pillars still stand in the yard.
+                    if item[0] != "pillar":
+                        continue
+                elif entry["id"] == "crypt":
+                    share(item)
+                if page in tiles:
+                    tiles[page].append(item)
+    if "atlas" in tiles or places:
         flat = Image.new("RGBA", (SIZE, SIZE), UP)
-        drawn = [("shade", shade()), ("cast", cast())] + [(f"flame{i}", flame(i)) for i in range(FLAMES)]
-        tiles["atlas"] += [trimmed(name, color, flat) for name, color in drawn]
+        for name, color in [("shade", shade()), ("cast", cast())] + [(f"flame{i}", flame(i)) for i in range(FLAMES)]:
+            item = trimmed(name, color, flat)
+            share(item)
+            if "atlas" in tiles:
+                tiles["atlas"].append(item)
     for page, items in tiles.items():
         write(page, *PAGES[page], items)
 

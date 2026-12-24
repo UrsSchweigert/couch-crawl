@@ -12,3 +12,4 @@ test-results/
 .agent-runs/
 .claude/worktrees/
 apps/game/public/assets/bc7/
+__pycache__/

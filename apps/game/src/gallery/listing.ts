@@ -60,16 +60,20 @@ export function listAtlas(pages: ReadonlyMap<string, Readonly<Record<string, Atl
   const figures = new Map<string, Map<string, Picture[][]>>();
   const dyed = new Set<string>();
   const places: Place[] = [];
-  const all = new Map<string, Picture>();
+  // The four places have pieces of the same names, so a name alone does not say which is meant.
+  const all: [string, Picture][] = [];
+  const named = new Map<string, Picture>();
   for (const [page, frames] of pages) {
     for (const [name, { frame, spriteSourceSize }] of Object.entries(frames)) {
-      all.set(name, { page, frame, spriteSourceSize });
+      const picture: Picture = { page, frame, spriteSourceSize };
+      all.push([name, picture]);
+      named.set(name, picture);
     }
   }
   const stills = new Map<string, Map<string, [number, Picture][]>>();
   for (const [name, picture] of all) {
-    if (name.endsWith("_c") && all.has(name.slice(0, -2))) continue;
-    const cloth = all.get(`${name}_c`);
+    if (name.endsWith("_c") && named.has(name.slice(0, -2))) continue;
+    const cloth = named.get(`${name}_c`);
     if (cloth) picture.cloth = { ...cloth.frame, at: cloth.spriteSourceSize };
     const match = FIGURE_FRAME.exec(name);
     if (match) {

@@ -34,7 +34,8 @@ const themeArt = import.meta.glob<string>("../theme/*.svg", {
 });
 
 const PLACE_NAMES: Readonly<Record<string, string>> = {
-  atlas: "Crypt, and what every floor uses",
+  atlas: "What every floor uses",
+  crypt: "Crypt",
   surface: "Surface",
   moss: "Mossworks",
   ice: "Ice house",

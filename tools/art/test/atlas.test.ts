@@ -13,6 +13,7 @@ import {
   FLOOR_PAGES,
   GEAR_PAGES,
   HOLIDAY_PAGE,
+  PLACE_PAGES,
   PLAIN_PAGES,
   QUEST_PAGE,
   floorPages,
@@ -121,7 +122,7 @@ describe("the atlas", () => {
       sum([...CORE, ...keptPages(level, true)].map(memory)) / 2 ** 20;
     // 594 each when the hall was loaded ahead.
     expect(Math.ceil(most(9))).toBe(464);
-    expect(Math.ceil(most(10))).toBe(313);
+    expect(Math.ceil(most(10))).toBe(312);
   });
 
   it("has a page for every fiend and boss, each with only its own frames", () => {
@@ -151,8 +152,29 @@ describe("the atlas", () => {
   });
 
   it("holds each frame on one page only", () => {
-    const names = PAGES.flatMap((page) => Object.keys(read(page)));
+    // But for the four places: they have the same stone in their own colours, and copies of what
+    // stands between their walls.
+    const places: readonly string[] = PLACE_PAGES;
+    const names = PAGES.flatMap((page) => (places.includes(page) ? [] : Object.keys(read(page))));
     expect(names.length).toBe(new Set(names).size);
+  });
+
+  it("has the same floors, walls and pillar on the page of each place", () => {
+    const pieces = (page: string): string[] =>
+      Object.keys(read(page)).filter((name) => /^(floor|wall|jamb|pillar)/.test(name));
+    for (const page of PLACE_PAGES) {
+      expect(pieces(page), page).toHaveLength(75);
+      expect(pieces(page), page).toEqual(pieces("crypt"));
+    }
+    // Of which four stand in the yard.
+    expect(pieces("atlas")).toEqual(["pillar"]);
+  });
+
+  it("copies to a place's page what often stands between its walls", () => {
+    for (const page of PLACE_PAGES) {
+      const has = (name: string): boolean => name in read(page);
+      expect(["door0", "torchx", "chainsy"].every(has), page).toBe(true);
+    }
   });
 
   it("holds every frame of every figure in the manifest, and cloth for the heroes", () => {

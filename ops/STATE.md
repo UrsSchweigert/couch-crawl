@@ -151,4 +151,4 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 ## Four places that look different (#93)
 
-- Step 1 done: light, colour, weather and echo per place. Seen in headless Chromium on floors 2, 5, 8 and 10, with fiends and warnings.
+- Steps 1 and 2 done: light, colour, weather and echo per place, and own stone per place on a page of its own. Seen in headless Chromium on floors 2, 5, 8 and 10, with fiends and warnings. Memory: `docs/specs/limits.md`.

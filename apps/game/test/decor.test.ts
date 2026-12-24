@@ -1,6 +1,7 @@
 import { DOOR_REACH, HERO_RADIUS, generateFloor, isSolidAt } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import atlas from "../public/assets/atlas/atlas.json";
+import crypt from "../public/assets/atlas/crypt.json";
 import { decorations, fires, floorFrame, floorShade, wallFrame } from "../src/decor";
 import { placeLook } from "../src/places";
 import { isDrawn } from "../src/wallShape";
@@ -29,7 +30,9 @@ describe("decoration", () => {
         }
       }
     }
-    expect([...names].filter((name) => !(name in atlas.frames))).toEqual([]);
+    expect([...names].filter((name) => !(name in { ...atlas.frames, ...crypt.frames }))).toEqual(
+      [],
+    );
   });
 
   it("of a place and of the last hall is in the atlas or on the page of its own", async () => {

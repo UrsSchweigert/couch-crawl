@@ -61,7 +61,7 @@ export interface ShotView {
 
 /** Red, and no player's colour, so a warning is never mistaken for somebody's attack. */
 const WARNING = 0xff1f4b;
-/** Around it on pale ground (places.ts): on snow the red alone looks pink. */
+/** Around it where a place asks for it: on snow the red alone looks pink, on grass brown. */
 const WARNING_EDGE = 0x3a0614;
 const BURST_MS = 200;
 /** A shove (Back Off) moves an enemy at once; the figure slides there over this long. */

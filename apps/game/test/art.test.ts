@@ -36,7 +36,7 @@ describe("the pages kept on a floor", () => {
       expect.arrayContaining([6, 7, 8].flatMap((level) => [...floorPages(level)])),
     );
     expect(keptPages(7, true)).toHaveLength(10);
-    expect(keptPages(0, true)).toEqual(["surface", "mudling"]);
+    expect(keptPages(0, true)).toEqual(["surface", "crypt", "mudling"]);
   });
 
   it("are only its own of the original ones", () => {
@@ -47,7 +47,7 @@ describe("the pages kept on a floor", () => {
   });
 
   it("leave the rest of the floors beside it to be fetched ahead, the next one's first", () => {
-    expect(nearPages(0, false)).toEqual(["mudling"]);
+    expect(nearPages(0, false)).toEqual(["crypt", "mudling"]);
     expect(nearPages(7, false)[0]).toBe("rimespitter");
     expect(nearPages(7, false)).toContain("moss");
     // Of nine floors: the last hall is the exception below.

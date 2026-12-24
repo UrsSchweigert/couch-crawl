@@ -6,7 +6,7 @@
 import Phaser from "phaser";
 import type { HeroClassValue, Holiday } from "@couch-crawl/protocol";
 import { doorLeaf, type Door, type Point, type Room } from "@couch-crawl/sim";
-import { ATLAS, LIVING, fit, hasPage, loadFloor, sprite } from "./art";
+import { ATLAS, LIVING, fit, hasPage, loadFloor, pageOf, sprite } from "./art";
 import { type Fire, decorations, fires, floorFrame, floorShade, wallFrame } from "./decor";
 import { HolidayView } from "./holidayView";
 import { type Sprout, living } from "./living";
@@ -282,14 +282,12 @@ export class Scenery {
     this.faded.clear();
     this.room = room;
     // Only now, since it removes the pages of the floor before.
-    const { page } = this;
     // A room without a floor's number only stands in until the server names the floor: going by
     // it would give up the page of the yard that was loaded at the start.
     if (classes && room.level !== undefined) loadFloor(this.scene, room.level, classes);
-    this.dressed = !page || hasPage(this.scene, page);
-    // Of floor 0 nearly everything is on its own page: wait for it (view()).
-    const ready = this.dressed || !this.outdoors;
-    if (ready) {
+    this.dressed = hasPage(this.scene, this.page);
+    // Without it there is neither floor nor wall: wait for it (view()).
+    if (this.dressed) {
       this.floor(room);
       this.walls(room);
     }
@@ -347,8 +345,7 @@ export class Scenery {
 
   /** Where a picture is; undefined while the page of the place is still loading. */
   private pageOf(frame: string): string | undefined {
-    if (this.scene.textures.get(ATLAS).has(frame)) return ATLAS;
-    return this.dressed ? this.page : undefined;
+    return pageOf(this.scene, this.dressed ? this.page : undefined, frame);
   }
 
   private tile(
@@ -377,8 +374,8 @@ export class Scenery {
     return placeLook(this.room?.level);
   }
 
-  /** The page of the atlas that only this floor needs. */
-  private get page(): string | undefined {
+  /** The page of the atlas that only this place needs. */
+  private get page(): string {
     return this.outdoors ? FIRST_PAGE : this.look.page;
   }
 
@@ -510,7 +507,6 @@ export class Scenery {
 
   private floor(room: Room): void {
     const step = TILE_CELLS * room.tile;
-    const stone = multiply(STONE_TINT, this.look.floor);
     if (this.outdoors) {
       const [columns, rows] = [room.columns / TILE_CELLS, room.rows / TILE_CELLS];
       const out = OUTSIDE / TILE_CELLS;
@@ -535,7 +531,7 @@ export class Scenery {
         const x = (column / TILE_CELLS + 0.5) * step;
         const y = (row / TILE_CELLS + 0.5) * step;
         const [c, r] = [column / TILE_CELLS, row / TILE_CELLS];
-        const tint = dim(stone, floorShade(room, c, r));
+        const tint = dim(STONE_TINT, floorShade(room, c, r));
         this.tile(floorFrame(c, r), x, y, FLOOR_DEPTH, tint);
       }
     }
@@ -549,14 +545,13 @@ export class Scenery {
   /** Only walls that face a floor; what lies behind them stays black. */
   private walls(room: Room): void {
     const doorCells = new Set(room.doors.flatMap((door) => door.cells));
-    const stone = multiply(STONE_TINT, this.look.wall);
     for (let row = 0; row < room.rows; row++) {
       for (let column = 0; column < room.columns; column++) {
         if (!isDrawn(room, column, row)) continue;
         const x = (column + 0.5) * room.tile;
         const y = (row + 0.5) * room.tile;
         // Sorted against the figures by distance down the screen.
-        const tint = this.outdoors ? NO_TINT : stone;
+        const tint = this.outdoors ? NO_TINT : STONE_TINT;
         const image = this.tile(wallFrame(room, column, row, doorCells), x, y, x + y, tint);
         const cell = row * room.columns + column;
         this.upright.set(cell, { x, y, half: WALL_HALF, images: [image], alpha: 1 });
@@ -792,7 +787,7 @@ export class Scenery {
 
   /** Once per frame: what is near, which doors are open, flicker and the hero's light. */
   view(centre: { x: number; y: number }, time: number): void {
-    if (this.room && !this.dressed && hasPage(this.scene, this.page!)) {
+    if (this.room && !this.dressed && hasPage(this.scene, this.page)) {
       this.build(this.room);
     }
     if (this.room) this.swingDoors(this.room, time);

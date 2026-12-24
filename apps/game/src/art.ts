@@ -119,6 +119,17 @@ export const hasFloor = (scene: Phaser.Scene, level: number): boolean =>
 
 export const hasPage = (scene: Phaser.Scene, key: string): boolean => scene.textures.exists(key);
 
+/**
+ * Where a picture of the room is: on the place's own page if that is there and has it, so that as
+ * much as possible is drawn from one page, or else on the one that every floor uses.
+ */
+export const pageOf = (
+  scene: Phaser.Scene,
+  own: string | undefined,
+  frame: string,
+): string | undefined =>
+  [own, ATLAS].find((key) => key && hasPage(scene, key) && scene.textures.get(key).has(frame));
+
 /** How many pages are on their way. */
 let loading = 0;
 

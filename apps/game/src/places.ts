@@ -5,6 +5,7 @@
 import { FINAL_FLOOR, placeOf } from "@couch-crawl/sim";
 import type { CritterKind } from "./critters";
 import type { SproutName } from "./living";
+import type { PlacePage } from "./pages";
 
 export interface Standing {
   frame: string;
@@ -76,14 +77,11 @@ export interface Echo {
 
 export interface PlaceLook {
   name: string;
-  /** Where its own pictures are; none for the Crypt, whose are always loaded. */
-  page?: string;
-  /** Multiplied with the tint of the stone. */
-  floor: number;
-  wall: number;
+  /** Where its floors, walls and own props are. */
+  page: PlacePage;
   light: PlaceLight;
   echo: Echo;
-  /** A dark edge under the red of warnings, where the floor is pale. */
+  /** A dark edge under the red of warnings, where the floor is bright or green. */
   warningEdge?: boolean;
   /** In place of a burning brazier. */
   lamp?: Lamp;
@@ -93,17 +91,17 @@ export interface PlaceLook {
   lying: readonly string[];
   byWalls: readonly string[];
   cobwebs: boolean;
-  trap: { armed: string; up: string };
+  /** `stone`: its plate is a slab of the floor, and as dark. */
+  trap: { armed: string; up: string; stone?: boolean };
   life?: PlaceLife | undefined;
 }
 
-const SPIKES = { armed: "trapSpikesArmed", up: "trapSpikesUp" };
+const SPIKES = { armed: "trapSpikesArmed", up: "trapSpikesUp", stone: true };
 
 /** Nothing here looks as if it held loot: barrels and crates are the simulation's. */
 const CRYPT: PlaceLook = {
   name: "The Crypt",
-  floor: 0xf0d0a8,
-  wall: 0xf0c898,
+  page: "crypt",
   // The cellar: short sight, a warm lamp and many candles.
   light: { ambient: 0x1c1310, hero: 0xffcc98, radius: 430, power: 1.85, fires: 1.1 },
   echo: { seconds: 2.6, level: 0.6, dull: 0.7 },
@@ -116,9 +114,9 @@ const CRYPT: PlaceLook = {
   onWalls: ["banner", "banner", "chains"],
   lying: [
     ...["dirt0", "dirt1", "dirt0", "dirt1", "damp0", "damp1", "damp0"],
-    ...["rubble2", "rubble1", "moss0", "bones0", "bones1", "grate"],
+    ...["rubble2", "rubble1", "bones0", "bones1", "grate"],
   ],
-  byWalls: ["rubble0", "rubble1", "moss0", "moss1", "damp1", "rubble2"],
+  byWalls: ["rubble0", "rubble1", "damp1", "rubble2"],
   cobwebs: true,
   trap: SPIKES,
   life: {
@@ -135,11 +133,10 @@ const CRYPT: PlaceLook = {
 const MOSSWORKS: PlaceLook = {
   name: "The Mossworks",
   page: "moss",
-  floor: 0x86b068,
-  wall: 0xc88468,
   // The walled garden at dusk: dim, but the whole room is seen.
   light: { ambient: 0x4a7470, hero: 0xe8f0d0, radius: 520, power: 2.2, fires: 1 },
   echo: { seconds: 0.5, level: 0.18, dull: 0.9 },
+  warningEdge: true,
   lamp: {
     frame: "lampMoss",
     dx: 0,
@@ -177,8 +174,6 @@ const MOSSWORKS: PlaceLook = {
 const ICEHOUSE: PlaceLook = {
   name: "The Icehouse",
   page: "ice",
-  floor: 0xdcf0ff,
-  wall: 0xc4e0ff,
   // The winter fair: pale daylight off the snow.
   light: { ambient: 0x465674, hero: 0xf4f4ff, radius: 560, power: 1.1, fires: 0.75 },
   echo: { seconds: 1.4, level: 0.4, dull: 0.2 },
@@ -190,8 +185,9 @@ const ICEHOUSE: PlaceLook = {
     { frame: "iciclePillar", out: 11 },
   ],
   onWalls: ["chains"],
-  lying: ["damp0", "damp1", "damp0", "rubble1", "rubble2", "bones0", "bones1", "grate"],
-  byWalls: ["rubble0", "rubble1", "rubble2", "damp1"],
+  // No stains, whose brown looks like mud on the snow.
+  lying: ["rubble2", "bones0", "bones1"],
+  byWalls: ["rubble2"],
   cobwebs: false,
   trap: { armed: "trapFrostArmed", up: "trapFrostUp" },
   life: {
@@ -212,8 +208,6 @@ const LAST_HALL: PlaceLook = {
   page: "final",
   // Nothing may distract from the puzzles.
   life: undefined,
-  floor: 0xc0b0e0,
-  wall: 0xb0a0d8,
   light: { ambient: 0x140c22, hero: 0xe8d0ff, radius: 465, power: 1.6, fires: 1 },
   echo: { seconds: 3.2, level: 0.55, dull: 0.4 },
   lamp: {

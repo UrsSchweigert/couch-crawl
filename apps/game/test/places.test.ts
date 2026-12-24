@@ -36,8 +36,8 @@ describe("the four places", () => {
     expect(Math.min(...seconds)).toBe(seconds[1]);
   });
 
-  it("edge the warnings only where the ground is pale", () => {
-    expect(PLACES.map(({ warningEdge }) => !!warningEdge)).toEqual([false, false, true, false]);
+  it("edge the warnings only on snow and grass", () => {
+    expect(PLACES.map(({ warningEdge }) => !!warningEdge)).toEqual([false, true, true, false]);
   });
 
   it("have dust at the fires of the Crypt, and only there", () => {
