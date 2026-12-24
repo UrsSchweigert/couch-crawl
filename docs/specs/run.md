@@ -20,7 +20,7 @@ Units: ticks (60 per second) and world units. Extends `enemies.md` and `loot.md`
 | Stairs down open | as soon as they are found | when the boss is beaten |
 | Time for a full clear | 6 to 11 min | 7 to 10 min |
 
-Target total: up to **90 min** (owner: the floors stay their size, a run can take 90 min). A party that heads straight for the stairs is much faster; clearing packs pays in gear.
+Target total: **90 to 120 min**, the story quests included (owner, 2026-12-24; before: up to 90 min). A party that heads straight for the stairs is much faster; clearing packs pays in gear.
 
 - **Stairs** work as now (gather, more than half click), in both directions. Cleared floors stay empty. The stairs from floor 9 to 10 are the exception: "The way to the last hall" below.
 - **Camp.** The first time the party reaches floors 2 to 10, the world waits (no enemies, no timers) while each player picks a boon: 30 s at most, ends when all have picked. Unpicked: the first card. With gold for something, also the merchant (`merchant.md`), then 45 s at most.

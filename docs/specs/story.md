@@ -1,6 +1,6 @@
 # The story, and four quests to get to know the bosses
 
-**Proposal of 2026-12-24, not approved by the owner. Nothing of it is built, and it changes no locked decision.** What exists today is marked as such.
+**Proposal of 2026-12-24. The owner, the same day: "plan to build all quests. their duration gets factored in 90 to 120 min". So all four are planned and a run may take 90 to 120 minutes; open choices A to F stand at the suggestions until the owner says otherwise. Nothing of it is built yet.** What exists today is marked as such.
 
 You go down to fetch the town's lights back, and find that everybody who stops you once did a job for the town that nobody thanked them for. Before each boss your team does it a small favour on the way down. That tells you who it is, shows you in safety how it fights, and makes the fight a little kinder. Nobody has to read more than one line at a time, and nobody has to do any of it.
 
@@ -186,7 +186,7 @@ It fits, but `limits.md` would get a line of its own ("`staff`: under 6 MiB"), b
 
 ### Time
 
-Two quests of today have 33 things and cost six bots 8 minutes. At that rate 13 steps cost about 3; people who read may take 6. The favours give some of it back in the fights. **Runs are already long:** 87 minutes for six bots with all secrets counted as found, 94 when they fetch them, 107 with none, and the goal is 60 to 90. So the advice on the admin page is one of: The King's Staff, or the two others. All of this has to be measured.
+Two quests of today have 33 things and cost six bots 8 minutes. At that rate 13 steps cost about 3; people who read may take 6. The favours give some of it back in the fights. **Runs are already long:** 87 minutes for six bots with all secrets counted as found, 94 when they fetch them, 107 with none, and the goal is now 90 to 120 (owner, 2026-12-24), which leaves room for all four. All of this has to be measured.
 
 ## Ten heroes and network delay
 

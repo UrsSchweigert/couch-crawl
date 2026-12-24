@@ -1,6 +1,6 @@
 # Game brief
 
-Couch Crawl (working title; the name no longer fits, see question Q1) is a run-based isometric action RPG played online in the browser. Up to 10 players join a session by link, each on their own computer with their own view. One player, the team lead, books the session and controls it from a phone. Combat, loot and character builds follow the Diablo formula; each session is a 60 to 90 minute roguelike run. The look is an isometric toy diorama: stylised 3D rendered to sprites, warm torch light, and rooms that feel alive.
+Couch Crawl (working title; the name no longer fits, see question Q1) is a run-based isometric action RPG played online in the browser. Up to 10 players join a session by link, each on their own computer with their own view. One player, the team lead, books the session and controls it from a phone. Combat, loot and character builds follow the Diablo formula; each session is a 90 to 120 minute roguelike run. The look is an isometric toy diorama: stylised 3D rendered to sprites, warm torch light, and rooms that feel alive.
 
 The game is made for team building in distributed teams: a team lead in a large company is the admin, the team members are the players, and many of them do not usually play games (see the business proposal).
 
@@ -13,7 +13,7 @@ A party of 1 to 10 heroes fights through procedurally generated dungeon floors. 
 - **Join in 30 seconds.** Open the invite link, enter a name, pick a hero, play. No account, no download. Players drop in and out mid-run.
 - **One person runs the table.** The team lead decides who is in, when the run starts and how hard it is, from the phone, without leaving the fight.
 - **Anyone can play.** A colleague with no gaming experience and a trackpad is useful within two minutes. Depth is there for those who want it.
-- **Fits a meeting slot.** Joining, one full run of 60 to 90 minutes and the wrap-up fit in a two-hour slot.
+- **Fits a meeting slot.** A full run takes 90 to 120 minutes, the story quests included.
 - **The team wins together.** Roles, revives and shared goals matter more than individual skill; nobody is singled out for playing badly.
 - **One tab is the whole event.** Voice chat is built in, so the team needs no separate call.
 - **Diablo feel, party pace.** Fast kills, loot showers, readable skills, and no menu that stops the other nine players.
@@ -94,7 +94,7 @@ The game goes on when the phone is locked or offline; only the admin controls ar
 | Biomes | 3, each with 3 floors and a boss |
 | Enemy types | About 30, plus elite modifiers |
 | Items | About 200 base items, 60 affixes, 6 sets |
-| Run length | 60 to 90 minutes |
+| Run length | 90 to 120 minutes (owner, 2026-12-24) |
 | Modes | Team run with adjustable length and difficulty, daily seeded run |
 | Languages | English, German at launch |
 | Platforms | Web game in desktop browsers; admin controls as web page and as app on iPhone and Android |
