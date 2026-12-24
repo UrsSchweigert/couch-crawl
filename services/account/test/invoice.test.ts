@@ -147,17 +147,73 @@ describe("sending an invoice", () => {
     expect(value(xml, "DuePayableAmount")).toEqual(["0.00"]);
   });
 
-  it("shows what a credit had paid already", async () => {
+  /** The sums on the invoice of a new request, with a credit on the account. */
+  async function withCredit(token: string, more: object = {}) {
+    const asked = { kind: "play", start: at(DAY), size: "small", ...more };
+    const { body } = await service.confirmed(token, asked);
+    await settings();
+    const sent = await operator("POST", "invoices", { booking: body.id, preview: true });
+    if (sent.status !== 200) return sent;
+    const xml = embedded(Buffer.from(sent.body.pdf, "base64"));
+    const one = (name: string) => value(xml, name)[0];
+    return {
+      id: body.id as string,
+      name: one("Name"),
+      total: one("GrandTotalAmount"),
+      paid: one("TotalPrepaidAmount"),
+      due: one("DuePayableAmount"),
+    };
+  }
+
+  it("states what was received for a credit, not today's price", async () => {
+    const { id, token } = await awaiting();
+    // As if from before prices were kept: a session of 90 EUR.
+    await service.database.atomically((tx) => {
+      const { prices, ...old } = tx.bookings().find((b) => b.id === id)!;
+      expect(prices).toEqual({ small: 99 });
+      tx.putBooking(old);
+    });
+    await operator("POST", "paid", { booking: id });
+    await service.ask("DELETE", `/bookings/${id}`, undefined, token);
+    const again = await withCredit(token, { host: "kickoff" });
+    expect(again).toMatchObject({ total: "140.00", paid: "90.00", due: "50.00" });
+    // It keeps its worth through another cancellation, and goes before a gift.
+    await service.ask("DELETE", `/bookings/${(again as { id: string }).id}`, undefined, token);
+    await service.grant(EMAIL, "small");
+    expect(await withCredit(token)).toMatchObject({ total: "90.00", paid: "90.00", due: "0.00" });
+    expect(await withCredit(token, { start: at(2 * DAY) })).toMatchObject({ total: "0.00" });
+  });
+
+  it("states that a credit given by the operator is free of charge", async () => {
     await service.open(3);
     const token = await service.signIn(EMAIL);
     await service.grant(EMAIL, "small");
-    const asked = { kind: "play", start: at(DAY), size: "small", host: "kickoff" };
-    const { body } = await service.confirmed(token, asked);
-    await settings();
-    const sent = (await operator("POST", "invoices", { booking: body.id })).body;
-    const xml = embedded(Buffer.from(sent.pdf, "base64"));
-    expect(value(xml, "TotalPrepaidAmount")).toEqual(["99.00"]);
-    expect(value(xml, "DuePayableAmount")).toEqual(["50.00"]);
+    const sent = await withCredit(token, { host: "kickoff" });
+    expect(sent).toMatchObject({ total: "50.00", paid: undefined, due: "50.00" });
+    expect((sent as { name: string }).name).toContain("free of charge");
+  });
+
+  it("is not made for a credit of which nobody knows what was paid", async () => {
+    await service.open(3);
+    const token = await service.signIn(EMAIL);
+    await service.grant(EMAIL, "small", 2);
+    const forget = () =>
+      service.database.atomically((tx) => {
+        const { worth, ...old } = tx.account(EMAIL)!;
+        expect(worth).toBeDefined();
+        tx.putAccount(old);
+      });
+    await forget();
+    const unknown = { status: 409, body: { error: "unknown-credit" } };
+    expect(await withCredit(token)).toEqual(unknown);
+    // Cancelling does not make it known, and taking back takes such a one first.
+    const { bookings } = (await service.ask("GET", "/account", undefined, token)).body;
+    expect(bookings[0].state).toBe("booked");
+    await service.ask("DELETE", `/bookings/${bookings[0].id}`, undefined, token);
+    expect(await withCredit(token)).toEqual(unknown);
+    await service.grant(EMAIL, "small");
+    await service.grant(EMAIL, "small", -1);
+    expect(await withCredit(token, { start: at(2 * DAY) })).toMatchObject({ total: "0.00" });
   });
 });
 

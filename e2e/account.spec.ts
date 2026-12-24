@@ -385,6 +385,34 @@ test("the free trial can be asked for again and again, and never becomes a paid 
   await expect(lead.locator("#price")).toContainText("No VAT is charged (§ 19 UStG)");
   await expect(lead.locator("body")).not.toContainText("VAT included");
   await shot(lead, "trial-3-play");
+
+  // The page of another day, with other prices: it is told to reload, and nothing is booked.
+  await lead.getByRole("button", { name: "Cancel request" }).first().click();
+  await lead.getByRole("button", { name: "Confirm: cancel request" }).click();
+  await expect(lead.locator("#notice")).toContainText("Cancelled");
+  await lead.getByRole("radio", { name: /^6 to 7 players/ }).check();
+  await chooseStart(lead, 6, "10:00");
+  for (const [name, value] of Object.entries({
+    company: "Muster Testfirma GmbH",
+    street: "Beispielweg 1",
+    zip: "00000",
+    city: "Musterstadt",
+  })) {
+    await lead.locator(`#${name}`).fill(value);
+  }
+  await lead.route("**/bookings", (route) =>
+    route.continue({ postData: JSON.stringify({ ...route.request().postDataJSON(), prices: {} }) }),
+  );
+  await request.click();
+  await expect(lead.locator("#problem")).toContainText("out of date. Reload it");
+  expect((await stored()).filter((b) => b.kind === "play")).toEqual([]);
+  await lead.unroute("**/bookings");
+
+  // The one credit is promised once.
+  await request.click();
+  await expect(lead.locator("#bookings")).toContainText("Price: 149 EUR");
+  await expect(request).toHaveText("Request a play session, 6 to 7 players: 149 EUR");
+  await shot(lead, "trial-4-promised");
   await fits(lead);
   await trial.check();
   await expect(request).toHaveText("Request a free trial: 0 EUR");

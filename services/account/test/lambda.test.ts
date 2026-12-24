@@ -7,7 +7,7 @@ import { MailRefused } from "../src/mail";
 import { MemoryPictures } from "../src/pictures";
 import { headerText, sesSender } from "../src/sesSender";
 import { frame, jpeg, segment } from "../../../packages/protocol/test/jpeg";
-import { BILLING, DAY, HOUR } from "./helpers";
+import { BILLING, DAY, HOUR, PRICES } from "./helpers";
 
 const OPERATOR = "operator@example.test";
 
@@ -104,7 +104,12 @@ describe("the function", () => {
     const lead = await s.signIn("lead@example.test");
     const start = Date.parse("2027-01-05T10:00:00Z");
     const asked = { kind: "play", size: "small", start: new Date(start).toISOString() };
-    const booking = await s.call("POST", "/bookings", { ...asked, billing: BILLING }, lead);
+    const booking = await s.call(
+      "POST",
+      "/bookings",
+      { ...asked, billing: BILLING, prices: PRICES() },
+      lead,
+    );
     expect(booking.status).toBe(201);
     const id = booking.body.id;
     await s.call("POST", "/operator/confirm", { booking: id }, operator);
@@ -175,7 +180,12 @@ describe("the function", () => {
     };
     const request = async (start: number): Promise<string> => {
       const asked = { kind: "play", size: "small", start: new Date(start).toISOString() };
-      const made = await s.call("POST", "/bookings", { ...asked, billing: BILLING }, lead);
+      const made = await s.call(
+        "POST",
+        "/bookings",
+        { ...asked, billing: BILLING, prices: PRICES() },
+        lead,
+      );
       seen = s.sent.length;
       return made.body.id;
     };

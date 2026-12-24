@@ -22,7 +22,9 @@
  *   DELETE /account                        -> 204
  *   GET    /starts?kind=&from=&to=         -> 200 {starts}; `&booking=<id>`: for moving that one;
  *                                             `&host=`: only where the host is free too
- *   POST   /bookings {kind, start, size?, host?} -> 201 booking, requested; `size` for play only
+ *   POST   /bookings {kind, start, size?, host?, billing?, prices?} -> 201 booking, requested; all
+ *                                             but the first two for play only. `prices`: EUR for each
+ *                                             product as shown; 409 "old-page" if they are not today's
  *   POST   /payments {booking}             -> 200 booking; only where there is a store
  *   PUT    /bookings/<id> {start}          -> 200 booking, requested again
  *   DELETE /bookings/<id>                  -> 200 booking
@@ -319,8 +321,8 @@ export function createApi(options: ApiOptions): Api {
         return [200, { starts }];
       }
       if (what === "POST /bookings") {
-        const { kind, start, size, host, billing } = await body(request);
-        return [201, await bookings.book(email, kind, start, size, host, billing)];
+        const { kind, start, size, host, billing, prices } = await body(request);
+        return [201, await bookings.book(email, kind, start, size, host, billing, prices)];
       }
       if (first === "bookings" && second !== undefined) {
         if (request.method === "PUT") {

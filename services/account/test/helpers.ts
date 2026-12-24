@@ -1,3 +1,4 @@
+import { priceOf, PRODUCTS } from "@couch-crawl/protocol";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { MemoryDatabase } from "../src/database";
 import { MailRefused, type Mail, type MailSender } from "../src/mail";
@@ -23,11 +24,14 @@ export const BILLING = {
   country: "DE",
 };
 
-/** A request for play names a buyer; tests that are not about that give none. */
+/** As a page of today shows them. */
+export const PRICES = () => Object.fromEntries(PRODUCTS.map((p) => [p, priceOf(p)]));
+
+/** A request for play names a buyer and prices; tests that are not about that give none. */
 export function withBilling(method: string, path: string, body: unknown): unknown {
   const asked = body as { kind?: string } | undefined;
   const play = method === "POST" && path === "/bookings" && asked?.kind === "play";
-  return play ? { billing: BILLING, ...asked } : body;
+  return play ? { billing: BILLING, prices: PRICES(), ...asked } : body;
 }
 
 export interface Reply {

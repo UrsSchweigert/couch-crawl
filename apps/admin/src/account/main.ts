@@ -39,6 +39,7 @@ import {
   problemText,
   requestText,
   sizeName,
+  spareCredits,
   stateText,
   timeOfDay,
   timeRange,
@@ -159,11 +160,15 @@ function chosenExtras(): Pick<Booking, "size" | "host"> {
   return { ...(isSize(size) ? { size } : {}), ...(isHost(host) ? { host } : {}) };
 }
 
-/** What the choice costs beyond what the account's credits cover. */
-function toPay(): Product[] {
+function chosenProducts(): Product[] {
   const { size, host } = chosenExtras();
-  const needed: Product[] = [...(size ? [size] : []), ...(host ? [hostProduct(host)] : [])];
-  return needed.filter((product) => !account || account.credits[product] < 1);
+  return [...(size ? [size] : []), ...(host ? [hostProduct(host)] : [])];
+}
+
+/** What the choice costs beyond what the account's credits cover, open requests first. */
+function toPay(): Product[] {
+  const spare = account && spareCredits(account.credits, account.bookings);
+  return chosenProducts().filter((product) => !spare || spare[product] < 1);
 }
 
 function priceText(): string {
@@ -244,7 +249,8 @@ function renderForm(): void {
   // Which one is chosen is the lead's alone: the page never changes it (#86).
   trial.nextElementSibling!.textContent = KIND_NAMES.trial;
   play.nextElementSibling!.textContent = KIND_NAMES.play;
-  const paid = SIZES.find((size) => credits[size] > 0);
+  const spare = spareCredits(credits, account.bookings);
+  const paid = SIZES.find((size) => spare[size] > 0);
   if (!checked(sizes)) sizes.find((r) => r.value === (paid ?? "small"))!.checked = true;
   for (const radio of sizes) {
     const size = radio.value as Size;
@@ -524,10 +530,11 @@ form.onsubmit = (event) => {
   if (!at) return;
   const booking = moving;
   const extras = chosenExtras();
+  const prices = Object.fromEntries(chosenProducts().map((p) => [p, priceOf(p)]));
   void act(bookButton, async () => {
     if (booking) await api.move(booking.id, at);
     else {
-      const buyer = kind === "play" ? { billing: billing.read() } : {};
+      const buyer = kind === "play" ? { billing: billing.read(), prices } : {};
       await api.book(kind, at, { ...extras, ...buyer });
     }
     moving = undefined;

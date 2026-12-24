@@ -5,6 +5,7 @@ import {
   SIZE_TARIFFS,
   hostProduct,
   priceOf,
+  type Credits,
   type Host,
   type Product,
   type Size,
@@ -92,6 +93,15 @@ export const bookingName = ({
     .filter(Boolean)
     .join(", ");
 
+/** The credits that no open request will use: each pays for one booking only. */
+export function spareCredits(credits: Credits, bookings: Booking[]): Credits {
+  const spare = { ...credits };
+  for (const { state, unpaid } of bookings) {
+    if (state === "requested") for (const product of unpaid ?? []) spare[product]--;
+  }
+  return spare;
+}
+
 /** The button's words: what is asked for and what it costs, so that neither changes unnoticed. */
 export function requestText(choice: Pick<Booking, "kind" | "size" | "host">, due: Product[]) {
   if (choice.kind === "trial") return `Request a free trial: ${euros(0)}`;
@@ -116,7 +126,10 @@ export const isLive = ({ state }: Pick<Booking, "state">): boolean =>
 export function stateText({ kind, state, due }: Booking, payOnline: boolean): string {
   switch (state) {
     case "requested":
-      return "Requested: waiting for our confirmation. It lapses if we have not confirmed it by its start.";
+      return (
+        "Requested: waiting for our confirmation. It lapses if we have not confirmed it by its start." +
+        (due ? ` Price: ${euros(due)}. Credits on your account are used first.` : "")
+      );
     case "awaiting-payment": {
       const next = payOnline ? "" : " Payment details follow from the organiser.";
       return `Confirmed, awaiting payment of ${euros(due ?? 0)}.${next} It lapses if it is not paid by its start.`;

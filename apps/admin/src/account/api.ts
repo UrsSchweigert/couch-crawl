@@ -1,5 +1,5 @@
 /** The account service's calls, as the team lead's pages make them (`services/account`). */
-import type { Billing, Credits, Host, Size } from "@couch-crawl/protocol";
+import type { Billing, Credits, Host, Product, Size } from "@couch-crawl/protocol";
 
 export interface Booking {
   id: string;
@@ -12,8 +12,10 @@ export interface Booking {
   end: string;
   /** `booked` is confirmed and paid; only that one has a link. */
   state: "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed" | "over";
-  /** EUR still to pay, while it awaits payment. */
+  /** EUR still to pay, while it is requested (before any credit is used) or awaits payment. */
   due?: number;
+  /** What of it a credit can still pay, while it is requested. */
+  unpaid?: Product[];
   billing?: Billing;
   link?: string;
   /** While the session runs: opens its controls on the game server. */
@@ -131,7 +133,10 @@ export class AccountApi {
   book(
     kind: Booking["kind"],
     start: string,
-    extras: Pick<Booking, "size" | "host" | "billing"> = {},
+    /** `prices`: as this page shows them; the service refuses others than today's. */
+    extras: Pick<Booking, "size" | "host" | "billing"> & {
+      prices?: Partial<Record<Product, number>>;
+    } = {},
   ): Promise<Booking> {
     return this.call("POST", "/bookings", { kind, start, ...extras });
   }

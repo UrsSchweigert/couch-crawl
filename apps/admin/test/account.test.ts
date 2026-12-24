@@ -1,3 +1,4 @@
+import { noCredits } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import { AccountApi } from "../src/account/api";
 import { dropProof, keepMissingProof, keepProof, knownProofs } from "../src/account/known";
@@ -10,6 +11,7 @@ import {
   mailOf,
   problemText,
   requestText,
+  spareCredits,
   stateText,
   timeRange,
   totalOf,
@@ -130,9 +132,27 @@ describe("days and times", () => {
     );
   });
 
+  it("promise a credit to one open request only", () => {
+    const asked = {
+      id: "a",
+      kind: "play" as const,
+      start: "",
+      end: "",
+      unpaid: ["small" as const],
+    };
+    const credits = { ...noCredits(), small: 1, medium: 1 };
+    const requested = { ...asked, state: "requested" as const };
+    expect(spareCredits(credits, [requested])).toEqual({ ...credits, small: 0 });
+    // One that is over, dropped or confirmed no longer waits for a credit.
+    expect(spareCredits(credits, [{ ...asked, state: "cancelled" }])).toEqual(credits);
+    expect(spareCredits(credits, [{ ...requested, unpaid: [] }])).toEqual(credits);
+    expect(credits.small).toBe(1);
+  });
+
   it("say what a request waits for", () => {
     const booking = { id: "a", kind: "play" as const, start: "", end: "" };
     expect(stateText({ ...booking, state: "requested" }, false)).toContain("confirmation");
+    expect(stateText({ ...booking, state: "requested", due: 99 }, false)).toContain("99 EUR");
     const waiting = { ...booking, state: "awaiting-payment" as const, due: 99 };
     expect(stateText(waiting, false)).toContain("99 EUR. Payment details follow");
     expect(stateText(waiting, true)).not.toContain("organiser");

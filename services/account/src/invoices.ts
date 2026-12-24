@@ -94,6 +94,13 @@ export function missingSettings(settings: InvoiceSettings): string[] {
 export const germanDay = (time: number): string =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(time);
 
+/** An invoice may not state a sum that nobody knows. */
+function received(booking: Booking, product: Product): number {
+  const price = priceIn(booking, product);
+  if (price === null) throw new Refusal(409, "unknown-credit");
+  return price * 100;
+}
+
 const lineName = (product: Product, booking: Booking): string => {
   if (product === booking.size) {
     const { from, seats } = SIZE_TARIFFS[booking.size];
@@ -105,9 +112,9 @@ const lineName = (product: Product, booking: Booking): string => {
 
 const linesOf = (booking: Booking): Line[] =>
   productsOf(booking).map((product) => ({
-    name: lineName(product, booking),
+    name: `${lineName(product, booking)}${received(booking, product) ? "" : " (free of charge)"}`,
     quantity: 1,
-    price: priceIn(booking, product) * 100,
+    price: received(booking, product),
   }));
 
 export interface InvoiceView extends InvoiceEntry {
@@ -257,7 +264,7 @@ export class Invoicing {
       const start = whenText(booking.start, tx.account(booking.email)?.zone);
       const lines = linesOf(booking);
       // All that is paid for already, by credit or by money.
-      const prepaid = booking.held.reduce((sum, p) => sum + priceIn(booking, p) * 100, 0);
+      const prepaid = booking.held.reduce((sum, p) => sum + received(booking, p), 0);
       const invoice: Invoice = {
         number: this.nextNumber(tx, preview),
         issued,
@@ -287,7 +294,7 @@ export class Invoicing {
       invoice.payment =
         totals(invoice).due > 0
           ? render(templates, "invoice_payment", values).body
-          : "Already paid: nothing is to be paid.";
+          : `${prepaid > 0 ? "Already paid: nothing" : "Nothing"} is to be paid.`;
       invoice.footer = render(templates, "invoice_footer", values).body;
       const pdf = this.build(invoice);
       if (!preview) {

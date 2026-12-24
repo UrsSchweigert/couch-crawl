@@ -1,6 +1,9 @@
-/** What a booking costs: always the prices it was requested at, never those of today. */
+/**
+ * What a booking costs: always the prices it was requested at, never those of today. What a credit
+ * pays costs what was received for the credit, so that an invoice never states more or less.
+ */
 import { FIRST_PRICES, hostProduct, priceOf, type Product } from "@couch-crawl/protocol";
-import type { Booking } from "./database";
+import type { Account, Booking } from "./database";
 
 /** A trial has none. */
 export const productsOf = ({ size, host }: Pick<Booking, "size" | "host">): Product[] => [
@@ -12,12 +15,59 @@ export const productsOf = ({ size, host }: Pick<Booking, "size" | "host">): Prod
 export const pricesNow = (products: Product[]): Booking["prices"] =>
   Object.fromEntries(products.map((product) => [product, priceOf(product)]));
 
-export const priceIn = ({ prices }: Pick<Booking, "prices">, product: Product): number =>
-  prices?.[product] ?? FIRST_PRICES[product];
+/** Whether the page that asks has shown today's prices for all of it. */
+export const shownNow = (products: Product[], shown: unknown): boolean =>
+  products.every((product) => (shown as Booking["prices"])?.[product] === priceOf(product));
+
+/** null: paid by a credit of which nobody knows what was received for it. */
+export const priceIn = ({ prices }: Pick<Booking, "prices">, product: Product): number | null => {
+  const price = prices?.[product];
+  return price === undefined ? FIRST_PRICES[product] : price;
+};
 
 export const dueOf = (booking: Booking): Product[] =>
   productsOf(booking).filter((product) => !booking.held.includes(product));
 
 /** EUR still to pay. */
 export const amountDue = (booking: Booking): number =>
-  dueOf(booking).reduce((sum, product) => sum + priceIn(booking, product), 0);
+  dueOf(booking).reduce((sum, product) => sum + (priceIn(booking, product) ?? 0), 0);
+
+function change(account: Account, product: Product, by: number, worth: number[]): Account {
+  return {
+    ...account,
+    credits: { ...account.credits, [product]: (account.credits[product] ?? 0) + by },
+    worth: { ...account.worth, [product]: worth },
+  };
+}
+
+const worthOf = (account: Account, product: Product): number[] => account.worth?.[product] ?? [];
+
+/** `price`: what was received for it; 0 for a gift, null if nobody knows. */
+export const giveCredit = (account: Account, product: Product, price: number | null): Account =>
+  change(account, product, 1, [...worthOf(account, product), ...(price === null ? [] : [price])]);
+
+/** One credit is spent: the oldest that was paid for, then a gift, then one of unknown worth. */
+export function spendCredit(
+  account: Account,
+  product: Product,
+): { account: Account; price: number | null } {
+  const worth = worthOf(account, product);
+  const paid = worth.findIndex((price) => price > 0);
+  const at = paid >= 0 ? paid : 0;
+  const rest = worth.filter((_, index) => index !== at);
+  return { account: change(account, product, -1, rest), price: worth[at] ?? null };
+}
+
+/** The operator takes one back: the other way round, so that what was paid for goes last. */
+export function takeCredit(account: Account, product: Product): Account {
+  const worth = worthOf(account, product);
+  if (account.credits[product] > worth.length) return change(account, product, -1, worth);
+  const gift = worth.lastIndexOf(0);
+  const at = gift >= 0 ? gift : worth.length - 1;
+  return change(
+    account,
+    product,
+    -1,
+    worth.filter((_, index) => index !== at),
+  );
+}

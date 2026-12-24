@@ -35,7 +35,7 @@ The agent never waits on these. Each has a default that is used until the owner 
 | Q11 | Accounts? | Team lead only (D17) |
 | Q12 | Cosmetic packs and other products? | Nothing else is sold (D15) |
 | Q13 | Where does the simulation run? | On a server on AWS (D8) |
-| Q14 | Price and model? | 150 EUR per session; trial of 1 hour for 2 people is free (D15) |
+| Q14 | Price and model? | 99, 149 or 199 EUR per session by group size, no VAT (2026-12-24, #91); trial of 1 hour for 2 people is free (D15) |
 
 Closed on 2026-12-22: Q2 (pixel art tile size and palette) no longer applies, the look is not pixel art (D6).
 

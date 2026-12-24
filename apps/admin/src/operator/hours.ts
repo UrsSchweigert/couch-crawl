@@ -123,6 +123,8 @@ const OPERATOR_PROBLEMS: Record<string, string> = {
   "bad-billing": "Check the invoice address: company, street, postcode and city are needed.",
   "no-billing": "Enter whom the invoice goes to.",
   "already-invoiced": "This booking has an invoice. Send it again, or cancel it first.",
+  "unknown-credit":
+    "A credit from before prices were kept paid for this. What was received for it is not known, so write this invoice by hand.",
   "not-billable": "Only a confirmed paid session is invoiced.",
   "already-cancelled": "That invoice is cancelled already.",
   "no-invoice": "There is no such invoice.",

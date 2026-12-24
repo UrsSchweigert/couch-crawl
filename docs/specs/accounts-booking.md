@@ -32,7 +32,7 @@ Owner's wish of 2026-12-23: whoever asks for a session needs an account; an oper
 
 ## Data
 
-Email address, time zone, credits, bookings (time, kind, state, for paid ones whom the invoice goes to), sign-in records; the operator's invoice details and texts; issued invoices; for 30 days up to ten pictures of a session (`pictures.md`), files in a private bucket, their number and time with the booking, and when the thank-you mail went out. No player names or addresses (invitations stay as they are). Deleting an account removes all of it; nothing of a trial stays (#86). Fingerprints of spent trials kept before that are dropped at the first write; invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
+Email address, time zone, credits, bookings (time, kind, state, for paid ones whom the invoice goes to), sign-in records; the operator's invoice details and texts; issued invoices; for 30 days up to ten pictures of a session (`pictures.md`), files in a private bucket, their number and time with the booking, and when the thank-you mail went out. No player names or addresses (invitations stay as they are). Deleting an account removes all of it; nothing of a trial stays (#86). Counts of requests and sign-in codes, under a keyed hash of the address, stay for about a day and are named in the privacy texts. Fingerprints of spent trials kept before that are dropped at the first write; invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
 
 ## Not now
 

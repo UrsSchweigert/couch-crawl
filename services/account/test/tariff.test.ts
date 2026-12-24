@@ -141,6 +141,26 @@ describe("the price", () => {
     expect((await a.confirmed(5 * DAY)).body.due).toBe(500);
   });
 
+  it("must be the one the page showed", async () => {
+    await open();
+    const a = await lead();
+    const ask = (more: object) =>
+      a.ask("POST", "/bookings", { kind: "play", start: at(DAY), size: "small", ...more });
+    for (const prices of [undefined, null, "99", {}, { small: 90 }, { medium: 149 }]) {
+      expect(await ask({ prices })).toEqual(refused("old-page"));
+    }
+    expect(await ask({ prices: { small: 99 }, host: "session" })).toEqual(refused("old-page"));
+    expect((await a.ask("GET", "/account")).body.bookings).toEqual([]);
+    const before = service.mails.length;
+    const made = await ask({ prices: { small: 99 } });
+    expect(made.body).toMatchObject({ state: "requested", due: 99, unpaid: ["small"] });
+    expect(service.mails[before]!.mail.text).toContain("Price: 99.00 EUR");
+    // A page from before asks for a trial without any price, and gets a trial.
+    const trial = await a.ask("POST", "/bookings", { kind: "trial", start: at(2 * DAY) });
+    expect(trial.body).toMatchObject({ kind: "trial", state: "requested" });
+    expect(trial.body).not.toHaveProperty("due");
+  });
+
   it("is the first one for bookings from before prices were kept", async () => {
     await open();
     const a = await lead();

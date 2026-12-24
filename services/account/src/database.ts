@@ -10,6 +10,11 @@ import { endOf, isLive } from "./times";
 export interface Account {
   email: string;
   credits: Credits;
+  /**
+   * EUR received for each of those credits, 0 for one the operator gave. A credit that is counted
+   * but not listed here is from before 2026-12-24: nobody knows what was paid (`prices.ts`).
+   */
+  worth?: Partial<Record<Product, number[]>>;
   created: number;
   /** Such as "Europe/Berlin", as the account page last said: mails give times in it. */
   zone?: string;
@@ -45,9 +50,10 @@ export interface Booking {
   held: Product[];
   /**
    * EUR for each thing asked for, as it was when it was requested: later prices do not change it.
+   * For what a credit paid, what had been received for that credit; null if that is not known.
    * Missing on a trial and on requests from before 2026-12-24 (`prices.ts`).
    */
-  prices?: Partial<Record<Product, number>>;
+  prices?: Partial<Record<Product, number | null>>;
   /** When it was requested, moved or confirmed, whichever came last. */
   since?: number;
   /** The lead and the operator have been told that it is about to lapse. */

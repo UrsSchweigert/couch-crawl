@@ -17,7 +17,8 @@
 - More than 10 people book two sessions.
 - Teams of 3 pay the small tier; the game runs with any number.
 - A booking keeps the price it was requested at, also with a new time. The amounts stand in one place, `packages/protocol/src/tariffs.ts`; requests from before 2026-12-24 keep 90, 120 and 150 EUR.
-- A credit pays for a session of its size, whatever that cost when it was paid.
+- A page that shows other prices than today's (left open over a change) is told to reload; nothing is booked.
+- A credit pays for a session of its size, whatever that cost when it was paid. The booking and its invoice then state what was received for the credit: 90 EUR for one from a 90 EUR session, 0 ("free of charge") for one the operator gave. For a credit from before 2026-12-24 that is not known: it still pays, but the panel makes no invoice for it, and the owner writes that one by hand. Credits that were paid for are used first, then gifts, then those.
 
 ## What it costs us
 

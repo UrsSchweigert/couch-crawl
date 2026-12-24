@@ -4,7 +4,6 @@ import {
   isHost,
   isProduct,
   isSize,
-  noCredits,
   type Billing,
   type Credits,
   type Host,
@@ -27,7 +26,17 @@ import {
 } from "./limits";
 import { isZone, toMail, whatText, whenText, type MailSender } from "./mail";
 import { picturesView, type BookingPictures, type PicturesView } from "./pictures";
-import { amountDue, dueOf, pricesNow, productsOf } from "./prices";
+import {
+  amountDue,
+  dueOf,
+  giveCredit,
+  priceIn,
+  pricesNow,
+  productsOf,
+  shownNow,
+  spendCredit,
+  takeCredit,
+} from "./prices";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
 import type { Secrets } from "./secrets";
@@ -72,8 +81,10 @@ export interface BookingView {
   start: string;
   end: string;
   state: Booking["state"] | "over";
-  /** EUR still to pay, while it awaits payment. */
+  /** EUR still to pay, while it is requested (before any credit is used) or awaits payment. */
   due?: number;
+  /** What of it a credit can still pay, while it is requested. */
+  unpaid?: Product[];
   billing?: Billing;
   /** Only while it works or will work. */
   link?: string;
@@ -170,11 +181,12 @@ export class Bookings {
     const dropped: Booking = { ...booking, state, held: [] };
     this.oweCancellation(tx, booking.id);
     tx.putBooking(dropped);
-    this.settle(
-      tx,
-      booking.email,
-      booking.held.map((product) => [product, 1]),
-    );
+    // Without a limit: paid is paid.
+    let account = this.accountOf(tx, booking.email);
+    for (const product of booking.held) {
+      account = giveCredit(account, product, priceIn(booking, product));
+    }
+    if (booking.held.length > 0) tx.putAccount(account);
     return dropped;
   }
 
@@ -211,7 +223,10 @@ export class Bookings {
       start: iso(start),
       end: iso(endOf(booking)),
       state: over ? "over" : state,
-      ...(state === "awaiting-payment" ? { due: amountDue(booking) } : {}),
+      ...(state === "awaiting-payment" || (state === "requested" && size)
+        ? { due: amountDue(booking) }
+        : {}),
+      ...(state === "requested" && size ? { unpaid: dueOf(booking) } : {}),
       ...(state === "booked" && !over ? { link: this.link(booking) } : {}),
       ...(pictures ? { pictures } : {}),
     };
@@ -249,6 +264,10 @@ export class Bookings {
       account_page: accountPage ?? "",
       link,
       amount: `${amountDue(booking)}.00 EUR`,
+      price_note: booking.size
+        ? `Price: ${amountDue(booking)}.00 EUR, to be paid once we have confirmed it. ` +
+          "Credits on your account are used first."
+        : "",
       how_to_pay: store
         ? "Pay on your account page."
         : "Payment details follow from the organiser.",
@@ -329,22 +348,15 @@ export class Bookings {
   }
 
   private addCredits(tx: Tx, email: string, product: Product, change: number): Credits {
-    const account = this.accountOf(tx, email);
+    let account = this.accountOf(tx, email);
     const count = account.credits[product] + change;
     // The ceiling stops no taking back: refunds can leave more than that.
     if (count < 0 || (change > 0 && count > MAX_CREDITS)) throw new Refusal(409, "credit-limit");
-    const credits = { ...account.credits, [product]: count };
-    tx.putAccount({ ...account, credits });
-    return credits;
-  }
-
-  /** Changes by what has been settled, without a limit: paid is paid, refunded is refunded. */
-  private settle(tx: Tx, email: string, changes: [Product, number][]): Credits {
-    const account = this.accountOf(tx, email);
-    const credits = { ...noCredits(), ...account.credits };
-    for (const [product, change] of changes) credits[product] += change;
-    tx.putAccount({ ...account, credits });
-    return credits;
+    for (let i = 0; i < Math.abs(change); i++) {
+      account = change > 0 ? giveCredit(account, product, 0) : takeCredit(account, product);
+    }
+    tx.putAccount(account);
+    return account.credits;
   }
 
   private startOf(value: unknown): number {
@@ -442,6 +454,8 @@ export class Bookings {
     size?: unknown,
     host?: unknown,
     billing?: unknown,
+    /** EUR for each thing asked for, as the page showed it. */
+    shown?: unknown,
   ): Promise<BookingView> {
     if (kind !== "trial" && kind !== "play") throw new Refusal(400, "bad-request");
     // A play session has a size; a trial has neither size nor host.
@@ -458,6 +472,8 @@ export class Bookings {
       ...(isHost(host) ? { host } : {}),
       ...(buyer ? { billing: buyer } : {}),
     };
+    // A page from before a change of prices must not book at another price than it shows (#91).
+    if (!shownNow(productsOf(wanted), shown)) throw new Refusal(409, "old-page");
     const start = this.startOf(at);
     const booking = await this.run((tx) => {
       this.accountOf(tx, email);
@@ -551,18 +567,23 @@ export class Bookings {
   async confirm(id: unknown): Promise<BookingView> {
     const booking = await this.run((tx) => {
       const found = this.waiting(tx, id, "requested");
-      const { credits } = this.accountOf(tx, found.email);
-      const used = dueOf(found).filter((product) => credits[product] > 0);
-      this.settle(
-        tx,
-        found.email,
-        used.map((product) => [product, -1]),
-      );
+      let account = this.accountOf(tx, found.email);
+      const used = dueOf(found).filter((product) => account.credits[product] > 0);
+      const prices = Object.fromEntries(productsOf(found).map((p) => [p, priceIn(found, p)]));
+      for (const product of used) {
+        const spent = spendCredit(account, product);
+        account = spent.account;
+        prices[product] = spent.price;
+      }
+      if (used.length > 0) tx.putAccount(account);
       const held = [...found.held, ...used];
       const paid = dueOf({ ...found, held }).length === 0;
       const state = paid ? "booked" : "awaiting-payment";
       const since = this.options.now();
-      const confirmed: Booking = { ...found, held, state, since, noticed: false };
+      const confirmed: Booking = {
+        ...{ ...found, held, state, since, noticed: false },
+        ...(found.size ? { prices } : {}),
+      };
       tx.putBooking(confirmed);
       return confirmed;
     });
