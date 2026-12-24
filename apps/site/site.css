@@ -172,7 +172,8 @@ a:hover {
   margin-right: auto;
 }
 .home img {
-  width: 7.5rem;
+  display: block;
+  width: 12rem;
 }
 .top nav {
   display: flex;
@@ -1176,7 +1177,7 @@ footer h2 {
     background: rgb(12 10 13 / 0.94);
   }
   .home img {
-    width: 6.5rem;
+    width: min(10.25rem, 41vw);
   }
   .top nav {
     justify-content: space-between;

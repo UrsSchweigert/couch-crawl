@@ -651,7 +651,7 @@ body[data-around="none"] #bar > div {
 }
 #waiting .logo,
 #no-link .logo {
-  width: min(260px, 80%);
+  width: min(340px, 90%);
 }
 #join {
   left: 50%;
@@ -1460,7 +1460,7 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
 /* The logo over the join form; a short window has no room for it. */
 #join .logo {
   align-self: center;
-  width: min(260px, 70%);
+  width: min(340px, 90%);
 }
 @media (max-height: 560px) {
   #join .logo {
@@ -1493,7 +1493,7 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
 }
 #phone .logo {
   display: block;
-  width: 160px;
+  width: 240px;
   margin-bottom: 28px;
 }
 #phone h1 {

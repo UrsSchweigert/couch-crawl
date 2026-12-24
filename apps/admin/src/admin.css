@@ -43,7 +43,7 @@ a {
 
 .logo {
   display: block;
-  width: min(260px, 80%);
+  width: min(340px, 90%);
   margin: 0 auto 8px;
 }
 

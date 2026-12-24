@@ -25,17 +25,13 @@ describe("the product's name", () => {
 
   it("has the same logo in the game, the lead's pages and the website", () => {
     const read = (file: string): string => readFileSync(ROOT + file).toString("base64");
-    const variants = files("docs/art/logo", /-mark\.svg$/);
-    for (const [ours, kind] of [
-      ["wordmark.svg", "wordmark-on-dark.svg"],
-      ["mark.svg", "mark.svg"],
-      ["touch.png", "touch.png"],
+    for (const [ours, source] of [
+      ["wordmark.svg", "2-window-wordmark-on-dark.svg"],
+      ["mark.svg", "2-window-mark.svg"],
     ] as const) {
-      const used = ["game/public/logo", "admin/public/logo", "site/img"].map((place) =>
-        read(`apps/${place}/${ours}`),
-      );
-      expect(new Set(used).size, ours).toBe(1);
-      expect(variants.map((mark) => read(mark.replace("mark.svg", kind)))).toContain(used[0]);
+      for (const place of ["game/public/logo", "admin/public/logo", "site/img"]) {
+        expect(read(`apps/${place}/${ours}`), place).toBe(read(`docs/art/logo/${source}`));
+      }
     }
   });
 });

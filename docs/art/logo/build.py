@@ -1,11 +1,10 @@
-"""Logo variants for Wickwardens (#88). Writes the SVG files beside this script; `use.mjs` makes
-the PNG icon of each and puts one variant into the pages.
+"""The logo of Wickwardens: the owner's choice of #47, with the new name (#88). Writes the SVG files
+beside this script; the pages use copies of the mark and of the wordmark for dark ground.
 
     python3 docs/art/logo/build.py        needs fonttools and brotli
 
-All shapes are written by hand here. The lettering is Grenze Gotisch 600 and Alegreya Sans 700
-(SIL Open Font License, the fonts of the game), turned into paths: the SVG files need no font.
-For each variant: the wordmark for dark and for light ground, the mark (browser tab, rounded
+All shapes are written by hand here. The lettering is Grenze Gotisch 600 (SIL Open Font License, a
+font of the game), turned into paths: the SVG files need no font. There are the wordmark for dark and for light ground, the mark (browser tab, rounded
 corners) and the icon (app icon: full square, the stores cut the corners themselves).
 """
 from pathlib import Path
@@ -16,9 +15,8 @@ from fontTools.pens.transformPen import TransformPen
 HERE = Path(__file__).parent
 APPS = HERE.parents[2] / "apps"
 GOTHIC = TTFont(APPS / "game/src/theme/grenze-gotisch-latin-600.woff2")
-SANS = TTFont(APPS / "admin/src/theme/alegreya-sans-latin-700.woff2")
 
-INK, STONE, BONE, BRASS, GOLD, EMBER = "#0c0a0d", "#231c1f", "#ece0c6", "#c79a4a", "#f0c766", "#d8602f"
+INK, STONE = "#0c0a0d", "#231c1f"
 
 
 def text(font, s, size, x, y, track=0):
@@ -30,22 +28,6 @@ def text(font, s, size, x, y, track=0):
         glyphs[name].draw(TransformPen(pen, (k, 0, 0, -k, x, y)))
         x += (glyphs[name].width + track) * k
     return pen.getCommands(), x
-
-
-def flame(x, y, h, edge=""):
-    """A flame of height h that stands on (x, y)."""
-    k = h / 100
-    return (
-        f'<g transform="translate({x:g} {y:g}) scale({k:.4g})">'
-        f'<path d="M0 0C-24 0-34-17-31-35C-28-54-8-64 3-100C10-76 34-60 33-32C32-12 20 0 0 0Z" fill="url(#flame)"{edge}/>'
-        '<path d="M1-5C-12-5-17-15-15-26C-13-37-3-43 3-60C8-46 18-38 17-24C16-12 11-5 1-5Z" fill="#fff6d8"/></g>'
-    )
-
-
-FLAME = (
-    '<linearGradient id="flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd873"/>'
-    f'<stop offset=".5" stop-color="#f5a93a"/><stop offset="1" stop-color="{EMBER}"/></linearGradient>'
-)
 
 
 def ramp(name, top, bottom):
@@ -77,82 +59,45 @@ def tiles(n, defs, art, ground=("#4a2c1a", INK)):
         f'<rect width="64" height="64" fill="url(#ground)"/>\n<g transform="translate(6.4 6.4) scale(.8)">{art}</g>')
 
 
-
-def letters(ground):
-    return ramp("words", *(("#fbeecb", "#cf9f4c") if ground == "dark" else ("#4a2f1b", "#1c1210")))
-
-
-def two_lines(x, size=158, top=118, bottom=262):
-    """"Wick" over "wardens", and where the longer line ends."""
-    a, xa = text(GOTHIC, "Wick", size, x, top, 6)
-    b, xb = text(GOTHIC, "wardens", size, x, bottom, 6)
-    return f'<path d="{a}" fill="url(#words)"/><path d="{b}" fill="url(#words)"/>', max(xa, xb)
+# Window: a couch before a lit chapel window.
+WINDOW = "M8 60V30C8 17 20 8 32 3C44 8 56 17 56 30V60Z"
 
 
-# 1. Shield: a warden's shield whose emblem is a burning wick.
-SHIELD = "M32 4Q44 11 57 11V30Q57 50 32 61Q7 50 7 30V11Q20 11 32 4Z"
-
-
-def shield():
-    defs = (FLAME + ramp("rim", "#f0cd84", "#a87a36") + ramp("wax", "#fff3d2", "#cfae78")
-            + glow("field", "#8a4a22", "#1d1216", 0.6, 0.5))
-    art = (
-        f'<path d="{SHIELD}" fill="url(#field)" stroke="url(#rim)" stroke-width="4.4" stroke-linejoin="round"/>'
-        '<path d="M26 53V37Q32 33.500 38 37V53L32 56Z" fill="url(#wax)"/>'
-        '<path d="M32 36V31" stroke="#1a1114" stroke-width="1.800"/>' + flame(32, 34, 23)
+def sofa(fill, line):
+    return (
+        f'<path d="M18 50V36Q18 30 24 30H40Q46 30 46 36V50Z" fill="{fill}"/>'
+        f'<path d="M11 52V42Q11 38 15.5 38Q20 38 20 42V44H44V42Q44 38 48.5 38Q53 38 53 42V52H49V56H45V52H19V56H15V52Z" fill="{fill}"/>'
+        f'<path d="M21 44H43M32 32V43" stroke="{line}" stroke-width="1.2"/>'
     )
-    tiles("1-shield", defs, art, (STONE, INK))
-    for ground in ("dark", "light"):
-        words, end = two_lines(262)
-        svg(f"1-shield-wordmark-on-{ground}.svg", end + 6, 284, defs + letters(ground),
-            f'<g transform="translate(-18 4) scale(4.300)">{art}</g>\n{words}')
 
 
-# 2. Lantern: the pointed window of the site as a watchman's lantern.
-def lantern():
-    defs = FLAME + ramp("brass", "#f0cd84", "#a87a36") + glow("glass", "#fff0b8", "#d8762f", 0.62, 0.55)
-    pane = "M15 54V31C15 21 24 15 32 11C40 15 49 21 49 31V54Z"
-
-    def art(line="#1a1114"):
-        return (
-            f'<circle cx="32" cy="6.500" r="4" fill="none" stroke="url(#brass)" stroke-width="2.600"/>'
-            f'<path d="{pane}" fill="url(#glass)"/>'
-            f'<path d="M23 54V22M41 54V22M15 36H23M41 36H49" stroke="{line}" stroke-width="1.500" fill="none"/>'
-            '<path d="M28 54V44Q32 41.500 36 44V54Z" fill="#fff3d2"/>' + flame(32, 43, 19, f' stroke="{line}" stroke-width="5"')
-            + f'<path d="{pane}" fill="none" stroke="url(#brass)" stroke-width="4" stroke-linejoin="round"/>'
-            '<path d="M10 53H54L51 61H13Z" fill="url(#brass)"/>'
+def window():
+    defs = glow("glass", "#fff0b8", "#d8762f", 0.62, 0.42) + ramp("brass", "#f0cd84", "#a87a36")
+    art = (
+        f'<path d="{WINDOW}" fill="url(#glass)"/>' + sofa("#1a1114", "#c98a3c")
+        + f'<path d="{WINDOW}" fill="none" stroke="url(#brass)" stroke-width="4.5" stroke-linejoin="round"/>'
+    )
+    tiles("2-window", defs, art, (STONE, INK))
+    # The big window has leaded panes: amber in the middle, the blue and violet of the game outside.
+    panes = (
+        '<clipPath id="in"><path d="' + WINDOW + '"/></clipPath><g clip-path="url(#in)">'
+        '<path d="M0 0H64V64H0Z" fill="url(#glass)"/>'
+        '<path d="M0 0H20V64H0Z" fill="#3f6f9e" opacity=".85"/><path d="M44 0H64V64H44Z" fill="#7a539c" opacity=".85"/>'
+        '<path d="M20 0L32 14L44 0Z" fill="#d8602f" opacity=".75"/>'
+        '<path d="M20 0V64M44 0V64M20 1L32 14L44 1M8 27H20M44 27H56M8 44H20M44 44H56M32 14L20 27M32 14L44 27" fill="none" stroke="#1a1114" stroke-width="1.1"/>'
+        "</g>"
+    )
+    for ground, top, bottom in (("dark", "#fbeecb", "#cf9f4c"), ("light", "#4a2f1b", "#1c1210")):
+        # In one line, or it reads as two words; the window is as high as the line allows.
+        d, end = text(GOTHIC, "Wickwardens", 128, 148, 121, 6)
+        big = (
+            f'<g transform="translate(-13 -1) scale(2.480)">{panes}{sofa("#1a1114", "#c98a3c")}'
+            f'<path d="{WINDOW}" fill="none" stroke="#1a1114" stroke-width="5"/>'
+            f'<path d="{WINDOW}" fill="none" stroke="url(#brass)" stroke-width="2.6"/></g>'
         )
-
-    tiles("2-lantern", defs, art(), (STONE, INK))
-    for ground in ("dark", "light"):
-        words, end = two_lines(238)
-        svg(f"2-lantern-wordmark-on-{ground}.svg", end + 6, 284, defs + letters(ground),
-            f'<g transform="translate(-34 -4) scale(4.500)">{art()}</g>\n{words}')
+        words = ramp("words", top, bottom)
+        svg(f"2-window-wordmark-on-{ground}.svg", end + 6, 154, defs + words,
+            f'{big}\n<path d="{d}" fill="url(#words)"/>')
 
 
-# 3. Candelabrum: a W whose three tips burn, over the name in one line.
-def candelabrum():
-    defs = FLAME + ramp("brass", "#f7dc9c", "#a87a36") + ramp("wax", "#fff3d2", "#cfae78")
-
-    def art(edge="", foot=True):
-        cups = "".join(f'<path d="M{x-6} {y}H{x+6}L{x+3.5} {y+4.5}H{x-3.5}Z" fill="url(#brass)"/>'
-                       f'<path d="M{x-3} {y}V{y-8}Q{x} {y-10} {x+3} {y-8}V{y}Z" fill="url(#wax)"/>'
-                       for x, y in ((10, 29), (32, 25), (54, 29)))
-        return (
-            '<path d="M10 32Q10 50 20 50Q32 50 32 28Q32 50 44 50Q54 50 54 32" fill="none" stroke="url(#brass)" '
-            'stroke-width="6" stroke-linejoin="round"/>'
-            + ('<path d="M22 60Q32 57 32 48Q32 57 42 60Z" fill="url(#brass)"/>' if foot else "")
-            + cups + flame(10, 21, 17, edge) + flame(32, 17, 17, edge) + flame(54, 21, 17, edge)
-        )
-
-    tiles("3-candelabrum", defs, art())
-    for ground in ("dark", "light"):
-        edge = "" if ground == "dark" else ' stroke="#a8481c" stroke-width="5"'
-        d, end = text(GOTHIC, "Wickwardens", 128, 6, 268, 6)
-        svg(f"3-candelabrum-wordmark-on-{ground}.svg", end + 6, 284, defs + letters(ground),
-            f'<g transform="translate({end/2-88:.0f} 6) scale(2.750)">{art(edge)}</g>\n<path d="{d}" fill="url(#words)"/>')
-
-
-shield()
-lantern()
-candelabrum()
+window()

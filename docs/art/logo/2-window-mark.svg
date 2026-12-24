@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Wickwardens">
+<defs><radialGradient id="glass" cx=".5" cy="0.42" r="0.62"><stop offset="0" stop-color="#fff0b8"/><stop offset="1" stop-color="#d8762f"/></radialGradient><linearGradient id="brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0cd84"/><stop offset="1" stop-color="#a87a36"/></linearGradient><radialGradient id="ground" cx=".5" cy="0.45" r="0.6"><stop offset="0" stop-color="#231c1f"/><stop offset="1" stop-color="#0c0a0d"/></radialGradient></defs>
+<rect width="64" height="64" rx="12" fill="url(#ground)"/>
+<path d="M8 60V30C8 17 20 8 32 3C44 8 56 17 56 30V60Z" fill="url(#glass)"/><path d="M18 50V36Q18 30 24 30H40Q46 30 46 36V50Z" fill="#1a1114"/><path d="M11 52V42Q11 38 15.5 38Q20 38 20 42V44H44V42Q44 38 48.5 38Q53 38 53 42V52H49V56H45V52H19V56H15V52Z" fill="#1a1114"/><path d="M21 44H43M32 32V43" stroke="#c98a3c" stroke-width="1.2"/><path d="M8 60V30C8 17 20 8 32 3C44 8 56 17 56 30V60Z" fill="none" stroke="url(#brass)" stroke-width="4.5" stroke-linejoin="round"/>
+</svg>
