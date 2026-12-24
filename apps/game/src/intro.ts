@@ -36,32 +36,38 @@ export const INTROS: Record<number, Intro> = {
     shakes: [2.5, 3.5, 4.3, 5.1],
     name: 3,
   },
+  // Close while she cooks, back as she stamps.
   [EnemyType.Morel]: {
     file: "morel",
     camera: [
-      [0, 1.4, 0.4, 0.5],
-      [2.4, 1.2, 0.55, 0.5],
-      [6, 1.1, 0.5, 0.5],
+      [0, 1.4, 0.42, 0.5],
+      [2.2, 1.3, 0.48, 0.5],
+      [3.3, 1.06, 0.5, 0.5],
+      [6, 1.15, 0.5, 0.5],
     ],
-    shakes: [],
-    name: 3,
+    shakes: [3.2],
+    name: 3.4,
   },
+  // In on the breath in the dark, back as he stamps and runs.
   [EnemyType.Hog]: {
     file: "hog",
     camera: [
-      [0, 1.1, 0.5, 0.5],
-      [3, 1.2, 0.5, 0.5],
-      [6, 1.45, 0.5, 0.45],
+      [0, 1.45, 0.5, 0.55],
+      [2.3, 1.6, 0.5, 0.55],
+      [3.3, 1.08, 0.5, 0.5],
+      [6, 1.25, 0.5, 0.54],
     ],
     shakes: [3, 4],
-    name: 3,
+    name: 3.4,
   },
+  // After the lights that fly home to his crown, and back as he strikes the floor.
   [EnemyType.King]: {
     file: "king",
     camera: [
-      [0, 1.4, 0.5, 0.65],
-      [3, 1.25, 0.5, 0.4],
-      [6, 1.06, 0.5, 0.5],
+      [0, 1.06, 0.5, 0.5],
+      [2.2, 1.45, 0.5, 0.42],
+      [3.3, 1.08, 0.5, 0.5],
+      [6, 1.15, 0.5, 0.48],
     ],
     shakes: [3.2],
     name: 3.4,

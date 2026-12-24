@@ -588,6 +588,39 @@
       "shares": 8,
       "samples": 96,
       "status": "pending"
+    },
+    {
+      "id": "intro_morel",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "film.py",
+      "prompt": "introduction of Mother Morel: she stirs a glowing pot in the dark kitchen garden, hears somebody, turns, stamps so that spores fly and the lamps light up, and comes closer",
+      "frames": 72,
+      "shares": 8,
+      "samples": 96,
+      "status": "pending"
+    },
+    {
+      "id": "intro_hog",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "film.py",
+      "prompt": "introduction of the Hoarfrost Hog: breath in the dark of the ice house, two scrapes of the hoof, a stomp that shakes down snow, a charge under the flags of the old race that ends right before the viewer",
+      "frames": 72,
+      "shares": 8,
+      "samples": 96,
+      "status": "pending"
+    },
+    {
+      "id": "intro_king",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "film.py",
+      "prompt": "introduction of the Lantern King: the town's small lights fly home to his crown, he looks up, strikes the floor so that the bowls burn violet, and his shield closes round him",
+      "frames": 72,
+      "shares": 8,
+      "samples": 96,
+      "status": "pending"
     }
   ]
 }
