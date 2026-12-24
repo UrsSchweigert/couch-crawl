@@ -8,6 +8,8 @@ Environment=HOST=127.0.0.1 GAME_PORT=8787 NODE_ENV=production
 # Another program sends the invitation mails: this one has no AWS credentials (see below).
 Environment=MAIL_SOCKET=/run/crawl-mail/socket
 EnvironmentFile=/etc/crawl/server.env
+# Where there is voice chat (voice.sh).
+EnvironmentFile=-/etc/crawl/voice-game.env
 ExecStart=/usr/bin/env node-22 /opt/crawl/current/server.mjs
 Restart=always
 RestartSec=2

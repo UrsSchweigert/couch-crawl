@@ -1,6 +1,7 @@
 #!/usr/bin/env -S python3 -IS
-"""Stands in for the AWS CLI in setup_domain.test.ts and setup_replies.test.ts: a small AWS in the file $FAKE_AWS. Every call
-that changes something is noted under "changes"."""
+"""Stands in for the AWS CLI in the tests of setup_domain.py, setup_replies.py and setup_voice.py: a small AWS in
+the file $FAKE_AWS. Every call that changes something is noted under "changes"."""
+import base64
 import json
 import os
 import re
@@ -59,7 +60,7 @@ if name == "route53 list-hosted-zones-by-name":
                           for i, z in s["zones"].items() if z["name"] == o["dns-name"]]})
 if name == "route53 list-resource-record-sets":
     found = [r for r in s["zones"][o["hosted-zone-id"]]["records"]
-             if r["Name"] == o["start-record-name"] and r["Type"] == o["start-record-type"]]
+             if r["Name"] == o["start-record-name"] and r["Type"] == o.get("start-record-type", r["Type"])]
     done({"ResourceRecordSets": found})
 if name == "route53 change-resource-record-sets":
     zone = s["zones"][o["hosted-zone-id"]]
@@ -223,6 +224,38 @@ if "replies" in s:
         if o["name"] != "/crawl/reply-domain":
             fail("AccessDenied")
         r["parameter"] = o["value"]
+        done({}, True)
+# What setup_voice.py uses.
+if "voice" in s:
+    v = s["voice"]
+    if service == "s3api" and o["bucket"] != "crawl-deploy-couchcrawl":
+        fail("AccessDenied")
+    if name == "s3api get-object":
+        if o["key"][0] not in v["objects"]:
+            fail("NoSuchKey")
+        with open(o["key"][1], "wb") as f:
+            f.write(base64.b64decode(v["objects"][o["key"][0]]))
+        done({})
+    if name == "s3api put-object":
+        with open(o["body"], "rb") as f:
+            v["objects"][o["key"]] = base64.b64encode(f.read()).decode()
+        done({}, True)
+    if name == "s3api delete-object":
+        v["objects"].pop(o["key"], None)
+        done({}, True)
+    if name == "ec2 describe-security-groups":
+        done({"SecurityGroups": [{"GroupId": "sg-1", "IpPermissions": [
+            {"IpProtocol": p, "FromPort": n, "ToPort": n, "IpRanges": [{"CidrIp": "0.0.0.0/0"}]}
+            for p, n in v["ports"]]}]})
+    if name == "ec2 authorize-security-group-ingress":
+        v["ports"].append([o["protocol"], int(o["port"])])
+        done({}, True)
+    if name == "ec2 revoke-security-group-ingress":
+        v["ports"].remove([o["protocol"], int(o["port"])])
+        done({}, True)
+    if name in ("ec2 start-instances", "ec2 reboot-instances"):
+        s["server"] = "running"
+        v["offered"] = "settings/voice.env" in v["objects"] and v["works"]
         done({}, True)
 if name == "ssm get-parameter":
     done({"Parameter": {"Value": s["site"]}}) if s["site"] else fail("ParameterNotFound")

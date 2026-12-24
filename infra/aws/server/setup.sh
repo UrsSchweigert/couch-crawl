@@ -105,8 +105,48 @@ if [ -n "$NEW_SITE" ]; then
     "$NEW_ZONE_ID" "game.$NEW_SITE"
 fi
 
+# Voice chat (#97), only where setup_voice.py has put VOICE_SITE into settings/voice.env. It needs the
+# second address. Whatever goes wrong with it, the game starts as it does without it.
+VOICE_SITE='' voice=no
+rm -f /etc/crawl/voice.env /etc/crawl/voice-game.env
+aws s3 cp "s3://$BUCKET/settings/voice.env" /etc/crawl/voice.env || echo "no voice chat set up"
+if [ -s /etc/crawl/voice.env ]; then . /etc/crawl/voice.env; fi
+if [ -n "$VOICE_SITE" ] && [ "$VOICE_SITE" = "$NEW_SITE" ]; then
+  if timeout 240 bash "$here/voice.sh" "$game" "game.$NEW_SITE" "voice.$NEW_SITE" "$address"; then
+    voice=yes
+    install -m 644 "$here"/crawl-{front,voice}.service /etc/systemd/system/
+  else
+    echo "VOICE COULD NOT BE PREPARED: starting without it"
+    rm -f /etc/crawl/voice-game.env
+  fi
+fi
+
 systemctl daemon-reload
+# From a run before this one; they hold port 443, which Caddy needs without voice.
+systemctl stop crawl-front crawl-voice 2>/dev/null || true
+if [ $voice = yes ]; then
+  cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.plain
+  install -m 644 /etc/caddy/Caddyfile.voice /etc/caddy/Caddyfile
+fi
 systemctl restart crawl-game caddy
+if [ $voice = yes ]; then
+  systemctl start crawl-front || true
+  open() { timeout 2 bash -c "</dev/tcp/127.0.0.1/$1" 2>/dev/null; }
+  for ((i = 0; i < 20; i++)); do
+    if open 8443 && open 443; then break; fi
+    sleep 1
+  done
+  if open 8443 && open 443; then
+    # It may wait for its certificate: the game does not.
+    systemctl start --no-block crawl-voice
+  else
+    echo "VOICE IS OFF: port 443 could not be shared, back to the game alone"
+    systemctl stop crawl-front || true
+    install -m 644 /etc/caddy/Caddyfile.plain /etc/caddy/Caddyfile
+    rm -f /etc/crawl/voice-game.env
+    systemctl restart crawl-game caddy
+  fi
+fi
 # Last: the game runs without it.
 systemctl restart crawl-mail || echo "the mail program did not start"
 echo "started"

@@ -1,0 +1,29 @@
+[Unit]
+Description=LiveKit, the media server of voice chat
+StartLimitIntervalSec=0
+
+[Service]
+User=crawl-voice
+RuntimeDirectory=crawl-voice
+RuntimeDirectoryMode=0750
+EnvironmentFile=/etc/crawl/voice-keys.env
+# As root: it reads the certificate that Caddy keeps, and may wait for it.
+ExecStartPre=+/usr/local/bin/crawl-voice-cert
+TimeoutStartSec=360
+ExecStart=/usr/local/bin/livekit-server --config /run/crawl-voice/voice.yaml
+Restart=always
+RestartSec=2
+# The game comes first.
+CPUWeight=50
+MemoryMax=700M
+LimitNOFILE=16384
+# No memory dumps: they could hold what somebody says.
+LimitCORE=0
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# Neither this server nor whoever uses its relay gets AWS credentials.
+IPAddressDeny=169.254.169.254/32
+StandardOutput=append:/var/log/crawl/caddy.log
+StandardError=append:/var/log/crawl/caddy.log

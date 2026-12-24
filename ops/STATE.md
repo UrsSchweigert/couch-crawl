@@ -25,7 +25,7 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 
 ## What does not exist yet
 
-Voice chat on AWS (no media server or relay there yet), accounts on AWS until the two commands in `infra/aws/README.md` have run (request and confirmation, invoices and editable texts are built), balance per size (#58), real payment, anything native.
+Voice chat on AWS (built, waits for a release and the owner's script, see #97 below), accounts on AWS until the two commands in `infra/aws/README.md` have run (request and confirmation, invoices and editable texts are built), balance per size (#58), real payment, anything native.
 
 ## Local MVP (owner, 2026-12-22)
 
@@ -65,7 +65,7 @@ Asset gallery (#22, 2026-12-22): `gallery.html` beside the game shows the sprite
 
 **Accounts, prices, host (2026-12-23):** next: operator panel (#55), group sizes and host booking (#59), balance per size (#58); AWS (#56) waits for the owner's cost confirmation. Prices by group size and the bookable host are decided (D15, `docs/specs/pricing.md`).
 
-**Voice chat (#46, 2026-12-23):** local and in CI; `npm run dev:voice`, `npm run e2e:voice`. Not deployed: without a media server on AWS nothing of it shows. Needs people: real microphones and speakers, echo without headsets, company networks.
+**Voice chat (#46, 2026-12-23):** local and in CI; `npm run dev:voice`, `npm run e2e:voice`. For AWS see #97 below. Needs people: real microphones and speakers, echo without headsets, company networks.
 
 **Group sizes and host (#59, 2026-12-23):** a play booking has a size (99/149/199 EUR since #91, 5/7/10 seats on the game server) and optionally the owner as host (50 or 150 EUR) in hosting times set in the operator panel; fake store, local only. Open defaults: Q21 to Q24.
 
@@ -176,3 +176,8 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 - For the owner: look at the pictures before the release, prune what is not useful, and the checks in `ops/HUMAN_TODO.md`.
 
 **Village and host (#94, 2026-12-24, not released yet):** the yard is a village with six people to talk to, and the host of a kick-off joins as a ghost by a link of their own (`docs/specs/village.md`). Protocol 43. The owner saw the pictures and lines on 2026-12-24 and approved them.
+
+## Voice chat on AWS (#97)
+
+- Built, not live: LiveKit beside the game server on the same machine, a relay for company networks on port 443, `infra/aws/setup_voice.py` with `--check` and `--off` (`infra/aws/README.md`, "Voice chat"). Tried with the real programs on Linux; nothing on AWS yet.
+- Order: release; the owner's script; the automated and the owner's test; only then the commit with the public texts ("voice chat is live") and a release of it.

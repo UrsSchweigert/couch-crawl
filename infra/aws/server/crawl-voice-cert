@@ -1,0 +1,42 @@
+#!/bin/bash
+# Before LiveKit starts, as root: gives it its settings and the certificate of its relay, which Caddy
+# gets and renews. A certificate that would run out within the day for which this server may be up is
+# waited for. Without one voice starts all the same, only without the relay for company networks.
+set -euo pipefail
+root=${CRAWL_ROOT:-}
+. "$root/etc/crawl/voice-relay.env"
+run="$root/run/crawl-voice"
+tries=${CRAWL_TRIES:-48}
+
+good() { # seconds for which it has to be valid
+  # `find` fails while Caddy has no folder yet.
+  cert=$(find "$root/var/lib/caddy/caddy/certificates" -path "*/$RELAY/$RELAY.crt" 2>/dev/null | head -1) || true
+  [ -n "$cert" ] && [ -s "${cert%.crt}.key" ] &&
+    openssl x509 -in "$cert" -noout -checkend "$1" >/dev/null
+}
+
+install -m 640 -g crawl-voice "$root/etc/crawl/voice.yaml" "$run/voice.yaml"
+found=no
+for ((i = 0; i < tries; i++)); do
+  if good 93600; then found=yes; break; fi
+  sleep 5
+done
+if [ $found = no ] && good 0; then found=yes; fi
+if [ $found = no ]; then
+  echo "VOICE WITHOUT ITS RELAY: no certificate for $RELAY"
+  exit 0
+fi
+install -m 640 -g crawl-voice "$cert" "$run/relay.crt"
+install -m 640 -g crawl-voice "${cert%.crt}.key" "$run/relay.key"
+cat >> "$run/voice.yaml" <<YAML
+turn:
+  enabled: true
+  domain: $RELAY
+  # Players are told 443; HAProxy leads that here.
+  tls_port: 5349
+  bind_addresses: ["0.0.0.0"]
+  cert_file: $run/relay.crt
+  key_file: $run/relay.key
+  proxy_protocol: true
+YAML
+echo "voice has its relay at $RELAY"
