@@ -126,6 +126,9 @@ describe("sound events", () => {
     expect(step(EnemyType.Morel, Windup, Charge)).toEqual(["roar"]);
     expect(step(EnemyType.King, Dazed, Recover)).toEqual(["shield"]);
     expect(step(EnemyType.Hog, Walk, Dying)).toEqual(["kill"]);
+    // What it loses is no cue: its hit sound comes with the picture of the blow.
+    const clapper = { ...enemy, type: EnemyType.Clapper, state: Walk };
+    expect(heard({ enemies: [{ ...clapper, health: 0.5 }] }, { enemies: [clapper] })).toEqual([]);
   });
 
   it("notices changes of live objects that the caller reuses", () => {
@@ -323,8 +326,13 @@ describe("clips", () => {
     expect(new Set(kinds.map((k) => clipFamily("windup", k))).size).toBe(kinds.length);
     expect(clipFamily("roar", EnemyType.Snowroller)).toBe("snowroller-charge");
     expect(clipFamily("shield", EnemyType.King)).toBe("finalboss-shield");
-    // A blow on a boss is synthesised.
-    expect(clipFamily("hit", EnemyType.Hog)).toBeUndefined();
+    expect(clipFamily("hit", EnemyType.Clapper)).toBe("clapper-hit");
+    expect(clipFamily("hit", EnemyType.King)).toBe("finalboss-hit");
+    // The toll with which it wakes is not lost under the swords.
+    expect(CLIP_FAMILIES["clapper-notice"].gain).toBeGreaterThan(CLIP_FAMILIES["sword-slash"].gain);
+    expect(CLIP_FAMILIES["clapper-notice"].gain).toBeGreaterThan(
+      CLIP_FAMILIES["mudling-notice"].gain,
+    );
     expect(clipFamily("hit", EnemyType.Dummy)).toBeUndefined();
     expect(clipFamily("coin")).toBeUndefined();
   });
@@ -338,7 +346,7 @@ describe("clips", () => {
     const boss = { ...enemy, type: EnemyType.Hog, state: EnemyState.Asleep };
     audio.frame({ ...start, enemies: [boss] });
     audio.frame({ ...start, enemies: [boss] });
-    expect(asked.filter((p) => p.includes("hog-"))).toHaveLength(15);
+    expect(asked.filter((p) => p.includes("hog-"))).toHaveLength(18);
     expect(asked.filter((p) => /clapper|morel|finalboss/.test(p))).toEqual([]);
   });
 
@@ -352,6 +360,19 @@ describe("clips", () => {
       audio.play("swing");
     }
     expect(played).toEqual([0, 1, 2, 0].map((v) => clipPath("sword-slash", v)));
+  });
+
+  it("spaces the blows on a boss, however many heroes strike it", async () => {
+    const { make, played, press, context } = setup(bytes);
+    const audio = make();
+    press("KeyW");
+    audio.frame({ ...start, enemies: [{ ...enemy, type: EnemyType.Clapper }] });
+    await loaded();
+    for (let i = 0; i <= 24; i++) {
+      context.currentTime = i / 60;
+      audio.play("hit", 1, EnemyType.Clapper);
+    }
+    expect(played).toEqual([0, 1, 2, 0].map((v) => clipPath("clapper-hit", v)));
   });
 
   it("goes round the three screams whichever Warrior taunts, also two at once", async () => {

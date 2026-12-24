@@ -15,29 +15,37 @@ const GAINS = {
   hit: 0.6,
   death: 0.7,
   charge: 0.55,
-  /** The bosses are louder than what they call. */
   shield: 0.7,
 } as const;
 type Deed = keyof typeof GAINS;
+/** The bosses are louder than what they call: each of these is rare and tells the party something. */
+const BOSS_GAINS: Record<Deed, number> = {
+  notice: 1,
+  windup: 0.65,
+  attack: 0.75,
+  hit: 0.6,
+  death: 1,
+  charge: 0.7,
+  shield: 0.8,
+};
 
-const FIEND_DEEDS = ["notice", "windup", "attack", "hit", "death"] as const;
-const BOSS_DEEDS = ["notice", "windup", "attack", "death"] as const;
+const DEEDS = ["notice", "windup", "attack", "hit", "death"] as const;
 
 /** The voice of each fiend and boss, by `EnemyType`, and what it is heard doing. */
 const VOICES = {
-  [EnemyType.Mudling]: ["mudling", FIEND_DEEDS],
-  [EnemyType.Puffcap]: ["puffcap", FIEND_DEEDS],
-  [EnemyType.Boulderback]: ["boulderback", [...FIEND_DEEDS, "charge"]],
-  [EnemyType.Bramblet]: ["bramblet", FIEND_DEEDS],
-  [EnemyType.Bogbelly]: ["bogbelly", FIEND_DEEDS],
-  [EnemyType.Stumphorn]: ["stumphorn", [...FIEND_DEEDS, "charge"]],
-  [EnemyType.Frostling]: ["frostling", FIEND_DEEDS],
-  [EnemyType.RimeSpitter]: ["rimespitter", FIEND_DEEDS],
-  [EnemyType.Snowroller]: ["snowroller", [...FIEND_DEEDS, "charge"]],
-  [EnemyType.Clapper]: ["clapper", BOSS_DEEDS],
-  [EnemyType.Morel]: ["morel", [...BOSS_DEEDS, "charge"]],
-  [EnemyType.Hog]: ["hog", [...BOSS_DEEDS, "charge"]],
-  [EnemyType.King]: ["finalboss", [...BOSS_DEEDS, "shield"]],
+  [EnemyType.Mudling]: ["mudling", DEEDS],
+  [EnemyType.Puffcap]: ["puffcap", DEEDS],
+  [EnemyType.Boulderback]: ["boulderback", [...DEEDS, "charge"]],
+  [EnemyType.Bramblet]: ["bramblet", DEEDS],
+  [EnemyType.Bogbelly]: ["bogbelly", DEEDS],
+  [EnemyType.Stumphorn]: ["stumphorn", [...DEEDS, "charge"]],
+  [EnemyType.Frostling]: ["frostling", DEEDS],
+  [EnemyType.RimeSpitter]: ["rimespitter", DEEDS],
+  [EnemyType.Snowroller]: ["snowroller", [...DEEDS, "charge"]],
+  [EnemyType.Clapper]: ["clapper", DEEDS],
+  [EnemyType.Morel]: ["morel", [...DEEDS, "charge"]],
+  [EnemyType.Hog]: ["hog", [...DEEDS, "charge"]],
+  [EnemyType.King]: ["finalboss", [...DEEDS, "shield"]],
 } as const;
 type Voice = (typeof VOICES)[keyof typeof VOICES][0];
 
@@ -64,8 +72,11 @@ export type ClipFamily = keyof typeof OWN_FAMILIES | `${Voice}-${Deed}`;
 export const CLIP_FAMILIES = {
   ...OWN_FAMILIES,
   ...Object.fromEntries(
-    Object.values(VOICES).flatMap(([voice, deeds]) =>
-      deeds.map((deed) => [`${voice}-${deed}`, { variants: 3, gain: GAINS[deed] }]),
+    Object.entries(VOICES).flatMap(([type, [voice, deeds]]) =>
+      deeds.map((deed) => {
+        const gain = (isBoss(Number(type)) ? BOSS_GAINS : GAINS)[deed];
+        return [`${voice}-${deed}`, { variants: 3, gain }];
+      }),
     ),
   ),
 } as Readonly<Record<ClipFamily, { variants: number; gain: number }>>;

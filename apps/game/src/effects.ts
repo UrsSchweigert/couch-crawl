@@ -7,7 +7,15 @@ import Phaser from "phaser";
 import { colorOf } from "./playerColors";
 import { EnemyType, HAMMER_RADIUS, SHOT_RADIUS, fuseOf } from "@couch-crawl/sim";
 import { BOSS_COLORS } from "./effectsColors";
-import { type EffectFrame, EffectWatcher, SLAM_RADIUS, TRAIL_MS, spitter } from "./effectsEvents";
+import {
+  type Effect,
+  type EffectFrame,
+  EffectWatcher,
+  SLAM_RADIUS,
+  TRAIL_MS,
+  spitter,
+} from "./effectsEvents";
+import { blowsOnBoss } from "./effectsHits";
 import { joltOf } from "./effectsLooks";
 import {
   EffectStore,
@@ -81,7 +89,8 @@ export class Effects {
    * Once per drawn frame. `tick` as for the enemy renderer, `time` in milliseconds, `detail`
    * below 1 makes fewer particles for a slow machine.
    */
-  frame(frame: EffectFrame, tick: number, time: number, detail = 1): void {
+  /** Gives back the blows that have just landed on a boss, for its hit sound. */
+  frame(frame: EffectFrame, tick: number, time: number, detail = 1): (Effect & { boss: number })[] {
     const seconds = Math.min((time - (this.last ?? time)) / 1000, 0.05);
     this.last = time;
     if (frame.floor !== this.layout) {
@@ -94,7 +103,8 @@ export class Effects {
     this.store.update(seconds);
     const own = frame.heroes.find((h) => h.slot === frame.ownSlot);
     let jolt = 0;
-    for (const effect of this.watcher.watch(frame, tick, time)) {
+    const effects = this.watcher.watch(frame, tick, time);
+    for (const effect of effects) {
       if (own && Math.hypot(effect.x - own.x, effect.y - own.y) > OFF_SCREEN) continue;
       this.store.emit(effect, colorOf(effect.slot));
       jolt = Math.max(jolt, joltOf(effect));
@@ -106,6 +116,7 @@ export class Effects {
     for (const layer of Object.values(this.layers)) layer.clear();
     for (const mark of this.store.marks) paintMark(this.layers, mark);
     for (const shape of this.store.shapes) paintShape(this.layers, shape);
+    return blowsOnBoss(effects);
   }
 
   private drawParticles(): void {

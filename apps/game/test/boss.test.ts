@@ -25,6 +25,8 @@ describe("the line in a boss fight", () => {
       name: "Old Clapper",
       line: "",
     });
+    const alone = bossPanel([awake], undefined, 0, ALL_SECRETS, false, true);
+    expect(alone?.line).toContain("takes a team");
   });
 
   it("says what to do, and when to hit", () => {

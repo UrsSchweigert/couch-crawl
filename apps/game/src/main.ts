@@ -1550,7 +1550,7 @@ class GameScene extends Phaser.Scene {
       cleared: this.cleared(),
       over: this.over(),
     });
-    this.effects.frame(
+    const blows = this.effects.frame(
       {
         floor: this.room().walls,
         ownSlot,
@@ -1569,6 +1569,12 @@ class GameScene extends Phaser.Scene {
       time,
       this.scenery.lit ? 1 : 0.5,
     );
+    // One blow is too small a share of a boss's health to show in a snapshot, so its hit sound
+    // comes with the picture of the blow.
+    for (const at of own ? blows : []) {
+      const away = Math.hypot(at.x - own!.x, at.y - own!.y);
+      if (away < HEARING_RANGE) this.audio.play("hit", 1 - away / HEARING_RANGE, at.boss);
+    }
     this.missiles.draw(missiles, time);
     const played = this.online ? this.net?.hall : hallState(this.world);
     const hall = this.over() ? undefined : played;
@@ -1581,7 +1587,9 @@ class GameScene extends Phaser.Scene {
     const before =
       !!own && !!arena && Math.abs(own.x - arena.x) <= near && Math.abs(own.y - arena.y) <= near;
     this.boss.show(
-      this.over() ? undefined : bossPanel(enemies, hall, now, this.foundSecrets(), before),
+      this.over()
+        ? undefined
+        : bossPanel(enemies, hall, now, this.foundSecrets(), before, views.length === 1),
     );
     this.help.refresh();
     this.party.draw(

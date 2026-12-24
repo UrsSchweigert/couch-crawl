@@ -8,12 +8,12 @@ generated for this game, and the rest, from another project of the owner.
 ## Fiend and boss clips
 
 - Generator: ElevenLabs Sound Effects v2 through fal.ai, endpoint `fal-ai/elevenlabs/sound-effects/v2`
-- Generated: 2026-12-22
+- Generated: 2026-12-22, the `-hit` clips of the bosses 2026-12-24
 - Prompts and settings: `tools/fal/prompts.json` (`prompt_influence` 0.6, `mp3_44100_128`); input was text only
 - Processing: silence trimmed at both ends, short fades, loudest 50 ms set to about -16 dBFS with
   a -2 dBFS peak ceiling, mono, re-encoded with LAME at 80 kbit/s. In the clips of the newer fiends and of the bosses the
   peaks are bent softly under the ceiling, so that they reach the same loudness. `npm run audio:check` measures
-  them on macOS. Nobody has listened to them yet.
+  them on macOS or with ffmpeg. The agent cannot hear them; the owner has not judged the bosses' hit clips yet.
 - Licence: to be confirmed before the game is sold (fal.ai and ElevenLabs terms; see below)
 
 ## Taunt screams
@@ -47,8 +47,9 @@ non-commercial only. The plan of that account has not been confirmed (`ops/HUMAN
 `apps/game/src/soundClips.ts` maps sounds to families: `sword-slash` own attack, `hero-hurt`
 own hero hurt, `heal-bloom` own hero healed, `taunt` a Warrior taunting (own or near), `win-pop` floor cleared, `game-over` party down,
 and per fiend `-notice`, `-windup`, `-attack`, `-hit`, `-death`, plus `-charge` for the three that
-charge. Bosses have `-notice` (wakes), `-windup`, `-attack` and `-death`, `morel` and `hog` also
-`-charge`, `finalboss` also `-shield` (his shield goes up again); a blow on a boss is synthesised.
+charge. Bosses have the same (`-notice`: it wakes), `morel` and `hog` also `-charge`, `finalboss` also
+`-shield` (his shield goes up again), and are louder. A blow on a boss is too small a share of its
+health to show in a snapshot, so its `-hit` comes with the picture of the blow.
 Boss clips are loaded only when the boss is there.
 Files are `<family>-<variant>.mp3`.
 

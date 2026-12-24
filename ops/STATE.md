@@ -141,3 +141,10 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 - Done: pages, game, mails, invoices, file names of pictures, titles and the wordmark; the logo's window with the couch stays (owner). Internal names stay. Not deployed. The film of the website shows no name and stays.
 - For the owner after the release: look in the operator panel, under the texts, for the old name in texts changed there.
+
+## Bosses recover, and are heard when hit (#82)
+
+- Done: every boss slowly gets health back while awake; from one hero alone the first three recover faster than anybody can hurt them, and their panel says so (`docs/specs/run.md`, "Bosses"). Bots: nobody beats them alone (0 of 40 for each class), 4, 6 and 10 heroes win 12, 16 and 14 of 24 whole runs (`docs/playtests/m1-balance.md`). Hit sounds for all four, and their other sounds louder. No new protocol version; not deployed.
+- Consequence: local play with one hero, the page on GitHub included, ends at Old Clapper. On the dev server `?floor=4` starts behind him.
+- Open for #84: whole runs with 5, 7, 8 and 9 heroes are not measured; a casual pair without a Cleric nearly always loses to Old Clapper.
+- For the owner: listen to the twelve new clips (`apps/game/public/assets/sfx/*-hit-*.mp3` of clapper, morel, hog and finalboss, also in the gallery).

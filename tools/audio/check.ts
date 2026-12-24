@@ -20,8 +20,9 @@ let failed = reports.some((r) => r.problems.length > 0);
 /** The longest clip of a fiend and of a boss, in seconds. */
 const MAX_CLIP_SECONDS = 1.5;
 const MAX_BOSS_SECONDS = 2.8;
-// Only the clips of fiends and bosses; the older ones are as they came. Decoding needs macOS `afconvert`.
-if (process.platform === "darwin") {
+// Only the clips of fiends and bosses; the older ones are as they came. Decoded by macOS or ffmpeg.
+const mac = process.platform === "darwin";
+if (mac || hasFfmpeg()) {
   const scratch = mkdtempSync(join(tmpdir(), "cc-audio-"));
   const wav = join(scratch, "clip.wav");
   for (const [family, { variants }] of Object.entries(CLIP_FAMILIES)) {
@@ -32,7 +33,8 @@ if (process.platform === "darwin") {
     for (let variant = 0; variant < variants; variant++) {
       const path = clipPath(family as ClipFamily, variant);
       const file = fileURLToPath(new URL(`../../apps/game/public/${path}`, import.meta.url));
-      execFileSync("afconvert", ["-f", "WAVE", "-d", "LEI16", "-c", "1", file, wav]);
+      if (mac) execFileSync("afconvert", ["-f", "WAVE", "-d", "LEI16", "-c", "1", file, wav]);
+      else execFileSync("ffmpeg", ["-v", "error", "-y", "-i", file, "-ac", "1", wav]);
       const { samples, rate } = readWav(readFileSync(wav));
       const found = problems(measure(samples, rate), boss ? MAX_BOSS_SECONDS : MAX_CLIP_SECONDS);
       if (found.length === 0) continue;
@@ -42,10 +44,19 @@ if (process.platform === "darwin") {
   }
   rmSync(scratch, { recursive: true });
   console.log("fiend clips checked");
-} else console.log("fiend clips not checked: needs macOS afconvert");
+} else console.log("fiend clips not checked: needs macOS or ffmpeg");
 if (failed) process.exitCode = 1;
 
-/** 16-bit mono, as `afconvert` writes it above. */
+function hasFfmpeg(): boolean {
+  try {
+    execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 16-bit mono, as it is written above. */
 function readWav(bytes: Buffer): { samples: Float32Array; rate: number } {
   let rate = 0;
   let samples = new Float32Array(0);

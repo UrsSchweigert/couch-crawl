@@ -154,7 +154,9 @@ export class SoundWatcher {
         cue("kill", far, enemy.type);
         continue;
       }
-      if (enemy.health > 0 && enemy.health < was.health) cue("hit", near(enemy), enemy.type);
+      // A blow on a boss does not show in its health: main.ts takes it from the effects.
+      if (!boss && enemy.health > 0 && enemy.health < was.health)
+        cue("hit", near(enemy), enemy.type);
       // A fiend is seen arriving; a boss wakes.
       const arrives = boss ? EnemyState.Asleep : EnemyState.Spawning;
       if (was.state === arrives && enemy.state !== arrives) cue("notice", far, enemy.type);

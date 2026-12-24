@@ -33,6 +33,8 @@ const VOLUME = 0.7;
 const REPEAT_SECONDS = 0.06;
 /** Roars are long: a pack of Boulderbacks roars once. */
 const ROAR_REPEAT_SECONDS = 1.2;
+/** Ten heroes on one boss: its hit sounds are longer, and must not run together. */
+export const BOSS_HIT_REPEAT_SECONDS = 0.12;
 /** A hundred fiends notice, wind up and strike: each kind is heard this often at most. */
 export const CALL_REPEAT_SECONDS = { notice: 1.5, windup: 0.5, attack: 0.15, shield: 1 } as const;
 /** Sounds at once; a further one is left out, so that a big fight does not become noise. */
@@ -183,7 +185,9 @@ export class GameAudio {
         : // Two Warriors may taunt at once: the clips go round, so they do not sound the same.
           name === "taunt"
           ? 0
-          : REPEAT_SECONDS;
+          : name === "hit" && fiend !== undefined && isBoss(fiend)
+            ? BOSS_HIT_REPEAT_SECONDS
+            : REPEAT_SECONDS;
     if (now - (this.started.get(key) ?? -Infinity) < repeat) return;
     const isFiend = FIEND_SOUNDS.includes(name);
     this.voices = this.voices.filter((voice) => voice.end > now);

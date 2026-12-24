@@ -2,7 +2,10 @@
 /**
  * Candidates for the fiend sounds, ability icons and music loops from fal.ai, as listed in `prompts.json`.
  *
- *   npx tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=sounds|icons|music] [--match=<part of a file name>]
+ *   npx tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=sounds|icons|music] [--match=<part of a file name>] [--direct]
+ *
+ * `--direct` waits for each answer at fal.run instead of asking the queue, for a computer that
+ * reaches only that host; a call whose answer is lost is then paid and not fetched.
  *
  * Reads FAL_KEY from the environment. A file that is there is not asked for again, and a
  * request that was sent but not fetched is fetched, not sent (and paid) a second time.
@@ -15,6 +18,7 @@ import prompts from "./prompts.json" with { type: "json" };
 /** Hard ceiling on paid submissions per output directory, over all runs. */
 const MAX_CALLS = 260;
 const QUEUE = "https://queue.fal.run/";
+const DIRECT = "https://fal.run/";
 const POLL_MS = 2000;
 const TIMEOUT_MS = 10 * 60 * 1000;
 
@@ -97,7 +101,8 @@ function writeAtomic(path: string, data: string | Uint8Array): void {
 
 /** A request to the queue. The key goes nowhere else. */
 async function queue(url: string, key: string, body?: unknown): Promise<Response> {
-  if (!url.startsWith(QUEUE)) throw new Fatal("refusing to send the key to another host");
+  if (!url.startsWith(QUEUE) && !url.startsWith(DIRECT))
+    throw new Fatal("refusing to send the key to another host");
   const response = await fetch(url, {
     method: body === undefined ? "GET" : "POST",
     headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
@@ -125,6 +130,25 @@ function countCall(dir: string): void {
   }
   // Counted before sending, so a lost answer counts too.
   writeAtomic(path, JSON.stringify({ calls: made + 1 }));
+}
+
+async function save(job: Job, result: Response, target: string): Promise<void> {
+  const output = (await result.json()) as { audio?: { url: string }; images?: { url: string }[] };
+  const url = job.kind === "icons" ? output.images?.[0]?.url : output.audio?.url;
+  if (!url?.startsWith("https://")) throw new Error("no file in the result");
+  // Kept until the file is here: it can still be fetched by hand.
+  writeAtomic(`${target}.url`, url);
+  const file = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+  if (!file.ok) throw new Error(`download: HTTP ${file.status}`);
+  writeAtomic(target, new Uint8Array(await file.arrayBuffer()));
+  rmSync(`${target}.url`);
+}
+
+async function runDirect(job: Job, dir: string, key: string): Promise<void> {
+  countCall(dir);
+  const result = await queue(DIRECT + job.model, key, job.input);
+  if (!result.ok) throw await failure("call", result);
+  await save(job, result, join(dir, job.file));
 }
 
 async function run(job: Job, dir: string, key: string): Promise<void> {
@@ -156,12 +180,7 @@ async function run(job: Job, dir: string, key: string): Promise<void> {
     if (result.status < 500) rmSync(note);
     throw await failure("result", result);
   }
-  const output = (await result.json()) as { audio?: { url: string }; images?: { url: string }[] };
-  const url = job.kind === "icons" ? output.images?.[0]?.url : output.audio?.url;
-  if (!url?.startsWith("https://")) throw new Error("no file in the result");
-  const file = await fetch(url, { signal: AbortSignal.timeout(60_000) });
-  if (!file.ok) throw new Error(`download: HTTP ${file.status}`);
-  writeAtomic(target, new Uint8Array(await file.arrayBuffer()));
+  await save(job, result, target);
   rmSync(note);
 }
 
@@ -169,11 +188,11 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const flags = args.filter((a) => a.startsWith("--"));
   const paths = args.filter((a) => !a.startsWith("--"));
-  const known = ["--dry-run", "--only=sounds", "--only=icons", "--only=music"];
+  const known = ["--dry-run", "--only=sounds", "--only=icons", "--only=music", "--direct"];
   const match = flags.find((f) => f.startsWith("--match="))?.slice(8);
   if (paths.length !== 1 || flags.some((f) => !known.includes(f) && !f.startsWith("--match="))) {
     throw new Fatal(
-      "usage: tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=...] [--match=...]",
+      "usage: tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=...] [--match=...] [--direct]",
     );
   }
   const dir = resolve(paths[0]!);
@@ -205,7 +224,7 @@ async function main(): Promise<void> {
   let inARow = 0;
   for (const job of todo) {
     try {
-      await run(job, dir, key);
+      await (flags.includes("--direct") ? runDirect : run)(job, dir, key);
       inARow = 0;
       console.log(`saved ${job.file}`);
     } catch (error) {

@@ -42,6 +42,8 @@ export function bossPanel(
   found: number,
   /** The own hero stands before a boss who still sleeps. */
   before = false,
+  /** Only one hero in the run: a boss but the last recovers faster than that. */
+  alone = false,
 ): BossPanel | undefined {
   const boss = enemies.find((e) => isBoss(e.type));
   if (!boss || boss.state === EnemyState.Dying) return undefined;
@@ -55,7 +57,10 @@ export function bossPanel(
     const line = `${secretsFor(found, boss.type)} ${BOSSES[boss.type]!.name} is ${tough} times as tough.${fetch}`;
     return { name, health: boss.health, shielded: false, line };
   }
-  if (!hall) return { name, health: boss.health, shielded: false, line: "" };
+  if (!hall) {
+    const line = alone ? "It recovers too fast for one hero alone: this one takes a team" : "";
+    return { name, health: boss.health, shielded: false, line };
+  }
   if (hall.until > 0) {
     const seconds = Math.max(Math.ceil((hall.until - tick) / TICK_RATE), 0);
     const line = `His shield is broken: hit him! (${seconds} s)`;

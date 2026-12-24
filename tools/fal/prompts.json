@@ -254,6 +254,12 @@
         "prompt": "Big rolling snowball beast rolls fast: a rumbling snowball gathering speed, crunching."
       },
       {
+        "name": "clapper-hit",
+        "seconds": 0.5,
+        "prompt": "A weapon strikes a giant bronze bell: a short dull metallic clank, damped at once.",
+        "style": "A single blow on a friendly toy-like cartoon giant, heavy and short. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no voice, no words, no gore."
+      },
+      {
         "name": "clapper-notice",
         "seconds": 1.8,
         "prompt": "A giant walking church bell monster wakes: a mighty clanging toll with a grinding metal groan.",
@@ -276,6 +282,12 @@
         "seconds": 2.2,
         "prompt": "A giant walking church bell monster falls to pieces: cracked bell clanging down and a last dull toll.",
         "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "morel-hit",
+        "seconds": 0.5,
+        "prompt": "A weapon strikes a giant mushroom: a deep spongy thump with a small wet squelch.",
+        "style": "A single blow on a friendly toy-like cartoon giant, heavy and short. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no voice, no words, no gore."
       },
       {
         "name": "morel-notice",
@@ -308,6 +320,12 @@
         "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
       },
       {
+        "name": "hog-hit",
+        "seconds": 0.5,
+        "prompt": "A weapon strikes a thick crust of ice on a giant boar: a sharp ice crack over a deep thud.",
+        "style": "A single blow on a friendly toy-like cartoon giant, heavy and short. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no voice, no words, no gore."
+      },
+      {
         "name": "hog-notice",
         "seconds": 1.8,
         "prompt": "A giant frozen boar wakes: a booming icy squeal and snort, ice cracking.",
@@ -336,6 +354,12 @@
         "seconds": 2.2,
         "prompt": "A giant frozen boar collapses: a long grunt and ice shattering.",
         "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "finalboss-hit",
+        "seconds": 0.5,
+        "prompt": "A weapon strikes a giant iron and glass lantern: a hard iron clink with a short puff of flame.",
+        "style": "A single blow on a friendly toy-like cartoon giant, heavy and short. One single sound, starts at once, dry close-up, no reverb, no echo, no music, no voice, no words, no gore."
       },
       {
         "name": "finalboss-notice",

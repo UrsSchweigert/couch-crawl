@@ -6,6 +6,7 @@ import {
   type EffectKind,
   EffectWatcher,
 } from "../src/effectsEvents";
+import { blowsOnBoss } from "../src/effectsHits";
 import { joltOf } from "../src/effectsLooks";
 import { COLORS, EffectStore, MAX_MARKS, MAX_PARTICLES, MAX_SHAPES } from "../src/effectsParticles";
 import { FINE, GRAND, weaponColors } from "../src/weaponColors";
@@ -176,6 +177,10 @@ describe("impacts", () => {
     expect(swing(EnemyState.Dazed)).toMatchObject([{ boss: EnemyType.King }]);
     expect(swing(EnemyState.Walk)).toEqual([]);
     expect(swing(EnemyState.Asleep)).toEqual([]);
+    // Each is heard once; its shield and what it does itself are not blows.
+    expect(blowsOnBoss(swing(EnemyState.Dazed))).toHaveLength(1);
+    const { boss, ...plain } = swing(EnemyState.Dazed)[0]!;
+    expect(blowsOnBoss([plain, { ...plain, kind: "slam", boss: boss! }])).toEqual([]);
   });
 
   it("ends a missile in an enemy, a wall or nothing, for the hero who sent it", () => {

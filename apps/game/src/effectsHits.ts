@@ -46,6 +46,15 @@ const RANGED: Record<number, EffectKind> = {
   [Action.Volley]: "pierce",
 };
 
+/** What anybody's blow looks like, bare hands to arrow. */
+const BLOWS = new Set([...Object.values(MELEE), ...Object.values(RANGED)]);
+
+/** Where a boss is being hit, of all that has just happened. */
+export const blowsOnBoss = <T extends { kind: EffectKind; boss?: number }>(
+  effects: readonly T[],
+): (T & { boss: number })[] =>
+  effects.filter((e): e is T & { boss: number } => e.boss !== undefined && BLOWS.has(e.kind));
+
 interface Strike {
   slot: number;
   action: number;
