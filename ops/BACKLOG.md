@@ -42,7 +42,7 @@ Gate: 60 fps on a typical company laptop in a 10-player online session; one serv
 
 ### M4 Beta
 
-Gate: crash-free sessions above 99%, both store reviews passed, a real payment made on each route.
+Gate: crash-free sessions above 99%, both store reviews passed, a real payment made on the web by card and one by invoice (D16).
 
 ### M5 Launch
 

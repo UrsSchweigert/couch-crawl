@@ -79,7 +79,7 @@ Running costs after launch: Apple Developer Program and Google Play registration
 1. **Prototype, 8 weeks.** One room, one class, 10 players each in their own browser, admin page on a phone. Gate: controls feel immediate for remote players and a 4-player online test is fun.
 2. **Vertical slice, 3 months.** One biome, 2 classes, loot, one boss, inventory overlay. Gate: testers ask to play a second run.
 3. **Alpha, 4 months.** Full run loop, 4 classes, team record, session credits with a fake store. Gate: a 10-player online session holds 60 fps on a typical company laptop, and one server core carries several sessions.
-4. **Beta, 3 months.** All content and localisation, then real sign-in and payment (web payment with invoice, In-App Purchase) and the admin app as a Capacitor app for iPhone and Android. Gate: crash-free sessions above 99%, both store reviews passed, a real payment made on each route.
+4. **Beta, 3 months.** All content and localisation, then real sign-in and payment (on the web only, by card or invoice, D16) and the admin app as a Capacitor app for iPhone and Android. Gate: crash-free sessions above 99%, both store reviews passed, a real payment made on the web by card and one by invoice.
 5. **Launch.** Web game, web payment and admin app on the same day.
 
 Total: about 12 to 14 months from start to launch. This estimate is carried over from the first plan and has not been redone.

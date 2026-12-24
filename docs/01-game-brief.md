@@ -82,7 +82,7 @@ The team lead's phone is the session's remote control. It is not a game controll
 - **Session.** Sign in, start a free trial or a paid team session, share the invite link.
 - **Lobby.** See who is in, lock the session, remove a player, mute a player or everyone.
 - **Run.** Start, pause, restart (a new run, or from the last boss beaten) and end the run; set difficulty (relaxed by default) and run length; choose the daily seeded run.
-- **Purchase.** Buy sessions in the app or on the web with an invoice, see past sessions and their team summaries.
+- **Past sessions.** See them with their team summaries. Sessions are paid for on the web only, by card or invoice; the app sells nothing, shows no prices and links to no checkout (D16).
 
 The game goes on when the phone is locked or offline; only the admin controls are unavailable until it is back.
 

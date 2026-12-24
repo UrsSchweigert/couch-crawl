@@ -30,7 +30,7 @@ The agent never waits on these. Each has a default that is used until the owner 
 | Q4 | Remote play? | The game is online (D4) |
 | Q5 | Browser or Android controllers? | No controllers; admin controls as web page and as app for iPhone and Android (D2) |
 | Q6 | App Clip? | Dropped with the controllers |
-| Q8 | In-App Purchase only, or also web payment? | Both (D16) |
+| Q8 | In-App Purchase only, or also web payment? | Web payment only, by card or invoice (D16, changed by the owner on 2026-12-24) |
 | Q10 | Can a session be hosted without the admin app? | Yes, the browser also works (D2) |
 | Q11 | Accounts? | Team lead only (D17) |
 | Q12 | Cosmetic packs and other products? | Nothing else is sold (D15) |

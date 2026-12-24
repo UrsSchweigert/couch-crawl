@@ -27,12 +27,13 @@ Defaults the agent uses until the owner decides otherwise (question Q15):
 
 ## How the team lead pays
 
-Both routes exist (D16). A team lead requests a session, the owner confirms it, then it is paid (D19). Credits on the account come from cancelled paid sessions and grants by the owner.
+On the web only, by card or invoice (D16). The team lead app sells nothing, shows no prices and links to no checkout. A team lead requests a session, the owner confirms it, then it is paid (D19). Credits on the account come from cancelled paid sessions and grants by the owner.
 
 | Route | For whom | Notes |
 | --- | --- | --- |
-| Web payment by card, with invoice | Team leads who expense the cost or pay by company card | Through a payment provider; invoice with company name and VAT. Lowest fees. Needs a payment account and a legal entity (see `ops/HUMAN_TODO.md`). |
-| In-App Purchase in the admin app | Team leads who prefer to pay on the phone | Apple or Google handle payment and tax and take their commission. |
+| Web payment, by card or invoice | Team leads who expense the cost or pay by company card | Card through a payment provider; invoice with company name and VAT. Needs a payment account and a legal entity (see `ops/HUMAN_TODO.md`). |
+
+There is no purchase in the app, so that no commission goes to Apple or Google (owner, 2026-12-24).
 
 ## Deliberately left out
 
@@ -46,9 +47,8 @@ These exclusions are locked product decisions. The agent must not add any of the
 
 ## Store terms
 
-- The [App Store Small Business Program](https://developer.apple.com/app-store/small-business-program/) sets commission at 15% for developers under 1 million USD in yearly proceeds. Under [Apple's EU terms effective 1 October 2026](https://www.apple.com/newsroom/2026/08/apple-announces-changes-for-apps-in-the-european-union/), the standard In-App Purchase commission is 26%, and 15% for Small Business Program members.
-- Google Play charges a 15% service fee on the first 1 million USD of yearly earnings. This figure is from memory and must be checked against Google's current terms before Beta.
-- Unverified: whether both stores accept an app that sells session credits used in a web game, next to a web payment route for the same credits. Their rules must be read before Beta. If a store refuses, the app in that store only controls sessions and payment happens on the web.
+- With nothing sold in the app there is no commission to Apple or Google.
+- Unverified: whether both stores accept an app that controls sessions paid for on the web, without selling them or saying where to pay. Their rules must be read before Beta. If a store refuses, the team lead uses the same controls as a web page (D2).
 
 ## Unit economics
 
@@ -57,7 +57,6 @@ At 150 EUR including 19% German VAT, one session nets about 126 EUR before fees.
 | Route | Net per session (EUR) | Sessions to cover the 19,000 EUR budget |
 | --- | --- | --- |
 | Web payment (before the provider's fee of a few percent) | About 126 | About 150 |
-| In-App Purchase at 15% commission | About 107 | About 180 |
 
 Not yet included: the running cost of each session (game server time and voice traffic for up to 10 people for up to 4 hours), and the cost of free trials. Both must be estimated in the vertical slice. Without video they should be small against 150 EUR; this is an expectation, not a measurement.
 
@@ -72,6 +71,6 @@ Year-one scenarios have not been made for this market. They need a number that d
 
 ## What this means for implementation
 
-- Purchases sit behind a `Store` interface with two real implementations in Beta (web payment, In-App Purchase). Until then the owner marks a confirmed request as paid (a fake "Pay now" on one computer).
+- Purchases sit behind a `Store` interface with one real implementation in Beta, the web payment. The team lead app has none and must show no price and no link to a checkout. Until then the owner marks a confirmed request as paid (a fake "Pay now" on one computer).
 - The team lead's account holds session credits. The game server checks the credit when a team session starts and enforces the limits: 2 players and 1 hour for a trial, the seats of the booked size (5, 7 or 10) and 4 hours for a paid session.
 - Limits are checked on the server, never in the client.
