@@ -51,6 +51,7 @@ describe("the clock of the corner", () => {
     beaten: 0,
     hint: false,
     boon: 0,
+    camp: false,
   };
   /** Frame by frame, for so long. Whether it shows at the end. */
   const watch = (clock: CornerClock, what: CornerNews, ms: number): boolean => {
@@ -67,6 +68,12 @@ describe("the clock of the corner", () => {
     expect(watch(clock, news, CORNER_MS * 3)).toBe(false);
   });
 
+  it("brings them back when the camp closes on a floor already faded", () => {
+    const clock = new CornerClock();
+    expect(watch(clock, { ...news, camp: true }, CORNER_MS * 2)).toBe(false);
+    expect(clock.shows(news, 16)).toBe(true);
+  });
+
   it.each([
     ["another floor", { seed: 8 }],
     ["another goal", { goal: "Down the stairs" }],
@@ -75,6 +82,7 @@ describe("the clock of the corner", () => {
     ["a boss beaten", { beaten: 1 }],
     ["the mark on the map", { hint: true }],
     ["the boon of a shrine", { boon: 2 }],
+    ["the camp over the floor", { camp: true }],
   ])("brings them back for another 30 at %s", (_, change) => {
     const clock = new CornerClock();
     expect(watch(clock, news, CORNER_MS)).toBe(false);

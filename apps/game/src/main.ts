@@ -1774,6 +1774,7 @@ class GameScene extends Phaser.Scene {
     const level = this.room().level ?? 1;
     const leaving = this.cleared();
     const goingUp = this.online ? net?.goingUp : this.world.travel === -1;
+    const perf = this.perf();
     const words = goal({
       level,
       boss: this.bossName(),
@@ -1786,7 +1787,7 @@ class GameScene extends Phaser.Scene {
     this.place.show(
       {
         name: known ? placeName(level) : "",
-        goal: known ? words + this.perf() : "",
+        goal: known ? words + perf : "",
         notice: this.online ? notice(status, net?.phase, net?.secondsLeft()) : "",
       },
       // Above ground there is nothing to be found.
@@ -1802,12 +1803,13 @@ class GameScene extends Phaser.Scene {
         beaten: secrets?.beaten ?? 0,
         hint: secrets?.hint ?? false,
         boon: (this.online ? net?.boon.type : this.localHero?.shrine) ?? 0,
+        camp: this.campState() !== undefined,
       },
       // The time a tab was in the background does not count: nobody saw it.
       Math.min(this.game.loop.rawDelta, 250),
     );
     // The frame times are there to be watched.
-    this.place.fade(shows || this.perf() !== "");
+    this.place.fade(shows || perf !== "");
   }
 
   private perf(): string {

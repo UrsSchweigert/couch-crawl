@@ -66,6 +66,8 @@ export interface CornerNews {
   hint: boolean;
   /** The boon of a shrine that runs, without its clock: that alone is no news. */
   boon: number;
+  /** The camp screen covers the floor: when it goes, the floor is new to the player. */
+  camp: boolean;
 }
 
 /** Fades the corner out when nothing in it has changed for a while. */
@@ -75,8 +77,8 @@ export class CornerClock {
 
   /** Once per drawn frame, `ms` after the last one. True while the words show. */
   shows(news: CornerNews, ms: number): boolean {
-    const { seed, goal, quests, found, beaten, hint, boon } = news;
-    const key = JSON.stringify([seed, goal, quests, found, beaten, hint, boon]);
+    const { seed, goal, quests, found, beaten, hint, boon, camp } = news;
+    const key = JSON.stringify([seed, goal, quests, found, beaten, hint, boon, camp]);
     this.left = key === this.last ? Math.max(this.left - ms, 0) : CORNER_MS;
     this.last = key;
     return this.left > 0;
