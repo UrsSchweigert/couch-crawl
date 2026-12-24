@@ -1,6 +1,6 @@
 # Website for team leads (#48)
 
-A static page without a build step, at the root of `couchcrawl.derschweigert.de`: `infra/aws/publish.sh` copies it there, with the game at `play/` and the lead's pages at `admin/`. A small script in its head sends a root address with a game query (`?code=` and the like) on to `play/`. The owner approved publishing on 2026-12-23.
+A static page without a build step, at the root of the public address (`infra/aws/README.md`, "The address"): `infra/aws/publish.sh` copies it there, with the game at `play/` and the lead's pages at `admin/`. A small script in its head sends a root address with a game query (`?code=` and the like) on to `play/`. The owner approved publishing on 2026-12-23.
 
 Look at it with `npx vite apps/site --port 5290`.
 

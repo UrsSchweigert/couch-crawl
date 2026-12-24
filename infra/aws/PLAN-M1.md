@@ -4,6 +4,8 @@ Status: **approved by the owner on 2026-12-22** ("plan it", "use the terminal to
 
 Goal: players in different households open one link and play on a server in `eu-central-1`. At most one session a day is expected.
 
+Since #87 the address is `wickwardens.com`, beside the first one below (`README.md`, "The address").
+
 ## What gets built
 
 ```

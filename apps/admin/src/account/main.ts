@@ -15,7 +15,7 @@ import {
   type Product,
   type Size,
 } from "@couch-crawl/protocol";
-import { accountServer, gameServer } from "../config";
+import { NEW_SITE, accountServer, gameServer } from "../config";
 import { mountInvitations, sendInvitations } from "../invitations";
 import { mountControls } from "../panel";
 import { AccountApi, ApiError, type Account, type Booking } from "./api";
@@ -578,6 +578,9 @@ byId<HTMLButtonElement>("sign-out").onclick = () => {
   signedOut();
   problem.textContent = "";
 };
+
+// What a browser keeps, it keeps per address: a sign-in at the old one does not count here.
+byId("moved").hidden = window.location.hostname !== NEW_SITE;
 
 const now = new Date();
 day.min = dayValue(now);

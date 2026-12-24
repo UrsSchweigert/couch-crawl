@@ -1,0 +1,184 @@
+#!/usr/bin/env -S python3 -IS
+"""Stands in for the AWS CLI in setup_domain.test.ts: a small AWS in the file $FAKE_AWS. Every call
+that changes something is noted under "changes"."""
+import json
+import os
+import re
+import subprocess
+import sys
+
+path = os.environ["FAKE_AWS"]
+with open(path) as f:
+    s = json.load(f)
+args = sys.argv[1:]
+service, command = args[:2]
+options, words = {}, []
+key = None
+for word in args[2:]:
+    if word.startswith("--"):
+        key = word[2:]
+        options[key] = []
+    elif key:
+        options[key].append(word)
+o = {k: v[0] if len(v) == 1 else v for k, v in options.items()}
+name = f"{service} {command}"
+
+
+def fail(text):
+    sys.stderr.write(f"An error occurred ({text}) when calling the operation\n")
+    sys.exit(254)
+
+
+def body(value):
+    for prefix in ("file://", "fileb://"):
+        if value.startswith(prefix):
+            with open(value[len(prefix):]) as f:
+                return f.read()
+    return value
+
+
+def done(out=None, change=False):
+    if change:
+        s["changes"].append(name)
+    with open(path, "w") as f:
+        json.dump(s, f)
+    if out is not None:
+        print(json.dumps(out))
+    sys.exit(0)
+
+
+if s.get("fail") == name:
+    fail("AccessDenied")
+TAGS = [{"Key": "Project", "Value": "crawl"}]
+site = s["distribution"]
+
+if name == "sts get-caller-identity":
+    done({"Account": "123456789012", "Arn": s["arn"]})
+if name == "route53 list-hosted-zones-by-name":
+    done({"HostedZones": [{"Id": f"/hostedzone/{i}", "Name": z["name"], "Config": {"PrivateZone": False}}
+                          for i, z in s["zones"].items() if z["name"] == o["dns-name"]]})
+if name == "route53 list-resource-record-sets":
+    found = [r for r in s["zones"][o["hosted-zone-id"]]["records"]
+             if r["Name"] == o["start-record-name"] and r["Type"] == o["start-record-type"]]
+    done({"ResourceRecordSets": found})
+if name == "route53 change-resource-record-sets":
+    zone = s["zones"][o["hosted-zone-id"]]
+    for change in json.loads(o["change-batch"])["Changes"]:
+        r = change["ResourceRecordSet"]
+        if change["Action"] != "CREATE" or not ("." + r["Name"]).endswith("." + zone["name"]):
+            fail("InvalidChangeBatch")
+        if any(x["Name"] == r["Name"] and x["Type"] == r["Type"] for x in zone["records"]):
+            fail("InvalidChangeBatch")
+        zone["records"].append(r)
+    done({}, True)
+if name == "sesv2 get-email-identity":
+    done(s["identity"]) if s["identity"] else fail("NotFoundException")
+if name == "sesv2 get-configuration-set":
+    done({"ConfigurationSetName": o["configuration-set-name"]})
+if name == "sesv2 create-email-identity":
+    s["identity"] = {"Tags": json.loads(o["tags"]), "VerifiedForSendingStatus": True,
+                     "DkimAttributes": {"Status": "SUCCESS", "Tokens": ["t1", "t2", "t3"]}}
+    done({}, True)
+if name == "sesv2 put-email-identity-mail-from-attributes":
+    s["identity"]["MailFromAttributes"] = {"MailFromDomain": o["mail-from-domain"]}
+    done({}, True)
+if name == "acm list-certificates":
+    done({"CertificateSummaryList": [{"DomainName": c["DomainName"], "CertificateArn": c["CertificateArn"]}
+                                     for c in s["certificates"]]})
+if name == "acm list-tags-for-certificate":
+    done({"Tags": TAGS})
+if name == "acm describe-certificate":
+    cert = next(c for c in s["certificates"] if c["CertificateArn"] == o["certificate-arn"])
+    checks = [d["ResourceRecord"] for d in cert.get("DomainValidationOptions", [])]
+    there = [(r["Name"], r["Type"]) for z in s["zones"].values() for r in z["records"]]
+    if all((c["Name"], c["Type"]) in there for c in checks):
+        cert["Status"] = "ISSUED"
+    done({"Certificate": cert})
+if name == "acm request-certificate":
+    names = [o["domain-name"], *o["subject-alternative-names"]]
+    s["certificates"].append({
+        "DomainName": names[0], "CertificateArn": "arn:cert:new", "SubjectAlternativeNames": names,
+        "Status": "PENDING_VALIDATION", "DomainValidationOptions": [
+            {"DomainName": n, "ResourceRecord": {"Name": f"_check.{n}.", "Type": "CNAME", "Value": f"_{n}.acm.test."}}
+            for n in names]})
+    done({"CertificateArn": "arn:cert:new"}, True)
+if name == "cloudfront list-distributions":
+    done({"DistributionList": {"Items": [{"Id": "EDIST", "ARN": "arn:dist", "DomainName": "d1.cloudfront.net",
+                                          "Aliases": site["Aliases"]}]}})
+if name == "cloudfront list-tags-for-resource":
+    done({"Tags": {"Items": TAGS}})
+if name == "cloudfront get-distribution-config":
+    done({"ETag": "E1", "DistributionConfig": site})
+if name == "cloudfront update-distribution":
+    if o["if-match"] != "E1":
+        fail("PreconditionFailed")
+    s["distribution"] = json.loads(body(o["distribution-config"]))
+    done({}, True)
+if name == "cloudfront describe-function":
+    found = s["functions"].get(o["stage"])
+    if not found:
+        fail("NoSuchFunctionExists")
+    done({"ETag": "F1", "FunctionSummary": {"FunctionConfig": {"Comment": found["comment"]},
+                                            "FunctionMetadata": {"FunctionARN": "arn:function"}}})
+if name in ("cloudfront create-function", "cloudfront update-function"):
+    s["functions"]["DEVELOPMENT"] = {"comment": json.loads(o["function-config"])["Comment"],
+                                     "code": body(o["function-code"])}
+    done({"ETag": "F1"}, True)
+if name == "cloudfront test-function":
+    program = f"{s['functions']['DEVELOPMENT']['code']}\nconst r = handler({body(o['event-object'])});\n" \
+              "console.log(JSON.stringify(r.statusCode ? { response: r } : { request: r }));"
+    out = subprocess.run(["node", "-e", program], capture_output=True, text=True, check=True).stdout
+    done({"TestResult": {"FunctionOutput": out, "FunctionErrorMessage": ""}})
+if name == "cloudfront publish-function":
+    s["functions"]["LIVE"] = s["functions"]["DEVELOPMENT"]
+    done({}, True)
+if name in ("cloudfront wait", "lambda wait"):
+    done()
+if name == "iam get-role":
+    done({"Role": {"Tags": TAGS}})
+if name == "iam get-role-policy":
+    found = s["policies"].get(o["role-name"])
+    done({"PolicyDocument": found}) if found else fail("NoSuchEntity")
+if name == "iam put-role-policy":
+    s["policies"][o["role-name"]] = json.loads(o["policy-document"])
+    done({}, True)
+if name == "lambda get-function-url-config":
+    done({"Cors": s["cors"][o["function-name"]]})
+if name == "lambda update-function-url-config":
+    s["cors"][o["function-name"]] = json.loads(o["cors"])
+    done({}, True)
+if name == "lambda get-function-configuration":
+    done({"Environment": {"Variables": s["settings"]}})
+if name == "lambda update-function-configuration":
+    if not re.fullmatch(r"file://\S+", o["environment"]):
+        fail("a secret in the process list")
+    s["settings"] = json.loads(body(o["environment"]))["Variables"]
+    done({"Environment": {"Variables": s["settings"]}}, True)
+if name == "ssm get-parameter":
+    done({"Parameter": {"Value": s["site"]}}) if s["site"] else fail("ParameterNotFound")
+if name == "ssm put-parameter":
+    s["site"] = o["value"]
+    done({}, True)
+if name == "ssm delete-parameter":
+    if not s["site"]:
+        fail("ParameterNotFound")
+    s["site"] = None
+    done({}, True)
+if name == "s3api head-object":
+    done({}) if s["released"] else fail("404")
+if name == "s3api get-object":
+    if not s["domainFile"]:
+        fail("NoSuchKey")
+    with open(o["key"][1], "w") as f:
+        f.write(s["domainFile"])
+    done({})
+if name == "s3api put-object":
+    s["domainFile"] = body("file://" + o["body"])
+    done({}, True)
+if name == "ec2 describe-instances":
+    done({"Reservations": [{"Instances": [{"InstanceId": "i-1", "State": {"Name": s["server"]}}]}]})
+if name == "ec2 start-instances":
+    s["server"] = "running"
+    s["knows"] = bool(s["domainFile"] and s["released"])
+    done({}, True)
+fail(f"{name} is not in the stand-in")

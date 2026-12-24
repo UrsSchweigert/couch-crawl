@@ -13,6 +13,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+# The first address. The pages choose by the address they are opened at (apps/admin/src/config.ts);
+# at this one they use the server's first name.
 SITE=couchcrawl.derschweigert.de
 WEB_BUCKET=crawl-web-couchcrawl
 DEPLOY_BUCKET=crawl-deploy-couchcrawl
@@ -47,6 +49,8 @@ else
 fi
 # The website has no build step.
 cp -R apps/site/{index.html,site.css,fonts,img,video} "$out/site/"
+# Says that this release knows the new address: setup_domain.py switches only then.
+cp infra/aws/address.txt "$out/site/"
 npm run build -w @couch-crawl/admin -- --outDir "$out/site/admin" --emptyOutDir
 for page in index.html video/montage.mp4 play/index.html play/gallery.html admin/index.html; do
   [ -f "$out/site/$page" ] || { echo "the build has no $page" >&2; exit 1; }
@@ -68,7 +72,7 @@ node_modules/.bin/esbuild server=services/game/src/main.ts mail=services/game/sr
   --outdir="$out/server" --out-extension:.js=.mjs \
   --external:bufferutil --external:utf-8-validate \
   "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
-cp infra/aws/server/{setup.sh,crawl-idle,Caddyfile,crawl-game.service,crawl-mail.service,caddy.service} "$out/server/"
+cp infra/aws/server/{setup.sh,crawl-idle,crawl-park,Caddyfile,crawl-game.service,crawl-mail.service,caddy.service} "$out/server/"
 COPYFILE_DISABLE=1 tar -czf "$out/server.tar.gz" -C "$out/server" .
 
 [ "${1:-}" = --build-only ] && exit 0
@@ -88,7 +92,7 @@ if [ -d "$bc7" ]; then
     --content-encoding br --content-type application/octet-stream
 fi
 aws s3 cp --recursive "$out/site" "s3://$WEB_BUCKET/" --cache-control "public, max-age=60" \
-  --exclude "play/assets/bc7/*" --exclude "video/*.mp4"
+  --exclude "play/assets/bc7/*" --exclude "video/*.mp4" --exclude address.txt
 # Named, not guessed: a phone plays nothing that comes with another type.
 aws s3 cp --recursive "$out/site/video" "s3://$WEB_BUCKET/video/" --cache-control "public, max-age=60" \
   --exclude "*" --include "*.mp4" --content-type video/mp4
@@ -97,6 +101,8 @@ for folder in admin play; do
   aws s3api put-object --bucket "$WEB_BUCKET" --key "$folder/" --body "$out/site/$folder/index.html" \
     --content-type "text/html; charset=utf-8" --cache-control "public, max-age=60" >/dev/null
 done
+# Last: by now everything of this release is up.
+aws s3 cp "$out/site/address.txt" "s3://$WEB_BUCKET/address.txt" --cache-control "public, max-age=60"
 if [ -n "${DISTRIBUTION_ID:-}" ]; then
   aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*" >/dev/null
 fi

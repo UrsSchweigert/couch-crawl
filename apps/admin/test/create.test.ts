@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { serverAddresses } from "../src/config";
+import { serverAddresses, serverFor } from "../src/config";
 import { CreateError, createSession } from "../src/create";
 
 /** Answers each address with the next status in its list; `0` is no answer. */
@@ -72,5 +72,13 @@ describe("server address", () => {
     const hosted = { http: "https://game.test", ws: "wss://game.test" };
     expect(serverAddresses("https://game.test/", "box")).toEqual(hosted);
     expect(serverAddresses("wss://game.test", "box")).toEqual(hosted);
+  });
+
+  it("has a name of its own at the new address, and only there", () => {
+    expect(serverFor("https://game.old.test", "wickwardens.com")).toBe(
+      "https://game.wickwardens.com",
+    );
+    expect(serverFor("https://game.old.test", "old.test")).toBe("https://game.old.test");
+    expect(serverFor(undefined, "localhost")).toBeUndefined();
   });
 });

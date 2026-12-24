@@ -151,6 +151,10 @@ For a break (#70, protocol 41): "Let a bot play" beside each player on the admin
 - **Connection.** The switch holds through a reload, a new run and a restart. If the player's connection drops, the hero stays for as long as anybody else is connected; with nobody connected the usual 30 seconds count, so the server still goes idle. In a full session such a hero gives up its place to whoever joins, the one longest disconnected first, so that the same person gets in from another computer (with a new hero). Whoever comes back in the first browser finds the old hero as it was, if there is room.
 - Local play has no such switch.
 
+## Address
+
+The public address is `wickwardens.com`, with the game server at `game.wickwardens.com` (#87). The first address, `couchcrawl.derschweigert.de`, stays and leads there with path, query and fragment. Both are served by the same distribution and the same server, and the owner switches between them with one script: `infra/aws/README.md`, "The address".
+
 ## Invitation mails
 
 - **Path.** On the admin page the team lead enters their own name and up to ten lines of name and address. The page sends them to the game server, which passes them to a second program on the same machine; that one writes the mail and sends it through Amazon SES. The game server itself has no AWS credentials.

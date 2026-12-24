@@ -7,6 +7,13 @@ game="game.$SITE"
 
 # The newest word on when to switch off. First, so that it holds whatever fails below.
 install -m 755 "$here/crawl-idle" /usr/local/bin/crawl-idle
+install -m 755 "$here/crawl-park" /usr/local/bin/crawl-park
+
+# The second address (#87): NEW_SITE and NEW_ZONE_ID, written by setup_domain.py. Without the file
+# there is only $SITE. If it cannot be fetched, the one from before counts.
+NEW_SITE='' NEW_ZONE_ID=''
+aws s3 cp "s3://$BUCKET/secrets/domain.env" /etc/crawl/domain.env || echo "no second address fetched"
+if [ -s /etc/crawl/domain.env ]; then . /etc/crawl/domain.env; fi
 
 # The official Caddy release, pinned and checked.
 caddy_version=2.11.9
@@ -30,6 +37,14 @@ id crawl-mail >/dev/null 2>&1 ||
 id caddy >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/caddy --shell /sbin/nologin caddy
 install -d /etc/caddy
 install -m 644 "$here/Caddyfile" /etc/caddy/Caddyfile
+rm -f /etc/crawl/mail.env
+if [ -n "$NEW_SITE" ]; then
+  # Each name has a certificate of its own: trouble with one leaves the other alone.
+  printf '\ngame.%s {\n\treverse_proxy 127.0.0.1:8787\n}\n' "$NEW_SITE" >> /etc/caddy/Caddyfile
+  # It counts more than the settings in crawl-mail.service.
+  printf 'SITE_URL=https://%s/play/\nMAIL_FROM="Couch Crawl <invite@%s>"\n' "$NEW_SITE" "$NEW_SITE" \
+    > /etc/crawl/mail.env
+fi
 install -m 644 "$here"/{crawl-game,crawl-mail,caddy}.service /etc/systemd/system/
 
 # The create key. Kept readable by root only; systemd hands it to the server.
@@ -47,18 +62,26 @@ address=$(curl -fsS -H "X-aws-ec2-metadata-token: $token" http://169.254.169.254
 record() { # action name type value
   printf '{"Action":"%s","ResourceRecordSet":{"Name":"%s","Type":"%s","TTL":60,"ResourceRecords":[{"Value":"%s"}]}}' "$@"
 }
-change() {
-  aws route53 change-resource-record-sets --hosted-zone-id "$ZONE_ID" --change-batch "{\"Changes\":[$1]}"
+change() { # zone changes
+  aws route53 change-resource-record-sets --hosted-zone-id "$1" --change-batch "{\"Changes\":[$2]}"
 }
-change "$(record UPSERT "$game" A "$address")"
+change "$ZONE_ID" "$(record UPSERT "$game" A "$address")"
 echo "$game points to $address"
+if [ -n "$NEW_SITE" ]; then
+  # Never a reason not to start: the first name works without it.
+  if change "$NEW_ZONE_ID" "$(record UPSERT "game.$NEW_SITE" A "$address")"; then
+    echo "game.$NEW_SITE points to $address"
+  else
+    echo "game.$NEW_SITE COULD NOT BE POINTED at this server"
+  fi
+fi
 
 # Proof that this server may change no other record. Each batch also tries to CREATE the game's
 # record, which this server may do and which exists: were the permission too wide, Route 53 would
 # reject the whole batch for that, so nothing changes either way.
-refused() { # description change
+refused() { # description change [zone game]
   local out
-  if out=$(change "$2,$(record CREATE "$game" A 192.0.2.1)" 2>&1); then
+  if out=$(change "${3:-$ZONE_ID}" "$2,$(record CREATE "${4:-$game}" A 192.0.2.1)" 2>&1); then
     echo "DNS GUARD FAILED: $1 was accepted"
   elif [[ $out == *AccessDenied* ]]; then
     echo "dns guard: $1 is refused"
@@ -68,6 +91,10 @@ refused() { # description change
 }
 refused "another name" "$(record CREATE "crawl-guard-test.$SITE" A 192.0.2.1)"
 refused "another type" "$(record CREATE "$game" TXT '\"guard\"')"
+if [ -n "$NEW_SITE" ]; then
+  refused "another name of $NEW_SITE" "$(record CREATE "crawl-guard-test.$NEW_SITE" A 192.0.2.1)" \
+    "$NEW_ZONE_ID" "game.$NEW_SITE"
+fi
 
 systemctl daemon-reload
 systemctl restart crawl-game caddy

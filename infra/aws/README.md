@@ -28,6 +28,8 @@ Known limit: an ECS service or load balancer can be told to use another project'
 | --- | --- |
 | `setup_owner.py` | Once, from an admin session: network, buckets, certificate, CloudFront, DNS, roles |
 | `setup_mail.py` | Once, from an admin session: SES, its DNS records and permissions for the invitation mails |
+| `setup_domain.py` | From an admin session, after a release that knows the address: `wickwardens.com` ("The address", below) |
+| `redirect.js` | The CloudFront function that sends the old address on; `setup_domain.py` publishes it |
 | `create.py` | As `crawl-agent`: security group, create key, log groups, start function, uploads, server |
 | `publish.sh` | Builds and uploads the site and the server program |
 | `start/index.mjs` | The start function |
@@ -41,15 +43,41 @@ python3 -I infra/aws/create.py --zone-id <zone id>   # the id is needed once: cr
 python3 -I infra/aws/create.py --replace             # after a change to server/user-data.sh
 ```
 
-- The website is `https://couchcrawl.derschweigert.de/`, the game `.../play/`, the controls `.../admin/` (both with the slash). A root address with a game query goes on to the game.
+- The website is `https://wickwardens.com/` (until the owner has switched, `https://couchcrawl.derschweigert.de/`), the game `.../play/`, the controls `.../admin/` (both with the slash). A root address with a game query goes on to the game.
 - The create key is in the SSM parameter `/crawl/create-key`. To change it, run `create.py` with `CREATE_KEY` set, then stop and start the server (or wait for it to stop).
-- The server stops after 30 minutes without connected players or without an answer from the game server, and then points its name at `192.0.2.1`. While players are connected it stays up; the game server counts nobody for longer than a session lasts. 24 hours after its start it stops in any case, so a count that is stuck costs at most about 0.60 USD. The rule is `server/crawl-idle`, which `setup.sh` installs at every start; the first version in `server/user-data.sh` (6 hours) only holds until then on a new machine.
+- The server stops after 30 minutes without connected players or without an answer from the game server, and then points its names at `192.0.2.1`. While players are connected it stays up; the game server counts nobody for longer than a session lasts. 24 hours after its start it stops in any case, so a count that is stuck costs at most about 0.60 USD. The rule is `server/crawl-idle`, which `setup.sh` installs at every start; the first version in `server/user-data.sh` (6 hours) only holds until then on a new machine.
 - A new server program or setup is taken at the server's next start, not while it runs.
 - Logs are in CloudWatch, `/crawl/game` and `/crawl/start`, kept 14 days. There is no shell access.
 - At every boot the server tries two forbidden DNS changes and logs `dns guard: ... is refused`. A line with `DNS GUARD FAILED` means its permission is too wide. The batches cannot change anything either way.
 - `/play/` and `/admin/` are S3 objects with those names, because `crawl-agent` may not create a CloudFront function for index pages; `/admin` without the slash does not work.
 
 What `crawl-agent` cannot do, so it is not automated: anything in Route 53; sending mail or changing SES; the server's console output; SSM commands or sessions; CloudFront functions; reading or changing the `crawl-pass-*` role policies and the deploy role.
+
+## The address (#87)
+
+`wickwardens.com` is the address; `couchcrawl.derschweigert.de` stays and leads to it, with path, query and fragment. The owner reserved the domain with Route 53, which made its zone. The switch is one script. A release changes nothing about the address by itself, before or after it.
+
+In this order:
+
+1. Publish the release that contains #87 and wait until "Deploy to AWS" is green. The old address works as before.
+2. Choose a time without a session within the next two hours. From an up-to-date `main`, with the owner's admin session in the profile `default`:
+
+```
+python3 -I infra/aws/setup_domain.py --check     # look only
+python3 -I infra/aws/setup_domain.py             # 15 to 40 minutes, mostly waiting
+python3 -I infra/aws/setup_domain.py --check     # "switched: yes"
+```
+
+3. Open an old link such as `https://couchcrawl.derschweigert.de/play/?online`: it ends at the new address. Sign in on the new account page: the code comes from `invite@wickwardens.com`.
+4. Optional: `gh variable set SITE_URL --body https://wickwardens.com/`, the link GitHub shows beside a deploy.
+
+- **Nothing breaks half way.** The script adds first, tries the site and the game server at the new address, and switches last. It says why when it stops; run it again. It does not switch while players are connected, or while the server runs with settings from before (it then has to stop once: 30 idle minutes). Run before the release, it prepares everything and does not switch.
+- **Back:** `setup_domain.py --back`. The old address then stands for itself again; the new one keeps working, so links that were sent stay good. Browsers forget the redirect after five minutes.
+- **An earlier release** from before #87 can go live after the switch: its pages use the server's first name, which it still has. The invitations of the game server then carry the old address again, which leads to the new one.
+- **Which address is where:** `/crawl/site` in SSM (read by `create.py`, for links and sender of the account service), `secrets/domain.env` in the deploy bucket (read by the game server at every start: second name, certificate, invitation mails), the published `redirect.js`. The pages use `game.` of the address they are opened at.
+- **What browsers lose:** they keep things per address, so whoever was signed in signs in once more (the account page says so there), the owner enters the create key again, and names, sound and size settings start anew. Links carry all they need. A running session's controls and a hero cannot be carried over, which is why the script waits until nobody plays.
+- **Mail:** DKIM; `mail.wickwardens.com` as the envelope's domain, so SPF matches too; DMARC `quarantine`. `wickwardens.com` has no MX record yet: receiving is #85 and only has to add one. The old sender stays set up.
+- **Keep** the zone of the old address, its records and the SES identity: links, `game.couchcrawl...` and `--back` need them.
 
 ## Invitation mails (#52)
 
@@ -59,7 +87,7 @@ python3 -I infra/aws/setup_mail.py             # once, as admin, on the owner's 
 ```
 
 - `crawl-mail.service` sends, as a user of its own; the game server reaches it at `/run/crawl-mail/socket`. That way the game server still gets no AWS credentials. The mail program writes the words, the link and the sender itself and keeps the daily limit in `/var/lib/crawl-mail/count.json`.
-- `crawl-pass-game` gets a second inline policy, `crawl-mail`: `ses:SendEmail` as `invite@couchcrawl.derschweigert.de` only. Running `setup_owner.py` again leaves it alone. `crawl-agent` gets `crawl-operator-mail`, which only reads.
+- `crawl-pass-game` gets a second inline policy, `crawl-mail`: `ses:SendEmail` as `invite@couchcrawl.derschweigert.de` only; `setup_domain.py` adds `crawl-domain` for the new sender. Running `setup_owner.py` again leaves it alone. `crawl-agent` gets `crawl-operator-mail`, which only reads.
 - Until the setup has run, the page shows each mail as not sent. Until AWS has ended the SES test mode, only confirmed addresses and `success@simulator.amazonses.com` can receive mail. The test mode, its end and the sending quota count for the whole account in this region, other projects included.
 - The configuration set `crawl-invitations` switches the suppression list off, so that no address is kept (D17), and counts bounces and complaints. The sender has no mailbox: bounce notices and replies go nowhere.
 - The log group `/crawl/game` has lines starting with `mail:` with the kind of error, never with an address.

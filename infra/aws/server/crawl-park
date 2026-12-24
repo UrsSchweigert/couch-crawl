@@ -1,0 +1,11 @@
+#!/bin/bash
+# Points the game's names at a reserved address: the one given up at a stop goes to someone else.
+# setup.sh installs it at every boot over the first version of user-data.sh, which knows one name.
+. "${CRAWL_ETC:-/etc/crawl}/env"
+[ -s "${CRAWL_ETC:-/etc/crawl}/domain.env" ] && . "${CRAWL_ETC:-/etc/crawl}/domain.env"
+park() { # zone site
+  aws route53 change-resource-record-sets --hosted-zone-id "$1" --change-batch \
+    "{\"Changes\":[{\"Action\":\"UPSERT\",\"ResourceRecordSet\":{\"Name\":\"game.$2\",\"Type\":\"A\",\"TTL\":60,\"ResourceRecords\":[{\"Value\":\"192.0.2.1\"}]}}]}"
+}
+[ -z "${NEW_SITE:-}" ] || park "$NEW_ZONE_ID" "$NEW_SITE" || echo "game.$NEW_SITE is not given up"
+park "$ZONE_ID" "$SITE"

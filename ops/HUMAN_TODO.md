@@ -25,7 +25,8 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [x] AWS account; the agent has the restricted user `crawl-agent` (`infra/aws/`)
 - [ ] AWS housekeeping: keep no long-lived root keys, and run `aws logout` when a root session is no longer needed
 - [ ] An AWS spend cap in `ops/SPEND.md` (and ideally an AWS budget alert). Sessions between real computers (M1 gate) and voice chat (M2) cannot be tested without it
-- [ ] Optional: a domain name
+- [x] A domain name: wickwardens.com, reserved with Route 53 and confirmed
+- [ ] Switch to wickwardens.com (#87), after the release that contains it is live and at a time without a session: `python3 -I infra/aws/setup_domain.py --check`, then without `--check`, in an admin session (profile `default`). Steps and the way back: `infra/aws/README.md`, "The address"
 
 ## Needed for invoices
 

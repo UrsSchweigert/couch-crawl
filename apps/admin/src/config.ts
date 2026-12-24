@@ -14,9 +14,19 @@ export function serverAddresses(
   return { http, ws: http.replace(/^http/, "ws") };
 }
 
+/**
+ * The newer address of the public site, whose game server has a name of its own there. The pages at
+ * the older address keep the name of the build, so both work, whichever the owner has switched to.
+ */
+export const NEW_SITE = "wickwardens.com";
+
+/** The game server's address for a page at `hostname`; `built` is the one the build names. */
+export const serverFor = (built: string | undefined, hostname: string): string | undefined =>
+  built && hostname === NEW_SITE ? `https://game.${NEW_SITE}` : built;
+
 export const gameServer = (): { http: string; ws: string } =>
   serverAddresses(
-    import.meta.env.VITE_SERVER_URL,
+    serverFor(import.meta.env.VITE_SERVER_URL, window.location.hostname),
     window.location.hostname,
     import.meta.env.VITE_SERVER_PORT || undefined,
   );

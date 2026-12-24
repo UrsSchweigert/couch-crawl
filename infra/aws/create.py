@@ -30,6 +30,11 @@ from pathlib import Path
 PROFILE = "crawl-agent"
 REGION = "eu-central-1"
 SITE = "couchcrawl.derschweigert.de"
+# The second address; its parameter is there once the owner has switched to it (setup_domain.py).
+NEW_SITE = "wickwardens.com"
+SITE_PARAMETER = "/crawl/site"
+# The pages call the functions from either.
+ORIGINS = [f"https://{SITE}", f"https://{NEW_SITE}"]
 DEPLOY_BUCKET = "crawl-deploy-couchcrawl"
 # Only the account function may use it; the game server reads all of the deploy bucket.
 PHOTO_BUCKET = "crawl-photos-couchcrawl"
@@ -186,7 +191,7 @@ def start_function(account, key, folder):
         "--logging-config", "LogFormat=Text,LogGroup=/crawl/start",
     ]
     put_function(FUNCTION, settings, package)
-    cors = {"AllowOrigins": [f"https://{SITE}"], "AllowMethods": ["POST"],
+    cors = {"AllowOrigins": ORIGINS, "AllowMethods": ["POST"],
             "AllowHeaders": ["x-create-key"]}
     public_url(FUNCTION, cors)
     limit_concurrency()
@@ -288,6 +293,7 @@ def account_service():
     start_url, create = function_url(), parameter(KEY_PARAMETER)
     if not (start_url and create):
         sys.exit("run create.py without --account first: no start function or create key")
+    site = parameter(SITE_PARAMETER) or SITE
     account_table()
     photo_bucket()
     log_groups()
@@ -303,13 +309,13 @@ def account_service():
             "ACCOUNT_SECRET": hmac_key,
             "SERVER_KEY": key,
             "OPERATOR_EMAILS": operators,
-            "SITE_URL": f"https://{SITE}/play/",
-            "ACCOUNT_PAGE": f"https://{SITE}/admin/account.html",
+            "SITE_URL": f"https://{site}/play/",
+            "ACCOUNT_PAGE": f"https://{site}/admin/account.html",
             "START_URL": start_url,
             "CREATE_KEY": create,
             "DEPLOY_BUCKET": DEPLOY_BUCKET,
             "PHOTO_BUCKET": PHOTO_BUCKET,
-            "MAIL_FROM": f"Couch Crawl <invite@{SITE}>",
+            "MAIL_FROM": f"Couch Crawl <invite@{site}>",
             "MAIL_CONFIGURATION_SET": "crawl-invitations",
         }}))
         put_function(ACCOUNT, [
@@ -319,7 +325,7 @@ def account_service():
             "--logging-config", "LogFormat=Text,LogGroup=/crawl/account",
         ], package)
         public_url(ACCOUNT, {
-            "AllowOrigins": [f"https://{SITE}"],
+            "AllowOrigins": ORIGINS,
             "AllowMethods": ["GET", "POST", "PUT", "DELETE"],
             "AllowHeaders": ["authorization", "content-type"],
             "MaxAge": 600,
@@ -397,6 +403,7 @@ def server(subnet, group, zone, replace, folder):
 def check():
     preflight()
     print("setup_owner.py's network, distribution and bucket: found")
+    print(f"address in links and mails: {parameter(SITE_PARAMETER) or SITE}")
     print(f"zone id stored: {'yes' if parameter(ZONE_PARAMETER) else 'no, give --zone-id'}")
     print(f"create key stored: {'yes' if parameter(KEY_PARAMETER) else 'no'}")
     print(f"start function: {function_url() or 'not there'}")

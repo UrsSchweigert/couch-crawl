@@ -131,3 +131,8 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 ## New session prices (#91)
 
 - Done: 99, 149 and 199 EUR for a session, the host unchanged, no VAT (D15). A booking keeps the price it was requested at; those from before keep the first prices. Not deployed: pages and account function belong together. Credits keep what was received for them; those stored before have none, and the owner writes an invoice for what they paid by hand.
+
+## wickwardens.com (#87)
+
+- Done: site, game, admin pages, account service, game server and mails can use the new address; the old one leads there. Built and tested with stand-ins for AWS, nothing run on AWS. A release changes nothing about the address; the owner switches with `infra/aws/setup_domain.py` afterwards (`ops/HUMAN_TODO.md`).
+- Open: company networks may block a domain that is only days old; not tried.
