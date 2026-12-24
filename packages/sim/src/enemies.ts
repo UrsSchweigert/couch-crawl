@@ -442,7 +442,9 @@ function stepShots(world: World): void {
       if (hero.health > 0 && Math.hypot(hero.x - shot.x, hero.y - shot.y) <= radius) {
         already.add(hero.slot);
         hurt(world, hero, damage, shot.power);
-        inflict(hero, shot.ailment ?? Ailment.None);
+        // One thrown before a boss woke hurts and no more.
+        const late = shot.ailment === Ailment.Confused && bossFight(world);
+        inflict(hero, late ? Ailment.None : (shot.ailment ?? Ailment.None));
       }
     }
     if (shot.patch) bossPatch(world, shot, radius);

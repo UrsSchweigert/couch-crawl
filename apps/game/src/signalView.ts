@@ -30,6 +30,8 @@ export class SignalView {
     focus: { x: number; y: number },
     nameOf: (slot: number) => string,
     plightOf: (slot: number) => Plight | undefined = () => undefined,
+    /** Whether the reader can do something about a call of this one for healing. */
+    healing: (slot: number) => boolean = () => false,
   ): void {
     this.arrows.clear();
     const centre = toScreen(focus.x, focus.y);
@@ -57,7 +59,7 @@ export class SignalView {
       }
       const word = this.word(used++);
       const plight = plightOf(call.slot);
-      const what = call.signal === "help" ? callText(plight) : "To me!";
+      const what = call.signal === "help" ? callText(plight, healing(call.slot)) : "To me!";
       word.setText(`${nameOf(call.slot)}: ${what}`).setVisible(true);
       word.setColor(call.signal === "help" ? "#ff9a8a" : "#ffe2a8");
       // Beside an arrow, towards the middle; else over the hero, but never past the top.

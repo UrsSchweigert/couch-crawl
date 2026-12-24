@@ -27,8 +27,13 @@ const hero = (slot: number, x: number, more: Partial<Sufferer> = {}): Sufferer =
   ...more,
 });
 const nameOf = (slot: number): string => ["Ada", "Bo", "Cy"][slot]!;
-const card = (own: Sufferer, others: Sufferer[] = [], bell?: BellSight, left = 0) =>
-  plightCard(own, [own, ...others], bell, left, () => 0.5, nameOf);
+const card = (
+  own: Sufferer,
+  others: Sufferer[] = [],
+  bell?: BellSight,
+  left = 0,
+  antidotes = { potion: true, cleric: false },
+) => plightCard(own, [own, ...others], bell, left, () => 0.5, nameOf, antidotes);
 
 describe("what is wrong with a hero", () => {
   it("has a word of its own, the bell before the rest, and none for the fallen", () => {
@@ -49,8 +54,12 @@ describe("what is wrong with a hero", () => {
   });
 
   it("is what a call for help says", () => {
-    expect(callText("snuffed")).toContain("lamp is out");
-    expect([callText(undefined), callText("slowed")]).toEqual(["Rescue needed!", "Rescue needed!"]);
+    expect(callText("snuffed", false)).toContain("lamp is out");
+    const plain = [callText(undefined, true), callText("slowed", true)];
+    expect(plain).toEqual(["Rescue needed!", "Rescue needed!"]);
+    // Healing is asked for only of those who can heal.
+    expect(callText("poisoned", true)).toBe("I am poisoned! Heal me!");
+    expect(callText("poisoned", false)).toBe("Rescue needed!");
   });
 
   it("has a picture for each, no two of one shape", () => {
@@ -73,6 +82,13 @@ describe("the card over the skills", () => {
 
   it("tells what to drink against poison, and that one walks backwards", () => {
     expect(card(hero(0, 0, { ailment: Ailment.Poisoned }))?.text).toBe("Poisoned! Drink (Q)");
+    const cooling = (heroClass: number, cleric: boolean) =>
+      card(hero(0, 0, { ailment: Ailment.Poisoned, heroClass }), [], undefined, 0, {
+        ...{ potion: false, cleric },
+      })?.text;
+    expect(cooling(HeroClass.Warrior, true)).toBe("Poisoned! Find a Cleric");
+    expect(cooling(HeroClass.Warrior, false)).toBe("Poisoned! It wears off");
+    expect(cooling(HeroClass.Cleric, false)).toBe("Poisoned! Heal yourself (1)");
     const dizzy = card(hero(0, 0, { ailment: Ailment.Confused }));
     expect(dizzy?.text).toBe("Confused! You walk backwards");
     expect(card(hero(0, 0), [hero(1, 9, { ailment: Ailment.Confused })])?.text).toContain("Stand");

@@ -141,6 +141,8 @@ export interface Hero {
   ailment: AilmentValue;
   ailmentTicks: number;
   ailmentPause: number;
+  /** How long no confusion sticks after the last one; kept over floors and falls. */
+  confusePause: number;
   helpTicks: number;
   helped: boolean;
   /** Left of the own Taunt, and arrows shot so far: some boons count them. */
@@ -420,6 +422,7 @@ export function addHero(
     attackQueued: false,
     slowTicks: 0,
     ...noAilment(),
+    confusePause: 0,
     shoutTicks: 0,
     arrows: 0,
     away: false,
@@ -813,6 +816,7 @@ export function hashWorld(world: World): number {
     mix(hero.ailment);
     mix(hero.ailmentTicks);
     mix(hero.ailmentPause);
+    mix(hero.confusePause);
     mix(hero.helpTicks);
     mix(hero.helped ? 1 : 0);
     mix(hero.dodgeCooldown);

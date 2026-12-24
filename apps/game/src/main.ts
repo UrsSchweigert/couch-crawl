@@ -1838,6 +1838,11 @@ class GameScene extends Phaser.Scene {
         const hero = views.find((h) => h.slot === slot);
         return hero && plightOf(hero, this.bell);
       },
+      // One's own call asks for a Cleric only if there is one.
+      (slot) =>
+        slot === this.ownSlot()
+          ? this.clericFor(views, slot)
+          : this.ownClass() === HeroClass.Cleric,
     );
 
     const speech = this.talk.speech(room, self, this.time.now);
@@ -2033,6 +2038,15 @@ class GameScene extends Phaser.Scene {
       .setPosition(at.x, at.y - 150);
   }
 
+  /** Whether somebody other than this hero can heal: a Cleric on their feet and not just away. */
+  private clericFor(views: readonly HeroView[], slot: number | undefined): boolean {
+    const gone = (at: number): boolean =>
+      this.net?.roster.some((p) => p.slot === at && p.away && !p.bot) ?? false;
+    return views.some(
+      (h) => h.heroClass === HeroClass.Cleric && h.slot !== slot && h.health > 0 && !gone(h.slot),
+    );
+  }
+
   /** The bell in the air, and the card that says what is wrong and what helps. */
   private drawPlights(views: readonly HeroView[], own: HeroView | undefined, time: number): void {
     const marked = views.find((hero) => hero.slot === this.bell?.slot);
@@ -2047,6 +2061,7 @@ class GameScene extends Phaser.Scene {
       left,
       (slot) => this.helpProgress.of(slot),
       (slot) => this.nameOf(slot),
+      { potion: this.ownState()?.ready[3] === 0, cleric: this.clericFor(views, own?.slot) },
     );
     this.plightCard.show(this.covered || this.over() || watching ? undefined : card);
   }

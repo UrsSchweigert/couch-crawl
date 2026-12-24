@@ -30,8 +30,11 @@ Then no new one sticks for 3 s. No class is needed for any of this.
 - **Poison** goes with a potion, a Mend or a Healing Circle, or by itself. A friend who stands by does
   nothing for it.
 - **Confusion** goes by a friend who stands by, or by itself. Neither a potion nor a Cleric's spells
-  help, and a potion at full health is not used up for it. Nobody is confused while a boss is awake: none is thrown, and
-  whoever is confused as it wakes is rid of it.
+  help, and a potion at full health is not used up for it. After it no other
+  confusion sticks to the same hero for 75 s of play, whatever ended it; falling and the stairs do not
+  shorten that. Nobody is confused while a boss is awake: none is thrown, and one still in
+  the air only hurts. Whoever is confused as it wakes is rid of it: at once if it is introduced, when nobody
+  is moved, else 0.4 s later, as after a friend's help.
 - **Elites** that carry a dead lamp throw that and nothing else; an elite Bogbelly on floor 4 has none yet and poisons.
 - **Clicks while confused**: a click walks as far the other way and stops there. A walk under way turns
   round, and ends as the confusion ends, so nobody runs back. A click on an enemy out of reach walks away from it; one within
@@ -69,10 +72,12 @@ Shape and word, never colour alone. Red stays for attacks and green for healing.
   still its hero reads "Stay in the ring!".
 - **The list of players**: the word (BURRS, LAMP OUT, POISONED, CONFUSED, BELL, SLOWED).
 - **Within 150 of somebody who has one**: "Stand by Anna to help". With poison only a Cleric is told: "Heal Anna of the poison".
-- **R** ("Rescue needed"): says what is wrong, and goes to everybody, not to the Clerics alone, but for poison.
+- **R** ("Rescue needed"): says what is wrong, and goes to everybody, not to the Clerics alone, but for poison. Only a Cleric reads "I am poisoned! Heal me!"; everybody else "Rescue needed!".
 - **Slowed** (Bogbelly's moss) has a picture, a word and a card too: "Slowed! It wears off", since frost vents and bog traps slow, too.
 
-- **On the card** for the own hero: "Poisoned! Drink (Q)" and "Confused! You walk backwards".
+- **On the card** for the own hero: "Confused! You walk backwards", and against poison what helps right now:
+  "Poisoned! Drink (Q)"; while the potion cools "Heal yourself (1)" for a Cleric, "Find a Cleric" if there is another one on their
+  feet, else "It wears off".
 
 ## On the wire (protocol 45)
 
@@ -83,7 +88,7 @@ with no ailment, since nobody helps with it by standing there. The own time left
 
 **Confusion does not make the own hero jump.** `moveHero` turns the stick round, on the server and in
 the client's prediction alike, by the ticks that are left. Both know the tick beforehand: the
-first 0.4 s of it change nothing (`TURN_NOTICE_TICKS`), and a friend's help ends it 0.4 s after it is done. A
+first 0.4 s of it change nothing (`TURN_NOTICE_TICKS`), and a friend's help, or a boss that wakes without an introduction, ends it 0.4 s later. A
 test at about 120 ms there and back stays within 4 units of the server; without the notice it is
 off by 19. On a slower link than 0.4 s the correction is eased in as any other.
 
@@ -110,7 +115,13 @@ First look (2026-12-24, casual bots, relaxed, all secrets found; far too few run
   it. On relaxed it made no difference. For #84; nothing was tuned.
 - On floor 3 the bell made up 15% of all damage to six heroes (3 runs).
 - Poison and confusion (3 whole runs each, casual, relaxed): six heroes were poisoned 55 to 65 times a run
-  and confused 14 to 25 times, two heroes 19 to 32 and 16 to 18 times. Poison did little harm, since the bots
+  and confused 14 to 25 times, two heroes 19 to 32 and 16 to 18 times, nearly all of it one Warrior.
+  Since then a hero has 75 s of rest: the worst-hit one of two casual bots is confused 7 to 9 times on the
+  three floors of the Icehouse (about 35 minutes, 6 runs), of six 5 to 8 times, of six "new" ones 6 to 12 times. Poison did little harm, since the bots
   drink or mend soon. Of 20 runs of six heroes 12 were won with both and 10 without: no difference to be seen.
+- Runs that get stuck (six "new" bots, relaxed, `--safe`, 24 seeds, before the 75 s): 8 with confusion, 5 without. On floor 9 that is
+  the switch `--safe`: five have fallen far away, and the last one, who cannot be hurt, stands alone before a boss that
+  heals. Of the falls before it looked at in four such runs, one was a party confused all at once by three Rime
+  Spitters; in the others hardly anybody was confused.
 
 `npx tsx tools/playtest/runs.ts --hazards none` (or some of `burrs,snuffed,bell,poison,confuse`).

@@ -51,6 +51,7 @@ import {
 } from "../src/index";
 import { drinkPotion } from "../src/abilities";
 import { stepAilments } from "../src/ailments";
+import { startIntro } from "../src/intro";
 import { resetRoom } from "../src/world";
 import { bossWorld } from "./bossBots";
 
@@ -357,7 +358,45 @@ describe("confusion", () => {
     expect([ill.ailment, ill.ailmentPause]).toEqual([None, AILMENT_PAUSE_TICKS]);
   });
 
-  it("is over as soon as a boss is awake", () => {
+  it("does not come again for 75 seconds, whatever ended it, while the others do", () => {
+    const ends: Record<string, (world: World, hero: Hero) => void> = {
+      time: (world) => run(world, AILMENT_TICKS[Confused]!),
+      fall: (world, hero) => {
+        hero.health = 0;
+        run(world, 1);
+        hero.health = 50;
+      },
+      stairs: (world) => resetRoom(world),
+    };
+    for (const by of Object.keys(ends)) {
+      const { world, hero } = setup();
+      inflict(hero, Confused);
+      run(world, 1);
+      ends[by]!(world, hero);
+      expect([by, hero.ailment]).toEqual([by, None]);
+      const { confusePause } = hero;
+      expect(confusePause).toBeGreaterThan(75 * TICK_RATE - 2);
+      // The world without anybody else: nothing but time.
+      run(world, confusePause - 1);
+      inflict(hero, Confused);
+      expect(hero.ailment).toBe(None);
+      inflict(hero, Burrs);
+      expect(hero.ailment).toBe(Burrs);
+      Object.assign(hero, { ailment: None });
+      run(world, 1);
+      inflict(hero, Confused);
+      expect(hero.ailment).toBe(Confused);
+    }
+  });
+
+  it("has its wait in the hash", () => {
+    const { world, hero } = setup();
+    const before = hashWorld(world);
+    hero.confusePause = 1;
+    expect(hashWorld(world)).not.toBe(before);
+  });
+
+  it("is over as a boss wakes: at once with its introduction, else with notice", () => {
     const world = bossWorld(9, 2);
     run(world, 1);
     const boss = world.enemies.find((e) => e.id === world.boss!.id)!;
@@ -367,8 +406,36 @@ describe("confusion", () => {
     inflict(hero, Confused);
     stepAilments(world);
     expect(hero.ailment).toBe(Confused);
+    hero.ailmentTicks = TURNED_TICKS;
     boss.state = EnemyState.Walk;
     stepAilments(world);
+    expect([hero.ailment, hero.ailmentTicks]).toEqual([Confused, TURN_NOTICE_TICKS]);
+    for (let t = 0; t < TURN_NOTICE_TICKS; t++) stepAilments(world);
+    expect(hero.ailment).toBe(None);
+
+    // One that is announced but has not begun yet comes, and goes as soon.
+    Object.assign(hero, { ailment: None, ailmentPause: 0, confusePause: 0 });
+    inflict(hero, Confused);
+    for (let t = 0; t < TURN_NOTICE_TICKS; t++) stepAilments(world);
+    expect(hero.ailmentTicks).toBe(TURN_NOTICE_TICKS);
+
+    Object.assign(hero, { ailmentTicks: 200 });
+    Object.assign(world, { intros: 15, introsSeen: 0 });
+    startIntro(world, 3);
+    expect(hero.ailment).toBe(None);
+  });
+
+  it("does not stick from a throw that lands after a boss has woken", () => {
+    const world = bossWorld(9, 2);
+    run(world, 1);
+    const boss = world.enemies.find((e) => e.id === world.boss!.id)!;
+    const [hero] = world.heroes as [Hero];
+    Object.assign(hero, { ailment: None, ailmentPause: 0, health: 100 });
+    boss.state = EnemyState.Recover;
+    const shot = { id: 900, x: hero.x, y: hero.y, targetSlot: 0, power: 100, damage: 5 };
+    world.shots = [{ ...shot, fuse: 1, ailment: Confused }];
+    run(world, 1);
+    expect(hero.health).toBeLessThan(100);
     expect(hero.ailment).toBe(None);
   });
 });

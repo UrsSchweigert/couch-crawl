@@ -47,6 +47,8 @@ export const HELP_RANGE = REVIVE_RANGE;
 export const HELP_TICKS = 1.5 * TICK_RATE;
 /** After one is gone no other sticks for so long. */
 export const AILMENT_PAUSE_TICKS = 3 * TICK_RATE;
+/** After a confusion no other one for so long, whatever ended it: it is there to be a rare surprise. */
+export const CONFUSE_PAUSE_TICKS = 75 * TICK_RATE;
 /** Percent of the most health that burrs take a second. */
 export const BURRS_PERCENT = 3;
 /** The same for poison. */
@@ -73,6 +75,8 @@ export function bellPercent(inside: number, needed: number): number {
 export function inflict(hero: Hero, ailment: AilmentValue): void {
   if (ailment === Ailment.None || hero.ailment !== Ailment.None) return;
   if (hero.health <= 0 || hero.invulnTicks > 0 || hero.ailmentPause > 0) return;
+  if (ailment === Ailment.Confused && hero.confusePause > 0) return;
+  if (ailment === Ailment.Confused) hero.confusePause = CONFUSE_PAUSE_TICKS;
   hero.ailment = ailment;
   hero.ailmentTicks = AILMENT_TICKS[ailment]!;
   hero.helpTicks = 0;
@@ -106,6 +110,11 @@ export const drains = ({ ailment }: Ailing): boolean =>
 /** What a potion and a Mend do. */
 export function cure(hero: Hero): void {
   if (treatable(hero)) end(hero);
+}
+
+/** As a boss is introduced: nobody is moved then, so this end needs no notice. */
+export function comeRound(hero: Hero): void {
+  if (hero.ailment === Ailment.Confused) end(hero);
 }
 
 function end(hero: Hero): void {
@@ -160,17 +169,15 @@ export function stepAilments(world: World): void {
   const fighting = bossFight(world);
   for (const hero of world.heroes) {
     if (!hero) continue;
+    // Counted from its last tick, so neither falling nor the stairs shorten it.
+    if (hero.ailment === Ailment.Confused) hero.confusePause = CONFUSE_PAUSE_TICKS;
+    else if (hero.confusePause > 0) hero.confusePause--;
     if (hero.health <= 0) {
       Object.assign(hero, noAilment());
       continue;
     }
     if (hero.ailment === Ailment.None) {
       if (hero.ailmentPause > 0) hero.ailmentPause--;
-      continue;
-    }
-    // A boss is hard enough forwards. Everybody stands still as it wakes, so this needs no notice.
-    if (hero.ailment === Ailment.Confused && fighting) {
-      end(hero);
       continue;
     }
     hero.ailmentTicks--;
@@ -186,7 +193,11 @@ export function stepAilments(world: World): void {
     hero.helpTicks = Math.max(hero.helpTicks + (hero.helped ? 1 : -1), 0);
     const helped = hero.helpTicks >= HELP_TICKS;
     const confused = hero.ailment === Ailment.Confused;
-    if (helped && confused) hero.ailmentTicks = Math.min(hero.ailmentTicks, TURN_NOTICE_TICKS);
+    // Without an introduction a boss wakes among heroes who walk: they get the same notice. A turn
+    // that is announced already still comes, or it would be missing without notice.
+    if ((helped || fighting) && turned(hero)) {
+      hero.ailmentTicks = Math.min(hero.ailmentTicks, TURN_NOTICE_TICKS);
+    }
     if (hero.ailmentTicks <= 0 || (helped && !confused)) end(hero);
   }
 }

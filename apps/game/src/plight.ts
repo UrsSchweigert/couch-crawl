@@ -36,8 +36,9 @@ const CALLS: Partial<Record<Plight, string>> = {
   poisoned: "I am poisoned! Heal me!",
   confused: "I walk backwards! Stand by me!",
 };
-export const callText = (plight: Plight | undefined): string =>
-  (plight && CALLS[plight]) ?? "Rescue needed!";
+/** `healing`: whoever reads it can heal. Nobody else is asked to, since they could not. */
+export const callText = (plight: Plight | undefined, healing: boolean): string =>
+  (plight && (plight !== "poisoned" || healing) && CALLS[plight]) || "Rescue needed!";
 
 export interface Sufferer {
   slot: number;
@@ -95,9 +96,23 @@ const BY_AILMENT: Record<number, Plight> = {
 const OWN: Partial<Record<Plight, string>> = {
   burrs: "Burrs! Stand by a friend",
   snuffed: "Your lamp is out! Stand by a friend",
-  poisoned: "Poisoned! Drink (Q)",
   confused: "Confused! You walk backwards",
 };
+
+/** What there is against the own poison right now. */
+export interface Antidotes {
+  /** The potion can be drunk. */
+  potion: boolean;
+  /** Somebody else in the party is a Cleric on their feet, whom a player or a bot plays. */
+  cleric: boolean;
+}
+
+/** Only what is true at this moment. */
+function againstPoison(own: Sufferer, { potion, cleric }: Antidotes): string {
+  if (potion) return "Poisoned! Drink (Q)";
+  if (own.heroClass === HeroClass.Cleric) return "Poisoned! Heal yourself (1)";
+  return cleric ? "Poisoned! Find a Cleric" : "Poisoned! It wears off";
+}
 
 /** Poison is for a Cleric alone: nobody else is told of what they can do nothing about. */
 const canHelp = (own: Sufferer, ailment: number): boolean =>
@@ -127,6 +142,7 @@ export function plightCard(
   ticksLeft: number,
   helpOf: (slot: number) => number,
   nameOf: (slot: number) => string,
+  antidotes: Antidotes,
 ): PlightCard | undefined {
   if (!own || own.health <= 0) return undefined;
   if (bell) {
@@ -144,8 +160,8 @@ export function plightCard(
     }
   }
   const mine = plightOf(own);
-  const text = mine && OWN[mine];
-  if (text) {
+  const text = mine === "poisoned" ? againstPoison(own, antidotes) : mine && OWN[mine];
+  if (mine && text) {
     const share = Math.min(Math.max(ticksLeft / AILMENT_TICKS[own.ailment!]!, 0), 1);
     return { plight: mine, share, text };
   }

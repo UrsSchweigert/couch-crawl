@@ -12,6 +12,7 @@ import {
 import {
   ARENA,
   Ailment,
+  EnemyState,
   cure,
   inflict,
   STEALTH_TICKS,
@@ -524,6 +525,65 @@ describe("Stealth", () => {
     }
     expect(alone.ticks).toBeGreaterThan(260);
     expect(together.ticks).toBeLessThan(alone.ticks - 60);
+  });
+
+  it("does not let a confused hero jump as a boss wakes, with or without its introduction", () => {
+    for (const film of [false, true]) {
+      const room = generateFloor(5, 9);
+      const network = new MemoryNetwork(() => 0.5);
+      const session = new Session("TEST", network.server, 5, () => `t${++tokens}`, "key", room);
+      let now = 0;
+      const client = new ClientNet(network.connect("client", { latencyMs: 60 }), () => now, ARENA);
+      client.join("");
+      const { world } = session;
+      world.spawnPacks = true;
+      world.packsSpawned.fill(true);
+      const predicted = new Map<number, number>();
+      let worst = 0;
+      const tick = (stickX: number): void => {
+        now += TICK_MS;
+        client.sendInput(stick(stickX));
+        if (client.own) predicted.set(client["seq"], client.own.x);
+        network.advance(TICK_MS);
+        session.tick();
+        const applied = [...session.players.values()][0]?.appliedSeq;
+        const then = applied === undefined ? undefined : predicted.get(applied);
+        // The introduction holds the hero, whom the client has let walk on until it hears of it.
+        if (then !== undefined && world.introTicks === 0) {
+          worst = Math.max(worst, Math.abs(then - world.heroes[0]!.x));
+        }
+      };
+      for (let t = 0; t < 60; t++) tick(0);
+      world.shots = [];
+      const hero = world.heroes[0]!;
+      const { arena } = world.room;
+      const boss = world.enemies.find((e) => e.id === world.boss?.id)!;
+      expect(boss.state).toBe(EnemyState.Asleep);
+      world.enemies = [boss];
+      world.intros = 15;
+      world.introsSeen = film ? 0 : 15;
+      // Outside, walking backwards into the arena, whose boss wakes at the first step inside.
+      Object.assign(hero, { x: arena!.x - arena!.half - 60, y: arena!.y });
+      for (let t = 0; t < 30; t++) tick(0);
+      inflict(hero, Ailment.Confused);
+      for (let t = 0; t < 24; t++) tick(0);
+      worst = 0;
+      let woke = -1;
+      for (let t = 0; t < 200 && (woke < 0 || t < woke + 60); t++) {
+        tick(-1);
+        if (woke < 0 && boss.state !== EnemyState.Asleep) woke = t;
+      }
+      expect(woke).toBeGreaterThan(0);
+      expect(world.introTicks > 0).toBe(film);
+      expect(hero.ailment).toBe(Ailment.None);
+      // As the introduction ends everybody is where they are shown.
+      if (film) {
+        world.introTicks = 0;
+        for (let t = 0; t < 20; t++) tick(0);
+        expect(client.own!.x).toBeCloseTo(hero.x, 0);
+      }
+      expect([film, worst < 4 ? "steady" : worst]).toEqual([film, "steady"]);
+    }
   });
 
   it("knows what an elite has left on the own hero, and when it ends", () => {
