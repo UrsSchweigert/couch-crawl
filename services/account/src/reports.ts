@@ -132,7 +132,10 @@ export class Reports {
       if (!booking || now < booking.start || now > endOf(booking) + PLAYED_LATE_MS) {
         throw new Refusal(404, "no-booking");
       }
-      const parts = { ...booking.played, [id]: played };
+      // One player alone: what their computer and browser did is about them, and is left out.
+      const alone = { measured: 0, loadSeconds: 0, slowLoads: 0, slowFrames: 0, browsers: {} };
+      const kept = played.players < 2 ? { ...played, ...alone } : played;
+      const parts = { ...booking.played, [id]: kept };
       if (Object.keys(parts).length > MAX_PLAYED_PARTS) return;
       tx.putBooking({ ...booking, played: parts });
     });
@@ -209,6 +212,9 @@ export function reportText(report: Report, month: string, panel: string): string
       : []),
     "",
     `Money received in ${year} so far: ${eur(totalsOf(report.months, year)["received.eur"] ?? 0)}`,
+    ...((totalsOf(report.months, year)["received.unknown"] ?? 0) > 0
+      ? ["At least this much: some payments of this year have no known amount."]
+      : []),
     `With turnover you entered yourself: ${eur(turnoverOf(report, year))}. Limits of ` +
       `${SMALL_BUSINESS.source}: ${eur(SMALL_BUSINESS.yearBefore)} for the year before, ` +
       `${eur(SMALL_BUSINESS.thisYear)} for the running year.`,

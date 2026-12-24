@@ -54,8 +54,6 @@ The old premise was a couch game: one web host on a TV and up to 10 iPhones as c
 - The team lead can switch them off, before the session and during it; that deletes those there are. Players are told before they join.
 - They leave the storage only when that team lead saves one, or as attachments of a thank-you mail to that team lead, which goes only when a person presses "Send".
 
-Counts of a booked session for all of its players together (#96, `docs/specs/reports.md`) hold no personal data of team members and are no second exception.
-
 Everything else in D17 stands: names, chat and voice of team members are not kept. The owner confirmed this wording on 2026-12-23, the lead saving a picture included ("yes").
 
 **2026-12-24, payment on the web only, by the owner.** D16 had two routes: In-App Purchase in the app, and card with an invoice on the web. The owner's reason for taking payment out of the app: "I would rather not pay commission to google and apple". The owner approved the new wording of D16 the same day ("yes"). The older entries above that name two routes stand as history.

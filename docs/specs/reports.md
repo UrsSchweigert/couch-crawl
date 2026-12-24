@@ -46,7 +46,7 @@ The game server counts each booked session (`services/game/src/tally.ts`), for a
 
 No names, addresses, chat, heroes or single players, and nothing for sessions without a booking. All values are bounded, and a message with anything out of bounds is refused. If the server is started again within a session, that is a second part; at most four are kept. The counts stay on the booking until that is deleted, then only in the sums by month; the page lists the latest 200 sessions one by one. When the store is full they go first after the mails. A session is in the report once its booked time is over; counts are taken until a day after that.
 
-An old page open in a player's tab sends no `health` and is not in the technical counts; an old game server ignores the message. No new protocol version. The account service has to be released before the game server: an older one answers 404, and that session is then not counted.
+An old page open in a player's tab sends no `health` and is not in the technical counts; an old game server ignores the message. No new protocol version. The account service has to be released before the game server: an older one answers 401, and the game server tries again until the new one takes the counts.
 
 ## How it is kept
 

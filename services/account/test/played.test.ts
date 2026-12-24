@@ -83,6 +83,16 @@ describe("sessions as played", () => {
     expect((await tell(good)).status).toBe(404);
   });
 
+  it("leave out how the computer did where one player was alone", async () => {
+    const { tell } = await booked();
+    expect((await tell({ id: RUN, ...played, players: 1 })).status).toBe(204);
+    const [booking] = await service.database.atomically((tx) => tx.bookings());
+    expect(booking!.played![RUN]).toMatchObject({
+      ...{ players: 1, minutes: 130, measured: 0, loadSeconds: 0, slowLoads: 0, slowFrames: 0 },
+      browsers: {},
+    });
+  });
+
   it("arrive as the game server sends them", async () => {
     const { code } = await booked();
     const store = accountPlayed(`${service.url}/`, SERVER_KEY);

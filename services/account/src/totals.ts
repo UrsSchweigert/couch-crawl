@@ -2,7 +2,7 @@
  * What a booking adds to the reports (docs/specs/reports.md). Bookings that are kept are counted
  * when somebody asks; one that is deleted is counted for good just before, by the same rules, so
  * that nothing is counted twice or drifts. What is kept then are sums by month: no address, no
- * company, no time of day of anybody.
+ * company; of times only how often each hour of the week was asked for.
  */
 import {
   DEFAULT_REPORT_SETTINGS,

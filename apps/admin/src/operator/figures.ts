@@ -360,25 +360,34 @@ export interface Limit {
 }
 
 /** § 19: last year against its limit, and this year against both. */
-export function limitsOf(report: Pick<Report, "months" | "settings" | "month">): Limit[] {
+export function limitsOf(report: Pick<Report, "months" | "settings" | "month" | "from">): Limit[] {
   const year = report.month.slice(0, 4);
   const before = String(Number(year) - 1);
   const [last, running] = [turnoverOf(report, before), turnoverOf(report, year)];
   const { yearBefore, thisYear } = SMALL_BUSINESS;
+  const missing = (of: string): string => {
+    const unknown = totalsOf(report.months, of)["received.unknown"] ?? 0;
+    const cut = report.from?.startsWith(of) ? " The year's first months were given up." : "";
+    return unknown > 0
+      ? ` At least this much: ${plural(unknown, "payment")} of unknown amount are not in it.${cut}`
+      : cut;
+  };
   return [
     {
       ...{ title: `${before}, last year`, value: last, limit: yearBefore },
-      says: `Decides about ${year}: above it there is no exemption this year.`,
+      says: `Decides about ${year}: above it there is no exemption this year.${missing(before)}`,
     },
     {
       ...{ title: `${year}, for next year`, value: running, limit: yearBefore },
       says:
         `Decides about ${Number(year) + 1}. In the first year of a business it may be ` +
-        "the limit of that year itself.",
+        `the limit of that year itself.${missing(year)}`,
     },
     {
       ...{ title: `${year}, this year`, value: running, limit: thisYear },
-      says: "Above it the exemption ends at once, in the middle of the year.",
+      says:
+        "Above it the exemption ends at once, in the middle of the year. Money counts on the " +
+        `day you marked it paid.${missing(year)}`,
     },
   ];
 }

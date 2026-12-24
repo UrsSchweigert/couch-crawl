@@ -62,7 +62,7 @@ export function accountPlayed(url: string, key: string): PlayedStore {
       body: JSON.stringify({ id, ...played }),
       signal: AbortSignal.timeout(REQUEST_MS),
     });
-    // The booking is gone, or the service is from before there were such counts.
+    // The booking is gone. A service from before there were such counts answers 401: tried again.
     if (!ok && status !== 404) throw new Error(`account service: ${status}`);
     return ok;
   };
