@@ -11,6 +11,8 @@ export const VOICE_SWEEP_MS = 5000;
 export interface MediaServer {
   /** Where the players' tabs connect to. */
   url: string;
+  /** Makes the room; one that is there stays as it is. Nobody else can make one. */
+  createRoom(room: string): Promise<void>;
   token(room: string, identity: string, canSpeak: boolean): Promise<string>;
   setCanSpeak(room: string, identity: string, canSpeak: boolean): Promise<void>;
   remove(room: string, identity: string): Promise<void>;
@@ -48,12 +50,21 @@ export class VoiceRoom {
     return randomBytes(8).toString("hex");
   }
 
-  token(identity: string, muted: boolean): Promise<string> {
+  /**
+   * Makes the room first, every time: the media server drops one that has been empty for a while.
+   * Without an answer from it there is a token all the same: the tab finds out by itself, says so
+   * and asks again.
+   */
+  async token(identity: string, muted: boolean): Promise<string> {
     const key = voiceMember(identity)!.key;
     this.identities.set(key, identity);
     this.out.delete(key);
     this.note(key, muted);
-    return this.media.token(this.name, identity, !muted);
+    await quietly(this.media.createRoom(this.name));
+    // The session may have ended meanwhile.
+    if (this.identities.size === 0) await quietly(this.media.deleteRoom(this.name));
+    // They may have been muted meanwhile.
+    return this.media.token(this.name, identity, !this.muted.has(key));
   }
 
   private note(key: string, muted: boolean): void {

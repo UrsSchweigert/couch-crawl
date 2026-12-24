@@ -39,6 +39,9 @@ export function liveKit({ url, key, secret, apiUrl }: LiveKitSettings): MediaSer
   const rooms = new RoomServiceClient(host, key, secret, { requestTimeout: REQUEST_SECONDS });
   return {
     url,
+    async createRoom(room) {
+      await rooms.createRoom({ name: room });
+    },
     token(room, identity, canSpeak) {
       const token = new AccessToken(key, secret, { identity, ttl: TOKEN_SECONDS });
       token.addGrant({ room, roomJoin: true, ...permissions(canSpeak) });

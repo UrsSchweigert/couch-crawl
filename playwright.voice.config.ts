@@ -13,7 +13,8 @@ const GAME_PORT = 5193;
 const KEYS = { LIVEKIT_API_KEY: "devkey", LIVEKIT_API_SECRET: "secret" };
 const media = [
   "livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1",
-  `--config-body '{port: ${MEDIA_PORT}, rtc: {tcp_port: 7891, udp_port: 7892}}'`,
+  // As on AWS: only the game server makes rooms.
+  `--config-body '{port: ${MEDIA_PORT}, rtc: {tcp_port: 7891, udp_port: 7892}, room: {auto_create: false}}'`,
 ].join(" ");
 
 export default defineConfig({

@@ -19,6 +19,7 @@ function fakeMedia() {
   const present: { identity: string; canSpeak: boolean }[] = [];
   const media: MediaServer = {
     url: "ws://media.test",
+    createRoom: async (room) => void calls.push(`create ${room}`),
     token: async (_room, identity, canSpeak) => {
       calls.push(`token ${identity} ${canSpeak}`);
       return `for ${identity}`;
@@ -144,6 +145,39 @@ describe("voice chat in a session", () => {
     expect(calls).toEqual([`remove ${a.identity()}`]);
   });
 
+  it("has its room made before every token, because nobody else can make it", async () => {
+    const { join, calls, wait } = setup();
+    const a = await join("Ada");
+    wait(VOICE_TOKEN_MS);
+    await a.send(ask);
+    const token = `token ${a.identity()} true`;
+    expect(calls).toEqual(["create room", token, "create room", token]);
+  });
+
+  it("offers a token all the same while the room cannot be made, so that the tab asks again", async () => {
+    const { join, media } = setup();
+    media.createRoom = () => Promise.reject(new Error("still starting"));
+    expect((await join("Ada")).voices()).toHaveLength(1);
+  });
+
+  it("knows of a mute, and of the end, that came while the room was being made", async () => {
+    const { media, calls } = fakeMedia();
+    let made = (): void => {};
+    media.createRoom = () => new Promise((done) => (made = done));
+    const room = new VoiceRoom(media, "room");
+    const muted = room.token("0.ab", false);
+    room.setMuted("ab", true);
+    made();
+    await muted;
+    expect(calls.at(-1)).toBe("token 0.ab false");
+    const late = room.token("0.ab", false);
+    await room.close();
+    calls.length = 0;
+    made();
+    await late;
+    expect(calls[0]).toBe("delete room");
+  });
+
   it("ends with the session", async () => {
     const { join, lead, calls } = setup();
     await join("Ada");
@@ -187,6 +221,7 @@ describe("voice chat in a session", () => {
   it("goes on when the media server does not answer", async () => {
     const media: MediaServer = {
       url: "ws://media.test",
+      createRoom: () => Promise.reject(new Error("no")),
       token: () => Promise.reject(new Error("no")),
       setCanSpeak: () => Promise.reject(new Error("no")),
       remove: () => Promise.reject(new Error("no")),
