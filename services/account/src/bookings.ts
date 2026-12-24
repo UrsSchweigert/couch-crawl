@@ -17,9 +17,10 @@ import {
  * team lead, and the `operator` methods are only called for an operator.
  */
 import type { Booking, Database, Kind, Opening, Step, Tx } from "./database";
-import { checkTold, conditionsShown, freeUntil, isLate, waivedBy } from "./conditions";
+import { checkTold, conditionsShown, freeUntil, isLate, promiseBy } from "./conditions";
 import { historyOf, historyView, noted, type StepView } from "./history";
 import {
+  HOUR,
   LIST_MS,
   MAX_CREDITS,
   MAX_OPEN_REQUESTS,
@@ -92,12 +93,14 @@ export interface BookingView {
   state: Booking["state"] | "over";
   /** EUR still to pay, while it is requested (before any credit is used) or awaits payment. */
   due?: number;
+  /** Some or all of it is paid, by money or credit, while it is still to come. */
+  paid?: true;
   /** What of it a credit can still pay, while it is requested. */
   unpaid?: Product[];
   billing?: Billing;
   /** While it is still to come, if cancelling is not free until the start whatever its time is. */
   freeHours?: number;
-  /** The last moment at which cancelling is free; missing if it is until the start. */
+  /** The last moment at which cancelling is free; missing where there is no such rule. */
   freeUntil?: string;
   /** If the lead cancels it now nothing comes back, or that is how it was cancelled. */
   late?: true;
@@ -269,6 +272,7 @@ export class Bookings {
       ...(size ? { size } : {}),
       ...(host ? { host } : {}),
       ...(billing ? { billing } : {}),
+      ...(coming && booking.held.length > 0 ? { paid: true } : {}),
       ...(coming && booking.freeHours !== undefined ? { freeHours: booking.freeHours } : {}),
       ...(coming && until !== undefined ? { freeUntil: iso(until) } : {}),
       ...(booking.late || (coming && isLate(booking, now)) ? { late: true } : {}),
@@ -322,19 +326,21 @@ export class Bookings {
 
   /** Until when cancelling is free, or that it no longer is; nothing where there is no such rule. */
   private cancelNote(booking: Booking, zone?: string): string {
-    const { freeHours: hours, state, waived } = booking;
+    const { freeHours: hours, state, start } = booking;
     if (hours === undefined) return "";
-    if (waived) {
+    const until = freeUntil(booking)!;
+    if (until === start) {
       return (
-        `Cancelling stays free until the start, because we moved it to less than ${hours} hours ` +
-        "ahead. What was paid then comes back as credit."
+        `Cancelling is free until the start, ${whenText(until, zone)}, because we moved it: what ` +
+        "was paid then comes back as credit."
       );
     }
-    const until = freeUntil(booking)!;
     const paid = state === "booked";
     if (this.options.now() <= until) {
+      const usual = until === start - hours * HOUR;
+      const why = usual ? `${hours} hours before the start` : "because we moved it";
       return (
-        `Cancelling is free until ${whenText(until, zone)}, ${hours} hours before the start: ` +
+        `Cancelling is free until ${whenText(until, zone)}, ${why}: ` +
         "what was paid then comes back as credit. After that a session that is confirmed and paid " +
         "is binding: nothing comes back if you cancel, and you cannot change its time."
       );
@@ -657,15 +663,19 @@ export class Bookings {
       this.check(tx, { ...found, start }, id, operator);
       if (!operator) this.countRequest(tx, found.email, id);
       const rest = { ...found };
-      delete rest.waived;
+      delete rest.promised;
+      const promised = operator ? promiseBy(found, start, since) : undefined;
       const moved = noted(
         found,
         {
           ...{ ...rest, start, since, noticed: false },
-          ...(operator && waivedBy(found, start, since) ? { waived: true } : {}),
+          ...(promised === undefined ? {} : { promised }),
           ...(operator ? {} : { state: "requested" }),
         },
-        { at: since, what: "moved", by: operator ? "us" : "lead", start },
+        {
+          ...{ at: since, what: "moved", by: operator ? "us" : "lead", start },
+          ...(promised === undefined ? {} : { freeUntil: Math.min(start, promised) }),
+        },
       );
       tx.putBooking(moved);
       return { booking: moved, was: found.state };

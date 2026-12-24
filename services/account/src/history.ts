@@ -15,6 +15,7 @@ export interface StepView {
   due?: number;
   credit?: true;
   late?: number;
+  freeUntil?: string;
 }
 
 /**
@@ -60,8 +61,9 @@ export function noted(before: Booking, after: Booking, step: Step): Booking {
 const iso = (time: number): string => new Date(time).toISOString();
 
 export const historyView = (booking: Booking): StepView[] =>
-  historyOf(booking).map(({ at, start, ...step }) => ({
+  historyOf(booking).map(({ at, start, freeUntil, ...step }) => ({
     ...step,
     ...(at === undefined ? {} : { at: iso(at) }),
     ...(start === undefined ? {} : { start: iso(start) }),
+    ...(freeUntil === undefined ? {} : { freeUntil: iso(freeUntil) }),
   }));

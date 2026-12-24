@@ -10,6 +10,7 @@ import {
   conditionsText,
   dayRange,
   dayValue,
+  isPaid,
   mailOf,
   nextText,
   outcomeText,
@@ -227,7 +228,18 @@ describe("days and times", () => {
     const requested: Booking = { ...booked, state: "requested" };
     expect(cancelText(requested, close)).toContain("binding once it is confirmed and paid");
     expect(outcomeText(requested)).toBe("free of charge");
-    // From before there was the rule, or moved so close by us.
+    // Paid, with a new time that waits.
+    expect(outcomeText({ ...requested, paid: true })).toBe(
+      "anything already paid comes back as credit",
+    );
+    expect([booked, requested, { ...requested, paid: true }].map(isPaid)).toEqual([
+      ...[true, false, true],
+    ]);
+    const moved = { what: "moved", by: "us", start: booked.start, freeUntil: booked.freeUntil };
+    expect(stepText(moved as Step, "play", "lead")).toMatch(
+      /^We moved it to Fri.*10:00\. Cancelling is free until Wed.*10:00\.$/,
+    );
+    // From before there was the rule.
     const { freeUntil, ...old } = booked;
     expect(freeUntil).toBeDefined();
     expect(cancelText(old, close)).toBe("Cancelling is free until the start.");

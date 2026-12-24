@@ -49,6 +49,8 @@ export interface Step {
   due?: number;
   /** Confirmed: credits paid for some or all of it. Fell through: what was paid became credit. */
   credit?: true;
+  /** Moved by us: cancelling is free until then. */
+  freeUntil?: number;
   /** Cancelled by the lead less than so many hours before the start: nothing came back. */
   late?: number;
 }
@@ -86,8 +88,8 @@ export interface Booking {
    * and on requests from before there was such a rule: those are free until the start.
    */
   freeHours?: number;
-  /** We moved it so close that the lead could no longer have cancelled: free until the start. */
-  waived?: true;
+  /** We moved it: cancelling is free at least until then, or until the start if that is sooner. */
+  promised?: number;
   /** Cancelled by the lead when it was too late: nothing came back, and its invoice stands. */
   late?: true;
   /** When it was requested, moved or confirmed, whichever came last. */

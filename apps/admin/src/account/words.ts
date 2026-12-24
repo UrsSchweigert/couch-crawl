@@ -134,11 +134,17 @@ export function cancelText(booking: Booking, now: number): string {
 }
 
 /** What a second tap on "Cancel" will do. */
-export function outcomeText({ kind, state, late }: Booking): string {
-  if (late) return "nothing comes back";
-  if (kind === "trial") return "free of charge";
-  return state === "booked" ? "what was paid comes back as credit" : "free of charge";
+export function outcomeText(booking: Booking): string {
+  if (booking.late) return "nothing comes back";
+  if (!isPaid(booking)) return "free of charge";
+  return booking.state === "booked"
+    ? "what was paid comes back as credit"
+    : "anything already paid comes back as credit";
 }
+
+/** Whether money or credit is in it, also while a new time waits; an older service says it less often. */
+export const isPaid = ({ kind, state, paid }: Booking): boolean =>
+  !!paid || (kind === "play" && state === "booked");
 
 /** The button's words: what is asked for and what it costs, so that neither changes unnoticed. */
 export function requestText(choice: Pick<Booking, "kind" | "size" | "host">, due: Product[]) {
@@ -228,7 +234,7 @@ export const stepTime = ({ at }: Step): string => (at ? momentText(at) : "Time n
 
 /** One step in plain words. `reader`: the team lead ("you"), or the operator in the panel. */
 export function stepText(
-  { what, by, start, due, credit, late, at }: Step,
+  { what, by, start, due, credit, late, freeUntil, at }: Step,
   kind: Booking["kind"],
   reader: "lead" | "operator",
 ): string {
@@ -240,7 +246,11 @@ export function stepText(
       return `${lead} requested ${time ? `a session for ${time}` : "this session"}.`;
     case "moved":
       if (!by) return `New time: ${time ?? "not recorded"}.`;
-      return by === "us" ? `We moved it to ${time}.` : `${lead} asked for a new time: ${time}.`;
+      if (by === "us") {
+        const free = freeUntil && ` Cancelling is free until ${momentText(freeUntil)}.`;
+        return `We moved it to ${time}.${free ?? ""}`;
+      }
+      return `${lead} asked for a new time: ${time}.`;
     case "confirmed": {
       const said = `We confirmed it${time ? ` for ${time}` : ""}`;
       if (due) return `${said}. ${credit ? "After credit, " : ""}${euros(due)} left to pay.`;

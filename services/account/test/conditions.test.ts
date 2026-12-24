@@ -129,21 +129,60 @@ describe("cancelling a paid session", () => {
     expect((await a.credits()).small).toBe(1);
   });
 
-  it("stays free if we moved it so close, until it has another time", async () => {
+  it("leaves the lead 48 hours, or until the start, when we move it", async () => {
     const a = await lead();
     const id = await a.paid();
-    await operator("PUT", `bookings/${id}`, { start: at(DAY) });
-    expect(last()).toContain("Cancelling stays free until the start");
+    const until = async () => (await a.booking(id)).freeUntil;
+    const move = async (start: number) => {
+      const moved = await operator("PUT", `bookings/${id}`, { start: at(start) });
+      expect(moved.status).toBe(200);
+      // The same date in the history as in the line.
+      expect(moved.body.history.at(-1)).toMatchObject({ by: "us", freeUntil: await until() });
+    };
+    // 49 hours ahead: the usual rule would leave one.
+    service.time = START + HOUR;
+    await move(50 * HOUR);
+    expect(await until()).toBe(at(49 * HOUR));
+    expect(last()).toContain("free until Wed, 6 January 2027, 01:00 UTC, because we moved it");
+    service.time = START + 49 * HOUR;
     expect(await a.booking(id)).not.toHaveProperty("late");
-    expect(await a.booking(id)).not.toHaveProperty("freeUntil");
-    // Again, within the 48 hours: still our doing.
-    await operator("PUT", `bookings/${id}`, { start: at(DAY + HOUR) });
-    expect(await a.booking(id)).not.toHaveProperty("late");
-    // Far away the usual rule is enough, and what the lead asks for is the lead's own choice.
-    await operator("PUT", `bookings/${id}`, { start: at(8 * DAY) });
-    expect(await a.booking(id)).toMatchObject({ freeUntil: at(8 * DAY - LIMIT) });
-    await operator("PUT", `bookings/${id}`, { start: at(DAY) });
-    await a.ask("PUT", `/bookings/${id}`, { start: at(DAY + HOUR) });
+    service.time += 1;
+    expect(await a.booking(id)).toMatchObject({ late: true });
+    expect(await a.cancel(id, "back")).toEqual(refused("late"));
+  });
+
+  it("is free until the start when we move it to 24 hours ahead", async () => {
+    const a = await lead();
+    const id = await a.paid();
+    service.time = START + HOUR;
+    await operator("PUT", `bookings/${id}`, { start: at(25 * HOUR) });
+    expect((await a.booking(id)).freeUntil).toBe(at(25 * HOUR));
+    expect(last()).toContain("free until the start, Tue, 5 January 2027, 01:00 UTC, because we");
+    service.time = START + 25 * HOUR - 1;
+    expect((await a.cancel(id, "back")).body.history.at(-1)).toMatchObject({ credit: true });
+  });
+
+  it("keeps what an earlier move of ours promised", async () => {
+    const a = await lead();
+    const id = await a.paid();
+    const until = async () => (await a.booking(id)).freeUntil;
+    const move = (start: number) => operator("PUT", `bookings/${id}`, { start: at(start) });
+    // Promised until day 8; the start is the only limit to that.
+    await move(10 * DAY);
+    expect(await until()).toBe(at(8 * DAY));
+    await move(9 * DAY);
+    expect(await until()).toBe(at(8 * DAY));
+    service.time = START + HOUR;
+    for (const start of [25 * HOUR, 50 * HOUR]) {
+      await move(start);
+      expect(await until()).toBe(at(start));
+    }
+    // It was only capped, not lost.
+    await move(9 * DAY);
+    expect(await until()).toBe(at(8 * DAY));
+    // What the lead asks for is the lead's own choice, on the usual conditions.
+    await a.ask("PUT", `/bookings/${id}`, { start: at(DAY + 2 * HOUR) });
+    expect(await a.booking(id)).toMatchObject({ paid: true, state: "requested" });
     expect(last()).toContain("once it is confirmed and paid it is binding");
     await operator("POST", "confirm", { booking: id });
     expect(await a.booking(id)).toMatchObject({ late: true });
@@ -243,7 +282,11 @@ describe("the conditions of a booking", () => {
     const a = await lead();
     const own = { id: "confirmed", subject: "Yes", body: "{time} {link}" };
     expect((await operator("PUT", "templates", own)).status).toBe(204);
+    const seen = (await operator("POST", "preview", own)).body.body;
+    expect(seen).toContain("\n\nCancelling is free until");
     const gone = { id: "cancelled", subject: "Bye", body: "{time}" };
+    const left = (await operator("POST", "preview", gone)).body.body;
+    expect(left).toContain("\n\nYou cancelled it less than 48 hours");
     expect((await operator("PUT", "templates", gone)).status).toBe(204);
     await service.grant(EMAIL, "small");
     const id = await a.request();

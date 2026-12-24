@@ -16,6 +16,8 @@ export interface Step {
   credit?: boolean;
   /** Cancelled by the lead less than so many hours before the start: nothing came back. */
   late?: number;
+  /** Moved by us: cancelling is free until then. */
+  freeUntil?: string;
 }
 
 export interface Booking {
@@ -31,12 +33,14 @@ export interface Booking {
   state: "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed" | "over";
   /** EUR still to pay, while it is requested (before any credit is used) or awaits payment. */
   due?: number;
+  /** Some or all of it is paid, by money or credit, while it is still to come. */
+  paid?: boolean;
   /** What of it a credit can still pay, while it is requested. */
   unpaid?: Product[];
   billing?: Billing;
   /** While it is to come: cancelling is free until so many hours before the start. */
   freeHours?: number;
-  /** The last moment at which cancelling is free; missing if it is until the start. */
+  /** The last moment at which cancelling is free; missing where there is no such rule. */
   freeUntil?: string;
   /** If the lead cancels it now nothing comes back, or that is how it was cancelled. */
   late?: boolean;

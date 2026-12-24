@@ -274,7 +274,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       moving = undefined;
       render();
     });
-    const free = `If the team lead can still cancel free of charge, a start less than ${booking.freeHours} hours ahead does not change that.`;
+    const free = `If the team lead can still cancel free of charge, that stays so for at least ${booking.freeHours} hours from now, or until the start.`;
     const words = "New start, in your time zone, also outside opening times.";
     form.append(element("p", booking.freeHours ? `${words} ${free}` : words), field);
     form.append(save, keep);

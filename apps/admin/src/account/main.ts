@@ -37,6 +37,7 @@ import {
   euros,
   hostPrice,
   isLive,
+  isPaid,
   mailOf,
   nextText,
   outcomeText,
@@ -546,9 +547,7 @@ function render(): void {
   shown.follow(account.bookings);
   if (!shown.booking?.pictures?.list.length) closePictures();
   const remove = byId<HTMLButtonElement>("delete");
-  const loses =
-    PRODUCTS.some((product) => account!.credits[product] > 0) ||
-    current.some((b) => b.kind === "play" && b.state === "booked");
+  const loses = PRODUCTS.some((product) => account!.credits[product] > 0) || current.some(isPaid);
   const work = (): void =>
     void act(remove, async () => {
       await api.delete();

@@ -294,6 +294,11 @@ export function insisting(templates: Templates, id: TemplateId, note: string): T
   return { ...templates, [id]: { ...own, body: `${own.body}\n\n{${note}}` } };
 }
 
+/** What is added to the mail about a late cancellation if the operator's words do not say it. */
+export const LATE_SAMPLE =
+  "You cancelled it less than 48 hours before the start, so what was paid does not come back as " +
+  "credit. An invoice for it stays valid.";
+
 /** Made-up values, for the preview. */
 export const SAMPLES: Record<string, string> = {
   code: "123456",

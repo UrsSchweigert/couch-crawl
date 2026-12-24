@@ -4,7 +4,9 @@ import type { Database } from "./database";
 import { Refusal } from "./refusal";
 import {
   DEFINITIONS,
+  LATE_SAMPLE,
   SAMPLES,
+  insisting,
   isTemplateId,
   problemWith,
   render,
@@ -84,6 +86,11 @@ export class Texts {
 
   preview(id: unknown, subject: unknown, body: unknown): MailTemplate {
     const [which, template] = this.checked(id, subject, body);
-    return render({ [which]: template }, which, SAMPLES);
+    const own = { [which]: template };
+    // As it is mailed: with the sentence about cancelling that these words may lack.
+    if (which !== "cancelled") return render(insisting(own, which, "cancel_note"), which, SAMPLES);
+    const lacks = insisting(own, which, "credit_note");
+    const late = { ...SAMPLES, credit_note: LATE_SAMPLE };
+    return render(lacks, which, lacks === own ? SAMPLES : late);
   }
 }
