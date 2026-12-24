@@ -161,7 +161,7 @@ export function createApi(options: ApiOptions): Api {
     ...(files ? { pictures } : {}),
   });
   const fonts = options.fonts ?? loadFonts();
-  const invoicing = new Invoicing({ database, mails, fonts, now });
+  const invoicing = new Invoicing({ database, mails, fonts, now, replyDomain });
   const texts = new Texts(database, options.publishInvitation);
 
   async function route(request: ApiRequest): Promise<Answer> {

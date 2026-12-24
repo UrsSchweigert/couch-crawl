@@ -143,6 +143,8 @@ export interface InvoicingOptions {
   mails: CustomerMails;
   fonts: Fonts;
   now: () => number;
+  /** Where answers to our mails arrive; no address there can be the one they are handed on to. */
+  replyDomain?: string | undefined;
 }
 
 export class Invoicing {
@@ -155,6 +157,10 @@ export class Invoicing {
   async putSettings(value: unknown): Promise<void> {
     const settings = decodeSettings(value);
     if (!settings) throw new Refusal(400, "bad-settings");
+    const { replyDomain } = this.options;
+    if (replyDomain && settings.replyTo.toLowerCase().endsWith(`@${replyDomain}`)) {
+      throw new Refusal(400, "bad-settings");
+    }
     await this.options.database.atomically((tx) => tx.putSettings(settings));
   }
 

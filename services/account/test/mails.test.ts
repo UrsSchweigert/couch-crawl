@@ -3,7 +3,8 @@ import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { encodeData, emptyData, over } from "../src/database";
 import { DynamoDatabase, type Stored, type Table } from "../src/dynamo";
-import { INBOX, KEPT, type MailView } from "../src/mails";
+import { DEFAULT_SETTINGS } from "../src/invoices";
+import { HELD, INBOX, KEPT, type MailView } from "../src/mails";
 import { BILLING, DAY, HOUR, OPERATOR, REPLY_DOMAIN, at, testService } from "./helpers";
 
 const EMAIL = "lead@example.test";
@@ -205,15 +206,49 @@ describe("mails received from a team lead", () => {
     expect(forwarded().map(({ address }) => address)).toEqual(["inbox@example.test"]);
   });
 
-  it("never go back to the address they came in by", async () => {
+  it("never go back to the address they came in by, and are not lost for it", async () => {
     await service.open();
-    await service.asOperator("PUT", "/operator/settings", {
-      ...{ replyTo: `me@${REPLY_DOMAIN}`, country: "DE", paymentDays: 14, smallBusiness: true },
+    const entered = { country: "DE", paymentDays: 14, smallBusiness: true } as const;
+    const mine = `me@${REPLY_DOMAIN}`;
+    const { status } = await service.asOperator("PUT", "/operator/settings", {
+      ...{ ...entered, replyTo: mine },
     });
+    expect(status).toBe(400);
+    // One that was entered before answers arrived here.
+    await service.database.atomically((tx) =>
+      tx.putSettings({ ...DEFAULT_SETTINGS, ...entered, replyTo: mine }),
+    );
     const { id, replyTo } = await booked();
     await service.arrives(written({ From: EMAIL, To: replyTo, Subject: "Hi" }));
-    expect(forwarded()).toEqual([]);
+    expect(forwarded().map(({ address }) => address)).toEqual([OPERATOR]);
     expect(await mailsOf(id)).toHaveLength(3);
+  });
+
+  it("from a flood of one kind are held back, and those of a customer still arrive", async () => {
+    await service.open();
+    const { replyTo } = await booked();
+    for (let i = 0; i < 30; i++) {
+      await service.arrives(written({ From: OTHER, To: `x@${REPLY_DOMAIN}` }), `flood-${i}`);
+    }
+    const held = [...service.received.files.keys()].filter((key) => key.startsWith(HELD));
+    expect(held).toHaveLength(10);
+    const told = service.mails.filter(({ mail }) => mail.subject.includes("held back"));
+    expect(told.map(({ address }) => address)).toEqual([OPERATOR]);
+    await service.arrives(written({ From: EMAIL, To: replyTo, Subject: "Cancel" }), "real");
+    expect(forwarded().at(-1)!.mail.subject).toBe("Fwd: Cancel");
+  });
+
+  it("say in the copy when the booking is only guessed, and doubt an unchecked sender", async () => {
+    await service.open(2);
+    const { id } = await booked();
+    await service.arrives(
+      written({
+        "Authentication-Results": "amazonses.com; spf=fail; dkim=none; dmarc=none",
+        ...{ From: EMAIL, To: `hello@${REPLY_DOMAIN}`, Subject: "Please cancel" },
+      }),
+    );
+    expect((await mailsOf(id))[0]).toMatchObject({ guessed: true, doubtful: true });
+    expect(forwarded()[0]!.mail.text).toContain("not certain");
   });
 
   it("are guessed by the sender's address, and doubted where the checks fail", async () => {

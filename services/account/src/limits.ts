@@ -93,10 +93,15 @@ export const MAX_MAILS_PER_BOOKING = 40;
 /** Of a received mail: what is read of it, and how much of its text is kept. */
 export const MAX_RAW_MAIL = 6 * 1024 * 1024;
 export const MAX_MAIL_TEXT = 20_000;
-/** Received for one booking, and from anybody else: beyond that they are dropped unread. */
-export const MAILS_PER_BOOKING: Rule[] = [{ ms: DAY, max: 30 }];
+/**
+ * Received in a day: from one account; from all accounts that have no confirmed booking, together;
+ * from anybody else. Beyond that a mail is held back. One account cannot use up what another has.
+ */
+export const MAILS_PER_ACCOUNT: Rule[] = [{ ms: DAY, max: 30 }];
+export const MAILS_UNCONFIRMED: Rule[] = [{ ms: DAY, max: 60 }];
 export const MAILS_FROM_STRANGERS: Rule[] = [{ ms: DAY, max: 20 }];
-export const MAILS_IN_ALL: Rule[] = [{ ms: DAY, max: 100 }];
+/** How often the operator is told that mails are held back. */
+export const HELD_NOTICES: Rule[] = [{ ms: DAY, max: 1 }];
 
 export const MAX_CREDITS = 100;
 export const MAX_CAPACITY = 20;

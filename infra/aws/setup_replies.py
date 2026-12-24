@@ -42,7 +42,7 @@ REGION = "eu-central-1"
 ZONE = "wickwardens.com."
 REPLIES = "reply.wickwardens.com"
 BUCKET = "crawl-mail-couchcrawl"
-INBOX, KEPT = "inbox/", "kept/"
+INBOX, KEPT, HELD = "inbox/", "kept/", "held/"
 # Less than the 20 days for which the service remembers its tries; as long as limits.ts keeps mails.
 INBOX_DAYS, KEPT_DAYS = 14, 90
 RULE_SET, RULE = "crawl-mail", "crawl-replies"
@@ -292,7 +292,7 @@ def mail_bucket(account, rule_set):
     s3(account, "put-bucket-lifecycle-configuration", "--lifecycle-configuration", js({"Rules": [
         {"ID": prefix.rstrip("/"), "Status": "Enabled", "Filter": {"Prefix": prefix},
          "Expiration": {"Days": days}}
-        for prefix, days in ((INBOX, INBOX_DAYS), (KEPT, KEPT_DAYS))]}))
+        for prefix, days in ((INBOX, INBOX_DAYS), (KEPT, KEPT_DAYS), (HELD, INBOX_DAYS))]}))
     rule = f"arn:aws:ses:{REGION}:{account}:receipt-rule-set/{rule_set}:receipt-rule/{RULE}"
     s3(account, "put-bucket-policy", "--policy", js({"Version": "2012-10-17", "Statement": [{
         "Sid": "MailsArrive", "Effect": "Allow", "Principal": {"Service": "ses.amazonaws.com"},

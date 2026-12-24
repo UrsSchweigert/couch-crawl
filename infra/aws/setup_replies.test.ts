@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { INBOX, KEPT } from "../../services/account/src/mails";
+import { HELD, INBOX, KEPT } from "../../services/account/src/mails";
 import { MAIL_DAYS } from "../../services/account/src/limits";
 
 const here = (name: string): string => fileURLToPath(new URL(name, import.meta.url));
@@ -109,6 +109,7 @@ describe("receiving mails", { timeout: 60_000 }, () => {
     expect(Rules.map((r) => [r.Filter.Prefix, r.Expiration.Days])).toEqual([
       [INBOX, 14],
       [KEPT, MAIL_DAYS],
+      [HELD, 14],
     ]);
   });
 

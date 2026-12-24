@@ -12,10 +12,12 @@ import type { Booking, Database, KeptMail, Tx } from "./database";
 import {
   DAY,
   HOUR,
+  HELD_NOTICES,
   MAILS_FROM_STRANGERS,
-  MAILS_IN_ALL,
-  MAILS_PER_BOOKING,
+  MAILS_PER_ACCOUNT,
+  MAILS_UNCONFIRMED,
   MAX_RAW_MAIL,
+  type Rule,
 } from "./limits";
 import { MailRefused, whatText, whenText, type Mail, type MailSender } from "./mail";
 import { readMail, type ReadMail } from "./mime";
@@ -58,6 +60,8 @@ export class MemoryMails implements MailFiles {
 /** Where the mail service puts what arrives, and where the texts are kept. */
 export const INBOX = "inbox/";
 export const KEPT = "kept/";
+/** Mails over the day's limit wait here for a look by hand, as long as the inbox would keep them. */
+export const HELD = "held/";
 const keyOf = (id: string): string => `${KEPT}${id}.txt`;
 
 /** One look at the inbox: the function runs 30 seconds at most, and a mail may take 20 to send. */
@@ -253,8 +257,12 @@ export class CustomerMails {
     }
     const mail = readMail(raw);
     // The first of each is the mail service's own; what a sender writes comes after it.
-    const failed = (name: string): boolean => /^\s*FAIL/i.test(mail.header(name)[0] ?? "");
+    const verdict = (name: string): string => (mail.header(name)[0] ?? "").trim();
+    const failed = (name: string): boolean => /^FAIL/i.test(verdict(name));
     const infected = failed("x-ses-virus-verdict");
+    // A scan that did not finish says neither yes nor no; the original then stays behind.
+    const scan = verdict("x-ses-virus-verdict");
+    const unscanned = !infected && scan !== "" && !/^PASS/i.test(scan);
     const from = inviteAddress(mail.from)?.toLowerCase() ?? "";
     const id = createHash("sha256").update(key).digest("hex").slice(0, 16);
     const found = await database.atomically((tx) => {
@@ -263,13 +271,10 @@ export class CustomerMails {
       if (!booking && (failed("x-ses-spam-verdict") || !from)) return undefined;
       const tried = tx.counter(triesOf(key))?.times ?? [];
       if (tried.length === 0) {
-        const counted = countWithin(tx, now(), [
-          booking
-            ? [`mails for ${booking.id}`, MAILS_PER_BOOKING]
-            : ["mails from strangers", MAILS_FROM_STRANGERS],
-          ["mails in all", MAILS_IN_ALL],
-        ]);
-        if (!counted) return "too-many";
+        if (!countWithin(tx, now(), this.limitsFor(tx, booking))) {
+          const tell = countWithin(tx, now(), [["mails held, told", HELD_NOTICES]]);
+          return { held: true as const, tell, replyTo: tx.settings()?.replyTo };
+        }
         if (booking) {
           tx.putMail({
             ...{ id, booking: booking.id, at, subject: mail.subject },
@@ -277,7 +282,7 @@ export class CustomerMails {
             received: {
               from,
               ...(guessed ? { guessed } : {}),
-              ...(isDoubtful(mail) ? { doubtful: true } : {}),
+              ...(isDoubtful(mail, guessed) ? { doubtful: true } : {}),
             },
           });
         }
@@ -285,26 +290,63 @@ export class CustomerMails {
       tx.putCounter(triesOf(key), { times: [...tried, now()], expires: now() + TRIED_MS });
       return {
         booking,
+        guessed,
         tried: tried.length,
         replyTo: tx.settings()?.replyTo,
         zone: booking && tx.account(booking.email)?.zone,
       };
     });
-    if (!found || found === "too-many") {
-      if (found) console.error("account: too many mails arrive; one is dropped");
-      return files.remove([key]);
-    }
+    if (!found) return files.remove([key]);
+    if (found.held) return this.holdBack(files, key, raw, found);
     if (found.booking) await files.put(keyOf(id), Buffer.from(textWithNote(mail)));
     // The mail service takes some files from nobody: the second try goes without.
-    const whole = !infected && size <= MAX_RAW_MAIL && found.tried === 0 ? raw : undefined;
-    const copy = this.copyOf(mail, from, found.booking, found.zone, whole, infected);
-    for (const inbox of this.inboxes(found.replyTo)) await this.options.mail.send(inbox, copy);
+    const whole =
+      !infected && !unscanned && size <= MAX_RAW_MAIL && found.tried === 0 ? raw : undefined;
+    const copy = this.copyOf(mail, from, found, whole, infected);
+    const inboxes = this.inboxes(found.replyTo);
+    // Nobody to hand it to: it stays where it is, and is not marked as handed on.
+    if (inboxes.length === 0) throw new Error("no inbox");
+    for (const inbox of inboxes) await this.options.mail.send(inbox, copy);
     await files.remove([key]);
     await database.atomically((tx) => {
       tx.deleteCounter(triesOf(key));
       const kept = tx.mails().find((m) => m.id === id);
       if (kept?.received) tx.putMail({ ...kept, received: { ...kept.received, forwarded: true } });
     });
+  }
+
+  /** What a mail counts against. */
+  private limitsFor(tx: Tx, booking: Booking | undefined): [string, Rule[]][] {
+    if (!booking) return [["mails from strangers", MAILS_FROM_STRANGERS]];
+    const account = createHmac("sha256", this.options.key).update(`mails\n${booking.email}`);
+    const own: [string, Rule[]] = [
+      `mails of ${account.digest("hex").slice(0, 20)}`,
+      MAILS_PER_ACCOUNT,
+    ];
+    const confirmed = tx
+      .bookings()
+      .some(({ email, state }) => email === booking.email && state === "booked");
+    return confirmed ? [own] : [own, ["mails of the unconfirmed", MAILS_UNCONFIRMED]];
+  }
+
+  /** Over the day's limit: set aside, not deleted, and the operator is told once a day. */
+  private async holdBack(
+    files: MailFiles,
+    key: string,
+    raw: Buffer,
+    { tell, replyTo }: { tell: boolean; replyTo: string | undefined },
+  ): Promise<void> {
+    await files.put(`${HELD}${key.slice(INBOX.length)}`, raw);
+    await files.remove([key]);
+    console.error("account: too many mails arrive; one is held back");
+    if (!tell) return;
+    const notice: Mail = {
+      subject: "Wickwardens: mails are being held back",
+      text:
+        "More mails arrived than are handled in a day. Those over the limit are not shown in the " +
+        "panel and not handed on.\nThey wait for 14 days in the mail bucket, under held/.\n",
+    };
+    for (const inbox of this.inboxes(replyTo)) await this.options.mail.send(inbox, notice);
   }
 
   /** By the address that was answered; else by the sender's, whose likeliest booking it is. */
@@ -330,27 +372,32 @@ export class CustomerMails {
     const { operators, replyDomain } = this.options;
     const outside = (address: string): boolean =>
       !replyDomain || !address.toLowerCase().endsWith(`@${replyDomain}`);
-    return (replyTo ? [replyTo] : operators).filter(outside);
+    const entered = replyTo && outside(replyTo) ? [replyTo] : [];
+    return entered.length > 0 ? entered : operators.filter(outside);
   }
 
   private copyOf(
     mail: ReadMail,
     from: string,
-    booking: Booking | undefined,
-    zone: string | undefined,
+    {
+      booking,
+      guessed,
+      zone,
+    }: { booking?: Booking | undefined; guessed?: true | undefined; zone?: string | undefined },
     whole: Buffer | undefined,
     infected: boolean,
   ): Mail {
+    const sure = guessed ? " (found by the sender's address only: not certain)" : "";
     const about = booking
-      ? `${whatText(booking)}, ${whenText(booking.start, zone)}, ${booking.email}`
+      ? `${whatText(booking)}, ${whenText(booking.start, zone)}, ${booking.email}${sure}`
       : "none was found for this sender";
     const files = mail.files.length === 0 ? "" : `Files: ${mail.files.join(", ")}\n`;
     const original = infected
       ? "The mail service has found a virus in it: the original is not attached."
       : whole
         ? "The original is attached. Open files in it only if you expect them."
-        : "The original is not attached: it is too large or was not accepted.";
-    const doubt = isDoubtful(mail) ? " (the checks speak against this sender)" : "";
+        : "The original is not attached: too large, not scanned for viruses, or not accepted.";
+    const doubt = isDoubtful(mail, guessed) ? " (the checks speak against this sender)" : "";
     return {
       subject: `Fwd: ${mail.subject || "(no subject)"}`,
       text:
@@ -369,9 +416,14 @@ export class CustomerMails {
 
 const triesOf = (key: string): string => `mail ${key}`;
 
-/** Only a clear no counts: many honest senders have set up none of this. */
-const isDoubtful = (mail: ReadMail): boolean =>
-  /\bdmarc=fail\b/i.test(mail.header("authentication-results")[0] ?? "");
+/**
+ * A clear no counts: many honest senders have set up none of this. Where the booking is found by the
+ * sender's address alone, that address also has to have passed one check.
+ */
+const isDoubtful = (mail: ReadMail, guessed: boolean | undefined): boolean => {
+  const checks = mail.header("authentication-results")[0] ?? "";
+  return /\bdmarc=fail\b/i.test(checks) || (!!guessed && !/\b(spf|dkim)=pass\b/i.test(checks));
+};
 
 const textWithNote = ({ text, cut }: ReadMail): string =>
   cut ? `${text}\n\n[The rest is cut off here.]` : text || "[No text.]";
