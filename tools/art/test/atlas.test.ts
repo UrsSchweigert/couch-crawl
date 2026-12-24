@@ -72,9 +72,15 @@ const figures = manifest.assets.flatMap((entry) =>
     : [],
 );
 
+/** Landmarks are rendered less fine than the rest of the room, to spare graphics memory. */
+const LANDMARK =
+  /^(cask|statue|sheet\d|rug|gardenTree|tableShrooms|pool|bed[xy]\d|iceStack|stall|drift|flags[xy]|wallLamps[xy])$/;
+const sharpOf = (id: string): number => manifest.assets.find((entry) => entry.id === id)!.sharp!;
 /** Everything is rendered `sharp` times as fine but what pack.py draws, which is soft anyway. */
-const canvasOf = (name: string): number =>
-  style.canvas * (/^(shade|cast|flame\d)$/.test(name) ? 1 : 2);
+const canvasOf = (name: string): number => {
+  if (/^(shade|cast|flame\d)$/.test(name)) return style.canvas;
+  return style.canvas * sharpOf(LANDMARK.test(name) ? "cellar" : "crypt");
+};
 
 describe("the atlas", () => {
   it("has normal maps of half the size of its pages, none larger than 4096 either way", () => {
@@ -122,7 +128,7 @@ describe("the atlas", () => {
       sum([...CORE, ...keptPages(level, true)].map(memory)) / 2 ** 20;
     // 594 each when the hall was loaded ahead.
     expect(Math.ceil(most(9))).toBe(464);
-    expect(Math.ceil(most(10))).toBe(312);
+    expect(Math.ceil(most(10))).toBe(311);
   });
 
   it("has a page for every fiend and boss, each with only its own frames", () => {
@@ -161,7 +167,7 @@ describe("the atlas", () => {
 
   it("has the same floors, walls and pillar on the page of each place", () => {
     const pieces = (page: string): string[] =>
-      Object.keys(read(page)).filter((name) => /^(floor|wall|jamb|pillar)/.test(name));
+      Object.keys(read(page)).filter((name) => /^(floor|wall[xy\d]|jamb|pillar)/.test(name));
     for (const page of PLACE_PAGES) {
       expect(pieces(page), page).toHaveLength(75);
       expect(pieces(page), page).toEqual(pieces("crypt"));

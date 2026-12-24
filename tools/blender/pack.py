@@ -104,6 +104,11 @@ def flame(frame):
     return image.resize((SIZE, SIZE), Image.Resampling.LANCZOS).convert("RGBA")
 
 
+def awaited(entry):
+    """Described in the manifest, but not rendered yet."""
+    return entry.get("status") == "pending" and not glob.glob(os.path.join(HERE, "out", entry["id"], "*.png"))
+
+
 def rendered(entry):
     """(name, colour, normals) of every frame of a manifest entry. Cloth frames (`_c`) share the
     normals of the figure."""
@@ -157,7 +162,7 @@ def main():
     wanted = sys.argv[1:]
     with open(MANIFEST) as file:
         # Scenes are pictures for the website (site.py), not sprites.
-        entries = [entry for entry in json.load(file)["assets"] if entry["kind"] != "scene"]
+        entries = [entry for entry in json.load(file)["assets"] if entry["kind"] != "scene" and not awaited(entry)]
     for entry in entries:
         if entry["id"].startswith("fest-"):  # a page for each holiday surprise
             TILES[entry["id"]], PAGES[entry["id"]] = entry["id"], (512, 90, 85)
@@ -213,10 +218,27 @@ def gear(entry, layer):
     write(page, *PAGES[page], items, under)
 
 
+def tightest(most, items):
+    """The width up to `most` at which rows of these sprites waste the least."""
+
+    def area(width):
+        x = y = row = 0
+        for _, color, *_ in items:
+            w, h = (v + v % 2 + 2 * GAP for v in color.size)
+            if x + w > width:
+                x, y, row = 0, y + row, 0
+            x, row = x + w, max(row, h)
+        return width * (y + row)
+
+    return min(range(most, most // 2, -8), key=area)
+
+
 def write(page, width, quality, normal_quality, items, more=None):
     """Lays the sprites out in rows. Figures that do not fit go on to a second page. `more` is what
     else to say of a frame, by its name."""
     items.sort(key=lambda i: (-i[1].height, i[0]))
+    if page in stone.PAGES:
+        width = tightest(width, items)
     x = y = row = 0
     parts, places = [], []
     for n, (_, color, _, _, _) in enumerate(items):

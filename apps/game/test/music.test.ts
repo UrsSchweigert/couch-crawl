@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CROSSFADE, Music, musicPath, trackFor } from "../src/music";
+import { CROSSFADE, Music, bedFor, musicPath, trackFor } from "../src/music";
 
 /** As much of Web Audio as the player uses; it notes when sources start and stop. */
 function fake(): {
@@ -55,7 +55,12 @@ describe("music", () => {
 
   it("lays the next round over the end of the last, and changes with the floor", async () => {
     const { context, starts, stops, time } = fake();
-    const music = new Music(context, {} as AudioNode, () => Promise.resolve(new ArrayBuffer(0)));
+    // The music alone: the sound of the place never arrives.
+    const music = new Music(context, {} as AudioNode, (path) =>
+      path.includes("music")
+        ? Promise.resolve(new ArrayBuffer(0))
+        : Promise.reject(new Error("not there")),
+    );
     music.update(0);
     await settled();
     music.update(0);
@@ -73,5 +78,28 @@ describe("music", () => {
     music.update(1);
     expect(starts).toEqual([0, 56, 55]);
     expect(stops).toContain(55 + CROSSFADE);
+  });
+
+  it("has a quiet sound under it in each place, which stops above ground", async () => {
+    expect(new Set([1, 4, 7, 10].map(bedFor)).size).toBe(4);
+    expect(bedFor(0)).toBeUndefined();
+    const { context, starts, stops, time } = fake();
+    const asked: string[] = [];
+    const music = new Music(context, {} as AudioNode, (path) => {
+      asked.push(path);
+      return path.includes("sfx")
+        ? Promise.resolve(new ArrayBuffer(0))
+        : Promise.reject(new Error("not there"));
+    });
+    music.update(1);
+    await settled();
+    music.update(1);
+    expect(asked).toContain(`assets/sfx/${bedFor(1)}.mp3`);
+    expect(starts).toEqual([0]);
+    time(10);
+    music.update(2);
+    expect(starts).toEqual([0]);
+    music.update(0);
+    expect(Math.max(...stops.slice(1))).toBeLessThan(20);
   });
 });

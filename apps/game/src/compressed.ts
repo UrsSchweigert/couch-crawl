@@ -5,14 +5,11 @@
  * took to load and what the art takes of the graphics memory.
  */
 import Phaser from "phaser";
+import { coverFor } from "./cover";
 
 /** COMPRESSED_RGBA_BPTC_UNORM: BC7. */
 const BC7 = 0x8e8c;
-/** A floor that is there within this time is not covered at all. */
-const PATIENCE_MS = 300;
 const NOTE_MS = 8000;
-/** The server goes on: after this the game shows through, with a note that it is still loading. */
-const COVER_MS = 8000;
 
 const params = new URLSearchParams(window.location.search);
 
@@ -90,9 +87,15 @@ export function takeOriginals(): void {
 
 /**
  * Covers the page while a floor is not `ready` in time, which is on a slow connection. It takes no
- * clicks, and gives way to a note after a while, since the game goes on behind it.
+ * clicks, and gives way to a note after a while, since the game goes on behind it; but not before
+ * there is a floor to stand on (`stone`).
  */
-export function loadingScreen(scene: Phaser.Scene, level: number, ready: () => boolean): void {
+export function loadingScreen(
+  scene: Phaser.Scene,
+  level: number,
+  ready: () => boolean,
+  stone: () => boolean,
+): void {
   if (!screen) {
     screen = document.createElement("div");
     screen.id = "loading-floor";
@@ -113,8 +116,9 @@ export function loadingScreen(scene: Phaser.Scene, level: number, ready: () => b
   timer = setInterval(() => {
     const took = performance.now() - from;
     if (!ready()) {
-      if (took < PATIENCE_MS) return;
-      node.style.cssText = took < COVER_MS ? full : note;
+      const cover = coverFor(took, stone());
+      if (cover === "none") return;
+      node.style.cssText = cover === "full" ? full : note;
       node.textContent = `Loading floor ${level}…`;
       return;
     }

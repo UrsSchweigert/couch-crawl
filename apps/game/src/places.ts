@@ -11,6 +11,18 @@ export interface Standing {
   frame: string;
   /** World units from the wall's face to its middle. */
   out: number;
+  /** Fits only walls that run along x. */
+  alongX?: boolean;
+}
+
+/** What glows by itself without being a light: lights cost frame time, and these are many. */
+export interface Glow {
+  /** Of the halo, and the least brightness of the thing itself. */
+  color: number;
+  own: number;
+  /** Screen pixels from the ground point up to its middle; its size, across and down. */
+  rise: number;
+  scale: readonly [number, number];
 }
 
 export interface Lamp {
@@ -87,6 +99,14 @@ export interface PlaceLook {
   lamp?: Lamp;
   standing: readonly Standing[];
   onWalls: readonly string[];
+  /** Hangs all along the walls, one after the other. */
+  wallRow?: string;
+  /** Stands in place of `share` of the four pillars of a chamber. */
+  pillar?: { frame: string; share: 1 | 2 };
+  /** Large and flat, three by two cells in the open, in this share of the chambers. */
+  spread?: { frame: string; often: number } | undefined;
+  /** The quiet sound that is always there (`assets/sfx/`). */
+  bed: string;
   /** Things on the floor, by how common they are, in the open and beside walls. */
   lying: readonly string[];
   byWalls: readonly string[];
@@ -95,6 +115,12 @@ export interface PlaceLook {
   trap: { armed: string; up: string; stone?: boolean };
   life?: PlaceLife | undefined;
 }
+
+export const GLOWS: Readonly<Record<string, Glow>> = {
+  candles: { color: 0xffa040, own: 0xc09060, rise: 16, scale: [0.55, 0.55] },
+  wallLampsx: { color: 0xffb050, own: 0xd0b080, rise: 60, scale: [0.75, 0.55] },
+  wallLampsy: { color: 0xffb050, own: 0xd0b080, rise: 60, scale: [0.75, 0.55] },
+};
 
 const SPIKES = { armed: "trapSpikesArmed", up: "trapSpikesUp", stone: true };
 
@@ -110,8 +136,13 @@ const CRYPT: PlaceLook = {
     { frame: "candles", out: 6 },
     { frame: "urn1", out: 7 },
     { frame: "stump", out: 8 },
+    { frame: "sheet0", out: 10 },
+    { frame: "sheet1", out: 8 },
   ],
   onWalls: ["banner", "banner", "chains"],
+  pillar: { frame: "statue", share: 1 },
+  spread: { frame: "rug", often: 0.45 },
+  bed: "bed-crypt",
   lying: [
     ...["dirt0", "dirt1", "dirt0", "dirt1", "damp0", "damp1", "damp0"],
     ...["rubble2", "rubble1", "bones0", "bones1", "grate"],
@@ -152,6 +183,9 @@ const MOSSWORKS: PlaceLook = {
     { frame: "mushroom", out: 11 },
   ],
   onWalls: ["chains"],
+  pillar: { frame: "gardenTree", share: 1 },
+  spread: { frame: "pool", often: 0.4 },
+  bed: "bed-moss",
   lying: [
     ...["moss0", "moss1", "damp0", "damp1", "damp0", "dirt0", "dirt1"],
     ...["moss0", "rubble1", "bones0", "grate"],
@@ -183,8 +217,12 @@ const ICEHOUSE: PlaceLook = {
     { frame: "iceBlock", out: 11 },
     { frame: "frozenCrate", out: 13 },
     { frame: "iciclePillar", out: 11 },
+    { frame: "drift", out: 9, alongX: true },
+    { frame: "drift", out: 9, alongX: true },
   ],
-  onWalls: ["chains"],
+  onWalls: ["flags", "flags", "chains"],
+  pillar: { frame: "iceStack", share: 2 },
+  bed: "bed-ice",
   // No stains, whose brown looks like mud on the snow.
   lying: ["rubble2", "bones0", "bones1"],
   byWalls: ["rubble2"],
@@ -208,6 +246,13 @@ const LAST_HALL: PlaceLook = {
   page: "final",
   // Nothing may distract from the puzzles.
   life: undefined,
+  standing: [],
+  onWalls: [],
+  lying: [],
+  byWalls: [],
+  spread: undefined,
+  wallRow: "wallLamps",
+  bed: "bed-final",
   light: { ambient: 0x140c22, hero: 0xe8d0ff, radius: 465, power: 1.6, fires: 1 },
   echo: { seconds: 3.2, level: 0.55, dull: 0.4 },
   lamp: {

@@ -244,7 +244,16 @@ export function loadFloor(
   // What this floor needs goes first.
   fetching?.abort();
   request(scene, own);
-  loadingScreen(scene, level, () => own.every((key) => hasPage(scene, key)));
+  loadingScreen(
+    scene,
+    level,
+    () => own.every((key) => hasPage(scene, key)),
+    // A floor's stone is on the first of its pages.
+    () =>
+      floorPages(level)
+        .slice(0, 1)
+        .every((key) => hasPage(scene, key)),
+  );
   clearInterval(neighbours);
   // Goes on all the time: a page that did not arrive is asked for again here.
   neighbours = setInterval(() => {

@@ -9,10 +9,11 @@ import { doorLeaf, type Door, type Point, type Room } from "@couch-crawl/sim";
 import { ATLAS, LIVING, fit, hasPage, loadFloor, pageOf, sprite } from "./art";
 import { type Fire, decorations, fires, floorFrame, floorShade, wallFrame } from "./decor";
 import { HolidayView } from "./holidayView";
+import { landmarkSize } from "./landmarks";
 import { type Sprout, living } from "./living";
-import { LivingView } from "./livingView";
+import { type Breather, LivingView } from "./livingView";
 import { FIRST_PAGE } from "./pages";
-import { type PlaceLook, placeLook } from "./places";
+import { GLOWS, type Glow, type PlaceLook, placeLook } from "./places";
 import { DOOR_HALF, WALL_HALF, hidesHero } from "./seeThrough";
 import { CastShadows } from "./shadows";
 import { OUTSIDE, isTree, meadowFrame, surfaceDecorations } from "./surface";
@@ -93,17 +94,19 @@ const BLOCK = 160;
 const REACH = 130;
 type Thing = Phaser.GameObjects.Image | Phaser.GameObjects.Particles.ParticleEmitter;
 const HALO_ALPHA = 0.32;
-/** Candles glow without being a light: lights cost frame time, and there are many candles. */
-const CANDLE_GLOW = { color: 0xffa040, own: 0xc09060, rise: 16, scale: 0.55, alpha: 0.5 };
+const GLOW_ALPHA = 0.5;
 /** Lamps burn steadily: this share of a fire's flicker. */
 const LAMP_FLICKER = 0.3;
+const SPANNING = /^(cobweb|flags|wallLamps)/;
 /** These shine by themselves, also when nothing else is lit. */
-const SHINING = /^(flame|lamp|lantern|finalBrazier)/;
+const SHINING = /^(flame|lamp|lantern|finalBrazier|wallLamps)/;
 
 /** A wall or door with all that hangs on it. */
 interface Upright extends Point {
   /** Half its width, see seeThrough.ts. */
   half: number;
+  /** How far up the screen it reaches, if it is a landmark. */
+  tall?: number | undefined;
   images: Phaser.GameObjects.Image[];
   /** A torch's halo, which is see-through to begin with. */
   halo?: Phaser.GameObjects.Image;
@@ -297,11 +300,12 @@ export class Scenery {
     for (const thing of things) {
       const { frame, x, y, flat, cell } = thing;
       if (!this.pageOf(frame)) continue;
-      if (cell !== undefined) this.hang(frame, thing, cell);
+      if (cell !== undefined) this.hang(frame, thing, cell, GLOWS[frame]);
       else {
         const image = this.tile(frame, x, y, flat ? LITTER_DEPTH : x + y);
         if (isTree(frame)) this.trees.push(image);
-        if (frame === "candles") this.candleGlow(image);
+        const { [frame]: glow } = GLOWS;
+        if (glow) this.glowing(image, glow);
       }
       if (!flat && cell === undefined) this.shade(x, y).setScale(isTree(frame) ? 1.7 : 0.6);
     }
@@ -389,20 +393,24 @@ export class Scenery {
     return this.outdoors ? "cast" : "shade";
   }
 
-  private candleGlow(candles: Phaser.GameObjects.Image): void {
+  /** Lets a thing shine by itself, with a halo; returns the halo, if there can be one. */
+  private glowing(
+    image: Phaser.GameObjects.Image,
+    { color, own, rise, scale }: Glow,
+  ): Phaser.GameObjects.Image | undefined {
     // Without WebGL there is no tint, and it would be a white disc.
-    if (!this.possible) return;
-    const { color, own, rise, scale, alpha } = CANDLE_GLOW;
-    candles.setTint2(own);
-    const { x, y } = toWorld(candles.x, candles.y);
+    if (!this.possible) return undefined;
+    image.setTint2(own);
+    const { x, y } = toWorld(image.x, image.y);
     const glow = this.scene.add
-      .image(candles.x, candles.y - rise, "glow")
+      .image(image.x, image.y - rise, "glow")
       .setBlendMode(Phaser.BlendModes.ADD)
       .setTint(color)
-      .setAlpha(alpha)
-      .setScale(scale)
+      .setAlpha(GLOW_ALPHA)
+      .setScale(...scale)
       .setDepth(GLARE_DEPTH);
     this.keep(x, y, glow);
+    return glow;
   }
 
   /** A soft shadow where something meets the floor. */
@@ -483,11 +491,15 @@ export class Scenery {
     way.motes.emitting = way.open && this.lit;
   }
 
-  /** Something on a wall. A cobweb spans to the cells nearer the viewer. */
-  private hang(frame: string, at: Point, cell: number): Phaser.GameObjects.Image {
-    const depth = at.x + at.y + (frame === "cobweb" ? 21 : 1);
+  /** Something on a wall. A cobweb, pennants and lamps span to the cells nearer the viewer. */
+  private hang(frame: string, at: Point, cell: number, glow?: Glow): Phaser.GameObjects.Image {
+    const depth = at.x + at.y + (SPANNING.test(frame) ? 21 : 1);
     const image = this.tile(frame, at.x, at.y, depth);
-    this.upright.get(cell)?.images.push(image);
+    const piece = this.upright.get(cell);
+    piece?.images.push(image);
+    const halo = glow && this.glowing(image, glow)?.setAlpha(HALO_ALPHA);
+    // It fades with the wall.
+    if (piece && halo) piece.halo = halo;
     return image;
   }
 
@@ -552,9 +564,13 @@ export class Scenery {
         const y = (row + 0.5) * room.tile;
         // Sorted against the figures by distance down the screen.
         const tint = this.outdoors ? NO_TINT : STONE_TINT;
-        const image = this.tile(wallFrame(room, column, row, doorCells), x, y, x + y, tint);
+        const frame = wallFrame(room, column, row, doorCells);
+        const size = landmarkSize(frame);
+        // Landmarks have colours of their own; only stone is darkened.
+        const image = this.tile(frame, x, y, x + y, size ? NO_TINT : tint);
         const cell = row * room.columns + column;
-        this.upright.set(cell, { x, y, half: WALL_HALF, images: [image], alpha: 1 });
+        const { half, tall } = size ?? { half: WALL_HALF, tall: undefined };
+        this.upright.set(cell, { x, y, half, tall, images: [image], alpha: 1 });
         this.shade(x, y);
       }
     }
@@ -608,7 +624,7 @@ export class Scenery {
     for (let dr = -2; dr <= 6; dr++) {
       for (let dc = -2; dc <= 6; dc++) {
         const piece = this.upright.get((row + dr) * room.columns + column + dc);
-        if (piece && hidesHero(piece, piece.half, hero)) hiding.add(piece);
+        if (piece && hidesHero(piece, piece.half, hero, piece.tall)) hiding.add(piece);
       }
     }
     for (const piece of hiding) this.faded.add(piece);
@@ -859,7 +875,7 @@ export class Scenery {
    * Critters, fog and moths, once per frame; `heroes` scare what comes in their way. Returns where
    * rats and mice have just been startled.
    */
-  live(centre: Point, heroes: readonly Point[], time: number): Point[] {
+  live(centre: Point, heroes: readonly Breather[], time: number): Point[] {
     const flat = this.outdoors ? UNLIT_SURFACE_TINT : UNLIT_ROOM_TINT;
     return this.living.draw(centre, heroes, time, this.lit, (tint) =>
       this.lit ? tint : multiply(tint, flat),

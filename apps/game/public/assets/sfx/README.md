@@ -70,3 +70,10 @@ Of the owner's other clips; the fiend prompts are in `tools/fal/prompts.json`.
 `door-creak`, `barrel-break`, `rat-scurry`, `water-drip`, `bog-bubble` and `frost-wind`, three
 variants each: the same model, generated 2026-12-22 (not normalised; the family gains even them
 out). Prompts in `tools/fal/prompts.json`.
+
+## The quiet sound of each place
+
+`bed-crypt`, `bed-moss`, `bed-ice` and `bed-final`: one file each, looped under the music
+(`apps/game/src/music.ts`). The same model, generated 2026-12-24, brought to the same loudness
+(about -27 LUFS) and to 64 kbit/s with ffmpeg; the Crypt's is cut to 9.5 s, before it fades. Prompts
+in `tools/fal/prompts.json`.

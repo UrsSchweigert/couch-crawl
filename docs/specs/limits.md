@@ -14,8 +14,8 @@ The game always has `atlas` (what every floor uses), `living` (small plants and 
 | Limit | Value | Now |
 | --- | --- | --- |
 | Download at the start (with `surface` and the plain weapons) | under 10 MB | 8.2 MB |
-| Download a floor adds to the one before | under 7 MB | 6.6 MB (floor 9), 6.0 (floor 6), 5.5 (floor 10) |
-| The floors kept and all three heroes, counted in original pages; compressed it is a quarter | under 480 MiB (600 until #72) | 472 MiB (floor 7, where two places meet), 464 (floors 8 and 9); 594 (floors 9 and 10) while the last hall was loaded ahead |
+| Download a floor adds to the one before | under 7 MB | 6.6 MB (floor 9), 6.0 (floor 6), 6.0 (floor 10) |
+| The floors kept and all three heroes, counted in original pages; compressed it is a quarter | under 480 MiB (600 until #72) | 474 MiB (floor 7, where two places meet; 477 with the quest page and a holiday page), 464 (floors 8 and 9); 594 (floors 9 and 10) while the last hall was loaded ahead |
 | Graphics memory with the original pages: one floor and all three heroes | under 480 MiB | 464 MiB (floor 9) |
 | Better weapons and armour of the heroes (#65), on top of that; all looks of all classes worn at once | under 160 MiB, download under 8 MB | 148 MiB, 6.7 MB |
 | Of that, the quest page (`quests`), only with a quest on; not in the 464 | under 4 MiB | 3 MiB |
@@ -26,8 +26,8 @@ In MiB of original pages, normals at half size included, with all three heroes; 
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 220 | 245 | 370 | 410 | 437 | 406 | 447 | 473 | 464 | 464 | 312 |
-| The floor alone (kept of the original pages) | 180 | 207 | 231 | 370 | 207 | 234 | 406 | 208 | 233 | 464 | 312 |
+| Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 220 | 244 | 370 | 411 | 438 | 407 | 448 | 474 | 464 | 464 | 311 |
+| The floor alone (kept of the original pages) | 180 | 206 | 230 | 370 | 208 | 235 | 407 | 208 | 234 | 464 | 311 |
 
 This is what fiends and bosses at twice the canvas cost, and the owner's choice (2026-12-22: "all bosses", "yes. always keep three floors"), with the exception for the last hall since 2026-12-23; before, one place at a time was loaded and the limit was 300 MiB. Not yet tried on an office laptop with shared graphics memory. If it is too much there, the cheapest cut is the bosses' second pages.
 

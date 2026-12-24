@@ -14,10 +14,11 @@ const FURTHEST = 95;
 
 /**
  * Whether the sprite of an upright piece covers the hero's. World units: `nearer` is the
- * distance down the screen in pixels, `aside` is half the distance across it.
+ * distance down the screen in pixels, `aside` is half the distance across it. `tall`: how far up
+ * the screen it reaches, if it is not a wall.
  */
-export function hidesHero(piece: Point, half: number, hero: Point): boolean {
+export function hidesHero(piece: Point, half: number, hero: Point, tall = FURTHEST): boolean {
   const nearer = piece.x + piece.y - hero.x - hero.y;
   const aside = Math.abs(piece.x - piece.y - (hero.x - hero.y));
-  return nearer > NEAREST && nearer < FURTHEST && aside < FIGURE + half;
+  return nearer > NEAREST && nearer < tall && aside < FIGURE + half;
 }

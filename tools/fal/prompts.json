@@ -426,6 +426,34 @@
         "seconds": 2.5,
         "prompt": "A short cold gust of wind through an icy cave, with faint tinkling ice.",
         "style": "Realistic, in a stone dungeon, gentle. One single sound, starts at once, no music, no words, no voices."
+      },
+      {
+        "name": "bed-crypt",
+        "seconds": 12,
+        "variants": 1,
+        "prompt": "Constant low hollow air in a huge underground stone vault, a steady deep draught through distant passages, even from start to end, with faint slow creaks of old wood in it.",
+        "style": "Realistic, quiet and even background ambience that loops without a seam: no beginning, no ending, nothing sudden, no melody in front, no words, no voices."
+      },
+      {
+        "name": "bed-moss",
+        "seconds": 12,
+        "variants": 1,
+        "prompt": "An overgrown walled garden at dusk: slow trickling water, soft crickets, two or three frogs croaking far apart.",
+        "style": "Realistic, quiet and even background ambience that loops without a seam: no beginning, no ending, nothing sudden, no melody in front, no words, no voices."
+      },
+      {
+        "name": "bed-ice",
+        "seconds": 12,
+        "variants": 1,
+        "prompt": "Steady soft winter wind in a wide ice hall, thick ice creaking quietly, a broken fairground music box very far away and barely heard.",
+        "style": "Realistic, quiet and even background ambience that loops without a seam: no beginning, no ending, nothing sudden, no melody in front, no words, no voices."
+      },
+      {
+        "name": "bed-final",
+        "seconds": 12,
+        "variants": 1,
+        "prompt": "A grand dark hall lit by hundreds of old lamps: a soft warm electric-like hum of many glass lamps, gentle flicker, deep still air.",
+        "style": "Realistic, quiet and even background ambience that loops without a seam: no beginning, no ending, nothing sudden, no melody in front, no words, no voices."
       }
     ]
   },

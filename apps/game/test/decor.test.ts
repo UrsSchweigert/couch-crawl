@@ -98,4 +98,57 @@ describe("decoration", () => {
       }
     }
   });
+
+  it("puts landmarks in place of some pillars, one or two in a chamber", () => {
+    for (const [level, frame, most] of [
+      [2, "statue", 1],
+      [5, "gardenTree", 1],
+      [8, "iceStack", 2],
+    ] as const) {
+      let [seen, plain] = [0, 0];
+      for (const seed of SEEDS) {
+        const room = generateFloor(seed, level);
+        const doorCells = new Set(room.doors.flatMap((d) => d.cells));
+        const chambers = new Map<string, number>();
+        for (let r = 0; r < room.rows; r++) {
+          for (let c = 0; c < room.columns; c++) {
+            if (!isDrawn(room, c, r)) continue;
+            const name = wallFrame(room, c, r, doorCells);
+            if (name === "pillar") plain++;
+            if (name !== frame) continue;
+            const key = `${Math.floor(c / 16)}:${Math.floor(r / 16)}`;
+            chambers.set(key, (chambers.get(key) ?? 0) + 1);
+          }
+        }
+        seen += chambers.size;
+        expect(Math.max(0, ...chambers.values())).toBeLessThanOrEqual(most);
+      }
+      expect(seen).toBeGreaterThan(10);
+      expect(plain).toBeGreaterThan(seen);
+    }
+  });
+
+  it("spreads rugs and pools away from stairs, finds and each other", () => {
+    for (const level of [2, 5]) {
+      const frame = placeLook(level).spread!.frame;
+      for (const seed of SEEDS) {
+        const room = generateFloor(seed, level);
+        const all = decorations(room, fires(room)).filter((d) => d.frame === frame);
+        expect(all.length).toBeGreaterThan(3);
+        for (const at of all) {
+          for (const other of [room.exit!, room.up!, ...room.containers, ...room.traps]) {
+            expect(Math.hypot(at.x - other.x, at.y - other.y)).toBeGreaterThan(2.9 * room.tile);
+          }
+          for (const dx of [-30, 0, 30]) expect(isSolidAt(room, at.x + dx, at.y)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("hangs a row of lamps on the walls of the last hall, and lays nothing on its floor", () => {
+    const room = generateFloor(7, 10);
+    const things = decorations(room, fires(room));
+    expect(things.filter((d) => /^wallLamps[xy]$/.test(d.frame)).length).toBeGreaterThan(12);
+    expect(things.filter((d) => d.flat)).toEqual([]);
+  });
 });

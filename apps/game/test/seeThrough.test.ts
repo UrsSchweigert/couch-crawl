@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { landmarkSize } from "../src/landmarks";
 import { DOOR_HALF, WALL_HALF, hidesHero } from "../src/seeThrough";
 
 const hero = { x: 500, y: 500 };
@@ -30,5 +31,11 @@ describe("see-through walls", () => {
   it("allow for the wider leaf of a door", () => {
     expect(hidesHero(at(60, 50), WALL_HALF, hero)).toBe(false);
     expect(hidesHero(at(60, 50), DOOR_HALF, hero)).toBe(true);
+  });
+
+  it("reach further up the screen if they are tall, as a tree is", () => {
+    const { half, tall } = landmarkSize("gardenTree")!;
+    expect(hidesHero(at(0, 150), half, hero)).toBe(false);
+    expect(hidesHero(at(0, 150), half, hero, tall)).toBe(true);
   });
 });

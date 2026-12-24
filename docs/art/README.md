@@ -67,10 +67,15 @@ Told apart by brightness first, then colour, then shape (owner, 2026-12-24, #93)
 | The own hero's light: colour, reach, strength | `0xffcc98`, 430, 1.85 | `0xe8f0d0`, 520, 2.2 | `0xf4f4ff`, 560, 1.1 | `0xe8d0ff`, 465, 1.6 |
 | In the air | dust at the fires | fireflies, rising spores | steady snow, breath of heroes | candles only |
 | Echo | 2.6 s | 0.5 s, hardly any | 1.4 s, bright | 3.2 s |
+| Always heard, quietly (`bed-...`) | a draught, creaks | water, crickets, frogs | wind | the hum of lamps |
+| In place of some lone pillars | `statue`, one in a chamber | `gardenTree`, one in a chamber | `iceStack`, two in a chamber | |
+| By and on the walls | furniture under sheets (`sheet0`, `sheet1`) | | `drift`, `flags` | `wallLamps` in a row |
+| On the floor | `rug` | `pool` | | nothing |
 
-- Candles glow (a halo, and a minimum brightness of their own) without being a light: lights cost frame time.
+- Candles and the lamps on the walls of the Last Hall glow (a halo, and a minimum brightness of their own) without being a light: lights cost frame time.
 - Kept readable: no scenery in warning red, no glow in healing green, no landmark that looks breakable. In the Icehouse and the Mossworks the warnings have a dark edge and a stronger fill (`warningEdge`), since red alone looks pink on snow and brown on grass. The minimum brightness of heroes and fiends is the same everywhere.
-- With lighting off only the stone is left of this.
+- With lighting off only the stone and the landmarks are left of this.
+- Landmarks (`landmarks.py`) are rendered at `sharp` 1.5 instead of 2, to spare graphics memory. A tall one in front of the own hero turns see-through like a wall (`landmarks.ts` says how large each looks).
 
 ### The stone of a place
 

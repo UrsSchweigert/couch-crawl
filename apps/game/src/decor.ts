@@ -52,6 +52,7 @@ export function chance(room: Room, column: number, row: number, purpose: number)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+/** Undefined only from an empty list. */
 const pick = <T>(from: readonly T[], at: number): T => from[Math.floor(at * from.length)]!;
 
 export function floorFrame(tileColumn: number, tileRow: number): string {
@@ -71,6 +72,18 @@ export function floorShade(room: Room, tileColumn: number, tileRow: number): num
   return 0.72 + 0.28 * (top * (1 - v) + bottom * v);
 }
 
+/** One that stands alone: in some corners of a chamber a landmark of the place instead. */
+function pillarFrame(room: Room, column: number, row: number): string {
+  const { pillar } = placeLook(room.level);
+  if (!pillar || !room.level) return "pillar";
+  const [c, r] = [Math.floor(column / SECTION), Math.floor(row / SECTION)];
+  const corner = (column % SECTION > SECTION / 2 ? 1 : 0) + (row % SECTION > SECTION / 2 ? 2 : 0);
+  // Counted round the chamber, so that two stand across from each other.
+  const turn = Math.floor(chance(room, c, r, 20) * 4);
+  const step = 4 / pillar.share;
+  return ([0, 1, 3, 2][corner]! + turn) % step === 0 ? pillar.frame : "pillar";
+}
+
 /** The picture of the wall on a cell. */
 export function wallFrame(
   room: Room,
@@ -79,7 +92,7 @@ export function wallFrame(
   doorCells: ReadonlySet<number>,
 ): string {
   const mask = wallMask(room, column, row, doorCells);
-  if (mask === 0) return "pillar";
+  if (mask === 0) return pillarFrame(room, column, row);
   // Above ground the walls have come down to all heights; only corners and ends still stand.
   const kind = room.level === 0 ? "ruin" : "wall";
   if (mask !== ALONG_X && mask !== ALONG_Y) return `${kind}${mask}`;
@@ -178,6 +191,37 @@ export function fires(room: Room): Fire[] {
   return found;
 }
 
+/** The large flat pieces, one in a chamber at most: in the open, away from all one must see. */
+function spreads(
+  room: Room,
+  isOpen: (c: number, r: number) => boolean,
+  things: readonly Point[],
+): Decoration[] {
+  const { tile, arena, secret, shrines = [] } = room;
+  const { spread } = placeLook(room.level);
+  if (!spread) return [];
+  const stairs = [room.exit, room.up].filter((at) => at !== undefined);
+  const found: Decoration[] = [];
+  for (let row = 0; row < room.rows; row += SECTION) {
+    for (let column = 0; column < room.columns; column += SECTION) {
+      if (chance(room, column, row, 21) >= spread.often) continue;
+      const c = column + 4 + Math.floor(chance(room, column, row, 22) * 9);
+      const r = row + 4 + Math.floor(chance(room, column, row, 23) * 9);
+      const open = [-2, -1, 0, 1, 2].every((dc) =>
+        [-2, -1, 0, 1, 2].every((dr) => isOpen(c + dc, r + dr)),
+      );
+      const at = { x: (c + 0.5) * tile, y: (r + 0.5) * tile };
+      const inArena =
+        arena && Math.max(Math.abs(at.x - arena.x), Math.abs(at.y - arena.y)) < arena.half;
+      if (!open || inArena || !far(at, stairs, tile * 5) || !far(at, things, tile * 3)) continue;
+      if (!far(at, [...shrines, ...(secret?.spots ?? [])], tile * 3)) continue;
+      if (!far(at, [...room.containers, ...room.traps], tile * 3)) continue;
+      found.push({ ...at, frame: spread.frame, flat: true });
+    }
+  }
+  return found;
+}
+
 /** One thing at most lies in each square of this many cells. */
 const LITTER_STEP = 4;
 
@@ -193,7 +237,11 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
   for (const face of seen) {
     const { column, row, axis } = face;
     const cell = row * room.columns + column;
-    if (chance(room, column, row, 4) < 0.22 && far(face, [...hung, ...lights], tile * 2.5)) {
+    if (look.wallRow) {
+      if (face.along % 3 === 0 && !lights.some((l) => l.cell === cell)) {
+        found.push({ x: face.x, y: face.y, frame: `${look.wallRow}${axis}`, flat: false, cell });
+      }
+    } else if (chance(room, column, row, 4) < 0.22 && far(face, [...hung, ...lights], tile * 2.5)) {
       const frame = `${pick(look.onWalls, chance(room, column, row, 5))}${axis}`;
       found.push({ x: face.x, y: face.y, frame, flat: false, cell });
       hung.push(face);
@@ -203,7 +251,9 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
       axis === "x" ? !isOpen(column + i, row + 1) : !isOpen(column + 1, row + i),
     );
     if (chance(room, column, row, 6) >= (inCorner ? 0.5 : 0.05)) continue;
-    const thing = pick(look.standing, chance(room, column, row, 7));
+    const fitting = look.standing.filter((s) => !s.alongX || axis === "x");
+    if (fitting.length === 0) continue;
+    const thing = pick(fitting, chance(room, column, row, 7));
     const at = before(face, WALL_FACE + thing.out, (chance(room, column, row, 8) - 0.5) * 5);
     if (!far(at, braziers, tile * 1.2) || !far(at, room.doors, tile * 3.5)) continue;
     found.push({ ...at, frame: thing.frame, flat: false });
@@ -223,6 +273,8 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
 
   const upright = found.filter((d) => d.cell === undefined);
   const clear = [...braziers, ...upright, ...room.doors];
+  const laid = spreads(room, isOpen, clear);
+  found.push(...laid);
   for (let row = 0; row < room.rows; row += LITTER_STEP) {
     for (let column = 0; column < room.columns; column += LITTER_STEP) {
       if (chance(room, column, row, 10) >= 0.6) continue;
@@ -234,8 +286,9 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
       }
       if (!isOpen(c, r)) continue;
       const at = { x: (c + 0.5) * tile, y: (r + 0.5) * tile };
-      if (!far(at, clear, tile * 1.6)) continue;
+      if (!far(at, clear, tile * 1.6) || !far(at, laid, tile * 2)) continue;
       const kinds = walls > 0 ? look.byWalls : look.lying;
+      if (kinds.length === 0) continue;
       found.push({ ...at, frame: pick(kinds, chance(room, column, row, 13)), flat: true });
     }
   }

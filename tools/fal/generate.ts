@@ -39,7 +39,8 @@ function jobs(): Job[] {
   const { sounds, icons, music } = prompts;
   const list: Job[] = [];
   for (const clip of sounds.clips) {
-    for (let v = 1; v <= sounds.variants; v++) {
+    const variants = ("variants" in clip ? clip.variants : undefined) ?? sounds.variants;
+    for (let v = 1; v <= variants; v++) {
       list.push({
         kind: "sounds",
         file: `sounds/${clip.name}-${v}.mp3`,

@@ -5,7 +5,7 @@ import manifest from "../../../tools/audio/manifest.json" with { type: "json" };
 import { checkAll, measure, problems } from "../../../tools/audio/loudness";
 import { CALL_REPEAT_SECONDS, GameAudio, MAX_FIEND_VOICES, MAX_VOICES } from "../src/sound";
 import { placeLook } from "../src/places";
-import { musicPath, trackFor } from "../src/music";
+import { bedFor, musicPath, trackFor } from "../src/music";
 import { CLIP_FAMILIES, type ClipFamily, clipFamily, clipPath } from "../src/soundClips";
 import { HEARING_RANGE, SoundWatcher, type SoundFrame } from "../src/soundEvents";
 import { SOUND_NAMES, renderSound } from "../src/soundSynth";
@@ -318,6 +318,8 @@ describe("clips", () => {
     );
     const folder = new URL("../public/assets/sfx/", import.meta.url);
     const files = readdirSync(folder).filter((f) => f.endsWith(".mp3"));
+    // And the quiet sound of each place (places.ts).
+    listed.push(...[1, 4, 7, 10].map((level) => `assets/sfx/${bedFor(level)}.mp3`));
     expect(listed.sort()).toEqual(files.map((f) => `assets/sfx/${f}`).sort());
   });
 

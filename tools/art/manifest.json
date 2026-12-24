@@ -528,7 +528,7 @@
       "script": "landmarks.py",
       "prompt": "the Crypt's landmarks: a cask as large as a cart, a town statue nobody remembers, furniture under sheets, a worn rug",
       "sharp": 1.5,
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "garden",
@@ -537,7 +537,7 @@
       "script": "landmarks.py",
       "prompt": "the Mossworks' landmarks: a tree that came up through the floor, mushrooms as big as tables, planted beds, a pool",
       "sharp": 1.5,
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "fair",
@@ -546,7 +546,7 @@
       "script": "landmarks.py",
       "prompt": "the Icehouse's landmarks: a stack of cut ice, the striped stall of the winter fair, strings of pennants, a snow drift",
       "sharp": 1.5,
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "lamps",
@@ -555,7 +555,7 @@
       "script": "landmarks.py",
       "prompt": "the Last Hall's walls: the town's lamps, three on a rail",
       "sharp": 1.5,
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "site-team",

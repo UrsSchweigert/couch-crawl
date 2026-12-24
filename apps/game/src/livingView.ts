@@ -54,6 +54,9 @@ class Pool {
   }
 }
 
+/** A hero, as far as the air about them goes. */
+export type Breather = Point & { slot: number; health: number };
+
 export class LivingView {
   private living: Living = { sprouts: [], critters: [], fog: [], flyers: [] };
   private critters: Critter[] = [];
@@ -109,7 +112,7 @@ export class LivingView {
    */
   draw(
     middle: Point,
-    heroes: readonly Point[],
+    heroes: readonly Breather[],
     time: number,
     lit: boolean,
     tone: (tint: number) => number,
@@ -227,11 +230,11 @@ export class LivingView {
     }
   }
 
-  /** A small cloud before each mouth now and then. */
-  private breathe(heroes: readonly Point[], t: number): void {
-    heroes.forEach((hero, i) => {
-      const gone = breathAt(i, t);
-      if (gone === undefined) return;
+  /** A small cloud before each mouth now and then; none from whoever lies on the floor. */
+  private breathe(heroes: readonly Breather[], t: number): void {
+    for (const hero of heroes) {
+      const gone = hero.health > 0 ? breathAt(hero.slot, t) : undefined;
+      if (gone === undefined) continue;
       const at = toScreen(hero.x, hero.y);
       this.pools.lights
         .next()
@@ -240,6 +243,6 @@ export class LivingView {
         .setScale((12 + 30 * gone) / AIR_CELL)
         .setTint(0xdce8ff)
         .setAlpha(0.4 * Math.min(1, gone * 6) * (1 - gone));
-    });
+    }
   }
 }

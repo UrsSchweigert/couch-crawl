@@ -1,7 +1,9 @@
 /**
  * The background music: one track per place, looped by cross-fading its end into its start,
- * and faded over when the place changes or a boss fight starts and ends. No Phaser, so it is tested in Node.
+ * and faded over when the place changes or a boss fight starts and ends. Under it, looped in the
+ * same way, the quiet sound of the place itself. No Phaser, so it is tested in Node.
  */
+import { placeLook } from "./places";
 
 /** Seconds over which a track meets its own start, or gives way to the next one. */
 export const CROSSFADE = 4;
@@ -25,7 +27,16 @@ export function trackFor(level: number, fight?: Fight): string {
   return level <= 0 ? "surface-3" : DUNGEON[place % DUNGEON.length]!;
 }
 
+/** The quiet sound of the place a floor is in (places.ts); none above ground. */
+export const bedFor = (level: number): string | undefined =>
+  level >= 1 ? placeLook(level).bed : undefined;
+
 export const musicPath = (track: string): string => `assets/music/${track}.m4a`;
+
+const bedPath = (bed: string): string => `assets/sfx/${bed}.mp3`;
+/** Under the music: it is felt when it stops rather than heard. */
+const BED = { level: 0.22, crossfade: 3, path: bedPath };
+const MUSIC = { level: MUSIC_LEVEL, crossfade: CROSSFADE, path: musicPath };
 
 interface Round {
   source: AudioBufferSourceNode;
@@ -34,8 +45,8 @@ interface Round {
   next: number;
 }
 
-export class Music {
-  private wanted: string | undefined;
+/** One track at a time, over and over. */
+class Loop {
   private playing: { track: string; rounds: Round[] } | undefined;
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly asked = new Set<string>();
@@ -43,20 +54,21 @@ export class Music {
   constructor(
     private readonly context: AudioContext,
     private readonly output: AudioNode,
-    /** The bytes of a music file. */
+    /** The bytes of a file. */
     private readonly load: (path: string) => Promise<ArrayBuffer>,
+    private readonly kind: { level: number; crossfade: number; path: (track: string) => string },
   ) {}
 
-  /** Call once per drawn frame with the floor the party is on and the fight there, if any. */
-  update(level: number, fight?: Fight): void {
-    this.wanted = trackFor(level, fight);
+  /** Call once per drawn frame with the track to be heard, or undefined for none. */
+  play(track: string | undefined): void {
     const now = this.context.currentTime;
-    const buffer = this.buffer(this.wanted);
+    if (track === undefined) return this.fadeOut(now);
+    const buffer = this.buffer(track);
     // The old track plays on until the new one has loaded.
     if (!buffer) return this.keepGoing(now);
-    if (this.playing?.track !== this.wanted) {
+    if (this.playing?.track !== track) {
       this.fadeOut(now);
-      this.playing = { track: this.wanted, rounds: [this.round(buffer, now)] };
+      this.playing = { track, rounds: [this.round(buffer, now)] };
     }
     this.keepGoing(now);
   }
@@ -78,21 +90,22 @@ export class Music {
     const volume = this.context.createGain();
     const end = at + buffer.duration;
     volume.gain.setValueAtTime(0, at);
-    volume.gain.linearRampToValueAtTime(MUSIC_LEVEL, at + CROSSFADE);
-    volume.gain.setValueAtTime(MUSIC_LEVEL, end - CROSSFADE);
+    const { level, crossfade } = this.kind;
+    volume.gain.linearRampToValueAtTime(level, at + crossfade);
+    volume.gain.setValueAtTime(level, end - crossfade);
     volume.gain.linearRampToValueAtTime(0, end);
     source.connect(volume).connect(this.output);
     source.start(at);
     source.stop(end);
-    return { source, volume, next: end - CROSSFADE };
+    return { source, volume, next: end - crossfade };
   }
 
   private fadeOut(now: number): void {
     for (const { source, volume } of this.playing?.rounds ?? []) {
       volume.gain.cancelScheduledValues(now);
       volume.gain.setValueAtTime(volume.gain.value, now);
-      volume.gain.linearRampToValueAtTime(0, now + CROSSFADE);
-      source.stop(now + CROSSFADE);
+      volume.gain.linearRampToValueAtTime(0, now + this.kind.crossfade);
+      source.stop(now + this.kind.crossfade);
     }
     this.playing = undefined;
   }
@@ -100,12 +113,33 @@ export class Music {
   private buffer(track: string): AudioBuffer | undefined {
     if (!this.asked.has(track)) {
       this.asked.add(track);
-      this.load(musicPath(track))
+      this.load(this.kind.path(track))
         .then((bytes) => this.context.decodeAudioData(bytes))
         .then((buffer) => this.buffers.set(track, buffer))
         // No music then; the game plays on.
         .catch(() => {});
     }
     return this.buffers.get(track);
+  }
+}
+
+export class Music {
+  private readonly tracks: Loop;
+  private readonly beds: Loop;
+
+  constructor(
+    context: AudioContext,
+    output: AudioNode,
+    /** The bytes of a music file. */
+    load: (path: string) => Promise<ArrayBuffer>,
+  ) {
+    this.tracks = new Loop(context, output, load, MUSIC);
+    this.beds = new Loop(context, output, load, BED);
+  }
+
+  /** Call once per drawn frame with the floor the party is on and the fight there, if any. */
+  update(level: number, fight?: Fight): void {
+    this.tracks.play(trackFor(level, fight));
+    this.beds.play(bedFor(level));
   }
 }
