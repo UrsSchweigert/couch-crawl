@@ -5,19 +5,28 @@
  */
 import Phaser from "phaser";
 import type { HeroClassValue, Holiday } from "@couch-crawl/protocol";
-import { doorLeaf, type Door, type Point, type Room } from "@couch-crawl/sim";
+import { doorLeaf, isVillager, type Door, type Point, type Room } from "@couch-crawl/sim";
 import { ATLAS, LIVING, fit, hasPage, loadFloor, pageOf, sprite } from "./art";
 import { type Fire, decorations, fires, floorFrame, floorShade, wallFrame } from "./decor";
 import { HolidayView } from "./holidayView";
 import { landmarkSize } from "./landmarks";
 import { type Sprout, living } from "./living";
 import { type Breather, LivingView } from "./livingView";
-import { FIRST_PAGE } from "./pages";
+import { FIRST_PAGE, VILLAGE_PAGE } from "./pages";
 import { GLOWS, type Glow, type PlaceLook, placeLook } from "./places";
 import { DOOR_HALF, WALL_HALF, hidesHero } from "./seeThrough";
 import { CastShadows } from "./shadows";
 import { OUTSIDE, isTree, meadowFrame, surfaceDecorations } from "./surface";
 import { VIEW_SCALE, nearest, toScreen, toWorld } from "./view";
+import {
+  HUT_REACH,
+  breath,
+  isHut,
+  outlying,
+  villageDepth,
+  villageFrame,
+  villageSize,
+} from "./village";
 import { isDrawn, landmarkCells } from "./wallShape";
 
 export const FLOOR_DEPTH = -10;
@@ -131,6 +140,8 @@ interface Swing {
 interface Block {
   x: number;
   y: number;
+  /** Pixels by which its things reach beyond it. */
+  reach: number;
   things: Thing[];
   visible: boolean;
 }
@@ -197,6 +208,10 @@ export class Scenery {
   lit = false;
   /** Whether the pictures of this place were there when it was laid out. */
   private dressed = true;
+  /** The same of the village on floor 0, which comes later. */
+  private housed = true;
+  /** Its people, who breathe. */
+  private villagers: { image: Phaser.GameObjects.Image; kind: string }[] = [];
   private room: Room | undefined;
   /** Every sprite of the room and its tint while lighting is on. */
   private readonly tiles: { image: Phaser.GameObjects.Image; tint: number }[] = [];
@@ -277,6 +292,7 @@ export class Scenery {
     this.wayDown = undefined;
     this.wayUp = undefined;
     this.trees = [];
+    this.villagers = [];
     this.blocks = new Map();
     this.tiles.length = 0;
     this.burning = [];
@@ -289,6 +305,7 @@ export class Scenery {
     // it would give up the page of the yard that was loaded at the start.
     if (classes && room.level !== undefined) loadFloor(this.scene, room.level, classes);
     this.dressed = hasPage(this.scene, this.page);
+    this.housed = !this.outdoors || hasPage(this.scene, VILLAGE_PAGE);
     // Without it there is neither floor nor wall: wait for it (view()).
     if (this.dressed) {
       this.floor(room);
@@ -309,6 +326,7 @@ export class Scenery {
       }
       if (!flat && cell === undefined) this.shade(x, y).setScale(isTree(frame) ? 1.7 : 0.6);
     }
+    if (this.outdoors && this.housed) this.village(room);
     const life = living(room, lights, things);
     for (const sprout of life.sprouts) this.sprout(sprout);
     this.living.lay(room, life);
@@ -332,13 +350,14 @@ export class Scenery {
     this.setLit(this.lit);
   }
 
-  private keep(x: number, y: number, thing: Thing): void {
+  private keep(x: number, y: number, thing: Thing, reach = REACH): void {
     const column = Math.floor(x / BLOCK);
     const row = Math.floor(y / BLOCK);
-    const key = `${column}:${row}`;
+    const key = `${column}:${row}:${reach}`;
     let block = this.blocks.get(key);
     if (!block) {
-      block = { x: (column + 0.5) * BLOCK, y: (row + 0.5) * BLOCK, things: [], visible: false };
+      const [atX, atY] = [(column + 0.5) * BLOCK, (row + 0.5) * BLOCK];
+      block = { x: atX, y: atY, reach, things: [], visible: false };
       this.blocks.set(key, block);
     }
     block.things.push(thing);
@@ -349,7 +368,9 @@ export class Scenery {
 
   /** Where a picture is; undefined while the page of the place is still loading. */
   private pageOf(frame: string): string | undefined {
-    return pageOf(this.scene, this.dressed ? this.page : undefined, frame);
+    const own = this.dressed ? [this.page] : [];
+    if (this.outdoors && this.housed) own.push(VILLAGE_PAGE);
+    return pageOf(this.scene, own, frame);
   }
 
   private tile(
@@ -360,9 +381,11 @@ export class Scenery {
     tint = NO_TINT,
   ): Phaser.GameObjects.Image {
     const at = toScreen(x, y);
-    const image = sprite(this.scene, frame, at.x, at.y, this.pageOf(frame)).setDepth(depth);
+    const page = this.pageOf(frame);
+    const image = sprite(this.scene, frame, at.x, at.y, page).setDepth(depth);
+    if (page === VILLAGE_PAGE) fit(image, villageSize(frame));
     this.tiles.push({ image, tint });
-    this.keep(x, y, image);
+    this.keep(x, y, image, isHut(frame) ? HUT_REACH : REACH);
     return image;
   }
 
@@ -418,6 +441,15 @@ export class Scenery {
     const shade = this.tile(this.shadeFrame(), x, y, SHADE_DEPTH);
     // By daylight the long ones weigh too much at full strength.
     return shade.setAlpha(this.outdoors ? SUN_SHADE : 1);
+  }
+
+  /** The stage in the yard, and the huts outside its walls. */
+  private village(room: Room): void {
+    if (room.stage) this.tile("stage", room.stage.x, room.stage.y, STAIRS_DEPTH);
+    for (const { frame, column, row } of outlying(room)) {
+      const [x, y] = [column * room.tile, row * room.tile];
+      this.tile(frame, x, y, x + y);
+    }
   }
 
   /** Both stairs. Those down are barred until openStairs(). */
@@ -576,11 +608,17 @@ export class Scenery {
         this.shade(x, y);
       }
     }
-    for (const { kind, x, y, cells } of room.landmarks ?? []) {
-      const image = this.tile(kind, x, y, x + y);
-      const { half, tall } = landmarkSize(kind)!;
-      const cell = Math.floor(y / room.tile) * room.columns + Math.floor(x / room.tile);
-      this.upright.set(cell, { x, y, half, tall, images: [image], alpha: 1 });
+    for (const mark of room.landmarks ?? []) {
+      const { kind, x, y, cells } = mark;
+      const frame = villageFrame(kind);
+      if (!frame || !this.pageOf(frame)) continue;
+      const image = this.tile(frame, x, y, villageDepth(mark, room));
+      if (isVillager(kind)) this.villagers.push({ image, kind });
+      const size = landmarkSize(kind);
+      if (size) {
+        const cell = Math.floor(y / room.tile) * room.columns + Math.floor(x / room.tile);
+        this.upright.set(cell, { x, y, ...size, images: [image], alpha: 1 });
+      }
       for (const each of cells) {
         const column = each % room.columns;
         this.shade((column + 0.5) * room.tile, (Math.floor(each / room.columns) + 0.5) * room.tile);
@@ -815,19 +853,24 @@ export class Scenery {
 
   /** Once per frame: what is near, which doors are open, flicker and the hero's light. */
   view(centre: { x: number; y: number }, time: number): void {
-    if (this.room && !this.dressed && hasPage(this.scene, this.page)) {
+    const late =
+      (!this.dressed && hasPage(this.scene, this.page)) ||
+      (!this.housed && hasPage(this.scene, VILLAGE_PAGE));
+    if (this.room && late) {
       this.build(this.room);
     }
     if (this.room) this.swingDoors(this.room, time);
     // A block is a diamond on screen, twice as wide as high.
     const camera = this.scene.cameras.main;
     const [width, height] = [camera.width / camera.zoom, camera.height / camera.zoom];
-    const across = width / 2 + BLOCK * VIEW_SCALE + REACH;
-    const down = height / 2 + (BLOCK * VIEW_SCALE) / 2 + REACH;
+    const across = width / 2 + BLOCK * VIEW_SCALE;
+    const down = height / 2 + (BLOCK * VIEW_SCALE) / 2;
     const middle = toScreen(centre.x, centre.y);
     for (const block of this.blocks.values()) {
       const at = toScreen(block.x, block.y);
-      const near = Math.abs(at.x - middle.x) <= across && Math.abs(at.y - middle.y) <= down;
+      const near =
+        Math.abs(at.x - middle.x) <= across + block.reach &&
+        Math.abs(at.y - middle.y) <= down + block.reach;
       if (near !== block.visible) this.show(block, near);
     }
     // Phaser counts a light as in view by its full circle; its pool is only half as high.
@@ -842,6 +885,9 @@ export class Scenery {
     // Trees sway a little, each in its own time.
     this.trees.forEach((tree, i) => {
       if (tree.visible) tree.setRotation(0.012 * Math.sin(time / 900 + i * 1.7));
+    });
+    this.villagers.forEach(({ image, kind }, i) => {
+      if (image.visible) image.setFrame(breath(kind, i, time));
     });
     this.fade(room, centre, time);
     const beat = Math.floor(time / FLAME_FRAME_MS);

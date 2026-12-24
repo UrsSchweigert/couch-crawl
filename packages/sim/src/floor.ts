@@ -7,7 +7,18 @@ import { Rng, shuffled } from "./rng";
 import { placeSecret } from "./secretPlace";
 import { placeShrines } from "./shrinePlace";
 import { secretKind } from "./secrets";
-import type { Container, Door, Landmark, LandmarkKind, PackSpot, Point, Room } from "./room";
+import { VILLAGERS } from "./room";
+import type {
+  Container,
+  Door,
+  Landmark,
+  LandmarkKind,
+  PackSpot,
+  Point,
+  Room,
+  VillageThing,
+  Villager,
+} from "./room";
 
 /** World units per cell: walls are one cell thick. */
 export const FLOOR_CELL = 20;
@@ -36,7 +47,8 @@ const COLUMNS = SECTIONS_ACROSS * SECTION + 1;
 const ROWS = SECTIONS_DOWN * SECTION + 1;
 
 type Rect = readonly [column: number, row: number, columns: number, rows: number];
-type Placed = readonly [kind: LandmarkKind, column: number, row: number];
+type Furniture = Exclude<LandmarkKind, VillageThing | Villager>;
+type Placed = readonly [kind: Furniture, column: number, row: number];
 
 /** What stands in a chamber, in cells inside its walls: inner walls and pillars, and landmarks. */
 interface Furnishing {
@@ -45,7 +57,7 @@ interface Furnishing {
 }
 
 /** Cells of each landmark, across and down. */
-const FOOTPRINT: Readonly<Record<LandmarkKind, readonly [number, number]>> = {
+const FOOTPRINT: Readonly<Record<Furniture, readonly [number, number]>> = {
   cask: [3, 2],
   stall: [3, 2],
   tableShrooms: [2, 2],
@@ -227,44 +239,98 @@ function wayBack(
   return found;
 }
 
-/** The yard above the dungeon: nothing to fight, a few things to break, the stairs down. */
+const YARD = { columns: 37, rows: 35 };
+/**
+ * The village round the yard: what it is and its cells (column, row, across, down). The huts stand
+ * on the two sides far from the viewer, where they hide nobody, and between them everything is
+ * filled, so that nobody gets behind them. The near sides have huts outside the walls (the client's
+ * surface.ts).
+ */
+const VILLAGE: ReadonlyArray<readonly [VillageThing, number, number, number, number]> = [
+  ["green", 1, 1, 5, 5],
+  // Along the far wall: the inn, the mayor's, the well, the washing and the ice cutter's.
+  ["hutInn", 6, 2, 6, 4],
+  ["fencex", 12, 5, 2, 1],
+  ["hutLong", 14, 2, 6, 4],
+  ["fencex", 20, 5, 2, 1],
+  ["well", 22, 4, 2, 2],
+  ["washing", 25, 3, 4, 1],
+  ["fencex", 24, 5, 2, 1],
+  ["fencex", 26, 5, 2, 1],
+  ["fencex", 28, 5, 2, 1],
+  ["hutRound", 30, 2, 4, 4],
+  ["fencex", 34, 5, 2, 1],
+  // Down the left side: the lamp maker's, the gardener's, a barn.
+  ["fencey", 5, 6, 1, 2],
+  ["hutLamps", 2, 8, 4, 6],
+  ["fencey", 5, 14, 1, 2],
+  ["hutGable", 1, 16, 5, 4],
+  ["fencey", 5, 20, 1, 2],
+  ["fencey", 5, 22, 1, 2],
+  ["hutBacky", 2, 24, 4, 5],
+  ["fencey", 5, 29, 1, 2],
+  ["fencey", 5, 31, 1, 2],
+  ["fencey", 5, 33, 1, 1],
+  // In the yard.
+  ["barrow", 11, 20, 2, 1],
+  ["lampPost", 11, 12, 1, 1],
+  ["lampPost", 28, 11, 1, 1],
+  ["lampPost", 11, 28, 1, 1],
+  ["lampPost", 29, 26, 1, 1],
+];
+/** Where its people stand. */
+const VILLAGERS_AT: Readonly<Record<Villager, readonly [number, number]>> = {
+  tallow: [13, 20],
+  mayor: [14, 7],
+  innkeeper: [9, 7],
+  gardener: [7, 18],
+  icecutter: [32, 7],
+  child: [29, 16],
+};
+
+/** The surface: a village yard that is safe, with the stairs down into the dungeon. */
 function generateSurface(seed: number): Room {
-  const columns = 49;
-  const rows = 41;
+  const { columns, rows } = YARD;
   const rng = new Rng(seed);
   const solid = new Array<boolean>(columns * rows).fill(false);
-  const fill = (c: number, r: number, wide: number, high: number): void => {
+  const landmarks: Landmark[] = [];
+  const fill = (c: number, r: number, wide: number, high: number): number[] => {
+    const filled: number[] = [];
     for (let y = r; y < r + high; y++) {
-      for (let x = c; x < c + wide; x++) solid[y * columns + x] = true;
+      for (let x = c; x < c + wide; x++) {
+        const cell = y * columns + x;
+        if (!solid[cell]) filled.push(cell);
+        solid[cell] = true;
+      }
     }
+    return filled;
+  };
+  const stand = (kind: LandmarkKind, c: number, r: number, wide = 1, high = 1): void => {
+    const [x, y] = [(c + wide / 2) * FLOOR_CELL, (r + high / 2) * FLOOR_CELL];
+    landmarks.push({ kind, x, y, cells: fill(c, r, wide, high) });
   };
   fill(0, 0, columns, 1);
   fill(0, rows - 1, columns, 1);
   fill(0, 0, 1, rows);
   fill(columns - 1, 0, 1, rows);
-  // Broken walls and pillars of whatever stood here before.
-  fill(9, 9, 7, 1);
-  fill(9, 9, 1, 6);
-  fill(33, 9, 7, 1);
-  fill(39, 9, 1, 6);
-  for (const [c, r] of [
-    [18, 14],
-    [30, 14],
-    [18, 26],
-    [30, 26],
-  ] as const)
-    fill(c, r, 1, 1);
+  for (const [kind, ...cells] of VILLAGE) stand(kind, ...cells);
+  for (const kind of VILLAGERS) stand(kind, ...VILLAGERS_AT[kind]);
+  // What is left behind the huts and fences.
+  stand("green", 1, 1, columns - 2, 5);
+  stand("green", 1, 6, 5, rows - 7);
+  // Two pillars of whatever stood here before, at the stairs.
+  for (const c of [15, 21]) fill(c, 11, 1, 1);
   const at = (c: number, r: number): Point => ({
     x: (c + 0.5) * FLOOR_CELL,
     y: (r + 0.5) * FLOOR_CELL,
   });
   const containers: Container[] = [
-    [10, 10],
-    [12, 10],
-    [38, 10],
-    [2, 30],
-    [46, 30],
-    [46, 32],
+    [7, 10],
+    [7, 23],
+    [34, 9],
+    [8, 32],
+    [34, 30],
+    [34, 32],
   ].map(([c, r]) => ({ ...at(c!, r!), kind: rng.next() < 0.5 ? "barrel" : "crate" }));
   return {
     seed,
@@ -276,11 +342,13 @@ function generateSurface(seed: number): Room {
     rows,
     solid,
     walls: solid.slice(),
+    landmarks,
     doors: [],
     containers,
     traps: [],
-    spawn: at(24, 30),
-    exit: at(24, 12),
+    spawn: at(18, 25),
+    exit: at(18, 11),
+    stage: { x: 25 * FLOOR_CELL, y: 18 * FLOOR_CELL },
     packs: [],
   };
 }
@@ -377,7 +445,7 @@ export function generateFloor(seed: number, level = 1): Room {
       : [],
   );
   const landmarks: Landmark[] = [];
-  const stand = (kind: LandmarkKind, c: number, r: number): void => {
+  const stand = (kind: Furniture, c: number, r: number): void => {
     const [wide, high] = FOOTPRINT[kind];
     carve(c, r, wide, high, true);
     const cells: number[] = [];

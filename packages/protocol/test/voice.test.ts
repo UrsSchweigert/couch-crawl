@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  HOST_SLOT,
   decodeServerMessage,
   decodeVoiceRequest,
   encodeMessage,
@@ -18,7 +19,9 @@ describe("voice messages", () => {
 
   it("reads the slot out of an identity, and nothing out of any other", () => {
     expect(voiceMember(voiceIdentity(9, "0af3"))).toEqual({ slot: 9, key: "0af3" });
-    for (const other of ["", "egress", "10.ab", "1.<b>", "1."]) {
+    // The host has the number after every player's.
+    expect(voiceMember(voiceIdentity(HOST_SLOT, "ab"))).toEqual({ slot: 10, key: "ab" });
+    for (const other of ["", "egress", "11.ab", "1.<b>", "1."]) {
       expect(voiceMember(other)).toBeUndefined();
     }
   });

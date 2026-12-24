@@ -49,6 +49,7 @@ export {
   type ActionValue,
   type ClassKit,
 } from "./classes";
+export { addGhost, moveGhost, removeGhost, type Ghost } from "./ghost";
 export { Missile, type Bolt, type MissileValue, type Zone } from "./bolts";
 export {
   ARENA,
@@ -122,6 +123,10 @@ export {
   type Landmark,
   type LandmarkKind,
   type Room,
+  type VillageThing,
+  type Villager,
+  VILLAGERS,
+  isVillager,
 } from "./room";
 export {
   BOSS_FLOOR_ELITES,

@@ -1,4 +1,4 @@
-import { HeroClass } from "@couch-crawl/protocol";
+import { HOST_SLOT, HeroClass } from "@couch-crawl/protocol";
 import { CLASSES, POTION_HEAL } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import { classGuide } from "../src/classGuide";
@@ -47,6 +47,22 @@ describe("the party list", () => {
     expect(lines.map((l) => [l.bot, l.away, l.text])).toEqual([
       [true, false, "bot, 30 / 60"],
       [true, false, "bot, 30 / 60"],
+    ]);
+  });
+
+  it("lists the host last, without a hero's health", () => {
+    const roster = [0, HOST_SLOT].map((slot) => ({
+      slot,
+      name: String(slot),
+      away: false,
+      color: 0,
+      muted: false,
+      bot: false,
+    }));
+    const lines = partyLines([], roster, HOST_SLOT, String);
+    expect(lines.map((l) => [l.role, l.host, l.own, l.text])).toEqual([
+      ["", false, false, ""],
+      ["Host", true, true, ""],
     ]);
   });
 

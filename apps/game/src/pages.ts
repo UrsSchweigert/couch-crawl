@@ -2,6 +2,11 @@
 
 /** The page every run begins with, floor 0's: loaded at the start as well. */
 export const FIRST_PAGE = "surface";
+/**
+ * The village round the yard and its people: large, so it comes after the start, under the loading
+ * screen, and stays on floor 0 only.
+ */
+export const VILLAGE_PAGE = "village";
 
 /** The figures of fiends (types 1 to 9) and bosses (10 to 13). Too large for one page: two. */
 export const FIGURE_PAGES: Readonly<Record<number, readonly string[]>> = {
@@ -38,7 +43,7 @@ const WHO: readonly (readonly number[])[] = [
 export const PLACE_PAGES = ["crypt", "moss", "ice", "final"] as const;
 export type PlacePage = (typeof PLACE_PAGES)[number];
 const TILES: readonly (readonly string[])[] = [
-  [FIRST_PAGE],
+  [FIRST_PAGE, VILLAGE_PAGE],
   ...[["crypt"], ["crypt"], ["crypt"]],
   ...[["moss"], ["moss"], ["moss"]],
   ...[["ice"], ["ice"], ["ice"]],
@@ -59,11 +64,13 @@ const beside = (level: number): readonly number[] => (level === HALL ? [] : [lev
 /**
  * All that stays in graphics memory on a floor. Compressed: its own, the next one's and the one's
  * before (owner's rule), but the last hall comes and stays alone (owner's exception): it is loaded
- * on arrival. The original pages take four times the room: its own only.
+ * on arrival, and the village is there on floor 0 only. The original pages take four times the room: its own only.
  */
 export const keptPages = (level: number, compressed: boolean): readonly string[] =>
   compressed
-    ? [...new Set([level, ...beside(level).filter((at) => at !== HALL)].flatMap(floorPages))]
+    ? [
+        ...new Set([level, ...beside(level).filter((at) => at !== HALL)].flatMap(floorPages)),
+      ].filter((page) => level === 0 || page !== VILLAGE_PAGE)
     : floorPages(level);
 
 /** What the floors beside this one need besides: only the files are fetched ahead. */
@@ -82,6 +89,9 @@ export const HOLIDAY_PAGE = "fest-";
 
 /** The things of the quests: loaded only in a run that has some. */
 export const QUEST_PAGE = "quests";
+
+/** The host's ghost: loaded only where there is a host. */
+export const HOST_PAGE = "hostghost";
 
 /** The figures of the heroes, a page each. */
 export const HERO_FIGURES = ["warrior", "cleric", "ranger"] as const;
@@ -109,7 +119,7 @@ export const atlasPages = (files: readonly string[]): string[] =>
     .map((file) => file.slice(0, -".json".length))
     .filter(
       (page) =>
-        ![...FLOOR_PAGES, QUEST_PAGE].includes(page) &&
+        ![...FLOOR_PAGES, QUEST_PAGE, HOST_PAGE].includes(page) &&
         !page.startsWith(HOLIDAY_PAGE) &&
         (!GEAR_PAGES.includes(page) || PLAIN_PAGES.includes(page)),
     )

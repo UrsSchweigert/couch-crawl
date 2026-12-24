@@ -1,6 +1,8 @@
 import Phaser from "phaser";
 import {
+  Button,
   EntityKind,
+  HOST_SLOT,
   HeroClass,
   MAX_PLAYERS,
   isHeroClass,
@@ -81,7 +83,10 @@ import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voic
 import { HERO_GLOW, addStartPages, fit, hasFloor, heroArt, preloadArt } from "./art";
 import { FONT, loadFonts } from "./fonts";
 import { RARITY_COLORS, gearCard } from "./gearText";
+import { GhostView } from "./ghostView";
 import { GuideView } from "./guideView";
+import { TALK_REACH, VillageTalk, people } from "./villageTalk";
+import { VillageView } from "./villageView";
 import { HeroPanel } from "./heroPanel";
 import { SignalButtons } from "./signalButtons";
 import { SignalView } from "./signalView";
@@ -131,7 +136,7 @@ import { partyLines } from "./partyRows";
 import { BarrowView } from "./barrowView";
 import { CampView, type CampState } from "./campView";
 import { ChatView, type ChatState } from "./chatView";
-import { codeIn } from "./link";
+import { codeIn, hostKeyIn } from "./link";
 import { MIC_STORE, joinFromAddress } from "./join";
 import { Voice } from "./voice";
 import { MIC_KEY, MicButton } from "./voiceView";
@@ -287,6 +292,9 @@ class GameScene extends Phaser.Scene {
   private signals!: SignalView;
   private secretView!: SecretView;
   private shrineView!: ShrineView;
+  private readonly talk = new VillageTalk();
+  private village!: VillageView;
+  private ghost!: GhostView;
   private signalButtons!: SignalButtons;
   private sharpness!: Sharpness;
   /** The colours the figures wear, by slot. */
@@ -385,7 +393,8 @@ class GameScene extends Phaser.Scene {
           net.onChat = (from, text) => this.chat.add(from, text, from.slot === net.slot);
           net.onChatRefused = (reason, text) => this.chat.refused(reason, text);
           net.onSignal = () => this.audio.play("revived", 0.5);
-          this.signalButtons.show();
+          // A ghost cannot fall: it only calls the others to it.
+          this.signalButtons.show(hostKeyIn(window.location.href) ? ["here"] : undefined);
           const voice = new Voice({
             // The library is fetched only where there is voice chat.
             connect: async (...to) => (await import("./voiceLink")).connectVoice(...to),
@@ -459,7 +468,7 @@ class GameScene extends Phaser.Scene {
       this.aims.push(this.add.graphics());
     }
     this.minimap = new Minimap(this, MINIMAP_X, MINIMAP_Y, HUD_DEPTH);
-    for (let slot = 0; slot < MAX_PLAYERS; slot++) {
+    for (let slot = 0; slot <= HOST_SLOT; slot++) {
       // Online the roster replaces this with the name the player typed.
       const name = this.add
         .text(0, 0, `Player ${slot + 1}`, {
@@ -489,6 +498,8 @@ class GameScene extends Phaser.Scene {
     this.signals = new SignalView(this, HUD_DEPTH + 2);
     this.secretView = new SecretView(this);
     this.shrineView = new ShrineView(this);
+    this.village = new VillageView(this, HUD_DEPTH - 1);
+    this.ghost = new GhostView(this, this.scenery);
     this.signalButtons = new SignalButtons((signal, on) => this.net?.signal(signal, on));
     this.heroPanel = new HeroPanel(
       (name) => this.rename(name),
@@ -619,7 +630,9 @@ class GameScene extends Phaser.Scene {
     const slot = this.ownSlot();
     const heroClass =
       this.room().level === 0 && !this.stress && !watching ? this.ownClass() : undefined;
-    const taken = new Map(roster.filter((p) => p.slot !== slot).map((p) => [p.color, p.name]));
+    const taken = new Map(
+      roster.filter((p) => p.slot !== slot && p.slot !== HOST_SLOT).map((p) => [p.color, p.name]),
+    );
     this.heroPanel.show(
       heroClass === undefined || slot === undefined
         ? undefined
@@ -919,6 +932,7 @@ class GameScene extends Phaser.Scene {
 
   private ownClass(): HeroClassValue | undefined {
     if (!this.online) return this.localHero?.heroClass;
+    if (this.net?.isHost) return undefined;
     return this.net?.own ? this.net.heroClass : undefined;
   }
 
@@ -951,7 +965,7 @@ class GameScene extends Phaser.Scene {
     }
     const { floor, slot, roster } = this.net ?? {};
     if (!floor || slot === undefined) return undefined;
-    const party = roster!.map((p) => p.slot);
+    const party = roster!.map((p) => p.slot).filter((p) => p !== HOST_SLOT);
     return { shop: floor.shop, gold: floor.gold, own: slot, party, nameOf };
   }
 
@@ -1061,8 +1075,20 @@ class GameScene extends Phaser.Scene {
           ]
         : [],
     );
+    const folk = people(room).map(({ x, y }): DoorTarget => ({
+      index: -1,
+      x,
+      y,
+      open: true,
+      // From head to foot.
+      leaf: { hinge: { x, y }, end: { x: x - 14, y: y - 14 } },
+      margin: 14,
+      reach: TALK_REACH,
+    }));
+    // A ghost has no use for anything but a chat.
+    if (this.net?.isHost) return folk;
     // Unseen one walks through doors and leaves them as they are.
-    return this.ownStealth() > 0 ? stairs : [...doors, ...stairs];
+    return this.ownStealth() > 0 ? stairs : [...doors, ...stairs, ...folk];
   }
 
   private freeShrines(): Point[] {
@@ -1197,6 +1223,7 @@ class GameScene extends Phaser.Scene {
 
   /** Enemies, and barrels and crates still whole: negative ids. */
   private targets(): Target[] {
+    if (this.net?.isHost) return [];
     const { broken } = this.lootState();
     const whole = this.room().containers.flatMap((c, i) =>
       broken.has(i) ? [] : [{ id: -1 - i, x: c.x, y: c.y, radius: CONTAINER_RADIUS }],
@@ -1285,7 +1312,14 @@ class GameScene extends Phaser.Scene {
       this.mouse.track(ground, body);
     }
     this.mouse.as(this.ownClass() ?? HeroClass.Warrior, this.ownStealth() > 0);
-    const input = this.mouse.input(keys, hero, this.targets(), this.room(), this.friends());
+    const room = this.room();
+    // Doors do not stop a ghost.
+    const ways = this.net?.isHost ? { ...room, solid: room.walls as boolean[] } : room;
+    const friends = this.net?.isHost ? [] : this.friends();
+    const input = this.mouse.input(keys, hero, this.targets(), ways, friends);
+    if (!this.covered) {
+      this.talk.press((input.buttons & Button.Use) !== 0, room, hero, this.time.now);
+    }
     this.practise(input, hero);
     return input;
   }
@@ -1293,7 +1327,9 @@ class GameScene extends Phaser.Scene {
   /** The card of the guided first minute can be seen. */
   private get cardVisible(): boolean {
     const joined = !this.online || (this.net?.status === "playing" && !!this.net.floor);
-    return joined && (this.ownHealth() ?? 0) > 0 && !this.covered && !this.over();
+    return (
+      joined && !this.net?.isHost && (this.ownHealth() ?? 0) > 0 && !this.covered && !this.over()
+    );
   }
 
   /** Something lies over the middle of the game. */
@@ -1409,7 +1445,7 @@ class GameScene extends Phaser.Scene {
         revive: e.health === 0 ? reviveProgress(e.aim) : 0,
       }));
     const own = net.view();
-    if (own && net.slot !== undefined) {
+    if (own && net.slot !== undefined && !net.isHost) {
       const revive = net.health === 0 ? reviveProgress(net.serverAim ?? 0) : 0;
       views.push({
         slot: net.slot,
@@ -1425,6 +1461,13 @@ class GameScene extends Phaser.Scene {
       });
     }
     return views;
+  }
+
+  /** Where the host's ghost is, if there is one. */
+  private ghostPlace(): Point | undefined {
+    const { net } = this;
+    if (!net) return undefined;
+    return net.isHost ? net.view() : net.others().find((e) => e.kind === EntityKind.Ghost);
   }
 
   private enemyViews(): { enemies: EnemyView[]; shots: ShotView[] } {
@@ -1519,19 +1562,23 @@ class GameScene extends Phaser.Scene {
       const { x, y } = toScreen(hero.x - own.x, hero.y - own.y);
       return Math.abs(x) < SCREEN_WIDTH / 2 && Math.abs(y) < SCREEN_HEIGHT / 2;
     });
-    const middle = this.watched(views) ?? own ?? this.room().spawn;
+    const ghost = this.ghostPlace();
+    /** Where this player is, also as the host. */
+    const self = own ?? (this.net?.isHost ? ghost : undefined);
+    const everybody = ghost ? [...views, { slot: HOST_SLOT, x: ghost.x, y: ghost.y }] : views;
+    const middle = this.watched(views) ?? self ?? this.room().spawn;
     const focus = toScreen(middle.x, middle.y);
     this.sharpness.centerOn(focus.x, focus.y);
     this.layOut();
     this.scenery.view(middle, time);
     const scurrying = this.scenery.live(middle, views, time);
-    for (const at of own ? scurrying : []) {
-      const away = Math.hypot(at.x - own!.x, at.y - own!.y);
+    for (const at of self ? scurrying : []) {
+      const away = Math.hypot(at.x - self!.x, at.y - self!.y);
       if (away < HEARING_RANGE) this.audio.play("scurry", 1 - away / HEARING_RANGE);
     }
     const greeted = this.scenery.celebrate(this.holiday(), middle, views, time);
-    if (own && greeted) {
-      const away = Math.hypot(greeted.x - own.x, greeted.y - own.y);
+    if (self && greeted) {
+      const away = Math.hypot(greeted.x - self.x, greeted.y - self.y);
       if (away < HEARING_RANGE) this.audio.play("surprise", 1 - away / HEARING_RANGE);
     }
     this.loot.view(this.room(), this.lootState(), time);
@@ -1541,17 +1588,18 @@ class GameScene extends Phaser.Scene {
       this.cloths[slot]?.setVisible(false);
       this.gear.hide(slot);
       this.aims[slot]?.clear();
-      this.names[slot]?.setVisible(false);
     }
+    for (const name of this.names) name.setVisible(false);
+    this.drawGhost(ghost, time);
     // Further down the screen is nearer to the viewer, so it is drawn later.
     const { enemies, shots } = this.enemyViews();
     for (const e of enemies) {
-      const near = !!own && Math.hypot(e.x - own.x, e.y - own.y) <= PACK_TRIGGER_RANGE;
+      const near = !!self && Math.hypot(e.x - self.x, e.y - self.y) <= PACK_TRIGGER_RANGE;
       if (e.elite && near) e.name = eliteName(this.room(), e.nth);
     }
     this.scenery.update(
       time,
-      own,
+      self,
       enemies.filter((e) => (e.elite || isBoss(e.type)) && e.state !== EnemyState.Dying),
       !!own &&
         own.health > 0 &&
@@ -1603,8 +1651,8 @@ class GameScene extends Phaser.Scene {
     );
     // One blow is too small a share of a boss's health to show in a snapshot, so its hit sound
     // comes with the picture of the blow.
-    for (const at of own ? blows : []) {
-      const away = Math.hypot(at.x - own!.x, at.y - own!.y);
+    for (const at of self ? blows : []) {
+      const away = Math.hypot(at.x - self!.x, at.y - self!.y);
       if (away < HEARING_RANGE) this.audio.play("hit", 1 - away / HEARING_RANGE, at.boss);
     }
     this.missiles.draw(missiles, time);
@@ -1617,7 +1665,7 @@ class GameScene extends Phaser.Scene {
     // On the way in already: the boss wakes as soon as most of the party is inside.
     const near = arena ? arena.half + BOSS_NOTICE : 0;
     const before =
-      !!own && !!arena && Math.abs(own.x - arena.x) <= near && Math.abs(own.y - arena.y) <= near;
+      !!self && !!arena && Math.abs(self.x - arena.x) <= near && Math.abs(self.y - arena.y) <= near;
     const alone = this.lone.alone(enemies, views, arena, now);
     this.boss.show(
       this.over() ? undefined : bossPanel(enemies, hall, now, this.foundSecrets(), before, alone),
@@ -1727,7 +1775,7 @@ class GameScene extends Phaser.Scene {
     this.minimap.draw(
       this.room(),
       explored,
-      views,
+      everybody,
       ownSlot,
       [
         ...plateMarks(this.room(), hall),
@@ -1735,7 +1783,7 @@ class GameScene extends Phaser.Scene {
         ...this.shrineMarks(shrines, explored),
       ],
       calls.flatMap((call) => {
-        const from = views.find((view) => view.slot === call.slot);
+        const from = everybody.find((view) => view.slot === call.slot);
         return from
           ? [{ x: from.x, y: from.y, color: colorOf(call.slot), help: call.signal === "help" }]
           : [];
@@ -1743,7 +1791,10 @@ class GameScene extends Phaser.Scene {
       this.online ? (this.net?.stairsHinted ?? false) : stairsHinted(this.world),
       secrets?.hint ? this.room().secret?.chamber : undefined,
     );
-    this.signals.draw(calls, views, middle, (slot) => this.nameOf(slot));
+    this.signals.draw(calls, everybody, middle, (slot) => this.nameOf(slot));
+
+    const speech = this.talk.speech(room, self, this.time.now);
+    this.village.draw(room, self, middle, speech, this.covered || this.over());
 
     this.hud.draw(this.ownState());
     this.showPlace();
@@ -1820,6 +1871,8 @@ class GameScene extends Phaser.Scene {
       exitOpen: this.exitOpen(),
       leaving,
       goingUp,
+      host: this.net?.isHost,
+      resting: !!this.net?.floor?.camp,
     });
     // Nothing to say while the join screen is up.
     const status = this.unreachable ? "unreachable" : (net?.status ?? "playing");
@@ -1830,7 +1883,9 @@ class GameScene extends Phaser.Scene {
         notice: this.online ? notice(status, net?.phase, net?.secondsLeft()) : "",
       },
       // Above ground there is nothing to be found.
-      known && level > 0 ? { gold: this.lootState().gold, gear: this.ownGear() } : undefined,
+      known && level > 0 && !net?.isHost
+        ? { gold: this.lootState().gold, gear: this.ownGear() }
+        : undefined,
     );
     const secrets = this.online ? net?.secrets : secretProgress(this.world);
     const shows = this.corner.shows(
@@ -2079,6 +2134,16 @@ class GameScene extends Phaser.Scene {
         this.gather.strokePoints(vectors(points), false);
       }
     }
+  }
+
+  private drawGhost(at: Point | undefined, time: number): void {
+    const lift = at ? stepHeight(this.room(), this.exitOpen() || this.cleared(), at) : 0;
+    const label = this.ghost.draw(at, lift, time);
+    if (!at || !label) return;
+    this.names[HOST_SLOT]!.setText(`${this.nameOf(HOST_SLOT)} (host)`)
+      .setPosition(label.x, label.y)
+      .setDepth(at.x + at.y + 0.5)
+      .setVisible(true);
   }
 
   /** The figure, its cloth in the player's colour, its health and labels. */

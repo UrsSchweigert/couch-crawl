@@ -7,6 +7,7 @@ import { Calls } from "./signals";
 import type { DeadLink } from "./trouble";
 import {
   EntityKind,
+  HOST_SLOT,
   HeroClass,
   MAX_LOAD_SECONDS,
   decodeServerMessage,
@@ -43,6 +44,7 @@ import {
   setDoor,
   STEALTH_TICKS,
   TICK_RATE,
+  moveGhost,
   moveHero,
   type HeroInput,
   heroSpeed,
@@ -137,6 +139,11 @@ export class ClientNet {
   floor: FloorState | undefined;
   /** Squares of the floor that anybody of the party has seen. */
   explored = new Set<number>();
+  /** The host of a kick-off, a ghost without a hero. */
+  get isHost(): boolean {
+    return this.slot === HOST_SLOT;
+  }
+
   health = 100;
   action = 0;
   heroClass: HeroClassValue = HeroClass.Warrior;
@@ -354,7 +361,9 @@ export class ClientNet {
       // have its pictures loaded again.
       this.snapshots = this.snapshots.map((snapshot) => ({
         ...snapshot,
-        entities: snapshot.entities.filter(({ kind }) => kind === EntityKind.Hero),
+        entities: snapshot.entities.filter(
+          ({ kind }) => kind === EntityKind.Hero || kind === EntityKind.Ghost,
+        ),
       }));
     }
     const state = this.room.doors.map(() => false);
@@ -494,7 +503,8 @@ export class ClientNet {
   private predict(own: Predicted, packet: InputPacket): void {
     // While paused nothing moves, a started dodge included.
     if (this.still) return;
-    moveHero(Object.assign(own, { health: this.health }), packet, this.room);
+    if (this.isHost) moveGhost(own, packet, this.room);
+    else moveHero(Object.assign(own, { health: this.health }), packet, this.room);
   }
 
   /** The own hero as it should be drawn: the prediction, with corrections eased in. */
@@ -541,10 +551,12 @@ export class ClientNet {
 
   /** Takes the server's position and replays the inputs it has not applied yet. */
   private reconcile(snapshot: Snapshot): void {
-    const server = snapshot.entities.find((e) => e.kind === EntityKind.Hero && e.id === this.slot);
+    const server = snapshot.entities.find((e) => this.isOwn(e));
     if (!server) return;
-    this.serverAim = server.aim;
-    this.health = server.health;
+    if (!this.isHost) {
+      this.serverAim = server.aim;
+      this.health = server.health;
+    }
     this.action = server.action;
     this.ready = server.ready ?? false;
     if (isHeroClass(server.variant)) this.heroClass = server.variant;
@@ -563,7 +575,7 @@ export class ClientNet {
       facingX: Math.cos(server.facing),
       facingY: Math.sin(server.facing),
       ...dodge,
-      speed: this.self?.speed ?? heroSpeed(this),
+      speed: this.isHost ? 100 : (this.self?.speed ?? heroSpeed(this)),
       stealthTicks: this.hidden ? this.stealthLeft(snapshot.tick) : 0,
     };
     for (const packet of this.pending) this.predict(this.own, packet);
@@ -592,7 +604,7 @@ export class ClientNet {
   }
 
   private isOwn({ kind, id }: SnapshotEntity): boolean {
-    return kind === EntityKind.Hero && id === this.slot;
+    return (kind === EntityKind.Hero || kind === EntityKind.Ghost) && id === this.slot;
   }
 
   private shown(): SnapshotEntity[] {

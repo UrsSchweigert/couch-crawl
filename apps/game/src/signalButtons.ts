@@ -19,8 +19,8 @@ export class SignalButtons {
   }
 
   /** Online only: alone there is nobody to call. */
-  show(): void {
-    for (const signal of SIGNALS) this.buttons[signal].hidden = false;
+  show(signals: readonly Signal[] = SIGNALS): void {
+    for (const signal of signals) this.buttons[signal].hidden = false;
   }
 
   /** The server answers, and only then the button shows the new state. */

@@ -11,6 +11,10 @@ export interface Whereabouts {
   /** The party is on its way to another floor. */
   leaving: boolean;
   goingUp?: boolean | undefined;
+  /** This is the screen of the host, who has no hero. */
+  host?: boolean | undefined;
+  /** The team rests between two floors. The host sees no panel for it. */
+  resting?: boolean | undefined;
 }
 
 export function placeName(level: number): string {
@@ -19,8 +23,18 @@ export function placeName(level: number): string {
   return level === FINAL_FLOOR ? name : `${name}, floor ${level}`;
 }
 
-export function goal({ level, boss, exitOpen, leaving, goingUp }: Whereabouts): string {
+export function goal({
+  level,
+  boss,
+  exitOpen,
+  leaving,
+  goingUp,
+  host,
+  resting,
+}: Whereabouts): string {
   if (leaving) return goingUp ? "Up the stairs" : "Down the stairs";
+  if (host && resting) return "The team rests and picks its rewards. It goes on in a moment";
+  if (host) return "You are the host: walk along and talk to everybody";
   if (level === 0) return "Pick your hero, then click the stairs to go down";
   if (boss && !exitOpen) {
     const who = boss.replace(/^The /, "the ");

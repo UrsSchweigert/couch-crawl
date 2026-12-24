@@ -1,5 +1,6 @@
 import {
   Button,
+  HOST_SLOT,
   HeroClass,
   MAX_PLAYERS,
   clampStick,
@@ -10,6 +11,7 @@ import { assistAim, type Target } from "./aim";
 import { Rng } from "./rng";
 import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
+import { bringGhost, moveGhost, type Ghost } from "./ghost";
 import { stepExplore } from "./explore";
 import { noBoons, startCamp, stepCamp } from "./boons";
 import { barred, bossOf, type Boss } from "./bosses";
@@ -156,6 +158,8 @@ export interface World {
   rng: Rng;
   /** Indexed by slot; `undefined` means the slot is free. */
   heroes: (Hero | undefined)[];
+  /** The host of a kick-off, who counts for nothing (ghost.ts). */
+  ghost?: Ghost | undefined;
   enemies: Enemy[];
   /** Spore shots on their way down. */
   shots: Shot[];
@@ -257,6 +261,7 @@ export type HeroInput = Pick<
   InputPacket,
   "stickX" | "stickY" | "buttons" | "aimX" | "aimY" | "target"
 >;
+/** By slot; the ghost's is `HOST_SLOT`. */
 export type Inputs = ReadonlyMap<number, HeroInput>;
 
 /** The default room for tests: no walls, no packs. */
@@ -479,6 +484,7 @@ export function step(world: World, inputs: Inputs): void {
     const level = world.room.level ?? 0;
     world.floorTicks[level] = (world.floorTicks[level] ?? 0) + 1;
   }
+  if (world.ghost) moveGhost(world.ghost, inputs.get(HOST_SLOT) ?? NEUTRAL, world.room);
   countShrines(world);
   const deeds = world.heroes.map((hero) => (hero?.bot ? { ...hero.stats } : undefined));
   for (const hero of world.heroes) {
@@ -664,6 +670,7 @@ export function resetRoom(world: World): void {
       ready: false,
     });
   }
+  bringGhost(world);
   if (found && floor.level! > 1) startCamp(world);
 }
 
@@ -922,6 +929,10 @@ export function hashWorld(world: World): number {
     for (const value of [drop.owner, drop.slot, drop.rarity, drop.ticks]) mix(value ?? -1);
   }
   mix(world.gold);
+  if (world.ghost) {
+    mix(Math.round(world.ghost.x * 1000));
+    mix(Math.round(world.ghost.y * 1000));
+  }
   for (const cell of world.explored) mix(cell);
   return hash >>> 0;
 }

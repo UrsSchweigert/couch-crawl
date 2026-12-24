@@ -4,6 +4,14 @@ import { iconSvg } from "../src/effectsIcons";
 import { CORNER_MS, CornerClock, goal, notice, placeName, type CornerNews } from "../src/placeText";
 
 describe("the words in the corner", () => {
+  it("tells the host of a kick-off what they are there for, on every floor", () => {
+    const at = { level: 0, exitOpen: false, leaving: false, host: true };
+    expect(goal(at)).toContain("You are the host");
+    expect(goal({ ...at, level: 3, boss: "Old Clapper" })).toBe(goal(at));
+    expect(goal({ ...at, level: 1, resting: true })).toContain("rests");
+    expect(goal({ ...at, leaving: true })).toBe("Down the stairs");
+  });
+
   it("name every place of a run", () => {
     expect([0, 1, 3, 4, 9, 10].map(placeName)).toEqual([
       "The Surface",

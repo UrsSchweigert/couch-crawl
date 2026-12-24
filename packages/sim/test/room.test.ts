@@ -419,9 +419,8 @@ describe("the rooms of each place", () => {
     expect([share(2, 8, 4, false), share(5, 8, 4, false)]).toEqual([0, 0]);
   });
 
-  it("are left as they were in the last hall and above ground", () => {
+  it("are left as they were in the last hall", () => {
     expect(generateFloor(3, 10).landmarks ?? []).toEqual([]);
-    expect(generateFloor(3, 0).landmarks ?? []).toEqual([]);
   });
 
   it("keep the hidden thing in a chamber with four walls and without large things", () => {

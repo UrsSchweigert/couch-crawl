@@ -16,6 +16,7 @@ export const MAX_CHAT_LENGTH = 200;
 export const DEFAULT_REWARD = "Eternal glory, and the next round is on the team lead";
 
 export interface RosterEntry {
+  /** Of the host, who has no hero: `HOST_SLOT`. */
   slot: number;
   name: string;
   /** Disconnected; the hero is on autopilot. */
@@ -198,7 +199,15 @@ export type AdminMessage =
   | { type: "pictures"; on: boolean };
 
 /** Why a player gets no hero, or loses it. */
-export const REFUSALS = ["full", "outdated", "locked", "removed", "ended"] as const;
+export const REFUSALS = [
+  "full",
+  "outdated",
+  "locked",
+  "removed",
+  "ended",
+  "hosted",
+  "noHost",
+] as const;
 export type Refusal = (typeof REFUSALS)[number];
 
 /** Why a line in the chat was not passed on: too many in a short time, or the team lead. */
@@ -349,7 +358,8 @@ export type ServerMessage =
   | { type: "picture"; ticket: string }
   /**
    * full: all 10 hero slots are taken. outdated: reload for the current protocol version.
-   * locked, removed, ended: by the team lead.
+   * locked, removed, ended: by the team lead. hosted: the host is already there. noHost: the key in
+   * the host's link is not the one of this session.
    */
   | { type: Refusal }
   /** The admin key was wrong. */
@@ -367,6 +377,8 @@ export interface JoinMessage {
   heroClass?: HeroClassValue;
   /** Which of `PLAYER_COLORS` they would like; given if it is free. */
   color?: number;
+  /** From the host's own link: they come as the ghost, not as a player. */
+  host?: string;
 }
 
 /** A player wants another class; the server grants it on the surface. */
@@ -506,6 +518,7 @@ export function decodeJoinMessage(text: string): JoinMessage | undefined {
     ...(m.takeover === true ? { takeover: true } : {}),
     ...(isHeroClass(m.heroClass) ? { heroClass: m.heroClass } : {}),
     ...(isColor(m.color) ? { color: m.color } : {}),
+    ...(typeof m.host === "string" ? { host: m.host } : {}),
   };
 }
 
@@ -606,6 +619,7 @@ export function joinMessage(
   takeover?: boolean,
   heroClass?: HeroClassValue,
   color?: number,
+  host?: string,
 ): JoinMessage {
   return {
     type: "join",
@@ -615,6 +629,7 @@ export function joinMessage(
     ...(takeover ? { takeover } : {}),
     ...(heroClass === undefined ? {} : { heroClass }),
     ...(color === undefined ? {} : { color }),
+    ...(host === undefined ? {} : { host }),
   };
 }
 

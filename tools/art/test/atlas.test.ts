@@ -13,12 +13,15 @@ import {
   FLOOR_PAGES,
   GEAR_PAGES,
   HOLIDAY_PAGE,
+  HOST_PAGE,
   PLACE_PAGES,
   PLAIN_PAGES,
   QUEST_PAGE,
+  VILLAGE_PAGE,
   floorPages,
   keptPages,
 } from "../../../apps/game/src/pages";
+import { villageSize } from "../../../apps/game/src/village";
 import { ROCKET, holidayFrames } from "../../../apps/game/src/surprise";
 import { HOLIDAYS } from "../../../packages/protocol/src/holidays";
 import manifest from "../manifest.json";
@@ -52,8 +55,10 @@ const HOLIDAY_PAGES = HOLIDAYS.map((holiday) => `${HOLIDAY_PAGE}${holiday}`);
 const GEAR = GEAR_PAGES.filter((page) => !PLAIN_PAGES.includes(page));
 /** All of them at once, which takes a party that wears every look of every class. */
 const MOST_GEAR_MIB = 160;
-const PAGES = [...CORE, ...GEAR, ...FLOOR_PAGES, ...HOLIDAY_PAGES, QUEST_PAGE];
+const PAGES = [...CORE, ...GEAR, ...FLOOR_PAGES, ...HOLIDAY_PAGES, QUEST_PAGE, HOST_PAGE];
 const frames: Record<string, Frame> = Object.assign({}, ...PAGES.map(read));
+
+const village = read(VILLAGE_PAGE);
 
 /** Width and height from the header of a WebP file. */
 function webpSize(name: string): [number, number] {
@@ -78,6 +83,8 @@ const LANDMARK =
 const sharpOf = (id: string): number => manifest.assets.find((entry) => entry.id === id)!.sharp!;
 /** Everything is rendered `sharp` times as fine but what pack.py draws, which is soft anyway. */
 const canvasOf = (name: string): number => {
+  if (name in village) return style.canvas * sharpOf("village") * villageSize(name);
+  if (name.startsWith("ghost_")) return style.canvas * sharpOf("hostghost");
   if (/^(shade|cast|flame\d)$/.test(name)) return style.canvas;
   return style.canvas * sharpOf(LANDMARK.test(name) ? "cellar" : "crypt");
 };
@@ -103,6 +110,8 @@ describe("the atlas", () => {
 
   it("downloads in under 10 MB at the start, and under 7 MB for what a floor adds", () => {
     expect(sum([...CORE, "surface"].map(download))).toBeLessThan(10 * 2 ** 20);
+    // The village comes after the start, under the loading screen.
+    expect(download(VILLAGE_PAGE)).toBeLessThan(2 * 2 ** 20);
     for (const level of LEVELS.slice(1)) {
       const added = floorPages(level).filter((page) => !floorPages(level - 1).includes(page));
       expect(sum(added.map(download)), `floor ${level}`).toBeLessThan(7 * 2 ** 20);
@@ -117,9 +126,8 @@ describe("the atlas", () => {
     expect(holiday).toBeLessThan(2 * 2 ** 20);
     for (const level of LEVELS) {
       const pages = [...CORE, ...keptPages(level, compressed)];
-      expect(sum(pages.map(memory)) + holiday + memory(QUEST_PAGE), `floor ${level}`).toBeLessThan(
-        most * 2 ** 20,
-      );
+      const besides = holiday + memory(QUEST_PAGE) + memory(HOST_PAGE);
+      expect(sum(pages.map(memory)) + besides, `floor ${level}`).toBeLessThan(most * 2 ** 20);
     }
   });
 

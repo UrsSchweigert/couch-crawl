@@ -6,6 +6,7 @@ import {
   GEAR_PAGES,
   HERO_FIGURES as HEROES,
   HOLIDAY_PAGE,
+  HOST_PAGE,
   PLAIN_PAGES,
   QUEST_PAGE,
   floorPages,
@@ -125,10 +126,10 @@ export const hasPage = (scene: Phaser.Scene, key: string): boolean => scene.text
  */
 export const pageOf = (
   scene: Phaser.Scene,
-  own: string | undefined,
+  own: readonly string[],
   frame: string,
 ): string | undefined =>
-  [own, ATLAS].find((key) => key && hasPage(scene, key) && scene.textures.get(key).has(frame));
+  [...own, ATLAS].find((key) => hasPage(scene, key) && scene.textures.get(key).has(frame));
 
 /** How many pages are on their way. */
 let loading = 0;
@@ -191,6 +192,12 @@ export function questPage(scene: Phaser.Scene, wanted: boolean): string | undefi
   return hasPage(scene, QUEST_PAGE) ? QUEST_PAGE : undefined;
 }
 
+/** The page of the host's ghost, once it is there; it stays, for it is small. */
+export function hostPage(scene: Phaser.Scene): string | undefined {
+  if (!hasPage(scene, HOST_PAGE)) request(scene, [HOST_PAGE]);
+  return hasPage(scene, HOST_PAGE) ? HOST_PAGE : undefined;
+}
+
 /** Where a picture is among pages, which are loaded if need be; undefined until all are there. */
 export function pageWith(
   scene: Phaser.Scene,
@@ -236,7 +243,8 @@ export function loadFloor(
     }
   };
   for (const old of asked) {
-    const stays = kept.includes(old) || old === QUEST_PAGE || old.startsWith(HOLIDAY_PAGE);
+    const stays =
+      kept.includes(old) || [QUEST_PAGE, HOST_PAGE].includes(old) || old.startsWith(HOLIDAY_PAGE);
     if (!stays && !GEAR_PAGES.includes(old)) drop(old);
   }
   dropUnworn();

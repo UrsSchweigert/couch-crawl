@@ -3,7 +3,7 @@ import { accountServer, gameServer, isHosted } from "@couch-crawl/admin/config";
 import { mountControls } from "@couch-crawl/admin/panel";
 import { webSocketTransport, type AdminCommand, type Transport } from "@couch-crawl/protocol";
 import { startDay, startFloor, startPuzzle } from "./start";
-import { codeIn } from "./link";
+import { codeIn, playersLink } from "./link";
 import { DEAD_LINKS, type DeadLink } from "./trouble";
 import { untilOpen, type AccountAnswer, type ServerAnswer } from "./waiting";
 
@@ -30,7 +30,7 @@ export function mountHostPanel(code: string): void {
   const panel = document.querySelector<HTMLDetailsElement>("#host")!;
   panel.hidden = false;
   const controls = panel.querySelector<HTMLElement>(".controls")!;
-  command = mountControls(controls, code, key, window.location.href);
+  command = mountControls(controls, code, key, playersLink(window.location.href));
 }
 
 /**

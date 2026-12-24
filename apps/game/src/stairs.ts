@@ -22,12 +22,21 @@ const HIGHEST = 6 * 0.085 * HIGH;
 /** From the side a figure gets on and off within this many units. */
 const SIDE = 7;
 
+/** The low stage of the yard (village.py). */
+const STAGE_HALF = UNIT;
+const STAGE_HIGH = 0.15 * HIGH;
+
 const within = (value: number, low: number, high: number): number =>
   Math.max(low, Math.min(high, value));
 
 /** Pixels by which whoever stands here is drawn higher (or lower) than the floor. */
 export function stepHeight(room: Room, open: boolean, { x, y }: Point): number {
-  const { exit, up } = room;
+  const { exit, up, stage } = room;
+  if (stage) {
+    // Up over the edge, all round.
+    const inside = STAGE_HALF - Math.max(Math.abs(x - stage.x), Math.abs(y - stage.y));
+    if (inside > 0) return STAGE_HIGH * within(inside / SIDE, 0, 1);
+  }
   if (exit && open) {
     const [dx, dy] = [x - exit.x, y - exit.y];
     const inside = within((SHAFT.y - Math.abs(dy)) / SIDE, 0, 1);

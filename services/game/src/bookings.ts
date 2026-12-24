@@ -15,6 +15,8 @@ export interface Booked {
   /** In how many ms it is over. */
   endsIn: number;
   adminKey: string;
+  /** Of the host's own link; undefined where the booking has none. */
+  hostKey?: string;
   /** Whether pictures are taken; "none": there is nowhere to keep them. */
   pictures: Pictures;
 }
@@ -49,7 +51,9 @@ export function accountBookings(url: string, key: string): BookingLookup {
     const plan = kind === "trial" ? "trial" : size === "full" ? "team" : (size as Plan);
     // An account service from before there were pictures says nothing about them.
     const pictures = PICTURE_STATES.find((state) => state === answer.pictures) ?? "none";
-    return { plan, start, startsIn, endsIn, adminKey, pictures };
+    const { hostKey } = answer;
+    const host = typeof hostKey === "string" && hostKey !== "" ? { hostKey } : {};
+    return { plan, start, startsIn, endsIn, adminKey, pictures, ...host };
   };
 }
 

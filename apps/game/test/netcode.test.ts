@@ -102,6 +102,34 @@ describe("prediction", () => {
     expect(worst).toBeLessThan(HALF_TILE);
   });
 
+  it("moves the host's ghost the same way, and shows it to the others", () => {
+    const { network, session, clients, tick } = setup({ latencyMs: 0, jitterMs: 0, loss: 0 });
+    session.hostKey = "key";
+    let now = 0;
+    const link = { latencyMs: 50, jitterMs: 0, loss: 0 };
+    const host = new ClientNet(network.connect("client", link), () => now, ARENA);
+    host.join("Vera", undefined, false, undefined, undefined, "key");
+    for (let t = 0; t < 120; t++) {
+      now += TICK_MS;
+      host.sendInput(stick(t > 60 && t < 90 ? 1 : 0));
+      tick(() => stick(0));
+    }
+    const { ghost } = session.world;
+    expect(host.isHost).toBe(true);
+    expect(ghost!.x).toBeGreaterThan(session.world.heroes[0]!.x + 40);
+    expect(host.view()!.x).toBeCloseTo(ghost!.x, 0);
+    // Nothing has happened to it, whatever its health in the snapshots.
+    expect(host.health).toBeGreaterThan(0);
+    const seen = (client: ClientNet, kind: number): number[] =>
+      client
+        .others()
+        .filter((e) => e.kind === kind)
+        .map((e) => Math.round(e.x));
+    expect(seen(clients[0]!, EntityKind.Ghost)).toEqual([Math.round(ghost!.x)]);
+    expect(seen(host, EntityKind.Ghost)).toEqual([]);
+    expect(seen(host, EntityKind.Hero)).toHaveLength(1);
+  });
+
   it("settles on the server's position once the hero stops", () => {
     const { session, clients, tick } = setup({ latencyMs: 50, jitterMs: 20, loss: 0.02 });
     for (let t = 0; t < 120; t++) tick(() => stick(1, 0.3));

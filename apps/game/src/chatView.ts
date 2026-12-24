@@ -3,13 +3,14 @@
  * button where there is no such column. Names and messages go in as text, never as HTML.
  */
 import {
+  HOST_SLOT,
   MAX_CHAT_LENGTH,
   PLAYER_COLORS,
   cleanChat,
   type ChatRefusal,
   type RosterEntry,
 } from "@couch-crawl/protocol";
-import { cssColor } from "./playerColors";
+import { colorOf, cssColor } from "./playerColors";
 
 /** "alone": local play. "waiting": not in the session yet. "closed": not in it any more. */
 export type ChatState = "alone" | "waiting" | "open" | "muted" | "closed";
@@ -119,14 +120,16 @@ export class ChatView {
     this.reflect();
   }
 
-  add({ name, color }: RosterEntry, text: string, own: boolean): void {
+  add({ slot, name, color }: RosterEntry, text: string, own: boolean): void {
     const { scrollHeight, scrollTop, clientHeight } = this.log;
     const atEnd = scrollHeight - scrollTop - clientHeight < AT_END;
     const line = document.createElement("p");
     const [flag, who, what] = (["i", "b", "span"] as const).map((tag) =>
       document.createElement(tag),
     ) as [HTMLElement, HTMLElement, HTMLElement];
-    flag.style.background = cssColor(PLAYER_COLORS[color] ?? 0xffffff);
+    flag.style.background = cssColor(
+      slot === HOST_SLOT ? colorOf(slot) : (PLAYER_COLORS[color] ?? 0xffffff),
+    );
     who.textContent = name;
     what.textContent = text;
     // Each in its own direction of writing.

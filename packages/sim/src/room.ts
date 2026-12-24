@@ -76,9 +76,47 @@ export interface ShrineSpot extends Point {
   type: number;
 }
 
+/** The people of the village on floor 0. They stand before their huts and talk (docs/specs/village.md). */
+export const VILLAGERS = [
+  "tallow",
+  "mayor",
+  "innkeeper",
+  "gardener",
+  "icecutter",
+  "child",
+] as const;
+export type Villager = (typeof VILLAGERS)[number];
+
+/** What stands in the village. `green` has no picture: grass that nobody gets to, between huts. */
+export type VillageThing =
+  | "hutLong"
+  | "hutInn"
+  | "hutRound"
+  | "hutLamps"
+  | "hutGable"
+  | "hutBacky"
+  | "lampPost"
+  | "well"
+  | "barrow"
+  | "fencex"
+  | "fencey"
+  | "washing"
+  | "green";
+
 /** The large things that fill whole cells; the client has a picture of each name. */
 export type LandmarkKind =
-  "cask" | "stall" | "tableShrooms" | "bedx0" | "bedx1" | "bedy0" | "bedy1";
+  | "cask"
+  | "stall"
+  | "tableShrooms"
+  | "bedx0"
+  | "bedx1"
+  | "bedy0"
+  | "bedy1"
+  | VillageThing
+  | Villager;
+
+export const isVillager = (kind: LandmarkKind): kind is Villager =>
+  (VILLAGERS as readonly string[]).includes(kind);
 
 /** x and y are its middle. Its cells are walls to everybody. */
 export interface Landmark extends Point {
@@ -101,6 +139,8 @@ export interface Room {
   walls: readonly boolean[];
   /** What is drawn on some of the wall cells instead of wall. */
   landmarks?: readonly Landmark[];
+  /** The middle of the low stage in the yard, which anybody can walk on. The host starts there. */
+  stage?: Point;
   doors: readonly Door[];
   containers: readonly Container[];
   /** The middles of the trap plates. */

@@ -1,5 +1,5 @@
 /** Everybody's name, class and health, on the left. Names go in as text, never as HTML. */
-import { MAX_PLAYERS } from "@couch-crawl/protocol";
+import { HOST_SLOT } from "@couch-crawl/protocol";
 import { colorOf, cssColor } from "./playerColors";
 import type { PartyLine } from "./partyRows";
 
@@ -20,7 +20,7 @@ export class PartyList {
 
   /** `press`: the slot of the player whose row was pressed. */
   constructor(press: (slot: number) => void) {
-    this.rows = Array.from({ length: MAX_PLAYERS }, (_, i) => {
+    this.rows = Array.from({ length: HOST_SLOT + 1 }, (_, i) => {
       const line = document.createElement("li");
       const part = (tag: string, parent: HTMLElement = line): HTMLElement => {
         const element = document.createElement(tag);
@@ -50,6 +50,7 @@ export class PartyList {
     used.forEach((row, i) => {
       const { slot, name, role, own, away, bot, down, share, text } = lines[i]!;
       row.line.classList.toggle("own", own);
+      row.line.classList.toggle("host", lines[i]!.host);
       row.line.classList.toggle("away", away);
       row.line.classList.toggle("bot", bot);
       row.line.classList.toggle("down", down);

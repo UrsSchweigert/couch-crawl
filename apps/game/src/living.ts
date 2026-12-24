@@ -164,7 +164,7 @@ export function living(room: Room, lights: readonly Fire[], things: readonly Dec
     ]);
   }
   for (const [c, r] of squares(TERRITORY)) {
-    if (roll(c, r, 10) < (yard ? 0.6 : 0.3)) spots.push(within(c, r, TERRITORY, 11));
+    if (roll(c, r, 10) < (yard ? 0.9 : 0.3)) spots.push(within(c, r, TERRITORY, 11));
   }
   const homes: Point[] = [];
   for (const [column, row] of spots) {

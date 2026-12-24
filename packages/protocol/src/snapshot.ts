@@ -32,12 +32,13 @@ export const MAX_SNAPSHOT_ENTITIES = Math.floor(
 /** Largest coordinate that fits, in world units. */
 export const MAX_SNAPSHOT_COORDINATE = 0xffff / 8;
 
-export const EntityKind = { Hero: 0, Enemy: 1, Projectile: 2 } as const;
+/** The ghost is a kick-off's host: a place, a direction, and nothing else that means anything. */
+export const EntityKind = { Hero: 0, Enemy: 1, Projectile: 2, Ghost: 3 } as const;
 export type EntityKindValue = (typeof EntityKind)[keyof typeof EntityKind];
 
 export interface SnapshotEntity {
   kind: EntityKindValue;
-  /** For heroes the slot. */
+  /** For heroes the slot, for the ghost `HOST_SLOT`. */
   id: number;
   x: number;
   y: number;
@@ -147,7 +148,7 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
   for (let i = 0; i < count; i++) {
     const at = SNAPSHOT_HEADER_BYTES + i * SNAPSHOT_ENTITY_BYTES;
     const kind = view.getUint8(at) & 0x07;
-    if (kind > EntityKind.Projectile) return undefined;
+    if (kind > EntityKind.Ghost) return undefined;
     const id = view.getUint16(at + 1, true);
     const hero = kind === EntityKind.Hero;
     entities.push({

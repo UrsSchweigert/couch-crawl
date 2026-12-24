@@ -48,6 +48,15 @@ describe("snapshot", () => {
     ).toBeUndefined();
   });
 
+  it("carries the ghost: a place and a direction", () => {
+    const ghost = { ...entity(10), kind: EntityKind.Ghost, health: 0, action: 0, aim: 0 };
+    const [seen] = decodeSnapshot(
+      encodeSnapshot({ tick: 1, ackSeq: 1, entities: [ghost] }),
+    )!.entities;
+    expect(seen).toMatchObject({ kind: EntityKind.Ghost, id: 10, x: 123.375, y: 456.5 });
+    expect(seen!.variant).toBeUndefined();
+  });
+
   it("tells an elite from its followers", () => {
     const entities = [{ ...entity(1), elite: true, nth: 4 }, entity(2)];
     const decoded = decodeSnapshot(encodeSnapshot({ tick: 1, ackSeq: 1, entities }))!.entities;

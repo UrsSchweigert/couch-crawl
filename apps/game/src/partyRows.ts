@@ -1,5 +1,5 @@
 /** What the list of players in the upper left says. No Phaser, so it is tested in Node. */
-import type { HeroClassValue, RosterEntry } from "@couch-crawl/protocol";
+import { HOST_SLOT, type HeroClassValue, type RosterEntry } from "@couch-crawl/protocol";
 import { LOOKS } from "./hudState";
 
 export interface PartyMember {
@@ -15,6 +15,8 @@ export interface PartyLine {
   /** Empty for somebody whose hero is not in the game. */
   role: string;
   own: boolean;
+  /** The host of the kick-off: no hero, so nothing of one is shown. */
+  host: boolean;
   /** Disconnected, and no bot plays the hero. */
   away: boolean;
   /** A bot plays the hero for them. */
@@ -48,7 +50,8 @@ export function partyLines(
       return {
         slot,
         name: nameOf(slot),
-        role: hero ? LOOKS[hero.heroClass].name : "",
+        role: slot === HOST_SLOT ? "Host" : hero ? LOOKS[hero.heroClass].name : "",
+        host: slot === HOST_SLOT,
         own: slot === ownSlot,
         away,
         bot,

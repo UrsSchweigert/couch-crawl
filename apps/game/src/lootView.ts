@@ -64,7 +64,7 @@ export class LootView {
     const lit = this.lit();
     const look = placeLook(room.level);
     // The room has the same barrels and crates on its own page.
-    const page = (frame: string): string => pageOf(this.scene, look.page, frame) ?? ATLAS;
+    const page = (frame: string): string => pageOf(this.scene, [look.page], frame) ?? ATLAS;
     this.containers.forEach((image, i) => {
       const broken = state.broken.has(i);
       if (broken !== this.wasBroken.has(i)) {

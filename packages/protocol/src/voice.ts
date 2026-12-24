@@ -13,6 +13,6 @@ export const voiceIdentity = (slot: number, key: string): string => `${slot}.${k
 
 /** Undefined for an identity that no game server made. */
 export function voiceMember(identity: string): { slot: number; key: string } | undefined {
-  const match = /^(\d)\.([0-9a-f]+)$/.exec(identity);
+  const match = /^(\d|10)\.([0-9a-f]+)$/.exec(identity);
   return match ? { slot: Number(match[1]), key: match[2]! } : undefined;
 }

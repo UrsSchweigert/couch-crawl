@@ -4,6 +4,7 @@
  */
 import {
   DEFAULT_REWARD,
+  HOST_SLOT,
   MAX_PLAYERS,
   MAX_REWARD_LENGTH,
   cleanReward,
@@ -281,12 +282,15 @@ export function mountControls(
     run.append(locked ? button("Unlock", "unlock") : button("Lock", "lock"));
     if (!ending) run.append(plain("End session", () => (ending = true)));
 
+    const players = roster.filter(({ slot }) => slot !== HOST_SLOT).length;
     const list = element("ul");
     for (const player of roster) {
       const item = element("li");
       const dot = element("span", "●");
-      dot.style.color = `#${(PLAYER_COLORS[player.color] ?? 0xffffff).toString(16).padStart(6, "0")}`;
-      const name = element("span", `${player.name}${stateOf(player)}`, "name");
+      const isHost = player.slot === HOST_SLOT;
+      if (!isHost)
+        dot.style.color = `#${(PLAYER_COLORS[player.color] ?? 0xffffff).toString(16).padStart(6, "0")}`;
+      const name = element("span", `${player.name}${isHost ? " (host)" : stateOf(player)}`, "name");
       // Of the chat and the voice; taken back as easily, so without a second tap.
       const bring = button("Bring to party", "bring", player.slot);
       bring.title = "Move their hero to the others";
@@ -303,7 +307,9 @@ export function mountControls(
         ? "Give them their hero back"
         : "For a break: a bot plays their hero until they press a key";
       const acts = element("span", "", "acts");
-      acts.append(bot, bring, mute, button("Remove", "remove", player.slot, true));
+      // The host has no hero.
+      if (!isHost) acts.append(bot, bring);
+      acts.append(mute, button("Remove", "remove", player.slot, true));
       item.append(dot, name, acts);
       list.append(item);
     }
@@ -316,7 +322,7 @@ export function mountControls(
     if (progress) {
       body.append(progressView(progress, usedNow(progress, Date.now())), ...mercy(progress));
     }
-    body.append(note, element("p", `${roster.length} of ${seats} players`), list);
+    body.append(note, element("p", `${players} of ${seats} players`), list);
   }
 
   function open(): void {

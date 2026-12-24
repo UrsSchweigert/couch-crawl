@@ -36,7 +36,12 @@ describe("the pages kept on a floor", () => {
       expect.arrayContaining([6, 7, 8].flatMap((level) => [...floorPages(level)])),
     );
     expect(keptPages(7, true)).toHaveLength(10);
-    expect(keptPages(0, true)).toEqual(["surface", "crypt", "mudling"]);
+    expect(keptPages(0, true)).toEqual(["surface", "village", "crypt", "mudling"]);
+    // The village is large, and only seen from the yard.
+    expect(keptPages(1, true)).toEqual(expect.arrayContaining(["surface"]));
+    for (let level = 1; level <= 10; level++) {
+      expect(keptPages(level, true)).not.toContain("village");
+    }
   });
 
   it("are only its own of the original ones", () => {
@@ -52,9 +57,10 @@ describe("the pages kept on a floor", () => {
     expect(nearPages(7, false)).toContain("moss");
     // Of nine floors: the last hall is the exception below.
     for (let level = 0; level <= 8; level++) {
-      expect(nearPages(level, true)).toEqual([]);
+      const village = level === 1 ? ["village"] : [];
+      expect(nearPages(level, true)).toEqual(village);
       const both = [...keptPages(level, false), ...nearPages(level, false)];
-      expect(both.sort()).toEqual([...keptPages(level, true)].sort());
+      expect(both.sort()).toEqual([...keptPages(level, true), ...village].sort());
     }
   });
 });
@@ -82,6 +88,7 @@ describe("the pages of weapons and armour", () => {
   it("are loaded at the start for the plain weapon only", () => {
     const files = ["warrior.json", "warrior_w0.json", "warrior_w1.json", "warrior_a1.json"];
     expect(atlasPages(files)).toEqual(["warrior", "warrior_w0"]);
+    expect(atlasPages(["village.json", "hostghost.json", "surface.json"])).toEqual([]);
     expect(gearPages(files)).toEqual(["warrior_w0", "warrior_w1", "warrior_a1"]);
   });
 

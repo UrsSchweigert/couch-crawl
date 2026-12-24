@@ -60,8 +60,8 @@ const invitationPath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}
 const picturePath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})/pictures$`);
 const sessionPath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})$`);
 const MAX_SESSIONS = 100;
-/** Ten players, two sets of admin controls (phone and panel) and two spares for reconnects. */
-const MAX_PEERS = 14;
+/** Ten players, the host, two sets of admin controls and two spares for reconnects. */
+const MAX_PEERS = 15;
 const MAX_MESSAGE_BYTES = 4096;
 /** After a stall, at most this many ticks are caught up at once. */
 const MAX_CATCH_UP_TICKS = 6;
@@ -129,15 +129,15 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
    */
   const countPlayers = (): number => {
     let count = 0;
-    for (const [code, { players, phase }] of sessions) {
+    for (const [code, { players, host, phase }] of sessions) {
       const seen = visitors.get(code)!;
-      for (const { member } of players.values()) {
+      for (const { member } of host ? [...players.values(), host] : players.values()) {
         // Not who comes back: a forgotten tab does that by itself.
         if (!seen.tokens.has(member.token)) seen.latest = now();
         seen.tokens.add(member.token);
       }
       const waiting = phase === "lobby" && !bookedUntil.has(code);
-      if (!waiting || now() - seen.latest < LOBBY_AWAKE_MS) count += players.size;
+      if (!waiting || now() - seen.latest < LOBBY_AWAKE_MS) count += players.size + (host ? 1 : 0);
     }
     return count;
   };
@@ -213,8 +213,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     puzzle: number,
     day?: string,
     /** A booked session comes with the code and the key of its booking. */
-    booked: { code?: string; adminKey?: string } = {},
-  ): { code: string; adminKey: string } => {
+    booked: { code?: string; adminKey?: string; hostKey?: string | undefined } = {},
+  ): { code: string; adminKey: string; hostKey?: string } => {
     const code = booked.code ?? newCode();
     const transport = new SessionSockets();
     sockets.set(code, transport);
@@ -223,6 +223,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     const seed = randomInt(2 ** 32);
     const room = generateFloor(seed, floor);
     const session = new Session(code, transport, seed, makeToken, adminKey, room);
+    // To try out the host without a booking.
+    session.hostKey = booked.hostKey ?? (options.devFloors ? makeToken() : undefined);
     session.spawnPacks = true;
     // To try out a boss whose film is not made yet.
     session.intros = options.devFloors ? ALL_INTROS : FILMED;
@@ -237,7 +239,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     sessions.set(code, session);
     visitors.set(code, { tokens: new Set(), latest: now() });
     emptySince.set(code, performance.now());
-    return { code, adminKey };
+    return { code, adminKey, ...(session.hostKey ? { hostKey: session.hostKey } : {}) };
   };
 
   /** Whether a link can be joined; a booked session is created by the first who asks. */
@@ -254,7 +256,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     // Another may have asked in the meantime.
     if (!sessions.has(code)) {
       if (sessions.size >= MAX_SESSIONS) return { status: 503, body: {} };
-      createSession(booking.plan, 0, 0, undefined, { code, adminKey: booking.adminKey });
+      const { plan, adminKey, hostKey } = booking;
+      createSession(plan, 0, 0, undefined, { code, adminKey, hostKey });
       const until = performance.now() + booking.endsIn;
       const session = sessions.get(code)!;
       session.closeBy(until);

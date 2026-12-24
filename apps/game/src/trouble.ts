@@ -65,6 +65,16 @@ const REFUSED: Record<Refusal | "unreachable", Trouble> = {
       "Thank you for playing. You can close this page. If your team lead opens the session " +
       "again, reload it to come back.",
   },
+  hosted: {
+    title: "The host is already there",
+    text:
+      "This link is for one host at a time, and it is open somewhere else. " +
+      "Close it there, wait a moment and reload this page.",
+  },
+  noHost: {
+    title: "This is not the host's link",
+    text: "It may have been copied incompletely. Open the whole link that you were sent once more.",
+  },
   unreachable: {
     title: "The game server does not answer",
     text: "Check your network connection, then reload this page. If that does not help, tell your team lead.",

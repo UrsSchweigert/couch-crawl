@@ -5,6 +5,7 @@
 import {
   Button,
   EntityKind,
+  HOST_SLOT,
   PROTOCOL_VERSION,
   DEFAULT_REWARD,
   decodeAdminMessage,
@@ -54,7 +55,11 @@ import {
   intervene,
   interventionTarget,
   TICK_RATE,
+  addGhost,
   addHero,
+  heroCount,
+  moveGhost,
+  removeGhost,
   catchUp,
   chooseClass,
   looksOf,
@@ -265,6 +270,16 @@ export class Session {
   locked = false;
   /** Connected players by peer. */
   readonly players = new Map<number, Player>();
+  /** Whoever shows this comes as the host; without one nobody can. Set by the server. */
+  hostKey: string | undefined;
+  /**
+   * The host of a kick-off, while connected. Not among the players: nothing that counts, waits for
+   * or looks after players may see them.
+   */
+  host: Player | undefined;
+  /** The host as last seen, to come back as they were, and where the ghost stood. */
+  private hostBefore:
+    { member: Member; seed: number | undefined; x: number; y: number } | undefined;
   /** Dropped players whose hero is still here, by token. */
   private readonly away = new Map<string, { member: Member; ticksLeft: number }>();
   /** Players whose hero has left, by token. */
@@ -324,7 +339,13 @@ export class Session {
 
   /** Whether there is anything to simulate or to time out. */
   get active(): boolean {
-    return this.players.size > 0 || this.away.size > 0 || this.pending.size > 0;
+    const { players, away, pending, host } = this;
+    return players.size > 0 || away.size > 0 || pending.size > 0 || host !== undefined;
+  }
+
+  /** Everybody who is told what goes on: the players and the host. */
+  private get here(): Player[] {
+    return this.host ? [...this.players.values(), this.host] : [...this.players.values()];
   }
 
   private receive(peer: number, text: string): void {
@@ -362,6 +383,10 @@ export class Session {
       }
       return;
     }
+    if (this.host?.peer === peer) {
+      this.hear(this.host, text);
+      return;
+    }
     const message = decodeAdminMessage(text);
     if (waiting && message?.type === "auth") {
       this.pending.delete(peer);
@@ -384,7 +409,7 @@ export class Session {
     } else if (this.admins.has(peer) && message?.type === "decorations") {
       this.decorations = message.on;
       // Seen at once, in a pause too.
-      for (const player of this.players.values()) player.toldFloor = "";
+      for (const player of this.here) player.toldFloor = "";
       this.sendState();
     } else if (this.admins.has(peer) && message?.type === "pictures") {
       void this.photographer?.switch(message.on);
@@ -395,6 +420,22 @@ export class Session {
     } else if (this.admins.has(peer) && message?.type === "admin") {
       this.command(message.command, message.slot);
     }
+  }
+
+  /** The host talks and calls like a player, and has no say in the game. */
+  private hear(host: Player, text: string): void {
+    const { peer, member } = host;
+    const name = decodeProfileMessage(text)?.name;
+    if (name !== undefined && name !== member.name) {
+      member.name = name;
+      this.sendRoster();
+    }
+    const line = decodeChatMessage(text);
+    if (line) this.chat(peer, member, line.text);
+    const call = decodeSignalMessage(text);
+    // A ghost needs no healer.
+    if (call?.signal === "here") this.signal(peer, host, call.signal, call.on);
+    if (decodeVoiceRequest(text)) this.offerVoice(host);
   }
 
   private shop(slot: number, { act, ware, target }: ShopMessage): void {
@@ -415,7 +456,7 @@ export class Session {
     }
     chat.left--;
     const message = encodeMessage({ type: "chat", slot, text });
-    for (const to of this.players.keys()) this.transport.sendReliable(message, to);
+    for (const to of this.here) this.transport.sendReliable(message, to.peer);
   }
 
   /** On or off. "on" is ignored for a while after the last one: the sender's button stays off. */
@@ -430,7 +471,9 @@ export class Session {
     } else member.calling.delete(signal);
     const message = encodeMessage({ type: "signal", slot, signal, on });
     // Off to everybody: who heard it may no longer be who would hear it now.
-    const to = on ? this.hearers(peer, signal) : [...this.players.keys()].filter((p) => p !== peer);
+    const to = on
+      ? this.hearers(peer, signal)
+      : this.here.map((p) => p.peer).filter((p) => p !== peer);
     for (const each of [peer, ...to]) this.transport.sendReliable(message, each);
   }
 
@@ -439,21 +482,20 @@ export class Session {
    * none among the others.
    */
   private hearers(from: number, signal: Signal): number[] {
-    const others = [...this.players].filter(([to]) => to !== from);
+    const others = this.here.filter(({ peer }) => peer !== from);
     // Where a bot stands in nobody hears it.
     const healers = others.filter(
-      ([, { slot, member }]) =>
-        !member.bot && this.world.heroes[slot]?.heroClass === HeroClass.Cleric,
+      ({ slot, member }) => !member.bot && this.world.heroes[slot]?.heroClass === HeroClass.Cleric,
     );
     const chosen = signal === "help" && healers.length > 0 ? healers : others;
-    return chosen.map(([to]) => to);
+    return chosen.map(({ peer }) => peer);
   }
 
   /** Who is away no longer calls. */
   private hush(member: Member): void {
     for (const signal of member.calling) {
       const message = encodeMessage({ type: "signal", slot: member.slot, signal, on: false });
-      for (const to of this.players.keys()) this.transport.sendReliable(message, to);
+      for (const to of this.here) this.transport.sendReliable(message, to.peer);
     }
     member.calling.clear();
   }
@@ -463,7 +505,7 @@ export class Session {
    * should hear them now. Hearing one twice changes nothing.
    */
   private retell(): void {
-    for (const [from, { slot, member }] of this.players) {
+    for (const { peer: from, slot, member } of this.here) {
       for (const signal of member.calling) {
         const message = encodeMessage({ type: "signal", slot, signal, on: true });
         for (const to of this.hearers(from, signal)) this.transport.sendReliable(message, to);
@@ -482,7 +524,7 @@ export class Session {
     voice.token(voiceIdentity(member.slot, key), member.muted).then(
       (token) => {
         // Gone, or removed, while it was being made.
-        if (this.players.get(peer) !== player) return;
+        if (this.players.get(peer) !== player && this.host !== player) return;
         const message = { type: "voice", url: voice.url, token } as const;
         this.transport.sendReliable(encodeMessage(message), peer);
       },
@@ -555,7 +597,7 @@ export class Session {
       this.sendRoster();
       return;
     } else if ((command === "bot" || command === "unbot") && slot !== undefined) {
-      const member = this.memberAt(slot);
+      const member = slot === HOST_SLOT ? undefined : this.memberAt(slot);
       if (member) this.setBot(member, command === "bot");
       return;
     } else if (command === "bring" && slot !== undefined) {
@@ -567,7 +609,7 @@ export class Session {
     } else if (command === "skip") {
       if (!skipIntro(this.world)) return;
       // Seen at once, in a pause too.
-      for (const player of this.players.values()) player.toldFloor = "";
+      for (const player of this.here) player.toldFloor = "";
       this.sendProgress();
       return;
     } else return;
@@ -593,7 +635,7 @@ export class Session {
 
   private bring(slot: number): void {
     const member = this.memberAt(slot);
-    if (!member) return;
+    if (!member || slot === HOST_SLOT) return;
     const ok = bringToParty(this.world, slot);
     // Whoever is with the others is waited for like them.
     if (ok) member.settlingTicks = 0;
@@ -607,7 +649,7 @@ export class Session {
     if (!done) return;
     const { type: boss, left } = done;
     const message = encodeMessage({ type: "intervention", boss, left });
-    this.tell([...this.players.keys(), ...this.admins], message);
+    this.tell([...this.here.map((p) => p.peer), ...this.admins], message);
     this.sendProgress();
   }
 
@@ -682,6 +724,7 @@ export class Session {
       catchUp(this.world, this.world.heroes[member.slot]!);
     }
     for (const member of this.gone.values()) member.left = undefined;
+    if (this.host) addGhost(this.world);
     this.forgetHall();
     this.phase = "running";
     this.tally?.runBegan();
@@ -725,6 +768,7 @@ export class Session {
       this.world,
       members.map(({ slot, heroClass, token }) => ({ slot, heroClass, kept: heroes.get(token) })),
     );
+    if (this.host) addGhost(this.world);
     for (const member of this.gone.values()) {
       const kept = heroes.get(member.token);
       member.left = kept && keepHero(kept);
@@ -742,7 +786,7 @@ export class Session {
 
   /** The puzzle of the next run may begin with the very state that was told last. */
   private forgetHall(): void {
-    for (const player of this.players.values()) player.toldHall = "";
+    for (const player of this.here) player.toldHall = "";
   }
 
   /** Everybody has to say anew that the last hall is loaded: they come from another floor. */
@@ -761,7 +805,7 @@ export class Session {
     if (end === undefined) return;
     const seconds = Math.max(Math.ceil((end - this.now()) / 1000), 0);
     const message = encodeMessage({ type: "timeLeft", seconds });
-    const peers = only === undefined ? [...this.players.keys(), ...this.admins] : [only];
+    const peers = only === undefined ? [...this.here.map((p) => p.peer), ...this.admins] : [only];
     for (const peer of peers) this.transport.sendReliable(message, peer);
   }
 
@@ -802,6 +846,12 @@ export class Session {
       this.players.delete(peer);
       this.dismiss(peer);
     }
+    if (this.host) {
+      const { peer } = this.host;
+      this.host = undefined;
+      this.dismiss(peer);
+    }
+    this.hostBefore = undefined;
     this.away.clear();
     this.gone.clear();
     // Nobody is known any more who could be given back what they had.
@@ -854,17 +904,21 @@ export class Session {
 
   /** Whoever has this number now, connected or away. */
   private memberAt(slot: number): Member | undefined {
-    return [...this.players.values(), ...this.away.values()].find((p) => p.member.slot === slot)
-      ?.member;
+    return [...this.here, ...this.away.values()].find((p) => p.member.slot === slot)?.member;
   }
 
   private remove(slot: number): void {
-    const player = [...this.players.values()].find((p) => p.slot === slot);
+    const player = this.here.find((p) => p.slot === slot);
     const member = this.memberAt(slot);
     if (!member) return;
     this.removed.add(member.token);
     if (member.voiceKey) this.voice?.kick(member.voiceKey);
-    removeHero(this.world, slot);
+    if (slot === HOST_SLOT) {
+      this.host = undefined;
+      // The link would bring them straight back.
+      this.hostKey = undefined;
+      removeGhost(this.world);
+    } else removeHero(this.world, slot);
     this.away.delete(member.token);
     if (player) {
       this.players.delete(player.peer);
@@ -885,7 +939,7 @@ export class Session {
 
   private sendSummary(only?: number): void {
     const message = this.summaryMessage();
-    for (const peer of only === undefined ? this.players.keys() : [only]) {
+    for (const peer of only === undefined ? this.here.map((p) => p.peer) : [only]) {
       this.transport.sendReliable(message, peer);
     }
   }
@@ -900,7 +954,7 @@ export class Session {
       quests: this.quests,
       pictures: this.pictures,
     });
-    const peers = only === undefined ? [...this.players.keys(), ...this.admins] : [only];
+    const peers = only === undefined ? [...this.here.map((p) => p.peer), ...this.admins] : [only];
     for (const peer of peers) this.transport.sendReliable(message, peer);
   }
 
@@ -918,6 +972,10 @@ export class Session {
       this.refuse(peer, "removed");
       return;
     }
+    if (message.host !== undefined) {
+      this.joinHost(peer, message);
+      return;
+    }
     const member = message.token === undefined ? undefined : this.reclaim(message);
     if (!member && this.locked) {
       this.refuse(peer, "locked");
@@ -931,10 +989,57 @@ export class Session {
     if (message.name) joined.name = message.name;
     if (member && message.heroClass !== undefined) this.changeClass(member, message.heroClass);
     this.hush(joined);
-    this.players.set(peer, {
+    const player = this.connected(peer, joined);
+    this.players.set(peer, player);
+    if (member) this.tally?.cameBack();
+    else this.tally?.joined(this.browserOf(peer));
+    this.tally?.here(this.players.size);
+    this.greet(player);
+  }
+
+  /** Only with the key of the host's link, one at a time, and also into a locked session. */
+  private joinHost(peer: number, { host, token, takeover, name }: JoinMessage): void {
+    if (this.hostKey === undefined || host !== this.hostKey) {
+      this.refuse(peer, "noHost");
+      return;
+    }
+    const there = this.host;
+    if (there) {
+      if (there.member.token !== token || !takeover) {
+        this.refuse(peer, "hosted");
+        return;
+      }
+      this.leaveHost();
+      this.transport.disconnectPeer(there.peer);
+    }
+    const { world, hostBefore: before } = this;
+    const member = before?.member ?? this.member(HOST_SLOT, name, HeroClass.Warrior, 0);
+    if (name) member.name = name;
+    addGhost(world);
+    if (before && before.seed === world.room.seed) {
+      Object.assign(world.ghost!, { x: before.x, y: before.y });
+    }
+    this.host = this.connected(peer, member);
+    this.greet(this.host);
+  }
+
+  /** Whenever they like: nobody waits for them, and nothing stops. */
+  private leaveHost(): void {
+    const { host, world } = this;
+    if (!host) return;
+    const { x = 0, y = 0 } = world.ghost ?? {};
+    this.hostBefore = { member: host.member, seed: world.room.seed, x, y };
+    this.host = undefined;
+    removeGhost(world);
+    this.hush(host.member);
+    if (host.member.voiceKey) this.voice?.kick(host.member.voiceKey);
+  }
+
+  private connected(peer: number, member: Member): Player {
+    return {
       peer,
-      slot: joined.slot,
-      member: joined,
+      slot: member.slot,
+      member,
       queue: [],
       current: undefined,
       lastReceivedSeq: undefined,
@@ -946,11 +1051,12 @@ export class Session {
       toldHall: "",
       toldExplored: { of: undefined, count: 0 },
       loaded: false,
-    });
-    if (member) this.tally?.cameBack();
-    else this.tally?.joined(this.browserOf(peer));
-    this.tally?.here(this.players.size);
-    const { slot, token } = joined;
+    };
+  }
+
+  private greet(player: Player): void {
+    const { peer, slot } = player;
+    const { token } = player.member;
     this.transport.sendReliable(
       encodeMessage({ type: "welcome", code: this.code, slot, token }),
       peer,
@@ -960,7 +1066,7 @@ export class Session {
     this.sendRoster();
     this.retell();
     if (this.phase === "over") this.sendSummary(peer);
-    this.offerVoice(this.players.get(peer)!);
+    this.offerVoice(player);
   }
 
   private refuse(peer: number, type: Refusal): void {
@@ -984,18 +1090,22 @@ export class Session {
     setClass(this.world.heroes[slot]!, given);
     catchUp(this.world, this.world.heroes[slot]!);
     this.fallIfOver(slot);
+    return this.member(slot, name, given, this.freeColor(color ?? slot));
+  }
+
+  private member(slot: number, name: string, heroClass: HeroClassValue, color: number): Member {
     return {
       token: this.makeToken(),
       name,
       slot,
-      heroClass: given,
-      color: this.freeColor(color ?? slot),
+      heroClass,
+      color,
       muted: false,
       bot: false,
       chat: { left: CHAT_BURST, at: this.now() },
       calling: new Set(),
       called: {},
-      settlingTicks: this.settling(),
+      settlingTicks: slot === HOST_SLOT ? 0 : this.settling(),
       left: undefined,
     };
   }
@@ -1056,6 +1166,11 @@ export class Session {
   private drop(peer: number): void {
     this.pending.delete(peer);
     this.admins.delete(peer);
+    if (this.host?.peer === peer) {
+      this.leaveHost();
+      this.sendRoster();
+      return;
+    }
     const player = this.players.get(peer);
     if (!player) return;
     this.players.delete(peer);
@@ -1082,12 +1197,12 @@ export class Session {
 
   private rosterMessage(): string {
     const players = [
-      ...[...this.players.values()].map((p) => ({ member: p.member, away: false })),
+      ...this.here.map((p) => ({ member: p.member, away: false })),
       ...[...this.away.values()].map((a) => ({ member: a.member, away: true })),
     ]
       .map(({ member, away }) => ({
         slot: member.slot,
-        name: member.name || `Player ${member.slot + 1}`,
+        name: member.name || (member.slot === HOST_SLOT ? "Host" : `Player ${member.slot + 1}`),
         away,
         color: member.color,
         muted: member.muted,
@@ -1099,7 +1214,7 @@ export class Session {
 
   private sendRoster(): void {
     const message = this.rosterMessage();
-    for (const peer of [...this.players.keys(), ...this.admins]) {
+    for (const peer of [...this.here.map((p) => p.peer), ...this.admins]) {
       this.transport.sendReliable(message, peer);
     }
   }
@@ -1145,7 +1260,7 @@ export class Session {
   }
 
   private receiveInput(peer: number, data: Uint8Array): void {
-    const player = this.players.get(peer);
+    const player = this.host?.peer === peer ? this.host : this.players.get(peer);
     if (!player) return;
     // A copy: a Node `Buffer` is a view into a larger pool, and its slice() is too.
     const result = decodeInput(new Uint8Array(data).buffer);
@@ -1240,7 +1355,7 @@ export class Session {
   private sendFloor(): void {
     const message = this.floorMessage();
     if (message === undefined) return;
-    for (const player of this.players.values()) {
+    for (const player of this.here) {
       // In a pause only the end of a camp moves; newcomers need telling all the same.
       if (this.phase === "paused" && player.toldFloor !== "") continue;
       if (message === player.toldFloor) continue;
@@ -1254,7 +1369,7 @@ export class Session {
       h ? [[h.slot, maxHealth(h), h.health > 0 ? h.shrine : 0]] : [],
     );
     const message = encodeMessage({ type: "party", heroes });
-    for (const player of this.players.values()) {
+    for (const player of this.here) {
       if (message === player.toldParty) continue;
       player.toldParty = message;
       this.transport.sendReliable(message, player.peer);
@@ -1265,7 +1380,7 @@ export class Session {
     const state = hallState(this.world);
     if (!state) return;
     const message = encodeMessage({ type: "hall", ...state });
-    for (const player of this.players.values()) {
+    for (const player of this.here) {
       // In a pause only the end of the window moves.
       if (message === player.toldHall || (this.phase === "paused" && player.toldHall)) continue;
       player.toldHall = message;
@@ -1279,7 +1394,7 @@ export class Session {
     if (room.seed === undefined) return;
     // Mostly everybody lacks the same squares.
     const messages = new Map<number, string>();
-    for (const player of this.players.values()) {
+    for (const player of this.here) {
       const { toldExplored: told } = player;
       const known = told.of === explored ? told.count : 0;
       // Nothing seen yet of a floor begun again is news too.
@@ -1337,7 +1452,7 @@ export class Session {
 
   /** A paused tick: nothing moves and no timer runs; inputs are acknowledged and dropped. */
   private stand(): void {
-    for (const player of this.players.values()) this.forgetInput(player);
+    for (const player of this.here) this.forgetInput(player);
     this.world.tick++;
   }
 
@@ -1348,8 +1463,26 @@ export class Session {
     player.appliedSeq = player.lastReceivedSeq;
   }
 
+  /** What this player does in this tick, if anything is known of it. */
+  private inputOf(player: Player): InputPacket | undefined {
+    const next = takeInput(player.queue);
+    player.ticksWithoutInput = next ? 0 : player.ticksWithoutInput + 1;
+    if (player.ticksWithoutInput >= STALE_INPUT_TICKS) player.current = undefined;
+    else player.current = next ?? player.current;
+    if (next) player.appliedSeq = next.seq;
+    return player.current;
+  }
+
   private advance(): void {
+    const hostInput = this.host && this.inputOf(this.host);
+    // The host waits alone: only the ghost moves, and a run stands as it does with nobody there.
+    if (this.host && heroCount(this.world) === 0) {
+      moveGhost(this.world.ghost!, hostInput ?? { stickX: 0, stickY: 0 }, this.world.room);
+      this.world.tick++;
+      return;
+    }
     const inputs = new Map<number, HeroInput>();
+    if (hostInput) inputs.set(HOST_SLOT, hostInput);
     for (const waiting of this.away.values()) {
       const { member } = waiting;
       // With a bot the hero stays, as long as there is anybody to play with.
@@ -1364,12 +1497,8 @@ export class Session {
         inputs.set(player.slot, this.botInput(player.slot));
         continue;
       }
-      const next = takeInput(player.queue);
-      player.ticksWithoutInput = next ? 0 : player.ticksWithoutInput + 1;
-      if (player.ticksWithoutInput >= STALE_INPUT_TICKS) player.current = undefined;
-      else player.current = next ?? player.current;
-      if (next) player.appliedSeq = next.seq;
-      if (player.current) inputs.set(player.slot, player.current);
+      const input = this.inputOf(player);
+      if (input) inputs.set(player.slot, input);
     }
     for (const hero of this.world.heroes) if (hero) hero.away = hero.bot = hero.expected = false;
     for (const { member } of this.away.values()) {
@@ -1434,6 +1563,19 @@ export class Session {
         looks: looksOf(hero),
       });
     }
+    const { ghost } = this.world;
+    if (ghost) {
+      heroes.push({
+        kind: EntityKind.Ghost,
+        id: HOST_SLOT,
+        x: ghost.x,
+        y: ghost.y,
+        facing: Math.atan2(ghost.facingY, ghost.facingX),
+        aim: 0,
+        health: 0,
+        action: 0,
+      });
+    }
     const shots = this.world.shots.map((shot): SnapshotEntity => ({
       kind: EntityKind.Projectile,
       id: shot.id,
@@ -1456,8 +1598,8 @@ export class Session {
       radius: zone.radius,
       action: zone.kind,
     }));
-    for (const player of this.players.values()) {
-      const own = this.world.heroes[player.slot]!;
+    for (const player of this.here) {
+      const own = player === this.host ? ghost! : this.world.heroes[player.slot]!;
       const bolts = this.world.bolts
         .map((bolt) => ({ bolt, distance: Math.hypot(bolt.x - own.x, bolt.y - own.y) }))
         .filter(({ distance }) => distance <= VIEW_RADIUS)

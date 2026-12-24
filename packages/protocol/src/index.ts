@@ -21,6 +21,8 @@ export * from "./websocket";
 
 export { PROTOCOL_VERSION };
 export const MAX_PLAYERS = 10;
+/** The number of a kick-off's host in the roster, the chat and the calls: after every player's. */
+export const HOST_SLOT = MAX_PLAYERS;
 export const INPUT_PACKET_BYTES = 18;
 
 /** Button bit flags carried in every input packet. */
