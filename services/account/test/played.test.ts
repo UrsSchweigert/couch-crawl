@@ -1,0 +1,107 @@
+/** How sessions were played: from the game server into the operator's reports. */
+import { nothingPlayed, totalsOf, type Report } from "@couch-crawl/protocol";
+import { describe, expect, it } from "vitest";
+import { accountPlayed } from "../../game/src/bookings";
+import { emptyData, shedPlayed } from "../src/database";
+import { DAY, HOUR, SERVER_KEY, at, testService } from "./helpers";
+
+const EMAIL = "lead@example.test";
+const RUN = "0123456789abcdef";
+const played = {
+  ...nothingPlayed(),
+  ...{ players: 4, minutes: 130, floor: 6, runs: 2, won: 0, reconnects: 3 },
+  ...{ measured: 3, loadSeconds: 30, slowLoads: 1, slowFrames: 1 },
+  ...{ fell: { 4: 1, 6: 1 }, browsers: { chrome: 3, edge: 1 } },
+};
+
+describe("sessions as played", () => {
+  const service = testService();
+  async function booked() {
+    await service.open(3);
+    const token = await service.signIn(EMAIL);
+    await service.grant(EMAIL, "small");
+    const { body } = await service.confirmed(token, {
+      kind: "play",
+      size: "small",
+      start: at(DAY),
+    });
+    const code = new URL(body.link as string).searchParams.get("code")!;
+    const tell = (given: object, key = SERVER_KEY) =>
+      service.ask("POST", `/session/${code}/played`, given, undefined, { "X-Server-Key": key });
+    service.time = Date.parse(at(DAY)) + HOUR;
+    return { token, code, tell };
+  }
+  const report = async (): Promise<Report> =>
+    (await service.asOperator("GET", "/operator/reports")).body;
+
+  it("are counted once each, also when they are told again and in parts", async () => {
+    const { tell } = await booked();
+    expect((await tell({ id: RUN, ...played, minutes: 10 })).status).toBe(204);
+    expect((await tell({ id: RUN, ...played })).status).toBe(204);
+    expect((await tell({ id: "fedcba9876543210", ...played, players: 5, minutes: 20 })).status).toBe(204); // prettier-ignore
+    // It goes on: not in the report yet.
+    expect((await report()).sessions).toEqual([]);
+    service.time += 4 * HOUR;
+    const { sessions, months } = await report();
+    expect(sessions).toEqual([
+      {
+        ...{ start: at(DAY), month: at(DAY).slice(0, 7), kind: "play", seats: 5 },
+        ...{ players: 5, minutes: 150, floor: 6, runs: 4, won: 0 },
+      },
+    ]);
+    const totals = totalsOf(months, "2027");
+    expect(totals).toMatchObject({
+      ...{ "played.n": 1, "played.players": 5, "played.seats": 5, "played.minutes": 150 },
+      ...{ "reached.6": 1, "fell.4": 2, "browser.chrome": 6, "played.slowFrames": 2 },
+    });
+    expect(totals["played.wonOnce"]).toBeUndefined();
+    // As much is known once the booking is forgotten, but for the single session.
+    await service.database.atomically((tx) => {
+      for (const { id } of tx.bookings()) tx.deleteBooking(id, service.time);
+    });
+    const later = await report();
+    expect(later.sessions).toEqual([]);
+    expect(totalsOf(later.months, "2027")).toEqual(totals);
+  });
+
+  it("come from the game server only, in order, and for a session that there is", async () => {
+    const { code, token, tell } = await booked();
+    const good = { id: RUN, ...played };
+    expect((await tell(good, "another")).status).toBe(404);
+    expect((await service.ask("POST", `/session/${code}/played`, good, token)).status).toBe(404);
+    expect((await tell({ ...good, id: "x" })).status).toBe(400);
+    expect((await tell({ ...good, players: 99 })).status).toBe(400);
+    const other = await service.ask("POST", "/session/ABCDEFGH/played", good, undefined, {
+      "X-Server-Key": SERVER_KEY,
+    });
+    expect(other).toEqual({ status: 404, body: { error: "no-booking" } });
+    // No more than a few runs of the server, and nothing long after the end.
+    for (let i = 0; i < 9; i++) await tell({ ...good, id: `${i}${RUN}` });
+    const [kept] = await service.database.atomically((tx) => tx.bookings());
+    expect(Object.keys(kept!.played!)).toHaveLength(4);
+    service.time += 2 * DAY;
+    expect((await tell(good)).status).toBe(404);
+  });
+
+  it("arrive as the game server sends them", async () => {
+    const { code } = await booked();
+    const store = accountPlayed(`${service.url}/`, SERVER_KEY);
+    expect(await store(code, RUN, played)).toBe(true);
+    expect(await store("ABCDEFGH", RUN, played)).toBe(false);
+    const [booking] = await service.database.atomically((tx) => tx.bookings());
+    expect(booking!.played).toEqual({ [RUN]: played });
+  });
+
+  it("are not in what the lead sees, and given up first for want of room", async () => {
+    const { token, tell } = await booked();
+    await tell({ id: RUN, ...played });
+    const own = await service.ask("GET", "/account", undefined, token);
+    expect(JSON.stringify(own.body)).not.toContain("played");
+    const [booking] = await service.database.atomically((tx) => tx.bookings());
+    const data = emptyData();
+    data.bookings.set(booking!.id, booking!);
+    expect(shedPlayed(data)).toBe(true);
+    expect(data.bookings.get(booking!.id)!.played).toBeUndefined();
+    expect(shedPlayed(data)).toBe(false);
+  });
+});

@@ -14,6 +14,9 @@ export const PRODUCTS = ["small", "medium", "full", "host-kickoff", "host-sessio
 export type Product = (typeof PRODUCTS)[number];
 export type Credits = Record<Product, number>;
 
+/** A trial lets in so many. */
+export const TRIAL_PLAYERS = 2;
+
 /** `seats` is what the game server lets in; `from` only says who the size is meant for. */
 export const SIZE_TARIFFS: Record<Size, { from: number; seats: number; price: number }> = {
   small: { from: 4, seats: 5, price: 99 },

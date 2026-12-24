@@ -26,7 +26,11 @@ import {
   cellText,
   creditTable,
   eur,
+  FLOORS,
+  floorTable,
   gapsOf,
+  healthTable,
+  hoursText,
   hostingTable,
   invoiceTable,
   leadCounts,
@@ -35,6 +39,7 @@ import {
   limitsOf,
   moneyByMonth,
   moneyTable,
+  playedTable,
   plural,
   productTable,
   requestMonths,
@@ -345,7 +350,74 @@ export function reportPage(
       `${prepareMinutes} minutes to prepare each session; you can change that below.`,
     tableOf(hostingTable(totals, period, prepareMinutes)),
   );
-  return [top, money, tax, invoicing, sales, hosting];
+
+  const reported = get("played.n");
+  const took = get("trials.done") + sessionsOf(totals, ["done"]);
+  const measured = get("played.measured");
+  const nothing = `No session of ${name} was reported as played.`;
+  const played = section(
+    "Sessions as played",
+    "What the game server counted, for all players of a session together, in the month of the " +
+      "session; from the first release that counts. Players: the most at the same time. Minutes: " +
+      "with the game running, without lobby and pauses. A session of which nothing was reported " +
+      "had nobody in it, or the game server could not say.",
+    ...(reported === 0
+      ? [element("p", nothing, "none-yet")]
+      : [
+          tiles([
+            { label: "Reported, of sessions that took place", value: shareText(reported, took) },
+            {
+              label: "Players on booked seats",
+              value: shareText(get("played.players"), get("played.seats")),
+            },
+            {
+              label: "Played, on average",
+              value: hoursText(get("played.minutes") / reported),
+              note: `${hoursText(get("played.minutes"))} in all`,
+            },
+            {
+              label: "Sessions won at least once",
+              value: shareText(get("played.wonOnce"), reported),
+              note: `${plural(get("played.runs"), "run")} begun, ${get("played.won")} won`,
+            },
+            {
+              label: "Loading, on average",
+              value:
+                measured === 0
+                  ? "–"
+                  : `${Math.round(get("played.loadSeconds") / measured)} seconds`,
+              note: "Until the game could be played",
+            },
+            {
+              label: "Players who came back",
+              value: plural(get("played.reconnects"), "time"),
+              note: "Connection lost, or page loaded again",
+            },
+          ]),
+          pair(
+            columnChart({
+              title: `Where parties fell, by floor, ${name}`,
+              labels: FLOORS.map((floor) => (floor === 0 ? "Surface" : String(floor))),
+              series: [
+                {
+                  ...{ name: "times", color: 1 },
+                  values: FLOORS.map((floor) => totals[`fell.${floor}`] ?? 0),
+                },
+              ],
+              show: String,
+              empty: "No party fell.",
+            }),
+            tableOf(floorTable(totals, period)),
+          ),
+          pair(
+            tableOf(playedTable(report, period, start), {
+              none: "None is kept one by one any more: that is so for about 90 days.",
+            }),
+            tableOf(healthTable(totals, period)),
+          ),
+        ]),
+  );
+  return [top, money, tax, invoicing, sales, hosting, played];
 }
 
 export function reportPanel(

@@ -63,7 +63,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 ## Needed in Beta
 
 - [ ] Reports (#96): ask the tax adviser for the limits of § 19 UStG (the page uses 25,000 EUR for the year before and 100,000 EUR for the running year, not verified), and whether money kept after a late cancellation counts
-- [ ] Reports (#96): have the paragraph on monthly counts in the privacy texts (website, account page) read together with the rest
+- [ ] Reports (#96): have the paragraphs on counts of a session and by month in the privacy texts (website, account page) read together with the rest; also whether a computer may tell its loading time and frame rate without asking the player (§ 25 TDDDG)
 - [ ] Web payment: a legal entity that can issue invoices, an account with a payment provider, no VAT (§ 19 UStG); keys as secrets
 - [ ] Read the App Store and Google Play rules on an app that controls sessions paid for on the web, and sells nothing itself (D16)
 - [ ] App Store Connect: app record, API key, signing certificate as secrets

@@ -12,6 +12,7 @@ import {
   over,
   shedHistory,
   shedMails,
+  shedPlayed,
   shedReports,
   type Database,
   type Tx,
@@ -54,6 +55,7 @@ export class DynamoDatabase implements Database {
       // Kept mails never stand in the way of a booking.
       while (packed.length > WARN_BYTES && shedMails(data)) packed = gzipSync(encodeData(data));
       // Nor does what is written down about bookings; it is little, so only when there is no room.
+      if (packed.length > MAX_STATE_BYTES && shedPlayed(data)) packed = gzipSync(encodeData(data));
       while (packed.length > MAX_STATE_BYTES && shedHistory(data)) {
         packed = gzipSync(encodeData(data));
       }

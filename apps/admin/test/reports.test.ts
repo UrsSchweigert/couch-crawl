@@ -5,6 +5,10 @@ import { ticksFor } from "../src/operator/charts";
 import { toCsv } from "../src/operator/csv";
 import {
   askedTable,
+  floorTable,
+  healthTable,
+  hoursText,
+  playedTable,
   cellText,
   gapsOf,
   invoiceTable,
@@ -153,6 +157,20 @@ describe("the figures of the reports", () => {
       "30 to 59",
       "60 or more",
     ]);
+  });
+
+  it("tell how sessions were played, also from a service that says nothing of it", () => {
+    const session = {
+      ...{ start: "s", month: "2027-02", kind: "trial" as const, seats: 2, players: 1 },
+      ...{ minutes: 0, floor: 0, runs: 0, won: 0 },
+    };
+    expect(playedTable(report(), "2027", String).rows).toEqual([]);
+    const some = report({}, { sessions: [session] });
+    expect(playedTable(some, "2027-03", String).rows).toEqual([]);
+    expect(playedTable(some, "2027", String).rows[0]!.slice(2, 6)).toEqual([1, 2, 0, undefined]);
+    expect(floorTable({ "fell.10": 2 }, "2027").rows.at(-1)).toEqual(["Floor 10", 0, 2]);
+    expect(healthTable({ "browser.edge": 3 }, "2027").rows).toContainEqual(["Browser: Edge", 3]);
+    expect(hoursText(125.5)).toBe("2:05 h");
   });
 
   it("have an axis with clean numbers", () => {

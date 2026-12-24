@@ -170,6 +170,8 @@ import { inputToWorld, toScreen, toWorld } from "./view";
 
 /** Drawn under the figures and over the floor. */
 const MARK_DEPTH = -5;
+/** A dungeon floor has been drawn for so long before this computer says how it does. */
+const HEALTH_AFTER_MS = 60_000;
 const HUD_DEPTH = 100000;
 /** The colour of the arrow of the guided first minute. */
 const POINTER_COLOR = 0xf0c766;
@@ -255,6 +257,10 @@ class GameScene extends Phaser.Scene {
   private aims: Phaser.GameObjects.Graphics[] = [];
   private scenery!: Scenery;
   private readonly meter = new FrameMeter();
+  /** Seconds from opening the page until the game was loaded. */
+  private loadSeconds = 0;
+  /** The frame meter has taken something away: this computer has a hard time. */
+  private struggled = false;
   /** `?lights=off` or the L key: the player decides, not the frame meter. */
   private chosen = false;
   /** `?stress`: ten heroes and a hundred enemies, to measure frame time. */
@@ -347,6 +353,7 @@ class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.loadSeconds = performance.now() / 1000;
     addStartPages(this);
     this.sharpness = new Sharpness(this);
     this.sharpness.sharp = read(browser, SHARP_STORE) !== "0";
@@ -811,8 +818,10 @@ class GameScene extends Phaser.Scene {
       const asked = read(browser, SHARP_STORE) === "1";
       if (this.sharpness.sharp && !asked) this.sharpness.sharp = false;
       else this.scenery.setLit(false);
+      this.struggled = true;
       this.meter.reset();
     }
+    this.tellHealth();
     // Fixed-step simulation; clamp the backlog so a background tab does not spiral.
     const pace = watching?.pace(this.world) ?? 1;
     this.accumulator = Math.min(this.accumulator + (deltaMs / 1000) * pace, 0.25 * pace);
@@ -838,6 +847,18 @@ class GameScene extends Phaser.Scene {
     this.draw(time);
     this.drawOnboarding(time);
     if (this.net?.room.level === FINAL_FLOOR && !this.hallMissing()) this.net.tellLoaded();
+  }
+
+  /** Told once a dungeon floor has been drawn for a while in a tab that is looked at. */
+  private healthAt = 0;
+  private tellHealth(): void {
+    if (!this.net || this.room().level === 0 || document.visibilityState !== "visible") {
+      this.healthAt = 0;
+      return;
+    }
+    this.healthAt ||= performance.now() + HEALTH_AFTER_MS;
+    if (performance.now() < this.healthAt || !this.meter.stats()) return;
+    this.net.tellHealth(this.loadSeconds, this.struggled || this.meter.tooSlow());
   }
 
   /** The party is in the last hall, and this computer is still loading it. */

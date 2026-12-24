@@ -7,8 +7,13 @@
 import {
   DEFAULT_REPORT_SETTINGS,
   LEAD_DAYS,
+  SIZE_TARIFFS,
+  TRIAL_PLAYERS,
   addTo,
+  joinPlayed,
+  type Browser,
   type Outcome,
+  type Played,
   type ReportSettings,
   type TotalKey,
   type Totals,
@@ -56,6 +61,28 @@ export function capMonths(reports: KeptReports, most = MAX_REPORT_MONTHS): boole
 /** Paid, and neither given back nor open again: what was paid for it is ours. */
 const stands = ({ kind, state, late }: Booking): boolean =>
   kind === "play" && (state === "booked" || !!late);
+
+export const seatsOf = ({ size }: Pick<Booking, "size">): number =>
+  size ? SIZE_TARIFFS[size].seats : TRIAL_PLAYERS;
+
+/** How it was played, of all runs of the game server together. */
+export const playedOf = ({ played }: Booking): Played | undefined =>
+  played && joinPlayed(Object.values(played));
+
+function countPlayed(booking: Booking, count: Count): void {
+  const played = playedOf(booking);
+  if (!played) return;
+  const { start } = booking;
+  const { players, minutes, floor, runs, won, fell, browsers, ...health } = played;
+  const sums = { n: 1, seats: seatsOf(booking), players, minutes, runs, won, ...health };
+  for (const [key, by] of Object.entries(sums)) {
+    count(start, `played.${key as keyof typeof sums}`, by);
+  }
+  if (won > 0) count(start, "played.wonOnce");
+  if (runs > 0) count(start, `reached.${floor}`);
+  for (const [on, by] of Object.entries(fell)) count(start, `fell.${Number(on)}`, by);
+  for (const [name, by] of Object.entries(browsers)) count(start, `browser.${name as Browser}`, by);
+}
 
 /** The money that came for it, whatever became of it later: credits are no money that comes. */
 export function receivedOf(booking: Booking): { at: number; eur: number } | undefined {
@@ -124,6 +151,8 @@ export function countBooking(
     count(returned.at, "returned.eur", returned.eur);
     count(returned.at, "returned.unknown", returned.unknown ?? 0);
   }
+
+  if (over) countPlayed(booking, count);
 
   if (kind === "trial") {
     if (!over) return;

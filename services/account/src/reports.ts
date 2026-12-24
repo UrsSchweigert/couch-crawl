@@ -8,6 +8,7 @@ import {
   PRODUCTS,
   SMALL_BUSINESS,
   averageOf,
+  decodePlayed,
   decodeReportSettings,
   hostingOf,
   periodName,
@@ -17,15 +18,18 @@ import {
   soldOf,
   totalsOf,
   turnoverOf,
+  type PlayedSession,
   type Product,
   type Report,
   type UnusedCredits,
 } from "@couch-crawl/protocol";
-import type { Account, Database, Tx } from "./database";
+import type { Account, Booking, Database, Tx } from "./database";
 import type { MailSender } from "./mail";
 import { historyOf } from "./history";
+import { MAX_LISTED_SESSIONS, MAX_PLAYED_PARTS, PLAYED_LATE_MS } from "./limits";
 import { Refusal } from "./refusal";
-import { countBooking, countInto, monthOf, settingsOf } from "./totals";
+import { endOf } from "./times";
+import { countBooking, countInto, monthOf, playedOf, seatsOf, settingsOf } from "./totals";
 
 const iso = (time: number): string => new Date(time).toISOString();
 
@@ -45,6 +49,19 @@ function unusedCredits(accounts: Account[]): Record<Product, UnusedCredits> {
     return sum;
   };
   return Object.fromEntries(PRODUCTS.map((p) => [p, of(p)])) as Record<Product, UnusedCredits>;
+}
+
+function playedSessions(bookings: Booking[], now: number): PlayedSession[] {
+  return bookings
+    .filter((b) => b.state === "booked" && b.played && endOf(b) <= now)
+    .sort((a, b) => b.start - a.start)
+    .slice(0, MAX_LISTED_SESSIONS)
+    .map((booking) => {
+      const { players, minutes, floor, runs, won } = playedOf(booking)!;
+      const { kind, start } = booking;
+      const about = { start: iso(start), month: monthOf(start), kind, seats: seatsOf(booking) };
+      return { ...about, players, minutes, floor, runs, won };
+    });
 }
 
 export interface ReportOptions {
@@ -92,10 +109,33 @@ export class Reports {
       ...(from === undefined ? {} : { from }),
       months,
       waiting,
+      sessions: playedSessions(bookings, now),
       credits: unusedCredits(tx.accounts()),
       settings: settingsOf(rest),
       ...(mailed ? { mailed } : {}),
     };
+  }
+
+  /**
+   * From the game server: how a session has been played so far. `id` names one run of that server,
+   * which tells its own story again as it goes on.
+   */
+  async played(code: string, value: unknown): Promise<void> {
+    const { id } = (value ?? {}) as { id?: unknown };
+    const played = decodePlayed(value);
+    if (typeof id !== "string" || !/^[0-9a-f]{8,32}$/.test(id) || !played) {
+      throw new Refusal(400, "bad-request");
+    }
+    const now = this.options.now();
+    await this.options.database.atomically((tx) => {
+      const booking = tx.bookings().find((b) => b.code === code && b.state === "booked");
+      if (!booking || now < booking.start || now > endOf(booking) + PLAYED_LATE_MS) {
+        throw new Refusal(404, "no-booking");
+      }
+      const parts = { ...booking.played, [id]: played };
+      if (Object.keys(parts).length > MAX_PLAYED_PARTS) return;
+      tx.putBooking({ ...booking, played: parts });
+    });
   }
 
   async putSettings(value: unknown): Promise<void> {
@@ -191,6 +231,15 @@ export function reportText(report: Report, month: string, panel: string): string
         host === "kickoff" ? `Kick-off (${KICKOFF_MINUTES} minutes assumed)` : "Whole session";
       return `${name}: ${hosting.done + hosting.ahead}, fees ${eur(hosting.eur)}`;
     }),
+    "",
+    "SESSIONS AS PLAYED",
+    ...(get("played.n") > 0
+      ? [
+          `Reported: ${get("played.n")}, with ${get("played.players")} players on ` +
+            `${get("played.seats")} seats and ${get("played.minutes")} minutes played`,
+          `Won at least once: ${get("played.wonOnce")}`,
+        ]
+      : ["None was reported."]),
     "",
     `Everything else, with charts: ${panel}#reports`,
     "You get this mail because it is switched on there.",

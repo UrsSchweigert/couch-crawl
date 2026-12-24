@@ -240,7 +240,7 @@ The agent works on the owner's computer (decision D11); checks and deploys run i
 - The server validates every input and admin command. Admin commands need the team lead's signed-in session.
 - All game logic and all limits run on the server, so a modified client can neither cheat nor extend a trial.
 - Sessions are invite-only by link. Voice is live only and never recorded. The team lead can mute or remove a player. User-generated content is player names, chat messages and the team lead's reward: length-limited, filtered and shown as plain text only.
-- Personal data is kept to the team lead's email address and purchase records. One exception: up to ten pictures of the game per booked session, without names, for 30 days (`docs/specs/pictures.md`, D17). The reports of the operator keep counts and sums by month that name nobody (`docs/specs/reports.md`). The mails with a team lead about a booking are kept with it as text for 90 days (`docs/specs/accounts-booking.md`, "Mails kept").
+- Personal data is kept to the team lead's email address and purchase records. One exception: up to ten pictures of the game per booked session, without names, for 30 days (`docs/specs/pictures.md`, D17). The reports of the operator keep counts and sums by month that name nobody; the game server tells the account service how a booked session was played, in counts for all players together (`docs/specs/reports.md`). The mails with a team lead about a booking are kept with it as text for 90 days (`docs/specs/accounts-booking.md`, "Mails kept").
 
 ## Testing
 

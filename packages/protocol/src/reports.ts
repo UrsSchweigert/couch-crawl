@@ -3,6 +3,7 @@
  * and sums only, of nobody in particular. The account service counts, the operator panel and the
  * monthly mail show. Months are those of Germany, "2027-01"; amounts are EUR.
  */
+import type { Browser } from "./played";
 import { KICKOFF_MINUTES, PRODUCTS, SIZES, hostProduct, type Host, type Product } from "./tariffs";
 
 /**
@@ -30,6 +31,20 @@ export const LEAD_DAYS = [0, 3, 7, 14, 30, 60] as const;
 type Kind = "trial" | "play";
 type When = "done" | "ahead";
 type Sum = "n" | "eur" | "unknown";
+/** `seats`: booked; `wonOnce`: sessions with a run that was won; else as in `Played`. */
+type PlayedSum =
+  | "n"
+  | "players"
+  | "seats"
+  | "minutes"
+  | "runs"
+  | "won"
+  | "wonOnce"
+  | "reconnects"
+  | "measured"
+  | "loadSeconds"
+  | "slowLoads"
+  | "slowFrames";
 
 export type TotalKey =
   // By the month of the request.
@@ -52,6 +67,14 @@ export type TotalKey =
   | `pending.${"n" | "eur"}`
   | `customers.${"new" | "returning"}`
   | `trials.${"done" | "converted"}`
+  // Sessions as played, by the month of the session: only those that the game server reported.
+  | `played.${PlayedSum}`
+  /** Sessions by the deepest floor they reached. */
+  | `reached.${number}`
+  /** Times the whole party fell, by floor. */
+  | `fell.${number}`
+  /** Players by browser family. */
+  | `browser.${Browser}`
   // By the month in which it happened.
   | `returned.${Sum}`
   | `credits.${"given" | "taken"}`;
@@ -190,6 +213,20 @@ export interface WaitingRequest {
   since?: string;
 }
 
+/** One session as played, as long as its booking is kept: for all of its players together. */
+export interface PlayedSession {
+  start: string;
+  /** Of the start, in Germany. */
+  month: string;
+  kind: Kind;
+  seats: number;
+  players: number;
+  minutes: number;
+  floor: number;
+  runs: number;
+  won: number;
+}
+
 /** What the account service answers. */
 export interface Report {
   now: string;
@@ -201,6 +238,8 @@ export interface Report {
   from?: string;
   months: Record<string, Totals>;
   waiting: WaitingRequest[];
+  /** The latest first. Missing: the service is from before there were any. */
+  sessions?: PlayedSession[];
   credits: Record<Product, UnusedCredits>;
   settings: ReportSettings;
   /** The last month that was mailed, and whether that failed. */

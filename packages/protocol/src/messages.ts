@@ -450,6 +450,7 @@ export function encodeMessage(
     | ClassMessage
     | BoonMessage
     | LoadedMessage
+    | HealthMessage
     | BackMessage
     | ShopMessage
     | ProfileMessage
@@ -560,6 +561,27 @@ export interface LoadedMessage {
   type: "loaded";
 }
 export const isLoadedMessage = (text: string): boolean => parseObject(text)?.type === "loaded";
+
+/**
+ * How a player's computer does, once, after it has played for a while: for the counts of the
+ * session (`played.ts`). A server that does not know it ignores it.
+ */
+export interface HealthMessage {
+  type: "health";
+  /** Whole seconds from opening the page until the game was loaded. */
+  load: number;
+  /** The frame rate is poor. */
+  slow: boolean;
+}
+export const MAX_LOAD_SECONDS = 600;
+/** Returns undefined for anything else. */
+export function decodeHealthMessage(text: string): HealthMessage | undefined {
+  const m = parseObject(text);
+  if (m?.type !== "health" || typeof m.slow !== "boolean") return undefined;
+  const { load, slow } = m;
+  if (typeof load !== "number" || !(load >= 0 && load <= MAX_LOAD_SECONDS)) return undefined;
+  return { type: "health", load: Math.round(load), slow };
+}
 
 /** A player for whom a bot stands in is at the controls again. */
 export interface BackMessage {

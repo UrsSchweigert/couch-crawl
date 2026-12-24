@@ -5,6 +5,7 @@
 import { PICTURE_STATES, isSize, type Pictures } from "@couch-crawl/protocol";
 import type { Plan } from "./limits";
 import type { PictureStore } from "./photographer";
+import type { PlayedStore } from "./tally";
 
 export interface Booked {
   plan: Plan;
@@ -49,6 +50,21 @@ export function accountBookings(url: string, key: string): BookingLookup {
     // An account service from before there were pictures says nothing about them.
     const pictures = PICTURE_STATES.find((state) => state === answer.pictures) ?? "none";
     return { plan, start, startsIn, endsIn, adminKey, pictures };
+  };
+}
+
+/** Hands the counts of a session to the account service, for the operator's reports. */
+export function accountPlayed(url: string, key: string): PlayedStore {
+  return async (code, id, played) => {
+    const { ok, status } = await fetch(`${url.replace(/\/+$/, "")}/session/${code}/played`, {
+      method: "POST",
+      headers: { "X-Server-Key": key, "Content-Type": "application/json" },
+      body: JSON.stringify({ id, ...played }),
+      signal: AbortSignal.timeout(REQUEST_MS),
+    });
+    // The booking is gone, or the service is from before there were such counts.
+    if (!ok && status !== 404) throw new Error(`account service: ${status}`);
+    return ok;
   };
 }
 

@@ -11,6 +11,7 @@ export * from "./colors";
 export * from "./holidays";
 export * from "./invitations";
 export * from "./pictures";
+export * from "./played";
 export * from "./reports";
 export * from "./snapshot";
 export * from "./tariffs";

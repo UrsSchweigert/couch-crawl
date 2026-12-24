@@ -109,6 +109,12 @@ export const MAX_HISTORY = 30;
 /** Months of totals for the reports: ten years, about 1 KB each before packing. */
 export const MAX_REPORT_MONTHS = 120;
 
+/** Runs of the game server that are kept of one session, and how long after its end one is taken. */
+export const MAX_PLAYED_PARTS = 4;
+export const PLAYED_LATE_MS = DAY;
+/** Sessions that the operator's report lists one by one. */
+export const MAX_LISTED_SESSIONS = 200;
+
 export const MAX_CREDITS = 100;
 export const MAX_CAPACITY = 20;
 export const MAX_WINDOWS = 50;

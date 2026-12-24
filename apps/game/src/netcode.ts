@@ -8,6 +8,7 @@ import type { DeadLink } from "./trouble";
 import {
   EntityKind,
   HeroClass,
+  MAX_LOAD_SECONDS,
   decodeServerMessage,
   decodeSnapshot,
   encodeInput,
@@ -321,6 +322,15 @@ export class ClientNet {
     if (this.status !== "playing" || load === 0 || load === this.toldLoad) return;
     this.toldLoad = load;
     this.transport.sendReliable(encodeMessage({ type: "loaded" }));
+  }
+
+  private healthTold = false;
+  /** How this computer does, once for a page: the operator sees counts for all players together. */
+  tellHealth(loadSeconds: number, slow: boolean): void {
+    if (this.status !== "playing" || this.healthTold) return;
+    this.healthTold = true;
+    const load = Math.min(Math.round(loadSeconds), MAX_LOAD_SECONDS);
+    this.transport.sendReliable(encodeMessage({ type: "health", load, slow }));
   }
 
   private setFloor(floor: FloorState): void {

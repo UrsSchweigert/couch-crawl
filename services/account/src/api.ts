@@ -15,6 +15,9 @@
  *   POST   /session/<code>/pictures {id, score, drop?, jpeg} -> 204
  *   PUT    /session/<code>/pictures {on}   -> 204; off deletes, also after the end. 404 "no-booking":
  *                                             there is nothing (any more) to delete
+ *   POST   /session/<code>/played {id, ...} -> 204; how it was played so far (`played.ts` in the
+ *                                             protocol), again with the same `id` as it goes on. 404
+ *                                             "no-booking": nobody wants to know (any more)
  * Everybody signed in:
  *   POST   /signout                        -> 204
  *   GET    /account?zone=<time zone>       -> 200 {email, credits, trialAvailable, bookings, operator,
@@ -222,6 +225,16 @@ export function createApi(options: ApiOptions): Api {
       }
       if (request.method === "PUT") {
         await pictures.switchSession(second, (await body(request)).on);
+        return [204];
+      }
+    }
+
+    if (first === "session" && second !== undefined && third === "played") {
+      if (!isGameServer(request.serverKey) || !CODE_PATTERN.test(second)) {
+        throw new Refusal(404, "not-found");
+      }
+      if (request.method === "POST") {
+        await reports.played(second, await body(request));
         return [204];
       }
     }

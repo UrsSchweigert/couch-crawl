@@ -22,7 +22,7 @@ Months, weekdays and hours are those of Germany. Trials are in no amount.
 | Returning leads | The same lead had an earlier paid session | the session |
 | Host's fee for an hour | The fee alone, divided by the hours inside (kick-off 20 minutes, assumed; whole session 4 hours) and the assumed time to prepare, which the owner sets (30 minutes by default) | the session |
 
-"Took place" means that the booked time is over, not that somebody came.
+"Took place" means that the booked time is over, not that somebody came; the sessions as played say more.
 
 ## What cannot be shown
 
@@ -30,12 +30,30 @@ Months, weekdays and hours are those of Germany. Trials are in no amount.
 - For bookings from before 2026-12-24 without prices: what was received. For those without a history: when they were requested, and when and how much was paid. The page counts them and says how many there are; it does not guess.
 - Returning leads and trials that led to a session beyond about 90 days: the earlier booking is forgotten by then. Remembering more would mean keeping more about people.
 
+## Sessions as played
+
+The game server counts each booked session (`services/game/src/tally.ts`), for all of its players together, and hands the counts to the account service: `POST /session/<code>/played` with the server key it has had before, every ten minutes if there is news, sooner once a run is over or nobody is there, and when it stops. It has no AWS credentials for this and waits for nothing: if the account service cannot be reached, it tries again later.
+
+| Count | What it is |
+| --- | --- |
+| Players | The most connected at the same time, against the seats booked |
+| Minutes | With the game running and somebody connected; no lobby, no pauses |
+| Floors | The deepest floor; on which floor the whole party fell; runs begun and won |
+| Came back | A lost connection, or the page loaded again |
+| Loading | Seconds from opening the page until the game was loaded; 20 or more is slow |
+| Poor frame rate | The game had to give up sharpness or light by itself, or was still under 45 frames a second. After a minute on a dungeon floor in a visible tab each computer says so once (message `health`) |
+| Browser | The family only (Chrome, Edge, Firefox, Safari, other), from the header of the connection |
+
+No names, addresses, chat, heroes or single players, and nothing for sessions without a booking. All values are bounded, and a message with anything out of bounds is refused. If the server is started again within a session, that is a second part; at most four are kept. The counts stay on the booking until that is deleted, then only in the sums by month; the page lists the latest 200 sessions one by one. When the store is full they go first after the mails. A session is in the report once its booked time is over; counts are taken until a day after that.
+
+An old page open in a player's tab sends no `health` and is not in the technical counts; an old game server ignores the message. No new protocol version. The account service has to be released before the game server: an older one answers 404, and that session is then not counted.
+
 ## How it is kept
 
 - Bookings are removed about 90 days after they are over (and beyond 20 of one account). As long as a booking is there, it is counted when somebody opens the page. Just before it is deleted, by age or with its account, it is counted for good by the same rules into totals by month (`services/account/src/totals.ts`). So nothing is counted twice and a year stays complete.
 - The totals are counts and sums (`Totals` in `packages/protocol/src/reports.ts`): no address, company, name, booking number or code. A session to come of a deleted account counts as cancelled.
 - A booking carries three small facts for this until it goes: `received` (when, EUR), `returned` (what went back as credits), `returning`.
-- Room: ten years at most, under 25 KB together with ordinary use, in the one item that holds the state (390 KB). If that is full, kept mails go first, then histories, then the older half of the totals, and only then would anything be refused. A booking that cannot be counted is deleted all the same, with a line in the log.
+- Room: ten years at most, under 25 KB together with ordinary use, in the one item that holds the state (390 KB). If that is full, kept mails go first, then how sessions were played, then histories, then the older half of the totals, and only then would anything be refused. A booking that cannot be counted is deleted all the same, with a line in the log.
 - Settings (time to prepare, other turnover, mail) are in the same item. The page asks for the figures only when somebody opens it.
 
 ## § 19 UStG

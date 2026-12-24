@@ -1,5 +1,5 @@
 /** The server end of `Transport` for one session: each WebSocket is one peer. */
-import type { Role, Transport } from "@couch-crawl/protocol";
+import type { Browser, Role, Transport } from "@couch-crawl/protocol";
 import type { RawData, WebSocket } from "ws";
 
 /** A peer with this much unsent gets no datagrams: about three snapshots, so none go stale. */
@@ -11,6 +11,7 @@ export class SessionSockets implements Transport {
   private nextPeer = 1;
   private open = true;
   private readonly peers = new Map<number, WebSocket>();
+  private readonly browsers = new Map<number, Browser>();
   /** Sockets that have not answered the last ping. */
   private readonly silent = new WeakSet<WebSocket>();
   private connectedHandlers: Array<(peerId: number, role: Role) => void> = [];
@@ -26,8 +27,9 @@ export class SessionSockets implements Transport {
     return this.peers.size;
   }
 
-  attach(socket: WebSocket, role: "client" | "admin"): void {
+  attach(socket: WebSocket, role: "client" | "admin", browser: Browser = "other"): void {
     const id = this.nextPeer++;
+    this.browsers.set(id, browser);
     this.peers.set(id, socket);
     socket.on("message", (data: RawData, isBinary: boolean) => {
       const bytes = data as Buffer;
@@ -39,9 +41,14 @@ export class SessionSockets implements Transport {
     socket.on("pong", () => this.silent.delete(socket));
     socket.on("close", () => {
       this.peers.delete(id);
+      this.browsers.delete(id);
       for (const h of this.disconnectedHandlers) h(id);
     });
     for (const h of this.connectedHandlers) h(id, role);
+  }
+
+  browserOf(peer: number): Browser {
+    return this.browsers.get(peer) ?? "other";
   }
 
   /** Pings every peer and drops those that did not answer the previous ping. */

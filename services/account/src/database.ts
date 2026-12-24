@@ -3,7 +3,15 @@
  * with an `expires` may be dropped after that time; `prune` also drops what has not been used for
  * long. Invoices are never dropped.
  */
-import type { Billing, Credits, Host, Product, Size, TotalKey } from "@couch-crawl/protocol";
+import type {
+  Billing,
+  Credits,
+  Host,
+  Played,
+  Product,
+  Size,
+  TotalKey,
+} from "@couch-crawl/protocol";
 import {
   DAY,
   MAIL_DAYS,
@@ -111,6 +119,11 @@ export interface Booking {
   pictures?: BookingPicture[];
   /** Goes up with every switch: a picture from before one is not kept after it. */
   pictureSwitches?: number;
+  /**
+   * How it was played, as the game server says, by the server's run of it: one for each time the
+   * server was started. For all players together (`played.ts` in the protocol).
+   */
+  played?: Record<string, Played>;
   /** When the thank-you mail went out. */
   thanked?: number;
   /** The mail service has not said whether it took that mail. */
@@ -409,6 +422,13 @@ export function shedHistory(data: Data): boolean {
     .filter((b) => b.history)
     .sort((a, b) => Number(isLive(a)) - Number(isLive(b)) || a.start - b.start);
   for (const booking of kept.slice(0, Math.ceil(kept.length / 2))) delete booking.history;
+  return kept.length > 0;
+}
+
+/** How sessions were played, all of it: the least needed of what is written about bookings. */
+export function shedPlayed(data: Data): boolean {
+  const kept = [...data.bookings.values()].filter((b) => b.played);
+  for (const booking of kept) delete booking.played;
   return kept.length > 0;
 }
 

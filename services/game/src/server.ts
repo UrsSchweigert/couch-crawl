@@ -25,6 +25,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import {
   MAX_PICTURE_BYTES,
   TICKET_MS,
+  browserOf,
   decodeInvitations,
   type Pictures,
 } from "@couch-crawl/protocol";
@@ -52,6 +53,7 @@ import { Photographer, type PictureStore } from "./photographer";
 import { readBody, readBytes } from "./readBody";
 import { Session } from "./session";
 import { SessionSockets } from "./socketServer";
+import { Tally, TallyReport, type PlayedStore } from "./tally";
 import { VOICE_SWEEP_MS, VoiceRoom, type MediaServer } from "./voice";
 
 const invitationPath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})/invitations$`);
@@ -84,6 +86,8 @@ export interface GameServerOptions {
   invitations?: InvitationSender;
   /** What booked links open (the account service); without it none do. */
   bookings?: BookingLookup;
+  /** Takes how booked sessions are played, in counts; without it nothing is counted. */
+  played?: PlayedStore;
   /** Where the pictures of booked sessions are kept; without it none are taken. */
   pictures?: (code: string) => PictureStore;
   /** How often a booked session is checked for still being booked. */
@@ -107,6 +111,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const emptySince = new Map<string, number>();
   /** Booked sessions, with the end of their time in `performance.now` milliseconds. */
   const bookedUntil = new Map<string, number>();
+  /** Booked sessions that tell the account service how they are played. */
+  const tallies = new Map<string, TallyReport>();
   /** Of sessions that are over: an "off" which the account service has not taken yet. */
   const unsettled = new Set<Photographer>();
   /** Hashes of the admin keys of booked sessions: whoever was confirmed may send invitations. */
@@ -258,6 +264,11 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         session.photographer = new Photographer(options.pictures(code), token, now, on);
         session.photographer.onSwitched = () => session.sendState();
       }
+      if (options.played) {
+        session.tally = new Tally(TICK_RATE);
+        session.browserOf = (peer) => sockets.get(code)?.browserOf(peer) ?? "other";
+        tallies.set(code, new TallyReport(code, session.tally, options.played, now));
+      }
       bookedUntil.set(code, until);
       leadKeys.set(code, digest(booking.adminKey));
       // The team is on its way: the server must not stop before it arrives.
@@ -370,7 +381,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     }
     upgrades.handleUpgrade(request, socket, head, (webSocket) => {
       emptySince.delete(code);
-      transport.attach(webSocket, role);
+      transport.attach(webSocket, role, browserOf(request.headers["user-agent"]));
     });
   });
 
@@ -387,12 +398,21 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     sockets.delete(code);
     void sessions.get(code)?.voice?.close();
     keepOwed(code);
+    void tallies.get(code)?.tell(true, true);
+    tallies.delete(code);
     sessions.delete(code);
     visitors.delete(code);
     invited.delete(code);
     emptySince.delete(code);
     bookedUntil.delete(code);
     leadKeys.delete(code);
+  };
+
+  const tellTallies = (): void => {
+    for (const [code, report] of tallies) {
+      const session = sessions.get(code);
+      void report.tell(!session || session.phase !== "running" || session.players.size === 0);
+    }
   };
 
   /** A cancelled booking, or one of a deleted account, ends its session. */
@@ -467,7 +487,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     for (const session of sessions.values()) void session.voice?.sweep();
   }, VOICE_SWEEP_MS);
 
-  const checks = setInterval(() => void checkBookings(), options.bookingCheckMs ?? 30_000);
+  const checks = setInterval(() => {
+    tellTallies();
+    void checkBookings();
+  }, options.bookingCheckMs ?? 30_000);
 
   const address = http.address();
 
@@ -475,8 +498,11 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     port: typeof address === "object" && address ? address.port : 0,
     sessions,
     close: async () => {
-      // Nobody is left talking in a session whose game is gone.
-      await Promise.all([...sessions.values()].map((session) => session.voice?.close()));
+      // Nobody is left talking in a session whose game is gone. What was counted would be lost.
+      await Promise.all([
+        ...[...sessions.values()].map((session) => session.voice?.close()),
+        ...[...tallies.values()].map((report) => report.tell(true, true)),
+      ]);
       await new Promise<void>((resolve) => {
         clearInterval(loop);
         clearInterval(pings);

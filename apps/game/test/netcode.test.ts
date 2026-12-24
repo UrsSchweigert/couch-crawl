@@ -20,6 +20,7 @@ import {
   parseRoom,
 } from "@couch-crawl/sim";
 import { Session } from "../../../services/game/src/session";
+import { Tally } from "../../../services/game/src/tally";
 import { ClientNet } from "../src/netcode";
 
 const TICK_MS = 1000 / TICK_RATE;
@@ -53,6 +54,19 @@ function setup(link: { latencyMs: number; jitterMs: number; loss: number }, play
 }
 
 const stick = (stickX: number, stickY = 0): HeroInput => ({ stickX, stickY, buttons: 0 });
+
+describe("how the computer does", () => {
+  it("is told once, and only in a session", () => {
+    const { session, clients, tick } = setup({ latencyMs: 0, jitterMs: 0, loss: 0 });
+    const tally = (session.tally = new Tally(TICK_RATE));
+    clients[0]!.tellHealth(3, true);
+    for (let t = 0; t < 10; t++) tick(() => stick(0));
+    clients[0]!.tellHealth(1e6, false);
+    clients[0]!.tellHealth(3, true);
+    for (let t = 0; t < 10; t++) tick(() => stick(0));
+    expect(tally.played).toMatchObject({ measured: 1, loadSeconds: 600, slowFrames: 0 });
+  });
+});
 
 describe("prediction", () => {
   it("moves the own hero at once, before the server has heard of it", () => {

@@ -23,6 +23,7 @@ import {
   voiceIdentity,
   type ProfileMessage,
   decodeClassMessage,
+  decodeHealthMessage,
   decodeInput,
   decodeJoinMessage,
   encodeMessage,
@@ -32,6 +33,7 @@ import {
   neededClass,
   toRuns,
   type AdminCommand,
+  type Browser,
   type HeroClassValue,
   type Holiday,
   type InputPacket,
@@ -98,6 +100,7 @@ import {
 } from "@couch-crawl/sim";
 import { CHAT_BURST, CHAT_REFILL_MS, PLANS, WARNING_SECONDS, type Plan } from "./limits";
 import type { Photographer } from "./photographer";
+import type { Tally } from "./tally";
 import type { VoiceRoom } from "./voice";
 
 /** Inputs held back to even out network jitter. More than this and the oldest are dropped. */
@@ -160,6 +163,8 @@ interface Member {
   left: Hero | KeptHero | undefined;
   /** The floor it stood on: its place means nothing on another one. */
   leftFloor?: number | undefined;
+  /** Their computer has said how it does; it counts once. */
+  healthTold?: boolean;
   /** Who they are in the voice room; made with their first token. */
   voiceKey?: string;
 }
@@ -246,6 +251,10 @@ export class Session {
   voice: VoiceRoom | undefined;
   /** Set by the server where pictures can be kept; without one none are taken. */
   photographer: Photographer | undefined;
+  /** Set by the server for a booked session: counts how it is played, for all together. */
+  tally: Tally | undefined;
+  /** Set by the server: the browser family of a connection. */
+  browserOf: (peer: number) => Browser = () => "other";
   /** Which puzzle the last boss sets; 0: as the run's seed says. */
   puzzle = 0;
   /** Which quests the next run has, by the team lead; those of the running one are the world's. */
@@ -346,6 +355,11 @@ export class Session {
       if (call) this.signal(peer, player, call.signal, call.on);
       if (decodeVoiceRequest(text)) this.offerVoice(player);
       if (isLoadedMessage(text)) player.loaded = true;
+      const health = decodeHealthMessage(text);
+      if (health && !player.member.healthTold) {
+        player.member.healthTold = true;
+        this.tally?.health(health);
+      }
       return;
     }
     const message = decodeAdminMessage(text);
@@ -670,6 +684,7 @@ export class Session {
     for (const member of this.gone.values()) member.left = undefined;
     this.forgetHall();
     this.phase = "running";
+    this.tally?.runBegan();
     if (this.endsAt === undefined) {
       const full = this.now() + PLANS[this.plan].seconds * 1000;
       this.endsAt = Math.min(full, this.deadline ?? full);
@@ -932,6 +947,9 @@ export class Session {
       toldExplored: { of: undefined, count: 0 },
       loaded: false,
     });
+    if (member) this.tally?.cameBack();
+    else this.tally?.joined(this.browserOf(peer));
+    this.tally?.here(this.players.size);
     const { slot, token } = joined;
     this.transport.sendReliable(
       encodeMessage({ type: "welcome", code: this.code, slot, token }),
@@ -1150,9 +1168,13 @@ export class Session {
     this.checkTime();
     if (this.phase === "paused") this.stand();
     else this.advance();
+    if (this.phase === "running" && this.players.size > 0) this.tally?.tick(this.world.deepest);
     if (this.world.result !== RunResult.None && this.phase === "running") {
       this.phase = "over";
-      if (this.world.result === RunResult.Won) this.won = this.endScreen();
+      if (this.world.result === RunResult.Won) {
+        this.won = this.endScreen();
+        this.tally?.won();
+      } else this.tally?.fell(this.world.room.level ?? 0);
       this.sendState();
       this.sendSummary();
     }

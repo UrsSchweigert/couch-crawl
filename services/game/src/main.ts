@@ -1,4 +1,4 @@
-import { accountBookings, accountPictures } from "./bookings";
+import { accountBookings, accountPictures, accountPlayed } from "./bookings";
 import { mailProgram } from "./invitations";
 import { mediaFromEnv } from "./livekit";
 import { startGameServer } from "./server";
@@ -20,6 +20,7 @@ const server = await startGameServer({
     ? {
         bookings: accountBookings(process.env.ACCOUNT_URL, process.env.ACCOUNT_KEY),
         pictures: accountPictures(process.env.ACCOUNT_URL, process.env.ACCOUNT_KEY),
+        played: accountPlayed(process.env.ACCOUNT_URL, process.env.ACCOUNT_KEY),
       }
     : {}),
   // Set on AWS only: anywhere else invitations are not sent.

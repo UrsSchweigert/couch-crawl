@@ -1,11 +1,11 @@
-import { SIZE_TARIFFS } from "@couch-crawl/protocol";
+import { SIZE_TARIFFS, TRIAL_PLAYERS } from "@couch-crawl/protocol";
 
 /**
  * What a session may do (D15). Enforced here, never by a client. `small` and `medium` are booked
  * group sizes; `team` is the full one.
  */
 export const PLANS = {
-  trial: { players: 2, seconds: 60 * 60 },
+  trial: { players: TRIAL_PLAYERS, seconds: 60 * 60 },
   small: { players: SIZE_TARIFFS.small.seats, seconds: 4 * 60 * 60 },
   medium: { players: SIZE_TARIFFS.medium.seats, seconds: 4 * 60 * 60 },
   team: { players: SIZE_TARIFFS.full.seats, seconds: 4 * 60 * 60 },

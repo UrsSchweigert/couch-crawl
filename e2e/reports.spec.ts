@@ -4,7 +4,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { priceOf, type Host, type Size } from "@couch-crawl/protocol";
+import { SIZE_TARIFFS, priceOf, type Host, type Size } from "@couch-crawl/protocol";
 import { MemoryDatabase, type Booking } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
 import { startAccountServer, type AccountServer } from "../services/account/src/server";
@@ -79,7 +79,19 @@ async function madeUp(): Promise<void> {
       const received = { at: Math.min(asked + DAY, NOW), eur: total };
       const paid = { ...base, history, held: products, ...(trial ? {} : { received }) };
       const late = fate === 2 && !trial;
-      all.push(late ? { ...paid, state: "cancelled", late: true } : { ...paid, state: "booked" });
+      const seats = trial ? 2 : SIZE_TARIFFS[size].seats;
+      const players = Math.max(seats - roll(3), 1);
+      const [floor, won] = trial ? [1 + roll(3), 0] : [3 + roll(8), 0];
+      const run = {
+        ...{ players, minutes: trial ? 20 + roll(38) : 90 + roll(140), floor, runs: 1 + roll(3) },
+        ...{ won: floor === 10 ? 1 : won, reconnects: roll(4), measured: players },
+        ...{ loadSeconds: players * (4 + roll(9)), slowLoads: roll(9) === 0 ? 1 : 0 },
+        ...{ slowFrames: roll(4) === 0 ? 1 : 0, fell: { [floor]: 1 + roll(2) } },
+        browsers: { chrome: Math.ceil(players / 2), edge: Math.floor(players / 2) },
+      };
+      const played = !coming && roll(12) > 0 ? { played: { run } } : {};
+      if (late) all.push({ ...paid, state: "cancelled", late: true });
+      else all.push({ ...paid, ...played, state: "booked" });
     }
   }
   await database.atomically((tx) => {
@@ -133,7 +145,8 @@ test("reports of a month and a year, as files and on paper", async ({ page }) =>
   await open(page);
   const report = page.locator("#report");
   await expect(page.locator("#bookings-view")).toBeHidden();
-  await expect(report.locator(".chart svg")).toHaveCount(4);
+  await expect(report.locator(".chart svg")).toHaveCount(5);
+  await expect(report).toContainText("The latest sessions as played");
   await expect(report).not.toContainText("example.test");
   await shot(page, "month");
   await shot(page, "month-top", false);
@@ -193,6 +206,7 @@ test("reports with nothing in them", async ({ page }) => {
   const report = page.locator("#report");
   await expect(report).toContainText("No money received in 2027.");
   await expect(report).toContainText("Nothing waits.");
+  await expect(report).toContainText("No session of September 2027 was reported as played.");
   await expect(report).toContainText("No invoice was issued in September 2027.");
   await expect(report).not.toContainText(/NaN|undefined|Infinity/);
   await shot(page, "empty");

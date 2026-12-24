@@ -347,6 +347,19 @@ describe("totals", () => {
           size: (["small", "medium", "full"] as const)[(i + j) % 3]!,
           prices: { small: 99, medium: 149, full: 199 },
           history: [{ at: start - (j + 1) * DAY, what: "requested", start }],
+          played: {
+            run: {
+              ...{ players: 3 + (j % 5), minutes: 60 + j * 7, floor: j % 11, runs: 2, won: j % 2 },
+              ...{
+                reconnects: j % 4,
+                measured: 3,
+                loadSeconds: 20 + j,
+                slowLoads: 1,
+                slowFrames: 1,
+              },
+              ...{ fell: { [j % 11]: 1 }, browsers: { chrome: 2, edge: 2, firefox: j % 2 } },
+            },
+          },
         });
         tx.deleteBooking(booking.id, start + DAY);
       }

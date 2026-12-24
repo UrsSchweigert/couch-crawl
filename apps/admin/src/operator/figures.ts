@@ -1,10 +1,12 @@
 /** What the reports say, as tables: the numbers and words, no DOM. The rules: docs/specs/reports.md */
 import {
+  BROWSERS,
   HOSTS,
   HOST_HOURS,
   KICKOFF_MINUTES,
   LEAD_DAYS,
   PRODUCTS,
+  SLOW_LOAD_SECONDS,
   SMALL_BUSINESS,
   hostingOf,
   monthsOf,
@@ -266,6 +268,64 @@ export function hostingTable(totals: Totals, period: string, prepareMinutes: num
     foot: [
       ...["In all", sum("done"), sum("hoursDone"), sum("ahead"), sum("hoursAhead")],
       ...[money(sum("eur")), undefined],
+    ],
+  };
+}
+
+/** Minutes as "2:05 h". */
+export const hoursText = (minutes: number): string =>
+  `${Math.floor(minutes / 60)}:${String(Math.floor(minutes % 60)).padStart(2, "0")} h`;
+
+const inPeriod = (month: string, period: string): boolean =>
+  month === period || month.startsWith(`${period}-`);
+
+/** Sessions one by one, as long as they are kept. */
+export const playedTable = (
+  { sessions = [] }: Pick<Report, "sessions">,
+  period: string,
+  when: (iso: string) => string,
+): Table => ({
+  id: `played-${period}`,
+  title: "The latest sessions as played",
+  head: ["Session", "Kind", "Players", "Booked", "Minutes", "Deepest floor", "Runs", "Won"],
+  rows: sessions
+    .filter(({ month }) => inPeriod(month, period))
+    .map((one) => [
+      ...[when(one.start), one.kind === "trial" ? "Trial" : "Paid session"],
+      ...[one.players, one.seats, one.minutes, one.runs > 0 ? one.floor : undefined],
+      ...[one.runs, one.won],
+    ]),
+});
+
+export const FLOORS = Array.from({ length: 11 }, (_, floor) => floor);
+const floorName = (floor: number): string => (floor === 0 ? "Surface" : `Floor ${floor}`);
+
+/** How deep sessions came, and where parties fell. */
+export const floorTable = (totals: Totals, period: string): Table => ({
+  id: `floors-${period}`,
+  title: "Floors",
+  head: ["", "Deepest floor of sessions", "Party fell"],
+  rows: FLOORS.map((floor) => [
+    ...[floorName(floor), totals[`reached.${floor}`] ?? 0, totals[`fell.${floor}`] ?? 0],
+  ]),
+});
+
+const BROWSER_NAMES = {
+  ...{ chrome: "Chrome", edge: "Edge", firefox: "Firefox", safari: "Safari" },
+  other: "Another, or not known",
+};
+export function healthTable(totals: Totals, period: string): Table {
+  const get = (key: TotalKey): number => totals[key] ?? 0;
+  const measured = get("played.measured");
+  return {
+    id: `technical-${period}`,
+    title: "Technical health",
+    head: ["", "Players"],
+    rows: [
+      ["Computers that said how they do", measured],
+      [`Loaded in ${SLOW_LOAD_SECONDS} seconds or more`, get("played.slowLoads")],
+      ["With a poor frame rate", get("played.slowFrames")],
+      ...BROWSERS.map((name) => [`Browser: ${BROWSER_NAMES[name]}`, get(`browser.${name}`)]),
     ],
   };
 }
