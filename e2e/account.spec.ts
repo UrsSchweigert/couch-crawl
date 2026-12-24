@@ -447,6 +447,45 @@ test("the free trial can be asked for again and again, and never becomes a paid 
   expect(errors).toEqual([]);
 });
 
+test("older sessions are folded, and a service without histories takes nothing away", async ({
+  browser,
+}) => {
+  ahead = 0;
+  const lead = await leadPage(browser, "many@example.test");
+  await lead.setViewportSize({ width: 375, height: 812 });
+  // As a service from before the histories answers: one that runs, and five that are past.
+  const booking = (id: string, days: number, more: object) => ({
+    ...{ id, kind: "trial", pictures: { on: true, list: [] }, ...more },
+    start: new Date(Date.now() + days * DAY - 60_000).toISOString(),
+    end: new Date(Date.now() + days * DAY + 59 * 60_000).toISOString(),
+  });
+  const link = `http://localhost:${ports.game}/?code=ABCDE`;
+  await lead.route("**/account?*", async (route) => {
+    const answer = await (await route.fetch()).json();
+    answer.bookings = [
+      ...[5, 4, 3, 2, 1].map((n) => booking(`p${n}`, -n, { state: "over" })),
+      booking("now", 0, { state: "booked", link, adminKey: "key" }),
+    ];
+    await route.fulfill({ json: answer });
+  });
+  await lead.reload();
+  const rows = lead.locator("#bookings > li");
+  const fold = lead.getByRole("button", { name: "More past sessions (2)" });
+  await expect(fold).toHaveAttribute("aria-expanded", "false");
+  // The running one, three that are past, and the fold.
+  await expect(rows).toHaveCount(5);
+  await fold.press("Enter");
+  await expect(rows).toHaveCount(7);
+  await expect(fold).toBeFocused();
+  await rows.first().getByRole("button", { name: "pictures" }).click();
+  await expect(rows.first().getByRole("button", { name: "Switch pictures off" })).toBeVisible();
+  await shot(lead, "past-sessions");
+  await fits(lead);
+  await fold.click();
+  await expect(rows).toHaveCount(5);
+  expect(errors).toEqual([]);
+});
+
 test("a picture of a fight reaches the lead, and the lead's mail", async ({ browser }) => {
   // Drawn without a graphics chip, and a picture is asked for once a minute at most.
   test.setTimeout(8 * 60_000);

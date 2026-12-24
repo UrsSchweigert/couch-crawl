@@ -101,6 +101,9 @@ let loads = 0;
 let busy = 0;
 /** The bookings of which all is shown. */
 const unfolded = new Set<string>();
+/** Of those that are over or fell through, this many are shown; the rest unfolds. */
+const PAST_SHOWN = 3;
+let pastOpen = false;
 /** What the list shows, so that a refresh that changes nothing leaves it alone. */
 let listed = "";
 
@@ -122,6 +125,7 @@ function signedOut(): void {
   account = undefined;
   moving = undefined;
   unfolded.clear();
+  pastOpen = false;
   closePictures();
   billing.write(undefined);
   billingFilled = false;
@@ -295,6 +299,7 @@ function copy(link: HTMLInputElement, button: HTMLButtonElement): void {
 function payment({ id, due }: Booking): HTMLElement {
   const button = element("button");
   button.type = "button";
+  button.dataset.key = `pay:${id}`;
   const label = `Pay ${euros(due ?? 0)} now (test: nothing is charged)`;
   confirm.twice(button, `pay:${id}`, label, () => {
     void act(button, async () => {
@@ -315,6 +320,7 @@ function picturesOf({ id, pictures }: Booking, live: boolean): HTMLElement[] {
   if (list.length > 0) {
     const open = element("button", `Look at the pictures (${list.length})`);
     open.type = "button";
+    open.dataset.key = `look:${id}`;
     open.onclick = () => {
       const booking = account!.bookings.find((b) => b.id === id)!;
       byId("gallery").hidden = false;
@@ -328,6 +334,7 @@ function picturesOf({ id, pictures }: Booking, live: boolean): HTMLElement[] {
     parts.push(element("p", picturesText(on)));
     const flip = element("button");
     flip.type = "button";
+    flip.dataset.key = `pictures:${id}`;
     const work = (): void =>
       void act(flip, async () => {
         await api.switchPictures(id, !on);
@@ -371,6 +378,7 @@ function changesOf(booking: Booking): HTMLElement {
   const acts = element("div", "", "acts");
   const change = element("button", "Change time");
   change.type = "button";
+  change.dataset.key = `change:${id}`;
   change.onclick = () => {
     moving = booking;
     day.value = dayValue(new Date(booking.start));
@@ -443,7 +451,8 @@ function row(booking: Booking): HTMLLIElement {
     changeable && "change",
     changeable && "cancel",
   ].filter((part) => typeof part === "string");
-  if (inside.length > 1 || history.length > 1) {
+  // Also from a service that sends no history yet.
+  if (inside.some((part) => part !== "History") || history.length > 1) {
     const fold = element("button", inside.join(", "), "fold");
     fold.type = "button";
     fold.dataset.key = `fold:${id}`;
@@ -464,6 +473,21 @@ function row(booking: Booking): HTMLLIElement {
   return item;
 }
 
+/** Shows and hides the older ones that are past. */
+function pastFold(count: number): HTMLLIElement {
+  const item = element("li");
+  const fold = element("button", `More past sessions (${count})`, "fold");
+  fold.type = "button";
+  fold.dataset.key = "past";
+  fold.setAttribute("aria-expanded", String(pastOpen));
+  fold.onclick = () => {
+    pastOpen = !pastOpen;
+    render();
+  };
+  item.append(fold);
+  return item;
+}
+
 function render(): void {
   if (!account) return;
   byId("who").textContent = `Signed in as ${account.email}`;
@@ -480,11 +504,17 @@ function render(): void {
     account.credits,
     confirm.armed,
     [...unfolded],
+    pastOpen,
   ]);
   if (showing !== listed) {
     listed = showing;
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
-    list.replaceChildren(...rows.map(row));
+    const older = past.slice(PAST_SHOWN);
+    list.replaceChildren(
+      ...[...current, ...past.slice(0, PAST_SHOWN)].map(row),
+      ...(older.length > 0 ? [pastFold(older.length)] : []),
+      ...(pastOpen ? older.map(row) : []),
+    );
     if (rows.length === 0) {
       list.append(element("li", "Nothing requested yet. What you request below appears here."));
     }

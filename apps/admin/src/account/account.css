@@ -163,6 +163,7 @@ ul#bookings .under {
   color: var(--dim);
 }
 ul#bookings .fold {
+  justify-self: start;
   padding: 4px 0;
   color: var(--gold);
   background: none;
@@ -183,6 +184,12 @@ ul#bookings .acts {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+ul#bookings .fold::first-letter {
+  text-transform: uppercase;
+}
+ul#bookings .fold {
+  display: inline-block;
 }
 @media (max-width: 899px) {
   ul#bookings .fold {
