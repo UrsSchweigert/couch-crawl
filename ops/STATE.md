@@ -139,5 +139,5 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 ## The name Wickwardens (#88)
 
-- Done: pages, game, mails, invoices, file names of pictures, titles, icons and a new logo. Internal names stay. Not deployed. The film of the website shows no name and stays.
-- For the owner before the release: choose the logo (three in `docs/art/logo/`; the shield is in use), and look in the operator panel, under the texts, for the old name in texts changed there.
+- Done: pages, game, mails, invoices, file names of pictures, titles and the wordmark; the logo's window with the couch stays (owner). Internal names stay. Not deployed. The film of the website shows no name and stays.
+- For the owner after the release: look in the operator panel, under the texts, for the old name in texts changed there.

@@ -1,5 +1,14 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -104,6 +113,7 @@ function expectOldAddressToWork(aws: Aws): void {
   for (const { AllowOrigins } of Object.values(aws.cors)) {
     expect(AllowOrigins).toContain(`https://${OLD_SITE}`);
   }
+  expect(aws.domainFile ?? "").not.toContain("MAIL_SITE");
   expect(aws.site).toBeNull();
 }
 
@@ -138,7 +148,7 @@ describe("the switch to the new address", { timeout: 60_000 }, () => {
       MaxAge: 600,
     });
     expect(aws.functions.LIVE!.code).toContain(`www.${NEW_SITE} ${OLD_SITE}`);
-    expect(aws.domainFile).toBe(`NEW_SITE=${NEW_SITE}\nNEW_ZONE_ID=ZNEW\n`);
+    expect(aws.domainFile).toBe(`NEW_SITE=${NEW_SITE}\nNEW_ZONE_ID=ZNEW\nMAIL_SITE=${NEW_SITE}\n`);
     expect(aws.site).toBe(NEW_SITE);
     const names = aws.zones.ZNEW.records.map((r) => `${r.Type} ${r.Name}`);
     expect(names).toEqual(
@@ -200,6 +210,22 @@ describe("the switch to the new address", { timeout: 60_000 }, () => {
     expect(after.changes).toEqual([]);
   });
 
+  it("accepts what the owner has added to SPF, and a DMARC policy of their own", () => {
+    const aws = untouched();
+    const text = (Name: string, ...values: string[]): DnsRecord => ({
+      Name,
+      Type: "TXT",
+      ResourceRecords: values.map((Value) => ({ Value })),
+    });
+    aws.zones.ZNEW.records = [
+      text(`${NEW_SITE}.`, '"proof=1"', '"v=spf1 include:amazonses.com -all"'),
+      text(`_dmarc.${NEW_SITE}.`, '"v=DMARC1; p=none"'),
+    ];
+    const { ok, aws: after } = run(aws);
+    expect(ok).toBe(true);
+    expect(after.zones.ZNEW.records.slice(0, 2)).toEqual(aws.zones.ZNEW.records);
+  });
+
   it("leaves the old address working wherever it breaks off", () => {
     for (const fail of [
       "acm request-certificate",
@@ -227,6 +253,8 @@ describe("the switch to the new address", { timeout: 60_000 }, () => {
     expect(aws.functions.LIVE!.code).not.toContain(OLD_SITE);
     expect((aws.distribution.Aliases as { Items: string[] }).Items).toContain(NEW_SITE);
     expect(aws.site).toBeNull();
+    // The server keeps its second name, but writes from the first address.
+    expect(aws.domainFile).toBe(`NEW_SITE=${NEW_SITE}\nNEW_ZONE_ID=ZNEW\n`);
     expect(run(aws).aws.site).toBe(NEW_SITE);
   });
 });
@@ -240,8 +268,12 @@ describe("the redirect", () => {
     statusCode?: number;
     headers: { location?: Value };
   };
-  const go = (host: string, uri: string, querystring: Record<string, Value> = {}) =>
-    handler({ request: { uri, querystring, headers: { host: { value: host } } } });
+  const go = (
+    host: string,
+    uri: string,
+    querystring: Record<string, Value> = {},
+    headers: Record<string, Value> = {},
+  ) => handler({ request: { uri, querystring, headers: { host: { value: host }, ...headers } } });
 
   it("keeps the path and the query", () => {
     const answer = go(OLD_SITE, "/play/", {
@@ -256,6 +288,14 @@ describe("the redirect", () => {
     expect(go(`www.${NEW_SITE}`, "/").headers.location!.value).toBe(`https://${NEW_SITE}/`);
   });
 
+  it("moves visits only: a page that was open before still gets its files", () => {
+    const fetched = (dest: string) =>
+      go(OLD_SITE, "/play/assets/a.webp", {}, { "sec-fetch-dest": { value: dest } }).statusCode;
+    expect(fetched("document")).toBe(301);
+    for (const dest of ["image", "audio", "script", "empty"]) expect(fetched(dest)).toBeUndefined();
+    expect(go(OLD_SITE, "/play/assets/a.webp").statusCode).toBe(301);
+  });
+
   it("lets the address itself through", () => {
     expect(go(NEW_SITE, "/play/").statusCode).toBeUndefined();
   });
@@ -267,6 +307,61 @@ describe("one address in every file", () => {
     expect(text("./address.txt").trim()).toBe(NEW_SITE);
     expect(text("./setup_domain.py")).toContain(`NEW = "${NEW_SITE}"`);
     expect(text("./create.py")).toContain(`NEW_SITE = "${NEW_SITE}"`);
+  });
+});
+
+describe("the game server's start", () => {
+  // The part of setup.sh that reads the file and writes the mail settings, in a folder of its own.
+  const setup = readFileSync(here("./server/setup.sh"), "utf8");
+  const part = (from: string, to: string): string => {
+    const [a, b] = [setup.indexOf(from), setup.indexOf(to)];
+    expect(a).toBeGreaterThan(0);
+    expect(b).toBeGreaterThan(a);
+    return setup.slice(a, b);
+  };
+  const script = (
+    part("NEW_SITE='' ", "# The official Caddy release") +
+    part("rm -f /etc/crawl/mail.env", 'install -m 644 "$here"/{crawl-game')
+  ).replaceAll("/etc/", "$DIR/etc/");
+
+  /** What the invitations use; `stored`: the file in the bucket, undefined if it cannot be had. */
+  function start(stored: string | undefined): { mail: string | undefined; caddy: string } {
+    writeFileSync(join(dir, "bucket"), stored ?? "");
+    writeFileSync(
+      join(dir, "aws"),
+      stored === undefined ? "#!/bin/sh\nexit 1\n" : `#!/bin/sh\ncp "${dir}/bucket" "$4"\n`,
+    );
+    for (const name of ["crawl", "caddy"]) mkdirSync(join(dir, "etc", name), { recursive: true });
+    writeFileSync(join(dir, "etc/caddy/Caddyfile"), "");
+    execFileSync("bash", ["-euo", "pipefail", "-c", script], {
+      env: { PATH: `${dir}:${process.env.PATH}`, HOME: dir, DIR: dir, BUCKET: "b" },
+    });
+    const mail = join(dir, "etc/crawl/mail.env");
+    return {
+      mail: existsSync(mail) ? readFileSync(mail, "utf8") : undefined,
+      caddy: readFileSync(join(dir, "etc/caddy/Caddyfile"), "utf8"),
+    };
+  }
+  const names = `NEW_SITE=${NEW_SITE}\nNEW_ZONE_ID=ZNEW\n`;
+  const switched = `${names}MAIL_SITE=${NEW_SITE}\n`;
+
+  it("takes the second name at once, and its mails only after the switch", () => {
+    expect(start(undefined)).toEqual({ mail: undefined, caddy: "" });
+    const before = start(names);
+    expect(before.caddy).toContain(`game.${NEW_SITE} {`);
+    expect(before.mail).toBeUndefined();
+    expect(start(switched).mail).toBe(
+      `SITE_URL=https://${NEW_SITE}/play/\nMAIL_FROM="Wickwardens <invite@${NEW_SITE}>"\n`,
+    );
+  });
+
+  it("writes from the first address after going back, also if the file cannot be fetched", () => {
+    start(switched);
+    expect(start(names).mail).toBeUndefined();
+    start(switched);
+    const offline = start(undefined);
+    expect(offline.mail).toBeUndefined();
+    expect(offline.caddy).toContain(`game.${NEW_SITE} {`);
   });
 });
 

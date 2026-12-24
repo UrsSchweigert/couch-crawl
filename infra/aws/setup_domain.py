@@ -24,8 +24,8 @@ First it adds, beside what is there:
   deploy bucket, which the game server reads at its next start
 Then it starts the game server if it is off (it stops by itself) and waits until site and game
 answer at the new address.
-Only then it switches: links and sender in the mails of the account service, the parameter
-/crawl/site, and the old address and www lead to the new one.
+Only then it switches: links and sender in the mails of the account service and (from the game
+server's next start) in the invitations, the parameter /crawl/site, and the old address and www lead to the new one.
 
 No account id, resource id or address of a person is stored in the repository.
 """
@@ -150,7 +150,12 @@ def is_there(zone, wanted):
             wanted["AliasTarget"]["DNSName"])
     else:
         values = [plain(r["Value"]) for r in sets[0].get("ResourceRecords", [])]
-        same = values == [plain(r["Value"]) for r in wanted["ResourceRecords"]]
+        # Beside SPF other services may have left their proofs, and any DMARC policy is the owner's.
+        same = (kind == "TXT" and plain(name) == NEW
+                and plain(wanted["ResourceRecords"][0]["Value"]) in values)
+        same = same or (plain(name) == f"_dmarc.{NEW}" and len(values) == 1
+                        and values[0].strip('"').startswith("v=dmarc1"))
+        same = same or values == [plain(r["Value"]) for r in wanted["ResourceRecords"]]
     if not same:
         raise Failed(f"{name} {kind} exists and says something else; nobody changed it")
     return True
@@ -299,8 +304,9 @@ def with_address(settings, site):
             "MAIL_FROM": f"{SENDER_NAME} <invite@{site}>"}
 
 
-def domain_file(zone):
-    return f"NEW_SITE={NEW}\nNEW_ZONE_ID={zone}\n"
+def domain_file(zone, mail):
+    """What the game server reads at its start; `mail`: its invitations come from the new address."""
+    return f"NEW_SITE={NEW}\nNEW_ZONE_ID={zone}\n" + (f"MAIL_SITE={NEW}\n" if mail else "")
 
 
 def stored_domain_file(files):
@@ -376,6 +382,12 @@ def check(files):
             f"{f}: {'yes' if f'https://{NEW}' in cors(f).get('AllowOrigins', []) else 'not yet'}"
             for f in (START, ACCOUNT))
 
+    def server_file():
+        stored, zone = stored_domain_file(files), zone_id(NEW_ZONE)
+        if stored == domain_file(zone, True):
+            return "there, invitations from the new address"
+        return "there, invitations from the old address" if stored == domain_file(zone, False) else "not there"
+
     def leads():
         found = redirect()
         comment = found and found["FunctionSummary"]["FunctionConfig"]["Comment"]
@@ -391,8 +403,7 @@ def check(files):
         ("live release knows the address", lambda: "yes" if release_knows() else "NO, publish it first"),
         ("certificate", cert), ("SES identity", mail), ("names of the distribution", names),
         ("DNS", dns), ("permissions", rights), ("may call the functions", callers),
-        ("game server's file", lambda: "there" if stored_domain_file(files) == domain_file(
-            zone_id(NEW_ZONE)) else "not there"),
+        ("game server's file", server_file),
         ("game server", lambda: server()["State"]["Name"]),
         ("game server at the new address", lambda: "answers" if health() else "no answer (normal while it is off)"),
         ("sender of the account service", mails), ("old address leads to the new one", leads),
@@ -501,10 +512,12 @@ def publish_redirect(files, switched):
         etag = aws("cloudfront", "update-function", *settings, "--if-match", draft["ETag"])["ETag"]
     else:
         etag = aws("cloudfront", "create-function", *settings)["ETag"]
-    for host, moves in ((WWW, True), (OLD, switched), (NEW, False)):
+    for host, purpose, moves in ((WWW, "document", True), (OLD, "document", switched),
+                                 (OLD, "image", False), (NEW, "document", False)):
         event = files.write("event.json", js({
             "version": "1.0", "context": {"eventType": "viewer-request"}, "viewer": {"ip": "192.0.2.7"},
-            "request": {"method": "GET", "uri": "/play/", "headers": {"host": {"value": host}},
+            "request": {"method": "GET", "uri": "/play/", "headers": {
+                            "host": {"value": host}, "sec-fetch-dest": {"value": purpose}},
                         "cookies": {}, "querystring": {"code": {"value": "A%20B"}}}}))
         result = aws("cloudfront", "test-function", "--name", REDIRECT, "--if-match", etag,
                      "--stage", "DEVELOPMENT", "--event-object", f"fileb://{event}")["TestResult"]
@@ -546,9 +559,9 @@ def let_call(function):
             js({**settings, "AllowOrigins": [*origins, f"https://{NEW}"]}))
 
 
-def tell_server(files, zone):
-    if stored_domain_file(files) != domain_file(zone):
-        body = files.write("domain.env", domain_file(zone))
+def tell_server(files, zone, mail):
+    if stored_domain_file(files) != domain_file(zone, mail):
+        body = files.write("domain.env", domain_file(zone, mail))
         aws("s3api", "put-object", "--bucket", DEPLOY_BUCKET, "--key", DOMAIN_FILE, "--body", str(body))
 
 
@@ -595,8 +608,9 @@ def use_address(files, site):
     print(f"the account service writes as invite@{site}")
 
 
-def switch(files):
+def switch(files, zone):
     use_address(files, NEW)
+    tell_server(files, zone, True)
     if not is_switched():
         aws("ssm", "put-parameter", "--name", SITE_PARAMETER, "--value", NEW, "--type", "String",
             "--overwrite")
@@ -607,11 +621,15 @@ def switch(files):
 def back(files):
     if redirect():
         publish_redirect(files, False)
+    # The second name stays: links with the new address are out there.
+    if stored_domain_file(files) is not None:
+        tell_server(files, zone_id(NEW_ZONE), False)
     use_address(files, OLD)
     aws("ssm", "delete-parameter", "--name", SITE_PARAMETER, missing=["ParameterNotFound"])
     print(f"""\
 https://{OLD}/ stands for itself again, after a few minutes. The new address keeps working, so
-links that were sent stay good; invitations sent from a session still carry it.""")
+links that were sent stay good. A game server that is running sends its invitations from the
+address it had at its start, until it starts again.""")
 
 
 def main():
@@ -643,14 +661,14 @@ def main():
             let_call(function)
         wait_for("SES to see the DNS records", lambda: identity().get("VerifiedForSendingStatus"), 15,
                  "SES has not confirmed the domain yet; the old address works as before. Run again later")
-        tell_server(files, new_zone)
+        tell_server(files, new_zone, switched)
         if not switched:
             if not release_knows():
                 raise Failed("Everything is prepared, and the old address works as before. The live "
                              "release does not know the new address yet: publish the release, wait "
                              "until it is deployed, then run this again")
             try_new_address()
-        switch(files)
+        switch(files, new_zone)
     print(f"""
 Done. Look at it:
   https://{NEW}/                 the website

@@ -9,11 +9,18 @@ game="game.$SITE"
 install -m 755 "$here/crawl-idle" /usr/local/bin/crawl-idle
 install -m 755 "$here/crawl-park" /usr/local/bin/crawl-park
 
-# The second address (#87): NEW_SITE and NEW_ZONE_ID, written by setup_domain.py. Without the file
-# there is only $SITE. If it cannot be fetched, the one from before counts.
-NEW_SITE='' NEW_ZONE_ID=''
-aws s3 cp "s3://$BUCKET/secrets/domain.env" /etc/crawl/domain.env || echo "no second address fetched"
+# The second address (#87), written by setup_domain.py: NEW_SITE and NEW_ZONE_ID, and MAIL_SITE
+# once the invitations are to come from it. Without the file there is only $SITE. If it cannot be
+# fetched, the names from before count, but not MAIL_SITE: the owner may have gone back since, and
+# mails with the first address are always right.
+NEW_SITE='' NEW_ZONE_ID='' MAIL_SITE=''
+fetched=yes
+aws s3 cp "s3://$BUCKET/secrets/domain.env" /etc/crawl/domain.env || fetched=no
 if [ -s /etc/crawl/domain.env ]; then . /etc/crawl/domain.env; fi
+if [ $fetched = no ]; then
+  echo "no second address fetched"
+  MAIL_SITE=''
+fi
 
 # The official Caddy release, pinned and checked.
 caddy_version=2.11.9
@@ -41,8 +48,10 @@ rm -f /etc/crawl/mail.env
 if [ -n "$NEW_SITE" ]; then
   # Each name has a certificate of its own: trouble with one leaves the other alone.
   printf '\ngame.%s {\n\treverse_proxy 127.0.0.1:8787\n}\n' "$NEW_SITE" >> /etc/caddy/Caddyfile
+fi
+if [ -n "$MAIL_SITE" ]; then
   # It counts more than the settings in crawl-mail.service.
-  printf 'SITE_URL=https://%s/play/\nMAIL_FROM="Wickwardens <invite@%s>"\n' "$NEW_SITE" "$NEW_SITE" \
+  printf 'SITE_URL=https://%s/play/\nMAIL_FROM="Wickwardens <invite@%s>"\n' "$MAIL_SITE" "$MAIL_SITE" \
     > /etc/crawl/mail.env
 fi
 install -m 644 "$here"/{crawl-game,crawl-mail,caddy}.service /etc/systemd/system/

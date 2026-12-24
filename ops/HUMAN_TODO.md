@@ -26,7 +26,6 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] AWS housekeeping: keep no long-lived root keys, and run `aws logout` when a root session is no longer needed
 - [ ] An AWS spend cap in `ops/SPEND.md` (and ideally an AWS budget alert). Sessions between real computers (M1 gate) and voice chat (M2) cannot be tested without it
 - [x] A domain name: wickwardens.com, reserved with Route 53 and confirmed
-- [ ] Before that release: choose the logo (`docs/art/logo/`; the shield is in use, `node docs/art/logo/use.mjs <variant>` swaps it)
 - [ ] After that release: in the operator panel, look through the texts you have changed for "Couch Crawl"; a release does not overwrite them. Also what you entered under "Invoice details"
 - [ ] Switch to wickwardens.com (#87), after the release that contains it is live and at a time without a session: `python3 -I infra/aws/setup_domain.py --check`, then without `--check`, in an admin session (profile `default`). Steps and the way back: `infra/aws/README.md`, "The address"
 
