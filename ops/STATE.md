@@ -119,3 +119,7 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 ## The text at the upper left fades (#80)
 
 - Done: floor, goal, quests, secrets and boon fade out 30 s after the last change and come back at the next; notices stay (`docs/specs/interface.md`). Seen in local play in headless Chromium. Not deployed.
+
+## No floating light to the secret (#81)
+
+- Done: the guide wisp is removed; the "?" on the map after five minutes, the lines near an object and the arrival line stay (`docs/specs/secrets.md`). The chime and the motes of that spec were never built. Not deployed.

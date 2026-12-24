@@ -6,10 +6,10 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 
 ## As built so far (2026-12-23)
 
-- All four kinds; the hollow corner is the chamber's north-west one. The guide wisp is built (from 5 minutes, drawn on each client). Chime and motes are not built yet. Bots that seek are built (`--secrets seek`, criterion 10 is a test).
+- All four kinds; the hollow corner is the chamber's north-west one. The guide wisp (a floating light that led the party there) was built and is gone again (owner, 2026-12-24: the mark on the map is enough). Chime and motes are not built yet. Bots that seek are built (`--secrets seek`, criterion 10 is a test).
 - The tougher bosses are built (the table below). The boss's name carries the factor, and the line under the goal reads "Secrets found: 1 of 9 · Old Clapper x2 · King x5". The panel before the boss shows to a hero in the arena while it sleeps. The gold banner and the count on the end screen are not built.
 - Playtests count all as found unless told otherwise (`runs.ts --secrets all|some|none`), so the balance numbers are those of a party that finds everything. With none found six bots need 107 min instead of 87 (`../playtests/m1-balance.md`).
-- The map's "?" shows after 5 minutes on the floor, not on seeing the chamber or after 4 minutes (owner, issue #62, later than this spec). The wisp, once built, comes at the same time, not after 45 s.
+- The map's "?" shows after 5 minutes on the floor, not on seeing the chamber or after 4 minutes (owner, issue #62, later than this spec). With it, once a floor, the line "The ? on the map marks what is hidden here" for 4 s.
 - The line near an object shows within 120; "Something is hidden on this floor" for 4 s on arriving; "Secrets found: N of 9" from the first one on.
 - Protocol 32 (floors are generated differently; the hollow wall uses the fields there already are: `step` 1 means it has fallen).
 
@@ -64,9 +64,8 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 
 The secrets are hidden, but players must be led to them: most are not gamers, and a secret nobody finds only makes the bosses harder. What stays secret is how it is solved, not where to go.
 
-- **A guide wisp.** A small gold lantern light appears by the party after 45 seconds on a floor and drifts along the walking route to the secret chamber (`HeroWays`), never far ahead: it waits while the nearest hero is more than 200 behind. In the chamber it circles the objects of the secret. It comes back if the party strays, and is gone once the secret is solved. It opens no doors, lights nothing that matters and hurts nothing; it only shows the way. Drawn on each client from the room, so it needs nothing over the network.
-- **The minimap "?"** shows from the moment the wisp appears, not after four minutes as in the table above.
-- **The first line** says what to do: "Something is hidden on this floor. Follow the little light."
+- **The minimap "?"** shows the way, after five minutes on the floor. Nothing in the dungeon itself leads there (owner, 2026-12-24).
+- **The first line** says that there is something: "Something is hidden on this floor."
 - Nobody has to follow: the stairs never wait for a secret.
 
 ## What the party sees
@@ -128,7 +127,7 @@ Base: 85 min median for six casual bots. Assumed boss fights today: 1.5, 1.7, 2.
 4. Placement and Counting stones: room, world state, stepping, floor message, client objects, hints.
 5. Three lamps, then Chalk barrels (containers flagged, no loot, restored on return).
 6. Hollow wall (changes collision: walls copy, prediction, redraw).
-7. The guide wisp, minimap "?", chime and motes; `seek` bots; full runs for all cases; update `run.md`, the balance report and the questions.
+7. The minimap "?", chime and motes; `seek` bots; full runs for all cases; update `run.md`, the balance report and the questions.
 
 Until step 6 a place with a Hollow wall uses Counting stones instead.
 

@@ -1679,7 +1679,6 @@ class GameScene extends Phaser.Scene {
         progress: secrets,
         broken: this.lootState().broken,
         own,
-        heroes: views,
       },
       time,
     );

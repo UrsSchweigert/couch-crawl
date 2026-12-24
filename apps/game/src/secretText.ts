@@ -24,7 +24,7 @@ export const FOUND_MS = 3000;
 export const CHEST_LINE = "The wall has fallen in: go to the chest";
 
 export const ARRIVAL_LINE = "Something is hidden on this floor";
-export const GUIDE_LINE = "Follow the little light to what is hidden here";
+export const MAP_LINE = "The ? on the map marks what is hidden here";
 export const FOUND_LINE = "Secret found! The bosses grow weaker.";
 
 /** What has been found, and how tough the boss of this place and the last one are for it. */
@@ -75,7 +75,7 @@ export class SecretNews {
     }
     if (hint && hidden && !this.hinted) {
       this.hinted = true;
-      [this.text, this.until] = [GUIDE_LINE, now + ARRIVAL_MS];
+      [this.text, this.until] = [MAP_LINE, now + ARRIVAL_MS];
     }
     [this.level, this.found] = [level, found];
     const news = now < this.until ? this.text : "";
