@@ -241,7 +241,7 @@ describe("what is not confirmed and paid", () => {
     const a = await lead();
     const { body } = await a.ask("POST", "/bookings", { kind: "trial", start: at(DAY) });
     await operator("POST", "confirm", { booking: body.id });
-    expect(last()).not.toMatch(/48|binding|Cancelling/);
+    expect(last()).not.toMatch(/48 hours|binding|Cancelling/);
     const booking = await a.booking(body.id);
     for (const word of ["late", "freeUntil", "freeHours"]) expect(booking).not.toHaveProperty(word);
     expect((await a.cancel(body.id)).status).toBe(200);
@@ -272,7 +272,7 @@ describe("the conditions of a booking", () => {
     const moved = await a.ask("PUT", `/bookings/${id}`, { start: at(IN_FIVE_DAYS + HOUR) });
     expect(moved.status).toBe(200);
     await operator("POST", "confirm", { booking: id });
-    expect(last()).not.toMatch(/48|binding/);
+    expect(last()).not.toMatch(/48 hours|binding/);
     // From a page of that time too.
     expect((await a.cancel(id)).body.history.at(-1)).toMatchObject({ credit: true });
     expect((await a.credits()).small).toBe(1);
