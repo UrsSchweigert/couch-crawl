@@ -61,6 +61,10 @@ function claim(token: string): Promise<boolean | undefined> {
 export async function joinFromAddress(): Promise<ClientNet> {
   const code = await sessionFromAddress();
   const host = hostKeyIn(window.location.href);
+  // The host's link differs only after the "#": pasted into an open tab it would not load anew.
+  window.addEventListener("hashchange", () => {
+    if (hostKeyIn(window.location.href) !== host) window.location.reload();
+  });
   const key = tokenKey(code, host);
   const open = await waitForStart(code);
   mountHostPanel(code);

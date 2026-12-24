@@ -73,7 +73,7 @@ const REFUSED: Record<Refusal | "unreachable", Trouble> = {
   },
   noHost: {
     title: "This is not the host's link",
-    text: "It may have been copied incompletely. Open the whole link that you were sent once more.",
+    text: "It may have been copied incompletely, or the team lead has closed it. Open the whole link that you were sent once more.",
   },
   unreachable: {
     title: "The game server does not answer",

@@ -281,10 +281,10 @@ const VILLAGE: ReadonlyArray<readonly [VillageThing, number, number, number, num
 /** Where its people stand. */
 const VILLAGERS_AT: Readonly<Record<Villager, readonly [number, number]>> = {
   tallow: [13, 20],
-  mayor: [14, 7],
-  innkeeper: [9, 7],
-  gardener: [7, 18],
-  icecutter: [32, 7],
+  mayor: [14, 8],
+  innkeeper: [9, 8],
+  gardener: [8, 18],
+  icecutter: [32, 8],
   child: [29, 16],
 };
 

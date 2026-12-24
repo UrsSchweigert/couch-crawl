@@ -91,6 +91,40 @@ describe("the village on floor 0", () => {
     expect(rows).toBeGreaterThan(0);
   });
 
+  // A gap narrower than a hero, between somebody and a fence, would hold a bot that is led through.
+  it("lets no bot get stuck behind its people", { timeout: 60_000 }, () => {
+    const starts: Point[] = [];
+    for (const { x, y } of landmarks.filter(({ kind }) => isVillager(kind))) {
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dy = -2; dy <= 2; dy++) {
+          const at = { x: x + dx * tile, y: y + dy * tile };
+          if (!isSolidAt(yard, at.x, at.y)) starts.push(at);
+        }
+      }
+    }
+    const stuck: Point[] = [];
+    for (let first = 0; first < starts.length; first += 9) {
+      const world = createWorld(3, yard);
+      addHero(world, 0, HeroClass.Warrior);
+      Object.assign(world.heroes[0]!, { x: exit.x, y: exit.y + 25 });
+      const batch = starts.slice(first, first + 9).map((start) => {
+        const hero = world.heroes[addHero(world, undefined, HeroClass.Cleric)]!;
+        Object.assign(hero, { ...start, away: true, bot: true });
+        return { hero, start };
+      });
+      const ways = new HeroWays();
+      for (let t = 0; t < 60 * 15; t++) {
+        step(world, new Map(batch.map(({ hero }) => [hero.slot, standIn(world, hero, ways)])));
+        for (const { hero } of batch) hero.away = hero.bot = true;
+      }
+      for (const { hero, start } of batch) {
+        if (apart(hero, world.heroes[0]!) > 150) stuck.push(start);
+      }
+    }
+    expect(starts.length).toBeGreaterThan(50);
+    expect(stuck).toEqual([]);
+  });
+
   it("does not catch the bots, wherever they start", () => {
     const corners = [
       [7, 7],
