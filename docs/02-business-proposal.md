@@ -4,13 +4,13 @@ All budget figures, prices and scenarios in this file are planning assumptions, 
 
 ## Opportunity
 
-Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 90 to 120 minute co-op dungeon run for up to 10 people the same afternoon: the lead pays 150 EUR for the session and runs it from a phone, everyone else opens a link in the browser on their work laptop. Voice chat is built in, so the game tab is the whole event and no separate call is needed. Nothing is installed, and guests need no account.
+Distributed teams in large companies rarely meet in person, and their team leads look for something to do together online that is more than a quiz in a video call. Most online team events need a booked facilitator, a per-head budget and a date weeks ahead. Here a team lead starts a 90 to 120 minute co-op dungeon run for up to 10 people the same afternoon: the lead pays 99 to 199 EUR for the session, by group size, and runs it from a phone, everyone else opens a link in the browser on their work laptop. Voice chat is built in, so the game tab is the whole event and no separate call is needed. Nothing is installed, and guests need no account.
 
 The positioning changed twice. The first plan was a couch game with phones as controllers on one TV. On 2026-12-21 the owner changed the premise to an online browser game and then set the market: team building for distributed teams. The game is sold as a team activity, not as a consumer game.
 
 ## Target audience
 
-- **Buyers and admins: lower and middle management in large corporations.** Team leads, group leads and department heads with 4 to 10 direct reports spread over several sites or working from home. They have a small budget for team events that they can spend without a procurement process, and they run the session themselves. A session costs 150 EUR, 15 EUR per head for a full team. A free trial of 1 hour for 2 people lets the team lead check that it works on the company network first.
+- **Buyers and admins: lower and middle management in large corporations.** Team leads, group leads and department heads with 4 to 10 direct reports spread over several sites or working from home. They have a small budget for team events that they can spend without a procurement process, and they run the session themselves. A session costs 99, 149 or 199 EUR by group size, about 20 to 25 EUR per head, and no VAT is added (§ 19 UStG). A free trial of 1 hour for 2 people lets the team lead check that it works on the company network first.
 - **Players: their teams.** Mixed ages and mixed gaming experience, many with none. They play on company laptops, often with a trackpad, inside a company network.
 - **Occasions.** Team days, quarterly kick-offs, onboarding of new colleagues, the last hour of a workshop, a regular team social.
 
@@ -71,7 +71,7 @@ Not in this budget, because nobody has estimated them yet: the model usage of th
 
 The first plan had 46,000 EUR. Most of the difference is the contracted pixel artist, UI designer and audio work (20,000 EUR), now replaced by generation; the rest is smaller device, tool and contingency lines.
 
-Running costs after launch: Apple Developer Program and Google Play registration, static hosting, accounts and payment, and for every session game server time and voice traffic on AWS. Session costs grow with play time and also arise in free trials. They have not been estimated yet; without video they should be small against 150 EUR per session.
+Running costs after launch: Apple Developer Program and Google Play registration, static hosting, accounts and payment, and for every session game server time and voice traffic on AWS. Session costs grow with play time and also arise in free trials. They have not been estimated yet; without video they should be small against 99 to 199 EUR per session. No VAT is charged (§ 19 UStG), so covering the budget takes about 96 sessions of full teams, or about 128 with an equal mix of the three group sizes, before running costs and payment fees.
 
 
 ## Milestones

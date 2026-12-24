@@ -1,12 +1,10 @@
 import { createHmac } from "node:crypto";
 import {
   decodeBilling,
-  hostProduct,
   isHost,
   isProduct,
   isSize,
   noCredits,
-  priceOf,
   type Billing,
   type Credits,
   type Host,
@@ -29,6 +27,7 @@ import {
 } from "./limits";
 import { isZone, toMail, whatText, whenText, type MailSender } from "./mail";
 import { picturesView, type BookingPictures, type PicturesView } from "./pictures";
+import { amountDue, dueOf, pricesNow, productsOf } from "./prices";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
 import type { Secrets } from "./secrets";
@@ -102,18 +101,6 @@ export type DeadLink = "not-found" | "link-waiting" | "link-cancelled" | "link-o
 
 const iso = (time: number): string => new Date(time).toISOString();
 
-/** What a play booking costs; a trial costs nothing. */
-const productsOf = ({ size, host }: Pick<Booking, "size" | "host">): Product[] => [
-  ...(size ? [size] : []),
-  ...(host ? [hostProduct(host)] : []),
-];
-
-const dueOf = (booking: Booking): Product[] =>
-  productsOf(booking).filter((product) => !booking.held.includes(product));
-
-const euros = (products: Product[]): number =>
-  products.reduce((sum, product) => sum + priceOf(product), 0);
-
 /** Not yet confirmed and paid: these lapse at their start and count against the limit. */
 const isRequest = ({ state }: Booking): boolean =>
   state === "requested" || state === "awaiting-payment";
@@ -159,7 +146,7 @@ export class Bookings {
       console.error("account: old pictures could not be deleted");
     }
     for (const booking of lapsing) {
-      const due = booking.state === "awaiting-payment" ? `${euros(dueOf(booking))}.00 EUR` : "";
+      const due = booking.state === "awaiting-payment" ? `${amountDue(booking)}.00 EUR` : "";
       await this.tell("lapsing", booking, {
         missing: due
           ? `It is not paid yet: ${due}. If you have paid already, or do not have the payment ` +
@@ -224,7 +211,7 @@ export class Bookings {
       start: iso(start),
       end: iso(endOf(booking)),
       state: over ? "over" : state,
-      ...(state === "awaiting-payment" ? { due: euros(dueOf(booking)) } : {}),
+      ...(state === "awaiting-payment" ? { due: amountDue(booking) } : {}),
       ...(state === "booked" && !over ? { link: this.link(booking) } : {}),
       ...(pictures ? { pictures } : {}),
     };
@@ -261,7 +248,7 @@ export class Bookings {
       what: whatText(booking),
       account_page: accountPage ?? "",
       link,
-      amount: `${euros(dueOf(booking))}.00 EUR`,
+      amount: `${amountDue(booking)}.00 EUR`,
       how_to_pay: store
         ? "Pay on your account page."
         : "Payment details follow from the organiser.",
@@ -486,6 +473,7 @@ export class Bookings {
         email,
         kind,
         ...wanted,
+        ...(kind === "play" ? { prices: pricesNow(productsOf(wanted)) } : {}),
         start,
         code,
         state: "requested",
@@ -513,7 +501,7 @@ export class Bookings {
 
   /**
    * A new time. The team lead's (`email`) has to be confirmed again; the operator's (`email`
-   * undefined, see `check`) leaves the state as it is. What was paid stays with the booking.
+   * undefined, see `check`) leaves the state as it is. What was paid stays with the booking, and so does its price.
    */
   async move(id: string, at: unknown, email?: string): Promise<BookingView> {
     const start = this.startOf(at);

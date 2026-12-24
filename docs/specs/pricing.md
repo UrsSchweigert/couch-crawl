@@ -1,26 +1,27 @@
 # Pricing, group sizes and host
 
-**Decided by the owner on 2026-12-23** (D15). The website shows group sizes and the host, but no amounts. Balance per size is M1-26 (#58); booking a host is M1-27 (built locally with a fake store; see "As built" in `accounts-booking.md`).
+**Decided by the owner on 2026-12-23, amounts raised on 2026-12-24** (D15, #91). The website shows group sizes and the host, but no amounts. Balance per size is M1-26 (#58); booking a host is M1-27 (built locally with a fake store; see "As built" in `accounts-booking.md`).
 
 ## Prices
 
 | Tier | Players | Price | Per head |
 | --- | --- | --- | --- |
 | Trial | 2, 1 hour, as often as asked and confirmed | 0 | |
-| Small team | 4 to 5 | 90 EUR | 18 to 23 |
-| Team | 6 to 7 | 120 EUR | 17 to 20 |
-| Full team | 8 to 10 | 150 EUR | 15 to 19 |
+| Small team | 4 to 5 | 99 EUR | 20 to 25 |
+| Team | 6 to 7 | 149 EUR | 21 to 25 |
+| Full team | 8 to 10 | 199 EUR | 20 to 25 |
 
 - No VAT is charged (§ 19 UStG; the owner is a small business, 2026-12-24): the prices are final.
 - Every tier has all content and 4 hours. Only the number of seats differs, enforced by the server.
 - Upgrading a booking before it starts costs the difference. Not in the app since the request flow (D19): another size is cancel and request anew, and the organiser settles the difference (`ops/QUESTIONS.md` Q25).
 - More than 10 people book two sessions.
 - Teams of 3 pay the small tier; the game runs with any number.
-- The top price stays at 150, so the website and budget need no rework.
+- A booking keeps the price it was requested at, also with a new time. The amounts stand in one place, `packages/protocol/src/tariffs.ts`; requests from before 2026-12-24 keep 90, 120 and 150 EUR.
+- A credit pays for a session of its size, whatever that cost when it was paid.
 
 ## What it costs us
 
-With an equal mix of the three tiers the net per session is about 101 EUR instead of 126, so covering the 19,000 EUR budget takes about 190 sessions instead of 150 (before payment fees). Tiers pay off only if they bring at least a quarter more sessions. Nobody has tested that.
+No VAT comes off the price. With an equal mix of the three tiers a session brings in 149 EUR on average instead of 199, so covering the 19,000 EUR budget takes about 128 sessions instead of 96 (before payment fees). Tiers pay off only if they bring at least a third more sessions. Nobody has tested that.
 
 ## Market, for orientation
 

@@ -9,13 +9,13 @@ All figures are planning assumptions, not forecasts. The plan was rewritten on 2
 | Product | Price (EUR) | What it includes |
 | --- | --- | --- |
 | Trial session | 0 | 1 hour, 2 people (the team lead and one colleague), all content, voice chat |
-| Team session, 4 to 5 players | 90 | All classes and content, voice chat, team summary |
-| Team session, 6 to 7 players | 120 | The same |
-| Team session, 8 to 10 players | 150 | The same |
+| Team session, 4 to 5 players | 99 | All classes and content, voice chat, team summary |
+| Team session, 6 to 7 players | 149 | The same |
+| Team session, 8 to 10 players | 199 | The same |
 | Host, kick-off (optional) | 50 | The owner gets the party started |
 | Host, whole session (optional) | 150 | The owner stays throughout |
 
-No VAT is charged (§ 19 UStG; owner, 2026-12-24): these are the final prices. See `docs/specs/pricing.md` (owner, 2026-12-23). The unit economics below still assume 150 EUR.
+No VAT is charged (§ 19 UStG; owner, 2026-12-24): these are the final prices. See `docs/specs/pricing.md` (owner, 2026-12-24).
 
 Nothing else is sold: no cosmetic packs, no expansions, no supporter pack, no subscription. A paid session includes everything, so there is no content gating.
 
@@ -52,19 +52,21 @@ These exclusions are locked product decisions. The agent must not add any of the
 
 ## Unit economics
 
-At 150 EUR including 19% German VAT, one session nets about 126 EUR before fees.
+No VAT is charged (§ 19 UStG), so a session brings in its whole price before fees: 199 EUR for a full team, 149 EUR on average with an equal mix of the three sizes, a host not counted.
 
-| Route | Net per session (EUR) | Sessions to cover the 19,000 EUR budget |
+| Sessions sold | Income per session (EUR), before the payment provider's fee of a few percent | Sessions to cover the 19,000 EUR budget |
 | --- | --- | --- |
-| Web payment (before the provider's fee of a few percent) | About 126 | About 150 |
+| Full teams only | 199 | About 96 |
+| Equal mix of the three sizes | 149 | About 128 |
+| Small teams only | 99 | About 192 |
 
-Not yet included: the running cost of each session (game server time and voice traffic for up to 10 people for up to 4 hours), and the cost of free trials. Both must be estimated in the vertical slice. Without video they should be small against 150 EUR; this is an expectation, not a measurement.
+Not yet included: the running cost of each session (game server time and voice traffic for up to 10 people for up to 4 hours), and the cost of free trials. Both must be estimated in the vertical slice. Without video they should be small against the price; this is an expectation, not a measurement.
 
 Year-one scenarios have not been made for this market. They need a number that does not exist yet: how many team leads can be reached and what share buys. Pilot sessions are the first source.
 
 ## Levers after launch
 
-- A price test between about 99 and 199 EUR
+- A price test around the present 99, 149 and 199 EUR
 - A lower price for the first paid session after a trial
 - New dungeons and seasonal themes, so the same team books again
 - Later, if companies ask: session bundles bought centrally by HR or events teams. This would need a decision by the owner.

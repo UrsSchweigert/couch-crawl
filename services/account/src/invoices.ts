@@ -11,7 +11,6 @@ import {
   decodeBilling,
   hostProduct,
   inviteAddress,
-  priceOf,
   type Billing,
   type Product,
 } from "@couch-crawl/protocol";
@@ -22,6 +21,7 @@ import { money, totals, type Invoice, type Line } from "./invoice/model";
 import { invoicePdf, type Fonts } from "./invoice/pdf";
 import { invoiceXml } from "./invoice/xml";
 import { toMail, whatText, whenText, type Mail, type MailSender } from "./mail";
+import { priceIn, productsOf } from "./prices";
 import { Refusal } from "./refusal";
 import { render, type Templates } from "./templates";
 
@@ -104,13 +104,11 @@ const lineName = (product: Product, booking: Booking): string => {
 };
 
 const linesOf = (booking: Booking): Line[] =>
-  [booking.size, booking.host && hostProduct(booking.host)]
-    .filter((product): product is Product => !!product)
-    .map((product) => ({
-      name: lineName(product, booking),
-      quantity: 1,
-      price: priceOf(product) * 100,
-    }));
+  productsOf(booking).map((product) => ({
+    name: lineName(product, booking),
+    quantity: 1,
+    price: priceIn(booking, product) * 100,
+  }));
 
 export interface InvoiceView extends InvoiceEntry {
   /** A cancellation invoice is owed: what it bills fell through or moved to another day. */
@@ -259,7 +257,7 @@ export class Invoicing {
       const start = whenText(booking.start, tx.account(booking.email)?.zone);
       const lines = linesOf(booking);
       // All that is paid for already, by credit or by money.
-      const prepaid = booking.held.reduce((sum, p) => sum + priceOf(p) * 100, 0);
+      const prepaid = booking.held.reduce((sum, p) => sum + priceIn(booking, p) * 100, 0);
       const invoice: Invoice = {
         number: this.nextNumber(tx, preview),
         issued,

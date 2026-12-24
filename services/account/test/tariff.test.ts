@@ -1,6 +1,7 @@
 /** Group sizes and the host (D15). */
-import { noCredits, type Credits } from "@couch-crawl/protocol";
-import { describe, expect, it } from "vitest";
+import { noCredits, SIZE_TARIFFS, type Credits } from "@couch-crawl/protocol";
+import { inflateSync } from "node:zlib";
+import { afterEach, describe, expect, it } from "vitest";
 import { at, DAY, HOUR, SERVER_KEY, testService } from "./helpers";
 
 const service = testService();
@@ -53,7 +54,7 @@ describe("group sizes", () => {
     const a = await lead();
     await a.buy("small");
     const medium = await a.confirmed(DAY, "medium");
-    expect(medium.body).toMatchObject({ state: "awaiting-payment", due: 120 });
+    expect(medium.body).toMatchObject({ state: "awaiting-payment", due: 149 });
     expect(await a.credits()).toEqual(credits({ small: 1 }));
     await a.ask("DELETE", `/bookings/${medium.body.id}`);
     const booked = await a.confirmed(DAY, "small");
@@ -85,6 +86,83 @@ describe("group sizes", () => {
     await a.buy("medium");
     const { link } = (await a.confirmed(DAY, "medium")).body;
     expect((await session(link)).body).toMatchObject({ kind: "play", size: "medium" });
+  });
+});
+
+describe("the price", () => {
+  const pdfText = (pdf: string): string => {
+    const bytes = Buffer.from(pdf, "base64");
+    const start = bytes.indexOf("stream\n", bytes.indexOf("/Type /EmbeddedFile")) + 7;
+    return inflateSync(bytes.subarray(start, bytes.indexOf("\nendstream", start))).toString();
+  };
+  const today = SIZE_TARIFFS.small.price;
+  afterEach(() => void (SIZE_TARIFFS.small.price = today));
+
+  it("is 99, 149 and 199 EUR by size, and 50 and 150 for a host", async () => {
+    await open();
+    const a = await lead();
+    const due = async (start: number, size: string, host?: string) => {
+      const { body } = await a.confirmed(DAY + start * HOUR, size, host);
+      await a.ask("DELETE", `/bookings/${body.id}`);
+      return body.due;
+    };
+    expect(await due(0, "small")).toBe(99);
+    expect(await due(0, "medium")).toBe(149);
+    expect(await due(0, "full")).toBe(199);
+    expect(await due(10, "small", "kickoff")).toBe(149);
+    expect(await due(10, "small", "session")).toBe(249);
+  });
+
+  it("stays what it was when the session was asked for", async () => {
+    await open();
+    const a = await lead();
+    const { id } = (await a.play(DAY)).body;
+    const other = (await a.confirmed(2 * DAY)).body;
+    SIZE_TARIFFS.small.price = 500;
+    const confirm = () => service.asOperator("POST", "/operator/confirm", { booking: id });
+    // Requested before the change, and confirmed after it.
+    expect((await confirm()).body.due).toBe(99);
+    expect(service.mails.at(-1)!.mail.text).toContain("To pay: 99.00 EUR");
+    // Confirmed before the change.
+    const listed = (await a.ask("GET", "/account")).body.bookings;
+    expect(listed.map((b: { due: number }) => b.due)).toEqual([99, 99]);
+    // Also with a new time, on the invoice, and paid by credit.
+    await a.ask("PUT", `/bookings/${id}`, { start: at(3 * DAY) });
+    expect((await confirm()).body.due).toBe(99);
+    const invoice = { booking: id, preview: true };
+    const { pdf } = (await service.asOperator("POST", "/operator/invoices", invoice)).body;
+    expect(pdfText(pdf)).toContain(">99.00<");
+    expect(pdfText(pdf)).not.toContain("500.00");
+    await service.asOperator("POST", "/operator/paid", { booking: other.id });
+    const paid = { booking: other.id, preview: true };
+    const settled = (await service.asOperator("POST", "/operator/invoices", paid)).body;
+    expect(pdfText(settled.pdf)).toContain("<ram:TotalPrepaidAmount>99.00<");
+    // A new request has the new price.
+    expect((await a.confirmed(5 * DAY)).body.due).toBe(500);
+  });
+
+  it("is the first one for bookings from before prices were kept", async () => {
+    await open();
+    const a = await lead();
+    const ids: string[] = [];
+    for (const [day, size] of [
+      [1, "small"],
+      [2, "medium"],
+      [3, "full"],
+    ] as const) {
+      ids.push((await a.play(day * DAY, size)).body.id);
+    }
+    await service.database.atomically((tx) => {
+      for (const { prices, ...old } of tx.bookings()) {
+        expect(prices).toBeDefined();
+        tx.putBooking(old);
+      }
+    });
+    const due = [];
+    for (const booking of ids) {
+      due.push((await service.asOperator("POST", "/operator/confirm", { booking })).body.due);
+    }
+    expect(due).toEqual([90, 120, 150]);
   });
 });
 

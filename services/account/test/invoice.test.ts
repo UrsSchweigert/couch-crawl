@@ -91,9 +91,9 @@ describe("sending an invoice", () => {
     expect(value(xml, "ID")).toContain("urn:cen.eu:en16931:2017");
     expect(value(xml, "CategoryCode")).toEqual(["E", "E", "E"]);
     expect(value(xml, "ExemptionReason")[0]).toContain("§ 19 UStG");
-    expect(value(xml, "GrandTotalAmount")).toEqual(["140.00"]);
+    expect(value(xml, "GrandTotalAmount")).toEqual(["149.00"]);
     expect(value(xml, "TaxTotalAmount")).toEqual(["0.00"]);
-    expect(value(xml, "DuePayableAmount")).toEqual(["140.00"]);
+    expect(value(xml, "DuePayableAmount")).toEqual(["149.00"]);
     expect(xml).toContain(BILLING.company);
     expect(xml).toContain("20270107");
 
@@ -130,9 +130,9 @@ describe("sending an invoice", () => {
     const xml = embedded(Buffer.from(sent.pdf, "base64"));
     expect(xml).toContain("PO-4711");
     expect(xml).toContain("DE111111111");
-    expect(value(xml, "TaxBasisTotalAmount")).toEqual(["75.63"]);
-    expect(value(xml, "TaxTotalAmount")).toEqual(["14.37"]);
-    expect(value(xml, "GrandTotalAmount")).toEqual(["90.00"]);
+    expect(value(xml, "TaxBasisTotalAmount")).toEqual(["83.19"]);
+    expect(value(xml, "TaxTotalAmount")).toEqual(["15.81"]);
+    expect(value(xml, "GrandTotalAmount")).toEqual(["99.00"]);
     const bad = { ...billing, company: "" };
     expect((await operator("POST", "invoices", { booking: id, billing: bad })).status).toBe(400);
   });
@@ -143,7 +143,7 @@ describe("sending an invoice", () => {
     await operator("POST", "paid", { booking: id });
     const sent = (await operator("POST", "invoices", { booking: id })).body;
     const xml = embedded(Buffer.from(sent.pdf, "base64"));
-    expect(value(xml, "TotalPrepaidAmount")).toEqual(["90.00"]);
+    expect(value(xml, "TotalPrepaidAmount")).toEqual(["99.00"]);
     expect(value(xml, "DuePayableAmount")).toEqual(["0.00"]);
   });
 
@@ -156,7 +156,7 @@ describe("sending an invoice", () => {
     await settings();
     const sent = (await operator("POST", "invoices", { booking: body.id })).body;
     const xml = embedded(Buffer.from(sent.pdf, "base64"));
-    expect(value(xml, "TotalPrepaidAmount")).toEqual(["90.00"]);
+    expect(value(xml, "TotalPrepaidAmount")).toEqual(["99.00"]);
     expect(value(xml, "DuePayableAmount")).toEqual(["50.00"]);
   });
 });
@@ -178,12 +178,12 @@ describe("a cancellation invoice", () => {
     const xml = embedded(Buffer.from(storno.pdf, "base64"));
     expect(value(xml, "TypeCode")[0]).toBe("384");
     expect(value(xml, "BilledQuantity")).toEqual(["-1"]);
-    expect(value(xml, "GrandTotalAmount")).toEqual(["-90.00"]);
-    expect(value(xml, "TaxTotalAmount")).toEqual(["-14.37"]);
+    expect(value(xml, "GrandTotalAmount")).toEqual(["-99.00"]);
+    expect(value(xml, "TaxTotalAmount")).toEqual(["-15.81"]);
     expect(value(xml, "IssuerAssignedID")).toContain(first.number);
     const [original, cancellation] = await invoices();
     expect(original).toMatchObject({ cancelledBy: storno.number, needsCancellation: false });
-    expect(cancellation).toMatchObject({ cancels: first.number, total: -9000 });
+    expect(cancellation).toMatchObject({ cancels: first.number, total: -9900 });
     for (const invoice of [first.number, storno.number]) {
       expect((await operator("POST", "storno", { invoice })).status).toBe(409);
     }

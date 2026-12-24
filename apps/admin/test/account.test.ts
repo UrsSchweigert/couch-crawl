@@ -112,9 +112,9 @@ describe("days and times", () => {
     expect(bookingName({ kind: "play", size: "medium", host: "session" })).toBe(
       "Play session (4 hours), 6 to 7 players, host for the whole session",
     );
-    expect(totalOf(["small", "host-kickoff"])).toBe(140);
-    expect(totalOf(["full", "host-session"])).toBe(300);
-    expect(totalOf(["medium"])).toBe(120);
+    expect(totalOf(["small", "host-kickoff"])).toBe(149);
+    expect(totalOf(["full", "host-session"])).toBe(349);
+    expect(totalOf(["medium"])).toBe(149);
     expect(Object.values(PRODUCT_NAMES).every(Boolean)).toBe(true);
   });
 
@@ -133,8 +133,8 @@ describe("days and times", () => {
   it("say what a request waits for", () => {
     const booking = { id: "a", kind: "play" as const, start: "", end: "" };
     expect(stateText({ ...booking, state: "requested" }, false)).toContain("confirmation");
-    const waiting = { ...booking, state: "awaiting-payment" as const, due: 90 };
-    expect(stateText(waiting, false)).toContain("90 EUR. Payment details follow");
+    const waiting = { ...booking, state: "awaiting-payment" as const, due: 99 };
+    expect(stateText(waiting, false)).toContain("99 EUR. Payment details follow");
     expect(stateText(waiting, true)).not.toContain("organiser");
     expect(stateText({ ...booking, state: "booked" }, true)).toBe("");
     expect(stateText({ ...booking, kind: "trial", state: "lapsed" }, true)).not.toContain("paid");

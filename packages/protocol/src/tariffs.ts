@@ -16,9 +16,9 @@ export type Credits = Record<Product, number>;
 
 /** `seats` is what the game server lets in; `from` only says who the size is meant for. */
 export const SIZE_TARIFFS: Record<Size, { from: number; seats: number; price: number }> = {
-  small: { from: 4, seats: 5, price: 90 },
-  medium: { from: 6, seats: 7, price: 120 },
-  full: { from: 8, seats: 10, price: 150 },
+  small: { from: 4, seats: 5, price: 99 },
+  medium: { from: 6, seats: 7, price: 149 },
+  full: { from: 8, seats: 10, price: 199 },
 };
 
 /** How long a kick-off lasts is assumed (`ops/QUESTIONS.md`, Q21). */
@@ -33,6 +33,15 @@ export const priceOf = (product: Product): number =>
     : product === "host-session"
       ? HOST_PRICES.session
       : SIZE_TARIFFS[product].price;
+
+/** What was asked until 2026-12-24 (#91), for bookings that do not say their price themselves. */
+export const FIRST_PRICES: Record<Product, number> = {
+  small: 90,
+  medium: 120,
+  full: 150,
+  "host-kickoff": 50,
+  "host-session": 150,
+};
 
 export const noCredits = (): Credits => ({
   small: 0,

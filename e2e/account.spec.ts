@@ -140,18 +140,18 @@ for (const [size, viewport] of [
     // A play session is requested; nothing is charged yet.
     const request = lead.locator("#book-button");
     await lead.getByRole("radio", { name: /Play session/ }).check();
-    await lead.getByRole("radio", { name: "4 to 5 players, 90 EUR" }).check();
+    await lead.getByRole("radio", { name: "4 to 5 players, 99 EUR" }).check();
     await lead.getByRole("radio", { name: /kick-off.*50 EUR/ }).check();
     await chooseStart(lead, 2, "10:00");
     // Another host keeps the chosen time.
     await lead.getByRole("radio", { name: /whole session/ }).check();
-    await expect(lead.locator("#price")).toContainText("240 EUR");
+    await expect(lead.locator("#price")).toContainText("249 EUR");
     await expect(lead.locator("#start option:checked")).toHaveText("10:00");
     await lead.getByRole("radio", { name: /kick-off.*50 EUR/ }).check();
-    await expect(lead.locator("#price")).toContainText("140 EUR");
+    await expect(lead.locator("#price")).toContainText("149 EUR");
     await expect(lead.locator("#price")).toContainText("Nothing is charged now");
     await expect(lead.locator("#start option:checked")).toHaveText("10:00");
-    await expect(request).toHaveText(/4 to 5 players, host for the kick-off: 140 EUR$/);
+    await expect(request).toHaveText(/4 to 5 players, host for the kick-off: 149 EUR$/);
     await shot(lead, `${size}-1b-price`);
     await fits(lead);
     await lead.locator("#company").fill("Muster Testfirma GmbH");
@@ -169,12 +169,12 @@ for (const [size, viewport] of [
     await confirmRequest(address);
     expect(mail().subject).toContain("payment");
     await lead.reload();
-    await expect(play).toContainText("awaiting payment of 140 EUR");
+    await expect(play).toContainText("awaiting payment of 149 EUR");
     await expect(play.getByLabel("Session link")).toHaveCount(0);
     await shot(lead, `${size}-1c-payment`);
     await fits(lead);
-    await play.getByRole("button", { name: /^Pay 140 EUR/ }).click();
-    await play.getByRole("button", { name: /Confirm: pay 140 EUR/ }).click();
+    await play.getByRole("button", { name: /^Pay 149 EUR/ }).click();
+    await play.getByRole("button", { name: /Confirm: pay 149 EUR/ }).click();
     await expect(play.getByLabel("Session link")).toBeVisible();
     expect(mail().subject).toContain("link");
 
@@ -381,7 +381,7 @@ test("the free trial can be asked for again and again, and never becomes a paid 
   await lead.getByRole("radio", { name: /Play session/ }).check();
   await expect(request).toHaveText(/^Request a play session, 6 to 7 players: covered by/);
   await lead.getByRole("radio", { name: /^8 to 10 players/ }).check();
-  await expect(request).toHaveText(/^Request a play session, 8 to 10 players: \d+ EUR$/);
+  await expect(request).toHaveText(/^Request a play session, 8 to 10 players: 199 EUR$/);
   await expect(lead.locator("#price")).toContainText("No VAT is charged (§ 19 UStG)");
   await expect(lead.locator("body")).not.toContainText("VAT included");
   await shot(lead, "trial-3-play");

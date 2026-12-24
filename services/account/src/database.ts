@@ -43,6 +43,11 @@ export interface Booking {
   state: "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed";
   /** What has been paid for it, by credit or money; given back as credits when it falls through. */
   held: Product[];
+  /**
+   * EUR for each thing asked for, as it was when it was requested: later prices do not change it.
+   * Missing on a trial and on requests from before 2026-12-24 (`prices.ts`).
+   */
+  prices?: Partial<Record<Product, number>>;
   /** When it was requested, moved or confirmed, whichever came last. */
   since?: number;
   /** The lead and the operator have been told that it is about to lapse. */
