@@ -28,6 +28,8 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [x] A domain name: wickwardens.com, reserved with Route 53 and confirmed
 - [ ] After that release: in the operator panel, look through the texts you have changed for "Couch Crawl"; a release does not overwrite them. Also what you entered under "Invoice details"
 - [ ] Switch to wickwardens.com (#87), after the release that contains it is live and at a time without a session: `python3 -I infra/aws/setup_domain.py --check`, then without `--check`, in an admin session (profile `default`). Steps and the way back: `infra/aws/README.md`, "The address"
+- [ ] Operator panel (#85): look at the pictures of it before the release. After the release that contains it: `python3 -I infra/aws/setup_replies.py --check`, then without `--check`, then `--check` again, in an admin session; then answer a mail of a booking of your own and look for it in the panel and in your mailbox. Below 0.10 USD a month. Steps and the way back: `infra/aws/README.md`, "Answers to mails"
+- [ ] Mails with team leads (#85): confirm 90 days or name another period, and have the new paragraph in both privacy texts checked
 
 ## Needed for invoices
 

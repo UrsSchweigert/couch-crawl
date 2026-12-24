@@ -153,3 +153,8 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 - Steps 1 and 2 done: light, colour, weather and echo per place, and own stone per place on a page of its own. Seen in headless Chromium on floors 2, 5, 8 and 10, with fiends and warnings. Memory: `docs/specs/limits.md`.
 - Step 3 under way: the landmarks are written (`tools/blender/landmarks.py`: `cellar`, `garden`, `fair`, `lamps`) and looked at in a local render. Next: render them, and `crypt stairs mossworks icehouse finale` again, on the render server; then place them, sound loops, and step 4 (room layouts).
+
+## The operator panel as a table, and mails kept (#85)
+
+- Done: one line for each session with all of its actions, in future, ongoing and archived; settings behind a wheel; mails sent and received under each line; `infra/aws/setup_replies.py` for receiving (`docs/specs/accounts-booking.md`). Tried in headless Chromium with a local service; the script with a stand-in for AWS. Not deployed: pages and account function belong together.
+- For the owner: look at the pictures before the release, then the steps in `ops/HUMAN_TODO.md`. Until the script has run, answers go to the owner's mailbox only, as before.

@@ -30,6 +30,7 @@ Known limit: an ECS service or load balancer can be told to use another project'
 | `setup_mail.py` | Once, from an admin session: SES, its DNS records and permissions for the invitation mails |
 | `setup_domain.py` | From an admin session, after a release that knows the address: `wickwardens.com` ("The address", below) |
 | `redirect.js` | The CloudFront function that sends the old address on; `setup_domain.py` publishes it |
+| `setup_replies.py` | From an admin session, after a release that knows about them: answers to our mails arrive ("Answers to mails", below) |
 | `create.py` | As `crawl-agent`: security group, create key, log groups, start function, uploads, server |
 | `publish.sh` | Builds and uploads the site and the server program |
 | `start/index.mjs` | The start function |
@@ -78,8 +79,26 @@ python3 -I infra/aws/setup_domain.py --check     # "switched: yes"
 - **What browsers lose:** they keep things per address, so whoever was signed in signs in once more (the account page says so there), the owner enters the create key again, and names, sound and size settings start anew. Links carry all they need. A running session's controls and a hero cannot be carried over, which is why the script waits until nobody plays.
 - **Invitations** of the game server come from the new address only after the switch (`MAIL_SITE` in `domain.env`), and from the old one again after `--back`, each from the server's next start.
 - **Name of the sender:** the account service writes as "Couch Crawl" until the switch, or until `create.py --account` runs; the game server's invitations say "Wickwardens" from its first start after the release.
-- **Mail:** DKIM; `mail.wickwardens.com` as the envelope's domain, so SPF matches too; DMARC `quarantine`. `wickwardens.com` has no MX record yet: receiving is #85 and only has to add one. The old sender stays set up.
+- **Mail:** DKIM; `mail.wickwardens.com` as the envelope's domain, so SPF matches too; DMARC `quarantine`. `wickwardens.com` has no MX record and receives nothing; answers have a name of their own, `reply.wickwardens.com` ("Answers to mails", below). The old sender stays set up.
 - **Keep** the zone of the old address, its records and the SES identity: links, `game.couchcrawl...` and `--back` need them.
+
+## Answers to mails (#85)
+
+What it does and why: `docs/specs/accounts-booking.md`, "Mails kept". A release works without it. After the release, in an admin session (profile `default`):
+
+```
+python3 -I infra/aws/setup_replies.py --check     # look only
+python3 -I infra/aws/setup_replies.py             # 5 to 20 minutes, mostly waiting
+python3 -I infra/aws/setup_replies.py --check     # "switched on: yes"
+```
+
+- It does not matter whether `setup_domain.py` has run. It needs only the zone `wickwardens.com`.
+- It sends itself a mail and switches on only once that has arrived. Whatever stops it, run it again.
+- **Another project's receipt rules:** an account has one active set. If one is active that is not ours, the script stops before any change; `--shared-rule-set` adds our one rule to it.
+- **Off:** `--off`. New mails then ask for answers at the operator's own address again; answers to earlier ones still arrive.
+- **What is there afterwards:** bucket `crawl-mail-couchcrawl` (`inbox/` 14 days, `kept/` 90 days), SES identity and MX record `reply.wickwardens.com`, receipt rule and inline policy `crawl-replies`, `/crawl/reply-domain` in SSM (read by `create.py`), `MAIL_BUCKET` and `REPLY_DOMAIN` on `crawl-account`.
+- **Cost:** SES takes about 0.10 USD for 1,000 received mails, storage is next to nothing.
+- A mail that was not picked up stays in `inbox/`; `--check` counts them, the log group `/crawl/account` says why.
 
 ## Invitation mails (#52)
 

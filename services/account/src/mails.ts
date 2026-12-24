@@ -1,5 +1,5 @@
 /**
- * The mails with a team lead, for the operator panel (docs/specs/accounts-booking.md, "Mails").
+ * The mails with a team lead, for the operator panel (docs/specs/accounts-booking.md, "Mails kept").
  *
  * Sent ones are written down as they go out. Received ones are put into a private store by the mail
  * service; the timer picks them up here, finds the booking they are about, keeps their text and
