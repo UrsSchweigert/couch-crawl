@@ -106,47 +106,80 @@ if [ -n "$NEW_SITE" ]; then
 fi
 
 # Voice chat (#97), only where setup_voice.py has put VOICE_SITE into settings/voice.env. It needs the
-# second address. Whatever goes wrong with it, the game starts as it does without it.
+# second address. Whatever goes wrong with it, the game runs as it does without it.
 VOICE_SITE='' voice=no
 rm -f /etc/crawl/voice.env /etc/crawl/voice-game.env
 aws s3 cp "s3://$BUCKET/settings/voice.env" /etc/crawl/voice.env || echo "no voice chat set up"
 if [ -s /etc/crawl/voice.env ]; then . /etc/crawl/voice.env; fi
-if [ -n "$VOICE_SITE" ] && [ "$VOICE_SITE" = "$NEW_SITE" ]; then
-  if timeout 240 bash "$here/voice.sh" "$game" "game.$NEW_SITE" "voice.$NEW_SITE" "$address"; then
-    voice=yes
-    install -m 644 "$here"/crawl-{front,voice}.service /etc/systemd/system/
-  else
-    echo "VOICE COULD NOT BE PREPARED: starting without it"
-    rm -f /etc/crawl/voice-game.env
-  fi
-fi
+if [ -n "$VOICE_SITE" ] && [ "$VOICE_SITE" = "$NEW_SITE" ]; then voice=yes; fi
+
+prepare_voice() {
+  timeout 20 bash "$here/voice.sh" prepare "$game" "game.$NEW_SITE" "voice.$NEW_SITE" "$address" &&
+    install -m 644 "$here"/crawl-{front,voice}.service /etc/systemd/system/ && return
+  echo "VOICE COULD NOT BE PREPARED: the game runs without it"
+  rm -f /etc/crawl/voice-game.env
+  return 1
+}
+open() { timeout 2 bash -c "</dev/tcp/127.0.0.1/$1" 2>/dev/null; }
+start_with_voice() { # starts the game and Caddy (again), and always leaves them running
+  cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.plain
+  install -m 644 /etc/caddy/Caddyfile.voice /etc/caddy/Caddyfile
+  systemctl daemon-reload
+  systemctl restart crawl-game caddy
+  systemctl start crawl-front || true
+  for ((i = 0; i < 10; i++)); do
+    if open 8443 && open 443; then
+      # It may wait for its certificate: the game does not.
+      systemctl start --no-block crawl-voice || true
+      return
+    fi
+    sleep 1
+  done
+  echo "VOICE IS OFF: port 443 could not be shared, back to the game alone"
+  systemctl stop crawl-front || true
+  install -m 644 /etc/caddy/Caddyfile.plain /etc/caddy/Caddyfile
+  rm -f /etc/crawl/voice-game.env
+  systemctl restart crawl-game caddy
+}
 
 systemctl daemon-reload
 # From a run before this one; they hold port 443, which Caddy needs without voice.
 systemctl stop crawl-front crawl-voice 2>/dev/null || true
-if [ $voice = yes ]; then
-  cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.plain
-  install -m 644 /etc/caddy/Caddyfile.voice /etc/caddy/Caddyfile
-fi
-systemctl restart crawl-game caddy
-if [ $voice = yes ]; then
-  systemctl start crawl-front || true
-  open() { timeout 2 bash -c "</dev/tcp/127.0.0.1/$1" 2>/dev/null; }
-  for ((i = 0; i < 20; i++)); do
-    if open 8443 && open 443; then break; fi
-    sleep 1
+last_busy() { # in seconds since this script began
+  local idle
+  idle=$(curl -fsS -m 5 http://127.0.0.1:8787/health | grep -o '"idleSeconds":[0-9]*' | cut -d: -f2)
+  [ -n "$idle" ] && echo $((SECONDS - idle))
+}
+installed=no before=''
+if [ $voice = yes ] && bash "$here/voice.sh" installed; then installed=yes; fi
+if [ $installed = yes ] && prepare_voice; then
+  start_with_voice
+else
+  systemctl restart crawl-game caddy
+  # At once: a session that is opened from now on must be noticed below.
+  for ((i = 0; i < 100; i++)); do
+    before=$(last_busy 2>/dev/null) && break
+    sleep 0.2
   done
-  if open 8443 && open 443; then
-    # It may wait for its certificate: the game does not.
-    systemctl start --no-block crawl-voice
-  else
-    echo "VOICE IS OFF: port 443 could not be shared, back to the game alone"
-    systemctl stop crawl-front || true
-    install -m 644 /etc/caddy/Caddyfile.plain /etc/caddy/Caddyfile
-    rm -f /etc/crawl/voice-game.env
-    systemctl restart crawl-game caddy
-  fi
 fi
 # Last: the game runs without it.
 systemctl restart crawl-mail || echo "the mail program did not start"
 echo "started"
+
+# The first start with voice has to fetch programs, which can take minutes. The game runs meanwhile,
+# and is started again with voice only if nobody has joined or opened a session since. Otherwise
+# voice comes with the next start.
+if [ $voice = yes ] && [ $installed = no ]; then
+  if ! timeout 300 bash "$here/voice.sh" fetch; then
+    echo "VOICE COULD NOT BE FETCHED: the game runs without it"
+  elif prepare_voice; then
+    now=$(last_busy) || now=''
+    if [ -n "$before" ] && [ -n "$now" ] && [ "$now" -le $((before + 1)) ]; then
+      start_with_voice
+      echo "started again, with voice"
+    else
+      rm -f /etc/crawl/voice-game.env
+      echo "VOICE COMES WITH THE NEXT START: somebody is here already"
+    fi
+  fi
+fi

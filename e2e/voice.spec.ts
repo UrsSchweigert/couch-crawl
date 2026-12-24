@@ -24,9 +24,29 @@ const toneForMicrophone = (): void => {
   };
 };
 
+/** Remembers the page's connections, to ask them which servers they were given. */
+const rememberConnections = (): void => {
+  const page = window as never as { connections: RTCPeerConnection[] };
+  page.connections = [];
+  window.RTCPeerConnection = new Proxy(window.RTCPeerConnection, {
+    construct(target, args: [RTCConfiguration?]) {
+      const connection = new target(...args);
+      page.connections.push(connection);
+      return connection;
+    },
+  });
+};
+const iceServers = (page: Page) =>
+  page.evaluate(() =>
+    (window as never as { connections: RTCPeerConnection[] }).connections.flatMap((connection) =>
+      (connection.getConfiguration().iceServers ?? []).flatMap(({ urls }) => urls),
+    ),
+  );
+
 async function open(browser: Browser): Promise<Page> {
   const context = await browser.newContext({ permissions: ["microphone"] });
   await context.addInitScript(toneForMicrophone);
+  await context.addInitScript(rememberConnections);
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   return page;
@@ -63,6 +83,13 @@ test("two players talk, and the team lead mutes one", async ({ browser }, info) 
   await expect(row(ada, "Bo")).toHaveClass(/speaking/);
   await expect(row(bo, "Bo")).toHaveClass(/speaking/);
   await expect(row(ada, "Ada")).not.toHaveClass(/speaking/);
+
+  // The browsers ask our own servers only, not those of Google and Twilio that LiveKit knows.
+  for (const page of [ada, bo]) {
+    const servers = await iceServers(page);
+    expect(servers).not.toEqual([]);
+    expect(servers.filter((url) => url !== "stun:127.0.0.1:7892")).toEqual([]);
+  }
 
   // The key turns the own microphone on; the help lists it.
   await ada.keyboard.press("v");

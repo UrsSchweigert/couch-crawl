@@ -279,7 +279,10 @@ if name == "s3api put-object":
     s["domainFile"] = body("file://" + o["body"])
     done({}, True)
 if name == "ec2 describe-instances":
-    done({"Reservations": [{"Instances": [{"InstanceId": "i-1", "State": {"Name": s["server"]}}]}]})
+    now = s["server"]
+    if s.get("voice", {}).get("stopsMeanwhile"):
+        s["server"] = "stopping"
+    done({"Reservations": [{"Instances": [{"InstanceId": "i-1", "State": {"Name": now}}]}]})
 if name == "ec2 start-instances":
     s["server"] = "running"
     s["knows"] = bool(s["domainFile"] and s["released"])

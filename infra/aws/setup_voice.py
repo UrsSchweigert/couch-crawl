@@ -6,7 +6,8 @@ setup_domain.py:
     python3 -I infra/aws/setup_voice.py --check     look only, change nothing
     python3 -I infra/aws/setup_voice.py             set it up and try it
     python3 -I infra/aws/setup_voice.py --restart   the same; a server that is running is started
-                                                    again for it, but never while somebody plays
+                                                    again for it, unless somebody plays or has done
+                                                    something in the last 5 minutes
     python3 -I infra/aws/setup_voice.py --off       no voice chat from the server's next start
 
 It uses the profile `default`; `--profile <name>` takes another. It takes 3 to 15 minutes. Whatever
@@ -46,6 +47,9 @@ SETTING, WANTED = "settings/voice.env", f"VOICE_SITE={SITE}\n"
 DOMAIN_FILE = "secrets/domain.env"
 PROGRAM, KNOWS = "server.tar.gz", "voice.sh"
 INSTANCE = "crawl-game"
+# A server that was asked for something more recently is not started again.
+QUIET_SECONDS = 300
+STOPPING = "the game server is just stopping; run again in a few minutes"
 PORTS = (("udp", 7882), ("tcp", 7881))
 TAG = {"Key": "Project", "Value": "crawl"}
 # Seconds between two looks; the tests do not wait.
@@ -126,8 +130,8 @@ def stored(key, folder):
 
 
 def is_on(folder):
-    path = stored(SETTING, folder)
-    return path is not None and path.read_text() == WANTED
+    """Whatever the file says: only --off, or an empty one, is surely off."""
+    return stored(SETTING, folder) is not None
 
 
 def release_knows(folder):
@@ -245,7 +249,7 @@ def preflight(folder):
         raise Failed("the released server program does not know voice chat yet: publish the release, "
                      "wait until it is deployed, then run this again")
     if server()["State"]["Name"] == "stopping":
-        raise Failed("the game server is just stopping; run again in a few minutes")
+        raise Failed(STOPPING)
     zone = zone_id()
     return zone, dns_there(zone), group()
 
@@ -261,7 +265,8 @@ def switch_on(folder, zone, named, security_group):
             js({"Changes": [{"Action": "CREATE", "ResourceRecordSet": {
                 "Name": f"{VOICE}.", "Type": "CNAME", "TTL": 60,
                 "ResourceRecords": [{"Value": GAME}]}}]}))
-    if not is_on(folder):
+    path = stored(SETTING, folder)
+    if path is None or path.read_text() != WANTED:
         body = Path(folder) / "voice.env"
         body.write_text(WANTED)
         aws("s3api", "put-object", "--bucket", DEPLOY_BUCKET, "--key", SETTING, "--body", str(body))
@@ -283,7 +288,9 @@ def start(restart):
     if state == "pending" or offers_voice():
         return True
     found = players()
-    if found is None and state == "running":
+    if state == "stopping":
+        raise Failed(f"{STOPPING}. Voice comes with its next start")
+    if found is None:
         # Perhaps it has only just started.
         found = wait_for("the game server", lambda: str(players() or 0) if asked("health") else None, 5)
         if found is None:
@@ -301,7 +308,15 @@ Voice comes with its next start by itself (it stops 30 minutes after the last pl
         print("""
 The game server is running, and nobody plays. It is left alone: voice comes with its next start by
 itself (it stops after 30 minutes without players). To start it again now: --restart. That ends every
-session that is open on it, also one that nobody has joined yet.""")
+session on it: one that is open and has nobody in it, and a lobby in which people have been waiting for
+hours, whom the server no longer counts as players.""")
+        return False
+    idle = (asked("health") or {}).get("idleSeconds")
+    if idle is None or idle < QUIET_SECONDS:
+        print("""
+SOMEBODY HAS USED THE GAME SERVER IN THE LAST 5 MINUTES: joined, left, or opened a session that a team
+may be about to join. It is left alone. Voice comes with its next start by itself, or run this again
+in a few minutes.""")
         return False
     print("nobody is in the game: starting the server again now", flush=True)
     aws("ec2", "reboot-instances", "--instance-ids", machine["InstanceId"])
@@ -310,6 +325,9 @@ session that is open on it, also one that nobody has joined yet.""")
 
 def try_it():
     if not wait_for(f"https://{GAME}/ with voice", offers_voice, 12):
+        if players():
+            raise Failed("the game works, and somebody came in before voice was ready. Voice stays "
+                         "switched on and comes with the server's next start; run this again then")
         forget()
         if players() is None:
             raise Failed("the game server does not answer. Voice is switched off again; the log group "
@@ -329,10 +347,8 @@ def try_it():
               "would mean\nthat the direct way for the sound is closed.")
 
 
-def off(folder):
-    was_on = is_on(folder)
-    if was_on:
-        forget()
+def off():
+    forget()
     if server()["State"]["Name"] != "stopped":
         print("Voice is off from the game server's next start; until then it stays as it is, so that "
               "nobody\nis cut off. The two ports stay open until you run this again while the server "
@@ -362,7 +378,7 @@ def main():
         if args.check:
             return check(folder)
         if args.off:
-            return off(folder)
+            return off()
         zone, named, security_group = preflight(folder)
         switch_on(folder, zone, named, security_group)
         if not start(args.restart):

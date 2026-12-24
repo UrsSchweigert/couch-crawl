@@ -112,15 +112,18 @@ python3 -I infra/aws/setup_voice.py --check       # "voice now: answers", "switc
 ```
 
 - **One machine, one address.** LiveKit runs beside the game server and starts and stops with it. No new fixed cost, only outgoing traffic.
-- **A server that is running is left alone**, and the script says so; voice comes with its next start. `--restart` starts it again now, but never while somebody plays. No server is ever replaced: `server/user-data.sh` has not changed.
+- **A server that is running is left alone**, and the script says so; voice comes with its next start. `--restart` starts it again now, unless somebody plays or something was done on it in the last 5 minutes (joining, leaving, opening a session). It does end an open session with nobody in it, and a lobby in which people have waited for hours. No server is ever replaced: `server/user-data.sh` has not changed.
+- **The first start with voice** fetches the programs, which can take minutes. The game starts without voice first, and once more with voice when they are there, but only if nobody has joined or opened a session meanwhile; otherwise voice comes with the next start. Later starts fetch nothing.
+- **No customer session between switching voice on and the release of the public texts:** until then the website says that there is no voice chat and that the microphone is never asked for.
 - **Ways for the sound:** 7882/udp, else 7881/tcp, else TLS on port 443 to `voice.wickwardens.com`, the relay for company networks. The way in (`/rtc`) is at `game.wickwardens.com`, for pages at the old address too.
+- **Only our own servers.** `rtc.stun_servers` names our own server; without it LiveKit sends every browser to Google and Twilio. The browser test checks it. The relay may send to the machine's own address only (`turn.deny_peer_cidrs`); otherwise anybody with a voice token could send UDP to the whole internet through it.
 - **Port 443** belongs to HAProxy while voice is on. It reads the name the browser asks for, opens no TLS, needs no certificate and hands the connection on: game names to Caddy (8443), `voice.` to LiveKit (5349). Caddy still gets all certificates, over port 80, the relay's too; `crawl-voice-cert` hands that one to LiveKit at every start.
 - **Trouble with voice does not stop the game.** If anything cannot be installed or does not pass its own check, or if port 443 cannot be shared, the server starts as it does without voice; lines with `VOICE` in `/crawl/game` (stream `boot` or `caddy`) say why. Without a certificate for the relay, voice starts without the relay.
 - **`voice.wickwardens.com`** is an alias of `game.wickwardens.com`, so the server needs no right to change another name, and the name is given up with the game's.
 - **Keys** of the media server are made on the machine at every start (`/etc/crawl/voice-*.env`, readable by root only). They are stored nowhere else.
 - **Downloads:** LiveKit is pinned by its checksum; keep its version that of `ci.yml`. HAProxy comes from Amazon's signed repository, in the version that belongs to the machine's image, like Node.
 - **Do not set `room.enabled_codecs`.** With audio codecs only, the browser refuses the offer of LiveKit 1.14.1 and nobody hears anything.
-- **Off:** `--off`, from the server's next start. Run it again while the server is off to close the two ports.
+- **Off:** `--off` removes the setting, whatever it says, from the server's next start. Run it again while the server is off to close the two ports.
 - **Tried (2026-12-24)** with the real `setup.sh`, HAProxy, Caddy and LiveKit on Linux (x86, HAProxy 2.8), a test certificate authority and two browsers behind a firewall: directly, by TCP, and with only port 443 open. **Only AWS can show:** the ARM programs and HAProxy 3 under systemd, the real certificates, and that the relay reaches the media server by the machine's own public address.
 
 ## Invitation mails (#52)

@@ -12,6 +12,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { BlockList } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +21,8 @@ import { mediaFromEnv } from "../../../services/game/src/livekit";
 
 const here = (name: string): string => fileURLToPath(new URL(name, import.meta.url));
 const RELAY = "voice.wickwardens.com";
-const NAMES = ["game.couchcrawl.derschweigert.de", "game.wickwardens.com", RELAY, "203.0.113.10"];
+const ADDRESS = "203.0.113.10";
+const NAMES = ["game.couchcrawl.derschweigert.de", "game.wickwardens.com", RELAY, ADDRESS];
 
 let root: string;
 const at = (path: string): string => join(root, path);
@@ -36,6 +38,7 @@ const run = (script: string, args: string[] = [], env: Record<string, string> = 
   });
   return { ok: status === 0, said: stdout + stderr };
 };
+const prepare = () => run("./voice.sh", ["prepare", ...NAMES]);
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "crawl-voice-"));
   for (const dir of ["bin", "etc/crawl", "etc/caddy", "usr/local/bin", "run/crawl-voice"])
@@ -57,7 +60,7 @@ describe("preparing voice chat on the game server", () => {
   it("gives the game and the media server the same new keys, shown to nobody", () => {
     const keys = new Set<string>();
     for (let start = 0; start < 2; start++) {
-      const { ok, said } = run("./voice.sh", NAMES);
+      const { ok, said } = prepare();
       expect(ok, said).toBe(true);
       const env = Object.fromEntries(
         read("etc/crawl/voice-game.env")
@@ -81,14 +84,18 @@ describe("preparing voice chat on the game server", () => {
   });
 
   it("lets only the game server make rooms, and sends one name of port 443 to the relay", () => {
-    expect(run("./voice.sh", NAMES).ok).toBe(true);
+    expect(prepare().ok).toBe(true);
     const media = read("etc/crawl/voice.yaml");
     expect(media).toContain("auto_create: false");
     expect(media).toContain("node_ip: 203.0.113.10");
     expect(media).toContain('bind_addresses: ["127.0.0.1"]');
     // With a list of codecs the browser refuses the media server's offer.
     expect(media).not.toContain("enabled_codecs");
+    // Without a name here every browser would be sent to servers of Google and Twilio.
+    expect(media).toContain(`stun_servers: ["${RELAY}:7882"]`);
     const front = read("etc/crawl/front.cfg");
+    // Otherwise half-closed connections fill it up.
+    expect(front).toMatch(/timeout client-fin 30s\n\ttimeout server-fin 30s/);
     expect(front).toContain(`use_backend relay if { req.ssl_sni -i ${RELAY} }`);
     expect(front).toContain("default_backend game");
     const caddy = read("etc/caddy/Caddyfile.voice");
@@ -98,14 +105,16 @@ describe("preparing voice chat on the game server", () => {
 
   it("fails, so that the game starts without voice, when something does not fit", () => {
     program("haproxy", "exit 1");
-    expect(run("./voice.sh", NAMES).ok).toBe(false);
+    expect(prepare().ok).toBe(false);
   });
 
-  it("takes no download with another checksum", () => {
+  it("fetches only what is missing, and nothing with another checksum", () => {
+    expect(run("./voice.sh", ["installed"]).ok).toBe(true);
     rmSync(at("usr/local/bin/livekit-server-1.14.1"));
+    expect(run("./voice.sh", ["installed"]).ok).toBe(false);
     program("curl", 'while [ "$1" != -o ]; do shift; done; echo something else > "$2"');
-    expect(run("./voice.sh", NAMES).ok).toBe(false);
-    expect(existsSync(at("usr/local/bin/livekit-server-1.14.1"))).toBe(false);
+    expect(run("./voice.sh", ["fetch"]).ok).toBe(false);
+    expect(run("./voice.sh", ["installed"]).ok).toBe(false);
   });
 });
 
@@ -123,7 +132,7 @@ describe("the certificate of the relay", () => {
     );
   };
   const start = () => run("./crawl-voice-cert", [], { CRAWL_TRIES: "2" });
-  beforeEach(() => void run("./voice.sh", NAMES));
+  beforeEach(() => void prepare());
 
   it("reaches the media server, which then offers its relay", () => {
     certificate(30);
@@ -133,6 +142,25 @@ describe("the certificate of the relay", () => {
       `turn:\n  enabled: true\n  domain: ${RELAY}`,
     );
     expect(read("run/crawl-voice/relay.crt")).toBe(read(`${folder}/${RELAY}.crt`));
+  });
+
+  it("comes with a relay that reaches this machine's own address and no other", () => {
+    certificate(30);
+    start();
+    const list = /deny_peer_cidrs: \[(.*)\]/.exec(read("run/crawl-voice/voice.yaml"))![1]!;
+    const denied = new BlockList();
+    const nets = (JSON.parse(`[${list}]`) as string[]).map((net) => net.split("/"));
+    // LiveKit has no address of the newer kind here; Node would take "::/0" for IPv4 too.
+    expect(nets).toContainEqual(["::", "0"]);
+    const v4 = nets.filter(([net]) => net !== "::");
+    for (const [net, size] of v4) denied.addSubnet(net!, Number(size));
+    expect(denied.check(ADDRESS)).toBe(false);
+    const others = ["203.0.113.9", "203.0.113.11", "8.8.8.8", "10.0.0.1", "169.254.169.254"];
+    for (const other of [...others, "127.0.0.1", "0.0.0.0", "255.255.255.255", "128.0.0.0"]) {
+      expect(denied.check(other), other).toBe(true);
+    }
+    // Every address but one, and none twice.
+    expect(v4.reduce((sum, [, size]) => sum + 2 ** (32 - Number(size)), 0)).toBe(2 ** 32 - 1);
   });
 
   it("is waited for when it is about to run out, and then used while it is good", () => {

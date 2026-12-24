@@ -39,6 +39,7 @@ const untouched = () => ({
   },
   server: "stopped",
   players: 0,
+  idleSeconds: 900,
   voice: {
     objects: {
       "server.tar.gz": program(true),
@@ -52,6 +53,8 @@ const untouched = () => ({
     offered: false,
     /** It would, after a start with the setting. */
     works: true,
+    /** It is stopping by the time its state is asked for a second time. */
+    stopsMeanwhile: false,
     relay: true,
     /** Port 7881 can be reached from here. */
     direct: true,
@@ -74,11 +77,11 @@ beforeEach(() => {
   writeFileSync(
     join(dir, "curl"),
     `#!/usr/bin/env node
-const { server, players, voice } = JSON.parse(require("fs").readFileSync(process.env.FAKE_AWS));
+const { server, players, idleSeconds, voice } = JSON.parse(require("fs").readFileSync(process.env.FAKE_AWS));
 const url = process.argv.at(-1);
 const say = (text, code = 0) => { process.stdout.write(text); process.exit(code); };
 if (server !== "running") say(url.includes("rtc") ? "000" : url.endsWith("/health") || url.endsWith("/voice") ? "" : "0", 7);
-if (url === "https://game.wickwardens.com/health") say(JSON.stringify({ idleSeconds: 0, players }));
+if (url === "https://game.wickwardens.com/health") say(JSON.stringify({ idleSeconds, players }));
 if (url === "https://game.wickwardens.com/voice") say(JSON.stringify({ voice: voice.offered }));
 if (url === "https://game.wickwardens.com/rtc/validate") say(voice.offered ? "401" : "404");
 if (url === "https://voice.wickwardens.com/") voice.relay ? say("000 0.08", 28) : say("000 0", 35);
@@ -193,6 +196,37 @@ describe("switching voice chat on", { timeout: 60_000 }, () => {
     expect(ok).toBe(true);
     expect(said).toContain("nobody is in the game: starting the server again now");
     expect(aws.changes).toContain("ec2 reboot-instances");
+  });
+
+  it("starts no server again that was used a moment ago: a team may be about to join", () => {
+    const opened = other((a) => Object.assign(a, { server: "running", idleSeconds: 60 }));
+    const { ok, said, aws } = run(opened, "--restart");
+    expect(ok).toBe(true);
+    expect(said).toContain("IN THE LAST 5 MINUTES");
+    expect(aws.changes).not.toContain("ec2 reboot-instances");
+  });
+
+  it("says so when the server stops just then", () => {
+    const stopping = other((a) => (a.server = "running"));
+    stopping.voice.stopsMeanwhile = true;
+    const { ok, said } = run(stopping, "--restart");
+    expect(ok).toBe(false);
+    expect(said).toContain("just stopping");
+  });
+
+  it("leaves voice switched on when somebody came in before it was ready", () => {
+    const { ok, said, aws } = run(
+      other((a) => Object.assign(a, { players: 1, voice: { ...a.voice, works: false } })),
+    );
+    expect(ok).toBe(false);
+    expect(said).toContain("comes with the server's next start");
+    expect(aws.voice.objects[SETTING]).toBeDefined();
+  });
+
+  it("--off and --check go by the setting being there, whatever it says", () => {
+    const odd = other((a) => (a.voice.objects[SETTING] = base64("VOICE_SITE=wickwardens.com\r\n")));
+    expect(run(odd, "--check").said).toContain("switched on: yes");
+    expect(run(odd, "--off").aws.voice.objects[SETTING]).toBeUndefined();
   });
 
   it("switches off again what does not work", () => {

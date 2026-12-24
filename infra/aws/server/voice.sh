@@ -2,10 +2,12 @@
 # Prepares voice chat (#97) at a start of the game server. setup.sh runs it as root where
 # settings/voice.env asks for voice:
 #
-#   voice.sh <first name of the game> <second name of the game> <name of the relay> <public address>
+#   voice.sh installed     whether the programs are there
+#   voice.sh fetch         gets them; that can take minutes, so the game has to run meanwhile
+#   voice.sh prepare <first name of the game> <second name of the game> <name of the relay> <address>
+#                          writes the settings and tries them; takes seconds
 #
-# It installs and writes, and tries what it wrote; it starts and changes nothing that the game uses.
-# If it fails, setup.sh goes on without voice.
+# It starts and changes nothing that the game uses. If it fails, setup.sh goes on without voice.
 #
 # One address and one port 443 for three things, told apart by the name the browser asks for (SNI):
 #
@@ -18,19 +20,21 @@
 # Straight to LiveKit go 7882/udp and 7881/tcp. The security group keeps every other port closed.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-first=$1 second=$2 relay=$3 address=$4
 # Another place only in the test.
 root=${CRAWL_ROOT:-}
 etc="$root/etc/crawl"
-
-# From Amazon's signed repository, in the version that belongs to the machine's image.
-command -v haproxy >/dev/null && command -v openssl >/dev/null || dnf install -y haproxy openssl
 
 # The official LiveKit release, pinned and checked. The version of the voice test in ci.yml.
 version=1.14.1
 sha256=b1c0e69aee187f43b31bf819abd269458a1d592cea10a6b2e7b839739740d21b
 livekit="$root/usr/local/bin/livekit-server-$version"
-if [ ! -x "$livekit" ]; then
+if [ "$1" = installed ]; then
+  command -v haproxy >/dev/null && command -v openssl >/dev/null && [ -x "$livekit" ]
+  exit
+fi
+if [ "$1" = fetch ]; then
+  # From Amazon's signed repository, in the version that belongs to the machine's image.
+  dnf install -y haproxy openssl
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   curl -fsSL --retry 5 -m 120 -o "$tmp/livekit.tar.gz" \
@@ -38,7 +42,11 @@ if [ ! -x "$livekit" ]; then
   echo "$sha256  $tmp/livekit.tar.gz" | sha256sum -c -
   tar -xzf "$tmp/livekit.tar.gz" -C "$tmp" livekit-server
   install -m 755 "$tmp/livekit-server" "$livekit"
+  exit
 fi
+
+[ "$1" = prepare ]
+first=$2 second=$3 relay=$4 address=$5
 ln -sfn "$livekit" "$root/usr/local/bin/livekit-server"
 install -m 755 "$here/crawl-voice-cert" "$root/usr/local/bin/crawl-voice-cert"
 id crawl-voice >/dev/null 2>&1 || useradd --system --no-create-home --shell /sbin/nologin crawl-voice
@@ -60,6 +68,9 @@ rtc:
   udp_port: 7882
   node_ip: $address
   use_external_ip: false
+  # The port above. It need not answer: players do not have to learn their own address. Without this
+  # line LiveKit sends every browser to servers of Google and Twilio.
+  stun_servers: ["$relay:7882"]
 room:
   # Only the game server makes rooms.
   auto_create: false
@@ -70,7 +81,16 @@ logging:
   level: error
   pion_level: error
 YAML
-echo "RELAY=$relay" > "$etc/voice-relay.env"
+
+# The relay may send to this machine's own address only: every other address is in one of these.
+IFS=. read -r a b c d <<< "$address"
+number=$(((a << 24) + (b << 16) + (c << 8) + d))
+deny='"::/0"'
+for ((size = 1; size <= 32; size++)); do
+  other=$((((number >> (32 - size)) ^ 1) << (32 - size)))
+  deny+=", \"$((other >> 24)).$((other >> 16 & 255)).$((other >> 8 & 255)).$((other & 255))/$size\""
+done
+printf "RELAY=%s\nDENY='%s'\n" "$relay" "$deny" > "$etc/voice-relay.env"
 
 cat > "$etc/front.cfg" <<CFG
 global
@@ -81,6 +101,9 @@ defaults
 	# A WebSocket may be silent; whoever has gone is found by the keepalive.
 	timeout client 24h
 	timeout server 24h
+	# Of one side only: such connections would pile up.
+	timeout client-fin 30s
+	timeout server-fin 30s
 	option clitcpka
 	option srvtcpka
 frontend https

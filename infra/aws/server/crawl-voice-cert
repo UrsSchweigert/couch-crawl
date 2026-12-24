@@ -38,5 +38,6 @@ turn:
   cert_file: $run/relay.crt
   key_file: $run/relay.key
   proxy_protocol: true
+  deny_peer_cidrs: [$DENY]
 YAML
 echo "voice has its relay at $RELAY"
