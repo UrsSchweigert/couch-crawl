@@ -42,7 +42,7 @@ if [ -n "$NEW_SITE" ]; then
   # Each name has a certificate of its own: trouble with one leaves the other alone.
   printf '\ngame.%s {\n\treverse_proxy 127.0.0.1:8787\n}\n' "$NEW_SITE" >> /etc/caddy/Caddyfile
   # It counts more than the settings in crawl-mail.service.
-  printf 'SITE_URL=https://%s/play/\nMAIL_FROM="Couch Crawl <invite@%s>"\n' "$NEW_SITE" "$NEW_SITE" \
+  printf 'SITE_URL=https://%s/play/\nMAIL_FROM="Wickwardens <invite@%s>"\n' "$NEW_SITE" "$NEW_SITE" \
     > /etc/crawl/mail.env
 fi
 install -m 644 "$here"/{crawl-game,crawl-mail,caddy}.service /etc/systemd/system/

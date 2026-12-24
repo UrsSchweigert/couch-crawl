@@ -76,6 +76,7 @@ python3 -I infra/aws/setup_domain.py --check     # "switched: yes"
 - **An earlier release** from before #87 can go live after the switch: its pages use the server's first name, which it still has. The invitations of the game server then carry the old address again, which leads to the new one.
 - **Which address is where:** `/crawl/site` in SSM (read by `create.py`, for links and sender of the account service), `secrets/domain.env` in the deploy bucket (read by the game server at every start: second name, certificate, invitation mails), the published `redirect.js`. The pages use `game.` of the address they are opened at.
 - **What browsers lose:** they keep things per address, so whoever was signed in signs in once more (the account page says so there), the owner enters the create key again, and names, sound and size settings start anew. Links carry all they need. A running session's controls and a hero cannot be carried over, which is why the script waits until nobody plays.
+- **Name of the sender:** the account service writes as "Couch Crawl" until the switch, or until `create.py --account` runs; the game server's invitations say "Wickwardens" from its first start after the release.
 - **Mail:** DKIM; `mail.wickwardens.com` as the envelope's domain, so SPF matches too; DMARC `quarantine`. `wickwardens.com` has no MX record yet: receiving is #85 and only has to add one. The old sender stays set up.
 - **Keep** the zone of the old address, its records and the SES identity: links, `game.couchcrawl...` and `--back` need them.
 

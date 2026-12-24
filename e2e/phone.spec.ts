@@ -31,7 +31,7 @@ test("a phone is told to use a computer", async ({ browser }) => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(LINK);
     await page.getByRole("button", { name: "Send the link" }).click();
     const shared = await page.evaluate(() => (window as Window & { shared?: unknown }).shared);
-    expect(shared).toEqual({ title: "Couch Crawl", url: LINK });
+    expect(shared).toEqual({ title: "Wickwardens", url: LINK });
     await expect(page.getByRole("link", { name: "Open the controls" })).toHaveAttribute(
       "href",
       /5174/,

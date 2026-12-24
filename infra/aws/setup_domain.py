@@ -53,7 +53,7 @@ GAME = f"game.{NEW}"
 ENVELOPE = f"mail.{NEW}"
 SENDER = f"invite@{NEW}"
 # Only for the settings that already exist and change with the switch.
-SENDER_NAME = "Couch Crawl"
+SENDER_NAME = "Wickwardens"
 WEB_BUCKET = "crawl-web-couchcrawl"
 DEPLOY_BUCKET = "crawl-deploy-couchcrawl"
 DOMAIN_FILE = "secrets/domain.env"

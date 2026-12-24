@@ -405,8 +405,8 @@ describe("the thank-you mail", () => {
     expect(mail).toMatchObject({ subject: "Thanks!", replyTo: "reply@example.test" });
     expect(mail.text).toContain("See you.");
     expect(mail.attachments!.map(({ name, type }) => [name, type])).toEqual([
-      ["couch-crawl-1.jpg", "image/jpeg"],
-      ["couch-crawl-2.jpg", "image/jpeg"],
+      ["wickwardens-1.jpg", "image/jpeg"],
+      ["wickwardens-2.jpg", "image/jpeg"],
     ]);
     const [first, second] = mail.attachments!.map(({ data }) => data);
     expect(first!.equals(Buffer.from(jpeg([], undefined, 1)))).toBe(true);

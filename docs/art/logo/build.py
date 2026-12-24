@@ -1,4 +1,5 @@
-"""Logo variants for Couch Crawl (issue #47). Writes the SVG files beside this script.
+"""Logo variants for Wickwardens (#88). Writes the SVG files beside this script; `use.mjs` makes
+the PNG icon of each and puts one variant into the pages.
 
     python3 docs/art/logo/build.py        needs fonttools and brotli
 
@@ -61,7 +62,7 @@ def glow(name, inner, outer, r=0.6, cy=0.45):
     )
 
 
-def svg(name, w, h, defs, body, title="Couch Crawl"):
+def svg(name, w, h, defs, body, title="Wickwardens"):
     (HERE / name).write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:g} {h:g}" role="img" aria-label="{title}">\n'
         f"<defs>{defs}</defs>\n{body}\n</svg>\n"
@@ -76,124 +77,82 @@ def tiles(n, defs, art, ground=("#4a2c1a", INK)):
         f'<rect width="64" height="64" fill="url(#ground)"/>\n<g transform="translate(6.4 6.4) scale(.8)">{art}</g>')
 
 
-# 1. Candle: the l of Crawl is a candle that lights the letters; the mark is a C around a candle.
-def candle():
-    c = "M50 5L54 21L47 22L44 14H31L22 21V43L31 51H45L57 43L52 54L42 60H24L7 47V18L22 5Z"
-    wax = ramp("wax", "#fff3d2", "#cfae78") + ramp("c", GOLD, "#b07f35")
-    art = f'<path d="{c}" fill="url(#c)"/><path d="M33 52V41Q38.5 38 44 41V52Z" fill="url(#wax)"/>' + flame(38.5, 40, 25)
-    tiles("1-candle", FLAME + wax, art)
-    for ground, near, mid, far in (("dark", "#ffeeb8", "#e2b558", "#a57c40"), ("light", "#c8741f", "#7a4a1e", "#2a1c14")):
-        d, x = text(GOTHIC, "Couch Craw", 200, 10, 200, 6)
-        cx = x + 27
-        light = (
-            f'<radialGradient id="light" gradientUnits="userSpaceOnUse" cx="{cx:.0f}" cy="70" r="700"><stop offset="0" stop-color="{near}"/>'
-            f'<stop offset=".35" stop-color="{mid}"/><stop offset="1" stop-color="{far}"/></radialGradient>'
-        )
-        edge = "" if ground == "dark" else ' stroke="#a8481c" stroke-width="4"'
-        wax2 = ramp("wax", "#fff3d2", "#c9a567") if ground == "dark" else ramp("wax", "#dba95a", "#8a5a26")
-        body = (
-            f'<path d="{d}" fill="url(#light)"/>\n'
-            # The candle: a drip on its left side, a foot like the letter's.
-            f'<path d="M{cx-12:.1f} 190V86Q{cx:.1f} 79 {cx+12:.1f} 86V187L{cx+20:.1f} 192L{cx+4:.1f} 203L{cx-12:.1f} 195Z" fill="url(#wax)"/>'
-            f'<path d="M{cx-12:.1f} 85Q{cx-17:.1f} 88 {cx-17:.1f} 98V116Q{cx-14:.1f} 121 {cx-11:.1f} 116V100Z" fill="url(#wax)"/>'
-            + flame(cx, 83, 66, edge)
-        )
-        svg(f"1-candle-wordmark-on-{ground}.svg", cx + 34, 236, FLAME + wax2 + light, body)
+
+def letters(ground):
+    return ramp("words", *(("#fbeecb", "#cf9f4c") if ground == "dark" else ("#4a2f1b", "#1c1210")))
 
 
-# 2. Window: a couch before a lit chapel window.
-WINDOW = "M8 60V30C8 17 20 8 32 3C44 8 56 17 56 30V60Z"
+def two_lines(x, size=158, top=118, bottom=262):
+    """"Wick" over "wardens", and where the longer line ends."""
+    a, xa = text(GOTHIC, "Wick", size, x, top, 6)
+    b, xb = text(GOTHIC, "wardens", size, x, bottom, 6)
+    return f'<path d="{a}" fill="url(#words)"/><path d="{b}" fill="url(#words)"/>', max(xa, xb)
 
 
-def sofa(fill, line):
-    return (
-        f'<path d="M18 50V36Q18 30 24 30H40Q46 30 46 36V50Z" fill="{fill}"/>'
-        f'<path d="M11 52V42Q11 38 15.5 38Q20 38 20 42V44H44V42Q44 38 48.5 38Q53 38 53 42V52H49V56H45V52H19V56H15V52Z" fill="{fill}"/>'
-        f'<path d="M21 44H43M32 32V43" stroke="{line}" stroke-width="1.2"/>'
-    )
+# 1. Shield: a warden's shield whose emblem is a burning wick.
+SHIELD = "M32 4Q44 11 57 11V30Q57 50 32 61Q7 50 7 30V11Q20 11 32 4Z"
 
 
-def window():
-    defs = glow("glass", "#fff0b8", "#d8762f", 0.62, 0.42) + ramp("brass", "#f0cd84", "#a87a36")
+def shield():
+    defs = (FLAME + ramp("rim", "#f0cd84", "#a87a36") + ramp("wax", "#fff3d2", "#cfae78")
+            + glow("field", "#8a4a22", "#1d1216", 0.6, 0.5))
     art = (
-        f'<path d="{WINDOW}" fill="url(#glass)"/>' + sofa("#1a1114", "#c98a3c")
-        + f'<path d="{WINDOW}" fill="none" stroke="url(#brass)" stroke-width="4.5" stroke-linejoin="round"/>'
+        f'<path d="{SHIELD}" fill="url(#field)" stroke="url(#rim)" stroke-width="4.4" stroke-linejoin="round"/>'
+        '<path d="M26 53V37Q32 33.500 38 37V53L32 56Z" fill="url(#wax)"/>'
+        '<path d="M32 36V31" stroke="#1a1114" stroke-width="1.800"/>' + flame(32, 34, 23)
     )
-    tiles("2-window", defs, art, (STONE, INK))
-    # The big window has leaded panes: amber in the middle, the blue and violet of the game outside.
-    panes = (
-        '<clipPath id="in"><path d="' + WINDOW + '"/></clipPath><g clip-path="url(#in)">'
-        '<path d="M0 0H64V64H0Z" fill="url(#glass)"/>'
-        '<path d="M0 0H20V64H0Z" fill="#3f6f9e" opacity=".85"/><path d="M44 0H64V64H44Z" fill="#7a539c" opacity=".85"/>'
-        '<path d="M20 0L32 14L44 0Z" fill="#d8602f" opacity=".75"/>'
-        '<path d="M20 0V64M44 0V64M20 1L32 14L44 1M8 27H20M44 27H56M8 44H20M44 44H56M32 14L20 27M32 14L44 27" fill="none" stroke="#1a1114" stroke-width="1.1"/>'
-        "</g>"
-    )
-    for ground, top, bottom in (("dark", "#fbeecb", "#cf9f4c"), ("light", "#4a2f1b", "#1c1210")):
-        a, xa = text(GOTHIC, "Couch", 170, 252, 121, 6)
-        b, xb = text(GOTHIC, "Crawl", 170, 252, 266, 6)
-        big = (
-            f'<g transform="translate(-22 2) scale(4.400)">{panes}{sofa("#1a1114", "#c98a3c")}'
-            f'<path d="{WINDOW}" fill="none" stroke="#1a1114" stroke-width="5"/>'
-            f'<path d="{WINDOW}" fill="none" stroke="url(#brass)" stroke-width="2.6"/></g>'
-        )
-        words = ramp("words", top, bottom)
-        svg(f"2-window-wordmark-on-{ground}.svg", max(xa, xb) + 8, 284, defs + words,
-            f'{big}\n<path d="{a}" fill="url(#words)"/><path d="{b}" fill="url(#words)"/>')
+    tiles("1-shield", defs, art, (STONE, INK))
+    for ground in ("dark", "light"):
+        words, end = two_lines(262)
+        svg(f"1-shield-wordmark-on-{ground}.svg", end + 6, 284, defs + letters(ground),
+            f'<g transform="translate(-18 4) scale(4.300)">{art}</g>\n{words}')
 
 
-# 3. Crawler: the couch itself crawls, with eyes between back and seat.
-def beast(tag="", legs=BRASS):
-    leg = f'fill="none" stroke="{legs}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"'
-    return (
-        f'<path d="M10 46L3.5 51L6 58M24 47L19 53L24 58M41 47L47 52L42 58M54 46L61 50L59 58" {leg}/>'
-        '<path d="M9 40V20Q9 11 18 11Q25 11 32 14Q39 11 46 11Q55 11 55 20V40Z" fill="url(#cloth)"/>'
-        '<path d="M12 25H52V49H12Z" fill="#140b0d"/>'
-        '<circle cx="24" cy="32" r="6.2" fill="#ffe08a"/><circle cx="40" cy="32" r="6.2" fill="#ffe08a"/>'
-        '<circle cx="25.5" cy="33" r="1.9" fill="#140b0d"/><circle cx="41.5" cy="33" r="1.9" fill="#140b0d"/>'
-        '<path d="M12 38Q22 35.5 31.5 38V49H12ZM32.5 38Q42 35.5 52 38V49H32.5Z" fill="url(#seat)"/>'
-        '<path d="M2 30Q2 24 8 24Q14 24 14 30V49H5Q2 49 2 46ZM62 30Q62 24 56 24Q50 24 50 30V49H59Q62 49 62 46Z" fill="url(#seat)"/>'
-        + tag
-    )
+# 2. Lantern: the pointed window of the site as a watchman's lantern.
+def lantern():
+    defs = FLAME + ramp("brass", "#f0cd84", "#a87a36") + glow("glass", "#fff0b8", "#d8762f", 0.62, 0.55)
+    pane = "M15 54V31C15 21 24 15 32 11C40 15 49 21 49 31V54Z"
 
-
-def crawler():
-    defs = ramp("cloth", "#e07a3c", "#8f3d1e") + ramp("seat", "#f0954d", "#a4481f")
-    tiles("3-crawler", defs, beast(), ("#3a2a33", INK))
-    buttons = "".join(f'<circle cx="{x}" cy="{y}" r="1.3" fill="#5d2412"/>' for x, y in ((17, 18), (24, 17), (32, 19), (40, 17), (47, 18)))
-    for ground, top, bottom in (("dark", "#fbeecb", "#cf9f4c"), ("light", "#4a2f1b", "#1c1210")):
-        _, x = text(GOTHIC, "Couch Cr", 200, 10, 270, 6)
-        d, end = text(GOTHIC, "Couch Crawl", 200, 10, 270, 6)
-        # It walks over the low letters between the C and the l.
-        body = f'<path d="{d}" fill="url(#words)"/>\n<g transform="translate({x-16:.0f} -23) scale(3.300)">{beast(buttons, "#a4481f")}</g>'
-        svg(f"3-crawler-wordmark-on-{ground}.svg", end + 8, 306, defs + ramp("words", top, bottom), body)
-
-
-# 4. Crown: a couch whose back is three pointed arches, each with a flame: couch, candlestick and crown.
-def crown():
-    def art(edge=""):
+    def art(line="#1a1114"):
         return (
-            '<path d="M13 52V39Q13 33 20 29Q26 32 26 37Q26 30 32 25Q38 30 38 37Q38 32 44 29Q51 33 51 39V52Z" fill="url(#back)"/>'
-            '<path d="M26 36V50M38 36V50" stroke="#20140f" stroke-width="1.8"/>'
-            '<path d="M4 43Q4 37 9.5 37Q15 37 15 43V48H49V43Q49 37 54.5 37Q60 37 60 43V57H55V61H48V57H16V61H9V57H4Z" fill="url(#arms)"/>'
-            + flame(20, 30, 18, edge) + flame(32, 26, 23, edge) + flame(44, 30, 18, edge)
+            f'<circle cx="32" cy="6.500" r="4" fill="none" stroke="url(#brass)" stroke-width="2.600"/>'
+            f'<path d="{pane}" fill="url(#glass)"/>'
+            f'<path d="M23 54V22M41 54V22M15 36H23M41 36H49" stroke="{line}" stroke-width="1.500" fill="none"/>'
+            '<path d="M28 54V44Q32 41.500 36 44V54Z" fill="#fff3d2"/>' + flame(32, 43, 19, f' stroke="{line}" stroke-width="5"')
+            + f'<path d="{pane}" fill="none" stroke="url(#brass)" stroke-width="4" stroke-linejoin="round"/>'
+            '<path d="M10 53H54L51 61H13Z" fill="url(#brass)"/>'
         )
-    tiles("4-crown", FLAME + ramp("back", "#b98a40", "#7a5526") + ramp("arms", "#f3d48c", "#b9893f"), art())
-    for ground, words, line, back, arms, edge in (
-        ("dark", BONE, BRASS, ("#b98a40", "#7a5526"), ("#f3d48c", "#b9893f"), ""),
-        ("light", "#241812", "#8a6126", ("#7f5a28", "#553817"), ("#b98a40", "#80592a"), ' stroke="#a8481c" stroke-width="5"'),
-    ):
-        d, end = text(SANS, "COUCH CRAWL", 120, 12, 290, 70)
-        w = end + 4
-        m = w / 2
-        rule = "".join(
-            f'<path d="M{m+s*114:.0f} 160H{m+s*(m-14):.0f}" stroke="{line}" stroke-width="3"/>'
-            f'<path d="M{m+s*114:.0f} 152l8 8l-8 8l-8-8Z" fill="{line}"/>' for s in (-1, 1))
-        svg(f"4-crown-wordmark-on-{ground}.svg", w, 300, FLAME + ramp("back", *back) + ramp("arms", *arms),
-            f'<g transform="translate({m-99:.0f} -4) scale(3.100)">{art(edge)}</g>\n{rule}\n<path d="{d}" fill="{words}"/>')
+
+    tiles("2-lantern", defs, art(), (STONE, INK))
+    for ground in ("dark", "light"):
+        words, end = two_lines(238)
+        svg(f"2-lantern-wordmark-on-{ground}.svg", end + 6, 284, defs + letters(ground),
+            f'<g transform="translate(-34 -4) scale(4.500)">{art()}</g>\n{words}')
 
 
-candle()
-window()
-crawler()
-crown()
+# 3. Candelabrum: a W whose three tips burn, over the name in one line.
+def candelabrum():
+    defs = FLAME + ramp("brass", "#f7dc9c", "#a87a36") + ramp("wax", "#fff3d2", "#cfae78")
+
+    def art(edge="", foot=True):
+        cups = "".join(f'<path d="M{x-6} {y}H{x+6}L{x+3.5} {y+4.5}H{x-3.5}Z" fill="url(#brass)"/>'
+                       f'<path d="M{x-3} {y}V{y-8}Q{x} {y-10} {x+3} {y-8}V{y}Z" fill="url(#wax)"/>'
+                       for x, y in ((10, 29), (32, 25), (54, 29)))
+        return (
+            '<path d="M10 32Q10 50 20 50Q32 50 32 28Q32 50 44 50Q54 50 54 32" fill="none" stroke="url(#brass)" '
+            'stroke-width="6" stroke-linejoin="round"/>'
+            + ('<path d="M22 60Q32 57 32 48Q32 57 42 60Z" fill="url(#brass)"/>' if foot else "")
+            + cups + flame(10, 21, 17, edge) + flame(32, 17, 17, edge) + flame(54, 21, 17, edge)
+        )
+
+    tiles("3-candelabrum", defs, art())
+    for ground in ("dark", "light"):
+        edge = "" if ground == "dark" else ' stroke="#a8481c" stroke-width="5"'
+        d, end = text(GOTHIC, "Wickwardens", 128, 6, 268, 6)
+        svg(f"3-candelabrum-wordmark-on-{ground}.svg", end + 6, 284, defs + letters(ground),
+            f'<g transform="translate({end/2-88:.0f} 6) scale(2.750)">{art(edge)}</g>\n<path d="{d}" fill="url(#words)"/>')
+
+
+shield()
+lantern()
+candelabrum()

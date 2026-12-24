@@ -38,7 +38,7 @@ function setup() {
   let woken = 0;
   const mail = sesSender({
     region: "eu-central-1",
-    from: "Couch Crawl <invite@example.test>",
+    from: "Wickwardens <invite@example.test>",
     configurationSet: "set",
     credentials: () => ({ accessKeyId: "id", secretAccessKey: "secret", sessionToken: "token" }),
     fetch: async (_url, init) => {
@@ -271,7 +271,7 @@ describe("the function", () => {
     const { to, body } = s.sent.at(-1)!;
     expect(to).toBe("lead@example.test");
     const raw = Buffer.from(body.Content.Raw.Data, "base64").toString();
-    expect(raw.match(/filename="couch-crawl-\d\.jpg"/g)).toHaveLength(2);
+    expect(raw.match(/filename="wickwardens-\d\.jpg"/g)).toHaveLength(2);
     expect(raw).toContain("Reply-To: reply@example.test");
     const parts = raw.split("Content-Type: image/jpeg").slice(1);
     for (const part of parts) {

@@ -47,10 +47,10 @@ export function timeRange({ start, end }: Pick<Booking, "start" | "end">): strin
 /** A mail from the lead's own address, for the days before the session: whom to is left open. */
 export function mailOf(link: string, booking: Pick<Booking, "start" | "end">): string {
   const text =
-    `We play Couch Crawl together: ${timeRange(booking)}.\n\n` +
+    `We play Wickwardens together: ${timeRange(booking)}.\n\n` +
     `Open this link in a browser on your laptop or desktop computer, with a mouse and a keyboard:\n${link}\n\n` +
     "Until the start the page shows when it begins, in your own time.\n";
-  return `mailto:?subject=${encodeURIComponent("Invitation: Couch Crawl")}&body=${encodeURIComponent(text)}`;
+  return `mailto:?subject=${encodeURIComponent("Invitation: Wickwardens")}&body=${encodeURIComponent(text)}`;
 }
 
 /** The booking whose link carries that code. */

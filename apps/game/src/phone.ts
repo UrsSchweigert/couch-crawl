@@ -34,4 +34,4 @@ export const controlsPage = (admin: string, code: string | undefined): string =>
 
 /** A mail with the link in it, to be sent to oneself. */
 export const mailWith = (link: string): string =>
-  `mailto:?subject=${encodeURIComponent("Couch Crawl: open this on my computer")}&body=${encodeURIComponent(link)}`;
+  `mailto:?subject=${encodeURIComponent("Wickwardens: open this on my computer")}&body=${encodeURIComponent(link)}`;

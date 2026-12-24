@@ -57,7 +57,7 @@ export function gallery({ api, list, act, changed, ticked }: GalleryPage) {
     if (url) {
       const save = element("a", "Save");
       save.href = url;
-      save.download = `couch-crawl-${index + 1}.jpg`;
+      save.download = `wickwardens-${index + 1}.jpg`;
       save.setAttribute("aria-label", `Save picture ${index + 1}`);
       acts.append(save);
     }

@@ -72,8 +72,8 @@ export function invitationMail(
 ): Mail {
   if (template) return writtenMail(template, from, name, link);
   // The subject has no names in it: it is a header.
-  const subject = "Your team is going to play Couch Crawl";
-  const intro = `${from} invites you to a round of Couch Crawl with your team.`;
+  const subject = "Your team is going to play Wickwardens";
+  const intro = `${from} invites you to a round of Wickwardens with your team.`;
   const game =
     "Somebody has stolen every light in town and taken them down into the cellars. " +
     "Up to ten of you go after them together: you fight silly monsters, find better gear, " +

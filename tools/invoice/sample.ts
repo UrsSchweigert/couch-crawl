@@ -42,14 +42,14 @@ const small: Invoice = {
     email: "lead@example.test",
   },
   lines: [
-    { name: "Couch Crawl online team session, 4 to 5 players", quantity: 1, price: 9900 },
+    { name: "Wickwardens online team session, 4 to 5 players", quantity: 1, price: 9900 },
     { name: "Host for the kick-off", quantity: 1, price: 5000 },
   ],
   smallBusiness: true,
   prepaid: 0,
   intro: "Thank you for your booking.",
   payment: "Please transfer 149.00 EUR by 2027-01-07 with the reference CC-2027-0001.",
-  footer: "Thank you for playing Couch Crawl.",
+  footer: "Thank you for playing Wickwardens.",
 };
 const withVat: Invoice = {
   ...small,

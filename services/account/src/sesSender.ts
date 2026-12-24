@@ -5,7 +5,7 @@ import { MailRefused, type Mail, type MailSender } from "./mail";
 
 export interface SesSenderOptions {
   region: string;
-  /** Such as `Couch Crawl <invite@example.test>`. */
+  /** Such as `Wickwardens <invite@example.test>`. */
   from: string;
   configurationSet: string;
   credentials: () => Credentials;

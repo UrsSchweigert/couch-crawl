@@ -6,7 +6,6 @@ The agent never waits on these. Each has a default that is used until the owner 
 
 | ID | Question | Default in use | Answer |
 | --- | --- | --- | --- |
-| Q1 | Final name of the game? "Couch Crawl" no longer fits the premise | "Couch Crawl" as placeholder, kept in one constant | |
 | Q7 | Which browsers and phones to support? | Current Chrome, Edge, Firefox, Safari on desktop; admin controls on iOS 17 and Android 10 or newer | |
 | Q9 | How often should the agent run, and what monthly spend is acceptable for model usage? | Three scheduled runs a day, 90 minutes and 250 turns each at most | |
 | Q19 | Is the fal.ai cap of 20 EUR per month still right, now that images, sound, music and speech come from it? (PixelLab is answered: start with the smallest subscription) | Unchanged; content is generated in monthly batches | Partly: PixelLab smallest subscription |
@@ -36,6 +35,8 @@ The agent never waits on these. Each has a default that is used until the owner 
 | Q12 | Cosmetic packs and other products? | Nothing else is sold (D15) |
 | Q13 | Where does the simulation run? | On a server on AWS (D8) |
 | Q14 | Price and model? | 99, 149 or 199 EUR per session by group size, no VAT (2026-12-24, #91); trial of 1 hour for 2 people is free (D15) |
+
+Closed on 2026-12-24: Q1 (final name). The game is called Wickwardens wherever people outside the project see it; internal names stay (#88).
 
 Closed on 2026-12-22: Q2 (pixel art tile size and palette) no longer applies, the look is not pixel art (D6).
 

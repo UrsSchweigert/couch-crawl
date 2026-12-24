@@ -31,7 +31,7 @@ export function showPhonePage(): void {
   field.value = link;
   field.onfocus = () => field.select();
 
-  const data = { title: "Couch Crawl", url: link };
+  const data = { title: "Wickwardens", url: link };
   const canShare = typeof navigator.share === "function";
   send.hidden = !canShare;
   mail.hidden = canShare;

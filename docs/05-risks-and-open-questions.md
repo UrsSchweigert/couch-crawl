@@ -32,7 +32,7 @@ Each has a default the agent uses until the owner answers. See `ops/QUESTIONS.md
 
 | Question | Default until answered |
 | --- | --- |
-| Final name; "Couch Crawl" is a placeholder and no longer fits | Keep the placeholder; keep the name in one constant |
+| Final name (answered 2026-12-24: Wickwardens, #88) | "Wickwardens" wherever people outside the project see it; internal names stay |
 | Which browsers to support | Current Chrome, Edge, Firefox and Safari on desktop |
 | Trial, session length and refunds | Trial as often as asked, each confirmed by the owner (answered 2026-12-24); a paid session is valid 4 hours from its start; a session lost through our fault returns the credit |
 

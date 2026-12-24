@@ -384,7 +384,7 @@ export class BookingPictures {
       const data = await Promise.all(list.map((p) => files.get(keyOf(booking.id, p.id))));
       if (data.some((jpeg) => !jpeg)) throw new Error("a picture is missing");
       attachments = data.map((jpeg, i) => ({
-        name: `couch-crawl-${i + 1}.jpg`,
+        name: `wickwardens-${i + 1}.jpg`,
         type: "image/jpeg",
         data: jpeg!,
       }));

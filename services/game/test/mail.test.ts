@@ -181,7 +181,7 @@ describe("SES", () => {
     };
     const send = sesMail({
       region: "eu-central-1",
-      from: "Couch Crawl <invite@example.test>",
+      from: "Wickwardens <invite@example.test>",
       configurationSet: "set",
       fetch: fake as typeof fetch,
       now: () => Date.parse("2026-12-22T10:00:00Z"),
@@ -196,7 +196,7 @@ describe("SES", () => {
     expect(calls).toHaveLength(5);
     const body = JSON.parse(calls[3]!.init.body as string) as Record<string, unknown>;
     expect(body).toMatchObject({
-      FromEmailAddress: "Couch Crawl <invite@example.test>",
+      FromEmailAddress: "Wickwardens <invite@example.test>",
       Destination: { ToAddresses: [ANNA.address] },
       ConfigurationSetName: "set",
     });

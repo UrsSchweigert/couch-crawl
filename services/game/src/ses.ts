@@ -14,7 +14,7 @@ export interface Credentials {
 
 export interface SesOptions {
   region: string;
-  /** Such as `Couch Crawl <invite@example.test>`. */
+  /** Such as `Wickwardens <invite@example.test>`. */
   from: string;
   configurationSet: string;
   fetch?: typeof fetch;

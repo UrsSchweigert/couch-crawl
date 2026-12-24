@@ -535,7 +535,7 @@ test("a picture of a fight reaches the lead, and the lead's mail", async ({ brow
   expect(mails).toHaveLength(before + 1);
   expect(mails.at(-1)!.address).toBe(address);
   expect(mail().subject).toBe("Thank you, and a picture");
-  expect(mail().attachments!.map(({ name }) => name)).toEqual(["couch-crawl-1.jpg"]);
+  expect(mail().attachments!.map(({ name }) => name)).toEqual(["wickwardens-1.jpg"]);
   await expect(theirs).toContainText("The thank-you mail is sent.");
 
   // Off deletes them, and the players hear of it.

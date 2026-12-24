@@ -104,7 +104,7 @@ function received(booking: Booking, product: Product): number {
 const lineName = (product: Product, booking: Booking): string => {
   if (product === booking.size) {
     const { from, seats } = SIZE_TARIFFS[booking.size];
-    return `Couch Crawl online team session, ${from} to ${seats} players, 4 hours`;
+    return `Wickwardens online team session, ${from} to ${seats} players, 4 hours`;
   }
   const whole = product === hostProduct("session");
   return `Host for ${whole ? "the whole session" : "the kick-off"}`;

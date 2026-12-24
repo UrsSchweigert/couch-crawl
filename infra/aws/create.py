@@ -315,7 +315,7 @@ def account_service():
             "CREATE_KEY": create,
             "DEPLOY_BUCKET": DEPLOY_BUCKET,
             "PHOTO_BUCKET": PHOTO_BUCKET,
-            "MAIL_FROM": f"Couch Crawl <invite@{site}>",
+            "MAIL_FROM": f"Wickwardens <invite@{site}>",
             "MAIL_CONFIGURATION_SET": "crawl-invitations",
         }}))
         put_function(ACCOUNT, [

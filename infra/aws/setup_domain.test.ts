@@ -35,7 +35,7 @@ const untouched = () => ({
     ACCOUNT_SECRET: SECRET,
     SITE_URL: `https://${OLD_SITE}/play/`,
     ACCOUNT_PAGE: `https://${OLD_SITE}/admin/account.html`,
-    MAIL_FROM: `Couch Crawl <invite@${OLD_SITE}>`,
+    MAIL_FROM: `Wickwardens <invite@${OLD_SITE}>`,
   } as Record<string, string>,
   site: null as string | null,
   domainFile: null as string | null,
