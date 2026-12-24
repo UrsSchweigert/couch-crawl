@@ -11,7 +11,7 @@ export const INTRO_TICKS = 6.5 * TICK_RATE;
 
 /** One bit for every boss, 1 to 4: all of them, and those whose film the owner has seen. */
 export const ALL_INTROS = 0b1111;
-export const FILMED = 0b0001;
+export const FILMED = 0b1111;
 
 /** Whether a boss, as `EnemyType`, is one of `intros`. */
 export const isIntroduced = (boss: number, intros: number): boolean =>
