@@ -27,9 +27,54 @@ Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficult
 
 **Different from people:** bots with the same goal stand on each other, so one charge or spore burst hits several. Keeping them 48 units apart (`new+spread`) cuts damage to new parties of 4, 7 and 10 by 27 to 42%, and by under 10% to casual ones. Read the group rows for new players as pessimistic. Eight floors is a small sample: 2/8 against 3/8 is noise, 0/8 against 7/8 is not. Warrior only.
 
+## Bosses that recover (2026-12-24, #82)
+
+The newest numbers. Every boss gets health back while it is awake (`../specs/run.md`, "Bosses"); nothing else was changed. All floor secrets counted as found.
+
+**One hero alone** (practised bot, one fight before the boss with the boons and gear of that floor, seeds 1 to 40, 30 minutes at most): nobody wins, and nobody dies either. The boss stays at 99 to 100% of its health (median of the lowest).
+
+```
+npx tsx tools/playtest/bosses.ts --floor 3 --parties w,c,r --runs 40
+```
+
+| Won | Warrior | Cleric | Ranger |
+| --- | --- | --- | --- |
+| Old Clapper before (`--heals 0,0`, 24 runs) | 24/24 | 24/24 | 24/24 |
+| Old Clapper now | 0/40 | 0/40 | 0/40 |
+| Old Clapper now, two boons for damage and a rare weapon (`--lucky`) | 0/40 | 0/40 | 0/40 |
+| Mother Morel now | 0/40 | 0/40 | 0/40 |
+| The Hoarfrost Hog now | 0/40 | 0/40 | 0/40 |
+
+**Whole runs** (casual bots, `wcr`, seeds 1 to 24; before: the next section):
+
+| Heroes | 4 | 6 | 10 |
+| --- | --- | --- | --- |
+| Won before, of 24 | 14 | 14 | 17 |
+| Won now, of 24 | 12 (50%), 1 stuck | 16 (67%) | 14 (58%) |
+| Boss fights, median min: floor 3 / 6 / 9 / King | 1.8 / 2.8 / 4.2 / 4.2 | 1.7 / 2.5 / 3.4 / 3.9 | 1.6 / 2.4 / 3.3 / 5.5 |
+
+- All three are within the aim of 50 to 70 percent. With 24 runs the share won is known to about 20 points either way, so no difference to before is certain. Every fight with one of the first three bosses that ended was won.
+- **Not measured: whole runs with 5, 7, 8 and 9.** The balance pass #84 measures every size again.
+
+**Two heroes, the size of the free trial.** Whole runs with a Warrior and a Cleric, only 6 each: casual 6/6 won, practised 5/6 (one stuck at Mother Morel, not looked into), about 100 min. The trial lasts 60 minutes, so most of them will not get to the end. Single fights with Old Clapper, 16 each, before and now:
+
+| Won, and median time of those won | Warrior, Cleric | Warrior, Ranger | Cleric, Ranger | Two Warriors | Two Clerics | Two Rangers |
+| --- | --- | --- | --- | --- | --- | --- |
+| practised, all secrets found, before | 16, 127 s | 16, 118 s | 16, 107 s | 16, 124 s | 16, 142 s | 15, 111 s |
+| practised, all secrets found, now | 16, 174 s | 16, 168 s | 16, 146 s | 16, 167 s | 16, 205 s | 14, 148 s |
+| casual, all secrets found, before | 16, 118 s | 6, 106 s | 16, 114 s | 2, 113 s | 16, 155 s | 5, 112 s |
+| casual, all secrets found, now | 16, 159 s | 2, 137 s | 16, 173 s | 0 | 16, 231 s | 1, 165 s |
+| practised, no secret found, before | 16, 310 s | 15, 302 s | 16, 272 s | 16, 296 s | 16, 349 s | 8, 324 s |
+| practised, no secret found, now | 16, 425 s | 12, 486 s | 16, 366 s | 16, 405 s | 16, 521 s | 3, 489 s |
+| casual, no secret found, before | 16, 290 s | 0 | 16, 302 s | 0 | 16, 372 s | 1, 274 s |
+| casual, no secret found, now | 16, 393 s | 0 | 16, 412 s | 0 | 15, 553 s | 1, 369 s |
+
+- **A pair with a Cleric still wins, and fights a third to a half longer.** A casual pair without one mostly lost before and nearly always loses now: worth a look in #84, and a reason to suggest a Cleric in a trial.
+- The same holds deeper down (24 fights each, all secrets found): with a Cleric 24 of 24 on floors 6 and 9; a casual Warrior and Ranger 10 of 24 on floor 6 (19 before) and 1 of 24 on floor 9 (11 before).
+
 ## Warrior and Ranger without recovery of their own (2026-12-24, #79)
 
-The newest numbers. The Warrior and the Ranger no longer get health back by themselves (before: the Warrior 1 a second at rest, the Ranger 3 a second at rest and 1 in a fight); the Cleric still does. Nothing else was changed. Casual bots, relaxed, every pack beaten, all floor secrets counted as found, seeds 1 to 24, 24 runs a cell; before is commit d4c26a9:
+The Warrior and the Ranger no longer get health back by themselves (before: the Warrior 1 a second at rest, the Ranger 3 a second at rest and 1 in a fight); the Cleric still does. Nothing else was changed. Casual bots, relaxed, every pack beaten, all floor secrets counted as found, seeds 1 to 24, 24 runs a cell; before is commit d4c26a9:
 
 ```
 npx tsx tools/playtest/runs.ts --runs 24 --sizes 7 --party wcr --jobs 4

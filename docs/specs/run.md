@@ -69,6 +69,17 @@ A dodge out of a trap escapes its damage and its slow. No green glow or patch ma
 
 The boss sleeps in its arena and wakes when more than half of the standing, steered heroes are inside. It runs a **fixed cycle**, one attack every 150 ticks (120 below a third of its health; the Hog 120 and 100), but never before the last one is over: a rush takes 150 to 200 ticks with its recovery, a ring 120. The warning lasts 60 ticks, 75 for circles larger than 40 and 90 for rings (`fuseOf`), so that a Warrior beside the boss can still walk out. Below two thirds and one third it calls 1 small fiend of its place per hero (at least 3). It cannot be pushed, interrupted or netted; Taunt turns it. The arena does not lock, but the boss stays in it and nothing hurts it while nobody is inside. Damage also grows with the party (`PACK_POWER`), like that of all fiends. What it has called goes with it.
 
+**Every boss slowly recovers while it is awake** (owner, 2026-12-24; #82), also when nobody is in its arena, never above its full health and never past a third already broken off the King. The rate is fixed: the size of the party, missing secrets and an intervention do not change it, so it matters less the larger the party.
+
+| Health a second | Old Clapper | Mother Morel | The Hoarfrost Hog | The Lantern King |
+| --- | --- | --- | --- | --- |
+| Against a party | 10 | 15 | 20 | 3 |
+| Against one hero alone | 75 | 100 | 130 | 3 |
+
+- **One hero alone cannot beat the first three.** The second row is more than the luckiest hero can take off who is never hit and never stops: at most 71 a second at Old Clapper, a Ranger with the best boons, gear and shrine. The boss's panel then says that this one takes a team.
+- **Alone** means that only one hero is left in the run, or that no two have been in the arena at the same time. Someone who is down, or just outside, still counts, so a pair does not lose its progress when one falls.
+- **The King** recovers no faster from one hero: whoever is left standing of a party can still finish him.
+
 | Boss (floor) | Cycle, then repeat | Damage (before floor) |
 | --- | --- | --- |
 | Old Clapper (3), a walking bell | **Toll**: ring of radius 140 around itself. **Little bells**: circles of 40 on up to 3 heroes. Little bells again | 16, 10 |
@@ -232,4 +243,5 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 6. All down sets `wiped`, except that Second wind raises a hero once per floor when the session has 1 or 2.
 7. A new run clears floor, gear, boons, gold and stats; a restart from the last boss beaten equals taking the stairs when it fell, any number of times.
 8. Same seed and inputs give the same `hashWorld`; 10 heroes and 100 enemies step below 4 ms and fit 1200 bytes.
-9. Bot runs, relaxed: parties of 1, 2, 6 (2 of each class) and 10 finish a run in at least 8 of 10 seeds, each floor within its target time x 0.7 (bots are faster than people), with 6 heroes downed at least once in most runs.
+9. Bot runs, relaxed: parties of 1, 2, 6 (2 of each class) and 10 finish a run in at least 8 of 10 seeds, each floor within its target time x 0.7 (bots are faster than people), with 6 heroes downed at least once in most runs. Not parties of 1 any more: they end at Old Clapper (#82).
+10. Every boss recovers at its rate up to its full health, the King up to the end of his third; a lone hero of any class who is never hit does not get the first three below three quarters of their health.

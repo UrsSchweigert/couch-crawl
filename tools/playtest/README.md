@@ -21,6 +21,10 @@ That is the simulation and encoding only, not sockets or TLS, so take the sessio
 
 `runs.ts --loot 50` lets the bots break half of the barrels they see and pick up the gold, `--shop` lets them buy in the camps, `--safe` keeps every run going to its end. The table then has the gold found, for gear and spent, the share broken, and how often each ware was bought. Numbers: `docs/specs/merchant.md`.
 
+## Boss fights alone
+
+`npx tsx tools/playtest/bosses.ts --parties w,c,r,wc --profiles practised,casual` puts a party of bots, one letter each, before a boss with the boons and gear of that floor (`--floor 3`, 6, 9 or 10). `--secrets none` makes it tougher, `--heals 0,0` tries other rates of recovery in memory. Numbers: `docs/playtests/m1-balance.md`.
+
 ## Secrets and shrines
 
 `runs.ts --secrets none|some|all` sets how many floor secrets count as found, and so how tough the bosses are; `--secrets seek` starts with none and lets the bots solve them (`secretBots.ts`). It prints how many they found, by kind and by run, with the time from setting out to solving. `--shrines on` lets them take the shrines they come by. Every run prints how long the boss fights took. Numbers: `docs/playtests/m1-balance.md`.

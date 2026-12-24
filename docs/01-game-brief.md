@@ -6,7 +6,7 @@ The game is made for team building in distributed teams: a team lead in a large 
 
 ## Concept
 
-A party of 1 to 10 heroes fights through procedurally generated dungeon floors. Every player plays with the keyboard in a desktop browser; nothing is installed. The team lead starts the session, invites the team with a link, and plays along. A run ends with a boss kill or a party wipe. The game runs on a server, so everyone plays under the same conditions and nobody's laptop carries the session.
+A party of 1 to 10 heroes fights through procedurally generated dungeon floors; the bosses take at least two. Every player plays with the keyboard in a desktop browser; nothing is installed. The team lead starts the session, invites the team with a link, and plays along. A run ends with a boss kill or a party wipe. The game runs on a server, so everyone plays under the same conditions and nobody's laptop carries the session.
 
 ## Design pillars
 

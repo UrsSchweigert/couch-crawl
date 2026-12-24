@@ -30,6 +30,7 @@ import { Missile } from "./bolts";
 import { shuffled } from "./rng";
 import type { Arena, Point } from "./room";
 import { FINAL_FLOOR, RunResult, floorDamage, floorHealth } from "./run";
+import { TICK_RATE } from "./constants";
 import type { Hero, World } from "./world";
 
 interface Move {
@@ -54,6 +55,12 @@ export interface BossKind {
   /** Ticks from one attack to the next, and below a third of its health. */
   every: number;
   angry: number;
+  /**
+   * Health it gets back a second while awake, whatever the size of the party, and against one
+   * hero alone: more than one can take off, so that nobody beats it alone.
+   */
+  heals: number;
+  healsAlone: number;
   cycle: readonly Move[];
 }
 
@@ -66,6 +73,8 @@ export const BOSSES: Record<number, BossKind> = {
     speed: 0.6,
     every: 150,
     angry: 120,
+    heals: 10,
+    healsAlone: 75,
     cycle: [
       { do: "ring", damage: 16, radius: 140 },
       { do: "circles", damage: 10, radius: 40, count: 3 },
@@ -79,6 +88,8 @@ export const BOSSES: Record<number, BossKind> = {
     speed: 0.5,
     every: 150,
     angry: 120,
+    heals: 15,
+    healsAlone: 100,
     cycle: [
       { do: "circles", damage: 10, radius: 50, count: 5, fill: true, patch: true },
       { do: "rush", damage: 14, radius: 0 },
@@ -92,6 +103,8 @@ export const BOSSES: Record<number, BossKind> = {
     speed: 0.75,
     every: 120,
     angry: 100,
+    heals: 20,
+    healsAlone: 130,
     cycle: [
       { do: "rush", damage: 14, radius: 0 },
       { do: "rush", damage: 14, radius: 0 },
@@ -108,6 +121,9 @@ export const BOSSES: Record<number, BossKind> = {
     speed: 0,
     every: 130,
     angry: 130,
+    // Alone no more than otherwise: often one is the last of a party still on their feet.
+    heals: 3,
+    healsAlone: 3,
     cycle: [
       { do: "circles", damage: 7, radius: 40, count: 3 },
       { do: "ring", damage: 8, radius: 100 },
@@ -262,6 +278,22 @@ function scale(world: World, boss: Boss, enemy: Enemy, heroes: number): void {
   enemy.maxHealth = most;
 }
 
+/**
+ * It slowly gets health back, but no third that is broken off the King. Company is whoever has been
+ * in the arena at the same time and is still in the run, also down or just outside.
+ */
+function heal(world: World, boss: Boss, enemy: Enemy): void {
+  const { heals, healsAlone } = BOSSES[enemy.type]!;
+  const alone = boss.scaledFor < 2 || world.heroes.filter(Boolean).length < 2;
+  const rate = alone ? healsAlone : heals;
+  const most = Math.round((enemy.maxHealth * (boss.hall?.thirds ?? 3)) / 3);
+  // Whole health only: so much in this tick that it adds up to the rate in a second.
+  const upTo = (tick: number): number => Math.floor(((tick % TICK_RATE) * rate) / TICK_RATE);
+  const due = upTo(world.tick) - upTo(world.tick - 1);
+  const gained = due >= 0 ? due : due + rate;
+  if (enemy.health < most) enemy.health = Math.min(enemy.health + gained, most);
+}
+
 const powerOf = (world: World, heroes: number): number =>
   Math.round((PACK_POWER[heroes - 1]! * floorDamage(world.room.level)) / 100);
 
@@ -306,6 +338,7 @@ export function stepBoss(world: World, enemy: Enemy): void {
   scale(world, boss, enemy, inside.length);
   // Nobody shoots it from the doorway in safety.
   enemy.immune = inside.length === 0;
+  heal(world, boss, enemy);
   if (enemy.tauntTicks > 0)
     enemy.tauntTicks = inSight(world.heroes[enemy.taunter]) ? enemy.tauntTicks - 1 : 0;
   if (boss.hall && stepHall(world, enemy, boss.hall)) return;
