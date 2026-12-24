@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   ALL_INTROS,
   EnemyState,
+  EnemyType,
+  FILMED,
   INTRO_TICKS,
   hashWorld,
+  isIntroduced,
   resumeRun,
   saveRun,
   skipIntro,
@@ -74,6 +77,25 @@ describe("a boss's introduction", () => {
     world.introsSeen = 0b11;
     const again = resumeRun(saved, world, []);
     expect(again).toMatchObject({ intros: ALL_INTROS, introsSeen: 0b11, introTicks: 0 });
+  });
+
+  it("is shown in the released game for Old Clapper only, so far", () => {
+    const { Clapper, Morel, Hog, King } = EnemyType;
+    const bosses = [Clapper, Morel, Hog, King];
+    expect(bosses.filter((boss) => isIntroduced(boss, FILMED))).toEqual([Clapper]);
+    expect(bosses.filter((boss) => isIntroduced(boss, ALL_INTROS))).toEqual(bosses);
+    for (const [level, shown] of [
+      [3, INTRO_TICKS],
+      [6, 0],
+      [9, 0],
+      [10, 0],
+    ] as const) {
+      const world = waiting(level);
+      world.intros = FILMED;
+      run(world, 1);
+      expect(boss(world).state).not.toBe(EnemyState.Asleep);
+      expect(world.introTicks).toBe(shown);
+    }
   });
 
   it("is left out for a boss without one", () => {

@@ -3,6 +3,7 @@
  * world waits while everybody is shown a short film. The design is in docs/specs/run.md.
  */
 import { TICK_RATE } from "./constants";
+import { EnemyType } from "./enemies";
 import type { World } from "./world";
 
 /** The film, and a moment on its last picture. */
@@ -10,7 +11,11 @@ export const INTRO_TICKS = 6.5 * TICK_RATE;
 
 /** One bit for every boss, 1 to 4: all of them, and those whose film is made. */
 export const ALL_INTROS = 0b1111;
-export const FILMED = 0b0000;
+export const FILMED = 0b0001;
+
+/** Whether a boss, as `EnemyType`, is one of `intros`. */
+export const isIntroduced = (boss: number, intros: number): boolean =>
+  (intros & (1 << (boss - EnemyType.Clapper))) !== 0;
 
 /** Shows the introduction of a boss, 1 to 4, unless this run has had it. */
 export function startIntro(world: World, boss: number): void {

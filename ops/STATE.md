@@ -93,14 +93,13 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 **Names for elite fiends (#68, 2026-12-23):** on `main`, not deployed when this was written. Protocol 37 together with #69, so server and pages go up together.
 
-**Boss introductions (#67, 2026-12-23):** the game side is built for all four bosses (`docs/specs/run.md`, "Introductions"), protocol 38, so server and pages must go up together. No film exists yet, so the released game shows none (`FILMED` in `packages/sim/src/intro.ts` is 0); the dev server shows the name on a dark ground. The scene of Old Clapper is written and six stills are rendered. On hold until the owner's fidelity pass on the boss models is in. Then: stills again, the full film of Old Clapper (`render-aws.yml`, ids `intro_clapper`, hours 2), `tools/blender/film.sh`, set its bit in `FILMED`, show it to the owner; after that scenes for the other three.
+**Boss introductions (#67, 2026-12-23):** the game side is built for all four bosses (`docs/specs/run.md`, "Introductions"), protocol 38, so server and pages must go up together. The film of Old Clapper is made, seen by the owner ("movie looks good") and switched on (`FILMED` in `packages/sim/src/intro.ts`), but not deployed. The scenes of Mother Morel, the Hoarfrost Hog and the Lantern King come next; each stays off until the owner has seen it.
 
 **Pictures of a session (#66, 2026-12-23):** up to ten pictures of the best fights of a booked session, on the account page and in the operator panel, with a thank-you mail that a person sends (`docs/specs/pictures.md`). Protocol 39, not deployed. On AWS nothing is taken until the owner has run the two commands in `ops/HUMAN_TODO.md`. Needs people: whether the scores pick good scenes, and whether a weak laptop notices the copy of a frame.
 
 ## Boss fidelity pass (#71)
 
 - Done: more detail on all four bosses, passed by the owner from before and after pictures ("pass all bosses"). Rendered on the computer at hand, no cost. Memory on floors 9 and 10: `docs/specs/limits.md`. Not tried in a running game or on an office laptop.
-- Boss films (#67): postponed by the owner ("skip the films", "for now"). Introductions stay switched off (`FILMED = 0`); render nothing until asked.
 
 ## The way to the last hall (#72)
 

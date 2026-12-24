@@ -1,4 +1,5 @@
-import { BOSSES } from "@couch-crawl/sim";
+import { existsSync } from "node:fs";
+import { BOSSES, FILMED, isIntroduced } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import { INTROS, INTRO_SECONDS, introName, pictureFor, shotAt } from "../src/intro";
 
@@ -8,6 +9,16 @@ describe("the introduction of a boss", () => {
     for (const [type, { name }] of Object.entries(BOSSES)) expect(introName(+type)).toBe(name);
     expect(INTRO_SECONDS).toBeGreaterThanOrEqual(5);
     expect(INTRO_SECONDS).toBeLessThanOrEqual(8);
+  });
+
+  it("has its film and its still wherever the released game shows it", () => {
+    for (const [type, { file }] of Object.entries(INTROS)) {
+      if (!isIntroduced(+type, FILMED)) continue;
+      for (const kind of ["webm", "mp4", "webp"]) {
+        const path = new URL(`../public/assets/intro/${file}.${kind}`, import.meta.url);
+        expect(existsSync(path), `${file}.${kind}`).toBe(true);
+      }
+    }
   });
 
   it("has a camera that moves smoothly and never shows an edge of the picture", () => {

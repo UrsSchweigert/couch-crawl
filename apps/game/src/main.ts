@@ -70,6 +70,7 @@ import {
   Shrine,
   exploreCell,
   secretProgress,
+  isIntroduced,
   skipIntro,
   PACK_TRIGGER_RANGE,
   eliteName,
@@ -1641,9 +1642,12 @@ class GameScene extends Phaser.Scene {
     this.camp.show(camp);
     this.departing.show(this.departState());
     this.standIn.show(this.net?.status === "playing" && this.net.bot);
-    // Its film is fetched on its floor and dropped once the boss is beaten.
+    // Its film, if it has one, is fetched on its floor and dropped once the boss is beaten.
     const ahead = room.arena && !this.exitOpen() && !this.over() && !watching;
-    this.intro.expect(ahead ? room.arena!.boss : undefined);
+    const intros = import.meta.env.DEV ? ALL_INTROS : FILMED;
+    this.intro.expect(
+      ahead && isIntroduced(room.arena!.boss, intros) ? room.arena!.boss : undefined,
+    );
     this.intro.show(this.introState());
     // Greeted once a run: in its first camp.
     this.barrow.show(this.shopView(), room.walls, camp !== undefined, room.level === 2);
