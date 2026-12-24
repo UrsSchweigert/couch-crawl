@@ -228,6 +228,7 @@ test("a service from before there were reports", async ({ page }) => {
   await page.goto(`http://localhost:${ports.admin}/operator.html#reports`);
   await page.locator("#email").fill(OPERATOR);
   await page.getByRole("button", { name: "Send me a code" }).click();
+  await expect(page.locator("#enter-code")).toBeVisible();
   await page.locator("#code").fill(/\d{6}/.exec(mails.at(-1)!.mail.text)![0]);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator("#report")).toContainText("no reports yet");
