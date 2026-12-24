@@ -44,6 +44,8 @@ import {
   CLASSES,
   Missile,
   Marked,
+  treatable,
+  turned,
   Ailment,
   carries,
   shotKind,
@@ -1251,8 +1253,8 @@ class GameScene extends Phaser.Scene {
         x: h.x,
         y: h.y,
         radius: HERO_RADIUS,
-        // A Mend takes burrs off, too.
-        hurt: h.health < h.most || h.ailment !== Ailment.None,
+        // A Mend takes burrs off, too, but does not help the confused.
+        hurt: h.health < h.most || treatable(h),
       }));
   }
 
@@ -1328,7 +1330,9 @@ class GameScene extends Phaser.Scene {
     // Doors do not stop a ghost.
     const ways = this.net?.isHost ? { ...room, solid: room.walls as boolean[] } : room;
     const friends = this.net?.isHost ? [] : this.friends();
-    const input = this.mouse.input(keys, hero, this.targets(), ways, friends);
+    const local = this.localHero;
+    const confused = this.online ? !!this.net?.turned : !!local && turned(local);
+    const input = this.mouse.input(keys, hero, this.targets(), ways, friends, confused);
     if (!this.covered) {
       this.talk.press((input.buttons & Button.Use) !== 0, room, hero, this.time.now);
     }
@@ -2243,7 +2247,7 @@ class GameScene extends Phaser.Scene {
     g.setDepth(depth - 0.5);
     this.plights.onHero(hero.ailment, feet.x, feet.y, depth, time);
     const help = hero.ailment ? this.helpProgress.of(hero.slot) : 0;
-    this.plights.icon(plightOf(hero, this.bell), feet.x, feet.y, help);
+    this.plights.icon(plightOf(hero, this.bell), feet.x, feet.y, help, time);
     const { most } = hero;
     // A Cleric always sees how everybody is.
     if (hero.health < most || this.ownClass() === HeroClass.Cleric) {

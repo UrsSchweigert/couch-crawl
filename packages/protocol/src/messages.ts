@@ -235,7 +235,7 @@ export interface SelfState {
   /** The shrine whose boon the hero has, and when it ends; 0: none. */
   shrine: number;
   shrineUntil: number;
-  /** When burrs or a dark lamp run out by themselves; 0: the hero has neither. */
+  /** When what a fiend or boss has left on the hero runs out by itself; 0: there is nothing. */
   ailmentUntil: number;
 }
 

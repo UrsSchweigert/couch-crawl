@@ -31,7 +31,7 @@ import { ATLAS, FIEND_GLOW, fit, pageWith } from "./art";
 import { FIGURE_PAGES } from "./pages";
 import { FONT } from "./fonts";
 import type { BellSight } from "./plight";
-import { BURR } from "./plightIcons";
+import { BURR, SWIRL, type Shape } from "./plightIcons";
 import type { PlightView } from "./plightView";
 import type { Scenery } from "./scenery";
 import { toScreen } from "./view";
@@ -304,6 +304,8 @@ export class EnemyRenderer {
       );
       if (kind === Marked.Burrs) this.flying(shot, radius, done);
       else if (kind === Marked.Smoke) this.smoking(shot, radius, now);
+      else if (kind === Marked.Poison) this.bubbling(shot, radius, now);
+      else if (kind === Marked.Swirl) this.swirling(shot, radius, now);
     }
   }
 
@@ -333,13 +335,44 @@ export class EnemyRenderer {
       const angle = (i / 14) * Math.PI * 2;
       const out = radius * (0.35 + 0.65 * done);
       const { x, y } = toScreen(at.x + Math.cos(angle) * out, at.y + Math.sin(angle) * out);
-      for (const { color, points } of BURR) {
-        this.marked.fillStyle(color, 1);
-        this.marked.fillPoints(
-          points.map(([px, py]) => new Phaser.Math.Vector2(x + px * 0.7, y + py * 0.7)),
-          true,
-        );
-      }
+      this.shapes(BURR, x, y, 0.7);
+    }
+  }
+
+  private shapes(all: readonly Shape[], x: number, y: number, size: number, turn = 0): void {
+    const [cos, sin] = [Math.cos(turn) * size, Math.sin(turn) * size];
+    for (const { color, points } of all) {
+      this.marked.fillStyle(color, 1);
+      this.marked.fillPoints(
+        points.map(
+          ([px, py]) => new Phaser.Math.Vector2(x + px * cos - py * sin, y + px * sin + py * cos),
+        ),
+        true,
+      );
+    }
+  }
+
+  /** Green bubbles that swell and burst all over a circle that poisons. */
+  private bubbling(at: ShotView, radius: number, now: number): void {
+    for (let i = 0; i < 9; i++) {
+      const t = (now / 800 + i * 0.37) % 1;
+      const angle = i * 2.4;
+      const out = radius * 0.85 * Math.sqrt((i + 0.5) / 9);
+      const { x, y } = toScreen(at.x + Math.cos(angle) * out, at.y + Math.sin(angle) * out);
+      this.marked.fillStyle(0x123008, 1 - t ** 3);
+      this.marked.fillCircle(x, y - t * 14, 4 + t * 8);
+      this.marked.fillStyle(0x74c22c, 1 - t ** 3);
+      this.marked.fillCircle(x, y - t * 14, 3 + t * 6.2);
+    }
+  }
+
+  /** Swirls that turn and go round in a circle that confuses: its middle is under the hero. */
+  private swirling(at: ShotView, radius: number, now: number): void {
+    for (let i = 0; i < 5; i++) {
+      const angle = now / 900 + (i * Math.PI * 2) / 5;
+      const out = radius * 0.68;
+      const { x, y } = toScreen(at.x + Math.cos(angle) * out, at.y + Math.sin(angle) * out);
+      this.shapes(SWIRL, x, y, 1.1, now / 180 + i);
     }
   }
 

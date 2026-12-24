@@ -1,7 +1,8 @@
 /**
- * What is wrong with a hero, in one word and one sentence: burrs, a dark lamp, the Supper bell over
- * them, or slowed (docs/specs/ailments.md). No Phaser and no DOM, so it is tested in Node.
+ * What is wrong with a hero, in one word and one sentence: burrs, a dark lamp, poison, confusion,
+ * the Supper bell over them, or slowed (docs/specs/ailments.md). No Phaser and no DOM, so it is tested in Node.
  */
+import { HeroClass } from "@couch-crawl/protocol";
 import {
   AILMENT_TICKS,
   Ailment,
@@ -10,17 +11,21 @@ import {
   HELP_TICKS,
   Marked,
   TICK_RATE,
+  needsFriend,
+  treatable,
   underBell,
   type Arena,
 } from "@couch-crawl/sim";
 
-export type Plight = "bell" | "burrs" | "snuffed" | "slowed";
+export type Plight = "bell" | "burrs" | "snuffed" | "poisoned" | "confused" | "slowed";
 
 /** In the list of players and in the room; never the colour alone. */
 export const PLIGHT_WORDS: Record<Plight, string> = {
   bell: "BELL",
   burrs: "BURRS",
   snuffed: "LAMP OUT",
+  poisoned: "POISONED",
+  confused: "CONFUSED",
   slowed: "SLOWED",
 };
 /** What R says to the others. */
@@ -28,6 +33,8 @@ const CALLS: Partial<Record<Plight, string>> = {
   bell: "The bell is on me! Get under it!",
   burrs: "I have burrs! Stand by me!",
   snuffed: "My lamp is out! Stand by me!",
+  poisoned: "I am poisoned! Heal me!",
+  confused: "I walk backwards! Stand by me!",
 };
 export const callText = (plight: Plight | undefined): string =>
   (plight && CALLS[plight]) ?? "Rescue needed!";
@@ -37,6 +44,7 @@ export interface Sufferer {
   x: number;
   y: number;
   health: number;
+  heroClass?: number;
   ailment?: number | undefined;
   helped?: boolean | undefined;
   slowed?: boolean | undefined;
@@ -75,10 +83,25 @@ export function bellSight(
 export function plightOf(hero: Sufferer, bell?: BellSight): Plight | undefined {
   if (hero.health <= 0) return undefined;
   if (bell?.slot === hero.slot) return "bell";
-  if (hero.ailment === Ailment.Burrs) return "burrs";
-  if (hero.ailment === Ailment.Snuffed) return "snuffed";
-  return hero.slowed ? "slowed" : undefined;
+  return BY_AILMENT[hero.ailment ?? 0] ?? (hero.slowed ? "slowed" : undefined);
 }
+const BY_AILMENT: Record<number, Plight> = {
+  [Ailment.Burrs]: "burrs",
+  [Ailment.Snuffed]: "snuffed",
+  [Ailment.Poisoned]: "poisoned",
+  [Ailment.Confused]: "confused",
+};
+/** On the card: what it is, and what to do about it. */
+const OWN: Partial<Record<Plight, string>> = {
+  burrs: "Burrs! Stand by a friend",
+  snuffed: "Your lamp is out! Stand by a friend",
+  poisoned: "Poisoned! Drink (Q)",
+  confused: "Confused! You walk backwards",
+};
+
+/** Poison is for a Cleric alone: nobody else is told of what they can do nothing about. */
+const canHelp = (own: Sufferer, ailment: number): boolean =>
+  needsFriend({ ailment }) || (own.heroClass === HeroClass.Cleric && treatable({ ailment }));
 
 export interface PlightCard {
   plight: Plight;
@@ -121,17 +144,22 @@ export function plightCard(
     }
   }
   const mine = plightOf(own);
-  if (mine === "burrs" || mine === "snuffed") {
+  const text = mine && OWN[mine];
+  if (text) {
     const share = Math.min(Math.max(ticksLeft / AILMENT_TICKS[own.ailment!]!, 0), 1);
-    const what = mine === "burrs" ? "Burrs!" : "Your lamp is out!";
-    return { plight: mine, share, text: `${what} Stand by a friend` };
+    return { plight: mine, share, text };
   }
   const away = (h: Sufferer): number => Math.hypot(h.x - own.x, h.y - own.y);
   const [friend] = heroes
-    .filter((h) => h.slot !== own.slot && h.health > 0 && h.ailment && away(h) <= TELL_RANGE)
+    .filter((h) => h.slot !== own.slot && h.health > 0 && away(h) <= TELL_RANGE)
+    .filter((h) => canHelp(own, h.ailment ?? 0))
     .sort((a, b) => away(a) - away(b));
   if (friend) {
-    const text = `Stand by ${nameOf(friend.slot)} to help`;
+    const name = nameOf(friend.slot);
+    if (friend.ailment === Ailment.Poisoned) {
+      return { plight: "poisoned", text: `Heal ${name} of the poison` };
+    }
+    const text = `Stand by ${name} to help`;
     return { plight: plightOf(friend)!, share: helpOf(friend.slot), text };
   }
   if (mine === "slowed") return { plight: "slowed", text: "Slowed! It wears off" };

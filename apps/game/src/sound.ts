@@ -53,6 +53,8 @@ const VITAL_SOUNDS: readonly CueName[] = [
   "roar",
   "burrs",
   "snuffed",
+  "poisoned",
+  "confused",
   "bellWarn",
   "bellFall",
 ];

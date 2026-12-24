@@ -53,13 +53,26 @@ describe("snapshot", () => {
   it("carries what an elite has left on a hero, beside all that was there", () => {
     const hero = { ...entity(9), kind: EntityKind.Hero, variant: 2, looks: [2, 1] as const };
     const sent = { ...hero, ailment: 2, helped: true, slowed: true };
-    const entities = [sent, { ...hero, ailment: 1 }, { ...hero, hidden: true }];
+    const entities = [
+      ...[sent, { ...hero, ailment: 1 }, { ...hero, hidden: true }],
+      ...[
+        { ...hero, ailment: 3, helped: true },
+        { ...hero, ailment: 3 },
+      ],
+      // The fifth value has no room for "helped", and nobody helps with it by standing by.
+      { ...hero, ailment: 4, helped: true, slowed: true },
+      { ...hero, helped: true },
+    ];
     const seen = decodeSnapshot(encodeSnapshot({ tick: 1, ackSeq: 1, entities }))!.entities;
     expect(seen[0]).toMatchObject({ id: 9, variant: 2, looks: [2, 1] });
     expect(seen.map((e) => [e.ailment, e.helped, e.slowed, e.hidden])).toEqual([
       [2, true, true, undefined],
       [1, undefined, undefined, undefined],
       [undefined, undefined, undefined, true],
+      [3, true, undefined, undefined],
+      [3, undefined, undefined, undefined],
+      [4, undefined, true, undefined],
+      [undefined, undefined, undefined, undefined],
     ]);
   });
 

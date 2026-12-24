@@ -38,7 +38,7 @@ describe("what is wrong with a hero", () => {
     expect(plightOf(hero(0, 0, { ailment: Ailment.Snuffed, health: 0 }))).toBeUndefined();
     const bell = { id: 1, slot: 0, x: 0, y: 0, fuse: 100, inside: 1, needed: 2 };
     expect(plightOf(both, bell)).toBe("bell");
-    expect(new Set(Object.values(PLIGHT_WORDS)).size).toBe(4);
+    expect(new Set(Object.values(PLIGHT_WORDS)).size).toBe(6);
   });
 
   it("stands in the list of players in the place of the class", () => {
@@ -55,7 +55,7 @@ describe("what is wrong with a hero", () => {
 
   it("has a picture for each, no two of one shape", () => {
     const outlines = Object.values(PLIGHT_ICONS).map((shapes) => JSON.stringify(shapes[1]!.points));
-    expect(new Set(outlines).size).toBe(4);
+    expect(new Set(outlines).size).toBe(6);
     expect(iconSvg("bell")).toMatch(/^<svg [^>]+>(<polygon [^>]+>)+<\/svg>$/);
   });
 });
@@ -69,6 +69,18 @@ describe("the card over the skills", () => {
     });
     const dark = card(hero(0, 0, { ailment: Ailment.Snuffed }));
     expect(dark?.text).toBe("Your lamp is out! Stand by a friend");
+  });
+
+  it("tells what to drink against poison, and that one walks backwards", () => {
+    expect(card(hero(0, 0, { ailment: Ailment.Poisoned }))?.text).toBe("Poisoned! Drink (Q)");
+    const dizzy = card(hero(0, 0, { ailment: Ailment.Confused }));
+    expect(dizzy?.text).toBe("Confused! You walk backwards");
+    expect(card(hero(0, 0), [hero(1, 9, { ailment: Ailment.Confused })])?.text).toContain("Stand");
+    // Only a Cleric can do something about a friend's poison.
+    const ill = [hero(1, 9, { ailment: Ailment.Poisoned })];
+    expect(card(hero(0, 0, { heroClass: HeroClass.Warrior }), ill)).toBeUndefined();
+    const cleric = card(hero(0, 0, { heroClass: HeroClass.Cleric }), ill);
+    expect(cleric).toEqual({ plight: "poisoned", text: "Heal Bo of the poison" });
   });
 
   it("tells whoever is near how to help, and nobody who is far, down or ill", () => {
@@ -152,6 +164,10 @@ describe("what one hears of it", () => {
     expect(heard(own(100, 0), own(100, Ailment.Snuffed))).toEqual(["snuffed"]);
     expect(heard(own(100, Ailment.Burrs), own(100, 0))).toEqual(["relief"]);
     expect(heard(own(100, Ailment.Burrs), own(97, Ailment.Burrs))).toEqual([]);
+    expect(heard(own(100, 0), own(100, Ailment.Poisoned))).toEqual(["poisoned"]);
+    expect(heard(own(100, 0), own(100, Ailment.Confused))).toEqual(["confused"]);
+    expect(heard(own(100, Ailment.Poisoned), own(95, Ailment.Poisoned))).toEqual([]);
+    expect(heard(own(100, Ailment.Confused), own(95, Ailment.Confused))).toEqual(["hurt"]);
     expect(heard(own(100, Ailment.Burrs), own(85, Ailment.Burrs))).toEqual(["hurt"]);
     // Falling is no relief.
     expect(heard(own(5, Ailment.Burrs), own(0, 0))).toEqual(["downed"]);

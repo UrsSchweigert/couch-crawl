@@ -1,12 +1,13 @@
-# Burrs, a dark lamp and the Supper bell
+# Burrs, a dark lamp, poison, confusion and the Supper bell
 
-What elites and bosses leave on a hero, and how the party takes it off again (issue #92). It is
+What fiends and bosses leave on a hero, and how the party takes it off again (issues #92 and #102). It is
 there to make colleagues walk to each other. Nothing here stuns or stops a hero, and floor 1 has
 none of it. The numbers are first guesses; balance is issue #84. Code: `packages/sim/src/ailments.ts`.
 
 ## The rules
 
-One at a time. Whoever is hit while dodging gets none.
+One at a time. Whoever is hit while dodging gets none. This is for burrs and a dark lamp; poison and
+confusion each have only some of these ways out, see below.
 
 | Way out                  | How                                                                                                                                        |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -23,8 +24,20 @@ Then no new one sticks for 3 s. No class is needed for any of this.
 | ----------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----- |
 | **Burrs**   | Small elites (Mudling, Bramblet, Frostling) from floor 2: every third attack   | It shakes itself: a ring of 90 that goes with it, 1.25 s       | 3% of the most health a second (relaxed: three quarters), never the last point; a Cleric's own recovery stops     | 8 s   |
 | **Snuffed** | Throwing elites (Puffcap, Bogbelly, Rime Spitter) from floor 5; the King's Sweep | The circle of the throw, with smoke; 1 s                     | Light radius 200 in place of 465; 30% less damage from attacks, skills and arrows. Healing is not reduced         | 10 s  |
+| **Poison**  | Bogbelly (floors 4 to 6): the first throw of each and then every second one   | The circle of the throw, with green bubbles; 1 s               | 5% of the most health a second (relaxed: three quarters), never the last point; no own recovery | 6 s   |
+| **Confused** | Rime Spitter (floors 7 to 9): the third throw of each and then every fourth, both of its circles | The circles of the throw, with swirls; 1 s | Keys, clicks and the dodge go the opposite way | 4 s   |
 
-The shake itself does no harm. A shove (Back Off) stops it like a windup, and so does killing the elite. A snare does not.
+- **Poison** goes with a potion, a Mend or a Healing Circle, or by itself. A friend who stands by does
+  nothing for it.
+- **Confusion** goes by a friend who stands by, or by itself. Neither a potion nor a Cleric's spells
+  help, and a potion at full health is not used up for it. Nobody is confused while a boss is awake: none is thrown, and
+  whoever is confused as it wakes is rid of it.
+- **Elites** that carry a dead lamp throw that and nothing else; an elite Bogbelly on floor 4 has none yet and poisons.
+- **Clicks while confused**: a click walks as far the other way and stops there. A walk under way turns
+  round, and ends as the confusion ends, so nobody runs back. A click on an enemy out of reach walks away from it; one within
+  reach is struck, and a door or chest at hand opens. Aiming is as always.
+
+The shake of an elite with burrs does no harm in itself. A shove (Back Off) stops it like a windup, and so does killing the elite. A snare does not.
 
 ## The Supper bell
 
@@ -47,32 +60,42 @@ goes with them for 2 s, then stands still for 1 s and falls on a ring of 80.
 Shape and word, never colour alone. Red stays for attacks and green for healing.
 
 - **On the hero**: burrs sticking to the body with small puffs; or a dark figure with a wisp of
-  smoke. Over the head one picture; a circle around it fills while somebody helps.
+  smoke; or green bubbles that rise; or swirls about the head. Over the head one picture; a circle around it fills while somebody helps.
 - **On the elite**: it wears the burrs, or carries a dead lamp.
 - **On the floor**: the marks of these attacks show also with the warnings (T) off: the red ring of
-  the shake, set with burrs; the red circle with smoke; and the bell's ring in gold, in as many parts
+  the shake, set with burrs; the red circle with smoke, bubbles or swirls; and the bell's ring in gold, in as many parts
   as heroes are needed, filled by those who stand in it.
 - **The card over the skills**: picture, one sentence, and a bar running down. Once the bell stands
   still its hero reads "Stay in the ring!".
-- **The list of players**: the word (BURRS, LAMP OUT, BELL, SLOWED).
-- **Within 150 of somebody who has one**: "Stand by Anna to help".
-- **R** ("Rescue needed"): says what is wrong, and goes to everybody, not to the Clerics alone.
+- **The list of players**: the word (BURRS, LAMP OUT, POISONED, CONFUSED, BELL, SLOWED).
+- **Within 150 of somebody who has one**: "Stand by Anna to help". With poison only a Cleric is told: "Heal Anna of the poison".
+- **R** ("Rescue needed"): says what is wrong, and goes to everybody, not to the Clerics alone, but for poison.
 - **Slowed** (Bogbelly's moss) has a picture, a word and a card too: "Slowed! It wears off", since frost vents and bog traps slow, too.
 
-## On the wire (protocol 44)
+- **On the card** for the own hero: "Poisoned! Drink (Q)" and "Confused! You walk backwards".
+
+## On the wire (protocol 45)
 
 A snapshot has not grown. A hero's id has the ailment in bits 13 and 14, "somebody is helping" in bit
 7 and "slowed" in bit 15. A shot's action says what it is (`Marked`), and the bell's facing byte is
-the slot of its hero. The own time left is `ailmentUntil` in `self`, sent when it changes.
+the slot of its hero. The ailment's two bits hold four values; the fifth, poison, is "somebody is helping"
+with no ailment, since nobody helps with it by standing there. The own time left is `ailmentUntil` in `self`, sent when it changes.
+
+**Confusion does not make the own hero jump.** `moveHero` turns the stick round, on the server and in
+the client's prediction alike, by the ticks that are left. Both know the tick beforehand: the
+first 0.4 s of it change nothing (`TURN_NOTICE_TICKS`), and a friend's help ends it 0.4 s after it is done. A
+test at about 120 ms there and back stays within 4 units of the server; without the notice it is
+off by 19. On a slower link than 0.4 s the correction is eased in as any other.
 
 ## Bots
 
 They stand by whoever has one, or go to a friend with their own; one helper is enough. A Cleric mends
-it. With nobody near they drink a potion. They gather under the bell, and its hero waits for them.
+it. With nobody near, and against poison at once, they drink a potion. Confused
+ones press the opposite keys; those of the playtests only after their reaction time. They gather under the bell, and its hero waits for them.
 
 ## Measuring it
 
-`World.hazards` has a bit for each of the three (`Hazard`): set it to what should be there and play
+`World.hazards` has a bit for each of the five (`Hazard`): set it to what should be there and play
 the same seeds with and without.
 
 First look (2026-12-24, casual bots, relaxed, all secrets found; far too few runs to balance by):
@@ -86,5 +109,8 @@ First look (2026-12-24, casual bots, relaxed, all secrets found; far too few run
   casual bots, 40 fights each): 40 won and 5.35 falls a fight without it, 36 won and 15.75 falls with
   it. On relaxed it made no difference. For #84; nothing was tuned.
 - On floor 3 the bell made up 15% of all damage to six heroes (3 runs).
+- Poison and confusion (3 whole runs each, casual, relaxed): six heroes were poisoned 55 to 65 times a run
+  and confused 14 to 25 times, two heroes 19 to 32 and 16 to 18 times. Poison did little harm, since the bots
+  drink or mend soon. Of 20 runs of six heroes 12 were won with both and 10 without: no difference to be seen.
 
-`npx tsx tools/playtest/runs.ts --hazards none` (or `burrs,snuffed,bell`).
+`npx tsx tools/playtest/runs.ts --hazards none` (or some of `burrs,snuffed,bell,poison,confuse`).

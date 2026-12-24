@@ -49,10 +49,10 @@ Each new fiend is a base behaviour (`swipe`, `lob`, `charge`) with other numbers
 | --- | --- | --- | --- | --- | --- | --- |
 | 1, 2, 3 | Mudling, Puffcap, Boulderback | Crypt | as built | 36, 48, 144 | 9, 10, 16 | |
 | 4 | Bramblet, a walking thorn ball | Mossworks | swipe | 30 | 9 | speed 1.35, a fifth faster than a Mudling |
-| 5 | Bogbelly, a fat toad | Mossworks | lob | 56 | 8 | leaves a slow patch (radius 40, 4 s) |
+| 5 | Bogbelly, a fat toad | Mossworks | lob | 56 | 8 | leaves a slow patch (radius 40, 4 s); some throws poison (`ailments.md`) |
 | 6 | Stumphorn, a mossy stump with horns | Mossworks | charge | 156 | 16 | |
 | 7 | Frostling, a snowball imp | Icehouse | swipe | 44 | 11 | |
-| 8 | Rime Spitter, a puffin-like bird | Icehouse | lob | 48 | 8 | 2 circles: at the target and 70 ahead of the way it last walked, unless a wall is there |
+| 8 | Rime Spitter, a puffin-like bird | Icehouse | lob | 48 | 8 | 2 circles: at the target and 70 ahead of the way it last walked, unless a wall is there; some confuse (`ailments.md`) |
 | 9 | Snowroller | Icehouse | charge | 168 | 14 | lane 350 long |
 
 The last hall is no place of its own: the King calls Mudlings. New fiends borrow the voice of the one they fight like.

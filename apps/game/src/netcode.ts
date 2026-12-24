@@ -46,6 +46,8 @@ import {
   TICK_RATE,
   moveGhost,
   moveHero,
+  turned,
+  type AilmentValue,
   type HeroInput,
   heroSpeed,
   type Movable,
@@ -508,7 +510,10 @@ export class ClientNet {
     // While paused nothing moves, a started dodge included.
     if (this.still) return;
     if (this.isHost) moveGhost(own, packet, this.room);
-    else moveHero(Object.assign(own, { health: this.health }), packet, this.room);
+    else {
+      moveHero(Object.assign(own, { health: this.health }), packet, this.room);
+      if (own.ailmentTicks) own.ailmentTicks--;
+    }
   }
 
   /** The own hero as it should be drawn: the prediction, with corrections eased in. */
@@ -584,6 +589,8 @@ export class ClientNet {
       ...dodge,
       speed: this.isHost ? 100 : (this.self?.speed ?? heroSpeed(this)),
       stealthTicks: this.hidden ? this.stealthLeft(snapshot.tick) : 0,
+      ailment: this.ailment as AilmentValue,
+      ailmentTicks: this.ailment ? this.ticksTo(this.self?.ailmentUntil, snapshot.tick) : 0,
     };
     for (const packet of this.pending) this.predict(this.own, packet);
     if (!drawn) return;
@@ -594,10 +601,18 @@ export class ClientNet {
 
   /** The message with the end of a Stealth may come after the first snapshot that shows it. */
   private stealthLeft(tick: number): number {
+    return this.ticksTo(this.self?.stealthUntil, tick) || STEALTH_TICKS;
+  }
+
+  private ticksTo(until: number | undefined, tick: number): number {
     // In a pause the snapshots count on, but no timer runs.
     const at = this.phase === "paused" ? Math.round(this.pausedAt) : tick;
-    const left = (this.self?.stealthUntil ?? 0) - at;
-    return left > 0 ? left : STEALTH_TICKS;
+    return Math.max((until ?? 0) - at, 0);
+  }
+
+  /** Whether the next input walks the own hero the opposite way. */
+  get turned(): boolean {
+    return !this.isHost && !!this.own && turned(this.own);
   }
 
   /** The server's tick now, as estimated from the snapshots. */

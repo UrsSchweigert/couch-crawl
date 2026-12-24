@@ -64,11 +64,13 @@ const OWN_FAMILIES = {
   "water-drip": { variants: 3, gain: 5 },
   "bog-bubble": { variants: 3, gain: 0.3 },
   "frost-wind": { variants: 3, gain: 0.2 },
-  // What elites and bosses leave on a hero, and the Supper bell.
+  // What fiends and bosses leave on a hero, and the Supper bell.
   "burr-shake": { variants: 1, gain: 0.7 },
   burrs: { variants: 1, gain: 0.8 },
   snuffed: { variants: 1, gain: 0.9 },
   relief: { variants: 1, gain: 0.8 },
+  poisoned: { variants: 1, gain: 0.8 },
+  confused: { variants: 1, gain: 0.8 },
   "bell-warning": { variants: 1, gain: 1 },
   "bell-fall": { variants: 1, gain: 1 },
 };
@@ -103,12 +105,14 @@ export type CallName = (typeof CALLS)[number];
 /** Heard from a clip only, as the calls are: doors, barrels, small animals and the place itself. */
 export const PLACE_SOUNDS = ["creak", "smash", "scurry", "drip", "bubble", "wind"] as const;
 export type PlaceSound = (typeof PLACE_SOUNDS)[number];
-/** The same for burrs, a dark lamp, their end, and the Supper bell. */
+/** The same for burrs, a dark lamp, poison, confusion, their end, and the Supper bell. */
 export const PLIGHT_SOUNDS = [
   "shake",
   "burrs",
   "snuffed",
   "relief",
+  "poisoned",
+  "confused",
   "bellWarn",
   "bellFall",
 ] as const;
@@ -130,6 +134,8 @@ const SOUNDS: Partial<Record<CueName, ClipFamily>> = {
   burrs: "burrs",
   snuffed: "snuffed",
   relief: "relief",
+  poisoned: "poisoned",
+  confused: "confused",
   bellWarn: "bell-warning",
   bellFall: "bell-fall",
   swing: "sword-slash",

@@ -77,12 +77,14 @@ const TEAM_GAIN = 0.35;
 const BELL_GAIN = 0.6;
 /** A bell gone with more ticks left than this did not fall: its hero did. */
 const FALLS = 10;
-/** What burrs take in one bite, as a share of the most health, with a little to spare. */
-const BITE = 0.045;
+/** What burrs and poison take in one bite, as a share of the most health, with a little to spare. */
+const BITES: Record<number, number> = { [Ailment.Burrs]: 0.045, [Ailment.Poisoned]: 0.065 };
 const AILMENT_CUES: Record<number, CueName> = {
   [Ailment.None]: "relief",
   [Ailment.Burrs]: "burrs",
   [Ailment.Snuffed]: "snuffed",
+  [Ailment.Confused]: "confused",
+  [Ailment.Poisoned]: "poisoned",
 };
 
 /** Smaller gains are the slow recovery of resting, which makes no sound. */
@@ -149,9 +151,9 @@ export class SoundWatcher {
       else if (was.health === 0 && hero.health > 0) {
         if (hero.health < (hero.most ?? REVIVE_HEALTH + REVIVE_SLACK + 1)) cue("revived", team);
       } else if (mine && hero.health < was.health) {
-        // The small bites of burrs would be a cry every second.
+        // The small bites of burrs and poison would be a cry every second.
         const loss = was.health - hero.health;
-        const bite = was.ailment === Ailment.Burrs && loss <= (hero.most ?? 100) * BITE;
+        const bite = loss <= (hero.most ?? 100) * (BITES[was.ailment ?? 0] ?? 0);
         if (!bite) cue("hurt");
       } else if (mine && was.health > 0 && hero.health >= was.health + HEAL_STEP) cue("heal");
 

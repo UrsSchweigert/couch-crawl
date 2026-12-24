@@ -42,7 +42,7 @@ Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 12 by 10 
 
 ## Elites
 
-A few packs on every dungeon floor (`ELITE_PACKS`) are led by one elite Mudling, Puffcap or Boulderback, which stands in for one regular of its kind. It has exactly 3 times the health that a regular of the same pack has; speed, damage, warnings and hit radius are the same. From floor 2 the small ones wear burrs and shake them off with every third attack, and from floor 5 the throwing ones carry a dead lamp and blow out those of the heroes (`ailments.md`). The two packs at the exit never have one, so the way down gets no harder.
+A few packs on every dungeon floor (`ELITE_PACKS`) are led by one elite Mudling, Puffcap or Boulderback, which stands in for one regular of its kind. It has exactly 3 times the health that a regular of the same pack has; speed, damage, warnings and hit radius are the same. From floor 2 the small ones wear burrs and shake them off with every third attack, and from floor 5 the throwing ones carry a dead lamp and blow out those of the heroes (`ailments.md`). Some throws of every Bogbelly poison and some of every Rime Spitter confuse. The two packs at the exit never have one, so the way down gets no harder.
 
 The client draws it 25 percent larger, with a health bar once hurt, and with a cold blue pool of light that shows from afar. Only the 3 elites nearest to the own hero are lit, to protect the frame time. Its name stands above it for whoever is within `PACK_TRIGGER_RANGE`, in the same pale blue. With lighting off (L) or without WebGL the size and the health bar tell it apart.
 

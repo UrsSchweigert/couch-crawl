@@ -337,6 +337,12 @@ export function callFiends(world: World, count: number): void {
   }
 }
 
+/** Whether a boss is awake and on its feet: from its introduction to its fall. */
+export function bossFight({ boss, enemies }: World): boolean {
+  const enemy = boss && enemies.find((e) => e.id === boss.id);
+  return !!enemy && enemy.health > 0 && enemy.state !== EnemyState.Asleep;
+}
+
 export function stepBoss(world: World, enemy: Enemy): void {
   const { boss } = world;
   const { arena } = world.room;

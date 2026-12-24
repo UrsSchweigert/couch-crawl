@@ -82,13 +82,22 @@ const VARIANTS: Record<string, () => void> = {
   },
 };
 
-export const SOURCES = ["Mudling", "Puffcap", "Boulderback", "trap", "burrs", "bell"] as const;
+export const SOURCES = [
+  "Mudling",
+  "Puffcap",
+  "Boulderback",
+  "trap",
+  "burrs",
+  "poison",
+  "bell",
+] as const;
 type Source = (typeof SOURCES)[number];
 const SOURCE_OF: Record<string, Source> = {
   resolveWindup: "Mudling",
   // Before the shots: the bell falls among them.
   bellFalls: "bell",
   bite: "burrs",
+  poison: "poison",
   stepShots: "Puffcap",
   charge: "Boulderback",
   stepTraps: "trap",
@@ -217,7 +226,7 @@ const newRun = (room: Room, players: number): Run => ({
   packsBeaten: 0,
   downs: 0,
   revives: 0,
-  damage: { Mudling: 0, Puffcap: 0, Boulderback: 0, trap: 0, burrs: 0, bell: 0 },
+  damage: { Mudling: 0, Puffcap: 0, Boulderback: 0, trap: 0, burrs: 0, poison: 0, bell: 0 },
   lost: [0, 0, 0],
   fell: [0, 0, 0],
   healed: 0,
@@ -381,7 +390,9 @@ export function summarise(players: number, runs: Run[]): Record<string, string |
       sum(runs.map((r) => r.packs)) / runs.length
     ).toFixed(1)}`,
     "dmg/hero/min": Math.round(sum(damage) / heroMinutes),
-    "Mud/Puff/Boul/trap/burrs/bell %": damage.map((d) => Math.round((100 * d) / total)).join("/"),
+    "Mud/Puff/Boul/trap/burrs/poison/bell %": damage
+      .map((d) => Math.round((100 * d) / total))
+      .join("/"),
     "lost W/C/R per min": [0, 1, 2]
       .map((c) =>
         Math.round((60 * sum(runs.map((r) => r.lost[c]!))) / sum(runs.map((r) => r.seconds))),

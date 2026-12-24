@@ -109,6 +109,20 @@ describe("calls in a session", () => {
     expect(c.got()).toEqual(["0 help on", "0 help off"]);
   });
 
+  it("sends the call of a poisoned hero to the healers alone, of a confused one to everyone", () => {
+    for (const [ailment, heard] of [
+      [Ailment.Poisoned, []],
+      [Ailment.Confused, ["0 help on"]],
+    ] as const) {
+      const { session, join } = setup();
+      const [a, b, c] = [join("Ada", Warrior), join("Bo", Cleric), join("Cy", Ranger)];
+      inflict(session.world.heroes[0]!, ailment);
+      a.call("help");
+      session.tick();
+      expect([b.got(), c.got()]).toEqual([["0 help on"], heard]);
+    }
+  });
+
   it("tells the others anew when the only healer goes", () => {
     const { join } = setup();
     const [a, b, c] = [join("Ada", Warrior), join("Bo", Cleric), join("Cy", Ranger)];

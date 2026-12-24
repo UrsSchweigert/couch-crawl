@@ -105,6 +105,8 @@ export class MouseControl {
   /** The friend a click meant. */
   private castFriend: number | undefined;
   private stuck = 0;
+  /** Confused: a click walks as far the other way. */
+  private turned = false;
   private hero: Point | undefined;
   /** The skill of the right button: the last one used from the keys. */
   private skill: number = Button.Skill1;
@@ -178,18 +180,19 @@ export class MouseControl {
     }
     this.struck = false;
     this.target = hit?.id;
-    this.destination = hit ? undefined : at;
+    this.destination = hit ? undefined : this.meant(at);
     this.door = undefined;
     const door = hit
       ? undefined
       : doors.find((d) => Math.min(toLeaf(at, d), toLeaf(body, d)) <= (d.margin ?? DOOR_MARGIN));
-    this.toDoor = door !== undefined;
-    if (door) {
+    const atHand =
+      hero && door && Math.hypot(door.x - hero.x, door.y - hero.y) <= (door.reach ?? DOOR_REACH);
+    // Confused one still opens what is at hand, but walks away from what is not.
+    this.toDoor = door !== undefined && (!this.turned || atHand === true);
+    if (door && this.toDoor) {
       // A click on a door is not a walk that follows the held button.
       this.leftDown = false;
       this.destination = { x: door.x, y: door.y };
-      const atHand =
-        hero && Math.hypot(door.x - hero.x, door.y - hero.y) <= (door.reach ?? DOOR_REACH);
       // A shut door further off opens by itself as the hero arrives.
       if (door.open || atHand) this.door = door;
     }
@@ -224,8 +227,26 @@ export class MouseControl {
   walkTo({ x, y }: Point): void {
     this.stop();
     this.toDoor = false;
-    this.destination = { x, y };
+    this.destination = this.meant({ x, y });
     this.stuck = 0;
+  }
+
+  /** Where a click on this place sends the hero: a confused one as far the other way. */
+  private meant(at: Point): Point {
+    return this.turned && this.hero ? behind(this.hero, at) : at;
+  }
+
+  /**
+   * As the hero is confused, the way under way turns round with them; as that ends they stop, so
+   * that nobody runs on to where they never meant to go.
+   */
+  private turn(turned: boolean, hero: Point): void {
+    if (turned === this.turned) return;
+    this.turned = turned;
+    this.door = undefined;
+    this.toDoor = false;
+    const { destination } = this;
+    this.destination = turned && destination ? behind(hero, destination) : undefined;
   }
 
   stop(): void {
@@ -239,18 +260,24 @@ export class MouseControl {
     this.strike = this.strikeAim = 0;
   }
 
-  /** Once per simulation tick: what the hero does, keys and mouse together. */
+  /**
+   * Once per simulation tick: what the hero does, keys and mouse together. `turned`: the hero is
+   * confused, and the simulation turns the stick round. Keys go there as they are; a way of the mouse
+   * is reckoned here, round the walls, and handed over so that it comes out right.
+   */
   input(
     keys: HeroInput,
     hero: Point,
     enemies: readonly Target[],
     room: Room,
     friends: readonly Friend[] = [],
+    turned = false,
   ): HeroInput {
     const moved = this.hero ? Math.hypot(hero.x - this.hero.x, hero.y - this.hero.y) : 0;
     this.stuck = moved < 0.5 ? this.stuck + 1 : 0;
     this.hero = { x: hero.x, y: hero.y };
     if (moved > JUMP) this.stop();
+    this.turn(turned, hero);
     const input: HeroInput = { ...keys };
     if (this.fresh > 0) this.fresh--;
     for (const skill of SKILLS) if (keys.buttons & skill) this.skill = skill;
@@ -265,7 +292,7 @@ export class MouseControl {
     if (standing) {
       this.destination = this.target = this.door = undefined;
     } else if (!walking && this.leftDown && this.target === undefined) {
-      this.destination = this.pointer;
+      this.destination = this.meant(this.pointer);
     }
     // Held over a wall or the dark beyond it, the button means "that way": a way searched for a
     // place inside a wall would swing to and fro.
@@ -304,7 +331,11 @@ export class MouseControl {
           if (!this.leftDown) this.target = undefined;
         }
       } else {
-        Object.assign(input, heading(this.ways, room, hero, enemy));
+        const away = turned && short(room, hero, behind(hero, enemy));
+        if (!away) Object.assign(input, heading(this.ways, room, hero, enemy));
+        else if (Math.hypot(away.x - hero.x, away.y - hero.y) > ARRIVED) {
+          Object.assign(input, heading(this.ways, room, hero, away));
+        }
       }
     } else if (this.destination) {
       const left = Math.hypot(this.destination.x - hero.x, this.destination.y - hero.y);
@@ -317,6 +348,7 @@ export class MouseControl {
       else Object.assign(input, heading(this.ways, room, hero, this.destination));
     }
 
+    if (turned && !walking) [input.stickX, input.stickY] = [-input.stickX, -input.stickY];
     if (
       this.door &&
       Math.hypot(this.door.x - hero.x, this.door.y - hero.y) <= (this.door.reach ?? DOOR_REACH) - 4
@@ -379,6 +411,9 @@ export class MouseControl {
     return input;
   }
 }
+
+/** As far from the hero as this place, on the other side. */
+const behind = (hero: Point, at: Point): Point => ({ x: 2 * hero.x - at.x, y: 2 * hero.y - at.y });
 
 /** The place itself, or if it lies in a wall the last one before it that does not. */
 function short(room: Room, from: Point, to: Point): Point {

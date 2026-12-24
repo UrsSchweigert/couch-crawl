@@ -51,7 +51,8 @@ import {
 } from "@couch-crawl/protocol";
 import {
   Action,
-  Ailment,
+  counter,
+  needsFriend,
   bringToParty,
   intervene,
   interventionTarget,
@@ -511,7 +512,8 @@ export class Session {
   /** Any friend will do, by standing there. */
   private wantsCompany(slot: number): boolean {
     const bell = this.world.shots.some((shot) => shot.bell && shot.targetSlot === slot);
-    return bell || (this.world.heroes[slot]?.ailment ?? Ailment.None) !== Ailment.None;
+    const hero = this.world.heroes[slot];
+    return bell || (!!hero && needsFriend(hero));
   }
 
   /** Who is away no longer calls. */
@@ -1271,11 +1273,11 @@ export class Session {
       }
     }
     const follow = best.distance > best.stop && best.distance < Infinity;
-    return {
+    return counter(own, {
       stickX: follow ? best.dx / best.distance : 0,
       stickY: follow ? best.dy / best.distance : 0,
       buttons: 0,
-    };
+    });
   }
 
   private botInput(slot: number): HeroInput {

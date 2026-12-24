@@ -4,7 +4,7 @@
  * difficulty the potion also drinks itself.
  */
 import { AUTO_POTION_PERCENT, REST_RANGE } from "./constants";
-import { Ailment } from "./ailments";
+import { drains } from "./ailments";
 import { EnemyState } from "./enemies";
 import { drinkPotion } from "./abilities";
 import { kitOf } from "./classes";
@@ -32,7 +32,7 @@ export function stepRecovery(world: World): void {
     if (!hero || hero.health <= 0) continue;
     const most = maxHealth(hero);
     if (relaxed && hero.health * 100 <= most * AUTO_POTION_PERCENT) drinkPotion(hero);
-    if (hero.health >= most || hero.ailment === Ailment.Burrs) continue;
+    if (hero.health >= most || drains(hero)) continue;
     const { restTicks, fightTicks } = kitOf(hero);
     const due = (ticks: number): boolean => ticks > 0 && (world.tick + 1) % ticks === 0;
     const [rests, fights] = [due(restTicks), due(fightTicks)];

@@ -4,7 +4,7 @@
  */
 import { MAX_PLAYERS } from "@couch-crawl/protocol";
 import { Ailment, Hazard, bellFalls, followBell, inflict, type AilmentValue } from "./ailments";
-import { bossPatch, inArena, isBoss, placeBoss, stepBoss } from "./bosses";
+import { bossFight, bossPatch, inArena, isBoss, placeBoss, stepBoss } from "./bosses";
 import { shareGear } from "./gear";
 import { hammerFell, leaveEmber } from "./king";
 import { ENEMY_WALL_RADIUS, HERO_RADIUS, RELAXED_DAMAGE_PERCENT } from "./constants";
@@ -92,7 +92,7 @@ export interface Enemy {
   /** Nothing hurts it, and what does never takes it below `least`. */
   immune: boolean;
   least: number;
-  /** Attacks begun by one that wears burrs: every third is a shake. */
+  /** Attacks begun: some of them leave something on a hero (`shake`, `laced`). */
   strikes: number;
 }
 
@@ -219,6 +219,9 @@ export const SHAKE_TICKS = 75;
 /** The first floors with burrs and with dead lamps: floor 1 has neither, so it stays learnable. */
 export const BURRS_FROM = 2;
 export const SNUFFED_FROM = 5;
+/** Of the throws of a Bogbelly, and of a Rime Spitter, one in so many (`laced`). */
+export const POISON_EVERY = 2;
+export const CONFUSE_EVERY = 4;
 export const MAX_ENEMIES = 100;
 export const MAX_SHOTS = 8;
 /** A pack appears when a living hero comes this close to its spot. */
@@ -359,6 +362,23 @@ function carried(world: World, enemy: Enemy): AilmentValue {
   const ailment = carries(enemy.type, enemy.elite, world.room.level);
   const hazard = ailment === Ailment.Burrs ? Hazard.Burrs : Hazard.Snuffed;
   return world.hazards & hazard ? ailment : Ailment.None;
+}
+
+/**
+ * What a throw leaves on whoever it hits: what an elite carries, else poison from every second one
+ * of a Bogbelly, the first included, and confusion from the third of a Rime Spitter and then every
+ * fourth. Nobody is confused while a boss is fought.
+ */
+function laced(world: World, enemy: Enemy): AilmentValue {
+  const ailment = carried(world, enemy);
+  if (ailment !== Ailment.None) return ailment;
+  if (enemy.type !== EnemyType.Bogbelly && enemy.type !== EnemyType.RimeSpitter) return ailment;
+  const nth = enemy.strikes++;
+  if (enemy.type === EnemyType.Bogbelly) {
+    return world.hazards & Hazard.Poison && nth % POISON_EVERY === 0 ? Ailment.Poisoned : ailment;
+  }
+  const due = nth % CONFUSE_EVERY === 2 && !bossFight(world);
+  return world.hazards & Hazard.Confuse && due ? Ailment.Confused : ailment;
 }
 
 /** Cancels a windup, a shake or a charge. */
@@ -620,7 +640,7 @@ function shake(world: World, enemy: Enemy): void {
 
 function lob(world: World, enemy: Enemy, target: Hero, kind: EnemyKind): void {
   const { damage, patch, lead = 0 } = kind;
-  const ailment = carried(world, enemy);
+  const ailment = laced(world, enemy);
   const spots: Point[] = [target];
   // Whoever walks on walks into the second one, unless a wall is there.
   const ahead = { x: target.x + target.facingX * lead, y: target.y + target.facingY * lead };

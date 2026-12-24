@@ -17,6 +17,7 @@ import {
   STEALTH_TICKS,
   Rng,
   TICK_RATE,
+  type Hero,
   type HeroInput,
   type Room,
   generateFloor,
@@ -480,6 +481,49 @@ describe("Stealth", () => {
     expect(Math.abs(left - hero.stealthTicks)).toBeLessThan(5);
     for (let t = 0; t < 300; t++) tick(() => stick(0));
     expect(client.own!.stealthTicks).toBe(left);
+  });
+
+  it("turns a confused hero in the same tick as the server, so that nothing jumps", () => {
+    /** The largest difference between what was drawn and what the server did, and the turns seen. */
+    const play = (helped: boolean) => {
+      const link = { latencyMs: 60, jitterMs: 8, loss: 0 };
+      const { session, clients, tick } = setup(link, 2);
+      const client = clients[0]!;
+      for (let t = 0; t < 60; t++) tick(() => stick(0));
+      const [ill, friend] = session.world.heroes as [Hero, Hero];
+      Object.assign(friend, { x: ill.x + (helped ? 0 : 250), y: ill.y + 10 });
+      const start = ill.x;
+      inflict(ill, Ailment.Confused);
+      const predicted = new Map<number, number>();
+      let [worst, step, turns, last] = [0, 0, 0, client.view()!.x];
+      let way = 1;
+      const lasted = { ticks: 0 };
+      for (let t = 0; t < 420; t++) {
+        // To and fro, so that the friend stays near.
+        tick((i) => stick(i === 0 && t < 380 ? (Math.floor(t / 20) % 2 ? -1 : 1) : 0));
+        if (ill.ailment === Ailment.Confused) lasted.ticks++;
+        predicted.set(client["seq"], client.own!.x);
+        const x = client.view()!.x;
+        step = Math.max(step, Math.abs(x - last));
+        last = x;
+        if (client.turned !== way < 0) [way, turns] = [-way, turns + 1];
+        const applied = [...session.players.values()][0]!.appliedSeq!;
+        const then = predicted.get(applied);
+        if (then !== undefined) worst = Math.max(worst, Math.abs(then - ill.x));
+      }
+      expect(Math.abs(ill.x - start)).toBeLessThan(60);
+      expect(client.own!.x).toBeCloseTo(ill.x, 0);
+      return { worst, step, turns, ticks: lasted.ticks };
+    };
+    const [alone, together] = [play(false), play(true)];
+    // A step is 1.4; an unannounced turn would be off by the way of a whole round trip, 20 and more.
+    for (const { worst, step, turns } of [alone, together]) {
+      expect(turns).toBe(2);
+      expect(worst).toBeLessThan(4);
+      expect(step).toBeLessThan(3);
+    }
+    expect(alone.ticks).toBeGreaterThan(260);
+    expect(together.ticks).toBeLessThan(alone.ticks - 60);
   });
 
   it("knows what an elite has left on the own hero, and when it ends", () => {

@@ -7,9 +7,12 @@ import {
   type HeroInput,
   type Movable,
   DOOR_REACH,
+  Ailment,
+  TURNED_TICKS,
+  turned,
 } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
-import { CAST_TICKS, MouseControl, POINTER_FRESH_TICKS } from "../src/mouse";
+import { CAST_TICKS, MouseControl, POINTER_FRESH_TICKS, type Target } from "../src/mouse";
 
 const still: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
 
@@ -113,6 +116,71 @@ describe("click to walk", () => {
     const keys = { stickX: 0, stickY: 1, buttons: 0 };
     expect(mouse.input(keys, { x: 100, y: 100 }, [], ARENA)).toEqual(keys);
     expect(mouse.destination).toBeUndefined();
+  });
+});
+
+describe("clicks while confused", () => {
+  /** As the game does it: the mouse's input into the hero's step, and the time runs. */
+  function play(mouse: MouseControl, me: Movable, ticks: number, foes: Target[] = []): void {
+    for (let t = 0; t < ticks; t++) {
+      moveHero(me, mouse.input(still, me, foes, ARENA, [], turned(me)), ARENA);
+      if (me.ailmentTicks && --me.ailmentTicks === 0) me.ailment = Ailment.None;
+    }
+  }
+  const dizzy = (x: number, y: number, ticks = TURNED_TICKS): Movable => ({
+    ...hero(x, y),
+    ...{ ailment: Ailment.Confused, ailmentTicks: ticks },
+  });
+
+  it("walk as far the other way and stop there, also when it is over", () => {
+    const mouse = new MouseControl();
+    const me = dizzy(400, 270);
+    play(mouse, me, 1);
+    mouse.leftPress({ x: 500, y: 300 }, []);
+    mouse.leftRelease();
+    play(mouse, me, 120);
+    expect(Math.hypot(me.x - 300, me.y - 240)).toBeLessThanOrEqual(5);
+    const { x } = me;
+    play(mouse, me, 300);
+    expect(me.x).toBe(x);
+  });
+
+  it("turn round a walk under way, which ends with the confusion", () => {
+    const mouse = new MouseControl();
+    const me = dizzy(400, 270, TURNED_TICKS + 20);
+    mouse.leftPress({ x: 700, y: 270 }, []);
+    mouse.leftRelease();
+    play(mouse, me, 20);
+    const { x } = me;
+    expect(x).toBeGreaterThan(420);
+    me.ailmentTicks = 60;
+    play(mouse, me, 60);
+    expect(me.x).toBeLessThan(x - 70);
+    const end = me.x;
+    play(mouse, me, 60);
+    expect(me.x).toBe(end);
+  });
+
+  it("follow the held button the wrong way, and then the right one again", () => {
+    const mouse = new MouseControl();
+    const me = dizzy(400, 270, 60);
+    mouse.leftPress({ x: 700, y: 270 }, []);
+    play(mouse, me, 60);
+    expect(me.x).toBeLessThan(330);
+    const { x } = me;
+    play(mouse, me, 60);
+    expect(me.x).toBeGreaterThan(x + 70);
+  });
+
+  it("walk away from an enemy out of reach, but strike one within it", () => {
+    const mouse = new MouseControl();
+    const me = dizzy(400, 270);
+    const foe = { id: 7, x: 600, y: 270, radius: 14 };
+    mouse.leftPress(foe, [foe]);
+    play(mouse, me, 30, [foe]);
+    expect(me.x).toBeLessThan(370);
+    const near = { ...foe, x: me.x + 30 };
+    expect(mouse.input(still, me, [near], ARENA, [], true).buttons & Button.Attack).toBeTruthy();
   });
 });
 

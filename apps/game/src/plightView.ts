@@ -1,12 +1,12 @@
 /**
- * Burrs, a dark lamp, the Supper bell and "slowed" in the room: on the body of the hero, as one
+ * Burrs, a dark lamp, poison, confusion, the Supper bell and "slowed" in the room: on the body of the hero, as one
  * picture over the head, and on the elites that carry them. All drawn in code
  * (docs/specs/ailments.md).
  */
 import type Phaser from "phaser";
 import { Ailment, BELL_STILL_TICKS, BELL_TICKS } from "@couch-crawl/sim";
 import type { BellSight, Plight } from "./plight";
-import { BELL, BURR, DEAD_LAMP, PLIGHT_ICONS, type Shape } from "./plightIcons";
+import { BELL, BUBBLES, BURR, DEAD_LAMP, PLIGHT_ICONS, SWIRL, type Shape } from "./plightIcons";
 import { toScreen } from "./view";
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -24,6 +24,11 @@ const STUCK: readonly (readonly [number, number, number])[] = [
   [15, -28, 8],
   [-13, -20, 8],
 ];
+/** The first of the three in the picture, about its own middle. */
+const ONE_BUBBLE: readonly Shape[] = BUBBLES.slice(0, 3).map(({ color, points }) => ({
+  color,
+  points: points.map(([x, y]) => [((x + 3) * 10) / 6.4, ((y - 3.4) * 10) / 6.4] as const),
+}));
 /** Over the marked hero, and when it has come down. */
 const BELL_UP = 235;
 const BELL_SIZE = 38;
@@ -84,6 +89,20 @@ export class PlightView {
         draw(g, BURR, x + dx, y + dy, size, Math.sin(time / 90 + i) * 0.25),
       );
     } else if (ailment === Ailment.Snuffed) smoke(g, x + 12, y - 62, time, 0xc8c4d4);
+    else if (ailment === Ailment.Poisoned) {
+      for (let i = 0; i < 7; i++) {
+        const t = (time / 1400 + i / 7) % 1;
+        const sway = Math.sin(t * 6 + i * 2.1) * 6;
+        const size = (6 + (i % 3) * 2.5) * Math.min(t * 5, 1, (1 - t) * 6);
+        draw(g, ONE_BUBBLE, x + sway + ((i * 11) % 34) - 17, y - 14 - t * 82, size);
+      }
+    } else if (ailment === Ailment.Confused) {
+      draw(g, SWIRL, x, y - 96, 17, time / 260);
+      for (let i = 0; i < 3; i++) {
+        const angle = time / 330 + (i * Math.PI * 2) / 3;
+        draw(g, SWIRL, x + Math.cos(angle) * 27, y - 84 + Math.sin(angle) * 9, 6, -time / 150);
+      }
+    }
   }
 
   /** On an elite: its burrs, or the lamp it carries. `height` of the figure in screen pixels. */
@@ -116,7 +135,7 @@ export class PlightView {
   }
 
   /** The picture over the head, with a circle that fills while somebody helps. */
-  icon(plight: Plight | undefined, x: number, y: number, help: number): void {
+  icon(plight: Plight | undefined, x: number, y: number, help: number, time: number): void {
     // The bell itself hangs there.
     if (!plight || plight === "bell") return;
     const g = this.air;
@@ -125,7 +144,7 @@ export class PlightView {
     g.fillCircle(x, top, ICON_SIZE + 6);
     g.lineStyle(2, 0xefe3c8, 0.9);
     g.strokeCircle(x, top, ICON_SIZE + 6);
-    draw(g, PLIGHT_ICONS[plight], x, top, ICON_SIZE);
+    draw(g, PLIGHT_ICONS[plight], x, top, ICON_SIZE, plight === "confused" ? time / 260 : 0);
     if (help <= 0) return;
     g.lineStyle(5, 0x9bff3d, 1);
     g.beginPath();

@@ -456,6 +456,20 @@
         "style": "Warm and small. One single sound, starts at once, no melody after it, no words, no voices."
       },
       {
+        "name": "poisoned",
+        "seconds": 1.0,
+        "variants": 1,
+        "prompt": "Thick poisonous swamp liquid bubbles up quickly: three or four fat wet bubbles pop with a queasy gurgle.",
+        "style": "Toy-like cartoon, short. One single sound, starts at once, dry close-up, no music, no words, no voices."
+      },
+      {
+        "name": "confused",
+        "seconds": 1.0,
+        "variants": 1,
+        "prompt": "A dizzy spinning wobble: a slide whistle circles up and down twice, light and silly, like seeing stars.",
+        "style": "Toy-like cartoon, short. One single sound, starts at once, dry close-up, no melody, no words, no voices."
+      },
+      {
         "name": "bell-warning",
         "seconds": 1.5,
         "variants": 1,

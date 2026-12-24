@@ -4,7 +4,7 @@
  * course of Stealth move the hero and so live in `moveHero`.
  */
 import { Button, type ButtonMask } from "@couch-crawl/protocol";
-import { Ailment, cure, dealt } from "./ailments";
+import { cure, dealt, treatable } from "./ailments";
 import { BOLT_SPEED, MAX_BOLTS, Missile, type Zone } from "./bolts";
 import {
   Action,
@@ -166,7 +166,7 @@ export function heal(hero: Hero, amount: number, by?: Hero): void {
  * Nothing happens, and nothing is used up, on cooldown or at full health with nothing to be rid of.
  */
 export function drinkPotion(hero: Hero): void {
-  const well = hero.health >= maxHealth(hero) && hero.ailment === Ailment.None;
+  const well = hero.health >= maxHealth(hero) && !treatable(hero);
   if (hero.potionCooldown > 0 || well) return;
   cure(hero);
   heal(hero, POTION_HEAL);
@@ -174,7 +174,7 @@ export function drinkPotion(hero: Hero): void {
 }
 
 /**
- * Whom a heal goes to: the hero the player points at if they are hurt or have an ailment, else
+ * Whom a heal goes to: the hero the player points at if they are hurt or can be cured, else
  * whoever has lost the largest share of their health, the healer included. Walls do not matter, to keep it easy.
  */
 function patient(world: World, healer: Hero, range: number): Hero | undefined {
@@ -183,7 +183,7 @@ function patient(world: World, healer: Hero, range: number): Hero | undefined {
     (h): h is Hero =>
       h !== undefined &&
       h.health > 0 &&
-      (share(h) < 1 || h.ailment !== Ailment.None) &&
+      (share(h) < 1 || treatable(h)) &&
       Math.hypot(h.x - healer.x, h.y - healer.y) <= range,
   );
   const chosen = hurt.find((h) => h.slot === healer.queuedTarget);

@@ -63,8 +63,8 @@ export const REVIVE_RANGE = 48;
 export const REVIVE_TICKS = 360;
 export const REVIVE_HEALTH = 30;
 export const REVIVE_INVULNERABLE_TICKS = 120;
-/** What elites and bosses leave on a hero (ailments.ts); here, since tables are made with it. */
-export const Ailment = { None: 0, Burrs: 1, Snuffed: 2 } as const;
+/** What fiends and bosses leave on a hero (ailments.ts); here, since tables are made with it. */
+export const Ailment = { None: 0, Burrs: 1, Snuffed: 2, Confused: 3, Poisoned: 4 } as const;
 export type AilmentValue = (typeof Ailment)[keyof typeof Ailment];
 /** The Supper bell: its ring, how long it hangs over its hero, and how long it stands still. */
 export const BELL_RADIUS = 80;

@@ -27,7 +27,7 @@ That is the simulation and encoding only, not sockets or TLS, so take the sessio
 
 ## Secrets and shrines
 
-`runs.ts --hazards none`, `all` or some of `burrs,snuffed,bell` leaves burrs, dark lamps and the Supper bell out or in, to measure the share of each (`docs/specs/ailments.md`).
+`runs.ts --hazards none`, `all` or some of `burrs,snuffed,bell,poison,confuse` leaves burrs, dark lamps, the Supper bell, poison and confusion out or in, to measure the share of each (`docs/specs/ailments.md`).
 
 `runs.ts --secrets none|some|all` sets how many floor secrets count as found, and so how tough the bosses are; `--secrets seek` starts with none and lets the bots solve them (`secretBots.ts`). It prints how many they found, by kind and by run, with the time from setting out to solving. `--shrines on` lets them take the shrines they come by. Every run prints how long the boss fights took. Numbers: `docs/playtests/m1-balance.md`.
 

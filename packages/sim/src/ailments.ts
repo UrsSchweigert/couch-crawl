@@ -1,7 +1,7 @@
 /**
- * What elites and bosses leave on a hero for a while, and how it comes off again: burrs, a lamp
- * blown out, and the Supper bell, which is a mark and answered by gathering. The design is in
- * docs/specs/ailments.md. Nothing here ever stops a hero from walking or acting.
+ * What fiends and bosses leave on a hero for a while, and how it comes off again: burrs, a lamp
+ * blown out, poison, confusion, and the Supper bell, which is a mark and answered by gathering. The
+ * design is in docs/specs/ailments.md. Nothing here ever stops a hero from walking or acting.
  */
 import { Marked, Missile } from "./bolts";
 import {
@@ -13,7 +13,7 @@ import {
   REVIVE_RANGE,
   TICK_RATE,
 } from "./constants";
-import { inArena } from "./bosses";
+import { bossFight, inArena } from "./bosses";
 import { lineOfSight, type Arena, type Point } from "./room";
 import { Difficulty } from "./recovery";
 import { maxHealth } from "./strength";
@@ -24,11 +24,24 @@ import type { Hero, World } from "./world";
 export { Ailment, type AilmentValue } from "./constants";
 
 /** Bits of `World.hazards`: each can be left out, so that its share can be measured. */
-export const Hazard = { Burrs: 1, Snuffed: 2, Bell: 4 } as const;
-export const ALL_HAZARDS = Hazard.Burrs | Hazard.Snuffed | Hazard.Bell;
+export const Hazard = { Burrs: 1, Snuffed: 2, Bell: 4, Poison: 8, Confuse: 16 } as const;
+export const ALL_HAZARDS = 31;
 
+/** So long a confused hero walks the wrong way. */
+export const TURNED_TICKS = 4 * TICK_RATE;
+/**
+ * So long before that begins, and before a friend's help ends it, everybody is told: a client that
+ * knows the tick turns its own hero in the same one as the server, and nothing jumps.
+ */
+export const TURN_NOTICE_TICKS = 0.4 * TICK_RATE;
 /** How long each lasts if nobody helps, by `Ailment`. */
-export const AILMENT_TICKS: readonly number[] = [0, 8 * TICK_RATE, 10 * TICK_RATE];
+export const AILMENT_TICKS: readonly number[] = [
+  0,
+  8 * TICK_RATE,
+  10 * TICK_RATE,
+  TURN_NOTICE_TICKS + TURNED_TICKS,
+  6 * TICK_RATE,
+];
 /** A friend this near, for so long, takes it off: the gesture of a revive. */
 export const HELP_RANGE = REVIVE_RANGE;
 export const HELP_TICKS = 1.5 * TICK_RATE;
@@ -36,6 +49,8 @@ export const HELP_TICKS = 1.5 * TICK_RATE;
 export const AILMENT_PAUSE_TICKS = 3 * TICK_RATE;
 /** Percent of the most health that burrs take a second. */
 export const BURRS_PERCENT = 3;
+/** The same for poison. */
+export const POISON_PERCENT = 5;
 /** Percent of the own damage that is left without a lamp. */
 export const SNUFFED_PERCENT = 70;
 
@@ -76,9 +91,37 @@ export const noAilment = (): Pick<
   helped: false,
 });
 
+type Ailing = { ailment: number };
+
+/** Whether a potion or a Cleric takes it off. */
+export const treatable = ({ ailment }: Ailing): boolean =>
+  ailment !== Ailment.None && ailment !== Ailment.Confused;
+/** Whether a friend who stands by takes it off. */
+export const needsFriend = ({ ailment }: Ailing): boolean =>
+  ailment !== Ailment.None && ailment !== Ailment.Poisoned;
+/** Whether it drains health: then there is no recovery of one's own. */
+export const drains = ({ ailment }: Ailing): boolean =>
+  ailment === Ailment.Burrs || ailment === Ailment.Poisoned;
+
+/** What a potion and a Mend do. */
 export function cure(hero: Hero): void {
-  if (hero.ailment === Ailment.None) return;
+  if (treatable(hero)) end(hero);
+}
+
+function end(hero: Hero): void {
   Object.assign(hero, noAilment(), { ailmentPause: AILMENT_PAUSE_TICKS });
+}
+
+/** Whether keys and clicks walk the opposite way in the next tick. */
+export const turned = (hero: Partial<Pick<Hero, "ailment" | "ailmentTicks">>): boolean => {
+  const left = hero.ailmentTicks ?? 0;
+  return hero.ailment === Ailment.Confused && left > 0 && left <= TURNED_TICKS;
+};
+
+/** The stick turned round for a confused hero: where they go, and for a bot what gets it there. */
+export function counter<T extends { stickX: number; stickY: number }>(hero: Hero, input: T): T {
+  if (!turned(hero)) return input;
+  return { ...input, stickX: -input.stickX, stickY: -input.stickY };
 }
 
 /** What of its damage a hero's blow keeps. Healing is not touched. */
@@ -88,11 +131,11 @@ export const dealt = (hero: Pick<Hero, "ailment">, damage: number): number =>
 const relaxedShare = (world: World): number =>
   world.difficulty === Difficulty.Relaxed ? RELAXED_DAMAGE_PERCENT / 100 : 1;
 
-/** Burrs bite once a second, whole points only, and never take the last one. */
-function bite(world: World, hero: Hero): void {
-  const elapsed = AILMENT_TICKS[Ailment.Burrs]! - hero.ailmentTicks;
+/** Once a second, whole points only, and never the last one. */
+function drain(world: World, hero: Hero, percent: number): void {
+  const elapsed = AILMENT_TICKS[hero.ailment]! - hero.ailmentTicks;
   if (elapsed % TICK_RATE !== 0) return;
-  const each = (maxHealth(hero) * BURRS_PERCENT * relaxedShare(world)) / 100;
+  const each = (maxHealth(hero) * percent * relaxedShare(world)) / 100;
   const second = elapsed / TICK_RATE;
   // What is left over is carried on to the next second.
   const loss = Math.floor(each * second + 1e-9) - Math.floor(each * (second - 1) + 1e-9);
@@ -101,12 +144,20 @@ function bite(world: World, hero: Hero): void {
   hero.health = health;
 }
 
+function bite(world: World, hero: Hero): void {
+  drain(world, hero, BURRS_PERCENT);
+}
+function poison(world: World, hero: Hero): void {
+  drain(world, hero, POISON_PERCENT);
+}
+
 /** One tick of every hero's ailment: time, bites, and whoever stands by to help. */
 export function stepAilments(world: World): void {
   const up = world.heroes.filter((h): h is Hero => h !== undefined && h.health > 0);
   // Decided before anybody is rid of theirs: two who have one cannot help each other.
   const well = up.filter((h) => h.ailment === Ailment.None);
   const circles = world.zones.filter((z) => z.kind === Missile.Circle);
+  const fighting = bossFight(world);
   for (const hero of world.heroes) {
     if (!hero) continue;
     if (hero.health <= 0) {
@@ -117,24 +168,41 @@ export function stepAilments(world: World): void {
       if (hero.ailmentPause > 0) hero.ailmentPause--;
       continue;
     }
+    // A boss is hard enough forwards. Everybody stands still as it wakes, so this needs no notice.
+    if (hero.ailment === Ailment.Confused && fighting) {
+      end(hero);
+      continue;
+    }
     hero.ailmentTicks--;
     if (hero.ailment === Ailment.Burrs) bite(world, hero);
+    if (hero.ailment === Ailment.Poisoned) poison(world, hero);
     const near = (at: Point, reach: number): boolean =>
       Math.hypot(at.x - hero.x, at.y - hero.y) <= reach;
     hero.helped =
-      circles.some((zone) => near(zone, zone.radius)) ||
-      well.some((h) => near(h, HELP_RANGE) && lineOfSight(world.room, h, hero));
+      (treatable(hero) && circles.some((zone) => near(zone, zone.radius))) ||
+      (needsFriend(hero) &&
+        well.some((h) => near(h, HELP_RANGE) && lineOfSight(world.room, h, hero)));
     // As with a revive, stepping away loses it slowly.
     hero.helpTicks = Math.max(hero.helpTicks + (hero.helped ? 1 : -1), 0);
-    if (hero.ailmentTicks <= 0 || hero.helpTicks >= HELP_TICKS) cure(hero);
+    const helped = hero.helpTicks >= HELP_TICKS;
+    const confused = hero.ailment === Ailment.Confused;
+    if (helped && confused) hero.ailmentTicks = Math.min(hero.ailmentTicks, TURN_NOTICE_TICKS);
+    if (hero.ailmentTicks <= 0 || (helped && !confused)) end(hero);
   }
 }
+
+const MARKS: Record<AilmentValue, number> = {
+  [Ailment.None]: Missile.Spore,
+  [Ailment.Burrs]: Marked.Burrs,
+  [Ailment.Snuffed]: Marked.Smoke,
+  [Ailment.Confused]: Marked.Swirl,
+  [Ailment.Poisoned]: Marked.Poison,
+};
 
 /** What a shot is in the snapshot and for whoever draws it. */
 export function shotKind(shot: Pick<Shot, "ailment" | "bell">): number {
   if (shot.bell) return Marked.Bell;
-  if (shot.ailment === Ailment.Burrs) return Marked.Burrs;
-  return shot.ailment === Ailment.Snuffed ? Marked.Smoke : Missile.Spore;
+  return MARKS[shot.ailment ?? Ailment.None];
 }
 
 /** The bell goes with its hero, then hangs still. False: they are down or gone, and so is it. */

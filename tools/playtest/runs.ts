@@ -5,7 +5,7 @@
  *   npx tsx tools/playtest/runs.ts [--runs 20] [--sizes 6] [--party wcr] [--profiles casual]
  *       [--route full|rush] [--difficulty relaxed|normal] [--jobs 6] [--safe] [--shop] [--loot 40]
  *       [--quests fifty,doors] [--seek] [--secrets all|some|none|seek] [--shrines on|off]
- *       [--hazards all|none|burrs,snuffed,bell]
+ *       [--hazards all|none|burrs,snuffed,bell,poison,confuse]
  *
  * `--safe`: the last one standing takes no damage, so that every run gets to the end.
  * `--shop`: the bots buy at the camp merchant's. `--loot`: percent of the barrels they go for.
@@ -173,10 +173,12 @@ async function main(): Promise<void> {
   const HAZARDS: Record<string, number> = {
     ...{ all: ALL_HAZARDS, none: 0 },
     ...{ burrs: Hazard.Burrs, snuffed: Hazard.Snuffed, bell: Hazard.Bell },
+    ...{ poison: Hazard.Poison, confuse: Hazard.Confuse },
   };
   const hazards = about.split(",").reduce((mask, name) => {
     const bit = HAZARDS[name];
-    if (bit === undefined) throw new Error("--hazards takes all, none or burrs,snuffed,bell");
+    if (bit === undefined)
+      throw new Error("--hazards takes all, none or burrs,snuffed,bell,poison,confuse");
     return mask | bit;
   }, 0);
   const groups: Job[][] = [];

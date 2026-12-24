@@ -7,6 +7,9 @@
 import { Button, HeroClass } from "@couch-crawl/protocol";
 import {
   Ailment,
+  TURNED_TICKS,
+  counter,
+  needsFriend,
   BELL_RADIUS,
   CHARGE_STEP,
   CLASSES,
@@ -260,8 +263,8 @@ export function company(
         distance(h, hero) <= CURE_REACH &&
         // One helper is enough.
         (well
-          ? h.ailment !== Ailment.None && (!h.helped || distance(h, hero) <= HELP_RANGE)
-          : h.ailment === Ailment.None),
+          ? needsFriend(h) && (!h.helped || distance(h, hero) <= HELP_RANGE)
+          : needsFriend(hero) && h.ailment === Ailment.None),
     ),
   );
   const ill = well ? other : hero;
@@ -465,12 +468,19 @@ function decide(
   if (hero.heroClass === HeroClass.Warrior) buttons |= warrior();
   else if (hero.heroClass === HeroClass.Cleric) buttons |= cleric();
   else buttons |= ranger();
-  if (hero.health <= (full * profile.potionAt) / 100 && hero.potionCooldown === 0) {
+  // Poison goes with a potion; those who never drink one wait for its end.
+  const poisoned = hero.ailment === Ailment.Poisoned && profile.potionAt > 0 && sees(hero);
+  if ((poisoned || hero.health <= (full * profile.potionAt) / 100) && hero.potionCooldown === 0) {
     buttons |= Button.Potion;
   }
   // Hidden to get away: no shot until the wounds have closed, which takes a while.
   if (hero.stealthTicks > 0 && hero.health < full * 0.7) {
     buttons &= ~(Button.Attack | Button.Skill1 | Button.Skill2);
+  }
+
+  function sees(ill: Hero): boolean {
+    const key = `ailment ${ill.slot} ${world.tick + ill.ailmentTicks}`;
+    return notes(world, bot, key, profile.heeds, profile);
   }
 
   function warrior(): number {
@@ -493,7 +503,8 @@ function decide(
         !!h &&
         h.health > 0 &&
         distance(h, hero) <= 360 &&
-        h.health * 100 <= maxHealth(h) * profile.healAt,
+        (h.health * 100 <= maxHealth(h) * profile.healAt ||
+          (h.ailment === Ailment.Poisoned && sees(h))),
     );
     bot.hurt = hurt.length > 0 ? bot.hurt + 1 : 0;
     const seen = bot.hurt > profile.healReaction;
@@ -538,7 +549,10 @@ function decide(
     length = Math.hypot(dx, dy);
     if (length > 1) [dx, dy] = [dx / length, dy / length];
   }
-  return { stickX: dx, stickY: dy, buttons, aimX, aimY };
+  const input = { stickX: dx, stickY: dy, buttons, aimX, aimY };
+  // A moment the wrong way, then the other keys.
+  const learned = TURNED_TICKS - hero.ailmentTicks >= profile.reaction;
+  return learned ? counter(hero, input) : input;
 }
 
 export interface PlanOptions {

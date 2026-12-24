@@ -61,7 +61,10 @@ export interface SnapshotEntity {
   hidden?: boolean;
   /** Heroes only: how good weapon and armour look, 0 to 2. */
   looks?: readonly [weapon: number, armour: number];
-  /** Heroes only: what an elite or boss has left on them (0: nothing), and somebody helps. */
+  /**
+   * Heroes only: what a fiend or boss has left on them (0: nothing), and somebody helps. The last
+   * kind, 4, is one that nobody helps with by standing by: it comes without `helped`.
+   */
   ailment?: number;
   helped?: boolean;
   /** Heroes only: walks at half speed. */
@@ -97,6 +100,8 @@ const HIDDEN = 1 << 8;
 /** Where the looks of weapon and armour are in a hero's id, two bits each. */
 const LOOK_BITS = [9, 11] as const;
 const AILMENT_BIT = 13;
+/** "Helped" with no ailment in its two bits: the fifth value, which has no room there. */
+const LAST_AILMENT = 4;
 const SLOWED = 1 << 15;
 const TURN = Math.PI * 2;
 
@@ -115,11 +120,18 @@ export const facingAsSlot = (facing: number): number => angle(facing);
 const heroBits = (e: SnapshotEntity): number =>
   (e.id & 0xf) |
   (((e.variant ?? 0) & CLASS) << 4) |
-  (e.helped ? HELPED : 0) |
+  (e.ailment === LAST_AILMENT || (e.ailment && e.helped) ? HELPED : 0) |
   (e.hidden ? HIDDEN : 0) |
   looks(e.looks) |
   (((e.ailment ?? 0) & 3) << AILMENT_BIT) |
   (e.slowed ? SLOWED : 0);
+
+function ailmentOf(id: number): Pick<SnapshotEntity, "ailment" | "helped"> {
+  const ailment = (id >> AILMENT_BIT) & 3;
+  const helped = (id & HELPED) !== 0;
+  if (ailment === 0) return helped ? { ailment: LAST_AILMENT } : {};
+  return helped ? { ailment, helped } : { ailment };
+}
 
 /** Entities past the size limit are left out, so list the important ones first. */
 export function encodeSnapshot(snapshot: Snapshot): Uint8Array {
@@ -185,8 +197,7 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
         : {}),
       ...(kind === EntityKind.Projectile ? { radius: view.getUint8(at + 8) } : {}),
       ...(hero ? { variant: (id >> 4) & CLASS } : {}),
-      ...(hero && id & HELPED ? { helped: true } : {}),
-      ...(hero && (id >> AILMENT_BIT) & 3 ? { ailment: (id >> AILMENT_BIT) & 3 } : {}),
+      ...(hero ? ailmentOf(id) : {}),
       ...(hero && id & SLOWED ? { slowed: true } : {}),
       ...(hero && id & HIDDEN ? { hidden: true } : {}),
       ...(hero ? { looks: [(id >> LOOK_BITS[0]) & 3, (id >> LOOK_BITS[1]) & 3] as const } : {}),

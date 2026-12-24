@@ -3,7 +3,7 @@
 Two sources: the clips of the fiends (`mudling-`, `puffcap-`, `boulderback-`, `bramblet-`,
 `bogbelly-`, `stumphorn-`, `frostling-`, `rimespitter-`, `snowroller-`) and bosses (`clapper-`,
 `morel-`, `hog-`, `finalboss-`) and the `taunt-` screams,
-`burr-shake`, `burrs`, `snuffed`, `relief`, `bell-warning` and `bell-fall`, generated for this game, and the rest, from another project of the owner.
+`burr-shake`, `burrs`, `snuffed`, `relief`, `poisoned`, `confused`, `bell-warning` and `bell-fall`, generated for this game, and the rest, from another project of the owner.
 
 ## Fiend and boss clips
 
@@ -16,9 +16,10 @@ Two sources: the clips of the fiends (`mudling-`, `puffcap-`, `boulderback-`, `b
   them on macOS or with ffmpeg. The agent cannot hear them; the owner has not judged the bosses' hit clips yet.
 - Licence: to be confirmed before the game is sold (fal.ai and ElevenLabs terms; see below)
 
-## Burrs, a dark lamp and the Supper bell
+## Burrs, a dark lamp, poison, confusion and the Supper bell
 
 - `burr-shake-1`, `burrs-1`, `snuffed-1`, `relief-1`, `bell-warning-1`, `bell-fall-1`: one clip each (#92)
+- `poisoned-1`, `confused-1`: one clip each (#102)
 - Generator, settings and processing as for the fiend clips; prompts in `tools/fal/prompts.json`
 - Generated: 2026-12-24. Measured only: the agent cannot hear them, and the owner has not judged them yet.
 - Licence: to be confirmed before the game is sold, as for the fiend clips

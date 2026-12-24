@@ -7,7 +7,7 @@
  * same world gets the same input.
  */
 import { Button, HeroClass } from "@couch-crawl/protocol";
-import { HELP_RANGE as BESIDE, HELP_TICKS } from "./ailments";
+import { HELP_RANGE as BESIDE, HELP_TICKS, counter, needsFriend, treatable } from "./ailments";
 import { isBoss } from "./bosses";
 import { kitOf } from "./classes";
 import { Ailment, BELL_RADIUS, HERO_RADIUS, REVIVE_RANGE, TRAP_HALF } from "./constants";
@@ -138,13 +138,12 @@ const hurtNear = (world: World, hero: Hero, range: number): number =>
       !!h && h.health > 0 && apart(h, hero) <= range && h.health * 100 <= maxHealth(h) * HEAL_AT,
   ).length;
 
-/** The nearest with something to be rid of, the healer included. */
+/** The nearest whom a Mend rids of something, the healer included. */
 const ailing = (world: World, hero: Hero, range: number): Hero | undefined =>
   nearest(
     hero,
     world.heroes.filter(
-      (h): h is Hero =>
-        !!h && h.health > 0 && h.ailment !== Ailment.None && apart(h, hero) <= range,
+      (h): h is Hero => !!h && h.health > 0 && treatable(h) && apart(h, hero) <= range,
     ),
   );
 
@@ -218,8 +217,8 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
         h.health > 0 &&
         apart(h, hero) <= CURE_RANGE &&
         (well
-          ? h.ailment !== Ailment.None && (!h.helped || apart(h, hero) <= BESIDE)
-          : h.ailment === Ailment.None),
+          ? needsFriend(h) && (!h.helped || apart(h, hero) <= BESIDE)
+          : needsFriend(hero) && h.ailment === Ailment.None),
     ),
   );
 
@@ -270,7 +269,7 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
   if (foe && apart(hero, foe) <= attack.range + foe.radius) buttons |= Button.Attack;
   buttons |= skillFor(world, hero, foes);
   // With nobody near who could help, the potion does.
-  const stuck = !well && !beside && hero.ailmentTicks > HELP_TICKS;
+  const stuck = treatable(hero) && !beside && hero.ailmentTicks > HELP_TICKS;
   if (hero.potionCooldown === 0 && (stuck || hero.health * 100 <= maxHealth(hero) * POTION_AT)) {
     buttons |= Button.Potion;
   }
@@ -282,8 +281,8 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
   const range = kitOf(hero).skills[0].range;
   const mends = hero.heroClass === HeroClass.Cleric && buttons & Button.Skill1;
   const whom = mends && !hurtNear(world, hero, range) ? ailing(world, hero, range) : undefined;
-  return {
+  return counter(hero, {
     ...{ stickX, stickY, buttons, aimX: aim.x - hero.x, aimY: aim.y - hero.y },
     ...(whom ? { target: whom.slot } : {}),
-  };
+  });
 }

@@ -1,5 +1,5 @@
 /**
- * The four small pictures, as shapes: one source for the room (Phaser) and for the card (SVG). Each
+ * The small pictures, as shapes: one source for the room (Phaser) and for the card (SVG). Each
  * has an outline of its own, so they can be told apart without their colours. Units: -10 to 10, y
  * down.
  */
@@ -143,10 +143,39 @@ export const STUCK_BOOT: readonly Shape[] = [
   },
 ];
 
+/** One bubble: a dark rim, green, and a gleam. */
+const bubble = (x: number, y: number, r: number): Shape[] => [
+  { color: 0x123008, points: round(x, y, r) },
+  { color: 0x74c22c, points: round(x, y, r * 0.78) },
+  { color: 0xe6ffb0, points: round(x - r * 0.3, y - r * 0.32, r * 0.24) },
+];
+export const BUBBLES: readonly Shape[] = [
+  ...bubble(-3, 3.4, 6.4),
+  ...bubble(5.6, -1.6, 4.2),
+  ...bubble(-1.6, -7, 3),
+];
+/** A band that winds outwards one and three quarter times and thins out at both ends. */
+const spiral = (width: number): [number, number][] => {
+  const side = (sign: number): [number, number][] =>
+    Array.from({ length: 36 }, (_, i) => {
+      const t = i / 35;
+      const angle = t * Math.PI * 3.5;
+      const r = 1.2 + 7.2 * t + sign * width * Math.sin(Math.PI * (0.1 + 0.85 * t));
+      return [Math.cos(angle) * r, Math.sin(angle) * r];
+    });
+  return [...side(1), ...side(-1).reverse()];
+};
+export const SWIRL: readonly Shape[] = [
+  { color: 0x2a1040, points: spiral(1.9) },
+  { color: 0xf0a8ff, points: spiral(1.05) },
+];
+
 export const PLIGHT_ICONS: Record<Plight, readonly Shape[]> = {
   bell: BELL,
   burrs: BURR,
   snuffed: DEAD_LAMP,
+  poisoned: BUBBLES,
+  confused: SWIRL,
   slowed: STUCK_BOOT,
 };
 

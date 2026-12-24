@@ -16,6 +16,10 @@ import {
   Hazard,
   HeroWays,
   Marked,
+  POISON_PERCENT,
+  TURNED_TICKS,
+  TURN_NOTICE_TICKS,
+  counter,
   Missile,
   SHAKE_EVERY,
   SHAKE_RADIUS,
@@ -45,10 +49,12 @@ import {
   type HeroInput,
   type World,
 } from "../src/index";
+import { drinkPotion } from "../src/abilities";
+import { stepAilments } from "../src/ailments";
 import { resetRoom } from "../src/world";
 import { bossWorld } from "./bossBots";
 
-const { Burrs, Snuffed, None } = Ailment;
+const { Burrs, Snuffed, Poisoned, Confused, None } = Ailment;
 const still: HeroInput = { stickX: 0, stickY: 0, buttons: 0, aimX: 1, aimY: 0 };
 
 function setup(
@@ -253,6 +259,152 @@ describe("getting rid of it", () => {
       run(world, TICK_RATE, { 0: { ...still, stickX: 1 } });
       expect(hero.x).toBeCloseTo(300 + 82, 0);
     }
+  });
+});
+
+describe("poison", () => {
+  it("drains faster than burrs for six seconds, less on relaxed, and never the last point", () => {
+    const lost = (difficulty: DifficultyValue, health?: number): number => {
+      const { world, hero } = setup(undefined, 5, difficulty);
+      const from = (hero.health = health ?? hero.health);
+      inflict(hero, Poisoned);
+      run(world, 6 * TICK_RATE - 1);
+      expect(hero.ailment).toBe(Poisoned);
+      run(world, 1);
+      expect(hero.ailment).toBe(None);
+      expect(hero.stats.damageTaken).toBe(from - hero.health);
+      return from - hero.health;
+    };
+    const full = setup().hero.health;
+    expect(POISON_PERCENT).toBeGreaterThan(3);
+    expect(lost("normal")).toBe(Math.floor(full * 0.3));
+    expect(lost("relaxed")).toBe(Math.floor(full * 0.225));
+    expect(lost("normal", 5)).toBe(4);
+  });
+
+  it("goes with a potion, a Mend or a Healing Circle, and not by a friend standing there", () => {
+    const { world, heroes } = setup([
+      [300, 270],
+      [320, 270],
+    ]);
+    const [ill, cleric] = heroes as [Hero, Hero];
+    inflict(ill, Poisoned);
+    run(world, HELP_TICKS * 2);
+    expect([ill.ailment, ill.helped]).toEqual([Poisoned, false]);
+    run(world, 1, { 0: { ...still, buttons: Button.Potion } });
+    expect(ill.ailment).toBe(None);
+
+    ill.ailmentPause = 0;
+    inflict(ill, Poisoned);
+    cleric.heroClass = HeroClass.Cleric;
+    run(world, 1, { 1: { ...still, buttons: Button.Skill1, target: 0 } });
+    expect(ill.ailment).toBe(None);
+
+    ill.ailmentPause = 0;
+    inflict(ill, Poisoned);
+    const zone = { ticks: 400, total: 400, radius: 60, might: 100, owner: 0 };
+    world.zones.push({ id: 7, kind: Missile.Circle, x: ill.x, y: ill.y, ...zone });
+    run(world, HELP_TICKS);
+    expect(ill.ailment).toBe(None);
+  });
+});
+
+describe("confusion", () => {
+  const right = { 0: { ...still, stickX: 1 } };
+
+  it("walks the opposite way for four seconds, after a moment in which nothing changes", () => {
+    const { world, hero } = setup();
+    inflict(hero, Confused);
+    run(world, TURN_NOTICE_TICKS, right);
+    const { x } = hero;
+    expect(x).toBeGreaterThan(300);
+    run(world, 1, right);
+    expect(hero.x).toBeLessThan(x);
+    expect(hero.facingX).toBe(-1);
+    run(world, TURNED_TICKS - 1, { 0: { ...still, stickX: 0.4 } });
+    expect(hero.ailment).toBe(None);
+    const back = hero.x;
+    run(world, 1, right);
+    expect(hero.x).toBeGreaterThan(back);
+  });
+
+  it("dodges that way too", () => {
+    const { world, hero } = setup();
+    inflict(hero, Confused);
+    run(world, TURN_NOTICE_TICKS);
+    run(world, 5, { 0: { ...still, stickX: 1, buttons: Button.Dodge } });
+    expect(hero.x).toBeLessThan(290);
+    expect(counter(hero, { stickX: 1, stickY: -1 })).toEqual({ stickX: -1, stickY: 1 });
+  });
+
+  it("ends a moment after a friend has stood by, and with no potion or Mend", () => {
+    const { world, heroes } = setup([
+      [300, 270],
+      [320, 270],
+    ]);
+    const [ill, friend] = heroes as [Hero, Hero];
+    friend.heroClass = HeroClass.Cleric;
+    inflict(ill, Confused);
+    run(world, 10);
+    drinkPotion(ill);
+    expect([ill.ailment, ill.potionCooldown]).toEqual([Confused, 0]);
+    run(world, 1, { 1: { ...still, buttons: Button.Skill1, target: 0 } });
+    expect(ill.ailment).toBe(Confused);
+    run(world, HELP_TICKS - 11);
+    // It is known before it happens.
+    expect([ill.ailment, ill.ailmentTicks]).toEqual([Confused, TURN_NOTICE_TICKS]);
+    run(world, TURN_NOTICE_TICKS);
+    expect([ill.ailment, ill.ailmentPause]).toEqual([None, AILMENT_PAUSE_TICKS]);
+  });
+
+  it("is over as soon as a boss is awake", () => {
+    const world = bossWorld(9, 2);
+    run(world, 1);
+    const boss = world.enemies.find((e) => e.id === world.boss!.id)!;
+    const [hero] = world.heroes as [Hero];
+    boss.state = EnemyState.Asleep;
+    Object.assign(hero, { ailment: None, ailmentPause: 0 });
+    inflict(hero, Confused);
+    stepAilments(world);
+    expect(hero.ailment).toBe(Confused);
+    boss.state = EnemyState.Walk;
+    stepAilments(world);
+    expect(hero.ailment).toBe(None);
+  });
+});
+
+describe("what fiends throw", () => {
+  /** What each of the first throws leaves on whoever it hits. */
+  function throws(type: FiendType, level: number, hazards = ALL_HAZARDS, leader = false): number[] {
+    const { world } = setup([[300, 270]], level);
+    world.hazards = hazards;
+    const fiend = addEnemy(world, type, 500, 270, 100, leader)!;
+    Object.assign(fiend, { state: EnemyState.Walk, stateTicks: 0 });
+    const found = new Map<number, number>();
+    for (let t = 0; t < 4000 && found.size < 6; t++) {
+      Object.assign(world.heroes[0]!, { health: 100, x: 300, y: 270 }, { ailment: None });
+      run(world, 1);
+      // The second circle of a Rime Spitter carries the same.
+      for (const s of world.shots) if (s.targetSlot === 0) found.set(s.id, s.ailment ?? None);
+    }
+    return [...found.values()].slice(0, 6);
+  }
+
+  it("poisons with every second one of a Bogbelly", () => {
+    expect(throws(5, 4)).toEqual([Poisoned, 0, Poisoned, 0, Poisoned, 0]);
+    expect(throws(5, 4, ALL_HAZARDS & ~Hazard.Poison)).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(throws(2, 3)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it("confuses with few of a Rime Spitter, both circles alike", () => {
+    const found = throws(8, 7);
+    expect(found).toEqual([0, 0, 0, 0, Confused, Confused]);
+    expect(throws(8, 7, ALL_HAZARDS & ~Hazard.Confuse)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it("is the dead lamp for an elite where it has one", () => {
+    expect(new Set(throws(8, 7, ALL_HAZARDS, true))).toEqual(new Set([Snuffed]));
+    expect(throws(5, 4, ALL_HAZARDS, true)[0]).toBe(Poisoned);
   });
 });
 
@@ -523,6 +675,25 @@ describe("a bot that stands in", () => {
       expect(heroes[ill]!.ailment).toBe(None);
       expect(friend.x).toBe(430);
     }
+  });
+
+  it("walks where it wants to although it is confused, and drinks against poison at once", () => {
+    const { world, heroes } = setup([
+      [300, 270],
+      [500, 270],
+    ]);
+    const [bot] = heroes as [Hero, Hero];
+    bot.away = bot.bot = true;
+    inflict(bot, Confused);
+    for (let t = 0; t < 180; t++) {
+      const { x } = bot;
+      step(world, new Map([[0, input(world, bot)]]));
+      expect(bot.x).toBeGreaterThanOrEqual(x);
+    }
+    expect(bot.x).toBeGreaterThan(400);
+    Object.assign(bot, { ailment: None, ailmentPause: 0 });
+    inflict(bot, Poisoned);
+    expect(input(world, bot).buttons & Button.Potion).toBeTruthy();
   });
 
   it("leaves it to the one who is there already, and drinks when nobody is", () => {

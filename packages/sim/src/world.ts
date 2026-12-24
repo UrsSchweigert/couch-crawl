@@ -8,7 +8,14 @@ import {
   type InputPacket,
 } from "@couch-crawl/protocol";
 import { assistAim, type Target } from "./aim";
-import { ALL_HAZARDS, noAilment, stepAilments, type AilmentValue } from "./ailments";
+import {
+  ALL_HAZARDS,
+  counter,
+  noAilment,
+  stepAilments,
+  turned,
+  type AilmentValue,
+} from "./ailments";
 import { Rng } from "./rng";
 import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
@@ -159,7 +166,12 @@ export type Movable = Pick<
   Hero,
   "x" | "y" | "facingX" | "facingY" | "dodgeTicks" | "dodgeCooldown" | "dodgeHeld" | "invulnTicks"
 > &
-  Partial<Pick<Hero, "health" | "stealthTicks" | "strikesHeld" | "speed" | "slowTicks">>;
+  Partial<
+    Pick<
+      Hero,
+      "health" | "stealthTicks" | "strikesHeld" | "speed" | "slowTicks" | "ailment" | "ailmentTicks"
+    >
+  >;
 
 export interface World {
   seed: number;
@@ -522,7 +534,9 @@ export function step(world: World, inputs: Inputs): void {
   stepBolts(world);
   stepZones(world);
   stepDoors(world, (hero, to) => {
-    const input = inputs.get(world.heroes.indexOf(hero));
+    // Where a confused hero goes, not where the keys point.
+    const given = inputs.get(world.heroes.indexOf(hero));
+    const input = given && counter(hero, given);
     return !!input && input.stickX * (to.x - hero.x) + input.stickY * (to.y - hero.y) > 0;
   });
   stepRevive(world);
@@ -738,6 +752,7 @@ export function moveHero(
   stepStealth(hero, input.buttons ?? 0, room);
   // A hero who is down stays where they fell.
   const stick = hero.health === 0 ? { x: 0, y: 0 } : clampStick(input.stickX, input.stickY);
+  if (turned(hero)) [stick.x, stick.y] = [-stick.x, -stick.y];
   const length = Math.hypot(stick.x, stick.y);
   if (hero.dodgeCooldown > 0) hero.dodgeCooldown--;
   // No steering during a dodge.
