@@ -3,11 +3,14 @@
  * happens on the own screen only; the server knows nothing of it. No Phaser.
  */
 import { isVillager, type Point, type Room, type Villager } from "@couch-crawl/sim";
+import type { DoorTarget } from "./mouse";
 import { VILLAGE_TALK } from "./villageText";
 
 /** World units from which somebody can be talked to, and from which they still are listened to. */
 export const TALK_REACH = 48;
 const LISTEN_REACH = 90;
+/** World units, each way, from the feet to what is behind the head on the screen. */
+const HEAD = 45;
 /** Nobody says more at a time than this. */
 export const LINE_LENGTH = 150;
 /** A line stands long enough to be read slowly. */
@@ -30,6 +33,19 @@ export interface Person extends Point {
 
 export const people = (room: Room): Person[] =>
   (room.landmarks ?? []).flatMap(({ kind, x, y }) => (isVillager(kind) ? [{ kind, x, y }] : []));
+
+/** Clicked like a door: the hero walks up to them and uses them. */
+export const folkTargets = (room: Room): DoorTarget[] =>
+  people(room).map(({ x, y }) => ({
+    index: -1,
+    x,
+    y,
+    open: true,
+    // From the feet to the head as it is seen: up the screen is back in both directions.
+    leaf: { hinge: { x, y }, end: { x: x - HEAD, y: y - HEAD } },
+    margin: 14,
+    reach: TALK_REACH,
+  }));
 
 const apart = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 

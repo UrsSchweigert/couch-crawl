@@ -48,6 +48,7 @@ One line at a time, on the screen when it matters, in the places that exist. Not
 | Minute, about | Channel | What | State |
 | --- | --- | --- | --- |
 | 0 | Two captions in the yard | The lights are gone; what is below | built |
+| 0 | Six villagers, three lines each (`village.md`) | Who took the lamps, who the bosses were, what helps below | built |
 | At floors 1, 4 and 7 | One caption on arrival, once a run | What this place was (below) | new |
 | Every new floor | The line in the camp | Notes of the King, hints at the boss ahead | built |
 | On the way | Tracker, and a line at a thing, own screen only | The quests | new texts, old channel |

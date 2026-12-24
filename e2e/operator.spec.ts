@@ -264,6 +264,9 @@ for (const [size, viewport] of [
     expect(mail().subject).toBe("Your link is here");
     expect(mail().text).toContain("?code=ABCDE");
     await expect(booking.getByRole("link", { name: "ABCDE" })).toBeVisible();
+    // Only here: whoever opens it is the host.
+    await expect(booking.getByRole("button", { name: "Host link" })).toBeVisible();
+    expect(mail().text).not.toContain("#host=");
 
     // The mails: what went out, and an answer that tries to be more than text.
     await booking.getByRole("button", { name: "Sent 3" }).click();

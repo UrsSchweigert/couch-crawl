@@ -1,4 +1,5 @@
-import { VILLAGERS, generateFloor, type Point } from "@couch-crawl/sim";
+import { Button } from "@couch-crawl/protocol";
+import { VILLAGERS, generateFloor, moveHero, type Point } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import page from "../public/assets/atlas/village.json";
 import { hostKeyIn, playersLink } from "../src/link";
@@ -14,7 +15,8 @@ import {
   villageSize,
 } from "../src/village";
 import { VILLAGE_TALK } from "../src/villageText";
-import { LINE_LENGTH, TALK_REACH, VillageTalk, people } from "../src/villageTalk";
+import { MouseControl } from "../src/mouse";
+import { LINE_LENGTH, TALK_REACH, VillageTalk, folkTargets, people } from "../src/villageTalk";
 
 const yard = generateFloor(3, 0);
 const marks = yard.landmarks!;
@@ -101,6 +103,29 @@ describe("talking to the villagers", () => {
     }
     const { lines } = VILLAGE_TALK.mayor;
     expect(heard).toEqual([...lines, lines[0]]);
+  });
+
+  it("comes of a click from the arrival: the hero walks up and gets the first line", () => {
+    for (const person of people(yard)) {
+      // On the feet, and on the head.
+      for (const up of [0, 40]) {
+        const mouse = new MouseControl();
+        const talk = new VillageTalk();
+        const hero = { ...yard.spawn, facingX: 0, facingY: 1, dodgeTicks: 0, dodgeCooldown: 0 };
+        const me = { ...hero, dodgeHeld: false, invulnTicks: 0 };
+        const at = { x: person.x - up, y: person.y - up };
+        mouse.leftPress(at, [], at, folkTargets(yard), me);
+        mouse.leftRelease();
+        let heard: string | undefined;
+        for (let tick = 0; tick < 900 && heard === undefined; tick++) {
+          const input = mouse.input({ stickX: 0, stickY: 0, buttons: 0 }, me, [], yard);
+          moveHero(me, input, yard);
+          talk.press((input.buttons & Button.Use) !== 0, yard, me, tick);
+          heard = talk.speech(yard, me, tick)?.text;
+        }
+        expect(heard, person.kind).toBe(VILLAGE_TALK[person.kind].lines[0]);
+      }
+    }
   });
 
   it("needs somebody near, and ends when the hero walks off or has read it", () => {

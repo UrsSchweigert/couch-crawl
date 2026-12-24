@@ -85,7 +85,7 @@ import { FONT, loadFonts } from "./fonts";
 import { RARITY_COLORS, gearCard } from "./gearText";
 import { GhostView } from "./ghostView";
 import { GuideView } from "./guideView";
-import { TALK_REACH, VillageTalk, people } from "./villageTalk";
+import { VillageTalk, folkTargets } from "./villageTalk";
 import { VillageView } from "./villageView";
 import { HeroPanel } from "./heroPanel";
 import { SignalButtons } from "./signalButtons";
@@ -1075,16 +1075,7 @@ class GameScene extends Phaser.Scene {
           ]
         : [],
     );
-    const folk = people(room).map(({ x, y }): DoorTarget => ({
-      index: -1,
-      x,
-      y,
-      open: true,
-      // From head to foot.
-      leaf: { hinge: { x, y }, end: { x: x - 14, y: y - 14 } },
-      margin: 14,
-      reach: TALK_REACH,
-    }));
+    const folk = folkTargets(room);
     // A ghost has no use for anything but a chat.
     if (this.net?.isHost) return folk;
     // Unseen one walks through doors and leaves them as they are.

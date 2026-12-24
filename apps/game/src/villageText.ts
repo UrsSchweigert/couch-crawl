@@ -31,7 +31,7 @@ export const VILLAGE_TALK: Readonly<Record<Villager, Talker>> = {
     lines: [
       "Our supper bell hangs in the cellar now and gives orders. Old Clapper, he calls himself. You will hear him on floor 3.",
       "A boss sleeps on floors 3, 6 and 9. It wakes when most of you are in the room. So wait for each other, then walk in together.",
-      "Is a friend lying on the ground? Stand next to them for a moment and they get up again.",
+      "Is a friend lying on the ground? Stand next to them for a few seconds and they get up again.",
     ],
   },
   gardener: {

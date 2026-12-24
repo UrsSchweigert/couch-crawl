@@ -19,6 +19,8 @@ The game always has `atlas` (what every floor uses), `living` (small plants and 
 | Graphics memory with the original pages: one floor and all three heroes | under 480 MiB | 464 MiB (floor 9) |
 | Better weapons and armour of the heroes (#65), on top of that; all looks of all classes worn at once | under 160 MiB, download under 8 MB | 148 MiB, 6.7 MB |
 | Of that, the quest page (`quests`), only with a quest on; not in the 464 | under 4 MiB | 3 MiB |
+| Of that, the ghost of a kick-off's host (`hostghost`), only with a host; not in the 464 | | 2 MiB, 0.1 MB |
+| Of that, the village (`village`, #94), on floor 0 only and never kept for another floor; loaded after the start download, under the loading screen | under 2 MB of download | 30 MiB, 1.1 MB |
 | Of that, one holiday page (`fest-...`), only in its season | under 2 MiB | 0.8 MiB at most (`fest-lunarnewyear`) |
 | Each page | at most 4096 pixels either way | 4096 x 4018 (`stumphorn`) |
 
@@ -26,8 +28,8 @@ In MiB of original pages, normals at half size included, with all three heroes; 
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 220 | 244 | 370 | 411 | 438 | 407 | 448 | 474 | 464 | 464 | 311 |
-| The floor alone (kept of the original pages) | 180 | 206 | 230 | 370 | 208 | 235 | 407 | 208 | 234 | 464 | 311 |
+| Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 250 | 244 | 370 | 411 | 438 | 407 | 448 | 474 | 464 | 464 | 311 |
+| The floor alone (kept of the original pages) | 210 | 206 | 230 | 370 | 208 | 235 | 407 | 208 | 234 | 464 | 311 |
 
 Measured in headless Chromium with the original pages, three heroes of three classes and the look of each floor's start gear, 2026-12-24 (#93): 181, 186, 226, 366, 207, 234, 406, 213, 233, 470 and 313 MiB for floors 0 to 10.
 

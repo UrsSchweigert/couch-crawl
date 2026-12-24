@@ -72,6 +72,7 @@ Keyboard and mouse work side by side; there is no mode to switch.
 - **First minute.** A card over the skills asks for one thing at a time: walk, attack, the three skills, hop, find the stairs. Doing it is enough, X skips it, and the browser remembers. Whoever joins further down gets the same card, and the party need not wait for them for a minute. Reviving and the potion are explained when they are first needed.
 - **Merchant.** At every camp the party can spend its gold together at Mrs. Tallow's barrow: more than half have to agree (`docs/specs/merchant.md`).
 - **Story.** Short captions in the yard and at bosses, a line in each camp and one on the end screen (`docs/specs/onboarding.md`). They stop nobody and need no sound.
+- **Village and host.** The yard is a village square; its people tell in a line or two what waits below. The host of a kick-off comes along as a ghost that can walk and talk but not fight or be hurt (`docs/specs/village.md`).
 - **Accessibility.** Rebindable keys, auto-attack for those who cannot hold a button, colour-blind safe player colours.
 - **Gamepads** are not planned for 1.0.
 

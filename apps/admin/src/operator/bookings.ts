@@ -77,6 +77,15 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     return node;
   }
 
+  function copyButton(label: string, key: string, title: string, text: string): HTMLButtonElement {
+    return button(label, key, title, () => {
+      void navigator.clipboard.writeText(text).then(
+        () => panel.say("Link copied."),
+        () => panel.say(`The browser did not let it be copied: ${text}`),
+      );
+    });
+  }
+
   /** One tap, or two, on a booking; then the list is loaded again. */
   function answer(
     { id }: OperatorBooking,
@@ -140,6 +149,10 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       const bill = () => invoicing.open(booking);
       acts.append(button("Invoice", `bill:${id}`, "Preview and send an invoice", bill));
     }
+    if (booking.hostLink) {
+      const title = "Copy the link that opens the session as its host. Do not pass it on";
+      acts.append(copyButton("Host link", `host:${id}`, title, booking.hostLink));
+    }
     if (movable(booking) && moving?.id !== id) {
       acts.append(
         button("Move", `change:${id}`, "Give it another time", () => {
@@ -171,7 +184,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     return acts;
   }
 
-  function linkOf({ id, link, hostLink }: OperatorBooking): Node[] {
+  function linkOf({ id, link }: OperatorBooking): Node[] {
     if (!link) return [];
     const anchor = element("a", new URL(link).searchParams.get("code") ?? "Open");
     anchor.href = link;
@@ -179,19 +192,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     anchor.rel = "noopener";
     anchor.title = "Open the session's link";
     anchor.dataset.key = `link:${id}`;
-    const copy = (label: string, key: string, title: string, text: string) =>
-      button(label, `${key}:${id}`, title, () => {
-        void navigator.clipboard.writeText(text).then(
-          () => panel.say("Link copied."),
-          () => panel.say(`The browser did not let it be copied: ${text}`),
-        );
-      });
-    const nodes: Node[] = [anchor, copy("Copy", "copy", "Copy the session's link", link)];
-    if (hostLink) {
-      const title = "Copy the link that opens the session as its host. Do not pass it on";
-      nodes.push(copy("Copy host link", "host", title, hostLink));
-    }
-    return nodes;
+    return [anchor, copyButton("Copy", `copy:${id}`, "Copy the session's link", link)];
   }
 
   function stateOf(booking: OperatorBooking, words: string): Node[] {

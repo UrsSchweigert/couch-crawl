@@ -174,3 +174,5 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 - Done: a "Reports" page in the operator panel for a month or a year: money, § 19 UStG, invoices as CSV, sales, hosting; it prints; the report of a month as a mail, off by default (`docs/specs/reports.md`). Deleted bookings leave sums by month that name nobody. Sessions as played: the game server counts each booked session for all players together and tells the account service, with the key it has. Tried in headless Chromium with local services and made-up data. Not deployed: account function first, then pages and game server (no new protocol version); until then the page says that there are no reports yet.
 - For the owner: look at the pictures before the release, prune what is not useful, and the checks in `ops/HUMAN_TODO.md`.
+
+**Village and host (#94, 2026-12-24, not released yet):** the yard is a village with six people to talk to, and the host of a kick-off joins as a ghost by a link of their own (`docs/specs/village.md`). Protocol 43. The owner sees the pictures and lines before the release.
