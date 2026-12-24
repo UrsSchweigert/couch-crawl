@@ -8,6 +8,7 @@ import { createApi, type Api, type ApiOptions } from "./api";
 import { dynamoTable, DynamoDatabase } from "./dynamo";
 import { loadFonts } from "./invoice/fonts";
 import { MAX_BODY_BYTES } from "./limits";
+import type { MailFiles } from "./mails";
 import { sesSender } from "./sesSender";
 import type { PictureFiles } from "./pictures";
 import type { PublishInvitation } from "./texts";
@@ -44,6 +45,12 @@ export function createFunction({ wake, ...options }: FunctionOptions) {
       (b) => b.state === "booked" && at >= b.start - WAKE_MS && at < endOf(b),
     );
     if (soon) await wake();
+    // Last: nothing above waits for what somebody has sent.
+    try {
+      await api.mails.take();
+    } catch {
+      console.error("account: the received mails could not be looked at");
+    }
   }
 
   return async (event: FunctionEvent) => {
@@ -142,6 +149,49 @@ async function pictureBucket(bucket: string): Promise<PictureFiles> {
   };
 }
 
+/** Mails from team leads: SES writes them there, and nobody but this function reads them. */
+async function mailBucket(Bucket: string): Promise<MailFiles> {
+  const sdk = "@aws-sdk/client-s3";
+  const {
+    S3Client,
+    PutObjectCommand,
+    GetObjectCommand,
+    DeleteObjectsCommand,
+    ListObjectsV2Command,
+  } = await import(/* @vite-ignore */ sdk);
+  const client = new S3Client({});
+  return {
+    async list(Prefix) {
+      const { Contents = [] } = (await client.send(
+        new ListObjectsV2Command({ Bucket, Prefix }),
+      )) as { Contents?: { Key: string; Size: number; LastModified: Date }[] };
+      return Contents.map((o) => ({ key: o.Key, size: o.Size, at: o.LastModified.getTime() }));
+    },
+    async get(Key, most) {
+      try {
+        const Range = `bytes=0-${most - 1}`;
+        const { Body } = await client.send(new GetObjectCommand({ Bucket, Key, Range }));
+        return Buffer.from(await Body.transformToByteArray());
+      } catch (error) {
+        // An empty object has no first byte.
+        if (["NoSuchKey", "InvalidRange"].includes((error as Error).name)) return undefined;
+        throw error;
+      }
+    },
+    async put(Key, Body) {
+      const ContentType = "text/plain; charset=utf-8";
+      await client.send(new PutObjectCommand({ Bucket, Key, Body, ContentType }));
+    },
+    async remove(keys) {
+      const Objects = keys.map((Key) => ({ Key }));
+      const { Errors = [] } = await client.send(
+        new DeleteObjectsCommand({ Bucket, Delete: { Objects, Quiet: true } }),
+      );
+      if (Errors.length > 0) throw new Error("not all mails were deleted");
+    },
+  };
+}
+
 async function fromEnvironment() {
   const startUrl = need("START_URL");
   const createKey = need("CREATE_KEY");
@@ -169,6 +219,10 @@ async function fromEnvironment() {
     ...(process.env.PHOTO_BUCKET
       ? { pictures: await pictureBucket(process.env.PHOTO_BUCKET) }
       : {}),
+    // Neither is set until the owner has run infra/aws/setup_replies.py: until then answers go to
+    // the operator's own inbox, and the panel says that it receives none.
+    ...(process.env.MAIL_BUCKET ? { received: await mailBucket(process.env.MAIL_BUCKET) } : {}),
+    ...(process.env.REPLY_DOMAIN ? { replyDomain: process.env.REPLY_DOMAIN } : {}),
     publishInvitation: await invitationObject(need("DEPLOY_BUCKET")),
     async wake() {
       const response = await fetch(startUrl, {

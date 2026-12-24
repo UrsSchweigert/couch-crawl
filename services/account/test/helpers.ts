@@ -2,6 +2,7 @@ import { priceOf, PRODUCTS } from "@couch-crawl/protocol";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { MemoryDatabase } from "../src/database";
 import { MailRefused, type Mail, type MailSender } from "../src/mail";
+import { INBOX, MemoryMails } from "../src/mails";
 import { MemoryPictures } from "../src/pictures";
 import { randomSecrets } from "../src/secrets";
 import { startAccountServer, type AccountServer } from "../src/server";
@@ -13,6 +14,7 @@ export const DAY = 24 * HOUR;
 export const START = Date.parse("2027-01-04T00:00:00Z");
 export const at = (ms: number): string => new Date(START + ms).toISOString();
 export const OPERATOR = "boss@example.test";
+export const REPLY_DOMAIN = "reply.example.test";
 export const SERVER_KEY = "the game server's key";
 
 /** A made-up buyer. */
@@ -43,10 +45,12 @@ export interface Reply {
  * A server for every test with a clock, mails that are kept and codes that are known. After each
  * test nothing personal may have been logged.
  */
-export function testService({ shop = true, pictures = true } = {}) {
+/** `receiving`: mails from team leads arrive, as once the owner has set that up. */
+export function testService({ shop = true, pictures = true, receiving = false } = {}) {
   let server: AccountServer;
   let logged: string[] = [];
   let codes = 0;
+  let arrived = 0;
   const service = {
     time: START,
     database: new MemoryDatabase(),
@@ -56,6 +60,7 @@ export function testService({ shop = true, pictures = true } = {}) {
     /** It takes them, but its answer does not arrive. */
     mailSilent: false,
     pictures: new MemoryPictures(),
+    received: new MemoryMails(),
     /** What the browser of `signIn` has kept. */
     known: [] as string[],
     /** The operator's token, once signed in. */
@@ -109,6 +114,12 @@ export function testService({ shop = true, pictures = true } = {}) {
 
     sweep: (): Promise<unknown> => server.sweep(),
 
+    /** A mail as the mail service puts it down, and the timer that picks it up. */
+    async arrives(mail: string | Buffer, name = `m${++arrived}`): Promise<void> {
+      await service.received.put(`${INBOX}${name}`, Buffer.from(mail));
+      await server.sweep();
+    },
+
     async grant(email: string, product: string, change = 1): Promise<Reply> {
       return service.asOperator("POST", "/operator/credits", { email, product, change });
     },
@@ -153,6 +164,7 @@ export function testService({ shop = true, pictures = true } = {}) {
     service.mailDown = false;
     service.mailSilent = false;
     service.pictures = new MemoryPictures();
+    service.received = new MemoryMails(() => service.time);
     service.store = fakeStore;
     service.operator = "";
     service.known = [];
@@ -162,6 +174,7 @@ export function testService({ shop = true, pictures = true } = {}) {
       mail,
       ...(shop ? { store: { pay: (...args) => service.store.pay(...args) } } : {}),
       ...(pictures ? { pictures: service.pictures } : {}),
+      ...(receiving ? { received: service.received, replyDomain: REPLY_DOMAIN } : {}),
       key: "test key",
       operators: [OPERATOR],
       // All of a test comes from one computer.

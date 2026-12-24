@@ -5,7 +5,15 @@
  */
 import { randomUUID } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { decodeData, emptyData, encodeData, over, type Database, type Tx } from "./database";
+import {
+  decodeData,
+  emptyData,
+  encodeData,
+  over,
+  shedMails,
+  type Database,
+  type Tx,
+} from "./database";
 import { Refusal } from "./refusal";
 
 export interface Stored {
@@ -40,7 +48,9 @@ export class DynamoDatabase implements Database {
       const result = work(over(data, documents));
       const after = encodeData(data);
       if (after === before && documents.size === 0) return result;
-      const packed = gzipSync(after);
+      let packed = gzipSync(after);
+      // Kept mails never stand in the way of a booking.
+      while (packed.length > WARN_BYTES && shedMails(data)) packed = gzipSync(encodeData(data));
       // What makes it smaller may always be written.
       if (packed.length > MAX_STATE_BYTES && packed.length >= (found?.data.length ?? 0)) {
         console.error(`account: THE STORE IS FULL (${packed.length} bytes); nothing is written`);

@@ -17,7 +17,8 @@ import {
 } from "@couch-crawl/protocol";
 import type { Booking, BookingPicture, Database, Tx } from "./database";
 import { DAY } from "./limits";
-import { MailRefused, toMail, whatText, whenText, type Attachment, type MailSender } from "./mail";
+import { MailRefused, toMail, whatText, whenText, type Attachment } from "./mail";
+import type { CustomerMails } from "./mails";
 import { Refusal } from "./refusal";
 import { render } from "./templates";
 import { endOf, isLive } from "./times";
@@ -98,7 +99,7 @@ export interface PictureOptions {
   database: Database;
   /** Without them no pictures are taken. */
   files?: PictureFiles | undefined;
-  mail: MailSender;
+  mails: CustomerMails;
   now: () => number;
 }
 
@@ -342,7 +343,7 @@ export class BookingPictures {
     body,
     preview,
   }: Record<string, unknown>): Promise<MailTemplate> {
-    const { database, mail, now } = this.options;
+    const { database, mails, now } = this.options;
     const { files } = this;
     const chosen = Array.isArray(pictures) ? [...new Set(pictures as unknown[])] : [];
     const draft = preview === true;
@@ -356,7 +357,7 @@ export class BookingPictures {
       if (!known || chosen.length === 0) throw new Refusal(409, "no-picture");
       const replyTo = tx.settings()?.replyTo;
       // It asks for an answer, which has to arrive somewhere.
-      if (!replyTo) throw new Refusal(409, "no-reply-address");
+      if (!replyTo && !mails.answered) throw new Refusal(409, "no-reply-address");
       const count = chosen.length === 1 ? "1 picture" : `${chosen.length} pictures`;
       const zone = tx.account(booking.email)?.zone;
       const time = whenText(booking.start, zone);
@@ -388,7 +389,8 @@ export class BookingPictures {
         type: "image/jpeg",
         data: jpeg!,
       }));
-      await mail.send(booking.email, toMail(words, { replyTo, attachments }));
+      const more = { ...(replyTo ? { replyTo } : {}), attachments };
+      await mails.send(booking, toMail(words, more));
     } catch (error) {
       // Without an answer it may have gone out: never a second one.
       if (attachments && !(error instanceof MailRefused)) {

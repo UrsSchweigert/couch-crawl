@@ -34,7 +34,9 @@
  * Operators only (403 for others):
  *   GET    /operator/opening               -> 200 {windows, hosting, closed, capacity}
  *   PUT    /operator/opening               -> 204
- *   GET    /operator/bookings              -> 200 {bookings}
+ *   GET    /operator/bookings              -> 200 {bookings, receiving}; `receiving`: whether mails
+ *                                             from team leads arrive here
+ *   GET    /operator/mails/<booking>       -> 200 {mails}, the newest first
  *   POST   /operator/confirm {booking}     -> 200 booking: booked, or awaiting payment
  *   POST   /operator/decline {booking}     -> 200 booking
  *   POST   /operator/paid {booking}        -> 200 booking
@@ -55,6 +57,7 @@ import { loadFonts } from "./invoice/fonts";
 import type { Fonts } from "./invoice/pdf";
 import { Invoicing } from "./invoices";
 import type { MailSender } from "./mail";
+import { CustomerMails, type MailFiles } from "./mails";
 import { BookingPictures, MAX_PICTURE_BODY, type PictureFiles } from "./pictures";
 import { Refusal } from "./refusal";
 import { randomSecrets, type Secrets } from "./secrets";
@@ -87,6 +90,10 @@ export interface ApiOptions {
   publishInvitation?: PublishInvitation;
   /** Where pictures of the sessions are kept; without it none are taken. */
   pictures?: PictureFiles | undefined;
+  /** Where mails from team leads arrive; without it none do. */
+  received?: MailFiles | undefined;
+  /** Answers to mails go to an address there, instead of to the operator's own. */
+  replyDomain?: string | undefined;
 }
 
 export interface ApiRequest {
@@ -106,6 +113,7 @@ export type Answer = [status: number, body?: unknown];
 export interface Api {
   answer(request: ApiRequest): Promise<Answer>;
   bookings: Bookings;
+  mails: CustomerMails;
 }
 
 /** One form of an address, or the request is refused. */
@@ -139,15 +147,21 @@ export function createApi(options: ApiOptions): Api {
   const operators = new Set(options.operators.map((email) => email.trim().toLowerCase()));
   operators.delete("");
   const signIn = options.signIn ?? new CodeSignIn({ database, mail, secrets, now, key, operators });
+  const { replyDomain } = options;
+  const mails = new CustomerMails({
+    ...{ database, mail, key, now, replyDomain },
+    files: options.received,
+    operators: [...operators],
+  });
   const files = options.pictures;
-  const pictures = new BookingPictures({ database, files, mail, now });
+  const pictures = new BookingPictures({ database, files, mails, now });
   const bookings = new Bookings({
-    ...{ database, key, mail, store, secrets, now, site, accountPage },
+    ...{ database, key, mail, mails, store, secrets, now, site, accountPage },
     operators: [...operators],
     ...(files ? { pictures } : {}),
   });
   const fonts = options.fonts ?? loadFonts();
-  const invoicing = new Invoicing({ database, mail, fonts, now });
+  const invoicing = new Invoicing({ database, mails, fonts, now });
   const texts = new Texts(database, options.publishInvitation);
 
   async function route(request: ApiRequest): Promise<Answer> {
@@ -224,6 +238,8 @@ export function createApi(options: ApiOptions): Api {
       if (!operators.has(email)) throw new Refusal(403, "not-operator");
       if (third !== undefined && second === "invoices") {
         if (request.method === "GET") return [200, await invoicing.pdf(third)];
+      } else if (third !== undefined && second === "mails") {
+        if (request.method === "GET") return [200, { mails: await mails.list(third) }];
       } else if (third !== undefined && second === "bookings") {
         if (request.method === "PUT") {
           return [200, await bookings.move(third, (await body(request)).start)];
@@ -238,7 +254,8 @@ export function createApi(options: ApiOptions): Api {
           return [204];
         }
         if (what === "GET /operator/bookings") {
-          return [200, { bookings: await bookings.operatorBookings() }];
+          const found = await bookings.operatorBookings();
+          return [200, { bookings: found, receiving: mails.receives }];
         }
         if (what === "POST /operator/confirm") {
           return [200, await bookings.confirm((await body(request)).booking)];
@@ -336,6 +353,7 @@ export function createApi(options: ApiOptions): Api {
 
   return {
     bookings,
+    mails,
     answer: (request) =>
       route(request).catch((error: unknown): Answer => {
         if (error instanceof Refusal) return [error.status, { error: error.reason }];

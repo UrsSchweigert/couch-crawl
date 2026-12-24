@@ -1,0 +1,377 @@
+/**
+ * The mails with a team lead, for the operator panel (docs/specs/accounts-booking.md, "Mails").
+ *
+ * Sent ones are written down as they go out. Received ones are put into a private store by the mail
+ * service; the timer picks them up here, finds the booking they are about, keeps their text and
+ * sends a copy to the operator's own inbox, so that nothing depends on the panel. What they say is
+ * a stranger's: it is only ever text (`mime.ts`).
+ */
+import { inviteAddress } from "@couch-crawl/protocol";
+import { createHash, createHmac, randomBytes } from "node:crypto";
+import type { Booking, Database, KeptMail, Tx } from "./database";
+import {
+  DAY,
+  HOUR,
+  MAILS_FROM_STRANGERS,
+  MAILS_IN_ALL,
+  MAILS_PER_BOOKING,
+  MAX_RAW_MAIL,
+} from "./limits";
+import { MailRefused, whatText, whenText, type Mail, type MailSender } from "./mail";
+import { readMail, type ReadMail } from "./mime";
+import { countWithin } from "./rate";
+import { Refusal } from "./refusal";
+import { isLive } from "./times";
+
+/** A private store of files; on AWS a bucket that also deletes by itself. */
+export interface MailFiles {
+  /** At most a thousand of those that begin with `prefix`. */
+  list(prefix: string): Promise<{ key: string; size: number; at: number }[]>;
+  /** The first `most` bytes. */
+  get(key: string, most: number): Promise<Buffer | undefined>;
+  put(key: string, data: Buffer): Promise<void>;
+  /** What is not there is no failure. */
+  remove(keys: string[]): Promise<void>;
+}
+
+/** Everything is gone when the program ends. */
+export class MemoryMails implements MailFiles {
+  readonly files = new Map<string, { data: Buffer; at: number }>();
+  constructor(private readonly now: () => number = Date.now) {}
+  list(prefix: string) {
+    const found = [...this.files].filter(([key]) => key.startsWith(prefix));
+    return Promise.resolve(found.map(([key, { data, at }]) => ({ key, size: data.length, at })));
+  }
+  get(key: string, most: number) {
+    return Promise.resolve(this.files.get(key)?.data.subarray(0, most));
+  }
+  put(key: string, data: Buffer) {
+    this.files.set(key, { data, at: this.now() });
+    return Promise.resolve();
+  }
+  remove(keys: string[]) {
+    for (const key of keys) this.files.delete(key);
+    return Promise.resolve();
+  }
+}
+
+/** Where the mail service puts what arrives, and where the texts are kept. */
+export const INBOX = "inbox/";
+export const KEPT = "kept/";
+const keyOf = (id: string): string => `${KEPT}${id}.txt`;
+
+/** One look at the inbox: the function runs 30 seconds at most, and a mail may take 20 to send. */
+const LOOK_MS = 5000;
+const MAILS_A_LOOK = 20;
+/** A copy that did not go out is tried again, each time half an hour later than the last. */
+const TRIES = 5;
+const AGAIN_MS = 30 * 60_000;
+/** Marks of tries go after this; the inbox is emptied by then (`infra/aws/setup_replies.py`). */
+const TRIED_MS = 20 * DAY;
+
+/** As the panel shows it. */
+export interface MailView {
+  id: string;
+  received: boolean;
+  at: string;
+  subject: string;
+  /** Missing if a received one's text is not there (any more). */
+  text?: string;
+  files: string[];
+  outcome?: "failed" | "unknown";
+  from?: string;
+  guessed?: boolean;
+  doubtful?: boolean;
+  forwarded?: boolean;
+}
+
+export interface CustomerMailOptions {
+  database: Database;
+  mail: MailSender;
+  /** Where received ones are; without it none are received. */
+  files?: MailFiles | undefined;
+  /** Such as `reply.example.test`: answers to our mails go there. */
+  replyDomain?: string | undefined;
+  /** Makes an address of each booking that nobody can guess. */
+  key: string;
+  operators: string[];
+  now: () => number;
+}
+
+export class CustomerMails {
+  constructor(private readonly options: CustomerMailOptions) {}
+
+  /** Whether received mails can be shown. */
+  get receives(): boolean {
+    return !!this.options.files;
+  }
+
+  /** Whether answers arrive here whatever the operator has entered. */
+  get answered(): boolean {
+    return !!this.options.replyDomain;
+  }
+
+  private tokenOf(booking: string): string {
+    const hmac = createHmac("sha256", this.options.key).update(`reply\n${booking}`);
+    return `r-${hmac.digest("hex").slice(0, 20)}`;
+  }
+
+  /** Sends to the team lead of a booking and writes it down. Rejects as the sender does. */
+  async send(booking: { id: string; email: string }, mail: Mail): Promise<void> {
+    const { replyDomain } = this.options;
+    const replyTo = replyDomain && `Wickwardens <${this.tokenOf(booking.id)}@${replyDomain}>`;
+    let outcome: KeptMail["outcome"];
+    try {
+      await this.options.mail.send(booking.email, replyTo ? { ...mail, replyTo } : mail);
+    } catch (error) {
+      outcome = error instanceof MailRefused ? "failed" : "unknown";
+      throw error;
+    } finally {
+      await this.keep(booking.id, mail, outcome);
+    }
+  }
+
+  private async keep(booking: string, mail: Mail, outcome: KeptMail["outcome"]): Promise<void> {
+    const files = (mail.attachments ?? []).map(({ name }) => name);
+    try {
+      await this.options.database.atomically((tx) => {
+        // Not of an account that was deleted meanwhile, or long ago as with an invoice sent again.
+        if (!tx.bookings().some((b) => b.id === booking)) return;
+        tx.putMail({
+          id: randomBytes(8).toString("hex"),
+          booking,
+          at: this.options.now(),
+          subject: mail.subject,
+          text: mail.text,
+          ...(files.length > 0 ? { files } : {}),
+          ...(outcome ? { outcome } : {}),
+        });
+      });
+    } catch {
+      // The mail went out all the same.
+      console.error("account: a sent mail could not be kept");
+    }
+  }
+
+  /** How many there are of each booking. */
+  counts(tx: Tx): Map<string, { sent: number; received: number }> {
+    const counts = new Map<string, { sent: number; received: number }>();
+    for (const { booking, received } of tx.mails()) {
+      const count = counts.get(booking) ?? { sent: 0, received: 0 };
+      count[received ? "received" : "sent"]++;
+      counts.set(booking, count);
+    }
+    return counts;
+  }
+
+  /** Those of one booking, the newest first. */
+  async list(booking: string): Promise<MailView[]> {
+    const own = await this.options.database.atomically((tx) => {
+      if (!tx.bookings().some((b) => b.id === booking)) throw new Refusal(404, "no-booking");
+      return tx.mails().filter((mail) => mail.booking === booking);
+    });
+    own.reverse().sort((a, b) => b.at - a.at);
+    return Promise.all(
+      own.map(async ({ id, at, subject, text, files = [], outcome, received }) => {
+        const words = received ? await this.textOf(id) : text;
+        return {
+          ...{ id, received: !!received, at: new Date(at).toISOString(), subject, files },
+          ...(words === undefined ? {} : { text: words }),
+          ...(outcome ? { outcome } : {}),
+          ...received,
+        };
+      }),
+    );
+  }
+
+  private async textOf(id: string): Promise<string | undefined> {
+    try {
+      return (await this.options.files?.get(keyOf(id), 1_000_000))?.toString("utf8");
+    } catch {
+      console.error("account: the text of a received mail could not be read");
+      return undefined;
+    }
+  }
+
+  /** Texts of mails whose booking is deleted. What fails here is done by `tidy`. */
+  async forget(mails: KeptMail[]): Promise<void> {
+    const keys = mails.filter(({ received }) => received).map(({ id }) => keyOf(id));
+    if (keys.length === 0) return;
+    try {
+      await this.options.files?.remove(keys);
+    } catch {
+      console.error("account: texts of received mails could not be deleted at once");
+    }
+  }
+
+  /** Picks up what has arrived (the timer). */
+  async take(): Promise<void> {
+    const { files, database, now } = this.options;
+    if (!files) return;
+    const began = performance.now();
+    const waiting = await files.list(INBOX);
+    const due = await database.atomically((tx) =>
+      waiting.filter(({ key }) => {
+        const times = tx.counter(triesOf(key))?.times ?? [];
+        return times.length < TRIES && now() >= (times.at(-1) ?? 0) + times.length * AGAIN_MS;
+      }),
+    );
+    due.sort((a, b) => a.at - b.at);
+    for (const mail of due.slice(0, MAILS_A_LOOK)) {
+      if (performance.now() - began > LOOK_MS) break;
+      try {
+        await this.takeOne(files, mail);
+      } catch {
+        // Without the error: it may hold an address. It is tried again.
+        console.error("account: a received mail could not be handled");
+      }
+    }
+    // Once an hour, as the timer comes every five minutes.
+    if (now() % HOUR < 5 * 60_000) await this.tidy(files);
+  }
+
+  /** Texts that belong to no kept mail any more. The entry is always written before the text. */
+  private async tidy(files: MailFiles): Promise<void> {
+    const there = await files.list(KEPT);
+    if (there.length === 0) return;
+    const known = await this.options.database.atomically(
+      (tx) => new Set(tx.mails().map(({ id }) => keyOf(id))),
+    );
+    const lost = there.map(({ key }) => key).filter((key) => !known.has(key));
+    if (lost.length > 0) await files.remove(lost);
+  }
+
+  private async takeOne(
+    files: MailFiles,
+    { key, size, at }: { key: string; size: number; at: number },
+  ): Promise<void> {
+    const { database, now } = this.options;
+    const raw = await files.get(key, MAX_RAW_MAIL);
+    // The mail service leaves one such note when it is set up.
+    if (!raw || size === 0 || key.endsWith("AMAZON_SES_SETUP_NOTIFICATION")) {
+      return files.remove([key]);
+    }
+    const mail = readMail(raw);
+    // The first of each is the mail service's own; what a sender writes comes after it.
+    const failed = (name: string): boolean => /^\s*FAIL/i.test(mail.header(name)[0] ?? "");
+    const infected = failed("x-ses-virus-verdict");
+    const from = inviteAddress(mail.from)?.toLowerCase() ?? "";
+    const id = createHash("sha256").update(key).digest("hex").slice(0, 16);
+    const found = await database.atomically((tx) => {
+      const { booking, guessed } = this.bookingOf(tx, mail, from);
+      // Of strangers only what is not spam, and not what a program answers to our own mails.
+      if (!booking && (failed("x-ses-spam-verdict") || !from)) return undefined;
+      const tried = tx.counter(triesOf(key))?.times ?? [];
+      if (tried.length === 0) {
+        const counted = countWithin(tx, now(), [
+          booking
+            ? [`mails for ${booking.id}`, MAILS_PER_BOOKING]
+            : ["mails from strangers", MAILS_FROM_STRANGERS],
+          ["mails in all", MAILS_IN_ALL],
+        ]);
+        if (!counted) return "too-many";
+        if (booking) {
+          tx.putMail({
+            ...{ id, booking: booking.id, at, subject: mail.subject },
+            ...(mail.files.length > 0 ? { files: mail.files } : {}),
+            received: {
+              from,
+              ...(guessed ? { guessed } : {}),
+              ...(isDoubtful(mail) ? { doubtful: true } : {}),
+            },
+          });
+        }
+      }
+      tx.putCounter(triesOf(key), { times: [...tried, now()], expires: now() + TRIED_MS });
+      return {
+        booking,
+        tried: tried.length,
+        replyTo: tx.settings()?.replyTo,
+        zone: booking && tx.account(booking.email)?.zone,
+      };
+    });
+    if (!found || found === "too-many") {
+      if (found) console.error("account: too many mails arrive; one is dropped");
+      return files.remove([key]);
+    }
+    if (found.booking) await files.put(keyOf(id), Buffer.from(textWithNote(mail)));
+    // The mail service takes some files from nobody: the second try goes without.
+    const whole = !infected && size <= MAX_RAW_MAIL && found.tried === 0 ? raw : undefined;
+    const copy = this.copyOf(mail, from, found.booking, found.zone, whole, infected);
+    for (const inbox of this.inboxes(found.replyTo)) await this.options.mail.send(inbox, copy);
+    await files.remove([key]);
+    await database.atomically((tx) => {
+      tx.deleteCounter(triesOf(key));
+      const kept = tx.mails().find((m) => m.id === id);
+      if (kept?.received) tx.putMail({ ...kept, received: { ...kept.received, forwarded: true } });
+    });
+  }
+
+  /** By the address that was answered; else by the sender's, whose likeliest booking it is. */
+  private bookingOf(tx: Tx, mail: ReadMail, from: string): { booking?: Booking; guessed?: true } {
+    const bookings = tx.bookings();
+    const to = ["to", "cc", "delivered-to", "x-original-to", "received"]
+      .flatMap((name) => mail.header(name))
+      .join(" ")
+      .toLowerCase();
+    const tokens = new Set(to.match(/\br-[0-9a-f]{20}(?=@)/g));
+    const answered = tokens.size > 0 && bookings.find(({ id }) => tokens.has(this.tokenOf(id)));
+    if (answered) return { booking: answered };
+    const theirs = bookings.filter(({ email }) => from !== "" && email === from);
+    const at = this.options.now();
+    const distance = (booking: Booking): number =>
+      Math.abs(booking.start - at) + (isLive(booking) ? 0 : 365 * DAY);
+    const [likeliest] = theirs.sort((a, b) => distance(a) - distance(b));
+    return likeliest ? { booking: likeliest, guessed: true } : {};
+  }
+
+  /** The operator's own: never the address that the copies would come back to. */
+  private inboxes(replyTo: string | undefined): string[] {
+    const { operators, replyDomain } = this.options;
+    const outside = (address: string): boolean =>
+      !replyDomain || !address.toLowerCase().endsWith(`@${replyDomain}`);
+    return (replyTo ? [replyTo] : operators).filter(outside);
+  }
+
+  private copyOf(
+    mail: ReadMail,
+    from: string,
+    booking: Booking | undefined,
+    zone: string | undefined,
+    whole: Buffer | undefined,
+    infected: boolean,
+  ): Mail {
+    const about = booking
+      ? `${whatText(booking)}, ${whenText(booking.start, zone)}, ${booking.email}`
+      : "none was found for this sender";
+    const files = mail.files.length === 0 ? "" : `Files: ${mail.files.join(", ")}\n`;
+    const original = infected
+      ? "The mail service has found a virus in it: the original is not attached."
+      : whole
+        ? "The original is attached. Open files in it only if you expect them."
+        : "The original is not attached: it is too large or was not accepted.";
+    const doubt = isDoubtful(mail) ? " (the checks speak against this sender)" : "";
+    return {
+      subject: `Fwd: ${mail.subject || "(no subject)"}`,
+      text:
+        `A mail to Wickwardens. Your answer goes to ${from || "nobody: there is no address"}.\n\n` +
+        `From: ${from || "unknown"}${doubt}\nBooking: ${about}\n${files}${original}\n\n` +
+        `----------\n\n${textWithNote(mail)}\n`,
+      ...(from ? { replyTo: from } : {}),
+      ...(whole
+        ? {
+            attachments: [{ name: "original.eml", type: "application/octet-stream", data: whole }],
+          }
+        : {}),
+    };
+  }
+}
+
+const triesOf = (key: string): string => `mail ${key}`;
+
+/** Only a clear no counts: many honest senders have set up none of this. */
+const isDoubtful = (mail: ReadMail): boolean =>
+  /\bdmarc=fail\b/i.test(mail.header("authentication-results")[0] ?? "");
+
+const textWithNote = ({ text, cut }: ReadMail): string =>
+  cut ? `${text}\n\n[The rest is cut off here.]` : text || "[No text.]";

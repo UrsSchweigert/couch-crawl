@@ -4,6 +4,13 @@
  * long. Invoices are never dropped.
  */
 import type { Billing, Credits, Host, Product, Size } from "@couch-crawl/protocol";
+import {
+  DAY,
+  MAIL_DAYS,
+  MAX_KEPT_MAILS,
+  MAX_KEPT_MAIL_TEXT,
+  MAX_MAILS_PER_BOOKING,
+} from "./limits";
 import type { Templates } from "./templates";
 import { endOf, isLive } from "./times";
 
@@ -114,6 +121,29 @@ export interface InvoiceEntry {
   sent?: number;
 }
 
+/** A mail to or from a team lead, for the operator panel. It goes with its booking. */
+export interface KeptMail {
+  id: string;
+  booking: string;
+  at: number;
+  subject: string;
+  /** Of a sent one. That of a received one is in the mail store (`mails.ts`). */
+  text?: string;
+  /** Names of attached files; the files are not kept. */
+  files?: string[];
+  /** A sent one that did not go out, or of which that is not known. */
+  outcome?: "failed" | "unknown";
+  received?: {
+    from: string;
+    /** It was not an answer to one of ours: the booking is the likeliest of that address. */
+    guessed?: boolean;
+    /** The checks of the mail service speak against the sender's address. */
+    doubtful?: boolean;
+    /** The operator's own inbox has a copy. */
+    forwarded?: boolean;
+  };
+}
+
 /** A weekly window in UTC: `day` 0 is Sunday, `from` and `to` are minutes after midnight. */
 export interface Window {
   day: number;
@@ -160,6 +190,7 @@ export interface Tx {
   deleteAccount(email: string): void;
   bookings(): Booking[];
   putBooking(booking: Booking): void;
+  /** With its mails. */
   deleteBooking(id: string): void;
   opening(): Opening;
   putOpening(opening: Opening): void;
@@ -187,6 +218,9 @@ export interface Tx {
   putSettings(settings: InvoiceSettings): void;
   templates(): Templates;
   putTemplates(templates: Templates): void;
+  mails(): KeptMail[];
+  /** The oldest ones go if there are too many. */
+  putMail(mail: KeptMail): void;
   invoices(): InvoiceEntry[];
   putInvoice(entry: InvoiceEntry): void;
   /** 1, 2, 3 and on: a number is taken once, with what is written in the same go. */
@@ -214,6 +248,7 @@ export interface Data {
   doomed: Map<string, number>;
   settings?: InvoiceSettings;
   templates: Templates;
+  mails: Map<string, KeptMail>;
   invoices: Map<string, InvoiceEntry>;
   invoiceSeq: number;
 }
@@ -228,12 +263,13 @@ export const emptyData = (): Data => ({
   tokens: new Map(),
   doomed: new Map(),
   templates: {},
+  mails: new Map(),
   invoices: new Map(),
   invoiceSeq: 0,
 });
 
 const MAPS = [
-  ...["accounts", "bookings", "challenges", "counters", "tokens", "invoices", "doomed"],
+  ...["accounts", "bookings", "challenges", "counters", "tokens", "invoices", "doomed", "mails"],
 ] as const;
 
 export const encodeData = (data: Data): string =>
@@ -277,6 +313,42 @@ function forgetOld(data: Data, now: number): void {
   }
 }
 
+/** Mails that are too old, or whose booking is gone. */
+function forgetMails(data: Data, now: number): void {
+  for (const { id, booking, at } of data.mails.values()) {
+    if (at < now - MAIL_DAYS * DAY || !data.bookings.has(booking)) data.mails.delete(id);
+  }
+}
+
+const newestMails = (data: Data): KeptMail[] =>
+  [...data.mails.values()].reverse().sort((a, b) => b.at - a.at);
+
+function capMails(data: Data): void {
+  const counts = new Map<string, number>();
+  let all = 0;
+  let characters = 0;
+  for (const { id, booking, text = "" } of newestMails(data)) {
+    const count = (counts.get(booking) ?? 0) + 1;
+    counts.set(booking, count);
+    const fits =
+      count <= MAX_MAILS_PER_BOOKING &&
+      all < MAX_KEPT_MAILS &&
+      characters + text.length <= MAX_KEPT_MAIL_TEXT;
+    if (!fits) data.mails.delete(id);
+    else {
+      all++;
+      characters += text.length;
+    }
+  }
+}
+
+/** Makes room for what matters more: the older half of the mails goes. False: there are none. */
+export function shedMails(data: Data): boolean {
+  const mails = newestMails(data);
+  for (const { id } of mails.slice(Math.floor(mails.length / 2))) data.mails.delete(id);
+  return mails.length > 0;
+}
+
 /** The transaction over `data`; what it writes as documents is put into `documents`. */
 export function over(data: Data, documents: Map<string, Buffer>): Tx {
   const copy = <T>(value: T): T => structuredClone(value);
@@ -286,7 +358,10 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
     deleteAccount: (email) => void data.accounts.delete(email),
     bookings: () => copy([...data.bookings.values()]),
     putBooking: (booking) => void data.bookings.set(booking.id, copy(booking)),
-    deleteBooking: (id) => void data.bookings.delete(id),
+    deleteBooking: (id) => {
+      data.bookings.delete(id);
+      for (const mail of data.mails.values()) if (mail.booking === id) data.mails.delete(mail.id);
+    },
     opening: () => copy(data.opening),
     putOpening: (opening) => void (data.opening = copy(opening)),
     challenge: (key) => copy(data.challenges.get(key)),
@@ -317,11 +392,17 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
         for (const [key, { expires }] of map) if (expires <= now) map.delete(key);
       }
       forgetOld(data, now);
+      forgetMails(data, now);
     },
     settings: () => copy(data.settings),
     putSettings: (settings) => void (data.settings = copy(settings)),
     templates: () => copy(data.templates),
     putTemplates: (templates) => void (data.templates = copy(templates)),
+    mails: () => copy([...data.mails.values()]),
+    putMail: (mail) => {
+      data.mails.set(mail.id, copy(mail));
+      capMails(data);
+    },
     invoices: () => copy([...data.invoices.values()]),
     putInvoice: (entry) => void data.invoices.set(entry.number, copy(entry)),
     nextInvoiceNumber: () => ++data.invoiceSeq,

@@ -24,6 +24,7 @@ import {
   REQUESTS_PER_ACCOUNT,
   START_STEP_MS,
 } from "./limits";
+import type { CustomerMails } from "./mails";
 import { isZone, toMail, whatText, whenText, type MailSender } from "./mail";
 import { picturesView, type BookingPictures, type PicturesView } from "./pictures";
 import {
@@ -60,7 +61,10 @@ export interface BookingsOptions {
   database: Database;
   /** For the keys of the sessions' controls, and so that no counter holds an address. */
   key: string;
+  /** For the operators. */
   mail: MailSender;
+  /** For the team leads. */
+  mails: CustomerMails;
   secrets: Secrets;
   /** Without one, nothing is paid here: the operator marks bookings as paid. */
   store?: Store | undefined;
@@ -93,6 +97,12 @@ export interface BookingView {
   adminKey?: string;
   /** Only where pictures can be kept. */
   pictures?: PicturesView;
+}
+
+export interface OperatorBookingView extends BookingView {
+  email: string;
+  /** How many are kept (`mails.ts`). */
+  mails: { sent: number; received: number };
 }
 
 export interface AccountView {
@@ -233,13 +243,17 @@ export class Bookings {
     };
   }
 
-  /** One mail in the operator's words. What was done stands, also when it cannot be sent. */
+  /**
+   * One mail in the operator's words, to an operator or else to the team lead. What was done
+   * stands, also when it cannot be sent.
+   */
   private async send(
-    to: string,
+    operator: string | undefined,
     id: TemplateId,
     booking: Booking,
     more: Record<string, string> = {},
   ): Promise<void> {
+    const to = operator ?? booking.email;
     const { templates, replyTo, zone } = await this.options.database.atomically((tx) => ({
       templates: tx.templates(),
       replyTo: tx.settings()?.replyTo,
@@ -249,7 +263,8 @@ export class Bookings {
     const values = { ...this.values(booking), time: whenText(booking.start, zone), ...more };
     const mail = toMail(render(templates, id, values), replyTo ? { replyTo } : {});
     try {
-      await this.options.mail.send(to, mail);
+      if (operator === undefined) await this.options.mails.send(booking, mail);
+      else await this.options.mail.send(operator, mail);
     } catch {
       // Not the error: it may repeat the address.
       console.error("account: a booking mail could not be sent");
@@ -281,7 +296,7 @@ export class Bookings {
   }
 
   private tell(id: TemplateId, booking: Booking, more?: Record<string, string>): Promise<void> {
-    return this.send(booking.email, id, booking, more);
+    return this.send(undefined, id, booking, more);
   }
 
   /** A request waits for the operator. */
@@ -329,15 +344,19 @@ export class Bookings {
   }
 
   /** Everything of the account goes; its links are dead at once. */
-  delete(email: string): Promise<void> {
-    return this.run((tx) => {
+  async delete(email: string): Promise<void> {
+    const mails = await this.run((tx) => {
+      const own = new Set(tx.bookings().flatMap((b) => (b.email === email ? [b.id] : [])));
+      const gone = tx.mails().filter(({ booking }) => own.has(booking));
       for (const { id, start } of tx.bookings().filter((b) => b.email === email)) {
         if (start > this.options.now()) this.oweCancellation(tx, id);
         tx.deleteBooking(id);
         this.options.pictures?.forget(tx, id);
       }
       tx.deleteAccount(email);
+      return gone;
     });
+    await this.options.mails.forget(mails);
   }
 
   /** Invoices are kept: one for what does not happen has to say so after the booking is gone. */
@@ -686,13 +705,18 @@ export class Bookings {
     });
   }
 
-  operatorBookings(): Promise<(BookingView & { email: string })[]> {
-    return this.run((tx) =>
-      tx
+  operatorBookings(): Promise<OperatorBookingView[]> {
+    return this.run((tx) => {
+      const mails = this.options.mails.counts(tx);
+      return tx
         .bookings()
         .sort((a, b) => a.start - b.start)
-        .map((b) => ({ ...this.view(b), email: b.email })),
-    );
+        .map((b) => ({
+          ...this.view(b),
+          email: b.email,
+          mails: mails.get(b.id) ?? { sent: 0, received: 0 },
+        }));
+    });
   }
 
   opening(): Promise<Opening> {

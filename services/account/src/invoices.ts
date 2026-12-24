@@ -17,10 +17,11 @@ import {
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Booking, Database, InvoiceEntry, InvoiceSettings, Tx } from "./database";
 import { layout } from "./invoice/layout";
+import type { CustomerMails } from "./mails";
 import { money, totals, type Invoice, type Line } from "./invoice/model";
 import { invoicePdf, type Fonts } from "./invoice/pdf";
 import { invoiceXml } from "./invoice/xml";
-import { toMail, whatText, whenText, type Mail, type MailSender } from "./mail";
+import { toMail, whatText, whenText, type Mail } from "./mail";
 import { priceIn, productsOf } from "./prices";
 import { Refusal } from "./refusal";
 import { render, type Templates } from "./templates";
@@ -139,7 +140,7 @@ interface Document {
 
 export interface InvoicingOptions {
   database: Database;
-  mail: MailSender;
+  mails: CustomerMails;
   fonts: Fonts;
   now: () => number;
 }
@@ -302,10 +303,12 @@ export class Invoicing {
         if (given) tx.putBooking({ ...booking, billing: given });
       }
       const words = this.words(templates, invoice, what, start);
-      return { invoice, pdf, words, missing, replyTo: settings.replyTo };
+      return { invoice, booking: booking.id, pdf, words, missing, replyTo: settings.replyTo };
     });
     const { invoice, pdf, words, missing } = made;
-    if (!preview) await this.deliver(invoice, pdf.toString("base64"), words, made.replyTo);
+    if (!preview) {
+      await this.deliver(invoice, made.booking, pdf.toString("base64"), words, made.replyTo);
+    }
     return { number: invoice.number, pdf: pdf.toString("base64"), ...words, missing };
   }
 
@@ -339,10 +342,12 @@ export class Invoicing {
       }
       const words = this.words(templates, invoice, "", start);
       const replyTo = (tx.settings() ?? DEFAULT_SETTINGS).replyTo;
-      return { invoice, pdf, words, replyTo };
+      return { invoice, booking: entry.booking, pdf, words, replyTo };
     });
     const { invoice, pdf, words } = made;
-    if (!preview) await this.deliver(invoice, pdf.toString("base64"), words, made.replyTo);
+    if (!preview) {
+      await this.deliver(invoice, made.booking, pdf.toString("base64"), words, made.replyTo);
+    }
     return { number: invoice.number, pdf: pdf.toString("base64"), ...words, missing: [] };
   }
 
@@ -356,12 +361,13 @@ export class Invoicing {
       replyTo: (tx.settings() ?? DEFAULT_SETTINGS).replyTo,
     }));
     const words = this.words(templates, invoice, "", entry?.start ?? "");
-    await this.deliver(invoice, pdf, words, replyTo);
+    await this.deliver(invoice, entry?.booking ?? "", pdf, words, replyTo);
     return { number };
   }
 
   private async deliver(
     { number, buyer }: Invoice,
+    booking: string,
     pdf: string,
     words: { subject: string; body: string },
     replyTo: string,
@@ -373,7 +379,7 @@ export class Invoicing {
       ],
     });
     try {
-      await this.options.mail.send(buyer.email, mail);
+      await this.options.mails.send({ id: booking, email: buyer.email }, mail);
     } catch {
       console.error("account: an invoice mail could not be sent");
       throw new Refusal(503, "no-mail");
