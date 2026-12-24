@@ -1,6 +1,6 @@
 import { noCredits } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
-import { AccountApi } from "../src/account/api";
+import { AccountApi, type Step } from "../src/account/api";
 import { dropProof, keepMissingProof, keepProof, knownProofs } from "../src/account/known";
 import {
   PRODUCT_NAMES,
@@ -9,10 +9,13 @@ import {
   dayRange,
   dayValue,
   mailOf,
+  nextText,
   problemText,
   requestText,
   spareCredits,
-  stateText,
+  stateName,
+  stepText,
+  stepTime,
   timeRange,
   totalOf,
 } from "../src/account/words";
@@ -149,15 +152,51 @@ describe("days and times", () => {
     expect(credits.small).toBe(1);
   });
 
-  it("say what a request waits for", () => {
-    const booking = { id: "a", kind: "play" as const, start: "", end: "" };
-    expect(stateText({ ...booking, state: "requested" }, false)).toContain("confirmation");
-    expect(stateText({ ...booking, state: "requested", due: 99 }, false)).toContain("99 EUR");
+  it("say what became of a request and what comes next", () => {
+    const [start, end] = ["2027-01-05T13:00:00Z", "2027-01-05T17:00:00Z"];
+    const booking = { id: "a", kind: "play" as const, start, end };
+    const asked = { ...booking, state: "requested" as const };
+    expect(stateName(asked)).toBe("Requested");
+    const moved = { what: "moved", by: "lead", start } as const;
+    expect(stateName({ ...asked, history: [moved] })).toBe("New time requested");
+    expect(stateName({ ...asked, history: [{ ...moved, by: "us" }] })).toBe("Requested");
+    expect(nextText(asked, false)).toContain("Waiting for our answer; we mail you.");
+    expect(nextText({ ...asked, due: 99 }, false)).toContain("99 EUR");
     const waiting = { ...booking, state: "awaiting-payment" as const, due: 99 };
-    expect(stateText(waiting, false)).toContain("99 EUR. Payment details follow");
-    expect(stateText(waiting, true)).not.toContain("organiser");
-    expect(stateText({ ...booking, state: "booked" }, true)).toBe("");
-    expect(stateText({ ...booking, kind: "trial", state: "lapsed" }, true)).not.toContain("paid");
+    expect(nextText(waiting, false)).toContain("99 EUR are paid. Payment details follow");
+    expect(nextText(waiting, true)).not.toContain("organiser");
+    const booked = { ...booking, state: "booked" as const };
+    expect(stateName(booked)).toBe("Confirmed");
+    expect(nextText(booked, true)).toContain("Send the link");
+    expect(stateName({ ...booked, adminKey: "x" })).toBe("Running now");
+    expect(nextText({ ...booking, kind: "trial", state: "lapsed" }, true)).not.toContain("paid");
+  });
+
+  it("tell each step to the lead and to the operator, in the reader's own time", () => {
+    const start = new Date(2027, 0, 5, 14, 0).toISOString();
+    const at = new Date(2026, 11, 24, 14, 2).toISOString();
+    const said = (step: Omit<Step, "at">, reader: "lead" | "operator" = "lead") =>
+      stepText({ at, ...step }, "play", reader);
+    expect(stepTime({ at, what: "paid" })).toMatch(/Thu.*24 Dec 2026, 14:02$/);
+    expect(stepTime({ what: "paid" })).toBe("Time not recorded");
+    expect(said({ what: "requested", start })).toMatch(
+      /^You requested a session for Tue.*5 Jan 2027, 14:00\.$/,
+    );
+    expect(said({ what: "requested", start }, "operator")).toMatch(/^The team lead requested/);
+    expect(said({ what: "moved", by: "lead", start })).toMatch(/^You asked for a new time: Tue/);
+    expect(said({ what: "moved", by: "us", start })).toMatch(/^We moved it to Tue/);
+    expect(said({ what: "confirmed", start })).toMatch(/14:00 and released the link\.$/);
+    expect(said({ what: "confirmed", start, due: 50, credit: true })).toMatch(
+      /14:00\. After credit, 50 EUR left to pay\.$/,
+    );
+    expect(said({ what: "cancelled", by: "us", credit: true })).toBe(
+      "We cancelled it. What was paid is back as credit.",
+    );
+    // Nothing is claimed that was not written down.
+    expect(stepText({ what: "requested" }, "trial", "lead")).toBe("You requested this session.");
+    expect(stepText({ what: "confirmed" }, "trial", "lead")).toBe("We confirmed it.");
+    expect(stepText({ what: "cancelled" }, "trial", "lead")).toBe("It was cancelled.");
+    expect(stepText({ what: "lapsed", at }, "trial", "lead")).not.toContain("paid");
   });
 
   it("has words for every refusal", () => {

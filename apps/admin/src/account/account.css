@@ -78,6 +78,7 @@ fieldset input {
 }
 #billing input,
 #billing select {
+  height: auto;
   box-sizing: border-box;
   width: 100%;
   padding: 10px;
@@ -89,39 +90,130 @@ fieldset input {
 #price {
   font-size: 17px;
 }
-#bookings {
+ul#bookings {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-#bookings li {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 10px 12px;
-  background: var(--stone);
-  border: 1px solid var(--edge);
+#zone {
+  margin-top: 8px;
 }
-#bookings li p {
+/* A list, not boxes: one line each, with a rule between them. */
+ul#bookings > li {
+  display: grid;
+  gap: 8px 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+}
+ul#bookings > li:last-child {
+  border-bottom: 1px solid var(--edge);
+}
+ul#bookings p {
   margin: 0;
 }
-#bookings li.past {
+ul#bookings .state {
+  font-weight: 700;
+}
+ul#bookings :is(.requested, .awaiting-payment, .booked) .state {
+  color: var(--gold);
+}
+ul#bookings .past {
   color: var(--dim);
 }
-#bookings .link {
+ul#bookings .todo {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
 }
-#bookings .link input {
+ul#bookings .todo:empty {
+  display: none;
+}
+ul#bookings .link {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+ul#bookings .link input {
   flex: 1;
   min-width: 0;
   padding: 8px;
 }
-#bookings .acts {
+ul#bookings .under {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 24px;
+}
+.steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.steps time {
+  flex: 0 0 13em;
+  color: var(--dim);
+}
+ul#bookings .fold {
+  padding: 4px 0;
+  color: var(--gold);
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.fold::after {
+  content: " \25B8" / "";
+}
+.fold[aria-expanded="true"]::after {
+  content: " \25BE" / "";
+}
+ul#bookings .more {
+  display: grid;
+  gap: 8px;
+}
+ul#bookings .acts {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+@media (max-width: 899px) {
+  ul#bookings .fold {
+    min-height: 44px;
+  }
+}
+@media (min-width: 900px) {
+  body.wide {
+    max-width: 1080px;
+  }
+  .wide main:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+    column-gap: 48px;
+    align-items: start;
+  }
+  .wide main > :is(p, .all) {
+    grid-column: 1 / -1;
+  }
+  .wide main .legal {
+    margin-top: 24px;
+  }
+  ul#bookings > li {
+    grid-template-columns: 5fr 6fr 5fr;
+  }
+  ul#bookings > li > :is(.under, .more) {
+    grid-column: 1 / -1;
+  }
+  .steps li {
+    flex-wrap: nowrap;
+  }
 }
 #session #invitations {
   margin-top: 24px;

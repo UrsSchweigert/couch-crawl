@@ -15,7 +15,8 @@ import {
  * Accounts, credits and bookings. Who is asking has been settled before: `email` is the signed-in
  * team lead, and the `operator` methods are only called for an operator.
  */
-import type { Booking, Database, Kind, Opening, Tx } from "./database";
+import type { Booking, Database, Kind, Opening, Step, Tx } from "./database";
+import { historyOf, historyView, noted, type StepView } from "./history";
 import {
   LIST_MS,
   MAX_CREDITS,
@@ -97,6 +98,8 @@ export interface BookingView {
   adminKey?: string;
   /** Only where pictures can be kept. */
   pictures?: PicturesView;
+  /** Oldest first. */
+  history: StepView[];
 }
 
 export interface OperatorBookingView extends BookingView {
@@ -157,7 +160,10 @@ export class Bookings {
     const bookings = await this.run((tx) => {
       const now = this.options.now();
       lapsing = tx.bookings().filter((b) => isRequest(b) && !b.noticed && now >= noticeAt(b));
-      for (const booking of lapsing) tx.putBooking({ ...booking, noticed: true });
+      for (const booking of lapsing) {
+        // With what is known so far: `noticed` is part of how that is told.
+        tx.putBooking({ ...booking, noticed: true, history: historyOf(booking) });
+      }
       tx.prune(now);
       return tx.bookings();
     });
@@ -188,8 +194,25 @@ export class Bookings {
   }
 
   /** It falls through: what was paid for it comes back as credit. */
-  private drop(tx: Tx, booking: Booking, state: "declined" | "cancelled" | "lapsed"): Booking {
-    const dropped: Booking = { ...booking, state, held: [] };
+  private drop(
+    tx: Tx,
+    booking: Booking,
+    state: "declined" | "cancelled" | "lapsed",
+    by?: Step["by"],
+  ): Booking {
+    const { start, held } = booking;
+    const dropped = noted(
+      booking,
+      { ...booking, state, held: [] },
+      {
+        // It lapses at its start, whenever somebody looks.
+        at: state === "lapsed" ? start : this.options.now(),
+        what: state,
+        ...(by ? { by } : {}),
+        start,
+        ...(held.length > 0 ? { credit: true } : {}),
+      },
+    );
     this.oweCancellation(tx, booking.id);
     tx.putBooking(dropped);
     // Without a limit: paid is paid.
@@ -240,6 +263,7 @@ export class Bookings {
       ...(state === "requested" && size ? { unpaid: dueOf(booking) } : {}),
       ...(state === "booked" && !over ? { link: this.link(booking) } : {}),
       ...(pictures ? { pictures } : {}),
+      history: historyView(booking),
     };
   }
 
@@ -504,6 +528,7 @@ export class Bookings {
       do code = this.options.secrets.sessionCode();
       while (taken.has(code));
       const id = this.options.secrets.token();
+      const since = this.options.now();
       const made: Booking = {
         id,
         email,
@@ -514,7 +539,8 @@ export class Bookings {
         code,
         state: "requested",
         held: [],
-        since: this.options.now(),
+        since,
+        history: [{ at: since, what: "requested", start }],
       };
       tx.putBooking(made);
       return made;
@@ -547,10 +573,15 @@ export class Bookings {
       if (this.options.now() >= found.start) throw new Refusal(409, "started");
       this.check(tx, { ...found, start }, id, operator);
       if (!operator) this.countRequest(tx, found.email, id);
-      const moved: Booking = {
-        ...{ ...found, start, since: this.options.now(), noticed: false },
-        ...(operator ? {} : { state: "requested" }),
-      };
+      const since = this.options.now();
+      const moved = noted(
+        found,
+        {
+          ...{ ...found, start, since, noticed: false },
+          ...(operator ? {} : { state: "requested" }),
+        },
+        { at: since, what: "moved", by: operator ? "us" : "lead", start },
+      );
       tx.putBooking(moved);
       return { booking: moved, was: found.state };
     });
@@ -569,7 +600,8 @@ export class Bookings {
       const found = this.changeable(tx, id, email);
       const until = email === undefined ? endOf(found) : found.start;
       if (this.options.now() >= until) throw new Refusal(409, "started");
-      return { booking: this.drop(tx, found, "cancelled"), paid: found.held };
+      const by = email === undefined ? "us" : "lead";
+      return { booking: this.drop(tx, found, "cancelled", by), paid: found.held };
     });
     await this.tell("cancelled", { ...booking, held: paid });
     return this.view(booking);
@@ -604,10 +636,15 @@ export class Bookings {
       const paid = dueOf({ ...found, held }).length === 0;
       const state = paid ? "booked" : "awaiting-payment";
       const since = this.options.now();
-      const confirmed: Booking = {
+      const after: Booking = {
         ...{ ...found, held, state, since, noticed: false },
         ...(found.size ? { prices } : {}),
       };
+      const confirmed = noted(found, after, {
+        ...{ at: since, what: "confirmed", start: found.start },
+        ...(paid ? {} : { due: amountDue(after) }),
+        ...(used.length > 0 ? { credit: true } : {}),
+      });
       tx.putBooking(confirmed);
       return confirmed;
     });
@@ -625,10 +662,14 @@ export class Bookings {
   }
 
   private paidFor(tx: Tx, found: Booking): Booking {
-    const booked: Booking = {
-      ...{ ...found, held: productsOf(found), state: "booked" },
-      ...(found.size ? { prices: pricesOf(found) } : {}),
-    };
+    const booked = noted(
+      found,
+      {
+        ...{ ...found, held: productsOf(found), state: "booked" },
+        ...(found.size ? { prices: pricesOf(found) } : {}),
+      },
+      { at: this.options.now(), what: "paid" },
+    );
     tx.putBooking(booked);
     return booked;
   }

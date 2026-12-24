@@ -10,7 +10,7 @@ import {
   type Product,
   type Size,
 } from "@couch-crawl/protocol";
-import type { Booking } from "./api";
+import type { Booking, Step } from "./api";
 
 const two = (n: number): string => String(n).padStart(2, "0");
 
@@ -122,30 +122,102 @@ export const picturesText = (on: boolean): string =>
 export const isLive = ({ state }: Pick<Booking, "state">): boolean =>
   state === "requested" || state === "awaiting-payment" || state === "booked";
 
-/** What to say about a booking's state; `payOnline`: the lead can pay on the page. */
-export function stateText({ kind, state, due }: Booking, payOnline: boolean): string {
-  switch (state) {
-    case "requested":
-      return (
-        "Requested: waiting for our confirmation. It lapses if we have not confirmed it by its start." +
-        (due ? ` Price: ${euros(due)}. Credits on your account are used first.` : "")
-      );
-    case "awaiting-payment": {
-      const next = payOnline ? "" : " Payment details follow from the organiser.";
-      return `Confirmed, awaiting payment of ${euros(due ?? 0)}.${next} It lapses if it is not paid by its start.`;
+/** Its booked time has begun and is not over: by the service's clock, not by the computer's. */
+export const isRunning = ({ adminKey }: Pick<Booking, "adminKey">): boolean => !!adminKey;
+
+/** What became of the request, in a word or two. */
+export function stateName(booking: Booking): string {
+  if (isRunning(booking)) return "Running now";
+  switch (booking.state) {
+    case "requested": {
+      const last = booking.history?.at(-1);
+      return last?.what === "moved" && last.by === "lead" ? "New time requested" : "Requested";
     }
+    case "awaiting-payment":
+      return "Confirmed, not paid yet";
+    case "booked":
+      return "Confirmed";
     case "declined":
-      return "Declined.";
+      return "Declined";
     case "cancelled":
       return "Cancelled";
     case "lapsed":
-      return kind === "trial"
-        ? "Lapsed: it was not confirmed before its start."
-        : "Lapsed: it was not confirmed and paid before its start.";
+      return "Lapsed";
     case "over":
       return "Over";
+  }
+}
+
+/** What happens next, or is to be done; `payOnline`: the lead can pay on the page. */
+export function nextText(booking: Booking, payOnline: boolean): string {
+  const { kind, state, due } = booking;
+  if (isRunning(booking)) return "Your booked time is running.";
+  switch (state) {
+    case "requested":
+      return (
+        "Waiting for our answer; we mail you. It lapses if we have not confirmed it by its start." +
+        (due ? ` Price: ${euros(due)}. Credits on your account are used first.` : "")
+      );
+    case "awaiting-payment": {
+      const how = payOnline ? "" : " Payment details follow from the organiser.";
+      return `You get your link once ${euros(due ?? 0)} are paid.${how} It lapses if it is not paid by its start.`;
+    }
     case "booked":
+      return "Send the link to your team. It opens at the start.";
+    case "declined":
+      return "We cannot offer this time. You can request another one below.";
+    case "lapsed":
+      return kind === "trial"
+        ? "It was not confirmed before its start."
+        : "It was not confirmed and paid before its start.";
+    case "cancelled":
+    case "over":
       return "";
+  }
+}
+
+/** "Thu, 24 Dec 2026, 14:02", in the viewer's time zone. */
+export const momentText = (iso: string): string =>
+  `${new Date(iso).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  })}, ${timeOfDay(iso)}`;
+
+/** When a step was. Nothing is made up for one that was not written down. */
+export const stepTime = ({ at }: Step): string => (at ? momentText(at) : "Time not recorded");
+
+/** One step in plain words. `reader`: the team lead ("you"), or the operator in the panel. */
+export function stepText(
+  { what, by, start, due, credit, at }: Step,
+  kind: Booking["kind"],
+  reader: "lead" | "operator",
+): string {
+  const lead = reader === "lead" ? "You" : "The team lead";
+  const time = start && momentText(start);
+  const back = credit ? " What was paid is back as credit." : "";
+  switch (what) {
+    case "requested":
+      return `${lead} requested ${time ? `a session for ${time}` : "this session"}.`;
+    case "moved":
+      if (!by) return `New time: ${time ?? "not recorded"}.`;
+      return by === "us" ? `We moved it to ${time}.` : `${lead} asked for a new time: ${time}.`;
+    case "confirmed": {
+      const said = `We confirmed it${time ? ` for ${time}` : ""}`;
+      if (due) return `${said}. ${credit ? "After credit, " : ""}${euros(due)} left to pay.`;
+      // Of one that was not written down it is not known whether it was paid by then.
+      if (!at) return `${said}.`;
+      return `${said}${credit ? ", paid by credit," : ""} and released the link.`;
+    }
+    case "paid":
+      return "It was paid, and we released the link.";
+    case "declined":
+      return `We declined it${time ? ` for ${time}` : ""}.${back}`;
+    case "cancelled":
+      return `${by === "lead" ? `${lead} cancelled it.` : by === "us" ? "We cancelled it." : "It was cancelled."}${back}`;
+    case "lapsed":
+      return `It lapsed: not confirmed ${kind === "trial" ? "" : "and paid "}by its start.${back}`;
   }
 }
 

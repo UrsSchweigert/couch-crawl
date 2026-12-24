@@ -189,6 +189,18 @@ for (const [size, viewport] of [
     await shot(operator, `${size}-operator-1b`);
     await fits(operator);
 
+    // What happened, in the same line's fold: the request is from before this was written down.
+    await booking.getByRole("button", { name: "Awaiting payment" }).click();
+    const steps = future.getByRole("region", { name: /^History/ }).locator("li");
+    await expect(steps).toHaveCount(2);
+    await expect(steps.first()).toContainText(
+      /\d\d:\d\dWe confirmed it for .*After credit, 50 EUR left/,
+    );
+    await expect(steps.last()).toHaveText("Time not recordedThe team lead requested this session.");
+    await shot(operator, `${size}-operator-history`);
+    await fits(operator);
+    await booking.getByRole("button", { name: "Awaiting payment" }).click();
+
     // The invoice: looked at first, and not sendable without the issuer's details.
     await booking.getByRole("button", { name: "Invoice", exact: true }).click();
     await operator.locator("#draft-company").fill("Muster Testfirma GmbH");

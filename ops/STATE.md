@@ -157,4 +157,9 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 ## The operator panel as a table, and mails kept (#85)
 
 - Done: one line for each session with all of its actions, in future, ongoing and archived; settings behind a wheel; mails sent and received under each line; `infra/aws/setup_replies.py` for receiving (`docs/specs/accounts-booking.md`). Tried in headless Chromium with a local service; the script with a stand-in for AWS. Not deployed: pages and account function belong together.
-- For the owner: look at the pictures before the release, then the steps in `ops/HUMAN_TODO.md`. Until the script has run, answers go to the owner's mailbox only, as before.
+- For the owner: look at the pictures before the release, then the steps in `ops/HUMAN_TODO.md`. The owner has run the script (`switched on: yes`), and an answer arrived in their mailbox.
+
+## A history on each booking (#98)
+
+- Done: the account page starts with the requests and sessions as a list, one line each, with what became of it, what comes next, the link, and a dated history that unfolds; the same history in the operator panel (`docs/specs/accounts-booking.md`). Tried in headless Chromium with local services on a desktop and a phone. Not deployed: pages and account function belong together, though old and new ones get along.
+- For the owner: look at the pictures before the release.

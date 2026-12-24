@@ -46,7 +46,25 @@
       <p id="who"></p>
       <p id="operator-link" hidden><a href="operator.html">Operator panel</a></p>
 
-      <section>
+      <section class="all">
+        <h2>Your requests and sessions</h2>
+        <p id="notice" role="status"></p>
+        <ul id="bookings"></ul>
+        <p id="zone" class="about"></p>
+      </section>
+
+      <section id="gallery" class="all" hidden>
+        <h2 id="gallery-title">Pictures</h2>
+        <p class="about">
+          Nobody but you and we can see them. They are deleted 30 days after they were taken: save
+          those you want to keep. They show the game as one of your players saw it, so ask your team
+          before you show them to anybody else.
+        </p>
+        <ul id="pictures" class="pictures"></ul>
+        <button id="gallery-close" type="button">Close</button>
+      </section>
+
+      <section class="ask">
         <h2 id="form-title">Request a session</h2>
         <form id="book">
           <fieldset id="kinds">
@@ -94,42 +112,27 @@
         </form>
       </section>
 
-      <section>
-        <h2>Your credits</h2>
-        <ul id="credits"></ul>
-        <p class="about">
-          A cancelled session that was paid comes back as a credit. It pays for your next request of
-          the same size (or the same kind of host).
-        </p>
-      </section>
+      <div class="side">
+        <section>
+          <h2>Your credits</h2>
+          <ul id="credits"></ul>
+          <p class="about">
+            A cancelled session that was paid comes back as a credit. It pays for your next request
+            of the same size (or the same kind of host).
+          </p>
+        </section>
 
-      <section>
-        <h2>Your sessions and requests</h2>
-        <p id="notice" role="status"></p>
-        <ul id="bookings"></ul>
-      </section>
-
-      <section id="gallery" hidden>
-        <h2 id="gallery-title">Pictures</h2>
-        <p class="about">
-          Nobody but you and we can see them. They are deleted 30 days after they were taken: save
-          those you want to keep. They show the game as one of your players saw it, so ask your team
-          before you show them to anybody else.
-        </p>
-        <ul id="pictures" class="pictures"></ul>
-        <button id="gallery-close" type="button">Close</button>
-      </section>
-
-      <section>
-        <h2>Account</h2>
-        <button id="sign-out" type="button">Sign out</button>
-        <button id="delete" type="button">Delete account</button>
-        <p class="about">
-          Deleting removes your address, credits, bookings and the mails kept with them, and ends
-          every link.
-        </p>
-      </section>
-      <footer class="legal">
+        <section>
+          <h2>Account</h2>
+          <button id="sign-out" type="button">Sign out</button>
+          <button id="delete" type="button">Delete account</button>
+          <p class="about">
+            Deleting removes your address, credits, bookings and the mails kept with them, and ends
+            every link.
+          </p>
+        </section>
+      </div>
+      <footer class="legal all">
         <details>
           <summary>Privacy</summary>
           <p>
@@ -138,10 +141,11 @@
           </p>
           <p>
             We keep your email address, the time zone of your browser (for the times in our mails),
-            your requests and bookings, your credits, sign-in records and, for paid sessions, whom
-            the invoice goes to (company, address, VAT ID, purchase order number). We use them to
-            run your bookings and to bill them (Art. 6(1)(b) GDPR). Sessions that are over are
-            removed after about 90 days.
+            your requests and bookings with the date and time of each step (requested, confirmed,
+            paid, moved, cancelled), your credits, sign-in records and, for paid sessions, whom the
+            invoice goes to (company, address, VAT ID, purchase order number). We use them to run
+            your bookings and to bill them (Art. 6(1)(b) GDPR). Sessions that are over are removed
+            after about 90 days.
           </p>
           <p>
             We keep the mails we send you about a booking, and your answers to them, as text with

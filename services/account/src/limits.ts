@@ -103,6 +103,9 @@ export const MAILS_FROM_STRANGERS: Rule[] = [{ ms: DAY, max: 20 }];
 /** How often the operator is told that mails are held back. */
 export const HELD_NOTICES: Rule[] = [{ ms: DAY, max: 1 }];
 
+/** Steps kept in the history of a booking: the request and the newest others. */
+export const MAX_HISTORY = 30;
+
 export const MAX_CREDITS = 100;
 export const MAX_CAPACITY = 20;
 export const MAX_WINDOWS = 50;

@@ -10,6 +10,7 @@ import {
   emptyData,
   encodeData,
   over,
+  shedHistory,
   shedMails,
   type Database,
   type Tx,
@@ -51,6 +52,10 @@ export class DynamoDatabase implements Database {
       let packed = gzipSync(after);
       // Kept mails never stand in the way of a booking.
       while (packed.length > WARN_BYTES && shedMails(data)) packed = gzipSync(encodeData(data));
+      // Nor does what is written down about bookings; it is little, so only when there is no room.
+      while (packed.length > MAX_STATE_BYTES && shedHistory(data)) {
+        packed = gzipSync(encodeData(data));
+      }
       // What makes it smaller may always be written.
       if (packed.length > MAX_STATE_BYTES && packed.length >= (found?.data.length ?? 0)) {
         console.error(`account: THE STORE IS FULL (${packed.length} bytes); nothing is written`);

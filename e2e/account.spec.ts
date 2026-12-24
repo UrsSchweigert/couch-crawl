@@ -4,7 +4,7 @@
  * lead pays, moves and cancels, and a player joins by the link once its time has come; at the width
  * of a phone and of a desktop.
  */
-import { devices, expect, test, type Browser, type Page } from "@playwright/test";
+import { devices, expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import type { Booking } from "../apps/admin/src/account/api";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
@@ -159,17 +159,28 @@ for (const [size, viewport] of [
     await lead.locator("#zip").fill("00000");
     await lead.locator("#city").fill("Musterstadt");
     await request.click();
-    const play = lead.locator("#bookings li", { hasText: "Play session" });
-    await expect(play).toContainText("waiting for our confirmation");
+    const play = lead.locator("#bookings > li", { hasText: "Play session" });
+    await expect(play).toContainText("Waiting for our answer; we mail you");
     await expect(play).toContainText("4 to 5 players, host for the kick-off");
     await expect(play.getByLabel("Session link")).toHaveCount(0);
     expect(mails.at(-1)!.address).toBe(OPERATOR);
     expect(mail().subject).toContain("request");
+    // It reads as the lead's request, also after a reload, and is in sight without scrolling.
+    await expect(play.locator(".steps li")).toHaveText(
+      /\d\d:\d\dYou requested a session for .*10:00/,
+    );
+    await expect(play.getByRole("button", { name: "Cancel request" })).toBeVisible();
+    await shot(lead, `${size}-1b-requested`);
+    await fits(lead);
+    await lead.reload();
+    await expect(play.locator(".steps li")).toContainText("You requested a session for");
+    await expect(play.locator(".steps li")).toBeInViewport();
+    await expect(play.getByRole("button", { name: "Cancel request" })).toHaveCount(0);
 
     await confirmRequest(address);
     expect(mail().subject).toContain("payment");
     await lead.reload();
-    await expect(play).toContainText("awaiting payment of 149 EUR");
+    await expect(play).toContainText("once 149 EUR are paid");
     await expect(play.getByLabel("Session link")).toHaveCount(0);
     await shot(lead, `${size}-1c-payment`);
     await fits(lead);
@@ -182,8 +193,8 @@ for (const [size, viewport] of [
     await lead.getByRole("radio", { name: /Free trial/ }).check();
     await chooseStart(lead, 1, "14:00");
     await request.click();
-    const trial = lead.locator("#bookings li", { hasText: "Free trial" });
-    await expect(trial).toContainText("waiting for our confirmation");
+    const trial = lead.locator("#bookings > li", { hasText: "Free trial" });
+    await expect(trial).toContainText("Waiting for our answer; we mail you");
     await confirmRequest(address);
     await lead.reload();
     const link = await trial.getByLabel("Session link").inputValue();
@@ -191,6 +202,8 @@ for (const [size, viewport] of [
     await fits(lead);
 
     // A new time has to be confirmed again.
+    const unfold = (of: Locator) => of.getByRole("button", { name: /^History/ }).click();
+    await unfold(trial);
     await trial.getByRole("button", { name: "Change time" }).click();
     await expect(lead.locator("#form-title")).toContainText("New time");
     // Its own time does not stand in the way.
@@ -198,16 +211,30 @@ for (const [size, viewport] of [
     await shot(lead, `${size}-3-moving`);
     await lead.getByRole("button", { name: "Request the new time" }).click();
     await expect(trial).toContainText("14:15 to 15:15");
-    await expect(trial).toContainText("waiting for our confirmation");
+    await expect(trial).toContainText("Waiting for our answer; we mail you");
     await expect(trial.getByLabel("Session link")).toHaveCount(0);
     await confirmRequest(address);
     await lead.reload();
     expect(await trial.getByLabel("Session link").inputValue()).toBe(link);
+    await expect(trial.locator(".steps li")).toHaveCount(1);
+    await unfold(trial);
+    await expect(trial.locator(".steps li")).toContainText([
+      /We confirmed it for .*14:15 and released the link/,
+      /You asked for a new time: .*14:15/,
+      /We confirmed it for .*14:00 and released the link/,
+      /You requested a session for .*14:00/,
+    ]);
+    await expect(trial.getByRole("button", { name: /^History/ })).toBeFocused();
+    await shot(lead, `${size}-3a-history`);
+    await fits(lead);
 
+    await unfold(play);
     const cancelled = await play.getByLabel("Session link").inputValue();
     await play.getByRole("button", { name: "Cancel booking" }).click();
     await play.getByRole("button", { name: "Confirm: cancel booking" }).click();
     await expect(play).toContainText("Cancelled");
+    await expect(play).toContainText("You cancelled it. What was paid is back as credit.");
+    await shot(lead, `${size}-3c-cancelled`);
     await expect(lead.locator("#credits")).toContainText("1 × Session, 4 to 5 players");
     await expect(lead.locator("#credits")).toContainText("1 × Host for the kick-off");
     expect(mail().subject).toContain("cancelled");
@@ -356,7 +383,7 @@ test("the free trial can be asked for again and again, and never becomes a paid 
   await shot(lead, "trial-2-again");
   await chooseStart(lead, 4, "10:00");
   await request.click();
-  await expect(lead.locator("#bookings li")).toHaveCount(2);
+  await expect(lead.locator("#bookings > li")).toHaveCount(2);
 
   // One is booked, and there is a credit for a paid session: a new page still offers the trial.
   await confirmRequest(address);
@@ -367,7 +394,7 @@ test("the free trial can be asked for again and again, and never becomes a paid 
   await expect(trial).toBeChecked();
   await chooseStart(lead, 5, "10:00");
   await request.click();
-  await expect(lead.locator("#bookings li")).toHaveCount(3);
+  await expect(lead.locator("#bookings > li")).toHaveCount(3);
 
   const kept = await stored();
   expect(kept.map((b) => b.kind)).toEqual(["trial", "trial", "trial"]);
@@ -387,7 +414,8 @@ test("the free trial can be asked for again and again, and never becomes a paid 
   await shot(lead, "trial-3-play");
 
   // The page of another day, with other prices: it is told to reload, and nothing is booked.
-  await lead.getByRole("button", { name: "Cancel request" }).first().click();
+  // What was just asked for is unfolded.
+  await lead.getByRole("button", { name: "Cancel request" }).last().click();
   await lead.getByRole("button", { name: "Confirm: cancel request" }).click();
   await expect(lead.locator("#notice")).toContainText("Cancelled");
   await lead.getByRole("radio", { name: /^6 to 7 players/ }).check();
@@ -449,7 +477,7 @@ test("a picture of a fight reaches the lead, and the lead's mail", async ({ brow
   await lead.getByRole("radio", { name: /Free trial/ }).check();
   await chooseStart(lead, 1, "09:00");
   await lead.locator("#book-button").click();
-  const trial = lead.locator("#bookings li", { hasText: "Free trial" });
+  const trial = lead.locator("#bookings > li", { hasText: "Free trial" });
   await expect(trial).toContainText("Pictures of the best fights are taken");
   await trial.getByRole("button", { name: "Switch pictures off" }).click();
   await expect(trial).toContainText("No pictures are taken.");
@@ -474,6 +502,7 @@ test("a picture of a fight reaches the lead, and the lead's mail", async ({ brow
   await shot(player, "pictures-3-told");
 
   await lead.reload();
+  await expect(trial).toContainText("Running now");
   await trial.getByRole("link", { name: "Open the controls" }).click();
   await lead.getByRole("button", { name: "Start", exact: true }).click();
   await expect(lead.locator("#session .controls")).toContainText("Running");
@@ -502,6 +531,7 @@ test("a picture of a fight reaches the lead, and the lead's mail", async ({ brow
   }
 
   await lead.getByRole("link", { name: "Back to your account" }).click();
+  await trial.getByRole("button", { name: "History, pictures" }).click();
   await trial.getByRole("button", { name: "Look at the pictures (1)" }).click();
   const image = lead.locator("#pictures img");
   await expect(image).toBeVisible();

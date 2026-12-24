@@ -32,7 +32,7 @@ Owner's wish of 2026-12-23: whoever asks for a session needs an account; an oper
 
 ## Data
 
-Email address, time zone, credits, bookings (time, kind, state, for paid ones whom the invoice goes to), sign-in records; the operator's invoice details and texts; issued invoices; for 30 days up to ten pictures of a session (`pictures.md`), files in a private bucket, their number and time with the booking, and when the thank-you mail went out; for 90 days the mails with the team lead, as text ("Mails kept", below). No player names or addresses (invitations stay as they are). Deleting an account removes all of it; nothing of a trial stays (#86). Counts of requests and sign-in codes, under a keyed hash of the address, stay for about a day and are named in the privacy texts. Fingerprints of spent trials kept before that are dropped at the first write; invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
+Email address, time zone, credits, bookings (time, kind, state, the date and time of each step, for paid ones whom the invoice goes to), sign-in records; the operator's invoice details and texts; issued invoices; for 30 days up to ten pictures of a session (`pictures.md`), files in a private bucket, their number and time with the booking, and when the thank-you mail went out; for 90 days the mails with the team lead, as text ("Mails kept", below). No player names or addresses (invitations stay as they are). Deleting an account removes all of it; nothing of a trial stays (#86). Counts of requests and sign-in codes, under a keyed hash of the address, stay for about a day and are named in the privacy texts. Fingerprints of spent trials kept before that are dropped at the first write; invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
 
 ## Not now
 
@@ -112,6 +112,14 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Opening times:** weekly windows shown in the operator's time zone at today's offset (where clocks change, they show an hour later or earlier; stored UTC does not move); windows that touch come back as one. Closed dates are days in UTC, and the panel says when such a day begins and ends locally. One save for windows, dates and capacity; the last save wins.
 - **Run locally:** `npm run dev:account`, then http://localhost:5174/operator.html as `operator@example.test`. Browser test: `npm run e2e:operator`.
 
+## As built: the history of a booking (#98)
+
+- **Account page:** the requests and sessions come first, as a list with one line each: session time and kind, what became of the request, what happens next, and the link with "Copy link" and "Mail it to your team" once it is confirmed and paid. Under it stands the newest step with date and time; "History, pictures, change, cancel" unfolds the rest. What has just been asked for is unfolded. On a phone the parts of a line stand below each other.
+- **Panel:** the state in a line opens the same history, in the operator's words and time zone.
+- **Steps:** requested, new time (asked for by the lead, or moved by us), confirmed (with what was left to pay, or paid by credit), paid, declined, cancelled (by whom), lapsed. Each keeps its time, the start of the session it was about, and amounts; never text that somebody typed. A request lapses at its start, so that is the time shown, whenever the service noticed.
+- **Bookings from before** show what is certain, with "Time not recorded" where nobody knows. The time of the request is known if the booking was neither moved nor confirmed since.
+- **Limits:** the request and the newest 29 steps (`MAX_HISTORY`). They are part of the booking, so they go with it and with the account. If the database has no room, histories are dropped before a booking is refused: first the mails go, then the histories of what is over, then the others.
+
 ## As built: mails kept (#85)
 
 - **Sent:** every mail to a team lead about a booking is kept with it: when, subject, text, names of the files, and whether it went out. Not kept: sign-in codes, mails to the operator, the files themselves. Mails from before are not there, and the panel says so.
@@ -119,7 +127,7 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Handed on:** each one goes to "Replies to mails go to" of the invoice details, or to the operators, with the original attached (not if SES found a virus). The operator answers from their own mailbox; those answers are not in the panel. A mail that could not be handed on is tried five times. Spam is dropped.
 - **A stranger's text:** kept and shown as text only. Of HTML only the words are taken; nothing is loaded, run or made a link; characters that hide or turn round text are removed. Limits: 6 MB for a mail, 20,000 characters of text, in a day 30 mails from one account, 60 from all accounts without a confirmed booking, 20 from strangers. What is over is held back (`held/`, 14 days) and the operator is told once a day. A booking found by the sender's address alone is marked as a guess, in the panel and in the copy.
 - **How long:** 90 days (chosen by the agent, for the owner to confirm), at most 40 for a booking and 600 in all, and never longer than booking and account. Originals go once they are handed on, after 14 days at the latest. When the database runs short of room, the older half of the mails goes first, so that bookings are never refused because of them.
-- **Before the script has run** nothing changes: answers go to the operator's mailbox as before, and the panel says that receiving is not set up. `--off` goes back to that; answers to earlier mails still arrive.
+- **The script has run** (owner, 2026-12-24). Without it answers go to the operator's mailbox only, and the panel says that receiving is not set up. `--off` goes back to that; answers to earlier mails still arrive.
 
 **Left for M1-25 (AWS):** waking the server 10 minutes ahead; the create-key way to make sessions still exists beside booked ones (the keyless one is closed on public servers since 2026-12-23); invitation mails can only be sent once the session is open (from then on also by the lead of a booked session on a hosted server; before, the page has the link to copy or to mail oneself).
 

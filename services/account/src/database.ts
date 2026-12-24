@@ -36,6 +36,21 @@ export interface BookingPicture {
   score: number;
 }
 
+/** One step in the history of a booking (`history.ts`). Never text that somebody typed. */
+export interface Step {
+  /** Missing if it was not written down when it happened. */
+  at?: number;
+  what: "requested" | "moved" | "confirmed" | "paid" | "declined" | "cancelled" | "lapsed";
+  /** Who moved or cancelled it, if that is known. */
+  by?: "lead" | "us";
+  /** The start of the session that this was about. */
+  start?: number;
+  /** Confirmed: EUR that were left to pay. */
+  due?: number;
+  /** Confirmed: credits paid for some or all of it. Fell through: what was paid became credit. */
+  credit?: true;
+}
+
 export interface Booking {
   id: string;
   email: string;
@@ -77,6 +92,8 @@ export interface Booking {
   thanked?: number;
   /** The mail service has not said whether it took that mail. */
   thanksUnsure?: boolean;
+  /** Oldest first, at most `MAX_HISTORY`. Missing on bookings from before 2026-12-24. */
+  history?: Step[];
 }
 
 /** The operator's details on invoices. Kept here only, never in the repository. */
@@ -347,6 +364,18 @@ export function shedMails(data: Data): boolean {
   const mails = newestMails(data);
   for (const { id } of mails.slice(Math.floor(mails.length / 2))) data.mails.delete(id);
   return mails.length > 0;
+}
+
+/**
+ * The same with the histories of bookings: the half that is first to be forgotten loses them, those
+ * that are over before those to come. The bookings stay as they are.
+ */
+export function shedHistory(data: Data): boolean {
+  const kept = [...data.bookings.values()]
+    .filter((b) => b.history)
+    .sort((a, b) => Number(isLive(a)) - Number(isLive(b)) || a.start - b.start);
+  for (const booking of kept.slice(0, Math.ceil(kept.length / 2))) delete booking.history;
+  return kept.length > 0;
 }
 
 /** The transaction over `data`; what it writes as documents is put into `documents`. */

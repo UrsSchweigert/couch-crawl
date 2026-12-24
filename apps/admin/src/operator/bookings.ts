@@ -3,7 +3,7 @@
  * be done. What needs more room opens under the line. Everything from the server goes in as text.
  */
 import { byId, confirmer, element } from "../account/ui";
-import { bookingName, isLive, timeRange } from "../account/words";
+import { bookingName, isLive, stepText, stepTime, timeRange } from "../account/words";
 import type { OperatorApi, OperatorBooking } from "./api";
 import type { invoicePanel } from "./invoices";
 import { mailPanel } from "./mails";
@@ -29,8 +29,8 @@ export interface TableParts {
 }
 
 /** What can be open under a line. */
-type Section = "move" | "invoice" | "sent" | "received";
-const SECTIONS: Section[] = ["move", "invoice", "sent", "received"];
+type Section = "move" | "history" | "invoice" | "sent" | "received";
+const SECTIONS: Section[] = ["move", "history", "invoice", "sent", "received"];
 
 const EMPTY: Record<Part, string> = {
   future: "No request and no booking.",
@@ -185,8 +185,8 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
   }
 
   function stateOf(booking: OperatorBooking, words: string): Node[] {
-    const { pictures, state } = booking;
-    const nodes: Node[] = [element("span", words, `state ${state}`)];
+    const { id, pictures } = booking;
+    const nodes: Node[] = [toggle(id, "history", words, "What happened to it, and when")];
     if (pictures?.thanked) {
       const text = pictures.unsure ? "Thank-you mail: unknown" : "Thank-you mail sent";
       const note = element("small", text);
@@ -298,6 +298,23 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     return part;
   }
 
+  /** What the team lead sees on the account page, in the operator's words and time zone. */
+  function historyOf(booking: OperatorBooking): HTMLElement {
+    const part = element("section", "", "history");
+    part.setAttribute("aria-label", `History, ${timeRange(booking)}`);
+    part.append(element("h3", "History"));
+    const steps = element("ol", "", "steps");
+    for (const step of [...(booking.history ?? [])].reverse()) {
+      const item = element("li");
+      const when = element("time", stepTime(step));
+      if (step.at) when.dateTime = step.at;
+      item.append(when, element("span", stepText(step, booking.kind, "operator")));
+      steps.append(item);
+    }
+    part.append(steps.childElementCount > 0 ? steps : element("p", "Nothing is written down."));
+    return part;
+  }
+
   /** What is open under the line, if anything is. */
   function under(booking: OperatorBooking): HTMLTableRowElement[] {
     const { id } = booking;
@@ -309,6 +326,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     cell.colSpan = 12;
     for (const section of shown) {
       if (section === "move") cell.append(moveForm(booking));
+      else if (section === "history") cell.append(historyOf(booking));
       else if (section === "invoice") cell.append(invoicesOf(booking));
       else cell.append(mails.section(booking, section, receiving));
     }

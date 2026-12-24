@@ -1,6 +1,21 @@
 /** The account service's calls, as the team lead's pages make them (`services/account`). */
 import type { Billing, Credits, Host, Product, Size } from "@couch-crawl/protocol";
 
+/** One step of what became of a booking. */
+export interface Step {
+  /** ISO time; missing where it was not written down. */
+  at?: string;
+  what: "requested" | "moved" | "confirmed" | "paid" | "declined" | "cancelled" | "lapsed";
+  /** Who moved or cancelled it, if that is known. */
+  by?: "lead" | "us";
+  /** The start of the session that this was about. */
+  start?: string;
+  /** Confirmed: EUR that were left to pay. */
+  due?: number;
+  /** Confirmed: credits paid for some or all of it. Fell through: what was paid became credit. */
+  credit?: boolean;
+}
+
 export interface Booking {
   id: string;
   kind: "trial" | "play";
@@ -29,6 +44,8 @@ export interface Booking {
     /** It is not known whether it did. */
     unsure?: boolean;
   };
+  /** Oldest first. Missing from a service that is older than this page. */
+  history?: Step[];
 }
 
 export interface Account {

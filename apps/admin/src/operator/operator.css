@@ -154,12 +154,6 @@ body {
   border: 0;
   box-shadow: none;
 }
-.fold::after {
-  content: " \25B8" / "";
-}
-.fold[aria-expanded="true"]::after {
-  content: " \25BE" / "";
-}
 #bookings .line:hover {
   background: #ffffff0a;
 }
@@ -192,7 +186,7 @@ body {
   display: block;
   font-size: 13px;
 }
-#bookings .state.requested {
+#bookings .requested .state .fold {
   color: var(--gold);
 }
 #bookings .url button {
@@ -233,6 +227,9 @@ body {
 }
 .under p {
   margin: 4px 0;
+}
+#bookings .steps {
+  gap: 4px;
 }
 #bookings .move {
   flex-direction: row;
