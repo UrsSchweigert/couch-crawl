@@ -28,7 +28,6 @@ import {
   REQUESTS_PER_ACCOUNT,
   START_STEP_MS,
 } from "./limits";
-import { germanDay } from "./invoices";
 import type { CustomerMails } from "./mails";
 import { isZone, toMail, whatText, whenText, type MailSender } from "./mail";
 import { picturesView, type BookingPictures, type PicturesView } from "./pictures";
@@ -51,6 +50,7 @@ import type { Store } from "./store";
 import { insisting, render, type TemplateId } from "./templates";
 import {
   endOf,
+  germanDay,
   hasRoom,
   hostFree,
   hostMs,
@@ -214,12 +214,20 @@ export class Bookings {
     late = false,
   ): Booking {
     const { start, held } = booking;
+    // It lapses at its start, whenever somebody looks.
+    const at = state === "lapsed" ? start : this.options.now();
+    const prices = held.map((product) => priceIn(booking, product));
+    const unknown = prices.filter((price) => price === null).length;
+    const eur = prices.reduce<number>((sum, price) => sum + (price ?? 0), 0);
+    const returned = { at, n: held.length, eur, ...(unknown > 0 ? { unknown } : {}) };
     const dropped = noted(
       booking,
-      { ...booking, state, ...(late ? { late } : { held: [] }) },
       {
-        // It lapses at its start, whenever somebody looks.
-        at: state === "lapsed" ? start : this.options.now(),
+        ...{ ...booking, state },
+        ...(late ? { late } : { held: [], ...(held.length > 0 ? { returned } : {}) }),
+      },
+      {
+        at,
         what: state,
         ...(by ? { by } : {}),
         start,
@@ -444,12 +452,19 @@ export class Bookings {
       const own = new Set(tx.bookings().flatMap((b) => (b.email === email ? [b.id] : [])));
       const gone = tx.mails().filter(({ booking }) => own.has(booking));
       const now = this.options.now();
-      for (const booking of tx.bookings().filter((b) => b.email === email)) {
+      // The first of them first: the later ones are counted as those of somebody who came back.
+      const mine = tx.bookings().filter((b) => b.email === email);
+      for (const booking of mine.sort((a, b) => a.start - b.start)) {
         const { id, start } = booking;
         // Too late to be free: what was billed stands, unless it was for another day.
         const late = booking.late || isLate(booking, now);
         if (start > now) this.oweCancellation(tx, id, late ? germanDay(start) : undefined);
-        tx.deleteBooking(id);
+        // For the totals: what was still to come does not take place, on the lead's wish.
+        if (isLive(booking) && start > now) {
+          const off = { ...booking, state: "cancelled" as const };
+          tx.putBooking(late ? { ...off, late: true } : { ...off, held: [] });
+        }
+        tx.deleteBooking(id, now);
         this.options.pictures?.forget(tx, id);
       }
       tx.deleteAccount(email);
@@ -479,6 +494,7 @@ export class Bookings {
       account = change > 0 ? giveCredit(account, product, 0) : takeCredit(account, product);
     }
     tx.putAccount(account);
+    tx.count(this.options.now(), change > 0 ? "credits.given" : "credits.taken", Math.abs(change));
     return account.credits;
   }
 
@@ -762,13 +778,15 @@ export class Bookings {
   }
 
   private paidFor(tx: Tx, found: Booking): Booking {
+    const at = this.options.now();
     const booked = noted(
       found,
       {
         ...{ ...found, held: productsOf(found), state: "booked" },
+        received: { at, eur: amountDue(found) },
         ...(found.size ? { prices: pricesOf(found) } : {}),
       },
-      { at: this.options.now(), what: "paid" },
+      { at, what: "paid" },
     );
     tx.putBooking(booked);
     return booked;

@@ -511,3 +511,366 @@ summary {
     min-height: 44px;
   }
 }
+
+/*
+ * Reports. The colours of the marks are those of the dataviz reference palette, checked for colour
+ * blindness on this dark ground and, for print, on white.
+ */
+#reports-view {
+  --s1: #338ced;
+  --s2: #e76624;
+  --s3: #00a888;
+  --heat1: #0e3d7e;
+  --heat2: #1757ac;
+  --heat3: #2370cd;
+  --heat4: #338ced;
+  --on-heat: #ffffff;
+  --track: #0e3d7e;
+  --grid: #ffffff1c;
+  --card: #ffffff08;
+  margin-top: 12px;
+}
+#to-reports[aria-expanded="true"] {
+  color: var(--ink);
+  background: var(--gold);
+}
+#reports-view h2 {
+  margin: 0 12px 0 0;
+}
+#report > *,
+#report-options {
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  background: var(--card);
+  border: 1px solid var(--grid);
+}
+#report > header {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+#report h3,
+#report-options h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: var(--gold);
+}
+#report h4 {
+  margin: 0;
+  font-size: 15px;
+}
+#report .about {
+  max-width: 110ch;
+  margin: 4px 0;
+  color: var(--dim);
+}
+.gaps {
+  padding-left: 18px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px 24px;
+  margin: 14px 0;
+}
+.tiles dt {
+  color: var(--dim);
+}
+.tiles dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: lining-nums proportional-nums;
+}
+.tiles dd.about {
+  font-size: 13px;
+  font-weight: 400;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr));
+  gap: 16px 40px;
+  align-items: start;
+  margin-top: 20px;
+}
+.chart {
+  min-width: 0;
+  max-width: 720px;
+  margin: 0;
+}
+.chart figcaption {
+  font-weight: 700;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.chart text {
+  fill: var(--bone);
+  font: 12px var(--body);
+  text-anchor: middle;
+}
+.chart .tick {
+  fill: var(--dim);
+}
+.chart .end {
+  text-anchor: end;
+}
+.chart .value {
+  font-weight: 700;
+}
+.chart line {
+  stroke: var(--grid);
+}
+.chart .base {
+  stroke: var(--dim);
+}
+.chart .hit {
+  fill: transparent;
+}
+.chart .column:hover .hit {
+  fill: var(--grid);
+}
+.chart .quiet path {
+  opacity: 0.45;
+}
+.s1 {
+  fill: var(--s1);
+  background: var(--s1);
+}
+.s2 {
+  fill: var(--s2);
+  background: var(--s2);
+}
+.s3 {
+  fill: var(--s3);
+  background: var(--s3);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+.none-yet {
+  margin: 8px 0;
+  color: var(--dim);
+}
+.figures {
+  min-width: 0;
+}
+.figures .title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.figures .title button {
+  padding: 1px 8px;
+  font-size: 13px;
+}
+.figures .scroll {
+  overflow-x: auto;
+}
+.figures table {
+  width: 100%;
+  margin-top: 4px;
+  border-collapse: collapse;
+}
+.figures :is(th, td) {
+  padding: 3px 8px;
+  text-align: left;
+  font-weight: 400;
+  border-bottom: 1px solid var(--grid);
+}
+.figures :is(th, td).n {
+  text-align: right;
+  white-space: nowrap;
+}
+.figures thead th.n {
+  white-space: normal;
+  vertical-align: bottom;
+}
+.figures thead th {
+  color: var(--dim);
+}
+.figures tfoot :is(th, td) {
+  font-weight: 700;
+  border-bottom: 0;
+}
+.figures [class*="heat"] {
+  color: var(--on-heat);
+}
+.heat1 {
+  background: var(--heat1);
+}
+.heat2 {
+  background: var(--heat2);
+}
+.heat3 {
+  background: var(--heat3);
+}
+.heat4 {
+  background: var(--heat4);
+}
+.limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 16px 40px;
+  margin-top: 12px;
+}
+.meter .of {
+  margin: 2px 0 6px;
+}
+.meter strong {
+  margin-left: 12px;
+}
+.meter .track {
+  height: 10px;
+  overflow: hidden;
+  background: var(--track);
+  border-radius: 5px;
+}
+.meter .fill {
+  height: 100%;
+  background: var(--s1);
+}
+.meter.near .fill {
+  background: #fbb315;
+}
+.meter.near .track {
+  background: #4d3a10;
+}
+.meter.over .fill {
+  background: #dc3c3d;
+}
+#report-settings {
+  display: grid;
+  grid-template-columns: max-content 140px;
+  gap: 8px 16px;
+  align-items: center;
+}
+#report-settings .check,
+#report-settings .line {
+  grid-column: 1 / -1;
+}
+#report-settings .check input {
+  margin-right: 8px;
+}
+#report-note {
+  color: var(--gold);
+}
+#tip {
+  position: fixed;
+  z-index: 3;
+  padding: 6px 10px;
+  pointer-events: none;
+  background: var(--stone);
+  border: 1px solid var(--edge);
+}
+#tip p {
+  margin: 0;
+}
+#tip i {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+@media (max-width: 600px) {
+  #report-settings {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* On paper: the report alone, dark on white. */
+@media print {
+  :root:has(#reports-view:not([hidden])) {
+    --ink: #ffffff;
+    --bone: #191919;
+    --dim: #555555;
+    --gold: #191919;
+    color-scheme: light;
+  }
+  @page {
+    margin: 14mm;
+  }
+  body {
+    padding: 0;
+    font-size: 11px;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #bar,
+  .screen,
+  #draft,
+  #thanks,
+  #tip {
+    display: none !important;
+  }
+  #reports-view {
+    --s1: #257de0;
+    --s2: #f47230;
+    --s3: #00b894;
+    --heat1: #cce3fd;
+    --heat2: #9dc8f7;
+    --heat3: #6aabf1;
+    --heat4: #519ced;
+    --on-heat: #0b0b0b;
+    --track: #cce3fd;
+    --grid: #dddddd;
+    --card: none;
+  }
+  #report > section {
+    padding: 0;
+    border: 0;
+  }
+  #report h3 {
+    font-size: 15px;
+  }
+  #report h4 {
+    font-size: 11px;
+  }
+  .tiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .tiles dd {
+    font-size: 16px;
+  }
+  .tiles dd.about {
+    font-size: 10px;
+  }
+  .pair {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+  }
+  .limits {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px 20px;
+  }
+  .figures :is(th, td) {
+    padding: 2px 3px;
+    font-size: 9.5px;
+  }
+  .chart,
+  .figures,
+  .meter,
+  .tiles,
+  #report tr {
+    break-inside: avoid;
+  }
+  #report h3 {
+    break-after: avoid;
+  }
+}

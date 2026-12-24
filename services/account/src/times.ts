@@ -77,6 +77,16 @@ export const onGrid = (start: number): boolean => start % START_STEP_MS === 0;
 export const inReach = (start: number, now: number): boolean =>
   start >= now + NOTICE_MS && start <= now + AHEAD_MS;
 
+const GERMAN_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" });
+const GERMAN_HOUR = new Intl.DateTimeFormat("en-GB", {
+  ...{ timeZone: "Europe/Berlin", hour: "2-digit", hourCycle: "h23" },
+});
+/** The calendar day in Germany, `2027-01-04`. */
+export const germanDay = (time: number): string => GERMAN_DAY.format(time);
+/** The hour of the week in Germany: 0 is midnight on Sunday, 167 the last one of Saturday. */
+export const germanHour = (time: number): number =>
+  new Date(`${germanDay(time)}T00:00:00Z`).getUTCDay() * 24 + Number(GERMAN_HOUR.format(time));
+
 const DATE = /^\d{4}-\d\d-\d\d$/;
 const isDate = (text: unknown): text is string =>
   typeof text === "string" &&

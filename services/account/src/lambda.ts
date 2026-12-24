@@ -51,6 +51,11 @@ export function createFunction({ wake, ...options }: FunctionOptions) {
     } catch {
       console.error("account: the received mails could not be looked at");
     }
+    try {
+      await api.reports.mailDue();
+    } catch {
+      console.error("account: the monthly report could not be made");
+    }
   }
 
   return async (event: FunctionEvent) => {

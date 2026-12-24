@@ -51,6 +51,8 @@
  *   POST   /operator/thanks {booking, pictures, subject, body} -> 200 {subject, body}; mails the
  *                                             team lead. With `preview` only the words
  *   POST   /operator/credits {email, product, change} -> 200 {credits}
+ *   GET    /operator/reports               -> 200 `Report` (packages/protocol/src/reports.ts)
+ *   PUT    /operator/reports {prepareMinutes, mail, otherTurnover} -> 204
  *
  * A refusal is `{"error": "<word>"}`.
  */
@@ -66,6 +68,7 @@ import type { MailSender } from "./mail";
 import { CustomerMails, type MailFiles } from "./mails";
 import { BookingPictures, MAX_PICTURE_BODY, type PictureFiles } from "./pictures";
 import { Refusal } from "./refusal";
+import { Reports } from "./reports";
 import { randomSecrets, type Secrets } from "./secrets";
 import { CodeSignIn, type SignIn } from "./signIn";
 import type { Store } from "./store";
@@ -120,6 +123,7 @@ export interface Api {
   answer(request: ApiRequest): Promise<Answer>;
   bookings: Bookings;
   mails: CustomerMails;
+  reports: Reports;
 }
 
 /** One form of an address, or the request is refused. */
@@ -168,6 +172,8 @@ export function createApi(options: ApiOptions): Api {
   });
   const fonts = options.fonts ?? loadFonts();
   const invoicing = new Invoicing({ database, mails, fonts, now, replyDomain });
+  const panel = accountPage?.replace(/account\.html$/, "operator.html") ?? "";
+  const reports = new Reports({ database, mail, now, panel, operators: [...operators] });
   const texts = new Texts(database, options.publishInvitation);
 
   async function route(request: ApiRequest): Promise<Answer> {
@@ -303,6 +309,11 @@ export function createApi(options: ApiOptions): Api {
         if (what === "POST /operator/resend") {
           return [200, await invoicing.resend((await body(request)).invoice)];
         }
+        if (what === "GET /operator/reports") return [200, await reports.read()];
+        if (what === "PUT /operator/reports") {
+          await reports.putSettings(await body(request));
+          return [204];
+        }
         if (what === "POST /operator/thanks") {
           return [200, await pictures.thank(await body(request))];
         }
@@ -363,6 +374,7 @@ export function createApi(options: ApiOptions): Api {
   return {
     bookings,
     mails,
+    reports,
     answer: (request) =>
       route(request).catch((error: unknown): Answer => {
         if (error instanceof Refusal) return [error.status, { error: error.reason }];

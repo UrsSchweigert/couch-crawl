@@ -106,6 +106,9 @@ export const HELD_NOTICES: Rule[] = [{ ms: DAY, max: 1 }];
 /** Steps kept in the history of a booking: the request and the newest others. */
 export const MAX_HISTORY = 30;
 
+/** Months of totals for the reports: ten years, about 1 KB each before packing. */
+export const MAX_REPORT_MONTHS = 120;
+
 export const MAX_CREDITS = 100;
 export const MAX_CAPACITY = 20;
 export const MAX_WINDOWS = 50;

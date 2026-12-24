@@ -1,0 +1,193 @@
+/**
+ * What a booking adds to the reports (docs/specs/reports.md). Bookings that are kept are counted
+ * when somebody asks; one that is deleted is counted for good just before, by the same rules, so
+ * that nothing is counted twice or drifts. What is kept then are sums by month: no address, no
+ * company, no time of day of anybody.
+ */
+import {
+  DEFAULT_REPORT_SETTINGS,
+  LEAD_DAYS,
+  addTo,
+  type Outcome,
+  type ReportSettings,
+  type TotalKey,
+  type Totals,
+} from "@couch-crawl/protocol";
+import type { Booking } from "./database";
+import { historyOf } from "./history";
+import { DAY, MAX_REPORT_MONTHS } from "./limits";
+import { amountDue, priceIn, productsOf } from "./prices";
+import { endOf, germanDay, germanHour } from "./times";
+
+export interface KeptReports {
+  /** When counting began. */
+  since?: number;
+  /** The first month there still is, if earlier ones were given up. */
+  from?: string;
+  months: Record<string, Totals>;
+  settings?: ReportSettings;
+  /** The last month whose report was mailed, or was not to be. */
+  mailed?: { month: string; failed?: true };
+}
+
+export const noReports = (): KeptReports => ({ months: {} });
+export const settingsOf = ({ settings }: Pick<KeptReports, "settings">): ReportSettings =>
+  settings ?? DEFAULT_REPORT_SETTINGS;
+
+export const monthOf = (time: number): string => germanDay(time).slice(0, 7);
+
+/** Counts something in the month of `at`. */
+export type Count = (at: number, key: TotalKey, by?: number) => void;
+
+export const countInto =
+  (months: Record<string, Totals>): Count =>
+  (at, key, by = 1) =>
+    addTo((months[monthOf(at)] ??= {}), key, by);
+
+/** Drops the oldest months beyond `most`. */
+export function capMonths(reports: KeptReports, most = MAX_REPORT_MONTHS): boolean {
+  const months = Object.keys(reports.months).sort();
+  const surplus = months.slice(0, Math.max(months.length - most, 0));
+  for (const month of surplus) delete reports.months[month];
+  if (surplus.length > 0) reports.from = months[surplus.length] ?? monthOf(Date.now());
+  return surplus.length > 0;
+}
+
+/** Paid, and neither given back nor open again: what was paid for it is ours. */
+const stands = ({ kind, state, late }: Booking): boolean =>
+  kind === "play" && (state === "booked" || !!late);
+
+/** The money that came for it, whatever became of it later: credits are no money that comes. */
+export function receivedOf(booking: Booking): { at: number; eur: number } | undefined {
+  if (booking.received) return booking.received;
+  // From before it was kept: what was due when it was last confirmed is what was then paid.
+  const steps = historyOf(booking);
+  const paid = steps.findIndex(({ what }) => what === "paid");
+  const due = steps
+    .slice(0, Math.max(paid, 0))
+    .filter(({ what }) => what === "confirmed")
+    .at(-1)?.due;
+  const at = steps[paid]?.at;
+  return at === undefined || due === undefined ? undefined : { at, eur: due };
+}
+
+const isEarlierPaid = (earlier: Booking, { email, id, start }: Booking): boolean =>
+  earlier.id !== id && earlier.email === email && stands(earlier) && earlier.start < start;
+
+/**
+ * `others`: all bookings that are kept. `leaving`: it is being deleted, so one that has begun has
+ * taken place.
+ */
+export function countBooking(
+  booking: Booking,
+  others: readonly Booking[],
+  now: number,
+  count: Count,
+  leaving = false,
+): void {
+  const { kind, state, start, email, late, returned } = booking;
+  const over = state === "booked" && now >= (leaving ? start : endOf(booking));
+  const steps = historyOf(booking);
+  const confirmed = steps.filter(({ what }) => what === "confirmed");
+  const received = receivedOf(booking);
+
+  const first = steps[0];
+  const asked = first?.at;
+  const request = (what: "all" | "confirmed" | "paid" | Outcome): void =>
+    count(asked ?? start, `requests.${kind}.${what}`);
+  request("all");
+  if (asked === undefined) count(start, "requests.undated");
+  else {
+    const days = ((first?.start ?? start) - asked) / DAY;
+    count(asked, `lead.${LEAD_DAYS.filter((from) => days >= from).length - 1}`);
+  }
+  const wanted = first?.start ?? start;
+  count(asked ?? start, `asked.${germanHour(wanted)}`);
+  if (state === "awaiting-payment" || state === "booked" || late || confirmed.length > 0) {
+    request("confirmed");
+  }
+  const covered = confirmed.some(({ at, due }) => at !== undefined && due === undefined);
+  if (kind === "play" && (stands(booking) || received || covered)) request("paid");
+  if (state === "booked") request(over ? "done" : "ahead");
+  else if (state === "requested" || state === "awaiting-payment") request("open");
+  else request(late ? "late" : state);
+
+  if (received) {
+    count(received.at, "received.n");
+    count(received.at, "received.eur", received.eur);
+  } else if (stands(booking) && confirmed.some(({ at }) => at === undefined)) {
+    // Money or credit, and when: nobody wrote it down.
+    count(start, "received.unknown");
+  }
+  if (returned) {
+    count(returned.at, "returned.n", returned.n);
+    count(returned.at, "returned.eur", returned.eur);
+    count(returned.at, "returned.unknown", returned.unknown ?? 0);
+  }
+
+  if (kind === "trial") {
+    if (!over) return;
+    count(start, "trials.done");
+    const later = others.some((b) => b.email === email && stands(b) && b.start > start);
+    if (later) count(start, "trials.converted");
+    return;
+  }
+  if (state === "awaiting-payment") {
+    count(start, "open.n");
+    count(start, "open.eur", amountDue(booking));
+  }
+  if (state === "requested") {
+    count(start, "pending.n");
+    count(start, "pending.eur", amountDue(booking));
+  }
+  if (!stands(booking)) return;
+  const back = booking.returning || others.some((b) => isEarlierPaid(b, booking));
+  count(start, back ? "customers.returning" : "customers.new");
+  const products = productsOf(booking);
+  const prices = products.map((product) => priceIn(booking, product));
+  const known = prices.every((price) => price !== null);
+  const sum = prices.reduce<number>((all, price) => all + (price ?? 0), 0);
+  if (late) {
+    count(start, "kept.n");
+    count(start, "kept.eur", sum);
+    if (!known) count(start, "kept.unknown");
+    return;
+  }
+  count(start, "sessions.n");
+  if (known) count(start, "sessions.eur", sum);
+  else count(start, "sessions.unknown");
+  const when = over ? "done" : "ahead";
+  products.forEach((product, index) => {
+    count(start, `sold.${when}.${product}.n`);
+    count(start, `sold.${when}.${product}.eur`, prices[index] ?? 0);
+    if (prices[index] === null) count(start, `sold.${when}.${product}.unknown`);
+  });
+}
+
+/**
+ * Counts a booking for good and forgets it. The next session of the same lead keeps the mark that
+ * it was not the first. That a report goes wrong never stands in the way of anything.
+ */
+export function retire(
+  bookings: Map<string, Booking>,
+  reports: KeptReports,
+  id: string,
+  now: number,
+): void {
+  const booking = bookings.get(id);
+  if (!booking) return;
+  const counted: [number, TotalKey, number][] = [];
+  try {
+    const all = [...bookings.values()];
+    countBooking(booking, all, now, (at, key, by = 1) => void counted.push([at, key, by]), true);
+    for (const later of all) if (isEarlierPaid(booking, later)) later.returning = true;
+    const count = countInto(reports.months);
+    for (const [at, key, by] of counted) count(at, key, by);
+    capMonths(reports);
+  } catch (error) {
+    console.error(
+      `account: a session was not counted (${error instanceof Error ? error.name : "?"})`,
+    );
+  }
+  bookings.delete(id);
+}

@@ -3,7 +3,7 @@
  * with an `expires` may be dropped after that time; `prune` also drops what has not been used for
  * long. Invoices are never dropped.
  */
-import type { Billing, Credits, Host, Product, Size } from "@couch-crawl/protocol";
+import type { Billing, Credits, Host, Product, Size, TotalKey } from "@couch-crawl/protocol";
 import {
   DAY,
   MAIL_DAYS,
@@ -13,6 +13,7 @@ import {
 } from "./limits";
 import type { Templates } from "./templates";
 import { endOf, isLive } from "./times";
+import { capMonths, countInto, noReports, retire, type KeptReports } from "./totals";
 
 export interface Account {
   email: string;
@@ -92,6 +93,12 @@ export interface Booking {
   promised?: number;
   /** Cancelled by the lead when it was too late: nothing came back, and its invoice stands. */
   late?: true;
+  /** The money that came for it, for the reports (`totals.ts`): not what credits paid. */
+  received?: { at: number; eur: number };
+  /** What went back as credits when it fell through: how many, and EUR as far as it is known. */
+  returned?: { at: number; n: number; eur: number; unknown?: number };
+  /** The lead had a paid session before this one, which is kept no longer. */
+  returning?: true;
   /** When it was requested, moved or confirmed, whichever came last. */
   since?: number;
   /** The lead and the operator have been told that it is about to lapse. */
@@ -219,12 +226,18 @@ export interface Token {
 
 export interface Tx {
   account(email: string): Account | undefined;
+  accounts(): Account[];
   putAccount(account: Account): void;
   deleteAccount(email: string): void;
   bookings(): Booking[];
   putBooking(booking: Booking): void;
-  /** With its mails. */
-  deleteBooking(id: string): void;
+  /** With its mails. The totals of the reports keep that there was one. */
+  deleteBooking(id: string, now: number): void;
+  /** Totals, settings and state of the reports. */
+  reports(): KeptReports;
+  putReports(reports: KeptReports): void;
+  /** Adds to the total of a month for good; bookings are counted by themselves. */
+  count(at: number, key: TotalKey, by: number): void;
   opening(): Opening;
   putOpening(opening: Opening): void;
   challenge(key: string): Challenge | undefined;
@@ -284,6 +297,7 @@ export interface Data {
   mails: Map<string, KeptMail>;
   invoices: Map<string, InvoiceEntry>;
   invoiceSeq: number;
+  reports: KeptReports;
 }
 
 export const emptyData = (): Data => ({
@@ -299,6 +313,7 @@ export const emptyData = (): Data => ({
   mails: new Map(),
   invoices: new Map(),
   invoiceSeq: 0,
+  reports: noReports(),
 });
 
 const MAPS = [
@@ -333,12 +348,15 @@ function forgetOld(data: Data, now: number): void {
     .filter((b) => (isLive(b) ? b.state === "booked" && endOf(b) <= now : true))
     .sort((a, b) => b.start - a.start);
   const counts = new Map<string, number>();
+  const old: string[] = [];
   for (const booking of closed) {
     const count = (counts.get(booking.email) ?? 0) + 1;
     counts.set(booking.email, count);
     const surplus = count > KEPT_PER_ACCOUNT && !booking.pictures?.length;
-    if (surplus || booking.start < now - KEPT_MS) data.bookings.delete(booking.id);
+    if (surplus || booking.start < now - KEPT_MS) old.push(booking.id);
   }
+  // The first of them first, so that the later ones know that they had one before.
+  for (const id of old.reverse()) retire(data.bookings, data.reports, id, now);
   const used = new Set([...data.bookings.values(), ...data.tokens.values()].map((x) => x.email));
   for (const { email, credits, created } of data.accounts.values()) {
     const empty = Object.values(credits).every((count) => !count);
@@ -394,19 +412,27 @@ export function shedHistory(data: Data): boolean {
   return kept.length > 0;
 }
 
+/** The older half of the months of the reports, if there is nothing else left to give up. */
+export const shedReports = ({ reports }: Data): boolean =>
+  capMonths(reports, Math.floor(Object.keys(reports.months).length / 2));
+
 /** The transaction over `data`; what it writes as documents is put into `documents`. */
 export function over(data: Data, documents: Map<string, Buffer>): Tx {
   const copy = <T>(value: T): T => structuredClone(value);
   return {
     account: (email) => copy(data.accounts.get(email)),
+    accounts: () => copy([...data.accounts.values()]),
     putAccount: (account) => void data.accounts.set(account.email, copy(account)),
     deleteAccount: (email) => void data.accounts.delete(email),
     bookings: () => copy([...data.bookings.values()]),
     putBooking: (booking) => void data.bookings.set(booking.id, copy(booking)),
-    deleteBooking: (id) => {
-      data.bookings.delete(id);
+    deleteBooking: (id, now) => {
+      retire(data.bookings, data.reports, id, now);
       for (const mail of data.mails.values()) if (mail.booking === id) data.mails.delete(mail.id);
     },
+    reports: () => copy(data.reports),
+    putReports: (reports) => void (data.reports = copy(reports)),
+    count: (at, key, by) => countInto(data.reports.months)(at, key, by),
     opening: () => copy(data.opening),
     putOpening: (opening) => void (data.opening = copy(opening)),
     challenge: (key) => copy(data.challenges.get(key)),
@@ -436,6 +462,7 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
       for (const map of [data.challenges, data.counters, data.tokens]) {
         for (const [key, { expires }] of map) if (expires <= now) map.delete(key);
       }
+      data.reports.since ??= now;
       forgetOld(data, now);
       forgetMails(data, now);
     },

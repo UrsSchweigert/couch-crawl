@@ -60,6 +60,7 @@ export async function startAccountServer(options: AccountServerOptions): Promise
     async sweep() {
       const bookings = await api.bookings.sweep();
       await api.mails.take();
+      await api.reports.mailDue();
       return bookings;
     },
     close: () =>

@@ -14,17 +14,20 @@ import { operatorProblem } from "./hours";
 import { invoicePanel } from "./invoices";
 import { openingPanel } from "./opening";
 import type { Panel } from "./panel";
+import { reportPanel } from "./reports";
 import { templatePanel } from "./templates";
 import { thanksPanel } from "./thanks";
 
 const REFRESH_MS = 30_000;
 /** The address of the settings, so that "back" leads out of them and a reload stays there. */
 const SETTINGS = "#settings";
+const REPORTS = "#reports";
 
 const api = new OperatorApi(accountServer(), storedToken);
 const problem = byId("problem");
 const notice = byId("notice");
 const wheel = byId("wheel");
+const toReports = byId("to-reports");
 
 let busy = 0;
 /** A sign-out makes every answer on its way old. */
@@ -47,6 +50,7 @@ const opening = openingPanel(api, panel);
 const invoicing = invoicePanel(api, panel);
 const texts = templatePanel(api, panel);
 const thanks = thanksPanel(api, panel, loadBookings);
+const reports = reportPanel(api, panel, invoicing);
 const table = bookingTable(api, panel, {
   invoicing,
   pictures: thanks.open,
@@ -66,19 +70,27 @@ function show(id: View): void {
   byId("tools").hidden = id !== "operator";
 }
 
-/** The table, or what is behind the wheel. */
+/** The table, the reports, or what is behind the wheel. */
 function showPart(): void {
   const settings = location.hash === SETTINGS;
+  const reporting = location.hash === REPORTS;
   byId("settings-view").hidden = !settings;
-  byId("bookings-view").hidden = byId("find").hidden = settings;
+  byId("reports-view").hidden = !reporting;
+  byId("bookings-view").hidden = byId("find").hidden = settings || reporting;
   wheel.setAttribute("aria-expanded", String(settings));
+  toReports.setAttribute("aria-expanded", String(reporting));
+  // Asked for when somebody looks: nothing else needs them.
+  if (reporting && !byId("operator").hidden) reports.open();
 }
-wheel.onclick = () => {
-  location.hash = location.hash === SETTINGS ? "" : SETTINGS;
+/** To a part, or from it back to the bookings. */
+function goTo(part: string): void {
+  location.hash = location.hash === part ? "" : part;
   showPart();
   scrollTo({ top: 0 });
-};
-byId("to-bookings").onclick = () => wheel.click();
+}
+wheel.onclick = () => goTo(SETTINGS);
+toReports.onclick = () => goTo(REPORTS);
+byId("to-bookings").onclick = byId("from-reports").onclick = () => goTo("");
 addEventListener("hashchange", showPart);
 showPart();
 
@@ -93,6 +105,7 @@ function forget(): void {
   invoicing.forget();
   texts.forget();
   thanks.forget();
+  reports.forget();
 }
 
 function signedOut(): void {
@@ -151,6 +164,7 @@ async function enter(): Promise<void> {
   if (mine !== session) return;
   byId("who").textContent = account.email;
   show("operator");
+  showPart();
 }
 
 wireSignIn({ api, show, act, enter, problem });

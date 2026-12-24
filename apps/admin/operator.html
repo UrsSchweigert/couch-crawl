@@ -27,6 +27,9 @@
           </div>
           <span id="who"></span>
           <a href="account.html">Your own account</a>
+          <button id="to-reports" type="button" aria-expanded="false" aria-controls="reports-view">
+            Reports
+          </button>
           <button id="wheel" type="button" aria-expanded="false" aria-controls="settings-view">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
               <path
@@ -169,6 +172,39 @@
           <tbody id="ongoing"></tbody>
           <tbody id="archived"></tbody>
         </table>
+      </div>
+
+      <div id="reports-view" hidden>
+        <div class="line screen">
+          <h2>Reports</h2>
+          <button id="from-reports" type="button">Back to the bookings</button>
+          <label for="report-year">Year</label>
+          <select id="report-year"></select>
+          <label for="report-month">Month</label>
+          <select id="report-month"></select>
+          <button id="report-load" type="button">Load again</button>
+          <button id="report-print" type="button">Print, or save as PDF</button>
+        </div>
+        <div id="report"></div>
+        <section class="screen" id="report-options">
+          <h3>For these reports</h3>
+          <form id="report-settings">
+            <label for="report-prepare">Minutes to prepare a hosted session (assumed)</label>
+            <input id="report-prepare" type="number" min="0" max="600" step="1" required />
+            <label for="report-other-last"></label>
+            <input id="report-other-last" type="number" min="0" max="10000000" step="1" required />
+            <label for="report-other-this"></label>
+            <input id="report-other-this" type="number" min="0" max="10000000" step="1" required />
+            <label class="check">
+              <input id="report-mail" type="checkbox" />
+              Mail me the report of each month once it is over
+            </label>
+            <div class="line">
+              <button id="report-save" type="submit">Save</button>
+              <span id="report-note" role="status"></span>
+            </div>
+          </form>
+        </section>
       </div>
 
       <div id="settings-view" hidden>

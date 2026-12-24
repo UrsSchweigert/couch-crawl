@@ -25,6 +25,7 @@ import { toMail, whatText, whenText, type Mail } from "./mail";
 import { priceIn, productsOf } from "./prices";
 import { Refusal } from "./refusal";
 import { render, type Templates } from "./templates";
+import { germanDay } from "./times";
 
 export const DEFAULT_SETTINGS: InvoiceSettings = {
   name: "",
@@ -90,10 +91,6 @@ export function missingSettings(settings: InvoiceSettings): string[] {
   if (!settings.taxNumber && !settings.vatId) missing.push("taxNumber or vatId");
   return missing;
 }
-
-/** The calendar day in Germany, `2027-01-04`. */
-export const germanDay = (time: number): string =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(time);
 
 /** An invoice may not state a sum that nobody knows. */
 function received(booking: Booking, product: Product): number {

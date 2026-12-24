@@ -1,5 +1,12 @@
 /** The account service's calls that only an operator may make; the service refuses others. */
-import type { Billing, Credits, MailTemplate, Product } from "@couch-crawl/protocol";
+import type {
+  Billing,
+  Credits,
+  MailTemplate,
+  Product,
+  Report,
+  ReportSettings,
+} from "@couch-crawl/protocol";
 import { AccountApi, type Booking } from "../account/api";
 import type { UtcWindow } from "./hours";
 
@@ -63,6 +70,8 @@ export interface Invoice {
   email: string;
   company: string;
   issued: string;
+  /** The day of the session. */
+  service?: string;
   /** Cents. */
   total: number;
   cancels?: string;
@@ -179,6 +188,14 @@ export class OperatorApi extends AccountApi {
   async invoicePdf(number: string): Promise<string> {
     const path = `/operator/invoices/${encodeURIComponent(number)}`;
     return (await this.call<{ pdf: string }>("GET", path)).pdf;
+  }
+
+  reports(): Promise<Report> {
+    return this.call("GET", "/operator/reports");
+  }
+
+  async saveReportSettings(settings: ReportSettings): Promise<void> {
+    await this.call("PUT", "/operator/reports", settings);
   }
 
   /** Gives (positive) or takes back (negative) credits; answers with what the account has then. */

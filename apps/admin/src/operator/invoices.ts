@@ -208,6 +208,8 @@ export function invoicePanel(api: OperatorApi, panel: Panel) {
       await load();
     },
     refresh: load,
+    /** All that were issued, the oldest first. */
+    list: (): readonly Invoice[] => invoices,
     /** The invoice of a booking that still counts. */
     of: (booking: string): Invoice | undefined =>
       invoices.find((i) => i.booking === booking && !i.cancels && !i.cancelledBy),
