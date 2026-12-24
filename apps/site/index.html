@@ -537,8 +537,8 @@
               Prefer to only play? Ask for a host when you book, for the start or the whole session.
             </p>
             <p class="aside">
-              There is a text chat, but no voice chat yet. Keep your usual call open beside the
-              game.
+              Voice chat and a text chat are built in, so you need no call beside the game. The
+              microphone is optional and off until a player turns it on. Headphones are best.
             </p>
           </div>
         </div>
@@ -614,9 +614,11 @@
             <div>
               <dt>Network</dt>
               <dd>
-                HTTPS and one secure WebSocket, both on port 443. No connections between players.
-                About 8 MB to start, more while playing. The team lead’s account page also calls an
-                address of Amazon under on.aws.
+                HTTPS and secure WebSockets, all on port 443. Voice chat uses port 7882 (UDP) or
+                7881 (TCP) of our server where your network allows it, otherwise port 443 as well; a
+                proxy that opens encrypted connections may stop it, and the game goes on without. No
+                connections between players. About 8 MB to start, more while playing. The team
+                lead’s account page also calls an address of Amazon under on.aws.
               </dd>
             </div>
             <div>
@@ -667,8 +669,16 @@
                 </dd>
               </div>
               <div>
-                <dt>Microphone, camera</dt>
-                <dd>Never asked for.</dd>
+                <dt>Voice chat, microphone</dt>
+                <dd>
+                  The microphone is optional: the browser asks when a player turns it on, and it can
+                  be turned off at any time. What is said goes through our server in Frankfurt to
+                  the others in the session. It is never recorded or stored.
+                </dd>
+              </div>
+              <div>
+                <dt>Camera</dt>
+                <dd>Never asked for. There is no video.</dd>
               </div>
             </dl>
           </details>
@@ -729,6 +739,15 @@
               browser. Chat is passed on to your team and not stored. When a team lead sends
               invitations, names and addresses are used to send the mail through Amazon SES (Art.
               6(1)(f) GDPR) and are not kept by the game.
+            </p>
+            <p>
+              Voice chat is optional. Your microphone is off until you turn it on and allow it in
+              your browser, and you can turn it off at any time. While it is on, what you say goes
+              encrypted to our server at Amazon Web Services in Frankfurt and from there to the
+              others in your session (Art. 6(1)(f) GDPR, our interest in letting a team talk while
+              it plays). We do not record, store or listen to it. The server processes your IP
+              address for the connection; the other players do not see it. The team lead can mute a
+              player.
             </p>
             <p>
               A team lead who asks for a session has an account. We keep the email address, the time

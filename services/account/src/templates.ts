@@ -249,6 +249,7 @@ export const DEFINITIONS = {
       "Wait until {from} tells you when to join. The game server sleeps while nobody plays, so " +
         "the link does not work at every hour. Use a laptop or desktop computer with a mouse " +
         "and a keyboard. Open the link, enter a name and pick a hero.",
+      "You can talk to each other in the game: a microphone is optional, and headphones are best.",
       "Your link: {link}",
       "If the link does not find the game, ask {from} for a new one.",
     ),

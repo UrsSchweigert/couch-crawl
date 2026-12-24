@@ -84,6 +84,7 @@ export function invitationMail(
       "so the link does not work at every hour.",
     "Use a laptop or desktop computer with a mouse and a keyboard. Phones and tablets do not work.",
     "Open the link, enter a name and pick a hero. The game shows you the rest.",
+    "You can talk to each other in the game: a microphone is optional, and headphones are best.",
   ];
   const trouble = `If the link does not find the game, ask ${from} for a new one.`;
   const footer = footerFor(from);

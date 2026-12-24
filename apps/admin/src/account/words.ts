@@ -50,7 +50,8 @@ export function mailOf(link: string, booking: Pick<Booking, "start" | "end">): s
   const text =
     `We play Wickwardens together: ${timeRange(booking)}.\n\n` +
     `Open this link in a browser on your laptop or desktop computer, with a mouse and a keyboard:\n${link}\n\n` +
-    "Until the start the page shows when it begins, in your own time.\n";
+    "Until the start the page shows when it begins, in your own time.\n\n" +
+    "You can talk to each other in the game: a microphone is optional, and headphones are best.\n";
   return `mailto:?subject=${encodeURIComponent("Invitation: Wickwardens")}&body=${encodeURIComponent(text)}`;
 }
 
