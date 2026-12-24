@@ -29,6 +29,8 @@ In MiB of original pages, normals at half size included, with all three heroes; 
 | Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 220 | 244 | 370 | 411 | 438 | 407 | 448 | 474 | 464 | 464 | 311 |
 | The floor alone (kept of the original pages) | 180 | 206 | 230 | 370 | 208 | 235 | 407 | 208 | 234 | 464 | 311 |
 
+Measured in headless Chromium with the original pages, three heroes of three classes and the look of each floor's start gear, 2026-12-24 (#93): 181, 186, 226, 366, 207, 234, 406, 213, 233, 470 and 313 MiB for floors 0 to 10.
+
 This is what fiends and bosses at twice the canvas cost, and the owner's choice (2026-12-22: "all bosses", "yes. always keep three floors"), with the exception for the last hall since 2026-12-23; before, one place at a time was loaded and the limit was 300 MiB. Not yet tried on an office laptop with shared graphics memory. If it is too much there, the cheapest cut is the bosses' second pages.
 
 While the game runs, pictures are decoded beside it (`pageLoader.ts`): on an M1 Pro the largest page stops the game for 30 to 50 ms, seldom 90, instead of 200 to 240 ms.

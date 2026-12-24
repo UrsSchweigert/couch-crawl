@@ -12,6 +12,11 @@ describe("the cover while a floor is loading", () => {
   });
 
   it("stays as long as there is neither floor nor wall to be seen", () => {
-    expect(coverFor(60_000, false)).toBe("full");
+    expect(coverFor(29_000, false)).toBe("full");
+  });
+
+  it("offers to reload when the floor does not come, but not for the rest of the pictures", () => {
+    expect(coverFor(30_000, false)).toBe("reload");
+    expect(coverFor(30_000, true)).toBe("note");
   });
 });

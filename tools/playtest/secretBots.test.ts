@@ -117,13 +117,17 @@ describe("bots that look for the floor secrets", () => {
 });
 
 describe("bots that take shrines", () => {
+  /** The middle of a chamber (floor.ts: 16 cells of 20); its shrine is north, south or west of it. */
+  const middleOf = (at: { x: number; y: number }): { x: number; y: number } => ({
+    x: Math.floor(at.x / 320) * 320 + 170,
+    y: Math.floor(at.y / 320) * 320 + 170,
+  });
+
   const beside = (players: number, shrines: boolean): World => {
     const world = emptied(1, 1, players);
     step(world, new Map());
     const [shrine] = standingShrines(world);
-    // In the middle of the shrine's chamber.
-    for (const hero of world.heroes)
-      if (hero) Object.assign(hero, { x: shrine!.x, y: shrine!.y + 100 });
+    for (const hero of world.heroes) if (hero) Object.assign(hero, middleOf(shrine!));
     const bots = plan(world, { shrines });
     for (let t = 0; t < 10 * SECOND; t++) step(world, bots.inputs());
     return world;
@@ -142,12 +146,15 @@ describe("bots that take shrines", () => {
   });
 
   it("wait until the pack there is beaten", () => {
-    const world = emptied(1, 1, 1);
-    step(world, new Map());
+    // Not every chamber has a pack: the first floor whose shrine stands beside one.
+    let [world, pack] = [emptied(1, 1, 1), -1];
+    for (let seed = 1; pack < 0 && seed < 20; seed++) {
+      world = emptied(seed, 1, 1);
+      step(world, new Map());
+      const [at] = standingShrines(world);
+      pack = world.room.packs.findIndex((p) => Math.hypot(p.x - at!.x, p.y - at!.y) <= 200);
+    }
     const [shrine] = standingShrines(world);
-    const pack = world.room.packs.findIndex(
-      (p) => Math.hypot(p.x - shrine!.x, p.y - shrine!.y) <= 200,
-    );
     expect(pack).toBeGreaterThanOrEqual(0);
     world.packsSpawned[pack] = false;
     Object.assign(world.heroes[0]!, { x: shrine!.x, y: shrine!.y });

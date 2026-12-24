@@ -36,7 +36,7 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 
 - **One per floor 1 to 9.** Each place gets three different kinds of the four, in an order shuffled by the run seed (`floor seed - level`, as for the King's puzzle). Floors 0 and 10 have none.
 - Placed by `generateFloor` with its **own** generator (`floor seed ^ SECRET_SALT`), after everything else, so the rest of the floor does not change.
-- The **secret chamber** is a chamber that is not the start, the goal, the arena or next to the start, preferably off the shortest way to the goal, else any eligible one. Its furnishings, barrels and trap are removed; its pack stays.
+- The **secret chamber** is a chamber that is not the start, the goal, the arena or next to the start, nor half of a hall in the Icehouse or a small chamber in the Crypt (#93), preferably off the shortest way to the goal, else any eligible one. Its furnishings, barrels and trap are removed; its pack stays.
 - Every floor seed must yield a secret. Where the chosen kind finds no place (barrels), it becomes Counting stones.
 
 | Kind | What is there | How it is solved | Line on screen |

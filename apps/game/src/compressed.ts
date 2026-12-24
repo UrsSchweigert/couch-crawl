@@ -85,9 +85,20 @@ export function takeOriginals(): void {
   window.location.replace(url);
 }
 
+/** On the full cover that is there already. */
+function offerReload(node: HTMLElement, level: number): void {
+  const button = document.createElement("button");
+  button.textContent = "Reload";
+  button.style.cssText =
+    "pointer-events:auto;margin-left:16px;padding:8px 20px;cursor:pointer;" +
+    "background:#2a1f1a;color:#e8dcc0;border:1px solid #d9a85a;font:20px serif";
+  button.onclick = () => window.location.reload();
+  node.replaceChildren(`Floor ${level} is not loading.`, button);
+}
+
 /**
  * Covers the page while a floor is not `ready` in time, which is on a slow connection. It takes no
- * clicks, and gives way to a note after a while, since the game goes on behind it; but not before
+ * clicks but on its button to reload, shown when the floor does not come, and gives way to a note after a while, since the game goes on behind it; but not before
  * there is a floor to stand on (`stone`).
  */
 export function loadingScreen(
@@ -113,11 +124,19 @@ export function loadingScreen(
   clearTimeout(hide);
   node.style.cssText = "display:none";
   const from = performance.now();
+  let offered = false;
   timer = setInterval(() => {
     const took = performance.now() - from;
     if (!ready()) {
       const cover = coverFor(took, stone());
       if (cover === "none") return;
+      if (cover === "reload") {
+        // Once: a button made anew all the time cannot be clicked.
+        if (!offered) offerReload(node, level);
+        offered = true;
+        return;
+      }
+      offered = false;
       node.style.cssText = cover === "full" ? full : note;
       node.textContent = `Loading floor ${level}…`;
       return;

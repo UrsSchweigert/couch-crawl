@@ -5,7 +5,7 @@
  */
 import type { Point, Room } from "@couch-crawl/sim";
 import { placeLook } from "./places";
-import { isDrawn, wallMask } from "./wallShape";
+import { isDrawn, landmarkCells, wallMask } from "./wallShape";
 
 /** The floor's picture repeats after this many tiles each way. */
 const FLOOR_PATCH = 5;
@@ -75,7 +75,8 @@ export function floorShade(room: Room, tileColumn: number, tileRow: number): num
 /** One that stands alone: in some corners of a chamber a landmark of the place instead. */
 function pillarFrame(room: Room, column: number, row: number): string {
   const { pillar } = placeLook(room.level);
-  if (!pillar || !room.level) return "pillar";
+  // One in the middle of a side belongs to a row.
+  if (!pillar || !room.level || column % SECTION === SECTION / 2) return "pillar";
   const [c, r] = [Math.floor(column / SECTION), Math.floor(row / SECTION)];
   const corner = (column % SECTION > SECTION / 2 ? 1 : 0) + (row % SECTION > SECTION / 2 ? 2 : 0);
   // Counted round the chamber, so that two stand across from each other.
@@ -164,7 +165,9 @@ export function fires(room: Room): Fire[] {
   // Above ground it is day.
   if (room.level === 0) return found;
   const isOpen = openIn(room);
-  const solid = (c: number, r: number): boolean => !isOpen(c, r);
+  const marks = landmarkCells(room);
+  const solid = (c: number, r: number): boolean =>
+    !isOpen(c, r) && !marks.has(r * room.columns + c);
   for (let r = 2; r < room.rows - 2; r++) {
     for (let c = 2; c < room.columns - 2; c++) {
       if (solid(c, r)) continue;
@@ -175,6 +178,7 @@ export function fires(room: Room): Fire[] {
       // A step out of the corner, or the walls would hide its foot.
       const inward = solid(c - 1, r) ? 1.5 : -0.5;
       const at = { x: (c + inward) * room.tile, y: (r + inward) * room.tile };
+      if (!far(at, room.landmarks ?? [], room.tile * 3.5)) continue;
       // Not in front of a door.
       if (!far(at, room.doors, room.tile * 4) || !far(at, found, room.tile * 9)) continue;
       found.push({ ...at, kind: "brazier", rise: 50, flame: at });

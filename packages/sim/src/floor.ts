@@ -2,12 +2,12 @@
  * A dungeon floor put together at random from square sections: chambers and narrow passages,
  * joined by doorways. The same seed gives the same floor, on the server and in every tab.
  */
-import { FINAL_FLOOR, isBossFloor } from "./run";
+import { FINAL_FLOOR, isBossFloor, placeOf } from "./run";
 import { Rng, shuffled } from "./rng";
 import { placeSecret } from "./secretPlace";
 import { placeShrines } from "./shrinePlace";
 import { secretKind } from "./secrets";
-import type { Container, Door, PackSpot, Point, Room } from "./room";
+import type { Container, Door, Landmark, LandmarkKind, PackSpot, Point, Room } from "./room";
 
 /** World units per cell: walls are one cell thick. */
 export const FLOOR_CELL = 20;
@@ -35,27 +35,117 @@ export const BOSS_FLOOR_ELITES = 2;
 const COLUMNS = SECTIONS_ACROSS * SECTION + 1;
 const ROWS = SECTIONS_DOWN * SECTION + 1;
 
-/** What stands in a chamber, as [column, row, columns, rows] inside its walls. */
-const FURNISHINGS: ReadonlyArray<ReadonlyArray<readonly [number, number, number, number]>> = [
-  [],
-  // Single cells are drawn as pillars.
+type Rect = readonly [column: number, row: number, columns: number, rows: number];
+type Placed = readonly [kind: LandmarkKind, column: number, row: number];
+
+/** What stands in a chamber, in cells inside its walls: inner walls and pillars, and landmarks. */
+interface Furnishing {
+  walls?: readonly Rect[];
+  landmarks?: readonly Placed[];
+}
+
+/** Cells of each landmark, across and down. */
+const FOOTPRINT: Readonly<Record<LandmarkKind, readonly [number, number]>> = {
+  cask: [3, 2],
+  stall: [3, 2],
+  tableShrooms: [2, 2],
+  bedx0: [2, 1],
+  bedx1: [2, 1],
+  bedy0: [1, 2],
+  bedy1: [1, 2],
+};
+
+// Single cells are drawn as pillars.
+const pillars = (...at: readonly (readonly [number, number])[]): Rect[] =>
+  at.map(([c, r]) => [c, r, 1, 1]);
+const FOUR = pillars([4, 4], [12, 4], [4, 12], [12, 12]);
+
+/**
+ * By place. The seven cells across in the middle stay free: packs, stairs and winches are there.
+ * So does what is up to five cells below it, where a party arrives (`spawnPoint` in world.ts).
+ */
+const FURNISHINGS: ReadonlyArray<readonly Furnishing[]> = [
+  // The Crypt, a cellar: casks in the corners, and nooks.
   [
-    [4, 4, 1, 1],
-    [12, 4, 1, 1],
-    [4, 12, 1, 1],
-    [12, 12, 1, 1],
+    { walls: FOUR },
+    {
+      walls: [
+        [3, 3, 4, 1],
+        [3, 3, 1, 4],
+        [10, 13, 4, 1],
+        [13, 10, 1, 4],
+      ],
+    },
+    {
+      walls: pillars([4, 4], [12, 12]),
+      landmarks: [
+        ["cask", 13, 1],
+        ["cask", 1, 14],
+      ],
+    },
+    {
+      walls: [
+        [3, 3, 4, 1],
+        [3, 3, 1, 4],
+      ],
+      landmarks: [
+        ["cask", 13, 1],
+        ["cask", 13, 3],
+      ],
+    },
   ],
+  // The Mossworks, a garden: planted beds where others have inner walls.
   [
-    [3, 3, 4, 1],
-    [3, 3, 1, 4],
-    [10, 13, 4, 1],
-    [13, 10, 1, 4],
+    { walls: FOUR },
+    {
+      landmarks: [
+        ["bedx0", 3, 4],
+        ["bedx1", 5, 4],
+        ["bedx1", 10, 4],
+        ["bedx0", 12, 4],
+        ["bedx1", 3, 12],
+        ["bedx0", 3, 13],
+        ["bedx0", 12, 12],
+        ["bedx1", 12, 13],
+      ],
+    },
+    {
+      landmarks: [
+        ["bedy0", 4, 3],
+        ["bedy1", 4, 5],
+        ["bedy1", 4, 10],
+        ["bedy1", 4, 12],
+        ["bedy0", 12, 3],
+        ["bedy0", 12, 5],
+        ["bedy1", 12, 10],
+        ["bedy0", 12, 12],
+      ],
+    },
+    {
+      walls: pillars([12, 4]),
+      landmarks: [
+        ["tableShrooms", 3, 3],
+        ["tableShrooms", 12, 12],
+        ["bedx0", 3, 12],
+        ["bedx1", 3, 13],
+      ],
+    },
   ],
+  // The Icehouse, a fairground: open, with rows of pillars.
   [
-    [4, 4, 1, 9],
-    [12, 4, 1, 9],
+    {},
+    { walls: FOUR },
+    { walls: pillars([3, 4], [8, 4], [13, 4], [3, 12], [13, 12]) },
+    { walls: pillars([4, 4], [4, 12], [12, 12]), landmarks: [["stall", 11, 3]] },
   ],
 ];
+/** Of the Crypt's chambers, this share is smaller by this many cells on each side. */
+const SMALL_CHANCE = 0.25;
+const SMALLER = 2;
+/** So many pairs of chambers are one long hall in the Icehouse, if there are as many. */
+const HALLS = 10;
+/** Draws for the shape of chambers, apart from those for the rest of the floor. */
+const SHAPE_SALT = 0x5a9e;
 
 interface Way {
   from: number;
@@ -276,15 +366,43 @@ export function generateFloor(seed: number, level = 1): Room {
     y: (row(section) * SECTION + SECTION / 2 + 0.5) * FLOOR_CELL,
   });
 
+  const place = placeOf(level);
+  const shape = new Rng(seed ^ SHAPE_SALT);
+  /** Chambers that are smaller than others: only in the Crypt. */
+  const small = new Set(
+    place === 0
+      ? [...chambers].filter(
+          (s) => shape.next() < SMALL_CHANCE && s !== start && s !== goal && !arena.has(s),
+        )
+      : [],
+  );
+  const landmarks: Landmark[] = [];
+  const stand = (kind: LandmarkKind, c: number, r: number): void => {
+    const [wide, high] = FOOTPRINT[kind];
+    carve(c, r, wide, high, true);
+    const cells: number[] = [];
+    for (let y = r; y < r + high; y++)
+      for (let x = c; x < c + wide; x++) cells.push(y * COLUMNS + x);
+    const [x, y] = [(c + wide / 2) * FLOOR_CELL, (r + high / 2) * FLOOR_CELL];
+    landmarks.push({ kind, x, y, cells });
+  };
+
   far.forEach((_, section) => {
     const left = column(section) * SECTION;
     const top = row(section) * SECTION;
-    if (chambers.has(section)) {
+    if (chambers.has(section) && !small.has(section)) {
       carve(left + 1, top + 1, SECTION - 1, SECTION - 1);
       if (arena.has(section)) return;
-      const things = FURNISHINGS[rng.int(0, FURNISHINGS.length - 1)]!;
-      for (const [c, r, wide, high] of things) carve(left + c, top + r, wide, high, true);
+      const kinds = FURNISHINGS[place]!;
+      const { walls: inner = [], landmarks: large = [] } = kinds[rng.int(0, kinds.length - 1)]!;
+      for (const [c, r, wide, high] of inner) carve(left + c, top + r, wide, high, true);
+      for (const [kind, c, r] of large) stand(kind, left + c, top + r);
       return;
+    }
+    if (small.has(section)) {
+      const size = SECTION - 1 - 2 * SMALLER;
+      carve(left + 1 + SMALLER, top + 1 + SMALLER, size, size);
+      stand("cask", left + SECTION - SMALLER - 3, top + 1 + SMALLER);
     }
     carve(left + OPENING_FROM - 1, top + OPENING_FROM - 1, OPENING + 1, OPENING + 1);
     for (const other of links(section)) {
@@ -309,9 +427,28 @@ export function generateFloor(seed: number, level = 1): Room {
     carve(column(first) * SECTION + 1, row(first) * SECTION + 1, size, size);
   }
 
+  /** Chambers that are half of a long hall. */
+  const halls = new Set<number>();
+  const joined = new Set<Way>();
+  if (place === 2) {
+    const single = (s: number): boolean =>
+      chambers.has(s) && !halls.has(s) && s !== start && s !== goal && !arena.has(s);
+    for (const way of shuffled(shape, ways)) {
+      if (joined.size === HALLS) break;
+      if (!single(way.from) || !single(way.to)) continue;
+      halls.add(way.from).add(way.to);
+      joined.add(way);
+      const later = Math.max(way.from, way.to);
+      const [left, top] = [column(later) * SECTION, row(later) * SECTION];
+      if (row(way.from) === row(way.to)) carve(left, top + 1, 1, SECTION - 1);
+      else carve(left + 1, top, SECTION - 1, 1);
+    }
+  }
+
   const doors: Door[] = [];
-  for (const { from, to } of ways) {
-    if (arena.has(from) && arena.has(to)) continue;
+  for (const way of ways) {
+    const { from, to } = way;
+    if ((arena.has(from) && arena.has(to)) || joined.has(way)) continue;
     const first = Math.min(from, to);
     const sideways = row(from) === row(to);
     const line = (sideways ? column(first) + 1 : row(first) + 1) * SECTION;
@@ -381,10 +518,11 @@ export function generateFloor(seed: number, level = 1): Room {
     const wanted = rng.int(0, 3);
     for (let tries = 0, placed = 0; tries < 60 && placed < wanted; tries++) {
       // Against a wall: one of the four edges of the chamber.
-      const along = rng.int(2, SECTION - 2);
+      const near = small.has(section) ? 1 + SMALLER : 1;
+      const along = rng.int(near + 1, SECTION - near - 1);
       const side = rng.int(0, 3);
-      const c = left + (side === 0 ? 1 : side === 1 ? SECTION - 1 : along);
-      const r = top + (side === 2 ? 1 : side === 3 ? SECTION - 1 : along);
+      const c = left + (side === 0 ? near : side === 1 ? SECTION - near : along);
+      const r = top + (side === 2 ? near : side === 3 ? SECTION - near : along);
       const behind = [
         [c - 1, r],
         [c + 1, r],
@@ -417,7 +555,11 @@ export function generateFloor(seed: number, level = 1): Room {
   const fits = [...chambers].filter(
     (s) => s !== start && s !== goal && !arena.has(s) && !links(s).includes(start),
   );
-  const order = shuffled(new Rng(seed ^ 0x5ec), fits);
+  // Half a hall has no four walls to hide anything behind, and a small chamber no room for it.
+  const order = shuffled(
+    new Rng(seed ^ 0x5ec),
+    fits.filter((s) => !halls.has(s) && !small.has(s)),
+  );
   const hidden =
     kind &&
     placeSecret(
@@ -439,13 +581,16 @@ export function generateFloor(seed: number, level = 1): Room {
           return [...near].filter((s) => fits.includes(s));
         },
         inside: (section, at) => sectionOf(at) === section,
-        empty: (section) =>
+        empty: (section) => {
           carve(
             column(section) * SECTION + 1,
             row(section) * SECTION + 1,
             SECTION - 1,
             SECTION - 1,
-          ),
+          );
+          const others = landmarks.filter((mark) => sectionOf(mark) !== section);
+          landmarks.splice(0, landmarks.length, ...others);
+        },
         corner: (section) => {
           const [left, top] = [column(section) * SECTION, row(section) * SECTION];
           // Four cells each way inside, on the two sides the viewer sees from the chamber.
@@ -498,6 +643,7 @@ export function generateFloor(seed: number, level = 1): Room {
     rows: ROWS,
     solid,
     walls,
+    landmarks,
     doors,
     containers: hidden?.containers ?? containers,
     traps: hidden?.traps ?? traps,

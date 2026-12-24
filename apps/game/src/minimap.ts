@@ -22,6 +22,8 @@ const GROUND_ALPHA = 0.5;
 const MARKS_ALPHA = 0.85;
 const TEXTURE = "minimap";
 const FLOOR_COLOR = "#7c7ca2";
+/** Without a rim the explored part looks like a thing floating in the dark of the last hall. */
+const RIM_COLOR = "#d9a85a";
 const BACK_COLOR = "rgba(0, 0, 0, 0.45)";
 export const WAY_DOWN_COLOR = 0x9bff3d;
 export const WAY_UP_COLOR = 0xffd27a;
@@ -159,7 +161,11 @@ export class Minimap {
         const at = minimapPoint(x, y, MINIMAP_WIDTH, room);
         c.lineTo(at.x, at.y);
       }
+      c.closePath();
       c.fill();
+      c.strokeStyle = RIM_COLOR;
+      c.lineWidth = 2;
+      c.stroke();
     }
     this.ground.refresh();
   }

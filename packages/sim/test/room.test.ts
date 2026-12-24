@@ -22,6 +22,7 @@ import {
   type Room,
   type World,
   maxHealth,
+  STAIR_ARRIVAL,
   STAIR_TICKS,
   RunResult,
 } from "../src/index";
@@ -272,7 +273,9 @@ describe("a generated floor", () => {
     hero.ready = true;
     run(world, CLEARED_TICKS + 1);
     expect(world.room.seed).toBe(4);
-    expect(Math.hypot(hero.x - world.room.spawn.x, hero.y - world.room.spawn.y)).toBeLessThan(60);
+    expect(Math.hypot(hero.x - world.room.spawn.x, hero.y - world.room.spawn.y)).toBeLessThan(
+      STAIR_ARRIVAL + 22,
+    );
   });
 
   it("lets enemies of every size chase a hero through a doorway", () => {
@@ -343,4 +346,118 @@ describe("a generated floor", () => {
     run(world, 600);
     expect((performance.now() - start) / 600).toBeLessThan(4);
   });
+});
+
+describe("the rooms of each place", () => {
+  const SEEDS = Array.from({ length: 30 }, (_, i) => i * 104729 + 3);
+  const SECTION = 16;
+  const sectionOf = (floor: Room, p: { x: number; y: number }): string =>
+    [p.x, p.y].map((v) => Math.floor(v / floor.tile / SECTION)).join();
+
+  it("can all be walked, on every floor", () => {
+    for (let level = 1; level <= 9; level++) {
+      for (const seed of SEEDS) {
+        const floor = generateFloor(seed, level);
+        const map = distanceMap({ ...floor, solid: floor.walls as boolean[] }, floor.spawn);
+        const at = (p: { x: number; y: number }): number =>
+          map[Math.floor(p.y / floor.tile) * floor.columns + Math.floor(p.x / floor.tile)]!;
+        const places = [floor.exit!, floor.up, ...floor.packs, ...floor.doors, ...floor.traps];
+        for (const place of [...places, ...(floor.shrines ?? [])]) {
+          if (place) expect(at(place), `floor ${level}, seed ${seed}`).toBeGreaterThanOrEqual(0);
+        }
+        const open = openSecret(floor);
+        const all = distanceMap({ ...open, solid: open.walls as boolean[] }, open.spawn);
+        expect(open.walls.every((wall, i) => wall || all[i]! >= 0)).toBe(true);
+      }
+    }
+  });
+
+  it("have large things that are walls, away from the middle, the finds and each other", () => {
+    const kinds = new Map<number, Set<string>>();
+    for (const level of [1, 2, 4, 5, 7, 8]) {
+      for (const seed of SEEDS) {
+        const floor = generateFloor(seed, level);
+        const place = Math.floor((level - 1) / 3);
+        const seen = kinds.get(place) ?? new Set();
+        kinds.set(place, seen);
+        const cells = floor.landmarks!.flatMap((mark) => mark.cells);
+        expect(new Set(cells).size).toBe(cells.length);
+        expect(cells.every((cell) => floor.walls[cell] && floor.solid[cell])).toBe(true);
+        for (const mark of floor.landmarks!) {
+          seen.add(mark.kind);
+          const middle = [mark.x, mark.y].map((v) => Math.abs(((v / floor.tile) % SECTION) - 8.5));
+          if (Math.max(...middle) <= 3) expect(mark).toBe("away from the middle");
+        }
+        const finds = floor.containers.map(
+          (p) => Math.floor(p.y / floor.tile) * floor.columns + Math.floor(p.x / floor.tile),
+        );
+        expect(cells.filter((cell) => finds.includes(cell))).toEqual([]);
+      }
+    }
+    expect([...kinds.get(0)!]).toEqual(["cask"]);
+    expect([...kinds.get(1)!].sort()).toEqual(["bedx0", "bedx1", "bedy0", "bedy1", "tableShrooms"]);
+    expect([...kinds.get(2)!]).toEqual(["stall"]);
+  });
+
+  it("differ in size: small ones in the Crypt, long halls in the Icehouse", () => {
+    /** Of the chambers with a pack, the share with this cell, counted from the middle, as given. */
+    const share = (level: number, across: number, down: number, wall: boolean): number => {
+      const found = SEEDS.flatMap((seed) => {
+        const floor = generateFloor(seed, level);
+        return floor.packs.map(({ x, y }) => {
+          const [c, r] = [Math.floor(x / floor.tile) + across, Math.floor(y / floor.tile) + down];
+          return floor.walls[r * floor.columns + c] === wall;
+        });
+      });
+      return found.filter(Boolean).length / found.length;
+    };
+    // The outermost cells inside a chamber of the usual size, away from doorways and large things.
+    expect(share(2, -7, 4, true)).toBeGreaterThan(0.1);
+    expect([share(5, -7, 4, true), share(8, -7, 4, true)]).toEqual([0, 0]);
+    // Where the wall between two chambers runs, two cells beside a doorway at most.
+    expect(share(8, 8, 4, false)).toBeGreaterThan(0.04);
+    expect([share(2, 8, 4, false), share(5, 8, 4, false)]).toEqual([0, 0]);
+  });
+
+  it("are left as they were in the last hall and above ground", () => {
+    expect(generateFloor(3, 10).landmarks ?? []).toEqual([]);
+    expect(generateFloor(3, 0).landmarks ?? []).toEqual([]);
+  });
+
+  it("keep the hidden thing in a chamber with four walls and without large things", () => {
+    for (const level of [2, 5, 8]) {
+      for (const seed of SEEDS) {
+        const floor = generateFloor(seed, level);
+        for (const spot of floor.secret?.spots ?? []) {
+          const same = floor.landmarks!.filter(
+            (m) => sectionOf(floor, m) === sectionOf(floor, spot),
+          );
+          for (const mark of same) {
+            expect(Math.hypot(mark.x - spot.x, mark.y - spot.y)).toBeGreaterThan(2 * floor.tile);
+          }
+        }
+      }
+    }
+  });
+
+  it("leave the whole patch free where a party arrives, at both stairs", () => {
+    for (let level = 1; level <= 10; level++) {
+      const blocked: string[] = [];
+      for (let seed = 1; seed <= 150; seed++) {
+        const floor = generateFloor(seed * 7919, level);
+        for (const stairs of [floor.up, floor.exit]) {
+          if (!stairs) continue;
+          // As far as `spawnPoint` in world.ts spreads them.
+          for (const dx of [-15, -8, 0, 8, 15]) {
+            for (const dy of [-15, -8, 0, 8, 15]) {
+              const at = { x: stairs.x + dx, y: stairs.y + STAIR_ARRIVAL + dy };
+              const put = collide(floor, at.x, at.y, HERO_RADIUS);
+              if (put.x !== at.x || put.y !== at.y) blocked.push(`${seed}: ${dx}, ${dy}`);
+            }
+          }
+        }
+      }
+      expect(blocked, `floor ${level}`).toEqual([]);
+    }
+  }, 30_000);
 });

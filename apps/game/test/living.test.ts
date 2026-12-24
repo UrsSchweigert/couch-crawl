@@ -5,6 +5,7 @@ import { type Home, Critter, FLIGHT, HABITS, compass } from "../src/critters";
 import { decorations, fires } from "../src/decor";
 import { FOG_DRIFT, type Living, flyerAt, fogAt, living } from "../src/living";
 import { surfaceDecorations } from "../src/surface";
+import { landmarkCells } from "../src/wallShape";
 
 const SEEDS = [1, 7, 42, 4000000000];
 const DOWN = [1, 3, 4, 6, 7, 9];
@@ -22,6 +23,24 @@ describe("life on the floors", { timeout: 30_000 }, () => {
   it("is the same for everybody on a floor, and differs between floors", () => {
     expect(lifeOf(7, 1)).toEqual(lifeOf(7, 1));
     expect(lifeOf(8, 1)).not.toEqual(lifeOf(7, 1));
+  });
+
+  it("grows nothing out of casks, beds and stalls", () => {
+    for (const level of [2, 5, 8]) {
+      for (const seed of SEEDS) {
+        const room = generateFloor(seed, level);
+        const marks = landmarkCells(room);
+        const grown = lifeOf(seed, level).sprouts.filter(({ frame }) =>
+          /^(roots|frost)[xy]$/.test(frame),
+        );
+        expect(grown.length).toBeGreaterThan(0);
+        // They start a little inside the wall they grow from.
+        const wrong = grown.filter(({ x, y }) =>
+          marks.has(Math.floor(y / room.tile) * room.columns + Math.floor(x / room.tile)),
+        );
+        expect(wrong).toEqual([]);
+      }
+    }
   });
 
   it("is in every place, each with its own, and in the yard only a little", () => {

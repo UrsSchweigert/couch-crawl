@@ -349,3 +349,23 @@ Revive numbers (3 s, 40 health, 2 s safe) can stay: nothing here argues for a ch
 - Do people who do not play games press Q? Do they step out of the red shapes?
 - How long does a floor take them, and do they find the exit?
 - Is a 4 to 9 s fight readable with 10 heroes on screen?
+
+## Rooms by place (#93, 2026-12-24)
+
+24 whole runs before and after the new rooms, the same seeds: `npx tsx tools/playtest/runs.ts --runs 24 --sizes 6` (six casual bots, relaxed, all secrets found, no shrines). The floors differ for the same seed, so this compares averages, not run by run.
+
+| | Before | After |
+| --- | --- | --- |
+| Won, wiped, stuck | 16, 8, 0 | 17, 6, 1 |
+| Median length | 87 min | 85 min |
+| Downs on floors 1 to 3 | 0.4, 1.5, 0.4 | 0.3, 1.9, 0.5 |
+| Downs on floors 4 to 6 | 2.8, 4.7, 0.3 | 2.6, 4.0, 0.2 |
+| Downs on floors 7 to 9 | 3.7, 7.9, 5.0 | 3.2, 5.8, 4.0 |
+| Downs on floor 10 | 19.9 | 18.5 |
+
+- About as hard as before. With 24 runs, 16 against 17 wins is within chance. No numbers were changed for it; tuning is #84.
+- An earlier version of the rooms, with a pillar and beds where parties arrive, gave 19 won, 4 wiped, 1 stuck.
+- Runs that got stuck, none of them at one of the new large things:
+  - Seed 7, floor 8 (earlier version): the Cleric bot swung between following a Warrior and walking to the stairs, in front of an open door (#99).
+  - Seed 3, floor 9 (room seed 308): a hero lay in a doorway, and the bots who came to help stopped 35 away behind the corner, where they could not see him, so nobody revived him. Not in #99 yet.
+  - A review found more, which are the game's and not the bots': fiends that block each other at a door, and fiends that stay away from heroes who stand still (#99).

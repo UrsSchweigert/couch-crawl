@@ -18,7 +18,7 @@ import { DOOR_HALF, WALL_HALF, hidesHero } from "./seeThrough";
 import { CastShadows } from "./shadows";
 import { OUTSIDE, isTree, meadowFrame, surfaceDecorations } from "./surface";
 import { VIEW_SCALE, nearest, toScreen, toWorld } from "./view";
-import { isDrawn } from "./wallShape";
+import { isDrawn, landmarkCells } from "./wallShape";
 
 export const FLOOR_DEPTH = -10;
 /** On the floor, but under every mark and ring: stains and litter, then soft shadows. */
@@ -536,7 +536,9 @@ export class Scenery {
         const open = [0, 1].some((dx) =>
           [0, 1].some(
             (dy) =>
-              isDrawn(room, column + dx, row + dy) || this.isFloor(room, column + dx, row + dy),
+              isDrawn(room, column + dx, row + dy) ||
+              this.isFloor(room, column + dx, row + dy) ||
+              landmarkCells(room).has((row + dy) * room.columns + column + dx),
           ),
         );
         if (!open) continue;
@@ -572,6 +574,16 @@ export class Scenery {
         const { half, tall } = size ?? { half: WALL_HALF, tall: undefined };
         this.upright.set(cell, { x, y, half, tall, images: [image], alpha: 1 });
         this.shade(x, y);
+      }
+    }
+    for (const { kind, x, y, cells } of room.landmarks ?? []) {
+      const image = this.tile(kind, x, y, x + y);
+      const { half, tall } = landmarkSize(kind)!;
+      const cell = Math.floor(y / room.tile) * room.columns + Math.floor(x / room.tile);
+      this.upright.set(cell, { x, y, half, tall, images: [image], alpha: 1 });
+      for (const each of cells) {
+        const column = each % room.columns;
+        this.shade((column + 0.5) * room.tile, (Math.floor(each / room.columns) + 0.5) * room.tile);
       }
     }
     this.doors = room.doors.map((door) => {

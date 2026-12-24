@@ -9,7 +9,7 @@ import type { Point, Room } from "@couch-crawl/sim";
 import type { CritterKind, Home } from "./critters";
 import { type Decoration, type Fire, chance } from "./decor";
 import { placeLook } from "./places";
-import { isDrawn } from "./wallShape";
+import { isDrawn, landmarkCells } from "./wallShape";
 
 /** `roots` and `frost` creep out from the foot of a wall: a picture for each way a wall runs. */
 export type SproutName =
@@ -97,6 +97,9 @@ export function living(room: Room, lights: readonly Fire[], things: readonly Dec
     chance(room, c, r, PURPOSE + purpose);
   const isOpen = (c: number, r: number): boolean =>
     c >= 0 && r >= 0 && c < columns && r < rows && !room.walls[r * columns + c];
+  /** Not what stands on a landmark's cells: nothing grows on a cask. */
+  const isWall = (c: number, r: number): boolean =>
+    !isOpen(c, r) && !landmarkCells(room).has(r * columns + c);
   const stairs = [room.exit, room.up].filter((at) => at !== undefined);
   const inArena = (at: Point, margin = 0): boolean =>
     !!arena && Math.max(Math.abs(at.x - arena.x), Math.abs(at.y - arena.y)) < arena.half + margin;
@@ -127,8 +130,8 @@ export function living(room: Room, lights: readonly Fire[], things: readonly Dec
       for (let c = 1; c < columns - 1; c++) {
         if (!isOpen(c, r) || roll(c, r, 0) >= life.often.byWalls) continue;
         // Only at walls whose face is seen: the others would hide it.
-        const alongX = [-1, 0, 1].every((i) => !isOpen(c + i, r - 1) && isOpen(c + i, r));
-        const alongY = [-1, 0, 1].every((i) => !isOpen(c - 1, r + i) && isOpen(c, r + i));
+        const alongX = [-1, 0, 1].every((i) => isWall(c + i, r - 1) && isOpen(c + i, r));
+        const alongY = [-1, 0, 1].every((i) => isWall(c - 1, r + i) && isOpen(c, r + i));
         if (alongX === alongY) continue;
         const name = pick(life.byWalls, roll(c, r, 1));
         const creeps = FROM_WALL.has(name);

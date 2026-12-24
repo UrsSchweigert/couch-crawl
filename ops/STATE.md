@@ -152,7 +152,8 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 ## Four places that look different (#93)
 
 - Steps 1 and 2 done: light, colour, weather and echo per place, and own stone per place on a page of its own. Seen in headless Chromium on floors 2, 5, 8 and 10, with fiends and warnings. Memory: `docs/specs/limits.md`.
-- Step 3 done: landmarks from the render server placed (statue, sheeted furniture, rug; tree, pool; ice stack, drift, pennants; rows of lamps), a quiet sound for each place. The cask, the stall, the planted beds and the large mushrooms come with step 4, since they need blocked cells.
+- Step 3 done: landmarks from the render server placed (statue, sheeted furniture, rug; tree, pool; ice stack, drift, pennants; rows of lamps), a quiet sound for each place.
+- Step 4 done: rooms by place, with casks, planted beds, large mushrooms and stalls as blocked cells. Floors differ from before for the same seed, so the protocol is 42: server and pages go up together. Balance before and after: `docs/playtests/m1-balance.md`; tuning is #84. Bot runs still get stuck now and then (1 of 24): fiends that block each other at doors, and faults of the test bots; #99, not fixed here. Screenshots of each place go to the owner before a release.
 
 ## The operator panel as a table, and mails kept (#85)
 

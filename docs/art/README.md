@@ -71,6 +71,8 @@ Told apart by brightness first, then colour, then shape (owner, 2026-12-24, #93)
 | In place of some lone pillars | `statue`, one in a chamber | `gardenTree`, one in a chamber | `iceStack`, two in a chamber | |
 | By and on the walls | furniture under sheets (`sheet0`, `sheet1`) | | `drift`, `flags` | `wallLamps` in a row |
 | On the floor | `rug` | `pool` | | nothing |
+| Rooms (`FURNISHINGS` in `packages/sim/src/floor.ts`) | a quarter of the chambers smaller (11 cells instead of 15), nooks | low planted beds instead of inner walls | up to ten pairs of chambers joined into halls, rows of pillars | one large hall |
+| Large things that block (`landmarks` of a room) | `cask` | `bedx`, `bedy`, `tableShrooms` | `stall` | |
 
 - Candles and the lamps on the walls of the Last Hall glow (a halo, and a minimum brightness of their own) without being a light: lights cost frame time.
 - Kept readable: no scenery in warning red, no glow in healing green, no landmark that looks breakable. In the Icehouse and the Mossworks the warnings have a dark edge and a stronger fill (`warningEdge`), since red alone looks pink on snow and brown on grass. The minimum brightness of heroes and fiends is the same everywhere.
@@ -81,7 +83,7 @@ Told apart by brightness first, then colour, then shape (owner, 2026-12-24, #93)
 
 `tools/blender/stone.py` recolours the crypt's 75 rendered floors, walls and pillar when `pack.py` packs them; it needs no Blender and always gives the same pictures. What covers a floor (grass, snow, wear) comes from noise that repeats with the patch of five by five tiles, so tiles join without a seam. What lies on walls covers all that faces up in the normal map and runs down from there. All four floors keep the same slabs, and all of it is multiplied with `STONE_TINT` in the game.
 
-The page of a place also has copies of what stands between its walls on every floor: doors, torches, chains, barrels, crates and the like (`SHARED` in `pack.py`). The game takes a picture from the place's page first (`pageOf` in `art.ts`). Walls and doors on two pages took 120 to 150 draw calls a frame; with the copies it is 26 in the Crypt (25 before there were pages for places), 26 in the Mossworks (57 to 69 before) and 32 in the Icehouse (63 to 71 before).
+The page of a place also has copies of what stands between its walls on every floor: doors, torches, chains, barrels, crates and the like (`SHARED` in `pack.py`). The game takes a picture from the place's page first (`pageOf` in `art.ts`). Walls and doors on two pages took 120 to 150 draw calls a frame; with the copies it is 26 to 30 in the Crypt (25 before there were pages for places), 26 to 28 in the Mossworks (57 to 69 before), 30 in the Icehouse (63 to 71 before) and 16 in the Last Hall, landmarks included.
 - `?seed=11` on the dev server gives the same floors every time, to compare pictures.
 
 ## Biomes and their life

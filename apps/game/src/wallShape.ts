@@ -1,13 +1,30 @@
 /** Which wall piece stands on a cell, from the walls and doors around it. No Phaser. */
-import type { Room } from "@couch-crawl/sim";
+import type { Landmark, Room } from "@couch-crawl/sim";
+
+const known = new WeakMap<readonly Landmark[], ReadonlySet<number>>();
+
+/** The cells that landmarks fill: walls to the simulation, but none to the eye. */
+export function landmarkCells({ landmarks }: Room): ReadonlySet<number> {
+  if (!landmarks) return NONE;
+  let cells = known.get(landmarks);
+  if (!cells) known.set(landmarks, (cells = new Set(landmarks.flatMap((mark) => mark.cells))));
+  return cells;
+}
+const NONE: ReadonlySet<number> = new Set();
 
 const open = (room: Room, c: number, r: number): boolean =>
-  c >= 0 && r >= 0 && c < room.columns && r < room.rows && !room.walls[r * room.columns + c];
+  c >= 0 &&
+  r >= 0 &&
+  c < room.columns &&
+  r < room.rows &&
+  // There is floor under a landmark, and the wall behind it is seen.
+  (!room.walls[r * room.columns + c] || landmarkCells(room).has(r * room.columns + c));
 
 /** A wall or door cell that borders a floor, also only by a corner. */
 function faced(room: Room, c: number, r: number): boolean {
   if (c < 0 || r < 0 || c >= room.columns || r >= room.rows) return false;
-  if (!room.walls[r * room.columns + c]) return false;
+  const cell = r * room.columns + c;
+  if (!room.walls[cell] || landmarkCells(room).has(cell)) return false;
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) if (open(room, c + dx, r + dy)) return true;
   }

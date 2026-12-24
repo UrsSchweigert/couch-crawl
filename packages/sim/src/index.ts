@@ -119,6 +119,8 @@ export {
   type Door,
   type PackSpot,
   type Point,
+  type Landmark,
+  type LandmarkKind,
   type Room,
 } from "./room";
 export {

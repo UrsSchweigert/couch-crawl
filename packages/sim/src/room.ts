@@ -76,6 +76,16 @@ export interface ShrineSpot extends Point {
   type: number;
 }
 
+/** The large things that fill whole cells; the client has a picture of each name. */
+export type LandmarkKind =
+  "cask" | "stall" | "tableShrooms" | "bedx0" | "bedx1" | "bedy0" | "bedy1";
+
+/** x and y are its middle. Its cells are walls to everybody. */
+export interface Landmark extends Point {
+  kind: LandmarkKind;
+  cells: readonly number[];
+}
+
 export interface Room {
   /** Size in world units. */
   width: number;
@@ -89,6 +99,8 @@ export interface Room {
   solid: boolean[];
   /** The walls alone: where a hero can get to, since heroes open doors. */
   walls: readonly boolean[];
+  /** What is drawn on some of the wall cells instead of wall. */
+  landmarks?: readonly Landmark[];
   doors: readonly Door[];
   containers: readonly Container[];
   /** The middles of the trap plates. */
