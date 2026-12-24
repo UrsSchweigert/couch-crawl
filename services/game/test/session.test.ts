@@ -12,6 +12,7 @@ import {
   cleanName,
   decodeServerMessage,
   decodeSnapshot,
+  facingAsSlot,
   encodeInput,
   encodeMessage,
   fromRuns,
@@ -22,7 +23,13 @@ import {
   type ServerMessage,
 } from "@couch-crawl/protocol";
 import {
+  AILMENT_TICKS,
   ARENA,
+  Ailment,
+  BELL_RADIUS,
+  HELP_TICKS,
+  Marked,
+  inflict,
   ARENA_WIDTH,
   EnemyState,
   FINAL_FLOOR,
@@ -570,6 +577,7 @@ describe("own state and actions", () => {
         speed: 100,
         shrine: 0,
         shrineUntil: 0,
+        ailmentUntil: 0,
       },
     ]);
     s.phase = "paused";
@@ -686,10 +694,50 @@ describe("classes", () => {
   });
 });
 
+describe("ailments and the bell", () => {
+  it("go out in the snapshot, with the time left for their hero alone", () => {
+    const network = new MemoryNetwork();
+    const s = new Session("TEST", network.server, 1, makeToken, "key", ARENA);
+    const inbox: Uint8Array[] = [];
+    const { client, messages } = joined(network);
+    client.onUnreliable((data) => inbox.push(data));
+    joined(network);
+    const [ada, bo] = s.world.heroes;
+    Object.assign(ada!, { x: 100, y: 100 });
+    Object.assign(bo!, { x: 500, y: 100 });
+    inflict(ada!, Ailment.Snuffed);
+    bo!.slowTicks = 100;
+    const shot = { fuse: 180, targetSlot: 1, power: 100, radius: BELL_RADIUS };
+    s.world.shots.push({ id: 900, x: 500, y: 100, bell: true, ...shot });
+    s.world.shots.push({ ...shot, id: 901, x: 300, y: 300, ailment: Ailment.Snuffed });
+    const told = () => messages.flatMap((m) => (m.type === "self" ? [m.ailmentUntil] : []));
+    const until = s.world.tick + AILMENT_TICKS[Ailment.Snuffed]!;
+    for (let t = 0; t < 30; t++) s.tick();
+    network.advance(1);
+    const { entities } = decodeSnapshot(inbox.at(-1)!)!;
+    expect(entities[0]).toMatchObject({ id: 0, ailment: Ailment.Snuffed });
+    expect([entities[0]!.slowed, entities[1]!.slowed]).toEqual([undefined, true]);
+    const bell = entities.find((e) => e.id === 900)!;
+    expect([bell.action, facingAsSlot(bell.facing)]).toEqual([Marked.Bell, 1]);
+    expect(entities.find((e) => e.id === 901)!.action).toBe(Marked.Smoke);
+    // Once, and not with every tick.
+    expect(told()).toEqual([until]);
+    // Somebody comes to help, and then it is gone.
+    Object.assign(bo!, { x: 130 });
+    const last = () => decodeSnapshot(inbox.at(-1)!)!.entities[0]!;
+    for (let t = 0; t < 30; t++) s.tick();
+    network.advance(1);
+    expect(last().helped).toBe(true);
+    for (let t = 0; t < HELP_TICKS; t++) s.tick();
+    network.advance(1);
+    expect([last().helped, last().ailment, told().at(-1)]).toEqual([undefined, undefined, 0]);
+  });
+});
+
 describe("decoding own state", () => {
   it("rejects anything but five ready ticks", () => {
     const rest =
-      '"stealthUntil":0,"windUntil":0,"boons":[0,1],"offer":[],"picked":-1,"gear":[0,3,1],"speed":105,"shrine":0,"shrineUntil":0';
+      '"stealthUntil":0,"windUntil":0,"boons":[0,1],"offer":[],"picked":-1,"gear":[0,3,1],"speed":105,"shrine":0,"shrineUntil":0,"ailmentUntil":7';
     const good = `{"type":"self","resource":3,"ready":[1,2,3,4,5],${rest}}`;
     expect(decodeServerMessage(good)).toEqual(JSON.parse(good));
     for (const bad of ['"ready":[1]', '"ready":[1,2,3,4,"5"]', '"ready":7']) {

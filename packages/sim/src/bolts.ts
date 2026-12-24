@@ -12,6 +12,8 @@ import type { World } from "./world";
 /** What a projectile of the snapshot is; 0 is a Puffcap's spore. */
 export const Missile = { Spore: 0, Light: 1, Arrow: 2, Circle: 3, Net: 4, Patch: 5 } as const;
 export type MissileValue = (typeof Missile)[keyof typeof Missile];
+/** Shots of the fiends that leave something on a hero, told apart from spores in the snapshot. */
+export const Marked = { Burrs: 6, Smoke: 7, Bell: 8 } as const;
 
 export interface Bolt {
   id: number;

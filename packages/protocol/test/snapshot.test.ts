@@ -5,6 +5,8 @@ import {
   MAX_SNAPSHOT_ENTITIES,
   decodeSnapshot,
   encodeSnapshot,
+  facingAsSlot,
+  slotAsFacing,
   type SnapshotEntity,
 } from "../src/index";
 
@@ -46,6 +48,29 @@ describe("snapshot", () => {
     expect(
       decodeSnapshot(encodeSnapshot({ tick: 1, ackSeq: undefined, entities: [] }))!.ackSeq,
     ).toBeUndefined();
+  });
+
+  it("carries what an elite has left on a hero, beside all that was there", () => {
+    const hero = { ...entity(9), kind: EntityKind.Hero, variant: 2, looks: [2, 1] as const };
+    const sent = { ...hero, ailment: 2, helped: true, slowed: true };
+    const entities = [sent, { ...hero, ailment: 1 }, { ...hero, hidden: true }];
+    const seen = decodeSnapshot(encodeSnapshot({ tick: 1, ackSeq: 1, entities }))!.entities;
+    expect(seen[0]).toMatchObject({ id: 9, variant: 2, looks: [2, 1] });
+    expect(seen.map((e) => [e.ailment, e.helped, e.slowed, e.hidden])).toEqual([
+      [2, true, true, undefined],
+      [1, undefined, undefined, undefined],
+      [undefined, undefined, undefined, true],
+    ]);
+  });
+
+  it("carries a slot in place of a direction", () => {
+    for (let slot = 0; slot < 10; slot++) {
+      const bell = { ...entity(1), kind: EntityKind.Projectile, facing: slotAsFacing(slot) };
+      const [seen] = decodeSnapshot(
+        encodeSnapshot({ tick: 1, ackSeq: 1, entities: [bell] }),
+      )!.entities;
+      expect(facingAsSlot(seen!.facing)).toBe(slot);
+    }
   });
 
   it("carries the ghost: a place and a direction", () => {

@@ -43,6 +43,7 @@ import {
   type Phase,
   type Pictures,
   type Refusal,
+  slotAsFacing,
   type SelfState,
   type ShopMessage,
   type SnapshotEntity,
@@ -50,7 +51,7 @@ import {
 } from "@couch-crawl/protocol";
 import {
   Action,
-  Missile,
+  Ailment,
   bringToParty,
   intervene,
   interventionTarget,
@@ -88,6 +89,7 @@ import {
   isBoss,
   paceOf,
   SHOT_RADIUS,
+  shotKind,
   REVIVE_TICKS,
   RunResult,
   windLeft,
@@ -160,6 +162,8 @@ interface Member {
   chat: { left: number; at: number };
   /** The calls they have on. */
   calling: Set<Signal>;
+  /** Their "help" goes to everybody and not to the healers alone (`wantsCompany`). */
+  toAll?: boolean;
   /** When each kind of call last went on. */
   called: Partial<Record<Signal, number>>;
   /** Ticks left in which nobody waits for them; a reload does not end it. */
@@ -479,7 +483,7 @@ export class Session {
 
   /**
    * "here" goes to every other player, "help" to those with a healer, or to everyone if there is
-   * none among the others.
+   * none among the others or if anybody can help: with burrs, a dark lamp or under the bell.
    */
   private hearers(from: number, signal: Signal): number[] {
     const others = this.here.filter(({ peer }) => peer !== from);
@@ -487,8 +491,27 @@ export class Session {
     const healers = others.filter(
       ({ slot, member }) => !member.bot && this.world.heroes[slot]?.heroClass === HeroClass.Cleric,
     );
-    const chosen = signal === "help" && healers.length > 0 ? healers : others;
+    const caller = this.here.find(({ peer }) => peer === from);
+    const forHealers = signal === "help" && !(caller && this.wantsCompany(caller.slot));
+    const chosen = forHealers && healers.length > 0 ? healers : others;
     return chosen.map(({ peer }) => peer);
+  }
+
+  /** Burrs or the bell have come over somebody whose call only the healers have heard so far. */
+  private widenCalls(): void {
+    let more = false;
+    for (const { slot, member } of this.here) {
+      const wants = member.calling.has("help") && this.wantsCompany(slot);
+      if (wants && !member.toAll) more = true;
+      member.toAll = wants;
+    }
+    if (more) this.retell();
+  }
+
+  /** Any friend will do, by standing there. */
+  private wantsCompany(slot: number): boolean {
+    const bell = this.world.shots.some((shot) => shot.bell && shot.targetSlot === slot);
+    return bell || (this.world.heroes[slot]?.ailment ?? Ailment.None) !== Ailment.None;
   }
 
   /** Who is away no longer calls. */
@@ -1440,6 +1463,7 @@ export class Session {
         // It stands still in a camp and while a boss is introduced: counted from the end of that,
         // the same all through it.
         shrineUntil: hero.shrineTicks > 0 ? tick + wait + hero.shrineTicks : 0,
+        ailmentUntil: hero.ailmentTicks > 0 ? tick + wait + hero.ailmentTicks : 0,
       };
       // Timers stand still then, so the ticks at which they end move all the time.
       const still = { ready: hero.skillCooldown, stealthUntil: hero.stealthTicks, windUntil: 0 };
@@ -1519,6 +1543,7 @@ export class Session {
     // Nobody comes back from the last hall: what was found after the boss fell is kept too.
     if (clearedTicks === 1 && travel === 1 && room.level === LAST_FLOOR) this.saveCheckpoint();
     step(this.world, inputs);
+    this.widenCalls();
     if (this.world.room.seed !== room.seed) this.awaitLoading();
     if (this.world.bossesBeaten > bossesBeaten) this.saveCheckpoint();
   }
@@ -1561,6 +1586,9 @@ export class Session {
         variant: hero.heroClass,
         hidden: hero.stealthTicks > 0,
         looks: looksOf(hero),
+        ailment: hero.ailment,
+        helped: hero.helped,
+        slowed: hero.slowTicks > 0,
       });
     }
     const { ghost } = this.world;
@@ -1581,10 +1609,10 @@ export class Session {
       id: shot.id,
       x: shot.x,
       y: shot.y,
-      facing: 0,
+      facing: shot.bell ? slotAsFacing(shot.targetSlot) : 0,
       aim: 0,
       health: shot.fuse,
-      action: Missile.Spore,
+      action: shotKind(shot),
       radius: shot.radius ?? SHOT_RADIUS,
     }));
     const zones = this.world.zones.map((zone): SnapshotEntity => ({

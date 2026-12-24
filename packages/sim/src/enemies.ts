@@ -3,6 +3,7 @@
  * for those of the Mossworks and the Icehouse, docs/specs/run.md.
  */
 import { MAX_PLAYERS } from "@couch-crawl/protocol";
+import { Ailment, Hazard, bellFalls, followBell, inflict, type AilmentValue } from "./ailments";
 import { bossPatch, inArena, isBoss, placeBoss, stepBoss } from "./bosses";
 import { shareGear } from "./gear";
 import { hammerFell, leaveEmber } from "./king";
@@ -91,6 +92,8 @@ export interface Enemy {
   /** Nothing hurts it, and what does never takes it below `least`. */
   immune: boolean;
   least: number;
+  /** Attacks begun by one that wears burrs: every third is a shake. */
+  strikes: number;
 }
 
 export interface Shot {
@@ -109,6 +112,12 @@ export interface Shot {
   hammer?: boolean;
   /** Circles dropped in one go share a number: where they overlap they hurt a hero once. */
   volley?: number;
+  /** What it leaves on whoever it hits. */
+  ailment?: AilmentValue;
+  /** The fiend it is a part of: it goes where that goes, and ends when that is stopped. */
+  from?: number;
+  /** The Supper bell over `targetSlot` (ailments.ts). */
+  bell?: boolean;
 }
 
 export type FiendType = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
@@ -203,6 +212,13 @@ export const SHOT_RADIUS = 40;
 export const CHARGE_TICKS = 40;
 export const CHARGE_STEP = 6;
 export const CHARGE_HIT_DISTANCE = 32;
+/** An elite that wears burrs shakes them off with every third attack. */
+export const SHAKE_EVERY = 3;
+export const SHAKE_RADIUS = 90;
+export const SHAKE_TICKS = 75;
+/** The first floors with burrs and with dead lamps: floor 1 has neither, so it stays learnable. */
+export const BURRS_FROM = 2;
+export const SNUFFED_FROM = 5;
 export const MAX_ENEMIES = 100;
 export const MAX_SHOTS = 8;
 /** A pack appears when a living hero comes this close to its spot. */
@@ -295,6 +311,7 @@ export function dummyEnemy(id: number, x: number, y: number, health = 36, radius
     hitBy: -1,
     immune: false,
     least: 0,
+    strikes: 0,
   };
 }
 
@@ -330,10 +347,25 @@ export function addEnemy(
   return enemy;
 }
 
-/** Cancels a windup or charge. */
+/** What an elite of this kind has on it for the heroes, by the floor. */
+export function carries(type: number, elite: boolean, level = 0): AilmentValue {
+  if (!elite || type === EnemyType.Dummy || isBoss(type)) return Ailment.None;
+  const base = baseOf(type as FiendType);
+  if (base === 1 && level >= BURRS_FROM) return Ailment.Burrs;
+  return base === 2 && level >= SNUFFED_FROM ? Ailment.Snuffed : Ailment.None;
+}
+
+function carried(world: World, enemy: Enemy): AilmentValue {
+  const ailment = carries(enemy.type, enemy.elite, world.room.level);
+  const hazard = ailment === Ailment.Burrs ? Hazard.Burrs : Hazard.Snuffed;
+  return world.hazards & hazard ? ailment : Ailment.None;
+}
+
+/** Cancels a windup, a shake or a charge. */
 export function interrupt(enemy: Enemy): void {
   if (isBoss(enemy.type)) return;
-  if (enemy.state !== EnemyState.Windup && enemy.state !== EnemyState.Charge) return;
+  const { Windup, Charge, Cast } = EnemyState;
+  if (![Windup, Charge, Cast].some((state) => state === enemy.state)) return;
   enter(enemy, EnemyState.Recover, INTERRUPT_TICKS);
 }
 
@@ -372,7 +404,13 @@ function stepShots(world: World): void {
   /** Whom each volley has hurt; all of its circles come down in the same tick. */
   const struck = new Map<number, Set<number>>();
   world.shots = world.shots.filter((shot) => {
+    if (shot.from !== undefined && !staysWith(world, shot)) return false;
+    if (shot.bell && !followBell(world, shot)) return false;
     if (--shot.fuse > 0) return true;
+    if (shot.bell) {
+      bellFalls(world, shot);
+      return false;
+    }
     const { radius = SHOT_RADIUS, damage = ENEMY_KINDS[2].damage } = shot;
     const { volley } = shot;
     const already = (volley !== undefined && struck.get(volley)) || new Set<number>();
@@ -384,12 +422,21 @@ function stepShots(world: World): void {
       if (hero.health > 0 && Math.hypot(hero.x - shot.x, hero.y - shot.y) <= radius) {
         already.add(hero.slot);
         hurt(world, hero, damage, shot.power);
+        inflict(hero, shot.ailment ?? Ailment.None);
       }
     }
     if (shot.patch) bossPatch(world, shot, radius);
     if (shot.hammer) hammerFell(world, shot);
     return false;
   });
+}
+
+/** A shake goes with the fiend and is over if that is stopped. */
+function staysWith(world: World, shot: Shot): boolean {
+  const fiend = world.enemies.find((e) => e.id === shot.from);
+  if (!fiend || fiend.health <= 0 || fiend.state !== EnemyState.Cast) return false;
+  [shot.x, shot.y] = [fiend.x, fiend.y];
+  return true;
 }
 
 export function enter(enemy: Enemy, state: EnemyStateValue, ticks: number): void {
@@ -471,6 +518,10 @@ function stepEnemy(world: World, enemy: Enemy, attackers: number[], ways: Ways):
       resolveWindup(world, enemy);
       return;
     }
+    if (enemy.state === EnemyState.Cast) {
+      enter(enemy, EnemyState.Recover, ENEMY_KINDS[enemy.type as FiendType].recover);
+      return;
+    }
     // Recovered or spawned: it acts again on this very tick.
     enter(enemy, EnemyState.Walk, 0);
   }
@@ -536,6 +587,10 @@ function walk(world: World, enemy: Enemy, attackers: number[], ways: Ways): void
   if (enemy.cooldown === 0 && distance <= kind.attackRange && free) {
     attackers[target.slot]!++;
     enemy.cooldown = kind.cooldown;
+    if (carried(world, enemy) === Ailment.Burrs && ++enemy.strikes % SHAKE_EVERY === 0) {
+      shake(world, enemy);
+      return;
+    }
     enter(enemy, EnemyState.Windup, kind.windup);
     if (lobs) lob(world, enemy, target, kind);
     return;
@@ -546,8 +601,26 @@ function walk(world: World, enemy: Enemy, attackers: number[], ways: Ways): void
   move(world, enemy, enemy.facingX * speed, enemy.facingY * speed);
 }
 
+/** Burrs fly off it all around: no harm in itself, but they stick. */
+function shake(world: World, enemy: Enemy): void {
+  enter(enemy, EnemyState.Cast, SHAKE_TICKS);
+  world.shots.push({
+    id: nextId(world),
+    x: enemy.x,
+    y: enemy.y,
+    fuse: SHAKE_TICKS,
+    targetSlot: -1,
+    power: enemy.power,
+    damage: 0,
+    radius: SHAKE_RADIUS,
+    ailment: Ailment.Burrs,
+    from: enemy.id,
+  });
+}
+
 function lob(world: World, enemy: Enemy, target: Hero, kind: EnemyKind): void {
   const { damage, patch, lead = 0 } = kind;
+  const ailment = carried(world, enemy);
   const spots: Point[] = [target];
   // Whoever walks on walks into the second one, unless a wall is there.
   const ahead = { x: target.x + target.facingX * lead, y: target.y + target.facingY * lead };
@@ -562,6 +635,7 @@ function lob(world: World, enemy: Enemy, target: Hero, kind: EnemyKind): void {
       power: enemy.power,
       damage,
       patch,
+      ...(ailment === Ailment.None ? {} : { ailment }),
     });
   }
 }

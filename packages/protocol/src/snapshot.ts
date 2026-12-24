@@ -13,10 +13,12 @@
  *   1 u16 id   3 u16 x   5 u16 y   7 u8 facing   9 u8 health
  *   8 u8 aim (enemies: their type in bits 0 to 3, bit 7: an elite, bits 4 to 6: which of its
  *     floor, for its name; projectiles: their radius)
- * A hero's id holds the slot in bits 0 to 3, the class in bits 4 to 7, Stealth in bit 8, and how the
- * weapon and the armour look (0 to 2, `lookOf` in packages/sim) in bits 9 to 10 and 11 to 12. The
- * action of a projectile says what it is (`Missile` in packages/sim): spore, light, arrow, circle
- * or net; its facing is the way it flies. The health of light and arrows is the look (0 to 2) of the
+ * A hero's id holds the slot in bits 0 to 3, the class in bits 4 to 6, in bit 7 that a friend is
+ * taking their ailment off, Stealth in bit 8, how the weapon and the armour look (0 to 2, `lookOf`
+ * in packages/sim) in bits 9 to 10 and 11 to 12, the ailment (`Ailment` in packages/sim) in bits 13
+ * to 14, and in bit 15 that the hero is slowed. The action of a projectile says what it is
+ * (`Missile` and `Marked` in packages/sim): spore, light, arrow, circle, net and so on; its facing
+ * is the way it flies, or, for the Supper bell, the slot of the hero it hangs over. The health of light and arrows is the look (0 to 2) of the
  * weapon they come from.
  * Positions are in eighths of a world unit, angles in 1/256 of a turn.
  */
@@ -59,6 +61,11 @@ export interface SnapshotEntity {
   hidden?: boolean;
   /** Heroes only: how good weapon and armour look, 0 to 2. */
   looks?: readonly [weapon: number, armour: number];
+  /** Heroes only: what an elite or boss has left on them (0: nothing), and somebody helps. */
+  ailment?: number;
+  helped?: boolean;
+  /** Heroes only: walks at half speed. */
+  slowed?: boolean;
   elite?: boolean;
   /** Elites only: which one of its floor, 0 to 7. */
   nth?: number;
@@ -84,9 +91,13 @@ const READY = 1 << 3;
 const ELITE = 1 << 7;
 const TYPE = 0xf;
 const NTH_BIT = 4;
+const CLASS = 0x7;
+const HELPED = 1 << 7;
 const HIDDEN = 1 << 8;
 /** Where the looks of weapon and armour are in a hero's id, two bits each. */
 const LOOK_BITS = [9, 11] as const;
+const AILMENT_BIT = 13;
+const SLOWED = 1 << 15;
 const TURN = Math.PI * 2;
 
 const fixed = (v: number): number =>
@@ -95,6 +106,20 @@ const angle = (radians: number): number => Math.round((radians / TURN) * 256) & 
 
 const looks = ([weapon, armour]: readonly [number, number] = [0, 0]): number =>
   ((weapon & 3) << LOOK_BITS[0]) | ((armour & 3) << LOOK_BITS[1]);
+
+/** A hero's slot in place of the angle of an entity that flies nowhere, and back. */
+export const slotAsFacing = (slot: number): number => (slot / 256) * TURN;
+export const facingAsSlot = (facing: number): number => angle(facing);
+
+/** What the two bytes of a hero's id say. */
+const heroBits = (e: SnapshotEntity): number =>
+  (e.id & 0xf) |
+  (((e.variant ?? 0) & CLASS) << 4) |
+  (e.helped ? HELPED : 0) |
+  (e.hidden ? HIDDEN : 0) |
+  looks(e.looks) |
+  (((e.ailment ?? 0) & 3) << AILMENT_BIT) |
+  (e.slowed ? SLOWED : 0);
 
 /** Entities past the size limit are left out, so list the important ones first. */
 export function encodeSnapshot(snapshot: Snapshot): Uint8Array {
@@ -116,11 +141,7 @@ export function encodeSnapshot(snapshot: Snapshot): Uint8Array {
     const e = snapshot.entities[i]!;
     const at = SNAPSHOT_HEADER_BYTES + i * SNAPSHOT_ENTITY_BYTES;
     view.setUint8(at, e.kind | (e.ready ? READY : 0) | (e.action << 4));
-    const id =
-      e.kind === EntityKind.Hero
-        ? (e.id & 0xf) | ((e.variant ?? 0) << 4) | (e.hidden ? HIDDEN : 0) | looks(e.looks)
-        : e.id;
-    view.setUint16(at + 1, id, true);
+    view.setUint16(at + 1, e.kind === EntityKind.Hero ? heroBits(e) : e.id, true);
     view.setUint16(at + 3, fixed(e.x), true);
     view.setUint16(at + 5, fixed(e.y), true);
     view.setUint8(at + 7, angle(e.facing));
@@ -163,7 +184,10 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
         ? { elite: true, nth: (view.getUint8(at + 8) >> NTH_BIT) & 7 }
         : {}),
       ...(kind === EntityKind.Projectile ? { radius: view.getUint8(at + 8) } : {}),
-      ...(hero ? { variant: (id >> 4) & 0xf } : {}),
+      ...(hero ? { variant: (id >> 4) & CLASS } : {}),
+      ...(hero && id & HELPED ? { helped: true } : {}),
+      ...(hero && (id >> AILMENT_BIT) & 3 ? { ailment: (id >> AILMENT_BIT) & 3 } : {}),
+      ...(hero && id & SLOWED ? { slowed: true } : {}),
       ...(hero && id & HIDDEN ? { hidden: true } : {}),
       ...(hero ? { looks: [(id >> LOOK_BITS[0]) & 3, (id >> LOOK_BITS[1]) & 3] as const } : {}),
       health: view.getUint8(at + 9),

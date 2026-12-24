@@ -10,7 +10,7 @@ import {
   type ServerMessage,
   type Signal,
 } from "@couch-crawl/protocol";
-import { ARENA } from "@couch-crawl/sim";
+import { ARENA, Ailment, inflict } from "@couch-crawl/sim";
 import { Session } from "../src/session";
 
 function setup() {
@@ -57,7 +57,7 @@ function setup() {
   admin(encodeMessage({ type: "auth", key: "key" }));
   const remove = (slot: number): void =>
     admin(encodeMessage({ type: "admin", command: "remove", slot }));
-  return { join, remove, wait: (ms: number): void => void (now += ms) };
+  return { session, join, remove, wait: (ms: number): void => void (now += ms) };
 }
 
 const { Warrior, Cleric, Ranger } = HeroClass;
@@ -94,6 +94,19 @@ describe("calls in a session", () => {
     b.call("here");
     b.leave();
     expect(c.got().slice(-2)).toEqual(["1 here on", "1 here off"]);
+  });
+
+  it("sends 'help' to everyone while any friend can help, also when that begins later", () => {
+    const { session, join } = setup();
+    const [a, b, c] = [join("Ada", Warrior), join("Bo", Cleric), join("Cy", Ranger)];
+    a.call("help");
+    session.tick();
+    expect([b.got(), c.got()]).toEqual([["0 help on"], []]);
+    inflict(session.world.heroes[0]!, Ailment.Burrs);
+    session.tick();
+    session.tick();
+    a.call("help", false);
+    expect(c.got()).toEqual(["0 help on", "0 help off"]);
   });
 
   it("tells the others anew when the only healer goes", () => {

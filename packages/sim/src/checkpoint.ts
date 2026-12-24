@@ -31,6 +31,7 @@ type KeptWorld = Pick<
   | "bossesBeaten"
   | "interventions"
   | "puzzle"
+  | "hazards"
   | "quests"
   | "questDone"
   | "cageKeys"
@@ -78,6 +79,7 @@ const keepWorld = (world: KeptWorld): KeptWorld => ({
   bossesBeaten: world.bossesBeaten,
   interventions: [...world.interventions],
   puzzle: world.puzzle,
+  hazards: world.hazards,
   quests: world.quests,
   questDone: [...world.questDone],
   cageKeys: world.cageKeys,

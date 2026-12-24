@@ -1,6 +1,9 @@
 export { AIM_ASSIST_HALF_ANGLE, AIM_ASSIST_RANGE, assistAim, type Target } from "./aim";
 export { Rng } from "./rng";
 export {
+  BELL_RADIUS,
+  BELL_STILL_TICKS,
+  BELL_TICKS,
   CLEARED_TICKS,
   DEPART_TICKS,
   LOAD_LEAST_TICKS,
@@ -50,7 +53,26 @@ export {
   type ClassKit,
 } from "./classes";
 export { addGhost, moveGhost, removeGhost, type Ghost } from "./ghost";
-export { Missile, type Bolt, type MissileValue, type Zone } from "./bolts";
+export { Marked, Missile, type Bolt, type MissileValue, type Zone } from "./bolts";
+export {
+  AILMENT_PAUSE_TICKS,
+  AILMENT_TICKS,
+  ALL_HAZARDS,
+  Ailment,
+  BELL_ALONE_PERCENT,
+  BELL_SHARED_PERCENT,
+  BURRS_PERCENT,
+  HELP_RANGE,
+  HELP_TICKS,
+  Hazard,
+  SNUFFED_PERCENT,
+  bellNeeds,
+  bellPercent,
+  cure,
+  inflict,
+  shotKind,
+  type AilmentValue,
+} from "./ailments";
 export {
   ARENA,
   addHero,
@@ -74,6 +96,7 @@ export {
   CHARGE_HIT_DISTANCE,
   CHARGE_STEP,
   CHARGE_TICKS,
+  carries,
   chargeOf,
   DYING_TICKS,
   ELITE_HEALTH,
@@ -82,6 +105,9 @@ export {
   EnemyType,
   MAX_ENEMIES,
   MAX_SHOTS,
+  SHAKE_EVERY,
+  SHAKE_RADIUS,
+  SHAKE_TICKS,
   SHOT_FUSE,
   SHOT_RADIUS,
   SWARM_PACK,
@@ -153,6 +179,7 @@ export {
   bossOf,
   companyLeft,
   fuseOf,
+  warningTicks,
   inArena,
   intervene,
   interventionTarget,

@@ -235,6 +235,8 @@ export interface SelfState {
   /** The shrine whose boon the hero has, and when it ends; 0: none. */
   shrine: number;
   shrineUntil: number;
+  /** When burrs or a dark lamp run out by themselves; 0: the hero has neither. */
+  ailmentUntil: number;
 }
 
 /** What everybody has to know of a hero beyond the snapshot. */
@@ -805,8 +807,9 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   }
   if (m.type === "self") {
     const { resource, ready, stealthUntil, windUntil, boons, offer, picked, gear, speed } = m;
-    const { shrine, shrineUntil } = m;
+    const { shrine, shrineUntil, ailmentUntil } = m;
     if (!within(shrine, 0, 5) || !Number.isInteger(shrineUntil)) return undefined;
+    if (!Number.isInteger(ailmentUntil)) return undefined;
     if (!ints(boons) || !ints(offer) || !ints(gear, 3) || !ints([picked, speed])) return undefined;
     if (typeof resource !== "number" || typeof stealthUntil !== "number") return undefined;
     if (typeof windUntil !== "number") return undefined;
@@ -825,6 +828,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       speed: speed as number,
       shrine,
       shrineUntil: shrineUntil as number,
+      ailmentUntil: ailmentUntil as number,
     };
   }
   if (m.type === "party") {

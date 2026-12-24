@@ -6,11 +6,14 @@
  */
 import { Button, HeroClass } from "@couch-crawl/protocol";
 import {
+  Ailment,
+  BELL_RADIUS,
   CHARGE_STEP,
   CLASSES,
   DropKind,
   ENEMY_KINDS,
   EnemyState,
+  HELP_RANGE,
   HeroWays,
   PlateLook,
   Puzzle,
@@ -60,6 +63,11 @@ export interface Profile {
   healReaction: number;
   /** A downed teammate this close gets help. */
   reviveWithin: number;
+  /**
+   * Chance that they follow what their screen or a friend says about burrs, a dark lamp or the bell,
+   * and as slowly as they react to a warning.
+   */
+  heeds: number;
   /** Teammates closer than this are stepped away from; 0: bots may stand on each other. */
   spread?: number;
 }
@@ -75,6 +83,7 @@ export const PROFILES: Record<string, Profile> = {
     healAt: 40,
     healReaction: 90,
     reviveWithin: 300,
+    heeds: 0.5,
   },
   casual: {
     notice: 0.5,
@@ -86,6 +95,7 @@ export const PROFILES: Record<string, Profile> = {
     healAt: 65,
     healReaction: 60,
     reviveWithin: 500,
+    heeds: 0.75,
   },
   practised: {
     notice: 0.9,
@@ -97,6 +107,7 @@ export const PROFILES: Record<string, Profile> = {
     healAt: 75,
     healReaction: 20,
     reviveWithin: 700,
+    heeds: 0.95,
   },
 };
 
@@ -218,6 +229,48 @@ export const alive = (e: Enemy): boolean =>
   e.state !== EnemyState.Dying &&
   e.state !== EnemyState.Asleep;
 
+/** So far one goes for somebody who has burrs or no light. */
+const CURE_REACH = 300;
+/** Close enough to help, or to be under the bell for certain. */
+const BESIDE = 30;
+
+/**
+ * Where the Supper bell or an ailment wants this hero: under the bell with the others, or beside a
+ * friend, as the one who helps or the one who needs it. `heeds` says whether this bot has taken note
+ * of a thing by its name. The marked hero waits where they are.
+ */
+export function company(
+  world: World,
+  hero: Hero,
+  heeds: (key: string) => boolean = () => true,
+): Point | undefined {
+  const bell = world.shots.find((s) => s.bell);
+  if (bell && heeds(`bell ${bell.id}`)) {
+    const under = distance(hero, bell) <= BELL_RADIUS / 2;
+    return bell.targetSlot === hero.slot || under ? hero : bell;
+  }
+  const well = hero.ailment === Ailment.None;
+  const other = nearest(
+    hero,
+    world.heroes.filter(
+      (h): h is Hero =>
+        !!h &&
+        h !== hero &&
+        h.health > 0 &&
+        distance(h, hero) <= CURE_REACH &&
+        // One helper is enough.
+        (well
+          ? h.ailment !== Ailment.None && (!h.helped || distance(h, hero) <= HELP_RANGE)
+          : h.ailment === Ailment.None),
+    ),
+  );
+  const ill = well ? other : hero;
+  if (!other || !ill) return undefined;
+  // One name for as long as it lasts: when it runs out.
+  if (!heeds(`ailment ${ill.slot} ${world.tick + ill.ailmentTicks}`)) return undefined;
+  return distance(hero, other) <= BESIDE ? hero : other;
+}
+
 /** Where the puzzle wants this hero, if it does. */
 export function errand(world: World, hero: Hero, able: Hero[]): Point | undefined {
   const hall = world.boss?.hall;
@@ -256,23 +309,26 @@ export function errand(world: World, hero: Hero, able: Hero[]): Point | undefine
   }
 }
 
+/** Whether the bot has seen this thing, with this chance, and had its time to react. */
+function notes(world: World, bot: Bot, key: string, chance: number, profile: Profile): boolean {
+  let since = bot.seen.get(key);
+  if (since === undefined) {
+    since = bot.rng.next() < chance ? world.tick : -1;
+    bot.seen.set(key, since);
+  }
+  return since >= 0 && world.tick - since >= profile.reaction;
+}
+
 /** Where to run to when standing in a warning this bot has noticed, if anywhere. */
 function escape(world: World, hero: Hero, bot: Bot, profile: Profile): Point | undefined {
-  const noticed = (key: string): boolean => {
-    let since = bot.seen.get(key);
-    if (since === undefined) {
-      since = bot.rng.next() < profile.notice ? world.tick : -1;
-      bot.seen.set(key, since);
-    }
-    return since >= 0 && world.tick - since >= profile.reaction;
-  };
+  const noticed = (key: string): boolean => notes(world, bot, key, profile.notice, profile);
   const away = (dx: number, dy: number): Point => {
     const length = Math.hypot(dx, dy);
     if (length === 0) return { x: hero.x + 60, y: hero.y };
     return { x: hero.x + (dx / length) * 60, y: hero.y + (dy / length) * 60 };
   };
   for (const shot of world.shots) {
-    if (distance(hero, shot) > (shot.radius ?? SHOT_RADIUS) + 4) continue;
+    if (shot.bell || distance(hero, shot) > (shot.radius ?? SHOT_RADIUS) + 4) continue;
     if (noticed(`shot ${shot.id}`)) return away(hero.x - shot.x, hero.y - shot.y);
   }
   for (const enemy of world.enemies) {
@@ -345,6 +401,7 @@ function decide(
   let buttons = 0;
   let walkTo: Point | undefined;
   const flee = escape(world, hero, bot, profile);
+  const beside = company(world, hero, (key) => notes(world, bot, key, profile.heeds, profile));
   const fallen = world.heroes
     .filter((h): h is Hero => h !== undefined && h.health === 0)
     .filter((h) => h.slot === bot.helps || distance(h, hero) <= profile.reviveWithin)
@@ -356,6 +413,8 @@ function decide(
     if (profile.dodge) buttons |= Button.Dodge;
   } else if (errand) {
     walkTo = errand;
+  } else if (beside && (!fallen || world.shots.some((s) => s.bell))) {
+    if (beside !== hero) walkTo = ways.towards(hero, beside);
   } else if (fallen) {
     if (distance(hero, fallen) > 36) walkTo = ways.towards(hero, fallen);
   } else if (near && kit.ranged && nearest < KEEP_AWAY) {

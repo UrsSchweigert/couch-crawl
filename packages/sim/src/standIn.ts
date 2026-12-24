@@ -1,14 +1,16 @@
 /**
  * The bot that plays a hero while their player is away, switched on by the team lead
  * (docs/03-system-design.md, "A bot stands in"). It stays with those who are steered, helps the
- * fallen, fights what is near and steps out of red shapes. It never uses anything (stairs, shrines,
+ * fallen and whoever has burrs or no light, stands under the Supper bell with the others, fights what
+ * is near and steps out of red shapes. It never uses anything (stairs, shrines,
  * doors by hand), so it decides nothing for the party. It keeps no memory and rolls no dice: the
  * same world gets the same input.
  */
 import { Button, HeroClass } from "@couch-crawl/protocol";
+import { HELP_RANGE as BESIDE, HELP_TICKS } from "./ailments";
 import { isBoss } from "./bosses";
 import { kitOf } from "./classes";
-import { HERO_RADIUS, REVIVE_RANGE, TRAP_HALF } from "./constants";
+import { Ailment, BELL_RADIUS, HERO_RADIUS, REVIVE_RANGE, TRAP_HALF } from "./constants";
 import {
   CHARGE_STEP,
   ENEMY_KINDS,
@@ -34,6 +36,8 @@ const LEASH = 320;
 const FIGHT_RANGE = 300;
 /** How far it goes for somebody who is down. */
 const HELP_RANGE = 600;
+/** And for somebody with an ailment, which goes by itself in the end. */
+const CURE_RANGE = 300;
 /** The unarmoured let nobody come closer. */
 const KEEP_AWAY = 90;
 /** Beside a red shape is this far outside it. */
@@ -61,10 +65,13 @@ interface Danger {
 }
 
 function dangers(world: World): Danger[] {
-  const found: Danger[] = world.shots.map((shot) => ({
-    hits: (at) => apart(at, shot) <= (shot.radius ?? SHOT_RADIUS) + MARGIN,
-    left: shot.fuse,
-  }));
+  // Not the bell: under that one stands together.
+  const found: Danger[] = world.shots
+    .filter((shot) => !shot.bell)
+    .map((shot) => ({
+      hits: (at) => apart(at, shot) <= (shot.radius ?? SHOT_RADIUS) + MARGIN,
+      left: shot.fuse,
+    }));
   world.traps.forEach(({ phase, ticks }, i) => {
     if (phase !== TrapPhase.Warning && phase !== TrapPhase.Up) return;
     const trap = world.room.traps[i]!;
@@ -124,6 +131,23 @@ function towards(room: Room, ways: HeroWays, from: Point, to: Point): Point {
 const fightable = (e: Enemy): boolean =>
   e.health > 0 && !e.immune && e.state !== EnemyState.Dying && e.state !== EnemyState.Asleep;
 
+/** How many a Cleric would heal. */
+const hurtNear = (world: World, hero: Hero, range: number): number =>
+  world.heroes.filter(
+    (h) =>
+      !!h && h.health > 0 && apart(h, hero) <= range && h.health * 100 <= maxHealth(h) * HEAL_AT,
+  ).length;
+
+/** The nearest with something to be rid of, the healer included. */
+const ailing = (world: World, hero: Hero, range: number): Hero | undefined =>
+  nearest(
+    hero,
+    world.heroes.filter(
+      (h): h is Hero =>
+        !!h && h.health > 0 && h.ailment !== Ailment.None && apart(h, hero) <= range,
+    ),
+  );
+
 /** The skill that fits, for the class of the hero. */
 function skillFor(world: World, hero: Hero, foes: readonly Enemy[]): number {
   const { skills } = kitOf(hero);
@@ -150,15 +174,9 @@ function skillFor(world: World, hero: Hero, foes: readonly Enemy[]): number {
     return ready(1) && within(skills[1].range) >= 3 ? Button.Skill2 : 0;
   }
   if (hero.heroClass === HeroClass.Cleric) {
-    const hurt = world.heroes.filter(
-      (h) =>
-        !!h &&
-        h.health > 0 &&
-        apart(h, hero) <= skills[0].range &&
-        h.health * 100 <= maxHealth(h) * HEAL_AT,
-    ).length;
+    const hurt = hurtNear(world, hero, skills[0].range);
     if (ready(1) && hurt >= 2) return Button.Skill2;
-    if (ready(0) && hurt >= 1) return Button.Skill1;
+    if (ready(0) && (hurt >= 1 || ailing(world, hero, skills[0].range))) return Button.Skill1;
     return ready(2) && within(70) >= 2 ? Button.Skill3 : 0;
   }
   // Never Stealth: that would leave the others alone.
@@ -190,6 +208,20 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
   const red = dangers(world);
   const threats = red.filter(({ hits }) => hits(hero));
   const hall = world.boss?.hall;
+  const bell = world.shots.find((s) => s.bell && apart(s, hero) <= HELP_RANGE);
+  const well = hero.ailment === Ailment.None;
+  /** Whom to stand beside: a friend who can help, or one who needs it and has nobody yet. */
+  const beside = nearest(
+    hero,
+    others.filter(
+      (h) =>
+        h.health > 0 &&
+        apart(h, hero) <= CURE_RANGE &&
+        (well
+          ? h.ailment !== Ailment.None && (!h.helped || apart(h, hero) <= BESIDE)
+          : h.ailment === Ailment.None),
+    ),
+  );
 
   let buttons = 0;
   let to: Point | undefined;
@@ -197,6 +229,11 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
     to = shelter(room, hero, red);
     if (to && hero.dodgeCooldown === 0 && threats.some(({ left }) => left <= DODGE_AT)) {
       buttons |= Button.Dodge;
+    }
+  } else if (bell) {
+    // Its hero waits for the others.
+    if (bell.targetSlot !== hero.slot && apart(hero, bell) > BELL_RADIUS / 3) {
+      to = towards(room, ways, hero, bell);
     }
   } else if (hall && hall.hands[hero.slot]! > 0) {
     // It has walked over an ember, which would go out in its hand.
@@ -207,6 +244,9 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
   } else if (fallen) {
     const there = apart(hero, fallen) <= REVIVE_RANGE / 2 && lineOfSight(room, hero, fallen);
     if (!there) to = towards(room, ways, hero, fallen);
+  } else if (beside) {
+    const there = apart(hero, beside) <= BESIDE / 2 && lineOfSight(room, hero, beside);
+    if (!there) to = towards(room, ways, hero, beside);
   } else if (friend && apart(hero, friend) > LEASH) {
     to = towards(room, ways, hero, friend);
   } else if (foe && ranged && apart(hero, foe) < KEEP_AWAY) {
@@ -229,12 +269,21 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
 
   if (foe && apart(hero, foe) <= attack.range + foe.radius) buttons |= Button.Attack;
   buttons |= skillFor(world, hero, foes);
-  if (hero.potionCooldown === 0 && hero.health * 100 <= maxHealth(hero) * POTION_AT) {
+  // With nobody near who could help, the potion does.
+  const stuck = !well && !beside && hero.ailmentTicks > HELP_TICKS;
+  if (hero.potionCooldown === 0 && (stuck || hero.health * 100 <= maxHealth(hero) * POTION_AT)) {
     buttons |= Button.Potion;
   }
   buttons &= ~(hero.prevButtons & PRESSED);
   // Only a new press ends the Stealth that the player has left the hero in.
   if (hero.stealthTicks > 0 && hero.strikesHeld) buttons &= ~STRIKES;
   const aim = foe ?? { x: hero.x, y: hero.y };
-  return { stickX, stickY, buttons, aimX: aim.x - hero.x, aimY: aim.y - hero.y };
+  // A Mend goes to the wounded first; with none it is for whoever has an ailment.
+  const range = kitOf(hero).skills[0].range;
+  const mends = hero.heroClass === HeroClass.Cleric && buttons & Button.Skill1;
+  const whom = mends && !hurtNear(world, hero, range) ? ailing(world, hero, range) : undefined;
+  return {
+    ...{ stickX, stickY, buttons, aimX: aim.x - hero.x, aimY: aim.y - hero.y },
+    ...(whom ? { target: whom.slot } : {}),
+  };
 }

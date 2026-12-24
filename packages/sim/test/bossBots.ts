@@ -7,6 +7,7 @@ import {
   createWorld,
   generateFloor,
   isBoss,
+  maxHealth,
   step,
   type Hero,
   type HeroInput,
@@ -14,7 +15,7 @@ import {
   type World,
   ALL_SECRETS,
 } from "../src/index";
-import { distance, errand, nearest } from "../../../tools/playtest/bots";
+import { company, distance, errand, nearest } from "../../../tools/playtest/bots";
 
 const PARTY: HeroClassValue[] = [HeroClass.Warrior, HeroClass.Cleric, HeroClass.Ranger];
 
@@ -36,6 +37,21 @@ export function bossWorld(level: number, players: number, seed = 1, puzzle = 0):
   return world;
 }
 
+/** The nearest place outside of every red circle, or outside of most: not out of one into the next. */
+function clearSpot(world: World, hero: Hero): Point {
+  const red = world.shots.filter((s) => !s.bell && s.fuse < 60);
+  let [best, least]: [Point, number] = [hero, Infinity];
+  for (const reach of [30, 60, 90, 120]) {
+    for (let i = 0; i < 16; i++) {
+      const angle = (i * Math.PI) / 8;
+      const at = { x: hero.x + Math.cos(angle) * reach, y: hero.y + Math.sin(angle) * reach };
+      const cost = red.filter((s) => distance(s, at) < (s.radius ?? 40) + 14).length * 1000 + reach;
+      if (cost < least) [best, least] = [at, cost];
+    }
+  }
+  return best;
+}
+
 export function think(world: World, hero: Hero): HeroInput {
   const able = world.heroes.filter((h): h is Hero => !!h && h.health > 0);
   const foes = world.enemies.filter((e) => e.health > 0);
@@ -50,17 +66,17 @@ export function think(world: World, hero: Hero): HeroInput {
     world.heroes.filter((h): h is Hero => !!h && h.health === 0),
   );
   const melee = hero.heroClass === HeroClass.Warrior;
-  const danger = world.shots.find((s) => s.fuse < 45 && distance(s, hero) < (s.radius ?? 40) + 14);
+  const danger = world.shots.find(
+    (s) => !s.bell && s.fuse < 45 && distance(s, hero) < (s.radius ?? 40) + 14,
+  );
   const goal = errand(world, hero, able);
+  const beside = company(world, hero);
   let to: Point = hero;
   let stop = 6;
   if (danger) {
-    const away = distance(danger, hero) || 1;
-    to = {
-      x: hero.x + ((hero.x - danger.x) / away || 1) * 100,
-      y: hero.y + ((hero.y - danger.y) / away) * 100,
-    };
+    to = clearSpot(world, hero);
   } else if (goal) to = goal;
+  else if (beside) to = beside;
   else if (down) to = down;
   else if (prey) [to, stop] = [prey, melee ? prey.radius + 30 : 170];
   else if (boss) [to, stop] = [boss, 150];
@@ -69,12 +85,14 @@ export function think(world: World, hero: Hero): HeroInput {
   const aim = prey ?? hero;
   // Skills on and off: only a new press counts.
   const skills = world.tick % 30 < 15 ? Button.Skill1 | Button.Skill2 : 0;
+  // A Cleric has something to do also when there is nothing to hit.
+  const busy = prey ? Button.Attack | skills : hero.heroClass === HeroClass.Cleric ? skills : 0;
   return {
     stickX: go ? (to.x - hero.x) / far : 0,
     stickY: go ? (to.y - hero.y) / far : 0,
     aimX: aim.x - hero.x,
     aimY: aim.y - hero.y,
-    buttons: (prey ? Button.Attack | skills : 0) | (hero.health < 50 ? Button.Potion : 0),
+    buttons: busy | (hero.health * 2 < maxHealth(hero) ? Button.Potion : 0),
   } as HeroInput;
 }
 

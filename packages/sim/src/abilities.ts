@@ -4,6 +4,7 @@
  * course of Stealth move the hero and so live in `moveHero`.
  */
 import { Button, type ButtonMask } from "@couch-crawl/protocol";
+import { Ailment, cure, dealt } from "./ailments";
 import { BOLT_SPEED, MAX_BOLTS, Missile, type Zone } from "./bolts";
 import {
   Action,
@@ -118,7 +119,8 @@ export function act(
     const reach = swingReach(hero);
     const arc = swingArc(hero);
     const hits = targetsHit(world, hero, reach, arc);
-    for (const target of hits) damageTarget(target, mighty(hero, attack.damage), hero.slot);
+    for (const target of hits)
+      damageTarget(target, dealt(hero, mighty(hero, attack.damage)), hero.slot);
     smash(world, hero, reach, arc);
     if (hits.length > 0) hero.resource = Math.min(hero.resource + GRIT_PER_SWING, RESOURCE_MAX);
   }
@@ -160,16 +162,20 @@ export function heal(hero: Hero, amount: number, by?: Hero): void {
   hero.health = health;
 }
 
-/** Nothing happens, and nothing is used up, on cooldown or at full health. */
+/**
+ * Nothing happens, and nothing is used up, on cooldown or at full health with nothing to be rid of.
+ */
 export function drinkPotion(hero: Hero): void {
-  if (hero.potionCooldown > 0 || hero.health >= maxHealth(hero)) return;
+  const well = hero.health >= maxHealth(hero) && hero.ailment === Ailment.None;
+  if (hero.potionCooldown > 0 || well) return;
+  cure(hero);
   heal(hero, POTION_HEAL);
   hero.potionCooldown = POTION_COOLDOWN;
 }
 
 /**
- * Whom a heal goes to: the hero the player points at if they are hurt, else whoever has lost the
- * largest share of their health, the healer included. Walls do not matter, to keep it easy.
+ * Whom a heal goes to: the hero the player points at if they are hurt or have an ailment, else
+ * whoever has lost the largest share of their health, the healer included. Walls do not matter, to keep it easy.
  */
 function patient(world: World, healer: Hero, range: number): Hero | undefined {
   const share = (h: Hero): number => h.health / maxHealth(h);
@@ -177,7 +183,7 @@ function patient(world: World, healer: Hero, range: number): Hero | undefined {
     (h): h is Hero =>
       h !== undefined &&
       h.health > 0 &&
-      share(h) < 1 &&
+      (share(h) < 1 || h.ailment !== Ailment.None) &&
       Math.hypot(h.x - healer.x, h.y - healer.y) <= range,
   );
   const chosen = hurt.find((h) => h.slot === healer.queuedTarget);
@@ -214,7 +220,7 @@ function shoot(world: World, hero: Hero, { action, range, damage }: Attack, turn
     dx: Math.cos(angle),
     dy: Math.sin(angle),
     ticks: Math.ceil(range / BOLT_SPEED),
-    damage: (light ? boltDamage(hero, damage) : mighty(hero, damage)) * (double ? 2 : 1),
+    damage: dealt(hero, light ? boltDamage(hero, damage) : mighty(hero, damage)) * (double ? 2 : 1),
     owner: hero.slot,
   });
 }
@@ -246,9 +252,12 @@ function cast(world: World, hero: Hero, index: number): boolean {
       }
       hero.shoutTicks = tauntTicks(hero);
       break;
-    case Action.Mend:
-      heal(patient(world, hero, skill.range)!, mendHeal(hero), hero);
+    case Action.Mend: {
+      const whom = patient(world, hero, skill.range)!;
+      heal(whom, mendHeal(hero), hero);
+      cure(whom);
       break;
+    }
     case Action.HealingCircle:
       lay(world, hero, Missile.Circle, patient(world, hero, skill.range)!);
       break;
@@ -269,7 +278,7 @@ function cast(world: World, hero: Hero, index: number): boolean {
       // Big Sweep, Back Off and Flash: the last two also shove.
       smash(world, hero, skill.range, skill.cos);
       for (const target of targetsHit(world, hero, skill.range, skill.cos)) {
-        damageTarget(target, mighty(hero, skill.damage), hero.slot);
+        damageTarget(target, dealt(hero, mighty(hero, skill.damage)), hero.slot);
         if (skill.action !== Action.BigSweep && target.health > 0) {
           interrupt(target);
           push(world.room, hero, target);

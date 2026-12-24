@@ -3,10 +3,12 @@
  * another in a fixed order. What is special about the last one is in king.ts. The design is in
  * docs/specs/run.md.
  */
+import { Hazard } from "./ailments";
 import {
   DYING_TICKS,
   EnemyState,
   PACK_POWER,
+  SHAKE_TICKS,
   SHOT_FUSE,
   SHOT_RADIUS,
   addEnemy,
@@ -26,16 +28,19 @@ import { shareGear } from "./gear";
 import { startIntro } from "./intro";
 import { toughness } from "./secrets";
 import { HAMMER_FUSE, HAMMER_RADIUS, hammerTarget, newHall, stepHall, type Hall } from "./king";
-import { Missile } from "./bolts";
+import { Marked, Missile } from "./bolts";
 import { shuffled } from "./rng";
 import type { Arena, Point } from "./room";
 import { FINAL_FLOOR, RunResult, floorDamage, floorHealth } from "./run";
-import { TICK_RATE } from "./constants";
+import { Ailment, BELL_RADIUS, BELL_TICKS, TICK_RATE, type AilmentValue } from "./constants";
 import type { Hero, World } from "./world";
 
 interface Move {
-  /** ring: around itself; circles: on heroes; rush: a charge; hammer: only the King's. */
-  do: "ring" | "circles" | "rush" | "hammer";
+  /**
+   * ring: around itself; circles: on heroes; rush: a charge; hammer: only the King's; bell: over
+   * one hero, for the others to come to.
+   */
+  do: "ring" | "circles" | "rush" | "hammer" | "bell";
   damage: number;
   radius: number;
   /** Circles: on so many heroes; `fill`: always so many, the rest near them. */
@@ -43,6 +48,8 @@ interface Move {
   fill?: boolean;
   /** Leaves a patch that slows. */
   patch?: boolean;
+  /** What it leaves on whoever it hits. */
+  ailment?: AilmentValue;
   /** Ticks to the next attack, if not as always. */
   then?: number;
 }
@@ -65,6 +72,9 @@ export interface BossKind {
 }
 
 // By number and not by `EnemyType`: this file and enemies.ts need each other.
+const LITTLE_BELLS: Move = { do: "circles", damage: 10, radius: 40, count: 3 };
+/** The next attack begins as it falls, so that nobody has to gather inside a red ring. */
+const SUPPER_BELL: Move = { do: "bell", damage: 0, radius: BELL_RADIUS, then: BELL_TICKS };
 export const BOSSES: Record<number, BossKind> = {
   10: {
     name: "Old Clapper",
@@ -75,11 +85,7 @@ export const BOSSES: Record<number, BossKind> = {
     angry: 120,
     heals: 10,
     healsAlone: 75,
-    cycle: [
-      { do: "ring", damage: 16, radius: 140 },
-      { do: "circles", damage: 10, radius: 40, count: 3 },
-      { do: "circles", damage: 10, radius: 40, count: 3 },
-    ],
+    cycle: [{ do: "ring", damage: 16, radius: 140 }, LITTLE_BELLS, SUPPER_BELL],
   },
   11: {
     name: "Mother Morel",
@@ -126,7 +132,7 @@ export const BOSSES: Record<number, BossKind> = {
     healsAlone: 0,
     cycle: [
       { do: "circles", damage: 7, radius: 40, count: 3 },
-      { do: "ring", damage: 8, radius: 100 },
+      { do: "ring", damage: 8, radius: 100, ailment: Ailment.Snuffed },
     ],
   },
 };
@@ -157,6 +163,12 @@ export interface Boss {
  */
 export const fuseOf = (radius: number): number =>
   radius >= HAMMER_RADIUS ? HAMMER_FUSE : radius > SHOT_RADIUS ? 75 : SHOT_FUSE;
+
+/** The same for any shot, by what it is in the snapshot (`shotKind`). */
+export function warningTicks(kind: number, radius: number): number {
+  if (kind === Marked.Burrs) return SHAKE_TICKS;
+  return kind === Marked.Bell ? BELL_TICKS : fuseOf(radius);
+}
 
 /** Three minutes for a player to come back after the last but one has gone. */
 export const COMPANY_TICKS = 180 * TICK_RATE;
@@ -380,7 +392,8 @@ export function stepBoss(world: World, enemy: Enemy): void {
     callFiends(world, Math.max(3, boss.scaledFor));
   }
   if (boss.wait === 0) {
-    const next = boss.hall?.puzzle === 5 ? HAMMER : kind.cycle[boss.step % kind.cycle.length]!;
+    let next = boss.hall?.puzzle === 5 ? HAMMER : kind.cycle[boss.step % kind.cycle.length]!;
+    if (next.do === "bell" && bellFor(world, boss, inside).length === 0) next = LITTLE_BELLS;
     boss.step++;
     boss.wait = next.then ?? (share < 1 / 3 ? kind.angry : kind.every);
     attack(world, enemy, boss, next, inside);
@@ -401,9 +414,21 @@ export function stepBoss(world: World, enemy: Enemy): void {
   }
 }
 
+/**
+ * Whom the Supper bell can go to: never the same hero twice running, and nobody while there is no
+ * friend to stand with.
+ */
+function bellFor(world: World, boss: Boss, inside: Hero[]): Hero[] {
+  if (!(world.hazards & Hazard.Bell) || inside.length < 2) return [];
+  return inside.filter((h) => inSight(h) && h.slot !== boss.lastTarget);
+}
+
 function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero[]): void {
   const power = Math.round(powerOf(world, boss.scaledFor) * strengthOf(world, enemy.type - 9));
   const { damage, radius, patch } = next;
+  const { Snuffed, None } = Ailment;
+  const off = next.ailment === Snuffed && !(world.hazards & Hazard.Snuffed);
+  const ailment = off ? None : (next.ailment ?? None);
   // Its number among the attacks: one attack is one volley.
   const volley = boss.step;
   const drop = (at: Point, targetSlot: number): void => {
@@ -421,9 +446,25 @@ function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero
       patch,
       hammer,
       volley,
+      ...(ailment === None ? {} : { ailment }),
     });
   };
   const seen = inside.filter(inSight);
+  if (next.do === "bell") {
+    const [hero] = shuffled(world.rng, bellFor(world, boss, inside));
+    if (!hero) return;
+    boss.lastTarget = hero.slot;
+    const { x, y, slot } = hero;
+    world.shots.push({
+      ...{ id: nextId(world), x, y, fuse: BELL_TICKS, targetSlot: slot, radius },
+      // Its harm goes by the heroes' own health, so only an intervention makes it weaker.
+      power: Math.round(100 * strengthOf(world, enemy.type - 9)),
+      bell: true,
+    });
+    // Rung like the little ones; he walks on while it hangs.
+    enter(enemy, EnemyState.Cast, SHOT_FUSE);
+    return;
+  }
   if (next.do === "rush") {
     const taunter = enemy.tauntTicks > 0 ? seen.find((h) => h.slot === enemy.taunter) : undefined;
     const others = seen.filter((h) => h.slot !== boss.lastTarget);

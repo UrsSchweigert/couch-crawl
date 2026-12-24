@@ -8,6 +8,7 @@ import {
   type InputPacket,
 } from "@couch-crawl/protocol";
 import { assistAim, type Target } from "./aim";
+import { ALL_HAZARDS, noAilment, stepAilments, type AilmentValue } from "./ailments";
 import { Rng } from "./rng";
 import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
@@ -125,6 +126,16 @@ export interface Hero {
   attackQueued: boolean;
   /** While above 0 the hero walks at half speed. */
   slowTicks: number;
+  /**
+   * What an elite or boss has left on the hero (ailments.ts), how much longer it lasts, and then
+   * how long no other sticks; how far a friend beside them is with taking it off, and whether one is
+   * there right now.
+   */
+  ailment: AilmentValue;
+  ailmentTicks: number;
+  ailmentPause: number;
+  helpTicks: number;
+  helped: boolean;
   /** Left of the own Taunt, and arrows shot so far: some boons count them. */
   shoutTicks: number;
   arrows: number;
@@ -223,6 +234,8 @@ export interface World {
   interventions: number[];
   /** Which puzzle the last boss sets, 1 to 5; 0: as the seed says. */
   puzzle: number;
+  /** Which of the ailments are about (`Hazard`): all, but where one is measured without. */
+  hazards: number;
   /** Which quests are on (quests.ts), one bit for each; set before the run and then left alone. */
   quests: number;
   /** By quest: one bit for every cage opened and every sealed door. */
@@ -323,6 +336,7 @@ export function createWorld(
     boss: undefined,
     interventions: [0, 0, 0, 0],
     puzzle: 0,
+    hazards: ALL_HAZARDS,
     quests: 0,
     questDone: [0, 0],
     questWork: [],
@@ -393,6 +407,7 @@ export function addHero(
     speed: CLASSES[heroClass].speed,
     attackQueued: false,
     slowTicks: 0,
+    ...noAilment(),
     shoutTicks: 0,
     arrows: 0,
     away: false,
@@ -511,6 +526,7 @@ export function step(world: World, inputs: Inputs): void {
     return !!input && input.stickX * (to.x - hero.x) + input.stickY * (to.y - hero.y) > 0;
   });
   stepRevive(world);
+  stepAilments(world);
   stepQuests(world);
   stepSecret(world);
   stepLoot(world);
@@ -666,6 +682,7 @@ export function resetRoom(world: World): void {
       windTicks: 0,
       attackQueued: false,
       slowTicks: 0,
+      ...noAilment(),
       reviveTicks: 0,
       ready: false,
     });
@@ -778,6 +795,11 @@ export function hashWorld(world: World): number {
     mix(hero.health);
     mix(hero.dodgeTicks);
     mix(hero.slowTicks);
+    mix(hero.ailment);
+    mix(hero.ailmentTicks);
+    mix(hero.ailmentPause);
+    mix(hero.helpTicks);
+    mix(hero.helped ? 1 : 0);
     mix(hero.dodgeCooldown);
     mix(hero.dodgeHeld ? 1 : 0);
     mix(hero.invulnTicks);
@@ -832,6 +854,7 @@ export function hashWorld(world: World): number {
     mix(enemy.hitBy);
     mix(enemy.immune ? 1 : 0);
     mix(enemy.least);
+    mix(enemy.strikes);
   }
   for (const shot of world.shots) {
     mix(shot.id);
@@ -842,7 +865,9 @@ export function hashWorld(world: World): number {
     mix(shot.power);
     mix(shot.damage ?? -1);
     mix(shot.radius ?? -1);
-    mix((shot.patch ? 1 : 0) | (shot.hammer ? 2 : 0));
+    mix((shot.patch ? 1 : 0) | (shot.hammer ? 2 : 0) | (shot.bell ? 4 : 0));
+    mix(shot.ailment ?? 0);
+    mix(shot.from ?? -1);
     mix(shot.volley ?? -1);
   }
   for (const bolt of world.bolts) {
@@ -903,6 +928,7 @@ export function hashWorld(world: World): number {
   for (const left of world.secret.lit) mix(left);
   for (const stand of world.secret.stands) for (const value of stand ?? [-1, 0]) mix(value);
   mix(world.puzzle);
+  mix(world.hazards);
   if (world.interventions.some(Boolean)) for (const count of world.interventions) mix(count);
   if (world.quests) {
     const { quests, cageKeys, gifts, giftGold, rubbed } = world;
