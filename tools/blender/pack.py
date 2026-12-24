@@ -33,7 +33,7 @@ PAGES = {"atlas": (2048, 90, 85), "surface": (4096, 90, 85),
          "quests": (1024, 90, 85)}
 FIGURES = {"character": (4096, 82, 78), "enemy": (4096, 80, 76)}
 TILES = {"crypt": "atlas", "stairs": "atlas", "surface": "surface", "living": "living", "mossworks": "moss", "icehouse": "ice",
-         "finale": "final", "quests": "quests"}
+         "finale": "final", "quests": "quests", "cellar": "crypt", "garden": "moss", "fair": "ice", "lamps": "final"}
 COMMON = r"door\d+|torch[xy]|chains[xy]|barrel|crate"
 WARM = COMMON + r"|flame\d|banner[xy]|cobweb|candles|urn1|stump"
 SHARED = {"crypt": WARM + "|brazier", "moss": COMMON + "|cobweb", "ice": COMMON, "final": WARM}

@@ -152,3 +152,4 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 ## Four places that look different (#93)
 
 - Steps 1 and 2 done: light, colour, weather and echo per place, and own stone per place on a page of its own. Seen in headless Chromium on floors 2, 5, 8 and 10, with fiends and warnings. Memory: `docs/specs/limits.md`.
+- Step 3 under way: the landmarks are written (`tools/blender/landmarks.py`: `cellar`, `garden`, `fair`, `lamps`) and looked at in a local render. Next: render them, and `crypt stairs mossworks icehouse finale` again, on the render server; then place them, sound loops, and step 4 (room layouts).
