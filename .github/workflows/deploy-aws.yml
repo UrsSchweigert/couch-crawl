@@ -95,7 +95,8 @@ jobs:
     # The role trusts only jobs in this environment.
     environment:
       name: aws
-      url: https://couchcrawl.derschweigert.de/
+      # SITE_URL is optional: the first address leads to the new one once that is switched on.
+      url: ${{ vars.SITE_URL || 'https://couchcrawl.derschweigert.de/' }}
     steps:
       - uses: actions/checkout@v6
         with:
