@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { EnemyState, ALL_SECRETS } from "@couch-crawl/sim";
+import { ALL_SECRETS, COMPANY_TICKS, EnemyState } from "@couch-crawl/sim";
 import { BOSS_LOOKS, bossPose } from "../src/bossArt";
-import { bossPanel } from "../src/bossText";
+import { LoneWatch, bossPanel } from "../src/bossText";
 import { countLine } from "../src/secretText";
 
 const king = { type: 13, health: 0.5, state: EnemyState.Walk };
@@ -38,6 +38,33 @@ describe("the line in a boss fight", () => {
       shielded: false,
       line: "His shield is broken: hit him! (10 s)",
     });
+  });
+});
+
+describe("whether a boss has one hero alone before it", () => {
+  const arena = { x: 0, y: 0, half: 290, boss: 10 };
+  const clapper = { id: 5, type: 10, state: EnemyState.Walk as number };
+  const [near, far] = [
+    { x: 50, y: 0, health: 100 },
+    { x: 900, y: 0, health: 100 },
+  ];
+
+  it("goes by who has been in the arena together, and gives a lost player time", () => {
+    const watch = new LoneWatch();
+    const alone = (heroes: (typeof near)[], tick: number, state = clapper.state): boolean =>
+      watch.alone([{ ...clapper, state }], heroes, arena, tick);
+    expect(alone([near], 1, EnemyState.Asleep)).toBe(false);
+    expect(alone([near], 2)).toBe(true);
+    expect(alone([near, far], 3)).toBe(true);
+    expect(alone([near, near], 4)).toBe(false);
+    // Down or outside is still company.
+    expect(alone([near, { ...far, health: 0 }], 5)).toBe(false);
+    expect(alone([near], 4 + COMPANY_TICKS)).toBe(false);
+    expect(alone([near], 5 + COMPANY_TICKS)).toBe(true);
+    expect(alone([near, near], 6 + COMPANY_TICKS)).toBe(false);
+    // The next fight begins anew.
+    expect(alone([near, near], 7 + COMPANY_TICKS, EnemyState.Asleep)).toBe(false);
+    expect(alone([near], 8 + COMPANY_TICKS)).toBe(true);
   });
 });
 

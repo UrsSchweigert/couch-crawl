@@ -5,7 +5,7 @@
  *   npx tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=sounds|icons|music] [--match=<part of a file name>] [--direct]
  *
  * `--direct` waits for each answer at fal.run instead of asking the queue, for a computer that
- * reaches only that host; a call whose answer is lost is then paid and not fetched.
+ * reaches only that host; a call whose answer is lost is then paid and not fetched. Sounds only.
  *
  * Reads FAL_KEY from the environment. A file that is there is not asked for again, and a
  * request that was sent but not fetched is fetched, not sent (and paid) a second time.
@@ -197,6 +197,10 @@ async function main(): Promise<void> {
   }
   const dir = resolve(paths[0]!);
   const only = flags.find((f) => f.startsWith("--only="))?.slice(7);
+  // Anything slower than a sound might be paid for and then given up on.
+  if (flags.includes("--direct") && only !== "sounds") {
+    throw new Fatal("--direct goes with --only=sounds");
+  }
   const todo = jobs().filter(
     (j) =>
       (!only || j.kind === only) &&

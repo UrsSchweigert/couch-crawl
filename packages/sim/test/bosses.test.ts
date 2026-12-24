@@ -5,6 +5,7 @@ import {
   BOSS_FLOOR_ELITES,
   BOSS_FLOOR_PACKS,
   Boon,
+  COMPANY_TICKS,
   DropKind,
   EnemyState,
   FINAL_FLOOR,
@@ -261,7 +262,7 @@ describe("a boss recovers", () => {
     expect(boss(alone).health).toBe(before + 5 * healsAlone);
   });
 
-  it("as against a party also while the others are down or outside, but not once they have left", () => {
+  it("as against a party also while the others are down, outside or just gone", () => {
     const { heals, healsAlone } = BOSSES[10]!;
     const world = hurt(3, 2);
     const gained = (): number => {
@@ -276,8 +277,54 @@ describe("a boss recovers", () => {
     expect(gained()).toBe(heals);
     world.heroes[1]!.health = 0;
     expect(gained()).toBe(heals);
+    // A lost connection: time to come back.
     world.heroes[1] = undefined;
+    expect(gained()).toBe(heals);
+    boss(world).health = 1000;
+    wait(world, COMPANY_TICKS / TICK_RATE - 3);
+    boss(world).health = 1000;
+    expect(gained()).toBe(heals);
+    run(world, TICK_RATE);
     expect(gained()).toBe(healsAlone);
+  });
+
+  it("at once as against one hero where there never were two", () => {
+    const { heals, healsAlone } = BOSSES[10]!;
+    const world = hurt(3, 1);
+    const before = boss(world).health;
+    wait(world, 1);
+    expect(boss(world).health).toBe(before + healsAlone);
+    // Nor does somebody help who is in the run but was never there.
+    const apart = bossWorld(3, 2);
+    Object.assign(apart.heroes[1]!, apart.room.up, { health: 0 });
+    run(apart, 2);
+    boss(apart).health = 1000;
+    apart.heroes[0]!.health = 100;
+    run(apart, TICK_RATE);
+    expect(boss(apart).health).toBe(1000 + healsAlone);
+    expect(healsAlone).toBeGreaterThan(heals);
+  });
+
+  it("but the King not from the last hero left in the run", () => {
+    const world = hurt(FINAL_FLOOR, 2);
+    const half = boss(world).health;
+    world.heroes[1] = undefined;
+    wait(world, 5);
+    expect(boss(world).health).toBe(half);
+  });
+
+  it("but never undoes the blow that breaks a third off the King", () => {
+    for (let phase = 0; phase < TICK_RATE; phase++) {
+      const world = hurt(FINAL_FLOOR, 4);
+      run(world, phase);
+      const king = boss(world);
+      const hall = world.boss!.hall!;
+      const least = Math.round((2 * king.maxHealth) / 3);
+      hall.window = 100;
+      Object.assign(king, { least, health: least, immune: false, state: EnemyState.Dazed });
+      run(world, 1);
+      expect([hall.thirds, hall.window], `phase ${phase}`).toEqual([2, 0]);
+    }
   });
 
   it("but not in its sleep, and not once it has fallen", () => {

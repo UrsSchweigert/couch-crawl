@@ -57,7 +57,7 @@ export interface BossKind {
   angry: number;
   /**
    * Health it gets back a second while awake, whatever the size of the party, and against one
-   * hero alone: more than one can take off, so that nobody beats it alone.
+   * hero alone: more than one can take off, so that nobody beats it alone (but for the King).
    */
   heals: number;
   healsAlone: number;
@@ -121,9 +121,9 @@ export const BOSSES: Record<number, BossKind> = {
     speed: 0,
     every: 130,
     angry: 130,
-    // Alone no more than otherwise: often one is the last of a party still on their feet.
+    // Nothing once a single hero is left in the run, who can then still finish him.
     heals: 3,
-    healsAlone: 3,
+    healsAlone: 0,
     cycle: [
       { do: "circles", damage: 7, radius: 40, count: 3 },
       { do: "ring", damage: 8, radius: 100 },
@@ -143,6 +143,8 @@ export interface Boss {
   calls: number;
   /** The number of heroes its health is made for, and the factor of the secrets still missing. */
   scaledFor: number;
+  /** Ticks for which it still counts as fighting a party (`companyLeft`). */
+  company: number;
   tough: number;
   lastTarget: number;
   /** The King's puzzle. */
@@ -156,6 +158,8 @@ export interface Boss {
 export const fuseOf = (radius: number): number =>
   radius >= HAMMER_RADIUS ? HAMMER_FUSE : radius > SHOT_RADIUS ? 75 : SHOT_FUSE;
 
+/** Three minutes for a player to come back after the last but one has gone. */
+export const COMPANY_TICKS = 180 * TICK_RATE;
 const FIRST_ATTACK = 90;
 const RECOVER = 30;
 const STOP_AT = 70;
@@ -251,6 +255,7 @@ export function placeBoss(world: World): void {
     wait: FIRST_ATTACK,
     calls: 0,
     scaledFor: 0,
+    company: 0,
     tough,
     lastTarget: -1,
     ...(world.room.level === FINAL_FLOOR ? { hall: newHall(world) } : {}),
@@ -279,12 +284,21 @@ function scale(world: World, boss: Boss, enemy: Enemy, heroes: number): void {
 }
 
 /**
- * It slowly gets health back, but no third that is broken off the King. Company is whoever has been
- * in the arena at the same time and is still in the run, also down or just outside.
+ * How long a boss still counts as fighting a party: as long as two are left in the run, once `most`
+ * have stood in its arena together, also when they are down or just outside; and then for a while,
+ * because a lost connection takes a hero out of the run. The page works out the same for its line.
  */
+export const companyLeft = (left: number, most: number, inRun: number, ticks = 1): number =>
+  most > 1 && inRun > 1 ? COMPANY_TICKS : Math.max(left - ticks, 0);
+
+/** It slowly gets health back, but no third that is broken off the King. */
 function heal(world: World, boss: Boss, enemy: Enemy): void {
   const { heals, healsAlone } = BOSSES[enemy.type]!;
-  const alone = boss.scaledFor < 2 || world.heroes.filter(Boolean).length < 2;
+  const inRun = world.heroes.filter(Boolean).length;
+  boss.company = companyLeft(boss.company, boss.scaledFor, inRun);
+  // The blow that breaks a third off is counted in `stepHall`, after this: it must not be undone.
+  if (boss.hall && boss.hall.window > 0 && enemy.health <= enemy.least) return;
+  const alone = boss.hall ? inRun < 2 : boss.company === 0;
   const rate = alone ? healsAlone : heals;
   const most = Math.round((enemy.maxHealth * (boss.hall?.thirds ?? 3)) / 3);
   // Whole health only: so much in this tick that it adds up to the rate in a second.

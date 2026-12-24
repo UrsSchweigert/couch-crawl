@@ -103,7 +103,7 @@ import { DepartView, type Departing } from "./departView";
 import { IntroView, type IntroState } from "./introView";
 import { MercyView } from "./mercyView";
 import { StandInView } from "./standInView";
-import { bossPanel } from "./bossText";
+import { LoneWatch, bossPanel } from "./bossText";
 import { missingLine } from "./secretText";
 import { HallRenderer, plateMarks } from "./hallView";
 import { startClass, startDay, startFloor, startPuzzle, startQuests, startReward } from "./start";
@@ -303,6 +303,7 @@ class GameScene extends Phaser.Scene {
   private hall!: HallRenderer;
   private quests!: QuestView;
   private readonly boss = new BossView();
+  private readonly lone = new LoneWatch();
   private readonly mercy = new MercyView();
   private readonly standIn = new StandInView(() => this.net?.back());
   /** Alone one is one's own team lead. */
@@ -1586,10 +1587,9 @@ class GameScene extends Phaser.Scene {
     const near = arena ? arena.half + BOSS_NOTICE : 0;
     const before =
       !!own && !!arena && Math.abs(own.x - arena.x) <= near && Math.abs(own.y - arena.y) <= near;
+    const alone = this.lone.alone(enemies, views, arena, now);
     this.boss.show(
-      this.over()
-        ? undefined
-        : bossPanel(enemies, hall, now, this.foundSecrets(), before, views.length === 1),
+      this.over() ? undefined : bossPanel(enemies, hall, now, this.foundSecrets(), before, alone),
     );
     this.help.refresh();
     this.party.draw(

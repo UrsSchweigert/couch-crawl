@@ -87,9 +87,9 @@ export class Effects {
 
   /**
    * Once per drawn frame. `tick` as for the enemy renderer, `time` in milliseconds, `detail`
-   * below 1 makes fewer particles for a slow machine.
+   * below 1 makes fewer particles for a slow machine. Gives back the blows that have just landed
+   * on a boss, for its hit sound.
    */
-  /** Gives back the blows that have just landed on a boss, for its hit sound. */
   frame(frame: EffectFrame, tick: number, time: number, detail = 1): (Effect & { boss: number })[] {
     const seconds = Math.min((time - (this.last ?? time)) / 1000, 0.05);
     this.last = time;

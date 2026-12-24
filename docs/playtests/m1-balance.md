@@ -55,6 +55,8 @@ npx tsx tools/playtest/bosses.ts --floor 3 --parties w,c,r --runs 40
 
 - All three are within the aim of 50 to 70 percent. With 24 runs the share won is known to about 20 points either way, so no difference to before is certain. Every fight with one of the first three bosses that ended was won.
 - **Not measured: whole runs with 5, 7, 8 and 9.** The balance pass #84 measures every size again.
+- **For #84, two stuck runs nobody has explained:** four casual heroes (`wcr`) on floor 4, which has no boss, one of 24 runs; and a practised Warrior and Cleric at Mother Morel, one of 6 (`--sizes 2 --party wc --profiles practised --runs 6`). Bots or game, not looked into.
+- Measured before the review of #82, which changed the recovery only for whoever loses a partner, for a King with one hero left, and for the blow that breaks a third off him.
 
 **Two heroes, the size of the free trial.** Whole runs with a Warrior and a Cleric, only 6 each: casual 6/6 won, practised 5/6 (one stuck at Mother Morel, not looked into), about 100 min. The trial lasts 60 minutes, so most of them will not get to the end. Single fights with Old Clapper, 16 each, before and now:
 

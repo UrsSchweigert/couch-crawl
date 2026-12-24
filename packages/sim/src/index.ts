@@ -111,6 +111,7 @@ export {
   nextStep,
   openRoom,
   parseRoom,
+  type Arena,
   doorLeaf,
   type Container,
   type Secret,
@@ -137,11 +138,13 @@ export { CONTAINER_RADIUS, TRAP_HALF, TRAPS, TRAP_WARN_TICKS } from "./constants
 export { REVIVE_HEALTH, REVIVE_RANGE, REVIVE_TICKS, SECOND_WIND_TICKS } from "./constants";
 export {
   BOSSES,
+  COMPANY_TICKS,
   INTERVENTION_PERCENT,
   MAX_INTERVENTIONS,
   barred,
   bossFactor,
   bossOf,
+  companyLeft,
   fuseOf,
   inArena,
   intervene,
