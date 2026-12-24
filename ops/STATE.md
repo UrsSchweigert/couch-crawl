@@ -110,3 +110,8 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 - Done: the team lead lets a bot play a hero and stops it; the player is back with any game key, a click or "I am back" (`docs/03-system-design.md`, "A bot stands in"). Protocol 41: server and pages must go up together. Not deployed.
 - Needs people: whether a player who comes back notices at once how to take over, and whether the bot is a help and not in the way.
+
+## No recovery for the Warrior and the Ranger (#79)
+
+- Done: neither gets health back by itself; the potion, the Cleric, revive, Second wind and full health on a new floor are unchanged. Bot numbers before and after: `docs/playtests/m1-balance.md`. Not deployed.
+- Open for the balance pass #84: 7, 8 and 10 heroes win 71 to 75 percent (aim 50 to 70), size 9 is not measured, and a party without a Cleric wins 0 of 24 (1 of 24 before).

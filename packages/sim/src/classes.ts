@@ -39,7 +39,7 @@ export interface ClassKit {
   maxHealth: number;
   /** Percent of `HERO_SPEED`. */
   speed: number;
-  /** Ticks for 1 health with no enemy near, and in a fight; 0: none. */
+  /** Ticks for 1 health with no enemy near, and in a fight; 0: none. Only the Cleric has any. */
   restTicks: number;
   fightTicks: number;
   /** Ticks for 1 of the class resource, of which everybody has up to `RESOURCE_MAX`. */
@@ -92,7 +92,7 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
   [HeroClass.Warrior]: {
     maxHealth: 180,
     speed: 100,
-    restTicks: 60,
+    restTicks: 0,
     fightTicks: 0,
     resourceTicks: 12,
     attack: SWING,
@@ -116,8 +116,8 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
   [HeroClass.Ranger]: {
     maxHealth: 100,
     speed: 110,
-    restTicks: 20,
-    fightTicks: 60,
+    restTicks: 0,
+    fightTicks: 0,
     resourceTicks: 9,
     attack: { action: Action.Shot, range: 300, cos: 1, damage: 11, cooldown: 30 },
     ranged: true,

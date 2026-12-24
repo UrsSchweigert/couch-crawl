@@ -18,7 +18,7 @@ Percentages add to boons and gear of the same kind, they do not multiply.
 | no | Hourglass | skill cooldowns 25% shorter | white `bead`s ticking round in steps | "Hourglass: your skills return sooner for 3 minutes" |
 | no | Kinship | you revive twice as fast; whom you help up gets +20 health | pink-white `feather`s falling | "Kinship: you help friends up faster for 3 minutes" |
 
-A health-regeneration shrine is not proposed: it would undo "only the Cleric heals" and the Warrior's slow recovery.
+A health-regeneration shrine is not proposed: it would undo "only the Cleric heals" and the rule that a Warrior or Ranger gets nothing back by themselves.
 
 | Knack, by class | Change | Line |
 | --- | --- | --- |

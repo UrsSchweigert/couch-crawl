@@ -66,9 +66,7 @@ describe("second wind", () => {
     run(world, SECOND_WIND_TICKS - 1);
     expect([hero.health, world.result]).toEqual([0, RunResult.None]);
     run(world, 1);
-    // The Warrior's own recovery may add its 1.
-    expect(hero.health - maxHealth(hero) * 0.4).toBeLessThanOrEqual(1);
-    expect(hero.health).toBeGreaterThanOrEqual(maxHealth(hero) * 0.4);
+    expect(hero.health).toBe(maxHealth(hero) * 0.4);
     hero.health = 0;
     run(world, 1);
     expect(world.result).toBe(RunResult.Wiped);

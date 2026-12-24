@@ -29,18 +29,14 @@ describe("revive", () => {
     run(world, REVIVE_TICKS - 1);
     expect(downed.health).toBe(0);
     run(world, 1);
-    // The Warrior's own recovery may add its 1.
-    expect(downed.health - REVIVE_HEALTH).toBeLessThanOrEqual(1);
-    expect(downed.health).toBeGreaterThanOrEqual(REVIVE_HEALTH);
+    expect(downed.health).toBe(REVIVE_HEALTH);
     expect(downed.invulnTicks).toBeGreaterThan(0);
   });
 
   it("is quicker with more helpers and fades when they leave", () => {
     const world = team(3);
     run(world, REVIVE_TICKS / 2);
-    // The Warrior's own recovery may add its 1.
-    expect(world.heroes[0]!.health - REVIVE_HEALTH).toBeLessThanOrEqual(1);
-    expect(world.heroes[0]!.health).toBeGreaterThanOrEqual(REVIVE_HEALTH);
+    expect(world.heroes[0]!.health).toBe(REVIVE_HEALTH);
 
     const other = team(2);
     run(other, 60);

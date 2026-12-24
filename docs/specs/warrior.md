@@ -9,8 +9,8 @@ Units: ticks (60 per second) and world units. Health, damage and Grit are intege
 | | Warrior | Cleric | Ranger |
 | --- | --- | --- | --- |
 | Health | 180 | 60 | 100 |
-| 1 health every, at rest | 60 ticks | 6 ticks | 20 ticks |
-| 1 health every, with an enemy within 400 | none | 15 ticks | 60 ticks |
+| 1 health every, at rest | none | 6 ticks | none |
+| 1 health every, with an enemy within 400 | none | 15 ticks | none |
 | Resource | Grit, yellow | Mana, blue | Focus, violet |
 
 The reference is a party of two of each (owner, 2026-12-22). Who does not choose on the join screen gets Warrior, Cleric, Ranger in turn by slot. On floor 0 a player can change class (buttons at the lower left, or C); below it is fixed. A change brings full health and resource, but does not raise a downed hero.
@@ -41,7 +41,7 @@ The reference is a party of two of each (owner, 2026-12-22). Who does not choose
 - **Relaxed difficulty** (the default, `enemies.md`): the potion also drinks itself at 35 percent of health.
 - **No waste.** Potion at full health does nothing and costs nothing. Taunt does not fire unless an enemy that the hero can see is in range; until then it only waits as an early press and does not hold up a Swing.
 - **Taunt.** All kinds of enemy, spawning ones too. A taunted enemy targets the taunter even if somebody else is nearer; an attack already under way is finished first. It ends early when the taunter goes down or leaves. The newest Taunt wins. At most 3 enemies still attack one hero at a time (`enemies.md`), so a Taunt takes pressure off the others without swamping the taunter.
-- **No healing.** The Warrior heals nobody (owner, 2026-12-22): healing comes from potions and the Cleric. The Warrior's own recovery is very slow and stops in a fight; full health on a new floor stays.
+- **No healing.** The Warrior heals nobody (owner, 2026-12-22): healing comes from potions and the Cleric. The Warrior gets no health back by themselves, at rest or in a fight, on either difficulty (owner, 2026-12-24); full health on a new floor stays.
 - **Damage to heroes** goes through one function: no effect while `invulnTicks > 0`, floor 0.
 - **Health 0:** no actions, no Grit gain, no healing from a Potion. Downed and revive are a later spec.
 

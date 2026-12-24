@@ -1,6 +1,6 @@
 /**
- * Health comes back by itself: how fast depends on the class and on enemies being near. On
- * relaxed difficulty the potion also drinks itself.
+ * A Cleric's health comes back by itself, slower with enemies near; nobody else's does. On relaxed
+ * difficulty the potion also drinks itself.
  */
 import { AUTO_POTION_PERCENT, REST_RANGE } from "./constants";
 import { EnemyState } from "./enemies";
@@ -32,8 +32,8 @@ export function stepRecovery(world: World): void {
     if (relaxed && hero.health * 100 <= most * AUTO_POTION_PERCENT) drinkPotion(hero);
     if (hero.health >= most) continue;
     const { restTicks, fightTicks } = kitOf(hero);
-    const rests = (world.tick + 1) % restTicks === 0;
-    const fights = fightTicks > 0 && (world.tick + 1) % fightTicks === 0;
+    const due = (ticks: number): boolean => ticks > 0 && (world.tick + 1) % ticks === 0;
+    const [rests, fights] = [due(restTicks), due(fightTicks)];
     if ((rests || fights) && (outOfCombat(world, hero) ? rests : fights)) hero.health++;
   }
 }

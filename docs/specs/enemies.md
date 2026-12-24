@@ -14,7 +14,7 @@ A world is created `relaxed` (the default, for players who are not gamers) or `n
 | Potion | drinks itself at 35 percent of health or less; Q still works | Q only |
 | Traps | 20 | 20 |
 
-- **Recovery** is the same on both and depends on the class (`warrior.md`).
+- **Recovery** is the same on both: only the Cleric has any (`cleric.md`); the Warrior and the Ranger get no health back by themselves.
 - **Out of combat:** no living enemy (spawning ones count, dying ones do not) within 400 units of the hero, centre to centre, walls ignored.
 - **Downed** heroes get neither: only a revive helps.
 - Applied after all damage of the tick (`recovery.ts`), so a hit that takes a hero to 0 is not saved by the potion. The potion's cooldown and no-waste rule are the same either way.

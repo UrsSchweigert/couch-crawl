@@ -27,6 +27,27 @@ Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficult
 
 **Different from people:** bots with the same goal stand on each other, so one charge or spore burst hits several. Keeping them 48 units apart (`new+spread`) cuts damage to new parties of 4, 7 and 10 by 27 to 42%, and by under 10% to casual ones. Read the group rows for new players as pessimistic. Eight floors is a small sample: 2/8 against 3/8 is noise, 0/8 against 7/8 is not. Warrior only.
 
+## Warrior and Ranger without recovery of their own (2026-12-24, #79)
+
+The newest numbers. The Warrior and the Ranger no longer get health back by themselves (before: the Warrior 1 a second at rest, the Ranger 3 a second at rest and 1 in a fight); the Cleric still does. Nothing else was changed. Casual bots, relaxed, every pack beaten, all floor secrets counted as found, seeds 1 to 24, 24 runs a cell; before is commit d4c26a9:
+
+```
+npx tsx tools/playtest/runs.ts --runs 24 --sizes 7 --party wcr --jobs 4
+```
+
+| Heroes | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 6 without a Cleric (`wr`) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Won before, of 24 | 20 | not run | not run | 16 | not run | not run | 18 | 1 |
+| Won now, of 24 | 14 | 15 | 14 | 18 | 18 | not run | 17 | 0 |
+| Won now | 58% | 63% | 58% | 75% | 75% | | 71% | 0% |
+| Stuck before / now | 0 / 0 | / 1 | / 0 | 1 / 0 | / 0 | | 1 / 0 | 0 / 0 |
+| Median of the runs won before / now, min | 85 / 85 | / 86 | / 85 | 83 / 82 | / 84 | | 83 / 84 | 82 / none won |
+
+- **With a Cleric the change is small.** Of the three sizes measured both ways, four heroes won 6 fewer, seven 2 more, ten 1 fewer. With 24 runs the share won is known to about 20 points either way, so none of these differences is certain.
+- **Sizes 7, 8 and 10 are above the aim of 50 to 70 percent,** ten already was before the change (75%), seven was not (67%); 4, 5 and 6 are within it. Not tuned here: the balance pass #84 does that once for everything.
+- **Without a Cleric a party of six hardly ever wins, and hardly ever did:** 0 of 24 now, 1 of 24 before. Now 17 of 24 are wiped on floors 2 and 3, 17 before. The bots drink 57 to 69 potions a run on each of those floors.
+- The `Before` of the next section is older: bosses, circles and the way to the last hall have changed since.
+
 ## Team sizes 4 to 10 (2026-12-23, #58)
 
 The aim: every size wins 50 to 70% of runs, and about equally. Casual bots, relaxed, every pack beaten, mixed classes, all floor secrets counted as found (bosses as without secrets), 24 runs a size:

@@ -4,7 +4,9 @@ import {
   ARENA,
   AUTO_POTION_PERCENT,
   CLASSES,
+  MEND_HEAL,
   POTION_COOLDOWN,
+  POTION_HEAL,
   REST_RANGE,
   addEnemy,
   addHero,
@@ -31,30 +33,54 @@ function run(world: World, ticks: number, buttons = 0): void {
 }
 
 describe("recovery by class", () => {
-  it.each([Warrior, Cleric, Ranger])("of class %i at rest and in a fight", (heroClass) => {
-    const { restTicks, fightTicks, maxHealth } = CLASSES[heroClass];
-    // Well above the potion, and for less than it takes to be whole again.
-    const health = Math.ceil(maxHealth * 0.5);
-    const { world, hero } = setup(health, heroClass, "normal");
-    run(world, 120);
-    expect(hero.health).toBe(health + 120 / restTicks);
-    const enemy = dummyEnemy(1, hero.x + REST_RANGE, hero.y);
-    world.enemies.push(enemy);
-    hero.health = health;
-    run(world, 120);
-    expect(hero.health).toBe(health + (fightTicks ? 120 / fightTicks : 0));
-    enemy.health = 0;
+  it.each(["relaxed", "normal"] as const)(
+    "comes back to the Cleric by itself: %s",
+    (difficulty) => {
+      const { restTicks, fightTicks, maxHealth } = CLASSES[Cleric];
+      // Well above the potion, and for less than it takes to be whole again.
+      const health = Math.ceil(maxHealth * 0.5);
+      const { world, hero } = setup(health, Cleric, difficulty);
+      run(world, 120);
+      expect(hero.health).toBe(health + 120 / restTicks);
+      const enemy = dummyEnemy(1, hero.x + REST_RANGE, hero.y);
+      world.enemies.push(enemy);
+      hero.health = health;
+      run(world, 120);
+      expect(hero.health).toBe(health + 120 / fightTicks);
+      enemy.health = 0;
+      run(world, 3600);
+      expect(hero.health).toBe(maxHealth);
+    },
+  );
+
+  it.each([
+    [Warrior, "relaxed"],
+    [Warrior, "normal"],
+    [Ranger, "relaxed"],
+    [Ranger, "normal"],
+  ] as const)("gives class %i nothing, at rest or in a fight: %s", (heroClass, difficulty) => {
+    const { maxHealth } = CLASSES[heroClass];
+    // Just above where the potion drinks itself on relaxed.
+    const health = Math.floor((maxHealth * AUTO_POTION_PERCENT) / 100) + 1;
+    const { world, hero } = setup(health, heroClass, difficulty);
     run(world, 3600 * 3);
-    expect(hero.health).toBe(maxHealth);
+    expect(hero.health).toBe(health);
+    world.enemies.push(dummyEnemy(1, hero.x + REST_RANGE, hero.y));
+    run(world, 3600);
+    expect(hero.health).toBe(health);
   });
 
-  it("is slow for the Warrior, quick for the Cleric, and in between for the Ranger", () => {
-    const rest = (c: HeroClassValue): number => CLASSES[c].restTicks;
-    const most = (c: HeroClassValue): number => CLASSES[c].maxHealth;
-    expect(rest(Cleric)).toBeLessThan(rest(Ranger));
-    expect(rest(Ranger)).toBeLessThan(rest(Warrior));
-    expect(most(Cleric)).toBeLessThan(most(Ranger));
-    expect(most(Ranger)).toBeLessThan(most(Warrior));
+  it("leaves the Warrior and the Ranger the potion and the Cleric's Mend", () => {
+    for (const heroClass of [Warrior, Ranger]) {
+      const { world, hero } = setup(50, heroClass, "normal");
+      run(world, 1, Button.Potion);
+      expect(hero.health).toBe(50 + POTION_HEAL);
+      const healer = world.heroes[addHero(world, 1, Cleric)]!;
+      Object.assign(healer, { x: hero.x + 40, y: hero.y });
+      hero.health = 50;
+      step(world, new Map([[1, { stickX: 0, stickY: 0, buttons: Button.Skill1 }]]));
+      expect(hero.health).toBe(50 + MEND_HEAL);
+    }
   });
 });
 

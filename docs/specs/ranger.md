@@ -12,7 +12,7 @@ Units: ticks (60 per second) and world units. Numbers are in `packages/sim/src/c
 | Stealth | 3 | unseen for up to 1800 ticks (30 s) | | 0 | 1800, from its end |
 | Dodge, Potion | Shift, Q | as the Warrior | | 0 | 60, 1200 |
 
-- **Health 100.** Recovers 1 every 20 ticks at rest and 1 every 60 ticks in a fight.
+- **Health 100.** None of it comes back by itself, at rest or in a fight, on either difficulty (owner, 2026-12-24): only by potion, the Cleric, a revive, Second wind or a new floor.
 - **Focus** (violet bar): 0 to 100, starts at 100, +1 every 9 ticks.
 - **Snare** without an enemy ahead only waits as an early press and costs nothing.
 
