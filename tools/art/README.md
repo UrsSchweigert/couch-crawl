@@ -23,4 +23,4 @@ Manifest entry shape, in the order the milestones need them:
 }
 ```
 
-`sharp` is how many times 320 pixels a side the canvas has; everything is at 2. `kind` is `tile`, `character` or `enemy`; `animations` maps a clip to its frames for each direction and must match `CLIPS` in `apps/game/src/anim.ts` (a test checks). The prompt names silhouette and colour first. `tile` entries need only id, kind, milestone, script, prompt and status.
+`sharp` is how many times 320 pixels a side the canvas has; everything is at 2 but the landmarks (1.5) and the host's ghost (1.25, so that it fits into the graphics memory of every floor). `canvas` (the village) renders on a canvas so many times as large, for things that do not fit the usual one; the ground point keeps its share of it. `kind` is `tile`, `character` or `enemy`; `animations` maps a clip to its frames for each direction and must match `CLIPS` in `apps/game/src/anim.ts` (a test checks). The prompt names silhouette and colour first. `tile` entries need only id, kind, milestone, script, prompt and status.

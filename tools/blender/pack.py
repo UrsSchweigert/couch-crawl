@@ -2,7 +2,7 @@
 on, Phaser draws everything that shares a texture in one call, so there are as few pages as
 possible. `atlas` holds the room: what every floor needs; `living` its small plants
 and critters, drawn in a layer of their own; `quests` the things of the
-quests; `fest-...` one holiday surprise each. Each hero, fiend and boss
+quests; `village` the huts and people round the yard, `hostghost` the host's figure; `fest-...` one holiday surprise each. Each hero, fiend and boss
 has a page of its own, or two if it is too large (`hog`, `hog2`); so has each weapon and armour of a
 hero (`warrior_w1`, the manifest's `layers`), whose frames say which armour hides the weapon; `surface` (floor 0), `crypt`,
 `moss`, `ice` and `final` hold the stone and props of a place: stone.py recolours the crypt's
@@ -30,10 +30,11 @@ MANIFEST = os.path.join(HERE, "..", "art", "manifest.json")
 # others for one figure: much fine detail needs less.
 PAGES = {"atlas": (2048, 90, 85), "surface": (4096, 90, 85),
          "living": (512, 90, 85), "crypt": (2048, 90, 85), "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85),
-         "quests": (1024, 90, 85)}
+         "quests": (1024, 90, 85), "village": (4096, 88, 82), "hostghost": (1024, 88, 82)}
 FIGURES = {"character": (4096, 82, 78), "enemy": (4096, 80, 76)}
 TILES = {"crypt": "atlas", "stairs": "atlas", "surface": "surface", "living": "living", "mossworks": "moss", "icehouse": "ice",
-         "finale": "final", "quests": "quests", "cellar": "crypt", "garden": "moss", "fair": "ice", "lamps": "final"}
+         "finale": "final", "quests": "quests", "cellar": "crypt", "garden": "moss", "fair": "ice", "lamps": "final",
+         "village": "village", "villagers": "village", "hostghost": "hostghost"}
 COMMON = r"door\d+|torch[xy]|chains[xy]|barrel|crate"
 WARM = COMMON + r"|flame\d|banner[xy]|cobweb|candles|urn1|stump"
 SHARED = {"crypt": WARM + "|brazier", "moss": COMMON + "|cobweb", "ice": COMMON, "final": WARM}
@@ -41,7 +42,7 @@ SHARED = {"crypt": WARM + "|brazier", "moss": COMMON + "|cobweb", "ice": COMMON,
 # are shares of the page, so the game need not know.
 GAP = 2  # round every sprite
 LIMIT = 4096  # the largest texture to count on, both ways
-SIZE, FOOT = 320, (160, 204)  # the canvas of a sprite (times its `sharp`) and the place of its ground point
+SIZE, FOOT = 320, (160, 204)  # the canvas of a sprite (times its `sharp` and its `canvas`) and the place of its ground point
 TILE = (80, 40)  # half a floor tile
 FLAMES = 8
 UP = (128, 128, 255, 255)
@@ -237,7 +238,7 @@ def write(page, width, quality, normal_quality, items, more=None):
     """Lays the sprites out in rows. Figures that do not fit go on to a second page. `more` is what
     else to say of a frame, by its name."""
     items.sort(key=lambda i: (-i[1].height, i[0]))
-    if page in stone.PAGES:
+    if page in stone.PAGES or page in ("village", "hostghost"):
         width = tightest(width, items)
     x = y = row = 0
     parts, places = [], []

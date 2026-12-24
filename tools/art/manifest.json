@@ -558,6 +558,38 @@
       "status": "done"
     },
     {
+      "id": "village",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "village.py",
+      "prompt": "the village round the yard of floor 0, toy-diorama like: seven huts of wood, daub and field stone under thick thatch, each different (the mayor's, the inn with a soup bowl on its sign, a log hut with its gable to the yard, a round one, the lamp maker's with rows of dead lamps, two seen from behind), no light on anywhere; a low plank stage with a round rug, a lamp post, a well, a barrow of candles, wattle fence, washing",
+      "sharp": 2,
+      "canvas": 2,
+      "status": "pending"
+    },
+    {
+      "id": "villagers",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "village.py",
+      "prompt": "six people of the village, breathing where they stand: Mrs. Tallow with kerchief, green shawl and apron; the mayor, stout, with a tall hat and a chain of office; a gardener with a straw hat and a rake; a red-haired child with a cap and a long scarf; an old ice cutter with a white beard, fur and a long hook; the innkeeper with folded arms and a red apron",
+      "scale": 0.55,
+      "sharp": 2,
+      "samples": 48,
+      "status": "pending"
+    },
+    {
+      "id": "hostghost",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "village.py",
+      "prompt": "the host: the ghost of a friendly villager in pale mist colours, with nightcap, moustache, waistcoat and scarf, no legs but a tail that sways; eight directions, four frames",
+      "scale": 0.55,
+      "sharp": 1.25,
+      "samples": 48,
+      "status": "pending"
+    },
+    {
       "id": "site-team",
       "kind": "scene",
       "milestone": "M1",
