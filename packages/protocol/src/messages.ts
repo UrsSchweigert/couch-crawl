@@ -24,6 +24,8 @@ export interface RosterEntry {
   color: number;
   /** The team lead has muted them: the server passes on nothing they write. */
   muted: boolean;
+  /** A bot plays their hero until they are back, by the team lead. */
+  bot: boolean;
 }
 
 /** Gear has an owner, a slot and a rarity; for anything else the last three are -1. */
@@ -170,6 +172,9 @@ export const ADMIN_COMMANDS = [
   "remove",
   "mute",
   "unmute",
+  /** A bot plays the hero of a slot while their player is away, and no longer. */
+  "bot",
+  "unbot",
   /** Moves the hero of a slot to the others. */
   "bring",
   /** Divine intervention: weakens the boss of the place. */
@@ -445,6 +450,7 @@ export function encodeMessage(
     | ClassMessage
     | BoonMessage
     | LoadedMessage
+    | BackMessage
     | ShopMessage
     | ProfileMessage
     | ChatMessage
@@ -555,6 +561,12 @@ export interface LoadedMessage {
 }
 export const isLoadedMessage = (text: string): boolean => parseObject(text)?.type === "loaded";
 
+/** A player for whom a bot stands in is at the controls again. */
+export interface BackMessage {
+  type: "back";
+}
+export const isBackMessage = (text: string): boolean => parseObject(text)?.type === "back";
+
 /** Returns undefined for anything that is not a well-formed wish for a colour or name. */
 export function decodeProfileMessage(text: string): ProfileMessage | undefined {
   const m = parseObject(text);
@@ -599,7 +611,8 @@ export function decodeAdminMessage(text: string): AdminMessage | undefined {
     return { type: "quests", mask: m.mask };
   const command = ADMIN_COMMANDS.find((c) => c === m?.command);
   if (m?.type !== "admin" || !command) return undefined;
-  if (!["remove", "mute", "unmute", "bring"].includes(command)) return { type: "admin", command };
+  if (!["remove", "mute", "unmute", "bot", "unbot", "bring"].includes(command))
+    return { type: "admin", command };
   return Number.isInteger(m.slot) ? { type: "admin", command, slot: m.slot as number } : undefined;
 }
 
@@ -858,8 +871,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       if (!p || !Number.isInteger(p.slot) || typeof p.name !== "string") return undefined;
       if (!isColor(p.color)) return undefined;
       const { slot, name, color } = p;
-      const [away, muted] = [p.away === true, p.muted === true];
-      players.push({ slot: slot as number, name, away, color, muted });
+      const [away, muted, bot] = [p.away === true, p.muted === true, p.bot === true];
+      players.push({ slot: slot as number, name, away, color, muted, bot });
     }
     return { type: "roster", players };
   }

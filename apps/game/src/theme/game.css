@@ -193,6 +193,7 @@ h1 {
 #quests button:hover {
   color: var(--gold);
 }
+#stand-in,
 #depart,
 #mercy,
 #news,
@@ -209,6 +210,18 @@ h1 {
   color: var(--gold);
   background: #0c0a0de0;
   border: 1px solid var(--gold);
+}
+/* Over the cards of a camp too: they are the player's to pick. */
+#top:has(#stand-in:not([hidden])) {
+  z-index: 2;
+}
+#stand-in {
+  font-size: 16px;
+  color: var(--bone);
+}
+#stand-in button {
+  margin-left: 6px;
+  pointer-events: auto;
 }
 #depart b {
   margin-right: 6px;
@@ -348,6 +361,9 @@ body[data-around="none"] #purse {
 }
 #party:has(~ #hero:not([hidden])) .away small::after {
   content: " (away)";
+}
+#party:has(~ #hero:not([hidden])) .bot small::after {
+  content: " (bot)";
 }
 #party:has(~ #hero:not([hidden])) li {
   margin-bottom: 2px;

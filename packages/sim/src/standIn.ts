@@ -1,0 +1,240 @@
+/**
+ * The bot that plays a hero while their player is away, switched on by the team lead
+ * (docs/03-system-design.md, "A bot stands in"). It stays with those who are steered, helps the
+ * fallen, fights what is near and steps out of red shapes. It never uses anything (stairs, shrines,
+ * doors by hand), so it decides nothing for the party. It keeps no memory and rolls no dice: the
+ * same world gets the same input.
+ */
+import { Button, HeroClass } from "@couch-crawl/protocol";
+import { isBoss } from "./bosses";
+import { kitOf } from "./classes";
+import { HERO_RADIUS, REVIVE_RANGE, TRAP_HALF } from "./constants";
+import {
+  CHARGE_STEP,
+  ENEMY_KINDS,
+  EnemyState,
+  SHOT_RADIUS,
+  chargeOf,
+  type Enemy,
+  type EnemyKind,
+  type FiendType,
+} from "./enemies";
+import { plateAt } from "./king";
+import { TrapPhase } from "./loot";
+import { collide, lineOfSight, type Point, type Room } from "./room";
+import { maxHealth } from "./strength";
+import type { HeroWays } from "./ways";
+import type { Hero, HeroInput, World } from "./world";
+
+/** It stops so close to whom it follows. */
+const FOLLOW = 60;
+/** Further away than this it drops a fight and catches up. */
+const LEASH = 320;
+/** It goes for fiends this near to itself, and to whom it follows. */
+const FIGHT_RANGE = 300;
+/** How far it goes for somebody who is down. */
+const HELP_RANGE = 600;
+/** The unarmoured let nobody come closer. */
+const KEEP_AWAY = 90;
+/** Beside a red shape is this far outside it. */
+const MARGIN = 16;
+const DODGE_AT = 24;
+/** Percent of health at which it drinks, and at which a Cleric heals. */
+const POTION_AT = 50;
+const HEAL_AT = 75;
+/** Buttons that act on the press. */
+const PRESSED = Button.Skill1 | Button.Skill2 | Button.Skill3 | Button.Potion | Button.Dodge;
+const STRIKES = Button.Attack | Button.Skill1 | Button.Skill2;
+
+const apart = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+function nearest<T extends Point>(to: Point, all: readonly T[]): T | undefined {
+  let best: T | undefined;
+  for (const each of all) if (!best || apart(each, to) < apart(best, to)) best = each;
+  return best;
+}
+
+interface Danger {
+  hits: (at: Point) => boolean;
+  /** Ticks until it hurts, as far as that is known. */
+  left: number;
+}
+
+function dangers(world: World): Danger[] {
+  const found: Danger[] = world.shots.map((shot) => ({
+    hits: (at) => apart(at, shot) <= (shot.radius ?? SHOT_RADIUS) + MARGIN,
+    left: shot.fuse,
+  }));
+  world.traps.forEach(({ phase, ticks }, i) => {
+    if (phase !== TrapPhase.Warning && phase !== TrapPhase.Up) return;
+    const trap = world.room.traps[i]!;
+    const half = TRAP_HALF + 4;
+    found.push({
+      hits: (at) => Math.abs(at.x - trap.x) <= half && Math.abs(at.y - trap.y) <= half,
+      left: phase === TrapPhase.Warning ? ticks : 0,
+    });
+  });
+  for (const enemy of world.enemies) {
+    if (enemy.state !== EnemyState.Windup && enemy.state !== EnemyState.Charge) continue;
+    const kind = ENEMY_KINDS[enemy.type as FiendType] as EnemyKind | undefined;
+    if (!isBoss(enemy.type) && kind?.behaviour !== "charge") continue;
+    const { side, ticks } = chargeOf(enemy.type);
+    found.push({
+      hits: (at) => {
+        const [dx, dy] = [at.x - enemy.x, at.y - enemy.y];
+        const along = dx * enemy.facingX + dy * enemy.facingY;
+        const across = Math.abs(dy * enemy.facingX - dx * enemy.facingY);
+        return along >= -side && along <= ticks * CHARGE_STEP + side && across <= side + 4;
+      },
+      left: enemy.state === EnemyState.Windup ? enemy.stateTicks : 0,
+    });
+  }
+  return found;
+}
+
+/** The nearest place outside every red shape that can be walked to in a straight line. */
+function shelter(room: Room, hero: Point, all: readonly Danger[]): Point | undefined {
+  for (let far = 24; far <= 216; far += 24) {
+    for (let i = 0; i < 16; i++) {
+      const angle = (i * Math.PI) / 8;
+      const at = { x: hero.x + Math.cos(angle) * far, y: hero.y + Math.sin(angle) * far };
+      const free = apart(collide(room, at.x, at.y, HERO_RADIUS), at) < 0.01;
+      if (free && !all.some(({ hits }) => hits(at)) && lineOfSight(room, hero, at)) return at;
+    }
+  }
+  return undefined;
+}
+
+/** The point to walk at now: straight there if a hero fits through, else round the walls. */
+function towards(room: Room, ways: HeroWays, from: Point, to: Point): Point {
+  if (room.columns === 0) return to;
+  const length = apart(from, to) || 1;
+  const x = (-(to.y - from.y) / length) * (HERO_RADIUS - 1);
+  const y = ((to.x - from.x) / length) * (HERO_RADIUS - 1);
+  const straight = [-1, 0, 1].every((side) =>
+    lineOfSight(
+      room,
+      { x: from.x + side * x, y: from.y + side * y },
+      { x: to.x + side * x, y: to.y + side * y },
+    ),
+  );
+  return straight ? to : (ways.next(room, from, to) ?? to);
+}
+
+const fightable = (e: Enemy): boolean =>
+  e.health > 0 && !e.immune && e.state !== EnemyState.Dying && e.state !== EnemyState.Asleep;
+
+/** The skill that fits, for the class of the hero. */
+function skillFor(world: World, hero: Hero, foes: readonly Enemy[]): number {
+  const { skills } = kitOf(hero);
+  const ready = (key: 0 | 1 | 2): boolean =>
+    hero.skillCooldown[key] === 0 && hero.resource >= skills[key].cost;
+  const within = (range: number): number => foes.filter((f) => apart(hero, f) <= range).length;
+  if (hero.heroClass === HeroClass.Warrior) {
+    const prey = (f: Enemy): Hero | undefined =>
+      f.targetSlot === hero.slot ? undefined : world.heroes[f.targetSlot];
+    const rescue = foes.some((f) => {
+      const other = prey(f);
+      return (
+        !!other &&
+        other.health > 0 &&
+        other.health * 2 <= maxHealth(other) &&
+        apart(hero, f) <= skills[2].range
+      );
+    });
+    // Not with the Lantern King: his hammer would follow the taunt instead of who lures it.
+    if (ready(2) && rescue && hero.health * 3 > maxHealth(hero) && !world.boss?.hall) {
+      return Button.Skill3;
+    }
+    if (ready(0) && within(skills[0].range) >= 2) return Button.Skill1;
+    return ready(1) && within(skills[1].range) >= 3 ? Button.Skill2 : 0;
+  }
+  if (hero.heroClass === HeroClass.Cleric) {
+    const hurt = world.heroes.filter(
+      (h) =>
+        !!h &&
+        h.health > 0 &&
+        apart(h, hero) <= skills[0].range &&
+        h.health * 100 <= maxHealth(h) * HEAL_AT,
+    ).length;
+    if (ready(1) && hurt >= 2) return Button.Skill2;
+    if (ready(0) && hurt >= 1) return Button.Skill1;
+    return ready(2) && within(70) >= 2 ? Button.Skill3 : 0;
+  }
+  // Never Stealth: that would leave the others alone.
+  if (ready(0) && within(240) >= 2) return Button.Skill1;
+  return ready(1) && within(200) >= 3 ? Button.Skill2 : 0;
+}
+
+/** What the bot does with this hero in the next tick. */
+export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
+  if (hero.health <= 0) return { stickX: 0, stickY: 0, buttons: 0 };
+  const { room } = world;
+  const others = world.heroes.filter((h): h is Hero => !!h && h !== hero);
+  // Whoever is steered; bots and the disconnected follow somebody themselves.
+  const friend = nearest(
+    hero,
+    others.filter((h) => h.health > 0 && !h.away),
+  );
+  const fallen = nearest(
+    hero,
+    // With nobody left to follow it is needed wherever they lie.
+    others.filter((h) => h.health <= 0 && (!friend || apart(h, hero) <= HELP_RANGE)),
+  );
+  const foes = world.enemies.filter(fightable);
+  const foe = nearest(
+    hero,
+    foes.filter((f) => apart(f, hero) <= FIGHT_RANGE && lineOfSight(room, hero, f)),
+  );
+  const { ranged, attack } = kitOf(hero);
+  const red = dangers(world);
+  const threats = red.filter(({ hits }) => hits(hero));
+  const hall = world.boss?.hall;
+
+  let buttons = 0;
+  let to: Point | undefined;
+  if (threats.length > 0) {
+    to = shelter(room, hero, red);
+    if (to && hero.dodgeCooldown === 0 && threats.some(({ left }) => left <= DODGE_AT)) {
+      buttons |= Button.Dodge;
+    }
+  } else if (hall && hall.hands[hero.slot]! > 0) {
+    // It has walked over an ember, which would go out in its hand.
+    to = nearest(
+      hero,
+      hall.plates.map(({ spot }) => plateAt(room, spot)),
+    );
+  } else if (fallen) {
+    const there = apart(hero, fallen) <= REVIVE_RANGE / 2 && lineOfSight(room, hero, fallen);
+    if (!there) to = towards(room, ways, hero, fallen);
+  } else if (friend && apart(hero, friend) > LEASH) {
+    to = towards(room, ways, hero, friend);
+  } else if (foe && ranged && apart(hero, foe) < KEEP_AWAY) {
+    to = { x: 2 * hero.x - foe.x, y: 2 * hero.y - foe.y };
+  } else if (foe && (!friend || apart(foe, friend) <= FIGHT_RANGE)) {
+    const reach = ranged ? attack.range - 60 : 30 + foe.radius;
+    if (apart(hero, foe) > reach) to = towards(room, ways, hero, foe);
+  } else if (friend && (apart(hero, friend) > FOLLOW || !lineOfSight(room, hero, friend))) {
+    to = towards(room, ways, hero, friend);
+  }
+
+  let [stickX, stickY] = [0, 0];
+  const length = to ? apart(hero, to) : 0;
+  if (to && length > 1) {
+    [stickX, stickY] = [(to.x - hero.x) / length, (to.y - hero.y) / length];
+    const next = { x: hero.x + stickX * HERO_RADIUS, y: hero.y + stickY * HERO_RADIUS };
+    // Not into a red shape from outside: it waits until that is over.
+    if (threats.length === 0 && red.some(({ hits }) => hits(next))) [stickX, stickY] = [0, 0];
+  }
+
+  if (foe && apart(hero, foe) <= attack.range + foe.radius) buttons |= Button.Attack;
+  buttons |= skillFor(world, hero, foes);
+  if (hero.potionCooldown === 0 && hero.health * 100 <= maxHealth(hero) * POTION_AT) {
+    buttons |= Button.Potion;
+  }
+  buttons &= ~(hero.prevButtons & PRESSED);
+  // Only a new press ends the Stealth that the player has left the hero in.
+  if (hero.stealthTicks > 0 && hero.strikesHeld) buttons &= ~STRIKES;
+  const aim = foe ?? { x: hero.x, y: hero.y };
+  return { stickX, stickY, buttons, aimX: aim.x - hero.x, aimY: aim.y - hero.y };
+}

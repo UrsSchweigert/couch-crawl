@@ -18,6 +18,7 @@ import {
   decodeProfileMessage,
   decodeShopMessage,
   decodeVoiceRequest,
+  isBackMessage,
   isLoadedMessage,
   voiceIdentity,
   type ProfileMessage,
@@ -89,6 +90,7 @@ import {
   type Room,
   removeHero,
   setClass,
+  standIn,
   step,
   type Hero,
   type HeroInput,
@@ -144,6 +146,8 @@ interface Member {
   color: number;
   /** By the team lead, in the chat and in the voice room; holds when they come back. */
   muted: boolean;
+  /** By the team lead: a bot plays the hero until they are back. Holds through a reload. */
+  bot: boolean;
   /** Lines they may still write in the chat, as of a time; a reload does not fill it up. */
   chat: { left: number; at: number };
   /** The calls they have on. */
@@ -325,17 +329,20 @@ export class Session {
     }
     const player = this.players.get(peer);
     if (player) {
+      if (isBackMessage(text)) this.setBot(player.member, false);
       const wish = decodeClassMessage(text);
-      if (wish) this.changeClass(player.member, wish.heroClass);
       const profile = decodeProfileMessage(text);
-      if (profile) this.changeProfile(player.member, profile);
       const boon = decodeBoonMessage(text);
-      if (boon && this.phase !== "paused") pickBoon(this.world, player.slot, boon.index);
       const wanted = decodeShopMessage(text);
+      const call = decodeSignalMessage(text);
+      // Whoever does any of this is at the controls again. A line in the chat may be a goodbye.
+      if (wish || profile || boon || wanted || call) this.setBot(player.member, false);
+      if (wish) this.changeClass(player.member, wish.heroClass);
+      if (profile) this.changeProfile(player.member, profile);
+      if (boon && this.phase !== "paused") pickBoon(this.world, player.slot, boon.index);
       if (wanted && this.phase !== "paused") this.shop(player.slot, wanted);
       const line = decodeChatMessage(text);
       if (line) this.chat(peer, player.member, line.text);
-      const call = decodeSignalMessage(text);
       if (call) this.signal(peer, player, call.signal, call.on);
       if (decodeVoiceRequest(text)) this.offerVoice(player);
       if (isLoadedMessage(text)) player.loaded = true;
@@ -419,8 +426,10 @@ export class Session {
    */
   private hearers(from: number, signal: Signal): number[] {
     const others = [...this.players].filter(([to]) => to !== from);
+    // Where a bot stands in nobody hears it.
     const healers = others.filter(
-      ([, other]) => this.world.heroes[other.slot]?.heroClass === HeroClass.Cleric,
+      ([, { slot, member }]) =>
+        !member.bot && this.world.heroes[slot]?.heroClass === HeroClass.Cleric,
     );
     const chosen = signal === "help" && healers.length > 0 ? healers : others;
     return chosen.map(([to]) => to);
@@ -531,6 +540,10 @@ export class Session {
       if (member.voiceKey) this.voice?.setMuted(member.voiceKey, member.muted);
       this.sendRoster();
       return;
+    } else if ((command === "bot" || command === "unbot") && slot !== undefined) {
+      const member = this.memberAt(slot);
+      if (member) this.setBot(member, command === "bot");
+      return;
     } else if (command === "bring" && slot !== undefined) {
       this.bring(slot);
       return;
@@ -546,6 +559,22 @@ export class Session {
     } else return;
     this.sendState();
     this.sendProgress();
+  }
+
+  /** Hands the hero to a bot, or back to its player at once. The hero stays as it is. */
+  private setBot(member: Member, on: boolean): void {
+    if (member.bot === on) return;
+    member.bot = on;
+    const hero = this.world.heroes[member.slot];
+    // What the one pressed last does not swallow the first press of the other.
+    if (hero) hero.prevButtons = hero.strikesHeld = 0;
+    for (const player of this.players.values()) {
+      if (player.member === member) this.forgetInput(player);
+    }
+    if (on) this.hush(member);
+    this.sendRoster();
+    // Who hears a call for help may have changed.
+    this.retell();
   }
 
   private bring(slot: number): void {
@@ -933,6 +962,7 @@ export class Session {
       heroClass: given,
       color: this.freeColor(color ?? slot),
       muted: false,
+      bot: false,
       chat: { left: CHAT_BURST, at: this.now() },
       calling: new Set(),
       called: {},
@@ -1032,6 +1062,7 @@ export class Session {
         away,
         color: member.color,
         muted: member.muted,
+        bot: member.bot,
       }))
       .sort((a, b) => a.slot - b.slot);
     return encodeMessage({ type: "roster", players });
@@ -1078,6 +1109,10 @@ export class Session {
       stickY: follow ? best.dy / best.distance : 0,
       buttons: 0,
     };
+  }
+
+  private botInput(slot: number): HeroInput {
+    return standIn(this.world, this.world.heroes[slot]!, this.ways);
   }
 
   private receiveInput(peer: number, data: Uint8Array): void {
@@ -1269,21 +1304,33 @@ export class Session {
 
   /** A paused tick: nothing moves and no timer runs; inputs are acknowledged and dropped. */
   private stand(): void {
-    for (const player of this.players.values()) {
-      player.queue = [];
-      player.current = undefined;
-      player.appliedSeq = player.lastReceivedSeq;
-    }
+    for (const player of this.players.values()) this.forgetInput(player);
     this.world.tick++;
+  }
+
+  /** Acknowledged, so that the client does not wait for it, and dropped. */
+  private forgetInput(player: Player): void {
+    player.queue = [];
+    player.current = undefined;
+    player.appliedSeq = player.lastReceivedSeq;
   }
 
   private advance(): void {
     const inputs = new Map<number, HeroInput>();
     for (const waiting of this.away.values()) {
-      if (--waiting.ticksLeft <= 0) this.leave(waiting.member);
-      else inputs.set(waiting.member.slot, this.autopilot(waiting.member.slot));
+      const { member } = waiting;
+      // With a bot the hero stays, as long as there is anybody to play with.
+      const stays = member.bot && this.players.size > 0;
+      if (!stays && --waiting.ticksLeft <= 0) this.leave(member);
+      else if (member.bot) inputs.set(member.slot, this.botInput(member.slot));
+      else inputs.set(member.slot, this.autopilot(member.slot));
     }
     for (const player of this.players.values()) {
+      if (player.member.bot) {
+        this.forgetInput(player);
+        inputs.set(player.slot, this.botInput(player.slot));
+        continue;
+      }
       const next = takeInput(player.queue);
       player.ticksWithoutInput = next ? 0 : player.ticksWithoutInput + 1;
       if (player.ticksWithoutInput >= STALE_INPUT_TICKS) player.current = undefined;
@@ -1291,12 +1338,16 @@ export class Session {
       if (next) player.appliedSeq = next.seq;
       if (player.current) inputs.set(player.slot, player.current);
     }
-    for (const hero of this.world.heroes) if (hero) hero.away = false;
+    for (const hero of this.world.heroes) if (hero) hero.away = hero.bot = false;
     for (const { member } of this.away.values()) {
       const hero = this.world.heroes[member.slot];
       if (hero) hero.away = true;
     }
     this.settle();
+    for (const { member } of [...this.players.values(), ...this.away.values()]) {
+      const hero = this.world.heroes[member.slot];
+      if (hero && member.bot) hero.away = hero.bot = true;
+    }
     for (const { slot, loaded } of this.players.values()) {
       this.world.heroes[slot]!.loading = !loaded;
     }

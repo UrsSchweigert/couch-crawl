@@ -48,9 +48,10 @@ export class PartyList {
     if (this.list.childElementCount !== used.length)
       this.list.replaceChildren(...used.map((r) => r.line));
     used.forEach((row, i) => {
-      const { slot, name, role, own, away, down, share, text } = lines[i]!;
+      const { slot, name, role, own, away, bot, down, share, text } = lines[i]!;
       row.line.classList.toggle("own", own);
       row.line.classList.toggle("away", away);
+      row.line.classList.toggle("bot", bot);
       row.line.classList.toggle("down", down);
       row.line.classList.toggle("speaking", lines[i]!.speaking);
       row.line.classList.toggle("low", share <= 1 / 3);

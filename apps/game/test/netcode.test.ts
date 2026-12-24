@@ -489,3 +489,41 @@ describe("chat", () => {
     expect(seen.at(-1)).toBe("muted: again");
   });
 });
+
+describe("a bot plays the own hero", () => {
+  it("shows what the server does, sends nothing, and moves at once when the player is back", () => {
+    const { network, session, clients, tick } = setup({ latencyMs: 50, jitterMs: 0, loss: 0 }, 2);
+    const [own, friend] = clients as [ClientNet, ClientNet];
+    for (let t = 0; t < 30; t++) tick(() => stick(0));
+    const lead = network.connect("admin");
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    lead.sendReliable(encodeMessage({ type: "admin", command: "bot", slot: 0 }));
+    Object.assign(session.world.heroes[1]!, { x: 500, y: 300 });
+    let last = own.view()!;
+    let furthest = 0;
+    for (let t = 0; t < 240; t++) {
+      // The player leans on a key: that steers nobody.
+      tick((i) => stick(i === 0 ? -1 : 0));
+      const now = own.view()!;
+      if (own.bot) furthest = Math.max(furthest, Math.hypot(now.x - last.x, now.y - last.y));
+      last = now;
+    }
+    expect(own.bot).toBe(true);
+    expect(friend.roster[0]).toMatchObject({ slot: 0, bot: true, away: false });
+    const hero = session.world.heroes[0]!;
+    expect(Math.hypot(hero.x - 500, hero.y - 300)).toBeLessThan(70);
+    expect(Math.hypot(last.x - hero.x, last.y - hero.y)).toBeLessThan(5);
+    // No jumps on the way.
+    expect(furthest).toBeLessThan(15);
+
+    own.back();
+    expect(own.bot).toBe(false);
+    const { x } = own.own!;
+    own.sendInput(stick(1));
+    expect(own.own!.x).toBeGreaterThan(x);
+    const from = hero.x;
+    for (let t = 0; t < 60; t++) tick((i) => stick(i === 0 ? 1 : 0));
+    expect(hero.x - from).toBeGreaterThan(50);
+    expect(friend.roster[0]).toMatchObject({ slot: 0, bot: false });
+  });
+});

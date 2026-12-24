@@ -15,7 +15,10 @@ export interface PartyLine {
   /** Empty for somebody whose hero is not in the game. */
   role: string;
   own: boolean;
+  /** Disconnected, and no bot plays the hero. */
   away: boolean;
+  /** A bot plays the hero for them. */
+  bot: boolean;
   down: boolean;
   /** In the voice chat, right now. */
   speaking: boolean;
@@ -39,7 +42,8 @@ export function partyLines(
     .map((slot) => {
       const hero = heroes.find((h) => h.slot === slot);
       const entry = roster.find((p) => p.slot === slot);
-      const away = entry?.away ?? false;
+      const bot = entry?.bot ?? false;
+      const away = !bot && (entry?.away ?? false);
       const down = hero?.health === 0;
       return {
         slot,
@@ -47,11 +51,12 @@ export function partyLines(
         role: hero ? LOOKS[hero.heroClass].name : "",
         own: slot === ownSlot,
         away,
+        bot,
         down,
         speaking: speaking.has(slot),
         share: hero ? Math.min(hero.health / Math.max(hero.most, 1), 1) : 0,
         text: [
-          away ? "away" : "",
+          bot ? "bot" : away ? "away" : "",
           down ? "DOWN" : hero && !away ? `${hero.health} / ${hero.most}` : "",
         ]
           .filter(Boolean)

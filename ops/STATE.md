@@ -106,3 +106,8 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 - Done: the party goes down to floor 10 as a whole after a countdown of 30 s, the door back up is locked, everybody starts the King at full health, and floor 10 is loaded on arrival while the fight waits, 30 s at most (`docs/specs/run.md`). A restart from floor 10 keeps everything found until the party left floor 9, and after a long camp at least 10 s are left for loading. Protocol 40: server and pages must go up together. Not deployed.
 - Needs people: whether half a minute is enough to find what is left, and how long an office laptop on a company network loads the hall.
+
+## A bot stands in for a player (#70)
+
+- Done: the team lead lets a bot play a hero and stops it; the player is back with any game key, a click or "I am back" (`docs/03-system-design.md`, "A bot stands in"). Protocol 41: server and pages must go up together. Not deployed.
+- Needs people: whether a player who comes back notices at once how to take over, and whether the bot is a help and not in the way.

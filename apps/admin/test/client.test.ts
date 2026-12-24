@@ -34,6 +34,18 @@ describe("admin client", () => {
     expect(changes).toBeGreaterThan(0);
   });
 
+  it("hands a hero to a bot and back", () => {
+    const { network, client } = setup("key");
+    network.connect("client").sendReliable(encodeMessage(joinMessage("Ada")));
+    network.advance(1);
+    for (const bot of [true, false]) {
+      client.send(bot ? "bot" : "unbot", 0);
+      network.advance(1);
+      network.advance(1);
+      expect(client.roster).toMatchObject([{ slot: 0, name: "Ada", bot }]);
+    }
+  });
+
   it("switches the holiday decorations off and on", () => {
     const { network, client } = setup("key");
     expect(client.decorations).toBe(true);

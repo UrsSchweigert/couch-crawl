@@ -130,6 +130,7 @@ export {
 } from "./floor";
 export { EXPLORE_CELL, exploreCell, exploreColumns } from "./explore";
 export { HeroWays } from "./ways";
+export { standIn } from "./standIn";
 export { openDoor, setDoor, useDoor } from "./doors";
 export { DropKind, TrapPhase, breakContainer, type Drop, type TrapPhaseValue } from "./loot";
 export { CONTAINER_RADIUS, TRAP_HALF, TRAPS, TRAP_WARN_TICKS } from "./constants";
@@ -201,6 +202,7 @@ export {
   catchUp,
   gainBoon,
   pickBoon,
+  startCamp,
   rollOffer,
   type BoonValue,
 } from "./boons";

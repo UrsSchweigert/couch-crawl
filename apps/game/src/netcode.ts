@@ -404,6 +404,18 @@ export class ClientNet {
     return this.roster.find((p) => p.slot === this.slot)?.muted ?? false;
   }
 
+  /** A bot plays the own hero, until this player is back. */
+  get bot(): boolean {
+    return this.roster.find((p) => p.slot === this.slot)?.bot ?? false;
+  }
+
+  /** At the controls again. It counts here at once; the server says so in the next roster. */
+  back(): void {
+    if (this.status !== "playing" || !this.bot) return;
+    this.transport.sendReliable(encodeMessage({ type: "back" }));
+    this.roster = this.roster.map((p) => (p.slot === this.slot ? { ...p, bot: false } : p));
+  }
+
   /** Writes a line in the chat; it comes back from the server like everybody's. */
   say(text: string): void {
     if (this.status !== "playing") return;
@@ -452,8 +464,8 @@ export class ClientNet {
   /** Call once per simulation tick with the current controls. */
   sendInput(input: HeroInput): void {
     if (this.status !== "playing") return;
-    // While paused the server moves nothing, so neither does the prediction.
-    const applied = this.still ? { stickX: 0, stickY: 0, buttons: 0 } : input;
+    // While paused the server moves nothing, so neither does the prediction; nor is a bot steered.
+    const applied = this.still || this.bot ? { stickX: 0, stickY: 0, buttons: 0 } : input;
     const packet: InputPacket = { ...applied, seq: ++this.seq };
     this.transport.sendUnreliable(new Uint8Array(encodeInput(packet)));
     this.pending.push(packet);
@@ -478,6 +490,12 @@ export class ClientNet {
   /** The own hero as it should be drawn: the prediction, with corrections eased in. */
   view(): { x: number; y: number; aimX: number; aimY: number } | undefined {
     if (!this.own) return undefined;
+    // What the bot does is not known beforehand: shown like everybody else.
+    const steered = this.bot && this.shown().find((e) => this.isOwn(e));
+    if (steered) {
+      const { x, y, aim } = steered;
+      return { x, y, aimX: Math.cos(aim), aimY: Math.sin(aim) };
+    }
     const length = Math.hypot(this.aim.x, this.aim.y);
     const angle = this.serverAim;
     const assisted =
@@ -560,21 +578,28 @@ export class ClientNet {
 
   /** Everything but the own hero, as it was `INTERPOLATION_TICKS` ago. */
   others(): SnapshotEntity[] {
+    return this.shown().filter((e) => !this.isOwn(e));
+  }
+
+  private isOwn({ kind, id }: SnapshotEntity): boolean {
+    return kind === EntityKind.Hero && id === this.slot;
+  }
+
+  private shown(): SnapshotEntity[] {
     if (this.clockOffset === undefined) return [];
     const tick = (this.now() - this.clockOffset) / TICK_MS - INTERPOLATION_TICKS;
     let after = this.snapshots.findIndex((s) => s.tick >= tick);
     if (after === -1) after = this.snapshots.length - 1;
-    const to = this.snapshots[after]!;
+    const to = this.snapshots[after];
+    if (!to) return [];
     const from = this.snapshots[after - 1] ?? to;
     const span = to.tick - from.tick;
     const t = span > 0 ? Math.min(Math.max((tick - from.tick) / span, 0), 1) : 1;
 
     const before = new Map(from.entities.map((e) => [`${e.kind}:${e.id}`, e]));
-    return to.entities
-      .filter((e) => !(e.kind === EntityKind.Hero && e.id === this.slot))
-      .map((e) => {
-        const a = before.get(`${e.kind}:${e.id}`) ?? e;
-        return { ...e, x: a.x + (e.x - a.x) * t, y: a.y + (e.y - a.y) * t };
-      });
+    return to.entities.map((e) => {
+      const a = before.get(`${e.kind}:${e.id}`) ?? e;
+      return { ...e, x: a.x + (e.x - a.x) * t, y: a.y + (e.y - a.y) * t };
+    });
   }
 }

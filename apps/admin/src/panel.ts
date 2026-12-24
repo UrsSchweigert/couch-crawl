@@ -10,6 +10,7 @@ import {
   PLAYER_COLORS,
   webSocketTransport,
   type AdminCommand,
+  type RosterEntry,
 } from "@couch-crawl/protocol";
 import { AdminClient } from "./client";
 import { gameServer } from "./config";
@@ -25,6 +26,11 @@ const PICTURES_ON =
 const CONFIRM_MS = 4000;
 /** After this many connections that never got an answer, the session is taken to be gone. */
 const MAX_UNANSWERED = 3;
+
+const stateOf = ({ away, bot }: RosterEntry): string => {
+  const words = [away ? "away" : "", bot ? "a bot plays" : ""].filter(Boolean);
+  return words.length > 0 ? ` (${words.join(", ")})` : "";
+};
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -280,7 +286,7 @@ export function mountControls(
       const item = element("li");
       const dot = element("span", "●");
       dot.style.color = `#${(PLAYER_COLORS[player.color] ?? 0xffffff).toString(16).padStart(6, "0")}`;
-      const name = element("span", `${player.name}${player.away ? " (away)" : ""}`, "name");
+      const name = element("span", `${player.name}${stateOf(player)}`, "name");
       // Of the chat and the voice; taken back as easily, so without a second tap.
       const bring = button("Bring to party", "bring", player.slot);
       bring.title = "Move their hero to the others";
@@ -290,8 +296,14 @@ export function mountControls(
       mute.title = player.muted
         ? "Let them write and speak again"
         : "No more chat or voice from them";
+      const bot = player.bot
+        ? button("Stop the bot", "unbot", player.slot)
+        : button("Let a bot play", "bot", player.slot);
+      bot.title = player.bot
+        ? "Give them their hero back"
+        : "For a break: a bot plays their hero until they press a key";
       const acts = element("span", "", "acts");
-      acts.append(bring, mute, button("Remove", "remove", player.slot, true));
+      acts.append(bot, bring, mute, button("Remove", "remove", player.slot, true));
       item.append(dot, name, acts);
       list.append(item);
     }

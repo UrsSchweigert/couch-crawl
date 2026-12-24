@@ -128,6 +128,11 @@ export interface Hero {
   arrows: number;
   /** Nobody is at the controls: not counted when the party gathers on stairs. */
   away: boolean;
+  /**
+   * A bot plays the hero for a player who will be back (standIn.ts); then they are `away` too. Their
+   * boon cards wait for them, and what the bot does is not counted for them.
+   */
+  bot: boolean;
   /** Has used the stairs they stand at, to say they want to go. */
   ready: boolean;
   /** Their computer is still loading the last hall; whoever runs the world says so. */
@@ -384,6 +389,7 @@ export function addHero(
     shoutTicks: 0,
     arrows: 0,
     away: false,
+    bot: false,
     ready: false,
     loading: false,
   };
@@ -471,6 +477,7 @@ export function step(world: World, inputs: Inputs): void {
     world.floorTicks[level] = (world.floorTicks[level] ?? 0) + 1;
   }
   countShrines(world);
+  const deeds = world.heroes.map((hero) => (hero?.bot ? { ...hero.stats } : undefined));
   for (const hero of world.heroes) {
     if (hero === undefined) continue;
     const given = inputs.get(hero.slot);
@@ -502,6 +509,10 @@ export function step(world: World, inputs: Inputs): void {
   stepEnemies(world);
   stepRecovery(world);
   stepExplore(world);
+  // A bot earns nobody an award.
+  world.heroes.forEach((hero, slot) => {
+    if (hero && deeds[slot]) hero.stats = deeds[slot];
+  });
   stepExit(world);
   world.tick++;
 }
@@ -786,7 +797,7 @@ export function hashWorld(world: World): number {
     mix(hero.shoutTicks);
     mix(hero.attackQueued ? 1 : 0);
     mix(hero.arrows);
-    mix(hero.away ? 1 : 0);
+    mix((hero.away ? 1 : 0) | (hero.bot ? 2 : 0));
     mix(hero.ready ? 1 : 0);
     mix(hero.loading ? 1 : 0);
   }

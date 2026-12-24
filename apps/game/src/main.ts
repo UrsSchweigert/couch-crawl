@@ -101,6 +101,7 @@ import { BossView } from "./bossView";
 import { DepartView, type Departing } from "./departView";
 import { IntroView, type IntroState } from "./introView";
 import { MercyView } from "./mercyView";
+import { StandInView } from "./standInView";
 import { bossPanel } from "./bossText";
 import { missingLine } from "./secretText";
 import { HallRenderer, plateMarks } from "./hallView";
@@ -301,6 +302,7 @@ class GameScene extends Phaser.Scene {
   private quests!: QuestView;
   private readonly boss = new BossView();
   private readonly mercy = new MercyView();
+  private readonly standIn = new StandInView(() => this.net?.back());
   /** Alone one is one's own team lead. */
   private readonly departing = new DepartView();
   private readonly intro = new IntroView(() => {
@@ -712,6 +714,8 @@ class GameScene extends Phaser.Scene {
       }
       if (watching?.key(event)) return;
       if (isGameKey(event.code)) event.preventDefault();
+      // A fresh press of a key of the game; one still held from before does not count.
+      if (isGameKey(event.code) && !event.repeat) this.net?.back();
       const card = Number(/^Digit(\d)$/.exec(event.code)?.[1] ?? NaN);
       if (card >= 0 && this.campState()) {
         this.keys.spend(event.code);
@@ -803,7 +807,10 @@ class GameScene extends Phaser.Scene {
     this.accumulator = Math.min(this.accumulator + (deltaMs / 1000) * pace, 0.25 * pace);
     const begun = performance.now();
     while (this.accumulator >= TICK_SECONDS) {
-      if (this.online) this.net?.sendInput(this.ownInput(this.net.own));
+      if (this.online && this.net?.bot) {
+        this.mouse.stop();
+        this.net.sendInput({ stickX: 0, stickY: 0, buttons: 0 });
+      } else if (this.online) this.net?.sendInput(this.ownInput(this.net.own));
       else {
         this.localHero!.loading = this.hallMissing();
         if (watching) watching.step(this.world);
@@ -946,7 +953,7 @@ class GameScene extends Phaser.Scene {
     if (!known || this.stress) return undefined;
     const away = (slot: number): boolean =>
       this.online
-        ? !!this.net?.roster.find((p) => p.slot === slot)?.away
+        ? !!this.net?.roster.some((p) => p.slot === slot && (p.away || p.bot))
         : !!this.world.heroes[slot]?.away;
     return {
       room: this.room(),
@@ -1081,6 +1088,7 @@ class GameScene extends Phaser.Scene {
 
   private listenForMouse(): void {
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      this.net?.back();
       const { ground, body } = this.pointed(pointer);
       const friends = this.friends();
       this.standFrom(pointer);
@@ -1632,6 +1640,7 @@ class GameScene extends Phaser.Scene {
     const camp = this.campState();
     this.camp.show(camp);
     this.departing.show(this.departState());
+    this.standIn.show(this.net?.status === "playing" && this.net.bot);
     // Its film is fetched on its floor and dropped once the boss is beaten.
     const ahead = room.arena && !this.exitOpen() && !this.over() && !watching;
     this.intro.expect(ahead ? room.arena!.boss : undefined);
@@ -1959,7 +1968,7 @@ class GameScene extends Phaser.Scene {
     const departing = this.departState().depart > 0;
     this.scenery.openStairs(open);
     this.gather.clear();
-    const away = new Set(this.net?.roster.filter((p) => p.away).map((p) => p.slot));
+    const away = new Set(this.net?.roster.filter((p) => p.away || p.bot).map((p) => p.slot));
     // Offline there is no roster: the bots say themselves that they do not count.
     const present = heroes.filter(
       (hero) => !away.has(hero.slot) && !(!this.online && this.world.heroes[hero.slot]?.away),
@@ -2058,7 +2067,9 @@ class GameScene extends Phaser.Scene {
     const name = this.nameOf(hero.slot);
     // Where classes are chosen everybody sees what the party still lacks.
     const role = this.room().level === 0 ? `, ${LOOKS[hero.heroClass].name}` : "";
-    this.names[hero.slot]?.setText(`${name}${role}${entry?.away ? " (away)" : ""}`);
+    this.names[hero.slot]?.setText(
+      `${name}${role}${entry?.bot ? " (bot)" : entry?.away ? " (away)" : ""}`,
+    );
     this.names[hero.slot]
       ?.setPosition(feet.x, feet.y - 108)
       .setDepth(depth + 0.5)

@@ -220,7 +220,9 @@ function echo(world: World, hall: Hall): boolean {
   for (const hero of world.heroes) {
     const stand = hero && stands[hero.slot]!;
     if (!stand) continue;
-    const under = hero.health > 0 ? plates.find((p) => on(world, hero, p.spot)) : undefined;
+    // A bot that follows somebody across the plates means nothing by it.
+    const under =
+      hero.health > 0 && !hero.bot ? plates.find((p) => on(world, hero, p.spot)) : undefined;
     if (under?.spot !== stand.spot) {
       Object.assign(stand, { spot: under?.spot ?? -1, ticks: 0, used: false });
     }

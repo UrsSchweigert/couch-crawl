@@ -15,9 +15,9 @@ describe("the party list", () => {
         { ...hero, slot: 0, health: 30 },
       ],
       [
-        { slot: 0, name: "Ada", away: false, color: 0, muted: false },
-        { slot: 1, name: "Bo", away: true, color: 1, muted: false },
-        { slot: 2, name: "Cy", away: false, color: 2, muted: false },
+        { slot: 0, name: "Ada", away: false, color: 0, muted: false, bot: false },
+        { slot: 1, name: "Bo", away: true, color: 1, muted: false, bot: false },
+        { slot: 2, name: "Cy", away: false, color: 2, muted: false, bot: false },
       ],
       0,
       (slot) => ["Ada", "Bo", "Cy"][slot]!,
@@ -29,12 +29,33 @@ describe("the party list", () => {
     ]);
   });
 
+  it("shows a hero that a bot plays with its health, also when the player is disconnected", () => {
+    const hero = { heroClass: HeroClass.Cleric, most: 60, health: 30 };
+    const entry = { name: "", color: 0, muted: false, bot: true };
+    const lines = partyLines(
+      [
+        { ...hero, slot: 0 },
+        { ...hero, slot: 1 },
+      ],
+      [
+        { ...entry, slot: 0, away: false },
+        { ...entry, slot: 1, away: true },
+      ],
+      undefined,
+      String,
+    );
+    expect(lines.map((l) => [l.bot, l.away, l.text])).toEqual([
+      [true, false, "bot, 30 / 60"],
+      [true, false, "bot, 30 / 60"],
+    ]);
+  });
+
   it("marks who is speaking", () => {
     const lines = partyLines(
       [],
       [
-        { slot: 0, name: "Ada", away: false, color: 0, muted: false },
-        { slot: 1, name: "Bo", away: false, color: 1, muted: false },
+        { slot: 0, name: "Ada", away: false, color: 0, muted: false, bot: false },
+        { slot: 1, name: "Bo", away: false, color: 1, muted: false, bot: false },
       ],
       0,
       String,

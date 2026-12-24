@@ -10,7 +10,7 @@ The server gives the creator of a session an admin key and obeys only connection
 
 `operator.html` (`src/operator/`) is the operator panel: every booking, play credits, opening times, closed dates and capacity. Same sign-in; the account service refuses every address that is not in `OPERATOR_EMAILS`.
 
-For a running session the page also has "Bring to party" for each player, "Divine intervention" against the boss of the place, and the progress of the run against the session's time (`src/progress.ts`; `docs/03-system-design.md`).
+For a running session the page also has "Let a bot play" (for a break) and "Bring to party" for each player, "Divine intervention" against the boss of the place, and the progress of the run against the session's time (`src/progress.ts`; `docs/03-system-design.md`).
 
 "Invite by email" (`src/invitations.ts`, M2-07) sends the link to up to ten players through the server and shows what became of each mail. Whom a mail went to is kept in the lead's browser for the current session, to send the link again per person or to all. It needs the create key where there is one, or the controls of a booked session; a local server sends nothing and the page says so.
 
