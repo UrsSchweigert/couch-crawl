@@ -71,6 +71,7 @@ export {
   cure,
   inflict,
   shotKind,
+  underBell,
   type AilmentValue,
 } from "./ailments";
 export {

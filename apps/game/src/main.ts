@@ -1623,7 +1623,7 @@ class GameScene extends Phaser.Scene {
       if (e.elite && near) e.name = eliteName(this.room(), e.nth);
       e.carries = carries(e.type, e.elite, this.room().level);
     }
-    this.bell = this.over() ? undefined : bellSight(shots, views);
+    this.bell = this.over() ? undefined : bellSight(shots, views, this.room().arena);
     this.helpProgress.update(views, Math.min(this.game.loop.rawDelta, 250));
     this.plights.begin();
     this.scenery.update(

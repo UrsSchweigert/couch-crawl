@@ -32,6 +32,7 @@ import {
   fuseOf,
   hashWorld,
   inflict,
+  maxHealth,
   resumeRun,
   saveRun,
   standIn,
@@ -451,6 +452,32 @@ describe("the Supper bell", () => {
     next.heroes[bellOf(next).targetSlot]!.health = 0;
     run(next, 1);
     expect(next.shots.some((s) => s.bell)).toBe(false);
+  });
+
+  it("counts its own hero outside of the ring, and needs only those in the arena", () => {
+    for (const players of [2, 6]) {
+      const world = rung(players);
+      const bell = bellOf(world);
+      const marked = world.heroes[bell.targetSlot]!;
+      const [friend, ...rest] = world.heroes.filter((h): h is Hero => !!h && h !== marked);
+      world.enemies = world.enemies.filter((e) => e.id === world.boss!.id);
+      Object.assign(world.enemies[0]!, { state: EnemyState.Dazed, stateTicks: 9999 });
+      world.shots = [bell];
+      bell.fuse = 1;
+      const { x, y } = world.room.arena!;
+      Object.assign(bell, { x, y });
+      Object.assign(marked, { x: x + BELL_RADIUS + 2, y });
+      Object.assign(friend!, { x, y });
+      for (const h of rest) Object.assign(h, world.room.up);
+      for (const h of world.heroes) if (h) Object.assign(h, { health: 1000 });
+      run(world, 1);
+      // Two are there, and two are enough: a shared hit for both, none for those elsewhere.
+      for (const h of [marked, friend!]) {
+        expect(h.health).toBeLessThan(1000);
+        expect(1000 - h.health).toBeLessThanOrEqual(maxHealth(h) * 0.15 + 1);
+      }
+      expect(rest.every((h) => h.health === 1000)).toBe(true);
+    }
   });
 
   it("does not ring for one alone, nor when it is switched off", () => {

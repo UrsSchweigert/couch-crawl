@@ -88,9 +88,12 @@ describe("the card over the skills", () => {
     expect(card(ill, [], { ...bell, slot: 0, inside: 1 })?.text).toBe(
       "Bell on you! Call everybody in: 1 of 2",
     );
+    const still = { ...bell, slot: 0, inside: 1, fuse: 60 };
+    expect(card(ill, [], still)?.text).toBe("Stay in the ring! 1 of 2");
+    expect(card(ill, [], { ...still, fuse: 61 })?.text).toContain("Bell on you!");
     expect(card(hero(0, 900), [], bell)).toBeUndefined();
     expect(card(hero(0, 0, { slowed: true }))).toEqual({
-      ...{ plight: "slowed", text: "Slowed! Step off the moss" },
+      ...{ plight: "slowed", text: "Slowed! It wears off" },
     });
   });
 });
@@ -103,6 +106,14 @@ describe("the bell in sight", () => {
     );
     expect(bellSight([shot], party)).toMatchObject({ slot: 0, inside: 2, needed: 2 });
     expect(bellSight([{ ...shot, kind: Marked.Smoke }], party)).toBeUndefined();
+  });
+
+  it("counts its own hero outside of the ring, too, and needs only those in the arena", () => {
+    const shot = { id: 4, x: 0, y: 0, fuse: 30, kind: Marked.Bell, slot: 0 };
+    const party = [hero(0, BELL_RADIUS + 2), hero(1, 0), ...[2, 3, 4].map((s) => hero(s, 900))];
+    expect(bellSight([shot], party)).toMatchObject({ inside: 2, needed: 3 });
+    const arena = { x: 0, y: 0, half: 300, boss: 10 } as const;
+    expect(bellSight([shot], party, arena)).toMatchObject({ inside: 2, needed: 2 });
   });
 });
 

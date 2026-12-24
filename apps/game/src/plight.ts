@@ -5,12 +5,13 @@
 import {
   AILMENT_TICKS,
   Ailment,
-  BELL_RADIUS,
+  BELL_STILL_TICKS,
   BELL_TICKS,
   HELP_TICKS,
   Marked,
   TICK_RATE,
-  bellNeeds,
+  underBell,
+  type Arena,
 } from "@couch-crawl/sim";
 
 export type Plight = "bell" | "burrs" | "snuffed" | "slowed";
@@ -62,13 +63,13 @@ export function bellSight(
     slot?: number;
   }[],
   heroes: readonly Sufferer[],
+  arena?: Arena,
 ): BellSight | undefined {
   const bell = shots.find((shot) => shot.kind === Marked.Bell);
   if (!bell || bell.slot === undefined) return undefined;
   const { id, x, y, fuse, slot } = bell;
-  const up = heroes.filter((h) => h.health > 0);
-  const inside = up.filter((h) => Math.hypot(h.x - x, h.y - y) <= BELL_RADIUS).length;
-  return { id, slot, x, y, fuse, inside, needed: bellNeeds(up.length) };
+  const { inside, needed } = underBell({ slot, x, y }, heroes, arena);
+  return { id, slot, x, y, fuse, inside: inside.length, needed };
 }
 
 export function plightOf(hero: Sufferer, bell?: BellSight): Plight | undefined {
@@ -93,7 +94,7 @@ const BELL_RANGE = 600;
 
 /**
  * The card over the own skills: the bell first, since it is the most urgent, then the own ailment,
- * then a friend's, then the moss. `ticksLeft` is of the own ailment, `helpOf` how far (0 to 1) the
+ * then a friend's, then the slow. `ticksLeft` is of the own ailment, `helpOf` how far (0 to 1) the
  * help for a hero is.
  */
 export function plightCard(
@@ -108,8 +109,12 @@ export function plightCard(
   if (bell) {
     const share = Math.min(bell.fuse / BELL_TICKS, 1);
     const count = `${Math.min(bell.inside, bell.needed)} of ${bell.needed}`;
-    if (bell.slot === own.slot)
-      return { plight: "bell", share, text: `Bell on you! Call everybody in: ${count}` };
+    if (bell.slot === own.slot) {
+      // It has followed them so far; now it stands still.
+      const stays = bell.fuse <= BELL_STILL_TICKS;
+      const what = stays ? "Stay in the ring!" : "Bell on you! Call everybody in:";
+      return { plight: "bell", share, text: `${what} ${count}` };
+    }
     if (Math.hypot(bell.x - own.x, bell.y - own.y) <= BELL_RANGE) {
       const text = `Get under the bell with ${nameOf(bell.slot)}: ${count}`;
       return { plight: "bell", share, text };
@@ -129,7 +134,7 @@ export function plightCard(
     const text = `Stand by ${nameOf(friend.slot)} to help`;
     return { plight: plightOf(friend)!, share: helpOf(friend.slot), text };
   }
-  if (mine === "slowed") return { plight: "slowed", text: "Slowed! Step off the moss" };
+  if (mine === "slowed") return { plight: "slowed", text: "Slowed! It wears off" };
   return undefined;
 }
 

@@ -13,7 +13,8 @@ import {
   REVIVE_RANGE,
   TICK_RATE,
 } from "./constants";
-import { lineOfSight, type Point } from "./room";
+import { inArena } from "./bosses";
+import { lineOfSight, type Arena, type Point } from "./room";
 import { Difficulty } from "./recovery";
 import { maxHealth } from "./strength";
 import { damageHero } from "./abilities";
@@ -145,16 +146,32 @@ export function followBell(world: World, bell: Shot): boolean {
 }
 
 /**
+ * Who shares the bell, and how many it takes: the hero it hangs over always counts, also outside of
+ * its ring, so that nobody who came is left alone by them. Needed are so many of those in the arena;
+ * who is elsewhere on the floor cannot come.
+ */
+export function underBell<T extends Point & { slot: number; health: number }>(
+  bell: Point & { slot: number },
+  heroes: readonly (T | undefined)[],
+  arena: Arena | undefined,
+): { inside: T[]; needed: number } {
+  const up = heroes.filter((h): h is T => h !== undefined && h.health > 0);
+  const marked = (h: T): boolean => h.slot === bell.slot;
+  const inside = up.filter(
+    (h) => marked(h) || Math.hypot(h.x - bell.x, h.y - bell.y) <= BELL_RADIUS,
+  );
+  const there = up.filter((h) => marked(h) || !arena || inArena(arena, h));
+  return { inside, needed: bellNeeds(there.length) };
+}
+
+/**
  * It comes down on everybody inside its ring, and on the hero it was meant for wherever they are:
  * running away from it is being alone.
  */
 export function bellFalls(world: World, bell: Shot): void {
-  const up = world.heroes.filter((h): h is Hero => h !== undefined && h.health > 0);
-  const inside = up.filter((h) => Math.hypot(h.x - bell.x, h.y - bell.y) <= BELL_RADIUS);
-  const percent = bellPercent(inside.length, bellNeeds(up.length));
+  const { x, y, targetSlot: slot } = bell;
+  const { inside, needed } = underBell({ x, y, slot }, world.heroes, world.room.arena);
+  const percent = bellPercent(inside.length, needed);
   const share = (percent * relaxedShare(world) * bell.power) / 10000;
-  for (const hero of up) {
-    if (hero.slot !== bell.targetSlot && !inside.includes(hero)) continue;
-    damageHero(hero, Math.round(maxHealth(hero) * share));
-  }
+  for (const hero of inside) damageHero(hero, Math.round(maxHealth(hero) * share));
 }
