@@ -129,10 +129,12 @@ export interface Hero {
   /** Nobody is at the controls: not counted when the party gathers on stairs. */
   away: boolean;
   /**
-   * A bot plays the hero for a player who will be back (standIn.ts); then they are `away` too. Their
-   * boon cards wait for them, and what the bot does is not counted for them.
+   * A bot plays the hero for a player who will be back (standIn.ts); then they are `away` too. What
+   * the bot does is not counted for them.
    */
   bot: boolean;
+  /** With a bot: the player is still connected, so their boon cards wait for them. */
+  expected: boolean;
   /** Has used the stairs they stand at, to say they want to go. */
   ready: boolean;
   /** Their computer is still loading the last hall; whoever runs the world says so. */
@@ -390,6 +392,7 @@ export function addHero(
     arrows: 0,
     away: false,
     bot: false,
+    expected: false,
     ready: false,
     loading: false,
   };
@@ -797,7 +800,7 @@ export function hashWorld(world: World): number {
     mix(hero.shoutTicks);
     mix(hero.attackQueued ? 1 : 0);
     mix(hero.arrows);
-    mix((hero.away ? 1 : 0) | (hero.bot ? 2 : 0));
+    mix((hero.away ? 1 : 0) | (hero.bot ? 2 : 0) | (hero.expected ? 4 : 0));
     mix(hero.ready ? 1 : 0);
     mix(hero.loading ? 1 : 0);
   }

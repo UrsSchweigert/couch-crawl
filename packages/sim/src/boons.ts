@@ -109,8 +109,8 @@ export function pickBoon(world: World, slot: number, index: number): boolean {
 
 /**
  * One tick of waiting. It ends when everybody at the controls has picked and wants nothing more
- * from the merchant, or after its time. A player for whom a bot stands in has all that time to come
- * back and pick; at the merchant's nobody waits for them.
+ * from the merchant, or after its time. A connected player for whom a bot stands in has all that
+ * time to come back and pick; at the merchant's nobody waits for them.
  */
 export function stepCamp(world: World): void {
   const heroes = world.heroes.filter((h): h is Hero => h !== undefined);
@@ -118,7 +118,8 @@ export function stepCamp(world: World): void {
   // With nothing left that the pot can pay, nobody has to say so.
   if (!canShop(world)) for (const hero of heroes) hero.shopped = true;
   const waiting = heroes.some(
-    (h) => ((!h.away || h.bot) && h.offer.length > 0 && h.picked < 0) || (!h.away && !h.shopped),
+    (h) =>
+      ((!h.away || h.expected) && h.offer.length > 0 && h.picked < 0) || (!h.away && !h.shopped),
   );
   if (--world.campTicks > 0 && waiting) return;
   world.campTicks = 1;

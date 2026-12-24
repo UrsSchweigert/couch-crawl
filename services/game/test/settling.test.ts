@@ -65,6 +65,22 @@ describe("settling in", () => {
     expect(leaves()).toBe(true);
   });
 
+  it("ends at once when bots play all the others: then nobody is there to go ahead", () => {
+    const { network, s, join, start, run } = setup();
+    join();
+    join();
+    start();
+    const lead = network.connect("admin");
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    for (const slot of [0, 1]) {
+      lead.sendReliable(encodeMessage({ type: "admin", command: "bot", slot }));
+    }
+    network.advance(1);
+    join();
+    run(1);
+    expect(s.world.heroes.map((h) => h?.away).slice(0, 3)).toEqual([true, true, false]);
+  });
+
   it("ends after a minute", () => {
     const { s, join, start, leaves, run } = setup();
     join();

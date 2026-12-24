@@ -769,6 +769,17 @@ export class Session {
     return present >= PLANS[this.plan].players;
   }
 
+  /**
+   * Whether somebody can come in. In a full session whoever is there goes before a hero that only a
+   * bot plays: the first of the disconnected ones leaves, as after the 30 seconds without a bot.
+   */
+  private makeRoom(): boolean {
+    if (!this.full) return true;
+    const kept = [...this.away.values()].find(({ member }) => member.bot);
+    if (kept) this.leave(kept.member);
+    return !this.full;
+  }
+
   private end(): void {
     this.farewell = this.lastWords();
     this.phase = "ended";
@@ -940,7 +951,7 @@ export class Session {
   }
 
   private newMember({ name, heroClass, color }: JoinMessage): Member | undefined {
-    const slot = this.full ? -1 : addHero(this.world);
+    const slot = this.makeRoom() ? addHero(this.world) : -1;
     if (slot === -1) return undefined;
     // Drop in beside the party, not in the middle of the floor.
     const friend = this.players.values().next().value;
@@ -1000,7 +1011,7 @@ export class Session {
       return waiting.member;
     }
     const member = this.gone.get(token!);
-    if (!member || this.full) return undefined;
+    if (!member || !this.makeRoom()) return undefined;
     // The old number if still free, otherwise the next one.
     let slot = addHero(this.world, member.slot, member.heroClass);
     if (slot === -1) slot = addHero(this.world, undefined, member.heroClass);
@@ -1338,7 +1349,7 @@ export class Session {
       if (next) player.appliedSeq = next.seq;
       if (player.current) inputs.set(player.slot, player.current);
     }
-    for (const hero of this.world.heroes) if (hero) hero.away = hero.bot = false;
+    for (const hero of this.world.heroes) if (hero) hero.away = hero.bot = hero.expected = false;
     for (const { member } of this.away.values()) {
       const hero = this.world.heroes[member.slot];
       if (hero) hero.away = true;
@@ -1348,8 +1359,10 @@ export class Session {
       const hero = this.world.heroes[member.slot];
       if (hero && member.bot) hero.away = hero.bot = true;
     }
-    for (const { slot, loaded } of this.players.values()) {
-      this.world.heroes[slot]!.loading = !loaded;
+    for (const { slot, member, loaded } of this.players.values()) {
+      const hero = this.world.heroes[slot]!;
+      hero.expected = member.bot;
+      hero.loading = !loaded;
     }
     const { bossesBeaten, room, clearedTicks, travel } = this.world;
     // Nobody comes back from the last hall: what was found after the boss fell is kept too.
@@ -1362,10 +1375,10 @@ export class Session {
   /** Late joiners get their bearings: to the simulation they are away, to the others they play. */
   private settle(): void {
     const players = [...this.players.values()];
-    // In a camp their choice is waited for. With nobody else there is nobody to go ahead.
+    // In a camp their choice is waited for. With only bots besides there is nobody to go ahead.
     const over =
       this.world.campTicks + this.world.loadTicks > 0 ||
-      players.every(({ member }) => member.settlingTicks > 0);
+      players.every(({ member }) => member.bot || member.settlingTicks > 0);
     for (const { member, current } of players) {
       if (member.settlingTicks === 0) continue;
       const uses = ((current?.buttons ?? 0) & Button.Use) !== 0;

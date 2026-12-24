@@ -156,6 +156,51 @@ describe("a bot in place of a player", () => {
     expect(hero(1).bot).toBe(false);
   });
 
+  it("ends the camp without a player who has lost the connection, bot or not", () => {
+    const { session, command, clients, run } = setup([Warrior, Ranger]);
+    command("bot", 1);
+    startCamp(session.world);
+    clients[0]!.say({ type: "boon", index: 0 });
+    run(60);
+    expect(session.world.campTicks).toBeGreaterThan(0);
+    clients[1]!.client.close();
+    run(2);
+    expect(session.world.campTicks).toBe(0);
+  });
+
+  it("makes room in a full session once its player is disconnected", () => {
+    const { command, clients, hero, run, join } = setup(new Array<HeroClassValue>(10).fill(Ranger));
+    const refused = (heard: ServerMessage[]): boolean => heard.some((m) => m.type === "full");
+    command("bot", 3);
+    command("bot", 4);
+    // Still connected: the place is theirs.
+    expect(refused(join(Cleric).heard)).toBe(true);
+    const own = hero(3);
+    own.boons[1] = 2;
+    clients[3]!.client.close();
+    run(AUTOPILOT_TICKS * 2);
+    expect(hero(3)).toBe(own);
+
+    // The same person on another computer, which has no token.
+    const other = join(Cleric);
+    expect(refused(other.heard)).toBe(false);
+    expect(other.roster()).toHaveLength(10);
+    expect(other.roster().find(({ slot }) => slot === 3)).toMatchObject({
+      away: false,
+      bot: false,
+    });
+    expect(hero(3).heroClass).toBe(Cleric);
+    expect(hero(4).bot).toBe(true);
+    expect(refused(join(Cleric).heard)).toBe(true);
+
+    // With the first computer again, into the place of the next one: the hero is as it was.
+    clients[4]!.client.close();
+    run(2);
+    const back = join(Ranger, clients[3]!.token());
+    expect(refused(back.heard)).toBe(false);
+    expect(hero(4).boons[1]).toBe(2);
+  });
+
   it("can be switched on in a pause, and goes on after a new run", () => {
     const { command, clients, hero } = setup([Warrior, Ranger]);
     command("pause");

@@ -151,6 +151,7 @@ describe("what waits for the player", () => {
   const camp = (gold = 0): World => {
     const world = party(createWorld(3, generateFloor(5, 2)), [Cleric]);
     world.gold = gold;
+    world.heroes[1]!.expected = true;
     startCamp(world);
     return world;
   };
@@ -177,9 +178,9 @@ describe("what waits for the player", () => {
     expect(world.heroes[1]!.boons[first!]).toBe(1);
   });
 
-  it("does not wait for somebody who is disconnected and has no bot", () => {
+  it.each([true, false])("does not wait for the disconnected, with a bot: %s", (bot) => {
     const world = camp();
-    world.heroes[1]!.bot = false;
+    Object.assign(world.heroes[1]!, { bot, expected: false });
     pickBoon(world, 0, 0);
     play(world, 1);
     expect(world.campTicks).toBe(0);
