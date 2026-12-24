@@ -38,6 +38,32 @@ describe("the link of a booking", () => {
     expect((await own()).bookings[0]).not.toHaveProperty("adminKey");
   });
 
+  it("has a key for the host, where one is booked, and shows it to the operator only", async () => {
+    await service.open();
+    const token = await service.signIn(EMAIL);
+    await service.grant(EMAIL, "full");
+    await service.grant(EMAIL, "host-kickoff");
+    const wish = { kind: "play", size: "full", start: at(2 * DAY), host: "kickoff" };
+    const { body } = await service.confirmed(token, wish);
+    const link = body.link as string;
+    const code = new URL(link).searchParams.get("code")!;
+    const answer = await service.ask("GET", `/session/${code}`, undefined, undefined, asGame);
+    const { hostKey, adminKey } = answer.body;
+    expect(hostKey).toMatch(/^[0-9a-f]{32}$/);
+    expect(hostKey).not.toBe(adminKey);
+
+    expect(body).not.toHaveProperty("hostLink");
+    const own = await service.ask("GET", "/account", undefined, token);
+    expect(JSON.stringify(own.body)).not.toContain(hostKey);
+    const operator = service.operator;
+    const { bookings } = (await service.ask("GET", "/operator/bookings", undefined, operator)).body;
+    const listed = bookings.find((b: { id: string }) => b.id === body.id);
+    expect(listed.hostLink).toBe(`${link}#host=${hostKey}`);
+
+    const without = await (await booked()).session();
+    expect(without.body).not.toHaveProperty("hostKey");
+  });
+
   it("tells nobody else, and nothing about a cancelled booking", async () => {
     const { code, id, token, session, made } = await booked();
     expect(made).not.toHaveProperty("adminKey");

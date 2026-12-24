@@ -116,6 +116,8 @@ export interface BookingView {
 
 export interface OperatorBookingView extends BookingView {
   email: string;
+  /** Beside `link`, for a booking with a host: whoever opens it is the host, not a player. */
+  hostLink?: string;
   /** How many are kept (`mails.ts`). */
   mails: { sent: number; received: number };
 }
@@ -256,6 +258,13 @@ export class Bookings {
   private adminKey({ id }: Booking): string {
     const hmac = createHmac("sha256", this.options.key);
     return hmac.update(`admin\n${id}`).digest("hex").slice(0, 32);
+  }
+
+  /** The key of the host's own link; undefined for a booking without a host. */
+  private hostKey({ id, host }: Booking): string | undefined {
+    if (!host) return undefined;
+    const hmac = createHmac("sha256", this.options.key);
+    return hmac.update(`host\n${id}`).digest("hex").slice(0, 32);
   }
 
   private running(booking: Booking): boolean {
@@ -843,6 +852,7 @@ export class Bookings {
         startsIn: number;
         endsIn: number;
         adminKey: string;
+        hostKey?: string;
         pictures: Pictures;
       }
     | undefined
@@ -851,7 +861,9 @@ export class Bookings {
       const booking = tx.bookings().find((b) => b.code === code && b.state === "booked");
       const now = this.options.now();
       if (!booking || now >= endOf(booking)) return undefined;
+      const hostKey = this.hostKey(booking);
       return {
+        ...(hostKey ? { hostKey } : {}),
         kind: booking.kind,
         ...(booking.size ? { size: booking.size } : {}),
         start: iso(booking.start),
@@ -870,11 +882,17 @@ export class Bookings {
       return tx
         .bookings()
         .sort((a, b) => a.start - b.start)
-        .map((b) => ({
-          ...this.view(b),
-          email: b.email,
-          mails: mails.get(b.id) ?? { sent: 0, received: 0 },
-        }));
+        .map((b) => {
+          const view = this.view(b);
+          const key = this.hostKey(b);
+          return {
+            ...view,
+            // After the "#": no server on the way gets to see it.
+            ...(view.link && key ? { hostLink: `${view.link}#host=${key}` } : {}),
+            email: b.email,
+            mails: mails.get(b.id) ?? { sent: 0, received: 0 },
+          };
+        });
     });
   }
 

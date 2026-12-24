@@ -171,7 +171,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     return acts;
   }
 
-  function linkOf({ id, link }: OperatorBooking): Node[] {
+  function linkOf({ id, link, hostLink }: OperatorBooking): Node[] {
     if (!link) return [];
     const anchor = element("a", new URL(link).searchParams.get("code") ?? "Open");
     anchor.href = link;
@@ -179,13 +179,19 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     anchor.rel = "noopener";
     anchor.title = "Open the session's link";
     anchor.dataset.key = `link:${id}`;
-    const copy = button("Copy", `copy:${id}`, "Copy the session's link", () => {
-      void navigator.clipboard.writeText(link).then(
-        () => panel.say("Link copied."),
-        () => panel.say(`The browser did not let it be copied: ${link}`),
-      );
-    });
-    return [anchor, copy];
+    const copy = (label: string, key: string, title: string, text: string) =>
+      button(label, `${key}:${id}`, title, () => {
+        void navigator.clipboard.writeText(text).then(
+          () => panel.say("Link copied."),
+          () => panel.say(`The browser did not let it be copied: ${text}`),
+        );
+      });
+    const nodes: Node[] = [anchor, copy("Copy", "copy", "Copy the session's link", link)];
+    if (hostLink) {
+      const title = "Copy the link that opens the session as its host. Do not pass it on";
+      nodes.push(copy("Copy host link", "host", title, hostLink));
+    }
+    return nodes;
   }
 
   function stateOf(booking: OperatorBooking, words: string): Node[] {

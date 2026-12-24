@@ -23,6 +23,8 @@ export interface Opening {
 
 export interface OperatorBooking extends Booking {
   email: string;
+  /** Opens the session as its host. For nobody but the host. */
+  hostLink?: string;
   /** How many are kept. */
   mails?: { sent: number; received: number };
 }

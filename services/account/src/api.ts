@@ -11,7 +11,7 @@
  *                                             link-over
  * Only for the game server, header `X-Server-Key`:
  *   GET    /session/<code>                 -> 200 {kind, size?, start, startsIn, endsIn, adminKey,
- *                                             pictures}
+ *                                             hostKey?, pictures}; `hostKey`: with a host only
  *   POST   /session/<code>/pictures {id, score, drop?, jpeg} -> 204
  *   PUT    /session/<code>/pictures {on}   -> 204; off deletes, also after the end. 404 "no-booking":
  *                                             there is nothing (any more) to delete
