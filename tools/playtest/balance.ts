@@ -82,10 +82,13 @@ const VARIANTS: Record<string, () => void> = {
   },
 };
 
-export const SOURCES = ["Mudling", "Puffcap", "Boulderback", "trap"] as const;
+export const SOURCES = ["Mudling", "Puffcap", "Boulderback", "trap", "burrs", "bell"] as const;
 type Source = (typeof SOURCES)[number];
 const SOURCE_OF: Record<string, Source> = {
   resolveWindup: "Mudling",
+  // Before the shots: the bell falls among them.
+  bellFalls: "bell",
+  bite: "burrs",
   stepShots: "Puffcap",
   charge: "Boulderback",
   stepTraps: "trap",
@@ -199,6 +202,8 @@ export interface Options extends PlanOptions {
    * one by accident; with `hunt` it is where they start from, and what they solve counts.
    */
   secrets?: number;
+  /** Which of the things in docs/specs/ailments.md are about (`Hazard`), all unless said. */
+  hazards?: number;
 }
 
 type RunOptions = Omit<Options, "level">;
@@ -212,7 +217,7 @@ const newRun = (room: Room, players: number): Run => ({
   packsBeaten: 0,
   downs: 0,
   revives: 0,
-  damage: { Mudling: 0, Puffcap: 0, Boulderback: 0, trap: 0 },
+  damage: { Mudling: 0, Puffcap: 0, Boulderback: 0, trap: 0, burrs: 0, bell: 0 },
   lost: [0, 0, 0],
   fell: [0, 0, 0],
   healed: 0,
@@ -239,6 +244,7 @@ export function play(options: Options): Run {
   const room = generateFloor(floor, level);
   const world = createWorld(floor * 1000 + players, room, difficulty);
   world.spawnPacks = true;
+  world.hazards = options.hazards ?? world.hazards;
   setFound(world, options);
   const run = newRun(room, players);
   watchGold(world, () => run);
@@ -258,6 +264,7 @@ export function playRun(options: RunOptions): Run[] {
   const world = createWorld(floor * 1000 + players, generateFloor(floor * 100, 1), difficulty);
   world.spawnPacks = true;
   world.quests = options.quests ?? 0;
+  world.hazards = options.hazards ?? world.hazards;
   setFound(world, options);
   const floors: Run[] = [];
   let run: Run | undefined;
@@ -374,7 +381,7 @@ export function summarise(players: number, runs: Run[]): Record<string, string |
       sum(runs.map((r) => r.packs)) / runs.length
     ).toFixed(1)}`,
     "dmg/hero/min": Math.round(sum(damage) / heroMinutes),
-    "Mud/Puff/Boul/trap %": damage.map((d) => Math.round((100 * d) / total)).join("/"),
+    "Mud/Puff/Boul/trap/burrs/bell %": damage.map((d) => Math.round((100 * d) / total)).join("/"),
     "lost W/C/R per min": [0, 1, 2]
       .map((c) =>
         Math.round((60 * sum(runs.map((r) => r.lost[c]!))) / sum(runs.map((r) => r.seconds))),

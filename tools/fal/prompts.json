@@ -428,6 +428,48 @@
         "style": "Realistic, in a stone dungeon, gentle. One single sound, starts at once, no music, no words, no voices."
       },
       {
+        "name": "burr-shake",
+        "seconds": 1.2,
+        "variants": 1,
+        "prompt": "A small bristly creature shakes itself hard like a wet dog, dry prickly seed pods rattling and flying off.",
+        "style": "Toy-like cartoon, quick. One single sound, starts at once, dry close-up, no music, no words, no voices."
+      },
+      {
+        "name": "burrs",
+        "seconds": 0.8,
+        "variants": 1,
+        "prompt": "A handful of dry spiky burrs sticks to thick cloth with a prickly velcro crackle.",
+        "style": "Toy-like cartoon, short. One single sound, starts at once, dry close-up, no music, no words, no voices."
+      },
+      {
+        "name": "snuffed",
+        "seconds": 1.0,
+        "variants": 1,
+        "prompt": "An oil lantern is blown out by a puff of damp air: a short whoosh, then a soft hiss of smoke from the wick.",
+        "style": "Realistic, soft and dark. One single sound, starts at once, dry close-up, no music, no words, no voices."
+      },
+      {
+        "name": "relief",
+        "seconds": 1.0,
+        "variants": 1,
+        "prompt": "A light friendly glass chime of two rising notes with a soft breath of relief air, something bad has just gone.",
+        "style": "Warm and small. One single sound, starts at once, no melody after it, no words, no voices."
+      },
+      {
+        "name": "bell-warning",
+        "seconds": 1.5,
+        "variants": 1,
+        "prompt": "A heavy iron dinner bell swings overhead on a creaking chain and tolls twice, urgent.",
+        "style": "Realistic, weighty. One single sound, starts at once, dry close-up, no music, no words, no voices."
+      },
+      {
+        "name": "bell-fall",
+        "seconds": 1.5,
+        "variants": 1,
+        "prompt": "A huge iron bell crashes down onto a stone floor with a deep dull clang that dies quickly.",
+        "style": "Realistic, weighty. One single sound, starts at once, dry close-up, no music, no words, no voices."
+      },
+      {
         "name": "bed-crypt",
         "seconds": 12,
         "variants": 1,

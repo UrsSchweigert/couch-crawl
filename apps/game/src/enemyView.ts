@@ -8,11 +8,12 @@ import {
   ENEMY_KINDS,
   EnemyState,
   EnemyType,
+  Marked,
   SHOT_FUSE,
   SHOT_RADIUS,
   chargeOf,
-  fuseOf,
   isBoss,
+  warningTicks,
 } from "@couch-crawl/sim";
 import {
   type EnemyMemory,
@@ -29,6 +30,9 @@ import { BOSS_LOOKS, bossPose } from "./bossArt";
 import { ATLAS, FIEND_GLOW, fit, pageWith } from "./art";
 import { FIGURE_PAGES } from "./pages";
 import { FONT } from "./fonts";
+import type { BellSight } from "./plight";
+import { BURR } from "./plightIcons";
+import type { PlightView } from "./plightView";
 import type { Scenery } from "./scenery";
 import { toScreen } from "./view";
 import { FLASH_TINT, flashAfterHit } from "./hitFlash";
@@ -43,6 +47,8 @@ export interface EnemyView {
   nth: number;
   /** Written above it: an elite near the own hero. */
   name?: string | undefined;
+  /** The `Ailment` an elite has on it for the heroes. */
+  carries?: number;
   x: number;
   y: number;
   facing: number;
@@ -57,12 +63,18 @@ export interface ShotView {
   y: number;
   fuse: number;
   radius?: number;
+  /** What it is, if no plain spore: `Marked` in packages/sim. */
+  kind?: number;
+  /** The Supper bell: over whom. */
+  slot?: number;
 }
 
 /** Red, and no player's colour, so a warning is never mistaken for somebody's attack. */
 const WARNING = 0xff1f4b;
 /** Around it where a place asks for it: on snow the red alone looks pink, on grass brown. */
 const WARNING_EDGE = 0x3a0614;
+/** The Supper bell's ring: to gather in, so not red. */
+const GATHER = 0xffd24a;
 const BURST_MS = 200;
 /** A shove (Back Off) moves an enemy at once; the figure slides there over this long. */
 const SLIDE_MS = 320;
@@ -147,6 +159,8 @@ function slideLeft(
 
 export class EnemyRenderer {
   private readonly warnings: Phaser.GameObjects.Graphics;
+  /** Of what leaves something on a hero: shown always. */
+  private readonly marked: Phaser.GameObjects.Graphics;
   private readonly pool: Phaser.GameObjects.Image[] = [];
   private readonly bars: Phaser.GameObjects.Graphics;
   /** Made as needed, and used again for other elites. */
@@ -155,19 +169,21 @@ export class EnemyRenderer {
   /** What is remembered between frames, by enemy id. */
   private seen = new Map<number, Memory>();
   private shots = new Map<number, ShotView>();
-  private bursts: Array<{ x: number; y: number; radius: number; until: number }> = [];
+  private bursts: Array<{ x: number; y: number; radius: number; until: number; kind: number }> = [];
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly scenery: Scenery,
+    private readonly plights: PlightView,
     depth: number,
   ) {
     // Above the hero arcs, under every character.
     this.warnings = scene.add.graphics().setDepth(depth);
+    this.marked = scene.add.graphics().setDepth(depth + 0.1);
     this.bars = scene.add.graphics().setDepth(50000);
   }
 
-  /** Shows or hides the warnings on the floor. */
+  /** Shows or hides the warnings on the floor, but for those of burrs, smoke and the bell. */
   setMarks(show: boolean): void {
     this.warnings.setVisible(show);
   }
@@ -181,9 +197,11 @@ export class EnemyRenderer {
     enemies: EnemyView[],
     shots: ShotView[],
     tick: number,
+    bell?: BellSight,
   ): Array<{ key: number; paint(depth: number): void }> {
     const now = this.scene.time.now;
     this.warnings.clear();
+    this.marked.clear();
     this.pool.forEach((image, i) => {
       image.setVisible(false);
       // The pages of a floor go with it (loadFloor).
@@ -192,7 +210,7 @@ export class EnemyRenderer {
     this.bars.clear();
     for (const name of this.names) name.setVisible(false);
     this.named = 0;
-    this.drawShots(shots, now);
+    this.drawShots(shots, now, bell);
 
     const present = new Set<number>();
     const drawables = enemies.map((enemy, i) => {
@@ -251,7 +269,7 @@ export class EnemyRenderer {
   }
 
   /** The circles where spores will land, and a short flash where one just burst. */
-  private drawShots(shots: ShotView[], now: number): void {
+  private drawShots(shots: ShotView[], now: number, bell: BellSight | undefined): void {
     const present = new Set(shots.map((shot) => shot.id));
     for (const [id, shot] of this.shots) {
       if (!present.has(id))
@@ -260,37 +278,100 @@ export class EnemyRenderer {
           y: shot.y,
           radius: shot.radius ?? SHOT_RADIUS,
           until: now + BURST_MS,
+          kind: shot.kind ?? 0,
         });
     }
     this.shots = new Map(shots.map((shot) => [shot.id, { ...shot }]));
     this.bursts = this.bursts.filter((burst) => burst.until > now);
     for (const burst of this.bursts) {
-      this.warnings.fillStyle(0xffffff, 0.35);
-      this.warnings.fillPoints(arc(burst.x, burst.y, burst.radius, 0, Math.PI * 2), true);
+      const g = burst.kind ? this.marked : this.warnings;
+      g.fillStyle(burst.kind === Marked.Bell ? GATHER : 0xffffff, 0.35);
+      g.fillPoints(arc(burst.x, burst.y, burst.radius, 0, Math.PI * 2), true);
     }
     for (const shot of shots) {
       // The larger the circle, the longer it takes.
       const radius = shot.radius ?? SHOT_RADIUS;
-      const done = Phaser.Math.Clamp(1 - shot.fuse / fuseOf(radius), 0, 1);
+      const kind = shot.kind ?? 0;
+      const done = Phaser.Math.Clamp(1 - shot.fuse / warningTicks(kind, radius), 0, 1);
+      if (kind === Marked.Bell) {
+        this.gather(shot, radius, done, bell);
+        continue;
+      }
       this.warn(
         arc(shot.x, shot.y, radius, 0, Math.PI * 2),
         arc(shot.x, shot.y, radius * done, 0, Math.PI * 2),
+        kind ? this.marked : this.warnings,
       );
+      if (kind === Marked.Burrs) this.flying(shot, radius, done);
+      else if (kind === Marked.Smoke) this.smoking(shot, radius, now);
     }
   }
 
-  private warn(outline: Phaser.Math.Vector2[], fill: Phaser.Math.Vector2[]): void {
+  /** The bell's ring, in as many parts as heroes are needed: full ones are taken. */
+  private gather(at: ShotView, radius: number, done: number, bell: BellSight | undefined): void {
+    const g = this.marked;
+    const needed = Math.max(bell?.needed ?? 1, 1);
+    g.fillStyle(GATHER, 0.14);
+    g.fillPoints(arc(at.x, at.y, radius, 0, Math.PI * 2), true);
+    g.fillStyle(GATHER, 0.2);
+    g.fillPoints(arc(at.x, at.y, radius * done, 0, Math.PI * 2), true);
+    const gap = needed > 1 ? 0.18 : 0;
+    for (let part = 0; part < needed; part++) {
+      const from = ((part + gap / 2) / needed - 0.25) * Math.PI * 2;
+      const to = ((part + 1 - gap / 2) / needed - 0.25) * Math.PI * 2;
+      const taken = part < (bell?.inside ?? 0);
+      g.lineStyle(taken ? 14 : 9, WARNING_EDGE, 0.7);
+      g.strokePoints(arc(at.x, at.y, radius, from, to), false);
+      g.lineStyle(taken ? 9 : 4, GATHER, taken ? 1 : 0.7);
+      g.strokePoints(arc(at.x, at.y, radius, from, to), false);
+    }
+  }
+
+  /** Burrs on their way out to the edge of the ring. */
+  private flying(at: ShotView, radius: number, done: number): void {
+    for (let i = 0; i < 14; i++) {
+      const angle = (i / 14) * Math.PI * 2;
+      const out = radius * (0.35 + 0.65 * done);
+      const { x, y } = toScreen(at.x + Math.cos(angle) * out, at.y + Math.sin(angle) * out);
+      for (const { color, points } of BURR) {
+        this.marked.fillStyle(color, 1);
+        this.marked.fillPoints(
+          points.map(([px, py]) => new Phaser.Math.Vector2(x + px * 0.7, y + py * 0.7)),
+          true,
+        );
+      }
+    }
+  }
+
+  /** Grey puffs over a circle that blows out lamps. */
+  private smoking(at: ShotView, radius: number, now: number): void {
+    const puffs = Math.max(6, Math.round(radius / 7));
+    for (let i = 0; i < puffs; i++) {
+      const t = (now / 900 + i * 0.37) % 1;
+      const angle = i * 2.4;
+      const out = radius * Math.sqrt((i + 0.5) / puffs);
+      const { x, y } = toScreen(at.x + Math.cos(angle) * out, at.y + Math.sin(angle) * out);
+      this.marked.fillStyle(0xc8c4d4, 0.5 * (1 - t));
+      this.marked.fillCircle(x, y - t * 34, 5 + t * 8);
+    }
+  }
+
+  private warn(
+    outline: Phaser.Math.Vector2[],
+    fill: Phaser.Math.Vector2[],
+    g = this.warnings,
+  ): void {
     const edged = this.scenery.look.warningEdge;
     if (edged) {
-      this.warnings.lineStyle(9, WARNING_EDGE, 0.55);
-      this.warnings.strokePoints(outline, true, true);
+      g.lineStyle(9, WARNING_EDGE, 0.55);
+      g.strokePoints(outline, true, true);
     }
-    this.warnings.lineStyle(3, WARNING, edged ? 1 : 0.6);
-    this.warnings.strokePoints(outline, true, true);
-    this.warnings.fillStyle(WARNING, edged ? 0.2 : 0.08);
-    this.warnings.fillPoints(outline, true);
-    this.warnings.fillStyle(WARNING, edged ? 0.3 : 0.18);
-    this.warnings.fillPoints(fill, true);
+    g.lineStyle(3, WARNING, edged ? 1 : 0.6);
+    g.strokePoints(outline, true, true);
+    g.fillStyle(WARNING, edged ? 0.2 : 0.08);
+    g.fillPoints(outline, true);
+    g.fillStyle(WARNING, edged ? 0.3 : 0.18);
+    g.fillPoints(fill, true);
   }
 
   /** The wedge of a swipe or the lane of a charge, filling up as the attack nears. */
@@ -364,6 +445,9 @@ export class EnemyRenderer {
     const size = enemy.elite && !boss ? ELITE_SIZE : 1;
     this.scenery.widen(image, boss ? 1.6 : look.shadow * size);
     const feet = toScreen(enemy.x + slide.x, enemy.y + slide.y);
+    const shaking = !boss && enemy.state === EnemyState.Cast;
+    const time = this.scene.time.now;
+    if (shaking) feet.x += Math.sin(time / 22) * 4;
     const faded = enemy.state === EnemyState.Spawning;
     // The last frames of dying fade away.
     const gone = enemy.state === EnemyState.Dying && pose.index === 3;
@@ -377,6 +461,8 @@ export class EnemyRenderer {
       .setTint(flash ? FLASH_TINT : 0xffffff)
       .setTintMode(flash ? Phaser.TintModes.SCREEN : Phaser.TintModes.MULTIPLY)
       .setVisible(true);
+    if (enemy.carries && enemy.state !== EnemyState.Dying)
+      this.plights.onElite(enemy.carries, enemy, look.height * size, depth, time, shaking);
     if (
       (enemy.elite || (!boss && voiceOf(enemy.type) === EnemyType.Boulderback)) &&
       enemy.health < 1

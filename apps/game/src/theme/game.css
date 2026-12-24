@@ -316,6 +316,13 @@ body[data-around="none"] #purse {
   font-weight: 700;
   color: #9bff3d;
 }
+/* Burrs, a dark lamp, the bell or slowed: the word stands where the class was. */
+#party .plight small {
+  padding: 0 5px;
+  font-weight: 700;
+  color: #0c0a0d;
+  background: var(--gold);
+}
 /* A pennant in the player's colour. */
 #party li > i {
   height: 16px;
@@ -930,6 +937,60 @@ body[data-around="none"]:has(#chat.open) {
 }
 #story b {
   color: var(--gold);
+}
+
+/* What is wrong with the own hero or a friend, over the skills. */
+#plight {
+  position: fixed;
+  left: calc(var(--x) + var(--w) / 2);
+  bottom: calc(100vh - var(--y) - var(--h) + 10px);
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 52px auto;
+  align-items: center;
+  gap: 4px 12px;
+  box-sizing: border-box;
+  min-width: 300px;
+  max-width: calc(var(--w) - 16px);
+  padding: 7px 16px 8px 10px;
+  background: #0c0a0de8;
+  border: 2px solid var(--gold);
+  pointer-events: none;
+}
+#plight[hidden] {
+  display: none;
+}
+#plight span {
+  grid-row: 1 / span 2;
+  height: 52px;
+}
+#plight b {
+  font-size: 21px;
+  line-height: 1.15;
+}
+#plight:has(div[hidden]) b {
+  grid-row: 1 / span 2;
+}
+#plight div {
+  height: 9px;
+  background: #090709;
+  box-shadow: 0 0 0 1px #4e3d28;
+}
+#plight i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#ffe2a8, #c9932f);
+}
+body[data-around="none"] #plight {
+  /* Above the skills. */
+  bottom: calc(100vh - var(--y) - var(--h) + 150px * var(--k));
+}
+/* Above the card of the first minute, if that is there. */
+body:has(#practice:not([hidden])) #plight {
+  bottom: calc(100vh - var(--y) - var(--h) + 100px);
+}
+body[data-around="none"]:has(#practice:not([hidden])) #plight {
+  bottom: calc(100vh - var(--y) - var(--h) + 150px * var(--k) + 90px);
 }
 
 /* The guided first minute, over the lower edge of the game. */

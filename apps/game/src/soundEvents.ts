@@ -4,6 +4,7 @@
  * DOM or Phaser imports, so it is tested in Node.
  */
 import {
+  Ailment,
   Action,
   CHARGE_HIT_DISTANCE,
   EnemyState,
@@ -25,7 +26,11 @@ export interface SoundFrame {
     /** The most health, where known. */
     most?: number;
     action: number;
+    /** `Ailment` in packages/sim. */
+    ailment?: number | undefined;
   }[];
+  /** The Supper bell, while it hangs. */
+  bell?: { id: number; x: number; y: number; fuse: number } | undefined;
   /** `type` is an `EnemyType`, `state` an `EnemyState`; `health` in any unit that falls. */
   enemies: readonly {
     id: number;
@@ -68,6 +73,17 @@ const CHARGERS: readonly number[] = [
 ];
 /** A teammate going down or getting up is heard from anywhere, at least this loud. */
 const TEAM_GAIN = 0.35;
+
+const BELL_GAIN = 0.6;
+/** A bell gone with more ticks left than this did not fall: its hero did. */
+const FALLS = 10;
+/** What burrs take in one bite, as a share of the most health, with a little to spare. */
+const BITE = 0.045;
+const AILMENT_CUES: Record<number, CueName> = {
+  [Ailment.None]: "relief",
+  [Ailment.Burrs]: "burrs",
+  [Ailment.Snuffed]: "snuffed",
+};
 
 /** Smaller gains are the slow recovery of resting, which makes no sound. */
 const HEAL_STEP = 5;
@@ -132,8 +148,17 @@ export class SoundWatcher {
       // the teammates arrive later than the floor, so the health is what tells them apart.
       else if (was.health === 0 && hero.health > 0) {
         if (hero.health < (hero.most ?? REVIVE_HEALTH + REVIVE_SLACK + 1)) cue("revived", team);
-      } else if (mine && hero.health < was.health) cue("hurt");
-      else if (mine && was.health > 0 && hero.health >= was.health + HEAL_STEP) cue("heal");
+      } else if (mine && hero.health < was.health) {
+        // The small bites of burrs would be a cry every second.
+        const loss = was.health - hero.health;
+        const bite = was.ailment === Ailment.Burrs && loss <= (hero.most ?? 100) * BITE;
+        if (!bite) cue("hurt");
+      } else if (mine && was.health > 0 && hero.health >= was.health + HEAL_STEP) cue("heal");
+
+      if (hero.health > 0 && was.health > 0 && (hero.ailment ?? 0) !== (was.ailment ?? 0)) {
+        const [name, gain] = [AILMENT_CUES[hero.ailment ?? 0], mine ? 1 : near(hero) * 0.6];
+        if (name && gain > 0) cue(name, gain);
+      }
 
       if (hero.action === was.action) continue;
       // The party hears who has called the fiends over.
@@ -166,13 +191,16 @@ export class SoundWatcher {
       // A boss warns of a charge by a windup, of everything else by a cast.
       const warns = (state: number): boolean =>
         state === EnemyState.Windup || state === EnemyState.Cast;
-      if (warns(enemy.state) && !warns(was.state)) cue("windup", near(enemy), enemy.type);
+      // Of the fiends only an elite with burrs casts: it shakes itself.
+      const shakes = !boss && enemy.state === EnemyState.Cast && was.state !== EnemyState.Cast;
+      if (shakes) cue("shake", near(enemy));
+      else if (warns(enemy.state) && !warns(was.state)) cue("windup", near(enemy), enemy.type);
       // A windup that ends unhurt was carried out; a hurt one was most likely interrupted.
       // A charger's ends in its charge, and its attack is heard where that hits. A boss
       // cannot be interrupted.
       if (
         enemy.state === EnemyState.Recover &&
-        (was.state === EnemyState.Cast ||
+        ((boss && was.state === EnemyState.Cast) ||
           (was.state === EnemyState.Windup &&
             !CHARGERS.includes(enemy.type) &&
             enemy.health >= was.health))
@@ -202,6 +230,13 @@ export class SoundWatcher {
       const was = before.containers?.[i];
       if (was && !was.broken && barrel.broken && near(barrel) > 0) cue("smash", near(barrel));
     }
+
+    // Everybody has to hear that they are wanted, wherever they are.
+    const { bell } = frame;
+    const rang = before.bell;
+    if (bell && bell.id !== rang?.id) cue("bellWarn", Math.max(near(bell), BELL_GAIN));
+    if (rang && bell?.id !== rang.id && rang.fuse <= FALLS)
+      cue("bellFall", Math.max(near(rang), BELL_GAIN));
 
     if (frame.gold !== before.gold) cue("coin");
     if (frame.gear > before.gear) cue("item");

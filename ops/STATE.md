@@ -175,9 +175,11 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 - Done: a "Reports" page in the operator panel for a month or a year: money, § 19 UStG, invoices as CSV, sales, hosting; it prints; the report of a month as a mail, off by default (`docs/specs/reports.md`). Deleted bookings leave sums by month that name nobody. Sessions as played: the game server counts each booked session for all players together and tells the account service, with the key it has. Tried in headless Chromium with local services and made-up data. Not deployed: account function first, then pages and game server (no new protocol version); until then the page says that there are no reports yet.
 - For the owner: look at the pictures before the release, prune what is not useful, and the checks in `ops/HUMAN_TODO.md`.
 
-**Village and host (#94, 2026-12-24, not released yet):** the yard is a village with six people to talk to, and the host of a kick-off joins as a ghost by a link of their own (`docs/specs/village.md`). Protocol 43. The owner saw the pictures and lines on 2026-12-24 and approved them.
+**Village and host (#94, 2026-12-24, live with v0.1.11):** the yard is a village with six people to talk to, and the host of a kick-off joins as a ghost by a link of their own (`docs/specs/village.md`). Protocol 43. The owner saw the pictures and lines on 2026-12-24 and approved them.
 
 ## Voice chat on AWS (#97)
 
 - Built, not live: LiveKit beside the game server on the same machine, a relay for company networks on port 443, `infra/aws/setup_voice.py` with `--check` and `--off` (`infra/aws/README.md`, "Voice chat"). Tried with the real programs on Linux; nothing on AWS yet.
 - Order: release; the owner's script; the automated and the owner's test; only then the commit with the public texts ("voice chat is live") and a release of it.
+
+**Burrs, a dark lamp and the Supper bell (#92, 2026-12-24, committed locally, not pushed):** elites and Old Clapper leave something on a hero that a friend takes off by standing there (`docs/specs/ailments.md`). Protocol 44, so the pages and the game server have to go out together. The owner sees the pictures first; the six new sounds have been measured but not heard. Burrs are rare for six heroes, see the spec: for #84.

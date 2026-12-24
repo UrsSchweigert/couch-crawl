@@ -72,3 +72,14 @@ it. With nobody near they drink a potion. They gather under the bell, and its he
 
 `World.hazards` has a bit for each of the three (`Hazard`): set it to what should be there and play
 the same seeds with and without.
+
+First look (2026-12-24, casual bots, relaxed, all secrets found; far too few runs to balance by):
+
+- Six heroes, 8 runs each: 7 won without any of the three, 5 with all; one run got stuck in each.
+- Six heroes in 2 runs (15 floors): 18 elites with burrs attacked, only 3 lived to their third attack
+  and shook, and nobody got burrs. Two heroes in 2 runs (20 floors): 23 shakes, 12 times burrs. For
+  large parties "every third attack" is late (#84).
+- A lamp was blown out 35 times in those runs with six heroes, 53 times with two.
+- On floor 3 the bell made up 15% of all damage to six heroes (3 runs).
+
+`npx tsx tools/playtest/runs.ts --hazards none` (or `burrs,snuffed,bell`).

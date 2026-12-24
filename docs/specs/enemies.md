@@ -42,7 +42,7 @@ Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 12 by 10 
 
 ## Elites
 
-A few packs on every dungeon floor (`ELITE_PACKS`) are led by one elite Mudling, Puffcap or Boulderback, which stands in for one regular of its kind. It has exactly 3 times the health that a regular of the same pack has; speed, damage, warnings and hit radius are the same. The two packs at the exit never have one, so the way down gets no harder.
+A few packs on every dungeon floor (`ELITE_PACKS`) are led by one elite Mudling, Puffcap or Boulderback, which stands in for one regular of its kind. It has exactly 3 times the health that a regular of the same pack has; speed, damage, warnings and hit radius are the same. From floor 2 the small ones wear burrs and shake them off with every third attack, and from floor 5 the throwing ones carry a dead lamp and blow out those of the heroes (`ailments.md`). The two packs at the exit never have one, so the way down gets no harder.
 
 The client draws it 25 percent larger, with a health bar once hurt, and with a cold blue pool of light that shows from afar. Only the 3 elites nearest to the own hero are lit, to protect the frame time. Its name stands above it for whoever is within `PACK_TRIGGER_RANGE`, in the same pale blue. With lighting off (L) or without WebGL the size and the health bar tell it apart.
 
@@ -97,12 +97,12 @@ The damage percent is set for a party of two Warriors, two Clerics and two Range
 ## Snapshot and client
 
 - Entities stay 10 bytes; protocol version goes up. Order: heroes, shots, circles and nets, the 16 nearest bolts, enemies by distance. 118 fit; in the fullest fights the furthest enemies are left out.
-- Enemy: `kind` Enemy, byte 8 (aim, unused by enemies) carries `type` as a raw integer, exposed as `variant`; its top bit marks an elite, and bits 4 to 6 which one of the floor (`nth`), for its name. `health` = `ceil(255 * health / maxHealth)`. `action` = 0 walk or stand, 1 spawning, 2 windup, 3 charge, 4 recover, 5 dying.
-- Hero: the id holds slot, class (`variant`) and Stealth (`hidden`).
-- Bolts, circles and nets: `kind` Projectile, `action` says which (`Missile`), 0 is a spore.
+- Enemy: `kind` Enemy, byte 8 (aim, unused by enemies) carries `type` as a raw integer, exposed as `variant`; its top bit marks an elite, and bits 4 to 6 which one of the floor (`nth`), for its name. `health` = `ceil(255 * health / maxHealth)`. `action` = 0 walk or stand, 1 spawning, 2 windup, 3 charge, 4 recover, 5 dying, 8 a boss's warning or an elite's shake.
+- Hero: the id holds slot, class (`variant`), Stealth (`hidden`), the looks of the gear, and what an elite or boss has left on them (`ailments.md`).
+- Bolts, circles and nets: `kind` Projectile, `action` says which (`Missile`), 0 is a spore; 6 to 8 are the shake, smoke and the Supper bell (`Marked`).
 - Shot: `kind` Projectile, position = landing spot, `health` = `fuse` (60 down to 1). A removed shot means the burst: play it there.
 - The client draws wedge and lane from position and facing, and fills them from the first snapshot that shows windup using the table durations.
-- **Readability.** All warnings are one red (no player has it), outlined and filling up, drawn on the floor above hero arcs and under characters; no other effect uses it. The three silhouettes differ in size and shape. White flash on damage; health bar only on a hurt Boulderback or elite; dying is a soft puff, no gore.
+- **Readability.** All warnings are one red (no player has it), outlined and filling up, drawn on the floor above hero arcs and under characters; no other effect uses it. They are off unless turned on with T; those of the shake, of smoke and of the Supper bell (gold: one gathers in it) always show. The three silhouettes differ in size and shape. White flash on damage; health bar only on a hurt Boulderback or elite; dying is a soft puff, no gore.
 - **Delay.** Enemies are interpolated, the own hero is predicted, hits are judged by the server without rewind. At 200 ms round trip a warning loses about 20 ticks, so the shortest (36) still leaves time to step 16 units out. Health changes only when the server says so.
 
 ## Acceptance criteria (headless)

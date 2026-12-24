@@ -1,12 +1,14 @@
 /** What the list of players in the upper left says. No Phaser, so it is tested in Node. */
 import { HOST_SLOT, type HeroClassValue, type RosterEntry } from "@couch-crawl/protocol";
 import { LOOKS } from "./hudState";
+import { PLIGHT_WORDS, type Plight } from "./plight";
 
 export interface PartyMember {
   slot: number;
   heroClass: HeroClassValue;
   health: number;
   most: number;
+  plight?: Plight | undefined;
 }
 
 export interface PartyLine {
@@ -14,6 +16,8 @@ export interface PartyLine {
   name: string;
   /** Empty for somebody whose hero is not in the game. */
   role: string;
+  /** What is wrong with them, in the place of the role: "BURRS". */
+  plight: string;
   own: boolean;
   /** The host of the kick-off: no hero, so nothing of one is shown. */
   host: boolean;
@@ -51,6 +55,7 @@ export function partyLines(
         slot,
         name: nameOf(slot),
         role: slot === HOST_SLOT ? "Host" : hero ? LOOKS[hero.heroClass].name : "",
+        plight: hero?.plight && hero.health > 0 ? PLIGHT_WORDS[hero.plight] : "",
         host: slot === HOST_SLOT,
         own: slot === ownSlot,
         away,

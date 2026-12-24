@@ -44,7 +44,18 @@ export const MAX_VOICES = 10;
 export const MAX_FIEND_VOICES = 6;
 const FIEND_SOUNDS: readonly CueName[] = ["hit", "kill", "roar", ...CALLS];
 /** These are heard however full it is. */
-const VITAL_SOUNDS: readonly CueName[] = ["hurt", "downed", "revived", "cleared", "over", "roar"];
+const VITAL_SOUNDS: readonly CueName[] = [
+  "hurt",
+  "downed",
+  "revived",
+  "cleared",
+  "over",
+  "roar",
+  "burrs",
+  "snuffed",
+  "bellWarn",
+  "bellFall",
+];
 const GESTURES = ["pointerdown", "keydown", "touchend"];
 /** What a place is heard to do now and then: the Crypt, the Mossworks, the Icehouse. */
 const AMBIENCE: readonly PlaceSound[] = ["drip", "bubble", "wind"];

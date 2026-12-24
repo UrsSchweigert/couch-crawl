@@ -1,5 +1,6 @@
 /** A call in the room: a word over whoever sent it, or an arrow at the border towards them. */
 import type Phaser from "phaser";
+import { callText, type Plight } from "./plight";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./sharpness";
 import { colorOf } from "./playerColors";
 import { edgePoint, freeHeight, oneEach, type Call } from "./signals";
@@ -8,6 +9,8 @@ import { toScreen } from "./view";
 /** From the border of the screen, and above a hero's name. */
 const MARGIN = 56;
 const ABOVE = 156;
+/** And above the picture of what is wrong with them. */
+const ABOVE_PLIGHT = 204;
 
 export class SignalView {
   private readonly arrows: Phaser.GameObjects.Graphics;
@@ -26,6 +29,7 @@ export class SignalView {
     heroes: readonly { slot: number; x: number; y: number }[],
     focus: { x: number; y: number },
     nameOf: (slot: number) => string,
+    plightOf: (slot: number) => Plight | undefined = () => undefined,
   ): void {
     this.arrows.clear();
     const centre = toScreen(focus.x, focus.y);
@@ -52,12 +56,13 @@ export class SignalView {
         this.arrows.fillTriangle(...point(0, 30), ...point(2.4, 18), ...point(-2.4, 18));
       }
       const word = this.word(used++);
-      const what = call.signal === "help" ? "Rescue needed!" : "To me!";
+      const plight = plightOf(call.slot);
+      const what = call.signal === "help" ? callText(plight) : "To me!";
       word.setText(`${nameOf(call.slot)}: ${what}`).setVisible(true);
       word.setColor(call.signal === "help" ? "#ff9a8a" : "#ffe2a8");
       // Beside an arrow, towards the middle; else over the hero, but never past the top.
       const wordX = edge ? x - Math.cos(edge.angle) * 60 : x;
-      const wordY = edge ? y - Math.sin(edge.angle) * 40 : y - ABOVE;
+      const wordY = edge ? y - Math.sin(edge.angle) * 40 : y - (plight ? ABOVE_PLIGHT : ABOVE);
       const top = centre.y - SCREEN_HEIGHT / 2 + 24;
       const free = freeHeight(wordX, Math.max(wordY, top), placed);
       placed.push({ x: wordX, y: free });

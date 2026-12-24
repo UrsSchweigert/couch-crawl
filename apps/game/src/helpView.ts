@@ -23,6 +23,8 @@ const CONTROLS: readonly (readonly [string, string])[] = [
   ["Q", "drink the potion"],
   ["Shift", "dodge"],
   ["Stand beside a fallen friend", "help them up"],
+  ["Stand beside a friend with burrs or no light", "take it off them"],
+  ["A golden bell over somebody", "get under it with them, all together"],
 ];
 
 export class HelpView {
@@ -37,7 +39,7 @@ export class HelpView {
       : [
           ...CONTROLS,
           ["Enter", "write to the others; Esc goes back to the game"] as const,
-          ["G / R", "To me, Rescue needed (to the healers); again to turn it off"] as const,
+          ["G / R", "To me, Rescue needed (to those who can help); again to turn it off"] as const,
         ];
     for (const [keys, text] of controls) {
       const term = document.createElement("dt");

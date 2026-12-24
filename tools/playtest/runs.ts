@@ -5,6 +5,7 @@
  *   npx tsx tools/playtest/runs.ts [--runs 20] [--sizes 6] [--party wcr] [--profiles casual]
  *       [--route full|rush] [--difficulty relaxed|normal] [--jobs 6] [--safe] [--shop] [--loot 40]
  *       [--quests fifty,doors] [--seek] [--secrets all|some|none|seek] [--shrines on|off]
+ *       [--hazards all|none|burrs,snuffed,bell]
  *
  * `--safe`: the last one standing takes no damage, so that every run gets to the end.
  * `--shop`: the bots buy at the camp merchant's. `--loot`: percent of the barrels they go for.
@@ -18,11 +19,13 @@
  * `--shrines on`: they take the shrines they come within 200 of. Off unless said, as in the numbers
  * before 2026-12-23.
  *
+ * `--hazards`: which of the things in docs/specs/ailments.md are about, to measure each one's share.
+ *
  * The bots and what they can and cannot do: bots.ts and docs/playtests/m1-balance.md.
  */
 import { fork } from "node:child_process";
 import type { HeroClassValue } from "@couch-crawl/protocol";
-import { PRISONERS, QUESTS, type DifficultyValue } from "@couch-crawl/sim";
+import { ALL_HAZARDS, Hazard, PRISONERS, QUESTS, type DifficultyValue } from "@couch-crawl/sim";
 import { median, playRun, sum, type Run } from "./balance";
 import { PROFILES } from "./bots";
 
@@ -41,6 +44,7 @@ interface Job {
   secrets: number | undefined;
   hunt: boolean;
   shrines: boolean;
+  hazards: number;
 }
 
 const simulate = (job: Job): Run[] =>
@@ -59,6 +63,7 @@ const simulate = (job: Job): Run[] =>
     secrets: job.secrets,
     hunt: job.hunt,
     shrines: job.shrines,
+    hazards: job.hazards,
   });
 
 function report(title: string, size: number, runs: Run[][]): void {
@@ -164,6 +169,16 @@ async function main(): Promise<void> {
   if (secrets === undefined) throw new Error("--secrets takes all, some, none or seek");
   const shrines = arg("shrines", "off");
   if (shrines !== "on" && shrines !== "off") throw new Error("--shrines takes on or off");
+  const about = arg("hazards", "all");
+  const HAZARDS: Record<string, number> = {
+    ...{ all: ALL_HAZARDS, none: 0 },
+    ...{ burrs: Hazard.Burrs, snuffed: Hazard.Snuffed, bell: Hazard.Bell },
+  };
+  const hazards = about.split(",").reduce((mask, name) => {
+    const bit = HAZARDS[name];
+    if (bit === undefined) throw new Error("--hazards takes all, none or burrs,snuffed,bell");
+    return mask | bit;
+  }, 0);
   const groups: Job[][] = [];
   for (const profile of arg("profiles", "casual").split(",")) {
     if (!PROFILES[profile]) throw new Error(`unknown profile ${profile}`);
@@ -186,6 +201,7 @@ async function main(): Promise<void> {
             secrets,
             hunt: found === "seek",
             shrines: shrines === "on",
+            hazards,
           })),
         );
       }
@@ -218,7 +234,7 @@ async function main(): Promise<void> {
   for (const group of groups) {
     const { profile, party, size, route, difficulty } = group[0]!;
     report(
-      `${size} heroes (${party}), ${profile}, ${route}, ${difficulty}, secrets ${found}, shrines ${shrines}, seeds 1-${group.length}`,
+      `${size} heroes (${party}), ${profile}, ${route}, ${difficulty}, secrets ${found}, shrines ${shrines}, hazards ${about}, seeds 1-${group.length}`,
       size,
       group.map((job) => results.get(job)!),
     );

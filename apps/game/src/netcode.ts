@@ -149,6 +149,10 @@ export class ClientNet {
   heroClass: HeroClassValue = HeroClass.Warrior;
   /** In Stealth, as the server last said. */
   hidden = false;
+  /** What an elite or boss has left on the own hero, whether a friend is helping, and the slow. */
+  ailment = 0;
+  helped = false;
+  slowed = false;
   /** How the own weapon and armour look, as the server last said. */
   looks: readonly [number, number] = [0, 0];
   /** The server counts the own hero in at the stairs. */
@@ -561,6 +565,9 @@ export class ClientNet {
     this.ready = server.ready ?? false;
     if (isHeroClass(server.variant)) this.heroClass = server.variant;
     this.hidden = server.hidden ?? false;
+    this.ailment = server.ailment ?? 0;
+    this.helped = server.helped ?? false;
+    this.slowed = server.slowed ?? false;
     this.looks = server.looks ?? [0, 0];
     const drawn = this.view();
     const ack = snapshot.ackSeq;

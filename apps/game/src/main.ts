@@ -10,6 +10,7 @@ import {
   holidayOn,
   type HeroClassValue,
   type Holiday,
+  facingAsSlot,
   type ShopAct,
   type RunSummary,
   NO_QUESTS,
@@ -42,6 +43,10 @@ import {
   HERO_RADIUS,
   CLASSES,
   Missile,
+  Marked,
+  Ailment,
+  carries,
+  shotKind,
   TICK_SECONDS,
   TrapPhase,
   addEnemy,
@@ -130,6 +135,9 @@ import { HeroGear } from "./heroGear";
 import { PageLayout } from "./pageLayout";
 import { PictureTaker, PicturesNote, sendPicture } from "./pictures";
 import { CornerClock, goal, notice, placeName } from "./placeText";
+import { HelpProgress, bellSight, plightCard, plightOf, type BellSight } from "./plight";
+import { PlightCardView } from "./plightCardView";
+import { PlightView } from "./plightView";
 import { PlaceView } from "./placeView";
 import { PartyList } from "./partyList";
 import { partyLines } from "./partyRows";
@@ -225,6 +233,10 @@ interface HeroView {
   most: number;
   /** Wants to take the stairs. */
   ready?: boolean;
+  /** What an elite or boss has left on them, whether a friend is taking it off, and the slow. */
+  ailment: number;
+  helped: boolean;
+  slowed: boolean;
 }
 
 /** Before the game, which takes its size from the page. */
@@ -235,6 +247,8 @@ let watching: Watch | undefined;
 
 /** A hero in Stealth: the party still sees where they are. */
 const HIDDEN_ALPHA = 0.45;
+/** Over a figure whose lamp is out. */
+const DARK_TINT = 0x5c5a70;
 const MARKS_STORE = "cc.marks";
 const AUTO_STORE = "cc.auto";
 const SHARP_STORE = "cc.sharp";
@@ -283,6 +297,10 @@ class GameScene extends Phaser.Scene {
   private enemies!: EnemyRenderer;
   private names: Phaser.GameObjects.Text[] = [];
   private readonly place = new PlaceView();
+  private readonly plightCard = new PlightCardView();
+  private plights!: PlightView;
+  private readonly helpProgress = new HelpProgress();
+  private bell: BellSight | undefined;
   private readonly corner = new CornerClock();
   private hud!: Hud;
   private loot!: LootView;
@@ -451,7 +469,8 @@ class GameScene extends Phaser.Scene {
         .setVisible(false);
     this.signs = { up: sign("#ffe2a8"), down: sign("#d2ff9a") };
     this.rings = this.add.graphics().setDepth(MARK_DEPTH);
-    this.enemies = new EnemyRenderer(this, this.scenery, MARK_DEPTH + 1);
+    this.plights = new PlightView(this);
+    this.enemies = new EnemyRenderer(this, this.scenery, this.plights, MARK_DEPTH + 1);
     this.marks = read(browser, MARKS_STORE) === "1";
     this.enemies.setMarks(this.marks);
     this.gear = new HeroGear(this, this.scenery);
@@ -1133,9 +1152,10 @@ class GameScene extends Phaser.Scene {
     }
     this.gearNote.setVisible(this.time.now < this.gearUntil);
     if (!this.gearNote.visible) return;
-    // Above the card of the practice, if that is there.
+    // Above the cards of the practice and of burrs and the like, if they are there.
     const { y, height } = page.frame;
-    const covered = ((this.onboarding.cardTop ?? Infinity) - y) * (SCREEN_HEIGHT / height);
+    const top = Math.min(this.onboarding.cardTop ?? Infinity, this.plightCard.top ?? Infinity);
+    const covered = (top - y) * (SCREEN_HEIGHT / height);
     const lowest = covered - this.gearNote.height / 2 - 8;
     this.gearNote.setY(Math.min(SCREEN_HEIGHT - this.gearNoteUp, lowest));
   }
@@ -1231,7 +1251,8 @@ class GameScene extends Phaser.Scene {
         x: h.x,
         y: h.y,
         radius: HERO_RADIUS,
-        hurt: h.health < h.most,
+        // A Mend takes burrs off, too.
+        hurt: h.health < h.most || h.ailment !== Ailment.None,
       }));
   }
 
@@ -1409,6 +1430,7 @@ class GameScene extends Phaser.Scene {
         .map((hero) => ({
           ...hero,
           hidden: hero.stealthTicks > 0,
+          slowed: hero.slowTicks > 0,
           looks: looksOf(hero),
           most: maxHealth(hero),
           action: hero.dodgeTicks > 0 ? Action.Dodge : hero.action,
@@ -1433,6 +1455,9 @@ class GameScene extends Phaser.Scene {
         health: e.health,
         most: net.mostHealth(e.id) ?? maxHealth({ heroClass: classOf(e.variant) }),
         ready: e.ready,
+        ailment: e.ailment ?? 0,
+        helped: e.helped ?? false,
+        slowed: e.slowed ?? false,
         revive: e.health === 0 ? reviveProgress(e.aim) : 0,
       }));
     const own = net.view();
@@ -1447,6 +1472,9 @@ class GameScene extends Phaser.Scene {
         health: net.health,
         most: net.mostHealth(net.slot) ?? maxHealth(net),
         ready: net.ready,
+        ailment: net.ailment,
+        helped: net.helped,
+        slowed: net.slowed,
         revive,
         ...own,
       });
@@ -1475,7 +1503,11 @@ class GameScene extends Phaser.Scene {
           health: e.health / e.maxHealth,
           state: e.state,
         })),
-        shots: this.world.shots,
+        shots: this.world.shots.map((shot) => ({
+          ...shot,
+          kind: shotKind(shot),
+          slot: shot.targetSlot,
+        })),
       };
     }
     const others = this.net?.others() ?? [];
@@ -1494,12 +1526,14 @@ class GameScene extends Phaser.Scene {
           state: e.action,
         })),
       shots: others
-        .filter((e) => e.kind === EntityKind.Projectile && e.action === Missile.Spore)
+        .filter((e) => e.kind === EntityKind.Projectile && isShot(e.action))
         .map((e) => ({
           id: e.id,
           x: e.x,
           y: e.y,
           fuse: e.health,
+          kind: e.action,
+          ...(e.action === Marked.Bell ? { slot: facingAsSlot(e.facing) } : {}),
           ...(e.radius ? { radius: e.radius } : {}),
         })),
     };
@@ -1521,7 +1555,7 @@ class GameScene extends Phaser.Scene {
       ];
     }
     return (this.net?.others() ?? [])
-      .filter((e) => e.kind === EntityKind.Projectile && e.action !== Missile.Spore)
+      .filter((e) => e.kind === EntityKind.Projectile && !isShot(e.action))
       .map(({ id, x, y, action, facing, health, radius }) => ({
         id,
         x,
@@ -1587,7 +1621,11 @@ class GameScene extends Phaser.Scene {
     for (const e of enemies) {
       const near = !!self && Math.hypot(e.x - self.x, e.y - self.y) <= PACK_TRIGGER_RANGE;
       if (e.elite && near) e.name = eliteName(this.room(), e.nth);
+      e.carries = carries(e.type, e.elite, this.room().level);
     }
+    this.bell = this.over() ? undefined : bellSight(shots, views);
+    this.helpProgress.update(views, Math.min(this.game.loop.rawDelta, 250));
+    this.plights.begin();
     this.scenery.update(
       time,
       self,
@@ -1595,6 +1633,7 @@ class GameScene extends Phaser.Scene {
       !!own &&
         own.health > 0 &&
         (this.online ? this.net?.boon.type : this.localHero?.shrine) === Shrine.Lantern,
+      own?.ailment === Ailment.Snuffed,
     );
     const { gold, traps, broken } = this.lootState();
     const gear = this.ownGear();
@@ -1620,6 +1659,7 @@ class GameScene extends Phaser.Scene {
       exitOpen: this.exitOpen(),
       cleared: this.cleared(),
       over: this.over(),
+      bell: this.bell,
     });
     const blows = this.effects.frame(
       {
@@ -1627,7 +1667,8 @@ class GameScene extends Phaser.Scene {
         ownSlot,
         heroes: views,
         enemies: voices,
-        shots,
+        // A shake and the bell are thrown by nobody.
+        shots: shots.filter((s) => s.kind !== Marked.Burrs && s.kind !== Marked.Bell),
         over: this.over(),
         place: this.room().level === FINAL_FLOOR ? 0 : placeOf(this.room().level),
         missiles,
@@ -1664,7 +1705,7 @@ class GameScene extends Phaser.Scene {
     this.help.refresh();
     this.party.draw(
       partyLines(
-        views,
+        views.map((hero) => ({ ...hero, plight: plightOf(hero, this.bell) })),
         this.net?.roster ?? [],
         ownSlot,
         (slot) => this.nameOf(slot),
@@ -1678,6 +1719,7 @@ class GameScene extends Phaser.Scene {
         enemies,
         shots,
         this.online ? (this.net?.timerTick() ?? 0) : this.world.tick,
+        this.bell,
       ),
       ...views.map((hero) => ({
         key: hero.x + hero.y,
@@ -1692,6 +1734,7 @@ class GameScene extends Phaser.Scene {
     drawables.sort((a, b) => a.key - b.key);
     for (const [order, drawable] of drawables.entries())
       drawable.paint(drawable.key + order / 1000);
+    this.drawPlights(views, own, time);
     this.spreadNameTags();
     this.drawSpeaking();
     const sight = this.over() ? undefined : this.questSight(views);
@@ -1782,7 +1825,16 @@ class GameScene extends Phaser.Scene {
       this.online ? (this.net?.stairsHinted ?? false) : stairsHinted(this.world),
       secrets?.hint ? this.room().secret?.chamber : undefined,
     );
-    this.signals.draw(calls, everybody, middle, (slot) => this.nameOf(slot));
+    this.signals.draw(
+      calls,
+      everybody,
+      middle,
+      (slot) => this.nameOf(slot),
+      (slot) => {
+        const hero = views.find((h) => h.slot === slot);
+        return hero && plightOf(hero, this.bell);
+      },
+    );
 
     const speech = this.talk.speech(room, self, this.time.now);
     this.village.draw(room, self, middle, speech, this.covered || this.over());
@@ -1977,6 +2029,24 @@ class GameScene extends Phaser.Scene {
       .setPosition(at.x, at.y - 150);
   }
 
+  /** The bell in the air, and the card that says what is wrong and what helps. */
+  private drawPlights(views: readonly HeroView[], own: HeroView | undefined, time: number): void {
+    const marked = views.find((hero) => hero.slot === this.bell?.slot);
+    this.plights.bell(this.bell, marked, time);
+    const left = this.online
+      ? (this.net?.self?.ailmentUntil ?? 0) - (this.net?.timerTick() ?? 0)
+      : (this.localHero?.ailmentTicks ?? 0);
+    const card = plightCard(
+      own,
+      views,
+      this.bell,
+      left,
+      (slot) => this.helpProgress.of(slot),
+      (slot) => this.nameOf(slot),
+    );
+    this.plightCard.show(this.covered || this.over() || watching ? undefined : card);
+  }
+
   /** Seconds until the own hero gets up alone. */
   private ownWind(): number | undefined {
     if (this.online) {
@@ -2159,6 +2229,7 @@ class GameScene extends Phaser.Scene {
       .setPosition(feet.x, feet.y)
       .setDepth(depth)
       .setAlpha(alpha)
+      .setTint(hero.ailment === Ailment.Snuffed ? DARK_TINT : 0xffffff)
       .setVisible(true);
     const cloth = this.cloths[hero.slot];
     if (cloth)
@@ -2170,6 +2241,9 @@ class GameScene extends Phaser.Scene {
         .setVisible(this.scenery.possible);
     this.gear.show(hero.slot, figure, hero.looks, pose, body);
     g.setDepth(depth - 0.5);
+    this.plights.onHero(hero.ailment, feet.x, feet.y, depth, time);
+    const help = hero.ailment ? this.helpProgress.of(hero.slot) : 0;
+    this.plights.icon(plightOf(hero, this.bell), feet.x, feet.y, help);
     const { most } = hero;
     // A Cleric always sees how everybody is.
     if (hero.health < most || this.ownClass() === HeroClass.Cleric) {
@@ -2193,6 +2267,10 @@ class GameScene extends Phaser.Scene {
       .setVisible(true);
   }
 }
+
+/** What fiends send out, as against the heroes' own. */
+const isShot = (kind: number): boolean =>
+  kind === Missile.Spore || Object.values(Marked).some((marked) => marked === kind);
 
 const classOf = (variant: number | undefined): HeroClassValue =>
   isHeroClass(variant) ? variant : HeroClass.Warrior;

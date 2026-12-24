@@ -48,7 +48,7 @@ export class PartyList {
     if (this.list.childElementCount !== used.length)
       this.list.replaceChildren(...used.map((r) => r.line));
     used.forEach((row, i) => {
-      const { slot, name, role, own, away, bot, down, share, text } = lines[i]!;
+      const { slot, name, role, plight, own, away, bot, down, share, text } = lines[i]!;
       row.line.classList.toggle("own", own);
       row.line.classList.toggle("host", lines[i]!.host);
       row.line.classList.toggle("away", away);
@@ -58,7 +58,8 @@ export class PartyList {
       row.line.classList.toggle("low", share <= 1 / 3);
       row.color.style.background = cssColor(colorOf(slot));
       row.name.textContent = row.name.title = name;
-      row.role.textContent = role;
+      row.role.textContent = plight || role;
+      row.line.classList.toggle("plight", plight !== "");
       row.bar.style.width = `${share * 100}%`;
       row.health.textContent = text;
     });

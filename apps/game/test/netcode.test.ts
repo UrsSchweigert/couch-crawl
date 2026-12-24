@@ -11,6 +11,9 @@ import {
 } from "@couch-crawl/protocol";
 import {
   ARENA,
+  Ailment,
+  cure,
+  inflict,
   STEALTH_TICKS,
   Rng,
   TICK_RATE,
@@ -477,6 +480,22 @@ describe("Stealth", () => {
     expect(Math.abs(left - hero.stealthTicks)).toBeLessThan(5);
     for (let t = 0; t < 300; t++) tick(() => stick(0));
     expect(client.own!.stealthTicks).toBe(left);
+  });
+
+  it("knows what an elite has left on the own hero, and when it ends", () => {
+    const { session, clients, tick } = setup({ latencyMs: 20, jitterMs: 0, loss: 0 });
+    const client = clients[0]!;
+    for (let t = 0; t < 30; t++) tick(() => stick(0));
+    const hero = session.world.heroes[0]!;
+    inflict(hero, Ailment.Snuffed);
+    hero.slowTicks = 60;
+    for (let t = 0; t < 20; t++) tick(() => stick(0));
+    expect([client.ailment, client.slowed, client.helped]).toEqual([Ailment.Snuffed, true, false]);
+    const left = client.self!.ailmentUntil - client.timerTick();
+    expect(Math.abs(left - hero.ailmentTicks)).toBeLessThan(8);
+    cure(hero);
+    for (let t = 0; t < 20; t++) tick(() => stick(0));
+    expect([client.ailment, client.self!.ailmentUntil]).toEqual([0, 0]);
   });
 
   it("leads through a shut door and out of it without a jump on the own screen", () => {

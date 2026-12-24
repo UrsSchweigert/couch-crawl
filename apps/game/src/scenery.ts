@@ -54,6 +54,8 @@ const AMBIENT_OFF = 0xffffff;
 /** By the Lantern shrine: a third further and a fifth brighter. */
 const LANTERN_FURTHER = 4 / 3;
 const LANTERN_BRIGHTER = 1.2;
+/** With the lamp blown out: 200 of 465 world units. */
+const SNUFFED_NEARER = 200 / 465;
 /** Of the light the own hero carries; the rest is the place's (places.ts). */
 const HERO_LIGHT_HEIGHT = 180;
 /**
@@ -902,6 +904,7 @@ export class Scenery {
     hero: Point | undefined,
     elites: readonly Point[] = [],
     lantern = false,
+    snuffed = false,
   ): void {
     if (!this.lit) return;
     this.lightElites(time, hero, elites);
@@ -924,7 +927,7 @@ export class Scenery {
     const { hero: color, radius, power } = this.look.light;
     this.heroLight.setPosition(at.x, at.y).setColor(color);
     this.heroLight
-      .setRadius(radius * (lantern ? LANTERN_FURTHER : 1))
+      .setRadius(radius * (snuffed ? SNUFFED_NEARER : lantern ? LANTERN_FURTHER : 1))
       .setIntensity(power * (lantern ? LANTERN_BRIGHTER : 1));
     this.heroLight.z = HERO_LIGHT_HEIGHT;
   }
