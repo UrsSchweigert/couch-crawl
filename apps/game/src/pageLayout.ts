@@ -65,13 +65,14 @@ export class PageLayout {
   private place(): void {
     const { innerWidth, innerHeight, devicePixelRatio } = window;
     this.frame = frameIn(innerWidth, innerHeight, devicePixelRatio, this.size);
-    const { x, y, width, height, column, around } = this.frame;
+    const { x, y, width, height, column, around, low } = this.frame;
     const { style } = document.documentElement;
     for (const [name, value] of Object.entries({ x, y, w: width, h: height, column }))
       style.setProperty(`--${name}`, `${value}px`);
     // What lies over the game shrinks and grows with it.
     style.setProperty("--k", String(Math.min(Math.max(width / SCREEN_WIDTH, 0.5), 1.5)));
     document.body.dataset.around = around;
+    document.body.classList.toggle("low", low);
     this.onChange();
   }
 }

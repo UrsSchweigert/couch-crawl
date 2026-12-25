@@ -43,7 +43,8 @@ p {
 /*
  * pageLayout.ts says where the play area is (--x, --y, --w, --h), how wide the chat's column beside
  * it is, and in data-around what is around it: "both" the party above and the chat beside, "top"
- * the party only, or "none": then the panels lie over the game, --k times their size.
+ * the party only, or "none": then the panels lie over the game, --k times their size. In a low
+ * window the body has the class "low" as well: see "A low window" below.
  */
 #game {
   position: fixed;
@@ -1665,6 +1666,101 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
   body:not([data-around="none"]) #hero .classes b {
     font-size: 15px;
   }
+}
+
+/*
+ * A low window, such as a browser on a laptop of 1366 by 768: slim cards above the game, and below
+ * it the two tubes beside the windows. The heights are those of SLIM in frameSize.ts.
+ */
+body.low #party {
+  top: calc(var(--y) - 74px);
+  gap: 3px 6px;
+  height: 67px;
+}
+body.low #party li {
+  height: 32px;
+  align-content: center;
+  gap: 0 7px;
+  padding: 0 7px;
+}
+body.low #party b {
+  font-size: 15px;
+  line-height: 15px;
+}
+body.low #party small {
+  font-size: 13px;
+  line-height: 15px;
+}
+body.low #party li > i {
+  height: 13px;
+}
+body.low #party :is(div, em, div span) {
+  height: 13px;
+  line-height: 13px;
+}
+/* Four short lines, as high as the windows beside them. */
+body.low #purse {
+  top: calc(var(--y) + var(--h) + 8px);
+  box-sizing: border-box;
+  height: 62px;
+  align-content: center;
+  gap: 0 8px;
+  padding: 0 8px;
+  font-size: 13px;
+  line-height: 14px;
+}
+body.low #bar {
+  /* In the middle, or as far right of it as gold and gear need. */
+  left: max(var(--x) + var(--w) / 2, var(--x) + 448px);
+  top: calc(var(--y) + var(--h) + 8px);
+}
+body.low #bar > div {
+  grid-template-columns: 150px 424px;
+  align-content: end;
+  gap: 10px 14px;
+  width: 588px;
+  height: 62px;
+}
+body.low #bar .slots {
+  grid-area: 1 / 2 / 3 / 3;
+}
+body.low #bar .slots div {
+  width: 80px;
+  height: 62px;
+  clip-path: path("M0 62V18C0 9 19 4 40 0C61 4 80 9 80 18V62Z");
+}
+body.low #bar .slots div::after {
+  background-image: url("./window-low.svg");
+}
+body.low #bar .slots :is(.cooling, .starved)::after {
+  background-image: url("./window-low-cold.svg");
+}
+body.low #bar .shade {
+  bottom: 18px;
+  height: calc(44px * var(--fill, 0));
+}
+body.low #bar .picture {
+  top: 7px;
+}
+body.low #bar .picture img {
+  width: 36px;
+  height: 36px;
+}
+body.low #bar .time {
+  top: 9px;
+  font-size: 28px;
+  line-height: 32px;
+}
+body.low #bar .slots .key {
+  bottom: 20px;
+  left: 5px;
+  font-size: 13px;
+  line-height: 14px;
+}
+body.low #bar .slots .name {
+  bottom: 2px;
+  font-size: 14px;
+  line-height: 15px;
 }
 
 /* The logo over the join form; a short window has no room for it. */

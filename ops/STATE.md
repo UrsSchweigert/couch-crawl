@@ -190,7 +190,7 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 ## Screen layout (#104)
 
-Done and approved by the owner from a screenshot: large by default, the party above the game in two rows of five with calls, a wider chat level with the play area. Still open: windows under about 710 px high keep the old layout.
+Done and approved by the owner from a screenshot: large by default, the party above the game in two rows of five with calls, a wider chat level with the play area. Windows under 760 px high get slimmer cards and skills in the same places, down to 588 px (1366 by 650, 1280 by 600 and so on). Still open: the owner looks at the screenshots of the low windows before the release.
 
 **Balance pass (#84, 2026-12-25, live with v0.1.16; the issue stays open):** measured on new seeds, 4 to 10 casual bots win 31 to 44 percent (aim 35 to 55), beginners get through floor 3 in 81 to 91 percent, no Cleric is never easier than all wanted. Open: one Cleric is easier than all wanted; elite packs fell "a few" only in large parties; divine intervention changes little; a last player who is connected but idle can hold up a run until the lead acts. Numbers: `docs/playtests/m1-balance.md`.
 
