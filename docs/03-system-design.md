@@ -44,7 +44,8 @@ Everything is TypeScript: plain text code that an AI coding agent can write, run
 
 ```
 apps/game          The game web app (client of the game server, plus local mode)
-apps/admin         Admin controls: mobile web page, later also packaged with Capacitor
+apps/admin         Admin controls: mobile web page
+apps/mobile        The team lead's app for iPhone and Android (Capacitor), from apps/admin's modules
 packages/sim       Headless game simulation, no rendering or Node-only imports
 packages/protocol  Shared message types, packets and the Transport interface
 services/game      Game server: sessions, simulation, limits (AWS)
@@ -260,7 +261,7 @@ The agent works on the owner's computer (decision D11); checks and deploys run i
 | Gameplay, content, balance | All of it | Nothing |
 | Game server, networking, join, reconnect | Local server, browsers and bot clients; on AWS once connected | Hardening |
 | Voice chat | Local media server; on AWS once connected | Hardening on company networks |
-| Admin controls | Mobile web page | Capacitor projects for iOS and Android, store listings |
+| Admin controls | Mobile web page | Capacitor projects for iOS and Android, store listings. Begun ahead of Beta on the owner's word of 2026-12-25 (#89, `apps/mobile`) |
 | Accounts | Email code sign-in and booking with a fake store (`docs/specs/accounts-booking.md`, owner, 2026-12-23) | Hardening |
 | Payment | Fake store that grants credits | Web payment by card or invoice; none in the app (D16) |
 

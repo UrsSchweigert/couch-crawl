@@ -19,6 +19,7 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 - `packages/protocol`: also the `Transport` interface with an in-memory network (M0-07)
 - `apps/game`: Phaser 4 page that runs and draws the simulation; keyboard hero plus bots. Becomes the game app (client of the game server, plus local mode)
 - `services/game`: game server (sessions by code, 60 ticks per second, WebSocket); `npm run dev` starts it with the app. `?online` in the app address connects to it, with prediction and interpolation
+- `apps/mobile`: the team lead's app for iPhone and Android with Capacitor (#89); workflows `app.yml` (compiles) and `app-stores.yml` (test tracks, by hand)
 - Lint: ESLint and Prettier, part of `npm run check` (M0-06)
 - Workflows: `ci.yml`, `deploy.yml` (GitHub Pages), `claude.yml` (owner mentions), `drive.yml` (cloud fallback, by hand only)
 - Scripts: `scripts/agent-start.sh`, `scripts/ship.sh`
@@ -26,6 +27,8 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 ## What does not exist yet
 
 Voice chat on AWS (built, waits for a release and the owner's script, see #97 below), payments through Stripe (built for its test mode, off until the owner's script has run, see #90 below), accounts on AWS until the two commands in `infra/aws/README.md` have run (request and confirmation, invoices and editable texts are built), balance per size (#58), real payment, anything native.
+
+Voice chat on AWS (built, waits for a release and the owner's script, see #97 below), accounts on AWS until the two commands in `infra/aws/README.md` have run (request and confirmation, invoices and editable texts are built), balance per size (#58), real payment, the app in the stores (#89: built in `apps/mobile`, waits for the owner's steps in its README).
 
 ## Local MVP (owner, 2026-12-22)
 

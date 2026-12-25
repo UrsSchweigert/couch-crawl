@@ -10,7 +10,7 @@ You review the uncommitted or just-committed diff of the Couch Crawl repository 
 Run `git diff` (and `git diff --staged`, or `git show` for the last commit if the tree is clean), read the touched files, and check:
 
 1. **Correctness.** Bugs, off-by-one errors, unhandled states, wrong units, non-determinism in the simulation.
-2. **Project rules from `CLAUDE.md`.** No secrets. `packages/sim` is pure and seeded. Tests exist for new behaviour. No native projects before Beta. Original content only.
+2. **Project rules from `CLAUDE.md`.** No secrets. `packages/sim` is pure and seeded. Tests exist for new behaviour. No native projects before Beta, except the team lead's app in `apps/mobile` (#89, owner, 2026-12-25). Original content only.
 3. **Locked decisions in `docs/decisions.md`.** Nothing contradicts them.
 4. **Ten players.** Would this still work, perform and read well with 10 players and about 100 enemies?
 5. **Simplicity.** Anything that can be deleted or made smaller.

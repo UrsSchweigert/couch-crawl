@@ -89,7 +89,24 @@ In this order. Switch it on only while no real customer has to pay: they would g
 - [ ] Read the App Store and Google Play rules on an app that controls sessions paid for on the web, and sells nothing itself (D16)
 - [ ] App Store Connect: app record, API key, signing certificate as secrets
 - [ ] Google Play Console: developer account, app record, service account key and upload key as secrets
+
+- [ ] Web payment: a legal entity that can issue invoices, an account with a payment provider, no VAT (§ 19 UStG); keys as secrets
+- [x] Read the App Store and Google Play rules on an app that controls sessions paid for on the web, and sells nothing itself (D16)
 - [ ] Trademark and name check, privacy policy, store texts review
+
+## App stores (#89)
+
+Exact steps: `apps/mobile/README.md`, "The owner's steps". You are registered with both (2026-12-25).
+
+- [ ] Agree to the bundle id `com.wickwardens.lead` before the first upload; afterwards it can never change
+- [ ] `python3 -I infra/aws/create.py --account` once, or the app cannot reach the account service
+- [ ] Google Play: upload key by script, first bundle by hand, fingerprint, service account
+- [ ] Apple: two API keys, the script, the app record
+- [ ] Try the app on an iPhone and an Android phone: sign in, share a link, control a session, open a link from a mail
+- [ ] Before a release to the public: say whether the imprint page (named as text in the app) leads to any prices, or let the imprint's text be put into the app
+- [ ] Before a release: a mailbox for Apple's and Google's reviewers, since sign-in is by mailed code, with a session that is open during the review
+- [ ] Google: if the account is a personal one made after 13 November 2023, 12 testers for 14 days before the public release
+- [ ] Have the store texts and privacy answers in `apps/mobile/store/README.md` checked
 
 ## Controls
 
