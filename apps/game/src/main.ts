@@ -524,6 +524,7 @@ class GameScene extends Phaser.Scene {
       this,
       () => this.scenery.lit,
       (image, on) => this.scenery.stand(image, 0.9, on),
+      this.scenery.possible,
     );
     this.village = new VillageView(this, HUD_DEPTH - 1);
     this.ghost = new GhostView(this, this.scenery);
@@ -1275,7 +1276,8 @@ class GameScene extends Phaser.Scene {
     const state = this.online
       ? this.net?.shrines
       : { count: this.world.shrineCount, used: this.world.shrineUsed[level] ?? 0 };
-    if (!state || !room.shrines) return undefined;
+    // Also where there are no shrines: a boon goes with its hero.
+    if (!state) return undefined;
     const local = this.localHero;
     const boon = this.online
       ? (this.net?.boon ?? { type: 0, ticks: 0 })

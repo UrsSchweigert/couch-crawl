@@ -230,7 +230,7 @@
     },
     "shrineTortoise": {
       "frame": {
-        "h": 100,
+        "h": 101,
         "w": 124,
         "x": 482,
         "y": 162
@@ -240,16 +240,16 @@
         "w": 480
       },
       "spriteSourceSize": {
-        "h": 100,
+        "h": 101,
         "w": 124,
         "x": 178,
-        "y": 237
+        "y": 236
       },
       "trimmed": true
     },
     "shrineTortoiseGlow": {
       "frame": {
-        "h": 100,
+        "h": 101,
         "w": 124,
         "x": 610,
         "y": 162
@@ -259,16 +259,16 @@
         "w": 480
       },
       "spriteSourceSize": {
-        "h": 100,
+        "h": 101,
         "w": 124,
         "x": 178,
-        "y": 237
+        "y": 236
       },
       "trimmed": true
     },
     "shrineTortoiseSpent": {
       "frame": {
-        "h": 100,
+        "h": 98,
         "w": 124,
         "x": 738,
         "y": 162
@@ -278,10 +278,10 @@
         "w": 480
       },
       "spriteSourceSize": {
-        "h": 100,
+        "h": 98,
         "w": 124,
         "x": 178,
-        "y": 237
+        "y": 239
       },
       "trimmed": true
     }

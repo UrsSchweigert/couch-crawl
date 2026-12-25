@@ -224,10 +224,11 @@ const PAINT: Record<SparkFrame, (c: Context) => void> = {
   },
 };
 
-export function makeShrineTexture(scene: Phaser.Scene): void {
-  if (scene.textures.exists(SHRINE_LIGHT)) return;
+/** White, to be tinted, or in `color` for a browser that cannot tint. */
+export function makeShrineTexture(scene: Phaser.Scene, key = SHRINE_LIGHT, color?: number): void {
+  if (scene.textures.exists(key)) return;
   const { width, height } = SIGN;
-  const texture = scene.textures.createCanvas(SHRINE_LIGHT, width * 2, height * 3 + SPARK_CELL);
+  const texture = scene.textures.createCanvas(key, width * 2, height * 3 + SPARK_CELL);
   if (!texture) return;
   const c = texture.context;
   const cell = (
@@ -271,5 +272,11 @@ export function makeShrineTexture(scene: Phaser.Scene): void {
   SPARKS.forEach((name, i) =>
     cell(name, [i * SPARK_CELL, height * 3, SPARK_CELL, SPARK_CELL], () => PAINT[name](c)),
   );
+  if (color !== undefined) {
+    c.globalCompositeOperation = "source-in";
+    c.fillStyle = `#${color.toString(16).padStart(6, "0")}`;
+    c.fillRect(0, 0, texture.width, texture.height);
+    c.globalCompositeOperation = "source-over";
+  }
   texture.refresh();
 }

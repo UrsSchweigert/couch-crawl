@@ -118,6 +118,13 @@ describe("an aura that runs out", () => {
     expect(auraState(4, 0, false, 0.5).sparks).toBe(OTHER_SPARKS / 2);
   });
 
+  it("does not flicker for who wants less motion", () => {
+    const alphas = (calm: boolean) =>
+      new Set(TIMES.map((t) => auraState(1, t, true, 1, calm).alpha)).size;
+    expect(alphas(true)).toBe(1);
+    expect(alphas(false)).toBeGreaterThan(1);
+  });
+
   it("runs down evenly between the steps that are told, and waits at the next", () => {
     const clock = new EbbClock();
     expect(clock.left(2, Shrine.Hare, 4, 0)).toBe(4);

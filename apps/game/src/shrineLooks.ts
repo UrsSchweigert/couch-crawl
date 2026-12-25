@@ -14,6 +14,9 @@ export interface ShrineArt {
   light: { x: number; up: number };
   /** Seconds from one beat of its light to the next. */
   beat: number;
+  /** Strength of its light round a shrine and of its aura, 1 if left out: pale light hides more. */
+  glow?: number;
+  aura?: number;
 }
 
 export const SHRINE_LOOKS: Readonly<Record<number, ShrineArt>> = {
@@ -30,6 +33,8 @@ export const SHRINE_LOOKS: Readonly<Record<number, ShrineArt>> = {
     tint: 0xd8ccb4,
     light: { x: 0, up: 22 },
     beat: 4.4,
+    glow: 0.4,
+    aura: 0.75,
   },
   [Shrine.Knack]: { frame: "shrineKnack", tint: 0xb48cff, light: { x: 0, up: 52 }, beat: 2.5 },
 };
@@ -162,11 +167,17 @@ export interface AuraState {
 
 /**
  * An aura with `ebb` steps left (4: more than 15 seconds, then 3 down to 0, also between them): in
- * the end it draws together towards the feet, thins out and flickers.
+ * the end it draws together towards the feet, thins out and, unless `calm`, flickers.
  */
-export function auraState(ebb: number, t: number, own: boolean, detail = 1): AuraState {
+export function auraState(
+  ebb: number,
+  t: number,
+  own: boolean,
+  detail = 1,
+  calm = false,
+): AuraState {
   const left = Math.max(0, Math.min(1, ebb / (EBB_STEPS - 1)));
-  const flicker = left < 1 ? 0.72 + 0.28 * Math.sin(t * TURN * 1.7) : 1;
+  const flicker = left < 1 && !calm ? 0.72 + 0.28 * Math.sin(t * TURN * 1.7) : 1;
   const most = own ? OWN_SPARKS : OTHER_SPARKS;
   return {
     size: 0.5 + 0.5 * left,

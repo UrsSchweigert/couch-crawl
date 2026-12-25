@@ -1,6 +1,6 @@
 /** The shrines of a floor, the auras of those who took one, and the lines about them. */
 import Phaser from "phaser";
-import { type Point, type Room } from "@couch-crawl/sim";
+import { Shrine, type Point, type Room } from "@couch-crawl/sim";
 import type { HeroClassValue } from "@couch-crawl/protocol";
 import { fit, shrinePage, sprite } from "./art";
 import { FONT } from "./fonts";
@@ -70,6 +70,7 @@ class Pool {
 }
 
 export class ShrineView {
+  private readonly calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   private readonly near: Phaser.GameObjects.Text;
   private readonly panel = document.querySelector<HTMLElement>("#boon")!;
   /** The figures, and their light by itself, by place. */
@@ -80,11 +81,21 @@ export class ShrineView {
     private readonly scene: Phaser.Scene,
     private readonly lit: () => boolean,
     private readonly stand: (image: Image, on: boolean) => void,
+    /** Without WebGL there is no tint: each type gets a texture in its own colour. */
+    private readonly possible: boolean,
   ) {
-    makeShrineTexture(scene);
+    if (possible) makeShrineTexture(scene);
+    else {
+      for (const [type, { tint }] of Object.entries(SHRINE_LOOKS)) {
+        makeShrineTexture(scene, SHRINE_LIGHT + type, tint);
+      }
+    }
     const pool = (depth: number, blend: Phaser.BlendModes): Pool =>
       new Pool(() =>
-        scene.add.image(0, 0, SHRINE_LIGHT, "pool").setDepth(depth).setBlendMode(blend),
+        scene.add
+          .image(0, 0, SHRINE_LIGHT + (possible ? "" : Shrine.Hare), "pool")
+          .setDepth(depth)
+          .setBlendMode(blend),
       );
     this.pools = {
       shade: pool(FLOOR_DEPTH - 0.01, Phaser.BlendModes.NORMAL),
@@ -173,7 +184,7 @@ export class ShrineView {
     fit(glow.setTexture(page, `${look.frame}Glow`))
       .setPosition(x, y)
       .setDepth(depth + 0.0001)
-      .setAlpha(alpha * (0.25 + 0.75 * pulse(t + index * 0.37, look.beat)));
+      .setAlpha(alpha * (0.25 + 0.75 * pulse(t + index * 0.37, look.beat)) * (look.glow ?? 1));
   }
 
   /** The light round a waiting shrine: on the floor, about it and in the air. */
@@ -182,20 +193,43 @@ export class ShrineView {
     if (!look) return;
     const { x, y } = toScreen(at.x, at.y);
     const beat = pulse(t + index * 0.37, look.beat);
-    this.light("shade", "pool", x, y, 190, SHADE, 0.5);
+    const glow = look.glow ?? 1;
+    this.light("shade", "pool", at.type, x, y, 190, SHADE, 0.5);
     this.light(
       "floor",
       "pool",
+      at.type,
       x,
       y,
       210 + 26 * beat,
       look.tint,
-      (close ? 0.5 : 0.34) + 0.22 * beat,
+      ((close ? 0.5 : 0.34) + 0.22 * beat) * glow,
     );
     // Round, not lying: twice as high as the pool on the floor.
     const { x: aside, up } = look.light;
-    this.light("air", "pool", x + aside, y - up, 96 + 20 * beat, look.tint, 0.16 + 0.24 * beat, 2);
-    this.sparks(at.type, x, y, SHRINE_SPARKS, index + 20, t, 1, 1, look.tint, [58, 96]);
+    this.light(
+      "air",
+      "pool",
+      at.type,
+      x + aside,
+      y - up,
+      96 + 20 * beat,
+      look.tint,
+      (0.16 + 0.24 * beat) * glow,
+      2,
+    );
+    this.sparks(
+      at.type,
+      x,
+      y,
+      SHRINE_SPARKS,
+      index + 20,
+      t,
+      1,
+      Math.sqrt(glow),
+      look.tint,
+      [58, 96],
+    );
   }
 
   /** At a hero's feet: a pool of light, the sign of the boon on the floor, and its particles. */
@@ -204,34 +238,38 @@ export class ShrineView {
     if (!look) return;
     const at = toScreen(aura.x, aura.y);
     const [x, y] = [at.x, at.y - aura.lift];
-    const state = auraState(aura.ebb, t, aura.own, this.lit() ? 1 : 0.5);
+    const state = auraState(aura.ebb, t, aura.own, this.lit() ? 1 : 0.5, this.calm.matches);
+    const alpha = state.alpha * (look.aura ?? 1);
     const beat = pulse(t + aura.slot * 0.41, look.beat);
     const wide = AURA_REACH * 2 * state.size;
-    this.light("shade", "pool", x, y, wide * 1.25, SHADE, 0.6 * state.alpha);
+    this.light("shade", "pool", aura.type, x, y, wide * 1.25, SHADE, 0.6 * alpha);
     this.light(
       "floor",
       "pool",
+      aura.type,
       x,
       y,
       wide * (1.3 + 0.12 * beat),
       look.tint,
-      (0.3 + 0.25 * beat) * state.alpha,
+      (0.3 + 0.25 * beat) * alpha,
     );
     this.light(
       "floor",
       signOf(aura.type),
+      aura.type,
       x,
       y,
       wide * (0.97 + 0.05 * beat),
       look.tint,
-      (0.55 + 0.45 * beat) * state.alpha,
+      (0.55 + 0.45 * beat) * alpha,
     );
-    this.sparks(aura.type, x, y, state.sparks, aura.slot, t, state.size, state.alpha, look.tint);
+    this.sparks(aura.type, x, y, state.sparks, aura.slot, t, state.size, alpha, look.tint);
   }
 
   private light(
     pool: keyof ShrineView["pools"],
     frame: string,
+    type: number,
     x: number,
     y: number,
     wide: number,
@@ -239,10 +277,11 @@ export class ShrineView {
     alpha: number,
     tall = 1,
   ): void {
+    if (!this.possible && frame === "pool") return;
     const scale = wide / SIGN.width;
     this.pools[pool]
       .next()
-      .setFrame(frame)
+      .setTexture(this.possible ? SHRINE_LIGHT : SHRINE_LIGHT + type, frame)
       .setPosition(x, y)
       .setScale(scale, scale * tall)
       .setRotation(0)
@@ -265,7 +304,7 @@ export class ShrineView {
     for (const spark of sparksOf(type, t, count, seed, reach * size, tall * size)) {
       this.pools[spark.front ? "air" : "floor"]
         .next()
-        .setFrame(spark.frame)
+        .setTexture(this.possible ? SHRINE_LIGHT : SHRINE_LIGHT + type, spark.frame)
         .setPosition(x + spark.x, y + spark.y)
         .setScale(spark.size / SPARK_CELL)
         .setRotation(spark.turn)

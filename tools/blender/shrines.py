@@ -69,7 +69,7 @@ def egg(at, r, scale=(1, 1, 1), rot=(0, 0, 0)):
     return o
 
 
-def plinth(kind, wide=0.30):
+def plinth(kind, wide=0.30, rune=1.1):
     """Two steps with a ring of runes between them; the same under every shrine."""
     ground()
     rng = random.Random(9)
@@ -81,7 +81,7 @@ def plinth(kind, wide=0.30):
         block((0.62 * wide, 0.36 * wide, 0.06), ((wide - 0.012) * math.cos(a), (wide - 0.012) * math.sin(a), 0.026 if gone else 0.03),
               hue(rng, low), 200 + k, r=0.012, chip=0.03 if gone else 0.012, rot=(0.12 if gone else 0, 0, a + math.pi / 2), crack=1.0)
     cone(wide * 0.93, wide * 0.93, 0.055, (0, 0, 0), low, seg=36)
-    kind.lit(ring((0, 0, 0.066), wide * 0.87, 0.011, low, rot=(0, 0, 0)), 1.1)
+    kind.lit(ring((0, 0, 0.066), wide * 0.87, 0.011, low, rot=(0, 0, 0)), rune)
     dress(loft([(0.05, 0, 0, wide * 0.80, wide * 0.80), (0.075, 0, 0, wide * 0.80, wide * 0.80), (BASE - 0.012, 0, 0, wide * 0.77, wide * 0.77),
                 (BASE, 0, 0, wide * 0.73, wide * 0.73)], top, CARVED, seg=36, sub=1), CARVED, top, 4)
 
@@ -218,14 +218,14 @@ def ember(kind):
 
 def tortoise(kind):
     """Low and broad under a shell of plates; used, it has drawn in its head and legs."""
-    plinth(kind, 0.31)
-    horn, skin = kind.stone((0.30, 0.255, 0.19)), kind.stone((0.40, 0.385, 0.33))
-    z, middle = BASE, Vector((0, 0.02, BASE + 0.055))
-    wide, long_, high = 0.205, 0.235, 0.20
+    plinth(kind, 0.31, 0.6)
+    horn, skin = kind.stone((0.115, 0.072, 0.042)), kind.stone((0.40, 0.37, 0.29))
+    z, middle = BASE, Vector((0, 0.035, BASE + (0.055 if kind.spent else 0.08)))
+    wide, long_, high = 0.185, 0.205, 0.185
     dome = lambda way, k=1.0: middle + Vector((way.x * wide * k, way.y * long_ * k, way.z * high * k))
-    # What shines between the plates.
-    kind.lit(egg(middle, 0.1, (wide * 9.6, long_ * 9.6, high * 9.6)), 1.0)
-    rows = ((90, 1, 0.098, 0), (50, 6, 0.090, 0.0), (14, 11, 0.066, 0.3))
+    # What shines in the seams: faint and narrow, or the shell is lost in it.
+    kind.lit(egg(middle, 0.1, (wide * 9.6, long_ * 9.6, high * 9.6)), 0.42)
+    rows = ((90, 1, 0.098, 0), (50, 6, 0.094, 0.0), (14, 11, 0.069, 0.3))
     n = 0
     for up, count, size, shift in rows:
         for k in range(count):
@@ -247,13 +247,14 @@ def tortoise(kind):
         for k in range(3):  # leaves have blown against it
             orb(0.03, (0.10 + 0.05 * k, -0.24 + 0.05 * k, 0.09), (0.12, 0.10, 0.07), DULL, (1.3, 0.8, 0.25), k)
         return
-    parts = [egg((0, -0.235, z + 0.085), 0.050, (0.95, 1.5, 0.95), (-0.45, 0, 0)), egg((0, -0.315, z + 0.140), 0.062, (0.92, 1.15, 0.88)),
-             egg((0, -0.365, z + 0.125), 0.038, (1.0, 0.9, 0.75)), egg((0, 0.265, z + 0.03), 0.026, (0.8, 1.9, 0.7))]
-    for x, y in ((0.165, -0.165), (-0.165, -0.165), (0.17, 0.17), (-0.17, 0.17)):
-        parts += [egg((x, y, z + 0.035), 0.056, (1, 1.05, 0.95)), egg((x * 1.18, y * 1.12, z + 0.01), 0.046, (1.05, 1.1, 0.55))]
+    # A long neck and thick legs, clear of the shell: they make the outline.
+    parts = [egg((0, -0.235, z + 0.115), 0.052, (0.95, 1.7, 0.95), (-0.55, 0, 0)), egg((0, -0.335, z + 0.190), 0.074, (0.92, 1.15, 0.90)),
+             egg((0, -0.398, z + 0.170), 0.046, (1.0, 0.95, 0.75)), egg((0, 0.265, z + 0.045), 0.030, (0.8, 1.9, 0.7))]
+    for x, y in ((0.165, -0.150), (-0.165, -0.150), (0.165, 0.185), (-0.165, 0.185)):
+        parts += [egg((x, y, z + 0.055), 0.064, (1, 1.05, 1.0)), egg((x * 1.15, y * 1.08, z + 0.012), 0.058, (1.05, 1.15, 0.55))]
     carved(parts, skin, 0.0095, 3, 0.006, 6)
     for k in (-1, 1):
-        kind.lit(egg((0.047 * k, -0.345, z + 0.158), 0.0125), 2.4)
+        kind.lit(egg((0.058 * k, -0.372, z + 0.210), 0.014), 1.6)
 
 
 def finger(points, r):
