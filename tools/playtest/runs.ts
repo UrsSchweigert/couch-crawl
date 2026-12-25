@@ -168,14 +168,16 @@ function report(
   runs: Run[][],
   brief: boolean,
   warriors: number,
+  last: number,
 ): void {
-  const won = runs.filter((r) => r.length === 10 && r[9]!.outcome === "cleared").length;
+  const through = (r: Run[]): boolean => r.length === last && r[last - 1]!.outcome === "cleared";
+  const won = runs.filter(through).length;
   const lost = runs.filter((r) => r.at(-1)!.outcome === "wiped").length;
   const length = (r: Run[]): number => sum(r.map((f) => f.seconds)) / 60;
   const minutes = median(runs.map(length));
-  const whole = runs.filter((r) => r.length === 10 && r[9]!.outcome === "cleared").map(length);
+  const whole = runs.filter(through).map(length);
   console.log(
-    `\n${title}: won ${won}/${runs.length}, wiped ${lost}, stuck ${runs.filter((r) => r.at(-1)!.outcome === "timeout").length}, ` +
+    `\n${title}: ${last < 10 ? `got through floor ${last}` : "won"} ${won}/${runs.length}, wiped ${lost}, stuck ${runs.filter((r) => r.at(-1)!.outcome === "timeout").length}, ` +
       `median ${Math.round(minutes)} min, of those won ${Math.round(median(whole))} min`,
   );
   const wipes = Array.from({ length: 10 }, (_, i) =>
@@ -348,7 +350,7 @@ async function playAll(
   workers: number,
   set: string,
   minutes: number,
-): Promise<Map<Job, Run[]>> {
+): Promise<{ results: Map<Job, Run[]>; failed?: unknown }> {
   const results = new Map<Job, Run[]>();
   const children: ChildProcess[] = [];
   let next = 0;
@@ -378,12 +380,12 @@ async function playAll(
       );
       more();
     });
-  try {
-    await Promise.all(Array.from({ length: Math.min(workers, jobs.length) }, worker));
-  } finally {
-    clearTimeout(timer);
-  }
-  return results;
+  // A run that crashes takes its worker with it; the others go on, and what is done is kept.
+  const ends = await Promise.allSettled(
+    Array.from({ length: Math.min(workers, jobs.length) }, worker),
+  );
+  clearTimeout(timer);
+  return { results, failed: ends.find((end) => end.status === "rejected")?.reason };
 }
 
 function print(args: string[], groups: Job[][], results: Map<Job, Run[]>): void {
@@ -398,7 +400,8 @@ function print(args: string[], groups: Job[][], results: Map<Job, Run[]>): void 
       if (runs.length === 0) continue;
     }
     const warriors = Array.from({ length: size }, (_, i) => party[i % party.length]);
-    report(title, size, runs, args.includes("--brief"), warriors.filter((c) => c === "w").length);
+    const fighters = warriors.filter((c) => c === "w").length;
+    report(title, size, runs, args.includes("--brief"), fighters, group[0]!.floors);
   }
 }
 
@@ -432,7 +435,12 @@ async function main(): Promise<void> {
   const minutes = Number(valueOf(args, "minutes", "1440"));
   if (!(minutes > 0)) throw new Error("--minutes takes a number above 0");
   const jobs = own.map((index) => all[index]!);
-  const results = await playAll(jobs, Number(valueOf(args, "jobs", "6")), set, minutes);
+  const { results, failed } = await playAll(jobs, Number(valueOf(args, "jobs", "6")), set, minutes);
+  // Still an error, after what finished has been written or printed.
+  if (failed) {
+    console.error(failed);
+    process.exitCode = 1;
+  }
   const out = valueOf(args, "out", "");
   if (!out) return print(args, groups, results);
   const done = own.flatMap((index): ShardFile["done"] => {
