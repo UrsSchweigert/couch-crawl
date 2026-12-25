@@ -49,7 +49,21 @@ The table is in the summary of the workflow run, and with the single runs in its
 
 ## Second round, on GitHub's runners (2026-12-25, #84)
 
-Aim (the agent's, told to the owner): casual bots win 35 to 55 percent at every size on relaxed without intervention, three in four parties of beginners get through floor 3, going without a Cleric is never easier. Now in the game: floors 1 to 5 do 100, 100, 100, 195, 195 percent damage, packs for 4, 5 and 6 heroes 185, 220, 245, and a party without a Cleric takes 52 percent. **This exact combination has not been measured yet.**
+Aim (the agent's, told to the owner): casual bots win 35 to 55 percent at every size on relaxed without intervention, three in four parties of beginners get through floor 3, going without a Cleric is never easier. Now in the game: floors 1 to 5 do 100, 100, 100, 195, 195 percent damage, packs for 4, 5 and 6 heroes 185, 220, 245, and a party without a Cleric takes 52 percent. Measured with this exact combination on seeds it was not tuned on (3001 on; runs 51761395555 to 51761440057 of `balance.yml`):
+
+| New seeds | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Casual, whole runs won of 48 | 21 | 21 | 19 | 21 | 20 | 15 | 18 |
+
+| Beginners through floor 3, of 96 | 4 heroes 87 | 6 heroes 84 | 10 heroes 78 |
+| --- | --- | --- | --- |
+
+| Won of 48 by Clerics | none | one | all wanted |
+| --- | --- | --- | --- |
+| 6 heroes (two wanted) | 13 | 28 | 19 |
+| 10 heroes (three wanted) | 18 | 22 | 18 |
+
+So 31 to 44 percent with all Clerics (nine heroes just under the aim, within the noise of 48 runs), beginners above three in four, and no Cleric never easier than all. **Still open: one Cleric is easier than all wanted** (28 against 19 of 48 with six heroes; the same way on the first seeds), likely because a second Cleric takes the place of somebody who does damage.
 
 | Runs won of 48, seeds 1001 to 1048 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
