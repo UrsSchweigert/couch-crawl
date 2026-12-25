@@ -1167,6 +1167,13 @@ footer h2 {
     margin: 38% 0 0 -50%;
   }
 }
+/* Narrower than this, the price table does not fit beside the terms. */
+@media (min-width: 801px) and (max-width: 900px) {
+  .price .terms,
+  .price table {
+    grid-area: auto / 1 / auto / -1;
+  }
+}
 @media (max-width: 800px) {
   .top {
     display: contents;
