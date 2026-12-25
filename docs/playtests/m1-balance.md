@@ -27,6 +27,26 @@ Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficult
 
 **Different from people:** bots with the same goal stand on each other, so one charge or spore burst hits several. Keeping them 48 units apart (`new+spread`) cuts damage to new parties of 4, 7 and 10 by 27 to 42%, and by under 10% to casual ones. Read the group rows for new players as pessimistic. Eight floors is a small sample: 2/8 against 3/8 is noise, 0/8 against 7/8 is not. Warrior only.
 
+## On GitHub's runners (#103)
+
+Whole runs are measured there and not on somebody's computer: free for this public repository, 16 machines at a time, without secrets.
+
+```
+gh workflow run balance.yml --ref main -f runs=32 -f sizes=4,5,6,7,8,9,10
+   -f party=wcrwrr -f sizes=6                 one Cleric among six; several parties with commas
+   -f profiles=new -f floors=3                beginners on the first three floors
+   -f lead=true                               divine intervention
+   -f first=101                               other seeds than last time
+   -f set='{"FLOOR_DAMAGE":[120,130]}'        other numbers, without a commit
+```
+
+The table is in the summary of the workflow run, and with the single runs in its artifact `balance`. All bots take damage at every choice and buy (`--damage --shop --loot 40`). Seeds are `first` to `first + runs - 1` for each size, profile and party.
+
+- **Read the second line first:** "224 of 224 runs finished". A floor ends after 60 minutes of play as "stuck", and every machine stops after 45 minutes by the clock. What is cut off then are mostly long runs, which are the won ones, so the share won comes out too low: use fewer runs.
+- With 32 runs a share is known to about 17 points either way, with 96 to 10.
+- Settle numbers on some seeds and check them on others: whatever was tuned on its own seeds looks better than it is.
+- `bosses.ts`, single fights, still runs on your own computer; that takes minutes.
+
 ## After the review: Clerics, beginners, steady bosses (2026-12-25, #84)
 
 **The numbers in the game now are to be validated on GitHub runners.** Changed since the next section (`13b1db1`): the share for want of Clerics goes by their number, a boss keeps its share for the whole fight, floors 2 and 3 are a ramp (floor damage 120 and 120 in place of 180 and 150, elites 130 and 200 in place of 250 and 250, their followers 100 and 125 in place of 150 and 150), floor 1 has no extra for large parties, and elite packs grow evenly from 6 to 10 heroes. So ordinary packs on floors 2 and 3 are softer, too.

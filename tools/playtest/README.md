@@ -25,6 +25,8 @@ That is the simulation and encoding only, not sockets or TLS, so take the sessio
 
 `runs.ts --damage` makes the bots take damage in every camp and shop, `--lead` lets the lead intervene before a boss when half of the party is down, `--floors 4` ends a run after that floor, `--first 101` starts at another seed, `--brief` prints only the summary, and `--set '{"ELITE_POWER":[...]}'` tries other numbers in memory. The summary has the falls by elite packs, ordinary packs and bosses. Numbers: `docs/playtests/m1-balance.md`.
 
+Many runs at once: the workflow `balance.yml` plays them on GitHub's runners, see `docs/playtests/m1-balance.md`. It gives every machine a share (`--shard 2/16 --out file.json --minutes 45`) and prints one table of all files (`--merge directory`); `shards.ts` splits and merges.
+
 ## Boss fights alone
 
 `npx tsx tools/playtest/bosses.ts --parties w,c,r,wc --profiles practised,casual` puts a party of bots, one letter each, before a boss with the boons and gear of that floor (`--floor 3`, 6, 9 or 10). `--secrets none` makes it tougher, `--heals 0,0` tries other rates of recovery in memory, `--damage` and `--lead` are as in `runs.ts`. Numbers: `docs/playtests/m1-balance.md`.

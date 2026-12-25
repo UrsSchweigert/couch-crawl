@@ -28,9 +28,15 @@
  * PACK_POWER, NO_CLERIC_POWER, ELITE_POWER, ELITE_PACK_POWER, ELITE_PARTY_POWER, ELITE_HEALTH,
  * FLOOR_DAMAGE, FLOOR_HEALTH, and BOSS_DAMAGE and BOSS_HEALTH as percent for the four bosses.
  *
+ * `--shard 2/16`: only every 16th run, from the second on, for the workflow balance.yml. `--out`:
+ * write the runs to a file and print no table. `--minutes`: stop after so long by the clock and
+ * leave out what is not finished. `--merge <directory>`: the table of all the files there.
+ *
  * The bots and what they can and cannot do: bots.ts and docs/playtests/m1-balance.md.
  */
-import { fork } from "node:child_process";
+import { fork, type ChildProcess } from "node:child_process";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { HeroClassValue } from "@couch-crawl/protocol";
 import {
   ALL_HAZARDS,
@@ -50,6 +56,7 @@ import {
 } from "@couch-crawl/sim";
 import { median, playRun, sum, type Run } from "./balance";
 import { PROFILES } from "./bots";
+import { measured, mergeShards, shardOf, type ShardFile } from "./shards";
 
 interface Job {
   size: number;
@@ -260,11 +267,18 @@ function report(
 /** One a place: those of floors 1, 4 and 7. */
 const SECRETS: Record<string, number> = { all: 511, some: 0b1001001, none: 0, seek: 0 };
 
-async function main(): Promise<void> {
-  const args = process.argv.slice(2);
-  const arg = (name: string, fallback: string): string => {
-    const at = args.indexOf(`--${name}`);
-    return at >= 0 ? args[at + 1]! : fallback;
+const valueOf = (args: string[], name: string, fallback: string): string => {
+  const at = args.indexOf(`--${name}`);
+  return at >= 0 ? args[at + 1]! : fallback;
+};
+
+/** The runs that the arguments ask for, by party. */
+function plan(args: string[]): Job[][] {
+  const arg = (name: string, fallback: string): string => valueOf(args, name, fallback);
+  const whole = (name: string, fallback: string, least: number, most: number): number => {
+    const value = Number(arg(name, fallback));
+    if (Number.isInteger(value) && value >= least && value <= most) return value;
+    throw new Error(`--${name} takes a whole number from ${least} to ${most}`);
   };
   const ids = arg("quests", "").split(",");
   const quests = QUESTS.reduce((mask, { id }, i) => (ids.includes(id) ? mask | (1 << i) : mask), 0);
@@ -285,21 +299,28 @@ async function main(): Promise<void> {
       throw new Error("--hazards takes all, none or burrs,snuffed,bell,poison,confuse");
     return mask | bit;
   }, 0);
-  const set = arg("set", "{}");
+  const runs = whole("runs", "20", 1, 10000);
+  const first = whole("first", "1", 1, 1e6);
+  const floors = whole("floors", "10", 1, 10);
+  const difficulty = arg("difficulty", "relaxed");
+  if (difficulty !== "relaxed" && difficulty !== "normal")
+    throw new Error("--difficulty takes relaxed or normal");
   const groups: Job[][] = [];
   for (const profile of arg("profiles", "casual").split(",")) {
     if (!PROFILES[profile]) throw new Error(`unknown profile ${profile}`);
     for (const party of arg("party", "wcr").split(",")) {
       if (!/^[wcr]+$/.test(party)) throw new Error(`unknown party ${party}`);
       for (const size of arg("sizes", "6").split(",").map(Number)) {
+        if (!Number.isInteger(size) || size < 1 || size > 10)
+          throw new Error("--sizes takes 1 to 10");
         groups.push(
-          Array.from({ length: Number(arg("runs", "20")) }, (_, i) => ({
+          Array.from({ length: runs }, (_, i) => ({
             size,
             party,
             profile,
-            seed: Number(arg("first", "1")) + i,
+            seed: first + i,
             route: arg("route", "full") as Job["route"],
-            difficulty: arg("difficulty", "relaxed") as DifficultyValue,
+            difficulty,
             safe: args.includes("--safe"),
             shop: args.includes("--shop"),
             loot: Number(arg("loot", "0")),
@@ -311,18 +332,35 @@ async function main(): Promise<void> {
             hazards,
             damage: args.includes("--damage"),
             lead: args.includes("--lead"),
-            floors: Number(arg("floors", "10")),
+            floors,
           })),
         );
       }
     }
   }
-  const jobs = groups.flat();
+  return groups;
+}
+
+/** Plays them on several cores. What is not finished after `minutes` is missing from the result. */
+async function playAll(
+  jobs: Job[],
+  workers: number,
+  set: string,
+  minutes: number,
+): Promise<Map<Job, Run[]>> {
   const results = new Map<Job, Run[]>();
+  const children: ChildProcess[] = [];
   let next = 0;
+  let late = false;
+  const timer = setTimeout(() => {
+    late = true;
+    // Also one that hangs in the middle of a run.
+    for (const child of children) child.kill("SIGKILL");
+  }, minutes * 60_000);
   const worker = (): Promise<void> =>
     new Promise((done, fail) => {
       const child = fork(process.argv[1]!, ["--worker", "--set", set]);
+      children.push(child);
       let job: Job | undefined;
       const more = (): void => {
         job = jobs[next++];
@@ -332,30 +370,85 @@ async function main(): Promise<void> {
       child.on("message", (runs: Run[]) => {
         results.set(job!, runs);
         if (results.size % 8 === 0) console.error(`${results.size} of ${jobs.length} runs done`);
-        more();
+        if (!late) more();
       });
       child.on("exit", (code) =>
-        code !== 0 || job ? fail(new Error(`worker ended with ${code}`)) : done(),
+        !late && (code !== 0 || job) ? fail(new Error(`worker ended with ${code}`)) : done(),
       );
       more();
     });
-  await Promise.all(
-    Array.from({ length: Math.min(Number(arg("jobs", "6")), jobs.length) }, worker),
-  );
+  try {
+    await Promise.all(Array.from({ length: Math.min(workers, jobs.length) }, worker));
+  } finally {
+    clearTimeout(timer);
+  }
+  return results;
+}
+
+function print(args: string[], groups: Job[][], results: Map<Job, Run[]>): void {
+  const arg = (name: string, fallback: string): string => valueOf(args, name, fallback);
+  const about = `secrets ${arg("secrets", "all")}, shrines ${arg("shrines", "off")}, hazards ${arg("hazards", "all")}`;
   for (const group of groups) {
     const { profile, party, size, route, difficulty } = group[0]!;
-    report(
-      `${size} heroes (${party}), ${profile}, ${route}, ${difficulty}, secrets ${found}, shrines ${shrines}, hazards ${about}, seeds ${group[0]!.seed}-${group.at(-1)!.seed}`,
-      size,
-      group.map((job) => results.get(job)!),
-      args.includes("--brief"),
-      Array.from({ length: size }, (_, i) => party[i % party.length]).filter((c) => c === "w")
-        .length,
-    );
+    const runs = group.flatMap((job) => (results.has(job) ? [results.get(job)!] : []));
+    const title = `${size} heroes (${party}), ${profile}, ${route}, ${difficulty}, ${about}, seeds ${group[0]!.seed}-${group.at(-1)!.seed}`;
+    if (runs.length < group.length) {
+      console.log(`\n${title}: ONLY ${runs.length} OF ${group.length} RUNS FINISHED`);
+      if (runs.length === 0) continue;
+    }
+    const warriors = Array.from({ length: size }, (_, i) => party[i % party.length]);
+    report(title, size, runs, args.includes("--brief"), warriors.filter((c) => c === "w").length);
   }
+}
+
+function merge(directory: string): void {
+  const names = readdirSync(directory).filter((name) => name.endsWith(".json"));
+  const read = (name: string): ShardFile =>
+    JSON.parse(readFileSync(join(directory, name), "utf8")) as ShardFile;
+  const { args, total, done, absent } = mergeShards(names.sort().map(read));
+  console.log(`runs.ts ${args.join(" ")}`);
+  console.log(`${done.size} of ${total} runs finished`);
+  if (done.size < total) {
+    console.log("What was cut off are mostly long runs, so the shares below may be too low.");
+  }
+  if (absent.length > 0) console.log(`No result from shard ${absent.join(", ")}.`);
+  const groups = plan(args);
+  const jobs = groups.flat();
+  print(args, groups, new Map([...done].map(([index, runs]) => [jobs[index]!, runs])));
+}
+
+async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  const from = valueOf(args, "merge", "");
+  if (from) return merge(from);
+  const groups = plan(args);
+  const all = groups.flat();
+  const set = valueOf(args, "set", "{}");
+  // A mistake in it should show at once; the workers do this for themselves.
+  setNumbers(set);
+  const [shard, shards] = valueOf(args, "shard", "1/1").split("/").map(Number);
+  const own = shardOf(all.length, shard!, shards!);
+  const minutes = Number(valueOf(args, "minutes", "1440"));
+  if (!(minutes > 0)) throw new Error("--minutes takes a number above 0");
+  const jobs = own.map((index) => all[index]!);
+  const results = await playAll(jobs, Number(valueOf(args, "jobs", "6")), set, minutes);
+  const out = valueOf(args, "out", "");
+  if (!out) return print(args, groups, results);
+  const done = own.flatMap((index): ShardFile["done"] => {
+    const runs = results.get(all[index]!);
+    return runs ? [[index, runs]] : [];
+  });
+  const file = { args: measured(args), shard: shard!, shards: shards!, total: all.length, done };
+  writeFileSync(out, JSON.stringify(file satisfies ShardFile));
+  console.log(`shard ${shard}/${shards}: ${done.length} of ${own.length} runs finished`);
 }
 
 if (process.argv.includes("--worker")) {
   setNumbers(process.argv.at(-1)!);
   process.on("message", (job: Job) => process.send!(simulate(job)));
-} else void main();
+} else {
+  main().catch((error: unknown) => {
+    console.error(error);
+    process.exit(1);
+  });
+}
