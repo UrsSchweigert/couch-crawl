@@ -81,13 +81,13 @@ describe("runs.ts", () => {
     const dir = mkdtempSync(join(tmpdir(), "shards-"));
     try {
       for (const n of [1, 2]) {
-        const own = ["--shard", `${n}/2`, "--out", join(dir, `${n}.json`), "--jobs", "2"];
+        const own = ["--shard", `${n}/2`, "--out", join(dir, `${n}.json`), "--jobs", "1"];
         play(...what, ...own);
       }
       const merged = play("--merge", dir);
       expect(merged).toContain("4 of 4 runs finished");
       expect(merged.slice(merged.indexOf("\n\n"))).toBe(
-        play(...what, "--jobs", "2").replace(/^\n/, "\n\n"),
+        play(...what, "--jobs", "1").replace(/^\n/, "\n\n"),
       );
     } finally {
       rmSync(dir, { recursive: true });
@@ -99,7 +99,7 @@ describe("runs.ts", () => {
     try {
       mkdirSync(join(dir, "out"));
       const out = join(dir, "out", "1.json");
-      play("--runs", "2", "--sizes", "8,9", "--minutes", "0.02", "--out", out);
+      play("--runs", "2", "--sizes", "8,9", "--minutes", "0.02", "--jobs", "1", "--out", out);
       const merged = play("--merge", join(dir, "out"));
       expect(merged).toContain("0 of 4 runs finished");
       expect(merged).toContain("ONLY 0 OF 2 RUNS FINISHED");
