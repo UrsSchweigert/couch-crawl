@@ -113,6 +113,16 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Opening times:** weekly windows shown in the operator's time zone at today's offset (where clocks change, they show an hour later or earlier; stored UTC does not move); windows that touch come back as one. Closed dates are days in UTC, and the panel says when such a day begins and ends locally. One save for windows, dates and capacity; the last save wins.
 - **Run locally:** `npm run dev:account`, then http://localhost:5174/operator.html as `operator@example.test`. Browser test: `npm run e2e:operator`.
 
+## As built: test sessions (#106)
+
+- **What:** "New test session" in the bar of the operator panel makes a session on the live game server that runs from that moment: 4 hours, 10 seats, voice, chat and controls as in a booked one, no host and no pictures. Its two links stand above the table, in a section that is there only while there is one and is folded after a reload.
+- **Links:** the players' link is the usual one, one for all; whoever has it can join. The team lead's is `account.html?session=<id>` and holds no key: the page gets the key of the controls from the service, for a signed-in operator only.
+- **Who:** only the operator's sign-in (`POST /operator/tests`, 403 for others). At most 3 at a time and 20 in a day, so that also a stolen sign-in has a limit.
+- **No booking:** kept apart from the bookings (`services/account/src/testSessions.ts`), so table, reports, totals, mails, invoices, credits, trials, free starts and capacity know nothing of it. The counts of how it was played are refused by the service and dropped. Kept are an id, the code and the start, nothing about a person. The service sends no mail; the controls can send invitations, as for any session, if the operator does so.
+- **Load:** it runs beside booked sessions on the same machine, and nothing stops the operator from making one while customers play.
+- **End:** by itself after 4 hours, or with "End it"; the game server notices within 30 s. The timer then removes the record.
+- **The server:** making one calls the start function, and the timer does so again for 15 minutes, in case the server was just stopping. After that it is left alone: it stops after 30 minutes without players as always, and unlike for a booked session nothing starts it again. The test is then lost, and a new one is made.
+
 ## As built: the history of a booking (#98)
 
 - **Account page:** the requests and sessions come first, as a list with one line each: session time and kind, what became of the request, what happens next, and the link with "Copy link" and "Mail it to your team" once it is confirmed and paid. Under it stands the newest step with date and time; "History, pictures, change, cancel" unfolds the rest. What has just been asked for is unfolded. Of those that are over or fell through the newest three are shown; the others are behind "More past sessions", so that the request form stays near. On a phone the parts of a line stand below each other.

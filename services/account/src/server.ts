@@ -58,10 +58,10 @@ export async function startAccountServer(options: AccountServerOptions): Promise
   return {
     port: typeof listening === "object" && listening ? listening.port : 0,
     async sweep() {
-      const bookings = await api.bookings.sweep();
+      const swept = await api.bookings.sweep();
       await api.mails.take();
       await api.reports.mailDue();
-      return bookings;
+      return swept;
     },
     close: () =>
       new Promise<void>((resolve) => {

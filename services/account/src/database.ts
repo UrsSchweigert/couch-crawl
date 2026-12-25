@@ -18,6 +18,7 @@ import {
   MAX_KEPT_MAILS,
   MAX_KEPT_MAIL_TEXT,
   MAX_MAILS_PER_BOOKING,
+  TEST_SESSION_MS,
 } from "./limits";
 import type { Templates } from "./templates";
 import { endOf, isLive } from "./times";
@@ -134,6 +135,14 @@ export interface Booking {
   history?: Step[];
 }
 
+/** A session that an operator made to try something out. It is no booking (`testSessions.ts`). */
+export interface TestSession {
+  id: string;
+  /** The game server's session code, which the link carries. */
+  code: string;
+  start: number;
+}
+
 /** The operator's details on invoices. Kept here only, never in the repository. */
 export interface InvoiceSettings {
   name: string;
@@ -248,6 +257,9 @@ export interface Tx {
   putBooking(booking: Booking): void;
   /** With its mails. The totals of the reports keep that there was one. */
   deleteBooking(id: string, now: number): void;
+  tests(): TestSession[];
+  putTest(test: TestSession): void;
+  deleteTest(id: string): void;
   /** Totals, settings and state of the reports. */
   reports(): KeptReports;
   putReports(reports: KeptReports): void;
@@ -302,6 +314,7 @@ export interface Database {
 export interface Data {
   accounts: Map<string, Account>;
   bookings: Map<string, Booking>;
+  tests: Map<string, TestSession>;
   opening: Opening;
   challenges: Map<string, Challenge>;
   counters: Map<string, Counter>;
@@ -318,6 +331,7 @@ export interface Data {
 export const emptyData = (): Data => ({
   accounts: new Map(),
   bookings: new Map(),
+  tests: new Map(),
   // Closed until the operator sets opening times.
   opening: { windows: [], hosting: [], closed: [], capacity: 1 },
   challenges: new Map(),
@@ -333,6 +347,7 @@ export const emptyData = (): Data => ({
 
 const MAPS = [
   ...["accounts", "bookings", "challenges", "counters", "tokens", "invoices", "doomed", "mails"],
+  "tests",
 ] as const;
 
 export const encodeData = (data: Data): string =>
@@ -452,6 +467,9 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
       retire(data.bookings, data.reports, id, now);
       for (const mail of data.mails.values()) if (mail.booking === id) data.mails.delete(mail.id);
     },
+    tests: () => copy([...data.tests.values()]),
+    putTest: (test) => void data.tests.set(test.id, copy(test)),
+    deleteTest: (id) => void data.tests.delete(id),
     reports: () => copy(data.reports),
     putReports: (reports) => void (data.reports = copy(reports)),
     count: (at, key, by) => countInto(data.reports.months)(at, key, by),
@@ -483,6 +501,9 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
     prune: (now) => {
       for (const map of [data.challenges, data.counters, data.tokens]) {
         for (const [key, { expires }] of map) if (expires <= now) map.delete(key);
+      }
+      for (const { id, start } of data.tests.values()) {
+        if (start + TEST_SESSION_MS <= now) data.tests.delete(id);
       }
       data.reports.since ??= now;
       forgetOld(data, now);

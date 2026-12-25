@@ -570,12 +570,25 @@ async function load(): Promise<void> {
   await loadStarts();
 }
 
+/** One that the operator made for trying things out, as if it were booked; none if it is over. */
+async function testSession(id: string): Promise<Booking | undefined> {
+  try {
+    return { ...(await api.testSession(id)), kind: "play", size: "full", state: "booked" };
+  } catch (error) {
+    if (error instanceof ApiError && error.reason === "no-test") return undefined;
+    throw error;
+  }
+}
+
 /** The controls of one running session. */
 async function openSession(id: string): Promise<void> {
   const root = byId("session");
   const about = byId("session-about");
   show("session");
-  const found = (await api.account()).bookings.find((b) => b.id === id);
+  const { bookings, operator } = await api.account();
+  const booked = bookings.find((b) => b.id === id);
+  const test = !booked && operator ? await testSession(id) : undefined;
+  const found = booked ?? test;
   if (found?.state === "booked" && !found.adminKey) {
     about.textContent = `This session is booked for ${timeRange(found)}. The controls open then.`;
     setTimeout(() => showSession(id), REFRESH_MS / 2);
@@ -586,7 +599,7 @@ async function openSession(id: string): Promise<void> {
     return;
   }
   const session = new URL(found.link).searchParams.get("code") ?? "";
-  about.textContent = `${bookingName(found)}, ${timeRange(found)}`;
+  about.textContent = `${test ? "Test session" : bookingName(found)}, ${timeRange(found)}`;
   // The first to ask after the start has the game server set the session up.
   const ready = await fetch(`${gameServer().http}/sessions/${encodeURIComponent(session)}`).catch(
     () => undefined,

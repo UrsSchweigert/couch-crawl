@@ -1,6 +1,6 @@
 /**
  * The account service on AWS (`crawl-account`): one function with a public URL, and a timer that
- * wakes the game server before a booked session. See `infra/aws/README.md`.
+ * wakes the game server before a booked session. A new test session wakes it at once. See `infra/aws/README.md`.
  */
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +11,7 @@ import { MAX_BODY_BYTES } from "./limits";
 import type { MailFiles } from "./mails";
 import { sesSender } from "./sesSender";
 import type { PictureFiles } from "./pictures";
+import { wakesFor } from "./testSessions";
 import type { PublishInvitation } from "./texts";
 import { endOf } from "./times";
 
@@ -35,16 +36,16 @@ export interface FunctionOptions extends ApiOptions {
 
 /** CORS is set on the function URL, not here. */
 export function createFunction({ wake, ...options }: FunctionOptions) {
-  const api: Api = createApi(options);
+  const api: Api = createApi({ ...options, wake });
   const now = options.now ?? Date.now;
 
   async function tick(): Promise<void> {
     const at = now();
-    const bookings = await api.bookings.sweep();
+    const { bookings, tests } = await api.bookings.sweep();
     const soon = bookings.some(
       (b) => b.state === "booked" && at >= b.start - WAKE_MS && at < endOf(b),
     );
-    if (soon) await wake();
+    if (soon || tests.some((test) => wakesFor(test, at))) await wake();
     // Last: nothing above waits for what somebody has sent.
     try {
       await api.mails.take();

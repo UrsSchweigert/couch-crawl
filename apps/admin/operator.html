@@ -24,6 +24,14 @@
               autocomplete="off"
             />
             <span id="waiting" role="status"></span>
+            <button
+              id="make-test"
+              type="button"
+              title="A session on the live game server that starts now, for yourself. It is no booking"
+              hidden
+            >
+              New test session
+            </button>
           </div>
           <span id="who"></span>
           <a href="account.html">Your own account</a>
@@ -132,6 +140,17 @@
       </section>
 
       <div id="bookings-view">
+        <details id="tests" hidden>
+          <summary></summary>
+          <p class="about">
+            For trying things out on the live game server: 10 seats, voice and chat as in a booked
+            session. They are in no table and no report, and they end by themselves. No mail goes
+            out unless you send an invitation from the controls. If the server was off, it needs 1
+            to 2 minutes; the links wait for it. It stops again after 30 minutes without players,
+            and then the test is lost: make a new one.
+          </p>
+          <ul class="plain cards"></ul>
+        </details>
         <table id="bookings">
           <caption class="unseen">
             Bookings, times in your time zone

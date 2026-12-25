@@ -60,6 +60,19 @@ body {
   padding: 6px 10px;
 }
 #waiting,
+#make-test {
+  white-space: nowrap;
+}
+/* One line on a laptop: the search gives way. */
+@media (min-width: 1200px) {
+  #find {
+    flex-wrap: nowrap;
+  }
+  #search {
+    min-width: 0;
+  }
+}
+#waiting,
 #notice {
   color: var(--gold);
 }
@@ -206,6 +219,23 @@ body {
 }
 #bookings .empty {
   color: var(--dim);
+}
+
+/* The operator's own sessions, above the table while there are any. */
+#tests {
+  max-width: 1100px;
+  margin: 12px 0 0;
+}
+#tests p {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+#tests small {
+  display: block;
+  color: var(--dim);
+}
+#tests button {
+  padding: 2px 8px;
 }
 
 /* What opens under a line. */

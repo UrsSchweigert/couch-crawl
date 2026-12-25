@@ -43,8 +43,12 @@
  * Operators only (403 for others):
  *   GET    /operator/opening               -> 200 {windows, hosting, closed, capacity}
  *   PUT    /operator/opening               -> 204
- *   GET    /operator/bookings              -> 200 {bookings, receiving}; `receiving`: whether mails
- *                                             from team leads arrive here
+ *   GET    /operator/bookings              -> 200 {bookings, receiving, tests}; `receiving`: whether
+ *                                             mails from team leads arrive here
+ *   POST   /operator/tests                 -> 201 {id, start, end, link}: a test session, from now on;
+ *                                             no booking. 409 "too-many-tests", 429 "tests-used"
+ *   GET    /operator/tests/<id>            -> 200 the same with `adminKey`, for its controls
+ *   DELETE /operator/tests/<id>            -> 204; ends it
  *   GET    /operator/mails/<booking>       -> 200 {mails}, the newest first
  *   POST   /operator/confirm {booking}     -> 200 booking: booked, or awaiting payment
  *   POST   /operator/decline {booking}     -> 200 booking
@@ -79,6 +83,7 @@ import { Reports } from "./reports";
 import { randomSecrets, type Secrets } from "./secrets";
 import { CodeSignIn, type SignIn } from "./signIn";
 import type { Store } from "./store";
+import { TestSessions } from "./testSessions";
 import { Texts, type PublishInvitation } from "./texts";
 import { decodeOpening } from "./times";
 
@@ -110,6 +115,8 @@ export interface ApiOptions {
   received?: MailFiles | undefined;
   /** Answers to mails go to an address there, instead of to the operator's own. */
   replyDomain?: string | undefined;
+  /** Starts the game server for a test session; without it the server is taken to be running. */
+  wake?: () => Promise<void>;
 }
 
 export interface ApiRequest {
@@ -177,6 +184,7 @@ export function createApi(options: ApiOptions): Api {
     operators: [...operators],
     ...(files ? { pictures } : {}),
   });
+  const tests = new TestSessions({ database, key, secrets, now, site, wake: options.wake });
   const fonts = options.fonts ?? loadFonts();
   const invoicing = new Invoicing({ database, mails, fonts, now, replyDomain });
   const panel = accountPage?.replace(/account\.html$/, "operator.html") ?? "";
@@ -206,13 +214,18 @@ export function createApi(options: ApiOptions): Api {
       if (request.method === "GET" && first === "link" && second !== undefined) {
         if (!CODE_PATTERN.test(second)) throw new Refusal(404, "not-found");
         const found = await bookings.linked(second);
-        if ("dead" in found) throw new Refusal(404, found.dead);
-        return [200, found];
+        if (!("dead" in found)) return [200, found];
+        const test = found.dead === "not-found" ? await tests.linked(second) : undefined;
+        if (!test) throw new Refusal(404, found.dead);
+        return [200, test];
       }
       if (request.method === "GET" && first === "session" && second !== undefined) {
         // As if there were no such call, to everybody but the game server.
         if (!isGameServer(request.serverKey)) throw new Refusal(404, "not-found");
-        const found = CODE_PATTERN.test(second) ? await bookings.session(second) : undefined;
+        const known = CODE_PATTERN.test(second);
+        const found = known
+          ? ((await bookings.session(second)) ?? (await tests.session(second)))
+          : undefined;
         if (!found) throw new Refusal(404, "not-found");
         return [200, found];
       }
@@ -274,6 +287,12 @@ export function createApi(options: ApiOptions): Api {
           return [200, await bookings.move(third, (await body(request)).start)];
         }
         if (request.method === "DELETE") return [200, await bookings.cancel(third)];
+      } else if (third !== undefined && second === "tests") {
+        if (request.method === "GET") return [200, await tests.show(third)];
+        if (request.method === "DELETE") {
+          await tests.end(third);
+          return [204];
+        }
       } else if (third === undefined) {
         if (what === "GET /operator/opening") return [200, await bookings.opening()];
         if (what === "PUT /operator/opening") {
@@ -284,8 +303,9 @@ export function createApi(options: ApiOptions): Api {
         }
         if (what === "GET /operator/bookings") {
           const found = await bookings.operatorBookings();
-          return [200, { bookings: found, receiving: mails.receives }];
+          return [200, { bookings: found, receiving: mails.receives, tests: await tests.list() }];
         }
+        if (what === "POST /operator/tests") return [201, await tests.make()];
         if (what === "POST /operator/confirm") {
           return [200, await bookings.confirm((await body(request)).booking)];
         }

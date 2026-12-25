@@ -16,6 +16,7 @@ import { openingPanel } from "./opening";
 import type { Panel } from "./panel";
 import { reportPanel } from "./reports";
 import { templatePanel } from "./templates";
+import { testPanel } from "./tests";
 import { thanksPanel } from "./thanks";
 
 const REFRESH_MS = 30_000;
@@ -51,7 +52,9 @@ const invoicing = invoicePanel(api, panel);
 const texts = templatePanel(api, panel);
 const thanks = thanksPanel(api, panel, loadBookings);
 const reports = reportPanel(api, panel, invoicing);
+const tests = testPanel(api, panel, loadBookings);
 const table = bookingTable(api, panel, {
+  tests: tests.show,
   invoicing,
   pictures: thanks.open,
   credits: (email) => {
@@ -105,6 +108,7 @@ function forget(): void {
   invoicing.forget();
   texts.forget();
   thanks.forget();
+  tests.forget();
   reports.forget();
 }
 
@@ -179,7 +183,7 @@ byId("sign-out").onclick = byId("sign-out-refused").onclick = signOut;
 
 /** Bookings only: the opening times may be half edited. */
 function refresh(): void {
-  if (document.hidden || busy || table.busy) return;
+  if (document.hidden || busy || table.busy || tests.busy) return;
   if (byId("operator").hidden) {
     // Also gets the page going if its first answer never came.
     if (localStorage.getItem(TOKEN_KEY) && byId("refused").hidden) {

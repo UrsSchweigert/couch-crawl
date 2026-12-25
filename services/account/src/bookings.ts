@@ -16,7 +16,7 @@ import {
  * Accounts, credits and bookings. Who is asking has been settled before: `email` is the signed-in
  * team lead, and the `operator` methods are only called for an operator.
  */
-import type { Booking, Database, Kind, Opening, Step, Tx } from "./database";
+import type { Booking, Database, Kind, Opening, Step, TestSession, Tx } from "./database";
 import { checkTold, conditionsShown, freeUntil, isLate, promiseBy } from "./conditions";
 import { historyOf, historyView, noted, type StepView } from "./history";
 import {
@@ -170,11 +170,11 @@ export class Bookings {
 
   /**
    * Lets what is due lapse, tells of what soon will and forgets what is old (the timer on AWS).
-   * Says what there is.
+   * Says what there is, the test sessions apart.
    */
-  async sweep(): Promise<Booking[]> {
+  async sweep(): Promise<{ bookings: Booking[]; tests: TestSession[] }> {
     let lapsing: Booking[] = [];
-    const bookings = await this.run((tx) => {
+    const found = await this.run((tx) => {
       const now = this.options.now();
       lapsing = tx.bookings().filter((b) => isRequest(b) && !b.noticed && now >= noticeAt(b));
       for (const booking of lapsing) {
@@ -182,7 +182,7 @@ export class Bookings {
         tx.putBooking({ ...booking, noticed: true, history: historyOf(booking) });
       }
       tx.prune(now);
-      return tx.bookings();
+      return { bookings: tx.bookings(), tests: tx.tests() };
     });
     try {
       await this.options.pictures?.purge();
@@ -207,7 +207,7 @@ export class Bookings {
           : "You have not confirmed it yet. Confirm it, decline it or move it in the panel.",
       });
     }
-    return bookings;
+    return found;
   }
 
   /** It falls through: what was paid for it comes back as credit, unless the lead was too `late`. */
@@ -634,7 +634,7 @@ export class Bookings {
       this.accountOf(tx, email);
       this.check(tx, { kind, start, ...wanted });
       this.countRequest(tx, email);
-      const taken = new Set(tx.bookings().map((b) => b.code));
+      const taken = new Set([...tx.bookings(), ...tx.tests()].map(({ code }) => code));
       let code: string;
       do code = this.options.secrets.sessionCode();
       while (taken.has(code));

@@ -4,6 +4,7 @@
  */
 import { byId, confirmer, element } from "../account/ui";
 import { bookingName, germanDay, isLive, stepText, stepTime, timeRange } from "../account/words";
+import type { TestSession } from "../account/api";
 import type { OperatorApi, OperatorBooking } from "./api";
 import type { invoicePanel } from "./invoices";
 import { mailPanel } from "./mails";
@@ -26,6 +27,8 @@ export interface TableParts {
   /** The pictures of a session and the thank-you mail. */
   pictures(booking: OperatorBooking): void;
   credits(email: string): void;
+  /** The test sessions come with the bookings, and are shown elsewhere. */
+  tests(found: TestSession[] | undefined): void;
 }
 
 /** What can be open under a line. */
@@ -486,6 +489,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       bookings = found.bookings;
       receiving = found.receiving ?? false;
       render();
+      parts.tests(found.tests);
     }
     return bookings;
   }

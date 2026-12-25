@@ -8,7 +8,7 @@ import type {
   Report,
   ReportSettings,
 } from "@couch-crawl/protocol";
-import { AccountApi, type Booking } from "../account/api";
+import { AccountApi, type Booking, type TestSession } from "../account/api";
 import type { UtcWindow } from "./hours";
 
 export interface Opening {
@@ -109,9 +109,25 @@ export class OperatorApi extends AccountApi {
     await this.call("PUT", "/operator/opening", opening);
   }
 
-  /** `receiving`: whether mails from team leads arrive at the service. */
-  bookings(): Promise<{ bookings: OperatorBooking[]; receiving?: boolean }> {
+  /**
+   * `receiving`: whether mails from team leads arrive at the service. `tests`: missing where the
+   * service knows of no test sessions yet.
+   */
+  bookings(): Promise<{
+    bookings: OperatorBooking[];
+    receiving?: boolean;
+    tests?: TestSession[];
+  }> {
     return this.call("GET", "/operator/bookings");
+  }
+
+  /** On the live game server, from now on; the answer waits for the start function. */
+  makeTest(): Promise<TestSession> {
+    return this.call("POST", "/operator/tests", undefined, 25_000);
+  }
+
+  async endTest(id: string): Promise<void> {
+    await this.call("DELETE", `/operator/tests/${encodeURIComponent(id)}`);
   }
 
   /** Those of one booking, the newest first. */

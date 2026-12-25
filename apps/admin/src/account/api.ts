@@ -83,6 +83,15 @@ export class ApiError extends Error {
 
 const REQUEST_MS = 10_000;
 
+/** One of the operator's own, on the live game server; it is no booking. */
+export interface TestSession {
+  id: string;
+  start: string;
+  end: string;
+  /** For the players. */
+  link: string;
+}
+
 export class AccountApi {
   constructor(
     private readonly base: string,
@@ -184,6 +193,11 @@ export class AccountApi {
    */
   cancel(id: string, told: "back" | "none"): Promise<Booking> {
     return this.call("DELETE", `/bookings/${encodeURIComponent(id)}?credit=${told}`);
+  }
+
+  /** For an operator only: a test session with the key of its controls. */
+  testSession(id: string): Promise<TestSession & { adminKey: string }> {
+    return this.call("GET", `/operator/tests/${encodeURIComponent(id)}`);
   }
 
   /** Off deletes those there are. */

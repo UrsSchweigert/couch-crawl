@@ -106,6 +106,15 @@ export const HELD_NOTICES: Rule[] = [{ ms: DAY, max: 1 }];
 /** Steps kept in the history of a booking: the request and the newest others. */
 export const MAX_HISTORY = 30;
 
+/**
+ * Test sessions (`testSessions.ts`): each as long as a booked one, at most so many at once and in a
+ * day. The timer starts the game server for one only this long after it was made.
+ */
+export const TEST_SESSION_MS = 4 * HOUR;
+export const MAX_TEST_SESSIONS = 3;
+export const TEST_SESSIONS_IN_ALL: Rule[] = [{ ms: DAY, max: 20 }];
+export const TEST_WAKE_MS = 15 * MINUTE;
+
 /** Months of totals for the reports: ten years, about 1 KB each before packing. */
 export const MAX_REPORT_MONTHS = 120;
 

@@ -374,3 +374,52 @@ for (const [size, viewport] of [
     expect(errors).toEqual([]);
   });
 }
+
+test("a test session: one button, its links, and no line in the table", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  await page.goto(`http://localhost:${ports.admin}/operator.html`);
+  await signIn(page, OPERATOR);
+  await expect(page.locator("#bookings")).toBeVisible();
+  const tests = page.locator("#tests");
+  await expect(tests).toBeHidden();
+  const mailed = mails.length;
+  await page.getByRole("button", { name: "New test session" }).click();
+  const players = tests.getByRole("link", { name: "http://game.example.test/?code=" });
+  await expect(players).toBeVisible();
+  const lead = tests.getByRole("link", { name: /account\.html\?session=/ });
+  await expect(lead).toBeVisible();
+  await fits(page);
+  await expect(page.locator("#bookings tr.line")).toHaveCount(0);
+  expect(mails).toHaveLength(mailed);
+
+  // Folded after a reload, and out of the way of the settings.
+  await page.reload();
+  await expect(tests.locator("summary")).toHaveText("Test sessions (1)");
+  await expect(players).toBeHidden();
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByRole("button", { name: "New test session" })).toBeHidden();
+  await page.getByRole("button", { name: "Back to the bookings" }).click();
+  await tests.locator("summary").click();
+
+  // The lead's link knows the session for the operator, and only as long as there is one.
+  const address = (await lead.getAttribute("href"))!;
+  const controls = await context.newPage();
+  await controls.goto(address);
+  await expect(controls.locator("#session-about")).not.toBeEmpty();
+  await expect(controls.locator("#session-about")).not.toContainText("no longer exists");
+  await controls.close();
+  await tests.getByRole("button", { name: "End it" }).click();
+  await tests.getByRole("button", { name: "Confirm: end it" }).click();
+  await expect(tests).toBeHidden();
+  const after = await context.newPage();
+  await after.goto(address);
+  await expect(after.locator("#session-about")).toContainText("no longer exists");
+  await context.close();
+
+  // Somebody else is told nothing about it.
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(address);
+  await signIn(other, "lead-other@example.test");
+  await expect(other.locator("#session-about")).toContainText("no longer exists");
+});

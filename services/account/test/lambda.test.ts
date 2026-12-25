@@ -36,6 +36,7 @@ function setup() {
   const sent: { to: string; body: Record<string, any> }[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
   let time = Date.parse("2027-01-04T08:00:00Z");
   let woken = 0;
+  let wakeFails = false;
   const mail = sesSender({
     region: "eu-central-1",
     from: "Wickwardens <invite@example.test>",
@@ -57,7 +58,10 @@ function setup() {
     operators: [OPERATOR],
     site: "https://game.example.test/",
     now: () => time,
-    wake: async () => void woken++,
+    wake: async () => {
+      woken++;
+      if (wakeFails) throw new Error("no answer");
+    },
   });
   async function call(method: string, path: string, body?: unknown, token?: string, key?: string) {
     const [rawPath, rawQueryString = ""] = path.split("?");
@@ -91,10 +95,44 @@ function setup() {
     tick: () => handler({ source: "aws.events" }),
     at: (ms: number) => (time = ms),
     woken: () => woken,
+    failWakes: () => (wakeFails = true),
   };
 }
 
 describe("the function", () => {
+  it("starts the server for a test session at once, and only just after that", async () => {
+    const s = setup();
+    const made = Date.parse("2027-01-05T10:00:00Z");
+    s.at(made);
+    const operator = await s.signIn(OPERATOR);
+    const lead = await s.signIn("lead@example.test");
+    expect((await s.call("POST", "/operator/tests", undefined, lead)).status).toBe(403);
+    expect(s.woken()).toBe(0);
+    expect((await s.call("POST", "/operator/tests", undefined, operator)).status).toBe(201);
+    expect(s.woken()).toBe(1);
+    // It may have been stopping just then.
+    s.at(made + 5 * 60_000);
+    await s.tick();
+    expect(s.woken()).toBe(2);
+    // Once it has stopped for want of players it stays off, with the session still there.
+    s.at(made + 15 * 60_000);
+    await s.tick();
+    s.at(made + HOUR);
+    await s.tick();
+    expect(s.woken()).toBe(2);
+  });
+
+  it("makes a test session also when the start function does not answer", async () => {
+    const s = setup();
+    const operator = await s.signIn(OPERATOR);
+    s.failWakes();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const made = await s.call("POST", "/operator/tests", undefined, operator);
+    expect(made.status).toBe(201);
+    expect(errors).toHaveBeenCalledOnce();
+    errors.mockRestore();
+  });
+
   it("keeps its state in the table and wakes the server for a paid session only", async () => {
     const s = setup();
     const operator = await s.signIn(OPERATOR);
