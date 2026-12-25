@@ -92,9 +92,11 @@ describe("holiday surprises", () => {
 
   it("have a look with a colour to sparkle in, and their frames", () => {
     expect(Object.keys(SURPRISES)).toEqual([...HOLIDAYS]);
+    // One floor for all of them: building it anew for each timed out on a busy machine.
+    const { room, lights, things, plants } = floor(7, 1);
     for (const holiday of HOLIDAYS) {
       expect(SURPRISES[holiday].sparks.length).toBeGreaterThan(1);
-      const found = on(7, 1, holiday)!;
+      const found = surprise(room, holiday, lights, things, plants)!;
       expect(holidayFrames(holiday)).toContain(found.frame);
     }
   });
