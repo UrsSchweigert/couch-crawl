@@ -3,7 +3,7 @@
  * licence in the README there). A sound without a family is always synthesised, and so is one
  * whose clip is not loaded; a fiend's calls (`CALLS`) are silent then. No DOM or Phaser imports, so it is tested in Node.
  */
-import { EnemyType, isBoss } from "@couch-crawl/sim";
+import { EnemyType, FINAL_FLOOR, bossOf, isBoss } from "@couch-crawl/sim";
 import type { SoundName } from "./soundSynth";
 
 /** `gain` sets the families against each other; the files are equally loud but for the taunt. */
@@ -75,7 +75,12 @@ const OWN_FAMILIES = {
   "bell-fall": { variants: 1, gain: 1 },
 };
 
-export type ClipFamily = keyof typeof OWN_FAMILIES | `${Voice}-${Deed}`;
+/** What a secret does to the bosses it weakens (screams.ts): one clip each. */
+const SCREAMERS = [EnemyType.Clapper, EnemyType.Morel, EnemyType.Hog, EnemyType.King] as const;
+const SCREAM = { variants: 1, gain: 1 };
+type Scream = `${(typeof VOICES)[(typeof SCREAMERS)[number]][0]}-scream`;
+
+export type ClipFamily = keyof typeof OWN_FAMILIES | `${Voice}-${Deed}` | Scream;
 
 /** `gain` sets the families against each other; the files are equally loud but for the taunt. */
 export const CLIP_FAMILIES = {
@@ -88,6 +93,7 @@ export const CLIP_FAMILIES = {
       }),
     ),
   ),
+  ...Object.fromEntries(SCREAMERS.map((type) => [`${VOICES[type][0]}-scream`, SCREAM])),
 } as Readonly<Record<ClipFamily, { variants: number; gain: number }>>;
 
 /** The families of a boss are large and heard on four floors only: loaded when it is there. */
@@ -96,11 +102,21 @@ export const bossFamilies = (type: number): ClipFamily[] => {
   const [voice, deeds] = VOICES[type as keyof typeof VOICES];
   return deeds.map((deed): ClipFamily => `${voice}-${deed}`);
 };
+export const screamFamily = (type: number): ClipFamily | undefined => {
+  const boss = SCREAMERS.find((each) => each === type);
+  return boss && `${VOICES[boss][0]}-scream`;
+};
+/** The screams that can be heard on a floor with a secret: its place's boss, and the last one. */
+export const screamsOn = (level: number): ClipFamily[] =>
+  level >= 1 && level < FINAL_FLOOR
+    ? [9 + bossOf(level), EnemyType.King].flatMap((type) => screamFamily(type) ?? [])
+    : [];
 export const isBossFamily = (family: ClipFamily): boolean =>
+  family.endsWith("-scream") ||
   Object.values(EnemyType).some((type) => bossFamilies(type).includes(family));
 
 /** What a fiend does that is only heard from a clip: nothing is synthesised for these. */
-export const CALLS = ["notice", "windup", "attack", "shield"] as const;
+export const CALLS = ["notice", "windup", "attack", "shield", "scream"] as const;
 export type CallName = (typeof CALLS)[number];
 /** Heard from a clip only, as the calls are: doors, barrels, small animals and the place itself. */
 export const PLACE_SOUNDS = ["creak", "smash", "scurry", "drip", "bubble", "wind"] as const;
@@ -149,6 +165,7 @@ const SOUNDS: Partial<Record<CueName, ClipFamily>> = {
 
 /** `fiend` is the `EnemyType` of the enemy that makes the sound. */
 export function clipFamily(name: CueName, fiend?: number): ClipFamily | undefined {
+  if (name === "scream") return fiend === undefined ? undefined : screamFamily(fiend);
   const deed: Deed | undefined =
     name === "kill"
       ? "death"

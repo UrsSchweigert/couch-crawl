@@ -15,12 +15,13 @@ The game always has `atlas` (what every floor uses), `living` (small plants and 
 | --- | --- | --- |
 | Download at the start (with `surface` and the plain weapons) | under 10 MB | 8.2 MB |
 | Download a floor adds to the one before | under 7 MB | 6.6 MB (floor 9), 6.0 (floor 6), 6.0 (floor 10) |
-| The floors kept and all three heroes, counted in original pages; compressed it is a quarter | under 480 MiB (600 until #72) | 474 MiB (floor 7, where two places meet; 479.9 with the pages of quest, host, holiday and shrines, so nothing more fits there), 464 (floors 8 and 9); 594 (floors 9 and 10) while the last hall was loaded ahead |
-| Graphics memory with the original pages: one floor and all three heroes | under 480 MiB | 464 MiB (floor 9) |
+| The floors kept and all three heroes, counted in original pages; compressed it is a quarter | under 480 MiB (600 until #72) | 470 MiB (floor 7, where two places meet; 477.5 with the pages of quest, host, holiday, shrines and secrets), 462 (floors 8 and 9); 594 (floors 9 and 10) while the last hall was loaded ahead |
+| Graphics memory with the original pages: one floor and all three heroes | under 480 MiB | 462 MiB (floor 9) |
 | Better weapons and armour of the heroes (#65), on top of that; all looks of all classes worn at once | under 160 MiB, download under 8 MB | 148 MiB, 6.7 MB |
-| Of that, the quest page (`quests`), only with a quest on; not in the 464 | under 4 MiB | 3 MiB |
-| Of that, the shrine page (`shrines`, #83), on floors with a shrine; not in the 464 | under 1.5 MiB, under 0.2 MB of download | 1.3 MiB, 0.08 MB |
-| Of that, the ghost of a kick-off's host (`hostghost`), only with a host; not in the 464 | | 2 MiB, 0.1 MB |
+| Of that, the quest page (`quests`), only with a quest on; not in the 462 | under 4 MiB | 1.8 MiB |
+| Of that, the shrine page (`shrines`, #83), on floors with a shrine; not in the 462 | under 1.5 MiB, under 0.2 MB of download | 1.3 MiB, 0.08 MB |
+| Of that, the things of a place's secrets (`secrets-...`, #78), one page at a time on floors 1 to 9; not in the 462 | under 3 MiB, under 0.3 MB of download | 2.9 MiB, 0.25 MB |
+| Of that, the ghost of a kick-off's host (`hostghost`), only with a host; not in the 462 | | 2 MiB, 0.1 MB |
 | Of that, the village (`village`, #94), on floor 0 only and never kept for another floor; loaded after the start download, under the loading screen | under 2 MB of download | 30 MiB, 1.1 MB |
 | Of that, one holiday page (`fest-...`), only in its season | under 2 MiB | 0.8 MiB at most (`fest-lunarnewyear`) |
 | Each page | at most 4096 pixels either way | 4096 x 4018 (`stumphorn`) |
@@ -29,10 +30,12 @@ In MiB of original pages, normals at half size included, with all three heroes; 
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 250 | 244 | 370 | 411 | 438 | 407 | 448 | 474 | 464 | 464 | 311 |
-| The floor alone (kept of the original pages) | 210 | 206 | 230 | 370 | 208 | 235 | 407 | 208 | 234 | 464 | 311 |
+| Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 248 | 242 | 368 | 409 | 436 | 403 | 444 | 470 | 462 | 462 | 310 |
+| The floor alone (kept of the original pages) | 209 | 204 | 229 | 368 | 206 | 234 | 403 | 206 | 232 | 462 | 310 |
 
 Measured in headless Chromium with the original pages, three heroes of three classes and the look of each floor's start gear, 2026-12-24 (#93): 181, 186, 226, 366, 207, 234, 406, 213, 233, 470 and 313 MiB for floors 0 to 10.
+
+Pages with few sprites of many sizes (`atlas`, `quests`, the secrets) and the second pages of figures are packed nested instead of in rows since 2026-12-25 (`nest` in `tools/blender/pack.py`): the same pictures on up to 5 MiB less.
 
 This is what fiends and bosses at twice the canvas cost, and the owner's choice (2026-12-22: "all bosses", "yes. always keep three floors"), with the exception for the last hall since 2026-12-23; before, one place at a time was loaded and the limit was 300 MiB. Not yet tried on an office laptop with shared graphics memory. If it is too much there, the cheapest cut is the bosses' second pages.
 

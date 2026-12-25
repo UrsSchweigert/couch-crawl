@@ -33,7 +33,7 @@ export const FLOOR_DEPTH = -10;
 /** On the floor, but under every mark and ring: stains and litter, then soft shadows. */
 export const LITTER_DEPTH = FLOOR_DEPTH + 0.2;
 /** Steps lie under every figure and mark; only the archway of the stairs up stands. */
-const STAIRS_DEPTH = FLOOR_DEPTH + 0.3;
+export const STAIRS_DEPTH = FLOOR_DEPTH + 0.3;
 const SHADE_DEPTH = FLOOR_DEPTH + 0.4;
 /** The shadows figures cast, over the soft ones and still under every mark and ring. */
 const CAST_DEPTH = FLOOR_DEPTH + 0.45;
@@ -78,7 +78,7 @@ export const MAX_ELITE_LIGHTS = 3;
 const ARCH_BACK = 25;
 const ARCH_HALF = 24;
 /** Unlit sprites are flat and bright; the room is toned down so the figures stand out. */
-const UNLIT_ROOM_TINT = 0x74748a;
+export const UNLIT_ROOM_TINT = 0x74748a;
 /** The stone is darker than rendered: the dark should feel deep. */
 export const STONE_TINT = 0xc8beb6;
 /** Doors keep their colour, so they stand out from the stone. */
@@ -86,6 +86,10 @@ const DOOR_TINT = 0xffd8b0;
 const NO_TINT = 0xffffff;
 /** A wall or door in front of the own hero lets them show through. */
 const SEE_THROUGH = 0.3;
+/** How far down the screen a wall still hides the chest of a secret, in world units. */
+const CHEST_BEHIND = 115;
+/** Those are nearly gone, or the chest would seem to stand on them. */
+const SEE_CHEST = 0.1;
 /** Milliseconds for a piece to turn see-through or solid again. */
 const FADE_MS = 140;
 /** The door sprites are 15 degrees apart. */
@@ -670,19 +674,29 @@ export class Scenery {
   private fade(room: Room, hero: Point, time: number): void {
     const step = Math.min((time - this.fadedAt) / FADE_MS, 1);
     this.fadedAt = time;
-    const hiding = new Set<Upright>();
-    const column = Math.floor(hero.x / room.tile);
-    const row = Math.floor(hero.y / room.tile);
-    for (let dr = -2; dr <= 6; dr++) {
-      for (let dc = -2; dc <= 6; dc++) {
-        const piece = this.upright.get((row + dr) * room.columns + column + dc);
-        if (piece && hidesHero(piece, piece.half, hero, piece.tall)) hiding.add(piece);
+    /** With how much is left of each. */
+    const hiding = new Map<Upright, number>();
+    // Also the chest of a secret, once the wall before it has fallen in.
+    const { chest, cells } = room.secret ?? {};
+    const shown = chest && cells && !room.walls[cells[0]!] ? [hero, chest] : [hero];
+    for (const at of shown) {
+      const column = Math.floor(at.x / room.tile);
+      const row = Math.floor(at.y / room.tile);
+      for (let dr = -2; dr <= 6; dr++) {
+        for (let dc = -2; dc <= 6; dc++) {
+          const piece = this.upright.get((row + dr) * room.columns + column + dc);
+          // A chest is low: also the corner of its walls is in the way.
+          const tall = at === chest ? CHEST_BEHIND : piece?.tall;
+          if (piece && hidesHero(piece, piece.half, at, tall)) {
+            hiding.set(piece, at === chest ? SEE_CHEST : SEE_THROUGH);
+          }
+        }
       }
     }
-    for (const piece of hiding) this.faded.add(piece);
+    for (const piece of hiding.keys()) this.faded.add(piece);
     for (const piece of this.faded) {
       piece.alpha = hiding.has(piece)
-        ? Math.max(SEE_THROUGH, piece.alpha - step)
+        ? Math.max(hiding.get(piece)!, piece.alpha - step)
         : Math.min(1, piece.alpha + step);
       for (const image of piece.images) image.setAlpha(piece.alpha);
       piece.halo?.setAlpha(piece.alpha * HALO_ALPHA);

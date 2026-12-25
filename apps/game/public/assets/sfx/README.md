@@ -85,3 +85,10 @@ out). Prompts in `tools/fal/prompts.json`.
 (`apps/game/src/music.ts`). The same model, generated 2026-12-24, brought to the same loudness
 (about -27 LUFS) and to 64 kbit/s with ffmpeg; the Crypt's is cut to 9.5 s, before it fades. Prompts
 in `tools/fal/prompts.json`.
+
+## The screams of the bosses
+
+`clapper-scream`, `morel-scream`, `hog-scream` and `finalboss-scream`: heard by everybody when a
+secret is found that weakens them (`apps/game/src/screams.ts`), one after the other, loaded on the
+floors of their place. The same model, generated 2026-12-25; silence cut off, peaks bent, brought to
+the loudness of the other boss clips, mono at 80 kbit/s. Prompts in `tools/fal/prompts.json`.

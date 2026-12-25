@@ -97,6 +97,7 @@ import { VillageView } from "./villageView";
 import { HeroPanel } from "./heroPanel";
 import { SignalButtons } from "./signalButtons";
 import { SignalView } from "./signalView";
+import { Screams } from "./screams";
 import { SecretView } from "./secretView";
 import { ShrineView, type ShrineSight } from "./shrineView";
 import { EbbClock, ebbLeft } from "./shrineLooks";
@@ -312,6 +313,7 @@ class GameScene extends Phaser.Scene {
   private heroPanel!: HeroPanel;
   private signals!: SignalView;
   private secretView!: SecretView;
+  private readonly screams = new Screams();
   private shrineView!: ShrineView;
   private readonly ebbs = new EbbClock();
   private readonly talk = new VillageTalk();
@@ -519,7 +521,11 @@ class GameScene extends Phaser.Scene {
     this.guide = new GuideView();
     // Over the map: an arrow up and to the right would be hidden under it.
     this.signals = new SignalView(this, HUD_DEPTH + 2);
-    this.secretView = new SecretView(this);
+    this.secretView = new SecretView(
+      this,
+      () => this.scenery.lit,
+      (image, on) => this.scenery.stand(image, 0.6, on),
+    );
     this.shrineView = new ShrineView(
       this,
       () => this.scenery.lit,
@@ -1822,6 +1828,11 @@ class GameScene extends Phaser.Scene {
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
     const calls = this.net?.calls.others(ownSlot) ?? [];
     const secrets = this.online ? this.net?.secrets : secretProgress(this.world);
+    if (secrets) {
+      const { level = 0, seed = 0 } = this.room();
+      const boss = this.screams.next(seed - level, secrets.found, secrets.beaten, time);
+      if (boss !== undefined) this.audio.play("scream", 1, boss);
+    }
     this.secretView.draw(
       secrets && {
         room: this.room(),
@@ -1829,6 +1840,7 @@ class GameScene extends Phaser.Scene {
         broken: this.lootState().broken,
         own,
       },
+      middle,
       time,
     );
     const shrines = this.shrineSight(views, ownSlot, time);

@@ -2,9 +2,10 @@
 import Phaser from "phaser";
 import { TrapPhase, TRAP_HALF, type Room } from "@couch-crawl/sim";
 import { RARITY_COLORS } from "./gearText";
-import { ATLAS, fit, hasPage, pageOf, sprite } from "./art";
+import { ATLAS, fit, hasPage, pageOf, secretPage, sprite } from "./art";
 import { floorShade } from "./decor";
 import { placeLook } from "./places";
+import { leastLight, secretFrame } from "./secretLooks";
 import { LITTER_DEPTH, STONE_TINT, dim } from "./scenery";
 import { toScreen } from "./view";
 
@@ -76,10 +77,18 @@ export class LootView {
         if (broken) this.wasBroken.add(i);
         else this.wasBroken.delete(i);
       }
-      const { kind } = room.containers[i]!;
-      const frame = broken ? `${kind}Broken` : kind;
-      const home = page(frame);
-      if (image.texture.key !== home || image.frame.name !== frame) image.setTexture(home, frame);
+      const { kind, chalk } = room.containers[i]!;
+      // Those of the secret have a sign on them, and are found in the dark.
+      const marked = chalk && secretPage(this.scene, room.level ?? 0);
+      const frame = marked
+        ? secretFrame(room.level!, broken ? "BarrelBroken" : "Barrel")
+        : broken
+          ? `${kind}Broken`
+          : kind;
+      const home = marked || page(frame);
+      if (image.texture.key !== home || image.frame.name !== frame) {
+        fit(image.setTexture(home, frame)).setTint2(marked ? leastLight(room.level!) : 0);
+      }
       image.setLighting(lit);
     });
     this.marks.clear();

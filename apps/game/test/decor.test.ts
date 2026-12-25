@@ -15,6 +15,29 @@ describe("decoration", () => {
     expect(decorations(generateFloor(8), fires(generateFloor(8)))).not.toEqual(one);
   });
 
+  it("leaves the things of a secret in sight", () => {
+    const kinds = new Set<string>();
+    for (let seed = 1; seed <= 18; seed++) {
+      const room = generateFloor(seed, 1 + (seed % 9));
+      const { kind, spots, chest, cells = [] } = room.secret!;
+      kinds.add(kind);
+      const lights = fires(room);
+      const things = [
+        ...lights.filter((l) => l.kind === "brazier"),
+        ...decorations(room, lights).filter((d) => d.cell === undefined),
+      ];
+      for (const at of chest ? [...spots, chest] : spots) {
+        for (const thing of things) {
+          expect(Math.hypot(thing.x - at.x, thing.y - at.y)).toBeGreaterThanOrEqual(44);
+        }
+      }
+      for (const { cell } of decorations(room, lights)) {
+        expect(cell !== undefined && cells.includes(cell)).toBe(false);
+      }
+    }
+    expect(kinds.size).toBe(4);
+  });
+
   it("only uses pictures that are in the atlas", () => {
     const names = new Set<string>();
     for (const seed of SEEDS) {

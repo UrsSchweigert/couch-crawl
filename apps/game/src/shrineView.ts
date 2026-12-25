@@ -4,6 +4,7 @@ import { Shrine, type Point, type Room } from "@couch-crawl/sim";
 import type { HeroClassValue } from "@couch-crawl/protocol";
 import { fit, shrinePage, sprite } from "./art";
 import { FONT } from "./fonts";
+import { Pool } from "./imagePool";
 import { hidesHero } from "./seeThrough";
 import { AURA_REACH, SHRINE_LOOKS, SHRINE_SPARKS, auraState, pulse, sparksOf } from "./shrineLooks";
 import { SHRINE_LIGHT, SIGN, SPARK_CELL, makeShrineTexture, signOf } from "./shrineTexture";
@@ -48,25 +49,6 @@ export interface ShrineSight {
     own: boolean;
     lift: number;
   })[];
-}
-
-/** Images of the one texture, used again in every frame. */
-class Pool {
-  private readonly images: Image[] = [];
-  private used = 0;
-  private shown = 0;
-
-  constructor(private readonly make: () => Image) {}
-
-  next(): Image {
-    return (this.images[this.used++] ??= this.make()).setVisible(true);
-  }
-
-  done(): void {
-    for (let i = this.used; i < this.shown; i++) this.images[i]!.setVisible(false);
-    this.shown = this.used;
-    this.used = 0;
-  }
 }
 
 export class ShrineView {

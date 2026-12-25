@@ -510,6 +510,34 @@
         "variants": 1,
         "prompt": "A grand dark hall lit by hundreds of old lamps: a soft warm electric-like hum of many glass lamps, gentle flicker, deep still air.",
         "style": "Realistic, quiet and even background ambience that loops without a seam: no beginning, no ending, nothing sudden, no melody in front, no words, no voices."
+      },
+      {
+        "name": "clapper-scream",
+        "seconds": 2.2,
+        "variants": 1,
+        "prompt": "A giant walking church bell monster screams in dismay: a long shrill iron shriek, its cracked bell ringing wildly along with it.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single scream, starts at once, dry, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "morel-scream",
+        "seconds": 2.2,
+        "variants": 1,
+        "prompt": "A giant motherly mushroom swamp creature screams in dismay: a long wobbling high wail like an offended opera singer, gurgling at the end.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single scream, starts at once, dry, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "hog-scream",
+        "seconds": 2.2,
+        "variants": 1,
+        "prompt": "A giant frozen boar screams in dismay: a long piercing furious pig squeal, breaking into icy cracks.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single scream, starts at once, dry, no reverb, no echo, no music, no words, no gore."
+      },
+      {
+        "name": "finalboss-scream",
+        "seconds": 2.2,
+        "variants": 1,
+        "prompt": "An ancient ghostly lantern king screams in dismay: a long hollow rising howl of rage, with a flame flaring up in it.",
+        "style": "Friendly toy-like cartoon giant, huge and weighty, a little theatrical. One single scream, starts at once, dry, no reverb, no echo, no music, no words, no gore."
       }
     ]
   },

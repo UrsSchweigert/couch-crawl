@@ -93,6 +93,13 @@ export const QUEST_PAGE = "quests";
 /** The shrines, waiting and spent: loaded with the first floor that has some. */
 export const SHRINE_PAGE = "shrines";
 
+/** The things of a floor's secret in the look of its place: one page at a time (`secretPage`). */
+export const SECRET_PAGE = "secrets-";
+
+/** The page of a floor's secret; undefined where there is none: floor 0 and the last hall. */
+export const secretPageOf = (level: number): string | undefined =>
+  level >= 1 && level <= 9 ? SECRET_PAGE + PLACE_PAGES[Math.floor((level - 1) / 3)]! : undefined;
+
 /** The host's ghost: loaded only where there is a host. */
 export const HOST_PAGE = "hostghost";
 
@@ -124,6 +131,7 @@ export const atlasPages = (files: readonly string[]): string[] =>
       (page) =>
         ![...FLOOR_PAGES, QUEST_PAGE, HOST_PAGE, SHRINE_PAGE].includes(page) &&
         !page.startsWith(HOLIDAY_PAGE) &&
+        !page.startsWith(SECRET_PAGE) &&
         (!GEAR_PAGES.includes(page) || PLAIN_PAGES.includes(page)),
     )
     .sort();

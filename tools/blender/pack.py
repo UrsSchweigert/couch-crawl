@@ -2,7 +2,7 @@
 on, Phaser draws everything that shares a texture in one call, so there are as few pages as
 possible. `atlas` holds the room: what every floor needs; `living` its small plants
 and critters, drawn in a layer of their own; `quests` the things of the
-quests; `shrines` the shrines; `village` the huts and people round the yard, `hostghost` the host's figure; `fest-...` one holiday surprise each. Each hero, fiend and boss
+quests; `shrines` the shrines; `secrets-...` the things of a place's secrets; `village` the huts and people round the yard, `hostghost` the host's figure; `fest-...` one holiday surprise each. Each hero, fiend and boss
 has a page of its own, or two if it is too large (`hog`, `hog2`); so has each weapon and armour of a
 hero (`warrior_w1`, the manifest's `layers`), whose frames say which armour hides the weapon; `surface` (floor 0), `crypt`,
 `moss`, `ice` and `final` hold the stone and props of a place: stone.py recolours the crypt's
@@ -30,10 +30,12 @@ MANIFEST = os.path.join(HERE, "..", "art", "manifest.json")
 # others for one figure: much fine detail needs less.
 PAGES = {"atlas": (2048, 90, 85), "surface": (4096, 90, 85),
          "living": (512, 90, 85), "crypt": (2048, 90, 85), "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85),
-         "quests": (1024, 90, 85), "shrines": (1024, 90, 85), "village": (4096, 88, 82), "hostghost": (1024, 88, 82)}
+         "quests": (1024, 90, 85), "shrines": (1024, 90, 85),
+         "secrets-crypt": (1536, 90, 85), "secrets-moss": (1536, 90, 85), "secrets-ice": (1536, 90, 85), "village": (4096, 88, 82), "hostghost": (1024, 88, 82)}
 FIGURES = {"character": (4096, 82, 78), "enemy": (4096, 80, 76)}
 TILES = {"crypt": "atlas", "stairs": "atlas", "surface": "surface", "living": "living", "mossworks": "moss", "icehouse": "ice",
-         "finale": "final", "quests": "quests", "shrines": "shrines", "cellar": "crypt", "garden": "moss", "fair": "ice", "lamps": "final",
+         "finale": "final", "quests": "quests", "shrines": "shrines",
+         "secrets-crypt": "secrets-crypt", "secrets-moss": "secrets-moss", "secrets-ice": "secrets-ice", "cellar": "crypt", "garden": "moss", "fair": "ice", "lamps": "final",
          "village": "village", "villagers": "village", "hostghost": "hostghost"}
 COMMON = r"door\d+|torch[xy]|chains[xy]|barrel|crate"
 WARM = COMMON + r"|flame\d|banner[xy]|cobweb|candles|urn1|stump"
@@ -41,6 +43,8 @@ SHARED = {"crypt": WARM + "|brazier", "moss": COMMON + "|cobweb", "ice": COMMON,
 # Normals are stored at half the size, to spare graphics memory; the texture coordinates of both
 # are shares of the page, so the game need not know.
 GAP = 2  # round every sprite
+# Pages of few sprites of many sizes: rows would waste a quarter of them.
+NESTED = ("atlas", "quests", "secrets-crypt", "secrets-moss", "secrets-ice")
 LIMIT = 4096  # the largest texture to count on, both ways
 SIZE, FOOT = 320, (160, 204)  # the canvas of a sprite (times its `sharp` and its `canvas`) and the place of its ground point
 TILE = (80, 40)  # half a floor tile
@@ -110,6 +114,25 @@ def awaited(entry):
     return entry.get("status") == "pending" and not glob.glob(os.path.join(HERE, "out", entry["id"], "*.png"))
 
 
+def shining(color):
+    """A light by itself, on nothing instead of on black: added to the page it looks the same, and it
+    takes only the room that it shines on."""
+    pixels = np.array(color).astype(float)
+    light = pixels[..., :3] * pixels[..., 3:] / 255
+    bright = light.max(axis=2, keepdims=True)
+    pixels[..., :3] = light / np.maximum(bright, 1) * 255
+    pixels[..., 3:] = bright
+    return Image.fromarray(pixels.round().astype(np.uint8))
+
+
+def differing(color, other):
+    """A picture without all that is the same in another one."""
+    pixels, others = (np.array(p.convert("RGBA")).astype(float) for p in (color, other))
+    apart = abs(pixels[..., :3] - others[..., :3]).max(axis=2)
+    pixels[..., 3] *= np.clip((apart - 30) / 40, 0, 1)
+    return Image.fromarray(pixels.round().astype(np.uint8))
+
+
 def rendered(entry):
     """(name, colour, normals) of every frame of a manifest entry. Cloth frames (`_c`) share the
     normals of the figure."""
@@ -128,6 +151,11 @@ def rendered(entry):
         color = Image.open(os.path.join(folder, name + ".png")).convert("RGBA")
         if name.startswith(LEAVES):
             normal = Image.blend(normal, Image.new("RGBA", normal.size, UP), 0.7)
+        if name.startswith("secret") and name.endswith(("Glow", "Shape")):
+            color = shining(color)
+        if re.fullmatch(r"secret\w+Lamp(Lit|Witch)", name):
+            # Only what differs from the cold one, its glass: the game lays it over that.
+            color = differing(color, Image.open(os.path.join(folder, re.sub("Lit$|Witch$", "Cold", name) + ".png")))
         if name.startswith(("floor", "grass")):
             color = diamond(color, entry.get("sharp", 1))
         yield name, color, normal
@@ -234,10 +262,52 @@ def tightest(most, items):
     return min(range(most, most // 2, -8), key=area)
 
 
+def nested(width, items):
+    """Places for the sprites on a page of this width, each as far up as it goes (a skyline), and the
+    height that takes: closer than rows where the sizes differ much."""
+    sky, places = [(0, 0, width)], []  # (x, y, wide): how far down each stretch is taken
+    for item in items:
+        w, h = (v + v % 2 + 2 * GAP for v in item[1].size)
+        best = None
+        for i, (x, _, _) in enumerate(sky):
+            if x + w > width:
+                break
+            y, k, left = 0, i, w
+            while left > 0:
+                y, left, k = max(y, sky[k][1]), left - sky[k][2], k + 1
+            if best is None or (y + h, x) < best:
+                best = (y + h, x)
+        if best is None:
+            return None, LIMIT + 1
+        bottom, x = best
+        places.append((item, x + GAP, bottom - h + GAP))
+        line = []
+        for a, y, wide in sky:
+            if a < x:
+                line.append((a, y, min(wide, x - a)))
+            if a + wide > x + w:
+                start = max(a, x + w)
+                line.append((start, y, a + wide - start))
+        line.append((x, bottom, w))
+        sky = sorted(line)
+    return places, max(y for _, y, _ in sky)
+
+
+def nest(most, items):
+    """The width up to `most`, and the places on it, that waste the least."""
+    widest = max(i[1].width for i in items) + 2 * GAP + 1
+    tries = ((width, *nested(width, items)) for width in range(most - most % 8, max(widest, most // 4), -8))
+    return min((t for t in tries if t[2] <= LIMIT), key=lambda t: t[0] * t[2])
+
+
 def write(page, width, quality, normal_quality, items, more=None):
-    """Lays the sprites out in rows. Figures that do not fit go on to a second page. `more` is what
-    else to say of a frame, by its name."""
+    """Lays the sprites out in rows, or nested (NESTED). Figures that do not fit go on to a second
+    page. `more` is what else to say of a frame, by its name."""
     items.sort(key=lambda i: (-i[1].height, i[0]))
+    if page in NESTED:
+        width, places, height = nest(width, items)
+        write_part(page, width, height, quality, normal_quality, places, more or {})
+        return
     if page in stone.PAGES or page in ("village", "hostghost", "shrines"):
         width = tightest(width, items)
     x = y = row = 0
@@ -256,7 +326,11 @@ def write(page, width, quality, normal_quality, items, more=None):
         x, row = x + w + 2 * GAP, max(row, h + 2 * GAP)
     parts.append((places, y + row))
     for n, (places, height) in enumerate(parts):
-        write_part(page + (str(n + 1) if n else ""), width, height, quality, normal_quality, places, more or {})
+        if n:  # what is left over seldom fills the width
+            wide, places, height = nest(width, [item for item, *_ in places])
+            write_part(page + str(n + 1), wide, height, quality, normal_quality, places, more or {})
+            continue
+        write_part(page, width, height, quality, normal_quality, places, more or {})
 
 
 def write_part(page, width, height, quality, normal_quality, places, more):

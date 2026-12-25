@@ -9,11 +9,13 @@ import {
   HOST_PAGE,
   PLAIN_PAGES,
   QUEST_PAGE,
+  SECRET_PAGE,
   SHRINE_PAGE,
   floorPages,
   gearPage,
   keptPages,
   nearPages,
+  secretPageOf,
   type HeroFigure,
 } from "./pages";
 import { fetchAhead, loadPage, pageFiles } from "./pageLoader";
@@ -179,12 +181,28 @@ function request(scene: Phaser.Scene, pages: readonly string[]): void {
  */
 export function holidayPage(scene: Phaser.Scene, holiday: Holiday | undefined): string | undefined {
   const page = holiday && `${HOLIDAY_PAGE}${holiday}`;
+  only(scene, HOLIDAY_PAGE, page);
+  return page && pageWith(scene, [page], holidayFrames(holiday)[0]!);
+}
+
+/** Of the pages whose names begin like this one stays at most; nothing may show the others any more. */
+function only(scene: Phaser.Scene, kind: string, page: string | undefined): void {
   for (const old of asked) {
-    if (!old.startsWith(HOLIDAY_PAGE) || old === page) continue;
+    if (!old.startsWith(kind) || old === page) continue;
     asked.delete(old);
     if (hasPage(scene, old)) scene.textures.remove(old);
   }
-  return page && pageWith(scene, [page], holidayFrames(holiday)[0]!);
+}
+
+/** Gives back the page of another place's secrets, which nothing may show any more. */
+export const leaveSecrets = (scene: Phaser.Scene, level: number): void =>
+  only(scene, SECRET_PAGE, secretPageOf(level));
+
+/** The page of this floor's secret, once it is there. */
+export function secretPage(scene: Phaser.Scene, level: number): string | undefined {
+  const page = secretPageOf(level);
+  if (page && !hasPage(scene, page)) request(scene, [page]);
+  return page && hasPage(scene, page) ? page : undefined;
 }
 
 /** The page of the quests, once it is there; it stays for the runs to come. */
@@ -253,7 +271,9 @@ export function loadFloor(
     const stays =
       kept.includes(old) ||
       [QUEST_PAGE, HOST_PAGE, SHRINE_PAGE].includes(old) ||
-      old.startsWith(HOLIDAY_PAGE);
+      // These see to themselves: what shows them lets go of them first.
+      old.startsWith(HOLIDAY_PAGE) ||
+      old.startsWith(SECRET_PAGE);
     if (!stays && !GEAR_PAGES.includes(old)) drop(old);
   }
   dropUnworn();

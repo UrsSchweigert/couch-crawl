@@ -20,6 +20,7 @@ import {
   isCall,
   isClipOnly,
   type PlaceSound,
+  screamsOn,
 } from "./soundClips";
 import { SoundWatcher, type SoundFrame } from "./soundEvents";
 import { renderSound, type SoundName } from "./soundSynth";
@@ -37,7 +38,13 @@ const ROAR_REPEAT_SECONDS = 1.2;
 /** Ten heroes on one boss: its hit sounds are longer, and must not run together. */
 export const BOSS_HIT_REPEAT_SECONDS = 0.12;
 /** A hundred fiends notice, wind up and strike: each kind is heard this often at most. */
-export const CALL_REPEAT_SECONDS = { notice: 1.5, windup: 0.5, attack: 0.15, shield: 1 } as const;
+export const CALL_REPEAT_SECONDS = {
+  notice: 1.5,
+  windup: 0.5,
+  attack: 0.15,
+  shield: 1,
+  scream: 1,
+} as const;
 /** Sounds at once; a further one is left out, so that a big fight does not become noise. */
 export const MAX_VOICES = 10;
 /** Of those, at most this many from fiends: the players' own sounds stay audible. */
@@ -154,6 +161,8 @@ export class GameAudio {
       this.reverb = this.rooms.get(echo);
     }
     if (level === undefined || this.muted || this.context?.state !== "running") return;
+    // Before anybody finds the secret: the scream must not come late.
+    this.loadClips(this.context, screamsOn(level));
     this.music?.update(level, this.fight);
     this.place(level, this.context.currentTime);
   }

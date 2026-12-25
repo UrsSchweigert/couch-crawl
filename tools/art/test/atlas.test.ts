@@ -18,11 +18,13 @@ import {
   PLAIN_PAGES,
   QUEST_PAGE,
   SHRINE_PAGE,
+  secretPageOf,
   VILLAGE_PAGE,
   floorPages,
   keptPages,
 } from "../../../apps/game/src/pages";
 import { villageSize } from "../../../apps/game/src/village";
+import { SECRET_THINGS, secretFrame } from "../../../apps/game/src/secretLooks";
 import { SHRINE_LOOKS } from "../../../apps/game/src/shrineLooks";
 import { ROCKET, holidayFrames } from "../../../apps/game/src/surprise";
 import { HOLIDAYS } from "../../../packages/protocol/src/holidays";
@@ -53,10 +55,14 @@ const CORE = ["atlas", "living", ...HEROES, ...PLAIN_PAGES];
 const LEVELS = Array.from({ length: 11 }, (_, level) => level);
 /** One at a time, and only in its season. */
 const HOLIDAY_PAGES = HOLIDAYS.map((holiday) => `${HOLIDAY_PAGE}${holiday}`);
+/** One at a time too: that of the place the party is in. */
+const SECRET_PAGES = [...new Set(LEVELS.flatMap((level) => secretPageOf(level) ?? []))];
 /** Better weapons and armour, loaded once somebody wears them. */
 const GEAR = GEAR_PAGES.filter((page) => !PLAIN_PAGES.includes(page));
 /** All of them at once, which takes a party that wears every look of every class. */
 const MOST_GEAR_MIB = 160;
+/** The things of one place's secrets. */
+const MOST_SECRETS_MIB = 3;
 const PAGES = [
   ...CORE,
   ...GEAR,
@@ -65,6 +71,7 @@ const PAGES = [
   QUEST_PAGE,
   HOST_PAGE,
   SHRINE_PAGE,
+  ...SECRET_PAGES,
 ];
 const frames: Record<string, Frame> = Object.assign({}, ...PAGES.map(read));
 
@@ -88,9 +95,9 @@ const figures = manifest.assets.flatMap((entry) =>
     : [],
 );
 
-/** Landmarks and shrines are rendered less fine than the rest of the room, to spare graphics memory. */
+/** Landmarks, shrines and secrets are rendered less fine than the rest of the room, to spare graphics memory. */
 const LANDMARK =
-  /^(cask|statue|sheet\d|rug|gardenTree|tableShrooms|pool|bed[xy]\d|iceStack|stall|drift|flags[xy]|wallLamps[xy]|shrine[A-Z]\w+)$/;
+  /^(cask|statue|sheet\d|rug|gardenTree|tableShrooms|pool|bed[xy]\d|iceStack|stall|drift|flags[xy]|wallLamps[xy]|shrine[A-Z]\w+|secret[A-Z]\w+)$/;
 const sharpOf = (id: string): number => manifest.assets.find((entry) => entry.id === id)!.sharp!;
 /** Everything is rendered `sharp` times as fine but what pack.py draws, which is soft anyway. */
 const canvasOf = (name: string): number => {
@@ -137,7 +144,13 @@ describe("the atlas", () => {
     expect(holiday).toBeLessThan(2 * 2 ** 20);
     for (const level of LEVELS) {
       const pages = [...CORE, ...keptPages(level, compressed)];
-      const besides = holiday + memory(QUEST_PAGE) + memory(HOST_PAGE) + memory(SHRINE_PAGE);
+      const secrets = secretPageOf(level);
+      const besides =
+        holiday +
+        memory(QUEST_PAGE) +
+        memory(HOST_PAGE) +
+        memory(SHRINE_PAGE) +
+        (secrets ? memory(secrets) : 0);
       expect(sum(pages.map(memory)) + besides, `floor ${level}`).toBeLessThan(most * 2 ** 20);
     }
   });
@@ -146,8 +159,8 @@ describe("the atlas", () => {
     const most = (level: number): number =>
       sum([...CORE, ...keptPages(level, true)].map(memory)) / 2 ** 20;
     // 594 each when the hall was loaded ahead.
-    expect(Math.ceil(most(9))).toBe(464);
-    expect(Math.ceil(most(10))).toBe(311);
+    expect(Math.ceil(most(9))).toBe(462);
+    expect(Math.ceil(most(10))).toBe(310);
   });
 
   it("has a page for every fiend and boss, each with only its own frames", () => {
@@ -181,6 +194,16 @@ describe("the atlas", () => {
     expect(Object.keys(read(SHRINE_PAGE)).sort()).toEqual(names.sort());
     expect(memory(SHRINE_PAGE)).toBeLessThan(1.5 * 2 ** 20);
     expect(download(SHRINE_PAGE)).toBeLessThan(200 * 2 ** 10);
+  });
+
+  it("has everything of every kind of secret in the look of each place", () => {
+    expect(SECRET_PAGES).toHaveLength(3);
+    SECRET_PAGES.forEach((page, place) => {
+      const names = SECRET_THINGS.map((thing) => secretFrame(1 + 3 * place, thing));
+      expect(Object.keys(read(page)).sort()).toEqual(names.sort());
+      expect(memory(page), page).toBeLessThan(MOST_SECRETS_MIB * 2 ** 20);
+      expect(download(page), page).toBeLessThan(300 * 2 ** 10);
+    });
   });
 
   it("holds each frame on one page only", () => {

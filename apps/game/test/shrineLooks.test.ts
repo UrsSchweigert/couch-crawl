@@ -15,20 +15,10 @@ import {
   sparksOf,
 } from "../src/shrineLooks";
 import { isEbbing } from "../src/shrineText";
+import { hueApart } from "./hue";
 
 const TYPES = Object.values(Shrine).filter((type) => type !== Shrine.None);
 const TIMES = Array.from({ length: 400 }, (_, i) => i * 0.0731);
-
-/** In degrees round the colour circle. */
-function hue(color: number): number {
-  const [r, g, b] = [color >> 16, (color >> 8) & 255, color & 255];
-  const most = Math.max(r!, g!, b!);
-  const range = most - Math.min(r!, g!, b!);
-  const sixth =
-    most === r ? (g! - b!) / range : most === g ? 2 + (b! - r!) / range : 4 + (r! - g!) / range;
-  return (sixth * 60 + 360) % 360;
-}
-const apart = (a: number, b: number): number => 180 - Math.abs(Math.abs(hue(a) - hue(b)) - 180);
 
 describe("the look of a shrine's boon", () => {
   it("has a look of its own for every type", () => {
@@ -45,8 +35,8 @@ describe("the look of a shrine's boon", () => {
     const source = readFileSync(new URL("../src/enemyView.ts", import.meta.url), "utf8");
     const warning = Number(/const WARNING = (0x[0-9a-f]{6});/.exec(source)![1]);
     for (const type of TYPES) {
-      expect(apart(SHRINE_LOOKS[type]!.tint, warning), `type ${type}`).toBeGreaterThan(40);
-      expect(apart(SHRINE_LOOKS[type]!.tint, 0xa8d050), `type ${type}`).toBeGreaterThan(30);
+      expect(hueApart(SHRINE_LOOKS[type]!.tint, warning), `type ${type}`).toBeGreaterThan(40);
+      expect(hueApart(SHRINE_LOOKS[type]!.tint, 0xa8d050), `type ${type}`).toBeGreaterThan(30);
     }
   });
 

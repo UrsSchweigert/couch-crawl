@@ -179,6 +179,8 @@ export function fires(room: Room): Fire[] {
       const inward = solid(c - 1, r) ? 1.5 : -0.5;
       const at = { x: (c + inward) * room.tile, y: (r + inward) * room.tile };
       if (!far(at, room.landmarks ?? [], room.tile * 3.5)) continue;
+      // Nor where it would hide a lamp or stone of the secret.
+      if (!far(at, room.secret?.spots ?? [], room.tile * 3.5)) continue;
       // Not in front of a door.
       if (!far(at, room.doors, room.tile * 4) || !far(at, found, room.tile * 9)) continue;
       found.push({ ...at, kind: "brazier", rise: 50, flame: at });
@@ -296,10 +298,14 @@ export function decorations(room: Room, lights: readonly Fire[]): Decoration[] {
       found.push({ ...at, frame: pick(kinds, chance(room, column, row, 13)), flat: true });
     }
   }
-  // Nothing lies or stands where a barrel, a crate, a trap or a staircase is.
+  // Nothing lies or stands where a barrel, a crate, a trap, a staircase or a secret is.
   const taken = [...room.containers, ...room.traps];
   const stairs = [room.exit, room.up].filter((at) => at !== undefined);
-  return found.filter(
-    (d) => d.cell !== undefined || (far(d, taken, tile * 1.6) && far(d, stairs, tile * 2.6)),
+  const { spots = [], chest, cells = [] } = room.secret ?? {};
+  const hidden = chest ? [...spots, chest] : spots;
+  return found.filter((d) =>
+    d.cell !== undefined
+      ? !cells.includes(d.cell)
+      : far(d, taken, tile * 1.6) && far(d, stairs, tile * 2.6) && far(d, hidden, tile * 2.2),
   );
 }

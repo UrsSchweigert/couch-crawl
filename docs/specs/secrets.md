@@ -1,6 +1,6 @@
 # Floor secrets (M1-20, issue #43)
 
-Every floor from 1 to 9 hides one secret. You notice a draught, a chalk mark or a ring of odd stones, work it out together in under a minute, and the whole party sees the next boss get smaller: "Secret found! Old Clapper is now 2 times as tough, the Lantern King 5 times." Nobody ever needs a secret to go on.
+Every floor from 1 to 9 hides one secret. You notice a draught, a sign in violet slime or a ring of odd stones, work it out together in under a minute, and the whole party sees the next boss get smaller: "Secret found! Old Clapper is now 2 times as tough, the Lantern King 5 times." Nobody ever needs a secret to go on.
 
 Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where they differ (boss health, the King's window), this spec wins.
 
@@ -12,6 +12,17 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 - The map's "?" shows after 5 minutes on the floor, not on seeing the chamber or after 4 minutes (owner, issue #62, later than this spec). With it, once a floor, the line "The ? on the map marks what is hidden here" for 4 s.
 - The line near an object shows within 120; "Something is hidden on this floor" for 4 s on arriving; "Secrets found: N of 9" from the first one on.
 - Protocol 32 (floors are generated differently; the hollow wall uses the fields there already are: `step` 1 means it has fallen).
+
+## How they look and sound (#78, 2026-12-25)
+
+- **Everything is a rendered model** (`tools/blender/hideaways.py`), once for each of the three places in its stone, wood, metal and growth (grit in the Crypt, moss and grass in the Mossworks, snow and icicles in the Icehouse), with the floor dark where it touches it. One page a place (`secrets-crypt`, `secrets-moss`, `secrets-ice`), of which only that of the place the party is in is loaded. The game's lights fall on them, and what stands casts shadows. Nothing is drawn as a flat shape any more. Braziers and other decoration keep away from them.
+- **The signs** are invented and painted in violet slime that lies on the stone, breaks at its joints and has worn off in places: a bell for Old Clapper, a ladle for Mother Morel, two tusks for the Hog, a lantern for the King. The four counting stones bear one each, in this order; what there is only one of (lamp, chest, wall, barrel) bears that of the place's boss. One to four studs of bone on each stone tell the order, so nobody has to know the signs. The stones are a few old flags in the floor with a ragged edge, broken pieces and grit, grass or snow in the joints: no disc and no rim.
+- **Not solved yet:** lamps and chest have a picture of light from the side and a rim from behind (`...Shape`), added faintly, so that their form and sign show in the dark without a glow. The slime of the stones glows a little, and strongly with small flames once a stone has been trodden in its turn. A lit lamp's flame, light and sparks shrink with the time it has left and gutter in the last seconds. Dust trickles from the pale wall. A few violet motes rise from chest and barrels.
+- **Solved: witchfire** on every object: the four stones, the three lamps, the open chest, the three wrecks. Tongues of many heights that lick, lean and tear off (high at the back, low in front, so that the sign can be read; on the stones out of the joints in uneven clumps, seldom before the studs), embers that rise, a flickering violet light on floor, walls and heroes. The objects catch fire one after the other. It burns as long as the run lasts, also when the party leaves the floor and comes back: what is shown follows from `found` alone.
+- **Unlike a warning:** violet (at least 40 degrees of hue from the warnings' red, a test), upright flames instead of flat shapes, and all light on the floor lies under the red.
+- **Screams:** when a secret is found, every boss it weakens screams: that of the place unless it has fallen, then the Lantern King, 2.4 s later. Each has a clip of its own, as loud for everybody wherever they are. The clients see it from `found` (`apps/game/src/screams.ts`); no message was added. Somebody who joins later does not hear old ones.
+- **Limits:** at most 88 flames and embers at once (four stones), about half with lighting off, standing still with reduced motion; at most four lights; each page under 3 MiB of graphics memory and 0.3 MB of download. Without WebGL there is no light on the objects, but the fire has its colours.
+- Code: `secretView.ts`, `secretLooks.ts` (how it burns, tested), `witchTexture.ts` (its shapes, painted in code), `screams.ts`. `chalk` in the simulation still means "a barrel of the secret".
 
 ## Boss toughness
 
@@ -42,13 +53,13 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 | Kind | What is there | How it is solved | Line on screen |
 | --- | --- | --- | --- |
 | 1 Hollow wall | A corner of the chamber walled off (4 x 4 cells inside); 2 cells of that wall are paler brick, with dust trickling from them. A chest stands behind | A hero stands within 30 of the middle of the pale part for 90 ticks: it falls in. Then a hero walks to the chest (within 30) | "This wall sounds hollow. Lean on it" |
-| 2 Counting stones | 4 round stones (radius 24) near the chamber's corners, carved with 1 to 4 dots, the numbers shuffled | Stand 30 ticks on each in the order of the dots. A wrong one takes one step back, once per step onto it | "Step on the stones: one dot first" |
+| 2 Counting stones | 4 round stones (radius 24) near the chamber's corners, with 1 to 4 studs, the numbers shuffled | Stand 30 ticks on each in the order of the dots. A wrong one takes one step back, once per step onto it | "Step on the stones: one dot first" |
 | 3 Three lamps | 3 cold lamps in three corners | Touch (within 30) lights a lamp for 480 ticks; all three lit at once. Alone: about 4 s of walking | "Light all three lamps before the first goes out" |
-| 4 Chalk barrels | 3 barrels with a chalk lantern on them: one in the secret chamber, two in chambers at most 3 doorways from it | Break all three, with any attack. No loot, no time limit | "Chalk barrels: 1 of 3" |
+| 4 Marked barrels | 3 barrels with a sign in violet slime on them: one in the secret chamber, two in chambers at most 3 doorways from it | Break all three, with any attack. No loot, no time limit | "Break the three barrels with a sign in violet slime" |
 
 - Downed and away heroes do not count for standing, leaning or touching. Every class can do every kind.
 - Solved: the floor's bit is set in `found`, for good. There is no other loot.
-- Leaving a floor resets an unsolved secret, chalk barrels included (a cleared floor otherwise shows all barrels broken). A solved one is shown solved (wall open, lamps lit, barrels broken).
+- Leaving a floor resets an unsolved secret, chalk barrels included (a cleared floor otherwise shows all barrels broken). A solved one is shown solved (wall open, lamps, stones, chest and broken barrels in witchfire).
 - A new run sets `found` to 0; a restart from the last boss beaten, to what it was when that boss fell. A restart from floor 10 keeps what was found until the party left floor 9.
 
 ## Hints (never required, never a gate)
@@ -75,7 +86,7 @@ The secrets are hidden, but players must be led to them: most are not gamers, an
 - **Before the boss:** while it sleeps and a hero is in the arena (on floor 10: from arrival until he wakes), a panel at the top: "2 of 3 secrets found here. Mother Morel is 1.5 times as tough. Missed ones can still be fetched." On floor 10 the last sentence is left out: there is no way back. It never pauses or blocks anything.
 - **At the stairs to floor 10**, once they are open: "3 of 9 secrets are still missing: The Lantern King is 2.5 times as tough". The countdown there says that what is not found by then, on this floor or above, is gone (`run.md`).
 - **Boss bar:** the name carries the factor ("Old Clapper x2"). The end screen shows "Secrets found: 7 of 9".
-- **Ten heroes:** one secret per floor, objects lie flat or stand in corners, gold and white only (no warning red, no healing green), and lines are shown only to those close by.
+- **Ten heroes:** one secret per floor, objects lie flat or stand in corners, violet (no warning red, no healing green), and lines are shown only to those close by.
 - **Network delay:** the server decides everything. Timers (30 ticks and more) are longer than a round trip. The hollow wall only ever opens, so a late client is held back briefly and never put inside a wall. Lamps are sent as end ticks, so a countdown does not drift.
 
 ## Data

@@ -345,6 +345,36 @@
       "status": "done"
     },
     {
+      "id": "secrets-crypt",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "hideaways.py",
+      "prompt": "the things of a floor's secret in warm sandstone, brown wood and dark brass, with grit, each with a sign painted in violet slime: four counting stones set into the floor (bell, ladle, tusk, lantern, with one to four bone studs) and the light of their slime alone, a lamp on a pillar (cold, lit, burning violet), paler bricks in a wall and their rubble, a chest shut and open, a marked barrel whole and broken",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "secrets-moss",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "hideaways.py",
+      "prompt": "the things of a floor's secret in mossy stone, damp wood and green copper, with moss and grass, each with a sign painted in violet slime: four counting stones set into the floor (bell, ladle, tusk, lantern, with one to four bone studs) and the light of their slime alone, a lamp on a pillar (cold, lit, burning violet), paler bricks in a wall and their rubble, a chest shut and open, a marked barrel whole and broken",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "secrets-ice",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "hideaways.py",
+      "prompt": "the things of a floor's secret in blue frosted stone, grey wood and dark iron, with snow and icicles, each with a sign painted in violet slime: four counting stones set into the floor (bell, ladle, tusk, lantern, with one to four bone studs) and the light of their slime alone, a lamp on a pillar (cold, lit, burning violet), paler bricks in a wall and their rubble, a chest shut and open, a marked barrel whole and broken",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
       "id": "mossworks",
       "kind": "tile",
       "milestone": "M1",

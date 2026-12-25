@@ -38,7 +38,7 @@ export const VILLAGE_TALK: Readonly<Record<Villager, Talker>> = {
     name: "Hedda, the gardener",
     lines: [
       "Mother Morel grew the best cabbages in town. Now she cooks for the King, down in the Mossworks. She will want you to eat.",
-      "Every floor hides one secret: a hollow wall, stones with dots, cold lamps, barrels with chalk on them. Look around.",
+      "Every floor hides one secret: a hollow wall, stones with dots, cold lamps, barrels with violet slime on them. Look around.",
       "Each secret you find makes the bosses weaker. You can skip them, but then the bosses take longer.",
     ],
   },

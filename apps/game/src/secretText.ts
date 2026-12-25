@@ -13,7 +13,7 @@ export const SECRET_LINES: Record<SecretKind, string> = {
   wall: "This wall sounds hollow. Lean on it",
   stones: "Step on the stones: one dot first",
   lamps: "Light all three lamps before the first goes out",
-  barrels: "Break the three barrels marked with chalk",
+  barrels: "Break the three barrels with a sign in violet slime",
 };
 /** So close to a part of it the line shows. */
 const LINE_RANGE = 120;
