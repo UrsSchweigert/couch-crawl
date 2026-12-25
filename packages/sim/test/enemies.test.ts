@@ -354,8 +354,8 @@ describe("packs", () => {
           3,
         ),
       );
-    expect([0, 1, 2, 3].map((n) => share(6, n))).toEqual([45, 84, 100, 100]);
-    expect([0, 1, 2, 3, 4].map((n) => share(10, n))).toEqual([45, 77, 90, 100, 100]);
+    expect([0, 1, 2, 3].map((n) => share(6, n))).toEqual([52, 86, 100, 100]);
+    expect([0, 1, 2, 3, 4].map((n) => share(10, n))).toEqual([52, 80, 91, 100, 100]);
     expect([share(2, 1), share(4, 1), share(1, 0)]).toEqual([100, 100, 100]);
   });
 

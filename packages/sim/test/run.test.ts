@@ -40,7 +40,7 @@ function descend(world: World): void {
 
 describe("the strength of a floor", () => {
   it.each([
-    [1, 36, 43],
+    [1, 36, 36],
     [6, 50, 50],
     [9, 95, 85],
   ])("on floor %i the small fiend has %i health for one hero", (level, health, power) => {

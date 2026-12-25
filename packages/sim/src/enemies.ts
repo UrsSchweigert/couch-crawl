@@ -294,9 +294,9 @@ export function packOf(
 }
 
 /** Per pack size: percent of an enemy's damage. A party has healers; one or two heroes do not. */
-export const PACK_POWER = [36, 110, 170, 205, 240, 260, 265, 270, 290, 280];
+export const PACK_POWER = [36, 110, 170, 185, 220, 245, 260, 270, 290, 280];
 /** And per party size what is left of that when nobody in the run is a Cleric (`clericShare`). */
-export const NO_CLERIC_POWER = [100, 45, 45, 45, 45, 45, 45, 45, 45, 45];
+export const NO_CLERIC_POWER = [100, 52, 52, 52, 52, 52, 52, 52, 52, 52];
 /** Per floor 1 to 10: percent of its pack's damage that the elite itself does. */
 export const ELITE_POWER = [100, 130, 200, 350, 300, 350, 350, 290, 350, 100];
 

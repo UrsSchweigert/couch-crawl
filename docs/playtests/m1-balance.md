@@ -47,13 +47,24 @@ The table is in the summary of the workflow run, and with the single runs in its
 - Settle numbers on some seeds and check them on others: whatever was tuned on its own seeds looks better than it is.
 - `bosses.ts`, single fights, still runs on your own computer; that takes minutes.
 
+## Second round, on GitHub's runners (2026-12-25, #84)
+
+Aim (the agent's, told to the owner): casual bots win 35 to 55 percent at every size on relaxed without intervention, three in four parties of beginners get through floor 3, going without a Cleric is never easier. Now in the game: floors 1 to 5 do 100, 100, 100, 195, 195 percent damage, packs for 4, 5 and 6 heroes 185, 220, 245, and a party without a Cleric takes 52 percent. **This exact combination has not been measured yet.**
+
+| Runs won of 48, seeds 1001 to 1048 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Start of the round (fiends wake on sight) | 10 | 11 | 12 | 14 | 20 | 17 | 21 |
+| Nearest to now: floor 3 at 105, ten heroes 295, no Cleric 55 | 26 | 20 | 10 | 27 | 18 | 19 | 20 |
+
+With that nearest set: ten heroes without a Cleric won 11 and with one 12; six without won 9 and with one 27 (six with two Clerics only 10, so the noise is large); beginners got through floor 3 in 39, 44 and 31 of 48 with 4, 6 and 10 heroes. Ten heroes at 280, as now, won 29 of 48 with floors 1 to 3 at 120, so they may come out too easy. How far a pack sees (340 to 380 on floors 1 to 3) changed nothing for beginners. Divine intervention changed little: most wipes are on floors without a boss.
+
 ## After the review: Clerics, beginners, steady bosses (2026-12-25, #84)
 
-**The numbers in the game now are to be validated on GitHub runners.** Since #105 packs also wake on sight from further off, come out of their rooms and no longer get stuck on the way; nothing on this page was measured with that. The column "packs at once" of `runs.ts` shows whether several gang up. Changed since the next section (`6e3f30f`): the share for want of Clerics goes by their number, a boss keeps its share for the whole fight, floors 2 and 3 are a ramp (floor damage 120 and 120 in place of 180 and 150, elites 130 and 200 in place of 250 and 250, their followers 100 and 125 in place of 150 and 150), floor 1 has no extra for large parties, and elite packs grow evenly from 6 to 10 heroes. So ordinary packs on floors 2 and 3 are softer, too.
+The first round, kept as history; the numbers here are not the ones in the game.
 
 What was measured on the way, with few runs, method as in the next section:
 
-| Whole runs, casual, seeds 101 to 116 | Won | Same numbers as now? |
+| Whole runs, casual, seeds 101 to 116 | Won | Same numbers as at `5865910`? |
 | --- | --- | --- |
 | 4, 5, 6 and 8 heroes, `wcr` | 6, 8, 9 and 9 of 16 | yes, but for elite packs that meet 7 of the 8 |
 | 7, 9 and 10 heroes, `wcr` | 13, 11 and 7 of 16 | no: before the even steps, meant to make 7 harder and 10 easier |

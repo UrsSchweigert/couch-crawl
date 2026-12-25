@@ -86,15 +86,15 @@ The client draws it 25 percent larger, with a health bar once hurt, and with a c
 | Swarm: Mudlings / Puffcaps | 4/1 | 6/1 | 8/2 | 10/2 | 12/2 | 14/3 | 16/3 | 18/3 | 20/4 | 22/4 |
 | Heavy: Mudlings / Boulderbacks | 2/1 | 3/1 | 4/1 | 5/2 | 6/2 | 7/2 | 8/3 | 9/3 | 10/3 | 11/4 |
 | Health percent | 100 | 110 | 120 | 130 | 140 | 150 | 160 | 170 | 180 | 190 |
-| Damage percent (`PACK_POWER`) | 36 | 110 | 170 | 205 | 240 | 260 | 265 | 270 | 290 | 280 |
+| Damage percent (`PACK_POWER`) | 36 | 110 | 170 | 185 | 220 | 245 | 260 | 270 | 290 | 280 |
 
-**With too few Clerics in the run** everything that goes by `PACK_POWER` does less (`clericShare`, `NO_CLERIC_POWER`): 45 percent with none, all of it with one for every three heroes (rounded, at least one), and in between by the root, because the first Cleric helps most:
+**With too few Clerics in the run** everything that goes by `PACK_POWER` does less (`clericShare`, `NO_CLERIC_POWER`): 52 percent with none, all of it with one for every three heroes (rounded, at least one), and in between by the root, because the first Cleric helps most:
 
 | Clerics | 0 | 1 | 2 | 3 |
 | --- | --- | --- | --- | --- |
-| 2 to 4 heroes | 45 | 100 | 100 | 100 |
-| 5 to 7 heroes | 45 | 84 | 100 | 100 |
-| 8 to 10 heroes | 45 | 77 | 90 | 100 |
+| 2 to 4 heroes | 52 | 100 | 100 | 100 |
+| 5 to 7 heroes | 52 | 86 | 100 | 100 |
+| 8 to 10 heroes | 52 | 80 | 91 | 100 |
 
 Not for one hero alone, whose packs are made for that. A Cleric who is down or away still counts. It is not told to the players. A pack keeps what it had when it appeared, and a boss what it had when it woke; see `run.md`.
 

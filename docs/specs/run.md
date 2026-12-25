@@ -33,9 +33,9 @@ Pack size, the party-size health percent and `PACK_POWER` stay as in `enemies.md
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Kinds of fiend | 1 | 2 | 3 | 1 | 2 | 3 | 1 | 2 | 3 | the King's |
 | Health % | 100 | 115 | 125 | 165 | 165 | 165 | 190 | 215 | 215 | 320 |
-| Damage % | 120 | 120 | 120 | 210 | 215 | 140 | 185 | 195 | 235 | 370 |
+| Damage % | 100 | 100 | 100 | 195 | 195 | 140 | 185 | 195 | 235 | 370 |
 
-Heroes reach roughly +70% offence and +30% health by floor 9. Relaxed stays the default, and it is meant to be a challenge (owner, 2026-12-22): somebody goes down on most floors. Since #84 (owner, 2026-12-24: "a realistic chance to fail") the aim is that a team of 4 to 10 casual players, who take damage at every choice, wins about half of its runs without divine intervention; the danger is in the elite packs and the bosses, not in the ordinary packs. Measured in `../playtests/m1-balance.md`.
+Heroes reach roughly +70% offence and +30% health by floor 9. Relaxed stays the default, and it is meant to be a challenge (owner, 2026-12-22): somebody goes down on most floors. Since #84 (owner, 2026-12-24: "a realistic chance to fail") the aim is that a team of 4 to 10 casual players, who take damage at every choice, wins between 35 and 55 percent of its runs without divine intervention; the danger is in the elite packs and the bosses, not in the ordinary packs. Measured in `../playtests/m1-balance.md`.
 
 **One kind more on every floor of a place** (owner, 2026-12-22): its first floor has only the small fiend, the second adds the one that throws, the third, with the boss, the big one. Where a kind is missing, others come instead (`packOf`): 2 small ones for a thrower; for a big one 4 small ones, or 2 small ones and a thrower. An elite is then the strongest kind there is. The damage row is uneven for this reason: small fiends alone are the least dangerous, so floors 4, 5 and 7 hit harder. Not floor 2: until #84 it did (180), and beginners seldom got past it.
 
@@ -245,5 +245,5 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 6. All down sets `wiped`, except that Second wind raises a hero once per floor when the session has 1 or 2.
 7. A new run clears floor, gear, boons, gold and stats; a restart from the last boss beaten equals taking the stairs when it fell, any number of times.
 8. Same seed and inputs give the same `hashWorld`; 10 heroes and 100 enemies step below 4 ms and fit 1200 bytes.
-9. Bot runs, relaxed, casual, damage at every choice, no intervention: parties of 4 to 10 win 40 to 60 percent (#84; measured, not a test). One hero alone ends at Old Clapper (#82).
+9. Bot runs, relaxed, casual, damage at every choice, no intervention: parties of 4 to 10 win 35 to 55 percent (#84; measured, not a test). One hero alone ends at Old Clapper (#82).
 10. Every boss recovers at its rate up to its full health, the King up to the end of his third, and the blow that breaks a third off is never undone; a lone hero of any class who is never hit does not get the first three below three quarters of their health.
