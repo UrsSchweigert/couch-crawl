@@ -149,6 +149,7 @@ function reportFalls(runs: Run[][], warriors: number): void {
       "a floor: elite": each(sum(elite), here.length),
       ordinary: each(sum(here.map((f) => f.fallsTo.pack)), here.length),
       boss: each(sum(here.map((f) => f.fallsTo.boss)), here.length),
+      "packs at once": each(sum(here.map((f) => f.together)), here.length),
       "burrs/dark/confused/poison": [1, 2, 3, 4]
         .map((ailment) => each(sum(here.map((f) => f.ailed[ailment]!)), here.length).toFixed(1))
         .join("/"),

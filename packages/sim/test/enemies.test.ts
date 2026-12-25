@@ -8,6 +8,7 @@ import {
   FLOOR_DAMAGE,
   NO_CLERIC_POWER,
   PACK_POWER,
+  PACK_SIGHT,
   EnemyState,
   HEAVY_PACK,
   SWARM_PACK,
@@ -16,8 +17,11 @@ import {
   addHero,
   createWorld,
   dummyEnemy,
+  generateFloor,
   hashWorld,
   clericShare,
+  packSees,
+  parseRoom,
   partyPower,
   step,
   type Enemy,
@@ -391,5 +395,134 @@ describe("separate packs", () => {
     run(world, 1);
     const health = new Set(world.enemies.filter((e) => e.type === 1).map((e) => e.maxHealth));
     expect(health.size).toBe(2);
+  });
+});
+
+describe("a pack wakes on sight", () => {
+  // A chamber with a door in its right wall, and the pack on the far side of it.
+  const ROOM = parseRoom([
+    "######################",
+    "#.........#..........#",
+    "#.........#..........#",
+    "#.H..........S.......#",
+    "#.........#..........#",
+    "#.........#..........#",
+    "#.........#..........#",
+    "######################",
+  ]);
+  const at = (column: number, row: number) => ({ x: (column + 0.5) * 40, y: (row + 0.5) * 40 });
+  const crypt = (column: number, row: number): World => {
+    const world = createWorld(5, structuredClone(ROOM), "normal");
+    addHero(world, 0);
+    Object.assign(world.heroes[0]!, at(column, row), { health: 100 });
+    world.spawnPacks = true;
+    return world;
+  };
+
+  it("through a doorway, before anybody has come in", () => {
+    const world = crypt(3, 3);
+    run(world, 6);
+    expect(world.packsSpawned).toEqual([true]);
+    expect(world.enemies.length).toBeGreaterThan(0);
+  });
+
+  it("but not through a wall, however near", () => {
+    const world = crypt(9, 6);
+    run(world, 60);
+    expect(world.packsSpawned).toEqual([false]);
+    Object.assign(world.heroes[0]!, at(9, 3));
+    run(world, 6);
+    expect(world.packsSpawned).toEqual([true]);
+  });
+
+  it("nor through a shut door, nor from further off than a lamp shines", () => {
+    const shut = structuredClone(ROOM);
+    shut.solid[3 * shut.columns + 10] = true;
+    const spot = shut.packs[0]!;
+    expect(packSees(shut, spot, at(8, 3))).toBe(false);
+    expect(packSees(ROOM, spot, at(8, 3))).toBe(true);
+    const open = { ...ARENA, width: 2000 };
+    expect(packSees(open, { x: 100, y: 270 }, { x: 100 + PACK_SIGHT, y: 270 })).toBe(true);
+    expect(packSees(open, { x: 100, y: 270 }, { x: 101 + PACK_SIGHT, y: 270 })).toBe(false);
+  });
+
+  it("and comes out of its room for a hero who has stepped aside", () => {
+    const world = crypt(3, 3);
+    run(world, 6);
+    Object.assign(world.heroes[0]!, at(2, 6), { invulnTicks: 1e6 });
+    for (let t = 0; t < 1200; t++) {
+      Object.assign(world.heroes[0]!, at(2, 6), { health: 100 });
+      run(world, 1);
+    }
+    const out = world.enemies.filter((e) => e.x < 10 * 40).length;
+    expect(out).toBe(world.enemies.length);
+  });
+
+  it("the same way every time", () => {
+    const play = (): number => {
+      const world = crypt(3, 3);
+      run(world, 900, { ...still, buttons: Button.Attack });
+      return hashWorld(world);
+    };
+    expect(play()).toBe(play());
+  });
+});
+
+describe("fiends on their way around a wall", () => {
+  /** Whoever of them has not come near these heroes, who stand still and cannot fall. */
+  const stragglers = (world: World, seconds: number): number => {
+    const party = world.heroes.filter((h) => h !== undefined);
+    const spots = party.map(({ x, y }) => ({ x, y }));
+    for (let t = 0; t < seconds * 60; t++) {
+      party.forEach((h, i) => Object.assign(h, spots[i], { health: 100 }));
+      step(world, new Map());
+    }
+    const [at] = spots;
+    return world.enemies.filter((e) => Math.hypot(e.x - at!.x, e.y - at!.y) > 330).length;
+  };
+
+  it("do not hold each other up where they want through the same cell (#99)", () => {
+    // A pack that used to stop half way down the passage, on floor 4.
+    const world = createWorld(1, generateFloor(104, 4));
+    world.spawnPacks = true;
+    world.packsSpawned = world.packsSpawned.map((_, i) => i !== 32);
+    for (let slot = 0; slot < 6; slot++) {
+      addHero(world, slot);
+      Object.assign(world.heroes[slot]!, { x: world.room.packs[32]!.x, y: 560 });
+    }
+    run(world, 6);
+    expect(world.enemies.length).toBeGreaterThan(10);
+    for (const hero of world.heroes) if (hero) Object.assign(hero, { x: 300, y: 620 });
+    expect(stragglers(world, 45)).toBe(0);
+  });
+
+  it("and two big ones both get through a door", () => {
+    const world = createWorld(
+      5,
+      parseRoom([
+        "##############",
+        "#.....#......#",
+        "#.....#......#",
+        "#............#",
+        "#.....#......#",
+        "#.....#......#",
+        "#.....#......#",
+        "#.....#......#",
+        "#.....#.....H#",
+        "##############",
+      ]),
+      "normal",
+    );
+    addHero(world, 0);
+    // One above and one below the door, each as far from it as the other.
+    for (const y of [80, 200]) {
+      const big = addEnemy(world, 3, 220, y)!;
+      Object.assign(big, { state: EnemyState.Walk, stateTicks: 0 });
+    }
+    for (let t = 0; t < 600; t++) {
+      Object.assign(world.heroes[0]!, { health: 100, x: 500, y: 340 });
+      step(world, new Map());
+    }
+    expect(world.enemies.every((e) => e.x > 280)).toBe(true);
   });
 });

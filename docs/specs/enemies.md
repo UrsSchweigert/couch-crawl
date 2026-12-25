@@ -75,9 +75,10 @@ The client draws it 25 percent larger, with a health bar once hurt, and with a c
 
 - The room is a text map of 40-unit tiles in `packages/sim/src/room.ts` (`FIRST_ROOM`, 44 by 30). Heroes, enemies and Back Off stop at walls. Tests use `ARENA`, 960 by 540 without walls.
 - `world.spawnPacks` is false by default (tests); the server and local mode set it true.
-- The room has four spots: two **swarm packs** (Mudlings, Puffcaps) and two **heavy packs** (Mudlings, Boulderbacks). A pack appears once, when the first living hero is within 360 of its spot.
+- The room has four spots: two **swarm packs** (Mudlings, Puffcaps) and two **heavy packs** (Mudlings, Boulderbacks). A pack wakes once, as soon as it and a living hero see each other within 460 (`PACK_SIGHT`, about as far as a lamp shines), through a doorway or across open ground (owner, 2026-12-25, #105); not through a wall or a shut door, however near. Where its fiends will stand is only drawn as it wakes, so what counts is the spot and four places 50 around it. Nobody in Stealth wakes one.
+- **Awake, it comes for the heroes** and leaves its room, up to 1200 on foot. Of two fiends on their way around a wall the one that came first goes ahead and is not pushed aside, so they do not hold each other up at a door (#99).
 - Members appear at the spot + `rng.range(-60, 60)` per axis (at the spot itself if that is a wall), in state spawning for 60 ticks (can be hit, does nothing).
-- **Scaling (D13).** N per pack = living heroes within 480 of its anchor, clamped to 1..10, fixed at spawn. `maxHealth = round(base * (100 + 10 * (N - 1)) / 100)`.
+- **Scaling (D13).** N per pack = living heroes within 580 of its anchor, clamped to 1..10, fixed at spawn. `maxHealth = round(base * (100 + 10 * (N - 1)) / 100)`.
 - `world.enemies` never exceeds 100, dying ones included; surplus members are not spawned.
 
 | N | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |

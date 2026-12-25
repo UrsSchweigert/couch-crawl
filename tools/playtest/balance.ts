@@ -135,6 +135,8 @@ export interface Run {
   poisoned: number;
   /** How often the lead has weakened the boss. */
   interventions: number;
+  /** Most packs with a living fiend at the same time. */
+  together: number;
   /** Lowest number of heroes on their feet. */
   fewestUp: number;
   /** Gold from barrels, crates and gear nobody needed; and what the camp after it cost. */
@@ -209,11 +211,11 @@ export function watch(
 }
 
 /** Which pack every fiend came with; whom a boss calls has none. */
-const packs = new WeakMap<World, WeakMap<Enemy, number>>();
+const packs = new WeakMap<World, WeakMap<Enemy, { pack: number; elite: boolean }>>();
 
 /** Fiends that are new since the last tick belong to the pack that has just appeared. */
 function sortFiends(world: World, run: Run, before: readonly boolean[]): void {
-  const of = packs.get(world) ?? new WeakMap<Enemy, number>();
+  const of = packs.get(world) ?? new WeakMap<Enemy, { pack: number; elite: boolean }>();
   packs.set(world, of);
   world.packsSpawned.forEach((spawned, i) => {
     if (!spawned || before[i]) return;
@@ -221,7 +223,7 @@ function sortFiends(world: World, run: Run, before: readonly boolean[]): void {
     // Several can appear in one tick: each fiend is of the nearest one.
     for (const e of world.enemies) {
       if (isBoss(e.type) || distance(e, { x, y }) > 130) continue;
-      if (e.state === EnemyState.Spawning && !of.has(e)) of.set(e, elite ? i : -1);
+      if (e.state === EnemyState.Spawning && !of.has(e)) of.set(e, { pack: i, elite: !!elite });
     }
     if (elite) run.fallsTo.elite[i] ??= 0;
   });
@@ -237,8 +239,8 @@ function countFall(world: World, hero: Hero, run: Run): void {
     hero,
     world.enemies.filter((e) => !isBoss(e.type)),
   );
-  const pack = (by && packs.get(world)?.get(by)) ?? -1;
-  if (pack >= 0) run.fallsTo.elite[pack] = (run.fallsTo.elite[pack] ?? 0) + 1;
+  const from = by && packs.get(world)?.get(by);
+  if (from?.elite) run.fallsTo.elite[from.pack] = (run.fallsTo.elite[from.pack] ?? 0) + 1;
   else run.fallsTo.pack++;
 }
 
@@ -298,6 +300,7 @@ const newRun = (room: Room, players: number): Run => ({
   fallsTo: { elite: [], pack: 0, boss: 0 },
   ailed: [0, 0, 0, 0, 0],
   poisoned: 0,
+  together: 0,
   interventions: 0,
   fewestUp: players,
   gold: { found: 0, gear: 0, spent: 0 },
@@ -405,6 +408,8 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
     if (world.room.level === run.level) {
       sortFiends(world, run, appeared);
       appeared = [...world.packsSpawned];
+      const about = world.enemies.filter(alive).map((e) => packs.get(world)?.get(e)?.pack);
+      run.together = Math.max(run.together, new Set(about.filter((p) => p !== undefined)).size);
     }
     for (const hero of world.heroes) {
       if (!hero) continue;

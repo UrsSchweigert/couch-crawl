@@ -49,7 +49,7 @@ The table is in the summary of the workflow run, and with the single runs in its
 
 ## After the review: Clerics, beginners, steady bosses (2026-12-25, #84)
 
-**The numbers in the game now are to be validated on GitHub runners.** Changed since the next section (`13b1db1`): the share for want of Clerics goes by their number, a boss keeps its share for the whole fight, floors 2 and 3 are a ramp (floor damage 120 and 120 in place of 180 and 150, elites 130 and 200 in place of 250 and 250, their followers 100 and 125 in place of 150 and 150), floor 1 has no extra for large parties, and elite packs grow evenly from 6 to 10 heroes. So ordinary packs on floors 2 and 3 are softer, too.
+**The numbers in the game now are to be validated on GitHub runners.** Since #105 packs also wake on sight from further off, come out of their rooms and no longer get stuck on the way; nothing on this page was measured with that. The column "packs at once" of `runs.ts` shows whether several gang up. Changed since the next section (`13b1db1`): the share for want of Clerics goes by their number, a boss keeps its share for the whole fight, floors 2 and 3 are a ramp (floor damage 120 and 120 in place of 180 and 150, elites 130 and 200 in place of 250 and 250, their followers 100 and 125 in place of 150 and 150), floor 1 has no extra for large parties, and elite packs grow evenly from 6 to 10 heroes. So ordinary packs on floors 2 and 3 are softer, too.
 
 What was measured on the way, with few runs, method as in the next section:
 

@@ -225,10 +225,12 @@ export const POISON_EVERY = 3;
 export const CONFUSE_EVERY = 4;
 export const MAX_ENEMIES = 100;
 export const MAX_SHOTS = 8;
-/** A pack appears when a living hero comes this close to its spot. */
+/** The name of an elite is shown to whoever is this close. */
 export const PACK_TRIGGER_RANGE = 360;
-/** And no further than this on foot, so a closed door keeps a pack away. */
-export const PACK_TRIGGER_WALK = 640;
+/** A pack wakes when it and a living hero see each other within this: as far as a lamp shines. */
+export const PACK_SIGHT = 460;
+/** Where its fiends will stand, around its spot, as far as that matters for who sees them. */
+const PACK_SPREAD = 50;
 const PACK_CHECK_TICKS = 6;
 /** How far an enemy looks for a way around walls. */
 const CHASE_REACH = 1200;
@@ -237,7 +239,8 @@ const PUFF_RETREAT_AT = 110;
 const PUFF_RETREAT_SPEED = 0.5625;
 const RETARGET_TICKS = 30;
 const RETARGET_MARGIN = 40;
-const SCALING_RANGE = 480;
+/** Further than a pack sees, so that those who come behind count as well. */
+const SCALING_RANGE = 580;
 const SEPARATION_CELL = 48;
 const SEPARATION_MAX = 2;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
@@ -438,8 +441,10 @@ export function stepEnemies(world: World): void {
   }
   // Ways around walls, one per target tile and tick.
   const ways = new Map<number, Int32Array>();
-  for (const enemy of world.enemies) stepEnemy(world, enemy, attackers, ways);
-  separate(world);
+  // Those on their way around a wall, who all head for the same few cells.
+  const routing = new Set<Enemy>();
+  for (const enemy of world.enemies) stepEnemy(world, enemy, attackers, ways, routing);
+  separate(world, routing);
   world.enemies = world.enemies.filter(
     (e) => !(e.state === EnemyState.Dying && e.stateTicks === 0),
   );
@@ -541,7 +546,13 @@ export function fall(world: World, enemy: Enemy): void {
 
 type Ways = Map<number, Int32Array>;
 
-function stepEnemy(world: World, enemy: Enemy, attackers: number[], ways: Ways): void {
+function stepEnemy(
+  world: World,
+  enemy: Enemy,
+  attackers: number[],
+  ways: Ways,
+  routing: Set<Enemy>,
+): void {
   if (enemy.type === EnemyType.Dummy) return;
   if (isBoss(enemy.type)) {
     stepBoss(world, enemy);
@@ -578,7 +589,7 @@ function stepEnemy(world: World, enemy: Enemy, attackers: number[], ways: Ways):
     // Recovered or spawned: it acts again on this very tick.
     enter(enemy, EnemyState.Walk, 0);
   }
-  walk(world, enemy, attackers, ways);
+  walk(world, enemy, attackers, ways, routing);
 }
 
 /** Whether the enemy's body, not just its eyes, gets straight to the target. */
@@ -609,7 +620,13 @@ function around(world: World, enemy: Enemy, target: Hero, ways: Ways): Point {
   return nextStep(world.room, way, enemy) ?? enemy;
 }
 
-function walk(world: World, enemy: Enemy, attackers: number[], ways: Ways): void {
+function walk(
+  world: World,
+  enemy: Enemy,
+  attackers: number[],
+  ways: Ways,
+  routing: Set<Enemy>,
+): void {
   const target = chooseTarget(world, enemy);
   if (!target) return;
   const kind = ENEMY_KINDS[enemy.type as FiendType];
@@ -622,6 +639,7 @@ function walk(world: World, enemy: Enemy, attackers: number[], ways: Ways): void
   const length = Math.hypot(gx, gy);
   if (length > 0) [enemy.facingX, enemy.facingY] = [gx / length, gy / length];
   if (!sees) {
+    routing.add(enemy);
     const pace = Math.min(fastest, length);
     move(world, enemy, enemy.facingX * pace, enemy.facingY * pace);
     return;
@@ -762,8 +780,12 @@ export function move(world: World, enemy: Enemy, dx: number, dy: number): void {
   enemy.y = at.y;
 }
 
-/** Living enemies push each other apart and out of heroes, a little per tick. */
-function separate(world: World): void {
+/**
+ * Living enemies push each other apart and out of heroes, a little per tick. Of two that are both on
+ * their way around a wall the one that came first is not pushed and goes ahead: they would hold each
+ * other up for good where both want through the same cell.
+ */
+function separate(world: World, routing: Set<Enemy>): void {
   const live = world.enemies.filter(
     (e) => e.health > 0 && e.state !== EnemyState.Dying && e.type !== EnemyType.Dummy,
   );
@@ -798,8 +820,10 @@ function separate(world: World): void {
             const angle = (a.id + b.id) * GOLDEN_ANGLE;
             [dx, dy, distance] = [Math.cos(angle), Math.sin(angle), 1];
           }
-          push(i, (-dx / distance) * (overlap / 2), (-dy / distance) * (overlap / 2));
-          push(j, (dx / distance) * (overlap / 2), (dy / distance) * (overlap / 2));
+          const tied = routing.has(a) && routing.has(b);
+          const [mine, its] = tied ? [0, overlap] : [overlap / 2, overlap / 2];
+          push(i, (-dx / distance) * mine, (-dy / distance) * mine);
+          push(j, (dx / distance) * its, (dy / distance) * its);
         }
       }
     }
@@ -829,18 +853,29 @@ function stepPacks(world: World): void {
   const heroes = world.heroes.filter(inSight);
   world.room.packs.forEach((spot, i) => {
     if (world.packsSpawned[i]) return;
-    const near = heroes.filter((h) => Math.hypot(h.x - spot.x, h.y - spot.y) <= PACK_TRIGGER_RANGE);
-    if (near.length === 0) return;
-    if (world.room.columns > 0) {
-      const { columns, tile } = world.room;
-      const way = distanceMap(world.room, spot, PACK_TRIGGER_WALK / tile);
-      const cell = (h: Hero): number => Math.floor(h.y / tile) * columns + Math.floor(h.x / tile);
-      if (!near.some((h) => way[cell(h)]! >= 0)) return;
-    }
+    if (!heroes.some((hero) => packSees(world.room, spot, hero))) return;
     world.packsSpawned[i] = true;
     // Their order never changes, so a pack met again has the same leader.
     const nth = world.room.packs.slice(0, i).filter((p) => p.elite).length;
     spawnPack(world, spot, heroes, nth);
+  });
+}
+
+/** Whether one of a pack's fiends and this hero can see each other: no wall or shut door between. */
+export function packSees(room: Room, spot: Point, hero: Point): boolean {
+  if (Math.hypot(hero.x - spot.x, hero.y - spot.y) > PACK_SIGHT) return false;
+  if (lineOfSight(room, spot, hero)) return true;
+  return [
+    [PACK_SPREAD, 0],
+    [-PACK_SPREAD, 0],
+    [0, PACK_SPREAD],
+    [0, -PACK_SPREAD],
+  ].some(([dx, dy]) => {
+    const at = { x: spot.x + dx!, y: spot.y + dy! };
+    // Not from behind a wall that the pack itself is not behind.
+    return (
+      !isSolidAt(room, at.x, at.y) && lineOfSight(room, spot, at) && lineOfSight(room, at, hero)
+    );
   });
 }
 
