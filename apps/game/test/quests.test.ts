@@ -34,6 +34,7 @@ import {
   readsLocks,
   thingName,
   trackerLines,
+  unfinished,
   type QuestSight,
 } from "../src/questText";
 
@@ -318,6 +319,9 @@ describe("the King's Staff", () => {
     expect(line(staff(3, 0b101))).toBe("Afternoons Off: done, he wears the sock");
     expect(line(staff(3, 1, { beaten: 1 }))).toBeUndefined();
     expect(openSpots(staff(3, 1, { beaten: 1 }))).toEqual([]);
+    // Too late is not done: the sock stays half knitted.
+    const late = staff(3, 1, { beaten: 1 });
+    expect(steps(3).map((spot) => unfinished(late.quest, spot))).toEqual([true, true]);
     expect(trackerLines(sight(1, {}))).toHaveLength(2);
   });
 

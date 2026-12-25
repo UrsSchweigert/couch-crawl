@@ -245,7 +245,7 @@ Only people can tell whether players remember afterwards who the bosses were, an
 
 1. **Story only (built, #73):** the three place captions. No protocol change, no art. Useful even if the quests are never built.
 2. (Built, #74.) `task` nodes, `needs`, hold and party; Afternoons Off with its favour, in the simulation, with tests and bots. **Measure the minutes before going on.**
-3. (Built, #74, protocol 48.) Protocol 42, admin tick, tracker and texts for Afternoons Off, with rendered things of its own (step 5 for this quest). The owner plays floors 1 to 3 and decides C and D.
+3. (Built, #74, protocol 48.) Admin tick, tracker and texts for Afternoons Off, with rendered things of its own (step 5 for this quest). The owner plays floors 1 to 3 and decides C and D.
 4. The other three quests, their favours and lines; bots; full runs with 1, 3, 6 and 10.
 5. (Built for Afternoons Off: page `staff`, demonstration, `limits.md`.) The things and demonstrations of the other three quests, a page for each place if they do not fit; the two sounds.
 6. Update `quests.md`, `run.md`, `onboarding.md`; the website still says "up to two quests" and names only the first two.

@@ -2,7 +2,7 @@
 
 Built on 2026-12-22, protocol 24. What differs from the first draft is under "As built".
 
-The team lead ticks up to two quests on the admin page, and the way down gets something extra to do together: fifty prisoners to let out, and old doors whose keys have to be found and matched. One player holds the winch while another opens the cage; one reads a lock while another holds the key. A quest never blocks the way down, and a failed one costs only its reward.
+The team lead ticks quests on the admin page, and the way down gets something extra to do together: fifty prisoners to let out, and old doors whose keys have to be found and matched. One player holds the winch while another opens the cage; one reads a lock while another holds the key. A quest never blocks the way down, and a failed one costs only its reward.
 
 A third quest, "The King's Staff" (so far Afternoons Off, for Old Clapper), uses the same framework: `story.md`, protocol 48.
 

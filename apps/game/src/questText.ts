@@ -114,6 +114,9 @@ export const questOn = ({ active }: QuestState, quest: number): boolean =>
   (active & (1 << quest)) !== 0;
 const isDone = (state: QuestState, quest: number, node: number): boolean =>
   (state.done[quest]! & (1 << node)) !== 0;
+/** Whether its step is still to be done, also where it can no longer be. */
+export const unfinished = (state: QuestState, { quest, node }: QuestSpot): boolean =>
+  !isDone(state, quest, node);
 const placeOf = (room: Room): number => Math.floor(((room.level ?? 1) - 1) / 3);
 /** Each place's sealed door is on its second floor. */
 const doorFloor = (place: number): number => place * 3 + 2;

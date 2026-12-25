@@ -28,6 +28,7 @@ import {
   readsLocks,
   thingName,
   trackerLines,
+  unfinished,
   type QuestSight,
 } from "./questText";
 import { hidesHero } from "./seeThrough";
@@ -184,11 +185,13 @@ export class QuestView {
       const { kind } = nodeOf(spot);
       if (kind === "task") {
         const staff = true;
+        // Not `open`: what was too late to do keeps its unfinished look.
+        const todo = unfinished(quest, spot);
         const things: Omit<Thing, "page">[] = [
-          { at: spot, frame: staffFrame(spot, open.has(spot)), size: 1, staff },
+          { at: spot, frame: staffFrame(spot, todo), size: 1, staff },
         ];
         const strand = strandFrame(spot);
-        if (strand && spot.part === 0 && open.has(spot)) {
+        if (strand && spot.part === 0 && todo) {
           for (let x = PIECE; x < PARTNER_AWAY; x += PIECE) {
             const at = { x: spot.x + x, y: spot.y };
             things.push({ at, frame: strand, size: 1, lies: true, staff });
