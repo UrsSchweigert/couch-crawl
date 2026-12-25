@@ -1,0 +1,88 @@
+#!/usr/bin/env -S python3 -IS
+"""Stands in for curl in the tests of setup_stripe.py: Stripe and the account service, as far as the
+script asks them, in the file $FAKE_AWS. Its options come through stdin only."""
+import hashlib
+import hmac
+import json
+import os
+import re
+import sys
+from urllib.parse import unquote
+
+path = os.environ["FAKE_AWS"]
+with open(path) as f:
+    s = json.load(f)
+if sys.argv[1:] != ["--disable", "--config", "-"]:
+    sys.exit("a key could be in the process list")
+options, headers = {}, {}
+for line in sys.stdin.read().split("\n"):
+    name, _, value = line.partition(" = ")
+    value = json.loads(value) if value.startswith('"') else value
+    if name == "header":
+        key, _, text = value.partition(": ")
+        headers[key.lower()] = text
+    else:
+        options[name] = value
+url, method, data = options["url"], options["request"], options.get("data-raw", "")
+form = {unquote(k): unquote(v) for k, _, v in (x.partition("=") for x in data.split("&"))}
+t = s["stripe"]
+
+
+def answer(status, value, change=None):
+    if change:
+        s["changes"].append(change)
+    with open(path, "w") as f:
+        json.dump(s, f)
+    sys.stdout.write(f"{json.dumps(value)}\n{status}")
+    sys.exit(0)
+
+
+def refuse(status, code):
+    answer(status, {"error": {"code": code, "message": "said by nobody"}})
+
+
+if url == "https://account.example.test/stripe":
+    if not t["released"]:
+        answer(401, {"error": "signed-out"})
+    if s["settings"].get("STRIPE_MODE") != "test":
+        answer(503, {"error": "stripe-off"})
+    names = ["/crawl-stripe/test-key", "/crawl-stripe/test-webhook"]
+    allowed = s["policies"].get("crawl-pass-account", {}).get("Statement", [{}])[0].get("Resource", [])
+    readable = all(any(r.endswith(f"parameter{n}") for r in allowed) and n in s["parameters"] for n in names)
+    if t["deaf"] or not readable:
+        answer(503, {"error": "no-key"})
+    time, _, given = headers.get("stripe-signature", "").partition(",v1=")
+    right = [hmac.new(x.encode(), f"{time[2:]}.{data}".encode(), hashlib.sha256).hexdigest()
+             for x in s["parameters"][names[1]].split(",")]
+    answer(200, {"received": True}) if given in right else answer(400, {"error": "bad-signature"})
+
+if not url.startswith("https://api.stripe.com/v1/"):
+    sys.exit("somebody else")
+if headers["stripe-version"] != "2026-12-16.endive" or (method == "POST" and "idempotency-key" not in headers):
+    refuse(400, "parameter_missing")
+key = headers["authorization"].removeprefix("Bearer ")
+if key not in t["keys"]:
+    refuse(401, "api_key_invalid")
+account, rights = t["keys"][key]
+where = url.removeprefix("https://api.stripe.com").partition("?")[0]
+kind = where.split("/")[2]
+if rights != "all" and f"{'read' if method == 'GET' else 'write'} {kind}" not in rights:
+    refuse(403, "permission_denied")
+things = t["things"]
+if method == "POST":
+    n = t["made"] = t.get("made", 0) + 1
+    made = {"id": f"{kind}_{n}", "kind": kind, "account": account, "livemode": False, **form}
+    if kind == "webhook_endpoints":
+        made["secret"] = f"whsec_new{n}"
+    things.append(made)
+    answer(200, made, f"stripe make {kind}")
+if where.count("/") == 3:
+    found = next((x for x in things if where.endswith(f"/{x['id']}") and x["account"] == account), None)
+    if not found:
+        refuse(404, "resource_missing")
+    if method == "DELETE":
+        things.remove(found)
+        answer(200, {"id": found["id"], "deleted": True}, f"stripe delete {kind}")
+    answer(200, found)
+answer(200, {"data": [{k: v for k, v in x.items() if k != "secret"}
+                      for x in things if x["kind"] == kind and x["account"] == account]})

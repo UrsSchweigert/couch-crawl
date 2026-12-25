@@ -32,6 +32,7 @@ Known limit: an ECS service or load balancer can be told to use another project'
 | `redirect.js` | The CloudFront function that sends the old address on; `setup_domain.py` publishes it |
 | `setup_replies.py` | From an admin session, after a release that knows about them: answers to our mails arrive ("Answers to mails", below) |
 | `setup_voice.py` | From an admin session, after a release that knows about it: voice chat ("Voice chat", below) |
+| `setup_stripe.py` | From an admin session, after a release that knows about it: payments through Stripe, test mode ("Payments", below) |
 | `create.py` | As `crawl-agent`: security group, create key, log groups, start function, uploads, server |
 | `publish.sh` | Builds and uploads the site and the server program |
 | `start/index.mjs` | The start function |
@@ -102,6 +103,23 @@ python3 -I infra/aws/setup_replies.py --check     # "switched on: yes"
 - **Cost:** SES takes about 0.10 USD for 1,000 received mails, storage is next to nothing.
 - A mail that was not picked up stays in `inbox/`; `--check` counts them, the log group `/crawl/account` says why.
 
+## Payments (#90)
+
+What it does and why: `docs/specs/stripe.md`. A release works without it and changes nothing until this has run. In Stripe's **test mode**, after the release, in an admin session (profile `default`):
+
+```
+python3 -I infra/aws/setup_stripe.py --check      # "knows of Stripe, switched off"
+python3 -I infra/aws/setup_stripe.py              # 2 minutes; asks for two test keys and a confirmation
+python3 -I infra/aws/setup_stripe.py --check      # "listens to Stripe", "switched on: test"
+```
+
+- **Keys:** a secret key `sk_test_...`, used once to make the webhook endpoint and not kept, and a restricted key `rk_test_...` that is kept (write: Customers, Invoices; read: Payment Intents, Charges, Disputes, Balance). Live keys are refused.
+- **The function's role** `crawl-pass-account` needs `ssm:GetParameters` on the two parameters. The script grants it (inline policy `crawl-stripe`); `create.py` and a release do not, and do not need to. Without it only payments stop.
+- **What is there afterwards:** SecureStrings `/crawl-stripe/test-key` and `/crawl-stripe/test-webhook` (outside `/crawl/`, so that `crawl-agent` cannot read them), the policy, `/crawl/stripe-mode` (read by `create.py`), `STRIPE_MODE` on `crawl-account`, and a webhook endpoint at Stripe.
+- **Another key, or a new endpoint:** run it again. The old webhook secret stays valid until the next run.
+- **Off:** `--off`. First void the open invoices in Stripe's dashboard: they could still be paid, and nobody would hear of it.
+- **Cost:** nothing on AWS.
+
 ## Voice chat (#97)
 
 How it works in the game: `docs/03-system-design.md`, "Voice chat". A release works without it. After `setup_domain.py` and after the release, in an admin session (profile `default`), at a time without a session:
@@ -165,7 +183,7 @@ python3 -I infra/aws/create.py --check
 - **The store** is one item (`pk = state`), gzipped, at most 390 KB; beyond that nothing is written and the log says `THE STORE IS FULL` (a warning from 300 KB). Old sessions, sign-ins and empty accounts are pruned. Each invoice is an item of its own and is never removed. The table has deletion protection and a bound on its throughput; it has no backup (point-in-time recovery would cost extra).
 - **Pictures of sessions** (`docs/specs/pictures.md`): the bucket `crawl-photos-couchcrawl`, private, everything in it deleted after 30 days. Only the account function may read it. Without the function's setting `PHOTO_BUCKET` no pictures are taken. On a service that ran before pictures existed, both steps above have to run once more, in that order: step 1 gives the function the right to the bucket, step 2 makes the bucket and the setting. A deploy does neither. Then `setup_cloud.py --check` says "all as it should be" and `create.py --check` "picture bucket: found". To stop all pictures at once: take `PHOTO_BUCKET` out of the function's settings, and then empty the bucket, because without the setting the service deletes nothing: `aws s3 rm s3://crawl-photos-couchcrawl --recursive --profile crawl-agent`.
 - **Invitation words** changed in the panel are written to `templates/invitation.json` in the deploy bucket; the server reads it at its next start.
-- **No payment:** there is no store on AWS; the operator marks bookings as paid.
+- **Payment:** the operator marks bookings as paid, until `setup_stripe.py` has run ("Payments", above).
 - **Logs:** `/crawl/account`, 14 days.
 
 ## Deploy and render from GitHub

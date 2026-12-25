@@ -1,5 +1,6 @@
 #!/usr/bin/env -S python3 -IS
-"""Stands in for the AWS CLI in the tests of setup_domain.py, setup_replies.py and setup_voice.py: a small AWS in
+"""Stands in for the AWS CLI in the tests of setup_domain.py, setup_replies.py,
+setup_voice.py and setup_stripe.py: a small AWS in
 the file $FAKE_AWS. Every call that changes something is noted under "changes"."""
 import base64
 import json
@@ -144,6 +145,8 @@ if name == "iam put-role-policy":
     s["policies"][o["role-name"]] = json.loads(o["policy-document"])
     done({}, True)
 if name == "lambda get-function-url-config":
+    if "parameters" in s:
+        done({"FunctionUrl": "https://account.example.test/"})
     done({"Cors": s["cors"][o["function-name"]]})
 if name == "lambda update-function-url-config":
     s["cors"][o["function-name"]] = json.loads(o["cors"])
@@ -256,6 +259,23 @@ if "voice" in s:
     if name in ("ec2 start-instances", "ec2 reboot-instances"):
         s["server"] = "running"
         v["offered"] = "settings/voice.env" in v["objects"] and v["works"]
+        done({}, True)
+# What setup_stripe.py uses, beside Stripe itself (test/curl).
+if "parameters" in s:
+    p = s["parameters"]
+    if name == "ssm get-parameter":
+        done({"Parameter": {"Value": p[o["name"]]}}) if o["name"] in p else fail("ParameterNotFound")
+    if name == "ssm put-parameter":
+        if "cli-input-json" in o:
+            given = json.loads(body(o["cli-input-json"]))
+            if given["Type"] != "SecureString" or given["Tier"] != "Standard":
+                fail("ValidationException")
+            p[given["Name"]] = given["Value"]
+        else:
+            # Whatever is given on the command line is in the process list.
+            if o["name"] != "/crawl/stripe-mode":
+                fail("a secret in the process list")
+            p[o["name"]] = o["value"]
         done({}, True)
 if name == "ssm get-parameter":
     done({"Parameter": {"Value": s["site"]}}) if s["site"] else fail("ParameterNotFound")

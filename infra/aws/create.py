@@ -35,6 +35,7 @@ NEW_SITE = "wickwardens.com"
 SITE_PARAMETER = "/crawl/site"
 # Where answers to mails arrive: only there once setup_replies.py has run, "off" after its --off.
 REPLY_PARAMETER = "/crawl/reply-domain"
+STRIPE_PARAMETER = "/crawl/stripe-mode"
 MAIL_BUCKET = "crawl-mail-couchcrawl"
 # The pages call the functions from either.
 ORIGINS = [f"https://{SITE}", f"https://{NEW_SITE}"]
@@ -295,6 +296,11 @@ def reply_settings(domain):
     return {"MAIL_BUCKET": MAIL_BUCKET, **({} if domain == "off" else {"REPLY_DOMAIN": domain})}
 
 
+def stripe_settings(mode):
+    """As setup_stripe.py leaves them. Only the test mode is known; anything else is off."""
+    return {"STRIPE_MODE": "test"} if mode == "test" else {}
+
+
 def account_service():
     """Table, picture bucket, secrets, function, URL and pages. The role and the timer are setup_cloud.py's."""
     account, _, _, site_id = preflight()
@@ -328,6 +334,7 @@ def account_service():
             "MAIL_FROM": f"Wickwardens <invite@{site}>",
             "MAIL_CONFIGURATION_SET": "crawl-invitations",
             **reply_settings(parameter(REPLY_PARAMETER)),
+            **stripe_settings(parameter(STRIPE_PARAMETER)),
         }}))
         put_function(ACCOUNT, [
             "--function-name", ACCOUNT, "--runtime", "nodejs22.x", "--handler", "index.handler",
