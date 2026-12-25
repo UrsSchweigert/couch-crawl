@@ -150,7 +150,7 @@ One festive scene a floor around a holiday, each on a small page of its own (`fe
 
 Cage, winch, keys and arch of the quests are on the page `quests`, built in `tools/blender/quests.py`; the six marks on keys and locks are drawn in code (`apps/game/src/questMarks.ts`).
 
-The things of the King's Staff are on the page `staff`, built in `tools/blender/staff.py` at `sharp` 1.5 in the look of the Crypt: each still to be done and `...Done`, and `staffCord` and `staffYarn`, pieces of 40 units that the game lays end to end between the two things of a pair (`docs/specs/story.md`, "As built").
+The things of the King's Staff are on `staff1` to `staff9`, a page for each floor, at `sharp` 1.5: each still to be done and `...Done`, and what joins the two things of a pair (`staffCord`, `staffYarn`, `staffTwine`, `staffHawser`, `staffRunner`, `staffTrack`, `staffRibbon`), pieces of 40 units that the game lays end to end. `tools/blender/staff.py` has the pages, the shared parts and the Crypt; `staff_moss.py`, `staff_ice.py` and `staff_king.py` the rest; `theme` gives them the wood, metal and cloth of their place. What they show: `docs/specs/story.md`, "As built".
 
 The five shrines are on the page `shrines`, built in `tools/blender/shrines.py` at `sharp` 1.5 like the landmarks: waiting, their light alone (`...Glow`, added on top and pulsed by the game) and spent (`...Spent`). The auras are painted in code (`apps/game/src/shrineTexture.ts`); looks and limits are in `docs/specs/shrines.md`.
 

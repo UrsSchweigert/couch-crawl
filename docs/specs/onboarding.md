@@ -26,11 +26,16 @@ The Lantern King was the town's night watchman. For thirty years he lit every la
 | `clapperSock` | The same, with his favour done (`story.md`) | Old Clapper | DONG. Supper is at... mmf. Is that a sock? For me? I still have to ring. But softly. |
 | `clapperDown` | Exit opens on floor 3 | Old Clapper | Dong. Fine. Tell him I want my afternoons back. |
 | `morel` | Mother Morel wakes | Mother Morel | Look at you, all skin and armour. Sit down! You will eat or you will regret it. |
+| `morelSoup` | She wakes, with her favour done | Mother Morel | You ate? All of it? Well. Then this is only to help it settle. |
 | `morelDown` | Exit opens on floor 6 | Mother Morel | All right, off you go. Take a scarf. He never eats properly either. |
 | `hog` | The Hoarfrost Hog wakes | The Hoarfrost Hog | (Came second at the winter fair. Has not got over it. Is looking at you.) |
+| `hogRibbon` | He wakes, with his favour done | The Hoarfrost Hog | (Reads the ribbon. Reads it again. Would now like to show you how he won it.) |
+| `hogRibbonDown` | Exit opens on floor 9, with his favour done | The Hoarfrost Hog | (Lies down on his ribbon, so that nobody can take it back.) |
 | `hogDown` | Exit opens on floor 9 | The Hoarfrost Hog | (Accepts that you are, narrowly, the winners. Lies down in a sulk.) |
 | `king` | The Lantern King wakes | The Lantern King | Visitors! Thirty years, and NOW people come to see me? |
+| `kingCard` | He wakes, with the card signed | The Lantern King | A card? For me? Signed by... all of you? One moment. I have something in my eye. Defend yourselves. |
 | `won` | End screen, run won | | The King sniffs. "You came all this way. For the lamps?" Somebody says thank you. He is quiet for a long time, then asks for his old job back. Tonight the whole town looks up. |
+| `wonCard` | After `won`, with the card signed | | The card hangs in the lamp store now, where he can see it from his chair. |
 | `wiped` | End screen, run lost | | The King sends you home with a note: "Nice try. Bring snacks next time." The lamps can wait one more night. |
 
 The `won` text gives the team lead a wrap-up question: who keeps our lights on without being thanked?

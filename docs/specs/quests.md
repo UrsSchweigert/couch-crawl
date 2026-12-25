@@ -4,7 +4,7 @@ Built on 2026-12-22, protocol 24. What differs from the first draft is under "As
 
 The team lead ticks quests on the admin page, and the way down gets something extra to do together: fifty prisoners to let out, and old doors whose keys have to be found and matched. One player holds the winch while another opens the cage; one reads a lock while another holds the key. A quest never blocks the way down, and a failed one costs only its reward.
 
-A third quest, "The King's Staff" (so far Afternoons Off, for Old Clapper), uses the same framework: `story.md`, protocol 48.
+A third tick, "The King's Staff", switches on four small quests, one for each boss, in the same framework: `story.md`, protocol 49.
 
 Extends `run.md`. Units: ticks (60 per second), world units.
 
@@ -15,7 +15,7 @@ Extends `run.md`. Units: ticks (60 per second), world units.
 - Finished nodes and found keys are part of the run: they survive going down and back up. Half-done work does not.
 - Nodes have no collision and change no wall, door, stairs or boss. Downed and away heroes do nothing.
 - Everything works with 1 to 10 heroes. "Alone" below means only one hero is standing and steered.
-- **Admin page:** "Quests (from the next new run)", off by default. Local play: `?quests=fifty,doors,afternoons`.
+- **Admin page:** "Quests (from the next new run)", off by default. Local play: `?quests=fifty,doors,staff`.
 
 | Quest | Admin text |
 | --- | --- |

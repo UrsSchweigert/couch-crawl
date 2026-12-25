@@ -19,7 +19,7 @@ Casual bots, relaxed, floors 1 to 3, seeds 60001 to 60014, with the quest on thi
 | 10 | 25.3, 25.5 | 0.7 (-2.6 to 2.9) | 14, 14 of 14 | 14 of 14 | 1.38, 1.38 |
 
 - Without the quest the same `main` wins 19, 12 and 20 of 32 whole runs with 4, 6 and 10 heroes (seeds 60001 to 60032): 51 of 96, 53 percent, inside the owner's 40 to 60.
-- **Whole runs with the quest are not measured:** that measurement was cut off before it wrote its result. That the quest leaves the aim alone is a conclusion, not a number: nobody is lost on floors 1 to 3 with or without it, the favour ends with Old Clapper, and all that goes further down is 20 gold a hero.
+- **Whole runs with this quest alone are not measured;** with all four see "With all of the King's Staff" below. That the quest leaves the aim alone is a conclusion, not a number: nobody is lost on floors 1 to 3 with or without it, the favour ends with Old Clapper, and all that goes further down is 20 gold a hero.
 - To measure it once this is on `main`: the same seeds and sizes with `--quests afternoons` in `tools/playtest/runs.ts`; the balance workflow has no input for quests yet.
 - One and three heroes (seeds 60001 to 60010, downed heroes spared) do all three steps in 10 of 10 runs each. A single careless hero gets no further than Old Clapper, with the quest as without it.
 
@@ -637,3 +637,30 @@ Revive numbers (3 s, 40 health, 2 s safe) can stay: nothing here argues for a ch
   - Seed 7, floor 8 (earlier version): the Cleric bot swung between following a Warrior and walking to the stairs, in front of an open door (#99).
   - Seed 3, floor 9 (room seed 308): a hero lay in a doorway, and the bots who came to help stopped 35 away behind the corner, where they could not see him, so nobody revived him. Not in #99 yet.
   - A review found more, which are the game's and not the bots': fiends that block each other at a door, and fiends that stay away from heroes who stand still (#99).
+
+## With all of the King's Staff (#75, 2026-12-25)
+
+Casual bots, relaxed, that do all four quests: `runs.ts --quests staff --seek --damage --shop --loot 40 --first 60001`, run in the cloud session. "Spared" is with `--safe`, so that every run goes to its end; ten runs each.
+
+| Heroes, spared | Median minutes | From, to | Steps done, of 13 |
+| --- | --- | --- | --- |
+| 1 (bosses do not heal, see below) | 99.8 | 93.9, 107.7 | 13 in 9 of 10 runs, else 12 |
+| 3 | 93.2 | 89.7, 96.4 | the same |
+| 6 | 87.0 | 83.3, 94.3 | the same |
+| 6, without the quests, same seeds | 86.4 | 83.7, 90.5 | |
+| 10 | 84.7 | 79.9, 89.9 | the same |
+
+- The quests add 2.1 minutes in the median to a run of six, from 3.8 fewer to 6.1 more. Asked was at most 5.
+- The target is 90 to 120 minutes. One and three heroes are within it; six and ten are 3 and 5 minutes short, as they were without the quests. Bots neither talk nor read, so people should take longer.
+- One hero cannot beat the first three bosses, who heal faster than one can hurt them. Those runs were made with that healing off (`--set '{"BOSS_ALONE":[0]}'`), which the game does not do.
+
+| Heroes, not spared, 32 runs each | 4 | 6 | 10 | Together |
+| --- | --- | --- | --- | --- |
+| Won, with the quests | 20 | 16 | 20 | 56 of 96, 58 % |
+| Won before, without them | 19 | 12 | 20 | 51 of 96, 53 % |
+| Median minutes of a won run | 85 | 86 | 84 | |
+| Favours done, of 4, on average | 3.5 | 3.1 | 3.1 | |
+
+Still within 40 to 60 percent together; four and ten heroes are at 63. The difference to before is within chance, so no number was changed.
+
+In one seed the party met Mother Morel before the soup. A check of 900 boss floors found one where a favour lay behind the arena and always came too late; since then none does. These runs were made just before that repair, and before the light of the lamps.
