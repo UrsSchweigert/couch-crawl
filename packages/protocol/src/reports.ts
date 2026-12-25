@@ -55,8 +55,10 @@ export type TotalKey =
   | `lead.${number}`
   /** The start that was asked for: weekday (0 is Sunday) times 24 plus the hour, in Germany. */
   | `asked.${number}`
-  // By the month in which it was marked as paid, or paid online.
+  // By the month of the day it arrived as the operator said, or was paid online.
   | `received.${Sum}`
+  /** Corrections by the operator, by their day; the money received stays as it was. */
+  | `corrected.${"n" | "cents"}`
   // By the month of the session. `unknown`: of these nobody knows what was received.
   | `sold.${When}.${Product}.${Sum}`
   /** Paid sessions, host included; `eur` is of those of which all is known. */
@@ -204,6 +206,34 @@ export function decodeReportSettings(value: unknown): ReportSettings | undefined
   return { prepareMinutes, mail, otherTurnover: Object.fromEntries(years) };
 }
 
+/** Why the operator corrects the money received. */
+export const CORRECTION_REASONS = ["paid-back", "wrongly-marked", "other"] as const;
+export type CorrectionReason = (typeof CORRECTION_REASONS)[number];
+
+/** A record of its own beside the money received: never changed, only followed by another one. */
+export interface Correction {
+  /** The day it counts on, in Germany, "2027-01-04". */
+  day: string;
+  /** Cents; negative for less money. */
+  cents: number;
+  why: CorrectionReason;
+  /** When it was entered. */
+  entered: string;
+}
+
+/** What the operator enters; undefined unless all of it is right. Which days may be is not checked. */
+export function decodeCorrection(value: unknown): Omit<Correction, "entered"> | undefined {
+  const { day, cents, why } = (value ?? {}) as Record<string, unknown>;
+  const reason = CORRECTION_REASONS.find((known) => known === why);
+  if (typeof day !== "string" || typeof cents !== "number" || !reason) return undefined;
+  if (!Number.isInteger(cents) || cents === 0 || Math.abs(cents) > MAX_AMOUNT * 100) {
+    return undefined;
+  }
+  // Paying back never makes it more.
+  if (reason === "paid-back" && cents > 0) return undefined;
+  return { day, cents, why: reason };
+}
+
 export interface WaitingRequest {
   kind: Kind;
   /** For an answer, or for the money. */
@@ -241,14 +271,20 @@ export interface Report {
   /** The latest first. Missing: the service is from before there were any. */
   sessions?: PlayedSession[];
   credits: Record<Product, UnusedCredits>;
+  /** In the order they were entered. Missing: the service is from before there were any. */
+  corrections?: Correction[];
   settings: ReportSettings;
   /** The last month that was mailed, and whether that failed. */
   mailed?: { month: string; failed?: true };
 }
 
-/** The turnover of a year against § 19: money received, and what the operator has added. */
+/** EUR by which the operator has corrected the money received. */
+export const correctedOf = (totals: Totals): number => (totals["corrected.cents"] ?? 0) / 100;
+
+/** The turnover of a year against § 19: money received, corrected, and what the operator has added. */
 export function turnoverOf(report: Pick<Report, "months" | "settings">, year: string): number {
-  const received = totalsOf(report.months, year)["received.eur"] ?? 0;
+  const totals = totalsOf(report.months, year);
+  const received = (totals["received.eur"] ?? 0) + correctedOf(totals);
   return received + (report.settings.otherTurnover[year] ?? 0);
 }
 

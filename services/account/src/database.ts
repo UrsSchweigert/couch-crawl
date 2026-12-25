@@ -60,6 +60,8 @@ export interface Step {
   credit?: true;
   /** Moved by us: cancelling is free until then. */
   freeUntil?: number;
+  /** Paid: the day in Germany the money arrived, if it was marked on another one. */
+  day?: string;
   /** Cancelled by the lead less than so many hours before the start: nothing came back. */
   late?: number;
 }
@@ -101,7 +103,7 @@ export interface Booking {
   promised?: number;
   /** Cancelled by the lead when it was too late: nothing came back, and its invoice stands. */
   late?: true;
-  /** The money that came for it, for the reports (`totals.ts`): not what credits paid. */
+  /** The money that came for it, and when, for the reports (`totals.ts`): not what credits paid. */
   received?: { at: number; eur: number };
   /** What went back as credits when it fell through: how many, and EUR as far as it is known. */
   returned?: { at: number; n: number; eur: number; unknown?: number };

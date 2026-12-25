@@ -10,6 +10,7 @@ import {
   hoursText,
   playedTable,
   cellText,
+  correctionTable,
   gapsOf,
   invoiceTable,
   leadNames,
@@ -97,6 +98,25 @@ describe("the figures of the reports", () => {
       [500, 25_000],
       [500, 100_000],
     ]);
+  });
+
+  it("show corrections beside the money received, and count them for § 19", () => {
+    const months: Record<string, Totals> = {
+      "2027-01": { "received.eur": 298, "corrected.n": 1, "corrected.cents": -9950 },
+    };
+    const entered = "2027-02-28T23:30:00Z";
+    const corrections = [{ day: "2027-01-05", cents: -9950, why: "paid-back" as const, entered }];
+    const found = report(months, { corrections });
+    const table = moneyTable(moneyByMonth(found, "2027"), "2027");
+    expect(table.head.slice(0, 3)).toEqual(["Month", "Received", "Corrections"]);
+    expect(table.rows[0]!.slice(1, 3)).toEqual([{ eur: 298 }, { eur: -99.5 }]);
+    expect(limitsOf(found)[1]!.value).toBe(198.5);
+    expect(correctionTable(found, "2027-01").rows).toEqual([
+      ["5 Jan 2027", "Money paid back", "1 Mar 2027", { eur: -99.5 }],
+    ]);
+    expect(correctionTable(found, "2027-02").rows).toEqual([]);
+    // From a service that knows of none.
+    expect(correctionTable(report(), "2027").rows).toEqual([]);
   });
 
   it("say what is missing", () => {

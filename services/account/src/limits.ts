@@ -109,6 +109,11 @@ export const MAX_HISTORY = 30;
 /** Months of totals for the reports: ten years, about 1 KB each before packing. */
 export const MAX_REPORT_MONTHS = 120;
 
+/**
+ * Corrections of the money received. They are never dropped for want of room: one more is refused.
+ */
+export const MAX_CORRECTIONS = 500;
+
 /** Runs of the game server that are kept of one session, and how long after its end one is taken. */
 export const MAX_PLAYED_PARTS = 4;
 export const PLAYED_LATE_MS = DAY;

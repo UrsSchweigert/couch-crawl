@@ -12,6 +12,7 @@ import {
   addTo,
   joinPlayed,
   type Browser,
+  type Correction,
   type Outcome,
   type Played,
   type ReportSettings,
@@ -22,7 +23,7 @@ import type { Booking } from "./database";
 import { historyOf } from "./history";
 import { DAY, MAX_REPORT_MONTHS } from "./limits";
 import { amountDue, priceIn, productsOf } from "./prices";
-import { endOf, germanDay, germanHour } from "./times";
+import { endOf, germanDay, germanHour, momentOn } from "./times";
 
 export interface KeptReports {
   /** When counting began. */
@@ -31,6 +32,8 @@ export interface KeptReports {
   from?: string;
   months: Record<string, Totals>;
   settings?: ReportSettings;
+  /** Only ever added to. */
+  corrections?: Correction[];
   /** The last month whose report was mailed, or was not to be. */
   mailed?: { month: string; failed?: true };
 }
@@ -48,6 +51,18 @@ export const countInto =
   (months: Record<string, Totals>): Count =>
   (at, key, by = 1) =>
     addTo((months[monthOf(at)] ??= {}), key, by);
+
+/** `from`: months before it were given up, and with them the money that is corrected. */
+export function countCorrections(
+  { corrections = [], from = "" }: Pick<KeptReports, "corrections" | "from">,
+  count: Count,
+): void {
+  for (const { day, cents } of corrections) {
+    if (day.slice(0, 7) < from) continue;
+    count(momentOn(day), "corrected.n");
+    count(momentOn(day), "corrected.cents", cents);
+  }
+}
 
 /** Drops the oldest months beyond `most`. */
 export function capMonths(reports: KeptReports, most = MAX_REPORT_MONTHS): boolean {

@@ -19,6 +19,16 @@ const two = (n: number): string => String(n).padStart(2, "0");
 export const dayValue = (date: Date): string =>
   `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 
+const GERMAN_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" });
+/** The calendar day in Germany, `2027-01-05`: money counts by it. */
+export const germanDay = (time: number): string => GERMAN_DAY.format(time);
+
+/** "5 Jan 2027" of such a day. */
+export const dayName = (day: string): string =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", {
+    ...{ day: "numeric", month: "short", year: "numeric", timeZone: "UTC" },
+  });
+
 /** The first and last moment of that day here. A day is not always 24 hours long. */
 export function dayRange(day: string): [from: Date, to: Date] | undefined {
   const [, y, m, d] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(day) ?? [];
@@ -235,7 +245,7 @@ export const stepTime = ({ at }: Step): string => (at ? momentText(at) : "Time n
 
 /** One step in plain words. `reader`: the team lead ("you"), or the operator in the panel. */
 export function stepText(
-  { what, by, start, due, credit, late, freeUntil, at }: Step,
+  { what, by, start, due, credit, late, freeUntil, at, day }: Step,
   kind: Booking["kind"],
   reader: "lead" | "operator",
 ): string {
@@ -260,7 +270,7 @@ export function stepText(
       return `${said}${credit ? ", paid by credit," : ""} and released the link.`;
     }
     case "paid":
-      return "It was paid, and we released the link.";
+      return `It was paid${day ? ` (the money arrived on ${dayName(day)})` : ""}, and we released the link.`;
     case "declined":
       return `We declined it${time ? ` for ${time}` : ""}.${back}`;
     case "cancelled":
@@ -293,6 +303,7 @@ const PROBLEMS: Record<string, string> = {
   "bad-billing":
     "Check the invoice address: company, street, postcode and city are needed, and only Latin, Greek or Cyrillic letters.",
   "no-shop": "Paying on this page is not possible. Payment details follow from the organiser.",
+  "bad-day": "That day cannot be right: it is still to come, or too long ago.",
   changed: "That booking changed meanwhile. Look at it again.",
   "credit-limit": "The account cannot hold more credits.",
   "not-paid": "The payment did not go through.",

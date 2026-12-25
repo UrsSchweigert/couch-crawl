@@ -8,6 +8,8 @@ import {
   PRODUCTS,
   SMALL_BUSINESS,
   averageOf,
+  correctedOf,
+  decodeCorrection,
   decodePlayed,
   decodeReportSettings,
   hostingOf,
@@ -21,15 +23,24 @@ import {
   type PlayedSession,
   type Product,
   type Report,
+  type Totals,
   type UnusedCredits,
 } from "@couch-crawl/protocol";
 import type { Account, Booking, Database, Tx } from "./database";
 import type { MailSender } from "./mail";
 import { historyOf } from "./history";
-import { MAX_LISTED_SESSIONS, MAX_PLAYED_PARTS, PLAYED_LATE_MS } from "./limits";
+import { MAX_CORRECTIONS, MAX_LISTED_SESSIONS, MAX_PLAYED_PARTS, PLAYED_LATE_MS } from "./limits";
 import { Refusal } from "./refusal";
-import { endOf } from "./times";
-import { countBooking, countInto, monthOf, playedOf, seatsOf, settingsOf } from "./totals";
+import { endOf, germanDay, isDate } from "./times";
+import {
+  countBooking,
+  countCorrections,
+  countInto,
+  monthOf,
+  playedOf,
+  seatsOf,
+  settingsOf,
+} from "./totals";
 
 const iso = (time: number): string => new Date(time).toISOString();
 
@@ -82,10 +93,11 @@ export class Reports {
 
   private report(tx: Tx): Report {
     const now = this.options.now();
-    const { months, since, from, mailed, ...rest } = tx.reports();
+    const { months, since, from, mailed, corrections = [], ...rest } = tx.reports();
     const bookings = tx.bookings();
     const count = countInto(months);
     for (const booking of bookings) countBooking(booking, bookings, now, count);
+    countCorrections({ corrections, ...(from === undefined ? {} : { from }) }, count);
     const waiting = bookings
       .filter((b) => b.state === "requested" || b.state === "awaiting-payment")
       .sort((a, b) => a.start - b.start)
@@ -111,6 +123,7 @@ export class Reports {
       waiting,
       sessions: playedSessions(bookings, now),
       credits: unusedCredits(tx.accounts()),
+      corrections,
       settings: settingsOf(rest),
       ...(mailed ? { mailed } : {}),
     };
@@ -153,6 +166,26 @@ export class Reports {
     });
   }
 
+  /** Money paid back, or marked wrongly: added to the others, and nothing else is changed. */
+  async correct(value: unknown): Promise<void> {
+    const correction = decodeCorrection(value);
+    if (!correction) throw new Refusal(400, "bad-request");
+    const now = this.options.now();
+    const today = germanDay(now);
+    const { day } = correction;
+    // This year and the last one, as with other turnover.
+    if (!isDate(day) || day > today || day < `${Number(today.slice(0, 4)) - 1}-01-01`) {
+      throw new Refusal(400, "bad-day");
+    }
+    await this.options.database.atomically((tx) => {
+      const reports = tx.reports();
+      const { corrections = [] } = reports;
+      if (corrections.length >= MAX_CORRECTIONS) throw new Refusal(409, "too-many-corrections");
+      const added = { ...correction, entered: iso(now) };
+      tx.putReports({ ...reports, corrections: [...corrections, added] });
+    });
+  }
+
   /** The timer: once a month is over, its report goes out, if that is switched on. Tried once. */
   async mailDue(): Promise<void> {
     const due = await this.options.database.atomically((tx) => {
@@ -189,10 +222,17 @@ export class Reports {
 const eur = (amount: number): string =>
   `${amount.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`;
 
+/** Only where there are any. */
+const corrected = (totals: Totals, when: string): string[] =>
+  totals["corrected.n"]
+    ? [`Corrections of it ${when}: ${eur(correctedOf(totals))} (${totals["corrected.n"]})`]
+    : [];
+
 /** The month in words. Sums only: nobody's name or address. */
 export function reportText(report: Report, month: string, panel: string): string {
   const totals = totalsOf(report.months, month);
   const year = month.slice(0, 4);
+  const ofYear = totalsOf(report.months, year);
   const get = (key: keyof typeof totals): number => totals[key] ?? 0;
   const average = averageOf(totals);
   const sold = soldOf(totals);
@@ -202,6 +242,7 @@ export function reportText(report: Report, month: string, panel: string): string
     "",
     "MONEY",
     `Money received in the month: ${eur(get("received.eur"))} (payments: ${get("received.n")})`,
+    ...corrected(totals, "in the month"),
     `Paid sessions of the month: ${sessionsOf(totals)}, worth ${eur(sold.eur)}, host included`,
     ...(average === undefined ? [] : [`On average a session: ${eur(average)}`]),
     `Not paid yet: ${eur(get("open.eur"))} (${get("open.n")})`,
@@ -211,8 +252,9 @@ export function reportText(report: Report, month: string, panel: string): string
       ? ["Some amounts from before 24 December 2026 are not known: see the panel."]
       : []),
     "",
-    `Money received in ${year} so far: ${eur(totalsOf(report.months, year)["received.eur"] ?? 0)}`,
-    ...((totalsOf(report.months, year)["received.unknown"] ?? 0) > 0
+    `Money received in ${year} so far: ${eur(ofYear["received.eur"] ?? 0)}`,
+    ...corrected(ofYear, `in ${year} so far`),
+    ...((ofYear["received.unknown"] ?? 0) > 0
       ? ["At least this much: some payments of this year have no known amount."]
       : []),
     `With turnover you entered yourself: ${eur(turnoverOf(report, year))}. Limits of ` +

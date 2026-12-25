@@ -18,6 +18,8 @@ export interface Step {
   late?: number;
   /** Moved by us: cancelling is free until then. */
   freeUntil?: string;
+  /** Paid: the day in Germany the money arrived, if it was marked on another one. */
+  day?: string;
 }
 
 export interface Booking {

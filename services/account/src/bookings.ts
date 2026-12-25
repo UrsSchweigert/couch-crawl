@@ -20,6 +20,7 @@ import type { Booking, Database, Kind, Opening, Step, Tx } from "./database";
 import { checkTold, conditionsShown, freeUntil, isLate, promiseBy } from "./conditions";
 import { historyOf, historyView, noted, type StepView } from "./history";
 import {
+  DAY,
   HOUR,
   LIST_MS,
   MAX_CREDITS,
@@ -55,9 +56,11 @@ import {
   hostFree,
   hostMs,
   inReach,
+  isDate,
   isLive,
   isOpen,
   lengthMs,
+  momentOn,
   noticeAt,
   onGrid,
 } from "./times";
@@ -786,25 +789,37 @@ export class Bookings {
     return this.view(booking);
   }
 
-  private paidFor(tx: Tx, found: Booking): Booking {
+  /** When the money was there: now, or on the `day` that the operator says, as it is in Germany. */
+  private arrived(found: Booking, day: unknown): number {
+    const now = this.options.now();
+    const today = germanDay(now);
+    if (day === undefined || day === today) return now;
+    // Nobody pays before they ask. If that was not written down, a year is far enough for a slip.
+    const first = germanDay(historyOf(found)[0]?.at ?? now - 365 * DAY);
+    if (!isDate(day) || day > today || day < first) throw new Refusal(400, "bad-day");
+    return momentOn(day);
+  }
+
+  private paidFor(tx: Tx, found: Booking, day?: unknown): Booking {
     const at = this.options.now();
+    const arrived = this.arrived(found, day);
     const booked = noted(
       found,
       {
         ...{ ...found, held: productsOf(found), state: "booked" },
-        received: { at, eur: amountDue(found) },
+        received: { at: arrived, eur: amountDue(found) },
         ...(found.size ? { prices: pricesOf(found) } : {}),
       },
-      { at, what: "paid" },
+      { at, what: "paid", ...(arrived === at ? {} : { day: germanDay(arrived) }) },
     );
     tx.putBooking(booked);
     return booked;
   }
 
-  /** The operator has the money. */
-  async markPaid(id: unknown): Promise<BookingView> {
+  /** The operator has the money, since `day` if that is not today. */
+  async markPaid(id: unknown, day?: unknown): Promise<BookingView> {
     const booking = await this.run((tx) =>
-      this.paidFor(tx, this.waiting(tx, id, "awaiting-payment")),
+      this.paidFor(tx, this.waiting(tx, id, "awaiting-payment"), day),
     );
     await this.tell("released", booking);
     return this.view(booking);

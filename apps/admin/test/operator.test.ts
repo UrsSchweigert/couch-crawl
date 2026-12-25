@@ -91,7 +91,8 @@ describe("operator calls", () => {
     await api.cancelAny("c");
     await api.confirm("c");
     await api.decline("d");
-    await api.markPaid("e");
+    await api.markPaid("e", "2027-01-04");
+    await api.correct({ day: "2027-01-04", cents: -9900, why: "paid-back" });
     expect(await api.grant("lead@example.test", "medium", -1)).toMatchObject({ credits: 3 });
     expect(asked).toEqual([
       "GET http://a.test/operator/opening ",
@@ -102,7 +103,8 @@ describe("operator calls", () => {
       "DELETE http://a.test/operator/bookings/c ",
       'POST http://a.test/operator/confirm {"booking":"c"}',
       'POST http://a.test/operator/decline {"booking":"d"}',
-      'POST http://a.test/operator/paid {"booking":"e"}',
+      'POST http://a.test/operator/paid {"booking":"e","day":"2027-01-04"}',
+      'POST http://a.test/operator/corrections {"day":"2027-01-04","cents":-9900,"why":"paid-back"}',
       'POST http://a.test/operator/credits {"email":"lead@example.test","product":"medium","change":-1}',
     ]);
   });

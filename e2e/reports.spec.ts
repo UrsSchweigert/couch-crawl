@@ -184,6 +184,21 @@ test("reports of a month and a year, as files and on paper", async ({ page }) =>
   await expect(page.locator("#report-mail")).toBeChecked();
   await expect(page.locator("#report-other-last")).toHaveValue("21000");
 
+  // Money paid back is added beside what was received.
+  await expect(page.locator("#report-correct-day")).toHaveValue("2027-09-15");
+  await page.locator("#report-year").selectOption("2027");
+  await expect(report).not.toContainText("Corrections");
+  await page.locator("#report-correct-eur").fill("99.5");
+  await page.getByRole("button", { name: "Add the correction" }).click();
+  await expect(page.locator("#report-correct-note")).toHaveText("Money paid back needs a minus.");
+  await page.locator("#report-correct-eur").fill("-99.5");
+  await page.getByRole("button", { name: "Add the correction" }).click();
+  await expect(page.locator("#report-correct-note")).toHaveText("Added.");
+  const corrections = page.getByRole("table", { name: "Corrections of the money received" });
+  await expect(corrections).toContainText("15 Sept 2027Money paid back15 Sept 2027-99.50 EUR");
+  await shot(page, "corrected");
+  await fits(page);
+
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("#bar")).toBeHidden();
   await expect(page.locator("#report-options")).toBeHidden();

@@ -48,7 +48,9 @@
  *   GET    /operator/mails/<booking>       -> 200 {mails}, the newest first
  *   POST   /operator/confirm {booking}     -> 200 booking: booked, or awaiting payment
  *   POST   /operator/decline {booking}     -> 200 booking
- *   POST   /operator/paid {booking}        -> 200 booking
+ *   POST   /operator/paid {booking, day?}  -> 200 booking. `day`: when the money arrived, in
+ *                                             Germany, "2027-01-04"; without it today. 400
+ *                                             "bad-day": still to come, or before the request
  *   PUT    /operator/bookings/<id> {start} -> 200 booking
  *   DELETE /operator/bookings/<id>         -> 200 booking
  *   POST   /operator/thanks {booking, pictures, subject, body} -> 200 {subject, body}; mails the
@@ -56,6 +58,7 @@
  *   POST   /operator/credits {email, product, change} -> 200 {credits}
  *   GET    /operator/reports               -> 200 `Report` (packages/protocol/src/reports.ts)
  *   PUT    /operator/reports {prepareMinutes, mail, otherTurnover} -> 204
+ *   POST   /operator/corrections {day, cents, why} -> 204; adds a `Correction` of the money received
  *
  * A refusal is `{"error": "<word>"}`.
  */
@@ -289,7 +292,8 @@ export function createApi(options: ApiOptions): Api {
           return [200, await bookings.decline((await body(request)).booking)];
         }
         if (what === "POST /operator/paid") {
-          return [200, await bookings.markPaid((await body(request)).booking)];
+          const { booking, day } = await body(request);
+          return [200, await bookings.markPaid(booking, day)];
         }
         if (what === "GET /operator/templates") {
           return [200, { templates: await texts.list() }];
@@ -325,6 +329,10 @@ export function createApi(options: ApiOptions): Api {
         if (what === "GET /operator/reports") return [200, await reports.read()];
         if (what === "PUT /operator/reports") {
           await reports.putSettings(await body(request));
+          return [204];
+        }
+        if (what === "POST /operator/corrections") {
+          await reports.correct(await body(request));
           return [204];
         }
         if (what === "POST /operator/thanks") {

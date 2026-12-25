@@ -17,8 +17,17 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { emptyData, encodeData, over, type Booking } from "../src/database";
 import { DynamoDatabase, MAX_STATE_BYTES, type Stored } from "../src/dynamo";
+import { MAX_CORRECTIONS } from "../src/limits";
+import { reportText } from "../src/reports";
 import { germanHour, hostMs } from "../src/times";
-import { capMonths, countBooking, countInto, noReports, retire } from "../src/totals";
+import {
+  capMonths,
+  countBooking,
+  countCorrections,
+  countInto,
+  noReports,
+  retire,
+} from "../src/totals";
 import { at, DAY, HOUR, OPERATOR, START, testService } from "./helpers";
 
 const EMAIL = "lead@example.test";
@@ -196,6 +205,87 @@ describe("reports", () => {
     });
   });
 
+  it("count money on the day it arrived, also in the year before", async () => {
+    await service.open(3);
+    // The request is made on 30 December, in Germany.
+    service.time = START - 5 * DAY;
+    const a = await lead();
+    const ask = async (start: string) =>
+      (await service.confirmed(a.token, { kind: "play", size: "small", start })).body.id as string;
+    const [first, second, third] = [
+      await ask(at(5 * DAY)),
+      await ask(at(6 * DAY)),
+      await ask(at(7 * DAY)),
+    ];
+    service.time = START;
+    const paid = (booking: string, day?: unknown) =>
+      service.asOperator("POST", "/operator/paid", { booking, day });
+    for (const day of ["2027-01-05", "2026-12-29", "2027-02-30", "31.12.2026", 5, null, ""]) {
+      expect(await paid(first, day)).toEqual({ status: 400, body: { error: "bad-day" } });
+    }
+    const { history } = (await paid(first, "2026-12-31")).body;
+    expect(history.at(-1)).toMatchObject({ what: "paid", day: "2026-12-31" });
+    expect(Date.parse(history.at(-1).at)).toBeGreaterThanOrEqual(START);
+    expect((await paid(second, "2027-01-04")).body.history.at(-1).day).toBeUndefined();
+    // Paid on the page: the moment it was paid.
+    expect((await a.ask("POST", "/payments", { booking: third })).status).toBe(200);
+    const found = await report();
+    expect(totalsOf(found.months, "2026")).toMatchObject({ "received.n": 1, "received.eur": 99 });
+    expect(turnoverOf(found, "2026")).toBe(99);
+    expect(turnoverOf(found, "2027")).toBe(198);
+    // The same once the bookings are forgotten.
+    service.time = START + 120 * DAY;
+    await service.sweep();
+    expect(turnoverOf(await report(), "2026")).toBe(99);
+  });
+
+  it("add corrections as records of their own and leave what was received", async () => {
+    await service.open(3);
+    const a = await lead();
+    await a.paid({ size: "small", start: at(5 * DAY) });
+    const correct = (day: unknown, cents: unknown, why: unknown = "other") =>
+      service.asOperator("POST", "/operator/corrections", { day, cents, why });
+    for (const [day, cents, why] of [
+      ...[["2027-01-05", -1], ["2025-12-31", -1], ["2027-01-32", -1], [undefined, -1]], // prettier-ignore
+      ...[["2027-01-04", 0], ["2027-01-04", 1.5], ["2027-01-04", "-1"], ["2027-01-04", 1e12]], // prettier-ignore
+      ...[["2027-01-04", 1, "paid-back"], ["2027-01-04", -1, "because"]], // prettier-ignore
+    ]) {
+      expect((await correct(day, cents, why)).status).toBe(400);
+    }
+    expect((await report()).corrections).toEqual([]);
+    // It had arrived in the old year.
+    expect((await correct("2027-01-04", -9900, "wrongly-marked")).status).toBe(204);
+    expect((await correct("2026-12-30", 9900, "wrongly-marked")).status).toBe(204);
+    expect((await correct("2027-01-04", -1010, "paid-back")).status).toBe(204);
+    const found = await report();
+    expect(found.corrections!.map(({ cents }) => cents)).toEqual([-9900, 9900, -1010]);
+    expect(found.corrections![0]).toMatchObject({ entered: new Date(service.time).toISOString() });
+    expect(totalsOf(found.months, "2027")).toMatchObject({
+      ...{ "received.n": 1, "received.eur": 99 },
+      ...{ "corrected.n": 2, "corrected.cents": -10_910 },
+    });
+    expect(turnoverOf(found, "2026")).toBe(99);
+    expect(turnoverOf(found, "2027")).toBeCloseTo(-10.1);
+    const text = reportText(found, NOW, "");
+    expect(text).toContain("Money received in the month: 99.00 EUR (payments: 1)");
+    expect(text).toContain("Corrections of it in the month: -109.10 EUR (2)");
+    expect(text).toContain("Corrections of it in 2027 so far: -109.10 EUR (2)");
+    // Other settings do not touch them.
+    const settings = { prepareMinutes: 0, mail: false, otherTurnover: {} };
+    await service.asOperator("PUT", "/operator/reports", settings);
+    expect((await report()).corrections).toHaveLength(3);
+  });
+
+  it("refuse a correction too many instead of dropping one", async () => {
+    const one = { day: "2027-01-04", cents: 1, why: "other" as const, entered: at(0) };
+    await service.database.atomically((tx) =>
+      tx.putReports({ ...tx.reports(), corrections: Array(MAX_CORRECTIONS).fill(one) }),
+    );
+    const { status } = await service.asOperator("POST", "/operator/corrections", one);
+    expect(status).toBe(409);
+    expect((await report()).corrections).toHaveLength(MAX_CORRECTIONS);
+  });
+
   it("mail a month that is over once, if that is switched on", async () => {
     await service.open(3);
     const a = await lead();
@@ -309,6 +399,12 @@ describe("totals", () => {
     expect(Object.keys(reports.months).sort()).toEqual(["2027-02", "2027-03"]);
     expect(reports.from).toBe("2027-02");
     expect(capMonths(reports, 2)).toBe(false);
+    // What a correction corrects is gone with its month; the correction itself is kept.
+    const of = (day: string) => ({ day, cents: -1, why: "other" as const, entered: "" });
+    reports.corrections = [of("2027-01-31"), of("2027-02-01")];
+    countCorrections(reports, countInto(reports.months));
+    expect(Object.keys(reports.months).sort()).toEqual(["2027-02", "2027-03"]);
+    expect(reports.months["2027-02"]).toEqual({ "corrected.n": 1, "corrected.cents": -1 });
   });
 
   it("go before a booking is refused for want of room", async () => {

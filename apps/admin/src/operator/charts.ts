@@ -176,7 +176,7 @@ export function meter(
     line.append(element("strong", state === "over" ? "▲ Above the limit" : "▲ Near the limit"));
   const track = element("div", "", "track");
   const fill = element("div", "", "fill");
-  fill.style.width = `${Math.min(share, 1) * 100}%`;
+  fill.style.width = `${Math.min(Math.max(share, 0), 1) * 100}%`;
   track.append(fill);
   track.setAttribute("role", "img");
   track.setAttribute("aria-label", `${percent} of the limit`);

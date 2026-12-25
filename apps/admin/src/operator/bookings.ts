@@ -3,7 +3,7 @@
  * be done. What needs more room opens under the line. Everything from the server goes in as text.
  */
 import { byId, confirmer, element } from "../account/ui";
-import { bookingName, isLive, stepText, stepTime, timeRange } from "../account/words";
+import { bookingName, germanDay, isLive, stepText, stepTime, timeRange } from "../account/words";
 import type { OperatorApi, OperatorBooking } from "./api";
 import type { invoicePanel } from "./invoices";
 import { mailPanel } from "./mails";
@@ -29,8 +29,8 @@ export interface TableParts {
 }
 
 /** What can be open under a line. */
-type Section = "move" | "history" | "invoice" | "sent" | "received";
-const SECTIONS: Section[] = ["move", "history", "invoice", "sent", "received"];
+type Section = "move" | "paid" | "history" | "invoice" | "sent" | "received";
+const SECTIONS: Section[] = ["move", "paid", "history", "invoice", "sent", "received"];
 
 const EMPTY: Record<Part, string> = {
   future: "No request and no booking.",
@@ -63,6 +63,8 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
   const open = new Set<string>();
   /** The booking that is being given a new time, and what stands in its field. */
   let moving: { id: string; value: string } | undefined;
+  /** The booking that is being marked as paid, and the day in its field. */
+  let paying: { id: string; day: string } | undefined;
   /** Of the bookings only the newest answer counts. */
   let loads = 0;
   let listed = "";
@@ -101,6 +103,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
         const { state } = await work();
         if (!still()) return;
         if (moving?.id === id) moving = undefined;
+        if (paying?.id === id) paying = undefined;
         await load();
         await invoicing.refresh();
         const next = state === "awaiting-payment" ? " It awaits payment." : "";
@@ -138,9 +141,15 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
         }),
       );
     }
-    if (state === "awaiting-payment") {
-      const paid = () => api.markPaid(id);
-      acts.append(answer(booking, "Mark as paid", "The money is there", paid, { done: "Paid." }));
+    if (state === "awaiting-payment" && paying?.id !== id) {
+      acts.append(
+        button("Mark as paid", `paid:${id}`, "The money is there", () => {
+          paying = { id, day: germanDay(Date.now()) };
+          panel.say("");
+          render();
+          table.querySelector<HTMLInputElement>("form input[type=date]")?.focus();
+        }),
+      );
     }
     // What the lead cancelled too late stays paid, so it can still be billed.
     const kept = state === "cancelled" && booking.late;
@@ -302,6 +311,45 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     return form;
   }
 
+  /** Asks for the day, and is the second tap. */
+  function paidForm(booking: OperatorBooking): HTMLFormElement {
+    const { id, history } = booking;
+    const form = element("form", "", "move");
+    const field = element("input");
+    field.type = "date";
+    field.required = true;
+    const asked = history?.[0]?.at;
+    if (asked) field.min = germanDay(Date.parse(asked));
+    field.max = germanDay(Date.now());
+    field.value = paying!.day;
+    field.dataset.key = `day:${id}`;
+    field.setAttribute("aria-label", "Day the money arrived");
+    field.oninput = () => (paying = { id, day: field.value });
+    const save = button("Confirm: mark as paid", `save-paid:${id}`, "");
+    save.type = "submit";
+    const keep = button("Not yet", `keep-paid:${id}`, "", () => {
+      paying = undefined;
+      render();
+    });
+    const words =
+      "The day the money arrived, as on the bank statement. It decides the month and the tax year " +
+      "in the reports.";
+    form.append(element("p", words), field, save, keep);
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      void panel.act(save, async () => {
+        const still = panel.still();
+        await api.markPaid(id, field.value);
+        if (!still()) return;
+        paying = undefined;
+        await load();
+        await invoicing.refresh();
+        panel.say("Paid. The team lead got a mail.");
+      });
+    };
+    return form;
+  }
+
   function invoicesOf(booking: OperatorBooking): HTMLElement {
     const part = element("section", "", "invoices");
     part.setAttribute("aria-label", `Invoices, ${timeRange(booking)}`);
@@ -332,13 +380,18 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
   function under(booking: OperatorBooking): HTMLTableRowElement[] {
     const { id } = booking;
     const shown = SECTIONS.filter((section) =>
-      section === "move" ? moving?.id === id : open.has(`${section}:${id}`),
+      section === "move"
+        ? moving?.id === id
+        : section === "paid"
+          ? paying?.id === id
+          : open.has(`${section}:${id}`),
     );
     if (shown.length === 0) return [];
     const cell = element("td");
     cell.colSpan = 12;
     for (const section of shown) {
       if (section === "move") cell.append(moveForm(booking));
+      else if (section === "paid") cell.append(paidForm(booking));
       else if (section === "history") cell.append(historyOf(booking));
       else if (section === "invoice") cell.append(invoicesOf(booking));
       else cell.append(mails.section(booking, section, receiving));
@@ -388,11 +441,14 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     const now = Date.now();
     // A session that started or was cancelled meanwhile can no longer be moved.
     if (moving && !bookings.some((b) => b.id === moving!.id && movable(b))) moving = undefined;
+    if (!bookings.some((b) => b.id === paying?.id && b.state === "awaiting-payment")) {
+      paying = undefined;
+    }
     const asked = search.value.trim();
     const found = arrange(bookings, { now, order, search: asked, invoiceOf: invoicing.of });
     const showing = JSON.stringify([
       PARTS.map((part) => found[part]),
-      ...[confirm.armed, moving?.id, order, asked, archiveOpen, receiving, [...open]],
+      ...[confirm.armed, moving?.id, paying?.id, order, asked, archiveOpen, receiving, [...open]],
     ]);
     if (showing === listed) return;
     listed = showing;
@@ -450,7 +506,9 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     },
     /** Somebody is about to tap a second time, or types a new time. */
     get busy(): boolean {
-      return !!confirm.armed || (!!moving && !!document.activeElement?.closest("#bookings"));
+      return (
+        !!confirm.armed || (!!(moving ?? paying) && !!document.activeElement?.closest("#bookings"))
+      );
     },
     forget(): void {
       loads++;
@@ -458,6 +516,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       mails.forget();
       open.clear();
       moving = undefined;
+      paying = undefined;
       bookings = [];
       order = undefined;
       archiveOpen = false;

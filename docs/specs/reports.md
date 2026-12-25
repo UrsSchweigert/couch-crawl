@@ -10,7 +10,8 @@ Months, weekdays and hours are those of Germany. Trials are in no amount.
 
 | Figure | What it is | Counted in the month of |
 | --- | --- | --- |
-| Money received | What was still due when the operator pressed "Mark as paid", or was paid online. A credit is no new money. Not known: the day on the bank statement, and money the operator pays back themselves | the payment |
+| Money received | What was still due when the operator pressed "Mark as paid", or was paid online. A credit is no new money. The operator enters the day the money arrived (today by default, no day to come and none before the request); online it is the moment of the payment. One marked before the panel asked for the day (#101) counts on the day it was marked | the day it arrived |
+| Corrections | What the operator entered because money was paid back or a payment was marked wrongly. Beside the money received, which stays as it was; the § 19 meters take both | the day entered |
 | Paid sessions, worth | The price agreed at the request (`prices`), or for what a credit paid what was once received for that credit, 0 for a gift. Host included. Done: its time is over. To come: before that | the session |
 | Average | Worth divided by paid sessions, host included, gifts as 0, sessions of unknown worth left out | the session |
 | Not paid yet | Confirmed, what is still due. Asked for and not confirmed stands beside it | the session |
@@ -23,6 +24,15 @@ Months, weekdays and hours are those of Germany. Trials are in no amount.
 | Host's fee for an hour | The fee alone, divided by the hours inside (kick-off 20 minutes, assumed; whole session 4 hours) and the assumed time to prepare, which the owner sets (30 minutes by default) | the session |
 
 "Took place" means that the booked time is over, not that somebody came; the sessions as played say more.
+
+## Corrections
+
+A form under the reports adds a correction: a day of this year or the last one, an amount (minus for less money) and one of three reasons. Nothing is typed, so that nobody is named.
+
+- A correction is a record of its own with the day it was entered. None is ever changed or deleted; an opposite one takes it back. At most 500 are kept, and one more is refused.
+- Money paid back counts on the day it was paid back. A wrongly marked payment is taken off on the day it was entered for. A payment on the wrong day needs two: minus on that day, plus on the right one. Which year paid back money belongs to is for the tax adviser.
+- The page shows the sum, a column by month and each correction (with its CSV file) where there are any; the monthly mail says the sums of the month and the year.
+- It changes no booking, credit or invoice. If the money for a booking never came, the booking is cancelled in the table and the credit that this gives back is taken away under "Credits".
 
 ## What cannot be shown
 
@@ -38,7 +48,7 @@ The game server counts each booked session (`services/game/src/tally.ts`), for a
 | --- | --- |
 | Players | The most connected at the same time, against the seats booked |
 | Minutes | With the game running and somebody connected; no lobby, no pauses |
-| Floors | The deepest floor; on which floor the whole party fell; runs begun and won |
+| Floors | The deepest floor; on which floor the whole party fell; runs begun from the start (a retry from a checkpoint is not counted, and the page says so) and won, also after a retry |
 | Came back | A lost connection, or the page loaded again |
 | Loading | Seconds from opening the page until the game was loaded; 20 or more is slow |
 | Poor frame rate | The game had to give up sharpness or light by itself, or was still under 45 frames a second. After a minute on a dungeon floor in a visible tab each computer says so once (message `health`) |
@@ -54,13 +64,14 @@ An old page open in a player's tab sends no `health` and is not in the technical
 - The totals are counts and sums (`Totals` in `packages/protocol/src/reports.ts`): no address, company, name, booking number or code. A session to come of a deleted account counts as cancelled.
 - A booking carries three small facts for this until it goes: `received` (when, EUR), `returned` (what went back as credits), `returning`.
 - Room: ten years at most, under 25 KB together with ordinary use, in the one item that holds the state (390 KB). If that is full, kept mails go first, then how sessions were played, then histories, then the older half of the totals, and only then would anything be refused. A booking that cannot be counted is deleted all the same, with a line in the log.
+- Corrections are in the same item, one by one, and are never given up for want of room. Those of months that were given up count no more.
 - Settings (time to prepare, other turnover, mail) are in the same item. The page asks for the figures only when somebody opens it.
 
 ## § 19 UStG
 
 Three meters: last year against 25,000 EUR, this year against 25,000 EUR (which decides about next year) and this year against 100,000 EUR. The values are in one place, `SMALL_BUSINESS` in `packages/protocol/src/reports.ts`. **They are not verified:** nothing in the repository records them, and the law's text could not be opened when this was built. They are the agent's knowledge of § 19 (1) UStG as in force since 2025-01-01. The page says "check with your tax adviser".
 
-All of the owner's businesses count together, so the owner can add other turnover for this year and last year. Counted is all money received in the calendar year, also what was kept after a late cancellation; whether that is turnover is for the tax adviser.
+All of the owner's businesses count together, so the owner can add other turnover for this year and last year. Counted is all money received in the calendar year, by the day it arrived and with the corrections, also what was kept after a late cancellation; whether that is turnover is for the tax adviser.
 
 ## Invoices
 

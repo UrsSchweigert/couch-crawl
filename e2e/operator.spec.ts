@@ -259,7 +259,12 @@ for (const [size, viewport] of [
     // The way back of the browser leads out of the settings too.
     await operator.goBack();
     await booking.getByRole("button", { name: "Mark as paid" }).click();
-    await booking.getByRole("button", { name: "Confirm: mark as paid" }).click();
+    const arrived = future.getByLabel("Day the money arrived");
+    await expect(arrived).toHaveValue(/^\d{4}-\d\d-\d\d$/);
+    await expect(arrived).toHaveValue((await arrived.getAttribute("max"))!);
+    await shot(operator, `${size}-operator-1p`);
+    await fits(operator);
+    await future.getByRole("button", { name: "Confirm: mark as paid" }).click();
     await expect(booking).toContainText("Confirmed");
     expect(mail().subject).toBe("Your link is here");
     expect(mail().text).toContain("?code=ABCDE");

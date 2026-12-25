@@ -559,7 +559,8 @@ summary {
   margin: 0;
   font-size: 15px;
 }
-#report .about {
+#report .about,
+#report-options .about {
   max-width: 110ch;
   margin: 4px 0;
   color: var(--dim);
@@ -754,20 +755,23 @@ summary {
 .meter.over .fill {
   background: #dc3c3d;
 }
-#report-settings {
+#report-settings,
+#report-correct {
   display: grid;
   grid-template-columns: max-content 140px;
   gap: 8px 16px;
   align-items: center;
 }
 #report-settings .check,
-#report-settings .line {
+#report-settings .line,
+#report-correct .line {
   grid-column: 1 / -1;
 }
 #report-settings .check input {
   margin-right: 8px;
 }
-#report-note {
+#report-note,
+#report-correct-note {
   color: var(--gold);
 }
 #tip {
@@ -789,7 +793,8 @@ summary {
   vertical-align: middle;
 }
 @media (max-width: 600px) {
-  #report-settings {
+  #report-settings,
+  #report-correct {
     grid-template-columns: 1fr;
   }
 }

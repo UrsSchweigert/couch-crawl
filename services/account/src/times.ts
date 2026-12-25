@@ -83,12 +83,14 @@ const GERMAN_HOUR = new Intl.DateTimeFormat("en-GB", {
 });
 /** The calendar day in Germany, `2027-01-04`. */
 export const germanDay = (time: number): string => GERMAN_DAY.format(time);
+/** A moment on that day in Germany. */
+export const momentOn = (day: string): number => Date.parse(`${day}T12:00:00Z`);
 /** The hour of the week in Germany: 0 is midnight on Sunday, 167 the last one of Saturday. */
 export const germanHour = (time: number): number =>
   new Date(`${germanDay(time)}T00:00:00Z`).getUTCDay() * 24 + Number(GERMAN_HOUR.format(time));
 
 const DATE = /^\d{4}-\d\d-\d\d$/;
-const isDate = (text: unknown): text is string =>
+export const isDate = (text: unknown): text is string =>
   typeof text === "string" &&
   DATE.test(text) &&
   new Date(`${text}T00:00:00Z`).toJSON()?.slice(0, 10) === text;

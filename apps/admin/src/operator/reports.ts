@@ -6,6 +6,7 @@ import {
   PRODUCTS,
   SMALL_BUSINESS,
   averageOf,
+  correctedOf,
   monthsOf,
   periodBefore,
   periodName,
@@ -13,17 +14,20 @@ import {
   sessionsOf,
   soldOf,
   totalsOf,
+  type CorrectionReason,
   type Report,
   type Totals,
 } from "@couch-crawl/protocol";
 import { ApiError } from "../account/api";
 import { byId, element } from "../account/ui";
+import { germanDay } from "../account/words";
 import type { Invoice, OperatorApi } from "./api";
 import { columnChart, hideTip, meter } from "./charts";
 import { download } from "./csv";
 import {
   askedTable,
   cellText,
+  correctionTable,
   creditTable,
   eur,
   FLOORS,
@@ -186,16 +190,27 @@ export function reportPage(
   const owedInvoices = invoices.filter(({ needsCancellation }) => needsCancellation).length;
   const money = section(
     "Money",
-    "Received: what came in, in the month in which you marked it as paid or it was paid online; " +
+    "Received: what came in, in the month of the day it arrived, as you entered it when you marked " +
+      "it as paid, or was paid online (marked before the panel asked for that day: the day you marked it); " +
       "a credit is no new money. Worth of sessions: the price agreed at the request, or what was " +
       "once received for the credit that paid (0 for a gift), in the month of the session. " +
-      "Money that you pay back yourself is not known here.",
+      "Money that you pay back yourself, or marked wrongly, is known only once you enter a " +
+      "correction below: that stands beside the money received, which stays as it was.",
     tiles([
       {
         label: "Money received",
         value: eur(get("received.eur")),
         note: `${plural(get("received.n"), "payment")}; ${periodName(before)}: ${eur(earlier["received.eur"] ?? 0)}`,
       },
+      ...(get("corrected.n") > 0
+        ? [
+            {
+              label: "Corrections of the money received",
+              value: eur(correctedOf(totals)),
+              note: `${plural(get("corrected.n"), "correction")}; received with them: ${eur(get("received.eur") + correctedOf(totals))}`,
+            },
+          ]
+        : []),
       {
         label: "Paid sessions, worth",
         value: eur(sold.eur),
@@ -249,6 +264,7 @@ export function reportPage(
       }),
     ),
     pair(tableOf(moneyTable(rows, year)), tableOf(productTable(totals, period))),
+    ...(get("corrected.n") > 0 ? [tableOf(correctionTable(report, period))] : []),
     pair(
       tableOf(creditTable(report)),
       element(
@@ -268,7 +284,8 @@ export function reportPage(
     "Small business, § 19 UStG",
     `${SMALL_BUSINESS.note} Source: ${SMALL_BUSINESS.source}. All of your businesses count ` +
       "together: add what this service does not know under the figures. Counted here: all money " +
-      "received in the calendar year, also what was kept after a late cancellation.",
+      "received in the calendar year, also what was kept after a late cancellation, with your " +
+      "corrections.",
     limits,
   );
 
@@ -378,7 +395,7 @@ export function reportPage(
             {
               label: "Sessions won at least once",
               value: shareText(get("played.wonOnce"), reported),
-              note: `${plural(get("played.runs"), "run")} begun, ${get("played.won")} won`,
+              note: `${plural(get("played.runs"), "run")} begun from the start, ${get("played.won")} won. A retry from a checkpoint is not counted`,
             },
             {
               label: "Loading, on average",
@@ -430,6 +447,7 @@ export function reportPanel(
   const month = byId<HTMLSelectElement>("report-month");
   const mail = byId<HTMLInputElement>("report-mail");
   const note = byId("report-note");
+  const correctNote = byId("report-correct-note");
   const number = (id: string): HTMLInputElement => byId(`report-${id}`);
   let report: Report | undefined;
   let loading = false;
@@ -455,7 +473,7 @@ export function reportPanel(
     month.value = keep && `${year.value}${keep.slice(4)}`;
   }
 
-  function fillSettings({ settings, month: now, mailed }: Report): void {
+  function fillSettings({ settings, now: read, month: now, mailed }: Report): void {
     const running = Number(now.slice(0, 4));
     number("prepare").value = String(settings.prepareMinutes);
     mail.checked = settings.mail;
@@ -466,6 +484,11 @@ export function reportPanel(
       number(id).labels![0]!.textContent = `Other turnover of yours in ${of}, EUR (for § 19)`;
       number(id).value = String(settings.otherTurnover[of] ?? 0);
     }
+    const day = number("correct-day");
+    day.max = germanDay(Date.parse(read));
+    day.min = `${running - 1}-01-01`;
+    day.value ||= day.max;
+    correctNote.textContent = "";
     note.textContent = mailed?.failed
       ? `The mail for ${periodName(mailed.month)} could not be sent.`
       : "";
@@ -510,6 +533,27 @@ export function reportPanel(
     hideTip();
     print();
   };
+  byId<HTMLFormElement>("report-correct").onsubmit = (event) => {
+    event.preventDefault();
+    if (!report) return;
+    const correction = {
+      day: number("correct-day").value,
+      cents: Math.round(Number(number("correct-eur").value) * 100),
+      why: byId<HTMLSelectElement>("report-correct-why").value as CorrectionReason,
+    };
+    if (correction.why === "paid-back" && correction.cents > 0) {
+      correctNote.textContent = "Money paid back needs a minus.";
+      return;
+    }
+    void panel.act(byId<HTMLButtonElement>("report-correct-save"), async () => {
+      const still = panel.still();
+      await api.correct(correction);
+      if (!still()) return;
+      number("correct-eur").value = "";
+      await load();
+      if (still()) correctNote.textContent = "Added.";
+    });
+  };
   byId<HTMLFormElement>("report-settings").onsubmit = (event) => {
     event.preventDefault();
     if (!report) return;
@@ -541,6 +585,8 @@ export function reportPanel(
       year.replaceChildren();
       month.replaceChildren();
       byId<HTMLFormElement>("report-settings").reset();
+      byId<HTMLFormElement>("report-correct").reset();
+      correctNote.textContent = "";
       note.textContent = "";
     },
   };

@@ -8,6 +8,7 @@ import {
   PRODUCTS,
   SLOW_LOAD_SECONDS,
   SMALL_BUSINESS,
+  correctedOf,
   hostingOf,
   monthsOf,
   periodName,
@@ -16,13 +17,14 @@ import {
   soldOf,
   totalsOf,
   turnoverOf,
+  type CorrectionReason,
   type Host,
   type Product,
   type Report,
   type TotalKey,
   type Totals,
 } from "@couch-crawl/protocol";
-import { PRODUCT_NAMES } from "../account/words";
+import { PRODUCT_NAMES, dayName, germanDay } from "../account/words";
 import type { Invoice } from "./api";
 import type { Cell } from "./csv";
 
@@ -72,6 +74,7 @@ export interface MonthMoney {
   month: string;
   label: string;
   received: number;
+  corrected: number;
   done: number;
   ahead: number;
   open: number;
@@ -87,6 +90,7 @@ export const moneyByMonth = ({ months }: Pick<Report, "months">, year: string): 
       month,
       label: shortMonth(month),
       received: totals["received.eur"] ?? 0,
+      corrected: correctedOf(totals),
       done: soldOf(totals, PRODUCTS, ["done"]).eur,
       ahead: soldOf(totals, PRODUCTS, ["ahead"]).eur,
       open: totals["open.eur"] ?? 0,
@@ -96,24 +100,55 @@ export const moneyByMonth = ({ months }: Pick<Report, "months">, year: string): 
   });
 
 export function moneyTable(rows: MonthMoney[], year: string): Table {
+  const anyCorrected = rows.some(({ corrected }) => corrected !== 0);
   const line = (label: string, of: Omit<MonthMoney, "month" | "label">): Cell[] => [
     label,
     money(of.received),
+    ...(anyCorrected ? [money(of.corrected)] : []),
     of.sessions,
     ...[of.done, of.ahead, of.open, of.kept].map(money),
   ];
-  const sums = { received: 0, done: 0, ahead: 0, open: 0, kept: 0, sessions: 0 };
+  const sums = { received: 0, corrected: 0, done: 0, ahead: 0, open: 0, kept: 0, sessions: 0 };
   for (const row of rows) {
     for (const key of Object.keys(sums) as (keyof typeof sums)[]) sums[key] += row[key];
   }
   return {
     id: `money-${year}`,
     title: `Money by month, ${year}`,
-    head: ["Month", "Received", "Sessions", "Done", "To come", "Not paid yet", "Late cancelled"],
+    head: [
+      ...["Month", "Received", ...(anyCorrected ? ["Corrections"] : [])],
+      ...["Sessions", "Done", "To come", "Not paid yet", "Late cancelled"],
+    ],
     rows: rows.map((row) => line(periodName(row.month).split(" ")[0]!, row)),
     foot: line(year, sums),
   };
 }
+
+export const CORRECTION_NAMES: Record<CorrectionReason, string> = {
+  "paid-back": "Money paid back",
+  "wrongly-marked": "Payment marked wrongly",
+  other: "Another correction",
+};
+
+/** One by one, by the day they count on. */
+export const correctionTable = (
+  { corrections = [] }: Pick<Report, "corrections">,
+  period: string,
+): Table => {
+  const mine = corrections.filter(({ day }) => day.startsWith(`${period}-`));
+  return {
+    id: `corrections-${period}`,
+    title: "Corrections of the money received",
+    head: ["Counts on", "Why", "Entered on", "Amount"],
+    rows: mine
+      .sort((a, b) => a.day.localeCompare(b.day))
+      .map(({ day, why, entered, cents }) => [
+        ...[dayName(day), CORRECTION_NAMES[why], dayName(germanDay(Date.parse(entered)))],
+        money(cents / 100),
+      ]),
+    foot: ["In all", "", "", money(mine.reduce((sum, { cents }) => sum + cents, 0) / 100)],
+  };
+};
 
 export function productTable(totals: Totals, period: string): Table {
   const row = (product: Product): Cell[] => {
@@ -287,7 +322,16 @@ export const playedTable = (
 ): Table => ({
   id: `played-${period}`,
   title: "The latest sessions as played",
-  head: ["Session", "Kind", "Players", "Booked", "Minutes", "Deepest floor", "Runs", "Won"],
+  head: [
+    "Session",
+    "Kind",
+    "Players",
+    "Booked",
+    "Minutes",
+    "Deepest floor",
+    "Runs from the start",
+    "Won",
+  ],
   rows: sessions
     .filter(({ month }) => inPeriod(month, period))
     .map((one) => [
@@ -387,7 +431,7 @@ export function limitsOf(report: Pick<Report, "months" | "settings" | "month" | 
       ...{ title: `${year}, this year`, value: running, limit: thisYear },
       says:
         "Above it the exemption ends at once, in the middle of the year. Money counts on the " +
-        `day you marked it paid.${missing(year)}`,
+        `day it arrived, as you entered it.${missing(year)}`,
     },
   ];
 }

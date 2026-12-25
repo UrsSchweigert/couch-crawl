@@ -204,6 +204,38 @@
               <span id="report-note" role="status"></span>
             </div>
           </form>
+          <h3>Correct the money received</h3>
+          <p class="about">
+            For money you paid back, or a payment you marked wrongly. It is added with its own day
+            and changes nothing else: not the payment, the booking, credits or invoices. It cannot
+            be changed later; enter the opposite to take it back. For money paid back take the day
+            you paid it back; for a wrong payment the day it was entered for. A payment on the wrong
+            day needs two: minus on that day, plus on the right one.
+          </p>
+          <form id="report-correct">
+            <label for="report-correct-why">Why</label>
+            <select id="report-correct-why">
+              <option value="paid-back">Money paid back</option>
+              <option value="wrongly-marked">Payment marked wrongly</option>
+              <option value="other">Another correction</option>
+            </select>
+            <label for="report-correct-day">Day it counts on</label>
+            <input id="report-correct-day" type="date" required />
+            <label for="report-correct-eur">EUR, with a minus for less money</label>
+            <input
+              id="report-correct-eur"
+              type="number"
+              min="-10000000"
+              max="10000000"
+              step="0.01"
+              placeholder="-99"
+              required
+            />
+            <div class="line">
+              <button id="report-correct-save" type="submit">Add the correction</button>
+              <span id="report-correct-note" role="status"></span>
+            </div>
+          </form>
         </section>
       </div>
 

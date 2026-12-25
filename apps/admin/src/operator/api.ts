@@ -1,6 +1,7 @@
 /** The account service's calls that only an operator may make; the service refuses others. */
 import type {
   Billing,
+  Correction,
   Credits,
   MailTemplate,
   Product,
@@ -128,8 +129,9 @@ export class OperatorApi extends AccountApi {
     return this.call("POST", "/operator/decline", { booking });
   }
 
-  markPaid(booking: string): Promise<Booking> {
-    return this.call("POST", "/operator/paid", { booking });
+  /** `day`: when the money arrived, in Germany. */
+  markPaid(booking: string, day: string): Promise<Booking> {
+    return this.call("POST", "/operator/paid", { booking, day });
   }
 
   moveAny(id: string, start: string): Promise<Booking> {
@@ -198,6 +200,11 @@ export class OperatorApi extends AccountApi {
 
   async saveReportSettings(settings: ReportSettings): Promise<void> {
     await this.call("PUT", "/operator/reports", settings);
+  }
+
+  /** Adds one to those there are. */
+  async correct(correction: Omit<Correction, "entered">): Promise<void> {
+    await this.call("POST", "/operator/corrections", correction);
   }
 
   /** Gives (positive) or takes back (negative) credits; answers with what the account has then. */
