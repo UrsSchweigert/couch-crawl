@@ -99,6 +99,7 @@ import { SignalButtons } from "./signalButtons";
 import { SignalView } from "./signalView";
 import { SecretView } from "./secretView";
 import { ShrineView, type ShrineSight } from "./shrineView";
+import { EbbClock, ebbLeft } from "./shrineLooks";
 import { SHRINES } from "./shrineText";
 import { colorIndex, colorOf, cssColor, setColors, setOwnColor } from "./playerColors";
 import {
@@ -312,6 +313,7 @@ class GameScene extends Phaser.Scene {
   private signals!: SignalView;
   private secretView!: SecretView;
   private shrineView!: ShrineView;
+  private readonly ebbs = new EbbClock();
   private readonly talk = new VillageTalk();
   private village!: VillageView;
   private ghost!: GhostView;
@@ -518,7 +520,11 @@ class GameScene extends Phaser.Scene {
     // Over the map: an arrow up and to the right would be hidden under it.
     this.signals = new SignalView(this, HUD_DEPTH + 2);
     this.secretView = new SecretView(this);
-    this.shrineView = new ShrineView(this);
+    this.shrineView = new ShrineView(
+      this,
+      () => this.scenery.lit,
+      (image, on) => this.scenery.stand(image, 0.9, on),
+    );
     this.village = new VillageView(this, HUD_DEPTH - 1);
     this.ghost = new GhostView(this, this.scenery);
     this.signalButtons = new SignalButtons((signal, on) => this.net?.signal(signal, on));
@@ -1262,6 +1268,7 @@ class GameScene extends Phaser.Scene {
   private shrineSight(
     views: readonly HeroView[],
     ownSlot: number | undefined,
+    time: number,
   ): ShrineSight | undefined {
     const room = this.room();
     const level = room.level ?? 0;
@@ -1274,11 +1281,18 @@ class GameScene extends Phaser.Scene {
       ? (this.net?.boon ?? { type: 0, ticks: 0 })
       : { type: local?.shrine ?? 0, ticks: local?.shrineTicks ?? 0 };
     const own = views.find((view) => view.slot === ownSlot);
-    const auraOf = (slot: number): number => {
-      if (this.online) return this.net?.auraOf(slot) ?? 0;
+    /** The own one is known to the tick, and in local play everybody's. */
+    const auraOf = (slot: number): { type: number; ebb: number } => {
+      if (this.online) {
+        const { type, ebb } = this.net?.auraOf(slot) ?? { type: 0, ebb: 0 };
+        if (slot === ownSlot && type === boon.type) return { type, ebb: ebbLeft(boon.ticks) };
+        return { type, ebb: this.ebbs.left(slot, type, ebb, time / 1000) };
+      }
       const hero = this.world.heroes[slot];
-      return hero && hero.health > 0 ? hero.shrine : 0;
+      const type = hero && hero.health > 0 ? hero.shrine : 0;
+      return { type, ebb: type ? ebbLeft(hero!.shrineTicks) : 0 };
     };
+    const open = this.exitOpen() || this.cleared();
     return {
       room,
       ...state,
@@ -1289,7 +1303,14 @@ class GameScene extends Phaser.Scene {
         shrine: boon.type,
         ticks: boon.ticks,
       },
-      auras: views.map((view) => ({ x: view.x, y: view.y, type: auraOf(view.slot) })),
+      auras: views.map((view) => ({
+        x: view.x,
+        y: view.y,
+        slot: view.slot,
+        own: view.slot === ownSlot,
+        lift: stepHeight(room, open, view),
+        ...auraOf(view.slot),
+      })),
     };
   }
 
@@ -1808,8 +1829,8 @@ class GameScene extends Phaser.Scene {
       },
       time,
     );
-    const shrines = this.shrineSight(views, ownSlot);
-    this.shrineView.draw(shrines, time);
+    const shrines = this.shrineSight(views, ownSlot, time);
+    this.shrineView.draw(shrines, middle, time);
     this.signalButtons.reflect((signal) => this.net?.calls.has(ownSlot!, signal) ?? false);
     this.minimap.draw(
       this.room(),

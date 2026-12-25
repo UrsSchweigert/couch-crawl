@@ -1,1 +1,1 @@
-export const PROTOCOL_VERSION = 46;
+export const PROTOCOL_VERSION = 47;

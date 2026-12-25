@@ -90,6 +90,9 @@ export const HOLIDAY_PAGE = "fest-";
 /** The things of the quests: loaded only in a run that has some. */
 export const QUEST_PAGE = "quests";
 
+/** The shrines, waiting and spent: loaded with the first floor that has some. */
+export const SHRINE_PAGE = "shrines";
+
 /** The host's ghost: loaded only where there is a host. */
 export const HOST_PAGE = "hostghost";
 
@@ -119,7 +122,7 @@ export const atlasPages = (files: readonly string[]): string[] =>
     .map((file) => file.slice(0, -".json".length))
     .filter(
       (page) =>
-        ![...FLOOR_PAGES, QUEST_PAGE, HOST_PAGE].includes(page) &&
+        ![...FLOOR_PAGES, QUEST_PAGE, HOST_PAGE, SHRINE_PAGE].includes(page) &&
         !page.startsWith(HOLIDAY_PAGE) &&
         (!GEAR_PAGES.includes(page) || PLAIN_PAGES.includes(page)),
     )

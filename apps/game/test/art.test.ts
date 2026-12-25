@@ -88,7 +88,9 @@ describe("the pages of weapons and armour", () => {
   it("are loaded at the start for the plain weapon only", () => {
     const files = ["warrior.json", "warrior_w0.json", "warrior_w1.json", "warrior_a1.json"];
     expect(atlasPages(files)).toEqual(["warrior", "warrior_w0"]);
-    expect(atlasPages(["village.json", "hostghost.json", "surface.json"])).toEqual([]);
+    expect(atlasPages(["village.json", "hostghost.json", "surface.json", "shrines.json"])).toEqual(
+      [],
+    );
     expect(gearPages(files)).toEqual(["warrior_w0", "warrior_w1", "warrior_a1"]);
   });
 

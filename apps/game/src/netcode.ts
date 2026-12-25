@@ -311,9 +311,10 @@ export class ClientNet {
     return { type, ticks: type ? Math.max(this.self!.shrineUntil - at, 0) : 0 };
   }
 
-  /** Whose aura a hero shows, 0 for none. */
-  auraOf(slot: number): number {
-    return this.party.find(([s]) => s === slot)?.[2] ?? 0;
+  /** Whose aura a hero shows, 0 for none, and which of its last steps it is in (`ebbOf`). */
+  auraOf(slot: number): { type: number; ebb: number } {
+    const row = this.party.find(([s]) => s === slot);
+    return { type: row?.[2] ?? 0, ebb: row?.[3] ?? 0 };
   }
 
   get secrets(): SecretProgress | undefined {

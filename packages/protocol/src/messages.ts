@@ -246,8 +246,11 @@ export interface SelfState {
 }
 
 /** What everybody has to know of a hero beyond the snapshot. */
-/** `shrine`: whose aura the hero shows, 0 for none or while down. */
-export type PartyRow = [slot: number, maxHealth: number, shrine: number];
+/**
+ * `shrine`: whose aura the hero shows, 0 for none or while down. `ebb`: 4 while its boon has more
+ * than 15 seconds left, then 3, 2 and 1 for each last 5 (`ebbOf` in packages/sim); 0 without one.
+ */
+export type PartyRow = [slot: number, maxHealth: number, shrine: number, ebb: number];
 
 /** What is shown when a run is over. */
 export interface RunSummary {
@@ -854,8 +857,12 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     };
   }
   if (m.type === "party") {
-    if (!rows(m.heroes, 3)) return undefined;
-    return { type: "party", heroes: m.heroes as PartyRow[] };
+    if (!rows(m.heroes, 4)) return undefined;
+    const heroes = m.heroes as PartyRow[];
+    if (!heroes.every(([, , shrine, ebb]) => within(shrine, 0, 5) && within(ebb, 0, 4))) {
+      return undefined;
+    }
+    return { type: "party", heroes };
   }
   if (m.type === "summary") {
     const { won, floor, bosses, seconds, beaten, revives, awards, quests } = m;

@@ -150,6 +150,8 @@ One festive scene a floor around a holiday, each on a small page of its own (`fe
 
 Cage, winch, keys and arch of the quests are on the page `quests`, built in `tools/blender/quests.py`; the six marks on keys and locks are drawn in code (`apps/game/src/questMarks.ts`).
 
+The five shrines are on the page `shrines`, built in `tools/blender/shrines.py` at `sharp` 1.5 like the landmarks: waiting, their light alone (`...Glow`, added on top and pulsed by the game) and spent (`...Spent`). The auras are painted in code (`apps/game/src/shrineTexture.ts`); looks and limits are in `docs/specs/shrines.md`.
+
 To change a sprite, edit its builder in `tools/blender/stonework.py`, render only that one with `ONLY='barrel.*|stump'` before the Blender command, and pack again. The rendered sprites in `tools/blender/out/` are not in git, so the first run on a computer must render everything (a few minutes).
 
 ## Breakables, finds and traps

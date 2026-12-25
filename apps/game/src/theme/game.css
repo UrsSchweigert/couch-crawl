@@ -223,6 +223,17 @@ h1 {
   color: var(--gold);
   font-weight: 700;
 }
+/* The boon of a shrine is about to run out. */
+@media (prefers-reduced-motion: no-preference) {
+  #boon.ebbing {
+    animation: ebbing 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes ebbing {
+  to {
+    opacity: 0.35;
+  }
+}
 /* The quests: a click walks to where something can be done. */
 #quests button {
   display: block;

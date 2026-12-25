@@ -335,6 +335,16 @@
       "status": "done"
     },
     {
+      "id": "shrines",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "shrines.py",
+      "prompt": "the five shrines on one round plinth with a ring of runes, told apart by outline: a pale stone hare sitting up with tall ears, a large lantern on a crooked post, a crown of black rock shards round a burning heart, a low broad tortoise with light between its plates, a stone hand holding up a violet crystal; each waiting, its light alone, and spent: grey, dark and changed (an ear broken off, the lantern fallen, ash, head and legs drawn in, fingers and crystal broken)",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
       "id": "mossworks",
       "kind": "tile",
       "milestone": "M1",

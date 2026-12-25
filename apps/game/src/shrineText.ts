@@ -1,6 +1,6 @@
 /** What a shrine is called, what it says, and how long its boon still runs. */
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
-import { Shrine, TICK_RATE } from "@couch-crawl/sim";
+import { EBB_STEPS, Shrine, TICK_RATE, ebbOf } from "@couch-crawl/sim";
 
 export interface ShrineLook {
   name: string;
@@ -41,6 +41,10 @@ export function nearLine(
   const old = SHRINES[running.type];
   return old ? `${line}\nReplaces ${old.name} (${clock(running.ticks)} left)` : line;
 }
+
+/** In its last 15 seconds the line blinks and the aura thins. */
+export const isEbbing = (type: number, ticks: number): boolean =>
+  !!SHRINES[type] && ticks > 0 && ebbOf(ticks) < EBB_STEPS;
 
 /** The line in the corner while a boon runs. */
 export function boonLine(type: number, heroClass: HeroClassValue, ticks: number): string {

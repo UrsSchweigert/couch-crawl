@@ -17,11 +17,13 @@ import {
   PLACE_PAGES,
   PLAIN_PAGES,
   QUEST_PAGE,
+  SHRINE_PAGE,
   VILLAGE_PAGE,
   floorPages,
   keptPages,
 } from "../../../apps/game/src/pages";
 import { villageSize } from "../../../apps/game/src/village";
+import { SHRINE_LOOKS } from "../../../apps/game/src/shrineLooks";
 import { ROCKET, holidayFrames } from "../../../apps/game/src/surprise";
 import { HOLIDAYS } from "../../../packages/protocol/src/holidays";
 import manifest from "../manifest.json";
@@ -55,9 +57,18 @@ const HOLIDAY_PAGES = HOLIDAYS.map((holiday) => `${HOLIDAY_PAGE}${holiday}`);
 const GEAR = GEAR_PAGES.filter((page) => !PLAIN_PAGES.includes(page));
 /** All of them at once, which takes a party that wears every look of every class. */
 const MOST_GEAR_MIB = 160;
-const PAGES = [...CORE, ...GEAR, ...FLOOR_PAGES, ...HOLIDAY_PAGES, QUEST_PAGE, HOST_PAGE];
+const PAGES = [
+  ...CORE,
+  ...GEAR,
+  ...FLOOR_PAGES,
+  ...HOLIDAY_PAGES,
+  QUEST_PAGE,
+  HOST_PAGE,
+  SHRINE_PAGE,
+];
 const frames: Record<string, Frame> = Object.assign({}, ...PAGES.map(read));
 
+const SHRINE_FRAMES = Object.values(SHRINE_LOOKS).map(({ frame }) => frame);
 const village = read(VILLAGE_PAGE);
 
 /** Width and height from the header of a WebP file. */
@@ -77,9 +88,9 @@ const figures = manifest.assets.flatMap((entry) =>
     : [],
 );
 
-/** Landmarks are rendered less fine than the rest of the room, to spare graphics memory. */
+/** Landmarks and shrines are rendered less fine than the rest of the room, to spare graphics memory. */
 const LANDMARK =
-  /^(cask|statue|sheet\d|rug|gardenTree|tableShrooms|pool|bed[xy]\d|iceStack|stall|drift|flags[xy]|wallLamps[xy])$/;
+  /^(cask|statue|sheet\d|rug|gardenTree|tableShrooms|pool|bed[xy]\d|iceStack|stall|drift|flags[xy]|wallLamps[xy]|shrine[A-Z]\w+)$/;
 const sharpOf = (id: string): number => manifest.assets.find((entry) => entry.id === id)!.sharp!;
 /** Everything is rendered `sharp` times as fine but what pack.py draws, which is soft anyway. */
 const canvasOf = (name: string): number => {
@@ -126,7 +137,7 @@ describe("the atlas", () => {
     expect(holiday).toBeLessThan(2 * 2 ** 20);
     for (const level of LEVELS) {
       const pages = [...CORE, ...keptPages(level, compressed)];
-      const besides = holiday + memory(QUEST_PAGE) + memory(HOST_PAGE);
+      const besides = holiday + memory(QUEST_PAGE) + memory(HOST_PAGE) + memory(SHRINE_PAGE);
       expect(sum(pages.map(memory)) + besides, `floor ${level}`).toBeLessThan(most * 2 ** 20);
     }
   });
@@ -163,6 +174,13 @@ describe("the atlas", () => {
       expect(Object.keys(read(page)).sort()).toEqual([...holidayFrames(holiday), ...extra].sort());
       expect(download(page), page).toBeLessThan(60 * 2 ** 10);
     }
+  });
+
+  it("has every shrine waiting, its light alone, and spent", () => {
+    const names = SHRINE_FRAMES.flatMap((frame) => ["", "Glow", "Spent"].map((end) => frame + end));
+    expect(Object.keys(read(SHRINE_PAGE)).sort()).toEqual(names.sort());
+    expect(memory(SHRINE_PAGE)).toBeLessThan(1.5 * 2 ** 20);
+    expect(download(SHRINE_PAGE)).toBeLessThan(200 * 2 ** 10);
   });
 
   it("holds each frame on one page only", () => {

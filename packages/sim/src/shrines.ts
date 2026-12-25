@@ -51,6 +51,13 @@ export function stepShrine(world: World, hero: Hero, buttons: number): void {
   hero.speed = heroSpeed(hero);
 }
 
+/** Steps of the last seconds of a boon: 4 as long as there is plenty, then 3, 2 and 1. */
+export const EBB_STEP_TICKS = 5 * TICK_RATE;
+export const EBB_STEPS = 4;
+/** What others are told of how long a boon still runs, for its aura; 0 without one. */
+export const ebbOf = (ticks: number): number =>
+  Math.min(Math.ceil(Math.max(ticks, 0) / EBB_STEP_TICKS), EBB_STEPS);
+
 /** What the Knack shrine changes, by class. */
 export const KNACK_REACH = 12;
 export const KNACK_CIRCLE = 40;

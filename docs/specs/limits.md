@@ -15,10 +15,11 @@ The game always has `atlas` (what every floor uses), `living` (small plants and 
 | --- | --- | --- |
 | Download at the start (with `surface` and the plain weapons) | under 10 MB | 8.2 MB |
 | Download a floor adds to the one before | under 7 MB | 6.6 MB (floor 9), 6.0 (floor 6), 6.0 (floor 10) |
-| The floors kept and all three heroes, counted in original pages; compressed it is a quarter | under 480 MiB (600 until #72) | 474 MiB (floor 7, where two places meet; 477 with the quest page and a holiday page), 464 (floors 8 and 9); 594 (floors 9 and 10) while the last hall was loaded ahead |
+| The floors kept and all three heroes, counted in original pages; compressed it is a quarter | under 480 MiB (600 until #72) | 474 MiB (floor 7, where two places meet; 479.9 with the pages of quest, host, holiday and shrines, so nothing more fits there), 464 (floors 8 and 9); 594 (floors 9 and 10) while the last hall was loaded ahead |
 | Graphics memory with the original pages: one floor and all three heroes | under 480 MiB | 464 MiB (floor 9) |
 | Better weapons and armour of the heroes (#65), on top of that; all looks of all classes worn at once | under 160 MiB, download under 8 MB | 148 MiB, 6.7 MB |
 | Of that, the quest page (`quests`), only with a quest on; not in the 464 | under 4 MiB | 3 MiB |
+| Of that, the shrine page (`shrines`, #83), on floors with a shrine; not in the 464 | under 1.5 MiB, under 0.2 MB of download | 1.3 MiB, 0.08 MB |
 | Of that, the ghost of a kick-off's host (`hostghost`), only with a host; not in the 464 | | 2 MiB, 0.1 MB |
 | Of that, the village (`village`, #94), on floor 0 only and never kept for another floor; loaded after the start download, under the loading screen | under 2 MB of download | 30 MiB, 1.1 MB |
 | Of that, one holiday page (`fest-...`), only in its season | under 2 MiB | 0.8 MiB at most (`fest-lunarnewyear`) |

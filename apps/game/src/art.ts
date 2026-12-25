@@ -9,6 +9,7 @@ import {
   HOST_PAGE,
   PLAIN_PAGES,
   QUEST_PAGE,
+  SHRINE_PAGE,
   floorPages,
   gearPage,
   keptPages,
@@ -192,6 +193,12 @@ export function questPage(scene: Phaser.Scene, wanted: boolean): string | undefi
   return hasPage(scene, QUEST_PAGE) ? QUEST_PAGE : undefined;
 }
 
+/** The page of the shrines, once it is there; it stays, for nearly every floor has some. */
+export function shrinePage(scene: Phaser.Scene): string | undefined {
+  if (!hasPage(scene, SHRINE_PAGE)) request(scene, [SHRINE_PAGE]);
+  return hasPage(scene, SHRINE_PAGE) ? SHRINE_PAGE : undefined;
+}
+
 /** The page of the host's ghost, once it is there; it stays, for it is small. */
 export function hostPage(scene: Phaser.Scene): string | undefined {
   if (!hasPage(scene, HOST_PAGE)) request(scene, [HOST_PAGE]);
@@ -244,7 +251,9 @@ export function loadFloor(
   };
   for (const old of asked) {
     const stays =
-      kept.includes(old) || [QUEST_PAGE, HOST_PAGE].includes(old) || old.startsWith(HOLIDAY_PAGE);
+      kept.includes(old) ||
+      [QUEST_PAGE, HOST_PAGE, SHRINE_PAGE].includes(old) ||
+      old.startsWith(HOLIDAY_PAGE);
     if (!stays && !GEAR_PAGES.includes(old)) drop(old);
   }
   dropUnworn();

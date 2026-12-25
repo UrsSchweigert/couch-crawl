@@ -4,6 +4,9 @@ import {
   addHero,
   createWorld,
   distanceMap,
+  EBB_STEP_TICKS,
+  EBB_STEPS,
+  ebbOf,
   FINAL_FLOOR,
   generateFloor,
   questSpots,
@@ -115,5 +118,15 @@ describe("taking a shrine", () => {
     );
     const ranger = { heroClass: HeroClass.Ranger };
     expect(volleyArrows({ ...ranger, shrine: Shrine.Knack })).toBe(volleyArrows(ranger) + 4);
+  });
+});
+
+describe("the end of a boon", () => {
+  it("is told in steps of five seconds over the last fifteen", () => {
+    expect(ebbOf(SHRINE_TICKS)).toBe(EBB_STEPS);
+    expect(ebbOf(3 * EBB_STEP_TICKS + 1)).toBe(4);
+    expect([3, 2, 1].map((n) => ebbOf(n * EBB_STEP_TICKS))).toEqual([3, 2, 1]);
+    expect(ebbOf(1)).toBe(1);
+    expect(ebbOf(0)).toBe(0);
   });
 });

@@ -68,6 +68,7 @@ import {
   weaponLook,
   heroSpeed,
   maxHealth,
+  ebbOf,
   pickBoon,
   createWorld,
   doneShopping,
@@ -1438,9 +1439,11 @@ export class Session {
   }
 
   private sendParty(): void {
-    const heroes = this.world.heroes.flatMap((h): PartyRow[] =>
-      h ? [[h.slot, maxHealth(h), h.health > 0 ? h.shrine : 0]] : [],
-    );
+    const heroes = this.world.heroes.flatMap((h): PartyRow[] => {
+      if (!h) return [];
+      const aura = h.health > 0 && h.shrine !== 0;
+      return [[h.slot, maxHealth(h), aura ? h.shrine : 0, aura ? ebbOf(h.shrineTicks) : 0]];
+    });
     const message = encodeMessage({ type: "party", heroes });
     for (const player of this.here) {
       if (message === player.toldParty) continue;

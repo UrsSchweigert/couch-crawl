@@ -32,6 +32,7 @@ import {
   inflict,
   ARENA_WIDTH,
   EnemyState,
+  Shrine,
   FINAL_FLOOR,
   STAIR_TICKS,
   addHero,
@@ -238,6 +239,24 @@ describe("join and leave", () => {
       { slot: 1, name: "Player 2", away: false, color: 1, muted: false, bot: false },
     ]);
     expect(roster(b.messages)).toEqual(roster(a.messages));
+  });
+
+  it("tells everybody whose boon is near its end, once for each step", () => {
+    const network = new MemoryNetwork();
+    const session = new Session("TEST", network.server, 1, makeToken, "key", ARENA);
+    const { messages } = joined(network);
+    const hero = session.world.heroes.find(Boolean)!;
+    const run = (ticks: number): number[] => {
+      messages.length = 0;
+      for (let i = 0; i < ticks; i++) session.tick();
+      network.advance(5);
+      return messages.flatMap((m) => (m.type === "party" ? m.heroes.map((row) => row[3]) : []));
+    };
+    run(10);
+    hero.shrine = Shrine.Ember;
+    hero.shrineTicks = 1200;
+    expect(run(200)).toEqual([4]);
+    expect(run(1100)).toEqual([3, 2, 1, 0]);
   });
 
   it("follows the party on autopilot for 30 seconds, then leaves", () => {

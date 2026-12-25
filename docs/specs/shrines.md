@@ -8,7 +8,7 @@ Units: ticks (60 per second), world units. Extends `run.md`. **The default set (
 
 Percentages add to boons and gear of the same kind, they do not multiply.
 
-| Default | Shrine | Effect for 3 minutes | Aura (existing particles) | Line when taken |
+| Default | Shrine | Effect for 3 minutes | Aura (first idea; as built below) | Line when taken |
 | --- | --- | --- | --- | --- |
 | **yes** | Hare | +20% speed | pale sky-blue `streak`s running round the feet | "Hare: you run 20% faster for 3 minutes" |
 | **yes** | Lantern | own light a third further and 20% brighter; own sight for the minimap 170 to 340 | warm gold `mote`s drifting up slowly | "Lantern: you see further for 3 minutes" |
@@ -46,7 +46,7 @@ The issue draft said the Warrior's sweep goes all round; Big Sweep already does,
 
 ## Rules
 
-- **See:** a waist-high stone with its type's glow and shape, gold and dim once used. Within 120: "Hare Shrine: run faster for 3 minutes. Press E or click". Seen shrines are marked on the minimap.
+- **See:** a waist-high model of its type that glows and pulses, broken and dark once used. Within 120: "Hare Shrine: run faster for 3 minutes. Press E or click". Seen shrines are marked on the minimap.
 - **Take:** `Use` within 40, newly pressed, standing. A click on the shrine walks there and uses, as for stairs. No passing by accident. Two in the same tick: the lower slot.
 - **Duration:** 10800 ticks. It does not run in camp or while the lead has paused.
 - **A second shrine** replaces the first with a full 3 minutes; effects never stack. The same type starts again at 3 minutes. The near line says so first: "Replaces Hare (1:40 left)".
@@ -64,7 +64,7 @@ The issue draft said the Warrior's sweep goes all round; Big Sweep already does,
 | `Hero`, `Build` | `shrine` (0 to 7), `shrineTicks` (0 to 10800) |
 | `floor` message | `shrineCount`, `shrineUsed` of this floor |
 | `self` message | `shrine`, `shrineUntil` (end tick); `speed` as now |
-| `party` message | row becomes `[slot, maxHealth, shrine]`, sent on every change; 0 while down |
+| `party` message | row becomes `[slot, maxHealth, shrine, ebb]` (`ebb` since protocol 47), sent on every change; 0 while down |
 | Unchanged | snapshot, inputs, admin messages |
 
 - Effects go through `strength.ts` (`heroSpeed`, `might`, `armour`, `swingReach`, `circleSize`, `volleyArrows`, `cooldownOf`, `helpingSpeed`, `revivedHealth`), plus the Swing's `cos` in `act` and the sight radius in `stepExplore`. `hero.speed` is recomputed on taking and on running out.
@@ -96,6 +96,22 @@ The issue draft said the Warrior's sweep goes all round; Big Sweep already does,
 ## As built (2026-12-23, protocol 31)
 
 - The five default shrines, their effects, counts, placement, activation and floor carry, the chip as a line under the goal, the near line, click to use, map dots, the Lantern's wider light and sight.
-- Auras and stones are drawn with plain shapes (8 points at most for each hero), not with the particle system, and do not thin in the last 15 seconds; the chip does not blink.
+- How shrines and auras look: next section (#83).
 - Not built: Hourglass and Kinship; another player's all-round swing is drawn as an ordinary one (criterion 8).
 - Bots take shrines with `runs.ts --shrines on` (`shrineClaims` in `tools/playtest/secretBots.ts`): the nearest hero without a boon, within 200 and in sight of it, once the packs and fiends within 200 of the shrine are beaten. They do not go looking for shrines. Off by default, so that earlier numbers stay comparable. Criterion 9 with 16 runs each instead of 10: runs won off / on 9 / 11 alone, 8 / 7 with six, 14 / 13 with ten; times within 5% (`../playtests/m1-balance.md`).
+
+## How they look (#83, 2026-12-25, protocol 47)
+
+**Models:** `tools/blender/shrines.py`, page `shrines` (15 pictures), each on a round plinth with a groove of light. Every one has three pictures: waiting, its light alone, and spent. The light is added on top and beats at the type's own pace.
+
+| Shrine | Model | Spent | Light | Aura: sign on the floor | Aura: particles |
+| --- | --- | --- | --- | --- | --- |
+| Hare | a sitting hare, ears up | one ear broken off | sky blue, quick | gusts that spiral out | streaks of wind that leap round the feet |
+| Lantern | a lantern on a crooked branch | the lantern fallen, the hook empty | gold, slow | a sun with rays | motes that drift up |
+| Ember | shards of dark stone with fire between them | shards broken, ash | orange | cracks with fire in them | tongues of fire and sparks that rise fast |
+| Tortoise | a tortoise with a domed shell | head and legs drawn in | pearl, very slow | plates of a shell | stone plates that rise and settle, each at its place |
+| Knack | an open hand that holds a crystal | fingers broken, the crystal shattered | violet | a star with five gems | crystals that grow, and glints |
+
+- **Auras** (`shrineLooks.ts`, `shrineView.ts`): a pool of light, the sign, and particles before and behind the hero, 104 pixels wide. They lie under the enemies' warnings, which are drawn over them. No colour is nearer than 40 degrees of hue to the warnings' red or 30 to healing green (test). Those of others are a quarter fainter than one's own.
+- **Running out:** in the last 15 seconds an aura draws in to half its size, thins out and flickers, and the line under the goal blinks (not with reduced motion). The server tells others the last three steps of 5 seconds (`ebbOf`), and the page moves evenly between them. In a pause it waits at the next step.
+- **Limits:** 10 particles for the own hero, 4 for each other one (46 in all), 9 for a waiting shrine; a hero's are halved with lighting off; nothing outside the view. Signs, pools and particles are one texture painted in code (`shrineTexture.ts`, 512 x 448, 0.9 MiB). Measured with ten auras: about 3 more draw calls a frame and 0.2 ms of the page's own time, in Chromium without a graphics chip; not measured on a work laptop.
