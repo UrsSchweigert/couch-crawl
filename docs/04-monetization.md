@@ -31,7 +31,7 @@ On the web only, by card or invoice (D16). The team lead app sells nothing, show
 
 | Route | For whom | Notes |
 | --- | --- | --- |
-| Web payment, by card or invoice | Team leads who expense the cost or pay by company card | Card through a payment provider; invoice with company name, without VAT (§ 19 UStG). Needs a payment account and a legal entity (see `ops/HUMAN_TODO.md`). |
+| Web payment, by card or invoice | Team leads who expense the cost or pay by company card | Card or bank transfer on Stripe's page (built for its test mode, `specs/stripe.md`); invoice with company name, without VAT (§ 19 UStG). Needs a payment account and a legal entity (see `ops/HUMAN_TODO.md`). |
 
 There is no purchase in the app, so that no commission goes to Apple or Google (owner, 2026-12-24).
 
@@ -73,6 +73,6 @@ Year-one scenarios have not been made for this market. They need a number that d
 
 ## What this means for implementation
 
-- Purchases sit behind a `Store` interface with one real implementation in Beta, the web payment. The team lead app has none and must show no price and no link to a checkout. Until then the owner marks a confirmed request as paid (a fake "Pay now" on one computer).
+- Purchases sit behind a `Store` interface with one real implementation in Beta, the web payment. The team lead app has none and must show no price and no link to a checkout. Built on 2026-12-25 with Stripe (`specs/stripe.md`), switched off and for its test mode only. Until it is on the owner marks a confirmed request as paid (a fake "Pay now" on one computer).
 - The team lead's account holds session credits. The game server checks the credit when a team session starts and enforces the limits: 2 players and 1 hour for a trial, the seats of the booked size (5, 7 or 10) and 4 hours for a paid session.
 - Limits are checked on the server, never in the client.

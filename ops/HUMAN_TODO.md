@@ -35,6 +35,22 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] Personal invitation links (#95): have the new sentences on invitations in both privacy texts checked (website and account page). If you have changed the words of the invitation in the operator panel, "enter a name" there may become "check your name"
 - [ ] Mails with team leads (#85): confirm 90 days or name another period, and have the new paragraph in both privacy texts checked
 
+## Needed for Stripe (#90, test mode only: no real money)
+
+In this order. Switch it on only while no real customer has to pay: they would get test invoices.
+
+- [ ] Release service and pages together. Nothing changes by that alone
+- [ ] Send your own invoices for sessions that are already paid: afterwards the panel makes no new ones
+- [ ] Operator panel, wheel, "Invoice details": name, address and tax number. Without them no paid session can be confirmed
+- [ ] Stripe's dashboard, in test mode (sandbox): your business details; invoice numbers one after another for the whole account, not for each customer; cards and bank transfer switched on
+- [ ] There, under Developers, API keys: a restricted key with "Write" for Customers and Invoices and "Read" for Payment Intents, Charges, Disputes and Balance. Keep keys out of chats, mails and the repository
+- [ ] In an admin session: `python3 -I infra/aws/setup_stripe.py --check`, then without `--check`, then `--check` again (`infra/aws/README.md`, "Payments")
+- [ ] Try it: request a paid session with an address of your own, confirm it, pay with the test card 4242 4242 4242 4242, look at the line in the panel and at the invoice; refund it in Stripe and look again. This is the first time the code meets the real Stripe
+- [ ] Have the paragraphs about Stripe in both privacy texts (website, account page) and the sentence in the terms checked. They are public from the release on, worded as "if we send you to Stripe to pay"
+- [ ] Ask your tax adviser, with a sample of Stripe's invoice: is it complete with the § 19 note; may you go without e-invoices (Stripe writes none); what is needed when a paid session moves to another day, when money goes back, and when a credit pays; how long to keep what
+- [ ] Look up Stripe's prices for your account (cards, bank transfer, invoices): `docs/specs/stripe.md` has them second-hand
+- [ ] Going live is a decision of its own and needs a change of the code
+
 ## Needed for invoices
 
 - [ ] Say yes or no to backups of the account table (point-in-time recovery, far under 0.01 EUR a month at this size). Without it a wrong write cannot be undone, and invoices must be kept for years. After a yes: `aws dynamodb update-continuous-backups --table-name crawl-account --point-in-time-recovery-specification PointInTimeRecoveryEnabled=true --profile crawl-agent`
@@ -69,7 +85,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] Reports (#96): ask the tax adviser for the limits of § 19 UStG (the page uses 25,000 EUR for the year before and 100,000 EUR for the running year, not verified), and whether money kept after a late cancellation counts
 - [ ] Reports (#96): have the paragraphs on counts of a session and by month in the privacy texts (website, account page) read together with the rest; also whether a computer may tell its loading time and frame rate without asking the player (§ 25 TDDDG)
 - [ ] Mutes and removals (#107): have the paragraph on what the server stores about them in the privacy texts (website, account page) read together with the rest
-- [ ] Web payment: a legal entity that can issue invoices, an account with a payment provider, no VAT (§ 19 UStG); keys as secrets
+- [ ] Web payment: a legal entity that can issue invoices, Stripe's live mode after the test mode has been tried ("Needed for Stripe", above), no VAT (§ 19 UStG)
 - [ ] Read the App Store and Google Play rules on an app that controls sessions paid for on the web, and sells nothing itself (D16)
 - [ ] App Store Connect: app record, API key, signing certificate as secrets
 - [ ] Google Play Console: developer account, app record, service account key and upload key as secrets

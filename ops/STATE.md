@@ -25,7 +25,7 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 
 ## What does not exist yet
 
-Voice chat on AWS (built, waits for a release and the owner's script, see #97 below), accounts on AWS until the two commands in `infra/aws/README.md` have run (request and confirmation, invoices and editable texts are built), balance per size (#58), real payment, anything native.
+Voice chat on AWS (built, waits for a release and the owner's script, see #97 below), payments through Stripe (built for its test mode, off until the owner's script has run, see #90 below), accounts on AWS until the two commands in `infra/aws/README.md` have run (request and confirmation, invoices and editable texts are built), balance per size (#58), real payment, anything native.
 
 ## Local MVP (owner, 2026-12-22)
 
@@ -213,3 +213,5 @@ Done and approved by the owner from a screenshot: large by default, the party ab
 **Idle last player, numbers on screen (#108, #109, 2026-12-25, not released):** with the others down, a last player who does nothing is warned after 40 s and a bot plays their hero after 60 s; if only bots stand for 2 minutes the run ends (`docs/03-system-design.md`, "When the last one standing does nothing"). The sign at the stairs and the thank-you card no longer count somebody who is still settling in. Within protocol 49, as the last release (v0.1.21) has 48: pages and game server go out together. Needs people: whether 40 and 20 seconds feel right.
 
 **Test sessions for the operator (#106, 2026-12-25, not released):** "New test session" in the operator panel makes a session on the live game server with the lead's and the players' link, for 4 hours, in no table, report or mail (`docs/specs/accounts-booking.md`, "As built: test sessions"). Nothing new on AWS and no permission changed. Account function and admin pages go out together; the game server needs nothing for it. Not tried on AWS.
+
+**Payments through Stripe (#90, 2026-12-25, not released):** built for Stripe's test mode and off; the site behaves as before until the owner has run `infra/aws/setup_stripe.py` (`docs/specs/stripe.md`, order in `ops/HUMAN_TODO.md`). Pages and account function go out together. Tried against a stand-in only, never the real Stripe. Left: deleting our own invoicing, the live mode, Stripe's invoices in the reports' list.

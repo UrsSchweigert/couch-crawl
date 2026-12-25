@@ -25,7 +25,7 @@
 
 ## What it costs us
 
-No VAT comes off the price. With an equal mix of the three tiers a session brings in 149 EUR on average instead of 199, so covering the 19,000 EUR budget takes about 128 sessions instead of 96 (before payment fees). Tiers pay off only if they bring at least a third more sessions. Nobody has tested that.
+No VAT comes off the price. With an equal mix of the three tiers a session brings in 149 EUR on average instead of 199, so covering the 19,000 EUR budget takes about 128 sessions instead of 96 (before payment fees: about 4 EUR of 199 by card, `stripe.md`). Tiers pay off only if they bring at least a third more sessions. Nobody has tested that.
 
 ## Market, for orientation
 

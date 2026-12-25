@@ -75,7 +75,7 @@ All of the owner's businesses count together, so the owner can add other turnove
 
 ## Invoices
 
-The invoices issued in the period, by the date on them, with the CSV for the tax adviser. Cancellation invoices are negative. Nothing about invoicing itself has changed; it moves to Stripe with #90, and then this list has to follow.
+The invoices issued in the period, by the date on them, with the CSV for the tax adviser. Cancellation invoices are negative. It lists our own invoices only. Those that Stripe writes (`stripe.md`) are exported in Stripe's dashboard; their money, refunds and disputes are in the sums above, but Stripe's fees are not taken off.
 
 ## The monthly mail
 
