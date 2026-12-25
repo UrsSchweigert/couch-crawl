@@ -2,7 +2,7 @@
 
 A static page without a build step, at the root of the public address (`infra/aws/README.md`, "The address"): `infra/aws/publish.sh` copies it there, with the game at `play/` and the lead's pages at `admin/`. A small script in its head sends a root address with a game query (`?code=` and the like) on to `play/`. The owner approved publishing on 2026-12-23.
 
-Look at it with `npx vite apps/site --port 5290`.
+Look at it with `npx vite apps/site --port 5290`. Two pages: the home page (`index.html`, `site.css`) and the story and the quests (`story.html`, which adds `story.css`). A new file has to be named in `publish.sh`; `test/site.test.ts` says so if it is not, and finds links and pictures that lead nowhere.
 
 - **Owner's answers (2026-12-23):** trials need an account (`docs/specs/accounts-booking.md`); no price on the page for now; a run is about 90 minutes (changed from 60 to 90 later that day); the imprint is a link to the company's; the IT statements may be made, after re-checking each against code and server settings before publishing.
 - **Claims** are what the game does today. When online payment is built, change the price note and the IT section. If voice chat is ever switched off for good (`infra/aws/README.md`, "Voice chat"), take back what "You play along", the IT section, both privacy texts and the invitations say about it. The IT section follows `docs/03-system-design.md`.
@@ -18,3 +18,10 @@ Look at it with `npx vite apps/site --port 5290`.
 - **Large scenes** (`team` for the film, `king` for the page, `party` cut from `team`) and the **single heroes** (`hero-*`, cut out): built from the game's own figures by `tools/blender/site.py` and rendered like every asset (`ID=site-team`, `site-king`, `site-warrior`, `site-cleric`, `site-ranger` with `tools/blender/render.py`), then saved here as WebP at quality 82 to 84. `phone` is cut from the lead's page that the film's session leaves behind (`running.png`).
 - **Colours and fonts** are copied from the game (`docs/specs/interface.md`), the logo from `docs/art/logo/2-window-*`.
 - **Phones** (up to 560 px wide) show the film and the King from edge to edge, the King cut to 5:4. After changing a picture, look at the page at 360 by 740 as well.
+
+## The story and the quests (`story.html`)
+
+- **Built as** a cut through the ground: the village in daylight, then the four places one below the other, each with its boss; then the quests, what else is found, and the way to a trial. The home page only links to it, from the bar, from its second step and from the King.
+- **Says** the premise and the flavour (`docs/specs/story.md`, `quests.md`), never the ending, how a puzzle is solved, what a favour changes in a fight or how to get past a boss. Quests are off unless the lead ticks them; the King's Staff is one tick for four. When a quest, shrine or fiend changes, look here too.
+- **Pictures** (`story-*`): `tools/media/story.ts` takes them in the running game with the heroes put in place and all words left out, 3520 by 1980. Cut by hand: the village to 3520 by 1860, a boss to 2300 by 980 with the boss at 70 percent of the width (the Crypt and the last hall made 25 and 35 percent brighter), quests to 3:2 or square, shrines to 440 square. WebP at quality 66 (village) to 80; all 16 together are 0.8 MB, loaded as they come into view.
+- **The six signs** of the locks are the shapes of `apps/game/src/questMarks.ts`, ten times as large and rounded.

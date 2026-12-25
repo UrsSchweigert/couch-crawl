@@ -643,6 +643,9 @@ summary:hover {
 .bills > :last-child {
   rotate: 0.9deg;
 }
+.steps .all {
+  margin-top: var(--space-3);
+}
 h4 {
   margin: 0 0 var(--space-1);
   font: 600 2rem / 1.05 var(--font-display);
@@ -1185,7 +1188,7 @@ footer h2 {
     justify-content: space-between;
     gap: var(--space-1);
     padding-inline: 1.25rem;
-    font-size: 1rem;
+    font-size: min(1rem, 4.4vw);
   }
   .top nav a {
     padding-block: 0.6rem;
