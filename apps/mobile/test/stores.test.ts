@@ -1,7 +1,16 @@
 /// <reference types="node" />
 import { execFileSync } from "node:child_process";
 import { generateKeyPairSync, verify } from "node:crypto";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,14 +66,11 @@ describe("the upload to Google Play", () => {
     });
   });
 
-  it("stops where Google would send waiting changes along, unless told otherwise", async () => {
-    const strict = play(false);
-    const given = { account, bundle: new Uint8Array(3) };
-    await expect(uploadDraft({ ...given, fetch: strict.fetch })).rejects.toThrow("by hand");
-    expect(strict.calls.filter((call) => call.includes(":commit"))).toHaveLength(1);
-    const told = play(false);
-    await uploadDraft({ ...given, fetch: told.fetch, pendingToo: true });
-    expect(told.calls.at(-1)).toBe("POST /e1:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW");
+  it("stops where Google would send waiting changes along", async () => {
+    const { calls, fetch } = play(false);
+    const given = { account, bundle: new Uint8Array(3), fetch };
+    await expect(uploadDraft(given)).rejects.toThrow("by hand");
+    expect(calls.filter((call) => call.includes(":commit"))).toHaveLength(1);
   });
 });
 
@@ -125,6 +131,15 @@ describe("the owner's setup", () => {
     expect(statSync(io.keys).mode & 0o777).toBe(0o700);
     expect(statSync(join(io.keys, "android-upload-key.pem")).mode & 0o777).toBe(0o600);
     kept();
+  });
+
+  it("puts no key into a repository, also not by way of a link", () => {
+    mkdirSync(join(dir, "clone", ".git"), { recursive: true });
+    symlinkSync(join(dir, "clone"), join(dir, "elsewhere"));
+    for (const keys of ["clone/a/b", "elsewhere/keys"]) {
+      expect(() => android({ ...io, keys: join(dir, keys) }), keys).toThrow("lie in a repository");
+    }
+    expect(ran).toEqual([]);
   });
 
   it("refuses an environment that other branches may use", () => {
@@ -250,14 +265,14 @@ describe("the workflows of a public repository", () => {
       .split(/^ {2}(?=\w+:\n {4})/m)
       .slice(1)
       .filter((job) => /runs-on/.test(job));
-    expect(jobs).toHaveLength(3);
+    expect(jobs).toHaveLength(4);
     expect(jobs[0]).toContain("github.ref == 'refs/heads/main'");
     for (const job of jobs) {
       const secret = job.includes("secrets.");
       expect(job.includes("environment: app-stores")).toBe(secret);
       // What npm brings never runs next to a secret.
       if (secret) expect(job).not.toMatch(/npm |npx /);
-      if (secret) expect(job).toContain("needs: build");
+      if (secret) expect(job).not.toMatch(/xcodebuild|gradlew/);
     }
     // Into a step's environment only, never into the text of a script.
     for (const line of stores.split("\n").filter((one) => one.includes("secrets."))) {
@@ -275,6 +290,26 @@ describe("the workflows of a public repository", () => {
       expect(text, file).not.toContain("environment: app-stores");
     }
     expect(repo(".github/workflows/app.yml")).not.toContain("secrets");
+  });
+
+  it("unpack what the other jobs made beside the checkout, and only hand it to the scripts", () => {
+    const secret = stores.slice(stores.lastIndexOf("\n  ios:"));
+    expect(secret).toContain('tar -xzf unsigned/App.xcarchive.tar.gz -C "$RUNNER_TEMP/unsigned"');
+    expect(secret.match(/tar -/g)).toHaveLength(1);
+    // The step that unpacks has no secret.
+    expect(secret.split("- name: Unpack the app")[1]!.split("- name:")[0]).not.toContain(
+      "secrets.A",
+    );
+  });
+
+  it("take the keys out of the environment before anything reads the built app", () => {
+    const script = repo("apps/mobile/tools/testflight.sh");
+    const gone = script.indexOf("\nunset KEY CERT PROFILE API API_ID ISSUER\n");
+    expect(gone).toBeGreaterThan(0);
+    for (const word of ["\nxcodebuild", "codesign --force", 'find "$archive"', "\nsecurity "]) {
+      expect(script.indexOf(word), word).toBeGreaterThan(gone);
+    }
+    expect(script).not.toMatch(/xcodebuild.*-project|\barchive$/m);
   });
 
   it("print nothing of a key: no script traces its commands", () => {

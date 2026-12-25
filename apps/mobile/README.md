@@ -29,12 +29,14 @@ Pictures: `node apps/mobile/tools/pictures.mjs` draws icons, launch screens and 
 
 ## Workflows
 
+Both need the repository variable `ACCOUNT_URL`, the account service's address. Without it `app.yml` says so and builds nothing.
+
 | Workflow | Starts | Does |
 | --- | --- | --- |
 | `app.yml` | by hand, or when the app's files change on `main` | Compiles both; the artifact `wickwardens-android-debug` is an Android app to install and try. No secrets |
 | `app-stores.yml` | by hand, from `main` | Signs; TestFlight for the team's own testers; Google Play internal testing as a draft |
 
-`app-stores.yml` sends nothing for review and gives nobody anything. Its secrets are in the GitHub environment `app-stores`, which lets in only `main` and asks the owner before each job. Pull requests and forks cannot start it. The job that runs npm packages has no secrets. Without the secrets of a store, that store's job says so and ends. The iPhone build is marked for internal testers only: Apple refuses such a build for the App Store, so the one for the store needs `INTERNAL_ONLY=false` in `tools/testflight.sh`, a later step on purpose.
+`app-stores.yml` sends nothing for review and gives nobody anything. Its secrets are in the GitHub environment `app-stores`, which lets in only `main` and asks the owner before each job. Pull requests and forks cannot start it. The jobs that compile run code of others (npm, Gradle, Swift packages) and have no secrets; the jobs with secrets only sign and upload what comes out, from a clean checkout. Without the secrets of a store, that store's job says so and ends. The iPhone build is marked for internal testers only: Apple refuses such a build for the App Store, so the one for the store needs `INTERNAL_ONLY=false` in `tools/testflight.sh`, a later step on purpose.
 
 ## The owner's steps
 
@@ -54,7 +56,7 @@ GitHub, Actions, "App", newest run, artifact `wickwardens-android-debug`: unpack
 4. Play Console, App integrity, Play app signing, **App signing key certificate** (not the upload key), SHA-256: `node apps/mobile/tools/setup-stores.mjs fingerprint <value>`.
 5. For later uploads by GitHub: in the [Google Cloud console](https://console.cloud.google.com) make a project, enable "Google Play Android Developer API", then IAM, Service accounts, Create, without any role; Keys, Add key, JSON. In the Play Console under Users and permissions invite the account's address, for this app only, with only "View app information" and "Release apps to testing tracks". Then `node apps/mobile/tools/setup-stores.mjs google <file.json>` and delete the file.
 
-From then on step 2 uploads by itself, and you release the draft in the Play Console. If a run says that Google does not hold changes back: look in the Play Console under Publishing overview that nothing unsent is waiting, and start it again with `pending_too`; or upload the artifact by hand.
+From then on step 2 uploads by itself, and you release the draft in the Play Console. If a run says that Google does not hold changes back: nothing was changed; upload the artifact by hand as in step 3.
 
 ### Apple
 

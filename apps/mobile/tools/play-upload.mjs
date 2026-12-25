@@ -22,11 +22,11 @@ const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url")
 
 /**
  * @param {{ account: { client_email: string, private_key: string }, bundle: Uint8Array,
- *   pendingToo?: boolean, fetch?: typeof globalThis.fetch, now?: number }} given
+ *   fetch?: typeof globalThis.fetch, now?: number }} given
  * @returns {Promise<number>} the build's number
  */
 export async function uploadDraft(given) {
-  const { account, bundle, pendingToo = false, fetch = globalThis.fetch, now = Date.now() } = given;
+  const { account, bundle, fetch = globalThis.fetch, now = Date.now() } = given;
   const seconds = Math.floor(now / 1000);
   const claim = `${part({ alg: "RS256", typ: "JWT" })}.${part({
     iss: account.client_email,
@@ -70,22 +70,18 @@ export async function uploadDraft(given) {
     releases: [{ versionCodes: [String(versionCode)], status: "draft" }],
   });
   // Google's default withdraws what is in review and sends everything anew: better no upload.
-  const commit = `${APP}/${id}:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW`;
+  const commit = "changesInReviewBehavior=ERROR_IF_IN_REVIEW&changesNotSentForReview=true";
   try {
-    await call("POST", `${commit}&changesNotSentForReview=true`);
+    await call("POST", `${APP}/${id}:commit?${commit}`);
   } catch (error) {
-    // Google refuses the wish for apps whose changes always go straight to review. Without it, what
-    // the owner has saved in the console but not sent, such as the store texts, may go along.
+    // Google refuses the second wish for apps whose changes always go straight to review. Without
+    // it, what the owner has saved in the console but not sent might go along, so this stops.
     if (!/changesNotSentForReview/.test(error.message)) throw error;
-    if (!pendingToo) {
-      throw new Error(
-        "Google does not hold changes back for this app. Nothing was changed. Upload the signed " +
-          'bundle of this run by hand, or start the run again with "pending_too" if nothing unsent ' +
-          "is waiting under Publishing overview in the Play Console",
-        { cause: error },
-      );
-    }
-    await call("POST", commit);
+    throw new Error(
+      "Google does not hold changes back for this app. Nothing was changed: upload the signed " +
+        "bundle of this run by hand in the Play Console",
+      { cause: error },
+    );
   }
   return versionCode;
 }
@@ -104,7 +100,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const number = await uploadDraft({
     account,
     bundle: readFileSync(file),
-    pendingToo: process.env.PENDING_TOO === "true",
   });
   console.log(`build ${number} is a draft in internal testing: release it in the Play Console`);
 }

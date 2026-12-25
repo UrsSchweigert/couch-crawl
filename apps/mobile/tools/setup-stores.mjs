@@ -15,9 +15,16 @@ import { execFileSync } from "node:child_process";
 import { Buffer } from "node:buffer";
 import console from "node:console";
 import { X509Certificate, createPrivateKey, sign } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { URL, fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -72,7 +79,18 @@ function putSecret(io, name, value) {
   io.say(`secret ${name}: set`);
 }
 
+/** Keys in a repository are one `git add -f` away from being public: this one or any other. */
 function folder(io) {
+  let real = resolve(io.keys);
+  while (!existsSync(real)) real = dirname(real);
+  for (let up = realpathSync(real); ; up = dirname(up)) {
+    if (existsSync(join(up, ".git"))) {
+      throw new Error(
+        `the keys may not lie in a repository (${up}): give another folder with KEYS=`,
+      );
+    }
+    if (up === dirname(up)) break;
+  }
   mkdirSync(io.keys, { recursive: true, mode: 0o700 });
   chmodSync(io.keys, 0o700);
   return (name) => join(io.keys, name);
@@ -91,8 +109,8 @@ function writeLinks(io, change) {
 }
 
 export function android(io) {
-  prepareEnvironment(io);
   const at = folder(io);
+  prepareEnvironment(io);
   const [key, cert] = [at("android-upload-key.pem"), at("android-upload-cert.pem")];
   if (!existsSync(key) || !existsSync(cert)) {
     if (existsSync(key)) throw new Error(`${key} is there without its certificate`);
@@ -174,8 +192,8 @@ export async function apple(io, { issuer, admin, upload }) {
   if (readFileSync(admin, "utf8") === readFileSync(upload, "utf8")) {
     throw new Error("GitHub gets a key of its own, with the role Developer: make a second one");
   }
-  prepareEnvironment(io);
   const at = folder(io);
+  prepareEnvironment(io);
 
   // The app's id, with the links of the website.
   const ids = await call("GET", `/v1/bundleIds?filter[identifier]=${APP_ID}&limit=200`);

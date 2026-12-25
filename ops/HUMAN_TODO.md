@@ -105,6 +105,7 @@ Exact steps: `apps/mobile/README.md`, "The owner's steps". You are registered wi
 - [ ] Try the app on an iPhone and an Android phone: sign in, share a link, control a session, open a link from a mail
 - [ ] Before a release to the public: say whether the imprint page (named as text in the app) leads to any prices, or let the imprint's text be put into the app
 - [ ] Before a release: a mailbox for Apple's and Google's reviewers, since sign-in is by mailed code, with a session that is open during the review
+- [ ] Before a release to the public, for the agent to build and you to agree to: on iPhones the sign-in lies in the app's web storage and can end up in a backup of the phone; keep it in the keychain of the device instead, or accept it
 - [ ] Google: if the account is a personal one made after 13 November 2023, 12 testers for 14 days before the public release
 - [ ] Have the store texts and privacy answers in `apps/mobile/store/README.md` checked
 
