@@ -33,6 +33,19 @@ describe("a bot in place of a player", () => {
     expect(decodeServerMessage(odd)).toEqual({ type: "roster", players: [player] });
   });
 
+  it("is announced to whom everybody waits for", () => {
+    for (const until of [0, 123_456]) {
+      const message: ServerMessage = { type: "idle", until };
+      expect(decodeServerMessage(encodeMessage(message))).toEqual(message);
+    }
+    for (const until of ["1", "-1", "1.5"]) {
+      expect(decodeServerMessage(`{"type":"idle","until":${until}}`)?.type).toBe(
+        until === "1" ? "idle" : undefined,
+      );
+    }
+    expect(decodeServerMessage('{"type":"idle"}')).toBeUndefined();
+  });
+
   it("ends with the word of the player", () => {
     expect(isBackMessage(encodeMessage({ type: "back" }))).toBe(true);
     for (const text of ['{"type":"loaded"}', "back", "null", ""]) {

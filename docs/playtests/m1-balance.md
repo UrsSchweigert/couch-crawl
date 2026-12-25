@@ -142,6 +142,8 @@ Casual pairs without a Cleric now all beat Old Clapper; after the first round 4 
 
 ### A last player who is connected but idle
 
+Solved since by #108: after a warning a bot plays that hero (`docs/03-system-design.md`, "When the last one standing does nothing"). As it was found:
+
 Looked into, not changed. A wipe needs everybody down, and a hero who stands where no fiend sees him is never attacked, so the run waits for as long as he is connected. A lost connection ends that after 30 seconds, and the lead has four ways out (bring to the party, a bot plays, remove, restart from the last boss). Ending the run by itself would need a time without any key on the server, a warning on that player's page and so a new message, and a rule for a player who only waits on purpose: a task of its own, not a number of this one.
 
 ## Second round, on GitHub's runners (2026-12-25, #84)

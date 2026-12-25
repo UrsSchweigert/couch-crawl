@@ -170,6 +170,16 @@ For a break (#70, protocol 41): "Let a bot play" beside each player on the admin
 - **Connection.** The switch holds through a reload, a new run and a restart. If the player's connection drops, the hero stays for as long as anybody else is connected; with nobody connected the usual 30 seconds count, so the server still goes idle. In a full session such a hero gives up its place to whoever joins, the one longest disconnected first, so that the same person gets in from another computer (with a new hero). Whoever comes back in the first browser finds the old hero as it was, if there is room.
 - Local play has no such switch.
 
+### When the last one standing does nothing
+
+A run ends only when everybody is down, and a hero whom no fiend sees is never attacked. So that somebody who is connected but not there does not hold up the rest (#108, protocol 49, `watchIdle` in `services/game/src/session.ts`):
+
+- **When it counts.** Somebody at the controls is down, and everybody at the controls who still stands does nothing: no key, no click into the game, no chat line, no call. Time before the others fell does not count, nor does a pause, a camp or the introduction of a boss. Mouse movement alone does not reach the server and is no sign.
+- **After 40 s** a warning with a countdown and a sound, on the screens of those standing only: "The others are down and need you. Press any key of the game, or a bot plays your hero in 20 s." Any of the signs above, or its button "I am here", gives the whole time again.
+- **After 60 s** a bot plays the hero, exactly as if the lead had switched it on: it goes to the fallen wherever they lie, and the player is back with one press. Nothing is lost.
+- **If only bots or disconnected heroes stand for 120 s** and nobody is being helped up, they fall too and the run is over, so the lead can restart from the last boss. That also holds for bots the lead has switched on.
+- A reload, or getting up again, starts the 40 s anew, so nobody loses the hero without a warning. The message is `idle` with the tick at which the bot takes over, or 0.
+
 ## Address
 
 The public address is `wickwardens.com`, with the game server at `game.wickwardens.com` (#87). The first address, `couchcrawl.derschweigert.de`, stays and leads there with path, query and fragment. Both are served by the same distribution and the same server, and the owner switches between them with one script: `infra/aws/README.md`, "The address".

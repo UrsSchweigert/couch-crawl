@@ -24,7 +24,7 @@ import {
   generateFloor,
   parseRoom,
 } from "@couch-crawl/sim";
-import { Session } from "../../../services/game/src/session";
+import { IDLE_TICKS, IDLE_WARNING_TICKS, Session } from "../../../services/game/src/session";
 import { Tally } from "../../../services/game/src/tally";
 import { ClientNet } from "../src/netcode";
 
@@ -709,5 +709,33 @@ describe("who is counted on screen", () => {
       { ...player, slot: 4, muted: true },
     ];
     expect([0, 1, 2, 3, 4].filter((slot) => net.counts(slot))).toEqual([0, 4]);
+  });
+});
+
+describe("everybody else is down and waits", () => {
+  it("counts down, and ends with the first press before the server says so", () => {
+    const { session, clients, tick } = setup({ latencyMs: 50, jitterMs: 0, loss: 0 }, 3);
+    const own = clients[2]!;
+    let warnings = 0;
+    own.onIdle = () => warnings++;
+    for (let t = 0; t < 30; t++) tick(() => stick(0));
+    // Without a warning there is nothing to be back from.
+    own.back();
+    expect(own.idleFor()).toBeUndefined();
+    session.phase = "running";
+    const fallen = session.world.heroes.slice(0, 2) as Hero[];
+    for (const hero of fallen) Object.assign(hero, { health: 0, x: 700, y: 400 });
+    Object.assign(session.world.heroes[2]!, { x: 100, y: 100 });
+    for (let t = 0; t < IDLE_WARNING_TICKS + 30; t++) tick(() => stick(0));
+    const whole = (IDLE_TICKS - IDLE_WARNING_TICKS) / TICK_RATE;
+    expect(own.idleFor()).toBeLessThanOrEqual(whole);
+    expect(own.idleFor()).toBeGreaterThan(whole - 3);
+    expect(clients[0]!.idleFor()).toBeUndefined();
+    expect(warnings).toBe(1);
+    own.back();
+    expect(own.idleFor()).toBeUndefined();
+    for (let t = 0; t < IDLE_WARNING_TICKS - 60; t++) tick(() => stick(0));
+    expect(own.idleFor()).toBeUndefined();
+    expect(own.bot).toBe(false);
   });
 });

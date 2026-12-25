@@ -122,6 +122,8 @@ export class ClientNet {
   onPicture: (ticket: string) => void = () => {};
   /** Divine intervention has weakened this boss. */
   onIntervention: (boss: number) => void = () => {};
+  /** Everybody else is down and waits for this player, who has not done anything for a while. */
+  onIdle: () => void = () => {};
   slot: number | undefined;
   /** The own hero as it will be once the server has seen every input sent so far. */
   own: Predicted | undefined;
@@ -167,6 +169,8 @@ export class ClientNet {
   party: PartyRow[] = [];
   /** The last boss's puzzle, in his hall. */
   hall: HallState | undefined;
+  /** The server tick at which a bot takes over the own hero, for want of any key; 0: none does. */
+  private idleUntil = 0;
   /** Of the last run that ended. */
   summary: RunSummary | undefined;
   /** Local time at which the session's time is up. */
@@ -221,7 +225,10 @@ export class ClientNet {
       else if (message.type === "party") this.party = message.heroes;
       else if (message.type === "summary") this.summary = message;
       else if (message.type === "hall") this.hall = message;
-      else if (message.type === "intervention") this.onIntervention(message.boss);
+      else if (message.type === "idle") {
+        if (message.until > 0 && this.idleUntil === 0) this.onIdle();
+        this.idleUntil = message.until;
+      } else if (message.type === "intervention") this.onIntervention(message.boss);
       else if (message.type === "chat") {
         const from = this.roster.find((p) => p.slot === message.slot);
         if (from && message.text) this.onChat(from, message.text);
@@ -291,6 +298,7 @@ export class ClientNet {
   /** The server tells everything anew, on a clock that may be another one. */
   private resync(): void {
     this.calls.clear();
+    this.idleUntil = 0;
     this.toldLoad = 0;
     this.snapshots = [];
     this.clockOffset = undefined;
@@ -443,10 +451,17 @@ export class ClientNet {
     return !this.roster.some((p) => p.slot === slot && (p.away || p.bot || p.settling));
   }
 
+  /** Seconds until a bot takes over the own hero, while the server warns of that. */
+  idleFor(): number | undefined {
+    if (this.status !== "playing" || this.idleUntil === 0) return undefined;
+    return Math.max(Math.ceil((this.idleUntil - this.timerTick()) / TICK_RATE), 0);
+  }
+
   /** At the controls again. It counts here at once; the server says so in the next roster. */
   back(): void {
-    if (this.status !== "playing" || !this.bot) return;
+    if (this.status !== "playing" || (!this.bot && this.idleUntil === 0)) return;
     this.transport.sendReliable(encodeMessage({ type: "back" }));
+    this.idleUntil = 0;
     this.roster = this.roster.map((p) => (p.slot === this.slot ? { ...p, bot: false } : p));
   }
 

@@ -26,7 +26,7 @@ export interface RosterEntry {
   color: number;
   /** The team lead has muted them: the server passes on nothing they write. */
   muted: boolean;
-  /** A bot plays their hero until they are back, by the team lead. */
+  /** A bot plays their hero until they are back: by the team lead, or as they held up the run. */
   bot: boolean;
   /**
    * There only while true: has joined late and is not waited for or counted yet, neither at the
@@ -360,6 +360,11 @@ export type ServerMessage =
   | { type: "brought"; slot: number; ok: boolean }
   /** To everybody: divine intervention has weakened this boss; `left`: how often it still can. */
   | { type: "intervention"; boss: number; left: number }
+  /**
+   * To one player, whom everybody else at the controls is waiting for: a bot plays their hero from
+   * the tick `until` on unless they do something. 0: no longer.
+   */
+  | { type: "idle"; until: number }
   /** Only to the admin controls: the reward as it is set. */
   | { type: "reward"; text: string }
   /**
@@ -629,7 +634,7 @@ export function decodeHealthMessage(text: string): HealthMessage | undefined {
   return { type: "health", load: Math.round(load), slow };
 }
 
-/** A player for whom a bot stands in is at the controls again. */
+/** A player for whom a bot stands in, or is about to, is at the controls again. */
 export interface BackMessage {
   type: "back";
 }
@@ -792,6 +797,11 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   if (m.type === "brought") {
     if (!Number.isInteger(m.slot) || typeof m.ok !== "boolean") return undefined;
     return { type: "brought", slot: m.slot as number, ok: m.ok };
+  }
+  if (m.type === "idle") {
+    return within(m.until, 0, Number.MAX_SAFE_INTEGER)
+      ? { type: "idle", until: m.until }
+      : undefined;
   }
   if (m.type === "intervention") {
     if (!ints([m.boss, m.left])) return undefined;

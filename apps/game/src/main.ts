@@ -418,6 +418,7 @@ class GameScene extends Phaser.Scene {
           this.pictures = camera;
           net.onChat = (from, text) => this.chat.add(from, text, from.slot === net.slot);
           net.onChatRefused = (reason, text) => this.chat.refused(reason, text);
+          net.onIdle = () => this.audio.play("revived", 0.5);
           net.onSignal = () => this.audio.play("revived", 0.5);
           // A ghost cannot fall: it only calls the others to it.
           this.signalButtons.show(hostKeyIn(window.location.href) ? ["here"] : undefined);
@@ -1812,6 +1813,7 @@ class GameScene extends Phaser.Scene {
     this.camp.show(camp);
     this.departing.show(this.departState());
     this.standIn.show(this.net?.status === "playing" && this.net.bot);
+    this.standIn.warn(this.net?.idleFor());
     // Its film, if it has one, is fetched on its floor and dropped once the boss is beaten.
     const ahead = room.arena && !this.exitOpen() && !this.over() && !watching;
     const intros = import.meta.env.DEV ? ALL_INTROS : FILMED;

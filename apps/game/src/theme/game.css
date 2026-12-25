@@ -254,6 +254,7 @@ h1 {
   color: var(--gold);
 }
 #stand-in,
+#idle,
 #depart,
 #mercy,
 #news,
@@ -272,14 +273,15 @@ h1 {
   border: 1px solid var(--gold);
 }
 /* Over the cards of a camp too: they are the player's to pick. */
-#top:has(#stand-in:not([hidden])) {
+#top:has(#stand-in:not([hidden]), #idle:not([hidden])) {
   z-index: 2;
 }
 #stand-in {
   font-size: 16px;
   color: var(--bone);
 }
-#stand-in button {
+#stand-in button,
+#idle button {
   margin-left: 6px;
   pointer-events: auto;
 }
