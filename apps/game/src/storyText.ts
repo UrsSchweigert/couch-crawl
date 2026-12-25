@@ -49,6 +49,11 @@ export const STORY = {
     speaker: "Old Clapper",
     text: "DONG. Supper is at six. You are not on the list. DONG.",
   },
+  /** With his favour done: `questText.ts` has the words of the quest itself. */
+  clapperSock: {
+    speaker: "Old Clapper",
+    text: "DONG. Supper is at... mmf. Is that a sock? For me? I still have to ring. But softly.",
+  },
   clapperDown: { speaker: "Old Clapper", text: "Dong. Fine. Tell him I want my afternoons back." },
   morel: {
     speaker: "Mother Morel",

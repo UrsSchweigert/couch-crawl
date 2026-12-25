@@ -3,6 +3,7 @@ import { NO_QUESTS, type QuestState } from "@couch-crawl/protocol";
 import {
   FIRST_KEY,
   Quest,
+  STAFF,
   addHero,
   createWorld,
   generateFloor,
@@ -14,6 +15,7 @@ import {
   type QuestSpot,
   type Room,
 } from "@couch-crawl/sim";
+import { STORY } from "../src/storyText";
 import { MouseControl } from "../src/mouse";
 import { MARK_SHAPES } from "../src/questMarks";
 import {
@@ -23,12 +25,14 @@ import {
   NewsQueue,
   QuestNews,
   ASK_OTHERS,
+  favoured,
   giftLine,
   nearLine,
   nextStep,
   openSpots,
   questPlaces,
   readsLocks,
+  thingName,
   trackerLines,
   type QuestSight,
 } from "../src/questText";
@@ -45,7 +49,7 @@ const name = (key: number): string => MARKS[marks[key]!]!;
 function sight(level: number, quest: Partial<QuestState>, at?: Point, able = [0, 1]): QuestSight {
   const room = floor(level);
   const { x, y } = at ?? room.spawn;
-  return { room, quest: { ...both, ...quest }, own: { slot: 0, x, y }, able };
+  return { room, quest: { ...both, ...quest }, own: { slot: 0, x, y }, able, beaten: 0 };
 }
 const spotsOf = (level: number, kind: string): QuestSpot[] =>
   questSpots(floor(level)).filter((s) => nodeOf(s).kind === kind);
@@ -54,7 +58,7 @@ const place = ({ x, y }: Point): Point => ({ x, y });
 describe("the lines under the goal", () => {
   it("count what is done, for the quests that are on", () => {
     expect(trackerLines(sight(1, { active: 0 }))).toEqual([]);
-    const quest = { done: [0b11, 0b1] as [number, number], cageKeys: 4 };
+    const quest = { done: [0b11, 0b1, 0] as [number, number, number], cageKeys: 4 };
     expect(trackerLines(sight(2, { ...quest, active: 1 }))).toEqual([
       { quest: 0, text: "Free the Fifty: 5 of 50 · keys 4" },
     ]);
@@ -74,7 +78,9 @@ describe("the lines under the goal", () => {
     expect(said(4)).toContain(`${name(2)} (floor 2)`);
     expect(said(1, { rubbed: 1 })).toContain(`wanted: ${name(0)} and ${name(1)}`);
     expect(said(4, { rubbed: 1 })).not.toContain("wanted");
-    expect(said(9, { done: [0, 7], keyHolder: LYING.map(() => -2) })).toBe("Sealed Doors: 3 of 3");
+    expect(said(9, { done: [0, 7, 0], keyHolder: LYING.map(() => -2) })).toBe(
+      "Sealed Doors: 3 of 3",
+    );
   });
 });
 
@@ -89,7 +95,7 @@ describe("a click on such a line", () => {
     expect(next({ cageKeys: 1 }, winched)).toMatchObject(place(winch));
     const turned: QuestState["turned"] = [[0, winched.node, 1, 5]];
     expect(next({ cageKeys: 1, turned }, winch)).toMatchObject(place(winched));
-    expect(next({ cageKeys: 1, done: [0b110000, 0] }, plain)).toBe(NOTHING_HERE);
+    expect(next({ cageKeys: 1, done: [0b110000, 0, 0] }, plain)).toBe(NOTHING_HERE);
   });
 
   it("leads to a key, and with the right one to its lock", () => {
@@ -111,7 +117,7 @@ describe("a click on such a line", () => {
     expect(next({ keyHolder: holding(0, 0) }, [0])).toMatchObject(place(left));
     const turned: QuestState["turned"] = [[1, 0, 0, 10]];
     expect(next({ keyHolder: holding(0, 0), turned }, [0])).toMatchObject(place(right));
-    expect(next({ done: [0, 1], keyHolder: holding(-2, -2, -2, -2) })).toBe(NOTHING_HERE);
+    expect(next({ done: [0, 1, 0], keyHolder: holding(-2, -2, -2, -2) })).toBe(NOTHING_HERE);
   });
 
   it("walks there, around walls, and forgets what was clicked before", () => {
@@ -144,7 +150,7 @@ describe("the line by a thing", () => {
       expect(said(3, { cageKeys: 1 }, at)).toBe("One holds the winch, another opens the cage.");
       expect(said(3, { cageKeys: 1 }, at, [0])).toBe("Turn the winch, then run to the cage.");
     }
-    expect(said(3, { cageKeys: 1, done: [0b110000, 0] }, plain)).toBeUndefined();
+    expect(said(3, { cageKeys: 1, done: [0b110000, 0, 0] }, plain)).toBeUndefined();
     expect(said(3, { cageKeys: 1 }, { x: -500, y: -500 })).toBeUndefined();
   });
 
@@ -186,10 +192,10 @@ describe("news of the quests", () => {
     expect(texts(news, sight(0, {}))).toEqual([]);
     expect(texts(news, sight(1, {}))).toEqual([]);
     expect(texts(news, sight(2, {}))).toEqual(["A sealed door is on this floor."]);
-    expect(texts(news, sight(2, { done: [1, 0] }))).toHaveLength(1);
+    expect(texts(news, sight(2, { done: [1, 0, 0] }))).toHaveLength(1);
     expect(texts(news, sight(2, {}))).toHaveLength(2);
-    expect(texts(news, sight(3, { done: [0, 1] }))).toHaveLength(1);
-    expect(texts(news, sight(2, { done: [0, 1] }))).toEqual([]);
+    expect(texts(news, sight(3, { done: [0, 1, 0] }))).toHaveLength(1);
+    expect(texts(news, sight(2, { done: [0, 1, 0] }))).toEqual([]);
   });
 
   it("tells of keys, cages and doors", () => {
@@ -197,12 +203,12 @@ describe("news of the quests", () => {
     texts(news, sight(1, {}));
     const now = (quest: Partial<QuestState>): string[] => texts(news, sight(1, quest));
     expect(now({ cageKeys: 2 })).toEqual(["A key! You have 2."]);
-    expect(now({ cageKeys: 1, done: [1, 0] })).toEqual(["Thank you! 2 of 50 are free."]);
+    expect(now({ cageKeys: 1, done: [1, 0, 0] })).toEqual(["Thank you! 2 of 50 are free."]);
     const all = 2 ** 18 - 1;
-    expect(now({ done: [all, 0] })[0]).toContain("All fifty are home");
-    expect(now({ done: [all, 1] })[0]).toContain("The door swings open");
-    now({ done: [all, 3] });
-    expect(now({ done: [all, 7] })[0]).toContain("All three doors");
+    expect(now({ done: [all, 0, 0] })[0]).toContain("All fifty are home");
+    expect(now({ done: [all, 1, 0] })[0]).toContain("The door swings open");
+    now({ done: [all, 3, 0] });
+    expect(now({ done: [all, 7, 0] })[0]).toContain("All three doors");
   });
 
   it("tells a player of the own key only", () => {
@@ -252,13 +258,14 @@ describe("news of the quests", () => {
 describe("what is marked", () => {
   it("is everything still of use, and the packs that have keys", () => {
     const room = floor(2);
+    const active = both.active | STAFF;
     const elites = room.packs.flatMap((p, i) => (p.elite ? [i] : []));
-    const places = questPlaces(sight(2, { elitesAhead: elites }));
+    const places = questPlaces(sight(2, { active, elitesAhead: elites }));
     expect(places.filter((p) => p.elite)).toHaveLength(elites.length);
     expect(places).toHaveLength(questSpots(room).length + elites.length);
     const taken = spotsOf(2, "key")[0]!;
     const keyHolder = LYING.map((k, i) => (i === taken.node - FIRST_KEY ? 3 : k));
-    expect(openSpots(sight(2, { keyHolder }))).toHaveLength(questSpots(room).length - 1);
+    expect(openSpots(sight(2, { active, keyHolder }))).toHaveLength(questSpots(room).length - 1);
     expect(openSpots(sight(2, { active: 0 }))).toEqual([]);
     const told = questPlaces(sight(2, { rubbed: 1 }));
     expect(told.length).toBeLessThanOrEqual(questSpots(room).length);
@@ -266,16 +273,17 @@ describe("what is marked", () => {
 
   it("matches what the simulation tells", () => {
     const world = createWorld(RUN, floor(2));
-    world.quests = 3;
+    world.quests = 7;
     addHero(world, 0);
     const s: QuestSight = {
       room: world.room,
       quest: questState(world),
       own: world.heroes[0],
       able: [0],
+      beaten: 0,
     };
     expect(openSpots(s)).toHaveLength(questSpots(world.room).length);
-    expect(trackerLines(s)).toHaveLength(2);
+    expect(trackerLines(s)).toHaveLength(3);
   });
 
   it("has a shape for every mark, inside its sign", () => {
@@ -286,5 +294,93 @@ describe("what is marked", () => {
         expect(Math.max(Math.abs(p.x), Math.abs(p.y))).toBeLessThanOrEqual(1.3);
       }
     }
+  });
+});
+
+describe("the King's Staff", () => {
+  const staff = (level: number, done: number, more: Partial<QuestSight> = {}): QuestSight => ({
+    ...sight(level, { active: STAFF, done: [0, 0, done] }),
+    ...more,
+  });
+  const line = (at: QuestSight): string | undefined => trackerLines(at)[0]?.text;
+  const steps = (level: number): QuestSpot[] =>
+    questSpots(floor(level)).filter((s) => s.quest === Quest.Afternoons);
+  const by = (level: number, done: number, spot: Point, able = [0, 1]): QuestSight =>
+    staff(level, done, { own: { slot: 0, ...place(spot) }, able });
+
+  it("has one line, which names the next step, and none once the boss has fallen", () => {
+    expect(line(staff(0, 0))).toBe("Afternoons Off: 0 of 3 · next: the duty roster, floor 1");
+    expect(line(staff(1, 1))).toBe("Afternoons Off: 1 of 3 · next: the practice bells, floor 2");
+    // Nobody is sent back up without need.
+    expect(line(staff(2, 0))).toContain("next: the practice bells, floor 2");
+    expect(line(staff(3, 1))).toContain("next: the great sock, floor 3");
+    expect(line(staff(3, 0))).toContain("next: the practice bells, floor 2");
+    expect(line(staff(3, 0b101))).toBe("Afternoons Off: done, he wears the sock");
+    expect(line(staff(3, 1, { beaten: 1 }))).toBeUndefined();
+    expect(openSpots(staff(3, 1, { beaten: 1 }))).toEqual([]);
+    expect(trackerLines(sight(1, {}))).toHaveLength(2);
+  });
+
+  it("leads to the thing to stand at, or names the floor", () => {
+    const [bells, rope] = steps(2) as [QuestSpot, QuestSpot];
+    const next = (at: QuestSight): unknown => nextStep(at, Quest.Afternoons);
+    expect(next(by(2, 1, bells))).toMatchObject(place(rope));
+    const held = by(2, 1, rope);
+    held.quest.turned = [[Quest.Afternoons, 1, 1, 10]];
+    expect(next(held)).toMatchObject(place(bells));
+    expect(next(staff(1, 1))).toBe("Next: the practice bells, on floor 2.");
+    expect(next(staff(3, 0))).toBe("Next: the practice bells, on floor 2.");
+    expect(next(staff(3, 0b111))).toBe(NOTHING_HERE);
+    expect(next(staff(3, 1, { beaten: 1 }))).toBe(NOTHING_HERE);
+  });
+
+  it("says by each thing what to do", () => {
+    const near = (level: number, done: number, able?: number[]): string | undefined =>
+      nearLine(by(level, done, steps(level)[0]!, able))?.text;
+    expect(near(1, 0)).toBe("A duty roster. Stand here to read it.");
+    expect(near(2, 0)).toBe("One pulls the big rope, another the little ones.");
+    expect(near(2, 0, [0])).toBe("Pull the big rope, then run to the little ones.");
+    expect(near(3, 0)).toBe("First one of the steps on the floors above.");
+    expect(near(3, 1)).toContain("One holds the wool");
+    expect(near(3, 0b101)).toBeUndefined();
+    expect([1, 2, 3].flatMap((level) => steps(level).map(thingName))).toEqual([
+      "Duty roster",
+      "Little bells",
+      "Big rope",
+      "Needles",
+      "Wool",
+    ]);
+  });
+
+  it("begins with a line, tells what each step says, and shows his attacks after the bells", () => {
+    const news = new QuestNews();
+    const start = news.update(staff(1, 0));
+    expect(start.map((n) => n.kind)).toEqual(["start"]);
+    expect(start[0]!.text).toContain("The King's Staff");
+    const told = [0b001, 0b011, 0b111].flatMap((done, i) => news.update(staff(i + 1, done)));
+    expect(told.map((n) => n.text.slice(0, 12))).toEqual([
+      '"Mornings: r',
+      "DONG: step b",
+      "The sock is ",
+    ]);
+    expect(told.map((n) => n.demo)).toEqual([
+      undefined,
+      { quest: Quest.Afternoons, node: 1 },
+      undefined,
+    ]);
+    for (const { text } of [...start, ...told]) expect(text.length).toBeLessThanOrEqual(200);
+    expect(news.update(staff(3, 0b111))).toEqual([]);
+    // A new run: it is all to be done again.
+    expect(news.update(staff(1, 0)).map((n) => n.kind)).toEqual(["start"]);
+    // Whoever joins later is not told what was done before.
+    expect(new QuestNews().update(staff(2, 0b011)).map((n) => n.kind)).toEqual(["start"]);
+  });
+
+  it("has its boss say something else once the favour is done", () => {
+    const state = (done: number): QuestState => staff(3, done).quest;
+    expect([0, 0b011, 0b101].map((done) => favoured(state(done), 3))).toEqual([false, false, true]);
+    expect([1, 6, 9, 10].map((level) => favoured(state(0b111), level))).not.toContain(true);
+    expect(favoured({ ...state(0b111), active: 3 }, 3)).toBe(false);
+    expect(STORY.clapperSock.speaker).toBe(STORY.clapper.speaker);
   });
 });

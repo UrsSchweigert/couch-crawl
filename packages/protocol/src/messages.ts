@@ -64,6 +64,8 @@ export interface ShopState {
 export const QUEST_LIMITS = [
   { nodes: 18, things: 18, total: 50 },
   { nodes: 3, things: 15, total: 3 },
+  // Its steps; the whole is the favour that comes with the last one.
+  { nodes: 3, things: 3, total: 1 },
 ] as const;
 /** One bit for every quest. */
 export const ALL_QUESTS = (1 << QUEST_LIMITS.length) - 1;
@@ -77,8 +79,8 @@ const DOOR_KEYS = 12;
 export interface QuestState {
   /** One bit for every quest that is on; with none the rest is empty. */
   active: number;
-  /** By quest, one bit for every cage opened and every sealed door. */
-  done: [number, number];
+  /** By quest, one bit for every cage opened, every sealed door and every step done. */
+  done: [number, number, number];
   /** On this floor: how far a cage or door is, or the swap for another key, in tenths. */
   work: [quest: number, node: number, tenths: number][];
   /** Winches held and locks turned: how much is left of the time they stay so. */
@@ -97,7 +99,7 @@ export interface QuestState {
 /** With none switched on. */
 export const NO_QUESTS: QuestState = {
   active: 0,
-  done: [0, 0],
+  done: [0, 0, 0],
   work: [],
   turned: [],
   cageKeys: 0,

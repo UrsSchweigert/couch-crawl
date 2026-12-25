@@ -345,6 +345,16 @@
       "status": "done"
     },
     {
+      "id": "staff",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "staff.py",
+      "prompt": "the things of the King's Staff quests, in the crypt's oak, dark brass, hemp and indigo cloth, with grit at their feet, each still to be done and done: a duty roster under a little roof (sheet rolled up and tied; open with a seal and a candle), a practice bell with its big knotted rope (hanging; tied up on a cleat, the brass bright), five little bells on a rack (dull; bright and swinging), a very large striped sock (half of it on two needles; whole, with a small bell), a skein between two pegs over a basket of wool (full; empty); a piece of cord and of yarn on the floor that join the two things of a pair",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
       "id": "secrets-crypt",
       "kind": "tile",
       "milestone": "M2",

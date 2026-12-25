@@ -147,8 +147,8 @@ export interface Run {
   bought: number[];
   /** Of the dungeon, from 1. */
   level: number;
-  /** Prisoners freed and sealed doors opened by the end of the last visit. */
-  quests: [prisoners: number, doors: number];
+  /** What was done of each by the end of the last visit; `steps`: of the King's Staff. */
+  quests: [prisoners: number, doors: number, steps: number];
   /** The floor's secret: whether it was found here, and the seconds the bots gave to it. */
   secret: { kind: SecretKind | undefined; found: boolean; seconds: number };
   /** Seconds with the boss awake, and how many times as tough it was at first; 0: never woken. */
@@ -307,7 +307,7 @@ const newRun = (room: Room, players: number): Run => ({
   broken: 0,
   bought: [],
   level: room.level ?? 1,
-  quests: [0, 0],
+  quests: [0, 0, 0],
   secret: { kind: room.secret?.kind, found: false, seconds: 0 },
   boss: { seconds: 0, tough: 0 },
   shrines: { stood: 0, taken: 0, seconds: 0 },
@@ -462,7 +462,9 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
   // On the stairs the world may be on the next floor already; the run knows which one this was.
   run.shrines.stood = world.shrineStood[run.level] ?? 0;
   run.shrines.taken = foundCount(world.shrineUsed[run.level] ?? 0);
-  run.quests = [freed(world.questDone[0]), world.questDone[1].toString(2).split("1").length - 1];
+  const [cages, ...others] = world.questDone;
+  const [doors, steps] = others.map((mask) => mask.toString(2).split("1").length - 1);
+  run.quests = [freed(cages), doors!, steps!];
   run.broken = (100 * world.broken.filter(Boolean).length) / (world.broken.length || 1);
   const count = world.packsSpawned.filter(Boolean).length;
   run.packsBeaten = world.enemies.some(alive) ? Math.max(count - 1, 0) : count;

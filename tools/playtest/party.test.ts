@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FINAL_FLOOR, RunResult, generateFloor, step } from "@couch-crawl/sim";
+import { FINAL_FLOOR, Quest, RunResult, STAFF, generateFloor, step } from "@couch-crawl/sim";
 import { PROFILES, guard } from "./bots";
 import { BotParty, STUCK_TICKS, WATCHED, watchedWorld } from "./party";
 
@@ -32,6 +32,13 @@ describe("the party of bots to be watched", () => {
     expect(world.questDone[0]).toBe(3);
     expect(world.gifts).toBe(5);
     expect(party.helped).toEqual([]);
+  });
+
+  it("does the step of a boss's favour on its floor", { timeout: 60_000 }, () => {
+    const world = watchedWorld(4, 2, 0, STAFF);
+    const party = new BotParty(world, { profile: PROFILES["practised"]!, safe: true });
+    for (let t = 0; t < 900 * SECOND && world.questDone[Quest.Afternoons] === 0; t++) party.step();
+    expect(world.questDone[Quest.Afternoons]).toBe(0b010);
   });
 
   it("is not wiped in safe mode, whatever hits it", () => {

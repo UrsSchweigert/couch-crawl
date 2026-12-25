@@ -8,6 +8,8 @@ import {
   KEYS_PER_PLACE,
   KEY_LIES,
   Quest,
+  favourLate,
+  stepOpen,
   TICK_RATE,
   nodeOf,
   questSpots,
@@ -54,8 +56,10 @@ export function chores(world: World): Chore[] {
     const { kind, partner } = nodeOf(spot);
     if (part > 0 || !on(world, quest) || done(world, quest, node)) return;
     const other = spots[i + 1];
-    if (kind === "cage") {
-      if (world.cageKeys === 0) return;
+    if (kind === "cage" || kind === "task") {
+      if (kind === "cage" && world.cageKeys === 0) return;
+      if (favourLate(quest, world.bossesBeaten)) return;
+      if (!stepOpen(nodeOf(spot), world.questDone[quest]!)) return;
       add(spot, (able) => {
         const posts = new Map<number, Point>();
         able.forEach((hero, rank) => {
@@ -63,7 +67,7 @@ export function chores(world: World): Chore[] {
           const beside = { x: spot.x + Math.cos(angle) * 20, y: spot.y + Math.sin(angle) * 20 };
           // Alone one turns the winch first and then has time to run.
           const winch = able.length > 1 ? rank === 0 : turned(world, other!) < 4 * TICK_RATE;
-          posts.set(hero.slot, partner === "winch" && winch ? other! : beside);
+          posts.set(hero.slot, partner !== "none" && winch ? other! : beside);
         });
         return posts;
       });

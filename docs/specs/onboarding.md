@@ -23,6 +23,7 @@ The Lantern King was the town's night watchman. For thirty years he lit every la
 | `camp9` | Camp, floor 9 | | Hoofprints in the snow, very large, mostly in circles. |
 | `camp10` | Camp, floor 10 | | The last door. Behind it: every light in town, and the man who used to look after them. |
 | `clapper` | Old Clapper wakes | Old Clapper | DONG. Supper is at six. You are not on the list. DONG. |
+| `clapperSock` | The same, with his favour done (`story.md`) | Old Clapper | DONG. Supper is at... mmf. Is that a sock? For me? I still have to ring. But softly. |
 | `clapperDown` | Exit opens on floor 3 | Old Clapper | Dong. Fine. Tell him I want my afternoons back. |
 | `morel` | Mother Morel wakes | Mother Morel | Look at you, all skin and armour. Sit down! You will eat or you will regret it. |
 | `morelDown` | Exit opens on floor 6 | Mother Morel | All right, off you go. Take a scarf. He never eats properly either. |

@@ -44,6 +44,12 @@ describe("the end screen", () => {
     ]);
   });
 
+  it("has one line for all favours of the King's Staff", () => {
+    const last = (done: number): string | undefined =>
+      endScreen({ ...run, awards: [], quests: [[2, done, 1]] }).lines.at(-1);
+    expect([last(0), last(1)]).toEqual(["Favours done: 0 of 1", "Favours done: 1 of 1"]);
+  });
+
   it("does not call a run lost that the end of the session stopped", () => {
     const screen = endScreen({ ...run, awards: [[0, 0, 1]] }, true);
     expect(screen.title).toBe("The session has ended");

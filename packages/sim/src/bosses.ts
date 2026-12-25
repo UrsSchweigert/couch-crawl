@@ -31,6 +31,7 @@ import { startIntro } from "./intro";
 import { toughness } from "./secrets";
 import { HAMMER_FUSE, HAMMER_RADIUS, hammerTarget, newHall, stepHall, type Hall } from "./king";
 import { Marked, Missile } from "./bolts";
+import { favour } from "./quests";
 import { shuffled } from "./rng";
 import type { Arena, Point } from "./room";
 import { FINAL_FLOOR, RunResult, floorHealth } from "./run";
@@ -48,6 +49,8 @@ interface Move {
   /** Circles: on so many heroes; `fill`: always so many, the rest near them. */
   count?: number;
   fill?: boolean;
+  /** Its radius once the party has done the boss's favour (docs/specs/story.md). */
+  kinder?: number;
   /** Leaves a patch that slows. */
   patch?: boolean;
   /** What it leaves on whoever it hits. */
@@ -87,7 +90,7 @@ export const BOSSES: Record<number, BossKind> = {
     angry: 120,
     heals: 10,
     healsAlone: 75,
-    cycle: [{ do: "ring", damage: 18, radius: 140 }, LITTLE_BELLS, SUPPER_BELL],
+    cycle: [{ do: "ring", damage: 18, radius: 140, kinder: 110 }, LITTLE_BELLS, SUPPER_BELL],
   },
   11: {
     name: "Mother Morel",
@@ -444,7 +447,9 @@ function bellFor(world: World, boss: Boss, inside: Hero[]): Hero[] {
 function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero[]): void {
   const party = partyPower(world, boss.scaledFor, boss.share);
   const power = Math.round(party * strengthOf(world, enemy.type - 9));
-  const { damage, radius, patch } = next;
+  const { damage, patch } = next;
+  const kinder = favour(world, enemy.type - 9);
+  const radius = (kinder ? next.kinder : undefined) ?? next.radius;
   const { Snuffed, None } = Ailment;
   const off = next.ailment === Snuffed && !(world.hazards & Hazard.Snuffed);
   const ailment = off ? None : (next.ailment ?? None);

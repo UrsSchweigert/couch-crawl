@@ -133,7 +133,7 @@ describe("where the things of the quests are", () => {
     { timeout: 60_000 },
     () => {
       for (let seed = 1; seed <= 200; seed++) {
-        const found = [0, 0, 0];
+        const found = [0, 0, 0, 0];
         const prisoners: number[] = [];
         for (let level = 1; level <= 9; level++) {
           const room = generateFloor(seed + level, level);
@@ -144,7 +144,7 @@ describe("where the things of the quests are", () => {
           for (const spot of spots) {
             expect(ways[cell(spot)]).toBeGreaterThan(0);
             const { kind } = nodeOf(spot);
-            if (spot.part === 0) found[["cage", "door", "key"].indexOf(kind)]!++;
+            if (spot.part === 0) found[["cage", "door", "key", "task"].indexOf(kind)]!++;
             if (kind === "cage" && spot.part === 0) prisoners.push(nodeOf(spot).prisoners);
             for (const other of spots) {
               if (other === spot) continue;
@@ -155,7 +155,7 @@ describe("where the things of the quests are", () => {
           }
           expect(questSpots(generateFloor(seed + level, level))).toEqual(spots);
         }
-        expect(found).toEqual([18, 3, 12]);
+        expect(found).toEqual([18, 3, 12, 3]);
         expect(prisoners.reduce((a, b) => a + b)).toBe(PRISONERS);
       }
     },
@@ -539,7 +539,7 @@ describe("both quests from start to reward", () => {
     catchUp(world, world.heroes[addHero(world, 5)]!);
     expect(questState(world)).toEqual(told);
     const { questDone, cageKeys, keyHolder, gifts } = start(2);
-    expect([questDone, cageKeys, gifts]).toEqual([[0, 0], 0, 0]);
+    expect([questDone, cageKeys, gifts]).toEqual([[0, 0, 0], 0, 0]);
     expect(new Set(keyHolder)).toEqual(new Set([KEY_LIES]));
   });
 
@@ -626,7 +626,7 @@ describe("a run with quests", () => {
     for (const level of [1, 3]) {
       const without = play(0, 2400, level);
       const withThem = play(BOTH, 2400, level);
-      expect(withThem.world.questDone).toEqual([0, 0]);
+      expect(withThem.world.questDone).toEqual([0, 0, 0]);
       expect(withThem.rest).toBe(without.rest);
       expect(withThem.world.exitOpen).toBe(without.world.exitOpen);
       expect(withThem.world.room).toEqual(without.world.room);
@@ -661,8 +661,8 @@ describe("a run with quests", () => {
     const base = hashWorld(world);
     const changes: ((w: World) => void)[] = [
       (w) => (w.quests = 1),
-      (w) => (w.questDone = [1, 0]),
-      (w) => (w.questDone = [0, 1]),
+      (w) => (w.questDone = [1, 0, 0]),
+      (w) => (w.questDone = [0, 1, 0]),
       (w) => (w.questWork = [0, 5]),
       (w) => (w.questLatch = [7]),
       (w) => (w.cageKeys = 4),
@@ -679,8 +679,8 @@ describe("a run with quests", () => {
     expect(new Set([base, ...hashes]).size).toBe(changes.length + 1);
   });
 
-  it("has two quests of which every node is known", () => {
-    expect(QUESTS.map((q) => q.id)).toEqual(["fifty", "doors"]);
-    expect(QUESTS.map((q) => q.nodes.length)).toEqual([18, 15]);
+  it("has three quests of which every node is known", () => {
+    expect(QUESTS.map((q) => q.id)).toEqual(["fifty", "doors", "afternoons"]);
+    expect(QUESTS.map((q) => q.nodes.length)).toEqual([18, 15, 3]);
   });
 });

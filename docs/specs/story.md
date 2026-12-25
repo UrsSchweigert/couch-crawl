@@ -1,6 +1,6 @@
 # The story, and four quests to get to know the bosses
 
-**Proposal of 2026-12-24. The owner, the same day: "plan to build all quests. their duration gets factored in 90 to 120 min". So all four are planned and a run may take 90 to 120 minutes; open choices A to F stand at the suggestions until the owner says otherwise. Build step 1, the three place captions, is built (#73); nothing else yet.** What exists today is marked as such.
+**Proposal of 2026-12-24. The owner, the same day: "plan to build all quests. their duration gets factored in 90 to 120 min". So all four are planned and a run may take 90 to 120 minutes; open choices A to F stand at the suggestions until the owner says otherwise. Build steps 1 to 3 are built: the three place captions (#73) and Afternoons Off (#74, "As built" below); the other three quests are not.** What exists today is marked as such.
 
 You go down to fetch the town's lights back, and find that everybody who stops you once did a job for the town that nobody thanked them for. Before each boss your team does it a small favour on the way down. That tells you who it is, shows you in safety how it fights, and makes the fight a little kinder. Nobody has to read more than one line at a time, and nobody has to do any of it.
 
@@ -167,7 +167,7 @@ Start line, once a run: "The King's Staff: they are not bad, only forgotten. Do 
 | Session, admin | One tick sets the four bits. No other change on the server | S |
 | `questText.ts`, `questView.ts` | It knows two quests by name: texts, tracker, next step and news for tasks; demonstrations in gold. All words stay in one file, ready for German | M |
 | `story.ts`, `storyText.ts` | Three place captions; four other lines on waking, one on falling, one at the end, chosen by `questDone` | S |
-| Art | One page `staff`, loaded only with the quest on: roster and scoreboard (one board, two faces), bell stand, little bells, wool basket, salt sack, onion, pot, starting flag, ribbon, lamp dark and lit, card on a desk. 13 pictures by `tools/blender/quests.py`; the winch stands in for every "hold" spot | M |
+| Art | One page `staff`, loaded only with the quest on: roster and scoreboard (one board, two faces), bell stand, little bells, wool basket, salt sack, onion, pot, starting flag, ribbon, lamp dark and lit, card on a desk. Proposed as 13 pictures with the winch for every "hold" spot; as built see below | M |
 | Sound | Two made in code: a soft bell (DONG, ding, ding) and a page turning. The rest is there | S |
 | Bots | `questBots.ts`: go to the nearest open step, hold a pair, gather for the card | M |
 
@@ -220,11 +220,32 @@ Only people can tell whether players remember afterwards who the bosses were, an
 | E | The three place captions also without the quest | Yes: they explain the settings to everybody |
 | F | A line in the wrap-up for the team lead: "Who keeps our lights on without being thanked?" | Yes, on the lead's page only |
 
+## As built: Afternoons Off (#74, 2026-12-25, protocol 48)
+
+- **For the team lead** one tick, "The King's Staff: Do each boss a small favour before you meet it.", off by default (choices A and B). It switches on this quest only until the others are built. In local play: `?quests=afternoons`.
+- **In the code:** node kind `task` with `partner` none or hold and `needs`, a mask of nodes of which one has to be done (`packages/sim/src/quests.ts`). Later quests of the staff go behind it in `QUESTS`, in the order of the bosses. Party steps come with the King's card. `done` has three numbers instead of six: each quest to come adds one, and a protocol number.
+- **Where things are:** dealt after the door keys; cages, doors and keys lie where they did, and a run without this quest has the same hash as before (tests with numbers worked out by the code before).
+- **The hold** is the big rope and the wool; the work is done at the little bells and at the needles, by up to three. Alone: "Pull the big rope, then run to the little ones."
+- **The tracker** names the next step on this floor or further down, and one above only if nothing else is open. It is gone once the boss has fallen, done or not; a click names the floor of the step, or walks there. With no earlier step done the sock says "First one of the steps on the floors above."
+- **The favour** counts as soon as the sock is done, for every toll from then on. Skipping one earlier step costs nothing: the end screen says "Favours done: 1 of 1".
+- **The demonstration** is drawn, 1.5 s for the toll and 1.5 s for the little bells, at the size the boss has without the favour.
+- **The things** are rendered models in the oak, dark brass and grit of the Crypt (owner, 2026-12-25: no stand-ins), on the page `staff` (`tools/blender/staff.py`, `apps/game/src/staffLooks.ts`), each to be done and done:
+
+  | Floor | Work | Hold | On the floor between them |
+  | --- | --- | --- | --- |
+  | 1 | Duty roster: the sheet rolled up and tied; then open, the afternoons struck out, with a seal and a candle | | |
+  | 2 | Five little bells on a rack: dull; then bright and swinging | Big bell with a knotted rope: hanging; then the bell bright, the rope tied up on the post | A cord with indigo rags |
+  | 3 | The great sock on its frame: half of it on two needles; then whole, with a small bell | A skein between two pegs over a basket of wool; then both empty | A strand of the same wool |
+
+  The cord and the strand lie there until the step is done, so a pair can be seen from either end. Dull brass is still to be done, bright brass is done. The page is loaded with the quest on, on floors 0 to 3 only; on floor 4 it gives its memory back. The name of each thing stands over it while it is to be done.
+- **No sound of its own yet:** the bell and the turning page belong to step 5.
+- **Tried by bots:** under a minute more on floors 1 to 3 (mean 0.3 minutes with 4 and 6 heroes, 0.7 with 10; one run up to 3.4 longer, one up to 2.6 shorter), all three steps in 40 of 42 runs and two in the others, all 42 runs through floor 3 with and without it (`docs/playtests/m1-balance.md`). Bots neither read nor talk, so people will take longer. Whole runs with the quest are not measured.
+
 ## Suggested build order
 
 1. **Story only (built, #73):** the three place captions. No protocol change, no art. Useful even if the quests are never built.
-2. `task` nodes, `needs`, hold and party; Afternoons Off with its favour, in the simulation, with tests and bots. **Measure the minutes before going on.**
-3. Protocol 42, admin tick, tracker and texts for Afternoons Off, with the winch picture in place of the new art. The owner plays floors 1 to 3 and decides C and D.
+2. (Built, #74.) `task` nodes, `needs`, hold and party; Afternoons Off with its favour, in the simulation, with tests and bots. **Measure the minutes before going on.**
+3. (Built, #74, protocol 48.) Protocol 42, admin tick, tracker and texts for Afternoons Off, with rendered things of its own (step 5 for this quest). The owner plays floors 1 to 3 and decides C and D.
 4. The other three quests, their favours and lines; bots; full runs with 1, 3, 6 and 10.
-5. The page `staff`, the demonstrations, the two sounds; measure memory and correct `limits.md`.
+5. (Built for Afternoons Off: page `staff`, demonstration, `limits.md`.) The things and demonstrations of the other three quests, a page for each place if they do not fit; the two sounds.
 6. Update `quests.md`, `run.md`, `onboarding.md`; the website still says "up to two quests" and names only the first two.

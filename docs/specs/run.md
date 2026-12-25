@@ -82,7 +82,7 @@ The boss sleeps in its arena and wakes when more than half of the standing, stee
 
 | Boss (floor) | Cycle, then repeat | Damage (before floor; raised in #84) |
 | --- | --- | --- |
-| Old Clapper (3), a walking bell | **Toll**: ring of radius 140 around itself. **Little bells**: circles of 40 on up to 3 heroes. **Supper bell**: hangs over one hero and falls on a ring of 80; the others have to stand under it, too (`ailments.md`) | 18, 12 |
+| Old Clapper (3), a walking bell | **Toll**: ring of radius 140 around itself, 110 with his favour done (`story.md`). **Little bells**: circles of 40 on up to 3 heroes. **Supper bell**: hangs over one hero and falls on a ring of 80; the others have to stand under it, too (`ailments.md`) | 18, 12 |
 | Mother Morel (6), a mushroom matron | **Spore rain**: 5 circles of 50 that leave slow patches. **Root rush**: charge lane. **Stamp**: ring 120 | 24, 33, 33 |
 | The Hoarfrost Hog (9) | **Rush** three times, one right after the other, each at another hero. **Icefall**: circles on every hero (max 8). **Stomp**: ring 160 | 31, 17, 29 |
 

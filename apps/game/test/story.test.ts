@@ -19,6 +19,7 @@ const state = (change: Partial<StoryState> = {}): StoryState => ({
   covered: false,
   enemies: [],
   exitOpen: false,
+  favoured: false,
   news: false,
   attacked: () => false,
   ...change,
@@ -115,6 +116,18 @@ describe("captions", () => {
     story.close();
     expect(story.frame(at(EnemyState.Walk), 16)).toBeUndefined();
     expect(story.frame(at(EnemyState.Dying, true), 16)).toBe(falls);
+  });
+
+  it("of Old Clapper are others once he has his favour", () => {
+    const story = new Story();
+    const at = (boss: number): StoryState =>
+      state({ level: 3, favoured: true, enemies: [{ type: EnemyType.Clapper, state: boss }] });
+    story.frame(at(EnemyState.Asleep), 16);
+    story.close();
+    expect(story.frame(at(EnemyState.Recover), 16)).toBe(STORY.clapperSock);
+    story.close();
+    // Not a second entrance, whatever is done meanwhile.
+    expect(story.frame({ ...at(EnemyState.Walk), favoured: false }, 16)).toBeUndefined();
   });
 
   it("do not announce a boss to somebody who joins in the middle of the fight", () => {

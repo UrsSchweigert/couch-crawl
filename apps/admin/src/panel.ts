@@ -119,7 +119,9 @@ export function mountControls(
     tick.type = "checkbox";
     tick.onchange = () => {
       tick.blur();
-      client.setQuests(ticks.reduce((mask, t, i) => (t.checked ? mask | (1 << i) : mask), 0));
+      client.setQuests(
+        ticks.reduce((mask, t, i) => (t.checked ? mask | QUEST_CHOICES[i]!.mask : mask), 0),
+      );
     };
     const about = element("span");
     about.append(element("b", name), ` ${text}`);
@@ -269,7 +271,7 @@ export function mountControls(
     pictures.replaceChildren(...pictureSwitch());
     quests.hidden = reward.hidden;
     ticks.forEach((tick, i) => {
-      tick.checked = (client.quests & (1 << i)) !== 0;
+      tick.checked = (client.quests & QUEST_CHOICES[i]!.mask) !== 0;
     });
     // The first answer fills the field, later ones say what became of what was sent.
     if (client.rewardsTold !== told) {

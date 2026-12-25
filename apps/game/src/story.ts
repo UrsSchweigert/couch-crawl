@@ -17,6 +17,8 @@ export interface StoryState {
   covered: boolean;
   enemies: readonly { type: number; state: number }[];
   exitOpen: boolean;
+  /** The party has done the boss of this floor its favour. */
+  favoured: boolean;
   /** A line about the quests is being said. */
   news: boolean;
   /** Fiends are at the own hero. Only asked while the caption of a place is due. */
@@ -51,8 +53,10 @@ export function underAttack(
 }
 
 /** By floor: figures of the last floor may still be drawn for a moment on this one. */
-const BOSSES: Partial<Record<number, { type: number; wakes: StoryKey; falls?: StoryKey }>> = {
-  3: { type: EnemyType.Clapper, wakes: "clapper", falls: "clapperDown" },
+const BOSSES: Partial<
+  Record<number, { type: number; wakes: StoryKey; favoured?: StoryKey; falls?: StoryKey }>
+> = {
+  3: { type: EnemyType.Clapper, wakes: "clapper", favoured: "clapperSock", falls: "clapperDown" },
   6: { type: EnemyType.Morel, wakes: "morel", falls: "morelDown" },
   9: { type: EnemyType.Hog, wakes: "hog", falls: "hogDown" },
   10: { type: EnemyType.King, wakes: "king" },
@@ -161,13 +165,17 @@ export class Story {
     this.exitWasOpen = false;
   }
 
-  private watchBoss({ level, enemies, exitOpen }: StoryState): void {
+  private watchBoss({ level, enemies, exitOpen, favoured }: StoryState): void {
     const boss = BOSSES[level];
     const there = boss && enemies.find(({ type }) => type === boss.type);
     if (there) {
       this.met = true;
       if (there.state === EnemyState.Asleep) this.asleep = true;
-      else if (this.asleep && there.state !== EnemyState.Dying) this.say(boss.wakes);
+      else if (this.asleep && there.state !== EnemyState.Dying) {
+        // Once only, also when the favour is done in the middle of the fight.
+        this.asleep = false;
+        this.say((favoured ? boss.favoured : undefined) ?? boss.wakes);
+      }
     }
     if (exitOpen && !this.exitWasOpen && this.met && boss?.falls) this.say(boss.falls);
     this.exitWasOpen = exitOpen;

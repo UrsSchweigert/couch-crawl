@@ -15,7 +15,9 @@ import {
   gearPage,
   keptPages,
   nearPages,
+  STAFF_PAGE,
   secretPageOf,
+  staffPageOf,
   type HeroFigure,
 } from "./pages";
 import { fetchAhead, loadPage, pageFiles } from "./pageLoader";
@@ -211,6 +213,17 @@ export function questPage(scene: Phaser.Scene, wanted: boolean): string | undefi
   return hasPage(scene, QUEST_PAGE) ? QUEST_PAGE : undefined;
 }
 
+/** The page of the King's Staff, once it is there. */
+export function staffPage(scene: Phaser.Scene, level: number, wanted: boolean): string | undefined {
+  const page = wanted ? staffPageOf(level) : undefined;
+  if (page && !hasPage(scene, page)) request(scene, [page]);
+  return page && hasPage(scene, page) ? page : undefined;
+}
+
+/** Gives that page back where there is nothing of it, once nothing shows it any more. */
+export const leaveStaff = (scene: Phaser.Scene, level: number, wanted: boolean): void =>
+  only(scene, STAFF_PAGE, wanted ? staffPageOf(level) : undefined);
+
 /** The page of the shrines, once it is there; it stays, for nearly every floor has some. */
 export function shrinePage(scene: Phaser.Scene): string | undefined {
   if (!hasPage(scene, SHRINE_PAGE)) request(scene, [SHRINE_PAGE]);
@@ -272,6 +285,7 @@ export function loadFloor(
       kept.includes(old) ||
       [QUEST_PAGE, HOST_PAGE, SHRINE_PAGE].includes(old) ||
       // These see to themselves: what shows them lets go of them first.
+      old === STAFF_PAGE ||
       old.startsWith(HOLIDAY_PAGE) ||
       old.startsWith(SECRET_PAGE);
     if (!stays && !GEAR_PAGES.includes(old)) drop(old);

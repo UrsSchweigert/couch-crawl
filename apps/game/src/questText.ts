@@ -5,16 +5,22 @@
 import type { QuestState } from "@couch-crawl/protocol";
 import {
   FIRST_KEY,
+  FIRST_STAFF,
   KEYS_PER_PLACE,
   KEY_LIES,
   PARTNER_AWAY,
   PRISONERS,
+  QUESTS,
   Quest,
+  STAFF,
+  favourDone,
+  favourLate,
   freed,
   keyMark,
   markOf,
   nodeOf,
   questSpots,
+  stepOpen,
   type Point,
   type QuestSpot,
   type Room,
@@ -34,6 +40,74 @@ export interface QuestSight {
   own: (Point & { slot: number }) | undefined;
   /** The slots of all who stand and are steered. */
   able: readonly number[];
+  /** How many bosses the party has beaten: it is too late for their favours. */
+  beaten: number;
+}
+
+/** A step of the King's Staff. The things of a pair: where the work is, and what is held for it. */
+interface StepText {
+  name: string;
+  things: readonly [string] | readonly [work: string, hold: string];
+  near: string;
+  /** The same for a hero who is alone. */
+  alone?: string;
+  done: string;
+  /** Then the attacks of the boss are drawn on the floor (questView.ts). */
+  demo?: true;
+}
+/** By quest, from `FIRST_STAFF` on. */
+const FAVOURS: readonly { name: string; finished: string; steps: readonly StepText[] }[] = [
+  {
+    name: "Afternoons Off",
+    finished: "done, he wears the sock",
+    steps: [
+      {
+        name: "the duty roster",
+        things: ["Duty roster"],
+        near: "A duty roster. Stand here to read it.",
+        done: '"Mornings: ring. Afternoons: ring. Evenings: ring. Signed, Old Clapper, tired."',
+      },
+      {
+        name: "the practice bells",
+        things: ["Little bells", "Big rope"],
+        near: "One pulls the big rope, another the little ones.",
+        alone: "Pull the big rope, then run to the little ones.",
+        done: "DONG: step back from him. Ding, ding: keep walking.",
+        demo: true,
+      },
+      {
+        name: "the great sock",
+        things: ["Needles", "Wool"],
+        near: "One holds the wool, another knits. It is a very large sock.",
+        alone: "Hold the wool, then run to the needles. It is a very large sock.",
+        done: "The sock is done. He will not hear himself think. That is the idea.",
+      },
+    ],
+  },
+];
+const STEP_FIRST = "First one of the steps on the floors above.";
+const stepText = (quest: number, node: number): StepText =>
+  FAVOURS[quest - FIRST_STAFF]!.steps[node]!;
+/** What is written over a thing of the King's Staff. */
+export const thingName = ({ quest, node, part }: QuestSpot): string =>
+  stepText(quest, node).things[part] ?? "";
+
+/**
+ * The step to do next, seen from this floor: one here or further down, so that nobody is sent back
+ * up without need; else the nearest above. Undefined once the favour is done.
+ */
+function stepAhead(state: QuestState, quest: number, level: number): number | undefined {
+  const done = state.done[quest]!;
+  if (favourDone(quest, done)) return undefined;
+  const { nodes } = QUESTS[quest]!;
+  const open = nodes.flatMap((n, i) => ((done & (1 << i)) === 0 && stepOpen(n, done) ? [i] : []));
+  return open.find((i) => nodes[i]!.floor! >= level) ?? open.at(-1);
+}
+
+/** Whether the boss of this floor has had its favour done. */
+export function favoured(state: QuestState, level: number): boolean {
+  const quest = FIRST_STAFF + Math.ceil(level / 3) - 1;
+  return level % 3 === 0 && questOn(state, quest) && favourDone(quest, state.done[quest] ?? 0);
 }
 
 export const questOn = ({ active }: QuestState, quest: number): boolean =>
@@ -56,8 +130,13 @@ const inPlace = (room: Room, key: number): boolean =>
 const fits = (room: Room, key: number): boolean => inPlace(room, key) && key % KEYS_PER_PLACE < 2;
 
 /** What is still of use on this floor: closed cages with their winches, shut doors, lying keys. */
-export function openSpots({ room, quest }: Pick<QuestSight, "room" | "quest">): QuestSpot[] {
+export function openSpots({
+  room,
+  quest,
+  beaten,
+}: Pick<QuestSight, "room" | "quest" | "beaten">): QuestSpot[] {
   return questSpots(room).filter((spot) => {
+    if (favourLate(spot.quest, beaten)) return false;
     if (!questOn(quest, spot.quest) || isDone(quest, spot.quest, spot.node)) return false;
     return nodeOf(spot).kind !== "key" || quest.keyHolder[spot.node - FIRST_KEY] === KEY_LIES;
   });
@@ -78,7 +157,7 @@ export interface TrackerLine {
 }
 
 /** Under the goal: how far each quest is. */
-export function trackerLines({ room, quest, own }: QuestSight): TrackerLine[] {
+export function trackerLines({ room, quest, own, beaten }: QuestSight): TrackerLine[] {
   const lines: TrackerLine[] = [];
   if (questOn(quest, Quest.Fifty)) {
     const count = `${freed(quest.done[0])} of ${PRISONERS}`;
@@ -105,6 +184,18 @@ export function trackerLines({ room, quest, own }: QuestSight): TrackerLine[] {
         (told ? ` · wanted: ${wanted.join(" and ")}` : ""),
     });
   }
+  // Only the favour for the boss ahead.
+  FAVOURS.forEach(({ name, finished, steps }, i) => {
+    const staff = FIRST_STAFF + i;
+    if (!questOn(quest, staff) || beaten !== i) return;
+    const next = stepAhead(quest, staff, room.level ?? 0);
+    const count = steps.filter((_, node) => isDone(quest, staff, node)).length;
+    const way =
+      next === undefined
+        ? finished
+        : `${count} of ${steps.length} · next: ${steps[next]!.name}, floor ${QUESTS[staff]!.nodes[next]!.floor}`;
+    lines.push({ quest: staff, text: `${name}: ${way}` });
+  });
   return lines;
 }
 
@@ -123,9 +214,15 @@ export function nextStep(sight: QuestSight, quest: number): Point | string {
     )[0];
   const isTurned = (s: QuestSpot, part: number): boolean =>
     sight.quest.turned.some(([q, n, p]) => q === s.quest && n === s.node && p === part);
-  if (quest === Quest.Fifty) {
-    if (spots.length > 0 && sight.quest.cageKeys === 0) return KEY_FIRST;
-    // The cage itself, unless its winch is still to be turned.
+  if (quest === Quest.Fifty || quest >= FIRST_STAFF) {
+    if (quest === Quest.Fifty && spots.length > 0 && sight.quest.cageKeys === 0) return KEY_FIRST;
+    if (quest >= FIRST_STAFF) {
+      const next = stepAhead(sight.quest, quest, room.level ?? 0);
+      if (next === undefined || favourLate(quest, sight.beaten)) return NOTHING_HERE;
+      const { floor } = QUESTS[quest]!.nodes[next]!;
+      if (floor !== room.level) return `Next: ${stepText(quest, next).name}, on floor ${floor}.`;
+    }
+    // The cage or the work itself, unless its winch or its other half is still to be held.
     const useful = spots.filter((s) => {
       const up = nodeOf(s).partner === "none" || isTurned(s, 1);
       return up === (s.part === 0);
@@ -164,6 +261,11 @@ export function nearLine(sight: QuestSight): { at: QuestSpot; text: string } | u
     .sort((a, b) => away(a) - away(b));
   if (!at) return undefined;
   const say = (text: string): { at: QuestSpot; text: string } => ({ at, text });
+  if (at.quest >= FIRST_STAFF) {
+    if (!stepOpen(nodeOf(at), quest.done[at.quest]!)) return say(STEP_FIRST);
+    const step = stepText(at.quest, at.node);
+    return say((alone(sight) ? step.alone : undefined) ?? step.near);
+  }
   if (at.quest === Quest.Fifty) {
     if (quest.cageKeys === 0) return say("Locked. A big fiend has the key.");
     if (nodeOf(at).partner === "none") return say("Stand by the cage to unlock it.");
@@ -194,14 +296,18 @@ export const giftLine = (gold: number): string =>
 
 /** What a piece of news is about: a later one of the same kind takes its place. */
 export interface News {
-  kind: "start" | "floor" | "keys" | "cages" | "own" | "back" | "doors";
+  kind: "start" | "floor" | "keys" | "cages" | "own" | "back" | "doors" | "step";
   text: string;
+  /** The step of the King's Staff that ends with a demonstration. */
+  demo?: { quest: number; node: number };
 }
 
 const STARTS = [
   "Free the Fifty: the King has locked up fifty townsfolk. Big fiends carry the keys.",
   "The Sealed Doors: three old doors, and keys lying about. Look at the marks.",
 ] as const;
+const STAFF_START =
+  "The King's Staff: they are not bad, only forgotten. Do each of them a favour on the way.";
 
 /** Notices what has changed from one frame to the next. */
 export class QuestNews {
@@ -210,7 +316,7 @@ export class QuestNews {
   private level: number | undefined;
   private before: { quest: QuestState; held: readonly number[] } | undefined;
 
-  update({ room, quest, own }: QuestSight): News[] {
+  update({ room, quest, own, beaten }: QuestSight): News[] {
     const level = room.level ?? 0;
     const run = (room.seed ?? 0) - level;
     const news: News[] = [];
@@ -218,12 +324,13 @@ export class QuestNews {
     const held = quest.active ? heldBy(quest, own?.slot) : [];
     // The same run can be started again: then everything done is gone.
     const old = this.before;
-    const lost = old && [0, 1].some((q) => (old.quest.done[q]! & ~quest.done[q]!) !== 0);
+    const lost = old?.quest.done.some((mask, q) => (mask & ~quest.done[q]!) !== 0);
     const begins = run !== this.run || !old || lost || old.quest.active !== quest.active;
     if (begins) {
       STARTS.forEach((text, i) => {
         if (questOn(quest, i)) add("start", text);
       });
+      if (quest.active & STAFF) add("start", STAFF_START);
     } else if (quest.active) {
       if (quest.cageKeys > old.quest.cageKeys) add("keys", `A key! You have ${quest.cageKeys}.`);
       const n = freed(quest.done[0]);
@@ -244,6 +351,13 @@ export class QuestNews {
             : "The door swings open. Somebody left presents.",
         );
       }
+      FAVOURS.forEach(({ steps }, i) =>
+        steps.forEach(({ done, demo }, node) => {
+          const at = { quest: FIRST_STAFF + i, node };
+          if (!isDone(quest, at.quest, node) || isDone(old.quest, at.quest, node)) return;
+          news.push({ kind: "step", text: done, ...(demo ? { demo: at } : {}) });
+        }),
+      );
       const name = (key: number): string => MARKS[keyMark(room, key)]!;
       const back = old.held.find((key) => quest.keyHolder[key] === KEY_LIES);
       if (back !== undefined) add("back", `The ${name(back)} key is back where it lay.`);
@@ -254,7 +368,7 @@ export class QuestNews {
     if (
       (room.level !== this.level || run !== this.run) &&
       door &&
-      openSpots({ room, quest }).includes(door)
+      openSpots({ room, quest, beaten }).includes(door)
     ) {
       add("floor", "A sealed door is on this floor.");
     }

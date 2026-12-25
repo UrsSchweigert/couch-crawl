@@ -1,15 +1,18 @@
 /** Cages, winches, sealed doors and keys on the floor, and the lines about them. */
 import Phaser from "phaser";
 import {
+  BOSSES,
+  EnemyType,
+  PARTNER_AWAY,
   QUEST_RANGE,
-  Quest,
+  STAFF,
   keyMark,
   markOf,
   nodeOf,
   questSpots,
   type Point,
 } from "@couch-crawl/sim";
-import { fit, questPage, sprite } from "./art";
+import { fit, leaveStaff, questPage, sprite, staffPage } from "./art";
 import { FONT } from "./fonts";
 import { MARK_SHAPES } from "./questMarks";
 import {
@@ -23,10 +26,12 @@ import {
   questOn,
   questPlaces,
   readsLocks,
+  thingName,
   trackerLines,
   type QuestSight,
 } from "./questText";
 import { hidesHero } from "./seeThrough";
+import { PIECE, nameUp, staffFrame, strandFrame } from "./staffLooks";
 import { toScreen } from "./view";
 
 const RING_DEPTH = -4.8;
@@ -49,6 +54,16 @@ const SIGN = 17;
 const CARRIED = 10;
 /** The line about a thing is below its ring, clear of who stands there. */
 const LINE_DOWN = 100;
+/** After the practice bells: the first two attacks of the boss, once, in gold and at true size. */
+const DEMO_SEEN = 300;
+const DEMO_MS = 3000;
+const [TOLL, LITTLE] = BOSSES[EnemyType.Clapper]!.cycle;
+/** Of the little bells, from the middle of the demonstration. */
+const DEMO_BELLS = [
+  { x: -90, y: -50 },
+  { x: 80, y: -70 },
+  { x: 10, y: 90 },
+];
 
 export interface QuestScene {
   sight: QuestSight;
@@ -56,6 +71,17 @@ export interface QuestScene {
   covered: boolean;
   /** Milliseconds since the last frame. */
   ms: number;
+}
+
+interface Thing {
+  at: Point;
+  frame: string;
+  size: number;
+  page: string;
+  /** Flat on the floor: everybody walks over it. */
+  lies?: boolean;
+  /** On the page of the King's Staff. */
+  staff?: boolean;
 }
 
 export class QuestView {
@@ -69,6 +95,7 @@ export class QuestView {
   private readonly panel = document.querySelector<HTMLElement>("#news")!;
   private readonly tracker = document.querySelector<HTMLElement>("#quests")!;
   private shown = "";
+  private demo: { at: Point; ms: number } | undefined;
   /** The lines under the goal, as they are shown. */
   lines: readonly string[] = [];
 
@@ -109,22 +136,35 @@ export class QuestView {
     this.near.setVisible(false);
     for (const label of this.labels) label.setVisible(false);
     const sight = scene?.sight;
-    if (scene) for (const news of this.news.update(scene.sight)) this.queue.add(news);
+    if (scene)
+      for (const news of this.news.update(scene.sight)) {
+        this.queue.add(news);
+        if (news.demo) this.begin(scene.sight, news.demo);
+      }
     if (!sight?.quest.active) this.queue.clear();
     const line = this.queue.now(scene && !scene.covered ? scene.ms : 0);
     if (this.panel.textContent !== line) this.panel.textContent = line;
     this.panel.hidden = line === "" || !!scene?.covered;
     this.track(sight);
-    const page = questPage(this.scene, !!sight?.quest.active);
-    const spots = sight && sight.quest.active ? this.standing(sight) : [];
-    spots.forEach((thing, i) => this.thing(i, thing, sight!, page));
-    this.images.forEach((image, i) => {
-      if (i < spots.length && page) return;
+    const active = sight?.quest.active ?? 0;
+    const level = sight?.room.level ?? 0;
+    const pages = {
+      quests: questPage(this.scene, (active & ~STAFF) !== 0),
+      staff: staffPage(this.scene, level, (active & STAFF) !== 0),
+    };
+    const things = (sight && active ? this.standing(sight) : []).flatMap(({ staff, ...thing }) => {
+      const page = staff ? pages.staff : pages.quests;
+      return page ? [{ ...thing, page }] : [];
+    });
+    things.forEach((thing, i) => this.thing(i, thing, sight!));
+    for (const image of this.images.slice(things.length)) {
       image.setVisible(false);
       this.stand(image, false);
-    });
+    }
+    leaveStaff(this.scene, level, (active & STAFF) !== 0);
     if (!sight?.quest.active) return;
     this.rings(sight);
+    this.demonstrate(scene!.ms);
     this.marks(sight);
     const near = scene!.covered ? undefined : nearLine(sight);
     if (!near) return;
@@ -136,15 +176,30 @@ export class QuestView {
   }
 
   /** Everything there is to see of the quests that are on, done or not. */
-  private standing({ room, quest }: QuestSight): { at: Point; frame: string; size: number }[] {
-    const open = new Set(openSpots({ room, quest }));
+  private standing(sight: QuestSight): Omit<Thing, "page">[] {
+    const { room, quest } = sight;
+    const open = new Set(openSpots(sight));
     return questSpots(room).flatMap((spot) => {
       if (!questOn(quest, spot.quest)) return [];
       const { kind } = nodeOf(spot);
-      const things = [{ at: spot as Point, frame: "questLock", size: 1 }];
+      if (kind === "task") {
+        const staff = true;
+        const things: Omit<Thing, "page">[] = [
+          { at: spot, frame: staffFrame(spot, open.has(spot)), size: 1, staff },
+        ];
+        const strand = strandFrame(spot);
+        if (strand && spot.part === 0 && open.has(spot)) {
+          for (let x = PIECE; x < PARTNER_AWAY; x += PIECE) {
+            const at = { x: spot.x + x, y: spot.y };
+            things.push({ at, frame: strand, size: 1, lies: true, staff });
+          }
+        }
+        return things;
+      }
+      const things: Omit<Thing, "page">[] = [{ at: spot, frame: "questLock", size: 1 }];
       if (kind === "key") {
         if (!open.has(spot)) return [];
-        things[0]!.frame = "questKey";
+        things[0] = { at: spot, frame: "questKey", size: 1, lies: true };
       } else if (kind === "cage") {
         const cage = open.has(spot) ? "questCage" : "questCageOpen";
         things[0]!.frame = spot.part === 1 ? "questWinch" : cage;
@@ -156,16 +211,10 @@ export class QuestView {
     });
   }
 
-  private thing(
-    index: number,
-    { at, frame, size }: { at: Point; frame: string; size: number },
-    { own }: QuestSight,
-    page: string | undefined,
-  ): void {
-    if (!page) return;
+  private thing(index: number, thing: Thing, { own }: QuestSight): void {
+    const { at, frame, size, page, lies = false } = thing;
     const image = (this.images[index] ??= sprite(this.scene, frame, 0, 0, page).setTint2(GLOW));
     const middle = toScreen(at.x, at.y);
-    const lies = frame === "questKey";
     const hides = !lies && !!own && hidesHero(at, 16 * size, own);
     fit(image.setTexture(page, frame), size)
       .setPosition(middle.x, middle.y)
@@ -193,9 +242,40 @@ export class QuestView {
         this.floor.strokePoints(arc(spot, turned / 10), false);
       }
       // A door fills at both of its locks.
-      if (work === 0 || (spot.quest === Quest.Fifty && spot.part === 1)) continue;
+      if (work === 0 || (nodeOf(spot).partner !== "lock" && spot.part === 1)) continue;
       this.floor.lineStyle(7, GOLD, 1);
       this.floor.strokePoints(arc(spot, work / 10), false);
+    }
+  }
+
+  private begin({ room, own }: QuestSight, step: { quest: number; node: number }): void {
+    const spot = questSpots(room).find((s) => s.quest === step.quest && s.node === step.node);
+    if (!spot || !own) return;
+    const at = { x: spot.x + PARTNER_AWAY / 2, y: spot.y };
+    if (Math.hypot(own.x - at.x, own.y - at.y) <= DEMO_SEEN) this.demo = { at, ms: 0 };
+  }
+
+  /** Gold and only outlines: it hurts nobody. */
+  private demonstrate(ms: number): void {
+    const { demo } = this;
+    if (!demo) return;
+    demo.ms += ms;
+    if (demo.ms >= DEMO_MS) this.demo = undefined;
+    const half = DEMO_MS / 2;
+    const first = demo.ms < half;
+    const grown = Math.min((demo.ms % half) / half, 1);
+    const circles = first
+      ? [{ ...demo.at, radius: TOLL!.radius }]
+      : DEMO_BELLS.map(({ x, y }) => ({
+          x: demo.at.x + x,
+          y: demo.at.y + y,
+          radius: LITTLE!.radius,
+        }));
+    for (const { radius, ...at } of circles) {
+      this.floor.lineStyle(5, GOLD, 1);
+      this.floor.strokePoints(arc(at, 1, radius), false);
+      this.floor.lineStyle(2, GOLD, 0.6);
+      this.floor.strokePoints(arc(at, 1, radius * grown), false);
     }
   }
 
@@ -211,6 +291,10 @@ export class QuestView {
       const { kind } = nodeOf(spot);
       if (kind === "cage") continue;
       const { x, y } = toScreen(spot.x, spot.y);
+      if (kind === "task") {
+        label(thingName(spot), x, y - nameUp(spot));
+        continue;
+      }
       const top = y - SIGN_UP[kind === "door" ? "lock" : "key"];
       const mark = kind === "key" || reads ? markOf(room, spot) : undefined;
       this.sign(x, top, SIGN, mark);
@@ -294,10 +378,10 @@ export class QuestView {
 export const questMarks = (sight: QuestSight): (Point & { color: number })[] =>
   questPlaces(sight).map(({ x, y, elite }) => ({ x, y, color: elite ? GOLD : WHITE }));
 
-function arc({ x, y }: Point, share: number): Phaser.Math.Vector2[] {
+function arc({ x, y }: Point, share: number, radius = QUEST_RANGE): Phaser.Math.Vector2[] {
   return Array.from({ length: Math.ceil(40 * share) + 1 }, (_, i) => {
     const angle = (Math.min(i / 40, share) - 0.25) * Math.PI * 2;
-    const at = toScreen(x + Math.cos(angle) * QUEST_RANGE, y + Math.sin(angle) * QUEST_RANGE);
+    const at = toScreen(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
     return new Phaser.Math.Vector2(at.x, at.y);
   });
 }

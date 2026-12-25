@@ -1,0 +1,232 @@
+{
+  "frames": {
+    "staffBells": {
+      "frame": {
+        "h": 227,
+        "w": 236,
+        "x": 248,
+        "y": 562
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 227,
+        "w": 236,
+        "x": 120,
+        "y": 136
+      },
+      "trimmed": true
+    },
+    "staffBellsDone": {
+      "frame": {
+        "h": 227,
+        "w": 236,
+        "x": 248,
+        "y": 794
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 227,
+        "w": 236,
+        "x": 120,
+        "y": 136
+      },
+      "trimmed": true
+    },
+    "staffCord": {
+      "frame": {
+        "h": 71,
+        "w": 131,
+        "x": 232,
+        "y": 1222
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 71,
+        "w": 131,
+        "x": 174,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "staffRope": {
+      "frame": {
+        "h": 262,
+        "w": 242,
+        "x": 2,
+        "y": 562
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 262,
+        "w": 242,
+        "x": 116,
+        "y": 106
+      },
+      "trimmed": true
+    },
+    "staffRopeDone": {
+      "frame": {
+        "h": 262,
+        "w": 242,
+        "x": 2,
+        "y": 828
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 262,
+        "w": 242,
+        "x": 116,
+        "y": 106
+      },
+      "trimmed": true
+    },
+    "staffRoster": {
+      "frame": {
+        "h": 253,
+        "w": 220,
+        "x": 264,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 253,
+        "w": 220,
+        "x": 133,
+        "y": 110
+      },
+      "trimmed": true
+    },
+    "staffRosterDone": {
+      "frame": {
+        "h": 253,
+        "w": 220,
+        "x": 264,
+        "y": 260
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 253,
+        "w": 220,
+        "x": 133,
+        "y": 110
+      },
+      "trimmed": true
+    },
+    "staffSock": {
+      "frame": {
+        "h": 276,
+        "w": 257,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 276,
+        "w": 257,
+        "x": 111,
+        "y": 91
+      },
+      "trimmed": true
+    },
+    "staffSockDone": {
+      "frame": {
+        "h": 276,
+        "w": 257,
+        "x": 2,
+        "y": 282
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 276,
+        "w": 257,
+        "x": 111,
+        "y": 91
+      },
+      "trimmed": true
+    },
+    "staffWool": {
+      "frame": {
+        "h": 191,
+        "w": 225,
+        "x": 248,
+        "y": 1026
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 225,
+        "x": 126,
+        "y": 169
+      },
+      "trimmed": true
+    },
+    "staffWoolDone": {
+      "frame": {
+        "h": 191,
+        "w": 225,
+        "x": 2,
+        "y": 1094
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 225,
+        "x": 126,
+        "y": 169
+      },
+      "trimmed": true
+    },
+    "staffYarn": {
+      "frame": {
+        "h": 69,
+        "w": 128,
+        "x": 2,
+        "y": 1290
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 69,
+        "w": 128,
+        "x": 176,
+        "y": 270
+      },
+      "trimmed": true
+    }
+  }
+}

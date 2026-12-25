@@ -11,22 +11,26 @@ import { lineOfSight, type Point, type Room } from "./room";
 import type { Hero, World } from "./world";
 
 /** By number, as they are sent; `World.quests` has one bit for each. */
-export const Quest = { Fifty: 0, Doors: 1 } as const;
+export const Quest = { Fifty: 0, Doors: 1, Afternoons: 2 } as const;
 export type QuestValue = (typeof Quest)[keyof typeof Quest];
 
 export interface QuestNode {
-  kind: "cage" | "door" | "key";
+  /** `task`: a step of the King's Staff (docs/specs/story.md). */
+  kind: "cage" | "door" | "key" | "task";
   /** Left out where the run's seed decides. */
   floor?: number;
   /** Ticks with one hero there; for a key only with another one in hand. */
   work: number;
   /** What has to be held or turned as well. */
-  partner: "none" | "winch" | "lock";
+  partner: "none" | "winch" | "lock" | "hold";
   prisoners: number;
   /** The least rarity of the gear in it for everybody; 0: none. */
   reward: number;
+  /** One bit for every node of which one has to be done first; left out: none. */
+  needs?: number;
 }
 
+const TASK = { kind: "task", prisoners: 0, reward: 0 } as const;
 const CAGE = { kind: "cage", work: 180, reward: 0 } as const;
 const DOOR = { kind: "door", work: 120, partner: "lock", prisoners: 0 } as const;
 const PLACES = 3;
@@ -60,7 +64,20 @@ export const QUESTS: readonly { id: string; nodes: readonly QuestNode[] }[] = [
       }),
     ],
   },
+  {
+    // Old Clapper's: the duty roster, the practice bells, the great sock.
+    id: "afternoons",
+    nodes: [
+      { ...TASK, floor: 1, work: 90, partner: "none" },
+      { ...TASK, floor: 2, work: 120, partner: "hold" },
+      { ...TASK, floor: 3, work: 180, partner: "hold", needs: 0b011 },
+    ],
+  },
 ];
+/** The quests of the King's Staff are this one and those after it, in the order of the bosses. */
+export const FIRST_STAFF = Quest.Afternoons;
+/** One bit for each of them: the team lead has one tick for all. */
+export const STAFF = ((1 << QUESTS.length) - 1) & ~((1 << FIRST_STAFF) - 1);
 /** The keys come after the doors in the list of nodes. */
 export const FIRST_KEY = PLACES;
 export const CAGES = QUESTS[Quest.Fifty]!.nodes.length;
@@ -78,6 +95,8 @@ export const LATCH_TICKS = 10 * TICK_RATE;
 const MOST_HANDS = 3;
 const GIFT_GOLD = 2;
 const DOOR_GOLD = 20;
+/** For each hero, with the last step of one of the King's Staff. */
+const FAVOUR_GOLD = 20;
 /** Gear for the last cage: epic. */
 const FIFTY_REWARD = 4;
 /** Moon, Leaf, Star, Fish, Bell and Snail. */
@@ -91,7 +110,7 @@ export const nodeOf = (at: { quest: number; node: number }): QuestNode =>
 export interface QuestSpot extends Point {
   quest: QuestValue;
   node: number;
-  /** 0: the cage, the key or the first lock; 1: the winch or the second lock. */
+  /** 0: the cage, the key, the first lock or the step; 1: the winch, the second lock or the hold. */
   part: number;
 }
 
@@ -170,15 +189,19 @@ function layOut(room: Room): QuestSpot[] {
     spots.push({ quest, node, part: 0, ...at });
     if (pair) spots.push({ quest, node, part: 1, ...beside(at) });
   };
-  QUESTS.forEach(({ nodes }, quest) =>
-    nodes.forEach(({ floor }, node) => {
-      if (floor === level) put(quest as QuestValue, node);
-    }),
-  );
+  const deal = (staff: boolean): void =>
+    QUESTS.forEach(({ nodes }, quest) =>
+      nodes.forEach(({ floor }, node) => {
+        if (floor === level && quest >= FIRST_STAFF === staff) put(quest as QuestValue, node);
+      }),
+    );
+  deal(false);
   const place = placeAt(room);
   placeKeys(runSeed(room), place).floors.forEach((floor, i) => {
     if (floor === level) put(Quest.Doors, FIRST_KEY + place * KEYS_PER_PLACE + i);
   });
+  // Last, so that cages, doors and keys are where they were before there were these.
+  deal(true);
   return spots;
 }
 
@@ -188,9 +211,24 @@ const bits = (mask: number): number => {
   return count;
 };
 
-const runs = (world: World, quest: QuestValue): boolean => (world.quests & (1 << quest)) !== 0;
-const isDone = (world: World, quest: QuestValue, node: number): boolean =>
+const runs = (world: World, quest: number): boolean => (world.quests & (1 << quest)) !== 0;
+const isDone = (world: World, quest: number, node: number): boolean =>
   (world.questDone[quest]! & (1 << node)) !== 0;
+
+/** The bits of what a step needs, one of which is enough, are there or none is asked for. */
+export const stepOpen = ({ needs = 0 }: QuestNode, done: number): boolean =>
+  needs === 0 || (needs & done) !== 0;
+/** A favour is for a boss, and too late once that one has fallen. */
+export const favourLate = (quest: number, bossesBeaten: number): boolean =>
+  quest >= FIRST_STAFF && bossesBeaten > quest - FIRST_STAFF;
+/** The last step brings the favour, whatever was left out before it. */
+export const favourDone = (quest: number, done: number): boolean =>
+  (done & (1 << (QUESTS[quest]!.nodes.length - 1))) !== 0;
+/** Whether the party has done this boss, 1 for the first, the favour that makes it kinder. */
+export function favour(world: World, boss: number): boolean {
+  const quest = FIRST_STAFF + boss - 1;
+  return quest < QUESTS.length && runs(world, quest) && favourDone(quest, world.questDone[quest]!);
+}
 
 /** How many prisoners these cages held, one bit for each. */
 export const freed = (cages: number): number =>
@@ -252,10 +290,17 @@ export function stepQuests(world: World): void {
     const { quest, node, part } = spot;
     const { kind, work, partner, prisoners, reward } = nodeOf(spot);
     if (part > 0 || kind === "key" || !runs(world, quest) || isDone(world, quest, node)) return;
+    if (favourLate(quest, world.bossesBeaten)) {
+      world.questWork[i] = 0;
+      if (partner !== "none") world.questLatch[i + 1] = 0;
+      return;
+    }
     let hands: number;
-    if (kind === "cage") {
+    if (kind === "cage" || kind === "task") {
       const up = partner === "none" || turned(i + 1, by(spots[i + 1]!).length > 0);
-      hands = up && world.cageKeys > 0 ? Math.min(by(spot).length, MOST_HANDS) : 0;
+      const open =
+        kind === "cage" ? world.cageKeys > 0 : stepOpen(nodeOf(spot), world.questDone[quest]!);
+      hands = up && open ? Math.min(by(spot).length, MOST_HANDS) : 0;
     } else {
       const fits = [0, 1].map((lock) => {
         const holder = world.keyHolder[node * KEYS_PER_PLACE + lock];
@@ -275,6 +320,12 @@ export function stepQuests(world: World): void {
       world.cageKeys--;
       world.gifts += prisoners;
       if (freed(world.questDone[quest]!) === PRISONERS) presents(world, spot, FIFTY_REWARD);
+      return;
+    }
+    if (kind === "task") {
+      if (favourDone(quest, world.questDone[quest]!)) {
+        world.gold += FAVOUR_GOLD * world.heroes.filter((h) => h !== undefined).length;
+      }
       return;
     }
     for (let key = 0; key < KEYS_PER_PLACE; key++) {
@@ -354,6 +405,10 @@ export function questResults(world: World): [quest: number, done: number, total:
   const [cages, doors] = world.questDone;
   if (runs(world, Quest.Fifty)) results.push([Quest.Fifty, freed(cages), PRISONERS]);
   if (runs(world, Quest.Doors)) results.push([Quest.Doors, bits(doors), PLACES]);
+  for (let quest = FIRST_STAFF; quest < QUESTS.length; quest++) {
+    if (!runs(world, quest)) continue;
+    results.push([quest, favourDone(quest, world.questDone[quest]) ? 1 : 0, 1]);
+  }
   return results;
 }
 

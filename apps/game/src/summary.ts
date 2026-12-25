@@ -1,6 +1,6 @@
 /** The words of the end screen. No DOM, so they are tested in Node. */
 import type { RunSummary } from "@couch-crawl/protocol";
-import { FINAL_FLOOR, LAST_FLOOR } from "@couch-crawl/sim";
+import { FINAL_FLOOR, FIRST_STAFF, LAST_FLOOR } from "@couch-crawl/sim";
 import { STORY } from "./storyText";
 
 export const BOSS_NAMES = [
@@ -25,6 +25,20 @@ const AWARDS: readonly (readonly [name: string, reason: (n: number) => string])[
 
 /** By the number of the quest. */
 const QUEST_RESULTS = ["Prisoners freed", "Sealed doors"] as const;
+
+/** A line for each quest, and one for all of the King's Staff. */
+function questLines(quests: RunSummary["quests"]): string[] {
+  const line = (name: string, done: number, total: number): string =>
+    `${name}: ${done} of ${total}`;
+  const staff = quests.filter(([quest]) => quest >= FIRST_STAFF);
+  const favours = staff.filter(([, done, total]) => done === total).length;
+  return [
+    ...quests
+      .filter(([quest]) => quest < FIRST_STAFF)
+      .map(([quest, done, total]) => line(QUEST_RESULTS[quest]!, done, total)),
+    ...(staff.length > 0 ? [line("Favours done", favours, staff.length)] : []),
+  ];
+}
 
 export interface EndScreen {
   title: string;
@@ -64,7 +78,7 @@ export function endScreen(summary: RunSummary, stopped = false): EndScreen {
       fallen.length > 0 ? `Beaten: ${fallen.join(", ")}` : "No boss beaten yet",
       `Time ${minutes}:${String(seconds % 60).padStart(2, "0")}`,
       `${some(beaten, "fiend", "fiends")} beaten, ${some(revives, "hero", "heroes")} helped up`,
-      ...quests.map(([quest, done, total]) => `${QUEST_RESULTS[quest]}: ${done} of ${total}`),
+      ...questLines(quests),
     ],
     awards: awards.map(([slot, award, value]) => {
       const [name, reason] = AWARDS[award] ?? AWARDS.at(-1)!;

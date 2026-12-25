@@ -30,7 +30,7 @@ export function startPuzzle(): number {
   return Number.isInteger(puzzle) && puzzle > 0 && puzzle <= PUZZLES ? puzzle : 0;
 }
 
-/** `?quests=fifty,doors`: for local play, in the built game too, where there is no team lead. */
+/** `?quests=fifty,doors,afternoons`: for local play, in the built game too, where there is no team lead. */
 export function startQuests(): number {
   const wanted = new URLSearchParams(window.location.search).get("quests")?.split(",") ?? [];
   return QUESTS.reduce((mask, { id }, i) => (wanted.includes(id) ? mask | (1 << i) : mask), 0);

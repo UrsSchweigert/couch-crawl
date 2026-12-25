@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  ALL_QUESTS,
   MemoryNetwork,
-  QUEST_LIMITS,
   decodeServerMessage,
   encodeMessage,
   joinMessage,
@@ -90,13 +90,14 @@ describe("admin client", () => {
   it("ticks quests, of which there are none at first", () => {
     const { network, session, client } = setup("key");
     expect(client.quests).toBe(0);
-    for (const mask of [3, 2, 0]) {
+    for (const mask of [3, 4, 2, 0]) {
       client.setQuests(mask);
       network.advance(1);
       network.advance(1);
       expect([client.quests, session.quests]).toEqual([mask, mask]);
     }
-    expect(QUEST_CHOICES).toHaveLength(QUEST_LIMITS.length);
+    // Every quest has its tick, and none has two.
+    expect(QUEST_CHOICES.reduce((sum, { mask }) => sum + mask, 0)).toBe(ALL_QUESTS);
   });
 
   it("follows the run, brings a player to the party and intervenes", () => {

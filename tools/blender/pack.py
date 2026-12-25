@@ -30,11 +30,11 @@ MANIFEST = os.path.join(HERE, "..", "art", "manifest.json")
 # others for one figure: much fine detail needs less.
 PAGES = {"atlas": (2048, 90, 85), "surface": (4096, 90, 85),
          "living": (512, 90, 85), "crypt": (2048, 90, 85), "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85),
-         "quests": (1024, 90, 85), "shrines": (1024, 90, 85),
+         "quests": (1024, 90, 85), "shrines": (1024, 90, 85), "staff": (1024, 90, 85),
          "secrets-crypt": (1536, 90, 85), "secrets-moss": (1536, 90, 85), "secrets-ice": (1536, 90, 85), "village": (4096, 88, 82), "hostghost": (1024, 88, 82)}
 FIGURES = {"character": (4096, 82, 78), "enemy": (4096, 80, 76)}
 TILES = {"crypt": "atlas", "stairs": "atlas", "surface": "surface", "living": "living", "mossworks": "moss", "icehouse": "ice",
-         "finale": "final", "quests": "quests", "shrines": "shrines",
+         "finale": "final", "quests": "quests", "shrines": "shrines", "staff": "staff",
          "secrets-crypt": "secrets-crypt", "secrets-moss": "secrets-moss", "secrets-ice": "secrets-ice", "cellar": "crypt", "garden": "moss", "fair": "ice", "lamps": "final",
          "village": "village", "villagers": "village", "hostghost": "hostghost"}
 COMMON = r"door\d+|torch[xy]|chains[xy]|barrel|crate"
@@ -44,7 +44,7 @@ SHARED = {"crypt": WARM + "|brazier", "moss": COMMON + "|cobweb", "ice": COMMON,
 # are shares of the page, so the game need not know.
 GAP = 2  # round every sprite
 # Pages of few sprites of many sizes: rows would waste a quarter of them.
-NESTED = ("atlas", "quests", "secrets-crypt", "secrets-moss", "secrets-ice")
+NESTED = ("atlas", "quests", "staff", "secrets-crypt", "secrets-moss", "secrets-ice")
 LIMIT = 4096  # the largest texture to count on, both ways
 SIZE, FOOT = 320, (160, 204)  # the canvas of a sprite (times its `sharp` and its `canvas`) and the place of its ground point
 TILE = (80, 40)  # half a floor tile

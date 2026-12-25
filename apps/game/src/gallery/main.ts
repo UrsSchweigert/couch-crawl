@@ -41,6 +41,7 @@ const PLACE_NAMES: Readonly<Record<string, string>> = {
   ice: "Ice house",
   final: "Last hall",
   quests: "Quests",
+  staff: "The King's Staff",
 };
 const placeName = (page: string): string =>
   page.startsWith(HOLIDAY_PAGE)

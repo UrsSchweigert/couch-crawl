@@ -150,6 +150,8 @@ One festive scene a floor around a holiday, each on a small page of its own (`fe
 
 Cage, winch, keys and arch of the quests are on the page `quests`, built in `tools/blender/quests.py`; the six marks on keys and locks are drawn in code (`apps/game/src/questMarks.ts`).
 
+The things of the King's Staff are on the page `staff`, built in `tools/blender/staff.py` at `sharp` 1.5 in the look of the Crypt: each still to be done and `...Done`, and `staffCord` and `staffYarn`, pieces of 40 units that the game lays end to end between the two things of a pair (`docs/specs/story.md`, "As built").
+
 The five shrines are on the page `shrines`, built in `tools/blender/shrines.py` at `sharp` 1.5 like the landmarks: waiting, their light alone (`...Glow`, added on top and pulsed by the game) and spent (`...Spent`). The auras are painted in code (`apps/game/src/shrineTexture.ts`); looks and limits are in `docs/specs/shrines.md`.
 
 The things of a floor's secret are on `secrets-crypt`, `secrets-moss` and `secrets-ice`, one model each in the colours and growth of the place, built in `tools/blender/hideaways.py` at `sharp` 1.5. The slime is a skin dropped onto the stones by ray casting (`slime`), so it follows them and breaks at joints; `...Glow` is its light alone, `...Shape` a lamp or chest in side and rim light, both added by the game. Of a lit lamp and one in witchfire `pack.py` keeps only the glass, which the game lays over the cold one. The witchfire is painted in code (`apps/game/src/witchTexture.ts`); see `docs/specs/secrets.md`.

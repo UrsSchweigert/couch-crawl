@@ -14,6 +14,7 @@ import {
   type ShopAct,
   type RunSummary,
   NO_QUESTS,
+  type QuestState,
 } from "@couch-crawl/protocol";
 import {
   ALL_INTROS,
@@ -132,7 +133,7 @@ import {
   startReward,
   startSeed,
 } from "./start";
-import { giftLine, nextStep, type QuestSight } from "./questText";
+import { favoured, giftLine, nextStep, type QuestSight } from "./questText";
 import { QuestView, questMarks } from "./questView";
 import { HelpView } from "./helpView";
 import { HeroGear } from "./heroGear";
@@ -1033,6 +1034,10 @@ class GameScene extends Phaser.Scene {
     return { boss, left: (ends - now) / TICK_RATE, paused: net?.phase === "paused" };
   }
 
+  private questState(): QuestState {
+    return this.online ? (this.net?.floor?.quest ?? NO_QUESTS) : questState(this.world);
+  }
+
   /** What this player knows of the quests; undefined before there is a floor. */
   private questSight(heroes: readonly HeroView[]): QuestSight | undefined {
     const known = !this.online || (this.net?.status === "playing" && !!this.net.floor);
@@ -1043,7 +1048,8 @@ class GameScene extends Phaser.Scene {
         : !!this.world.heroes[slot]?.away;
     return {
       room: this.room(),
-      quest: this.online ? (this.net?.floor?.quest ?? NO_QUESTS) : questState(this.world),
+      quest: this.questState(),
+      beaten: (this.online ? this.net?.secrets?.beaten : this.world.bossesBeaten) ?? 0,
       own: watching ? undefined : heroes.find((h) => h.slot === this.ownSlot()),
       able: heroes.filter((h) => h.health > 0 && !away(h.slot)).map((h) => h.slot),
     };
@@ -1419,6 +1425,7 @@ class GameScene extends Phaser.Scene {
             // Only a boss has something to say.
             enemies: room.arena ? this.enemyViews().enemies : [],
             exitOpen: this.exitOpen(),
+            favoured: favoured(this.questState(), level),
             news: this.quests.talking,
             attacked: () => !!own && underAttack(own, this.enemyViews().enemies),
           }

@@ -4,7 +4,7 @@
  *
  *   npx tsx tools/playtest/runs.ts [--runs 20] [--sizes 6] [--party wcr] [--profiles casual]
  *       [--route full|rush] [--difficulty relaxed|normal] [--jobs 6] [--safe] [--shop] [--loot 40]
- *       [--quests fifty,doors] [--seek] [--secrets all|some|none|seek] [--shrines on|off]
+ *       [--quests fifty,doors,afternoons] [--seek] [--secrets all|some|none|seek] [--shrines on|off]
  *       [--hazards all|none|burrs,snuffed,bell,poison,confuse] [--damage] [--lead]
  *       [--floors 10] [--first 1] [--brief] [--set '{"ELITE_POWER":[...]}']
  *
@@ -192,6 +192,8 @@ function report(
   console.log(`wiped within the first 60 min: ${early}`);
   const calls = runs.map((r) => sum(r.map((f) => f.interventions)));
   if (sum(calls) > 0) console.log(`interventions a run: ${(sum(calls) / runs.length).toFixed(1)}`);
+  const steps = runs.map((r) => r.at(-1)!.quests[2]);
+  if (sum(steps) > 0) console.log(`steps of Afternoons Off by run: ${steps.join(" ")}`);
   reportFalls(runs, warriors);
   if (brief) return;
   console.table(

@@ -19,6 +19,7 @@ The game always has `atlas` (what every floor uses), `living` (small plants and 
 | Graphics memory with the original pages: one floor and all three heroes | under 480 MiB | 462 MiB (floor 9) |
 | Better weapons and armour of the heroes (#65), on top of that; all looks of all classes worn at once | under 160 MiB, download under 8 MB | 148 MiB, 6.7 MB |
 | Of that, the quest page (`quests`), only with a quest on; not in the 462 | under 4 MiB | 1.8 MiB |
+| Of that, the things of the King's Staff (`staff`, #74), only with that quest on and only on floors 0 to 3, given back on floor 4; not in the 462 | under 3.5 MiB, under 0.2 MB of download | 3.2 MiB, 0.17 MB |
 | Of that, the shrine page (`shrines`, #83), on floors with a shrine; not in the 462 | under 1.5 MiB, under 0.2 MB of download | 1.3 MiB, 0.08 MB |
 | Of that, the things of a place's secrets (`secrets-...`, #78), one page at a time on floors 1 to 9; not in the 462 | under 3 MiB, under 0.3 MB of download | 2.9 MiB, 0.25 MB |
 | Of that, the ghost of a kick-off's host (`hostghost`), only with a host; not in the 462 | | 2 MiB, 0.1 MB |
@@ -35,7 +36,7 @@ In MiB of original pages, normals at half size included, with all three heroes; 
 
 Measured in headless Chromium with the original pages, three heroes of three classes and the look of each floor's start gear, 2026-12-24 (#93): 181, 186, 226, 366, 207, 234, 406, 213, 233, 470 and 313 MiB for floors 0 to 10.
 
-Pages with few sprites of many sizes (`atlas`, `quests`, the secrets) and the second pages of figures are packed nested instead of in rows since 2026-12-25 (`nest` in `tools/blender/pack.py`): the same pictures on up to 5 MiB less.
+Pages with few sprites of many sizes (`atlas`, `quests`, `staff`, the secrets) and the second pages of figures are packed nested instead of in rows since 2026-12-25 (`nest` in `tools/blender/pack.py`): the same pictures on up to 5 MiB less.
 
 This is what fiends and bosses at twice the canvas cost, and the owner's choice (2026-12-22: "all bosses", "yes. always keep three floors"), with the exception for the last hall since 2026-12-23; before, one place at a time was loaded and the limit was 300 MiB. Not yet tried on an office laptop with shared graphics memory. If it is too much there, the cheapest cut is the bosses' second pages.
 

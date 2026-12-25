@@ -27,7 +27,7 @@ import { noGear, stepGear } from "./gear";
 import { clearShop, leaveShop, type Proposal, type Purchase } from "./merchant";
 import { newSecretState, secretFound, stepSecret, type SecretState } from "./secrets";
 import { countShrines, Shrine, stepShrine, type ShrineValue } from "./shrines";
-import { DOOR_KEYS, KEY_LIES, enterQuests, stepQuests } from "./quests";
+import { DOOR_KEYS, FIRST_STAFF, KEY_LIES, STAFF, enterQuests, stepQuests } from "./quests";
 import { cooldownOf, heroSpeed, maxHealth } from "./strength";
 import { hasSecondWind, stepRevive } from "./revive";
 import {
@@ -252,8 +252,8 @@ export interface World {
   hazards: number;
   /** Which quests are on (quests.ts), one bit for each; set before the run and then left alone. */
   quests: number;
-  /** By quest: one bit for every cage opened and every sealed door. */
-  questDone: [number, number];
+  /** By quest: one bit for every cage opened, every sealed door and every step done. */
+  questDone: [number, number, number];
   /** Of this floor, by index of `questSpots`: ticks of work, and how long a winch or lock holds. */
   questWork: number[];
   questLatch: number[];
@@ -352,7 +352,7 @@ export function createWorld(
     puzzle: 0,
     hazards: ALL_HAZARDS,
     quests: 0,
-    questDone: [0, 0],
+    questDone: [0, 0, 0],
     questWork: [],
     questLatch: [],
     cageKeys: 0,
@@ -952,7 +952,9 @@ export function hashWorld(world: World): number {
   if (world.quests) {
     const { quests, cageKeys, gifts, giftGold, rubbed } = world;
     for (const value of [quests, cageKeys, gifts, giftGold, rubbed]) mix(value);
-    for (const list of [world.questDone, world.questWork, world.questLatch, world.keyHolder]) {
+    // Without the King's Staff the same as before there was one.
+    const done = world.questDone.slice(0, quests & STAFF ? undefined : FIRST_STAFF);
+    for (const list of [done, world.questWork, world.questLatch, world.keyHolder]) {
       mix(list.length);
       for (const value of list) mix(value);
     }

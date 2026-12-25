@@ -18,7 +18,9 @@ import {
   PLAIN_PAGES,
   QUEST_PAGE,
   SHRINE_PAGE,
+  STAFF_PAGE,
   secretPageOf,
+  staffPageOf,
   VILLAGE_PAGE,
   floorPages,
   keptPages,
@@ -26,8 +28,10 @@ import {
 import { villageSize } from "../../../apps/game/src/village";
 import { SECRET_THINGS, secretFrame } from "../../../apps/game/src/secretLooks";
 import { SHRINE_LOOKS } from "../../../apps/game/src/shrineLooks";
+import { STAFF_FRAMES } from "../../../apps/game/src/staffLooks";
 import { ROCKET, holidayFrames } from "../../../apps/game/src/surprise";
 import { HOLIDAYS } from "../../../packages/protocol/src/holidays";
+import { FIRST_STAFF, QUESTS } from "../../../packages/sim/src/quests";
 import manifest from "../manifest.json";
 import style from "../style.json";
 
@@ -69,6 +73,7 @@ const PAGES = [
   ...FLOOR_PAGES,
   ...HOLIDAY_PAGES,
   QUEST_PAGE,
+  STAFF_PAGE,
   HOST_PAGE,
   SHRINE_PAGE,
   ...SECRET_PAGES,
@@ -97,7 +102,7 @@ const figures = manifest.assets.flatMap((entry) =>
 
 /** Landmarks, shrines and secrets are rendered less fine than the rest of the room, to spare graphics memory. */
 const LANDMARK =
-  /^(cask|statue|sheet\d|rug|gardenTree|tableShrooms|pool|bed[xy]\d|iceStack|stall|drift|flags[xy]|wallLamps[xy]|shrine[A-Z]\w+|secret[A-Z]\w+)$/;
+  /^(cask|statue|sheet\d|rug|gardenTree|tableShrooms|pool|bed[xy]\d|iceStack|stall|drift|flags[xy]|wallLamps[xy]|shrine[A-Z]\w+|staff[A-Z]\w+|secret[A-Z]\w+)$/;
 const sharpOf = (id: string): number => manifest.assets.find((entry) => entry.id === id)!.sharp!;
 /** Everything is rendered `sharp` times as fine but what pack.py draws, which is soft anyway. */
 const canvasOf = (name: string): number => {
@@ -145,11 +150,13 @@ describe("the atlas", () => {
     for (const level of LEVELS) {
       const pages = [...CORE, ...keptPages(level, compressed)];
       const secrets = secretPageOf(level);
+      const staff = staffPageOf(level);
       const besides =
         holiday +
         memory(QUEST_PAGE) +
         memory(HOST_PAGE) +
         memory(SHRINE_PAGE) +
+        (staff ? memory(staff) : 0) +
         (secrets ? memory(secrets) : 0);
       expect(sum(pages.map(memory)) + besides, `floor ${level}`).toBeLessThan(most * 2 ** 20);
     }
@@ -194,6 +201,18 @@ describe("the atlas", () => {
     expect(Object.keys(read(SHRINE_PAGE)).sort()).toEqual(names.sort());
     expect(memory(SHRINE_PAGE)).toBeLessThan(1.5 * 2 ** 20);
     expect(download(SHRINE_PAGE)).toBeLessThan(200 * 2 ** 10);
+  });
+
+  it("has every thing of the King's Staff, to be done and done, on the floors that have them", () => {
+    expect(Object.keys(read(STAFF_PAGE)).sort()).toEqual([...STAFF_FRAMES].sort());
+    expect(memory(STAFF_PAGE)).toBeLessThan(3.5 * 2 ** 20);
+    expect(download(STAFF_PAGE)).toBeLessThan(200 * 2 ** 10);
+    const last = Math.max(
+      ...QUESTS.slice(FIRST_STAFF).flatMap(({ nodes }) => nodes.map(({ floor }) => floor ?? 0)),
+    );
+    expect(LEVELS.filter((level) => staffPageOf(level))).toEqual(
+      LEVELS.filter((level) => level <= last),
+    );
   });
 
   it("has everything of every kind of secret in the look of each place", () => {
