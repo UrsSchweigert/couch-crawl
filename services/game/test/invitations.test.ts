@@ -82,7 +82,7 @@ describe("invitations", () => {
     const ask = async () =>
       (await fetch(`http://127.0.0.1:${server!.port}/sessions/${code}`)).json();
     expect(await ask()).toEqual({});
-    server!.sessions.get(code)!.shared = false;
+    server!.sessions.get(code)!.decisions.unshare([]);
     expect(await ask()).toEqual({ personal: true });
   });
 

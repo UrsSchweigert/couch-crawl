@@ -7,6 +7,11 @@ User=crawl
 Environment=HOST=127.0.0.1 GAME_PORT=8787 NODE_ENV=production
 # Another program sends the invitation mails: this one has no AWS credentials (see below).
 Environment=MAIL_SOCKET=/run/crawl-mail/socket
+# Mutes, removals and the switch of the shared link, until the booked time is over. On the disk of
+# the machine, so they also outlive a stop; no other program can read them.
+StateDirectory=crawl-game
+StateDirectoryMode=0700
+Environment=DECISION_FILE=/var/lib/crawl-game/decisions.json
 EnvironmentFile=/etc/crawl/server.env
 # Where there is voice chat (voice.sh).
 EnvironmentFile=-/etc/crawl/voice-game.env

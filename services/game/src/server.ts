@@ -40,6 +40,7 @@ import {
 } from "@couch-crawl/sim";
 import { WebSocketServer } from "ws";
 import type { BookingLookup } from "./bookings";
+import { DecisionStore } from "./decisions";
 import { noMail, type InvitationSender } from "./invitations";
 import {
   CODE_ALPHABET,
@@ -91,6 +92,8 @@ export interface GameServerOptions {
   played?: PlayedStore;
   /** Where the pictures of booked sessions are kept; without it none are taken. */
   pictures?: (code: string) => PictureStore;
+  /** Where mutes, removals and the switch of the shared link outlive a restart; else they do not. */
+  decisionFile?: string | undefined;
   /** How often a booked session is checked for still being booked. */
   bookingCheckMs?: number;
   /** For voice chat; without it there is none. */
@@ -116,6 +119,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const tallies = new Map<string, TallyReport>();
   /** Of sessions that are over: an "off" which the account service has not taken yet. */
   const unsettled = new Set<Photographer>();
+  /** What the leads of booked sessions have decided. */
+  const decisions = new DecisionStore(options.decisionFile);
   /** Hashes of the admin keys of booked sessions: whoever was confirmed may send invitations. */
   const leadKeys = new Map<string, Buffer>();
 
@@ -259,7 +264,11 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     };
     if (there) return { status: 200, body: there.phase === "ended" ? { ended: true } : joinable() };
     const booking = await options.bookings?.(code);
-    if (!booking) return { status: 404, body: {} };
+    if (!booking) {
+      // Cancelled or deleted while this server was off.
+      decisions.forget(code);
+      return { status: 404, body: {} };
+    }
     if (booking.startsIn > 0) return { status: 200, body: { start: booking.start } };
     // Another may have asked in the meantime.
     if (!sessions.has(code)) {
@@ -269,6 +278,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const until = performance.now() + booking.endsIn;
       const session = sessions.get(code)!;
       session.closeBy(until);
+      session.decisions = decisions.of(code, Date.now() + booking.endsIn);
       if (options.pictures && booking.pictures !== "none") {
         const token = (): string => randomBytes(16).toString("hex");
         const on = booking.pictures === "on";
@@ -450,6 +460,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       // Nobody asks about this session again.
       keepOwed(code);
       leadKeys.delete(code);
+      decisions.forget(code);
       if (bookedUntil.delete(code)) sessions.get(code)?.cancel();
     }
   };
@@ -500,6 +511,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
 
   const checks = setInterval(() => {
     tellTallies();
+    decisions.sweep();
     void checkBookings();
   }, options.bookingCheckMs ?? 30_000);
 
@@ -523,6 +535,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         http.close(() => resolve());
         http.closeAllConnections();
       });
+      await decisions.settled();
     },
   };
 }

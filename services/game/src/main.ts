@@ -23,6 +23,8 @@ const server = await startGameServer({
         played: accountPlayed(process.env.ACCOUNT_URL, process.env.ACCOUNT_KEY),
       }
     : {}),
+  // Set on AWS: what the team lead has decided about players outlives a restart.
+  decisionFile: process.env.DECISION_FILE || undefined,
   // Set on AWS only: anywhere else invitations are not sent.
   ...(process.env.MAIL_SOCKET ? { invitations: mailProgram(process.env.MAIL_SOCKET) } : {}),
 });

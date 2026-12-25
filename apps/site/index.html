@@ -664,6 +664,14 @@
                 </dd>
               </div>
               <div>
+                <dt>Mutes and removals</dt>
+                <dd>
+                  Whom the team lead has muted or removed is stored as a number, without a name,
+                  until the booked time is over. If the server is off then, it is deleted at the
+                  next start.
+                </dd>
+              </div>
+              <div>
                 <dt>Pictures of the game</dt>
                 <dd>
                   Up to ten still pictures of the best fights, without names, chat or voice. Only
@@ -744,11 +752,19 @@
               carries the name, to fill in the form, and a number that we work out from the address
               with a secret key. Once the link is opened, our server keeps that number with the
               place in the game until the session is over or the server is started again, so that
-              the same person comes back to it, and so that this link stays muted or removed if the
-              team lead has decided so. The address cannot be read from it. This is no ban of a
-              person: whoever has the link for the whole team can join with it as a new player,
-              unless the team lead has switched it off. A restart of the server forgets mutes and
-              removals and switches that link on again.
+              the same person comes back to it. The address cannot be read from it. This is no ban
+              of a person: whoever has the link for the whole team can join with it as a new player,
+              unless the team lead has switched it off.
+            </p>
+            <p>
+              What the team lead decides about players has to hold when our server is started again
+              during the session. So for a booked session it stores whom the team lead has muted or
+              removed, whether the link for the whole team is switched off and, while it is off, who
+              had joined with it before (Art. 6(1)(f) GDPR, our interest in letting a team lead
+              decide who takes part). For each of these players that is a random-looking number, no
+              name and no address, beside the code of the session. It is deleted when the booked
+              time is over or the booking is cancelled; if the server is switched off then, as soon
+              as it is started the next time.
             </p>
             <p>
               Voice chat is optional. Your microphone is off until you turn it on and allow it in

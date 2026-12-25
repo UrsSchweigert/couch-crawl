@@ -110,7 +110,7 @@ Voice is separate from the game traffic, so a problem in one does not break the 
 
 - **Path.** A `chat` message goes over the game's own connection to the server, which sends it to every connected player, the writer included, in the lobby and in a pause too. The simulation knows nothing of it.
 - **Limits, on the server.** One line of plain text, 200 characters; five messages at once, then one every two seconds for each player, reloads included. What is over the limit goes back to the writer with the reason.
-- **Mute.** The team lead mutes a player from the admin page or the host controls. It holds through reloads and restarts; `muted` is part of the roster. With a personal link it sticks to the seat (see "Personal links"). Somebody who opens the shared link in another tab is a new player and not muted: the lead can lock, remove or switch that link off.
+- **Mute.** The team lead mutes a player from the admin page or the host controls. It holds through reloads, new runs and restarts of the game server ("What outlives a restart"); `muted` is part of the roster. With a personal link it sticks to the seat (see "Personal links"). Somebody who opens the shared link in another tab is a new player and not muted: the lead can lock, remove or switch that link off.
 - **Privacy.** Nothing is stored or logged: a message is passed on and forgotten, so whoever joins later or reloads does not see earlier ones. The admin controls do not receive messages.
 
 ## Calls
@@ -135,10 +135,20 @@ Every invitation mail carries a link for one person (#95, protocol 46): `?code=<
 
 - **The token** (`services/game/src/seats.ts`) is worked out from the address (without regard to capitals) with the key of the session's controls, and carries a seal that the server checks. So the same person always gets the same link, also after a restart of the game server, and nothing has to be kept about who was invited. Nobody without that key can make one or tell an address from it, and it gives no admin rights.
 - **One seat.** The server takes the token as the player's own. Opening the link again, in any browser, takes over the hero: the page opened last plays, the older one says so (`moved`) and stops. A page that lost its connection and comes back by itself (`back`, with the name of the page), or that never got in and tries again, does not take the seat from another page that has it; loading it again by hand does.
-- **Mute and removal** stick to the seat for as long as the server has the session: through reloads, other browsers, new runs and an end that is taken back. A restart of the game server program forgets them, as it does the run. There is no way to undo a removal. They hold for the link, not for the person: while the shared link is on, somebody muted or removed can come in with it as a new player (without what stands after the "#", or from another browser), which the controls say beside the players. A browser in which somebody was removed presents that token again with either link and is refused (`apps/game/src/identity.ts`). Somebody who joined by the shared link, was removed and opens their own mail link in another browser gets in: that takes a second removal.
+- **Mute and removal** stick to the seat until the session is over: through reloads, other browsers, new runs, an end that is taken back and, for a booked session, a restart of the game server ("What outlives a restart"). There is no way to undo a removal. They hold for the link, not for the person: while the shared link is on, somebody muted or removed can come in with it as a new player (without what stands after the "#", or from another browser), which the controls say beside the players. A browser in which somebody was removed presents that token again with either link and is refused (`apps/game/src/identity.ts`). Somebody who joined by the shared link, was removed and opens their own mail link in another browser gets in: that takes a second removal.
 - **The name** in the link fills in the join form and can be changed there.
 - **Places.** An invitation keeps no place free: a trial has two and a locked session lets nobody new in, personal link or not.
-- **The shared link** stays for a team chat. "Switch this link off" in the controls ends that: then only personal links let anybody new in (`personal` tells the others, before they type a name), whoever has joined can come back until the lead ends the session, and the host's own link still works. It stays off when the lead takes the end back, unlike a lock, because personal links still open the session; who had come by the shared link then needs a personal one, or the switch. A restarted game server program has it on again, and the controls say so.
+- **The shared link** stays for a team chat. "Switch this link off" in the controls ends that: then only personal links let anybody new in (`personal` tells the others, before they type a name), whoever has joined can come back until the lead ends the session, and the host's own link still works. It stays off when the lead takes the end back, unlike a lock, because personal links still open the session; who had come by the shared link then needs a personal one, or the switch. It also stays off after a restart of the game server, and whoever had come by it before gets back in then.
+
+## What outlives a restart
+
+A restarted game server makes a booked session anew when its link is next asked for: an empty lobby, not locked, everybody a new player. What the team lead has decided about players still holds (#107, `services/game/src/decisions.ts`):
+
+- **Kept:** mutes, removals (the host's too) and whether the shared link is off; while it is off, also who had come by it, or a restart would shut them out. A file, `DECISION_FILE`, has this beside the code of the session: of a player only the SHA-256 of their token, so no name and no address, and nothing that lets anybody in. Whoever shows such a token goes on with it instead of getting a new one.
+- **Where:** on AWS `/var/lib/crawl-game/decisions.json` on the game server's own disk, readable by that program only. It outlives a crash, a new program and the idle stop; a replaced machine (`create.py --replace`) starts without it. Without `DECISION_FILE`, as in local development, nothing is written.
+- **How long:** until the booked time is over, also if the lead ends the session before, because an end can be taken back; or until the booking is found to be cancelled or deleted. If the server is off then, the entry goes when it is next started. A session about which nothing is decided is not in the file.
+- **If the file cannot be written or read** the game goes on and the log says `decisions: ...`; writing is tried again every 30 seconds.
+- **Not kept:** the run, the lock, names, and who holds which seat. Sessions without a booking are gone after a restart, and with them all of this.
 
 ## The lead's help during a run
 
@@ -202,7 +212,7 @@ All assets are generated by AI models or by code and committed to the repository
 
 - **Team lead account.** Email address, session credits, purchase and invoice records, list of past sessions with their team summaries. Sign-in by one-time code sent by email; no password.
 - **Team members.** No account. Name and hero live in the session on the server and in the browser's local storage for rejoining; they are deleted from the server when the session ends, except what the team summary shows.
-- **Session state** lives in the game server's memory and is saved at each floor change, so a server restart costs at most one floor.
+- **Session state** lives in the game server's memory only: a restart of the server costs the run. What the team lead has decided about players outlives it ("What outlives a restart").
 - **Assets** are static files, cached by the browser after the first visit.
 
 ## Backend on AWS

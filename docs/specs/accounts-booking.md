@@ -98,7 +98,7 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **Ending:** "End session" says first that it ends the booking for everybody and how much time is left, and waits for "End my booking"; afterwards "Open it again" is offered while there is time.
 - **Controls:** the admin key goes only to the game server and to the signed-in team lead while the session runs.
 - **Cancelled while it runs** (operator, or account deleted): the game server asks every 30 s and ends the session. If the service does not answer, the session goes on.
-- **A booked session is kept** for all of its time, also with nobody in it. Ended by the lead, it can be opened again while its time runs; a restarted game server makes it anew.
+- **A booked session is kept** for all of its time, also with nobody in it. Ended by the lead, it can be opened again while its time runs; a restarted game server makes it anew, with the mutes, removals and the switch of the shared link from before (`docs/03-system-design.md`, "What outlives a restart").
 - **Run locally:** `npm run dev:account`; the codes are in the console. Browser test: `npm run e2e:account`.
 
 ## As built: the operator panel (M1-24, table and mails #85)

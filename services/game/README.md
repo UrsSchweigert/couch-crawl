@@ -14,5 +14,6 @@ npm run dev -w @couch-crawl/game-server
 - Voice chat: with `LIVEKIT_URL` (as the tabs reach it), `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` set, the server makes the voice rooms, hands out tokens and `GET /voice` answers `{"voice": true}`. `LIVEKIT_API_URL` is for a server that reaches the media server another way. The keys of `livekit-server --dev` are refused for any address but this computer's. `npm run dev:voice` starts everything with a local media server (`brew install livekit`); `npm run e2e:voice` tests it on ports of its own.
 - `GET /health` returns `{"idleSeconds", "players"}`. `idleSeconds` counts since a player was last connected, a team session was created or the server started (players waiting in a trial that never started do not count); the server on AWS stops at 30 minutes (`infra/aws`).
 - `ws://host:8787/s/<code>?role=client` joins it. Text frames are reliable messages, binary frames are input packets.
+- `DECISION_FILE` names the file in which mutes, removals and the switch of the shared link of booked sessions outlive a restart (`docs/03-system-design.md`, "What outlives a restart"). Unset: nothing is written.
 - `GAME_PORT` and `HOST` change where it listens (default `127.0.0.1:8787`).
 - On AWS it runs as one bundled file behind Caddy, which holds the certificate (`infra/aws/README.md`).

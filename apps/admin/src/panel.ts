@@ -25,9 +25,7 @@ const SHARED_ON =
   "An invitation by email has a link of its own for each person.";
 const SHARED_OFF =
   "This link lets nobody new in, only the personal ones in the invitations by email do. Whoever " +
-  "is in can come back until you end the session. If you play too, join first or invite yourself. " +
-  "If the game server has to be started again, this link is on again, and nobody is muted or " +
-  "removed any more: look here then.";
+  "is in can come back until you end the session. If you play too, join first or invite yourself.";
 /** Beside the players, where the lead mutes and removes. */
 const COME_BACK =
   "Whoever you mute or remove can come in again as a new player while the shared link is on. " +

@@ -6,7 +6,7 @@ The yard above the stairs is the square of a small village: thatched huts, dark 
 
 - 37 by 35 cells, the same with every seed (`packages/sim/src/floor.ts`). Heroes arrive at its south, the stairs lie straight ahead to the north, the stage beside the way, well apart from both.
 - Huts, fences and the well are wall cells in the simulation, so heroes and bots walk round them. So are the villagers; crates and barrels can be broken as below. The stage is not: anybody can step on it.
-- A host whom the team lead removed stays out until the game server is started again; a restarted server takes the same link, as it does a removed player.
+- A host whom the team lead removed stays out until the booked time is over, also after a restart of the game server, as a removed player does.
 - Huts stand at the two far walls, where they hide nobody. The huts one sees beyond the two near walls are pictures only, at least 9 cells outside, so that no roof covers the yard (`apps/game/src/village.ts`).
 - All of it is one atlas page, `village`, for floor 0 only: loaded under the loading screen on the way in and back up, freed on the way down (`limits.md`).
 
