@@ -1,7 +1,7 @@
 /**
- * Where a run starts, for trying things out on the dev server only: `?floor=5` starts there, with
- * boons and gear as if the party had walked down; `&class=cleric` picks the class of local play,
- * which cannot be changed below the surface.
+ * Where a run starts, and what else the address says about it, for trying things out. In local play,
+ * in the built game too: `?floor=5` starts there, with boons and gear as if the party had walked
+ * down, and `&class=cleric` picks the class, which cannot be changed below the surface.
  */
 import { DEFAULT_REWARD, HeroClass, cleanReward, type HeroClassValue } from "@couch-crawl/protocol";
 import { FINAL_FLOOR, PUZZLES, QUESTS } from "@couch-crawl/sim";
@@ -9,8 +9,15 @@ import { FINAL_FLOOR, PUZZLES, QUESTS } from "@couch-crawl/sim";
 const param = (name: string): string | null =>
   import.meta.env.DEV ? new URLSearchParams(window.location.search).get(name) : null;
 
+/** The same, but the built game listens too, as long as one plays alone: never in a session. */
+function localParam(name: string): string | null {
+  const address = new URLSearchParams(window.location.search);
+  const session = address.has("online") || address.has("code");
+  return import.meta.env.DEV || !session ? address.get(name) : null;
+}
+
 export function startFloor(): number {
-  const floor = Number(param("floor"));
+  const floor = Number(localParam("floor"));
   return Number.isInteger(floor) && floor > 0 && floor <= FINAL_FLOOR ? floor : 0;
 }
 
@@ -49,7 +56,7 @@ export function startHealers(): number {
 }
 
 export function startClass(): HeroClassValue {
-  const name = param("class")?.toLowerCase();
+  const name = localParam("class")?.toLowerCase();
   const found = Object.entries(HeroClass).find(([key]) => key.toLowerCase() === name);
   return found?.[1] ?? HeroClass.Warrior;
 }

@@ -116,7 +116,7 @@ Floor 10 only (owner, 2026-12-23; #72), an exception to "everybody goes where th
 - **Everybody is whole there:** up and at full health, what the camp and the soup add included; also after a restart onto floor 10.
 - **The door back up is locked.** The sign says so, and the map shows no way up.
 - **The hall is loaded on arrival** (`limits.md`), behind a loading screen, and camp and merchant are as on every new floor. After the camp the world waits, as in a camp, until every connected player's page has said that it has the hall (`loaded`), but no longer than 30 s from the arrival (`LOAD_TICKS`). A long camp may use that up, so at least 10 s are left when it ends (`LOAD_LEAST_TICKS`); with the longest camp, merchant included, the fight can begin 55 s after the arrival at the latest. A page that is reloaded meanwhile, or a new player, is waited for too, within the same time. After that nobody is waited for. In local play the own computer is waited for in the same way; bots never are.
-- `?floor=10` on the dev server starts there without the camp and the wait.
+- `?floor=10` in local play (the built game too) starts there without the camp and the wait; `?floor=1` to `10` and `&class=cleric` do the same for any floor and class, never in a session.
 
 ## The last boss: the Lantern King
 
