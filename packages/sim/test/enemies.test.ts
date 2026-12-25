@@ -442,8 +442,9 @@ describe("a pack wakes on sight", () => {
     expect(packSees(shut, spot, at(8, 3))).toBe(false);
     expect(packSees(ROOM, spot, at(8, 3))).toBe(true);
     const open = { ...ARENA, width: 2000 };
-    expect(packSees(open, { x: 100, y: 270 }, { x: 100 + PACK_SIGHT, y: 270 })).toBe(true);
-    expect(packSees(open, { x: 100, y: 270 }, { x: 101 + PACK_SIGHT, y: 270 })).toBe(false);
+    const far = PACK_SIGHT[0]!;
+    expect(packSees(open, { x: 100, y: 270 }, { x: 100 + far, y: 270 })).toBe(true);
+    expect(packSees(open, { x: 100, y: 270 }, { x: 101 + far, y: 270 })).toBe(false);
   });
 
   it("and comes out of its room for a hero who has stepped aside", () => {

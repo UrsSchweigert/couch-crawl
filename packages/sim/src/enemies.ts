@@ -227,8 +227,11 @@ export const MAX_ENEMIES = 100;
 export const MAX_SHOTS = 8;
 /** The name of an elite is shown to whoever is this close. */
 export const PACK_TRIGGER_RANGE = 360;
-/** A pack wakes when it and a living hero see each other within this: as far as a lamp shines. */
-export const PACK_SIGHT = 460;
+/**
+ * Per floor 1 to 10: a pack wakes when it and a living hero see each other within this. 460 is as
+ * far as a lamp shines.
+ */
+export const PACK_SIGHT = [460, 460, 460, 460, 460, 460, 460, 460, 460, 460];
 /** Where its fiends will stand, around its spot, as far as that matters for who sees them. */
 const PACK_SPREAD = 50;
 const PACK_CHECK_TICKS = 6;
@@ -863,7 +866,8 @@ function stepPacks(world: World): void {
 
 /** Whether one of a pack's fiends and this hero can see each other: no wall or shut door between. */
 export function packSees(room: Room, spot: Point, hero: Point): boolean {
-  if (Math.hypot(hero.x - spot.x, hero.y - spot.y) > PACK_SIGHT) return false;
+  if (Math.hypot(hero.x - spot.x, hero.y - spot.y) > PACK_SIGHT[floorRow(room.level)]!)
+    return false;
   if (lineOfSight(room, spot, hero)) return true;
   return [
     [PACK_SPREAD, 0],

@@ -49,6 +49,7 @@ import {
   FLOOR_HEALTH,
   Hazard,
   NO_CLERIC_POWER,
+  PACK_SIGHT,
   PACK_POWER,
   PRISONERS,
   QUESTS,
@@ -82,6 +83,7 @@ interface Job {
 /** What `--set` changes. Every worker does it for itself. */
 function setNumbers(json: string): void {
   const tables: Record<string, readonly number[]> = {
+    PACK_SIGHT,
     PACK_POWER,
     NO_CLERIC_POWER,
     ELITE_POWER,
