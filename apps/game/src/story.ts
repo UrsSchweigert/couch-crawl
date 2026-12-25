@@ -148,7 +148,7 @@ export class Story {
     this.keep(this.kept);
   }
 
-  /** The places of this run that have had their caption. */
+  /** The places of this run whose caption has been due. */
   private told(run: number): string[] {
     const [of, ...places] = this.kept.split(" ");
     return of === String(run) ? places : [];
