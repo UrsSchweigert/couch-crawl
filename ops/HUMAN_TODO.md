@@ -32,6 +32,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [x] Voice chat on AWS (#97): switched on 2026-12-24. The way back: `bash ~/Downloads/wickwardens-voice.sh off`, and then the public texts have to go back too
 - [ ] Voice chat (#97), after that: two people with real microphones; once with speakers instead of headsets (echo); once from an office network, best one that blocks calls. If the button says "Voice unavailable" there, note the company's network or proxy
 - [ ] Have the paragraphs about voice chat in both privacy texts checked (website and account page); they are live by your word of 2026-12-24, unchecked
+- [ ] Personal invitation links (#95): have the new sentences on invitations in both privacy texts checked (website and account page). If you have changed the words of the invitation in the operator panel, "enter a name" there may become "check your name"
 - [ ] Mails with team leads (#85): confirm 90 days or name another period, and have the new paragraph in both privacy texts checked
 
 ## Needed for invoices
