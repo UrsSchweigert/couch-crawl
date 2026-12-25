@@ -201,7 +201,7 @@ export class SecretView {
         const lamp = show(`lamp${i}`, "LampCold", spot);
         upright(lamp, spot);
         shape(`shape${i}`, "LampColdShape", spot, lamp);
-        if (tenths > 0) this.flame(show, i, spot, tenths, t);
+        if (tenths > 0) this.flame(show, i, spot, tenths, t, lamp?.alpha ?? 1);
         // The glass shines by itself, whatever light falls on the lamp.
         const glass = done && show(`flame${i}`, "LampWitch", spot);
         if (glass) {
@@ -276,6 +276,8 @@ export class SecretView {
     at: Point,
     tenths: number,
     t: number,
+    /** The lamp's own: it is see-through where it hides the hero. */
+    through: number,
   ): void {
     const left = Math.min(1, tenths / 10);
     // In its last seconds it gutters.
@@ -285,7 +287,7 @@ export class SecretView {
       ?.setDepth(at.x + at.y + 0.001)
       .setLighting(false)
       .setTint(LAMP_GLASS)
-      .setAlpha(Math.min(1, bright));
+      .setAlpha(Math.min(1, bright) * through);
     this.pool("floor", "warm", at, 120 + 130 * left, 0.45 * bright);
     this.shine(at, LAMP_LIGHT, 120 + 90 * left, 1.5 * bright, 90);
     const sparks = motes(t * 2, index, Math.ceil(5 * left), 9, 44);

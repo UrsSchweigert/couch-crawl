@@ -38,6 +38,10 @@ export class Screams {
       at += NEXT_SCREAM_MS;
     }
     this.found = found;
-    return this.due[0] && this.due[0].at <= now ? this.due.shift()!.boss : undefined;
+    if (!this.due[0] || this.due[0].at > now) return undefined;
+    const { boss } = this.due.shift()!;
+    // A tab that was hidden comes back to several that are due: they still do not overlap.
+    for (const next of this.due) next.at = Math.max(next.at, now + NEXT_SCREAM_MS);
+    return boss;
   }
 }

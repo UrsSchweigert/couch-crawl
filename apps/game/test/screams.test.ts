@@ -44,6 +44,16 @@ describe("the screams of the bosses", () => {
     expect(heard(screams, 5, 0b1, 0, 20_000)).toEqual([]);
   });
 
+  it("do not overlap when the game was not drawn for a while", () => {
+    const screams = new Screams();
+    screams.next(5, 0, 0, 0);
+    expect(screams.next(5, 0b1, 0, 100)).toBeUndefined();
+    // Both long overdue: one now, the other after it.
+    expect(screams.next(5, 0b1, 0, 60_000)).toBe(Clapper);
+    expect(screams.next(5, 0b1, 0, 60_016)).toBeUndefined();
+    expect(screams.next(5, 0b1, 0, 60_000 + NEXT_SCREAM_MS)).toBe(King);
+  });
+
   it("wait for each other when two secrets are found at nearly the same time", () => {
     const screams = new Screams();
     screams.next(5, 0, 0, 0);
