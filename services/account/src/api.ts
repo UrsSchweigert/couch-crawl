@@ -9,6 +9,9 @@
  *   GET    /link/<code>                    -> 200 {kind, start, end, open}; no sign-in. 404 with why
  *                                             it is dead: not-found, link-waiting, link-cancelled,
  *                                             link-over
+ * Only for Stripe, header `Stripe-Signature`:
+ *   POST   /stripe                         -> 200 {received}; an event. 400 "bad-signature",
+ *                                             503 "stripe-off" while payments are not Stripe's
  * Only for the game server, header `X-Server-Key`:
  *   GET    /session/<code>                 -> 200 {kind, size?, start, startsIn, endsIn, adminKey,
  *                                             hostKey?, pictures}; `hostKey`: with a host only
@@ -54,11 +57,16 @@
  *   POST   /operator/decline {booking}     -> 200 booking
  *   POST   /operator/paid {booking, day?}  -> 200 booking. `day`: when the money arrived, in
  *                                             Germany, "2027-01-04"; without it today. 400
- *                                             "bad-day": still to come, or before the request
+ *                                             "bad-day": still to come, or before the request. 409
+ *                                             "stripe": only Stripe says when that one is paid
  *   PUT    /operator/bookings/<id> {start} -> 200 booking
  *   DELETE /operator/bookings/<id>         -> 200 booking
  *   POST   /operator/thanks {booking, pictures, subject, body} -> 200 {subject, body}; mails the
  *                                             team lead. With `preview` only the words
+ *   GET    /operator/stripe                -> 200 {stripe?}: `StripeView` (stripe/payments.ts); without
+ *                                             it payments are not Stripe's
+ *   POST   /operator/stripe {booking?}     -> 200 {more}; asks Stripe again how things stand: for one
+ *                                             booking, or for those asked longest ago; `more` are left
  *   POST   /operator/credits {email, product, change} -> 200 {credits}
  *   GET    /operator/reports               -> 200 `Report` (packages/protocol/src/reports.ts)
  *   PUT    /operator/reports {prepareMinutes, mail, otherTurnover} -> 204
@@ -75,12 +83,14 @@ import type { Database } from "./database";
 import { loadFonts } from "./invoice/fonts";
 import type { Fonts } from "./invoice/pdf";
 import { Invoicing } from "./invoices";
+import { MAX_STRIPE_BODY } from "./limits";
 import type { MailSender } from "./mail";
 import { CustomerMails, type MailFiles } from "./mails";
 import { BookingPictures, MAX_PICTURE_BODY, type PictureFiles } from "./pictures";
 import { Refusal } from "./refusal";
 import { Reports } from "./reports";
 import { randomSecrets, type Secrets } from "./secrets";
+import { Payments, type StripeOptions } from "./stripe/payments";
 import { CodeSignIn, type SignIn } from "./signIn";
 import type { Store } from "./store";
 import { TestSessions } from "./testSessions";
@@ -92,6 +102,11 @@ export interface ApiOptions {
   mail: MailSender;
   /** Without one, nothing is paid here: the operator marks bookings as paid. */
   store?: Store;
+  /**
+   * All payments and new invoices go through Stripe. Without it everything is as before #90: our own
+   * invoices, and the operator marks bookings as paid. Not together with a store.
+   */
+  stripe?: StripeOptions | undefined;
   /** Key for the hashes of sign-in codes. */
   key: string;
   /** Addresses that may use the operator calls. */
@@ -125,6 +140,7 @@ export interface ApiRequest {
   url: string;
   authorization?: string | undefined;
   serverKey?: string | undefined;
+  stripeSignature?: string | undefined;
   /** Where it comes from, for the rate limits. */
   source: string;
   /** Undefined if it was larger than `max` bytes; `MAX_BODY_BYTES` if nothing is said. */
@@ -138,6 +154,7 @@ export interface Api {
   bookings: Bookings;
   mails: CustomerMails;
   reports: Reports;
+  payments?: Payments | undefined;
 }
 
 /** One form of an address, or the request is refused. */
@@ -179,17 +196,21 @@ export function createApi(options: ApiOptions): Api {
   });
   const files = options.pictures;
   const pictures = new BookingPictures({ database, files, mails, now });
+  const payments = options.stripe && new Payments(database, options.stripe, now);
   const bookings = new Bookings({
-    ...{ database, key, mail, mails, store, secrets, now, site, accountPage },
+    ...{ database, key, mail, mails, store, payments, secrets, now, site, accountPage },
     operators: [...operators],
     ...(files ? { pictures } : {}),
   });
   const tests = new TestSessions({ database, key, secrets, now, site, wake: options.wake });
   const fonts = options.fonts ?? loadFonts();
-  const invoicing = new Invoicing({ database, mails, fonts, now, replyDomain });
+  const invoicing = new Invoicing({
+    ...{ database, mails, fonts, now, replyDomain },
+    closed: !!payments,
+  });
   const panel = accountPage?.replace(/account\.html$/, "operator.html") ?? "";
   const reports = new Reports({ database, mail, now, panel, operators: [...operators] });
-  const texts = new Texts(database, options.publishInvitation);
+  const texts = new Texts(database, options.publishInvitation, !!payments);
 
   async function route(request: ApiRequest): Promise<Answer> {
     const [path = "", query] = (request.url ?? "").split("?", 2);
@@ -210,6 +231,12 @@ export function createApi(options: ApiOptions): Api {
         const email = address(given);
         const signedIn = await signIn.finish(email, String(code), String(ticket), source);
         return [200, { ...signedIn, email, operator: operators.has(email) }];
+      }
+      if (what === "POST /stripe") {
+        // Said to anybody: the owner's script asks whether this program knows of Stripe.
+        if (!payments) throw new Refusal(503, "stripe-off");
+        await payments.hear(await request.body(MAX_STRIPE_BODY), request.stripeSignature);
+        return [200, { received: true }];
       }
       if (request.method === "GET" && first === "link" && second !== undefined) {
         if (!CODE_PATTERN.test(second)) throw new Refusal(404, "not-found");
@@ -304,6 +331,13 @@ export function createApi(options: ApiOptions): Api {
         if (what === "GET /operator/bookings") {
           const found = await bookings.operatorBookings();
           return [200, { bookings: found, receiving: mails.receives, tests: await tests.list() }];
+        }
+        if (what === "GET /operator/stripe") {
+          return [200, payments ? { stripe: await payments.view() } : {}];
+        }
+        if (what === "POST /operator/stripe") {
+          if (!payments) throw new Refusal(409, "stripe-off");
+          return [200, await payments.refresh((await body(request)).booking)];
         }
         if (what === "POST /operator/tests") return [201, await tests.make()];
         if (what === "POST /operator/confirm") {
@@ -417,6 +451,7 @@ export function createApi(options: ApiOptions): Api {
     bookings,
     mails,
     reports,
+    payments,
     answer: (request) =>
       route(request).catch((error: unknown): Answer => {
         if (error instanceof Refusal) return [error.status, { error: error.reason }];

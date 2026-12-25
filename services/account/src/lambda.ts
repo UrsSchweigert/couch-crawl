@@ -12,6 +12,8 @@ import type { MailFiles } from "./mails";
 import { sesSender } from "./sesSender";
 import type { PictureFiles } from "./pictures";
 import { wakesFor } from "./testSessions";
+import type { StripeKeys } from "./stripe/client";
+import type { StripeOptions } from "./stripe/payments";
 import type { PublishInvitation } from "./texts";
 import { endOf } from "./times";
 
@@ -46,6 +48,11 @@ export function createFunction({ wake, ...options }: FunctionOptions) {
       (b) => b.state === "booked" && at >= b.start - WAKE_MS && at < endOf(b),
     );
     if (soon || tests.some((test) => wakesFor(test, at))) await wake();
+    try {
+      await api.payments?.tick();
+    } catch {
+      console.error("account: the bills at Stripe could not be looked after");
+    }
     // Last: nothing above waits for what somebody has sent.
     try {
       await api.mails.take();
@@ -69,6 +76,7 @@ export function createFunction({ wake, ...options }: FunctionOptions) {
       url: `${event.rawPath ?? "/"}${query}`,
       authorization: event.headers?.authorization,
       serverKey: event.headers?.["x-server-key"],
+      stripeSignature: event.headers?.["stripe-signature"],
       source: sourceIp,
       body: (max = MAX_BODY_BYTES) =>
         Promise.resolve(sent.length > max ? undefined : sent.toString("utf8")),
@@ -198,6 +206,55 @@ async function mailBucket(Bucket: string): Promise<MailFiles> {
   };
 }
 
+/** How long the keys are kept in memory: a new one is in use after that. */
+const KEYS_MS = 5 * 60_000;
+/** A signature that fits none of the kept secrets has them read again, but not more often. */
+const FRESH_MS = 60_000;
+
+/**
+ * The keys of Stripe from two SecureStrings of the Parameter Store, read when they are needed: a
+ * parameter that is missing stops payments and nothing else. Test mode only (`stripe/client.ts`).
+ */
+export function stripeKeys(
+  read: (names: string[]) => Promise<Record<string, string>>,
+  now: () => number = Date.now,
+): StripeOptions["keys"] {
+  let kept: { at: number; keys: Promise<StripeKeys> } | undefined;
+  return async (fresh = false) => {
+    if (kept && now() - kept.at < (fresh ? FRESH_MS : KEYS_MS)) return kept.keys;
+    const names = { key: "/crawl-stripe/test-key", webhook: "/crawl-stripe/test-webhook" };
+    const keys = read(Object.values(names)).then((found) => {
+      const [key, webhook] = [found[names.key], found[names.webhook]];
+      if (!key || !webhook) throw new Error("a key of Stripe is missing");
+      return { key, webhooks: webhook.split(",") };
+    });
+    const mine = { at: now(), keys };
+    kept = mine;
+    keys.catch(() => {
+      if (kept === mine) kept = undefined;
+    });
+    return keys;
+  };
+}
+
+async function stripeFrom(mode: string): Promise<StripeOptions | undefined> {
+  if (mode !== "test") {
+    console.error("account: STRIPE_MODE is not known; payments through Stripe stay off");
+    return undefined;
+  }
+  const sdk = "@aws-sdk/client-ssm";
+  const { SSMClient, GetParametersCommand } = await import(/* @vite-ignore */ sdk);
+  const client = new SSMClient({});
+  return {
+    keys: stripeKeys(async (Names) => {
+      const { Parameters = [] } = (await client.send(
+        new GetParametersCommand({ Names, WithDecryption: true }),
+      )) as { Parameters?: { Name: string; Value: string }[] };
+      return Object.fromEntries(Parameters.map(({ Name, Value }) => [Name, Value]));
+    }),
+  };
+}
+
 async function fromEnvironment() {
   const startUrl = need("START_URL");
   const createKey = need("CREATE_KEY");
@@ -214,7 +271,9 @@ async function fromEnvironment() {
         sessionToken: need("AWS_SESSION_TOKEN"),
       }),
     }),
-    // No store: nothing is paid on the public service (D7).
+    // No store: that one is a stand-in. Not set until the owner has run infra/aws/setup_stripe.py:
+    // until then the operator sends invoices and marks bookings as paid.
+    ...(process.env.STRIPE_MODE ? { stripe: await stripeFrom(process.env.STRIPE_MODE) } : {}),
     key: need("ACCOUNT_SECRET"),
     serverKey: need("SERVER_KEY"),
     operators: need("OPERATOR_EMAILS").split(","),

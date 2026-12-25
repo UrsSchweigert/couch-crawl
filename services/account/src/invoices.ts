@@ -99,7 +99,7 @@ function received(booking: Booking, product: Product): number {
   return price * 100;
 }
 
-const lineName = (product: Product, booking: Booking): string => {
+export const lineName = (product: Product, booking: Booking): string => {
   if (product === booking.size) {
     const { from, seats } = SIZE_TARIFFS[booking.size];
     return `Wickwardens online team session, ${from} to ${seats} players, 4 hours`;
@@ -146,6 +146,8 @@ export interface InvoicingOptions {
   now: () => number;
   /** Where answers to our mails arrive; no address there can be the one they are handed on to. */
   replyDomain?: string | undefined;
+  /** Invoices are Stripe's: no new one is made here. Those there are can be sent and cancelled. */
+  closed?: boolean;
 }
 
 export class Invoicing {
@@ -242,6 +244,7 @@ export class Invoicing {
 
   /** `preview`: nothing is kept or sent and no number is taken. */
   async issue(bookingId: unknown, billing: unknown, preview: boolean): Promise<Draft> {
+    if (this.options.closed) throw new Refusal(409, "stripe");
     const given: Billing | undefined = billing === undefined ? undefined : decodeBilling(billing);
     if (billing !== undefined && !given) throw new Refusal(400, "bad-billing");
     const made = await this.options.database.atomically((tx) => {

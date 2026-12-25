@@ -7,6 +7,7 @@ import { MemoryPictures } from "../src/pictures";
 import { randomSecrets } from "../src/secrets";
 import { startAccountServer, type AccountServer } from "../src/server";
 import { fakeStore, type Store } from "../src/store";
+import { FAKE_KEYS, FakeStripe } from "../src/stripe/fake";
 
 export const HOUR = 60 * 60 * 1000;
 export const DAY = 24 * HOUR;
@@ -47,7 +48,13 @@ export interface Reply {
  * test nothing personal may have been logged.
  */
 /** `receiving`: mails from team leads arrive, as once the owner has set that up. */
-export function testService({ shop = true, pictures = true, receiving = false } = {}) {
+/** `stripe`: payments go through a stand-in for Stripe, whose events wait until they are sent. */
+export function testService({
+  shop = true,
+  pictures = true,
+  receiving = false,
+  stripe = false,
+} = {}) {
   let server: AccountServer;
   let logged: string[] = [];
   let codes = 0;
@@ -68,6 +75,9 @@ export function testService({ shop = true, pictures = true, receiving = false } 
     operator: "",
     /** A test may put another store here. */
     store: fakeStore as Store,
+    stripe: undefined as unknown as FakeStripe,
+    /** Its secrets, as the service gets them. */
+    keys: FAKE_KEYS,
 
     get url(): string {
       return `http://127.0.0.1:${server.port}`;
@@ -169,11 +179,16 @@ export function testService({ shop = true, pictures = true, receiving = false } 
     service.store = fakeStore;
     service.operator = "";
     service.known = [];
+    if (stripe) {
+      service.stripe = await new FakeStripe({ now: () => service.time }).start();
+      service.keys = FAKE_KEYS;
+    }
     server = await startAccountServer({
       port: 0,
       database: service.database,
       mail,
-      ...(shop ? { store: { pay: (...args) => service.store.pay(...args) } } : {}),
+      ...(stripe ? { stripe: { url: service.stripe.url, keys: async () => service.keys } } : {}),
+      ...(shop && !stripe ? { store: { pay: (...args) => service.store.pay(...args) } } : {}),
       ...(pictures ? { pictures: service.pictures } : {}),
       ...(receiving ? { received: service.received, replyDomain: REPLY_DOMAIN } : {}),
       key: "test key",
@@ -190,6 +205,7 @@ export function testService({ shop = true, pictures = true, receiving = false } 
   });
   afterEach(async () => {
     await server.close();
+    if (stripe) await service.stripe.close();
     vi.restoreAllMocks();
     expect(logged.join("\n")).not.toMatch(/@|example|\d{6}/);
   });

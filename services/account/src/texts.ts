@@ -14,6 +14,9 @@ import {
   type TemplateId,
 } from "./templates";
 
+const OWN_INVOICE: TemplateId[] = ["invoice_intro", "invoice_payment", "invoice_footer"];
+const ISSUED: TemplateId[] = ["invoice", "storno", "storno_intro"];
+
 export interface TemplateView extends MailTemplate {
   id: TemplateId;
   title: string;
@@ -30,23 +33,31 @@ export class Texts {
   constructor(
     private readonly database: Database,
     private readonly publish?: PublishInvitation,
+    /** Invoices are Stripe's: the texts for our own are not offered. */
+    private readonly stripe = false,
   ) {}
 
   list(): Promise<TemplateView[]> {
     return this.database.atomically((tx) => {
       const changed = tx.templates();
-      return (Object.entries(DEFINITIONS) as [TemplateId, Definition][]).map(([id, fixed]) => ({
-        id,
-        title: fixed.title,
-        hasSubject: fixed.hasSubject,
-        custom: !!changed[id],
-        subject: changed[id]?.subject ?? fixed.subject,
-        body: changed[id]?.body ?? fixed.body,
-        placeholders: Object.entries(fixed.placeholders).map(([name, need]) => ({
-          name,
-          required: need === "required",
-        })),
-      }));
+      const unused = new Set<string>(this.stripe ? OWN_INVOICE : []);
+      // Invoices from before the switch can still be cancelled and sent again.
+      if (this.stripe && tx.invoices().length === 0) for (const id of ISSUED) unused.add(id);
+      const all = Object.entries(DEFINITIONS) as [TemplateId, Definition][];
+      return all
+        .filter(([id]) => !unused.has(id))
+        .map(([id, fixed]) => ({
+          id,
+          title: fixed.title,
+          hasSubject: fixed.hasSubject,
+          custom: !!changed[id],
+          subject: changed[id]?.subject ?? fixed.subject,
+          body: changed[id]?.body ?? fixed.body,
+          placeholders: Object.entries(fixed.placeholders).map(([name, need]) => ({
+            name,
+            required: need === "required",
+          })),
+        }));
     });
   }
 

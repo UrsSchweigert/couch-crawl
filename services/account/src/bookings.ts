@@ -16,7 +16,7 @@ import {
  * Accounts, credits and bookings. Who is asking has been settled before: `email` is the signed-in
  * team lead, and the `operator` methods are only called for an operator.
  */
-import type { Booking, Database, Kind, Opening, Step, TestSession, Tx } from "./database";
+import type { Bill, Booking, Database, Kind, Opening, Step, TestSession, Tx } from "./database";
 import { checkTold, conditionsShown, freeUntil, isLate, promiseBy } from "./conditions";
 import { historyOf, historyView, noted, type StepView } from "./history";
 import {
@@ -46,6 +46,7 @@ import {
 } from "./prices";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
+import type { Came, Payments } from "./stripe/payments";
 import type { Secrets } from "./secrets";
 import type { Store } from "./store";
 import { insisting, render, type TemplateId } from "./templates";
@@ -76,6 +77,8 @@ export interface BookingsOptions {
   secrets: Secrets;
   /** Without one, nothing is paid here: the operator marks bookings as paid. */
   store?: Store | undefined;
+  /** Paying through Stripe; then nobody marks a booking as paid by hand. */
+  payments?: Payments | undefined;
   /** They get a mail about every request. */
   operators: string[];
   now: () => number;
@@ -115,10 +118,14 @@ export interface BookingView {
   pictures?: PicturesView;
   /** Oldest first. */
   history: StepView[];
+  /** Stripe's page to pay on, while it awaits payment. */
+  payPage?: string;
 }
 
 export interface OperatorBookingView extends BookingView {
   email: string;
+  /** The operator marks it as paid: without Stripe, or billed before that was switched on. */
+  byHand?: true;
   /** Beside `link`, for a booking with a host: whoever opens it is the host, not a player. */
   hostLink?: string;
   /** How many are kept (`mails.ts`). */
@@ -135,6 +142,8 @@ export interface AccountView {
   trialAvailable: true;
   /** Whether a confirmed request can be paid on the page. */
   payOnline: boolean;
+  /** Payments and invoices are Stripe's (#90); missing while they are not. */
+  stripe?: true;
   bookings: BookingView[];
 }
 
@@ -147,12 +156,34 @@ const iso = (time: number): string => new Date(time).toISOString();
 const isRequest = ({ state }: Booking): boolean =>
   state === "requested" || state === "awaiting-payment";
 
+/** In the mail with the payment details. */
+const payOn = (page: string): string =>
+  `Pay on this page of Stripe, our payment provider. It shows the ways to pay:\n${page}\n` +
+  "Your invoice is there too, as a PDF.";
+
 export class Bookings {
-  constructor(private readonly options: BookingsOptions) {}
+  constructor(private readonly options: BookingsOptions) {
+    options.payments?.serve({
+      run: (work) => this.run(work),
+      came: (tx, bill, at) => this.came(tx, bill, at),
+      payable: (booking, page) => this.tell("payment", booking, { how_to_pay: payOn(page) }),
+      told: async (booking, came) => {
+        if (came === "paid" && booking.state === "booked") await this.tell("released", booking);
+        // It had fallen through before: the same mail once more, now with what came back as credit.
+        const { state } = booking;
+        if (
+          came === "credit" &&
+          (state === "declined" || state === "cancelled" || state === "lapsed")
+        )
+          await this.tell(state, { ...booking, held: productsOf(booking) });
+      },
+    });
+  }
 
   /** Every look at the bookings first lets those lapse whose time has come. */
   private async run<T>(work: (tx: Tx) => T): Promise<T> {
     let lapsed: Booking[] = [];
+    let bills: string[] = [];
     const result = await this.options.database.atomically((tx) => {
       const now = this.options.now();
       // Anew at every try: what was not written did not happen.
@@ -162,9 +193,12 @@ export class Bookings {
         this.drop(tx, booking, "lapsed");
         lapsed.push(booking);
       }
-      return work(tx);
+      const done = work(tx);
+      bills = this.options.payments?.settle(tx) ?? [];
+      return done;
     });
     for (const booking of lapsed) await this.tell("lapsed", booking);
+    for (const bill of bills) await this.options.payments?.work(bill);
     return result;
   }
 
@@ -333,7 +367,11 @@ export class Bookings {
       ...more,
     };
     // Words the operator wrote before there was this rule do not leave it out.
-    const words = insisting(templates, id, booking.late ? "credit_note" : "cancel_note");
+    let paying = templates;
+    if (this.options.payments) {
+      for (const note of ["how_to_pay", "credit_note"]) paying = insisting(paying, id, note);
+    }
+    const words = insisting(paying, id, booking.late ? "credit_note" : "cancel_note");
     const mail = toMail(render(words, id, values), replyTo ? { replyTo } : {});
     try {
       if (operator === undefined) await this.options.mails.send(booking, mail);
@@ -374,7 +412,7 @@ export class Bookings {
   }
 
   private values(booking: Booking): Record<string, string> {
-    const { accountPage, store } = this.options;
+    const { accountPage, store, payments } = this.options;
     const link = this.link(booking);
     const booked = booking.state === "booked";
     return {
@@ -388,7 +426,9 @@ export class Bookings {
         : "",
       how_to_pay: store
         ? "Pay on your account page."
-        : "Payment details follow from the organiser.",
+        : payments
+          ? "You find the page to pay on, and the invoice, on your account page."
+          : "Payment details follow from the organiser.",
       credit_note: booking.late
         ? `You cancelled it less than ${booking.freeHours} hours before the start, so what was ` +
           "paid does not come back as credit. An invoice for it stays valid."
@@ -438,15 +478,22 @@ export class Bookings {
       credits: this.accountOf(tx, email).credits,
       trialAvailable: true,
       payOnline: !!this.options.store,
+      ...(this.options.payments ? { stripe: true as const } : {}),
       bookings: tx
         .bookings()
         .filter((b) => b.email === email)
         .sort((a, b) => a.start - b.start)
         .map((b) => ({
           ...this.view(b),
+          ...this.pageFor(tx, b),
           ...(this.running(b) ? { adminKey: this.adminKey(b) } : {}),
         })),
     };
+  }
+
+  private pageFor(tx: Tx, booking: Booking): Pick<BookingView, "payPage"> {
+    const payPage = this.options.payments?.pageFor(tx, booking);
+    return payPage ? { payPage } : {};
   }
 
   /** Before an account is deleted: `shown` as in `checkTold`, if that cancels a session too late. */
@@ -762,6 +809,7 @@ export class Bookings {
       }
       const held = [...found.held, ...used];
       const paid = dueOf({ ...found, held }).length === 0;
+      if (!paid) this.options.payments?.check(tx);
       const state = paid ? "booked" : "awaiting-payment";
       const since = this.options.now();
       const after: Booking = {
@@ -776,7 +824,9 @@ export class Bookings {
       tx.putBooking(confirmed);
       return confirmed;
     });
-    await this.tell(booking.state === "booked" ? "confirmed" : "payment", booking);
+    // With Stripe that mail goes out once there is a page to pay on, which may be already.
+    if (booking.state === "booked") await this.tell("confirmed", booking);
+    else if (!this.options.payments) await this.tell("payment", booking);
     return this.view(booking);
   }
 
@@ -801,9 +851,9 @@ export class Bookings {
     return momentOn(day);
   }
 
-  private paidFor(tx: Tx, found: Booking, day?: unknown): Booking {
+  private paidFor(tx: Tx, found: Booking, arrived: number): Booking {
     const at = this.options.now();
-    const arrived = this.arrived(found, day);
+    const day = germanDay(arrived);
     const booked = noted(
       found,
       {
@@ -811,7 +861,7 @@ export class Bookings {
         received: { at: arrived, eur: amountDue(found) },
         ...(found.size ? { prices: pricesOf(found) } : {}),
       },
-      { at, what: "paid", ...(arrived === at ? {} : { day: germanDay(arrived) }) },
+      { at, what: "paid", ...(day === germanDay(at) ? {} : { day }) },
     );
     tx.putBooking(booked);
     return booked;
@@ -819,9 +869,11 @@ export class Bookings {
 
   /** The operator has the money, since `day` if that is not today. */
   async markPaid(id: unknown, day?: unknown): Promise<BookingView> {
-    const booking = await this.run((tx) =>
-      this.paidFor(tx, this.waiting(tx, id, "awaiting-payment"), day),
-    );
+    const booking = await this.run((tx) => {
+      const found = this.waiting(tx, id, "awaiting-payment");
+      if (this.options.payments?.byHand(tx, found.id) === false) throw new Refusal(409, "stripe");
+      return this.paidFor(tx, found, this.arrived(found, day));
+    });
     await this.tell("released", booking);
     return this.view(booking);
   }
@@ -838,9 +890,48 @@ export class Bookings {
     const due = await this.run((tx) => dueOf(own(tx)));
     if (!(await store.pay(email, due))) throw new Refusal(402, "not-paid");
     // Refused if it fell through or was paid meanwhile: see `store.ts`.
-    const booking = await this.run((tx) => this.paidFor(tx, own(tx)));
+    const booking = await this.run((tx) => this.paidFor(tx, own(tx), this.options.now()));
     await this.tell("released", booking);
     return this.view(booking);
+  }
+
+  /** All that `bill` asked for was paid at Stripe, once. The money is ours whatever it finds. */
+  private came(tx: Tx, { booking: id, products, cents }: Bill, at: number): Came {
+    const eur = cents / 100;
+    const found = tx.bookings().find((b) => b.id === id);
+    const account = found && tx.account(found.email);
+    const due = found ? dueOf(found) : [];
+    const same = due.length === products.length && products.every((p) => due.includes(p));
+    if (found && isRequest(found) && same && amountDue(found) === eur) {
+      if (found.state === "awaiting-payment") this.paidFor(tx, found, at);
+      else {
+        // The lead has asked for another time meanwhile: what was paid stays with the booking.
+        const paid = {
+          ...{ ...found, held: productsOf(found), prices: pricesOf(found) },
+          received: { at, eur },
+        };
+        tx.putBooking(noted(found, paid, { at: this.options.now(), what: "paid" }));
+      }
+      return "paid";
+    }
+    if (found && !found.received) tx.putBooking({ ...found, received: { at, eur } });
+    else {
+      tx.count(at, "received.n", 1);
+      tx.count(at, "received.eur", eur);
+    }
+    // It fell through before the money came: as if it had fallen through just after.
+    if (!found || !account || isLive(found) || found.late || found.held.length > 0) return "refund";
+    let credited = account;
+    for (const product of products) {
+      credited = giveCredit(credited, product, priceIn(found, product));
+    }
+    tx.putAccount(credited);
+    const { returned = { at, n: 0, eur: 0 } } = found;
+    tx.putBooking({
+      ...{ ...found, received: found.received ?? { at, eur } },
+      returned: { ...returned, n: returned.n + products.length, eur: returned.eur + eur },
+    });
+    return "credit";
   }
 
   /** What the link's holder may know: when it opens, or why it does not. */
@@ -903,6 +994,10 @@ export class Bookings {
           const key = this.hostKey(b);
           return {
             ...view,
+            ...this.pageFor(tx, b),
+            ...(b.state === "awaiting-payment" && this.options.payments?.byHand(tx, b.id) !== false
+              ? { byHand: true as const }
+              : {}),
             // After the "#": no server on the way gets to see it.
             ...(view.link && key ? { hostLink: `${view.link}#host=${key}` } : {}),
             email: b.email,

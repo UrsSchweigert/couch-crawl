@@ -38,6 +38,7 @@ export async function startAccountServer(options: AccountServerOptions): Promise
         url: request.url ?? "",
         authorization: request.headers.authorization,
         serverKey: request.headers["x-server-key"] as string | undefined,
+        stripeSignature: request.headers["stripe-signature"] as string | undefined,
         source: options.source?.(request) ?? request.socket.remoteAddress ?? "",
         body: (max = MAX_BODY_BYTES) => readBody(request, max),
       })
@@ -59,6 +60,7 @@ export async function startAccountServer(options: AccountServerOptions): Promise
     port: typeof listening === "object" && listening ? listening.port : 0,
     async sweep() {
       const swept = await api.bookings.sweep();
+      await api.payments?.tick();
       await api.mails.take();
       await api.reports.mailDue();
       return swept;

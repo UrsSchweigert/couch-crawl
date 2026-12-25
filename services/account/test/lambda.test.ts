@@ -2,7 +2,7 @@
 import { MAX_PICTURE_BYTES } from "@couch-crawl/protocol";
 import { describe, expect, it, vi } from "vitest";
 import { DynamoDatabase, MAX_STATE_BYTES, type Stored, type Table } from "../src/dynamo";
-import { createFunction, type FunctionEvent } from "../src/lambda";
+import { createFunction, stripeKeys, type FunctionEvent } from "../src/lambda";
 import { MailRefused } from "../src/mail";
 import { MemoryPictures } from "../src/pictures";
 import { headerText, sesSender } from "../src/sesSender";
@@ -382,5 +382,45 @@ describe("a mail that SES has not taken", () => {
     const silent = sender(() => Promise.reject(new DOMException("late", "TimeoutError")));
     await expect(silent).rejects.not.toBeInstanceOf(MailRefused);
     vi.restoreAllMocks();
+  });
+});
+
+describe("the keys of Stripe", () => {
+  const FOUND = {
+    "/crawl-stripe/test-key": "rk_test_a",
+    "/crawl-stripe/test-webhook": "whsec_b,whsec_a",
+  };
+
+  it("are read when they are needed and kept for a while", async () => {
+    let time = 0;
+    let reads = 0;
+    const keys = stripeKeys(
+      async () => {
+        reads++;
+        return FOUND;
+      },
+      () => time,
+    );
+    expect(reads).toBe(0);
+    expect(await keys()).toEqual({ key: "rk_test_a", webhooks: ["whsec_b", "whsec_a"] });
+    // A signature that does not fit has them read again, at most once a minute.
+    await keys(true);
+    expect(reads).toBe(1);
+    time += 61_000;
+    await keys();
+    expect(reads).toBe(1);
+    await keys(true);
+    expect(reads).toBe(2);
+    time += 5 * 60_000;
+    await keys();
+    expect(reads).toBe(3);
+  });
+
+  it("are tried again after a failure, and one that is missing is one", async () => {
+    let found: Record<string, string> = { "/crawl-stripe/test-key": "rk_test_a" };
+    const keys = stripeKeys(async () => found);
+    await expect(keys()).rejects.toThrow("missing");
+    found = FOUND;
+    expect((await keys()).key).toBe("rk_test_a");
   });
 });

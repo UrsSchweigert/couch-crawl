@@ -1,7 +1,7 @@
 /**
  * What is kept, behind an interface: in memory on one computer, in DynamoDB on AWS. Every record
  * with an `expires` may be dropped after that time; `prune` also drops what has not been used for
- * long. Invoices are never dropped.
+ * long. Invoices and bills are never dropped.
  */
 import type {
   Billing,
@@ -185,6 +185,64 @@ export interface InvoiceEntry {
   sent?: number;
 }
 
+/**
+ * What is asked for a booking through Stripe, and what became of it (`stripe/payments.ts`). Never
+ * dropped, as invoices are not: the totals are made from these. Amounts are cents.
+ */
+export interface Bill {
+  /** Ours: in the metadata at Stripe and in the keys of our calls. */
+  id: string;
+  booking: string;
+  /** These two go with the booking. */
+  email?: string;
+  company?: string;
+  /** The day of the session in Germany, the date of the service. */
+  service: string;
+  products: Product[];
+  cents: number;
+  made: number;
+  due: number;
+  /** `void`: what it is for fell through, moved or was paid otherwise. */
+  wanted: "open" | "void";
+  /** As Stripe says; `making` until it has an open invoice there. */
+  state: "making" | "open" | "paid" | "uncollectible" | "void";
+  customer?: string | undefined;
+  /** Stripe's id of the invoice. */
+  invoice?: string | undefined;
+  number?: string;
+  /** Stripe's pages: to pay on, and the PDF. */
+  page?: string;
+  pdf?: string;
+  issued?: number;
+  paid?: number;
+  method?: string;
+  /** Stripe's ids of the payments. */
+  intents?: string[];
+  refunded?: number;
+  /** Taken back by the payer's bank, and how that stands. */
+  taken?: number;
+  dispute?: string;
+  /** On credit notes in all, and on those from before it was paid. */
+  credited?: number;
+  reduced?: number;
+  /** Stripe's; missing while it is not known. */
+  fee?: number;
+  /**
+   * What the money did: it paid the booking; it came too late and is a credit; or neither was
+   * possible and the operator has to pay it back.
+   */
+  came?: "paid" | "credit" | "refund";
+  /** What the reports have been corrected by for it. */
+  corrected?: number;
+  /** When Stripe was asked. */
+  fetched?: number;
+  /** Why it is not further, how often that was, when to try again, and with which keys. */
+  problem?: string;
+  tries?: number;
+  next?: number;
+  turn?: number;
+}
+
 /** A mail to or from a team lead, for the operator panel. It goes with its booking. */
 export interface KeptMail {
   id: string;
@@ -296,6 +354,10 @@ export interface Tx {
   putMail(mail: KeptMail): void;
   invoices(): InvoiceEntry[];
   putInvoice(entry: InvoiceEntry): void;
+  bills(): Bill[];
+  putBill(bill: Bill): void;
+  /** Only one that never became an invoice. */
+  deleteBill(id: string): void;
   /** 1, 2, 3 and on: a number is taken once, with what is written in the same go. */
   nextInvoiceNumber(): number;
   /** A document that is written once and never changed. */
@@ -324,6 +386,7 @@ export interface Data {
   templates: Templates;
   mails: Map<string, KeptMail>;
   invoices: Map<string, InvoiceEntry>;
+  bills: Map<string, Bill>;
   invoiceSeq: number;
   reports: KeptReports;
 }
@@ -341,13 +404,14 @@ export const emptyData = (): Data => ({
   templates: {},
   mails: new Map(),
   invoices: new Map(),
+  bills: new Map(),
   invoiceSeq: 0,
   reports: noReports(),
 });
 
 const MAPS = [
   ...["accounts", "bookings", "challenges", "counters", "tokens", "invoices", "doomed", "mails"],
-  "tests",
+  ...["tests", "bills"],
 ] as const;
 
 export const encodeData = (data: Data): string =>
@@ -520,6 +584,9 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
     },
     invoices: () => copy([...data.invoices.values()]),
     putInvoice: (entry) => void data.invoices.set(entry.number, copy(entry)),
+    bills: () => copy([...data.bills.values()]),
+    putBill: (bill) => void data.bills.set(bill.id, copy(bill)),
+    deleteBill: (id) => void data.bills.delete(id),
     nextInvoiceNumber: () => ++data.invoiceSeq,
     putDocument: (key, bytes) => void documents.set(key, Buffer.from(bytes)),
   };

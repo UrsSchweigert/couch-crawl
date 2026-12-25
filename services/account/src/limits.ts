@@ -134,3 +134,5 @@ export const MAX_CAPACITY = 20;
 export const MAX_WINDOWS = 50;
 export const MAX_CLOSED_DATES = 366;
 export const MAX_BODY_BYTES = 16 * 1024;
+/** A webhook of Stripe's carries a whole invoice. */
+export const MAX_STRIPE_BODY = 256 * 1024;
