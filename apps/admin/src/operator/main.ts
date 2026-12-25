@@ -15,6 +15,7 @@ import { invoicePanel } from "./invoices";
 import { openingPanel } from "./opening";
 import type { Panel } from "./panel";
 import { reportPanel } from "./reports";
+import { stripePanel } from "./stripe";
 import { templatePanel } from "./templates";
 import { testPanel } from "./tests";
 import { thanksPanel } from "./thanks";
@@ -53,7 +54,9 @@ const texts = templatePanel(api, panel);
 const thanks = thanksPanel(api, panel, loadBookings);
 const reports = reportPanel(api, panel, invoicing);
 const tests = testPanel(api, panel, loadBookings);
+const stripe = stripePanel(api, panel, loadBookings);
 const table = bookingTable(api, panel, {
+  stripe,
   tests: tests.show,
   invoicing,
   pictures: thanks.open,
@@ -110,6 +113,7 @@ function forget(): void {
   thanks.forget();
   tests.forget();
   reports.forget();
+  stripe.forget();
 }
 
 function signedOut(): void {

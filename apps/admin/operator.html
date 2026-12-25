@@ -152,6 +152,47 @@
           </p>
           <ul class="plain cards"></ul>
         </details>
+        <section id="stripe" aria-labelledby="stripe-title" hidden>
+          <div class="line">
+            <h2 id="stripe-title">Payments through Stripe</h2>
+            <span class="tag">Test mode: no real money</span>
+            <span id="stripe-warning" class="warn" role="status"></span>
+            <span id="stripe-fetched"></span>
+            <button
+              id="stripe-fetch"
+              type="button"
+              title="Ask Stripe how all recent invoices stand"
+            >
+              Fetch again
+            </button>
+          </div>
+          <p id="stripe-none">No invoice yet. Each one is made when you confirm a request.</p>
+          <div id="stripe-sums">
+            <table>
+              <caption class="unseen">
+                Sums by month, in Germany's time
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Month</th>
+                  <th scope="col">Invoiced</th>
+                  <th scope="col">Of it open</th>
+                  <th scope="col">Paid</th>
+                  <th scope="col">Went back</th>
+                  <th scope="col">Stripe's fees</th>
+                  <th scope="col">Left</th>
+                </tr>
+              </thead>
+              <tbody id="stripe-months"></tbody>
+            </table>
+            <button id="stripe-more" type="button">Earlier months</button>
+            <p class="about">
+              Invoiced: by the day of the invoice. The rest: by the day it was paid. The fees are
+              those of the payments; what Stripe takes for writing invoices is on its own bill.
+            </p>
+          </div>
+          <ul id="stripe-lost" class="plain cards"></ul>
+        </section>
         <table id="bookings">
           <caption class="unseen">
             Bookings, times in your time zone
@@ -225,6 +266,11 @@
             </div>
           </form>
           <h3>Correct the money received</h3>
+          <p class="about" data-stripe hidden>
+            What goes back through Stripe, by refund or dispute, is corrected here by itself on the
+            day we hear of it. Do not enter it again. Stripe's invoices are not in the list
+            "Invoices, for the tax adviser" above: export them in Stripe's dashboard.
+          </p>
           <p class="about">
             For money you paid back, or a payment you marked wrongly. It is added with its own day
             and changes nothing else: not the payment, the booking, credits or invoices. It cannot
@@ -354,8 +400,12 @@
           <section>
             <h3>Invoice details</h3>
             <form id="settings">
-              <p class="about">
+              <p class="about" data-own-invoices>
                 Kept in the database only. They go on every invoice issued from now on.
+              </p>
+              <p class="about" data-stripe hidden>
+                Kept in the database, and given to Stripe with each invoice: name, address and tax
+                number go into its footer. What stands at its top is set in Stripe's dashboard.
               </p>
               <label for="set-name">Your name or business name</label>
               <input id="set-name" maxlength="100" />
@@ -367,20 +417,22 @@
               <input id="set-city" maxlength="60" />
               <label for="set-country">Country code</label>
               <input id="set-country" maxlength="2" value="DE" />
-              <label for="set-email">Email shown on invoices</label>
-              <input id="set-email" type="email" />
+              <label for="set-email" data-own-invoices>Email shown on invoices</label>
+              <input id="set-email" type="email" data-own-invoices />
               <label for="set-replyTo">Replies to mails go to</label>
               <input id="set-replyTo" type="email" />
               <label for="set-taxNumber">Tax number (Steuernummer)</label>
               <input id="set-taxNumber" maxlength="30" />
               <label for="set-vatId">VAT ID, if you have one</label>
               <input id="set-vatId" maxlength="20" />
-              <label for="set-iban">IBAN</label>
-              <input id="set-iban" maxlength="42" />
-              <label for="set-bic">BIC</label>
-              <input id="set-bic" maxlength="11" />
-              <label for="set-accountHolder">Account holder, if not the name above</label>
-              <input id="set-accountHolder" maxlength="100" />
+              <label for="set-iban" data-own-invoices>IBAN</label>
+              <input id="set-iban" maxlength="42" data-own-invoices />
+              <label for="set-bic" data-own-invoices>BIC</label>
+              <input id="set-bic" maxlength="11" data-own-invoices />
+              <label for="set-accountHolder" data-own-invoices
+                >Account holder, if not the name above</label
+              >
+              <input id="set-accountHolder" maxlength="100" data-own-invoices />
               <label for="set-paymentDays">Payment term in days</label>
               <input id="set-paymentDays" type="number" min="1" max="60" value="14" />
               <label class="check">
@@ -394,6 +446,9 @@
           <section>
             <h3>All invoices</h3>
             <p class="about">Also those of bookings and accounts that no longer exist.</p>
+            <p class="about" data-stripe hidden>
+              These are from before Stripe. The newer ones are in Stripe's dashboard.
+            </p>
             <ul id="invoices" class="plain cards"></ul>
           </section>
         </div>

@@ -9,6 +9,7 @@ import type { OperatorApi, OperatorBooking } from "./api";
 import type { invoicePanel } from "./invoices";
 import { mailPanel } from "./mails";
 import type { Panel } from "./panel";
+import { shortFacts, stateName, warningsOf, type stripePanel } from "./stripe";
 import {
   COLUMNS,
   PARTS,
@@ -24,6 +25,8 @@ import {
 
 export interface TableParts {
   invoicing: ReturnType<typeof invoicePanel>;
+  /** Payments and invoices at Stripe, where these are Stripe's. */
+  stripe: ReturnType<typeof stripePanel>;
   /** The pictures of a session and the thank-you mail. */
   pictures(booking: OperatorBooking): void;
   credits(email: string): void;
@@ -32,8 +35,8 @@ export interface TableParts {
 }
 
 /** What can be open under a line. */
-type Section = "move" | "paid" | "history" | "invoice" | "sent" | "received";
-const SECTIONS: Section[] = ["move", "paid", "history", "invoice", "sent", "received"];
+type Section = "move" | "paid" | "history" | "stripe" | "invoice" | "sent" | "received";
+const SECTIONS: Section[] = ["move", "paid", "history", "stripe", "invoice", "sent", "received"];
 
 const EMPTY: Record<Part, string> = {
   future: "No request and no booking.",
@@ -51,7 +54,12 @@ const movable = (booking: OperatorBooking): boolean =>
   isLive(booking) && Date.now() < Date.parse(booking.start);
 
 export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) {
-  const { invoicing } = parts;
+  const { invoicing, stripe } = parts;
+  /** Of our own or at Stripe: what the column "Invoice" is sorted and searched by. */
+  const numberOf = (id: string): { number: string } | undefined => {
+    const number = stripe.of(id)?.number ?? invoicing.of(id)?.number;
+    return number === undefined ? undefined : { number };
+  };
   const table = byId("bookings");
   const search = byId<HTMLInputElement>("search");
   const waiting = byId("waiting");
@@ -144,7 +152,8 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
         }),
       );
     }
-    if (state === "awaiting-payment" && paying?.id !== id) {
+    const byHand = !stripe.on || booking.byHand;
+    if (state === "awaiting-payment" && byHand && paying?.id !== id) {
       acts.append(
         button("Mark as paid", `paid:${id}`, "The money is there", () => {
           paying = { id, day: germanDay(Date.now()) };
@@ -157,7 +166,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     // What the lead cancelled too late stays paid, so it can still be billed.
     const kept = state === "cancelled" && booking.late;
     const billable = booking.size && (state === "awaiting-payment" || state === "booked" || kept);
-    if (billable && !invoicing.of(id)) {
+    if (billable && !stripe.on && !invoicing.of(id)) {
       const bill = () => invoicing.open(booking);
       acts.append(button("Invoice", `bill:${id}`, "Preview and send an invoice", bill));
     }
@@ -222,11 +231,18 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
   }
 
   function invoiceOf({ id }: OperatorBooking): Node[] {
+    const bill = stripe.of(id);
     const [newest] = invoicing.all(id);
-    if (!newest) return [];
-    const nodes: Node[] = [
-      toggle(id, "invoice", newest.number, "The PDF, sending it again, the cancellation"),
-    ];
+    const nodes: Node[] = [];
+    if (bill) {
+      const title = "Amount, dates, fee and what is left; ask Stripe again";
+      nodes.push(toggle(id, "stripe", bill.number ?? "Being made", title));
+      const links = element("small", "", "links");
+      links.append(...stripe.links(bill));
+      nodes.push(links);
+    }
+    if (!newest) return nodes;
+    nodes.push(toggle(id, "invoice", newest.number, "The PDF, sending it again, the cancellation"));
     if (invoicing.all(id).some((i) => i.needsCancellation)) {
       nodes.push(element("small", "Cancellation owed", "warn"));
     } else if (!newest.sent) nodes.push(element("small", "Not sent", "warn"));
@@ -234,9 +250,30 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     return nodes;
   }
 
+  /** In the words of the booking, and under them those of Stripe. */
+  function paymentOf({ id }: OperatorBooking, words: string): (Node | string)[] {
+    const bill = stripe.of(id);
+    if (!bill) return [words];
+    const [warning] = warningsOf(bill);
+    const notes = shortFacts(bill).map((text) => element("small", text));
+    const state = stateName(bill);
+    if (!["Paid", "Open", "Being made"].includes(state)) {
+      notes.unshift(element("small", state, state === "Void" ? "" : "warn"));
+    }
+    if (warning) {
+      const note = element("small", "Needs a look", "warn");
+      note.title = warning;
+      notes.push(note);
+    }
+    return [
+      `${words}${bill.state === "paid" ? ` ${(bill.cents / 100).toFixed(0)} EUR` : ""}`.trim(),
+      ...notes,
+    ];
+  }
+
   function row(booking: OperatorBooking): HTMLTableRowElement {
     const { id, email, billing, mails: count } = booking;
-    const line = lineOf(booking, invoicing.of(id), Date.now());
+    const line = lineOf(booking, numberOf(id), Date.now());
     const item = element("tr", "", `line ${booking.state}`);
     const cell = (name: string, label: string, ...content: (Node | string)[]): void => {
       const node = element("td", "", name);
@@ -264,7 +301,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     cell("session", "Session", session);
     cell("host", "Host", line.host);
     cell("state", "State", ...stateOf(booking, line.state));
-    cell("payment", "Payment", line.payment);
+    cell("payment", "Payment", ...paymentOf(booking, line.payment));
     cell("invoice", "Invoice", ...invoiceOf(booking));
     cell("url", "Link", ...linkOf(booking));
     cell(
@@ -397,7 +434,10 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       if (section === "move") cell.append(moveForm(booking));
       else if (section === "paid") cell.append(paidForm(booking));
       else if (section === "history") cell.append(historyOf(booking));
-      else if (section === "invoice") cell.append(invoicesOf(booking));
+      else if (section === "stripe") {
+        const title = `Invoices at Stripe, ${timeRange(booking)}`;
+        cell.append(stripe.section(booking, title));
+      } else if (section === "invoice") cell.append(invoicesOf(booking));
       else cell.append(mails.section(booking, section, receiving));
     }
     const item = element("tr", "", "under");
@@ -449,7 +489,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       paying = undefined;
     }
     const asked = search.value.trim();
-    const found = arrange(bookings, { now, order, search: asked, invoiceOf: invoicing.of });
+    const found = arrange(bookings, { now, order, search: asked, invoiceOf: numberOf });
     const showing = JSON.stringify([
       PARTS.map((part) => found[part]),
       ...[confirm.armed, moving?.id, paying?.id, order, asked, archiveOpen, receiving, [...open]],
@@ -484,7 +524,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
 
   async function load(): Promise<OperatorBooking[]> {
     const mine = ++loads;
-    const found = await api.bookings();
+    const [found] = await Promise.all([api.bookings(), stripe.load()]);
     if (mine === loads) {
       bookings = found.bookings;
       receiving = found.receiving ?? false;

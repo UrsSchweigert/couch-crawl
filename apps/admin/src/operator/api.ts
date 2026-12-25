@@ -28,6 +28,56 @@ export interface OperatorBooking extends Booking {
   hostLink?: string;
   /** How many are kept. */
   mails?: { sent: number; received: number };
+  /** Where payments are Stripe's: this one is still marked as paid by hand. */
+  byHand?: true;
+}
+
+/** What is asked for a booking through Stripe. Amounts are cents. */
+export interface Bill {
+  id: string;
+  booking: string;
+  /** `making`: not at Stripe yet. */
+  state: "making" | "open" | "overdue" | "paid" | "uncollectible" | "void";
+  number?: string;
+  cents: number;
+  due: string;
+  issued?: string;
+  paid?: string;
+  method?: string;
+  refunded?: number;
+  /** Taken back by the payer's bank, and Stripe's word for how that stands. */
+  taken?: number;
+  dispute?: string;
+  credited?: number;
+  /** Missing while Stripe has not said it. */
+  fee?: number;
+  left?: number;
+  pdf?: string;
+  dashboard?: string;
+  fetched?: string;
+  problem?: string;
+  came?: "paid" | "credit" | "refund";
+  otherDay?: true;
+  ending?: true;
+}
+
+export interface StripeMonth {
+  month: string;
+  issued: { n: number; cents: number };
+  open: { n: number; cents: number };
+  paid: { n: number; cents: number };
+  back: number;
+  fee: number;
+  left: number;
+  unknown: number;
+}
+
+export interface StripeView {
+  mode: "test";
+  bills: Bill[];
+  /** The newest first. */
+  months: StripeMonth[];
+  fetched?: string;
 }
 
 /** A mail to or from the team lead of a booking. */
@@ -208,6 +258,16 @@ export class OperatorApi extends AccountApi {
   async invoicePdf(number: string): Promise<string> {
     const path = `/operator/invoices/${encodeURIComponent(number)}`;
     return (await this.call<{ pdf: string }>("GET", path)).pdf;
+  }
+
+  /** `stripe` is missing while payments are not Stripe's. */
+  stripe(): Promise<{ stripe?: StripeView }> {
+    return this.call("GET", "/operator/stripe");
+  }
+
+  /** Asks Stripe how things stand, for one booking or for all; `more` are left for another go. */
+  fetchStripe(booking?: string): Promise<{ more: number }> {
+    return this.call("POST", "/operator/stripe", booking ? { booking } : {}, 35_000);
   }
 
   reports(): Promise<Report> {

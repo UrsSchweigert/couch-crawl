@@ -74,7 +74,7 @@ function paymentText({ kind, state, due, late }: OperatorBooking): string {
 /** What stands in a line, without its buttons. */
 export function lineOf(
   booking: OperatorBooking,
-  invoice: Invoice | undefined,
+  invoice: Pick<Invoice, "number"> | undefined,
   now: number,
 ): Record<Column, string> {
   const { start, email, kind, size, host, state, billing, late } = booking;
@@ -111,7 +111,7 @@ export interface Look {
   /** Without one: what comes next is on top, and in the archive what was last. */
   order: Order | undefined;
   search: string;
-  invoiceOf: (booking: string) => Invoice | undefined;
+  invoiceOf: (booking: string) => Pick<Invoice, "number"> | undefined;
 }
 
 export function arrange(

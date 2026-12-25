@@ -60,6 +60,8 @@ export interface Booking {
   };
   /** Oldest first. Missing from a service that is older than this page. */
   history?: Step[];
+  /** Stripe's page to pay on, while it awaits payment. */
+  payPage?: string;
 }
 
 export interface Account {
@@ -67,6 +69,8 @@ export interface Account {
   credits: Credits;
   /** Whether a confirmed request can be paid on the page. */
   payOnline: boolean;
+  /** Payments and invoices are Stripe's; missing while they are not. */
+  stripe?: boolean;
   bookings: Booking[];
   /** Whether the operator panel is theirs. The service checks it at every call. */
   operator: boolean;

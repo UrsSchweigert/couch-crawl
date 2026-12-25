@@ -238,6 +238,68 @@ body {
   padding: 2px 8px;
 }
 
+/* Payments through Stripe: sums by month, above the table. */
+#stripe {
+  margin: 0 0 16px;
+  padding: 8px 12px 10px;
+  background: #ffffff08;
+  border: 1px solid #ffffff1c;
+}
+#stripe h2 {
+  margin: 0;
+  font-size: 1.05em;
+}
+#stripe .tag {
+  padding: 1px 8px;
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 2px;
+  font-size: 0.85em;
+}
+#stripe-fetched {
+  margin-left: auto;
+  opacity: 0.8;
+}
+#stripe-sums {
+  overflow-x: auto;
+}
+#stripe table {
+  width: 100%;
+  border-collapse: collapse;
+}
+#stripe :is(th, td) {
+  padding: 4px 12px 4px 0;
+  text-align: right;
+  white-space: nowrap;
+}
+#stripe :is(th, td):first-child {
+  text-align: left;
+}
+#stripe tbody tr {
+  border-top: 1px solid #ffffff1c;
+}
+#stripe tbody :is(th, td) {
+  font-weight: normal;
+}
+#stripe .about {
+  margin: 6px 0 0;
+}
+.links a + a {
+  margin-left: 10px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px 16px;
+  margin: 6px 0;
+}
+.facts dt {
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+.facts dd {
+  margin: 0;
+}
 /* What opens under a line. */
 #bookings .under > td {
   padding: 8px 8px 16px 24px;
@@ -476,6 +538,17 @@ summary {
   #bookings button {
     padding-inline: 6px;
   }
+  #bookings .actions {
+    min-width: 110px;
+    max-width: 120px;
+  }
+  #bookings .acts button {
+    margin-bottom: 4px;
+  }
+  #bookings .payment {
+    min-width: 100px;
+    white-space: normal;
+  }
 }
 /* Narrower than a laptop: a card for each session, with the name of what stands there. */
 @media (max-width: 1270px) {
@@ -506,6 +579,7 @@ summary {
     display: none;
   }
   #bookings .line .actions {
+    max-width: none;
     grid-column: 1 / -1;
   }
   #bookings .state small {

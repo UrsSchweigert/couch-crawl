@@ -130,6 +130,9 @@ const OPERATOR_PROBLEMS: Record<string, string> = {
   "unknown-credit":
     "A credit from before prices were kept paid for this. What was received for it is not known, so write this invoice by hand.",
   "not-billable": "Only a confirmed paid session is invoiced.",
+  stripe: "Stripe writes the invoices and says when one is paid. Look at the booking's line.",
+  "stripe-off": "Payments do not go through Stripe.",
+  "no-stripe": "Stripe could not be asked. Try again in a minute.",
   "already-cancelled": "That invoice is cancelled already.",
   "no-invoice": "There is no such invoice.",
   "no-mail": "The mail could not be sent. Try again; an invoice is kept and has Send again.",

@@ -310,7 +310,14 @@ function copy(link: HTMLInputElement, button: HTMLButtonElement): void {
 }
 
 /** For a confirmed request, where it can be paid on the page. */
-function payment({ id, due }: Booking): HTMLElement {
+function payment({ id, due, payPage }: Booking): HTMLElement {
+  if (payPage) {
+    const open = element("a", `Pay ${euros(due ?? 0)} on Stripe's page`);
+    open.href = payPage;
+    open.target = "_blank";
+    open.rel = "noopener noreferrer";
+    return open;
+  }
   const button = element("button");
   button.type = "button";
   button.dataset.key = `pay:${id}`;
@@ -446,7 +453,7 @@ function row(booking: Booking): HTMLLIElement {
   about.append(element("h3", timeRange(booking)), element("p", bookingName(booking)));
   const became = element("div");
   became.append(element("p", stateName(booking), "state"));
-  const next = nextText(booking, account!.payOnline);
+  const next = nextText(booking, account!.payOnline, account!.stripe);
   if (next) became.append(element("p", next));
   const rule = booking.adminKey ? "" : cancelText(booking, Date.now());
   if (rule) became.append(element("p", rule, booking.late ? "rule late" : "rule"));
@@ -457,7 +464,7 @@ function row(booking: Booking): HTMLLIElement {
     todo.append(open);
   }
   if (link) todo.append(...linkOf(link, booking));
-  if (state === "awaiting-payment" && changeable && account!.payOnline) {
+  if (state === "awaiting-payment" && changeable && (account!.payOnline || booking.payPage)) {
     todo.append(payment(booking));
   }
   if (!live) todo.append(...picturesOf(booking, false));

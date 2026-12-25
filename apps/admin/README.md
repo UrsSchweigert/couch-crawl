@@ -8,7 +8,7 @@ The server gives the creator of a session an admin key and obeys only connection
 
 `account.html` (`src/account/`) is the team lead's account: sign-in by mailed code, booking with a fake store, and the controls of a booked session while it runs. It talks to `services/account` (`VITE_ACCOUNT_URL`, default port 8788 of the page's host); start everything with `npm run dev:account`. The placeholder sign-in of the first page stays for sessions made on the spot.
 
-`operator.html` (`src/operator/`) is the operator panel, made for a desktop: a table of all bookings with their actions, invoices and mails (`bookings.ts`, order and search in `table.ts`, `mails.ts`), test sessions on the live server (`tests.ts`), and behind the wheel opening times, closed dates, capacity, credits, texts and invoice details. Same sign-in; the account service refuses every address that is not in `OPERATOR_EMAILS`.
+`operator.html` (`src/operator/`) is the operator panel, made for a desktop: a table of all bookings with their actions, invoices and mails (`bookings.ts`, order and search in `table.ts`, `mails.ts`, payments in `stripe.ts`), test sessions on the live server (`tests.ts`), and behind the wheel opening times, closed dates, capacity, credits, texts and invoice details. Same sign-in; the account service refuses every address that is not in `OPERATOR_EMAILS`.
 
 For a running session the page also has "Let a bot play" (for a break) and "Bring to party" for each player, "Divine intervention" against the boss of the place, and the progress of the run against the session's time (`src/progress.ts`; `docs/03-system-design.md`).
 

@@ -203,8 +203,8 @@ export function stateName(booking: Booking): string {
   }
 }
 
-/** What happens next, or is to be done; `payOnline`: the lead can pay on the page. */
-export function nextText(booking: Booking, payOnline: boolean): string {
+/** What happens next, or is to be done; `payOnline`: the lead can pay on this page; `stripe`: on Stripe's. */
+export function nextText(booking: Booking, payOnline: boolean, stripe = false): string {
   const { kind, state, due } = booking;
   if (isRunning(booking)) return "Your booked time is running.";
   switch (state) {
@@ -214,7 +214,13 @@ export function nextText(booking: Booking, payOnline: boolean): string {
         (due ? ` Price: ${euros(due)}. Credits on your account are used first.` : "")
       );
     case "awaiting-payment": {
-      const how = payOnline ? "" : " Payment details follow from the organiser.";
+      const how = booking.payPage
+        ? " You pay on the page of Stripe, our payment provider, where your invoice is too."
+        : stripe
+          ? " Your invoice is being made: we mail you the page to pay on."
+          : payOnline
+            ? ""
+            : " Payment details follow from the organiser.";
       return `You get your link once ${euros(due ?? 0)} are paid.${how} It lapses if it is not paid by its start.`;
     }
     case "booked":
