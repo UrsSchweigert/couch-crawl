@@ -95,7 +95,10 @@ test("an invited person has one seat, and the shared link can be switched off", 
   await lead.getByRole("button", { name: "Remove" }).click();
   await lead.getByRole("button", { name: "Confirm: remove" }).click();
   await expect.poll(() => status(ben)).toBe("removed");
-  const again = await ben.context().newPage();
+  // The same browser, with the old tab closed: two games drawn at once are slow to load on CI.
+  const bens = ben.context();
+  await ben.close();
+  const again = await bens.newPage();
   await again.goto(personalLink(site, code, seatToken(adminKey, code, "ben@example.com"), "Ben"));
   await enter(again);
   await expect.poll(() => status(again)).toBe("removed");
