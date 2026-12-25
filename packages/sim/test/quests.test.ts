@@ -171,8 +171,9 @@ describe("where the things of the quests are", () => {
         expect(floors).toContain(door);
         expect(floors.some((f) => f !== door)).toBe(true);
         for (const f of floors) expect(Math.abs(f - door)).toBeLessThanOrEqual(1);
-        const room = generateFloor(seed + door, door);
+        // Only these are looked at below; all 200 are generated in the test before.
         if (seed > 5) continue;
+        const room = generateFloor(seed + door, door);
         const spots = questSpots(room).filter((s) => nodeOf(s).kind === "door");
         expect(spots.map((s) => markOf(room, s))).toEqual(marks.slice(0, 2));
         fits.add(marks.join());
