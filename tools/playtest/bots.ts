@@ -384,9 +384,15 @@ function escape(world: World, hero: Hero, bot: Bot, profile: Profile): Point | u
 /** The unarmoured let nobody come closer than this, and stay this near to a Warrior. */
 const KEEP_AWAY = 90;
 const FOLLOW = 170;
+/** This far from the Warrior nobody takes a step the way back has to undo. */
+const LEASH_END = FOLLOW - 30;
+
+/** Whether the two points lie in opposite directions from `from`. */
+const opposite = (from: Point, a: Point, b: Point): boolean =>
+  (a.x - from.x) * (b.x - from.x) + (a.y - from.y) * (b.y - from.y) < 0;
 
 /** One tick of one bot: get off the red shape, help the fallen, fight, or walk on. */
-function decide(
+export function decide(
   world: World,
   hero: Hero,
   bot: Bot,
@@ -442,7 +448,9 @@ function decide(
   } else if (beside && (!fallen || world.shots.some((s) => s.bell))) {
     if (beside !== hero) walkTo = ways.towards(hero, beside);
   } else if (fallen) {
-    if (distance(hero, fallen) > 36) walkTo = ways.towards(hero, fallen);
+    // Round the corner too, when a wall is between them.
+    if (distance(hero, fallen) > 36 || !lineOfSight(world.room, hero, fallen))
+      walkTo = ways.towards(hero, fallen);
   } else if (near && kit.ranged && nearest < KEEP_AWAY) {
     // Back off, and shoot on the way.
     const d = nearest || 1;
@@ -464,10 +472,16 @@ function decide(
   } else if (goal) {
     // Arriving in a loose ring, so the heroes do not stand in one spot.
     const angle = hero.slot * 2.4;
-    walkTo =
+    const to =
       distance(hero, goal) > 40
         ? ways.towards(hero, goal)
         : { x: goal.x + Math.cos(angle) * 30, y: goal.y + Math.sin(angle) * 30 };
+    // Waits instead of walking on and turning round at the end of the leash, over and over.
+    const turnsBack =
+      friend &&
+      distance(hero, friend) > LEASH_END &&
+      opposite(hero, to, ways.towards(hero, friend));
+    if (!turnsBack) walkTo = to;
   }
 
   let aimX = 0;
