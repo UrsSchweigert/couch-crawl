@@ -258,6 +258,8 @@ export class Session {
   private warned = false;
   /** The last progress told to the admin controls, without the time. */
   private toldProgress = "";
+  /** Who the last roster said is settling in. */
+  private toldSettling = "";
   /** Seconds of the session that had passed when this run began. */
   private runSince = 0;
   /** Where the lead can restart from, once a boss has been beaten. */
@@ -1217,6 +1219,12 @@ export class Session {
     };
   }
 
+  /** Who is settling in, to tell when that changes. */
+  private settlers(): string {
+    const slots = [...this.players.values()].filter(({ member }) => member.settlingTicks > 0);
+    return slots.map(({ slot }) => slot).join();
+  }
+
   /** For somebody who joins now: nobody has to find their way about on the surface. */
   private settling(): number {
     const below = (this.world.room.level ?? 0) > 0;
@@ -1315,12 +1323,14 @@ export class Session {
         color: member.color,
         muted: member.muted,
         bot: member.bot,
+        ...(member.settlingTicks > 0 ? { settling: true as const } : {}),
       }))
       .sort((a, b) => a.slot - b.slot);
     return encodeMessage({ type: "roster", players });
   }
 
   private sendRoster(): void {
+    this.toldSettling = this.settlers();
     const message = this.rosterMessage();
     for (const peer of [...this.here.map((p) => p.peer), ...this.admins]) {
       this.transport.sendReliable(message, peer);
@@ -1617,6 +1627,7 @@ export class Session {
       if (hero) hero.away = true;
     }
     this.settle();
+    if (this.settlers() !== this.toldSettling) this.sendRoster();
     for (const { member } of [...this.players.values(), ...this.away.values()]) {
       const hero = this.world.heroes[member.slot];
       if (hero && member.bot) hero.away = hero.bot = true;

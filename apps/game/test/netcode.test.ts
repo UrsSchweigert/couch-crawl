@@ -695,3 +695,19 @@ describe("a bot plays the own hero", () => {
     expect(friend.roster[0]).toMatchObject({ slot: 0, bot: false });
   });
 });
+
+describe("who is counted on screen", () => {
+  it("leaves out whoever the server does not count", () => {
+    const { clients } = setup({ latencyMs: 0, jitterMs: 0, loss: 0 });
+    const net = clients[0]!;
+    const player = { name: "", away: false, color: 0, muted: false, bot: false };
+    net.roster = [
+      { ...player, slot: 0 },
+      { ...player, slot: 1, settling: true },
+      { ...player, slot: 2, away: true },
+      { ...player, slot: 3, bot: true },
+      { ...player, slot: 4, muted: true },
+    ];
+    expect([0, 1, 2, 3, 4].filter((slot) => net.counts(slot))).toEqual([0, 4]);
+  });
+});

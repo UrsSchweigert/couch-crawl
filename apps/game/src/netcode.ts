@@ -435,6 +435,14 @@ export class ClientNet {
     return this.roster.find((p) => p.slot === this.slot)?.bot ?? false;
   }
 
+  /**
+   * Whether the server counts this hero where it counts the party: at the stairs and for the steps
+   * of the quests. Not those who are away, played by a bot or still settling in.
+   */
+  counts(slot: number): boolean {
+    return !this.roster.some((p) => p.slot === slot && (p.away || p.bot || p.settling));
+  }
+
   /** At the controls again. It counts here at once; the server says so in the next roster. */
   back(): void {
     if (this.status !== "playing" || !this.bot) return;

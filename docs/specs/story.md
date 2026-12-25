@@ -151,7 +151,7 @@ Start line, once a run: "The King's Staff: they are not bad, only forgotten. Do 
 | Lost before the first boss has fallen | A new run, and the quests begin again |
 | Restart from floor 4 or 7 | What was done when that boss fell is kept, the King's lamps included. Steps done after it are open again, like the floors they are on |
 | Restart from floor 10 | As the party left floor 9: a signed card stays signed |
-| Somebody joins late | Sees the tracker and what is done. While settling they do not count for the card |
+| Somebody joins late | Sees the tracker and what is done. While settling they do not count for the card, neither on the server nor in the numbers on screen |
 
 ## Against the quest system there is
 
@@ -196,7 +196,7 @@ Two quests of today have 33 things and cost six bots 8 minutes. At that rate 13 
 
 ## Acceptance criteria (headless)
 
-1. Over 200 seeds: every step is reachable on foot, no two things share a spot, and cages, doors and keys lie exactly where they lie today.
+1. Over 200 seeds, floors 1 to 9: every step is reachable on foot, and on a boss's floor without crossing the arena, no two things share a spot, and cages, doors and keys lie exactly where they lie today.
 2. With the quest off, a run gives the same `hashWorld` as before, bit for bit.
 3. Each quest can be finished by 1, 2, 3, 6 and 10 heroes, by a party of any single class, and with only one of its earlier steps done; with none of them done the last one does not fill.
 4. A hold spot counts only while held; alone it stays 600 ticks. The card fills with 1, 2, 2 and 6 of 1, 2, 3 and 10 heroes within 110, and downed, away and settling heroes do not count.

@@ -1039,15 +1039,16 @@ class GameScene extends Phaser.Scene {
     return this.online ? (this.net?.floor?.quest ?? NO_QUESTS) : questState(this.world);
   }
 
+  /** Offline there is no roster: the bots say themselves that they do not count. */
+  private counts(slot: number): boolean {
+    return this.online ? (this.net?.counts(slot) ?? true) : !this.world.heroes[slot]?.away;
+  }
+
   /** What this player knows of the quests; undefined before there is a floor. */
   private questSight(heroes: readonly HeroView[]): QuestSight | undefined {
     const known = !this.online || (this.net?.status === "playing" && !!this.net.floor);
     if (!known || this.stress) return undefined;
-    const away = (slot: number): boolean =>
-      this.online
-        ? !!this.net?.roster.some((p) => p.slot === slot && (p.away || p.bot))
-        : !!this.world.heroes[slot]?.away;
-    const able = heroes.filter((h) => h.health > 0 && !away(h.slot));
+    const able = heroes.filter((h) => h.health > 0 && this.counts(h.slot));
     return {
       room: this.room(),
       quest: this.questState(),
@@ -2213,11 +2214,7 @@ class GameScene extends Phaser.Scene {
     const departing = this.departState().depart > 0;
     this.scenery.openStairs(open);
     this.gather.clear();
-    const away = new Set(this.net?.roster.filter((p) => p.away || p.bot).map((p) => p.slot));
-    // Offline there is no roster: the bots say themselves that they do not count.
-    const present = heroes.filter(
-      (hero) => !away.has(hero.slot) && !(!this.online && this.world.heroes[hero.slot]?.away),
-    );
+    const present = heroes.filter((hero) => this.counts(hero.slot));
     for (const way of ["up", "down"] as const) {
       const at = way === "up" ? room.up : room.exit;
       const sign = this.signs[way];

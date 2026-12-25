@@ -143,7 +143,7 @@ Settling is in `services/game/src/session.ts`. Where the table above leaves room
 - "Good." comes after every skill of every class, without a Next button. X closes a tip first, then skips the practice.
 - `?watch` shows the captions but no card; `?stress` shows neither.
 - On phones captions take up to four lines, since the text stays at 16 px.
-- Settling is kept with the player, so a reload neither starts nor ends it; coming back after the hero has left (30 s) counts as joining. Joining during a camp is not settling. When everybody connected is settling it ends at once, or nobody could wake a boss. The sign at the stairs still counts the newcomer, as the roster does not tell.
+- Settling is kept with the player, so a reload neither starts nor ends it; coming back after the hero has left (30 s) counts as joining. Joining during a camp is not settling. When everybody connected is settling it ends at once, or nobody could wake a boss. The roster tells who is settling (#109), so the sign at the stairs and the line at the thank-you card count as the server does; the newcomer is not marked in any way.
 
 ## Acceptance criteria (headless)
 

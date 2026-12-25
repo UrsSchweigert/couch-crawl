@@ -24,6 +24,15 @@ describe("a bot in place of a player", () => {
     expect(decodeServerMessage(odd)).toMatchObject({ players: [{ bot: false }] });
   });
 
+  it("says who is settling in, and nothing of the others", () => {
+    const player = { slot: 0, name: "Ada", away: false, color: 0, muted: false, bot: false };
+    const players = [{ ...player, settling: true as const }, player];
+    const roster: ServerMessage = { type: "roster", players };
+    expect(decodeServerMessage(encodeMessage(roster))).toEqual(roster);
+    const odd = JSON.stringify({ type: "roster", players: [{ ...player, settling: 1 }] });
+    expect(decodeServerMessage(odd)).toEqual({ type: "roster", players: [player] });
+  });
+
   it("ends with the word of the player", () => {
     expect(isBackMessage(encodeMessage({ type: "back" }))).toBe(true);
     for (const text of ['{"type":"loaded"}', "back", "null", ""]) {

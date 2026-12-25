@@ -130,19 +130,20 @@ describe("where the steps are", () => {
     expect(hash).toBe(229490874);
   });
 
-  it("never puts a favour where only the boss's arena leads", { timeout: 60_000 }, () => {
+  it("can all be walked to, and not only through a boss's arena", { timeout: 60_000 }, () => {
     // On floor 3 of seed 2 it would.
     for (let seed = 1; seed <= 200; seed++) {
-      for (const level of [3, 6, 9]) {
+      for (let level = 1; level <= 9; level++) {
         const room = generateFloor(seed + level, level);
         const { columns, tile, walls, arena, spawn } = room;
         const solid = (walls as boolean[]).map((wall, i) => {
           const at = { x: ((i % columns) + 0.5) * tile, y: (Math.floor(i / columns) + 0.5) * tile };
-          return wall || inArena(arena!, at);
+          return wall || (!!arena && inArena(arena, at));
         });
         const way = distanceMap({ ...room, solid }, spawn);
-        for (const { quest, x, y } of questSpots(room)) {
-          if (quest < FIRST_STAFF) continue;
+        const favours = questSpots(room).filter(({ quest }) => quest >= FIRST_STAFF);
+        expect(favours.length).toBeGreaterThan(0);
+        for (const { quest, x, y } of favours) {
           const steps = way[Math.floor(y / tile) * columns + Math.floor(x / tile)];
           expect(steps, `seed ${seed} floor ${level} step ${quest}`).toBeGreaterThanOrEqual(0);
         }

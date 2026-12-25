@@ -28,6 +28,11 @@ export interface RosterEntry {
   muted: boolean;
   /** A bot plays their hero until they are back, by the team lead. */
   bot: boolean;
+  /**
+   * There only while true: has joined late and is not waited for or counted yet, neither at the
+   * stairs nor for a step of the quests that takes a part of the party.
+   */
+  settling?: true;
 }
 
 /** Gear has an owner, a slot and a rarity; for anything else the last three are -1. */
@@ -951,7 +956,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       if (!isColor(p.color)) return undefined;
       const { slot, name, color } = p;
       const [away, muted, bot] = [p.away === true, p.muted === true, p.bot === true];
-      players.push({ slot: slot as number, name, away, color, muted, bot });
+      const settling = p.settling === true ? { settling: true as const } : {};
+      players.push({ slot: slot as number, name, away, color, muted, bot, ...settling });
     }
     return { type: "roster", players };
   }

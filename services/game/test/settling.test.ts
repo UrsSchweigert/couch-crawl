@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   Button,
   MemoryNetwork,
+  decodeServerMessage,
   encodeInput,
   encodeMessage,
   joinMessage,
@@ -173,5 +174,46 @@ describe("settling in", () => {
     again.network.advance(1);
     again.run(1);
     expect(again.s.world.heroes[1]!.away).toBe(false);
+  });
+
+  it("is in the roster for as long as the simulation does not count them", () => {
+    const { s, network, join, start, run } = setup();
+    const first = join();
+    /** What the page of the first player was told last. */
+    let told: (true | undefined)[] = [];
+    first.onReliable((text) => {
+      const message = decodeServerMessage(text);
+      if (message?.type === "roster") told = message.players.map((p) => p.settling);
+    });
+    /** Every tick, so that no change is told late. */
+    const agrees = (ticks: number): void => {
+      for (let t = 0; t < ticks; t++) {
+        run(1);
+        expect(told.map((settling) => settling === true)).toEqual(
+          s.world.heroes.filter((h) => h).map((h) => h!.away),
+        );
+      }
+    };
+    join();
+    start();
+    agrees(2);
+    const late = join();
+    expect(told).toEqual([undefined, undefined, true]);
+    agrees(SETTLING_TICKS - 1);
+    expect(told[2]).toBe(true);
+    agrees(2);
+    expect(told[2]).toBeUndefined();
+
+    late.close();
+    network.advance(1);
+    const other = join();
+    run(1);
+    expect(told[3]).toBe(true);
+    const use = encodeInput({ seq: 1, stickX: 0, stickY: 0, buttons: Button.Use });
+    other.sendUnreliable(new Uint8Array(use));
+    network.advance(1);
+    run(1);
+    expect(s.world.heroes[3]!.away).toBe(false);
+    expect(told[3]).toBeUndefined();
   });
 });
