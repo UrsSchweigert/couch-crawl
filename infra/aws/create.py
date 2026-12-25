@@ -39,6 +39,17 @@ STRIPE_PARAMETER = "/crawl/stripe-mode"
 MAIL_BUCKET = "crawl-mail-couchcrawl"
 # The pages call the functions from either.
 ORIGINS = [f"https://{SITE}", f"https://{NEW_SITE}"]
+# The team lead's app (apps/mobile): its pages come with it, on Android and on iPhones. No website
+# can have either; what a program on somebody's own computer serves at the first one gets no more
+# than any program does without a browser, as every call needs a sign-in and there are no cookies.
+APP_ORIGINS = ["https://localhost", "capacitor://localhost"]
+# Who may call the account service. The start function stays with the pages.
+ACCOUNT_CORS = {
+    "AllowOrigins": [*ORIGINS, *APP_ORIGINS],
+    "AllowMethods": ["GET", "POST", "PUT", "DELETE"],
+    "AllowHeaders": ["authorization", "content-type"],
+    "MaxAge": 600,
+}
 DEPLOY_BUCKET = "crawl-deploy-couchcrawl"
 # Only the account function may use it; the game server reads all of the deploy bucket.
 PHOTO_BUCKET = "crawl-photos-couchcrawl"
@@ -342,12 +353,7 @@ def account_service():
             "--memory-size", "512", "--environment", f"file://{environment}",
             "--logging-config", "LogFormat=Text,LogGroup=/crawl/account",
         ], package)
-        public_url(ACCOUNT, {
-            "AllowOrigins": ORIGINS,
-            "AllowMethods": ["GET", "POST", "PUT", "DELETE"],
-            "AllowHeaders": ["authorization", "content-type"],
-            "MaxAge": 600,
-        })
+        public_url(ACCOUNT, ACCOUNT_CORS)
         aws("lambda", "add-permission", "--function-name", ACCOUNT, "--statement-id", "timer",
             "--principal", "events.amazonaws.com", "--action", "lambda:InvokeFunction",
             "--source-arn", f"arn:aws:events:{REGION}:{account}:rule/{TIMER}",

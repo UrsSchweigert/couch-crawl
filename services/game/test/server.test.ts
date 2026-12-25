@@ -164,6 +164,20 @@ describe("create key", () => {
     expect(server.sessions.get(code)!.plan).toBe("team");
   });
 
+  it("lets the team lead's app in from the origins its pages have on a phone", async () => {
+    server = await startGameServer({ port: 0 });
+    for (const origin of ["https://localhost", "capacitor://localhost"]) {
+      const headers = { Origin: origin };
+      const asked = await fetch(`http://127.0.0.1:${server.port}/sessions/none`, { headers });
+      expect(asked.headers.get("access-control-allow-origin")).toBe("*");
+      const code = await createSession(server.port);
+      const url = `ws://127.0.0.1:${server.port}/s/${code}?role=admin`;
+      const socket = new WebSocket(url, { headers });
+      await new Promise((resolve, reject) => socket.on("open", resolve).on("error", reject));
+      socket.close();
+    }
+  });
+
   it("lets a web page on another origin send the key", async () => {
     server = await startGameServer({ port: 0, createKey: "secret" });
     const response = await fetch(`http://127.0.0.1:${server.port}/sessions`, { method: "OPTIONS" });
