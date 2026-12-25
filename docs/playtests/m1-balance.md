@@ -8,6 +8,21 @@ npx tsx tools/playtest/balance.ts --seeds 1,2,3,4,5,6,7,8
 
 Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficulty relaxed|normal`, `--variant softhits|smallpacks|morebig`. Floor seeds are 1 to 8, the bot seeds follow from floor, party size and slot, so the same command prints the same numbers. The full table takes about 80 s.
 
+## With Afternoons Off (2026-12-25, #74)
+
+Casual bots, relaxed, floors 1 to 3, seeds 60001 to 60014, with the quest on this code (local) and without it on `main` at `1409e65` (GitHub, run 51822014906), compared seed by seed:
+
+| Heroes | Median minutes without, with | More minutes, mean (least to most) | Through floor 3 without, with | All three steps done | Minutes against Old Clapper without, with |
+| --- | --- | --- | --- | --- | --- |
+| 4 | 25.7, 26.0 | 0.3 (-2.1 to 3.4) | 14, 14 of 14 | 13 of 14 | 1.49, 1.49 |
+| 6 | 25.7, 26.2 | 0.3 (-1.5 to 3.1) | 14, 14 of 14 | 13 of 14 | 1.42, 1.41 |
+| 10 | 25.3, 25.5 | 0.7 (-2.6 to 2.9) | 14, 14 of 14 | 14 of 14 | 1.38, 1.38 |
+
+- Without the quest the same `main` wins 19, 12 and 20 of 32 whole runs with 4, 6 and 10 heroes (seeds 60001 to 60032): 51 of 96, 53 percent, inside the owner's 40 to 60.
+- **Whole runs with the quest are not measured:** that measurement was cut off before it wrote its result. That the quest leaves the aim alone is a conclusion, not a number: nobody is lost on floors 1 to 3 with or without it, the favour ends with Old Clapper, and all that goes further down is 20 gold a hero.
+- To measure it once this is on `main`: the same seeds and sizes with `--quests afternoons` in `tools/playtest/runs.ts`; the balance workflow has no input for quests yet.
+- One and three heroes (seeds 60001 to 60010, downed heroes spared) do all three steps in 10 of 10 runs each. A single careless hero gets no further than Old Clapper, with the quest as without it.
+
 ## The bots
 
 | | new | casual | practised |
