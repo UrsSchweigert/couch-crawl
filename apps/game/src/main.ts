@@ -182,6 +182,7 @@ import {
   stepHeight,
 } from "./stairs";
 import type { ShopView } from "./shopText";
+import { underAttack } from "./story";
 import { campLine } from "./storyText";
 import { HeldKeys, isGameKey, isTyping, sampleInput } from "./input";
 import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
@@ -1407,6 +1408,7 @@ class GameScene extends Phaser.Scene {
     const room = this.room();
     const { level, seed } = room;
     const known = !this.online || (this.net?.status === "playing" && !!this.net.floor);
+    const own = this.ownPlace();
     const state =
       known && level !== undefined && seed !== undefined
         ? {
@@ -1417,11 +1419,12 @@ class GameScene extends Phaser.Scene {
             // Only a boss has something to say.
             enemies: room.arena ? this.enemyViews().enemies : [],
             exitOpen: this.exitOpen(),
+            news: this.quests.talking,
+            attacked: () => !!own && underAttack(own, this.enemyViews().enemies),
           }
         : undefined;
     this.onboarding.draw(this.cardVisible, state, this.game.loop.rawDelta);
 
-    const own = this.ownPlace();
     const whole = (): Point[] => {
       const { broken } = this.lootState();
       return room.containers.filter((_, i) => !broken.has(i));

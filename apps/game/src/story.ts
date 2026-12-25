@@ -17,6 +17,37 @@ export interface StoryState {
   covered: boolean;
   enemies: readonly { type: number; state: number }[];
   exitOpen: boolean;
+  /** A line about the quests is being said. */
+  news: boolean;
+  /** Fiends are at the own hero. Only asked while the caption of a place is due. */
+  attacked: () => boolean;
+}
+
+/** The first floor of each place, and what it was. */
+const PLACES: Partial<Record<number, StoryKey>> = {
+  1: "placeCrypt",
+  4: "placeMoss",
+  7: "placeIce",
+};
+
+const isPlace = (key?: StoryKey): boolean =>
+  key !== undefined && Object.values(PLACES).includes(key);
+
+/** Fiends this near are on the screen or about to be. */
+const NEAR = 400;
+/** So long without fiends before the caption of a place comes, or comes back. */
+export const CALM_MS = 1500;
+
+export function underAttack(
+  own: { x: number; y: number },
+  enemies: readonly { x: number; y: number; state: number }[],
+): boolean {
+  return enemies.some(
+    ({ x, y, state }) =>
+      state !== EnemyState.Asleep &&
+      state !== EnemyState.Dying &&
+      Math.hypot(x - own.x, y - own.y) < NEAR,
+  );
 }
 
 /** By floor: figures of the last floor may still be drawn for a moment on this one. */
@@ -47,13 +78,25 @@ export class Story {
   /** The boss of this floor, once seen at all. */
   private met = false;
   private exitWasOpen = false;
+  /** The caption of this place, until there is a quiet moment for it. */
+  private place: StoryKey | undefined;
+  /** For so long no fiend has been near. */
+  private calm = CALM_MS;
+
+  /** `kept`: what `keep` was last given in this tab, so that a reload tells no place again. */
+  constructor(
+    private kept = "",
+    private readonly keep: (kept: string) => void = () => {},
+  ) {}
 
   /** Once per drawn frame, with the time since the last one: the caption to be seen now. */
   frame(state: StoryState, ms: number): Line | undefined {
     if (state.run !== this.run) this.begin(state);
     if (state.lobby) this.waited = true;
     if (state.level !== this.level) this.enter(state);
-    if (this.current && !state.covered) {
+    const fight = this.fighting(state, ms);
+    const hidden = state.covered || (fight && isPlace(this.current?.key));
+    if (this.current && !hidden) {
       this.current.left -= Math.min(ms, MAX_FRAME_MS);
       if (this.current.left <= 0) this.close();
     }
@@ -61,12 +104,24 @@ export class Story {
     const { level, practising } = state;
     // Only when nothing else is said; and further down it would no longer be true.
     if (!practising && !this.current && level <= 1 && this.shown.has("yard1")) this.say("yard2");
-    return this.current && !state.covered ? STORY[this.current.key] : undefined;
+    const yard = level === 1 && this.shown.has("yard1") && !this.shown.has("yard2");
+    if (this.place && !this.current && !state.covered && !fight && !yard && !state.news) {
+      this.say(this.place);
+      this.place = undefined;
+    }
+    return this.current && !hidden ? STORY[this.current.key] : undefined;
   }
 
   /** The reader is done with it. */
   close(): void {
     this.current = undefined;
+  }
+
+  /** Only for the caption of a place, which makes way; the others are about what is going on. */
+  private fighting({ covered, attacked }: StoryState, ms: number): boolean {
+    if (covered || !(this.place || isPlace(this.current?.key))) return false;
+    this.calm = attacked() ? 0 : this.calm + Math.min(ms, MAX_FRAME_MS);
+    return this.calm < CALM_MS;
   }
 
   private begin({ run, level }: StoryState): void {
@@ -80,13 +135,28 @@ export class Story {
     this.say(level === 0 ? "yard1" : "late");
   }
 
-  private enter({ level }: StoryState): void {
+  private enter({ run, level }: StoryState): void {
+    const place = PLACES[level];
+    const down = level > (this.level ?? level);
     this.level = level;
     this.arrive();
     this.close();
+    if (!place || !down || this.told(run).includes(place)) return;
+    this.place = place;
+    // From now on: whoever leaves before it could be said does not get it later.
+    this.kept = [run, ...this.told(run), place].join(" ");
+    this.keep(this.kept);
+  }
+
+  /** The places of this run that have had their caption. */
+  private told(run: number): string[] {
+    const [of, ...places] = this.kept.split(" ");
+    return of === String(run) ? places : [];
   }
 
   private arrive(): void {
+    this.place = undefined;
+    this.calm = CALM_MS;
     this.asleep = this.met = false;
     this.exitWasOpen = false;
   }

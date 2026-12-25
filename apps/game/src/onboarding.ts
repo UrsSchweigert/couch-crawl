@@ -2,16 +2,19 @@
 import type { Point } from "@couch-crawl/sim";
 import { PracticeView, StoryView } from "./onboardingView";
 import { Practice, Tips, type Card, type PracticeTick } from "./practice";
-import { browser, forget, read, write } from "./profile";
+import { browser, forget, read, tab, write } from "./profile";
 import { Story, type StoryState } from "./story";
 import type { TipKey } from "./storyText";
 
 const GUIDE_STORE = "cc.guide";
 const TIPS_STORE = "cc.tips";
+const PLACES_STORE = "cc.places";
 const DONE = "done";
 
 export class Onboarding {
-  private readonly story = new Story();
+  private readonly story = new Story(read(tab, PLACES_STORE), (kept) =>
+    write(tab, PLACES_STORE, kept),
+  );
   private readonly practice = new Practice(read(browser, GUIDE_STORE) === DONE, (done) =>
     done ? write(browser, GUIDE_STORE, DONE) : forget(browser, GUIDE_STORE),
   );

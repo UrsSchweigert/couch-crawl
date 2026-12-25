@@ -91,6 +91,11 @@ export class QuestView {
     };
   }
 
+  /** A line is being said, or waits under what covers the game. */
+  get talking(): boolean {
+    return this.panel.textContent !== "";
+  }
+
   /** Something to say right away, such as why a click leads nowhere. */
   say(text: string): void {
     this.queue.clear();

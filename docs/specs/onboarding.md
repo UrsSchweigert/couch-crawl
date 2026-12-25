@@ -78,7 +78,7 @@ One line in the same card, once per browser (`cc.tips`), shown for 6 s even afte
 | Element | Place | Stays | Hidden while |
 | --- | --- | --- | --- |
 | Guide card | Bottom centre, above the skill bar; the gear card moves above it | Until done | Camp, own hero down, run over, join form, help open |
-| Story caption | Top centre, below the boss bar; speaker in bold, at most 2 lines | `3 s + 50 ms per character`, at most 10 s; click closes | Camp, run over, help open |
+| Story caption | Top centre, below the boss bar; speaker in bold, at most 2 lines | `3 s + 50 ms per character`, at most 10 s; click closes | Camp, run over, help open; the caption of a place also in a fight |
 | Camp line | In the camp panel, above the cards | The whole camp | |
 | End line | End screen, under the title, above the reward | Until restart | |
 
@@ -97,6 +97,7 @@ A late joiner already drops in beside a teammate. They get `late` and the same c
 | --- | --- |
 | Client, stored | `cc.guide` ("done" or absent), `cc.tips` (keys seen) |
 | Client, guide | `step`, `ticked` (set of step ids), `travelled`, `lastPosition`, `stepTicks`, `heroClass` |
+| Client, stored in the tab | `cc.places` (run and the places told) |
 | Client, story | `runSeed`, `shown` (keys), `current {key, until}`, `exitWasOpen` |
 | Client reads (exists) | own input buttons and position, `room.level`, `floor.camp`, boss `type` and `state`, `exitOpen`, `summary.won`, own and others' health, containers and broken |
 | Server only | `settlingTicks` per player in `Session`; sets the existing `hero.away` |
@@ -125,6 +126,10 @@ Settling is in `services/game/src/session.ts`. Where the table above leaves room
 
 - The run gets a new seed when the lead starts it. What was read in the lobby is not shown again then.
 - `yard2` waits until `yard1` has gone, and comes on the surface or floor 1 only, to those who have seen `yard1`. A new floor ends the caption under way.
+- **The places** (`placeCrypt`, `placeMoss`, `placeIce`; words in `story.md`): on arriving from above at floors 1, 4 and 7, once a run. They come after the camp, after `yard2` and after any line about the quests, and are dropped when the party leaves the floor.
+  - They keep out of fights: with a fiend awake within 400 of the own hero they wait or hide, their time stands still, and they come (back) after 1.5 s without one.
+  - Who joins on such a floor gets `late` only, and the caption of the next place further down. Coming up from below is no arrival.
+  - The tab remembers which have been told (`cc.places` in the session storage, with the run), so a reload tells none again.
 - A boss speaks only to those who have seen it asleep: who joins in the middle of the fight gets `late`.
 - A frame takes at most 100 ms from a caption's time: a computer that stalls or draws slowly shows it longer, or it would be gone unread.
 - Captions, `friends`, `done` and tips do not run out while something covers them. Where the panels lie over the game and the window is under 560 px high or 1040 px wide, that includes the open chat and class guide.

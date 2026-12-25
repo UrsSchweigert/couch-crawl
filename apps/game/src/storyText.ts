@@ -17,6 +17,15 @@ export const STORY = {
   late: {
     text: "The Lantern King has taken every light in town. Your team is getting them back. Welcome, you are just in time.",
   },
+  placeCrypt: {
+    text: "The town cellar. Whatever nobody needed any more was carried down here. Some of it is still cross about that.",
+  },
+  placeMoss: {
+    text: "This was the town's kitchen garden. Nobody has picked anything for years. The vegetables have noticed.",
+  },
+  placeIce: {
+    text: "The old ice house. They held the winter fair here, until one year nobody came. Someone is still racing.",
+  },
   camp2: {
     text: 'A note on the wall: "Whoever keeps touching my lamps: stop. Signed, the King."',
   },

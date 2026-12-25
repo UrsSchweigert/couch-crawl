@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { HeroClass } from "@couch-crawl/protocol";
 import { EnemyState, EnemyType, FINAL_FLOOR } from "@couch-crawl/sim";
-import { MAX_FRAME_MS, Story, captionMs, type StoryState } from "../src/story";
+import {
+  CALM_MS,
+  MAX_FRAME_MS,
+  Story,
+  captionMs,
+  underAttack,
+  type StoryState,
+} from "../src/story";
 import { SKILL_TEXT, STEP_TEXT, STORY, TIP_TEXT, campLine, type Line } from "../src/storyText";
 
 const state = (change: Partial<StoryState> = {}): StoryState => ({
@@ -12,6 +19,8 @@ const state = (change: Partial<StoryState> = {}): StoryState => ({
   covered: false,
   enemies: [],
   exitOpen: false,
+  news: false,
+  attacked: () => false,
   ...change,
 });
 /** Longer than any caption stays, in frames that all count in full. */
@@ -129,5 +138,151 @@ describe("captions", () => {
     long(story, state({ level: 3 }));
     story.close();
     expect(story.frame(state({ level: 3, exitOpen: true }), 16)).toBeUndefined();
+  });
+});
+
+describe("the caption of a place", () => {
+  const known = (change: Partial<StoryState> = {}): StoryState =>
+    state({ practising: false, ...change });
+  /** A story that has been read as far as this floor, in this browser tab. */
+  function on(level: number, kept?: string, keep?: (kept: string) => void): Story {
+    const story = new Story(kept, keep);
+    long(story, known({ level }));
+    return story;
+  }
+
+  it.each([
+    [1, STORY.placeCrypt],
+    [4, STORY.placeMoss],
+    [7, STORY.placeIce],
+  ])("comes once on arriving at floor %i, and goes by itself", (level, place) => {
+    const story = new Story();
+    long(story, known());
+    long(story, known());
+    if (level > 1) long(story, known({ level: level - 1 }));
+    expect(story.frame(known({ level }), 16)).toBe(place);
+    expect(long(story, known({ level }))).toBeUndefined();
+    // Up and down again.
+    expect(long(story, known({ level: level - 1 }))).toBeUndefined();
+    expect(story.frame(known({ level }), 16)).toBeUndefined();
+    expect(story.frame(known({ level: level + 1 }), 16)).toBeUndefined();
+    expect(story.frame(known({ level }), 16)).toBeUndefined();
+  });
+
+  it("comes on no other floor", () => {
+    const story = on(1);
+    for (const level of [2, 3, 5, 6, 8, 9, 10])
+      expect(story.frame(known({ level }), 16)).toBeUndefined();
+  });
+
+  it("comes again in a new run", () => {
+    const story = on(3);
+    expect(story.frame(known({ level: 4 }), 16)).toBe(STORY.placeMoss);
+    long(story, known({ run: 8 }));
+    long(story, known({ run: 8, level: 3 }));
+    expect(story.frame(known({ run: 8, level: 4 }), 16)).toBe(STORY.placeMoss);
+  });
+
+  it("lets the second line of the yard go first", () => {
+    const story = new Story();
+    long(story, state());
+    expect(story.frame(state({ level: 1 }), 16)).toBeUndefined();
+    expect(story.frame(known({ level: 1 }), 16)).toBe(STORY.yard2);
+    story.close();
+    expect(story.frame(known({ level: 1 }), 16)).toBe(STORY.placeCrypt);
+  });
+
+  it("does not hide the second line of the yard in a fight", () => {
+    const story = new Story();
+    long(story, state());
+    story.frame(state({ level: 1 }), 16);
+    const fight = known({ level: 1, attacked: () => true });
+    expect(story.frame(fight, 16)).toBe(STORY.yard2);
+    expect(story.frame(fight, 16)).toBe(STORY.yard2);
+    expect(long(story, fight)).toBeUndefined();
+  });
+
+  it("waits for the camp and for a line about the quests", () => {
+    const story = on(3);
+    expect(long(story, known({ level: 4, covered: true }))).toBeUndefined();
+    expect(long(story, known({ level: 4, news: true }))).toBeUndefined();
+    expect(story.frame(known({ level: 4 }), 16)).toBe(STORY.placeMoss);
+    // What is said later does not take it away.
+    expect(story.frame(known({ level: 4, news: true }), 16)).toBe(STORY.placeMoss);
+  });
+
+  it("is dropped when the party goes on before there was time for it", () => {
+    const story = on(3);
+    expect(story.frame(known({ level: 4, covered: true }), 16)).toBeUndefined();
+    expect(story.frame(known({ level: 5 }), 16)).toBeUndefined();
+    expect(story.frame(known({ level: 4 }), 16)).toBeUndefined();
+    expect(story.frame(known({ level: 3 }), 16)).toBeUndefined();
+    expect(story.frame(known({ level: 4 }), 16)).toBeUndefined();
+  });
+
+  it("makes way for a fight and keeps its time", () => {
+    const story = on(3);
+    const calm = known({ level: 4 });
+    const fight = known({ level: 4, attacked: () => true });
+    expect(long(story, fight)).toBeUndefined();
+    let waited = 0;
+    while (!story.frame(calm, MAX_FRAME_MS)) waited += MAX_FRAME_MS;
+    expect(waited).toBeLessThan(CALM_MS);
+    expect(waited).toBeGreaterThan(CALM_MS / 2);
+    expect(long(story, fight)).toBeUndefined();
+    for (let ms = 0; ms < CALM_MS; ms += MAX_FRAME_MS) story.frame(calm, MAX_FRAME_MS);
+    let read = 0;
+    while (story.frame(calm, MAX_FRAME_MS)) read += MAX_FRAME_MS;
+    expect(read).toBeGreaterThan(captionMs(STORY.placeMoss.text) - 500);
+    expect(read).toBeLessThanOrEqual(captionMs(STORY.placeMoss.text));
+  });
+
+  it("does not hide the lines of a boss in its fight", () => {
+    const story = on(2);
+    const at = (boss: number): StoryState =>
+      known({
+        level: 3,
+        enemies: [{ type: EnemyType.Clapper, state: boss }],
+        attacked: () => true,
+      });
+    story.frame(at(EnemyState.Asleep), 16);
+    expect(story.frame(at(EnemyState.Walk), 16)).toBe(STORY.clapper);
+  });
+
+  it("is not for those who join there, but for them too further down", () => {
+    const story = new Story();
+    expect(story.frame(known({ level: 4 }), 16)).toBe(STORY.late);
+    expect(long(story, known({ level: 4 }))).toBeUndefined();
+    // From below it is no arrival at a new place.
+    long(story, known({ level: 5 }));
+    expect(story.frame(known({ level: 4 }), 16)).toBeUndefined();
+    long(story, known({ level: 6 }));
+    expect(story.frame(known({ level: 7 }), 16)).toBe(STORY.placeIce);
+  });
+
+  it("does not come again after a reload, but in the next run", () => {
+    let kept = "";
+    const keep = (now: string): void => void (kept = now);
+    const story = on(3, kept, keep);
+    expect(story.frame(known({ level: 4 }), 16)).toBe(STORY.placeMoss);
+    const again = on(4, kept, keep);
+    long(again, known({ level: 3 }));
+    expect(again.frame(known({ level: 4 }), 16)).toBeUndefined();
+    long(again, known({ level: 6 }));
+    expect(again.frame(known({ level: 7 }), 16)).toBe(STORY.placeIce);
+    const third = on(3, kept, keep);
+    expect(third.frame(known({ level: 4 }), 16)).toBeUndefined();
+    long(third, known({ run: 9, level: 3 }));
+    expect(third.frame(known({ run: 9, level: 4 }), 16)).toBe(STORY.placeMoss);
+  });
+
+  it("counts only fiends that are near and about", () => {
+    const own = { x: 100, y: 100 };
+    const at = (x: number, state: number): boolean => underAttack(own, [{ x, y: 100, state }]);
+    expect(underAttack(own, [])).toBe(false);
+    expect(at(300, EnemyState.Walk)).toBe(true);
+    expect(at(900, EnemyState.Walk)).toBe(false);
+    expect(at(120, EnemyState.Dying)).toBe(false);
+    expect(at(120, EnemyState.Asleep)).toBe(false);
   });
 });

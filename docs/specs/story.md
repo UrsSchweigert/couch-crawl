@@ -1,6 +1,6 @@
 # The story, and four quests to get to know the bosses
 
-**Proposal of 2026-12-24. The owner, the same day: "plan to build all quests. their duration gets factored in 90 to 120 min". So all four are planned and a run may take 90 to 120 minutes; open choices A to F stand at the suggestions until the owner says otherwise. Nothing of it is built yet.** What exists today is marked as such.
+**Proposal of 2026-12-24. The owner, the same day: "plan to build all quests. their duration gets factored in 90 to 120 min". So all four are planned and a run may take 90 to 120 minutes; open choices A to F stand at the suggestions until the owner says otherwise. Build step 1, the three place captions, is built (#73); nothing else yet.** What exists today is marked as such.
 
 You go down to fetch the town's lights back, and find that everybody who stops you once did a job for the town that nobody thanked them for. Before each boss your team does it a small favour on the way down. That tells you who it is, shows you in safety how it fights, and makes the fight a little kinder. Nobody has to read more than one line at a time, and nobody has to do any of it.
 
@@ -49,13 +49,13 @@ One line at a time, on the screen when it matters, in the places that exist. Not
 | --- | --- | --- | --- |
 | 0 | Two captions in the yard | The lights are gone; what is below | built |
 | 0 | Six villagers, three lines each (`village.md`) | Who took the lamps, who the bosses were, what helps below | built |
-| At floors 1, 4 and 7 | One caption on arrival, once a run | What this place was (below) | new |
+| At floors 1, 4 and 7 | One caption on arrival, once a run | What this place was (below) | built |
 | Every new floor | The line in the camp | Notes of the King, hints at the boss ahead | built |
 | On the way | Tracker, and a line at a thing, own screen only | The quests | new texts, old channel |
 | Bosses | A caption when it wakes and one when it falls | Its character | built; another one if the quest is done |
 | End | One paragraph | He asks for his old job back | built; one sentence more with the card |
 
-New captions. They wait until `yard2` or a quest's start line has gone, and are dropped if the party has left the floor.
+New captions. They wait until `yard2` or a quest's start line has gone, and are dropped if the party has left the floor. As built, with fights, reloads and late joiners: `onboarding.md`, "As built".
 
 | Key | Text |
 | --- | --- |
@@ -222,7 +222,7 @@ Only people can tell whether players remember afterwards who the bosses were, an
 
 ## Suggested build order
 
-1. **Story only:** the three place captions. No protocol change, no art. Useful even if the quests are never built.
+1. **Story only (built, #73):** the three place captions. No protocol change, no art. Useful even if the quests are never built.
 2. `task` nodes, `needs`, hold and party; Afternoons Off with its favour, in the simulation, with tests and bots. **Measure the minutes before going on.**
 3. Protocol 42, admin tick, tracker and texts for Afternoons Off, with the winch picture in place of the new art. The owner plays floors 1 to 3 and decides C and D.
 4. The other three quests, their favours and lines; bots; full runs with 1, 3, 6 and 10.
