@@ -9,7 +9,10 @@ name: App to the test tracks
 # makes it). No pull request and no fork can start this or reach them. Without the secrets of a store
 # its job says so and ends. How to set them: apps/mobile/README.md.
 #
-# The job that runs the packages from npm has no secret; the jobs with secrets run none of them.
+# The jobs `build` and `archive` run code of others (npm, Gradle, Swift packages) and have no secret.
+# The jobs with secrets start on fresh machines from a clean checkout and take from the others only
+# the built app, as data: they sign and upload it and run nothing out of it. So a bad package can
+# spoil the app, which is why the owner tries it before anybody gets it, but cannot reach a key.
 
 on:
   workflow_dispatch:
@@ -25,10 +28,6 @@ on:
         description: iPhone
         type: boolean
         default: true
-      pending_too:
-        description: "Android, only if a run asked for it: go on although Google may also send changes for review that wait unsent in the Play Console"
-        type: boolean
-        default: false
 
 concurrency:
   group: app-stores
@@ -67,23 +66,17 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npm run build -w @couch-crawl/mobile
-      - run: npx cap sync
+      - run: npx cap sync android
         working-directory: apps/mobile
       - name: Build for Android, unsigned
         if: inputs.android
         working-directory: apps/mobile/android
         run: JAVA_HOME=$JAVA_HOME_21_X64 ./gradlew --no-daemon bundleRelease
-      - name: Pack what the signing jobs need
-        run: |
-          mkdir out
-          tar -czf out/ios.tar.gz apps/mobile/ios node_modules/@capacitor/ios node_modules/@capacitor/app
-          if [ -d apps/mobile/android/app/build/outputs/bundle/release ]; then
-            cp apps/mobile/android/app/build/outputs/bundle/release/app-release.aab out/
-          fi
       - uses: actions/upload-artifact@v4
+        if: inputs.android
         with:
-          name: unsigned
-          path: out/
+          name: unsigned-android
+          path: apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 1
           if-no-files-found: error
 
@@ -112,7 +105,7 @@ jobs:
       - uses: actions/download-artifact@v4
         if: steps.secrets.outputs.sign
         with:
-          name: unsigned
+          name: unsigned-android
           path: unsigned
       - name: Sign
         if: steps.secrets.outputs.sign
@@ -130,14 +123,48 @@ jobs:
         if: steps.secrets.outputs.sign && steps.secrets.outputs.upload
         env:
           PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
-          PENDING_TOO: ${{ inputs.pending_too }}
         run: node apps/mobile/tools/play-upload.mjs wickwardens.aab
 
-  ios:
+  archive:
     if: inputs.ios
     needs: build
     runs-on: xcode-27
     timeout-minutes: 45
+    env:
+      VITE_ACCOUNT_URL: ${{ vars.ACCOUNT_URL }}
+      VITE_SERVER_URL: https://game.couchcrawl.derschweigert.de
+      APP_VERSION: ${{ inputs.version }}
+      APP_BUILD: ${{ needs.build.outputs.number }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run build -w @couch-crawl/mobile
+      - run: npx cap sync ios
+        working-directory: apps/mobile
+      - name: Build for iPhones, unsigned
+        run: |
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$APP_BUILD" \
+            CODE_SIGNING_ALLOWED=NO archive
+          tar -czf App.xcarchive.tar.gz -C "$RUNNER_TEMP" App.xcarchive
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-ios
+          path: App.xcarchive.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  ios:
+    if: inputs.ios
+    needs: archive
+    runs-on: xcode-27
+    timeout-minutes: 30
     environment: app-stores
     steps:
       - name: See whether the keys are there
@@ -160,8 +187,14 @@ jobs:
       - uses: actions/download-artifact@v4
         if: steps.secrets.outputs.ready
         with:
-          name: unsigned
+          name: unsigned-ios
           path: unsigned
+      # Beside the checkout, never over it.
+      - name: Unpack the app
+        if: steps.secrets.outputs.ready
+        run: |
+          mkdir "$RUNNER_TEMP/unsigned"
+          tar -xzf unsigned/App.xcarchive.tar.gz -C "$RUNNER_TEMP/unsigned"
       - name: Sign and upload to TestFlight
         if: steps.secrets.outputs.ready
         env:
@@ -171,8 +204,4 @@ jobs:
           API: ${{ secrets.APPSTORE_KEY }}
           API_ID: ${{ secrets.APPSTORE_KEY_ID }}
           ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
-          APP_VERSION: ${{ inputs.version }}
-          APP_BUILD: ${{ needs.build.outputs.number }}
-        run: |
-          tar -xzf unsigned/ios.tar.gz
-          apps/mobile/tools/testflight.sh
+        run: apps/mobile/tools/testflight.sh "$RUNNER_TEMP/unsigned/App.xcarchive"

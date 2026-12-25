@@ -28,7 +28,21 @@ env:
   VITE_SERVER_URL: https://game.couchcrawl.derschweigert.de
 
 jobs:
+  # Without the account service's address there is nothing to build for: said, not failed.
+  ready:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.address.outputs.build }}
+    steps:
+      - id: address
+        run: |
+          if [ -n "$VITE_ACCOUNT_URL" ]; then echo "build=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::The repository variable ACCOUNT_URL is not set, so no app is built (apps/mobile/README.md)"; fi
+
   android:
+    needs: ready
+    if: needs.ready.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -54,6 +68,8 @@ jobs:
           if-no-files-found: error
 
   ios:
+    needs: ready
+    if: needs.ready.outputs.build == 'true'
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
