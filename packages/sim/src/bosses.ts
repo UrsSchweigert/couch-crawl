@@ -33,7 +33,7 @@ import { HAMMER_FUSE, HAMMER_RADIUS, hammerTarget, newHall, stepHall, type Hall 
 import { Marked, Missile } from "./bolts";
 import { favour } from "./quests";
 import { shuffled } from "./rng";
-import type { Arena, Point } from "./room";
+import { inArena, type Point } from "./room";
 import { FINAL_FLOOR, RunResult, floorHealth } from "./run";
 import { Ailment, BELL_RADIUS, BELL_TICKS, TICK_RATE, type AilmentValue } from "./constants";
 import type { Hero, World } from "./world";
@@ -49,8 +49,8 @@ interface Move {
   /** Circles: on so many heroes; `fill`: always so many, the rest near them. */
   count?: number;
   fill?: boolean;
-  /** Its radius once the party has done the boss's favour (docs/specs/story.md). */
-  kinder?: number;
+  /** What is different once the party has done the boss's favour (docs/specs/story.md). */
+  kinder?: Partial<Pick<Move, "radius" | "patch" | "then">>;
   /** Leaves a patch that slows. */
   patch?: boolean;
   /** What it leaves on whoever it hits. */
@@ -90,7 +90,11 @@ export const BOSSES: Record<number, BossKind> = {
     angry: 120,
     heals: 10,
     healsAlone: 75,
-    cycle: [{ do: "ring", damage: 18, radius: 140, kinder: 110 }, LITTLE_BELLS, SUPPER_BELL],
+    cycle: [
+      { do: "ring", damage: 18, radius: 140, kinder: { radius: 110 } },
+      LITTLE_BELLS,
+      SUPPER_BELL,
+    ],
   },
   11: {
     name: "Mother Morel",
@@ -102,7 +106,10 @@ export const BOSSES: Record<number, BossKind> = {
     heals: 15,
     healsAlone: 100,
     cycle: [
-      { do: "circles", damage: 24, radius: 50, count: 5, fill: true, patch: true },
+      {
+        ...{ do: "circles", damage: 24, radius: 50, count: 5, fill: true, patch: true },
+        kinder: { patch: false },
+      },
       { do: "rush", damage: 33, radius: 0 },
       { do: "ring", damage: 33, radius: 120 },
     ],
@@ -119,7 +126,8 @@ export const BOSSES: Record<number, BossKind> = {
     cycle: [
       { do: "rush", damage: 31, radius: 0 },
       { do: "rush", damage: 31, radius: 0 },
-      { do: "rush", damage: 31, radius: 0 },
+      // Then he looks at his ribbon: the rush takes 150 to 200 ticks of it.
+      { do: "rush", damage: 31, radius: 0, kinder: { then: 300 } },
       { do: "circles", damage: 17, radius: 40, count: 8 },
       { do: "ring", damage: 29, radius: 160 },
     ],
@@ -253,9 +261,6 @@ export function intervene(world: World): InterventionTarget | undefined {
 /** Whether the way on is still barred by the boss of this floor. */
 export const barred = (world: World): boolean =>
   world.room.arena !== undefined && world.bossesBeaten < bossOf(world.room.level ?? 1);
-
-export const inArena = (arena: Arena, at: Point): boolean =>
-  Math.abs(at.x - arena.x) <= arena.half && Math.abs(at.y - arena.y) <= arena.half;
 
 /** Puts the boss of the floor to sleep in the middle of its arena, once. */
 export function placeBoss(world: World): void {
@@ -391,6 +396,8 @@ export function stepBoss(world: World, enemy: Enemy): void {
   if (boss.hall && stepHall(world, enemy, boss.hall)) return;
 
   if (enemy.state === EnemyState.Charge) {
+    // A long rest counts from the beginning of its rush; the usual time stands still for as long.
+    if (boss.wait > kind.every) boss.wait--;
     charge(world, enemy);
     return;
   }
@@ -415,6 +422,7 @@ export function stepBoss(world: World, enemy: Enemy): void {
   if (boss.wait === 0) {
     let next = boss.hall?.puzzle === 5 ? HAMMER : kind.cycle[boss.step % kind.cycle.length]!;
     if (next.do === "bell" && bellFor(world, boss, inside).length === 0) next = LITTLE_BELLS;
+    if (next.kinder && favour(world, enemy.type - 9)) next = { ...next, ...next.kinder };
     boss.step++;
     boss.wait = next.then ?? (share < 1 / 3 ? kind.angry : kind.every);
     attack(world, enemy, boss, next, inside);
@@ -447,9 +455,7 @@ function bellFor(world: World, boss: Boss, inside: Hero[]): Hero[] {
 function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero[]): void {
   const party = partyPower(world, boss.scaledFor, boss.share);
   const power = Math.round(party * strengthOf(world, enemy.type - 9));
-  const { damage, patch } = next;
-  const kinder = favour(world, enemy.type - 9);
-  const radius = (kinder ? next.kinder : undefined) ?? next.radius;
+  const { damage, patch, radius } = next;
   const { Snuffed, None } = Ailment;
   const off = next.ailment === Snuffed && !(world.hazards & Hazard.Snuffed);
   const ailment = off ? None : (next.ailment ?? None);

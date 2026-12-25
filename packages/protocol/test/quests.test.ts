@@ -28,17 +28,19 @@ const floorWith = (quest: unknown): string =>
   JSON.stringify({ type: "floor", seed: 1, level: 2, ...nothing, quest, holiday: "" });
 
 const quest: QuestState = {
-  active: 7,
-  done: [2 ** 18 - 1, 0b101, 0b111],
+  active: 63,
+  done: [2 ** 18 - 1, 0b101, 0b111, 0b111, 0b011, 0b1111],
   work: [
     [0, 17, 10],
     [1, 2, 1],
     [1, 14, 7],
     [2, 2, 3],
+    [5, 3, 4],
   ],
   turned: [
     [0, 3, 1, 10],
     [2, 1, 1, 4],
+    [4, 2, 1, 9],
   ],
   cageKeys: 18,
   keyHolder: [-2, -2, -2, -2, 0, 9, -1, -1, -1, -1, -1, -1],
@@ -49,7 +51,7 @@ const quest: QuestState = {
 
 describe("messages about quests", () => {
   it("carry the lead's choice, and refuse quests there are not", () => {
-    for (const mask of [0, 1, 2, 3, 4, 7]) {
+    for (const mask of [0, 1, 2, 3, 4, 7, 60, 63]) {
       const message = { type: "quests", mask } as const;
       expect(decodeAdminMessage(encodeMessage(message))).toEqual(message);
       const state: ServerMessage = {
@@ -58,7 +60,7 @@ describe("messages about quests", () => {
       };
       expect(decodeServerMessage(encodeMessage(state))).toEqual(state);
     }
-    for (const mask of [-1, 8, 1.5, "3", null, undefined]) {
+    for (const mask of [-1, 64, 1.5, "3", null, undefined]) {
       expect(decodeAdminMessage(JSON.stringify({ type: "quests", mask }))).toBeUndefined();
       const state = {
         type: "state",
@@ -79,14 +81,19 @@ describe("messages about quests", () => {
       undefined,
       null,
       [],
-      { ...quest, active: 8 },
-      { ...quest, done: [2 ** 18, 0, 0] },
-      { ...quest, done: [0, 8, 0] },
-      { ...quest, done: [0, 0, 8] },
-      { ...quest, done: [0, 0] },
+      { ...quest, active: 64 },
+      { ...quest, done: [2 ** 18, 0, 0, 0, 0, 0] },
+      { ...quest, done: [0, 8, 0, 0, 0, 0] },
+      { ...quest, done: [0, 0, 8, 0, 0, 0] },
+      { ...quest, done: [0, 0, 0, 8, 0, 0] },
+      { ...quest, done: [0, 0, 0, 0, 8, 0] },
+      { ...quest, done: [0, 0, 0, 0, 0, 16] },
+      { ...quest, done: [0, 0, 0] },
       { ...quest, done: [0] },
-      { ...quest, work: [[3, 0, 1]] },
+      { ...quest, work: [[6, 0, 1]] },
       { ...quest, work: [[2, 3, 1]] },
+      { ...quest, work: [[4, 3, 1]] },
+      { ...quest, work: [[5, 4, 1]] },
       { ...quest, work: [[1, 15, 1]] },
       { ...quest, work: [[0, 0, 11]] },
       { ...quest, turned: [[0, 1, 2, 5]] },
@@ -112,13 +119,15 @@ describe("messages about quests", () => {
         [0, 45, 50],
         [1, 2, 3],
         [2, 1, 1],
+        [5, 0, 1],
       ],
     };
     expect(decodeServerMessage(JSON.stringify(summary))).toEqual(summary);
     for (const row of [
       [2, 0, 3],
       [2, 2, 1],
-      [3, 0, 1],
+      [5, 1, 4],
+      [6, 0, 1],
       [0, 51, 50],
       [0, 5, 49],
       [1, -1, 3],

@@ -1390,25 +1390,30 @@ describe("the quests of the team lead", () => {
     choose(3);
     expect([ticked(), quest().active]).toEqual([3, 0]);
     command("start");
-    expect(quest()).toMatchObject({ active: 3, done: [0, 0, 0], cageKeys: 0 });
+    expect(quest()).toMatchObject({ active: 3, done: [0, 0, 0, 0, 0, 0], cageKeys: 0 });
     choose(1);
     expect([ticked(), quest().active]).toEqual([1, 3]);
-    session.world.questDone = [1, 0, 0];
+    session.world.questDone = [1, 0, 0, 0, 0, 0];
     session.world.cageKeys = 4;
     const late = joined(network);
     for (let i = 0; i < 4; i++) session.tick();
     network.advance(1);
     const told = late.messages.filter((m) => m.type === "floor").at(-1)!.quest;
-    expect(told).toMatchObject({ active: 3, done: [1, 0, 0], cageKeys: 4 });
+    expect(told).toMatchObject({ active: 3, done: [1, 0, 0, 0, 0, 0], cageKeys: 4 });
     command("restart");
-    expect(quest()).toMatchObject({ active: 1, done: [0, 0, 0], cageKeys: 0, keyHolder: [] });
+    expect(quest()).toMatchObject({
+      active: 1,
+      done: [0, 0, 0, 0, 0, 0],
+      cageKeys: 0,
+      keyHolder: [],
+    });
   });
 
   it("are not for a player to choose, nor any there are not", () => {
     const { player, choose, ticked, session } = led();
     choose(3, player.client);
     expect(ticked()).toBe(0);
-    choose(8);
+    choose(64);
     expect(session.quests).toBe(0);
   });
 });

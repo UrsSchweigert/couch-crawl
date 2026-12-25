@@ -7,6 +7,7 @@ import {
   addHero,
   createWorld,
   generateFloor,
+  isPair,
   nodeOf,
   placeKeys,
   questSpots,
@@ -25,6 +26,8 @@ import {
   NewsQueue,
   QuestNews,
   ASK_OTHERS,
+  FAVOUR_TEXTS,
+  cardLine,
   favoured,
   giftLine,
   nearLine,
@@ -38,6 +41,8 @@ import {
   type QuestSight,
 } from "../src/questText";
 
+import { litFrame, nameUp, staffFrame, staffFrames, strandFrame } from "../src/staffLooks";
+
 const RUN = 40;
 const floors = Array.from({ length: 10 }, (_, level) => generateFloor(RUN + level, level));
 const floor = (level: number): Room => floors[level]!;
@@ -50,7 +55,14 @@ const name = (key: number): string => MARKS[marks[key]!]!;
 function sight(level: number, quest: Partial<QuestState>, at?: Point, able = [0, 1]): QuestSight {
   const room = floor(level);
   const { x, y } = at ?? room.spawn;
-  return { room, quest: { ...both, ...quest }, own: { slot: 0, x, y }, able, beaten: 0 };
+  return {
+    room,
+    quest: { ...both, ...quest },
+    own: { slot: 0, x, y },
+    able,
+    places: [],
+    beaten: 0,
+  };
 }
 const spotsOf = (level: number, kind: string): QuestSpot[] =>
   questSpots(floor(level)).filter((s) => nodeOf(s).kind === kind);
@@ -59,7 +71,7 @@ const place = ({ x, y }: Point): Point => ({ x, y });
 describe("the lines under the goal", () => {
   it("count what is done, for the quests that are on", () => {
     expect(trackerLines(sight(1, { active: 0 }))).toEqual([]);
-    const quest = { done: [0b11, 0b1, 0] as [number, number, number], cageKeys: 4 };
+    const quest = { done: [0b11, 0b1, 0, 0, 0, 0] as QuestState["done"], cageKeys: 4 };
     expect(trackerLines(sight(2, { ...quest, active: 1 }))).toEqual([
       { quest: 0, text: "Free the Fifty: 5 of 50 · keys 4" },
     ]);
@@ -79,7 +91,7 @@ describe("the lines under the goal", () => {
     expect(said(4)).toContain(`${name(2)} (floor 2)`);
     expect(said(1, { rubbed: 1 })).toContain(`wanted: ${name(0)} and ${name(1)}`);
     expect(said(4, { rubbed: 1 })).not.toContain("wanted");
-    expect(said(9, { done: [0, 7, 0], keyHolder: LYING.map(() => -2) })).toBe(
+    expect(said(9, { done: [0, 7, 0, 0, 0, 0], keyHolder: LYING.map(() => -2) })).toBe(
       "Sealed Doors: 3 of 3",
     );
   });
@@ -96,7 +108,7 @@ describe("a click on such a line", () => {
     expect(next({ cageKeys: 1 }, winched)).toMatchObject(place(winch));
     const turned: QuestState["turned"] = [[0, winched.node, 1, 5]];
     expect(next({ cageKeys: 1, turned }, winch)).toMatchObject(place(winched));
-    expect(next({ cageKeys: 1, done: [0b110000, 0, 0] }, plain)).toBe(NOTHING_HERE);
+    expect(next({ cageKeys: 1, done: [0b110000, 0, 0, 0, 0, 0] }, plain)).toBe(NOTHING_HERE);
   });
 
   it("leads to a key, and with the right one to its lock", () => {
@@ -118,7 +130,9 @@ describe("a click on such a line", () => {
     expect(next({ keyHolder: holding(0, 0) }, [0])).toMatchObject(place(left));
     const turned: QuestState["turned"] = [[1, 0, 0, 10]];
     expect(next({ keyHolder: holding(0, 0), turned }, [0])).toMatchObject(place(right));
-    expect(next({ done: [0, 1, 0], keyHolder: holding(-2, -2, -2, -2) })).toBe(NOTHING_HERE);
+    expect(next({ done: [0, 1, 0, 0, 0, 0], keyHolder: holding(-2, -2, -2, -2) })).toBe(
+      NOTHING_HERE,
+    );
   });
 
   it("walks there, around walls, and forgets what was clicked before", () => {
@@ -151,7 +165,7 @@ describe("the line by a thing", () => {
       expect(said(3, { cageKeys: 1 }, at)).toBe("One holds the winch, another opens the cage.");
       expect(said(3, { cageKeys: 1 }, at, [0])).toBe("Turn the winch, then run to the cage.");
     }
-    expect(said(3, { cageKeys: 1, done: [0b110000, 0, 0] }, plain)).toBeUndefined();
+    expect(said(3, { cageKeys: 1, done: [0b110000, 0, 0, 0, 0, 0] }, plain)).toBeUndefined();
     expect(said(3, { cageKeys: 1 }, { x: -500, y: -500 })).toBeUndefined();
   });
 
@@ -193,10 +207,10 @@ describe("news of the quests", () => {
     expect(texts(news, sight(0, {}))).toEqual([]);
     expect(texts(news, sight(1, {}))).toEqual([]);
     expect(texts(news, sight(2, {}))).toEqual(["A sealed door is on this floor."]);
-    expect(texts(news, sight(2, { done: [1, 0, 0] }))).toHaveLength(1);
+    expect(texts(news, sight(2, { done: [1, 0, 0, 0, 0, 0] }))).toHaveLength(1);
     expect(texts(news, sight(2, {}))).toHaveLength(2);
-    expect(texts(news, sight(3, { done: [0, 1, 0] }))).toHaveLength(1);
-    expect(texts(news, sight(2, { done: [0, 1, 0] }))).toEqual([]);
+    expect(texts(news, sight(3, { done: [0, 1, 0, 0, 0, 0] }))).toHaveLength(1);
+    expect(texts(news, sight(2, { done: [0, 1, 0, 0, 0, 0] }))).toEqual([]);
   });
 
   it("tells of keys, cages and doors", () => {
@@ -204,12 +218,14 @@ describe("news of the quests", () => {
     texts(news, sight(1, {}));
     const now = (quest: Partial<QuestState>): string[] => texts(news, sight(1, quest));
     expect(now({ cageKeys: 2 })).toEqual(["A key! You have 2."]);
-    expect(now({ cageKeys: 1, done: [1, 0, 0] })).toEqual(["Thank you! 2 of 50 are free."]);
+    expect(now({ cageKeys: 1, done: [1, 0, 0, 0, 0, 0] })).toEqual([
+      "Thank you! 2 of 50 are free.",
+    ]);
     const all = 2 ** 18 - 1;
-    expect(now({ done: [all, 0, 0] })[0]).toContain("All fifty are home");
-    expect(now({ done: [all, 1, 0] })[0]).toContain("The door swings open");
-    now({ done: [all, 3, 0] });
-    expect(now({ done: [all, 7, 0] })[0]).toContain("All three doors");
+    expect(now({ done: [all, 0, 0, 0, 0, 0] })[0]).toContain("All fifty are home");
+    expect(now({ done: [all, 1, 0, 0, 0, 0] })[0]).toContain("The door swings open");
+    now({ done: [all, 3, 0, 0, 0, 0] });
+    expect(now({ done: [all, 7, 0, 0, 0, 0] })[0]).toContain("All three doors");
   });
 
   it("tells a player of the own key only", () => {
@@ -274,17 +290,19 @@ describe("what is marked", () => {
 
   it("matches what the simulation tells", () => {
     const world = createWorld(RUN, floor(2));
-    world.quests = 7;
+    world.quests = 3 | STAFF;
     addHero(world, 0);
     const s: QuestSight = {
       room: world.room,
       quest: questState(world),
       own: world.heroes[0],
       able: [0],
+      places: [],
       beaten: 0,
     };
     expect(openSpots(s)).toHaveLength(questSpots(world.room).length);
-    expect(trackerLines(s)).toHaveLength(3);
+    // The favour of the boss ahead, and the King's.
+    expect(trackerLines(s)).toHaveLength(4);
   });
 
   it("has a shape for every mark, inside its sign", () => {
@@ -300,7 +318,7 @@ describe("what is marked", () => {
 
 describe("the King's Staff", () => {
   const staff = (level: number, done: number, more: Partial<QuestSight> = {}): QuestSight => ({
-    ...sight(level, { active: STAFF, done: [0, 0, done] }),
+    ...sight(level, { active: 1 << Quest.Afternoons, done: [0, 0, done, 0, 0, 0] }),
     ...more,
   });
   const line = (at: QuestSight): string | undefined => trackerLines(at)[0]?.text;
@@ -386,5 +404,120 @@ describe("the King's Staff", () => {
     expect([1, 6, 9, 10].map((level) => favoured(state(0b111), level))).not.toContain(true);
     expect(favoured({ ...state(0b111), active: 3 }, 3)).toBe(false);
     expect(STORY.clapperSock.speaker).toBe(STORY.clapper.speaker);
+  });
+});
+
+describe("the other favours of the King's Staff", () => {
+  type Done = QuestState["done"];
+  const FLOORS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const done = (table = 0, race = 0, card = 0): Done => [0, 0, 0, table, race, card];
+  const staff = (level: number, masks: Done, more: Partial<QuestSight> = {}): QuestSight => ({
+    ...sight(level, { active: STAFF, done: masks }),
+    ...{ beaten: Math.floor((level - 1) / 3), ...more },
+  });
+  const spot = (level: number, quest: number, part = 0): QuestSpot =>
+    questSpots(floor(level)).find((s) => s.quest === quest && s.part === part)!;
+  const lines = (at: QuestSight): string[] => trackerLines(at).map(({ text }) => text);
+
+  it("show that of the boss ahead, and always the King's but for his hall", () => {
+    expect(lines(staff(1, done()))).toEqual([
+      "Afternoons Off: 0 of 3 · next: the duty roster, floor 1",
+      "The Thank-You Card: 0 of 4 · next: his first lamp, floor 1",
+    ]);
+    expect(lines(staff(5, done(1, 0, 1)))).toEqual([
+      "A Place at the Table: 1 of 3 · next: the great onion, floor 5",
+      "The Thank-You Card: 1 of 4 · next: the snowed-in lamp, floor 7",
+    ]);
+    expect(lines(staff(9, done(7, 7, 0b1111)))).toEqual([
+      "Second Place: done, he has his ribbon",
+      "The Thank-You Card: done, signed by all of you",
+    ]);
+    // There is no way back from there.
+    const hall = floors[0]!;
+    const inHall = (card: number): string[] =>
+      lines({ ...staff(9, done(7, 7, card)), room: { ...hall, level: 10 }, beaten: 3 });
+    expect(inHall(0b0111)).toEqual([]);
+    expect(inHall(0b1111)).toEqual(["The Thank-You Card: done, signed by all of you"]);
+  });
+
+  it("have a name, a line and a picture for everything there is, to be done and done", () => {
+    expect(FAVOUR_TEXTS).toHaveLength(3 * 13);
+    for (const text of FAVOUR_TEXTS) {
+      expect(text.length).toBeGreaterThan(20);
+      expect(text.length).toBeLessThanOrEqual(200);
+    }
+    for (const level of FLOORS) {
+      const spots = questSpots(floor(level)).filter((s) => s.quest >= Quest.Afternoons);
+      const frames = staffFrames(level);
+      expect(spots.map(thingName).filter((text) => text === "")).toEqual([]);
+      const used = spots.flatMap((s) => [
+        ...[staffFrame(s, true), staffFrame(s, false)],
+        ...[strandFrame(s)].filter((frame) => frame !== undefined),
+        ...[true, false].flatMap((open) => litFrame(staffFrame(s, open)) ?? []),
+      ]);
+      expect([...new Set(used)].sort(), `floor ${level}`).toEqual([...frames].sort());
+      for (const s of spots) {
+        expect(nameUp(s)).toBeGreaterThan(60);
+        // Two that belong together are seen to do so.
+        expect(strandFrame(s) !== undefined, `floor ${level}`).toBe(isPair(nodeOf(s)));
+      }
+    }
+  });
+
+  it("count at the card who is there, and how many it takes", () => {
+    const card = spot(9, Quest.Card);
+    const own = { slot: 0, ...place(card) };
+    const near = (able: number[], places: Point[], lamps = 1): string | undefined =>
+      nearLine(staff(9, done(0, 0, lamps), { own, able, places }))?.text;
+    const at = (away: number): Point => ({ x: card.x + away, y: card.y });
+    expect(near([0, 1, 2], [at(0), at(109), at(112)])).toBe(
+      "A card for the watchman. Everybody together: 2 of 2 are here.",
+    );
+    // More than it takes is as good.
+    expect(near([0, 1, 2], [at(0), at(10), at(20)])).toContain("2 of 2 are here");
+    const ten = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    expect(near(ten, [at(0), at(50)])).toContain("2 of 6 are here");
+    expect(near([0], [at(0)])).toBe("A card for the watchman. Stand here to sign it.");
+    expect(near([0, 1], [at(0)], 0)).toBe("First one of the steps on the floors above.");
+    expect(nextStep(staff(9, done(0, 0, 1), { own }), Quest.Card)).toMatchObject(place(card));
+  });
+
+  it("say at the last stairs that the card is not signed, while it could be", () => {
+    const line = (card: number, active = STAFF): string =>
+      cardLine({ ...staff(9, done(0, 0, card)).quest, active });
+    expect([line(0b0001), line(0b0111)]).toEqual(Array(2).fill("The card is not signed yet"));
+    expect([line(0), line(0b1001), line(1, 3)]).toEqual(["", "", ""]);
+  });
+
+  it("show a rush after the onion, and three after the race", () => {
+    const demos = (from: Done, to: Done, level: number): unknown[] => {
+      const news = new QuestNews();
+      news.update(staff(level, from));
+      return news.update(staff(level, to)).flatMap(({ demo }) => demo ?? []);
+    };
+    expect(demos(done(1), done(3), 5)).toEqual([{ quest: Quest.Table, node: 1 }]);
+    expect(demos(done(1, 1), done(1, 3), 8)).toEqual([{ quest: Quest.Race, node: 1 }]);
+    expect(demos(done(3), done(7), 6)).toEqual([]);
+  });
+
+  it("are heard: a soft bell at the practice, a page at whatever is read or signed", () => {
+    const news = new QuestNews();
+    news.update(staff(1, [0, 0, 0, 0, 0, 0]));
+    const all = news.update(staff(1, [0, 0, 7, 7, 7, 15])).flatMap(({ sound }) => sound ?? []);
+    expect(all.map(({ name, quest, node }) => [name, quest, node])).toEqual([
+      ["page", Quest.Afternoons, 0],
+      ["softBell", Quest.Afternoons, 1],
+      ...[0, 1, 2, 3].map((node) => ["page", Quest.Card, node]),
+    ]);
+  });
+
+  it("change what each boss says", () => {
+    const bosses = (masks: Done): number[] =>
+      [3, 6, 9, 10].filter((level) => favoured(staff(9, masks).quest, level));
+    expect(bosses(done(0b101, 0b110, 0b1001))).toEqual([6, 9, 10]);
+    expect(bosses(done(0b011, 0b011, 0b0111))).toEqual([]);
+    expect([1, 2, 4, 5, 7, 8, 0].some((l) => favoured(staff(9, done(7, 7, 15)).quest, l))).toBe(
+      false,
+    );
   });
 });

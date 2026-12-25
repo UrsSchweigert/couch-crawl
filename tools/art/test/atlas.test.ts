@@ -18,7 +18,6 @@ import {
   PLAIN_PAGES,
   QUEST_PAGE,
   SHRINE_PAGE,
-  STAFF_PAGE,
   secretPageOf,
   staffPageOf,
   VILLAGE_PAGE,
@@ -28,10 +27,9 @@ import {
 import { villageSize } from "../../../apps/game/src/village";
 import { SECRET_THINGS, secretFrame } from "../../../apps/game/src/secretLooks";
 import { SHRINE_LOOKS } from "../../../apps/game/src/shrineLooks";
-import { STAFF_FRAMES } from "../../../apps/game/src/staffLooks";
+import { staffFrames } from "../../../apps/game/src/staffLooks";
 import { ROCKET, holidayFrames } from "../../../apps/game/src/surprise";
 import { HOLIDAYS } from "../../../packages/protocol/src/holidays";
-import { FIRST_STAFF, QUESTS } from "../../../packages/sim/src/quests";
 import manifest from "../manifest.json";
 import style from "../style.json";
 
@@ -59,6 +57,8 @@ const CORE = ["atlas", "living", ...HEROES, ...PLAIN_PAGES];
 const LEVELS = Array.from({ length: 11 }, (_, level) => level);
 /** One at a time, and only in its season. */
 const HOLIDAY_PAGES = HOLIDAYS.map((holiday) => `${HOLIDAY_PAGE}${holiday}`);
+/** One at a time too: that of the floor the party is on. */
+const STAFF_PAGES = [...new Set(LEVELS.flatMap((level) => staffPageOf(level) ?? []))];
 /** One at a time too: that of the place the party is in. */
 const SECRET_PAGES = [...new Set(LEVELS.flatMap((level) => secretPageOf(level) ?? []))];
 /** Better weapons and armour, loaded once somebody wears them. */
@@ -73,7 +73,7 @@ const PAGES = [
   ...FLOOR_PAGES,
   ...HOLIDAY_PAGES,
   QUEST_PAGE,
-  STAFF_PAGE,
+  ...STAFF_PAGES,
   HOST_PAGE,
   SHRINE_PAGE,
   ...SECRET_PAGES,
@@ -204,15 +204,13 @@ describe("the atlas", () => {
   });
 
   it("has every thing of the King's Staff, to be done and done, on the floors that have them", () => {
-    expect(Object.keys(read(STAFF_PAGE)).sort()).toEqual([...STAFF_FRAMES].sort());
-    expect(memory(STAFF_PAGE)).toBeLessThan(3.5 * 2 ** 20);
-    expect(download(STAFF_PAGE)).toBeLessThan(200 * 2 ** 10);
-    const last = Math.max(
-      ...QUESTS.slice(FIRST_STAFF).flatMap(({ nodes }) => nodes.map(({ floor }) => floor ?? 0)),
-    );
-    expect(LEVELS.filter((level) => staffPageOf(level))).toEqual(
-      LEVELS.filter((level) => level <= last),
-    );
+    expect(STAFF_PAGES).toHaveLength(9);
+    STAFF_PAGES.forEach((page, i) => {
+      expect(Object.keys(read(page)).sort()).toEqual(staffFrames(i + 1).sort());
+      expect(memory(page), page).toBeLessThan(2 * 2 ** 20);
+      expect(download(page), page).toBeLessThan(120 * 2 ** 10);
+    });
+    expect(LEVELS.filter((level) => !staffPageOf(level))).toEqual([10]);
   });
 
   it("has everything of every kind of secret in the look of each place", () => {

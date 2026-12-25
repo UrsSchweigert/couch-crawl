@@ -49,7 +49,7 @@ export const STORY = {
     speaker: "Old Clapper",
     text: "DONG. Supper is at six. You are not on the list. DONG.",
   },
-  /** With his favour done: `questText.ts` has the words of the quest itself. */
+  /** With his favour done, as others below: `questText.ts` has the words of the quest itself. */
   clapperSock: {
     speaker: "Old Clapper",
     text: "DONG. Supper is at... mmf. Is that a sock? For me? I still have to ring. But softly.",
@@ -59,6 +59,10 @@ export const STORY = {
     speaker: "Mother Morel",
     text: "Look at you, all skin and armour. Sit down! You will eat or you will regret it.",
   },
+  morelSoup: {
+    speaker: "Mother Morel",
+    text: "You ate? All of it? Well. Then this is only to help it settle.",
+  },
   morelDown: {
     speaker: "Mother Morel",
     text: "All right, off you go. Take a scarf. He never eats properly either.",
@@ -66,6 +70,14 @@ export const STORY = {
   hog: {
     speaker: "The Hoarfrost Hog",
     text: "(Came second at the winter fair. Has not got over it. Is looking at you.)",
+  },
+  hogRibbon: {
+    speaker: "The Hoarfrost Hog",
+    text: "(Reads the ribbon. Reads it again. Would now like to show you how he won it.)",
+  },
+  hogRibbonDown: {
+    speaker: "The Hoarfrost Hog",
+    text: "(Lies down on his ribbon, so that nobody can take it back.)",
   },
   hogDown: {
     speaker: "The Hoarfrost Hog",
@@ -75,9 +87,15 @@ export const STORY = {
     speaker: "The Lantern King",
     text: "Visitors! Thirty years, and NOW people come to see me?",
   },
+  kingCard: {
+    speaker: "The Lantern King",
+    text: "A card? For me? Signed by... all of you? One moment. I have something in my eye. Defend yourselves.",
+  },
   won: {
     text: 'The King sniffs. "You came all this way. For the lamps?" Somebody says thank you. He is quiet for a long time, then asks for his old job back. Tonight the whole town looks up.',
   },
+  /** After that, with the card signed. */
+  wonCard: { text: "The card hangs in the lamp store now, where he can see it from his chair." },
   wiped: {
     text: 'The King sends you home with a note: "Nice try. Bring snacks next time." The lamps can wait one more night.',
   },

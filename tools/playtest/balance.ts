@@ -28,6 +28,8 @@ import {
   SWARM_PACK,
   TICK_RATE,
   addHero,
+  FIRST_STAFF,
+  favourDone,
   foundCount,
   catchUp,
   freed,
@@ -147,8 +149,8 @@ export interface Run {
   bought: number[];
   /** Of the dungeon, from 1. */
   level: number;
-  /** What was done of each by the end of the last visit; `steps`: of the King's Staff. */
-  quests: [prisoners: number, doors: number, steps: number];
+  /** What was done of each by the end of the last visit; steps and favours: of the King's Staff. */
+  quests: [prisoners: number, doors: number, steps: number, favours: number];
   /** The floor's secret: whether it was found here, and the seconds the bots gave to it. */
   secret: { kind: SecretKind | undefined; found: boolean; seconds: number };
   /** Seconds with the boss awake, and how many times as tough it was at first; 0: never woken. */
@@ -307,7 +309,7 @@ const newRun = (room: Room, players: number): Run => ({
   broken: 0,
   bought: [],
   level: room.level ?? 1,
-  quests: [0, 0, 0],
+  quests: [0, 0, 0, 0],
   secret: { kind: room.secret?.kind, found: false, seconds: 0 },
   boss: { seconds: 0, tough: 0 },
   shrines: { stood: 0, taken: 0, seconds: 0 },
@@ -462,9 +464,9 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
   // On the stairs the world may be on the next floor already; the run knows which one this was.
   run.shrines.stood = world.shrineStood[run.level] ?? 0;
   run.shrines.taken = foundCount(world.shrineUsed[run.level] ?? 0);
-  const [cages, ...others] = world.questDone;
-  const [doors, steps] = others.map((mask) => mask.toString(2).split("1").length - 1);
-  run.quests = [freed(cages), doors!, steps!];
+  const [cages, doors, ...staff] = world.questDone;
+  const favours = staff.filter((mask, i) => favourDone(FIRST_STAFF + i, mask)).length;
+  run.quests = [freed(cages), foundCount(doors), sum(staff.map(foundCount)), favours];
   run.broken = (100 * world.broken.filter(Boolean).length) / (world.broken.length || 1);
   const count = world.packsSpawned.filter(Boolean).length;
   run.packsBeaten = world.enemies.some(alive) ? Math.max(count - 1, 0) : count;

@@ -2,7 +2,7 @@
 on, Phaser draws everything that shares a texture in one call, so there are as few pages as
 possible. `atlas` holds the room: what every floor needs; `living` its small plants
 and critters, drawn in a layer of their own; `quests` the things of the
-quests; `shrines` the shrines; `secrets-...` the things of a place's secrets; `village` the huts and people round the yard, `hostghost` the host's figure; `fest-...` one holiday surprise each. Each hero, fiend and boss
+quests; `shrines` the shrines; `staff1` to `staff9` the things of the King's Staff on a floor; `secrets-...` the things of a place's secrets; `village` the huts and people round the yard, `hostghost` the host's figure; `fest-...` one holiday surprise each. Each hero, fiend and boss
 has a page of its own, or two if it is too large (`hog`, `hog2`); so has each weapon and armour of a
 hero (`warrior_w1`, the manifest's `layers`), whose frames say which armour hides the weapon; `surface` (floor 0), `crypt`,
 `moss`, `ice` and `final` hold the stone and props of a place: stone.py recolours the crypt's
@@ -30,11 +30,11 @@ MANIFEST = os.path.join(HERE, "..", "art", "manifest.json")
 # others for one figure: much fine detail needs less.
 PAGES = {"atlas": (2048, 90, 85), "surface": (4096, 90, 85),
          "living": (512, 90, 85), "crypt": (2048, 90, 85), "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85),
-         "quests": (1024, 90, 85), "shrines": (1024, 90, 85), "staff": (1024, 90, 85),
+         "quests": (1024, 90, 85), "shrines": (1024, 90, 85), **{f"staff{k}": (1024, 90, 85) for k in range(1, 10)},
          "secrets-crypt": (1536, 90, 85), "secrets-moss": (1536, 90, 85), "secrets-ice": (1536, 90, 85), "village": (4096, 88, 82), "hostghost": (1024, 88, 82)}
 FIGURES = {"character": (4096, 82, 78), "enemy": (4096, 80, 76)}
 TILES = {"crypt": "atlas", "stairs": "atlas", "surface": "surface", "living": "living", "mossworks": "moss", "icehouse": "ice",
-         "finale": "final", "quests": "quests", "shrines": "shrines", "staff": "staff",
+         "finale": "final", "quests": "quests", "shrines": "shrines", **{f"staff{k}": f"staff{k}" for k in range(1, 10)},
          "secrets-crypt": "secrets-crypt", "secrets-moss": "secrets-moss", "secrets-ice": "secrets-ice", "cellar": "crypt", "garden": "moss", "fair": "ice", "lamps": "final",
          "village": "village", "villagers": "village", "hostghost": "hostghost"}
 COMMON = r"door\d+|torch[xy]|chains[xy]|barrel|crate"
@@ -44,7 +44,7 @@ SHARED = {"crypt": WARM + "|brazier", "moss": COMMON + "|cobweb", "ice": COMMON,
 # are shares of the page, so the game need not know.
 GAP = 2  # round every sprite
 # Pages of few sprites of many sizes: rows would waste a quarter of them.
-NESTED = ("atlas", "quests", "staff", "secrets-crypt", "secrets-moss", "secrets-ice")
+NESTED = ("atlas", "quests", *(f"staff{k}" for k in range(1, 10)), "secrets-crypt", "secrets-moss", "secrets-ice")
 LIMIT = 4096  # the largest texture to count on, both ways
 SIZE, FOOT = 320, (160, 204)  # the canvas of a sprite (times its `sharp` and its `canvas`) and the place of its ground point
 TILE = (80, 40)  # half a floor tile
@@ -159,9 +159,27 @@ def rendered(entry):
         if name.startswith(("floor", "grass")):
             color = diamond(color, entry.get("sharp", 1))
         yield name, color, normal
+        if name in BURNING:
+            yield name + "Lit", burning(color, BURNING[name]), normal
         cloth = os.path.join(folder, name + "_c.png")
         if os.path.exists(cloth):
             yield name + "_c", Image.open(cloth).convert("RGBA"), normal
+
+
+# What burns among the King's Staff's things, and where on a canvas of 320: laid over them unshaded.
+LANTERN = (144, 50, 176, 101)
+BURNING = {"staffLampDone": LANTERN, "staffGardenLampDone": LANTERN, "staffSnowLampDone": LANTERN, "staffPot": (110, 176, 210, 240)}
+
+
+def burning(color, box):
+    """Only the glowing yellow and orange of a picture, within the box."""
+    out = np.asarray(color).astype(float).copy()
+    left, top, right, bottom = (round(v * color.width / 320) for v in box)
+    glow = np.clip((out[..., 0] - 190) / 40, 0, 1) * np.clip((out[..., 0] - out[..., 2] - 45) / 40, 0, 1)
+    within = np.zeros(glow.shape)
+    within[top:bottom, left:right] = 1
+    out[..., 3] *= glow * within
+    return Image.fromarray(out.round().astype("uint8"), "RGBA")
 
 
 def layered(entry, layer):

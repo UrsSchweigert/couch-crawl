@@ -6,6 +6,7 @@ import {
   clampStick,
   type HeroClassValue,
   type InputPacket,
+  type QuestState,
 } from "@couch-crawl/protocol";
 import { assistAim, type Target } from "./aim";
 import {
@@ -253,7 +254,7 @@ export interface World {
   /** Which quests are on (quests.ts), one bit for each; set before the run and then left alone. */
   quests: number;
   /** By quest: one bit for every cage opened, every sealed door and every step done. */
-  questDone: [number, number, number];
+  questDone: QuestState["done"];
   /** Of this floor, by index of `questSpots`: ticks of work, and how long a winch or lock holds. */
   questWork: number[];
   questLatch: number[];
@@ -352,7 +353,7 @@ export function createWorld(
     puzzle: 0,
     hazards: ALL_HAZARDS,
     quests: 0,
-    questDone: [0, 0, 0],
+    questDone: [0, 0, 0, 0, 0, 0],
     questWork: [],
     questLatch: [],
     cageKeys: 0,

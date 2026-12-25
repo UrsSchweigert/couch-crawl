@@ -3,7 +3,11 @@ Clapper in the Crypt: a duty roster; the big rope of a bell and a rack of little
 wool in it and a very large sock on its needles. Each still to be done and done. The two things of a
 pair are of one make: the same posts, the same colour, and a cord or a strand of wool on the floor
 from one to the other (`staffCord`, `staffYarn`: a piece of 40 units, laid end to end). What is done is
-tidy, and brass that was dull shines."""
+tidy, and brass that was dull shines.
+
+The other bosses' are in staff_moss.py and staff_ice.py, the King's in staff_king.py; `theme` gives the
+builders here the wood, metal and cloth of their place. A page for each floor (`STAFF_THINGS`)."""
+include("mossworks.py")
 include("hideaways.py")
 
 LOOK = LOOKS["secrets-crypt"]
@@ -16,8 +20,33 @@ FIBRE = painted("fibre", 70, None, 0.8, 1.15, 1.6, 0.4)
 KNIT = tinted("knit", 70, None, 0.86, 1.14, 1.9, 0.30, 0.0, 0.25, (1.0, 0.95, 0.85))
 
 
-def timber(size, loc, seed, color=OAK, rot=(0, 0, 0)):
-    return block(size, loc, hue(random.Random(seed), color, 0.85, 1.15), seed, r=0.012, rough=0.005, chip=0.012, material=WOOD_MAT, rot=rot)
+# Look, wood, old wood, dull and bright metal, and the cloth that marks what belongs together.
+THEMES = {"crypt": (LOOK, OAK, OLD_OAK, DULL_BRASS, BRIGHT_BRASS, INDIGO),
+          "moss": (LOOKS["secrets-moss"], (0.215, 0.150, 0.085), (0.135, 0.110, 0.062), (0.115, 0.175, 0.120), (0.80, 0.41, 0.17), (0.66, 0.36, 0.05)),
+          "ice": (LOOKS["secrets-ice"], (0.235, 0.170, 0.150), (0.145, 0.115, 0.115), (0.105, 0.120, 0.170), (0.86, 0.60, 0.17), (0.78, 0.47, 0.05))}
+
+
+def theme(name):
+    global LOOK, OAK, OLD_OAK, DULL_BRASS, BRIGHT_BRASS, INDIGO
+    LOOK, OAK, OLD_OAK, DULL_BRASS, BRIGHT_BRASS, INDIGO = THEMES[name]
+
+
+def grounded(o):
+    """Cuts off what is under the floor; nothing else would hide it."""
+    bpy.context.view_layer.update()
+    bm = bmesh.new()
+    bm.from_mesh(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh())
+    back = o.matrix_world.inverted()
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=back @ Vector((0, 0, 0.001)),
+                           plane_no=o.matrix_world.to_3x3().transposed() @ Vector((0, 0, 1)), clear_inner=True)
+    o.modifiers.clear()
+    bm.to_mesh(o.data)
+    bm.free()
+    return o
+
+
+def timber(size, loc, seed, color=None, rot=(0, 0, 0)):
+    return block(size, loc, hue(random.Random(seed), color or OAK, 0.85, 1.15), seed, r=0.012, rough=0.005, chip=0.012, material=WOOD_MAT, rot=rot)
 
 
 def brass(o, bright):
@@ -40,7 +69,7 @@ def stand(half, high, seed, bright, beam=0.10):
 
 def foot(reach, places, seed=1):
     ground()
-    stain((0.030, 0.019, 0.011), reach, 0.70, seed)  # more would show as a grey patch where it is dark
+    stain((0.030, 0.019, 0.011) if LOOK.name == "Crypt" else LOOK.earth, reach, 0.70, seed)  # more would show as a grey patch where it is dark
     settle(LOOK, random.Random(seed), places, 0.05)
 
 
@@ -332,12 +361,36 @@ def strand(color, r, rope_, deep, seed):
         pipe(points, r, color, FIBRE, seed=seed)
 
 
-STAFF_THINGS = {"Roster": lambda: roster(False), "RosterDone": lambda: roster(True), "Rope": lambda: big_rope(False), "RopeDone": lambda: big_rope(True),
-                "Bells": lambda: little_bells(False), "BellsDone": lambda: little_bells(True), "Sock": lambda: sock(False), "SockDone": lambda: sock(True),
-                "Wool": lambda: wool(False), "WoolDone": lambda: wool(True),
-                "Cord": lambda: strand(HEMP, 0.022, True, 0.05, 1), "Yarn": lambda: strand(INDIGO, 0.014, False, 0.075, 2)}
+include("staff_moss.py")
+include("staff_ice.py")
+include("staff_king.py")
+
+# By page: the place whose look they have, and what is on it. One page for each floor.
+STAFF_THINGS = {
+    "staff1": ("crypt", {"Roster": lambda: roster(False), "RosterDone": lambda: roster(True),
+                         "Lamp": lambda: cellar_lamp(False), "LampDone": lambda: cellar_lamp(True)}),
+    "staff2": ("crypt", {"Rope": lambda: big_rope(False), "RopeDone": lambda: big_rope(True), "Bells": lambda: little_bells(False),
+                         "BellsDone": lambda: little_bells(True), "Cord": lambda: strand(HEMP, 0.022, True, 0.05, 1)}),
+    "staff3": ("crypt", {"Sock": lambda: sock(False), "SockDone": lambda: sock(True), "Wool": lambda: wool(False), "WoolDone": lambda: wool(True),
+                         "Yarn": lambda: strand(INDIGO, 0.014, False, 0.075, 2)}),
+    "staff4": ("moss", {"Salt": lambda: salt(False), "SaltDone": lambda: salt(True), "GardenLamp": lambda: garden_lamp(False),
+                        "GardenLampDone": lambda: garden_lamp(True), "Ladder": lambda: ladder(False), "LadderDone": lambda: ladder(True),
+                        "Twine": lambda: strand((0.30, 0.36, 0.13), 0.020, True, 0.05, 3)}),
+    "staff5": ("moss", {"Onion": lambda: onion(False), "OnionDone": lambda: onion(True), "Winch": lambda: onion_rope(False),
+                        "WinchDone": lambda: onion_rope(True), "Hawser": lambda: strand(HEMP, 0.030, True, 0.045, 4)}),
+    "staff6": ("moss", {"Pot": lambda: pot(False), "PotDone": lambda: pot(True), "Table": lambda: tasting(False),
+                        "TableDone": lambda: tasting(True), "Runner": lambda: runner()}),
+    "staff7": ("ice", {"Board": lambda: scoreboard(False), "BoardDone": lambda: scoreboard(True),
+                       "SnowLamp": lambda: snow_lamp(False), "SnowLampDone": lambda: snow_lamp(True)}),
+    "staff8": ("ice", {"Flag": lambda: start_flag(False), "FlagDone": lambda: start_flag(True), "Line": lambda: start_line(False),
+                       "LineDone": lambda: start_line(True), "Track": lambda: track()}),
+    "staff9": ("ice", {"Bow": lambda: prize(False), "BowDone": lambda: prize(True), "Spool": lambda: spool(False), "SpoolDone": lambda: spool(True),
+                       "Ribbon": lambda: ribbon_strip(), "Card": lambda: card(False), "CardDone": lambda: card(True)}),
+}
 
 
 def render_entry(entry, out, only):
     scene.render.use_persistent_data = False
-    pictures([("staff" + name, build) for name, build in STAFF_THINGS.items()], out, only, entry["samples"])
+    place, things = STAFF_THINGS[entry["id"]]
+    theme(place)
+    pictures([("staff" + name, build) for name, build in things.items()], out, only, entry["samples"])

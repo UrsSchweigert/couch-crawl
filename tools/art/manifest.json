@@ -345,11 +345,91 @@
       "status": "done"
     },
     {
-      "id": "staff",
+      "id": "staff1",
       "kind": "tile",
       "milestone": "M2",
       "script": "staff.py",
-      "prompt": "the things of the King's Staff quests, in the crypt's oak, dark brass, hemp and indigo cloth, with grit at their feet, each still to be done and done: a duty roster under a little roof (sheet rolled up and tied; open with a seal and a candle), a practice bell with its big knotted rope (hanging; tied up on a cleat, the brass bright), five little bells on a rack (dull; bright and swinging), a very large striped sock (half of it on two needles; whole, with a small bell), a skein between two pegs over a basket of wool (full; empty); a piece of cord and of yarn on the floor that join the two things of a pair",
+      "prompt": "the things of the King's Staff quests on floor 1, each still to be done and done: an oak duty roster under a little roof (sheet rolled up and tied; open with a seal and a candle), and an old iron street lamp with a diary page tied to it (dark, page rolled, a cobweb; lit, page open), with grit at their feet",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "staff2",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "staff.py",
+      "prompt": "the things of the King's Staff quests on floor 2, each still to be done and done: a practice bell with its big knotted rope (hanging; tied up on a cleat, the brass bright), five little bells on a rack (dull; bright and swinging), and a piece of the cord on the floor between them",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "staff3",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "staff.py",
+      "prompt": "the things of the King's Staff quests on floor 3, each still to be done and done: a very large striped sock (half of it on two needles; whole, with a small bell), a skein between two pegs over a basket of wool (full; empty), and a piece of the yarn on the floor between them",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "staff4",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "staff.py",
+      "prompt": "the things of the King's Staff quests on floor 4, each still to be done and done: a trough of salt with a sack (empty in a hoop; full and tied), the street lamp in the garden with a bean grown up it (dark; lit), a double ladder (open; folded and tied up), and a piece of green twine that joins lamp and ladder, in mossy wood and green copper",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "staff5",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "staff.py",
+      "prompt": "the things of the King's Staff quests on floor 5, each still to be done and done: an onion as large as a barrel (half in the earth with a rope round its neck; pulled out, with its beard and the hole), the winch that pulls it (rope off; rope wound up, copper bright), and a piece of the rope",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "staff6",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "staff.py",
+      "prompt": "the things of the King's Staff quests on floor 6, each still to be done and done: a copper pot over a fire (green, full of soup with a paddle in it; polished and empty, its lid off), a small table to taste at (bowl, spoon and loaf; ten clean plates), and a piece of the checked table cloth on the floor between them",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "staff7",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "staff.py",
+      "prompt": "the things of the King's Staff quests on floor 7, each still to be done and done: the winter fair's scoreboard (a corner of it out of the snow with a shovel; dug out: 1 a goose, 2 a hog, eleven strokes), and the street lamp in a drift (dark, buried to its lantern; lit in a melted ring)",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "staff8",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "staff.py",
+      "prompt": "the things of the King's Staff quests on floor 8, each still to be done and done: a starter's flag (rolled up, snowed on; flying, blue and white checks), a starting line between two posts (yellow tape across; torn through, hoofprints), and a piece of the lane with a rope and prints",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "staff9",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "staff.py",
+      "prompt": "the things of the King's Staff quests on floor 9, each still to be done and done: a winner's step (bare hoop with loose ribbon; a very large golden rosette with a 1), a reel of golden ribbon (full; empty), a piece of the ribbon on the floor, and the watchman's desk with a large card on it (blank lines, quill in the ink; signed by ten hands, candle lit)",
       "sharp": 1.5,
       "samples": 96,
       "status": "done"

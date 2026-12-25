@@ -4,14 +4,14 @@
  * docs/specs/quests.md, the words are in apps/game.
  */
 import { NO_QUESTS, type QuestState } from "@couch-crawl/protocol";
-import { PICKUP_RANGE, TICK_RATE } from "./constants";
+import { PICKUP_RANGE, STAIR_GATHER, TICK_RATE } from "./constants";
 import { leaveGear } from "./gear";
 import { Rng, shuffled } from "./rng";
-import { lineOfSight, type Point, type Room } from "./room";
+import { distanceMap, inArena, lineOfSight, type Point, type Room } from "./room";
 import type { Hero, World } from "./world";
 
 /** By number, as they are sent; `World.quests` has one bit for each. */
-export const Quest = { Fifty: 0, Doors: 1, Afternoons: 2 } as const;
+export const Quest = { Fifty: 0, Doors: 1, Afternoons: 2, Table: 3, Race: 4, Card: 5 } as const;
 export type QuestValue = (typeof Quest)[keyof typeof Quest];
 
 export interface QuestNode {
@@ -21,8 +21,8 @@ export interface QuestNode {
   floor?: number;
   /** Ticks with one hero there; for a key only with another one in hand. */
   work: number;
-  /** What has to be held or turned as well. */
-  partner: "none" | "winch" | "lock" | "hold";
+  /** What has to be held or turned as well; `party`: more than half of all have to be there. */
+  partner: "none" | "winch" | "lock" | "hold" | "party";
   prisoners: number;
   /** The least rarity of the gear in it for everybody; 0: none. */
   reward: number;
@@ -73,11 +73,45 @@ export const QUESTS: readonly { id: string; nodes: readonly QuestNode[] }[] = [
       { ...TASK, floor: 3, work: 180, partner: "hold", needs: 0b011 },
     ],
   },
+  {
+    // Mother Morel's, A Place at the Table: the salt sack, the great onion, the soup.
+    id: "table",
+    nodes: [
+      { ...TASK, floor: 4, work: 120, partner: "none" },
+      { ...TASK, floor: 5, work: 180, partner: "hold" },
+      { ...TASK, floor: 6, work: 180, partner: "hold", needs: 0b011 },
+    ],
+  },
+  {
+    // The Hog's, Second Place: the scoreboard, the old race, the first prize.
+    id: "race",
+    nodes: [
+      { ...TASK, floor: 7, work: 120, partner: "none" },
+      { ...TASK, floor: 8, work: 120, partner: "hold" },
+      { ...TASK, floor: 9, work: 180, partner: "hold", needs: 0b011 },
+    ],
+  },
+  {
+    // The King's, The Thank-You Card: three of his lamps, then the card.
+    id: "card",
+    nodes: [
+      { ...TASK, floor: 1, work: 120, partner: "none" },
+      { ...TASK, floor: 4, work: 120, partner: "hold" },
+      { ...TASK, floor: 7, work: 120, partner: "none" },
+      { ...TASK, floor: 9, work: 180, partner: "party", needs: 0b0111 },
+    ],
+  },
 ];
 /** The quests of the King's Staff are this one and those after it, in the order of the bosses. */
 export const FIRST_STAFF = Quest.Afternoons;
 /** One bit for each of them: the team lead has one tick for all. */
 export const STAFF = ((1 << QUESTS.length) - 1) & ~((1 << FIRST_STAFF) - 1);
+/** By their names; `staff` stands for all of the King's Staff. */
+export const questMask = (ids: readonly string[]): number =>
+  QUESTS.reduce(
+    (mask, { id }, i) => (ids.includes(id) ? mask | (1 << i) : mask),
+    ids.includes("staff") ? STAFF : 0,
+  );
 /** The keys come after the doors in the list of nodes. */
 export const FIRST_KEY = PLACES;
 export const CAGES = QUESTS[Quest.Fifty]!.nodes.length;
@@ -88,6 +122,8 @@ export const KEY_USED = -2;
 
 /** So close to it a hero uses a cage, a winch or a lock. */
 export const QUEST_RANGE = 48;
+/** So close to the card everybody has to be for it. */
+export const PARTY_RANGE = STAIR_GATHER;
 /** From a cage to its winch, and from one lock to the other: too far for one hero. */
 export const PARTNER_AWAY = 120;
 /** So long a winch stays up, and a lock turned, for a hero who is alone. */
@@ -106,6 +142,15 @@ const QUEST_SALT = 0x51e57;
 
 export const nodeOf = (at: { quest: number; node: number }): QuestNode =>
   QUESTS[at.quest]!.nodes[at.node]!;
+
+/** It has a second spot, 120 from the first. */
+export const isPair = ({ partner }: QuestNode): boolean =>
+  partner !== "none" && partner !== "party";
+/** How close one has to stand to it. */
+export const rangeOf = ({ partner }: QuestNode): number =>
+  partner === "party" ? PARTY_RANGE : QUEST_RANGE;
+/** Of so many who stand and are steered, how many have to be there: more than half. */
+export const partyNeeds = (able: number): number => Math.floor(able / 2) + 1;
 
 export interface QuestSpot extends Point {
   quest: QuestValue;
@@ -162,6 +207,19 @@ export function questSpots(room: Room): readonly QuestSpot[] {
   return spots;
 }
 
+/** What can be walked to from the stairs without waking the boss. */
+function beforeBoss(room: Room): (at: Point) => boolean {
+  const { arena, columns, tile, spawn, solid } = room;
+  if (!arena) return () => true;
+  const centre = (i: number): number => (i + 0.5) * tile;
+  const shut = solid.map(
+    (wall, i) =>
+      wall || inArena(arena, { x: centre(i % columns), y: centre(Math.floor(i / columns)) }),
+  );
+  const steps = distanceMap({ ...room, solid: shut }, spawn);
+  return ({ x, y }) => steps[Math.floor(y / tile) * columns + Math.floor(x / tile)]! >= 0;
+}
+
 function layOut(room: Room): QuestSpot[] {
   const { seed, level = 0, packs, exit, traps, containers } = room;
   if (seed === undefined || level < 1 || packs.length === 0) return [];
@@ -178,11 +236,16 @@ function layOut(room: Room): QuestSpot[] {
   const clear = (p: Point): boolean =>
     [...traps, ...containers].every((o) => Math.hypot(o.x - p.x, o.y - p.y) > QUEST_RANGE);
   const plain: Room = { ...room, solid: room.walls as boolean[] };
+  // A favour behind the arena would always come too late.
+  const early = beforeBoss(plain);
   const spots: QuestSpot[] = [];
   const put = (quest: QuestValue, node: number): void => {
-    const pair = nodeOf({ quest, node }).partner !== "none";
+    const pair = isPair(nodeOf({ quest, node }));
     const good = free.findIndex(
-      (p) => clear(p) && (!pair || (clear(beside(p)) && lineOfSight(plain, p, beside(p)))),
+      (p) =>
+        (quest < FIRST_STAFF || early(p)) &&
+        clear(p) &&
+        (!pair || (clear(beside(p)) && lineOfSight(plain, p, beside(p)))),
     );
     const [at] = free.splice(Math.max(good, 0), 1);
     if (!at) return;
@@ -292,11 +355,15 @@ export function stepQuests(world: World): void {
     if (part > 0 || kind === "key" || !runs(world, quest) || isDone(world, quest, node)) return;
     if (favourLate(quest, world.bossesBeaten)) {
       world.questWork[i] = 0;
-      if (partner !== "none") world.questLatch[i + 1] = 0;
+      if (isPair(nodeOf(spot))) world.questLatch[i + 1] = 0;
       return;
     }
     let hands: number;
-    if (kind === "cage" || kind === "task") {
+    if (partner === "party") {
+      const near = able.filter((h) => Math.hypot(h.x - spot.x, h.y - spot.y) <= PARTY_RANGE);
+      const open = stepOpen(nodeOf(spot), world.questDone[quest]!);
+      hands = open && near.length > 0 && near.length >= partyNeeds(able.length) ? 1 : 0;
+    } else if (kind === "cage" || kind === "task") {
       const up = partner === "none" || turned(i + 1, by(spots[i + 1]!).length > 0);
       const open =
         kind === "cage" ? world.cageKeys > 0 : stepOpen(nodeOf(spot), world.questDone[quest]!);

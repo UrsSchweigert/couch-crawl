@@ -11,8 +11,8 @@ export const QUEST_CHOICES = [
     text: "Three sealed doors. Find the keys that fit, and turn them together.",
   },
   {
-    // One tick for the quests of all bosses; so far there is that of the first.
-    mask: 1 << 2,
+    // One tick for the quests of all four bosses.
+    mask: 0b111100,
     name: "The King's Staff",
     text: "Do each boss a small favour before you meet it.",
   },

@@ -90,12 +90,11 @@ export const HOLIDAY_PAGE = "fest-";
 /** The things of the quests: loaded only in a run that has some. */
 export const QUEST_PAGE = "quests";
 
-/** The things of the King's Staff: only in a run with its quests. */
+/** The things of the King's Staff on a floor: only in a run with its quests, one page at a time. */
 export const STAFF_PAGE = "staff";
-/** The last floor with any of them, so far: below it their page gives its memory back. */
-const LAST_STAFF_FLOOR = 3;
+/** In the yard already that of the first floor; nothing of it is in the last hall. */
 export const staffPageOf = (level: number): string | undefined =>
-  level <= LAST_STAFF_FLOOR ? STAFF_PAGE : undefined;
+  level < HALL ? `${STAFF_PAGE}${Math.max(level, 1)}` : undefined;
 
 /** The shrines, waiting and spent: loaded with the first floor that has some. */
 export const SHRINE_PAGE = "shrines";
@@ -136,9 +135,10 @@ export const atlasPages = (files: readonly string[]): string[] =>
     .map((file) => file.slice(0, -".json".length))
     .filter(
       (page) =>
-        ![...FLOOR_PAGES, QUEST_PAGE, STAFF_PAGE, HOST_PAGE, SHRINE_PAGE].includes(page) &&
+        ![...FLOOR_PAGES, QUEST_PAGE, HOST_PAGE, SHRINE_PAGE].includes(page) &&
         !page.startsWith(HOLIDAY_PAGE) &&
         !page.startsWith(SECRET_PAGE) &&
+        !page.startsWith(STAFF_PAGE) &&
         (!GEAR_PAGES.includes(page) || PLAIN_PAGES.includes(page)),
     )
     .sort();

@@ -4,7 +4,7 @@
  */
 import { HeroClass, MAX_PLAYERS } from "@couch-crawl/protocol";
 import { Ailment, Hazard, bellFalls, followBell, inflict, type AilmentValue } from "./ailments";
-import { bossFight, bossPatch, inArena, isBoss, placeBoss, rushDamage, stepBoss } from "./bosses";
+import { bossFight, bossPatch, isBoss, placeBoss, rushDamage, stepBoss } from "./bosses";
 import { shareGear } from "./gear";
 import { hammerFell, leaveEmber } from "./king";
 import { ENEMY_WALL_RADIUS, HERO_RADIUS, RELAXED_DAMAGE_PERCENT } from "./constants";
@@ -13,6 +13,7 @@ import { Difficulty } from "./recovery";
 import {
   collide,
   distanceMap,
+  inArena,
   isSolidAt,
   lineOfSight,
   nextStep,

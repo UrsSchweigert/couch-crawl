@@ -1,0 +1,156 @@
+{
+  "frames": {
+    "staffGardenLamp": {
+      "frame": {
+        "h": 272,
+        "w": 196,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 272,
+        "w": 196,
+        "x": 144,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "staffGardenLampDone": {
+      "frame": {
+        "h": 272,
+        "w": 196,
+        "x": 202,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 272,
+        "w": 196,
+        "x": 144,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "staffGardenLampDoneLit": {
+      "frame": {
+        "h": 38,
+        "w": 41,
+        "x": 138,
+        "y": 278
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 38,
+        "w": 41,
+        "x": 220,
+        "y": 113
+      },
+      "trimmed": true
+    },
+    "staffLadder": {
+      "frame": {
+        "h": 248,
+        "w": 228,
+        "x": 402,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 248,
+        "w": 228,
+        "x": 125,
+        "y": 115
+      },
+      "trimmed": true
+    },
+    "staffLadderDone": {
+      "frame": {
+        "h": 248,
+        "w": 228,
+        "x": 634,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 248,
+        "w": 228,
+        "x": 125,
+        "y": 115
+      },
+      "trimmed": true
+    },
+    "staffSalt": {
+      "frame": {
+        "h": 172,
+        "w": 243,
+        "x": 402,
+        "y": 254
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 243,
+        "x": 122,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "staffSaltDone": {
+      "frame": {
+        "h": 172,
+        "w": 243,
+        "x": 650,
+        "y": 254
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 243,
+        "x": 122,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "staffTwine": {
+      "frame": {
+        "h": 71,
+        "w": 131,
+        "x": 2,
+        "y": 278
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 71,
+        "w": 131,
+        "x": 174,
+        "y": 268
+      },
+      "trimmed": true
+    }
+  }
+}

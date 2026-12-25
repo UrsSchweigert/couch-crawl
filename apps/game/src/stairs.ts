@@ -99,7 +99,7 @@ export function stairsSign(
 
 /**
  * The same at the stairs to the last hall, which one hero is enough to take for everybody.
- * `missing` is what they would leave behind (`missingLine`).
+ * `missing` is what they would leave behind (`missingLine`, `cardLine`).
  */
 export function lastStairsSign(
   open: boolean,

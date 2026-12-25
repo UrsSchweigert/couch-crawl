@@ -133,7 +133,7 @@ import {
   startReward,
   startSeed,
 } from "./start";
-import { favoured, giftLine, nextStep, type QuestSight } from "./questText";
+import { cardLine, favoured, giftLine, nextStep, type QuestSight } from "./questText";
 import { QuestView, questMarks } from "./questView";
 import { HelpView } from "./helpView";
 import { HeroGear } from "./heroGear";
@@ -600,6 +600,7 @@ class GameScene extends Phaser.Scene {
       () => this.scenery.lit,
       (image, on) => this.scenery.stand(image, 0.8, on),
       (quest) => this.followQuest(quest),
+      (sound, gain) => this.audio.play(sound, gain),
     );
     this.gearNote = this.add
       .text(SCREEN_WIDTH / 2, 0, "", {
@@ -1046,12 +1047,14 @@ class GameScene extends Phaser.Scene {
       this.online
         ? !!this.net?.roster.some((p) => p.slot === slot && (p.away || p.bot))
         : !!this.world.heroes[slot]?.away;
+    const able = heroes.filter((h) => h.health > 0 && !away(h.slot));
     return {
       room: this.room(),
       quest: this.questState(),
       beaten: (this.online ? this.net?.secrets?.beaten : this.world.bossesBeaten) ?? 0,
       own: watching ? undefined : heroes.find((h) => h.slot === this.ownSlot()),
-      able: heroes.filter((h) => h.health > 0 && !away(h.slot)).map((h) => h.slot),
+      able: able.map((h) => h.slot),
+      places: able,
     };
   }
 
@@ -2238,7 +2241,9 @@ class GameScene extends Phaser.Scene {
                     party,
                     departing,
                     this.bossName(),
-                    missingLine(this.foundSecrets()),
+                    [missingLine(this.foundSecrets()), cardLine(this.questState())]
+                      .filter((line) => line !== "")
+                      .join("\n"),
                   )
                 : stairsSign(way, usable, party, !!own?.ready, this.bossName()),
           )

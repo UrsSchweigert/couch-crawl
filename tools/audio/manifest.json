@@ -36,7 +36,9 @@
     "volley": { "use": "own Volley", "maxSeconds": 0.4 },
     "snare": { "use": "own snare", "maxSeconds": 0.5 },
     "stealth": { "use": "own Stealth", "maxSeconds": 0.6 },
-    "surprise": { "use": "a hero walks up to a holiday surprise", "maxSeconds": 0.9 }
+    "surprise": { "use": "a hero walks up to a holiday surprise", "maxSeconds": 0.9 },
+    "softBell": { "use": "the practice bells of the King's Staff are done", "maxSeconds": 1.4 },
+    "page": { "use": "a page of the King's Staff is read, or the card signed", "maxSeconds": 0.5 }
   },
   "clips": "apps/game/public/assets/sfx/README.md"
 }

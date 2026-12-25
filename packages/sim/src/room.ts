@@ -228,6 +228,9 @@ export function isSolidTile(room: Room, column: number, row: number): boolean {
   return room.solid[row * room.columns + column]!;
 }
 
+export const inArena = (arena: Arena, at: Point): boolean =>
+  Math.abs(at.x - arena.x) <= arena.half && Math.abs(at.y - arena.y) <= arena.half;
+
 export function isSolidAt(room: Room, x: number, y: number): boolean {
   return isSolidTile(room, Math.floor(x / room.tile), Math.floor(y / room.tile));
 }

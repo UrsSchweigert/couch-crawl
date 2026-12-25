@@ -54,12 +54,22 @@ export function underAttack(
 
 /** By floor: figures of the last floor may still be drawn for a moment on this one. */
 const BOSSES: Partial<
-  Record<number, { type: number; wakes: StoryKey; favoured?: StoryKey; falls?: StoryKey }>
+  Record<
+    number,
+    { type: number; wakes: StoryKey; falls?: StoryKey } & {
+      /** With its favour done; `calm` in place of `falls`. */
+      favoured: StoryKey;
+      calm?: StoryKey;
+    }
+  >
 > = {
   3: { type: EnemyType.Clapper, wakes: "clapper", favoured: "clapperSock", falls: "clapperDown" },
-  6: { type: EnemyType.Morel, wakes: "morel", falls: "morelDown" },
-  9: { type: EnemyType.Hog, wakes: "hog", falls: "hogDown" },
-  10: { type: EnemyType.King, wakes: "king" },
+  6: { type: EnemyType.Morel, wakes: "morel", favoured: "morelSoup", falls: "morelDown" },
+  9: {
+    ...{ type: EnemyType.Hog, wakes: "hog", favoured: "hogRibbon" },
+    ...{ falls: "hogDown", calm: "hogRibbonDown" },
+  },
+  10: { type: EnemyType.King, wakes: "king", favoured: "kingCard" },
 };
 
 /**
@@ -174,10 +184,12 @@ export class Story {
       else if (this.asleep && there.state !== EnemyState.Dying) {
         // Once only, also when the favour is done in the middle of the fight.
         this.asleep = false;
-        this.say((favoured ? boss.favoured : undefined) ?? boss.wakes);
+        this.say(favoured ? boss.favoured : boss.wakes);
       }
     }
-    if (exitOpen && !this.exitWasOpen && this.met && boss?.falls) this.say(boss.falls);
+    if (exitOpen && !this.exitWasOpen && this.met && boss?.falls) {
+      this.say((favoured ? boss.calm : undefined) ?? boss.falls);
+    }
     this.exitWasOpen = exitOpen;
   }
 

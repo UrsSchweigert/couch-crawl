@@ -1,0 +1,99 @@
+{
+  "frames": {
+    "staffHawser": {
+      "frame": {
+        "h": 75,
+        "w": 135,
+        "x": 280,
+        "y": 406
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 75,
+        "w": 135,
+        "x": 172,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "staffOnion": {
+      "frame": {
+        "h": 259,
+        "w": 273,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 259,
+        "w": 273,
+        "x": 100,
+        "y": 119
+      },
+      "trimmed": true
+    },
+    "staffOnionDone": {
+      "frame": {
+        "h": 222,
+        "w": 273,
+        "x": 2,
+        "y": 266
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 222,
+        "w": 273,
+        "x": 100,
+        "y": 156
+      },
+      "trimmed": true
+    },
+    "staffWinch": {
+      "frame": {
+        "h": 197,
+        "w": 223,
+        "x": 280,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 223,
+        "x": 132,
+        "y": 164
+      },
+      "trimmed": true
+    },
+    "staffWinchDone": {
+      "frame": {
+        "h": 197,
+        "w": 223,
+        "x": 280,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 223,
+        "x": 132,
+        "y": 164
+      },
+      "trimmed": true
+    }
+  }
+}

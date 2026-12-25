@@ -130,6 +130,21 @@ describe("captions", () => {
     expect(story.frame({ ...at(EnemyState.Walk), favoured: false }, 16)).toBeUndefined();
   });
 
+  it.each([
+    [6, EnemyType.Morel, STORY.morelSoup, STORY.morelDown],
+    [9, EnemyType.Hog, STORY.hogRibbon, STORY.hogRibbonDown],
+    [10, EnemyType.King, STORY.kingCard, undefined],
+  ])("of the boss on floor %i are others too", (level, type, wakes, falls) => {
+    const story = new Story();
+    const at = (boss: number, exitOpen = false): StoryState =>
+      state({ level, favoured: true, enemies: [{ type, state: boss }], exitOpen });
+    story.frame(at(EnemyState.Asleep), 16);
+    story.close();
+    expect(story.frame(at(EnemyState.Recover), 16)).toBe(wakes);
+    story.close();
+    expect(story.frame(at(EnemyState.Dying, true), 16)).toBe(falls);
+  });
+
   it("do not announce a boss to somebody who joins in the middle of the fight", () => {
     const story = new Story();
     const fight = state({ level: 3, enemies: [{ type: EnemyType.Clapper, state: 0 }] });

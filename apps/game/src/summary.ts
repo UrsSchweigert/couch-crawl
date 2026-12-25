@@ -1,6 +1,6 @@
 /** The words of the end screen. No DOM, so they are tested in Node. */
 import type { RunSummary } from "@couch-crawl/protocol";
-import { FINAL_FLOOR, FIRST_STAFF, LAST_FLOOR } from "@couch-crawl/sim";
+import { FINAL_FLOOR, FIRST_STAFF, LAST_FLOOR, Quest } from "@couch-crawl/sim";
 import { STORY } from "./storyText";
 
 export const BOSS_NAMES = [
@@ -60,6 +60,7 @@ export const whatNext = ({ won, bosses }: Pick<RunSummary, "won" | "bosses">): s
 export function endScreen(summary: RunSummary, stopped = false): EndScreen {
   const { won, floor, bosses, seconds, beaten, revives, awards, quests } = summary;
   const fallen = BOSS_NAMES.slice(0, bosses);
+  const card = won && quests.some(([quest, done, of]) => quest === Quest.Card && done === of);
   const minutes = Math.floor(seconds / 60);
   return {
     title: stopped
@@ -67,7 +68,9 @@ export function endScreen(summary: RunSummary, stopped = false): EndScreen {
       : won
         ? "You did it: the dungeon is yours"
         : "The party is down",
-    story: stopped ? "This is how far you came together." : STORY[won ? "won" : "wiped"].text,
+    story: stopped
+      ? "This is how far you came together."
+      : STORY[won ? "won" : "wiped"].text + (card ? ` ${STORY.wonCard.text}` : ""),
     reward: won ? summary.reward : undefined,
     lines: [
       won

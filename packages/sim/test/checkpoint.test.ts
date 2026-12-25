@@ -38,7 +38,7 @@ function fallen(level = 3): World {
     hero.stats.kills = 10 + i;
   });
   Object.assign(world, { gold: 77, found: 0b101, fallen: 90, revives: 4, cageKeys: 2, gifts: 5 });
-  world.questDone = [0b11, 0b1, 0b101];
+  world.questDone = [0b11, 0b1, 0b101, 0b1, 0, 0b1];
   world.floorTicks = [10, 200, 300, 400];
   world.interventions = [1, 0, 0, 0];
   const boss = world.enemies.find((e) => e.id === world.boss?.id)!;

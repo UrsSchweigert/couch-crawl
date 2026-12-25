@@ -4,7 +4,7 @@
  * down, and `&class=cleric` picks the class, which cannot be changed below the surface.
  */
 import { DEFAULT_REWARD, HeroClass, cleanReward, type HeroClassValue } from "@couch-crawl/protocol";
-import { FINAL_FLOOR, PUZZLES, QUESTS } from "@couch-crawl/sim";
+import { FINAL_FLOOR, PUZZLES, questMask } from "@couch-crawl/sim";
 
 const param = (name: string): string | null =>
   import.meta.env.DEV ? new URLSearchParams(window.location.search).get(name) : null;
@@ -30,10 +30,10 @@ export function startPuzzle(): number {
   return Number.isInteger(puzzle) && puzzle > 0 && puzzle <= PUZZLES ? puzzle : 0;
 }
 
-/** `?quests=fifty,doors,afternoons`: for local play, in the built game too, where there is no team lead. */
+/** `?quests=fifty,doors,staff`: for local play, in the built game too, where there is no team lead. */
 export function startQuests(): number {
   const wanted = new URLSearchParams(window.location.search).get("quests")?.split(",") ?? [];
-  return QUESTS.reduce((mask, { id }, i) => (wanted.includes(id) ? mask | (1 << i) : mask), 0);
+  return questMask(wanted);
 }
 
 /**

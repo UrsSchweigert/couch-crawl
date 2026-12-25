@@ -32,6 +32,8 @@ export const SOUND_NAMES = [
   "snare",
   "stealth",
   "surprise",
+  "softBell",
+  "page",
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 
@@ -207,6 +209,31 @@ const RECIPES: Record<SoundName, { level: number; layers: Layer[] }> = {
       decay: 4,
       attack: 0.012,
     })),
+  },
+  // The practice bells: one large and soft, then two small ones. DONG. Ding, ding.
+  softBell: {
+    level: -22,
+    layers: [
+      ...[1, 2.76, 5.4].map((over, i): Layer => ({
+        ...{ wave: "sine", from: 220 * over, to: 219 * over, seconds: 1.1 },
+        ...{ level: 0.9 / (1 + 1.6 * i), decay: 3.5 + 2 * i, attack: 0.008 },
+      })),
+      ...[0.6, 0.85].flatMap((at) =>
+        [1, 2.76].map((over, i): Layer => ({
+          ...{ wave: "sine", from: 990 * over, to: 988 * over, at, seconds: 0.5 },
+          ...{ level: 0.4 / (1 + 2 * i), decay: 5, attack: 0.004 },
+        })),
+      ),
+    ],
+  },
+  // A stiff page is lifted, turns over and lies down.
+  page: {
+    level: -26,
+    layers: [
+      { wave: "noise", from: 2200, to: 6500, seconds: 0.2, level: 0.8, decay: 1, attack: 0.08 },
+      { wave: "noise", from: 6000, to: 1800, at: 0.17, seconds: 0.2, level: 1, decay: 3 },
+      { wave: "noise", from: 900, to: 300, at: 0.33, seconds: 0.09, level: 0.7, decay: 5 },
+    ],
   },
   // "Hey, you!": two barks, the second one longer and falling.
   taunt: {

@@ -1,0 +1,118 @@
+{
+  "frames": {
+    "staffPot": {
+      "frame": {
+        "h": 264,
+        "w": 274,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 264,
+        "w": 274,
+        "x": 108,
+        "y": 106
+      },
+      "trimmed": true
+    },
+    "staffPotDone": {
+      "frame": {
+        "h": 209,
+        "w": 274,
+        "x": 2,
+        "y": 270
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 209,
+        "w": 274,
+        "x": 108,
+        "y": 161
+      },
+      "trimmed": true
+    },
+    "staffPotLit": {
+      "frame": {
+        "h": 41,
+        "w": 96,
+        "x": 166,
+        "y": 848
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 41,
+        "w": 96,
+        "x": 195,
+        "y": 284
+      },
+      "trimmed": true
+    },
+    "staffRunner": {
+      "frame": {
+        "h": 82,
+        "w": 160,
+        "x": 2,
+        "y": 848
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 82,
+        "w": 160,
+        "x": 160,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "staffTable": {
+      "frame": {
+        "h": 169,
+        "w": 253,
+        "x": 2,
+        "y": 674
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 253,
+        "x": 115,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "staffTableDone": {
+      "frame": {
+        "h": 186,
+        "w": 253,
+        "x": 2,
+        "y": 484
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 253,
+        "x": 115,
+        "y": 181
+      },
+      "trimmed": true
+    }
+  }
+}

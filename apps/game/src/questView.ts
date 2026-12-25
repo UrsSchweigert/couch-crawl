@@ -2,14 +2,19 @@
 import Phaser from "phaser";
 import {
   BOSSES,
+  CHARGE_STEP,
   EnemyType,
   PARTNER_AWAY,
   QUEST_RANGE,
+  Quest,
   STAFF,
+  chargeOf,
+  isPair,
   keyMark,
   markOf,
   nodeOf,
   questSpots,
+  rangeOf,
   type Point,
 } from "@couch-crawl/sim";
 import { fit, leaveStaff, questPage, sprite, staffPage } from "./art";
@@ -29,10 +34,14 @@ import {
   thingName,
   trackerLines,
   unfinished,
+  type News,
   type QuestSight,
+  type StepSound,
 } from "./questText";
+import { LAMP_LIGHT } from "./secretLooks";
 import { hidesHero } from "./seeThrough";
-import { PIECE, nameUp, staffFrame, strandFrame } from "./staffLooks";
+import { HEARING_RANGE } from "./soundEvents";
+import { PIECE, litFrame, nameUp, staffFrame, strandFrame } from "./staffLooks";
 import { toScreen } from "./view";
 
 const RING_DEPTH = -4.8;
@@ -46,8 +55,12 @@ const DARK = 0x17110f;
 const ARCH_SIZE = 1.35;
 /** Never quite dark: they have to be found. */
 const GLOW = 0xa09a90;
+/** The same for what has the look of its place, or snow would be sand: Crypt, Mossworks, Icehouse. */
+const PLACE_GLOWS = [GLOW, 0x949c88, 0x8494ac];
 /** How see-through a thing is with the own hero behind it. */
 const HIDING_ALPHA = 0.45;
+/** Of a lamp, or the fire under the pot: seen on the floor and walls about it. */
+const FIRE = { color: LAMP_LIGHT, glass: 0xffd08c, radius: 210, intensity: 1.5, height: 90 };
 /** Middle of the sign over each thing, in screen pixels above its ground point. */
 const SIGN_UP = { lock: 92, key: 44 };
 /** Radius of the round sign with a mark, and of the one beside a name. */
@@ -55,16 +68,50 @@ const SIGN = 17;
 const CARRIED = 10;
 /** The line about a thing is below its ring, clear of who stands there. */
 const LINE_DOWN = 100;
-/** After the practice bells: the first two attacks of the boss, once, in gold and at true size. */
+/** After a step: attacks of its boss, once, one after the other, in gold and at true size. */
 const DEMO_SEEN = 300;
 const DEMO_MS = 3000;
 const [TOLL, LITTLE] = BOSSES[EnemyType.Clapper]!.cycle;
-/** Of the little bells, from the middle of the demonstration. */
-const DEMO_BELLS = [
-  { x: -90, y: -50 },
-  { x: 80, y: -70 },
-  { x: 10, y: 90 },
-];
+/** An outline at `share` of its size, from the middle of the demonstration. */
+type Outline = (at: Point, share: number) => Phaser.Math.Vector2[];
+const circle =
+  (radius: number, x = 0, y = 0): Outline =>
+  (at, share) =>
+    arc({ x: at.x + x, y: at.y + y }, 1, radius * share);
+/** The lane of a rush, as the red one (enemyView.ts): `from` the middle, so many degrees round. */
+const lane =
+  (boss: number, degrees: number, from = 0): Outline =>
+  (at, share) => {
+    const { side, ticks } = chargeOf(boss);
+    const [ux, uy] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+    const to = (CHARGE_STEP * ticks + side) * share;
+    const corners = [
+      [-side, side],
+      [to, side],
+      [to, -side],
+      [-side, -side],
+      [-side, side],
+    ] as const;
+    return corners.map(([along, across]) => {
+      const far = from + along;
+      const p = toScreen(at.x + ux * far - uy * across, at.y + uy * far + ux * across);
+      return new Phaser.Math.Vector2(p.x, p.y);
+    });
+  };
+/** By quest: what is shown, one part after the other. */
+const DEMOS: Partial<Record<number, readonly (readonly Outline[])[]>> = {
+  [Quest.Afternoons]: [
+    [circle(TOLL!.radius)],
+    [
+      circle(LITTLE!.radius, -90, -50),
+      circle(LITTLE!.radius, 80, -70),
+      circle(LITTLE!.radius, 10, 90),
+    ],
+  ],
+  // She comes along the way of the onion.
+  [Quest.Table]: [[lane(EnemyType.Morel, 0, -150)]],
+  [Quest.Race]: [[lane(EnemyType.Hog, 0)], [lane(EnemyType.Hog, 130)], [lane(EnemyType.Hog, 250)]],
+};
 
 export interface QuestScene {
   sight: QuestSight;
@@ -83,12 +130,17 @@ interface Thing {
   lies?: boolean;
   /** On the page of the King's Staff. */
   staff?: boolean;
+  /** The flame of the thing before it in the list. */
+  burns?: boolean;
 }
 
 export class QuestView {
   private readonly floor: Phaser.GameObjects.Graphics;
   private readonly signs: Phaser.GameObjects.Graphics;
   private readonly images: Phaser.GameObjects.Image[] = [];
+  /** One for each thing that burns: at most two on a floor. */
+  private readonly lights: Phaser.GameObjects.Light[] = [];
+  private lightsUsed = 0;
   private readonly labels: Phaser.GameObjects.Text[] = [];
   private readonly near: Phaser.GameObjects.Text;
   private readonly news = new QuestNews();
@@ -96,7 +148,7 @@ export class QuestView {
   private readonly panel = document.querySelector<HTMLElement>("#news")!;
   private readonly tracker = document.querySelector<HTMLElement>("#quests")!;
   private shown = "";
-  private demo: { at: Point; ms: number } | undefined;
+  private demo: { at: Point; ms: number; quest: number } | undefined;
   /** The lines under the goal, as they are shown. */
   lines: readonly string[] = [];
 
@@ -106,6 +158,8 @@ export class QuestView {
     private readonly stand: (image: Phaser.GameObjects.Image, on: boolean) => void,
     /** A click on the line of a quest. */
     follow: (quest: number) => void,
+    /** `gain`, 0 to 1: how near it is. */
+    private readonly hear: (sound: StepSound, gain: number) => void,
   ) {
     this.floor = scene.add.graphics().setDepth(RING_DEPTH);
     this.signs = scene.add.graphics().setDepth(SIGN_DEPTH);
@@ -141,6 +195,7 @@ export class QuestView {
       for (const news of this.news.update(scene.sight)) {
         this.queue.add(news);
         if (news.demo) this.begin(scene.sight, news.demo);
+        if (news.sound) this.ring(scene.sight, news.sound);
       }
     if (!sight?.quest.active) this.queue.clear();
     const line = this.queue.now(scene && !scene.covered ? scene.ms : 0);
@@ -153,11 +208,13 @@ export class QuestView {
       quests: questPage(this.scene, (active & ~STAFF) !== 0),
       staff: staffPage(this.scene, level, (active & STAFF) !== 0),
     };
-    const things = (sight && active ? this.standing(sight) : []).flatMap(({ staff, ...thing }) => {
-      const page = staff ? pages.staff : pages.quests;
+    const things = (sight && active ? this.standing(sight) : []).flatMap((thing) => {
+      const page = thing.staff ? pages.staff : pages.quests;
       return page ? [{ ...thing, page }] : [];
     });
+    this.lightsUsed = 0;
     things.forEach((thing, i) => this.thing(i, thing, sight!));
+    for (const light of this.lights.slice(this.lightsUsed)) light.setVisible(false);
     for (const image of this.images.slice(things.length)) {
       image.setVisible(false);
       this.stand(image, false);
@@ -172,7 +229,10 @@ export class QuestView {
     const at = toScreen(near.at.x, near.at.y);
     this.near
       .setText(near.text)
-      .setPosition(at.x, at.y + LINE_DOWN)
+      .setPosition(
+        at.x,
+        at.y + LINE_DOWN + ringLow(rangeOf(nodeOf(near.at))) - ringLow(QUEST_RANGE),
+      )
       .setVisible(true);
   }
 
@@ -187,9 +247,10 @@ export class QuestView {
         const staff = true;
         // Not `open`: what was too late to do keeps its unfinished look.
         const todo = unfinished(quest, spot);
-        const things: Omit<Thing, "page">[] = [
-          { at: spot, frame: staffFrame(spot, todo), size: 1, staff },
-        ];
+        const frame = staffFrame(spot, todo);
+        const things: Omit<Thing, "page">[] = [{ at: spot, frame, size: 1, staff }];
+        const flame = litFrame(frame);
+        if (flame) things.push({ at: spot, frame: flame, size: 1, staff, burns: true });
         const strand = strandFrame(spot);
         if (strand && spot.part === 0 && todo) {
           for (let x = PIECE; x < PARTNER_AWAY; x += PIECE) {
@@ -214,18 +275,29 @@ export class QuestView {
     });
   }
 
-  private thing(index: number, thing: Thing, { own }: QuestSight): void {
-    const { at, frame, size, page, lies = false } = thing;
-    const image = (this.images[index] ??= sprite(this.scene, frame, 0, 0, page).setTint2(GLOW));
+  private thing(index: number, thing: Thing, { own, room }: QuestSight): void {
+    const { at, frame, size, page, staff, lies = false, burns = false } = thing;
+    const glow = (staff && PLACE_GLOWS[Math.floor(((room.level ?? 1) - 1) / 3)]) || GLOW;
+    const image = (this.images[index] ??= sprite(this.scene, frame, 0, 0, page));
     const middle = toScreen(at.x, at.y);
     const hides = !lies && !!own && hidesHero(at, 16 * size, own);
     fit(image.setTexture(page, frame), size)
       .setPosition(middle.x, middle.y)
-      .setDepth(lies ? LYING_DEPTH : at.x + at.y)
+      .setDepth(lies ? LYING_DEPTH : at.x + at.y + (burns ? 0.001 : 0))
+      .setTint(burns ? FIRE.glass : 0xffffff)
+      .setTint2(burns ? 0 : glow)
       .setAlpha(hides ? HIDING_ALPHA : 1)
-      .setLighting(this.lit())
+      .setLighting(this.lit() && !burns)
       .setVisible(true);
-    this.stand(image, !lies);
+    this.stand(image, !lies && !burns);
+    if (burns && this.lit()) this.shine(middle);
+  }
+
+  /** A real light, as torches have. */
+  private shine({ x, y }: Point): void {
+    const light = (this.lights[this.lightsUsed++] ??= this.scene.lights.addLight());
+    light.setPosition(x, y).setRadius(FIRE.radius).setColor(FIRE.color);
+    light.setIntensity(FIRE.intensity).setVisible(true).z = FIRE.height;
   }
 
   /** Where to stand, how far the work is, and how long a winch or lock stays turned. */
@@ -236,9 +308,10 @@ export class QuestView {
       const work = quest.work.find(same)?.[2] ?? 0;
       // Of a key only that somebody is about to swap theirs for it.
       if (nodeOf(spot).kind === "key" && work === 0) continue;
-      const near = !!own && Math.hypot(own.x - spot.x, own.y - spot.y) < QUEST_RANGE * 3;
+      const range = rangeOf(nodeOf(spot));
+      const near = !!own && Math.hypot(own.x - spot.x, own.y - spot.y) < range * 3;
       this.floor.lineStyle(2, WHITE, near ? 0.6 : 0.25);
-      this.floor.strokePoints(arc(spot, 1), false);
+      this.floor.strokePoints(arc(spot, 1, range), false);
       const turned = quest.turned.find((row) => same(row) && row[2] === spot.part)?.[3] ?? 0;
       if (turned > 0) {
         this.floor.lineStyle(4, WHITE, 0.95);
@@ -247,15 +320,22 @@ export class QuestView {
       // A door fills at both of its locks.
       if (work === 0 || (nodeOf(spot).partner !== "lock" && spot.part === 1)) continue;
       this.floor.lineStyle(7, GOLD, 1);
-      this.floor.strokePoints(arc(spot, work / 10), false);
+      this.floor.strokePoints(arc(spot, work / 10, range), false);
     }
+  }
+
+  private ring({ room, own }: QuestSight, { name, quest, node }: NonNullable<News["sound"]>): void {
+    const spot = questSpots(room).find((s) => s.quest === quest && s.node === node);
+    const away = spot && own ? Math.hypot(own.x - spot.x, own.y - spot.y) : HEARING_RANGE;
+    if (away < HEARING_RANGE) this.hear(name, 1 - away / HEARING_RANGE);
   }
 
   private begin({ room, own }: QuestSight, step: { quest: number; node: number }): void {
     const spot = questSpots(room).find((s) => s.quest === step.quest && s.node === step.node);
     if (!spot || !own) return;
-    const at = { x: spot.x + PARTNER_AWAY / 2, y: spot.y };
-    if (Math.hypot(own.x - at.x, own.y - at.y) <= DEMO_SEEN) this.demo = { at, ms: 0 };
+    const at = { x: spot.x + (isPair(nodeOf(spot)) ? PARTNER_AWAY / 2 : 0), y: spot.y };
+    if (Math.hypot(own.x - at.x, own.y - at.y) > DEMO_SEEN) return;
+    this.demo = { at, ms: 0, quest: step.quest };
   }
 
   /** Gold and only outlines: it hurts nobody. */
@@ -264,21 +344,14 @@ export class QuestView {
     if (!demo) return;
     demo.ms += ms;
     if (demo.ms >= DEMO_MS) this.demo = undefined;
-    const half = DEMO_MS / 2;
-    const first = demo.ms < half;
-    const grown = Math.min((demo.ms % half) / half, 1);
-    const circles = first
-      ? [{ ...demo.at, radius: TOLL!.radius }]
-      : DEMO_BELLS.map(({ x, y }) => ({
-          x: demo.at.x + x,
-          y: demo.at.y + y,
-          radius: LITTLE!.radius,
-        }));
-    for (const { radius, ...at } of circles) {
+    const parts = DEMOS[demo.quest] ?? [];
+    const each = DEMO_MS / Math.max(parts.length, 1);
+    const grown = Math.min((demo.ms % each) / each, 1);
+    for (const outline of parts[Math.floor(demo.ms / each)] ?? []) {
       this.floor.lineStyle(5, GOLD, 1);
-      this.floor.strokePoints(arc(at, 1, radius), false);
+      this.floor.strokePoints(outline(demo.at, 1), false);
       this.floor.lineStyle(2, GOLD, 0.6);
-      this.floor.strokePoints(arc(at, 1, radius * grown), false);
+      this.floor.strokePoints(outline(demo.at, grown), false);
     }
   }
 
@@ -380,6 +453,10 @@ export class QuestView {
 
 export const questMarks = (sight: QuestSight): (Point & { color: number })[] =>
   questPlaces(sight).map(({ x, y, elite }) => ({ x, y, color: elite ? GOLD : WHITE }));
+
+/** How far below its middle a ring on the floor reaches, on the screen. */
+const ringLow = (range: number): number =>
+  toScreen(range * Math.SQRT1_2, range * Math.SQRT1_2).y - toScreen(0, 0).y;
 
 function arc({ x, y }: Point, share: number, radius = QUEST_RANGE): Phaser.Math.Vector2[] {
   return Array.from({ length: Math.ceil(40 * share) + 1 }, (_, i) => {

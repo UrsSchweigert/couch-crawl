@@ -4,14 +4,14 @@
  *
  *   npx tsx tools/playtest/runs.ts [--runs 20] [--sizes 6] [--party wcr] [--profiles casual]
  *       [--route full|rush] [--difficulty relaxed|normal] [--jobs 6] [--safe] [--shop] [--loot 40]
- *       [--quests fifty,doors,afternoons] [--seek] [--secrets all|some|none|seek] [--shrines on|off]
+ *       [--quests fifty,doors,staff] [--seek] [--secrets all|some|none|seek] [--shrines on|off]
  *       [--hazards all|none|burrs,snuffed,bell,poison,confuse] [--damage] [--lead]
  *       [--floors 10] [--first 1] [--brief] [--set '{"ELITE_POWER":[...]}']
  *
  * `--safe`: the last one standing takes no damage, so that every run gets to the end.
  * `--shop`: the bots buy at the camp merchant's. `--loot`: percent of the barrels they go for.
  *
- * `--quests`: which quests are on; `--seek`: the bots do them, and go back up for a door.
+ * `--quests`: which quests are on, `staff` for all four of the King's Staff or each by its name; `--seek`: the bots do them, and go back up for a door.
  *
  * `--secrets`: how many floor secrets count as found, and so how tough the bosses are: all (as
  * without secrets), some (one a place) or none. That stays as it is. With seek they start with none
@@ -26,16 +26,17 @@
  * the team lead's divine intervention when half of the party is down at a boss. `--floors`: stop
  * after so many. `--first`: the first seed. `--brief`: no table by floor. `--set`: other numbers in memory, never in the game:
  * PACK_POWER, NO_CLERIC_POWER, NO_CLERIC_BOSS, ELITE_POWER, ELITE_PACK_POWER, ELITE_PARTY_POWER, ELITE_HEALTH,
- * FLOOR_DAMAGE, FLOOR_HEALTH, and BOSS_DAMAGE and BOSS_HEALTH as percent for the four bosses.
+ * FLOOR_DAMAGE, FLOOR_HEALTH, and BOSS_DAMAGE and BOSS_HEALTH as percent for the four bosses;
+ * `"BOSS_ALONE":[0]` as percent of what a boss heals against one hero, who can else beat none.
  *
  * `--shard 2/16`: only every 16th run, from the second on, for the workflow balance.yml. `--out`:
- * write the runs to a file and print no table. `--minutes`: stop after so long by the clock and
+ * write the runs to a file, each as soon as it is finished, and print no table. `--minutes`: stop after so long by the clock and
  * leave out what is not finished. `--merge <directory>`: the table of all the files there.
  *
  * The bots and what they can and cannot do: bots.ts and docs/playtests/m1-balance.md.
  */
 import { fork, type ChildProcess } from "node:child_process";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HeroClassValue } from "@couch-crawl/protocol";
 import {
@@ -53,7 +54,7 @@ import {
   PACK_SIGHT,
   PACK_POWER,
   PRISONERS,
-  QUESTS,
+  questMask,
   type DifficultyValue,
 } from "@couch-crawl/sim";
 import { median, playRun, sum, type Run } from "./balance";
@@ -102,6 +103,8 @@ function setNumbers(json: string): void {
         if (name === "BOSS_HEALTH") kind.health = Math.round((kind.health * percent) / 100);
         else for (const move of kind.cycle) move.damage = (move.damage * percent) / 100;
       });
+    } else if (name === "BOSS_ALONE") {
+      for (const kind of Object.values(BOSSES)) kind.healsAlone *= (values[0] ?? 100) / 100;
     } else if (tables[name]) Object.assign(tables[name], values);
     else throw new Error(`--set does not know ${name}`);
   }
@@ -192,8 +195,10 @@ function report(
   console.log(`wiped within the first 60 min: ${early}`);
   const calls = runs.map((r) => sum(r.map((f) => f.interventions)));
   if (sum(calls) > 0) console.log(`interventions a run: ${(sum(calls) / runs.length).toFixed(1)}`);
-  const steps = runs.map((r) => r.at(-1)!.quests[2]);
-  if (sum(steps) > 0) console.log(`steps of Afternoons Off by run: ${steps.join(" ")}`);
+  const staff = runs.map((r) => r.at(-1)!.quests.slice(2));
+  if (sum(staff.map(([steps]) => steps!)) > 0) {
+    console.log(`King's Staff, steps/favours by run: ${staff.map((s) => s.join("/")).join(" ")}`);
+  }
   reportFalls(runs, warriors);
   if (brief) return;
   console.table(
@@ -290,7 +295,7 @@ function plan(args: string[]): Job[][] {
     throw new Error(`--${name} takes a whole number from ${least} to ${most}`);
   };
   const ids = arg("quests", "").split(",");
-  const quests = QUESTS.reduce((mask, { id }, i) => (ids.includes(id) ? mask | (1 << i) : mask), 0);
+  const quests = questMask(ids);
   const found = arg("secrets", "all");
   const secrets = SECRETS[found];
   if (secrets === undefined) throw new Error("--secrets takes all, some, none or seek");
@@ -356,6 +361,7 @@ async function playAll(
   workers: number,
   set: string,
   minutes: number,
+  finished: (results: Map<Job, Run[]>) => void,
 ): Promise<{ results: Map<Job, Run[]>; failed?: unknown }> {
   const results = new Map<Job, Run[]>();
   const children: ChildProcess[] = [];
@@ -378,6 +384,7 @@ async function playAll(
       };
       child.on("message", (runs: Run[]) => {
         results.set(job!, runs);
+        finished(results);
         if (results.size % 8 === 0) console.error(`${results.size} of ${jobs.length} runs done`);
         if (!late) more();
       });
@@ -441,21 +448,32 @@ async function main(): Promise<void> {
   const minutes = Number(valueOf(args, "minutes", "1440"));
   if (!(minutes > 0)) throw new Error("--minutes takes a number above 0");
   const jobs = own.map((index) => all[index]!);
-  const { results, failed } = await playAll(jobs, Number(valueOf(args, "jobs", "6")), set, minutes);
+  const out = valueOf(args, "out", "");
+  const write = (results: Map<Job, Run[]>): number => {
+    const done = own.flatMap((index): ShardFile["done"] => {
+      const runs = results.get(all[index]!);
+      return runs ? [[index, runs]] : [];
+    });
+    const file = { args: measured(args), shard: shard!, shards: shards!, total: all.length, done };
+    // Not into the file itself: whatever stops this half way must leave a whole one.
+    writeFileSync(`${out}.part`, JSON.stringify(file satisfies ShardFile));
+    renameSync(`${out}.part`, out);
+    return done.length;
+  };
+  const { results, failed } = await playAll(
+    jobs,
+    Number(valueOf(args, "jobs", "6")),
+    set,
+    minutes,
+    (sofar) => void (out && write(sofar)),
+  );
   // Still an error, after what finished has been written or printed.
   if (failed) {
     console.error(failed);
     process.exitCode = 1;
   }
-  const out = valueOf(args, "out", "");
   if (!out) return print(args, groups, results);
-  const done = own.flatMap((index): ShardFile["done"] => {
-    const runs = results.get(all[index]!);
-    return runs ? [[index, runs]] : [];
-  });
-  const file = { args: measured(args), shard: shard!, shards: shards!, total: all.length, done };
-  writeFileSync(out, JSON.stringify(file satisfies ShardFile));
-  console.log(`shard ${shard}/${shards}: ${done.length} of ${own.length} runs finished`);
+  console.log(`shard ${shard}/${shards}: ${write(results)} of ${own.length} runs finished`);
 }
 
 if (process.argv.includes("--worker")) {

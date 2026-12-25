@@ -1,5 +1,6 @@
 import type { RunSummary } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
+import { STORY } from "../src/storyText";
 import { endScreen, whatNext } from "../src/summary";
 
 const run = {
@@ -48,6 +49,16 @@ describe("the end screen", () => {
     const last = (done: number): string | undefined =>
       endScreen({ ...run, awards: [], quests: [[2, done, 1]] }).lines.at(-1);
     expect([last(0), last(1)]).toEqual(["Favours done: 0 of 1", "Favours done: 1 of 1"]);
+  });
+
+  it("says where the card is, if it was signed and the run won", () => {
+    const story = (won: boolean, done: number): string =>
+      endScreen({ ...run, won, awards: [], quests: [[5, done, 1]] }).story;
+    const card = "The card hangs in the lamp store now";
+    expect(story(true, 1)).toContain(card);
+    expect(story(true, 1).startsWith(STORY.won.text)).toBe(true);
+    expect(story(true, 0)).toBe(STORY.won.text);
+    expect(story(false, 1)).not.toContain(card);
   });
 
   it("does not call a run lost that the end of the session stopped", () => {

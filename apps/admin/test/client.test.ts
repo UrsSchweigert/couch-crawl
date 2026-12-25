@@ -90,7 +90,7 @@ describe("admin client", () => {
   it("ticks quests, of which there are none at first", () => {
     const { network, session, client } = setup("key");
     expect(client.quests).toBe(0);
-    for (const mask of [3, 4, 2, 0]) {
+    for (const mask of [3, 60, 2, 0]) {
       client.setQuests(mask);
       network.advance(1);
       network.advance(1);

@@ -4,6 +4,7 @@
  */
 import type { QuestState } from "@couch-crawl/protocol";
 import {
+  FINAL_FLOOR,
   FIRST_KEY,
   FIRST_STAFF,
   KEYS_PER_PLACE,
@@ -16,10 +17,13 @@ import {
   favourDone,
   favourLate,
   freed,
+  isPair,
   keyMark,
   markOf,
   nodeOf,
+  partyNeeds,
   questSpots,
+  rangeOf,
   stepOpen,
   type Point,
   type QuestSpot,
@@ -40,20 +44,27 @@ export interface QuestSight {
   own: (Point & { slot: number }) | undefined;
   /** The slots of all who stand and are steered. */
   able: readonly number[];
+  /** Where those are. */
+  places: readonly Point[];
   /** How many bosses the party has beaten: it is too late for their favours. */
   beaten: number;
 }
 
+/** Made in code (soundSynth.ts). */
+export type StepSound = "softBell" | "page";
 /** A step of the King's Staff. The things of a pair: where the work is, and what is held for it. */
 interface StepText {
   name: string;
   things: readonly [string] | readonly [work: string, hold: string];
+  /** For the party: `{n}` of `{needed}` are there. */
   near: string;
   /** The same for a hero who is alone. */
   alone?: string;
   done: string;
   /** Then the attacks of the boss are drawn on the floor (questView.ts). */
   demo?: true;
+  /** What is heard as it is done, close by. */
+  sound?: StepSound;
 }
 /** By quest, from `FIRST_STAFF` on. */
 const FAVOURS: readonly { name: string; finished: string; steps: readonly StepText[] }[] = [
@@ -66,6 +77,7 @@ const FAVOURS: readonly { name: string; finished: string; steps: readonly StepTe
         things: ["Duty roster"],
         near: "A duty roster. Stand here to read it.",
         done: '"Mornings: ring. Afternoons: ring. Evenings: ring. Signed, Old Clapper, tired."',
+        sound: "page",
       },
       {
         name: "the practice bells",
@@ -74,6 +86,7 @@ const FAVOURS: readonly { name: string; finished: string; steps: readonly StepTe
         alone: "Pull the big rope, then run to the little ones.",
         done: "DONG: step back from him. Ding, ding: keep walking.",
         demo: true,
+        sound: "softBell",
       },
       {
         name: "the great sock",
@@ -84,7 +97,103 @@ const FAVOURS: readonly { name: string; finished: string; steps: readonly StepTe
       },
     ],
   },
+  {
+    name: "A Place at the Table",
+    finished: "done, everybody has eaten up",
+    steps: [
+      {
+        name: "the salt sack",
+        things: ["Salt sack"],
+        near: "Her salt. Stand here to fill the sack.",
+        done: "Salt, for ten. She always cooks for ten. One comes.",
+      },
+      {
+        name: "the great onion",
+        things: ["Great onion", "Winch"],
+        near: "One pulls, another pushes.",
+        alone: "Turn the winch, then run and push the onion.",
+        done: "It came out in a straight line. So does she: when she bows her hat, step aside.",
+        demo: true,
+      },
+      {
+        name: "the soup",
+        things: ["Soup pot", "Tasting table"],
+        near: "One stirs, another tastes.",
+        alone: "Taste it, then run and stir.",
+        done: "Everybody has eaten up. She will hear of it.",
+      },
+    ],
+  },
+  {
+    name: "Second Place",
+    finished: "done, he has his ribbon",
+    steps: [
+      {
+        name: "the scoreboard",
+        things: ["Scoreboard"],
+        near: "Something is under the snow. Stand here to dig.",
+        done: "Winter fair. First: the goose. Second: the Hog. The same for eleven years.",
+      },
+      {
+        name: "the old race",
+        things: ["Starter's flag", "Starting line"],
+        near: "One waves the flag, another stands at the line.",
+        alone: "Stand at the line, then run and wave the flag.",
+        done: "Three runs, each at somebody else. Then he has to puff.",
+        demo: true,
+      },
+      {
+        name: "the first prize",
+        things: ["First prize", "Ribbon"],
+        near: "One holds the ribbon, another ties the bow.",
+        alone: "Hold the ribbon, then run and tie the bow.",
+        done: "FIRST PRIZE. The goose need not know.",
+      },
+    ],
+  },
+  {
+    name: "The Thank-You Card",
+    finished: "done, signed by all of you",
+    steps: [
+      {
+        name: "his first lamp",
+        things: ["Old street lamp"],
+        near: "An old street lamp, with a page tied to it. Stand here to light it.",
+        done: "Night 1: lit every lamp in town. Nobody looked up. It was cloudy. That may be why.",
+        sound: "page",
+      },
+      {
+        name: "the garden lamp",
+        things: ["Garden lamp", "Ladder"],
+        near: "One holds the ladder, another lights the lamp.",
+        alone: "Set up the ladder, then run and light the lamp.",
+        done: "Year 12: a pot of soup by the garden gate. For me? I ate it. I hope it was for me.",
+        sound: "page",
+      },
+      {
+        name: "the snowed-in lamp",
+        things: ["Snowed-in lamp"],
+        near: "One more lamp, one more page.",
+        done: "Year 30: my own lamp went out. I waited to see whether anybody would notice.",
+        sound: "page",
+      },
+      {
+        name: "the card",
+        things: ["A card"],
+        near: "A card for the watchman. Everybody together: {n} of {needed} are here.",
+        alone: "A card for the watchman. Stand here to sign it.",
+        done: "Signed by all of you. His shield opens when you solve the plates. This will keep it open longer.",
+        sound: "page",
+      },
+    ],
+  },
 ];
+/** Every line of these quests, for the tests. */
+export const FAVOUR_TEXTS: readonly string[] = FAVOURS.flatMap(({ steps }) =>
+  steps.flatMap(({ near, alone = near, done }) => [near, alone, done]),
+);
+/** The last step of the King's quest. */
+const CARD = QUESTS[Quest.Card]!.nodes.length - 1;
 const STEP_FIRST = "First one of the steps on the floors above.";
 const stepText = (quest: number, node: number): StepText =>
   FAVOURS[quest - FIRST_STAFF]!.steps[node]!;
@@ -107,7 +216,8 @@ function stepAhead(state: QuestState, quest: number, level: number): number | un
 /** Whether the boss of this floor has had its favour done. */
 export function favoured(state: QuestState, level: number): boolean {
   const quest = FIRST_STAFF + Math.ceil(level / 3) - 1;
-  return level % 3 === 0 && questOn(state, quest) && favourDone(quest, state.done[quest] ?? 0);
+  const boss = level % 3 === 0 || level === FINAL_FLOOR;
+  return boss && level > 0 && questOn(state, quest) && favourDone(quest, state.done[quest] ?? 0);
 }
 
 export const questOn = ({ active }: QuestState, quest: number): boolean =>
@@ -117,6 +227,14 @@ const isDone = (state: QuestState, quest: number, node: number): boolean =>
 /** Whether its step is still to be done, also where it can no longer be. */
 export const unfinished = (state: QuestState, { quest, node }: QuestSpot): boolean =>
   !isDone(state, quest, node);
+
+/** At the last stairs down: nobody comes back for the card. Empty if there is nothing to say. */
+export const cardLine = (state: QuestState): string =>
+  questOn(state, Quest.Card) &&
+  !isDone(state, Quest.Card, CARD) &&
+  stepOpen(QUESTS[Quest.Card]!.nodes[CARD]!, state.done[Quest.Card])
+    ? "The card is not signed yet"
+    : "";
 const placeOf = (room: Room): number => Math.floor(((room.level ?? 1) - 1) / 3);
 /** Each place's sealed door is on its second floor. */
 const doorFloor = (place: number): number => place * 3 + 2;
@@ -187,11 +305,12 @@ export function trackerLines({ room, quest, own, beaten }: QuestSight): TrackerL
         (told ? ` · wanted: ${wanted.join(" and ")}` : ""),
     });
   }
-  // Only the favour for the boss ahead.
+  // The favour for the boss ahead, and always the King's; in his hall only what was done.
   FAVOURS.forEach(({ name, finished, steps }, i) => {
     const staff = FIRST_STAFF + i;
-    if (!questOn(quest, staff) || beaten !== i) return;
+    if (!questOn(quest, staff) || (staff === Quest.Card ? beaten > i : beaten !== i)) return;
     const next = stepAhead(quest, staff, room.level ?? 0);
+    if (next !== undefined && room.level === FINAL_FLOOR) return;
     const count = steps.filter((_, node) => isDone(quest, staff, node)).length;
     const way =
       next === undefined
@@ -227,7 +346,7 @@ export function nextStep(sight: QuestSight, quest: number): Point | string {
     }
     // The cage or the work itself, unless its winch or its other half is still to be held.
     const useful = spots.filter((s) => {
-      const up = nodeOf(s).partner === "none" || isTurned(s, 1);
+      const up = !isPair(nodeOf(s)) || isTurned(s, 1);
       return up === (s.part === 0);
     });
     return nearest(useful) ?? NOTHING_HERE;
@@ -260,18 +379,26 @@ export function nearLine(sight: QuestSight): { at: QuestSpot; text: string } | u
   if (!own) return undefined;
   const away = (s: Point): number => Math.hypot(s.x - own.x, s.y - own.y);
   const [at] = openSpots(sight)
-    .filter((s) => away(s) <= NEAR && nodeOf(s).kind !== "key")
+    .filter((s) => away(s) <= Math.max(NEAR, rangeOf(nodeOf(s))) && nodeOf(s).kind !== "key")
     .sort((a, b) => away(a) - away(b));
   if (!at) return undefined;
   const say = (text: string): { at: QuestSpot; text: string } => ({ at, text });
   if (at.quest >= FIRST_STAFF) {
     if (!stepOpen(nodeOf(at), quest.done[at.quest]!)) return say(STEP_FIRST);
     const step = stepText(at.quest, at.node);
-    return say((alone(sight) ? step.alone : undefined) ?? step.near);
+    const needed = partyNeeds(sight.able.length);
+    const there = sight.places.filter(
+      ({ x, y }) => Math.hypot(at.x - x, at.y - y) <= rangeOf(nodeOf(at)),
+    );
+    return say(
+      ((alone(sight) ? step.alone : undefined) ?? step.near)
+        .replace("{n}", String(Math.min(there.length, needed)))
+        .replace("{needed}", String(needed)),
+    );
   }
   if (at.quest === Quest.Fifty) {
     if (quest.cageKeys === 0) return say("Locked. A big fiend has the key.");
-    if (nodeOf(at).partner === "none") return say("Stand by the cage to unlock it.");
+    if (!isPair(nodeOf(at))) return say("Stand by the cage to unlock it.");
     return say(
       alone(sight)
         ? "Turn the winch, then run to the cage."
@@ -303,6 +430,8 @@ export interface News {
   text: string;
   /** The step of the King's Staff that ends with a demonstration. */
   demo?: { quest: number; node: number };
+  /** What is heard at that step, for those who are near. */
+  sound?: { name: StepSound; quest: number; node: number };
 }
 
 const STARTS = [
@@ -355,10 +484,14 @@ export class QuestNews {
         );
       }
       FAVOURS.forEach(({ steps }, i) =>
-        steps.forEach(({ done, demo }, node) => {
+        steps.forEach(({ done, demo, sound }, node) => {
           const at = { quest: FIRST_STAFF + i, node };
           if (!isDone(quest, at.quest, node) || isDone(old.quest, at.quest, node)) return;
-          news.push({ kind: "step", text: done, ...(demo ? { demo: at } : {}) });
+          news.push({
+            ...{ kind: "step", text: done },
+            ...(demo ? { demo: at } : {}),
+            ...(sound ? { sound: { name: sound, ...at } } : {}),
+          });
         }),
       );
       const name = (key: number): string => MARKS[keyMark(room, key)]!;

@@ -13,8 +13,8 @@ import {
   REVIVE_RANGE,
   TICK_RATE,
 } from "./constants";
-import { bossFight, inArena } from "./bosses";
-import { lineOfSight, type Arena, type Point } from "./room";
+import { bossFight } from "./bosses";
+import { inArena, lineOfSight, type Arena, type Point } from "./room";
 import { Difficulty } from "./recovery";
 import { maxHealth } from "./strength";
 import { damageHero } from "./abilities";

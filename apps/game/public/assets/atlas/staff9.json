@@ -1,0 +1,137 @@
+{
+  "frames": {
+    "staffBow": {
+      "frame": {
+        "h": 234,
+        "w": 250,
+        "x": 290,
+        "y": 248
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 234,
+        "w": 250,
+        "x": 115,
+        "y": 135
+      },
+      "trimmed": true
+    },
+    "staffBowDone": {
+      "frame": {
+        "h": 241,
+        "w": 250,
+        "x": 290,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 241,
+        "w": 250,
+        "x": 115,
+        "y": 128
+      },
+      "trimmed": true
+    },
+    "staffCard": {
+      "frame": {
+        "h": 272,
+        "w": 283,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 272,
+        "w": 283,
+        "x": 104,
+        "y": 108
+      },
+      "trimmed": true
+    },
+    "staffCardDone": {
+      "frame": {
+        "h": 272,
+        "w": 283,
+        "x": 2,
+        "y": 278
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 272,
+        "w": 283,
+        "x": 104,
+        "y": 108
+      },
+      "trimmed": true
+    },
+    "staffRibbon": {
+      "frame": {
+        "h": 70,
+        "w": 140,
+        "x": 244,
+        "y": 668
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 70,
+        "w": 140,
+        "x": 170,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "staffSpool": {
+      "frame": {
+        "h": 178,
+        "w": 238,
+        "x": 290,
+        "y": 486
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 238,
+        "x": 121,
+        "y": 188
+      },
+      "trimmed": true
+    },
+    "staffSpoolDone": {
+      "frame": {
+        "h": 178,
+        "w": 238,
+        "x": 2,
+        "y": 554
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 238,
+        "x": 121,
+        "y": 188
+      },
+      "trimmed": true
+    }
+  }
+}

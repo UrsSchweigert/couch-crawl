@@ -1,0 +1,99 @@
+{
+  "frames": {
+    "staffBoard": {
+      "frame": {
+        "h": 213,
+        "w": 263,
+        "x": 738,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 213,
+        "w": 263,
+        "x": 103,
+        "y": 161
+      },
+      "trimmed": true
+    },
+    "staffBoardDone": {
+      "frame": {
+        "h": 273,
+        "w": 263,
+        "x": 470,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 273,
+        "w": 263,
+        "x": 103,
+        "y": 101
+      },
+      "trimmed": true
+    },
+    "staffSnowLamp": {
+      "frame": {
+        "h": 276,
+        "w": 230,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 276,
+        "w": 230,
+        "x": 122,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "staffSnowLampDone": {
+      "frame": {
+        "h": 276,
+        "w": 230,
+        "x": 236,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 276,
+        "w": 230,
+        "x": 122,
+        "y": 83
+      },
+      "trimmed": true
+    },
+    "staffSnowLampDoneLit": {
+      "frame": {
+        "h": 40,
+        "w": 41,
+        "x": 738,
+        "y": 220
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 40,
+        "w": 41,
+        "x": 220,
+        "y": 111
+      },
+      "trimmed": true
+    }
+  }
+}

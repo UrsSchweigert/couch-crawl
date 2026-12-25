@@ -7,6 +7,7 @@
 import { HeroClass, MAX_PLAYERS, type HallState, type HeroClassValue } from "@couch-crawl/protocol";
 import { callFiends, isBoss } from "./bosses";
 import { EnemyState, enter, nextId, type Enemy, type Shot } from "./enemies";
+import { favour } from "./quests";
 import { Rng, shuffled } from "./rng";
 import type { Point } from "./room";
 import { RunResult } from "./run";
@@ -22,6 +23,8 @@ export const PLATE_RING = 150;
 export const WINDOW_TICKS = 720;
 /** For every time he is tougher he stays open this much longer, or a tough one never ends. */
 export const WINDOW_TICKS_A_TOUGH = 360;
+/** And this much once he has his card (docs/specs/story.md). */
+export const WINDOW_TICKS_FAVOUR = 180;
 export const HAMMER_FUSE = 90;
 export const HAMMER_RADIUS = 60;
 export const EMBER_TICKS = 900;
@@ -187,7 +190,10 @@ export function stepHall(world: World, king: Enemy, hall: Hall): boolean {
     callFiends(world, Math.max(1, Math.floor(able(world).length * 1.5)));
   }
   if (!solve(world, hall)) return false;
-  hall.window = WINDOW_TICKS + WINDOW_TICKS_A_TOUGH * (toughness(world.found, king.type) - 1);
+  hall.window =
+    WINDOW_TICKS +
+    WINDOW_TICKS_A_TOUGH * (toughness(world.found, king.type) - 1) +
+    (favour(world, king.type - 9) ? WINDOW_TICKS_FAVOUR : 0);
   hall.plates = [];
   hall.embers = [];
   hall.hands.fill(0);

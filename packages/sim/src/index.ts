@@ -197,7 +197,6 @@ export {
   companyLeft,
   fuseOf,
   warningTicks,
-  inArena,
   intervene,
   interventionTarget,
   isBoss,
@@ -286,6 +285,7 @@ export {
   LATCH_TICKS,
   MARK_COUNT,
   PARTNER_AWAY,
+  PARTY_RANGE,
   PRISONERS,
   QUESTS,
   QUEST_RANGE,
@@ -295,13 +295,17 @@ export {
   favourDone,
   favourLate,
   freed,
+  isPair,
   keyMark,
   markOf,
   nodeOf,
+  partyNeeds,
   placeKeys,
   questElite,
+  questMask,
   questSpots,
   questState,
+  rangeOf,
   stepOpen,
   type QuestNode,
   type QuestSpot,
@@ -348,5 +352,5 @@ export {
   type ShrineValue,
 } from "./shrines";
 export type { ShrineSpot } from "./room";
-export { openSecret } from "./room";
+export { inArena, openSecret } from "./room";
 export { WALL_RANGE, WALL_TICKS, CHEST_RANGE } from "./secrets";
