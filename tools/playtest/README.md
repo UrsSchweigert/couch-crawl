@@ -21,9 +21,13 @@ That is the simulation and encoding only, not sockets or TLS, so take the sessio
 
 `runs.ts --loot 50` lets the bots break half of the barrels they see and pick up the gold, `--shop` lets them buy in the camps, `--safe` keeps every run going to its end. The table then has the gold found, for gear and spent, the share broken, and how often each ware was bought. Numbers: `docs/specs/merchant.md`.
 
+## Balance
+
+`runs.ts --damage` makes the bots take damage in every camp and shop, `--lead` lets the lead intervene before a boss when half of the party is down, `--floors 4` ends a run after that floor, `--brief` prints only the summary, and `--set '{"ELITE_POWER":[...]}'` tries other numbers in memory. The summary has the falls by elite packs, ordinary packs and bosses. Numbers: `docs/playtests/m1-balance.md`.
+
 ## Boss fights alone
 
-`npx tsx tools/playtest/bosses.ts --parties w,c,r,wc --profiles practised,casual` puts a party of bots, one letter each, before a boss with the boons and gear of that floor (`--floor 3`, 6, 9 or 10). `--secrets none` makes it tougher, `--heals 0,0` tries other rates of recovery in memory. Numbers: `docs/playtests/m1-balance.md`.
+`npx tsx tools/playtest/bosses.ts --parties w,c,r,wc --profiles practised,casual` puts a party of bots, one letter each, before a boss with the boons and gear of that floor (`--floor 3`, 6, 9 or 10). `--secrets none` makes it tougher, `--heals 0,0` tries other rates of recovery in memory, `--damage` and `--lead` are as in `runs.ts`. Numbers: `docs/playtests/m1-balance.md`.
 
 ## Secrets and shrines
 

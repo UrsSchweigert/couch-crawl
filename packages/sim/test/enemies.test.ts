@@ -1,7 +1,13 @@
-import { Button, MAX_PLAYERS } from "@couch-crawl/protocol";
+import { Button, HeroClass, MAX_PLAYERS, type HeroClassValue } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
   ELITE_HEALTH,
+  ELITE_PACK_POWER,
+  ELITE_PARTY_POWER,
+  ELITE_POWER,
+  FLOOR_DAMAGE,
+  NO_CLERIC_POWER,
+  PACK_POWER,
   EnemyState,
   HEAVY_PACK,
   SWARM_PACK,
@@ -11,6 +17,7 @@ import {
   createWorld,
   dummyEnemy,
   hashWorld,
+  partyPower,
   step,
   type Enemy,
   type HeroInput,
@@ -247,7 +254,7 @@ describe("packs", () => {
     }
   });
 
-  it("puts one elite of its kind, three times as tough, at the head of an elite pack", () => {
+  it("puts one elite of its kind, the tougher the larger the party, at the head of an elite pack", () => {
     for (const [kind, elite] of [
       ["swarm", 1],
       ["swarm", 2],
@@ -265,10 +272,64 @@ describe("packs", () => {
         const leaders = world.enemies.filter((e) => e.elite);
         expect(leaders.map((e) => e.type)).toEqual([elite]);
         const regular = addEnemy(world, elite, 480, 270, 100 + 10 * (n - 1))!;
-        expect(leaders[0]!.maxHealth).toBe(ELITE_HEALTH * regular.maxHealth);
+        expect(leaders[0]!.maxHealth).toBe(ELITE_HEALTH[n - 1]! * regular.maxHealth);
         expect(leaders[0]!.health).toBe(leaders[0]!.maxHealth);
       }
     }
+  });
+
+  /** One pack around the heroes, on a floor, with these classes. */
+  function pack(classes: HeroClassValue[], level: number, elite?: 1 | 2 | 3): World {
+    const { world } = setup(classes.map(() => [480, 270]));
+    classes.forEach((heroClass, slot) => Object.assign(world.heroes[slot]!, { heroClass }));
+    world.spawnPacks = true;
+    const spot = { x: 480, y: 270, kind: "swarm" as const };
+    world.room = { ...ARENA, level, packs: [{ ...spot, ...(elite ? { elite } : {}) }] };
+    run(world, 1);
+    return world;
+  }
+  const { Warrior, Cleric, Ranger } = HeroClass;
+
+  it("hit harder with an elite at their head, and the elite hardest", () => {
+    for (const level of [1, 2, 5, 9]) {
+      const party = [Warrior, Cleric, Ranger, Warrior, Cleric, Ranger];
+      const plain = pack(party, level).enemies.map((e) => e.power);
+      const usual = Math.round((PACK_POWER[5]! * FLOOR_DAMAGE[level - 1]!) / 100);
+      expect(new Set(plain)).toEqual(new Set([usual]));
+      const { enemies } = pack(party, level, 1);
+      const share = (percent: number): number => Math.round((usual * percent) / 100);
+      expect(enemies.filter((e) => e.elite).map((e) => e.power)).toEqual([
+        share(ELITE_POWER[level - 1]!),
+      ]);
+      expect(new Set(enemies.filter((e) => !e.elite).map((e) => e.power))).toEqual(
+        new Set([share(ELITE_PACK_POWER[level - 1]!)]),
+      );
+    }
+    // Large parties meet a harder one yet.
+    const crowd = Array.from({ length: 8 }, (_, i) => [Warrior, Cleric, Ranger][i % 3]!);
+    const [leader] = pack(crowd, 5, 1).enemies;
+    const usual = (PACK_POWER[7]! * FLOOR_DAMAGE[4]!) / 100;
+    const share = (ELITE_POWER[4]! * ELITE_PARTY_POWER[7]!) / 10000;
+    expect(leader).toMatchObject({ elite: true });
+    expect(Math.abs(leader!.power - usual * share)).toBeLessThan(3);
+    expect(ELITE_PARTY_POWER[7]).toBeGreaterThan(100);
+    // The first floor is for learning.
+    expect(ELITE_PACK_POWER[0]).toBe(100);
+    expect(ELITE_POWER[1]).toBeGreaterThan(ELITE_POWER[0]!);
+  });
+
+  it("go easier on a party without a Cleric, whoever is down or away", () => {
+    const power = (classes: HeroClassValue[]): number => pack(classes, 3).enemies[0]!.power;
+    const healed = power([Warrior, Ranger, Cleric]);
+    expect(power([Warrior, Ranger, Ranger])).toBe(
+      Math.round((PACK_POWER[2]! * NO_CLERIC_POWER[2]! * FLOOR_DAMAGE[2]!) / 10000),
+    );
+    expect(power([Warrior, Ranger, Ranger])).toBeLessThan(healed);
+    // Alone nobody has one to miss, and the pack is made for that.
+    expect(power([Warrior])).toBe(power([Cleric]));
+    const world = pack([Warrior, Ranger, Cleric], 3);
+    Object.assign(world.heroes[2]!, { health: 0, away: true });
+    expect(partyPower(world, 3)).toBe(healed);
   });
 
   it("stays under 4 ms a tick with 100 enemies and 10 heroes, and is deterministic", () => {

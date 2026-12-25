@@ -2,9 +2,9 @@
  * The fiends, their spore shots and the packs. Numbers and rules are in docs/specs/enemies.md and,
  * for those of the Mossworks and the Icehouse, docs/specs/run.md.
  */
-import { MAX_PLAYERS } from "@couch-crawl/protocol";
+import { HeroClass, MAX_PLAYERS } from "@couch-crawl/protocol";
 import { Ailment, Hazard, bellFalls, followBell, inflict, type AilmentValue } from "./ailments";
-import { bossFight, bossPatch, inArena, isBoss, placeBoss, stepBoss } from "./bosses";
+import { bossFight, bossPatch, inArena, isBoss, placeBoss, rushDamage, stepBoss } from "./bosses";
 import { shareGear } from "./gear";
 import { hammerFell, leaveEmber } from "./king";
 import { ENEMY_WALL_RADIUS, HERO_RADIUS, RELAXED_DAMAGE_PERCENT } from "./constants";
@@ -23,7 +23,7 @@ import {
 import { damageHero } from "./abilities";
 import { snared } from "./bolts";
 import { SNARE_SLOW } from "./classes";
-import { FINAL_FLOOR, floorDamage, floorHealth, kindsOn, placeOf } from "./run";
+import { FINAL_FLOOR, floorDamage, floorHealth, floorRow, kindsOn, placeOf } from "./run";
 import type { Hero, World } from "./world";
 
 export const EnemyType = {
@@ -203,7 +203,8 @@ export const ENEMY_KINDS: Record<FiendType, EnemyKind> = {
   9: { ...CRYPT[3], health: 168, damage: 14, chargeTicks: 53 },
 };
 
-export const ELITE_HEALTH = 3;
+/** Per pack size: how many times the health of its followers an elite has. */
+export const ELITE_HEALTH = [3, 3, 4, 5, 6, 7, 7, 11, 11, 14];
 export const SPAWN_TICKS = 60;
 export const DYING_TICKS = 18;
 export const INTERRUPT_TICKS = 30;
@@ -220,7 +221,7 @@ export const SHAKE_TICKS = 75;
 export const BURRS_FROM = 2;
 export const SNUFFED_FROM = 5;
 /** Of the throws of a Bogbelly, and of a Rime Spitter, one in so many (`laced`). */
-export const POISON_EVERY = 2;
+export const POISON_EVERY = 3;
 export const CONFUSE_EVERY = 4;
 export const MAX_ENEMIES = 100;
 export const MAX_SHOTS = 8;
@@ -287,7 +288,24 @@ export function packOf(
 }
 
 /** Per pack size: percent of an enemy's damage. A party has healers; one or two heroes do not. */
-export const PACK_POWER = [36, 140, 170, 205, 240, 260, 265, 270, 290, 280];
+export const PACK_POWER = [36, 110, 170, 205, 240, 260, 265, 270, 290, 280];
+/** And per party size what is left of that when nobody in the run is a Cleric. */
+export const NO_CLERIC_POWER = [100, 45, 45, 45, 45, 45, 45, 45, 45, 45];
+/** Per floor 1 to 10: percent of its pack's damage that the elite itself does. */
+export const ELITE_POWER = [100, 250, 250, 350, 300, 350, 350, 290, 350, 100];
+
+/** And that everybody else in its pack does: they fight harder with it at their head. */
+export const ELITE_PACK_POWER = [100, 150, 150, 170, 155, 170, 170, 150, 170, 100];
+/** On top of both, per pack size: large parties have more healers, and somebody left to help. */
+export const ELITE_PARTY_POWER = [60, 60, 80, 100, 100, 100, 100, 116, 112, 135];
+
+/** Percent of an enemy's damage against `heroes` of this run on its floor, before difficulty. */
+export function partyPower(world: World, heroes: number): number {
+  const run = world.heroes.filter((h): h is Hero => h !== undefined);
+  const healed = run.some((h) => h.heroClass === HeroClass.Cleric);
+  const share = healed ? 100 : NO_CLERIC_POWER[Math.max(run.length, 1) - 1]!;
+  return Math.round((PACK_POWER[heroes - 1]! * share * floorDamage(world.room.level)) / 10000);
+}
 
 /** A target without behaviour, for tests of what heroes do. */
 export function dummyEnemy(id: number, x: number, y: number, health = 36, radius = 12): Enemy {
@@ -332,11 +350,14 @@ export function addEnemy(
   healthPercent = 100,
   elite = false,
   power = 100,
+  /** The pack is made for so many; this only matters for an elite. */
+  heroes = 1,
 ): Enemy | undefined {
   if (world.enemies.length >= MAX_ENEMIES) return undefined;
   const kind = ENEMY_KINDS[type];
   // Rounded first, so an elite has exactly the multiple of its followers.
-  const health = Math.round((kind.health * healthPercent) / 100) * (elite ? ELITE_HEALTH : 1);
+  const health =
+    Math.round((kind.health * healthPercent) / 100) * (elite ? ELITE_HEALTH[heroes - 1]! : 1);
   const at = collide(world.room, x, y, Math.min(kind.radius, ENEMY_WALL_RADIUS));
   const enemy: Enemy = {
     ...dummyEnemy(nextId(world), at.x, at.y, health, kind.radius),
@@ -365,8 +386,8 @@ function carried(world: World, enemy: Enemy): AilmentValue {
 }
 
 /**
- * What a throw leaves on whoever it hits: what an elite carries, else poison from every second one
- * of a Bogbelly, the first included, and confusion from the third of a Rime Spitter and then every
+ * What a throw leaves on whoever it hits: what an elite carries, else poison from the second of a
+ * Bogbelly and then every third, and confusion from the third of a Rime Spitter and then every
  * fourth. Nobody is confused while a boss is fought.
  */
 function laced(world: World, enemy: Enemy): AilmentValue {
@@ -375,7 +396,7 @@ function laced(world: World, enemy: Enemy): AilmentValue {
   if (enemy.type !== EnemyType.Bogbelly && enemy.type !== EnemyType.RimeSpitter) return ailment;
   const nth = enemy.strikes++;
   if (enemy.type === EnemyType.Bogbelly) {
-    return world.hazards & Hazard.Poison && nth % POISON_EVERY === 0 ? Ailment.Poisoned : ailment;
+    return world.hazards & Hazard.Poison && nth % POISON_EVERY === 1 ? Ailment.Poisoned : ailment;
   }
   const due = nth % CONFUSE_EVERY === 2 && !bossFight(world);
   return world.hazards & Hazard.Confuse && due ? Ailment.Confused : ailment;
@@ -687,7 +708,7 @@ function resolveWindup(world: World, enemy: Enemy): void {
 /** The lane of a charge: how far to each side it hits, how fast and how long it runs. */
 export const chargeOf = (type: number): { side: number; ticks: number; damage: number } =>
   isBoss(type)
-    ? { side: 46, ticks: 50, damage: 14 }
+    ? { side: 46, ticks: 50, damage: rushDamage(type) }
     : {
         side: CHARGE_HIT_DISTANCE,
         ticks: ENEMY_KINDS[type as FiendType].chargeTicks ?? CHARGE_TICKS,
@@ -821,7 +842,11 @@ function spawnPack(world: World, spot: PackSpot, heroes: Hero[], nth: number): v
   const kinds = kindsOn(level);
   const counts = packOf(spot.kind, n, kinds);
   const percent = ((100 + 10 * (n - 1)) * floorHealth(level)) / 100;
-  const power = Math.round((PACK_POWER[n - 1]! * floorDamage(level)) / 100);
+  const row = floorRow(level);
+  const plain = partyPower(world, n);
+  const led = (percent: number): number =>
+    Math.round((plain * percent * ELITE_PARTY_POWER[n - 1]!) / 10000);
+  const power = spot.elite ? led(ELITE_PACK_POWER[row]!) : plain;
   const place = (base: BaseType, elite = false): Enemy | undefined => {
     const x = spot.x + world.rng.range(-60, 60);
     const y = spot.y + world.rng.range(-60, 60);
@@ -834,7 +859,8 @@ function spawnPack(world: World, spot: PackSpot, heroes: Hero[], nth: number): v
       wall ? spot.y : y,
       percent,
       elite,
-      power,
+      elite ? led(ELITE_POWER[row]!) : power,
+      n,
     );
   };
   // The elite stands in for one of its kind, and comes first in case the world is full.

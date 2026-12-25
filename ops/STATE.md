@@ -189,3 +189,4 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 ## Screen layout (#104)
 
 Done and approved by the owner from a screenshot: large by default, the party above the game in two rows of five with calls, a wider chat level with the play area. Next: the balance fixes (#84) with the measurements on GitHub runners (#103), then fiends waking on sight (#105).
+**Balance pass (#84, 2026-12-25, committed, not released; the issue stays open):** casual bots win 41 to 60 percent of runs with 4 to 10 heroes (before: 83 to 100, for 4, 6 and 10), 41 percent without a Cleric (before: none). Open: eight heroes are just above the aim and uncertain; elite packs fell "a few" only in large parties; practised bots always win; no lift by divine intervention over whole runs, only at the King; a last player who is connected but idle can hold up a run until the lead acts. Numbers: `docs/playtests/m1-balance.md`.

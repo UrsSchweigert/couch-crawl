@@ -2,7 +2,7 @@
 
 What fiends and bosses leave on a hero, and how the party takes it off again (issues #92 and #102). It is
 there to make colleagues walk to each other. Nothing here stuns or stops a hero, and floor 1 has
-none of it. The numbers are first guesses; balance is issue #84. Code: `packages/sim/src/ailments.ts`.
+none of it. Balanced in issue #84 (`../playtests/m1-balance.md`). Code: `packages/sim/src/ailments.ts`.
 
 ## The rules
 
@@ -24,7 +24,7 @@ Then no new one sticks for 3 s. No class is needed for any of this.
 | ----------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----- |
 | **Burrs**   | Small elites (Mudling, Bramblet, Frostling) from floor 2: every third attack   | It shakes itself: a ring of 90 that goes with it, 1.25 s       | 3% of the most health a second (relaxed: three quarters), never the last point; a Cleric's own recovery stops     | 8 s   |
 | **Snuffed** | Throwing elites (Puffcap, Bogbelly, Rime Spitter) from floor 5; the King's Sweep | The circle of the throw, with smoke; 1 s                     | Light radius 200 in place of 465; 30% less damage from attacks, skills and arrows. Healing is not reduced         | 10 s  |
-| **Poison**  | Bogbelly (floors 4 to 6): the first throw of each and then every second one   | The circle of the throw, with green bubbles; 1 s               | 5% of the most health a second (relaxed: three quarters), never the last point; no own recovery | 6 s   |
+| **Poison**  | Bogbelly (floors 4 to 6): the second throw of each and then every third one   | The circle of the throw, with green bubbles; 1 s               | 5% of the most health a second (relaxed: three quarters), never the last point; no own recovery | 6 s   |
 | **Confused** | Rime Spitter (floors 7 to 9): the third throw of each and then every fourth, both of its circles | The circles of the throw, with swirls; 1 s | Keys, clicks and the dodge go the opposite way | 4 s   |
 
 - **Poison** goes with a potion, a Mend or a Healing Circle, or by itself. A friend who stands by does
@@ -108,13 +108,14 @@ First look (2026-12-24, casual bots, relaxed, all secrets found; far too few run
 - Six heroes, 8 runs each: 7 won without any of the three, 5 with all; one run got stuck in each.
 - Six heroes in 2 runs (15 floors): 18 elites with burrs attacked, only 3 lived to their third attack
   and shook, and nobody got burrs. Two heroes in 2 runs (20 floors): 23 shakes, 12 times burrs. For
-  large parties "every third attack" is late (#84).
+  large parties "every third attack" is late. Since elites live longer (#84), six casual heroes get burrs
+  0.2 times a floor on floors 2 and 3, 0.8 on 4 to 6 and 1.6 on 7 to 9.
 - A lamp was blown out 35 times in those runs with six heroes, 53 times with two.
 - The bell on normal, from an independent review before the marked hero always counted (floor 3, six
   casual bots, 40 fights each): 40 won and 5.35 falls a fight without it, 36 won and 15.75 falls with
   it. On relaxed it made no difference. For #84; nothing was tuned.
 - On floor 3 the bell made up 15% of all damage to six heroes (3 runs).
-- Poison and confusion (3 whole runs each, casual, relaxed): six heroes were poisoned 55 to 65 times a run
+- Before #84, when the first throw poisoned and then every second one: poison and confusion (3 whole runs each, casual, relaxed): six heroes were poisoned 55 to 65 times a run
   and confused 14 to 25 times, two heroes 19 to 32 and 16 to 18 times, nearly all of it one Warrior.
   Since then a hero has 75 s of rest: the worst-hit one of two casual bots is confused 7 to 9 times on the
   three floors of the Icehouse (about 35 minutes, 6 runs), of six 5 to 8 times, of six "new" ones 6 to 12 times. Poison did little harm, since the bots

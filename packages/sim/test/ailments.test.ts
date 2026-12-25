@@ -457,8 +457,8 @@ describe("what fiends throw", () => {
     return [...found.values()].slice(0, 6);
   }
 
-  it("poisons with every second one of a Bogbelly", () => {
-    expect(throws(5, 4)).toEqual([Poisoned, 0, Poisoned, 0, Poisoned, 0]);
+  it("poisons with the second one of a Bogbelly and then every third", () => {
+    expect(throws(5, 4)).toEqual([0, Poisoned, 0, 0, Poisoned, 0]);
     expect(throws(5, 4, ALL_HAZARDS & ~Hazard.Poison)).toEqual([0, 0, 0, 0, 0, 0]);
     expect(throws(2, 3)).toEqual([0, 0, 0, 0, 0, 0]);
   });
@@ -471,7 +471,7 @@ describe("what fiends throw", () => {
 
   it("is the dead lamp for an elite where it has one", () => {
     expect(new Set(throws(8, 7, ALL_HAZARDS, true))).toEqual(new Set([Snuffed]));
-    expect(throws(5, 4, ALL_HAZARDS, true)[0]).toBe(Poisoned);
+    expect(throws(5, 4, ALL_HAZARDS, true)[1]).toBe(Poisoned);
   });
 });
 

@@ -5,7 +5,8 @@
  *   npx tsx tools/playtest/runs.ts [--runs 20] [--sizes 6] [--party wcr] [--profiles casual]
  *       [--route full|rush] [--difficulty relaxed|normal] [--jobs 6] [--safe] [--shop] [--loot 40]
  *       [--quests fifty,doors] [--seek] [--secrets all|some|none|seek] [--shrines on|off]
- *       [--hazards all|none|burrs,snuffed,bell,poison,confuse]
+ *       [--hazards all|none|burrs,snuffed,bell,poison,confuse] [--damage] [--lead]
+ *       [--floors 10] [--brief] [--set '{"ELITE_POWER":[...]}']
  *
  * `--safe`: the last one standing takes no damage, so that every run gets to the end.
  * `--shop`: the bots buy at the camp merchant's. `--loot`: percent of the barrels they go for.
@@ -21,11 +22,32 @@
  *
  * `--hazards`: which of the things in docs/specs/ailments.md are about, to measure each one's share.
  *
+ * `--damage`: they take the most damage at every choice (use it with `--shop --loot 40`). `--lead`:
+ * the team lead's divine intervention when half of the party is down at a boss. `--floors`: stop
+ * after so many. `--brief`: no table by floor. `--set`: other numbers in memory, never in the game:
+ * PACK_POWER, NO_CLERIC_POWER, ELITE_POWER, ELITE_PACK_POWER, ELITE_PARTY_POWER, ELITE_HEALTH,
+ * FLOOR_DAMAGE, FLOOR_HEALTH, and BOSS_DAMAGE and BOSS_HEALTH as percent for the four bosses.
+ *
  * The bots and what they can and cannot do: bots.ts and docs/playtests/m1-balance.md.
  */
 import { fork } from "node:child_process";
 import type { HeroClassValue } from "@couch-crawl/protocol";
-import { ALL_HAZARDS, Hazard, PRISONERS, QUESTS, type DifficultyValue } from "@couch-crawl/sim";
+import {
+  ALL_HAZARDS,
+  BOSSES,
+  ELITE_HEALTH,
+  ELITE_PACK_POWER,
+  ELITE_PARTY_POWER,
+  ELITE_POWER,
+  FLOOR_DAMAGE,
+  FLOOR_HEALTH,
+  Hazard,
+  NO_CLERIC_POWER,
+  PACK_POWER,
+  PRISONERS,
+  QUESTS,
+  type DifficultyValue,
+} from "@couch-crawl/sim";
 import { median, playRun, sum, type Run } from "./balance";
 import { PROFILES } from "./bots";
 
@@ -45,6 +67,33 @@ interface Job {
   hunt: boolean;
   shrines: boolean;
   hazards: number;
+  damage: boolean;
+  lead: boolean;
+  floors: number;
+}
+
+/** What `--set` changes. Every worker does it for itself. */
+function setNumbers(json: string): void {
+  const tables: Record<string, readonly number[]> = {
+    PACK_POWER,
+    NO_CLERIC_POWER,
+    ELITE_POWER,
+    ELITE_PACK_POWER,
+    ELITE_PARTY_POWER,
+    ELITE_HEALTH,
+    FLOOR_DAMAGE,
+    FLOOR_HEALTH,
+  };
+  for (const [name, values] of Object.entries(JSON.parse(json) as Record<string, number[]>)) {
+    if (name === "BOSS_DAMAGE" || name === "BOSS_HEALTH") {
+      values.forEach((percent, i) => {
+        const kind = BOSSES[10 + i]!;
+        if (name === "BOSS_HEALTH") kind.health = Math.round((kind.health * percent) / 100);
+        else for (const move of kind.cycle) move.damage = (move.damage * percent) / 100;
+      });
+    } else if (tables[name]) Object.assign(tables[name], values);
+    else throw new Error(`--set does not know ${name}`);
+  }
 }
 
 const simulate = (job: Job): Run[] =>
@@ -64,18 +113,73 @@ const simulate = (job: Job): Run[] =>
     hunt: job.hunt,
     shrines: job.shrines,
     hazards: job.hazards,
+    damage: job.damage,
+    lead: job.lead,
+    floors: job.floors,
   });
 
-function report(title: string, size: number, runs: Run[][]): void {
+/** Falls by what the party was up against, by place; the last hall is the boss's alone. */
+function reportFalls(runs: Run[][], warriors: number): void {
+  const rows = ["floor 1", "2 to 3", "4 to 6", "7 to 9", "10"].map((name, i) => {
+    const [from, to] = [
+      [1, 1],
+      [2, 3],
+      [4, 6],
+      [7, 9],
+      [10, 10],
+    ][i]!;
+    const here = runs.flat().filter((f) => f.level >= from! && f.level <= to!);
+    // Packs that never appeared are holes in the list.
+    const elite = here.flatMap((f) => f.fallsTo.elite.filter((n) => typeof n === "number"));
+    const each = (n: number, of: number): number => Number((n / Math.max(of, 1)).toFixed(2));
+    const ordinary = sum(here.map((f) => f.packs)) - elite.length;
+    return {
+      floors: name,
+      "falls per elite pack": each(sum(elite), elite.length),
+      "with 1+ %": Math.round(100 * each(elite.filter((n) => n > 0).length, elite.length)),
+      "with 2+ %": Math.round(100 * each(elite.filter((n) => n > 1).length, elite.length)),
+      "falls per ordinary pack": each(sum(here.map((f) => f.fallsTo.pack)), ordinary),
+      "a floor: elite": each(sum(elite), here.length),
+      ordinary: each(sum(here.map((f) => f.fallsTo.pack)), here.length),
+      boss: each(sum(here.map((f) => f.fallsTo.boss)), here.length),
+      "burrs/dark/confused/poison": [1, 2, 3, 4]
+        .map((ailment) => each(sum(here.map((f) => f.ailed[ailment]!)), here.length).toFixed(1))
+        .join("/"),
+      "poison a Warrior/min": each(
+        sum(here.map((f) => f.poisoned)),
+        (sum(here.map((f) => f.seconds)) / 60) * warriors,
+      ),
+    };
+  });
+  console.table(rows);
+}
+
+function report(
+  title: string,
+  size: number,
+  runs: Run[][],
+  brief: boolean,
+  warriors: number,
+): void {
   const won = runs.filter((r) => r.length === 10 && r[9]!.outcome === "cleared").length;
   const lost = runs.filter((r) => r.at(-1)!.outcome === "wiped").length;
   const length = (r: Run[]): number => sum(r.map((f) => f.seconds)) / 60;
   const minutes = median(runs.map(length));
   const whole = runs.filter((r) => r.length === 10 && r[9]!.outcome === "cleared").map(length);
   console.log(
-    `\n${title}: won ${won}/${runs.length}, wiped ${lost}, stuck ${runs.length - won - lost}, ` +
+    `\n${title}: won ${won}/${runs.length}, wiped ${lost}, stuck ${runs.filter((r) => r.at(-1)!.outcome === "timeout").length}, ` +
       `median ${Math.round(minutes)} min, of those won ${Math.round(median(whole))} min`,
   );
+  const wipes = Array.from({ length: 10 }, (_, i) =>
+    runs.filter((r) => r.length === i + 1 && r[i]!.outcome === "wiped"),
+  );
+  console.log(`wiped by floor, 1 to 10: ${wipes.map((r) => r.length).join(" ")}`);
+  const early = wipes.flat().filter((r) => length(r) <= 60).length;
+  console.log(`wiped within the first 60 min: ${early}`);
+  const calls = runs.map((r) => sum(r.map((f) => f.interventions)));
+  if (sum(calls) > 0) console.log(`interventions a run: ${(sum(calls) / runs.length).toFixed(1)}`);
+  reportFalls(runs, warriors);
+  if (brief) return;
   console.table(
     Array.from({ length: 10 }, (_, i) => {
       const here = runs.flatMap((r) => (r[i] ? [r[i]] : []));
@@ -181,6 +285,7 @@ async function main(): Promise<void> {
       throw new Error("--hazards takes all, none or burrs,snuffed,bell,poison,confuse");
     return mask | bit;
   }, 0);
+  const set = arg("set", "{}");
   const groups: Job[][] = [];
   for (const profile of arg("profiles", "casual").split(",")) {
     if (!PROFILES[profile]) throw new Error(`unknown profile ${profile}`);
@@ -204,6 +309,9 @@ async function main(): Promise<void> {
             hunt: found === "seek",
             shrines: shrines === "on",
             hazards,
+            damage: args.includes("--damage"),
+            lead: args.includes("--lead"),
+            floors: Number(arg("floors", "10")),
           })),
         );
       }
@@ -214,7 +322,7 @@ async function main(): Promise<void> {
   let next = 0;
   const worker = (): Promise<void> =>
     new Promise((done, fail) => {
-      const child = fork(process.argv[1]!, ["--worker"]);
+      const child = fork(process.argv[1]!, ["--worker", "--set", set]);
       let job: Job | undefined;
       const more = (): void => {
         job = jobs[next++];
@@ -223,6 +331,7 @@ async function main(): Promise<void> {
       };
       child.on("message", (runs: Run[]) => {
         results.set(job!, runs);
+        if (results.size % 8 === 0) console.error(`${results.size} of ${jobs.length} runs done`);
         more();
       });
       child.on("exit", (code) =>
@@ -239,10 +348,14 @@ async function main(): Promise<void> {
       `${size} heroes (${party}), ${profile}, ${route}, ${difficulty}, secrets ${found}, shrines ${shrines}, hazards ${about}, seeds 1-${group.length}`,
       size,
       group.map((job) => results.get(job)!),
+      args.includes("--brief"),
+      Array.from({ length: size }, (_, i) => party[i % party.length]).filter((c) => c === "w")
+        .length,
     );
   }
 }
 
 if (process.argv.includes("--worker")) {
+  setNumbers(process.argv.at(-1)!);
   process.on("message", (job: Job) => process.send!(simulate(job)));
 } else void main();

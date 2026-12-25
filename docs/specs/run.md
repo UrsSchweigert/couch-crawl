@@ -27,7 +27,7 @@ Target total: **90 to 120 min**, the story quests included (owner, 2026-12-24; b
 
 ## Strength of the enemies
 
-Pack size, the party-size health percent and `PACK_POWER` stay as in `enemies.md`. The floor multiplies on top: `health = base x partyPercent x floorHealth`, `damage = base x difficulty x partyPower x floorDamage`.
+Pack size, the party-size health percent and `PACK_POWER` stay as in `enemies.md`. The floor multiplies on top: `health = base x partyPercent x floorHealth`, `damage = base x difficulty x partyPower x floorDamage`, and for elite packs `ELITE_POWER` or `ELITE_PACK_POWER` on top (`enemies.md`).
 
 | Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ Pack size, the party-size health percent and `PACK_POWER` stay as in `enemies.md
 | Health % | 100 | 115 | 125 | 165 | 165 | 165 | 190 | 215 | 215 | 320 |
 | Damage % | 120 | 180 | 150 | 210 | 215 | 140 | 185 | 195 | 235 | 370 |
 
-Heroes reach roughly +70% offence and +30% health by floor 9. Relaxed stays the default, and it is meant to be a challenge (owner, 2026-12-22): somebody goes down on most floors, and a team of casual players may lose from floor 8 on. Measured in `../playtests/m1-balance.md`.
+Heroes reach roughly +70% offence and +30% health by floor 9. Relaxed stays the default, and it is meant to be a challenge (owner, 2026-12-22): somebody goes down on most floors. Since #84 (owner, 2026-12-24: "a realistic chance to fail") the aim is that a team of 4 to 10 casual players, who take damage at every choice, wins about half of its runs without divine intervention; the danger is in the elite packs and the bosses, not in the ordinary packs. Measured in `../playtests/m1-balance.md`.
 
 **One kind more on every floor of a place** (owner, 2026-12-22): its first floor has only the small fiend, the second adds the one that throws, the third, with the boss, the big one. Where a kind is missing, others come instead (`packOf`): 2 small ones for a thrower; for a big one 4 small ones, or 2 small ones and a thrower. An elite is then the strongest kind there is. The damage row is uneven for this reason: small fiends alone are the least dangerous, so floors 2, 4, 5 and 7 hit harder.
 
@@ -80,11 +80,11 @@ The boss sleeps in its arena and wakes when more than half of the standing, stee
 - **Alone** means that no two have been in the arena at the same time, or that only one hero is left in the run and has been for 3 minutes (`COMPANY_TICKS`): a lost connection takes a hero out of the run after 30 s, and the player gets time to come back. Someone who is down, or just outside, still counts, so a pair does not lose its progress when one falls. The page works out the same from what it sees; one that is reloaded in the middle of a fight may say so too early.
 - **The King** does not recover at all once only one hero is left in the run, without the 3 minutes: that one can still finish him.
 
-| Boss (floor) | Cycle, then repeat | Damage (before floor) |
+| Boss (floor) | Cycle, then repeat | Damage (before floor; raised in #84) |
 | --- | --- | --- |
-| Old Clapper (3), a walking bell | **Toll**: ring of radius 140 around itself. **Little bells**: circles of 40 on up to 3 heroes. **Supper bell**: hangs over one hero and falls on a ring of 80; the others have to stand under it, too (`ailments.md`) | 16, 10 |
-| Mother Morel (6), a mushroom matron | **Spore rain**: 5 circles of 50 that leave slow patches. **Root rush**: charge lane. **Stamp**: ring 120 | 10, 14, 14 |
-| The Hoarfrost Hog (9) | **Rush** three times, one right after the other, each at another hero. **Icefall**: circles on every hero (max 8). **Stomp**: ring 160 | 14, 8, 13 |
+| Old Clapper (3), a walking bell | **Toll**: ring of radius 140 around itself. **Little bells**: circles of 40 on up to 3 heroes. **Supper bell**: hangs over one hero and falls on a ring of 80; the others have to stand under it, too (`ailments.md`) | 18, 12 |
+| Mother Morel (6), a mushroom matron | **Spore rain**: 5 circles of 50 that leave slow patches. **Root rush**: charge lane. **Stamp**: ring 120 | 21, 29, 29 |
+| The Hoarfrost Hog (9) | **Rush** three times, one right after the other, each at another hero. **Icefall**: circles on every hero (max 8). **Stomp**: ring 160 | 25, 14, 23 |
 
 `health = base x (1 + 0.7 x (N - 1)) x tough`, bases 2600 / 4000 / 6200; `tough` is 2.5, half less for each floor secret of the place found (`secrets.md`; the King: 5.5, half less for each of the run). The floor health percent does not apply. N = living heroes in the arena at waking; it only rises when more arrive (current health keeps its share). Ring and circle damage hits everyone inside once, also where several circles of one attack overlap; the next attack counts anew.
 
@@ -243,5 +243,5 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 6. All down sets `wiped`, except that Second wind raises a hero once per floor when the session has 1 or 2.
 7. A new run clears floor, gear, boons, gold and stats; a restart from the last boss beaten equals taking the stairs when it fell, any number of times.
 8. Same seed and inputs give the same `hashWorld`; 10 heroes and 100 enemies step below 4 ms and fit 1200 bytes.
-9. Bot runs, relaxed: parties of 1, 2, 6 (2 of each class) and 10 finish a run in at least 8 of 10 seeds, each floor within its target time x 0.7 (bots are faster than people), with 6 heroes downed at least once in most runs. Not parties of 1 any more: they end at Old Clapper (#82).
+9. Bot runs, relaxed, casual, damage at every choice, no intervention: parties of 4 to 10 win 40 to 60 percent (#84; measured, not a test). One hero alone ends at Old Clapper (#82).
 10. Every boss recovers at its rate up to its full health, the King up to the end of his third, and the blow that breaks a third off is never undone; a lone hero of any class who is never hit does not get the first three below three quarters of their health.

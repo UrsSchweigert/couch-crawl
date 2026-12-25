@@ -42,7 +42,21 @@ Each floor is generated from its seed (`packages/sim/src/floor.ts`): a 12 by 10 
 
 ## Elites
 
-A few packs on every dungeon floor (`ELITE_PACKS`) are led by one elite Mudling, Puffcap or Boulderback, which stands in for one regular of its kind. It has exactly 3 times the health that a regular of the same pack has; speed, damage, warnings and hit radius are the same. From floor 2 the small ones wear burrs and shake them off with every third attack, and from floor 5 the throwing ones carry a dead lamp and blow out those of the heroes (`ailments.md`). Some throws of every Bogbelly poison and some of every Rime Spitter confuse. The two packs at the exit never have one, so the way down gets no harder.
+A few packs on every dungeon floor (`ELITE_PACKS`) are led by one elite Mudling, Puffcap or Boulderback, which stands in for one regular of its kind. Speed, warnings and hit radius are those of its kind; health and damage are in the table below. From floor 2 the small ones wear burrs and shake them off with every third attack, and from floor 5 the throwing ones carry a dead lamp and blow out those of the heroes (`ailments.md`). Some throws of every Bogbelly poison and some of every Rime Spitter confuse. The two packs at the exit never have one, so the way down gets no harder.
+
+**Elite packs are meant to fell heroes** (owner, 2026-12-24, #84): the elite hits hardest, and its followers hit harder than those of an ordinary pack, which stay as they were. Floor 1 is for learning: elites there hit like the rest and only last longer.
+
+| Heroes near the pack | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Health, times that of a regular of the same pack (`ELITE_HEALTH`; was 3 for all) | 3 | 3 | 4 | 5 | 6 | 7 | 7 | 11 | 11 | 14 |
+| Damage of the whole elite pack, percent (`ELITE_PARTY_POWER`, on top of the next table) | 60 | 60 | 80 | 100 | 100 | 100 | 100 | 116 | 112 | 135 |
+
+| Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Damage of the elite, percent of an ordinary pack's (`ELITE_POWER`; was 100) | 100 | 250 | 250 | 350 | 300 | 350 | 350 | 290 | 350 |
+| Damage of its followers (`ELITE_PACK_POWER`; was 100) | 100 | 150 | 150 | 170 | 155 | 170 | 170 | 150 | 170 |
+
+The steps for 8 and 10 come from measurements, not from a rule; 8 is the least certain (`../playtests/m1-balance.md`). Floors 5 and 8 have less because there the elite throws, at several who stand together.
 
 The client draws it 25 percent larger, with a health bar once hurt, and with a cold blue pool of light that shows from afar. Only the 3 elites nearest to the own hero are lit, to protect the frame time. Its name stands above it for whoever is within `PACK_TRIGGER_RANGE`, in the same pale blue. With lighting off (L) or without WebGL the size and the health bar tell it apart.
 
@@ -71,7 +85,9 @@ The client draws it 25 percent larger, with a health bar once hurt, and with a c
 | Swarm: Mudlings / Puffcaps | 4/1 | 6/1 | 8/2 | 10/2 | 12/2 | 14/3 | 16/3 | 18/3 | 20/4 | 22/4 |
 | Heavy: Mudlings / Boulderbacks | 2/1 | 3/1 | 4/1 | 5/2 | 6/2 | 7/2 | 8/3 | 9/3 | 10/3 | 11/4 |
 | Health percent | 100 | 110 | 120 | 130 | 140 | 150 | 160 | 170 | 180 | 190 |
-| Damage percent (`PACK_POWER`) | 36 | 140 | 170 | 205 | 225 | 240 | 240 | 240 | 235 | 230 |
+| Damage percent (`PACK_POWER`) | 36 | 110 | 170 | 205 | 240 | 260 | 265 | 270 | 290 | 280 |
+
+**Without a Cleric in the run** everything that goes by `PACK_POWER`, bosses included, does 45 percent of that (`NO_CLERIC_POWER`, `partyPower`; not for one hero alone, whose packs are made for that). A Cleric who is down or away still counts. It is not told to the players. A pack keeps what it had when it appeared.
 
 The damage percent is set for a party of two Warriors, two Clerics and two Rangers on relaxed; the floor multiplies on top, and the first two floors of a place have fewer kinds of fiend, see `run.md`. Traps do not scale.
 

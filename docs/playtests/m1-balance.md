@@ -27,9 +27,105 @@ Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficult
 
 **Different from people:** bots with the same goal stand on each other, so one charge or spore burst hits several. Keeping them 48 units apart (`new+spread`) cuts damage to new parties of 4, 7 and 10 by 27 to 42%, and by under 10% to casual ones. Read the group rows for new players as pessimistic. Eight floors is a small sample: 2/8 against 3/8 is noise, 0/8 against 7/8 is not. Warrior only.
 
+## A real chance to fail (2026-12-25, #84)
+
+The newest numbers. The owner's aim: 4 to 10 casual heroes win 40 to 60 percent of whole runs without divine intervention, and elite packs are dangerous on their own. Changed: health and damage of elite packs, damage of the first three bosses, less damage for a party without a Cleric, less for two heroes, less poison (`../specs/enemies.md`, `run.md`, `ailments.md`). Ordinary packs of three and more, the King and the merchant are as before.
+
+**Method.** Relaxed, all secrets counted as found, shrines off, all five effects on. The bots now take the boon that hurts most in every camp, buy damage from the merchant when they can pay, and break 40% of the barrels they see. Seeds start at 1. "Before" is commit `6a781a1` with the same bots.
+
+```
+npx tsx tools/playtest/runs.ts --damage --shop --loot 40 --jobs 4 --brief --runs 32 --sizes 4,5,6,7,8,9,10
+   ... --sizes 6 --party wr                                     no Cleric
+   ... --lead                                                   divine intervention
+   ... --profiles practised
+   ... --runs 24 --sizes 2 --party wc,wr,cr,ww --profiles casual,new --floors 4      the trial
+   ... --runs 24 --sizes 1,2,4,6,10 --profiles new --floors 1                        the first floor
+npx tsx tools/playtest/bosses.ts --floor 10 --parties wcrw,wcrwcr,wcrwcrwcrw --profiles casual --runs 40 --damage [--lead]
+```
+
+One whole run takes about 70 s of one core.
+
+### Whole runs won, casual
+
+| Heroes | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 6 without a Cleric |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Before | 12/12 | - | 11/12 | - | - | - | 10/12 | 0/12 |
+| Now | 15/32 | 13/32 | 17/32 | 19/32 | 29/48 | 15/32 | 15/32 | 13/32 |
+| Percent | 47 | 41 | 53 | 59 | 60 | 47 | 47 | 41 |
+
+**How sure:** 32 runs are good for about 17 points either way, 48 for 14. So each size may well lie outside of 40 to 60, 5, 7 and 8 most easily. More reasons for care:
+
+- **Eight heroes are not settled.** Five settings of the elite packs were tried on the same seeds: health x8 and damage 100% won 28/32, x10 and 112% 26/32, x11 and 116% 29/48, x11 and 119% 19/48, x11 and 125% 11/32. The setting kept is the one nearest to the aim, which flatters it; 29/48 is 60.4%, just above it.
+- Nine and ten were also set on these seeds (ten: 25/32, 22/32, then 15/32).
+- **4 to 7 and the party without a Cleric were measured one step earlier:** since then only elites on floor 1 and packs that meet three heroes or fewer became weaker. They were not run again.
+
+Runs that were neither won nor lost within the limit of 60 minutes a floor: at most one per row.
+
+### Heroes felled by one elite pack, casual
+
+| Floors | 4 before | 4 now | 6 before | 6 now | 8 now | 10 before | 10 now |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 0 | 0.01 | 0 | 0 | 0.02 | 0 | 0.01 |
+| 2 and 3 | 0 | 0.22 | 0.07 | 0.58 | 0.98 | 0.04 | 2.88 |
+| 4 to 6 | 0.01 | 0.41 | 0.07 | 0.84 | 1.57 | 0.05 | 2.95 |
+| 7 to 9 | 0.06 | 0.83 | 0.16 | 1.57 | 1.95 | 0.18 | 3.58 |
+
+On floors 7 to 9 an elite pack fells at least one of four heroes 46% of the time, of six 52%, of ten 60%; two or more 18, 31 and 43%. An ordinary pack fells 0.04, 0.1 and 0.2 heroes. From floor 2 on, all ordinary packs of a floor together fell fewer than its elite packs (six heroes, floors 7 to 9: 2.6 against 6.3), except without a Cleric, where it is about even.
+
+**"A few heroes" per pack holds for ten, for six only late, and for four not at all.** Making it so for small parties would take them below 40% of runs won, unless something else is made easier.
+
+### Divine intervention
+
+The lead helps when half of the party is down before a boss, at the earliest 10 s after the last time.
+
+| Won | 4 | 6 | 10 |
+| --- | --- | --- | --- |
+| King alone, without | 33/40 | 30/40 | 29/40 |
+| King alone, with | 37/40 | 34/40 | 36/40 |
+| Whole runs, with (24 runs) | 9 | 14 | 13 |
+| Interventions a run | 0.6 | 0.8 | 1.1 |
+
+**At the King it lifts the share won by about 10 to 18 points. Over whole runs no lift can be seen** (38, 58 and 54% against 47, 53 and 47% without): 21 of the 36 lost runs ended on a floor without a boss, where the bots' lead does not call. A lift of 10 points would need several hundred runs to show.
+
+### Practised bots
+
+12/12 with 4, 6 and 10 heroes, and hardly anybody falls (at most 0.4 an elite pack). **For players who dodge and read the warnings there is no real chance to fail on relaxed.** Only one difficulty was measured.
+
+### The trial of two and the first floor
+
+Wiped on floors 1 to 4, with the Supper bell, of 24 runs each:
+
+| | Warrior, Cleric | Warrior, Ranger | Cleric, Ranger | two Warriors |
+| --- | --- | --- | --- | --- |
+| casual before | 0 | 23 | 3 | 24 |
+| casual now | 0 | 4 | 0 | 6 |
+| new before | 24 | 24 | 24 | 24 |
+| new now | 19 | 18 | 20 | 17 |
+| new, median minutes before / now | 18 / 39 | 3 / 35 | 10 / 39 | 13 / 31 |
+
+A pair that holds Space and walks still seldom gets past the fourth floor, but now plays for more than half an hour first.
+
+Beginners on floor 1, wiped of 24, before / now: one 0 / 0, two 5 / 0, four 2 / 2, six 0 / 1, ten 0 / 1. Heroes felled by an elite pack there: four 0.19 / 0.26, six 0.40 / 0.54, ten 0.39 / 0.63. (Ten: measured before their elite packs went from 120 to 135% damage.)
+
+### Poison
+
+It landed 0.7 to 0.9 times a minute on each Warrior on floors 4 to 6. With the second throw of each Bogbelly, then every third one, it is 0.4 to 0.5.
+
+### Does one living hero hold up a run for ever?
+
+Six heroes, five down before a boss. A last hero who plays ended every fight on floors 3, 6 and 9, by helping the others up or by falling. One practised Warrior was still fighting the King after 20 minutes. A last hero who stands idle outside of the arena on floors 3, 6 and 9 is never attacked, so nothing ends. A lost connection leaves the run after 30 s, so this needs a player who is connected and away; the lead can bring that hero to the party, remove the player, let a bot play or restart from the last boss.
+
+### A weakness of the boss tests
+
+`packages/sim` tests that six simulated players beat each boss with one seed. With 40 seeds they now beat Old Clapper 38 times, Mother Morel 30 and the Hog 34. The tests pass and were left alone, but a harmless change can turn one red. Better: at least half of some ten seeds.
+
+### What this does not show
+
+Bots know the way, never get lost and never misclick; they do not talk, plan, hold back or retreat, and they stand on each other. The step from "casual" (about 50%) to "practised" (100%) is larger than anything tuned here, so where real colleagues stand between the two decides their share of wins. Only play sessions can tell.
+
 ## Bosses that recover (2026-12-24, #82)
 
-The newest numbers. Every boss gets health back while it is awake (`../specs/run.md`, "Bosses"); nothing else was changed. All floor secrets counted as found.
+Every boss gets health back while it is awake (`../specs/run.md`, "Bosses"); nothing else was changed. All floor secrets counted as found.
 
 **One hero alone** (practised bot, one fight before the boss with the boons and gear of that floor, seeds 1 to 40, 30 minutes at most): nobody wins, and nobody dies either. The boss stays at 99 to 100% of its health (median of the lowest).
 

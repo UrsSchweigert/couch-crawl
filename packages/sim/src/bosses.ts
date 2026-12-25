@@ -7,7 +7,6 @@ import { Hazard } from "./ailments";
 import {
   DYING_TICKS,
   EnemyState,
-  PACK_POWER,
   SHAKE_TICKS,
   SHOT_FUSE,
   SHOT_RADIUS,
@@ -22,6 +21,7 @@ import {
   move,
   fiendAt,
   nextId,
+  partyPower,
   type Enemy,
 } from "./enemies";
 import { shareGear } from "./gear";
@@ -31,7 +31,7 @@ import { HAMMER_FUSE, HAMMER_RADIUS, hammerTarget, newHall, stepHall, type Hall 
 import { Marked, Missile } from "./bolts";
 import { shuffled } from "./rng";
 import type { Arena, Point } from "./room";
-import { FINAL_FLOOR, RunResult, floorDamage, floorHealth } from "./run";
+import { FINAL_FLOOR, RunResult, floorHealth } from "./run";
 import { Ailment, BELL_RADIUS, BELL_TICKS, TICK_RATE, type AilmentValue } from "./constants";
 import type { Hero, World } from "./world";
 
@@ -72,7 +72,7 @@ export interface BossKind {
 }
 
 // By number and not by `EnemyType`: this file and enemies.ts need each other.
-const LITTLE_BELLS: Move = { do: "circles", damage: 10, radius: 40, count: 3 };
+const LITTLE_BELLS: Move = { do: "circles", damage: 12, radius: 40, count: 3 };
 /** The next attack begins as it falls, so that nobody has to gather inside a red ring. */
 const SUPPER_BELL: Move = { do: "bell", damage: 0, radius: BELL_RADIUS, then: BELL_TICKS };
 export const BOSSES: Record<number, BossKind> = {
@@ -85,7 +85,7 @@ export const BOSSES: Record<number, BossKind> = {
     angry: 120,
     heals: 10,
     healsAlone: 75,
-    cycle: [{ do: "ring", damage: 16, radius: 140 }, LITTLE_BELLS, SUPPER_BELL],
+    cycle: [{ do: "ring", damage: 18, radius: 140 }, LITTLE_BELLS, SUPPER_BELL],
   },
   11: {
     name: "Mother Morel",
@@ -97,9 +97,9 @@ export const BOSSES: Record<number, BossKind> = {
     heals: 15,
     healsAlone: 100,
     cycle: [
-      { do: "circles", damage: 10, radius: 50, count: 5, fill: true, patch: true },
-      { do: "rush", damage: 14, radius: 0 },
-      { do: "ring", damage: 14, radius: 120 },
+      { do: "circles", damage: 21, radius: 50, count: 5, fill: true, patch: true },
+      { do: "rush", damage: 29, radius: 0 },
+      { do: "ring", damage: 29, radius: 120 },
     ],
   },
   12: {
@@ -112,11 +112,11 @@ export const BOSSES: Record<number, BossKind> = {
     heals: 20,
     healsAlone: 130,
     cycle: [
-      { do: "rush", damage: 14, radius: 0 },
-      { do: "rush", damage: 14, radius: 0 },
-      { do: "rush", damage: 14, radius: 0 },
-      { do: "circles", damage: 8, radius: 40, count: 8 },
-      { do: "ring", damage: 13, radius: 160 },
+      { do: "rush", damage: 25, radius: 0 },
+      { do: "rush", damage: 25, radius: 0 },
+      { do: "rush", damage: 25, radius: 0 },
+      { do: "circles", damage: 14, radius: 40, count: 8 },
+      { do: "ring", damage: 23, radius: 160 },
     ],
   },
   13: {
@@ -139,6 +139,9 @@ export const BOSSES: Record<number, BossKind> = {
 const HAMMER: Move = { do: "hammer", damage: 9, radius: 60, then: 150 };
 
 export const isBoss = (type: number): boolean => type in BOSSES;
+/** What a boss's charge does, if it has one. */
+export const rushDamage = (type: number): number =>
+  BOSSES[type]!.cycle.find((move) => move.do === "rush")?.damage ?? 0;
 
 export interface Boss {
   id: number;
@@ -320,9 +323,6 @@ function heal(world: World, boss: Boss, enemy: Enemy): void {
   if (enemy.health < most) enemy.health = Math.min(enemy.health + gained, most);
 }
 
-const powerOf = (world: World, heroes: number): number =>
-  Math.round((PACK_POWER[heroes - 1]! * floorDamage(world.room.level)) / 100);
-
 /** Small fiends of the place, all around. */
 export function callFiends(world: World, count: number): void {
   const { arena, level } = world.room;
@@ -333,7 +333,7 @@ export function callFiends(world: World, count: number): void {
     const angle = world.rng.range(0, Math.PI * 2);
     const far = world.rng.range(0.55, 0.85) * arena!.half;
     const [x, y] = [arena!.x + Math.cos(angle) * far, arena!.y + Math.sin(angle) * far];
-    addEnemy(world, fiendAt(level, 1), x, y, percent, false, powerOf(world, heroes));
+    addEnemy(world, fiendAt(level, 1), x, y, percent, false, partyPower(world, heroes));
   }
 }
 
@@ -430,7 +430,7 @@ function bellFor(world: World, boss: Boss, inside: Hero[]): Hero[] {
 }
 
 function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero[]): void {
-  const power = Math.round(powerOf(world, boss.scaledFor) * strengthOf(world, enemy.type - 9));
+  const power = Math.round(partyPower(world, boss.scaledFor) * strengthOf(world, enemy.type - 9));
   const { damage, radius, patch } = next;
   const { Snuffed, None } = Ailment;
   const off = next.ailment === Snuffed && !(world.hazards & Hazard.Snuffed);

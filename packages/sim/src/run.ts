@@ -17,14 +17,14 @@ const FLOORS_PER_PLACE = 3;
 export const FLOOR_HEALTH = [100, 115, 125, 165, 165, 165, 190, 215, 215, 320] as const;
 export const FLOOR_DAMAGE = [120, 180, 150, 210, 215, 140, 185, 195, 235, 370] as const;
 
-const row = (level: number | undefined): number =>
+export const floorRow = (level: number | undefined): number =>
   Math.min(Math.max((level ?? 1) - 1, 0), FINAL_FLOOR - 1);
-export const floorHealth = (level: number | undefined): number => FLOOR_HEALTH[row(level)]!;
-export const floorDamage = (level: number | undefined): number => FLOOR_DAMAGE[row(level)]!;
+export const floorHealth = (level: number | undefined): number => FLOOR_HEALTH[floorRow(level)]!;
+export const floorDamage = (level: number | undefined): number => FLOOR_DAMAGE[floorRow(level)]!;
 
 /** 0 Crypt, 1 Mossworks, 2 Icehouse. */
 export const placeOf = (level: number | undefined): number =>
-  Math.min(Math.floor(row(level) / FLOORS_PER_PLACE), 2);
+  Math.min(Math.floor(floorRow(level) / FLOORS_PER_PLACE), 2);
 
 /**
  * How many kinds of fiend a floor has: every place starts with its small one, adds the one that

@@ -19,8 +19,10 @@
  */
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
+  Ailment,
   Difficulty,
   ENEMY_KINDS,
+  EnemyState,
   HEAVY_PACK,
   RunResult,
   SWARM_PACK,
@@ -33,9 +35,12 @@ import {
   ALL_SECRETS,
   doneShopping,
   generateFloor,
+  intervene,
+  isBoss,
   pickBoon,
   step,
   type DifficultyValue,
+  type Enemy,
   type Hero,
   type Room,
   type SecretKind,
@@ -45,8 +50,11 @@ import {
   FloorPlan,
   PROFILES,
   alive,
+  botPicks,
   botShops,
+  distance,
   guard,
+  nearest,
   newBot,
   type Bot,
   type PlanOptions,
@@ -120,6 +128,13 @@ export interface Run {
   fell: number[];
   healed: number;
   potions: number;
+  /** Falls by what the hero was up against: by elite pack met here, and to the rest. */
+  fallsTo: { elite: number[]; pack: number; boss: number };
+  /** By `Ailment`, how often a hero got it, and how often poison went to a Warrior. */
+  ailed: number[];
+  poisoned: number;
+  /** How often the lead has weakened the boss. */
+  interventions: number;
   /** Lowest number of heroes on their feet. */
   fewestUp: number;
   /** Gold from barrels, crates and gear nobody needed; and what the camp after it cost. */
@@ -157,7 +172,12 @@ function watchGold(world: World, current: () => Run): void {
 }
 
 /** Health changes are read where they happen; the caller's name says what did it. */
-export function watch(hero: Hero, current: () => Run | undefined): void {
+export function watch(
+  hero: Hero,
+  current: () => Run | undefined,
+  /** Told of every fall. */
+  fell: () => void = () => {},
+): void {
   let health = hero.health;
   Object.defineProperty(hero, "health", {
     enumerable: true,
@@ -176,6 +196,7 @@ export function watch(hero: Hero, current: () => Run | undefined): void {
         if (value === 0) {
           run.downs++;
           run.fell[hero.heroClass]!++;
+          fell();
         }
       } else if (health === 0 && value > 0) run.revives++;
       else if (value > health + 1) {
@@ -185,6 +206,40 @@ export function watch(hero: Hero, current: () => Run | undefined): void {
       health = value;
     },
   });
+}
+
+/** Which pack every fiend came with; whom a boss calls has none. */
+const packs = new WeakMap<World, WeakMap<Enemy, number>>();
+
+/** Fiends that are new since the last tick belong to the pack that has just appeared. */
+function sortFiends(world: World, run: Run, before: readonly boolean[]): void {
+  const of = packs.get(world) ?? new WeakMap<Enemy, number>();
+  packs.set(world, of);
+  world.packsSpawned.forEach((spawned, i) => {
+    if (!spawned || before[i]) return;
+    const { x, y, elite } = world.room.packs[i]!;
+    // Several can appear in one tick: each fiend is of the nearest one.
+    for (const e of world.enemies) {
+      if (isBoss(e.type) || distance(e, { x, y }) > 130) continue;
+      if (e.state === EnemyState.Spawning && !of.has(e)) of.set(e, elite ? i : -1);
+    }
+    if (elite) run.fallsTo.elite[i] ??= 0;
+  });
+}
+
+/** A fall counts to the pack of the nearest fiend, and to the boss while it is awake. */
+function countFall(world: World, hero: Hero, run: Run): void {
+  if (bossAwake(world)) {
+    run.fallsTo.boss++;
+    return;
+  }
+  const by = nearest(
+    hero,
+    world.enemies.filter((e) => !isBoss(e.type)),
+  );
+  const pack = (by && packs.get(world)?.get(by)) ?? -1;
+  if (pack >= 0) run.fallsTo.elite[pack] = (run.fallsTo.elite[pack] ?? 0) + 1;
+  else run.fallsTo.pack++;
 }
 
 /** Classes by slot, repeated. */
@@ -204,6 +259,15 @@ export interface Options extends PlanOptions {
   safe?: boolean;
   /** Buy at the merchant's (whole runs only). */
   shop?: boolean;
+  /** The most damage at every choice: boons, and weapons first at the merchant's. */
+  damage?: boolean;
+  /**
+   * The lead weakens a boss when half of the party is down, and again ten seconds later or after
+   * that if it is so then.
+   */
+  lead?: boolean;
+  /** Stop after this floor (whole runs only). */
+  floors?: number;
   /** One bit for each quest (whole runs only); the bots do them with `seek`. */
   quests?: number;
   /**
@@ -231,6 +295,10 @@ const newRun = (room: Room, players: number): Run => ({
   fell: [0, 0, 0],
   healed: 0,
   potions: 0,
+  fallsTo: { elite: [], pack: 0, boss: 0 },
+  ailed: [0, 0, 0, 0, 0],
+  poisoned: 0,
+  interventions: 0,
   fewestUp: players,
   gold: { found: 0, gear: 0, spent: 0 },
   broken: 0,
@@ -261,7 +329,11 @@ export function play(options: Options): Run {
   for (let i = 0; i < players; i++) {
     const slot = addHero(world, i, party[i % party.length]);
     catchUp(world, world.heroes[slot]!);
-    watch(world.heroes[slot]!, () => run);
+    watch(
+      world.heroes[slot]!,
+      () => run,
+      () => countFall(world, world.heroes[slot]!, run),
+    );
     bots.push(newBot(floor * 7919 + players * 131 + i + 1));
   }
   return playFloor(world, bots, run, options);
@@ -281,7 +353,12 @@ export function playRun(options: RunOptions): Run[] {
   watchGold(world, () => last!);
   const bots: Bot[] = [];
   for (let i = 0; i < players; i++) {
-    watch(world.heroes[addHero(world, i, party[i % party.length])]!, () => run);
+    const hero = world.heroes[addHero(world, i, party[i % party.length])]!;
+    watch(
+      hero,
+      () => run,
+      () => countFall(world, hero, run!),
+    );
     bots.push(newBot(floor * 7919 + players * 131 + i + 1));
   }
   for (;;) {
@@ -292,11 +369,16 @@ export function playRun(options: RunOptions): Run[] {
     last = run;
     playFloor(world, bots, run, options);
     if (run.outcome !== "cleared" || world.result !== RunResult.None) return floors;
+    if (level === options.floors) return floors;
     run = undefined;
     while (world.clearedTicks > 0) step(world, new Map());
     // No plan in it: one of the three cards.
-    for (const bot of bots) pickBoon(world, bots.indexOf(bot), bot.rng.int(0, 2));
-    if (options.shop) while (botShops(world));
+    // Unless they go for damage.
+    for (const [slot, bot] of bots.entries()) {
+      const any = bot.rng.int(0, 2);
+      pickBoon(world, slot, botPicks(world.heroes[slot]!, any, !!options.damage));
+    }
+    if (options.shop) while (botShops(world, options.damage));
     if (world.campTicks > 0) last.bought.push(...world.bought.map(({ ware }) => ware));
     for (const bot of bots) doneShopping(world, bots.indexOf(bot));
     while (world.campTicks > 0) step(world, new Map());
@@ -311,15 +393,37 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
   const had = foundCount(world.found);
 
   const before = new Array<number>(players).fill(0);
+  const ill = new Array<number>(players).fill(Ailment.None);
+  let appeared = world.packsSpawned.map(() => false);
+  let called = -Infinity;
   for (let tick = 0; tick < limit * TICK_RATE; tick++) {
     if (options.safe) guard(world);
     const inputs = plan.inputs();
     for (const hero of world.heroes) if (hero) before[hero.slot] = hero.potionCooldown;
     step(world, inputs);
+    // On the stairs the packs are already the next floor's.
+    if (world.room.level === run.level) {
+      sortFiends(world, run, appeared);
+      appeared = [...world.packsSpawned];
+    }
     for (const hero of world.heroes) {
-      if (hero && hero.potionCooldown > before[hero.slot]!) run.potions++;
+      if (!hero) continue;
+      if (hero.potionCooldown > before[hero.slot]!) run.potions++;
+      if (hero.ailment !== ill[hero.slot]) {
+        run.ailed[hero.ailment]!++;
+        if (hero.ailment === Ailment.Poisoned && hero.heroClass === HeroClass.Warrior) {
+          run.poisoned++;
+        }
+      }
+      ill[hero.slot] = hero.ailment;
     }
     const up = world.heroes.filter((h) => h && h.health > 0).length;
+    if (options.lead && bossAwake(world) && up * 2 <= players && tick - called >= 10 * TICK_RATE) {
+      if (intervene(world)) {
+        run.interventions++;
+        called = tick;
+      }
+    }
     run.fewestUp = Math.min(run.fewestUp, up);
     if (bossAwake(world)) {
       run.boss.seconds += 1 / TICK_RATE;

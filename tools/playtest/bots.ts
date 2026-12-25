@@ -11,11 +11,13 @@ import {
   counter,
   needsFriend,
   BELL_RADIUS,
+  Boon,
   CHARGE_STEP,
   CLASSES,
   DropKind,
   ENEMY_KINDS,
   EnemyState,
+  GearSlot,
   HELP_RANGE,
   HeroWays,
   PlateLook,
@@ -145,6 +147,21 @@ export function guard(world: World): void {
   if (last) last.invulnTicks = Math.max(last.invulnTicks, 2);
 }
 
+/** By class, the boons that raise the damage, the best first: Warrior, Cleric, Ranger. */
+const DAMAGE_BOONS: readonly (readonly number[])[] = [
+  [Boon.Sharp, Boon.WideSwing],
+  [Boon.BrightBolt, Boon.Sharp],
+  [Boon.KeenArrows, Boon.FullQuiver, Boon.Sharp],
+];
+
+/** Which of the three cards: any, or with `damage` the one that hurts most, if there is one. */
+export function botPicks(hero: Hero, any: number, damage: boolean): number {
+  const best = damage
+    ? DAMAGE_BOONS[hero.heroClass]!.map((boon) => hero.offer.indexOf(boon)).find((at) => at >= 0)
+    : undefined;
+  return best ?? any;
+}
+
 /** What the bots want from the merchant, the first first, once each in a camp. */
 const WISHES: readonly number[] = [
   Ware.Polish,
@@ -156,9 +173,10 @@ const WISHES: readonly number[] = [
 
 /**
  * One step of the bots at the merchant's: somebody proposes the first thing they can pay, the
- * cheapest polish of several, or the next one says yes. False when there is nothing more to do.
+ * cheapest polish of several, or the next one says yes. With `damage` weapons are polished before
+ * anything else. False when there is nothing more to do.
  */
-export function botShops(world: World): boolean {
+export function botShops(world: World, damage = false): boolean {
   const [open] = world.proposals;
   const party = world.heroes.filter((h): h is Hero => !!h && !h.away);
   if (open) {
@@ -170,7 +188,12 @@ export function botShops(world: World): boolean {
     bought.some((b) => b[0] === ware) ? [] : offers.filter((o) => o[0] === ware),
   )
     .filter(([, , price]) => price <= world.gold)
-    .sort((a, b) => WISHES.indexOf(a[0]) - WISHES.indexOf(b[0]) || a[2] - b[2])[0];
+    .sort(
+      (a, b) =>
+        WISHES.indexOf(a[0]) - WISHES.indexOf(b[0]) ||
+        (damage ? Number(b[3] === GearSlot.Weapon) - Number(a[3] === GearSlot.Weapon) : 0) ||
+        a[2] - b[2],
+    )[0];
   return !!wish && !!party[0] && propose(world, party[0].slot, wish[0], wish[1]);
 }
 
