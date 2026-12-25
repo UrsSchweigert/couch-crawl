@@ -942,7 +942,7 @@ video {
 /* The four hours of a booking, and the run in them. */
 .hours {
   display: grid;
-  grid-template-columns: 3fr 5fr;
+  grid-template-columns: 1fr 1fr;
   max-width: 30rem;
   margin-top: var(--space-3);
   border: 1px solid var(--brass);
