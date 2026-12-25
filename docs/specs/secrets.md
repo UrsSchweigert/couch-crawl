@@ -128,7 +128,7 @@ Base: 85 min median for six casual bots. Assumed boss fights today: 1.5, 1.7, 2.
 | Run, min (bots) | 119 | 111 | 103 | 94 |
 
 - **With the halved factors, runs still take more than 90 minutes when secrets are missing** (107), and about 90 to 94 when the party fetches them all. People will be slower still. The levers left are the secrets' share again and the four base healths; open in `ops/QUESTIONS.md`.
-- Balance aim: with all nine found the bosses are as today, and 4 to 10 casual bots who take damage at every choice win 35 to 55% of runs (#84). No win rate is promised for none found.
+- Balance aim: with all nine found the bosses are as today, and 4 to 10 casual bots who take damage at every choice win 40 to 60% of runs (#84). No win rate is promised for none found.
 
 ## Build order
 

@@ -47,15 +47,98 @@ The table is in the summary of the workflow run, and with the single runs in its
 - Settle numbers on some seeds and check them on others: whatever was tuned on its own seeds looks better than it is.
 - `bosses.ts`, single fights, still runs on your own computer; that takes minutes.
 
+## Third round: the aim of the issue (2026-12-25, #84)
+
+The owner's aim: casual bots, who take damage at every choice, win 40 to 60 percent of runs at every size from 4 to 10 without divine intervention. **Now in the game** (`../specs/enemies.md`, `run.md`): packs a little weaker on floors 4, 5 and 7 to 9, Mother Morel and the Hoarfrost Hog about 15 and 25 percent stronger, `PACK_POWER` evened out from 5 to 9 heroes, large parties' elite packs a little weaker, a boss that spares a party with too few Clerics more than a pack does, and one Cleric counts for nearly all of them.
+
+### Whole runs won, relaxed
+
+| Heroes | 4 | 5 | 6 | 7 | 8 | 9 | 10 | all |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Casual, of 96 | 44 | 54 | 48 | 44 | 50 | 53 | 47 | 340 of 672 |
+| Percent | 46 | 56 | 50 | 46 | 52 | 55 | 49 | 51 |
+| Of the rest, stuck by a fault of the bots | 6 | 4 | 8 | 5 | 4 | 7 | 4 | 38 |
+| Percent of those not stuck | 49 | 59 | 55 | 48 | 54 | 60 | 51 | 54 |
+| Casual with divine intervention, of 96 | 54 | 52 | 50 | 45 | 59 | 54 | 58 | 372 of 672 |
+| Practised, of 24 | 22 | 23 | 24 | 22 | 23 | 23 | 24 | 161 of 168 |
+
+- Seeds 20001 on, for seven heroes 30001 on (practised: 20001 on for all): none was used for tuning, but seven heroes had won 57 of 96 with 248 percent and were measured again with today's 253. 96 runs are good for about 10 points either way, so a size at 46 or 56 may lie a little outside of the aim.
+- **How it was measured:** on GitHub's runners with `set`, which played the code before this change with the new numbers. Two small differences to what is in the game: boss damage as percent (24.15 in place of 24, 17.5 in place of 17 and so on), and practised bots with seven heroes at 248 percent. With one Cleric for every three heroes the new curve for Clerics changes nothing.
+- **Stuck** was a fault of the test bots: a Cleric or Ranger behind a wall from the stairs waited for ever for a Warrior who already stood on them (since the change for #99). Fixed in `tools/playtest/bots.ts`. These 38 runs were **not** played again: had all of them been won, five heroes would be at 60 percent and nine at 62. Twelve such runs from the tuning, played again with the fixed bots, all ended, 8 won and 4 lost. Older tables have such runs too.
+- **Practised bots never lose:** 7 of 168 were stuck, none was wiped. For players who dodge and read the warnings there is still no real chance to fail on relaxed.
+
+### Divine intervention
+
+The lead helps when half of the party is down before a boss. On the same seeds the share won goes **from 51 to 55 percent**, 1.1 times a run, and the wipes at bosses **from 54 to 18**. So it does what it is for, but most wipes (240 of 294) are at packs, where it cannot help, and some of the parties saved are wiped by a later pack. Before this round fewer than one wipe in ten was at a boss, now nearly one in five. Stronger bosses still (30, 50 and 45 percent more for the last three) left only 25 to 44 percent of runs won.
+
+### Heroes felled by one elite pack
+
+"Before" is today's game with the numbers for packs of before #84 (commit `6a781a1`), 24 casual and 32 careless runs a size. Careless are the `new` bots, who hold Space, walk and do nothing else; they seldom get past floor 5. Their "now" is 64 runs a size, with ten heroes at 275 percent in place of 280.
+
+| | 4 before | 4 now | 6 before | 6 now | 10 before | 10 now |
+| --- | --- | --- | --- | --- | --- | --- |
+| Careless, floor 1 | 0.43 | 0.15 | 0.78 | 0.52 | 0.75 | 0.52 |
+| Careless, floors 2 and 3 | 0.73 | 0.19 | 2.07 | 0.60 | 4.67 | 2.84 |
+| Careless, floors 4 to 6 | 1.50 | 1.93 | 1.60 | 3.21 | 2.27 | 7.31 |
+| Casual, floor 1 | 0.01 | 0 | 0.01 | 0.01 | 0.10 | 0.03 |
+| Casual, floors 2 and 3 | 0.03 | 0 | 0.11 | 0.01 | 0.08 | 0.17 |
+| Casual, floors 4 to 6 | 0.06 | 0.33 | 0.13 | 0.80 | 0.21 | 2.61 |
+| Casual, floors 7 to 9 | 0.08 | 0.61 | 0.14 | 1.43 | 0.44 | 3.70 |
+| Ordinary pack, casual, floors 7 to 9 | 0.07 | 0.04 | 0.18 | 0.09 | 0.31 | 0.24 |
+
+| Runs, casual, in which an elite pack felled ... and the party went on | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| two or more, percent | 66 | 84 | 95 | 92 | 93 | 98 | 96 |
+| three or more, percent | 44 | 64 | 89 | 88 | 88 | 95 | 93 |
+| two or more, before | 12 | | 37 | | | | 79 |
+
+- **From floor 4 on elite packs are the danger the owner asked for:** one that a careless party walks into fells two of four, three of six and seven of ten. In a typical casual run at least one fells two or three heroes; with four heroes that is so in two runs of three.
+- **On floors 1 to 3 they are not,** less than before #84: those floors are the ramp for beginners. Only a careless party of ten loses a few there.
+- **An ordinary pack fells fewer than an elite one** at every size and on every floor, from floor 4 on at most a fifth as many. For casual bots all ordinary packs of a floor together fell fewer than its elite packs from floor 4 on. For careless ones they add up to more with four and six heroes (5.9 against 4.6 and 17.6 against 11.4 a floor on floors 4 to 6), because there are six times as many; before #84 that was 12.5 against 4.5 and 19.5 against 4.0.
+
+### Clerics
+
+Played on one computer with the code as it is now, seeds 20001 on:
+
+| Won | none | one | all wanted |
+| --- | --- | --- | --- |
+| 6 heroes, of 48 (all: of 96) | 17 (35%) | 21 (44%) | 48 (50%) |
+| 10 heroes, of 32 (all: of 96) | 15 (47%) | 16 (50%) | 47 (49%) |
+
+So with six heroes fewer Clerics are harder, but possible; with ten it makes no difference that so few runs could show (all wanted, on the same 32 seeds: 14).
+
+On the way, with the curve before (the root) and a boss at 39 percent without Clerics, six heroes won 20 of 40 without and 25 of 40 with one: fewer Clerics were easier. With the bosses at the damage they have now and no extra mercy from them, six without a Cleric had won 1 of 32 (King 25 and Hog 30 percent up then).
+
+### Beginners and the trial of two
+
+| `new` bots | 1 | 2 | 4 | 6 | 10 |
+| --- | --- | --- | --- | --- | --- |
+| Through floor 1, of 48 | 48 | 48 | 46 | 47 | 48 |
+| Through floor 3, of 64 | | | 58 | 59 | 56 |
+
+(Floor 3: seeds 9001 on, ten heroes at 275 percent in place of 280.)
+
+| Two heroes through floor 4, of 24 | Warrior, Cleric | Warrior, Ranger | Cleric, Ranger | two Warriors |
+| --- | --- | --- | --- | --- |
+| casual | 24 | 24 | 24 | 24 |
+| new | 7 | 11 | 3 | 14 |
+
+Casual pairs without a Cleric now all beat Old Clapper; after the first round 4 and 6 of 24 were wiped by floor 4. A pair of beginners plays 38 to 43 minutes in the median, of the 60 of the trial.
+
+### A last player who is connected but idle
+
+Looked into, not changed. A wipe needs everybody down, and a hero who stands where no fiend sees him is never attacked, so the run waits for as long as he is connected. A lost connection ends that after 30 seconds, and the lead has four ways out (bring to the party, a bot plays, remove, restart from the last boss). Ending the run by itself would need a time without any key on the server, a warning on that player's page and so a new message, and a rule for a player who only waits on purpose: a task of its own, not a number of this one.
+
 ## Second round, on GitHub's runners (2026-12-25, #84)
 
-Aim (the agent's, told to the owner): casual bots win 35 to 55 percent at every size on relaxed without intervention, three in four parties of beginners get through floor 3, going without a Cleric is never easier. Now in the game: floors 1 to 5 do 100, 100, 100, 195, 195 percent damage, packs for 4, 5 and 6 heroes 185, 220, 245, and a party without a Cleric takes 52 percent. Measured with this exact combination on seeds it was not tuned on (3001 on; runs 51761395555 to 51761440057 of `balance.yml`):
+History: the numbers in the game are those of the third round. Aim (the agent's, told to the owner): casual bots win 35 to 55 percent at every size on relaxed without intervention, three in four parties of beginners get through floor 3, going without a Cleric is never easier. Then in the game: floors 1 to 5 did 100, 100, 100, 195, 195 percent damage, packs for 4, 5 and 6 heroes 185, 220, 245, and a party without a Cleric took 52 percent. Measured with this exact combination on seeds it was not tuned on (3001 on; runs 51761395555 to 51761440057 of `balance.yml`):
 
 | New seeds | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Casual, whole runs won of 48 | 21 | 21 | 19 | 21 | 20 | 15 | 18 |
+| Casual, whole runs won of 48, seeds 3001 to 3048 (left out here at first) | 24 | 20 | 22 | 21 | 19 | 13 | 22 |
+| The same, seeds 3049 to 3096 | 21 | 21 | 19 | 21 | 20 | 15 | 18 |
 
-| Beginners through floor 3, of 96 | 4 heroes 87 | 6 heroes 84 | 10 heroes 78 |
+| Beginners through floor 3, of 96 | 4 heroes 87 | 6 heroes 81 | 10 heroes 78 |
 | --- | --- | --- | --- |
 
 | Won of 48 by Clerics | none | one | all wanted |
@@ -63,7 +146,7 @@ Aim (the agent's, told to the owner): casual bots win 35 to 55 percent at every 
 | 6 heroes (two wanted) | 13 | 28 | 19 |
 | 10 heroes (three wanted) | 18 | 22 | 18 |
 
-So 31 to 44 percent with all Clerics (nine heroes just under the aim, within the noise of 48 runs), beginners above three in four, and no Cleric never easier than all. **Still open: one Cleric is easier than all wanted** (28 against 19 of 48 with six heroes; the same way on the first seeds), likely because a second Cleric takes the place of somebody who does damage.
+So 31 to 44 percent with all Clerics in the second half of the seeds, 29 to 47 in both together (nine heroes under the aim), beginners above three in four, and no Cleric never easier than all. **Still open: one Cleric is easier than all wanted** (28 against 19 of 48 with six heroes; the same way on the first seeds), likely because a second Cleric takes the place of somebody who does damage.
 
 | Runs won of 48, seeds 1001 to 1048 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- |

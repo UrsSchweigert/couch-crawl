@@ -15,7 +15,7 @@ const FLOORS_PER_PLACE = 3;
 
 /** Percent of the enemies' health and damage, floors 1 to 10. */
 export const FLOOR_HEALTH = [100, 115, 125, 165, 165, 165, 190, 215, 215, 320] as const;
-export const FLOOR_DAMAGE = [100, 100, 100, 195, 195, 140, 185, 195, 235, 370] as const;
+export const FLOOR_DAMAGE = [100, 100, 100, 190, 180, 140, 170, 180, 220, 370] as const;
 
 export const floorRow = (level: number | undefined): number =>
   Math.min(Math.max((level ?? 1) - 1, 0), FINAL_FLOOR - 1);

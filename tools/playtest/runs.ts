@@ -25,7 +25,7 @@
  * `--damage`: they take the most damage at every choice (use it with `--shop --loot 40`). `--lead`:
  * the team lead's divine intervention when half of the party is down at a boss. `--floors`: stop
  * after so many. `--first`: the first seed. `--brief`: no table by floor. `--set`: other numbers in memory, never in the game:
- * PACK_POWER, NO_CLERIC_POWER, ELITE_POWER, ELITE_PACK_POWER, ELITE_PARTY_POWER, ELITE_HEALTH,
+ * PACK_POWER, NO_CLERIC_POWER, NO_CLERIC_BOSS, ELITE_POWER, ELITE_PACK_POWER, ELITE_PARTY_POWER, ELITE_HEALTH,
  * FLOOR_DAMAGE, FLOOR_HEALTH, and BOSS_DAMAGE and BOSS_HEALTH as percent for the four bosses.
  *
  * `--shard 2/16`: only every 16th run, from the second on, for the workflow balance.yml. `--out`:
@@ -49,6 +49,7 @@ import {
   FLOOR_HEALTH,
   Hazard,
   NO_CLERIC_POWER,
+  NO_CLERIC_BOSS,
   PACK_SIGHT,
   PACK_POWER,
   PRISONERS,
@@ -86,6 +87,7 @@ function setNumbers(json: string): void {
     PACK_SIGHT,
     PACK_POWER,
     NO_CLERIC_POWER,
+    NO_CLERIC_BOSS,
     ELITE_POWER,
     ELITE_PACK_POWER,
     ELITE_PARTY_POWER,

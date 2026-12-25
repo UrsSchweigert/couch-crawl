@@ -149,7 +149,7 @@ describe("a boss", () => {
       expect(alone.boss!.share).toBe(100);
       alone.heroes[1] = { ...structuredClone(alone.heroes[0]!), slot: 1 };
       run(alone, 2);
-      expect(alone.boss!.share).toBe(52);
+      expect(alone.boss!.share).toBe(44);
       const hash = hashWorld(alone);
       alone.boss!.share = 100;
       expect(hashWorld(alone)).not.toBe(hash);

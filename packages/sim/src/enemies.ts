@@ -294,28 +294,34 @@ export function packOf(
 }
 
 /** Per pack size: percent of an enemy's damage. A party has healers; one or two heroes do not. */
-export const PACK_POWER = [36, 110, 170, 185, 220, 245, 260, 270, 290, 280];
+export const PACK_POWER = [36, 110, 170, 185, 226, 245, 253, 275, 270, 280];
 /** And per party size what is left of that when nobody in the run is a Cleric (`clericShare`). */
-export const NO_CLERIC_POWER = [100, 52, 52, 52, 52, 52, 52, 52, 52, 52];
+export const NO_CLERIC_POWER = [100, 55, 55, 55, 55, 55, 55, 55, 55, 55];
+/** The same for a boss and whom it calls: nobody gets away from a boss to drink and rest. */
+export const NO_CLERIC_BOSS = [100, 44, 44, 44, 44, 44, 44, 44, 44, 44];
 /** Per floor 1 to 10: percent of its pack's damage that the elite itself does. */
 export const ELITE_POWER = [100, 130, 200, 350, 300, 350, 350, 290, 350, 100];
 
 /** And that everybody else in its pack does: they fight harder with it at their head. */
 export const ELITE_PACK_POWER = [100, 100, 125, 170, 155, 170, 170, 150, 170, 100];
 /** On top of both, per pack size: large parties have more healers, and somebody left to help. */
-export const ELITE_PARTY_POWER = [60, 60, 80, 100, 100, 100, 108, 116, 122, 130];
+export const ELITE_PARTY_POWER = [60, 60, 80, 100, 100, 100, 108, 113, 115, 122];
+
+/** 1 would be a straight line, and one Cleric for six then an easier run than two. */
+const CLERIC_CURVE = 0.3;
 
 /**
  * Percent of the damage that is left for want of Clerics, by those in the run, down or away or
- * not: all of it with one for every three heroes, `NO_CLERIC_POWER` with none. The first Cleric
- * counts for more than the next (the root), since healing one hero is what saves a fight.
+ * not: all of it with one for every three heroes, the number of `table` with none. The first
+ * Cleric counts for much more than the next (`CLERIC_CURVE`): healing one hero saves a fight. Whole
+ * percent, so a rounding error of the power cannot show.
  */
-export function clericShare(world: World): number {
+export function clericShare(world: World, table = NO_CLERIC_POWER): number {
   const run = world.heroes.filter((h): h is Hero => h !== undefined);
   const clerics = run.filter((h) => h.heroClass === HeroClass.Cleric).length;
   const wanted = Math.max(Math.round(run.length / 3), 1);
-  const least = NO_CLERIC_POWER[Math.max(run.length, 1) - 1]!;
-  return Math.round(least + (100 - least) * Math.sqrt(Math.min(clerics / wanted, 1)));
+  const least = table[Math.max(run.length, 1) - 1]!;
+  return Math.round(least + (100 - least) * Math.min(clerics / wanted, 1) ** CLERIC_CURVE);
 }
 
 /** Percent of an enemy's damage against `heroes` of this run on its floor, before difficulty. */

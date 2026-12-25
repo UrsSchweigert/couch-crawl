@@ -6,6 +6,7 @@ import {
   ELITE_PARTY_POWER,
   ELITE_POWER,
   FLOOR_DAMAGE,
+  NO_CLERIC_BOSS,
   NO_CLERIC_POWER,
   PACK_POWER,
   PACK_SIGHT,
@@ -354,9 +355,22 @@ describe("packs", () => {
           3,
         ),
       );
-    expect([0, 1, 2, 3].map((n) => share(6, n))).toEqual([52, 86, 100, 100]);
-    expect([0, 1, 2, 3, 4].map((n) => share(10, n))).toEqual([52, 80, 91, 100, 100]);
+    expect([0, 1, 2, 3].map((n) => share(6, n))).toEqual([55, 92, 100, 100]);
+    expect([0, 1, 2, 3, 4].map((n) => share(10, n))).toEqual([55, 87, 95, 100, 100]);
     expect([share(2, 1), share(4, 1), share(1, 0)]).toEqual([100, 100, 100]);
+  });
+
+  it("spare a party without Clerics more at a boss, and one with all of them not at all", () => {
+    const shares = (clerics: number): number[] => {
+      const classes = Array.from({ length: 6 }, (_, i) => (i < clerics ? Cleric : Warrior));
+      const world = pack(classes, 3);
+      return [clericShare(world), clericShare(world, NO_CLERIC_BOSS)];
+    };
+    expect([0, 1, 2].map(shares)).toEqual([
+      [55, 44],
+      [92, 89],
+      [100, 100],
+    ]);
   });
 
   it("stays under 4 ms a tick with 100 enemies and 10 heroes, and is deterministic", () => {

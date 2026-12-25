@@ -49,7 +49,7 @@ A few packs on every dungeon floor (`ELITE_PACKS`) are led by one elite Mudling,
 | Heroes near the pack | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Health, times that of a regular of the same pack (`ELITE_HEALTH`; was 3 for all) | 3 | 3 | 4 | 5 | 6 | 7 | 9 | 11 | 12 | 13 |
-| Damage of the whole elite pack, percent (`ELITE_PARTY_POWER`, on top of the next table; at most 100 on floor 1) | 60 | 60 | 80 | 100 | 100 | 100 | 108 | 116 | 122 | 130 |
+| Damage of the whole elite pack, percent (`ELITE_PARTY_POWER`, on top of the next table; at most 100 on floor 1) | 60 | 60 | 80 | 100 | 100 | 100 | 108 | 113 | 115 | 122 |
 
 | Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -86,15 +86,15 @@ The client draws it 25 percent larger, with a health bar once hurt, and with a c
 | Swarm: Mudlings / Puffcaps | 4/1 | 6/1 | 8/2 | 10/2 | 12/2 | 14/3 | 16/3 | 18/3 | 20/4 | 22/4 |
 | Heavy: Mudlings / Boulderbacks | 2/1 | 3/1 | 4/1 | 5/2 | 6/2 | 7/2 | 8/3 | 9/3 | 10/3 | 11/4 |
 | Health percent | 100 | 110 | 120 | 130 | 140 | 150 | 160 | 170 | 180 | 190 |
-| Damage percent (`PACK_POWER`) | 36 | 110 | 170 | 185 | 220 | 245 | 260 | 270 | 290 | 280 |
+| Damage percent (`PACK_POWER`) | 36 | 110 | 170 | 185 | 226 | 245 | 253 | 275 | 270 | 280 |
 
-**With too few Clerics in the run** everything that goes by `PACK_POWER` does less (`clericShare`, `NO_CLERIC_POWER`): 52 percent with none, all of it with one for every three heroes (rounded, at least one), and in between by the root, because the first Cleric helps most:
+**With too few Clerics in the run** everything that goes by `PACK_POWER` does less (`clericShare`, `NO_CLERIC_POWER`): 55 percent with none, all of it with one for every three heroes (rounded, at least one), and in between on a steep curve (`CLERIC_CURVE`, the share of the Clerics wanted to the power of 0.3), because the first Cleric helps most. A boss goes easier still (`NO_CLERIC_BOSS`), since nobody gets away from it to rest; the second number is its share:
 
 | Clerics | 0 | 1 | 2 | 3 |
 | --- | --- | --- | --- | --- |
-| 2 to 4 heroes | 52 | 100 | 100 | 100 |
-| 5 to 7 heroes | 52 | 86 | 100 | 100 |
-| 8 to 10 heroes | 52 | 80 | 91 | 100 |
+| 2 to 4 heroes | 55 / 44 | 100 | 100 | 100 |
+| 5 to 7 heroes | 55 / 44 | 92 / 89 | 100 | 100 |
+| 8 to 10 heroes | 55 / 44 | 87 / 84 | 95 / 94 | 100 |
 
 Not for one hero alone, whose packs are made for that. A Cleric who is down or away still counts. It is not told to the players. A pack keeps what it had when it appeared, and a boss what it had when it woke; see `run.md`.
 

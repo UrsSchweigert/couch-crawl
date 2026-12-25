@@ -7,6 +7,7 @@ import { Hazard } from "./ailments";
 import {
   DYING_TICKS,
   EnemyState,
+  NO_CLERIC_BOSS,
   SHAKE_TICKS,
   SHOT_FUSE,
   SHOT_RADIUS,
@@ -98,9 +99,9 @@ export const BOSSES: Record<number, BossKind> = {
     heals: 15,
     healsAlone: 100,
     cycle: [
-      { do: "circles", damage: 21, radius: 50, count: 5, fill: true, patch: true },
-      { do: "rush", damage: 29, radius: 0 },
-      { do: "ring", damage: 29, radius: 120 },
+      { do: "circles", damage: 24, radius: 50, count: 5, fill: true, patch: true },
+      { do: "rush", damage: 33, radius: 0 },
+      { do: "ring", damage: 33, radius: 120 },
     ],
   },
   12: {
@@ -113,11 +114,11 @@ export const BOSSES: Record<number, BossKind> = {
     heals: 20,
     healsAlone: 130,
     cycle: [
-      { do: "rush", damage: 25, radius: 0 },
-      { do: "rush", damage: 25, radius: 0 },
-      { do: "rush", damage: 25, radius: 0 },
-      { do: "circles", damage: 14, radius: 40, count: 8 },
-      { do: "ring", damage: 23, radius: 160 },
+      { do: "rush", damage: 31, radius: 0 },
+      { do: "rush", damage: 31, radius: 0 },
+      { do: "rush", damage: 31, radius: 0 },
+      { do: "circles", damage: 17, radius: 40, count: 8 },
+      { do: "ring", damage: 29, radius: 160 },
     ],
   },
   13: {
@@ -154,8 +155,8 @@ export interface Boss {
   /** The number of heroes its health is made for, and the factor of the secrets still missing. */
   scaledFor: number;
   /**
-   * `clericShare` as it woke. Whoever leaves in the middle of a fight changes nothing; when more
-   * come than it was made for it is looked at again, and can only fall.
+   * `clericShare` with `NO_CLERIC_BOSS` as it woke. Whoever leaves in the middle of a fight
+   * changes nothing; when more come than it was made for it is looked at again, and can only fall.
    */
   share: number;
   /** Ticks for which it still counts as fighting a party (`companyLeft`). */
@@ -291,7 +292,9 @@ export function placeBoss(world: World): void {
 function scale(world: World, boss: Boss, enemy: Enemy, heroes: number): void {
   const tough = toughness(world.found, enemy.type);
   if (heroes <= boss.scaledFor && tough === boss.tough) return;
-  if (heroes > boss.scaledFor) boss.share = Math.min(boss.share, clericShare(world));
+  if (heroes > boss.scaledFor) {
+    boss.share = Math.min(boss.share, clericShare(world, NO_CLERIC_BOSS));
+  }
   boss.scaledFor = Math.max(heroes, boss.scaledFor);
   boss.tough = tough;
   const strength = strengthOf(world, enemy.type - 9);
