@@ -172,6 +172,8 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 ## Reports for the operator (#96)
 
+- Since 2026-12-25 (#101, on `main`, not released): "Mark as paid" takes the day the money arrived; wrong or returned payments are corrected by dated records of their own; the run figure says "begun from the start". The account service has to go out before the pages (the deploy does that).
+
 - Done: a "Reports" page in the operator panel for a month or a year: money, § 19 UStG, invoices as CSV, sales, hosting; it prints; the report of a month as a mail, off by default (`docs/specs/reports.md`). Deleted bookings leave sums by month that name nobody. Sessions as played: the game server counts each booked session for all players together and tells the account service, with the key it has. Tried in headless Chromium with local services and made-up data. Not deployed: account function first, then pages and game server (no new protocol version); until then the page says that there are no reports yet.
 - For the owner: look at the pictures before the release, prune what is not useful, and the checks in `ops/HUMAN_TODO.md`.
 
@@ -188,10 +190,10 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 
 ## Screen layout (#104)
 
-Done and approved by the owner from a screenshot: large by default, the party above the game in two rows of five with calls, a wider chat level with the play area. Next: the balance fixes (#84) with the measurements on GitHub runners (#103), then fiends waking on sight (#105).
+Done and approved by the owner from a screenshot: large by default, the party above the game in two rows of five with calls, a wider chat level with the play area. Still open: windows under about 710 px high keep the old layout.
 
-**Balance pass (#84, 2026-12-25, on `main`, ready for release; the issue stays open):** measured on new seeds, 4 to 10 casual bots win 31 to 44 percent (aim 35 to 55), beginners get through floor 3 in 81 to 91 percent, no Cleric is never easier than all wanted. Open: one Cleric is easier than all wanted; elite packs fell "a few" only in large parties; divine intervention changes little; a last player who is connected but idle can hold up a run until the lead acts. Numbers: `docs/playtests/m1-balance.md`.
+**Balance pass (#84, 2026-12-25, live with v0.1.16; the issue stays open):** measured on new seeds, 4 to 10 casual bots win 31 to 44 percent (aim 35 to 55), beginners get through floor 3 in 81 to 91 percent, no Cleric is never easier than all wanted. Open: one Cleric is easier than all wanted; elite packs fell "a few" only in large parties; divine intervention changes little; a last player who is connected but idle can hold up a run until the lead acts. Numbers: `docs/playtests/m1-balance.md`.
 
-**Fiends wake on sight (#105, 2026-12-25, committed, not released):** a pack wakes when it and a hero see each other within 460 and comes out of its room (`docs/specs/enemies.md`). Fiends no longer block each other on the way; of #99 the bots' following is still open. Balance with it is not measured: do that on GitHub's runners (`balance.yml`) before it goes to the owner.
+**Fiends wake on sight (#105, 2026-12-25, live with v0.1.16):** a pack wakes when it and a hero see each other within 460 and comes out of its room (`docs/specs/enemies.md`). Fiends no longer block each other on the way, and the bots no longer flip at a door (#99).
 
-**Personal invitation links (#95, 2026-12-25, committed, not released):** each invitation mail carries a link for one seat; opened again it takes that seat over, and mute and removal stick to it. The lead can switch the shared link off in the controls (`docs/03-system-design.md`, "Personal links"). Protocol 46, so the pages and the game server have to go out together. The privacy texts have new sentences for the owner to have checked.
+**Personal invitation links (#95, 2026-12-25, live with v0.1.16):** each invitation mail carries a link for one seat; opened again it takes that seat over, and mute and removal stick to it. The lead can switch the shared link off in the controls (`docs/03-system-design.md`, "Personal links"). Protocol 46. Not tried with a real mail. The privacy texts have new sentences for the owner to have checked.
