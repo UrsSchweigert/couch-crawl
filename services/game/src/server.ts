@@ -442,7 +442,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       await photographer.settle();
       if (!photographer.owesOff) unsettled.delete(photographer);
     }
-    for (const code of [...bookedUntil.keys()]) {
+    // Also the sessions from before a restart that nobody has asked for again.
+    for (const code of new Set([...bookedUntil.keys(), ...decisions.codes])) {
       try {
         const photographer = sessions.get(code)?.photographer;
         let found = true;

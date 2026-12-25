@@ -175,6 +175,11 @@ export class DecisionStore {
     this.sweep();
   }
 
+  /** The sessions something is kept of, also from before a restart. */
+  get codes(): string[] {
+    return [...this.entries.keys()];
+  }
+
   /** Those of a session that is over at `until`, from before a restart if there are any. */
   of(code: string, until: number): Decisions {
     const decisions = this.entries.get(code)?.decisions ?? new Decisions();

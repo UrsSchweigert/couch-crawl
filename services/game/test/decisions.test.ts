@@ -330,4 +330,18 @@ describe("a game server with booked sessions", () => {
     expect((await run()).status).toBe(404);
     await vi.waitFor(() => expect(onDisk()).toEqual({}));
   });
+
+  it("forgets a booking cancelled while it was off, though nobody asks for the link", async () => {
+    await run();
+    await decide();
+    await server!.close();
+    booked = undefined;
+    server = await startGameServer({
+      port: 0,
+      bookings: async () => booked,
+      bookingCheckMs: 10,
+      decisionFile: path,
+    });
+    await vi.waitFor(() => expect(onDisk()).toEqual({}));
+  });
 });
