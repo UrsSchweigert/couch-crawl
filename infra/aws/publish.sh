@@ -51,6 +51,8 @@ fi
 cp -R apps/site/{index.html,site.css,fonts,img,video} "$out/site/"
 # Says that this release knows the new address: setup_domain.py switches only then.
 cp infra/aws/address.txt "$out/site/"
+# Lets the links of sessions open the team lead's app, once apps/mobile/links.json names it.
+node apps/mobile/tools/association.mjs "$out/site/.well-known"
 npm run build -w @couch-crawl/admin -- --outDir "$out/site/admin" --emptyOutDir
 for page in index.html video/montage.mp4 play/index.html play/gallery.html admin/index.html; do
   [ -f "$out/site/$page" ] || { echo "the build has no $page" >&2; exit 1; }
@@ -92,7 +94,12 @@ if [ -d "$bc7" ]; then
     --content-encoding br --content-type application/octet-stream
 fi
 aws s3 cp --recursive "$out/site" "s3://$WEB_BUCKET/" --cache-control "public, max-age=60" \
-  --exclude "play/assets/bc7/*" --exclude "video/*.mp4" --exclude address.txt
+  --exclude "play/assets/bc7/*" --exclude "video/*.mp4" --exclude address.txt --exclude ".well-known/*"
+# Phones want them as JSON, and one has no ending to guess from.
+if [ -d "$out/site/.well-known" ]; then
+  aws s3 cp --recursive "$out/site/.well-known" "s3://$WEB_BUCKET/.well-known/" \
+    --cache-control "public, max-age=60" --content-type application/json
+fi
 # Named, not guessed: a phone plays nothing that comes with another type.
 aws s3 cp --recursive "$out/site/video" "s3://$WEB_BUCKET/video/" --cache-control "public, max-age=60" \
   --exclude "*" --include "*.mp4" --content-type video/mp4

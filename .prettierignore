@@ -1,7 +1,10 @@
 dist
+dist-e2e
 node_modules
 package-lock.json
 *.md
 .github
 .claude/worktrees
 tools/blender/out
+apps/mobile/android
+apps/mobile/ios

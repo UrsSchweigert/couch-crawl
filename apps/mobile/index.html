@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- policy: vite.config.ts puts the Content-Security-Policy here when it builds. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Else iPhones make links of what looks like an address or a number. -->
+    <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no" />
+    <title>Wickwardens</title>
+    <link rel="stylesheet" href="/src/app.css" />
+  </head>
+  <body>
+    <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />
+    <p id="problem" role="alert"></p>
+
+    <form id="ask-code" hidden>
+      <h1>For the team lead</h1>
+      <label for="email">Your work email</label>
+      <input id="email" type="email" autocomplete="email" required />
+      <button type="submit">Send me a code</button>
+      <p class="about">
+        Use the address of your session. We mail you a code, and that signs you in. No password.
+        Your team needs neither this app nor an account: they play in a browser on their computers.
+      </p>
+    </form>
+
+    <form id="enter-code" hidden>
+      <h1>For the team lead</h1>
+      <p id="sent-to" role="status"></p>
+      <label for="code">The 6 digits from the mail</label>
+      <input
+        id="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        pattern="[0-9]{6}| *([A-Za-z0-9]{4}[ \-]?){4} *"
+        maxlength="24"
+        required
+      />
+      <button type="submit">Sign in</button>
+      <button id="other-email" type="button">Use another address</button>
+    </form>
+
+    <main id="account" hidden>
+      <h1>Your sessions</h1>
+      <p id="notice" role="status"></p>
+      <ul id="bookings"></ul>
+      <p id="zone" class="about"></p>
+
+      <section id="move" hidden>
+        <h2>Another time</h2>
+        <form id="move-form">
+          <p id="move-about"></p>
+          <label for="day">Day</label>
+          <input id="day" type="date" required />
+          <label for="start">Start, in your time zone</label>
+          <select id="start" required></select>
+          <p id="move-hint" class="about" role="status"></p>
+          <button id="move-button" type="submit">Ask for the new time</button>
+          <button id="keep" type="button">Keep the old time</button>
+        </form>
+      </section>
+
+      <section id="gallery" hidden>
+        <h2 id="gallery-title">Pictures</h2>
+        <p class="about">
+          Nobody but you and we can see them. They are deleted 30 days after they were taken: to
+          save one, sign in on your computer. They show the game as one of your players saw it, so
+          ask your team before you show them to anybody else.
+        </p>
+        <ul id="pictures" class="pictures"></ul>
+        <button id="gallery-close" type="button">Close</button>
+      </section>
+
+      <section>
+        <h2>Account</h2>
+        <p id="who"></p>
+        <button id="sign-out" type="button">Sign out</button>
+        <button id="delete" type="button">Delete account</button>
+        <p class="about">
+          Deleting removes your address, credits, bookings and the mails kept with them, and ends
+          every link. Nothing that was paid comes back.
+        </p>
+      </section>
+    </main>
+
+    <section id="session" hidden>
+      <div class="row">
+        <button id="back" type="button">Your sessions</button>
+        <button id="again" type="button">Connect again</button>
+      </div>
+      <p id="session-about" role="status"></p>
+      <div class="controls"></div>
+      <div id="invitations" hidden></div>
+    </section>
+
+    <footer class="legal">
+      <!-- privacy: vite.config.ts puts the text of the account page here, without its links. -->
+      <p class="about">Imprint: derschweigert.de/impressum</p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

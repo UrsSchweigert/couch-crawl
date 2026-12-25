@@ -1,0 +1,23 @@
+{
+  "name": "@couch-crawl/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "sync": "vite build && cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/ios": "9.2.1",
+    "@couch-crawl/admin": "*",
+    "@couch-crawl/protocol": "*"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1",
+    "vite": "^7.0.0"
+  }
+}

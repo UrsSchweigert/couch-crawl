@@ -13,3 +13,9 @@ test-results/
 .claude/worktrees/
 apps/game/public/assets/bc7/
 __pycache__/
+# Keys that sign the team lead's app, wherever they land.
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision

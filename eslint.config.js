@@ -3,7 +3,16 @@ import tseslint from "typescript-eslint";
 import prettier from "eslint-config-prettier";
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "node_modules/**", ".claude/worktrees/**"] },
+  {
+    ignores: [
+      "**/dist/**",
+      "**/dist-e2e/**",
+      "node_modules/**",
+      ".claude/worktrees/**",
+      // The web pages copied into the native projects.
+      "apps/mobile/{android,ios}/**",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   prettier,
