@@ -20,6 +20,11 @@ import { aboutRetry, bossName, progressView, usedNow } from "./progress";
 import { QUEST_CHOICES } from "./quests";
 
 const RECONNECT_MS = 2000;
+const SHARED_ON =
+  "Anybody who has this link can join. An invitation by email has a link of its own for each person.";
+const SHARED_OFF =
+  "This link lets nobody new in, only the personal ones in the invitations by email do. Whoever " +
+  "has joined can come back. If you play too, join first or invite yourself.";
 const PICTURES_ON =
   "Pictures of the best fights are taken, without names, chat or voice. The players are told. " +
   "You find them on your account page. Off also deletes those of this session.";
@@ -71,6 +76,7 @@ export function mountControls(
   invite.readOnly = true;
   invite.value = link;
   invite.onfocus = () => invite.select();
+  const sharing = element("div");
   const body = element("div");
   // Also kept, so that nothing typed is lost when somebody joins.
   const reward = element("form");
@@ -117,7 +123,7 @@ export function mountControls(
     return tick;
   });
   const pictures = element("div");
-  root.replaceChildren(header, invite, body, quests, reward, extras, pictures);
+  root.replaceChildren(header, invite, sharing, body, quests, reward, extras, pictures);
 
   function button(label: string, command: AdminCommand, slot?: number, confirm = false) {
     // The name too: the slot may have passed to somebody else since the first tap.
@@ -201,6 +207,16 @@ export function mountControls(
     return [row, element("p", on ? PICTURES_ON : "No pictures are taken.", "about")];
   }
 
+  /** Whether the link above works for new players. */
+  function linkSwitch(): HTMLElement[] {
+    const { shared } = client;
+    const row = element("div", "", "row");
+    row.append(
+      shared ? button("Switch this link off", "unshare") : button("Switch this link on", "share"),
+    );
+    return [row, element("p", shared ? SHARED_ON : SHARED_OFF, "about")];
+  }
+
   /** The button for divine intervention, and what it would do. */
   function mercy({ target, left }: { target: number; left: number }): HTMLElement[] {
     const running = client.phase === "running" || client.phase === "paused";
@@ -241,6 +257,9 @@ export function mountControls(
     reward.hidden = status !== "ready" || phase === "ended";
     extras.hidden = reward.hidden;
     decorations.checked = client.decorations;
+    sharing.hidden = reward.hidden;
+    sharing.replaceChildren(...linkSwitch());
+    invite.disabled = status === "ready" && !client.shared;
     pictures.hidden = reward.hidden || client.pictures === "none";
     pictures.replaceChildren(...pictureSwitch());
     quests.hidden = reward.hidden;

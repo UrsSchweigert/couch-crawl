@@ -11,7 +11,8 @@ import { MAIL_ANSWER_MS } from "./limits";
 export type SendResult = { results: InviteOutcome[] } | { left: number };
 
 export interface InvitationSender {
-  send(code: string, invitations: Invitations): Promise<SendResult>;
+  /** `seats`: the token of each player's own link, in order. */
+  send(code: string, invitations: Invitations, seats: string[]): Promise<SendResult>;
 }
 
 /** Sends nothing and says so. */
@@ -47,10 +48,10 @@ export function mailProgram(socketPath: string): InvitationSender {
       asked.end(body);
     });
   return {
-    send: async (code, invitations) => {
+    send: async (code, invitations, seats) => {
       const count = invitations.players.length;
       try {
-        const answer = (await ask(JSON.stringify({ code, ...invitations }))) as {
+        const answer = (await ask(JSON.stringify({ code, seats, ...invitations }))) as {
           error?: unknown;
           left?: unknown;
           results?: unknown;

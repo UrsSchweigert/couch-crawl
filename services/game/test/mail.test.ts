@@ -11,6 +11,8 @@ import { decodeInvitationText, invitationMail, type Mail } from "../src/mailText
 import { sesMail, signedHeaders } from "../src/ses";
 
 const SITE = "https://game.test/";
+/** Two seats, as the game server makes them. */
+const SEATS = ["a".repeat(40), "b".repeat(40)];
 const ANNA = { name: "Anna Berg", address: "anna@example.com" };
 const BEN = { name: "Ben", address: "ben@example.com" };
 
@@ -91,16 +93,22 @@ describe("the mail program", () => {
 
   it("sends a mail of its own words to each and says what became of it", async () => {
     const { sent, limit, program } = await start(["refused", "sent"]);
-    const result = await program.send("ABCDEFGH", { from: "Urs", players: [ANNA, BEN] });
+    const result = await program.send("ABCDEFGH", { from: "Urs", players: [ANNA, BEN] }, SEATS);
     expect(result).toEqual({ results: ["refused", "sent"] });
     expect(sent.map((s) => s.address)).toEqual([ANNA.address, BEN.address]);
-    expect(sent[1]!.mail.text).toContain(`${SITE}?code=ABCDEFGH`);
+    // To each their own link, and to nobody that of another.
+    for (const [i, name] of ["Anna+Berg", "Ben"].entries()) {
+      const { text, html } = sent[i]!.mail;
+      expect(text).toContain(`${SITE}?code=ABCDEFGH#seat=${SEATS[i]}&name=${name}\n`);
+      expect(html).toContain(`href="${SITE}?code=ABCDEFGH#seat=${SEATS[i]}&amp;name=${name}"`);
+      expect(text + html).not.toContain(SEATS[1 - i]);
+    }
     expect(limit.left()).toBe(MAILS_PER_DAY - 2);
   });
 
   it("stops at the first mail that gets no answer", async () => {
     const { sent, program } = await start(["unsure"]);
-    const result = await program.send("ABCDEFGH", { from: "Urs", players: [ANNA, BEN] });
+    const result = await program.send("ABCDEFGH", { from: "Urs", players: [ANNA, BEN] }, SEATS);
     expect(result).toEqual({ results: ["unsure", "failed"] });
     expect(sent).toHaveLength(1);
   });
@@ -108,7 +116,7 @@ describe("the mail program", () => {
   it("starts no mail that the game server would no longer wait for", async () => {
     let clock = 0;
     const { sent, limit, program } = await start([], () => (clock += SENDING_MS / 2 + 1));
-    const result = await program.send("ABCDEFGH", { from: "Urs", players: [ANNA, BEN] });
+    const result = await program.send("ABCDEFGH", { from: "Urs", players: [ANNA, BEN] }, SEATS);
     expect(result).toEqual({ results: ["sent", "failed"] });
     expect(sent).toHaveLength(1);
     // What was not sent does not count.
@@ -118,7 +126,7 @@ describe("the mail program", () => {
   it("sends nothing when it cannot count, and says so", async () => {
     const { sent, program } = await start([]);
     writeFileSync(join(folder, "count.json"), "{");
-    const result = await program.send("ABCDEFGH", { from: "Urs", players: [ANNA] });
+    const result = await program.send("ABCDEFGH", { from: "Urs", players: [ANNA] }, [SEATS[0]!]);
     expect(result).toEqual({ results: ["failed"] });
     expect(sent).toEqual([]);
   });
@@ -126,18 +134,23 @@ describe("the mail program", () => {
   it("checks everything itself and keeps the daily limit", async () => {
     const { sent, limit, program } = await start([]);
     const bad = { name: "Anna\nBcc: x", address: "anna@example.com" };
-    await program.send("ABCDEFGH", { from: "Urs", players: [bad] });
-    await program.send("https://x", { from: "Urs", players: [ANNA] });
+    await program.send("ABCDEFGH", { from: "Urs", players: [bad] }, [SEATS[0]!]);
+    await program.send("https://x", { from: "Urs", players: [ANNA] }, [SEATS[0]!]);
+    // A seat for each, and nothing else in the link.
+    const both = { from: "Urs", players: [ANNA, BEN] };
+    await program.send("ABCDEFGH", both, []);
+    await program.send("ABCDEFGH", both, [SEATS[0]!]);
+    await program.send("ABCDEFGH", both, [SEATS[0]!, "x&name=https://else.example"]);
     expect(sent).toEqual([]);
     limit.take(MAILS_PER_DAY - 1);
-    const result = await program.send("ABCDEFGH", { from: "Urs", players: [ANNA, BEN] });
+    const result = await program.send("ABCDEFGH", { from: "Urs", players: [ANNA, BEN] }, SEATS);
     expect(result).toEqual({ left: 1 });
     expect(sent).toEqual([]);
   });
 
   it("counts as not sent when it does not run", async () => {
     const program = mailProgram(join(folder, "nobody"));
-    const result = await program.send("ABCDEFGH", { from: "Urs", players: [ANNA] });
+    const result = await program.send("ABCDEFGH", { from: "Urs", players: [ANNA] }, [SEATS[0]!]);
     expect(result).toEqual({ results: ["failed"] });
   });
 });

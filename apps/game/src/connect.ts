@@ -87,6 +87,8 @@ const ASK_MS = 5000;
 
 /** Whether pictures are taken in the session, as the server last said to `askServer`. */
 export let takesPictures = false;
+/** Whether the shared link is switched off, from the same answer. */
+export let personalOnly = false;
 
 export async function askServer(code: string): Promise<ServerAnswer> {
   try {
@@ -95,9 +97,10 @@ export async function askServer(code: string): Promise<ServerAnswer> {
     });
     if (response.status === 404) return "none";
     if (!response.ok) return undefined;
-    const { start, ended, pictures } = (await response.json()) as Record<string, unknown>;
+    const { start, ended, pictures, personal } = (await response.json()) as Record<string, unknown>;
     if (ended === true) return "ended";
     takesPictures = pictures === true;
+    personalOnly = personal === true;
     return typeof start === "string" ? new Date(start) : "join";
   } catch {
     return undefined;

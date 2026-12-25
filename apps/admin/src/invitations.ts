@@ -250,15 +250,18 @@ export function mountInvitations(
     element("h2", "Invite by email"),
     element(
       "p",
-      `Each player gets a description of the game and the link, and you tell them when to join. ${lasts}`,
+      "Each player gets a description of the game and a link of their own, which always leads to the " +
+        `same seat. You tell them when to join. ${lasts}`,
     ),
     form,
     status,
     again,
     element(
       "p",
-      "The server keeps no names or addresses. This browser keeps those you invited, to send the " +
-        "link again, until you forget them or create a new session.",
+      "The server keeps no names or addresses. Each link carries the name and a number that the " +
+        "server works out from the address; for the session it keeps that number with the seat, so " +
+        "that a player who is muted or removed stays so. This browser keeps those you invited, to " +
+        "send the same link again, until you forget them or create a new session.",
     ),
   );
 

@@ -13,6 +13,7 @@ export const MAX_NAME_LENGTH = 16;
 export const MAX_REWARD_LENGTH = 80;
 /** Of one line in the chat. */
 export const MAX_CHAT_LENGTH = 200;
+const MAX_PAGE_LENGTH = 32;
 export const DEFAULT_REWARD = "Eternal glory, and the next round is on the team lead";
 
 export interface RosterEntry {
@@ -162,6 +163,9 @@ export type Phase = "lobby" | "running" | "paused" | "over" | "ended";
 export const ADMIN_COMMANDS = [
   "lock",
   "unlock",
+  /** Switches the shared link on, or off: then only personal links let anybody new in. */
+  "share",
+  "unshare",
   "start",
   "pause",
   "resume",
@@ -207,6 +211,8 @@ export const REFUSALS = [
   "ended",
   "hosted",
   "noHost",
+  "personal",
+  "moved",
 ] as const;
 export type Refusal = (typeof REFUSALS)[number];
 
@@ -352,6 +358,8 @@ export type ServerMessage =
       type: "state";
       phase: Phase;
       locked: boolean;
+      /** The shared link lets new players in; without it only personal ones do. */
+      shared: boolean;
       decorations: boolean;
       quests: number;
       pictures: Pictures;
@@ -361,7 +369,8 @@ export type ServerMessage =
   /**
    * full: all 10 hero slots are taken. outdated: reload for the current protocol version.
    * locked, removed, ended: by the team lead. hosted: the host is already there. noHost: the key in
-   * the host's link is not the one of this session.
+   * the host's link is not the one of this session. personal: the shared link is switched off, and
+   * this is no personal one. moved: the same player has opened their link somewhere else.
    */
   | { type: Refusal }
   /** The admin key was wrong. */
@@ -371,7 +380,7 @@ export interface JoinMessage {
   type: "join";
   version: number;
   name: string;
-  /** From an earlier welcome of this session. */
+  /** From an earlier welcome of this session, or from a personal link. */
   token?: string;
   /** No open tab owns the token, so it may replace a connection still using it. */
   takeover?: boolean;
@@ -381,6 +390,13 @@ export interface JoinMessage {
   color?: number;
   /** From the host's own link: they come as the ghost, not as a player. */
   host?: string;
+  /** A name of this page, made anew whenever it is loaded. Says who comes back with `back`. */
+  page?: string;
+  /**
+   * The page was in before and comes back by itself. With a personal link it gives way to a page
+   * opened since; without this it takes the seat over.
+   */
+  back?: boolean;
 }
 
 /** A player wants another class; the server grants it on the surface. */
@@ -521,6 +537,8 @@ export function decodeJoinMessage(text: string): JoinMessage | undefined {
     ...(isHeroClass(m.heroClass) ? { heroClass: m.heroClass } : {}),
     ...(isColor(m.color) ? { color: m.color } : {}),
     ...(typeof m.host === "string" ? { host: m.host } : {}),
+    ...(typeof m.page === "string" ? { page: m.page.slice(0, MAX_PAGE_LENGTH) } : {}),
+    ...(m.back === true ? { back: true } : {}),
   };
 }
 
@@ -622,6 +640,8 @@ export function joinMessage(
   heroClass?: HeroClassValue,
   color?: number,
   host?: string,
+  page?: string,
+  back?: boolean,
 ): JoinMessage {
   return {
     type: "join",
@@ -632,6 +652,8 @@ export function joinMessage(
     ...(heroClass === undefined ? {} : { heroClass }),
     ...(color === undefined ? {} : { color }),
     ...(host === undefined ? {} : { host }),
+    ...(page === undefined ? {} : { page }),
+    ...(back ? { back } : {}),
   };
 }
 
@@ -884,11 +906,12 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   }
   if (m.type === "picture")
     return isTicket(m.ticket) ? { type: "picture", ticket: m.ticket } : undefined;
-  const { locked, decorations, quests } = m;
+  const { locked, shared, decorations, quests } = m;
   const pictures = PICTURE_STATES.find((state) => state === m.pictures);
   if (
     m.type === "state" &&
     typeof locked === "boolean" &&
+    typeof shared === "boolean" &&
     typeof decorations === "boolean" &&
     within(quests, 0, ALL_QUESTS) &&
     pictures
@@ -896,7 +919,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     const phase = (["lobby", "running", "paused", "over", "ended"] as const).find(
       (p) => p === m.phase,
     );
-    return phase ? { type: "state", phase, locked, decorations, quests, pictures } : undefined;
+    if (!phase) return undefined;
+    return { type: "state", phase, locked, shared, decorations, quests, pictures };
   }
   if (
     m.type === "welcome" &&

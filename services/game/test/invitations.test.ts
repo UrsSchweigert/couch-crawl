@@ -26,13 +26,15 @@ const invitation = (count = 1): string => JSON.stringify({ from: "Urs", players:
 /** Keeps what it is given and sends nothing. */
 function fakeSender(answer?: () => SendResult | Promise<SendResult>) {
   const asked: { code: string; invitations: Invitations }[] = [];
+  const seats: string[][] = [];
   const sender: InvitationSender = {
-    send: async (code, invitations) => {
+    send: async (code, invitations, tokens) => {
+      seats.push(tokens);
       asked.push({ code, invitations });
       return answer ? answer() : { results: invitations.players.map(() => "sent") };
     },
   };
-  return { asked, sender };
+  return { asked, seats, sender };
 }
 
 async function start(options: GameServerOptions) {
@@ -60,6 +62,28 @@ describe("invitations", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ results: ["sent", "refused"] });
     expect(asked).toEqual([{ code, invitations: { from: "Urs", players: players(2) } }]);
+  });
+
+  it("gives each address a seat of its own, the same when sent again", async () => {
+    const { seats, sender } = fakeSender();
+    const { code, invite } = await start({ createKey: "secret", invitations: sender });
+    await invite(invitation(3));
+    const again = { name: "Annie", address: "P1@Example.com" };
+    const answer = await invite(JSON.stringify({ from: "Urs", players: [again] }));
+    expect(new Set(seats[0]).size).toBe(3);
+    expect(seats[1]).toEqual([seats[0]![1]]);
+    // Nobody but the mail program is told: the lead's page needs no tokens.
+    expect(await answer.json()).toEqual({ results: ["sent"] });
+    expect(server!.sessions.get(code)!.seatFor("p1@example.com")).toBe(seats[1]![0]);
+  });
+
+  it("says before anybody types a name that the shared link is switched off", async () => {
+    const { code } = await start({});
+    const ask = async () =>
+      (await fetch(`http://127.0.0.1:${server!.port}/sessions/${code}`)).json();
+    expect(await ask()).toEqual({});
+    server!.sessions.get(code)!.shared = false;
+    expect(await ask()).toEqual({ personal: true });
   });
 
   it("asks for the create key and a session that exists", async () => {

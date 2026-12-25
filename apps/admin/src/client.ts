@@ -20,6 +20,8 @@ export class AdminClient {
   status: "connecting" | "ready" | "denied" | "disconnected" = "connecting";
   phase: Phase = "lobby";
   locked = false;
+  /** Whether the shared link lets new players in. */
+  shared = true;
   /** Whether floors have holiday surprises. */
   decorations = true;
   /** Which quests the next start has, one bit for each. */
@@ -50,6 +52,7 @@ export class AdminClient {
         this.status = "ready";
         this.phase = message.phase;
         this.locked = message.locked;
+        this.shared = message.shared;
         this.decorations = message.decorations;
         this.quests = message.quests;
         this.pictures = message.pictures;

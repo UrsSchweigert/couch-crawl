@@ -29,7 +29,13 @@ describe("a picture of the game", () => {
     net.onPicture = (ticket) => tickets.push(ticket);
     network.advance(1);
     const ticket = "0123456789abcdef".repeat(2);
-    const state = { phase: "running", locked: false, decorations: true, quests: 0 } as const;
+    const state = {
+      phase: "running",
+      locked: false,
+      shared: true,
+      decorations: true,
+      quests: 0,
+    } as const;
     const tell = (message: ServerMessage): void =>
       network.server.sendReliable(encodeMessage(message), client.id);
     tell({ type: "state", ...state, pictures: "on" });

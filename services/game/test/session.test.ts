@@ -466,6 +466,7 @@ describe("team lead controls", () => {
       type: "state",
       phase: "ended",
       locked: false,
+      shared: true,
       decorations: true,
       quests: 0,
       pictures: "none",

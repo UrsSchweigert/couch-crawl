@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codeIn } from "../src/link";
+import { codeIn, playersLink, seatIn } from "../src/link";
 import { controlsPage } from "../src/phone";
 
 describe("an invitation link", () => {
@@ -7,6 +7,19 @@ describe("an invitation link", () => {
     expect(codeIn("https://game.test/play/?code=ABCD2345")).toBe("ABCD2345");
     expect(codeIn("https://game.test/play/?code=%20abcd-2345).")).toBe("ABCD2345");
     expect(codeIn("https://game.test/play/?online")).toBeUndefined();
+  });
+
+  it("gives the seat and the name of a personal one, and neither with what is passed on", () => {
+    const link = "https://game.test/play/?code=ABCD2345#seat=abc_-9&name=Anna+Berg";
+    expect(seatIn(link)).toEqual({ seat: "abc_-9", name: "Anna Berg" });
+    expect(codeIn(link)).toBe("ABCD2345");
+    expect(playersLink(link)).toBe("https://game.test/play/?code=ABCD2345");
+    // The name is only a suggestion, and cleaned like any other.
+    expect(seatIn("https://game.test/?code=A#seat=x&name=%3Cb%3EAnna")!.name).toBe("bAnna");
+    expect(seatIn("https://game.test/?code=A#seat=x")).toEqual({ seat: "x", name: "" });
+    expect(seatIn("https://game.test/?code=A#host=k")).toBeUndefined();
+    expect(seatIn("https://game.test/?code=A#host=k&seat=x")).toBeUndefined();
+    expect(seatIn("https://game.test/?code=A")).toBeUndefined();
   });
 
   it("leads a team lead on a phone to their own booking, never to the page with the key", () => {

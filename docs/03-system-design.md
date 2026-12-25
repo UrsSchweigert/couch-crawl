@@ -80,7 +80,7 @@ The team lead's game tab is a client like any other. All players have the same n
 | Private state | Server to client | Own health, resource, cooldowns, loot, inventory changes | On change |
 | Explored | Server to client | Squares of the floor that anybody of the party has seen, for the minimap; all of them on joining and on a new floor, then only new ones | On change, at most 4 per second |
 | Control | Client to server | Join, hero choice, equip, spend point, shop, vote | On action |
-| Admin | Admin controls to server and back | Lock, remove or mute a player, let a bot play for one, bring a hero to the party, divine intervention, start, pause, new run, restart from the last boss beaten, settings; lobby, run state and progress | On action or change |
+| Admin | Admin controls to server and back | Lock, switch the shared link, remove or mute a player, let a bot play for one, bring a hero to the party, divine intervention, start, pause, new run, restart from the last boss beaten, settings; lobby, run state and progress | On action or change |
 
 Input packets that arrive late or out of order are ignored. The server applies one input per tick from a short queue that evens out jitter, drains a backlog at double speed (button presses are kept), and stops a hero whose tab has sent nothing for a fifth of a second. The client eases corrections in over about 200 ms. Messages carry a version field so an outdated client can be told to reload.
 
@@ -110,7 +110,7 @@ Voice is separate from the game traffic, so a problem in one does not break the 
 
 - **Path.** A `chat` message goes over the game's own connection to the server, which sends it to every connected player, the writer included, in the lobby and in a pause too. The simulation knows nothing of it.
 - **Limits, on the server.** One line of plain text, 200 characters; five messages at once, then one every two seconds for each player, reloads included. What is over the limit goes back to the writer with the reason.
-- **Mute.** The team lead mutes a player from the admin page or the host controls. It holds through reloads and restarts; `muted` is part of the roster. Somebody who opens the invite link in another tab is a new player and not muted: the lead can lock or remove.
+- **Mute.** The team lead mutes a player from the admin page or the host controls. It holds through reloads and restarts; `muted` is part of the roster. With a personal link it sticks to the seat (see "Personal links"). Somebody who opens the shared link in another tab is a new player and not muted: the lead can lock, remove or switch that link off.
 - **Privacy.** Nothing is stored or logged: a message is passed on and forgotten, so whoever joins later or reloads does not see earlier ones. The admin controls do not receive messages.
 
 ## Calls
@@ -128,6 +128,17 @@ Voice is separate from the game traffic, so a problem in one does not break the 
 7. If the team lead's tab or phone drops, the session goes on. Admin controls return when the team lead reconnects.
 8. The session ends when the team lead ends it or its time limit is reached; players get a warning 10 minutes before. Everybody is then shown the end screen with the awards: of a run that was won, else of the last one that left the surface. Whoever opens or reloads the link afterwards gets it too, for as long as the server has the session (a booked one until its booked time is over, others for 10 minutes with nobody in it).
 9. The lead can take the end back while there is time ("Open it again"): the session is an empty lobby again, everybody joins anew, and the time that has passed stays used. An end by a cancelled booking is final. On the wire this is the command `restart` for an ended session.
+
+## Personal links
+
+Every invitation mail carries a link for one person (#95, protocol 46): `?code=<code>#seat=<token>&name=<name>`. Seat and name stand after the "#", so no server on the way sees them.
+
+- **The token** (`services/game/src/seats.ts`) is worked out from the address (without regard to capitals) with the key of the session's controls, and carries a seal that the server checks. So the same person always gets the same link, also after a restart of the game server, and nothing has to be kept about who was invited. Nobody without that key can make one or tell an address from it, and it gives no admin rights.
+- **One seat.** The server takes the token as the player's own. Opening the link again, in any browser, takes over the hero: the page opened last plays, the older one says so (`moved`) and stops. A page that lost its connection and comes back by itself (`back`, with the name of the page) does not take the seat from one opened since; loading it again by hand does.
+- **Mute and removal** stick to the seat for as long as the server has the session: through reloads, other browsers, new runs and an end that is taken back. A restart of the game server forgets them, as it does the run. There is no way to undo a removal; the shared link still works for that person if it is on.
+- **The name** in the link fills in the join form and can be changed there.
+- **Places.** An invitation keeps no place free: a trial has two and a locked session lets nobody new in, personal link or not.
+- **The shared link** stays for a team chat. "Switch this link off" in the controls ends that: then only personal links let anybody new in (`personal` tells the others, before they type a name), whoever has joined can come back, and the host's own link still works. It stays off when the lead takes the end back, unlike a lock, because personal links still open the session. A restarted game server has it on again.
 
 ## The lead's help during a run
 
@@ -157,10 +168,10 @@ The public address is `wickwardens.com`, with the game server at `game.wickwarde
 
 - **Path.** On the admin page the team lead enters their own name and up to ten lines of name and address. The page sends them to the game server, which passes them to a second program on the same machine; that one writes the mail and sends it through Amazon SES. The game server itself has no AWS credentials.
 - **Who may send.** For a session that exists: somebody with the create key, or the lead of a booked session with the key of its controls (`X-Admin-Key`), which the account page has. The key of a session that was not booked sends nothing. 30 mails for a session, 100 a day (UTC); mails that were not sent do not count.
-- **Content.** Fixed words, in text and HTML: what the game is, the link, a laptop with mouse and keyboard, and that the lead says when to join, because the server sleeps when idle. Of what was entered only the checked names appear in it, never in the subject.
+- **Content.** Fixed words, in text and HTML: what the game is, the personal link, a laptop with mouse and keyboard, and that the lead says when to join, because the server sleeps when idle. Of what was entered only the checked names appear in it, never in the subject.
 - **How long the link works.** A session that has invited is kept for 30 minutes with nobody in it instead of 10; the server on AWS stops after 30 minutes without players as well. So invitations go out shortly before playing.
-- **Sending again.** The admin page keeps whom a mail may have reached in the lead's browser, for the current session only, and offers the link again per person or to all, within the same limits. The list is dropped when the lead forgets it or creates a new session.
-- **Privacy.** On the server, names and addresses are used for the mail and forgotten: not stored, not logged, not repeated in errors. Only the number of mails of the day is kept. SES is told not to put addresses on its suppression list; it necessarily handles them for the delivery.
+- **Sending again.** The admin page keeps whom a mail may have reached in the lead's browser, for the current session only, and offers the same link again per person or to all, within the same limits. The list is dropped when the lead forgets it or creates a new session.
+- **Privacy.** On the server, names and addresses are used for the mail and forgotten: not stored, not logged, not repeated in errors. Only the number of mails of the day is kept. Once a personal link is opened, its token (a number worked out from the address, "Personal links") is held in memory with the seat for as long as the session exists. SES is told not to put addresses on its suppression list; it necessarily handles them for the delivery.
 - **Result.** The page shows for each address whether SES took the mail or refused it. A bounce later is not seen.
 
 ## Game simulation
@@ -237,7 +248,7 @@ The agent works on the owner's computer (decision D11); checks and deploys run i
 
 - The server validates every input and admin command. Admin commands need the team lead's signed-in session.
 - All game logic and all limits run on the server, so a modified client can neither cheat nor extend a trial.
-- Sessions are invite-only by link. Voice is live only and never recorded. The team lead can mute or remove a player. User-generated content is player names, chat messages and the team lead's reward: length-limited, filtered and shown as plain text only.
+- Sessions are invite-only by link, shared or personal. Voice is live only and never recorded. The team lead can mute or remove a player. User-generated content is player names, chat messages and the team lead's reward: length-limited, filtered and shown as plain text only.
 - Personal data is kept to the team lead's email address and purchase records. One exception: up to ten pictures of the game per booked session, without names, for 30 days (`docs/specs/pictures.md`, D17). The reports of the operator keep counts and sums by month that name nobody; the game server tells the account service how a booked session was played, in counts for all players together (`docs/specs/reports.md`). The mails with a team lead about a booking are kept with it as text for 90 days (`docs/specs/accounts-booking.md`, "Mails kept").
 
 ## Testing

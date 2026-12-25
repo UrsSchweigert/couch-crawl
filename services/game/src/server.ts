@@ -8,8 +8,9 @@
  *                                header X-Create-Key, or for a booked session X-Admin-Key with
  *                                the key of its controls; needed wherever mail is really sent
  *                                -> 200 {"results": ["sent", ...]}, 429 {"left": 0}
- *   GET  /sessions/<code>     -> 200 {"pictures": true} if it can be joined, with whether pictures
- *                                are taken in it, 200 {"ended": true} if joining only
+ *   GET  /sessions/<code>     -> 200 {"pictures": true, "personal": true} if it can be joined, with
+ *                                whether pictures are taken in it and whether only personal links
+ *                                let anybody new in, 200 {"ended": true} if joining only
  *                                shows how it ended, 200 {"start": "..."} if it is booked for
  *                                later, 404 if there is none, 503 if that cannot be found out
  *   POST /sessions/<code>/pictures   a JPEG, header X-Ticket: the server has asked this player for it
@@ -164,7 +165,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         ? options.invitations === undefined
         : isCreateKey(request.headers["x-create-key"]));
     if (!allowed) return { status: 403, body: {} };
-    const open = (): boolean => (sessions.get(code)?.phase ?? "ended") !== "ended";
+    const open = (): Session | undefined => {
+      const session = sessions.get(code);
+      return session?.phase === "ended" ? undefined : session;
+    };
     if (!open()) return { status: 404, body: {} };
     const text = await readBody(request, MAX_INVITATION_BYTES);
     let asked: unknown;
@@ -176,7 +180,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     const invitations = decodeInvitations(asked);
     if (!invitations) return { status: 400, body: {} };
     // Again: it may have closed while the request came in.
-    if (!open()) return { status: 404, body: {} };
+    const session = open();
+    if (!session) return { status: 404, body: {} };
     const count = invitations.players.length;
     const before = invited.get(code) ?? 0;
     if (before + count > MAILS_PER_SESSION) {
@@ -185,7 +190,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     invited.set(code, before + count);
     // The team is on its way, as after creating a session.
     lastBusy = now();
-    const result = await (options.invitations ?? noMail).send(code, invitations);
+    const seats = invitations.players.map(({ address }) => session.seatFor(address));
+    const result = await (options.invitations ?? noMail).send(code, invitations, seats);
     // What was not sent does not count.
     const unsent =
       "left" in result
@@ -246,8 +252,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const open = async (code: string): Promise<{ status: number; body: unknown }> => {
     const there = sessions.get(code);
     const joinable = (): unknown => {
-      const pictures = sessions.get(code)?.photographer?.state === "on";
-      return pictures ? { pictures } : {};
+      const session = sessions.get(code);
+      const pictures = session?.photographer?.state === "on";
+      const personal = session?.shared === false;
+      return { ...(pictures ? { pictures } : {}), ...(personal ? { personal } : {}) };
     };
     if (there) return { status: 200, body: there.phase === "ended" ? { ended: true } : joinable() };
     const booking = await options.bookings?.(code);

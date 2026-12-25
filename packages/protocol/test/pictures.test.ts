@@ -79,7 +79,7 @@ describe("the messages about pictures", () => {
   const state = {
     type: "state",
     phase: "lobby",
-    ...{ locked: false, decorations: true, quests: 0 },
+    ...{ locked: false, shared: true, decorations: true, quests: 0 },
     pictures: "on",
   } as const;
 

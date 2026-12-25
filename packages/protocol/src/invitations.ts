@@ -2,6 +2,7 @@
  * Invitation mails: what the team lead may enter. The admin page checks it to explain mistakes;
  * the server checks it again, because names and addresses go into mails.
  */
+import { MAX_NAME_LENGTH, cleanName } from "./messages";
 
 export const MAX_INVITATIONS = 10;
 export const MAX_INVITE_NAME = 40;
@@ -50,6 +51,24 @@ export function inviteAddress(text: unknown): string | undefined {
   if (at < 1 || local.length > MAX_LOCAL_PART) return undefined;
   return LOCAL_PART.test(local) && DOMAIN.test(text.slice(at + 1)) ? text : undefined;
 }
+
+/** What stands for one invited person: made by the game server, no name or address in it. */
+export const SEAT_TOKEN = /^[A-Za-z0-9_-]{40}$/;
+
+/** The invited name as a player's name: as many whole words as fit. */
+export function seatName(name: string): string {
+  const whole = name.replace(/’/g, "'");
+  const cut = cleanName(whole);
+  if ([...whole].length <= MAX_NAME_LENGTH || whole[cut.length] === " ") return cut;
+  return cut.includes(" ") ? cut.slice(0, cut.lastIndexOf(" ")) : cut;
+}
+
+/**
+ * The link of one invited person. Seat and name stand after the "#", so that no server on the way
+ * gets to see them; the name only fills in the form.
+ */
+export const personalLink = (site: string, code: string, seat: string, name: string): string =>
+  `${site}?code=${code}#${new URLSearchParams({ seat, name: seatName(name) }).toString()}`;
 
 const sameAddress = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 

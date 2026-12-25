@@ -5,7 +5,13 @@
  */
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { decodeInvitations, type InviteOutcome, type MailTemplate } from "@couch-crawl/protocol";
+import {
+  SEAT_TOKEN,
+  decodeInvitations,
+  personalLink,
+  type InviteOutcome,
+  type MailTemplate,
+} from "@couch-crawl/protocol";
 import type { SendResult } from "./invitations";
 import { CODE_PATTERN, MAILS_PER_DAY, MAX_INVITATION_BYTES, SENDING_MS } from "./limits";
 import { invitationMail } from "./mailText";
@@ -46,7 +52,7 @@ export class DailyLimit {
 }
 
 export interface MailerOptions {
-  /** The game's address; the session's code is added. */
+  /** The game's address; the session's code and the player's seat are added. */
   site: string;
   limit: DailyLimit;
   send: SendMail;
@@ -67,17 +73,20 @@ export async function sendInvitations(
     return undefined;
   }
   const invitations = decodeInvitations(asked);
-  const { code } = (asked ?? {}) as { code?: unknown };
+  const { code, seats } = (asked ?? {}) as { code?: unknown; seats?: unknown };
   if (!invitations || typeof code !== "string" || !CODE_PATTERN.test(code)) return undefined;
   const { from, players } = invitations;
+  // One for each, and nothing else gets into a link.
+  if (!Array.isArray(seats) || seats.length !== players.length) return undefined;
+  if (!seats.every((seat) => typeof seat === "string" && SEAT_TOKEN.test(seat))) return undefined;
   if (!options.limit.take(players.length)) return { left: options.limit.left() };
-  const link = `${options.site}?code=${code}`;
   const results: InviteOutcome[] = [];
   const now = options.now ?? (() => performance.now());
   const until = now() + SENDING_MS;
   let down = false;
   // One after the other: SES allows only so many a second.
-  for (const player of players) {
+  for (const [i, player] of players.entries()) {
+    const link = personalLink(options.site, code, seats[i] as string, player.name);
     const outcome: InviteOutcome =
       down || now() > until
         ? "failed"

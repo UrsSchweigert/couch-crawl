@@ -160,6 +160,7 @@ describe("messages about decorations", () => {
         type: "state",
         phase: "lobby",
         locked: false,
+        shared: true,
         decorations: on,
         quests: 0,
         pictures: "none",

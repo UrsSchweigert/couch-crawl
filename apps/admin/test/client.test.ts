@@ -34,6 +34,17 @@ describe("admin client", () => {
     expect(changes).toBeGreaterThan(0);
   });
 
+  it("switches the shared link off and on", () => {
+    const { network, session, client } = setup("key");
+    expect(client.shared).toBe(true);
+    for (const on of [false, true]) {
+      client.send(on ? "share" : "unshare");
+      network.advance(1);
+      network.advance(1);
+      expect([session.shared, client.shared]).toEqual([on, on]);
+    }
+  });
+
   it("hands a hero to a bot and back", () => {
     const { network, client } = setup("key");
     network.connect("client").sendReliable(encodeMessage(joinMessage("Ada")));

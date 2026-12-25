@@ -30,7 +30,8 @@ export function decodeInvitationText(text: string): MailTemplate | undefined {
 /** The closing lines of every invitation; no operator text replaces them. */
 const footerFor = (from: string): string =>
   `You get this mail because ${from} entered your name and address to invite you. ` +
-  "The game does not keep them. Replies to this address are not read.";
+  "The game does not keep them. Your link carries your name and a number that stands for your " +
+  "seat: it is for you alone, so do not pass it on. Replies to this address are not read.";
 
 const page = (subject: string, content: string): string => `<!doctype html>
 <html lang="en">
@@ -83,7 +84,8 @@ export function invitationMail(
     `Wait until ${from} tells you when to join. The game server sleeps while nobody plays, ` +
       "so the link does not work at every hour.",
     "Use a laptop or desktop computer with a mouse and a keyboard. Phones and tablets do not work.",
-    "Open the link, enter a name and pick a hero. The game shows you the rest.",
+    "Open the link, check your name and pick a hero. The game shows you the rest. Opened again, " +
+      "also on another computer, the link brings you back to your hero.",
     "You can talk to each other in the game: a microphone is optional, and headphones are best.",
   ];
   const trouble = `If the link does not find the game, ask ${from} for a new one.`;

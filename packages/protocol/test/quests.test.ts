@@ -49,14 +49,20 @@ describe("messages about quests", () => {
       const message = { type: "quests", mask } as const;
       expect(decodeAdminMessage(encodeMessage(message))).toEqual(message);
       const state: ServerMessage = {
-        ...{ type: "state", phase: "lobby", locked: false },
+        ...{ type: "state", phase: "lobby", locked: false, shared: true },
         ...{ decorations: true, quests: mask, pictures: "none" },
       };
       expect(decodeServerMessage(encodeMessage(state))).toEqual(state);
     }
     for (const mask of [-1, 4, 1.5, "3", null, undefined]) {
       expect(decodeAdminMessage(JSON.stringify({ type: "quests", mask }))).toBeUndefined();
-      const state = { type: "state", phase: "lobby", locked: false, decorations: true };
+      const state = {
+        type: "state",
+        phase: "lobby",
+        locked: false,
+        shared: true,
+        decorations: true,
+      };
       expect(decodeServerMessage(JSON.stringify({ ...state, quests: mask }))).toBeUndefined();
     }
   });

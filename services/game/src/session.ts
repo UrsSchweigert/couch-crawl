@@ -108,6 +108,7 @@ import {
 } from "@couch-crawl/sim";
 import { CHAT_BURST, CHAT_REFILL_MS, PLANS, WARNING_SECONDS, type Plan } from "./limits";
 import type { Photographer } from "./photographer";
+import { isSeatToken, seatToken } from "./seats";
 import type { Tally } from "./tally";
 import type { VoiceRoom } from "./voice";
 
@@ -177,6 +178,13 @@ interface Member {
   healthTold?: boolean;
   /** Who they are in the voice room; made with their first token. */
   voiceKey?: string;
+}
+
+/** What sticks to a personal link, also when its member is forgotten at the end of a session. */
+interface Seat {
+  muted: boolean;
+  /** The page that opened the link last: an older one does not take the seat back by itself. */
+  page?: string | undefined;
 }
 
 export interface Player {
@@ -273,6 +281,10 @@ export class Session {
   private reward = "";
   /** No new players; those who were in can come back. */
   locked = false;
+  /** The link without a seat lets new players in. Who was in can come back in any case. */
+  shared = true;
+  /** Personal links that have been opened, by token. */
+  private readonly seats = new Map<string, Seat>();
   /** Connected players by peer. */
   readonly players = new Map<number, Player>();
   /** Whoever shows this comes as the host; without one nobody can. Set by the server. */
@@ -324,6 +336,11 @@ export class Session {
     transport.onPeerDisconnected((peer) => this.drop(peer));
     transport.onReliable((text, from) => this.receive(from, text));
     transport.onUnreliable((data, from) => this.receiveInput(from, data));
+  }
+
+  /** The token of the personal link for an address, always the same; nothing is kept of it. */
+  seatFor(address: string): string {
+    return seatToken(this.adminKey, this.code, address);
   }
 
   /** For a booked session: it is over at this time at the latest. */
@@ -600,6 +617,8 @@ export class Session {
     }
     if (command === "lock") this.locked = true;
     else if (command === "unlock") this.locked = false;
+    else if (command === "share") this.shared = true;
+    else if (command === "unshare") this.shared = false;
     else if (command === "start" && phase === "lobby") this.startRun();
     else if (command === "restart" && phase !== "lobby") this.startRun();
     else if (command === "retry" && phase !== "lobby" && this.checkpoint) {
@@ -618,6 +637,8 @@ export class Session {
       const member = this.memberAt(slot);
       if (!member) return;
       member.muted = command === "mute";
+      const seat = this.seats.get(member.token);
+      if (seat) seat.muted = member.muted;
       if (member.voiceKey) this.voice?.setMuted(member.voiceKey, member.muted);
       this.sendRoster();
       return;
@@ -902,10 +923,11 @@ export class Session {
 
   /** For somebody who may know nothing of the session: who they were, too. */
   private endScreen(): string[] {
-    const { locked, decorations, quests, pictures } = this;
+    const { locked, shared, decorations, quests, pictures } = this;
     // "over": won or lost; "ended": stopped on the way.
     const phase = this.phase === "over" ? "over" : "ended";
-    const state = encodeMessage({ type: "state", phase, locked, decorations, quests, pictures });
+    const settings = { locked, shared, decorations, quests, pictures };
+    const state = encodeMessage({ type: "state", phase, ...settings });
     return [state, this.rosterMessage(), this.summaryMessage()];
   }
 
@@ -975,6 +997,7 @@ export class Session {
       type: "state",
       phase: this.phase,
       locked: this.locked,
+      shared: this.shared,
       decorations: this.decorations,
       quests: this.quests,
       pictures: this.pictures,
@@ -1001,15 +1024,28 @@ export class Session {
       this.joinHost(peer, message);
       return;
     }
-    const member = message.token === undefined ? undefined : this.reclaim(message);
+    const seat = this.seatOf(message.token);
+    if (message.back && seat?.page !== undefined && seat.page !== message.page) {
+      this.refuse(peer, "moved");
+      return;
+    }
+    const member = message.token === undefined ? undefined : this.reclaim(message, !!seat);
+    if (!member && !seat && !this.shared) {
+      this.refuse(peer, "personal");
+      return;
+    }
     if (!member && this.locked) {
       this.refuse(peer, "locked");
       return;
     }
-    const joined = member ?? this.newMember(message);
+    const joined = member ?? this.newMember(message, seat);
     if (!joined) {
       this.refuse(peer, "full");
       return;
+    }
+    if (seat) {
+      seat.page = message.page;
+      this.seats.set(joined.token, seat);
     }
     if (message.name) joined.name = message.name;
     if (member && message.heroClass !== undefined) this.changeClass(member, message.heroClass);
@@ -1020,6 +1056,12 @@ export class Session {
     else this.tally?.joined(this.browserOf(peer));
     this.tally?.here(this.players.size);
     this.greet(player);
+  }
+
+  /** What is known of the seat if the token is of a personal link, else undefined. */
+  private seatOf(token: string | undefined): Seat | undefined {
+    if (token === undefined || !isSeatToken(this.adminKey, this.code, token)) return undefined;
+    return this.seats.get(token) ?? { muted: false };
   }
 
   /** Only with the key of the host's link, one at a time, and also into a locked session. */
@@ -1099,7 +1141,10 @@ export class Session {
     this.transport.disconnectPeer(peer);
   }
 
-  private newMember({ name, heroClass, color }: JoinMessage): Member | undefined {
+  private newMember(
+    { token, name, heroClass, color }: JoinMessage,
+    seat: Seat | undefined,
+  ): Member | undefined {
     const slot = this.makeRoom() ? addHero(this.world) : -1;
     if (slot === -1) return undefined;
     // Drop in beside the party, not in the middle of the floor.
@@ -1115,7 +1160,9 @@ export class Session {
     setClass(this.world.heroes[slot]!, given);
     catchUp(this.world, this.world.heroes[slot]!);
     this.fallIfOver(slot);
-    return this.member(slot, name, given, this.freeColor(color ?? slot));
+    const member = this.member(slot, name, given, this.freeColor(color ?? slot));
+    // A personal link is its own token: whoever opens it is this member.
+    return seat ? { ...member, token: token!, muted: seat.muted } : member;
   }
 
   private member(slot: number, name: string, heroClass: HeroClassValue, color: number): Member {
@@ -1148,14 +1195,15 @@ export class Session {
   }
 
   /** The member a token stands for, with a hero in the world again. */
-  private reclaim({ token, takeover }: JoinMessage): Member | undefined {
+  private reclaim({ token, takeover }: JoinMessage, personal: boolean): Member | undefined {
     // Reconnecting before the old socket was noticed to be dead.
     const live = [...this.players.values()].find((p) => p.member.token === token);
     if (live) {
-      // Another tab of the same browser is a player of its own.
-      if (!takeover) return undefined;
+      // Another tab of the same browser is a player of its own, but not with a personal link.
+      if (!takeover && !personal) return undefined;
       this.players.delete(live.peer);
-      this.transport.disconnectPeer(live.peer);
+      // Should somebody still be looking at it.
+      this.refuse(live.peer, "moved");
       return live.member;
     }
     const waiting = this.away.get(token!);

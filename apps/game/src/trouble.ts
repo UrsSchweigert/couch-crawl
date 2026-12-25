@@ -75,6 +75,18 @@ const REFUSED: Record<Refusal | "unreachable", Trouble> = {
     title: "This is not the host's link",
     text: "It may have been copied incompletely, or the team lead has closed it. Open the whole link that you were sent once more.",
   },
+  personal: {
+    title: "This link is switched off",
+    text:
+      "Your team lead lets people in by their personal invitation only. Open the link in the mail " +
+      "that was sent to you, or ask your team lead for one.",
+  },
+  moved: {
+    title: "You are playing somewhere else",
+    text:
+      "Your link has been opened in another tab or on another computer, and your hero is there now. " +
+      "You can close this page. To play here instead, reload it.",
+  },
   unreachable: {
     title: "The game server does not answer",
     text: "Check your network connection, then reload this page. If that does not help, tell your team lead.",
