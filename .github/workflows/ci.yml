@@ -42,6 +42,7 @@ jobs:
       - run: npm run e2e
       - run: npm run e2e:account
       - run: npm run e2e:operator
+      - run: npm run e2e:app
       # The LiveKit media server, pinned and checked, for the voice chat test.
       - name: Install LiveKit
         run: |

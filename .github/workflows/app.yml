@@ -1,0 +1,75 @@
+name: App
+
+# Builds the team lead's app (apps/mobile) to see that it compiles, and an Android app to try on a
+# phone: the run's artifact "wickwardens-android-debug". Nothing is signed for a store and nothing is
+# published; no secret is used. Each run signs with another throwaway key, so remove the app from the
+# phone before installing the next one.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - apps/mobile/**
+      - apps/admin/src/**
+      - apps/admin/account.html
+      - packages/protocol/src/**
+      - .github/workflows/app.yml
+
+concurrency:
+  group: app
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  VITE_ACCOUNT_URL: ${{ vars.ACCOUNT_URL }}
+  VITE_SERVER_URL: https://game.couchcrawl.derschweigert.de
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      # Capacitor's tools need 24; the rest of the project is on 22.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build -w @couch-crawl/mobile
+      - run: npx cap sync android
+        working-directory: apps/mobile
+      - name: Build
+        working-directory: apps/mobile/android
+        run: JAVA_HOME=$JAVA_HOME_21_X64 ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wickwardens-android-debug
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build -w @couch-crawl/mobile
+      - run: npx cap sync ios
+        working-directory: apps/mobile
+      - name: Build for the simulator
+        working-directory: apps/mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build

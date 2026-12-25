@@ -1,0 +1,178 @@
+name: App to the test tracks
+
+# Signs the team lead's app and uploads it: to TestFlight for the team's own testers, and to Google
+# Play's internal testing as a draft. Nothing is sent for review and nobody gets anything until the
+# owner releases it in App Store Connect and in the Play Console.
+#
+# Started by hand only, from `main` only. The secrets are in the GitHub environment `app-stores`,
+# which lets in only `main` and asks the owner before each run (apps/mobile/tools/setup-stores.mjs
+# makes it). No pull request and no fork can start this or reach them. Without the secrets of a store
+# its job says so and ends. How to set them: apps/mobile/README.md.
+#
+# The job that runs the packages from npm has no secret; the jobs with secrets run none of them.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version as people see it, such as 0.1.0
+        required: true
+      android:
+        description: Android
+        type: boolean
+        default: true
+      ios:
+        description: iPhone
+        type: boolean
+        default: true
+      pending_too:
+        description: "Android, only if a run asked for it: go on although Google may also send changes for review that wait unsent in the Play Console"
+        type: boolean
+        default: false
+
+concurrency:
+  group: app-stores
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && github.repository == 'ursschweigert/couch-crawl'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      number: ${{ steps.number.outputs.number }}
+    env:
+      VITE_ACCOUNT_URL: ${{ vars.ACCOUNT_URL }}
+      VITE_SERVER_URL: https://game.couchcrawl.derschweigert.de
+      APP_VERSION: ${{ inputs.version }}
+    steps:
+      - name: Number this build
+        id: number
+        # Both stores take each number once, also of a run that is started again.
+        run: |
+          if ! [[ $APP_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Give a version such as 0.1.0"; exit 1
+          fi
+          number=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "APP_BUILD=$number" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run build -w @couch-crawl/mobile
+      - run: npx cap sync
+        working-directory: apps/mobile
+      - name: Build for Android, unsigned
+        if: inputs.android
+        working-directory: apps/mobile/android
+        run: JAVA_HOME=$JAVA_HOME_21_X64 ./gradlew --no-daemon bundleRelease
+      - name: Pack what the signing jobs need
+        run: |
+          mkdir out
+          tar -czf out/ios.tar.gz apps/mobile/ios node_modules/@capacitor/ios node_modules/@capacitor/app
+          if [ -d apps/mobile/android/app/build/outputs/bundle/release ]; then
+            cp apps/mobile/android/app/build/outputs/bundle/release/app-release.aab out/
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned
+          path: out/
+          retention-days: 1
+          if-no-files-found: error
+
+  android:
+    if: inputs.android
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: app-stores
+    steps:
+      - name: See whether the key is there
+        id: secrets
+        env:
+          KEY: ${{ secrets.ANDROID_UPLOAD_KEY }}
+          CERT: ${{ secrets.ANDROID_UPLOAD_CERT }}
+          PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$KEY" ] && [ -n "$CERT" ]; then echo "sign=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Android: no upload key yet, nothing signed (apps/mobile/README.md)"; fi
+          if [ -n "$PLAY" ]; then echo "upload=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Android: no access to Google Play yet, nothing uploaded. The first one is uploaded by hand from this run's artifact"; fi
+      - uses: actions/checkout@v6
+        if: steps.secrets.outputs.sign
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: steps.secrets.outputs.sign
+        with:
+          name: unsigned
+          path: unsigned
+      - name: Sign
+        if: steps.secrets.outputs.sign
+        env:
+          KEY: ${{ secrets.ANDROID_UPLOAD_KEY }}
+          CERT: ${{ secrets.ANDROID_UPLOAD_CERT }}
+        run: apps/mobile/tools/sign-android.sh unsigned/app-release.aab wickwardens.aab
+      - uses: actions/upload-artifact@v4
+        if: steps.secrets.outputs.sign
+        with:
+          name: wickwardens-android-signed
+          path: wickwardens.aab
+          retention-days: 14
+      - name: Upload to internal testing, as a draft
+        if: steps.secrets.outputs.sign && steps.secrets.outputs.upload
+        env:
+          PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+          PENDING_TOO: ${{ inputs.pending_too }}
+        run: node apps/mobile/tools/play-upload.mjs wickwardens.aab
+
+  ios:
+    if: inputs.ios
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 45
+    environment: app-stores
+    steps:
+      - name: See whether the keys are there
+        id: secrets
+        env:
+          KEY: ${{ secrets.APPLE_DISTRIBUTION_KEY }}
+          CERT: ${{ secrets.APPLE_DISTRIBUTION_CERT }}
+          PROFILE: ${{ secrets.APPLE_PROFILE }}
+          API: ${{ secrets.APPSTORE_KEY }}
+          API_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+        run: |
+          if [ -n "$KEY" ] && [ -n "$CERT" ] && [ -n "$PROFILE" ] && [ -n "$API" ] && [ -n "$API_ID" ] && [ -n "$ISSUER" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::iPhone: not all of Apple's keys are there yet, nothing signed (apps/mobile/README.md)"; fi
+      - uses: actions/checkout@v6
+        if: steps.secrets.outputs.ready
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: steps.secrets.outputs.ready
+        with:
+          name: unsigned
+          path: unsigned
+      - name: Sign and upload to TestFlight
+        if: steps.secrets.outputs.ready
+        env:
+          KEY: ${{ secrets.APPLE_DISTRIBUTION_KEY }}
+          CERT: ${{ secrets.APPLE_DISTRIBUTION_CERT }}
+          PROFILE: ${{ secrets.APPLE_PROFILE }}
+          API: ${{ secrets.APPSTORE_KEY }}
+          API_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APP_VERSION: ${{ inputs.version }}
+          APP_BUILD: ${{ needs.build.outputs.number }}
+        run: |
+          tar -xzf unsigned/ios.tar.gz
+          apps/mobile/tools/testflight.sh
