@@ -48,15 +48,15 @@ A few packs on every dungeon floor (`ELITE_PACKS`) are led by one elite Mudling,
 
 | Heroes near the pack | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Health, times that of a regular of the same pack (`ELITE_HEALTH`; was 3 for all) | 3 | 3 | 4 | 5 | 6 | 7 | 7 | 11 | 11 | 14 |
-| Damage of the whole elite pack, percent (`ELITE_PARTY_POWER`, on top of the next table) | 60 | 60 | 80 | 100 | 100 | 100 | 100 | 116 | 112 | 135 |
+| Health, times that of a regular of the same pack (`ELITE_HEALTH`; was 3 for all) | 3 | 3 | 4 | 5 | 6 | 7 | 9 | 11 | 12 | 13 |
+| Damage of the whole elite pack, percent (`ELITE_PARTY_POWER`, on top of the next table; at most 100 on floor 1) | 60 | 60 | 80 | 100 | 100 | 100 | 108 | 116 | 122 | 130 |
 
 | Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Damage of the elite, percent of an ordinary pack's (`ELITE_POWER`; was 100) | 100 | 250 | 250 | 350 | 300 | 350 | 350 | 290 | 350 |
-| Damage of its followers (`ELITE_PACK_POWER`; was 100) | 100 | 150 | 150 | 170 | 155 | 170 | 170 | 150 | 170 |
+| Damage of the elite, percent of an ordinary pack's (`ELITE_POWER`; was 100) | 100 | 130 | 200 | 350 | 300 | 350 | 350 | 290 | 350 |
+| Damage of its followers (`ELITE_PACK_POWER`; was 100) | 100 | 100 | 125 | 170 | 155 | 170 | 170 | 150 | 170 |
 
-The steps for 8 and 10 come from measurements, not from a rule; 8 is the least certain (`../playtests/m1-balance.md`). Floors 5 and 8 have less because there the elite throws, at several who stand together.
+Floors 2 and 3 are a ramp for beginners, who used to end there. Floors 5 and 8 have less because there the elite throws, at several who stand together.
 
 The client draws it 25 percent larger, with a health bar once hurt, and with a cold blue pool of light that shows from afar. Only the 3 elites nearest to the own hero are lit, to protect the frame time. Its name stands above it for whoever is within `PACK_TRIGGER_RANGE`, in the same pale blue. With lighting off (L) or without WebGL the size and the health bar tell it apart.
 
@@ -87,7 +87,15 @@ The client draws it 25 percent larger, with a health bar once hurt, and with a c
 | Health percent | 100 | 110 | 120 | 130 | 140 | 150 | 160 | 170 | 180 | 190 |
 | Damage percent (`PACK_POWER`) | 36 | 110 | 170 | 205 | 240 | 260 | 265 | 270 | 290 | 280 |
 
-**Without a Cleric in the run** everything that goes by `PACK_POWER`, bosses included, does 45 percent of that (`NO_CLERIC_POWER`, `partyPower`; not for one hero alone, whose packs are made for that). A Cleric who is down or away still counts. It is not told to the players. A pack keeps what it had when it appeared.
+**With too few Clerics in the run** everything that goes by `PACK_POWER` does less (`clericShare`, `NO_CLERIC_POWER`): 45 percent with none, all of it with one for every three heroes (rounded, at least one), and in between by the root, because the first Cleric helps most:
+
+| Clerics | 0 | 1 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| 2 to 4 heroes | 45 | 100 | 100 | 100 |
+| 5 to 7 heroes | 45 | 84 | 100 | 100 |
+| 8 to 10 heroes | 45 | 77 | 90 | 100 |
+
+Not for one hero alone, whose packs are made for that. A Cleric who is down or away still counts. It is not told to the players. A pack keeps what it had when it appeared, and a boss what it had when it woke; see `run.md`.
 
 The damage percent is set for a party of two Warriors, two Clerics and two Rangers on relaxed; the floor multiplies on top, and the first two floors of a place have fewer kinds of fiend, see `run.md`. Traps do not scale.
 

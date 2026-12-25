@@ -6,7 +6,7 @@
  *       [--route full|rush] [--difficulty relaxed|normal] [--jobs 6] [--safe] [--shop] [--loot 40]
  *       [--quests fifty,doors] [--seek] [--secrets all|some|none|seek] [--shrines on|off]
  *       [--hazards all|none|burrs,snuffed,bell,poison,confuse] [--damage] [--lead]
- *       [--floors 10] [--brief] [--set '{"ELITE_POWER":[...]}']
+ *       [--floors 10] [--first 1] [--brief] [--set '{"ELITE_POWER":[...]}']
  *
  * `--safe`: the last one standing takes no damage, so that every run gets to the end.
  * `--shop`: the bots buy at the camp merchant's. `--loot`: percent of the barrels they go for.
@@ -24,7 +24,7 @@
  *
  * `--damage`: they take the most damage at every choice (use it with `--shop --loot 40`). `--lead`:
  * the team lead's divine intervention when half of the party is down at a boss. `--floors`: stop
- * after so many. `--brief`: no table by floor. `--set`: other numbers in memory, never in the game:
+ * after so many. `--first`: the first seed. `--brief`: no table by floor. `--set`: other numbers in memory, never in the game:
  * PACK_POWER, NO_CLERIC_POWER, ELITE_POWER, ELITE_PACK_POWER, ELITE_PARTY_POWER, ELITE_HEALTH,
  * FLOOR_DAMAGE, FLOOR_HEALTH, and BOSS_DAMAGE and BOSS_HEALTH as percent for the four bosses.
  *
@@ -297,7 +297,7 @@ async function main(): Promise<void> {
             size,
             party,
             profile,
-            seed: i + 1,
+            seed: Number(arg("first", "1")) + i,
             route: arg("route", "full") as Job["route"],
             difficulty: arg("difficulty", "relaxed") as DifficultyValue,
             safe: args.includes("--safe"),
@@ -345,7 +345,7 @@ async function main(): Promise<void> {
   for (const group of groups) {
     const { profile, party, size, route, difficulty } = group[0]!;
     report(
-      `${size} heroes (${party}), ${profile}, ${route}, ${difficulty}, secrets ${found}, shrines ${shrines}, hazards ${about}, seeds 1-${group.length}`,
+      `${size} heroes (${party}), ${profile}, ${route}, ${difficulty}, secrets ${found}, shrines ${shrines}, hazards ${about}, seeds ${group[0]!.seed}-${group.at(-1)!.seed}`,
       size,
       group.map((job) => results.get(job)!),
       args.includes("--brief"),

@@ -204,7 +204,7 @@ export const ENEMY_KINDS: Record<FiendType, EnemyKind> = {
 };
 
 /** Per pack size: how many times the health of its followers an elite has. */
-export const ELITE_HEALTH = [3, 3, 4, 5, 6, 7, 7, 11, 11, 14];
+export const ELITE_HEALTH = [3, 3, 4, 5, 6, 7, 9, 11, 12, 13];
 export const SPAWN_TICKS = 60;
 export const DYING_TICKS = 18;
 export const INTERRUPT_TICKS = 30;
@@ -289,21 +289,31 @@ export function packOf(
 
 /** Per pack size: percent of an enemy's damage. A party has healers; one or two heroes do not. */
 export const PACK_POWER = [36, 110, 170, 205, 240, 260, 265, 270, 290, 280];
-/** And per party size what is left of that when nobody in the run is a Cleric. */
+/** And per party size what is left of that when nobody in the run is a Cleric (`clericShare`). */
 export const NO_CLERIC_POWER = [100, 45, 45, 45, 45, 45, 45, 45, 45, 45];
 /** Per floor 1 to 10: percent of its pack's damage that the elite itself does. */
-export const ELITE_POWER = [100, 250, 250, 350, 300, 350, 350, 290, 350, 100];
+export const ELITE_POWER = [100, 130, 200, 350, 300, 350, 350, 290, 350, 100];
 
 /** And that everybody else in its pack does: they fight harder with it at their head. */
-export const ELITE_PACK_POWER = [100, 150, 150, 170, 155, 170, 170, 150, 170, 100];
+export const ELITE_PACK_POWER = [100, 100, 125, 170, 155, 170, 170, 150, 170, 100];
 /** On top of both, per pack size: large parties have more healers, and somebody left to help. */
-export const ELITE_PARTY_POWER = [60, 60, 80, 100, 100, 100, 100, 116, 112, 135];
+export const ELITE_PARTY_POWER = [60, 60, 80, 100, 100, 100, 108, 116, 122, 130];
+
+/**
+ * Percent of the damage that is left for want of Clerics, by those in the run, down or away or
+ * not: all of it with one for every three heroes, `NO_CLERIC_POWER` with none. The first Cleric
+ * counts for more than the next (the root), since healing one hero is what saves a fight.
+ */
+export function clericShare(world: World): number {
+  const run = world.heroes.filter((h): h is Hero => h !== undefined);
+  const clerics = run.filter((h) => h.heroClass === HeroClass.Cleric).length;
+  const wanted = Math.max(Math.round(run.length / 3), 1);
+  const least = NO_CLERIC_POWER[Math.max(run.length, 1) - 1]!;
+  return Math.round(least + (100 - least) * Math.sqrt(Math.min(clerics / wanted, 1)));
+}
 
 /** Percent of an enemy's damage against `heroes` of this run on its floor, before difficulty. */
-export function partyPower(world: World, heroes: number): number {
-  const run = world.heroes.filter((h): h is Hero => h !== undefined);
-  const healed = run.some((h) => h.heroClass === HeroClass.Cleric);
-  const share = healed ? 100 : NO_CLERIC_POWER[Math.max(run.length, 1) - 1]!;
+export function partyPower(world: World, heroes: number, share = clericShare(world)): number {
   return Math.round((PACK_POWER[heroes - 1]! * share * floorDamage(world.room.level)) / 10000);
 }
 
@@ -844,8 +854,9 @@ function spawnPack(world: World, spot: PackSpot, heroes: Hero[], nth: number): v
   const percent = ((100 + 10 * (n - 1)) * floorHealth(level)) / 100;
   const row = floorRow(level);
   const plain = partyPower(world, n);
-  const led = (percent: number): number =>
-    Math.round((plain * percent * ELITE_PARTY_POWER[n - 1]!) / 10000);
+  // The first floor is for learning, for large parties too.
+  const party = row === 0 ? Math.min(ELITE_PARTY_POWER[n - 1]!, 100) : ELITE_PARTY_POWER[n - 1]!;
+  const led = (percent: number): number => Math.round((plain * percent * party) / 10000);
   const power = spot.elite ? led(ELITE_PACK_POWER[row]!) : plain;
   const place = (base: BaseType, elite = false): Enemy | undefined => {
     const x = spot.x + world.rng.range(-60, 60);

@@ -33,11 +33,11 @@ Pack size, the party-size health percent and `PACK_POWER` stay as in `enemies.md
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Kinds of fiend | 1 | 2 | 3 | 1 | 2 | 3 | 1 | 2 | 3 | the King's |
 | Health % | 100 | 115 | 125 | 165 | 165 | 165 | 190 | 215 | 215 | 320 |
-| Damage % | 120 | 180 | 150 | 210 | 215 | 140 | 185 | 195 | 235 | 370 |
+| Damage % | 120 | 120 | 120 | 210 | 215 | 140 | 185 | 195 | 235 | 370 |
 
 Heroes reach roughly +70% offence and +30% health by floor 9. Relaxed stays the default, and it is meant to be a challenge (owner, 2026-12-22): somebody goes down on most floors. Since #84 (owner, 2026-12-24: "a realistic chance to fail") the aim is that a team of 4 to 10 casual players, who take damage at every choice, wins about half of its runs without divine intervention; the danger is in the elite packs and the bosses, not in the ordinary packs. Measured in `../playtests/m1-balance.md`.
 
-**One kind more on every floor of a place** (owner, 2026-12-22): its first floor has only the small fiend, the second adds the one that throws, the third, with the boss, the big one. Where a kind is missing, others come instead (`packOf`): 2 small ones for a thrower; for a big one 4 small ones, or 2 small ones and a thrower. An elite is then the strongest kind there is. The damage row is uneven for this reason: small fiends alone are the least dangerous, so floors 2, 4, 5 and 7 hit harder.
+**One kind more on every floor of a place** (owner, 2026-12-22): its first floor has only the small fiend, the second adds the one that throws, the third, with the boss, the big one. Where a kind is missing, others come instead (`packOf`): 2 small ones for a thrower; for a big one 4 small ones, or 2 small ones and a thrower. An elite is then the strongest kind there is. The damage row is uneven for this reason: small fiends alone are the least dangerous, so floors 4, 5 and 7 hit harder. Not floor 2: until #84 it did (180), and beginners seldom got past it.
 
 **One or two heroes** in the session get **Second wind**: once per floor per hero, a downed hero stands up after 4 s with 40% health. It applies before the wipe check. Three or more rely on revives.
 
@@ -85,6 +85,8 @@ The boss sleeps in its arena and wakes when more than half of the standing, stee
 | Old Clapper (3), a walking bell | **Toll**: ring of radius 140 around itself. **Little bells**: circles of 40 on up to 3 heroes. **Supper bell**: hangs over one hero and falls on a ring of 80; the others have to stand under it, too (`ailments.md`) | 18, 12 |
 | Mother Morel (6), a mushroom matron | **Spore rain**: 5 circles of 50 that leave slow patches. **Root rush**: charge lane. **Stamp**: ring 120 | 21, 29, 29 |
 | The Hoarfrost Hog (9) | **Rush** three times, one right after the other, each at another hero. **Icefall**: circles on every hero (max 8). **Stomp**: ring 160 | 25, 14, 23 |
+
+**Damage of a boss** is `base x difficulty x PACK_POWER[N] x clericShare x floorDamage` for its rings, circles and the King's hammer and for the fiends it calls. Its share for want of Clerics is set when it wakes. Whoever leaves changes nothing; when more come than ever stood there it is worked out again and can only fall. **A charge (Root rush, Rush) is the exception:** it does its base damage times difficulty, whatever the size of the party, the floor and the Clerics. An intervention weakens both. The Supper bell goes by the heroes' own health.
 
 `health = base x (1 + 0.7 x (N - 1)) x tough`, bases 2600 / 4000 / 6200; `tough` is 2.5, half less for each floor secret of the place found (`secrets.md`; the King: 5.5, half less for each of the run). The floor health percent does not apply. N = living heroes in the arena at waking; it only rises when more arrive (current health keeps its share). Ring and circle damage hits everyone inside once, also where several circles of one attack overlap; the next attack counts anew.
 
@@ -212,7 +214,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 | --- | --- |
 | World | `floor`, `campTicks`, `runTicks`, `result` (none, won, wiped) |
 | Hero | `gear {weapon, armour, charm}` (0 to 5), `boons` (count by id), `offer[3]`, `picked`, `secondWindUsed`, `slowTicks`, `stats {kills, healing, revives, damageTaken, barrels, explored}` |
-| Enemy | `pack` (index, -1 for called), `type` 1 to 9, bosses 10 to 12, `bossStep`, `bossTicks`, `calls`, `scaledFor` |
+| Enemy | `pack` (index, -1 for called), `type` 1 to 9, bosses 10 to 12, `bossStep`, `bossTicks`, `calls`, `scaledFor`, `share` (of `clericShare`, not sent) |
 | Drop | `owner`, `slot`, `rarity`, `ticks` |
 | Shot | `radius`, `kind` (spore, ring, patch), `damage` |
 | Kind tables | `behaviour`, per floor `health %`, `damage %` |

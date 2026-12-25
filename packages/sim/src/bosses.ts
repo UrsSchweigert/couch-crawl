@@ -14,6 +14,7 @@ import {
   charge,
   chargeOf,
   chooseTarget,
+  clericShare,
   dummyEnemy,
   enter,
   fall,
@@ -152,6 +153,11 @@ export interface Boss {
   calls: number;
   /** The number of heroes its health is made for, and the factor of the secrets still missing. */
   scaledFor: number;
+  /**
+   * `clericShare` as it woke. Whoever leaves in the middle of a fight changes nothing; when more
+   * come than it was made for it is looked at again, and can only fall.
+   */
+  share: number;
   /** Ticks for which it still counts as fighting a party (`companyLeft`). */
   company: number;
   tough: number;
@@ -270,6 +276,7 @@ export function placeBoss(world: World): void {
     wait: FIRST_ATTACK,
     calls: 0,
     scaledFor: 0,
+    share: 100,
     company: 0,
     tough,
     lastTarget: -1,
@@ -284,6 +291,7 @@ export function placeBoss(world: World): void {
 function scale(world: World, boss: Boss, enemy: Enemy, heroes: number): void {
   const tough = toughness(world.found, enemy.type);
   if (heroes <= boss.scaledFor && tough === boss.tough) return;
+  if (heroes > boss.scaledFor) boss.share = Math.min(boss.share, clericShare(world));
   boss.scaledFor = Math.max(heroes, boss.scaledFor);
   boss.tough = tough;
   const strength = strengthOf(world, enemy.type - 9);
@@ -328,12 +336,13 @@ export function callFiends(world: World, count: number): void {
   const { arena, level } = world.room;
   const heroes = Math.max(world.boss?.scaledFor ?? 1, 1);
   const percent = ((100 + 10 * (heroes - 1)) * floorHealth(level)) / 100;
+  const power = partyPower(world, heroes, world.boss?.share);
   const alive = world.enemies.filter((e) => e.health > 0 && !isBoss(e.type)).length;
   for (let i = 0; i < Math.min(count, mostCalled(heroes) - alive); i++) {
     const angle = world.rng.range(0, Math.PI * 2);
     const far = world.rng.range(0.55, 0.85) * arena!.half;
     const [x, y] = [arena!.x + Math.cos(angle) * far, arena!.y + Math.sin(angle) * far];
-    addEnemy(world, fiendAt(level, 1), x, y, percent, false, partyPower(world, heroes));
+    addEnemy(world, fiendAt(level, 1), x, y, percent, false, power);
   }
 }
 
@@ -430,7 +439,8 @@ function bellFor(world: World, boss: Boss, inside: Hero[]): Hero[] {
 }
 
 function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero[]): void {
-  const power = Math.round(partyPower(world, boss.scaledFor) * strengthOf(world, enemy.type - 9));
+  const party = partyPower(world, boss.scaledFor, boss.share);
+  const power = Math.round(party * strengthOf(world, enemy.type - 9));
   const { damage, radius, patch } = next;
   const { Snuffed, None } = Ailment;
   const off = next.ailment === Snuffed && !(world.hazards & Hazard.Snuffed);

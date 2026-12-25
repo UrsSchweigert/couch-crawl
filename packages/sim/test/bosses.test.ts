@@ -99,6 +99,63 @@ describe("a boss", () => {
     expect(boss(world).maxHealth).toBe(most);
   });
 
+  describe("does the same damage through a fight", () => {
+    const { Warrior, Cleric } = HeroClass;
+    /** Old Clapper awake against six heroes, so many of them Clerics. */
+    const awake = (clerics: number, inRun = 6): World => {
+      const world = bossWorld(3, 6);
+      world.heroes.forEach((hero, i) => {
+        if (hero) hero.heroClass = i < clerics ? Cleric : Warrior;
+        if (i >= inRun) world.heroes[i] = undefined;
+      });
+      for (let t = 0; t < 600 && (t < 1 || boss(world).state === EnemyState.Asleep); t++)
+        run(world, 1);
+      return world;
+    };
+    /** The power of its next ring. */
+    const ring = (world: World): number => {
+      world.shots = [];
+      Object.assign(world.boss!, { step: 0, wait: 1 });
+      for (let t = 0; world.shots.length === 0 && t < 200; t++) {
+        for (const hero of world.heroes) if (hero) Object.assign(hero, { health: 100 });
+        run(world, 1);
+        if (world.shots.length === 0) world.boss!.step = 0;
+      }
+      return world.shots[0]!.power!;
+    };
+
+    it("whoever leaves, the only Cleric or all but one", () => {
+      const healed = awake(1);
+      const before = ring(healed);
+      healed.heroes[0] = undefined;
+      expect(ring(healed)).toBe(before);
+      const none = awake(0);
+      const low = ring(none);
+      expect(low).toBeLessThan(before);
+      for (const slot of [1, 2, 3, 4, 5]) none.heroes[slot] = undefined;
+      expect(ring(none)).toBe(low);
+    });
+
+    it("and grows with whoever comes, but never for a Cleric among them", () => {
+      const world = awake(0, 5);
+      const { scaledFor, share } = world.boss!;
+      const extra = { ...structuredClone(world.heroes[0]!), slot: 5, heroClass: Cleric };
+      world.heroes[5] = extra;
+      run(world, 2);
+      expect(world.boss!.scaledFor).toBe(scaledFor + 1);
+      expect(world.boss!.share).toBe(share);
+      // One hero alone has a share of their own; it does not stay for the party that comes.
+      const alone = awake(0, 1);
+      expect(alone.boss!.share).toBe(100);
+      alone.heroes[1] = { ...structuredClone(alone.heroes[0]!), slot: 1 };
+      run(alone, 2);
+      expect(alone.boss!.share).toBe(45);
+      const hash = hashWorld(alone);
+      alone.boss!.share = 100;
+      expect(hashWorld(alone)).not.toBe(hash);
+    });
+  });
+
   it("does the same attacks in the same order", () => {
     const radii: number[] = [];
     const world = bossWorld(3, 1);

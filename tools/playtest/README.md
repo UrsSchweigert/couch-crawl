@@ -23,7 +23,7 @@ That is the simulation and encoding only, not sockets or TLS, so take the sessio
 
 ## Balance
 
-`runs.ts --damage` makes the bots take damage in every camp and shop, `--lead` lets the lead intervene before a boss when half of the party is down, `--floors 4` ends a run after that floor, `--brief` prints only the summary, and `--set '{"ELITE_POWER":[...]}'` tries other numbers in memory. The summary has the falls by elite packs, ordinary packs and bosses. Numbers: `docs/playtests/m1-balance.md`.
+`runs.ts --damage` makes the bots take damage in every camp and shop, `--lead` lets the lead intervene before a boss when half of the party is down, `--floors 4` ends a run after that floor, `--first 101` starts at another seed, `--brief` prints only the summary, and `--set '{"ELITE_POWER":[...]}'` tries other numbers in memory. The summary has the falls by elite packs, ordinary packs and bosses. Numbers: `docs/playtests/m1-balance.md`.
 
 ## Boss fights alone
 

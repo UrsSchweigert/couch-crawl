@@ -17,6 +17,7 @@ import {
   createWorld,
   dummyEnemy,
   hashWorld,
+  clericShare,
   partyPower,
   step,
   type Enemy,
@@ -318,7 +319,16 @@ describe("packs", () => {
     expect(ELITE_POWER[1]).toBeGreaterThan(ELITE_POWER[0]!);
   });
 
-  it("go easier on a party without a Cleric, whoever is down or away", () => {
+  it("follow no more than the usual party on the first floor, with ten heroes too", () => {
+    const ten = Array.from({ length: 10 }, (_, i) => [Warrior, Cleric, Ranger][i % 3]!);
+    const powers = pack(ten, 1, 1).enemies.map((e) => e.power);
+    expect(new Set(powers)).toEqual(
+      new Set([Math.round((PACK_POWER[9]! * FLOOR_DAMAGE[0]!) / 100)]),
+    );
+    expect(ELITE_PARTY_POWER[9]).toBeGreaterThan(100);
+  });
+
+  it("go easier on a party the fewer Clerics it has, whoever is down or away", () => {
     const power = (classes: HeroClassValue[]): number => pack(classes, 3).enemies[0]!.power;
     const healed = power([Warrior, Ranger, Cleric]);
     expect(power([Warrior, Ranger, Ranger])).toBe(
@@ -330,6 +340,19 @@ describe("packs", () => {
     const world = pack([Warrior, Ranger, Cleric], 3);
     Object.assign(world.heroes[2]!, { health: 0, away: true });
     expect(partyPower(world, 3)).toBe(healed);
+  });
+
+  it("do their full damage from one Cleric for every three heroes, and less with every one missing", () => {
+    const share = (heroes: number, clerics: number): number =>
+      clericShare(
+        pack(
+          Array.from({ length: heroes }, (_, i) => (i < clerics ? Cleric : Warrior)),
+          3,
+        ),
+      );
+    expect([0, 1, 2, 3].map((n) => share(6, n))).toEqual([45, 84, 100, 100]);
+    expect([0, 1, 2, 3, 4].map((n) => share(10, n))).toEqual([45, 77, 90, 100, 100]);
+    expect([share(2, 1), share(4, 1), share(1, 0)]).toEqual([100, 100, 100]);
   });
 
   it("stays under 4 ms a tick with 100 enemies and 10 heroes, and is deterministic", () => {

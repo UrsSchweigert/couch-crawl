@@ -126,6 +126,7 @@ export {
   ELITE_POWER,
   ELITE_PACK_POWER,
   ELITE_PARTY_POWER,
+  clericShare,
   partyPower,
   PACK_TRIGGER_RANGE,
   PACK_TRIGGER_WALK,

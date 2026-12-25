@@ -27,9 +27,38 @@ Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficult
 
 **Different from people:** bots with the same goal stand on each other, so one charge or spore burst hits several. Keeping them 48 units apart (`new+spread`) cuts damage to new parties of 4, 7 and 10 by 27 to 42%, and by under 10% to casual ones. Read the group rows for new players as pessimistic. Eight floors is a small sample: 2/8 against 3/8 is noise, 0/8 against 7/8 is not. Warrior only.
 
+## After the review: Clerics, beginners, steady bosses (2026-12-25, #84)
+
+**The numbers in the game now are to be validated on GitHub runners.** Changed since the next section (`13b1db1`): the share for want of Clerics goes by their number, a boss keeps its share for the whole fight, floors 2 and 3 are a ramp (floor damage 120 and 120 in place of 180 and 150, elites 130 and 200 in place of 250 and 250, their followers 100 and 125 in place of 150 and 150), floor 1 has no extra for large parties, and elite packs grow evenly from 6 to 10 heroes. So ordinary packs on floors 2 and 3 are softer, too.
+
+What was measured on the way, with few runs, method as in the next section:
+
+| Whole runs, casual, seeds 101 to 116 | Won | Same numbers as now? |
+| --- | --- | --- |
+| 4, 5, 6 and 8 heroes, `wcr` | 6, 8, 9 and 9 of 16 | yes, but for elite packs that meet 7 of the 8 |
+| 7, 9 and 10 heroes, `wcr` | 13, 11 and 7 of 16 | no: before the even steps, meant to make 7 harder and 10 easier |
+| 4 heroes, no Cleric | 4 of 16 | yes |
+| 10 heroes, no Cleric | 10 of 16 | no: before the even steps |
+| 6 heroes, one Cleric | 10 of 16 | yes (15 of 16 with the share in a straight line, 73% in place of 84%) |
+| 10 heroes, one Cleric | 10 of 16 | no: before the even steps (15 of 16 with 63% in place of 77%) |
+
+Sixteen runs are good for about 25 points either way.
+
+**So "41 to 60 percent" in the next section holds only for the parties measured there:** a Cleric for about every three heroes, or none among six. With one Cleric among six, a review found 3 of 16 won on `13b1db1`; that was the reason for this change.
+
+**Beginners ("new" bots) on floors 1 to 3**, relaxed, seeds 1 to 12, wiped on floor 1 / 2 / 3:
+
+| Heroes | 4 | 6 | 10 |
+| --- | --- | --- | --- |
+| `6a781a1`, before #84 | 1 / 7 / 0 | 0 / 9 / 0 | 0 / 7 / 3 |
+| `13b1db1` | 1 / 10 / 1 | 1 / 11 / 0 | 0 / 12 / 0 |
+| now | 1 / 2 / 0 | 1 / 0 / 1 | 0 / 1 / 3 |
+
+On **normal** difficulty (seeds 1 to 12; ten heroes before the even steps) all 36 beginner parties were wiped by floor 3, 19 of them on floor 1, and no casual one of 36.
+
 ## A real chance to fail (2026-12-25, #84)
 
-The newest numbers. The owner's aim: 4 to 10 casual heroes win 40 to 60 percent of whole runs without divine intervention, and elite packs are dangerous on their own. Changed: health and damage of elite packs, damage of the first three bosses, less damage for a party without a Cleric, less for two heroes, less poison (`../specs/enemies.md`, `run.md`, `ailments.md`). Ordinary packs of three and more, the King and the merchant are as before.
+Measured on `13b1db1` and just before it; "now" below means that commit, not the game as it is today. The owner's aim: 4 to 10 casual heroes win 40 to 60 percent of whole runs without divine intervention, and elite packs are dangerous on their own. Changed: health and damage of elite packs, damage of the first three bosses, less damage for a party without a Cleric, less for two heroes, less poison (`../specs/enemies.md`, `run.md`, `ailments.md`). Ordinary packs of three and more, the King and the merchant are as before.
 
 **Method.** Relaxed, all secrets counted as found, shrines off, all five effects on. The bots now take the boon that hurts most in every camp, buy damage from the merchant when they can pay, and break 40% of the barrels they see. Seeds start at 1. "Before" is commit `6a781a1` with the same bots.
 
