@@ -111,6 +111,13 @@ describe("the app's page", () => {
     expect(() => privacyFrom("<p>moved</p>")).toThrow("privacy");
   });
 
+  it("names Stripe without a way to pay there", () => {
+    const text = privacyFrom(read("../admin/account.html"));
+    expect(text).toContain("Stripe Payments Europe, Limited, Dublin");
+    expect(text).toContain("privacy policy (stripe.com/privacy)");
+    expect(text).not.toMatch(/\bprices?\b|\bpay\b|\bcard\b|sends you to Stripe/i);
+  });
+
   it("has no link of its own and says no price", () => {
     const page = read("index.html");
     expect(page).not.toMatch(/<a\b|EUR|€|\bprices?\b|\bbuy\b|\bpay\b|https?:/i);
