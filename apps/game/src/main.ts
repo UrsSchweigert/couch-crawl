@@ -1714,6 +1714,7 @@ class GameScene extends Phaser.Scene {
         ownSlot,
         (slot) => this.nameOf(slot),
         this.voice?.speaking,
+        (slot, signal) => this.net?.calls.has(slot, signal) ?? false,
       ),
       this.ownClass() === HeroClass.Cleric,
     );

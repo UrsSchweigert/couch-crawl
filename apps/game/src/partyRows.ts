@@ -1,5 +1,10 @@
-/** What the list of players in the upper left says. No Phaser, so it is tested in Node. */
-import { HOST_SLOT, type HeroClassValue, type RosterEntry } from "@couch-crawl/protocol";
+/** What the list of players above the game says. No Phaser, so it is tested in Node. */
+import {
+  HOST_SLOT,
+  type HeroClassValue,
+  type RosterEntry,
+  type Signal,
+} from "@couch-crawl/protocol";
 import { LOOKS } from "./hudState";
 import { PLIGHT_WORDS, type Plight } from "./plight";
 
@@ -18,6 +23,8 @@ export interface PartyLine {
   role: string;
   /** What is wrong with them, in the place of the role: "BURRS". */
   plight: string;
+  /** What they are calling, or empty. "help" goes before "here". */
+  call: "" | "Rescue needed" | "To me!";
   own: boolean;
   /** The host of the kick-off: no hero, so nothing of one is shown. */
   host: boolean;
@@ -41,6 +48,7 @@ export function partyLines(
   ownSlot: number | undefined,
   nameOf: (slot: number) => string,
   speaking: ReadonlySet<number> = new Set(),
+  calls: (slot: number, signal: Signal) => boolean = () => false,
 ): PartyLine[] {
   const slots = new Set([...heroes.map((h) => h.slot), ...roster.map((p) => p.slot)]);
   return [...slots]
@@ -56,6 +64,7 @@ export function partyLines(
         name: nameOf(slot),
         role: slot === HOST_SLOT ? "Host" : hero ? LOOKS[hero.heroClass].name : "",
         plight: hero?.plight && hero.health > 0 ? PLIGHT_WORDS[hero.plight] : "",
+        call: calls(slot, "help") ? "Rescue needed" : calls(slot, "here") ? "To me!" : "",
         host: slot === HOST_SLOT,
         own: slot === ownSlot,
         away,

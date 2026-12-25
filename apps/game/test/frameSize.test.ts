@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SIZES, frameIn } from "../src/frameSize";
+import { ABOVE, SIZES, SPACE, frameIn } from "../src/frameSize";
 
 const WINDOWS = [
   [1280, 720],
@@ -23,9 +23,31 @@ describe("the place of the play area", () => {
 
   it("gives up the chat first, and lays the panels over the game last", () => {
     expect(frameIn(1512, 860, 2, "auto").around).toBe("both");
-    expect(frameIn(1280, 720, 1, "auto").around).toBe("left");
-    expect(frameIn(1280, 720, 1, "small").around).toBe("both");
+    expect(frameIn(1280, 720, 1, "large").around).toBe("both");
+    expect(frameIn(1100, 800, 1, "large").around).toBe("top");
     expect(frameIn(1280, 600, 1, "auto")).toMatchObject({ around: "none", height: 599 });
+  });
+
+  it("leaves the buttons their place beside the skills when only the party is above", () => {
+    for (const [w, h] of WINDOWS)
+      for (const size of SIZES) {
+        const { width, around } = frameIn(w, h, 1, size);
+        if (around === "top") expect(width).toBeGreaterThanOrEqual(960);
+      }
+    expect(frameIn(1100, 800, 1, "small").around).toBe("none");
+  });
+
+  it("lays the panels over the game in a window too short for rows above and below", () => {
+    expect(frameIn(1366, 710, 1, "large").around).toBe("both");
+    expect(frameIn(1366, 650, 1, "large").around).toBe("none");
+  });
+
+  it("centres play area and chat together", () => {
+    for (const [w, h] of WINDOWS) {
+      const { x, width, column, around } = frameIn(w, h, 1, "large");
+      if (around !== "both") continue;
+      expect(Math.abs(x - (w - (x + width + SPACE + column)))).toBeLessThanOrEqual(1);
+    }
   });
 
   it("never leaves the window, nor do the columns and the skills", () => {
@@ -34,12 +56,12 @@ describe("the place of the play area", () => {
         for (const size of SIZES) {
           const { x, y, width, height, column, around } = frameIn(w, h, ratio, size);
           expect(width / height).toBeCloseTo(16 / 9, 1);
-          const left = around === "none" ? 0 : column + 16;
-          const right = around === "both" ? column + 16 : 0;
+          const right = around === "both" ? column + SPACE : 0;
+          const above = around === "none" ? 0 : ABOVE;
           const below = around === "none" ? 0 : 144;
-          expect(x).toBeGreaterThanOrEqual(left);
+          expect(x).toBeGreaterThanOrEqual(0);
           expect(x + width + right).toBeLessThanOrEqual(w);
-          expect(y).toBeGreaterThanOrEqual(0);
+          expect(y).toBeGreaterThanOrEqual(above);
           expect(y + height + below).toBeLessThanOrEqual(h);
         }
   });

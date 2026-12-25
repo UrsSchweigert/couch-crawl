@@ -21,7 +21,7 @@ export class PageLayout {
 
   constructor() {
     const stored = read(browser, SIZE_STORE);
-    this.size = isSize(stored) ? stored : "auto";
+    this.size = isSize(stored) ? stored : "large";
     window.addEventListener("resize", () => this.place());
     this.watchDensity();
     this.place();

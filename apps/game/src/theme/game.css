@@ -41,9 +41,9 @@ p {
 }
 
 /*
- * pageLayout.ts says where the play area is (--x, --y, --w, --h), how wide the columns beside it
- * are, and in data-around whether there are "both", only the "left" one, or "none": then the
- * panels lie over the game, --k times their size.
+ * pageLayout.ts says where the play area is (--x, --y, --w, --h), how wide the chat's column beside
+ * it is, and in data-around what is around it: "both" the party above and the chat beside, "top"
+ * the party only, or "none": then the panels lie over the game, --k times their size.
  */
 #game {
   position: fixed;
@@ -79,8 +79,8 @@ body:not([data-around="none"]) #game {
 }
 #right {
   left: calc(var(--x) + var(--w) + 8px);
-  /* Above the closed controls of the team lead. */
-  bottom: 64px;
+  /* It ends where the play area does. */
+  bottom: calc(100vh - var(--y) - var(--h));
 }
 body:not([data-around="both"]) #right {
   left: auto;
@@ -103,6 +103,39 @@ body[data-around="none"]:has(#quests:not([hidden])) #left {
 }
 body[data-around="none"] #right {
   bottom: calc(100vh - var(--y) - var(--h) + 64px);
+}
+
+/* With room around the play area the party stands above it and the hero panel lies on it. */
+body:not([data-around="none"]) #left {
+  display: contents;
+}
+body:not([data-around="none"]) #party {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  /* As wide as --per cards and no wider, in the middle. */
+  max-width: calc(var(--per, 5) * 238px - 6px);
+  margin-inline: auto;
+  top: calc(var(--y) - 100px);
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  justify-content: center;
+  gap: 4px 6px;
+  height: 92px;
+}
+body:not([data-around="none"]) #party li {
+  flex: 0 0 min(232px, (100% - (var(--per, 5) - 1) * 6px) / var(--per, 5));
+  box-sizing: border-box;
+  height: 44px;
+  margin: 0;
+}
+body:not([data-around="none"]) #hero {
+  position: fixed;
+  left: calc(var(--x) + 8px);
+  bottom: calc(100vh - var(--y) - var(--h) + 8px);
+  width: min(270px, 30vw);
+  max-height: calc(var(--h) - 110px);
 }
 
 /* The panels, all with the same edge. */
@@ -292,7 +325,7 @@ body[data-around="none"] #purse {
 }
 #party li {
   display: grid;
-  grid-template-columns: 12px 1fr auto;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
   align-items: center;
   gap: 1px 7px;
   margin-bottom: 3px;
@@ -348,10 +381,35 @@ body[data-around="none"] #purse {
 }
 #party div {
   position: relative;
-  grid-column: 1 / -1;
+  grid-column: 1 / 3;
   height: 14px;
   background: #090709;
   box-shadow: 0 0 0 1px #4e3d28;
+}
+#party em {
+  box-sizing: border-box;
+  min-width: 82px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  white-space: nowrap;
+  color: #0c0a0d;
+  background: #ffe2a8;
+}
+#party em.help {
+  background: #ff9a8a;
+}
+#party em:empty {
+  background: none;
+}
+body[data-around="top"] #party em:empty {
+  display: none;
+}
+#party div span {
+  overflow: hidden;
+  white-space: nowrap;
 }
 /* A ghost has no health. */
 #party .host div {
@@ -382,16 +440,16 @@ body[data-around="none"] #purse {
     0 0 3px #000000;
 }
 /* On the surface nobody gets hurt, and the own hero's panel needs the room. */
-#party:has(~ #hero:not([hidden])) div {
+body[data-around="none"] #party:has(~ #hero:not([hidden])) div {
   display: none;
 }
-#party:has(~ #hero:not([hidden])) .away small::after {
+body[data-around="none"] #party:has(~ #hero:not([hidden])) .away small::after {
   content: " (away)";
 }
-#party:has(~ #hero:not([hidden])) .bot small::after {
+body[data-around="none"] #party:has(~ #hero:not([hidden])) .bot small::after {
   content: " (bot)";
 }
-#party:has(~ #hero:not([hidden])) li {
+body[data-around="none"] #party:has(~ #hero:not([hidden])) li {
   margin-bottom: 2px;
   padding-block: 0 1px;
 }
@@ -407,6 +465,10 @@ body[data-around="none"] #party li {
 }
 body[data-around="none"] #party div {
   grid-column: auto;
+}
+/* No room for calls there: they show in the game. */
+body[data-around="none"] #party em {
+  display: none;
 }
 
 #chat {
@@ -839,19 +901,58 @@ button[aria-pressed="true"] {
 #help-hint {
   flex: 1;
 }
-body[data-around="left"] :is(#hints, #guide-open) {
+/* The two calls have a row of their own and the colours of their marks on the cards: outlined
+   while off, filled and glowing while on. */
+#calls {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 8px;
+}
+#calls:not(:has(button:not([hidden]))) {
+  display: none;
+}
+#calls button {
+  flex: 1;
+  font-weight: 700;
+  color: var(--call);
+  background: #0c0a0d;
+  border: 2px solid var(--call);
+}
+#calls button[aria-pressed="true"] {
+  color: #0c0a0d;
+  background: var(--call);
+  box-shadow: 0 0 12px var(--call);
+}
+body[data-around="none"] #calls,
+body[data-around="none"] #calls button {
+  flex: none;
+}
+#signal-here {
+  --call: #ffe2a8;
+}
+#signal-help {
+  --call: #ff9a8a;
+}
+body[data-around="top"] :is(#hints, #guide-open) {
   position: fixed;
   right: calc(100vw - var(--x) - var(--w));
   top: calc(var(--y) + var(--h) + 12px);
 }
 /* Two rows of two there: one long row would run under the skills. */
-body[data-around="left"] #hints {
-  max-width: 270px;
+body[data-around="top"] #hints {
+  /* Clear of the team lead's controls in the corner below. */
+  top: calc(var(--y) + var(--h) + 6px);
+  max-width: min(270px, (var(--w) - 460px) / 2 - 8px);
   justify-content: flex-end;
 }
-body[data-around="left"] #guide-open {
-  /* Below the hints, which take three rows with a microphone. */
-  top: calc(var(--y) + var(--h) + 138px);
+/* No room below the hints: it lies on the game, and the card of the first minute keeps left of it. */
+body[data-around="top"] #guide-open {
+  top: auto;
+  bottom: calc(100vh - var(--y) - var(--h) + 8px);
+  right: calc(100vw - var(--x) - var(--w) + 8px);
+}
+body[data-around="top"]:has(#guide-open:not([hidden])) {
+  --card-to: 230px;
 }
 body[data-around="none"] #hints {
   position: fixed;
@@ -909,7 +1010,7 @@ body {
   --card-from: 8px;
   --card-to: 8px;
 }
-body[data-around="none"]:has(#hero:not([hidden])) {
+body:has(#hero:not([hidden])) {
   --from: max(var(--w) * 0.27 + 14px, min(270px, 30vw) + 16px);
   --card-from: calc(min(270px, 30vw) + 16px);
 }
@@ -1519,6 +1620,39 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
     height: 18px;
     min-width: 0;
     padding: 0;
+  }
+}
+
+/*
+ * With room around the play area but a window below 900 px, the hero panel on the game shows the
+ * classes and colours in little space: what the classes do is behind the button on the right.
+ */
+@media (max-height: 900px) {
+  body:not([data-around="none"]) #hero p,
+  body:not([data-around="none"]) #hero .classes br {
+    display: none;
+  }
+  body:not([data-around="none"]) #hero label {
+    font-size: 0;
+  }
+  body:not([data-around="none"]) #hero input {
+    margin: 2px 0;
+    font-size: 14px;
+  }
+  body:not([data-around="none"]) #hero .classes {
+    display: flex;
+    gap: 3px;
+    margin: 4px 0;
+  }
+  body:not([data-around="none"]) #hero .classes button {
+    flex: 1;
+    margin: 0;
+    padding: 4px 0;
+    font-size: 0;
+    text-align: center;
+  }
+  body:not([data-around="none"]) #hero .classes b {
+    font-size: 15px;
   }
 }
 

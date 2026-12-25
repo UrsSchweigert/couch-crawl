@@ -29,6 +29,24 @@ describe("the party list", () => {
     ]);
   });
 
+  it("says who is calling, help before to me", () => {
+    const hero = { heroClass: HeroClass.Cleric, most: 60, health: 30 };
+    const on = new Set(["0 here", "1 here", "1 help"]);
+    const lines = partyLines(
+      [
+        { ...hero, slot: 0 },
+        { ...hero, slot: 1 },
+        { ...hero, slot: 2 },
+      ],
+      [],
+      0,
+      String,
+      new Set(),
+      (slot, signal) => on.has(`${slot} ${signal}`),
+    );
+    expect(lines.map((l) => l.call)).toEqual(["To me!", "Rescue needed", ""]);
+  });
+
   it("shows a hero that a bot plays with its health, also when the player is disconnected", () => {
     const hero = { heroClass: HeroClass.Cleric, most: 60, health: 30 };
     const entry = { name: "", color: 0, muted: false, bot: true };

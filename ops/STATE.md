@@ -185,3 +185,7 @@ Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three look
 **Burrs, a dark lamp and the Supper bell (#92, 2026-12-24, on `main`; the owner approved the pictures):** elites and Old Clapper leave something on a hero that a friend takes off by standing there (`docs/specs/ailments.md`). Protocol 44, so the pages and the game server have to go out together. The six new sounds have been measured but not heard. For #84: burrs are rare for six heroes; on normal the bell on floor 3 takes six casual bots from 40 of 40 won and 5.35 falls to 36 of 40 and 15.75, on relaxed nothing changes (review, `docs/specs/ailments.md`).
 
 **Poison and confusion (#102, 2026-12-24, on `main`):** Bogbellies poison (a potion or a Cleric), Rime Spitters confuse (keys and clicks walk the opposite way for 4 s; a friend). Protocol 45, so the pages and the game server have to go out together. The two new sounds have been measured but not heard. #84 can measure all five now (`--hazards`).
+
+## Screen layout (#104)
+
+Done and approved by the owner from a screenshot: large by default, the party above the game in two rows of five with calls, a wider chat level with the play area. Next: the balance fixes (#84) with the measurements on GitHub runners (#103), then fiends waking on sight (#105).

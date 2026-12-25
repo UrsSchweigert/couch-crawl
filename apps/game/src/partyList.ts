@@ -1,4 +1,4 @@
-/** Everybody's name, class and health, on the left. Names go in as text, never as HTML. */
+/** Everybody's name, class, health, state and call, above the game. Names go in as text. */
 import { HOST_SLOT } from "@couch-crawl/protocol";
 import { colorOf, cssColor } from "./playerColors";
 import type { PartyLine } from "./partyRows";
@@ -10,6 +10,7 @@ interface Row {
   role: HTMLElement;
   bar: HTMLElement;
   health: HTMLElement;
+  call: HTMLElement;
 }
 
 export class PartyList {
@@ -28,7 +29,9 @@ export class PartyList {
         return element;
       };
       const [color, name, role, health] = [part("i"), part("b"), part("small"), part("div")];
-      const row = { line, color, name, role, bar: part("i", health), health: part("span", health) };
+      const call = part("em");
+      const bar = part("i", health);
+      const row = { line, color, name, role, bar, health: part("span", health), call };
       line.onpointerdown = () => {
         const pressed = this.lines[i];
         if (pressed) press(pressed.slot);
@@ -45,6 +48,8 @@ export class PartyList {
     this.shown = key;
     this.list.classList.toggle("mends", mends);
     const used = this.rows.slice(0, lines.length);
+    // Never more than two rows: ten players in two of five, with a host one more in a row.
+    this.list.style.setProperty("--per", String(Math.max(Math.ceil(lines.length / 2), 5)));
     if (this.list.childElementCount !== used.length)
       this.list.replaceChildren(...used.map((r) => r.line));
     used.forEach((row, i) => {
@@ -62,6 +67,8 @@ export class PartyList {
       row.line.classList.toggle("plight", plight !== "");
       row.bar.style.width = `${share * 100}%`;
       row.health.textContent = text;
+      row.call.textContent = lines[i]!.call;
+      row.call.classList.toggle("help", lines[i]!.call === "Rescue needed");
     });
   }
 }
