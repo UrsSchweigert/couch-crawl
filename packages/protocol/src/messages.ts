@@ -361,8 +361,8 @@ export type ServerMessage =
   /** To everybody: divine intervention has weakened this boss; `left`: how often it still can. */
   | { type: "intervention"; boss: number; left: number }
   /**
-   * To one player, whom everybody else at the controls is waiting for: a bot plays their hero from
-   * the tick `until` on unless they do something. 0: no longer.
+   * To every player standing, when somebody is down and none of those standing does anything: a bot
+   * plays their hero from the tick `until` on unless one of them does. 0: no longer.
    */
   | { type: "idle"; until: number }
   /** Only to the admin controls: the reward as it is set. */

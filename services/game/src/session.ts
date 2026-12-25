@@ -209,8 +209,6 @@ export interface Player {
   lastReceivedSeq: number | undefined;
   ticksWithoutInput: number;
   appliedSeq: number | undefined;
-  /** Ticks in which the others were down and waited, without a sign of this player. */
-  idleTicks: number;
   /** When a bot takes over, as last told; 0: it does not. */
   toldIdle: number;
   /** The last `self` message sent, to send only changes. */
@@ -273,6 +271,13 @@ export class Session {
   private warned = false;
   /** The last progress told to the admin controls, without the time. */
   private toldProgress = "";
+  /**
+   * Ticks in which somebody was down and none of the players standing did anything: one count for
+   * all of them, begun anew with every sign and whenever others stand (`idleGroup`).
+   */
+  private idleTicks = 0;
+  /** Which players the count is of, by connection. */
+  private idleGroup = "";
   /** Ticks in which everybody at the controls was down and only others stood. */
   private botsAloneTicks = 0;
   /** Who the last roster said is settling in. */
@@ -414,7 +419,7 @@ export class Session {
       const call = decodeSignalMessage(text);
       const line = decodeChatMessage(text);
       if (isBackMessage(text) || wish || profile || boon || wanted || call || line) {
-        player.idleTicks = 0;
+        if (this.world.heroes[player.slot]!.health > 0) this.idleTicks = 0;
       }
       // Whoever does any of this is at the controls again. A line in the chat may be a goodbye.
       if (wish || profile || boon || wanted || call) this.setBot(player.member, false);
@@ -1165,7 +1170,6 @@ export class Session {
       lastReceivedSeq: undefined,
       ticksWithoutInput: 0,
       appliedSeq: undefined,
-      idleTicks: 0,
       toldIdle: 0,
       toldSelf: "",
       toldFloor: "",
@@ -1670,28 +1674,35 @@ export class Session {
     if (this.world.bossesBeaten > bossesBeaten) this.saveCheckpoint();
   }
 
+  /** The players at their controls whose hero stands. */
+  private standing(): Player[] {
+    return [...this.players.values()].filter(
+      ({ slot, member }) => !member.bot && this.world.heroes[slot]!.health > 0,
+    );
+  }
+
   /**
    * Nobody else can help the fallen while the last ones standing do nothing: after a warning a bot
    * plays for them. If bots cannot get anybody up either, the run ends.
    */
   private watchIdle(): void {
-    const { world } = this;
-    const { campTicks, introTicks, clearedTicks, loadTicks, result, heroes } = world;
-    const steered = [...this.players.values()].filter(({ member }) => !member.bot);
-    const up = ({ slot }: Player): boolean => heroes[slot]!.health > 0;
-    const standing = steered.filter(up);
+    const { campTicks, introTicks, clearedTicks, loadTicks, result, heroes } = this.world;
+    const steered = [...this.players.values()].filter(({ member }) => !member.bot).length;
+    const standing = this.standing();
     const still = campTicks + introTicks + clearedTicks + loadTicks > 0;
-    const waiting = !still && result === RunResult.None && standing.length < steered.length;
-    for (const player of this.players.values()) {
-      const { current } = player;
-      const acts = !!current && (current.buttons || current.stickX || current.stickY);
-      if (!waiting || acts || !standing.includes(player)) player.idleTicks = 0;
-      else player.idleTicks++;
-    }
+    const waiting = !still && result === RunResult.None && standing.length < steered;
+    const acts = standing.some(
+      ({ current }) => !!current && (current.buttons || current.stickX || current.stickY),
+    );
+    const group = standing.map(({ peer }) => peer).join();
+    const goesOn = waiting && !acts && group !== "" && group === this.idleGroup;
+    this.idleTicks = goesOn ? this.idleTicks + 1 : 0;
+    this.idleGroup = group;
     if (!waiting || standing.length > 0) this.botsAloneTicks = 0;
     // Whoever is being helped up is let up.
     else if (!heroes.some((hero) => hero && hero.reviveTicks > 0)) this.botsAloneTicks++;
-    if (standing.length > 0 && standing.every(({ idleTicks }) => idleTicks >= IDLE_TICKS)) {
+    if (this.idleTicks >= IDLE_TICKS) {
+      this.idleTicks = 0;
       for (const { member } of standing) this.setBot(member, true);
     }
     if (this.botsAloneTicks < BOTS_ALONE_TICKS) return;
@@ -1703,15 +1714,10 @@ export class Session {
 
   /** Warns whoever a bot is about to play for, and says when that is off. */
   private sendIdle(): void {
-    const players = [...this.players.values()];
-    const standing = players.filter(
-      ({ slot, member }) => !member.bot && this.world.heroes[slot]!.health > 0,
-    );
-    // One who does something is enough for the others not to be needed.
-    const least = Math.min(...standing.map(({ idleTicks }) => idleTicks));
-    const warned = this.phase === "running" && least >= IDLE_WARNING_TICKS;
-    for (const player of players) {
-      const until = warned && standing.includes(player) ? this.world.tick + IDLE_TICKS - least : 0;
+    const warned = this.phase === "running" && this.idleTicks >= IDLE_WARNING_TICKS;
+    const standing = warned ? this.standing() : [];
+    for (const player of this.players.values()) {
+      const until = standing.includes(player) ? this.world.tick + IDLE_TICKS - this.idleTicks : 0;
       if (until === player.toldIdle) continue;
       player.toldIdle = until;
       this.transport.sendReliable(encodeMessage({ type: "idle", until }), player.peer);

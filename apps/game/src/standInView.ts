@@ -1,6 +1,6 @@
 /**
  * Tells a player that a bot plays their hero, for as long as it does, and how to get it back; and
- * before that, that one is about to, because everybody else is down and waits for them.
+ * before that, that one is about to, because somebody is down and nobody standing does anything.
  */
 export class StandInView {
   private readonly panel = document.querySelector<HTMLElement>("#stand-in")!;

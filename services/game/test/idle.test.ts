@@ -179,6 +179,37 @@ describe("the last one standing does nothing", () => {
     expect([hero(2).bot, hero(3).bot]).toEqual([true, true]);
   });
 
+  for (const how of ["falls", "disconnects"] as const) {
+    it(`has the whole time and the whole warning once the last active one ${how}`, () => {
+      const { session, clients, run, hero, fell } = setup(4);
+      fell(0);
+      for (const slot of [1, 2, 3]) Object.assign(hero(slot), { x: hero(0).x + 300 });
+      for (const slot of [1, 2]) clients[slot]!.buttons = Button.Attack;
+      run(IDLE_TICKS + 300);
+      const idle = clients[3]!;
+      expect(idle.heard.some((m) => m.type === "idle")).toBe(false);
+      fell(1);
+      if (how === "falls") fell(2);
+      else {
+        clients[2]!.close();
+        // The autopilot would help the fallen up.
+        session.world.heroes[2]!.health = 0;
+      }
+      const since = session.world.tick;
+      run(IDLE_WARNING_TICKS - 5);
+      expect(idle.heard.some((m) => m.type === "idle")).toBe(false);
+      expect(hero(3).bot).toBe(false);
+      run(10);
+      const warning = IDLE_TICKS - IDLE_WARNING_TICKS;
+      expect(idle.until() - session.world.tick).toBeGreaterThan(warning - 10);
+      run(idle.until() - session.world.tick - 3);
+      expect(hero(3).bot).toBe(false);
+      run(6);
+      expect(hero(3).bot).toBe(true);
+      expect(session.world.tick - since).toBeGreaterThanOrEqual(IDLE_TICKS);
+    });
+  }
+
   it("does not count while nobody waits: all are up, or only those with a bot are down", () => {
     const { clients, run, command, hero, fell } = setup(3);
     command("bot", 0);

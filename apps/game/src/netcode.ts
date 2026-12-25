@@ -122,7 +122,7 @@ export class ClientNet {
   onPicture: (ticket: string) => void = () => {};
   /** Divine intervention has weakened this boss. */
   onIntervention: (boss: number) => void = () => {};
-  /** Everybody else is down and waits for this player, who has not done anything for a while. */
+  /** Somebody is down, and nobody standing has done anything for a while, this player included. */
   onIdle: () => void = () => {};
   slot: number | undefined;
   /** The own hero as it will be once the server has seen every input sent so far. */
