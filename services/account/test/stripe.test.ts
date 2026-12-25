@@ -6,6 +6,8 @@
 import { describe, expect, it } from "vitest";
 import { priceOf } from "@couch-crawl/protocol";
 import type { Bill } from "../src/database";
+import { Invoicing } from "../src/invoices";
+import { loadFonts } from "../src/invoice/fonts";
 import { API_VERSION, StripeClient, encodeForm, isTestKey } from "../src/stripe/client";
 import { FAKE_KEYS, FakeStripe, decodeForm } from "../src/stripe/fake";
 import { EVENTS, type BillView, type StripeView } from "../src/stripe/payments";
@@ -465,7 +467,7 @@ describe("a booking through Stripe", () => {
       const token = await ready();
       await service.confirmed(token, PLAY);
       const id = invoices()[0]!.id as string;
-      await stripe().pay(id, "customer_balance");
+      await stripe().pay(id);
       sent = 0;
       await sendAll();
       return { token, id };
@@ -480,13 +482,14 @@ describe("a booking through Stripe", () => {
       expect(await bill()).toMatchObject({
         refunded: 5000,
         left: 14576,
-        method: "customer_balance",
+        method: "card",
       });
       expect(await newMoney()).toEqual({ n: 1, eur: 199, corrected: -5000 });
       await stripe().refund(id);
       await sendAll();
       expect(await newMoney()).toEqual({ n: 1, eur: 199, corrected: -19900 });
       expect((await viewed()).months[0]).toMatchObject({ back: 19900, fee: 324, left: -324 });
+      expect((await bill()).stillBooked).toBe(true);
       // The booking is not touched: that is for the operator to say.
       expect((await bookingOf(token)).state).toBe("booked");
     });
@@ -499,12 +502,31 @@ describe("a booking through Stripe", () => {
         ...{ taken: 19900, dispute: "needs_response", fee: 2324, left: -2324 },
       });
       expect((await newMoney()).corrected).toBe(-19900);
+      expect((await bill()).stillBooked).toBe(true);
       dispute.status = "won";
       dispute.balance_transactions.push({ amount: 19900, fee: -2000, currency: "eur" });
       await stripe().tell("charge.dispute.closed", dispute);
       await sendAll();
       expect((await newMoney()).corrected).toBe(0);
       expect(await bill()).toMatchObject({ dispute: "won", fee: 324, left: 19576 });
+      expect((await bill()).stillBooked).toBeUndefined();
+    });
+
+    it("is no longer pointed out once the session is cancelled or over", async () => {
+      const { token, id } = await paid();
+      expect((await bill()).stillBooked).toBeUndefined();
+      await stripe().refund(id);
+      await sendAll();
+      const booking = (await bookingOf(token)).id;
+      const now = service.time;
+      service.time = START + 6 * DAY;
+      expect((await bill()).stillBooked).toBeUndefined();
+      service.time = now;
+      expect((await bill()).stillBooked).toBe(true);
+      expect((await service.asOperator("DELETE", `/operator/bookings/${booking}`)).status).toBe(
+        200,
+      );
+      expect((await bill()).stillBooked).toBeUndefined();
     });
 
     it("knows what a credit note took off before it was paid", async () => {
@@ -573,6 +595,103 @@ describe("a booking through Stripe", () => {
     await service.asOperator("POST", "/operator/stripe", {});
     expect((await bookingOf(token)).payPage).toBeUndefined();
     expect((await viewed()).bills[0]).toMatchObject({ state: "open", problem: "no-page" });
+  });
+
+  it("offers cards only, whatever the dashboard says", async () => {
+    const token = await ready();
+    await service.confirmed(token, PLAY);
+    const [invoice] = invoices();
+    expect(invoice!.payment_settings).toEqual({ payment_method_types: ["card"] });
+    await expect(stripe().pay(invoice!.id as string, "customer_balance")).rejects.toThrow();
+    const mail = service.mails.filter((m) => m.address === LEAD).at(-1)!.mail.text;
+    expect(mail).toContain("Pay by card on this page of Stripe");
+  });
+
+  it("does not hold up the timer: it stops at the first silence", async () => {
+    const token = await ready();
+    const other = await service.signIn("other@example.test");
+    const third = await service.signIn("third@example.test");
+    stripe().silent = true;
+    // Confirming waits for one call, not for one after another.
+    for (const who of [token, other, third]) await service.confirmed(who, PLAY);
+    const before = stripe().calls.length;
+    service.time += 10 * 60_000;
+    await service.sweep();
+    // Three are due; the first one's silence is enough.
+    expect(stripe().calls.length - before).toBe(1);
+    expect((await bills()).map(({ problem }) => problem).sort()).toEqual(["no-answer", "no-answer", "no-answer"]); // prettier-ignore
+    stripe().silent = false;
+    service.time += DAY;
+    await service.sweep();
+    expect(invoices().map(({ status }) => status)).toEqual(["open", "open", "open"]);
+  });
+
+  describe("that had an invoice of our own before the switch", () => {
+    /** Confirmed and billed as before: an invoice of our own, none at Stripe. */
+    async function before(): Promise<{ token: string; id: string }> {
+      const token = await ready({
+        email: "max@example.test",
+        replyTo: "max@example.test",
+        iban: "DE02120300000000202051",
+        accountHolder: "Max Muster",
+      });
+      const { id } = (await service.confirmed(token, PLAY)).body;
+      await service.database.atomically((tx) => {
+        for (const bill of tx.bills()) tx.deleteBill(bill.id);
+      });
+      const own = new Invoicing({
+        ...{ database: service.database, fonts: loadFonts(), now: () => service.time },
+        mails: { send: async () => undefined } as never,
+      });
+      await own.issue(id, undefined, false);
+      stripe().invoices.clear();
+      return { token, id };
+    }
+    const paymentMails = () =>
+      service.mails.filter((m) => m.address === LEAD && m.mail.subject.includes("payment is next"));
+    async function movedTo(token: string, id: string, start: string): Promise<void> {
+      const moved = await service.ask("PUT", `/bookings/${id}`, { start }, token);
+      expect(moved.status).toBe(200);
+      const again = await service.asOperator("POST", "/operator/confirm", { booking: id });
+      expect(again.body.state).toBe("awaiting-payment");
+    }
+
+    it("is asked for in the old words when it is confirmed again", async () => {
+      const { token, id } = await before();
+      const mails = paymentMails().length;
+      await movedTo(token, id, at(5 * DAY + 11 * HOUR));
+      expect(invoices()).toEqual([]);
+      expect(paymentMails()).toHaveLength(mails + 1);
+      const { text } = paymentMails().at(-1)!.mail;
+      expect(text).toContain("Payment details follow from the organiser.");
+      expect(text).not.toContain("Stripe");
+      const seen = await bookingOf(token);
+      expect(seen).toMatchObject({ state: "awaiting-payment", byHand: true });
+      expect(seen.payPage).toBeUndefined();
+    });
+
+    it("goes over to Stripe once an invoice that no longer fits is cancelled", async () => {
+      const { token, id } = await before();
+      const mails = paymentMails().length;
+      await movedTo(token, id, at(6 * DAY + 9 * HOUR));
+      // Not two invoices at once for the same session: first the old one has to go.
+      expect(invoices()).toEqual([]);
+      expect(paymentMails()).toHaveLength(mails + 1);
+      expect(paymentMails().at(-1)!.mail.text).toContain("follow from the organiser");
+      const { body } = await service.asOperator("GET", "/operator/invoices");
+      expect(body.invoices[0].needsCancellation).toBe(true);
+      const invoice = body.invoices[0].number;
+      await service.asOperator("POST", "/operator/storno", { invoice, preview: true });
+      expect(invoices()).toEqual([]);
+      const gone = await service.asOperator("POST", "/operator/storno", { invoice });
+      expect(gone.status).toBe(200);
+      expect(invoices()).toMatchObject([{ status: "open", total: 19900 }]);
+      expect(paymentMails()).toHaveLength(mails + 2);
+      expect(paymentMails().at(-1)!.mail.text).toContain("Pay by card on this page of Stripe");
+      const seen = await bookingOf(token);
+      expect(seen.byHand).toBeUndefined();
+      expect(seen.payPage).toContain("/pay/");
+    });
   });
 
   it("leaves what was billed before the switch to the operator", async () => {

@@ -31,7 +31,7 @@ On the web only, by card or invoice (D16). The team lead app sells nothing, show
 
 | Route | For whom | Notes |
 | --- | --- | --- |
-| Web payment, by card or invoice | Team leads who expense the cost or pay by company card | Card or bank transfer on Stripe's page (built for its test mode, `specs/stripe.md`); invoice with company name, without VAT (§ 19 UStG). Needs a payment account and a legal entity (see `ops/HUMAN_TODO.md`). |
+| Web payment, by card or invoice | Team leads who expense the cost or pay by company card | Card on Stripe's page (built for its test mode; bank transfer not yet, `specs/stripe.md`, "Cards only"); invoice with company name, without VAT (§ 19 UStG). Needs a payment account and a legal entity (see `ops/HUMAN_TODO.md`). |
 
 There is no purchase in the app, so that no commission goes to Apple or Google (owner, 2026-12-24).
 

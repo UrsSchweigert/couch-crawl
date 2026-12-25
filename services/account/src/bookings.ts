@@ -120,12 +120,15 @@ export interface BookingView {
   history: StepView[];
   /** Stripe's page to pay on, while it awaits payment. */
   payPage?: string;
+  /**
+   * It awaits a payment that is not made through Stripe. For the operator: it is marked as paid by
+   * hand. For the lead only where Stripe is switched on.
+   */
+  byHand?: true;
 }
 
 export interface OperatorBookingView extends BookingView {
   email: string;
-  /** The operator marks it as paid: without Stripe, or billed before that was switched on. */
-  byHand?: true;
   /** Beside `link`, for a booking with a host: whoever opens it is the host, not a player. */
   hostLink?: string;
   /** How many are kept (`mails.ts`). */
@@ -158,7 +161,7 @@ const isRequest = ({ state }: Booking): boolean =>
 
 /** In the mail with the payment details. */
 const payOn = (page: string): string =>
-  `Pay on this page of Stripe, our payment provider. It shows the ways to pay:\n${page}\n` +
+  `Pay by card on this page of Stripe, our payment provider:\n${page}\n` +
   "Your invoice is there too, as a PDF.";
 
 export class Bookings {
@@ -181,7 +184,7 @@ export class Bookings {
   }
 
   /** Every look at the bookings first lets those lapse whose time has come. */
-  private async run<T>(work: (tx: Tx) => T): Promise<T> {
+  private async run<T>(work: (tx: Tx) => T, timer = false): Promise<T> {
     let lapsed: Booking[] = [];
     let bills: string[] = [];
     const result = await this.options.database.atomically((tx) => {
@@ -194,11 +197,12 @@ export class Bookings {
         lapsed.push(booking);
       }
       const done = work(tx);
-      bills = this.options.payments?.settle(tx) ?? [];
+      bills = this.options.payments?.settle(tx, timer) ?? [];
       return done;
     });
     for (const booking of lapsed) await this.tell("lapsed", booking);
-    for (const bill of bills) await this.options.payments?.work(bill);
+    // The timer has more to do than to wait for Stripe: it comes to these at its end.
+    if (!timer) await this.options.payments?.workOn(bills);
     return result;
   }
 
@@ -217,7 +221,7 @@ export class Bookings {
       }
       tx.prune(now);
       return { bookings: tx.bookings(), tests: tx.tests() };
-    });
+    }, true);
     try {
       await this.options.pictures?.purge();
     } catch {
@@ -354,23 +358,25 @@ export class Bookings {
     more: Record<string, string> = {},
   ): Promise<void> {
     const to = operator ?? booking.email;
-    const { templates, replyTo, zone } = await this.options.database.atomically((tx) => ({
+    const { payments } = this.options;
+    const { stripe, templates, replyTo, zone } = await this.options.database.atomically((tx) => ({
+      stripe: !!payments?.billed(tx, booking.id),
       templates: tx.templates(),
       replyTo: tx.settings()?.replyTo,
       // The reader's own time; an operator whose zone is not known gets the lead's.
       zone: tx.account(to)?.zone ?? tx.account(booking.email)?.zone,
     }));
     const values = {
-      ...this.values(booking),
+      ...this.values(booking, stripe),
       cancel_note: this.cancelNote(booking, zone),
       time: whenText(booking.start, zone),
       ...more,
     };
     // Words the operator wrote before there was this rule do not leave it out.
     let paying = templates;
-    if (this.options.payments) {
-      for (const note of ["how_to_pay", "credit_note"]) paying = insisting(paying, id, note);
-    }
+    if (payments) paying = insisting(paying, id, "credit_note");
+    // Without a bill at Stripe those words may well say themselves how to pay.
+    if (stripe) paying = insisting(paying, id, "how_to_pay");
     const words = insisting(paying, id, booking.late ? "credit_note" : "cancel_note");
     const mail = toMail(render(words, id, values), replyTo ? { replyTo } : {});
     try {
@@ -411,8 +417,9 @@ export class Bookings {
           "Until then you can withdraw it free of charge.";
   }
 
-  private values(booking: Booking): Record<string, string> {
-    const { accountPage, store, payments } = this.options;
+  /** `stripe`: it is paid there. */
+  private values(booking: Booking, stripe: boolean): Record<string, string> {
+    const { accountPage, store } = this.options;
     const link = this.link(booking);
     const booked = booking.state === "booked";
     return {
@@ -426,7 +433,7 @@ export class Bookings {
         : "",
       how_to_pay: store
         ? "Pay on your account page."
-        : payments
+        : stripe
           ? "You find the page to pay on, and the invoice, on your account page."
           : "Payment details follow from the organiser.",
       credit_note: booking.late
@@ -485,14 +492,17 @@ export class Bookings {
         .sort((a, b) => a.start - b.start)
         .map((b) => ({
           ...this.view(b),
-          ...this.pageFor(tx, b),
+          ...this.payingFor(tx, b),
           ...(this.running(b) ? { adminKey: this.adminKey(b) } : {}),
         })),
     };
   }
 
-  private pageFor(tx: Tx, booking: Booking): Pick<BookingView, "payPage"> {
-    const payPage = this.options.payments?.pageFor(tx, booking);
+  private payingFor(tx: Tx, booking: Booking): Pick<BookingView, "payPage" | "byHand"> {
+    const { payments } = this.options;
+    if (!payments || booking.state !== "awaiting-payment") return {};
+    if (!payments.billed(tx, booking.id)) return { byHand: true };
+    const payPage = payments.pageFor(tx, booking);
     return payPage ? { payPage } : {};
   }
 
@@ -824,10 +834,21 @@ export class Bookings {
       tx.putBooking(confirmed);
       return confirmed;
     });
-    // With Stripe that mail goes out once there is a page to pay on, which may be already.
+    // With Stripe that mail goes out once there is a page to pay on, which may be already. One that
+    // has an invoice of our own from before gets no bill there, and so the mail now.
     if (booking.state === "booked") await this.tell("confirmed", booking);
-    else if (!this.options.payments) await this.tell("payment", booking);
+    else if (!(await this.billed(booking))) await this.tell("payment", booking);
     return this.view(booking);
+  }
+
+  private async billed({ id }: Booking): Promise<boolean> {
+    const { payments, database } = this.options;
+    return !!payments && database.atomically((tx) => payments.billed(tx, id));
+  }
+
+  /** After an invoice of our own was cancelled: what it asked for is now for Stripe to ask. */
+  async settle(): Promise<void> {
+    await this.run(() => undefined);
   }
 
   async decline(id: unknown): Promise<BookingView> {
@@ -994,7 +1015,7 @@ export class Bookings {
           const key = this.hostKey(b);
           return {
             ...view,
-            ...this.pageFor(tx, b),
+            ...this.payingFor(tx, b),
             ...(b.state === "awaiting-payment" && this.options.payments?.byHand(tx, b.id) !== false
               ? { byHand: true as const }
               : {}),

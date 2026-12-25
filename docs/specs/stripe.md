@@ -11,7 +11,7 @@ Stripe's documentation site could not be reached while this was built. The shape
 3. **Paid.** Stripe tells us by a signed message. The booking counts as paid once, and the link goes out.
 4. **Moved, cancelled, lapsed before it is paid.** An invoice that no longer fits (other day in Germany, other amount, nothing due) is voided at Stripe, and if money is still due a new one is made.
 
-Nobody can mark a booking as paid by hand any more, with one exception: a booking that has an invoice of our own from before the switch keeps that and its "Mark as paid". The operator can still grant credits.
+Nobody can mark a booking as paid by hand any more, with one exception: a booking that has an invoice of our own from before the switch keeps that and its "Mark as paid", also when it is moved and confirmed again; its mail and the account page then use the old words. If that invoice no longer fits (another day, or a credit pays a part), the panel asks for its cancellation as before. Once that is issued, Stripe's invoice is made and the lead gets the page to pay on; never both at once. The operator can still grant credits.
 
 ## Safe with money
 
@@ -20,6 +20,20 @@ Nobody can mark a booking as paid by hand any more, with one exception: a bookin
 - **Test and live:** the script, the client and the message check each refuse everything of the live mode. There is no setting for live; that needs a change of the code.
 - **Without its keys** the service runs on; only payments wait, and the panel says so.
 
+- **A silent Stripe holds nothing up:** the timer asks it last, after waking the game server, the mails and the monthly report, and stops at the first call without an answer or after about 10 seconds.
+
+## Cards only
+
+Every invoice says itself that it can be paid by card only, whatever is switched on in the dashboard. **Bank transfer must not be switched on before this is built:** a transfer takes days. If the invoice is voided meanwhile (the session is moved, then confirmed again), the money lies as a cash balance with that invoice's customer at Stripe. The new invoice stays unpaid, the booking lapses, and nobody is told. Missing:
+
+- one customer at Stripe for each account, not for each invoice, or moving the balance over
+- listening to the events about cash balances, and showing money that belongs to no invoice in the panel
+- using such money for the new invoice, or sending it back
+- not letting a booking lapse, or voiding its invoice, while money is on its way; and a part payment
+- trying it in Stripe's test mode
+
+The same holds for every other way to pay that takes days, such as direct debit. In the dashboard nobody should add one to a single invoice by hand.
+
 ## Refunds and cancellations
 
 The rules are those of `accounts-booking.md`: cancelled in time or by us, a paid session comes back as a credit; later nothing comes back. No money goes back by itself.
@@ -27,6 +41,7 @@ The rules are those of `accounts-booking.md`: cancelled in time or by us, a paid
 - Money back is sent by the owner in Stripe's dashboard. The panel shows it, and the reports count it as a correction on that day. It changes no booking and no credit.
 - Paid when the booking had fallen through already: the lead gets a credit and a mail. If the account is gone, or it was paid twice, the panel says to pay it back in Stripe.
 - A payment that the bank takes back (dispute) is shown, with a call to answer it in Stripe.
+- Money went back or is disputed, and the session is still booked: the panel warns, because cancelling it in time gives a credit as well. That credit is taken back under "Credits".
 
 ## The invoice
 
@@ -43,7 +58,7 @@ The fee is that of the payment. What Stripe takes for writing invoices is on Str
 
 ## What Stripe takes
 
-As quoted by a search engine from Stripe's German pages, to be checked by the owner in the dashboard: 1.5% + 0.25 EUR for a standard card of the EEA, 1.9% + 0.25 EUR for a premium one, more for others; invoices 0.4% of each paid one. For 199 EUR by standard card that is about 4 EUR. The price of a bank transfer is not known. The test mode is free. AWS: nothing new (two standard parameters).
+As quoted by a search engine from Stripe's German pages, to be checked by the owner in the dashboard: 1.5% + 0.25 EUR for a standard card of the EEA, 1.9% + 0.25 EUR for a premium one, more for others; invoices 0.4% of each paid one. For 199 EUR by standard card that is about 4 EUR. The test mode is free. AWS: nothing new (two standard parameters).
 
 ## Data
 

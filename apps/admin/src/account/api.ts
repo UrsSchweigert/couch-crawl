@@ -62,6 +62,8 @@ export interface Booking {
   history?: Step[];
   /** Stripe's page to pay on, while it awaits payment. */
   payPage?: string;
+  /** It awaits a payment that is not made through Stripe, though that is switched on. */
+  byHand?: boolean;
 }
 
 export interface Account {

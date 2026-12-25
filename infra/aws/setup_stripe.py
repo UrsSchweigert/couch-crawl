@@ -201,6 +201,7 @@ def try_writing(kept, secret):
         draft = stripe(kept, "POST", "/v1/invoices", {
             "customer": customer, "collection_method": "send_invoice", "days_until_due": 1,
             "auto_advance": False, "pending_invoice_items_behavior": "exclude",
+            "payment_settings": {"payment_method_types": ["card"]},
         }, "writing invoices")["id"]
         stripe(kept, "DELETE", f"/v1/invoices/{draft}", what="deleting a draft")
     finally:

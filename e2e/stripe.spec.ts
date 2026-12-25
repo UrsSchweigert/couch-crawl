@@ -134,15 +134,15 @@ test("a session is confirmed, paid on Stripe's page and shown as paid", async ({
   await expect(pay).toHaveCount(0);
   await shot(lead, "lead-paid");
 
-  // Another one by bank transfer, of which a part goes back.
+  // Another one, of which a part goes back.
   const second = [...stripe.invoices.values()].find(({ total }) => total === 9900)!;
-  await stripe.pay(second.id as string, "customer_balance");
+  await stripe.pay(second.id as string);
   await stripe.refund(second.id as string, 2000);
   await operator.reload();
   await expect(line(LEAD)).toContainText("Paid 199 EUR");
   await expect(line(LEAD)).toContainText("Fee 3.24 EUR, left 195.76 EUR");
   await expect(line("alex@example.test")).toContainText("Partly refunded");
-  await expect(line("alex@example.test")).toContainText("Bank transfer");
+  await expect(line("alex@example.test")).toContainText("Needs a look");
   await expect(operator.locator("#stripe-months")).toContainText("298.00 EUR (2)");
   await expect(operator.locator("#stripe-fetched")).toContainText("Last asked");
   await shot(operator, "operator-totals-and-lines");

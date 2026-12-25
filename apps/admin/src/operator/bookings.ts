@@ -230,7 +230,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     return nodes;
   }
 
-  function invoiceOf({ id }: OperatorBooking): Node[] {
+  function invoiceOf({ id, byHand }: OperatorBooking): Node[] {
     const bill = stripe.of(id);
     const [newest] = invoicing.all(id);
     const nodes: Node[] = [];
@@ -244,7 +244,12 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     if (!newest) return nodes;
     nodes.push(toggle(id, "invoice", newest.number, "The PDF, sending it again, the cancellation"));
     if (invoicing.all(id).some((i) => i.needsCancellation)) {
-      nodes.push(element("small", "Cancellation owed", "warn"));
+      const owed = element("small", "Cancellation owed", "warn");
+      if (byHand && stripe.on) {
+        owed.title =
+          "Once it is cancelled, Stripe writes the new invoice and the team lead is told.";
+      }
+      nodes.push(owed);
     } else if (!newest.sent) nodes.push(element("small", "Not sent", "warn"));
     else if (newest.cancels) nodes.push(element("small", "Cancellation"));
     return nodes;
@@ -254,15 +259,15 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
   function paymentOf({ id }: OperatorBooking, words: string): (Node | string)[] {
     const bill = stripe.of(id);
     if (!bill) return [words];
-    const [warning] = warningsOf(bill);
+    const warnings = warningsOf(bill);
     const notes = shortFacts(bill).map((text) => element("small", text));
     const state = stateName(bill);
     if (!["Paid", "Open", "Being made"].includes(state)) {
       notes.unshift(element("small", state, state === "Void" ? "" : "warn"));
     }
-    if (warning) {
+    if (warnings.length > 0) {
       const note = element("small", "Needs a look", "warn");
-      note.title = warning;
+      note.title = warnings.join("\n");
       notes.push(note);
     }
     return [

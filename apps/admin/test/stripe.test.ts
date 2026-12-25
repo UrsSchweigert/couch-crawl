@@ -58,6 +58,8 @@ describe("what the panel says of Stripe", () => {
     );
     expect(warningsOf(bill({ state: "making", problem: "some_code" }))[0]).toMatch(/some_code/);
     expect(warningsOf(paid({ otherDay: true }))[0]).toMatch(/another day/);
+    const back = paid({ refunded: 19900, stillBooked: true });
+    expect(warningsOf(back)).toEqual([expect.stringMatching(/still booked.*Credits/)]);
   });
 
   it("takes the bill that counts", () => {
@@ -84,6 +86,10 @@ describe("what the team lead reads", () => {
     expect(nextText(booking, false)).toMatch(/Payment details follow from the organiser/);
     expect(nextText(booking, true)).not.toMatch(/Stripe|organiser/);
     expect(nextText(booking, false, true)).toMatch(/invoice is being made/);
+    // An invoice of our own from before Stripe was switched on.
+    const old = nextText({ ...booking, byHand: true }, false, true);
+    expect(old).toMatch(/Payment details follow from the organiser/);
+    expect(old).not.toMatch(/Stripe|being made/);
     expect(nextText({ ...booking, payPage: "https://x.test" }, false, true)).toMatch(
       /page of Stripe/,
     );

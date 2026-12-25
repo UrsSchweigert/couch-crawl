@@ -48,12 +48,7 @@ export function createFunction({ wake, ...options }: FunctionOptions) {
       (b) => b.state === "booked" && at >= b.start - WAKE_MS && at < endOf(b),
     );
     if (soon || tests.some((test) => wakesFor(test, at))) await wake();
-    try {
-      await api.payments?.tick();
-    } catch {
-      console.error("account: the bills at Stripe could not be looked after");
-    }
-    // Last: nothing above waits for what somebody has sent.
+    // After what is ours: that does not wait for what somebody has sent.
     try {
       await api.mails.take();
     } catch {
@@ -63,6 +58,12 @@ export function createFunction({ wake, ...options }: FunctionOptions) {
       await api.reports.mailDue();
     } catch {
       console.error("account: the monthly report could not be made");
+    }
+    // Last: nothing waits for Stripe, which may not answer until the function's time is up.
+    try {
+      await api.payments?.tick();
+    } catch {
+      console.error("account: the bills at Stripe could not be looked after");
     }
   }
 

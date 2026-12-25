@@ -3,9 +3,13 @@ import { MAX_PICTURE_BYTES } from "@couch-crawl/protocol";
 import { describe, expect, it, vi } from "vitest";
 import { DynamoDatabase, MAX_STATE_BYTES, type Stored, type Table } from "../src/dynamo";
 import { createFunction, stripeKeys, type FunctionEvent } from "../src/lambda";
+import { MemoryDatabase } from "../src/database";
 import { MailRefused } from "../src/mail";
+import { MemoryMails } from "../src/mails";
 import { MemoryPictures } from "../src/pictures";
 import { headerText, sesSender } from "../src/sesSender";
+import { FAKE_KEYS } from "../src/stripe/fake";
+import { Payments } from "../src/stripe/payments";
 import { frame, jpeg, segment } from "../../../packages/protocol/test/jpeg";
 import { BILLING, DAY, HOUR, PRICES } from "./helpers";
 
@@ -381,6 +385,31 @@ describe("a mail that SES has not taken", () => {
     await expect(refused).rejects.toBeInstanceOf(MailRefused);
     const silent = sender(() => Promise.reject(new DOMException("late", "TimeoutError")));
     await expect(silent).rejects.not.toBeInstanceOf(MailRefused);
+    vi.restoreAllMocks();
+  });
+});
+
+describe("the timer and Stripe", () => {
+  it("asks Stripe after everything else", async () => {
+    const order: string[] = [];
+    const database = new MemoryDatabase();
+    const mails = new MemoryMails();
+    vi.spyOn(mails, "list").mockImplementation(async () => {
+      order.push("mails");
+      return [];
+    });
+    vi.spyOn(Payments.prototype, "tick").mockImplementation(async () => {
+      order.push("stripe");
+      throw new Error("no answer");
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const handler = createFunction({
+      ...{ database, received: mails, stripe: { keys: async () => FAKE_KEYS } },
+      ...{ mail: { send: async () => {} }, key: "k", operators: [], site: "https://x.test/" },
+      wake: async () => {},
+    });
+    await handler({ source: "aws.events" });
+    expect(order).toEqual(["mails", "stripe"]);
     vi.restoreAllMocks();
   });
 });

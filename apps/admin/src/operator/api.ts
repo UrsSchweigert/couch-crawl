@@ -57,6 +57,7 @@ export interface Bill {
   fetched?: string;
   problem?: string;
   came?: "paid" | "credit" | "refund";
+  stillBooked?: boolean;
   otherDay?: true;
   ending?: true;
 }

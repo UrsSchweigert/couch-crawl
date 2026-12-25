@@ -50,7 +50,7 @@ export interface FakeOptions {
 }
 
 /** How a payment is made on the page. */
-export type Method = "card" | "customer_balance";
+export type Method = "card" | "customer_balance"; // The second is a bank transfer: not offered.
 
 export class FakeStripe {
   readonly customers = new Map<string, Thing>();
@@ -67,6 +67,8 @@ export class FakeStripe {
    * answer lost.
    */
   trouble: { what: RegExp; kind: "down" | "lost" }[] = [];
+  /** It takes every call and answers none. */
+  silent = false;
   private readonly answers = new Map<string, { request: string; status: number; body: string }>();
   private count = 0;
   private http = createServer((request, response) => void this.serve(request, response));
@@ -107,6 +109,7 @@ export class FakeStripe {
     const params = decodeForm(request.method === "POST" ? text : url.search.slice(1));
     const key = request.headers["idempotency-key"] as string | undefined;
     this.calls.push({ what, key, params });
+    if (this.silent) return void response.destroy();
     const trouble = this.trouble.findIndex((one) => one.what.test(what));
     const kind = trouble < 0 ? undefined : this.trouble.splice(trouble, 1)[0]!.kind;
     const answer = (status: number, body: string): void => {
@@ -234,7 +237,11 @@ export class FakeStripe {
     const fields = Object.values((params.custom_fields ?? {}) as Thing);
     const long = fields.some((f) => !f.value || f.name.length > 40 || f.value.length > 140);
     if (fields.length > 4 || long) throw invalid("custom_fields");
+    // What is not said here depends on settings in the dashboard; ours says it.
+    const methods = Object.values((params.payment_settings?.payment_method_types ?? {}) as Thing);
+    if (methods.length === 0) throw invalid("invoice_no_payment_method_types");
     const made: Thing = {
+      payment_settings: { payment_method_types: methods },
       ...{ id: this.id("in"), object: "invoice", livemode: false, status: "draft", number: null },
       ...{ customer: params.customer, currency: params.currency, total: 0, amount_remaining: 0 },
       ...{ due_date: due, description: params.description, footer: params.footer },
@@ -278,6 +285,9 @@ export class FakeStripe {
   async pay(id: string, method: Method = "card"): Promise<void> {
     const invoice = this.invoices.get(id)!;
     if (invoice.status !== "open") throw new Error("it is not open");
+    if (!invoice.payment_settings.payment_method_types.includes(method)) {
+      throw new Error("it is not paid that way");
+    }
     const amount = invoice.total - invoice.pre_payment_credit_notes_amount;
     const intent = this.id("pi");
     const fee = Math.round(amount * 0.015) + 25;
@@ -356,9 +366,7 @@ export class FakeStripe {
     );
     const pay =
       invoice.status === "open"
-        ? `<form method="post"><button name="method" value="card">Pay by card (made up)</button>
-           <button name="method" value="customer_balance">Pay by bank transfer (made up)</button>
-           </form>`
+        ? `<form method="post"><button name="method" value="card">Pay by card (made up)</button></form>`
         : `<p><strong>This invoice is ${safe(invoice.status)}.</strong></p>`;
     const token = createHash("sha256").update(String(invoice.id)).digest("hex").slice(0, 8);
     response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(

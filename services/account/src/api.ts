@@ -376,7 +376,10 @@ export function createApi(options: ApiOptions): Api {
         }
         if (what === "POST /operator/storno") {
           const { invoice, preview } = await body(request);
-          return [200, await invoicing.cancel(invoice, preview === true)];
+          const made = await invoicing.cancel(invoice, preview === true);
+          // What it asked for may now be for Stripe to ask. The document is out, whatever becomes of that.
+          if (payments && preview !== true) await bookings.settle().catch(() => undefined);
+          return [200, made];
         }
         if (what === "POST /operator/resend") {
           return [200, await invoicing.resend((await body(request)).invoice)];

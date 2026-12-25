@@ -215,8 +215,8 @@ export function nextText(booking: Booking, payOnline: boolean, stripe = false): 
       );
     case "awaiting-payment": {
       const how = booking.payPage
-        ? " You pay on the page of Stripe, our payment provider, where your invoice is too."
-        : stripe
+        ? " You pay by card on the page of Stripe, our payment provider, where your invoice is too."
+        : stripe && !booking.byHand
           ? " Your invoice is being made: we mail you the page to pay on."
           : payOnline
             ? ""

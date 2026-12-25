@@ -42,13 +42,13 @@ In this order. Switch it on only while no real customer has to pay: they would g
 - [ ] Release service and pages together. Nothing changes by that alone
 - [ ] Send your own invoices for sessions that are already paid: afterwards the panel makes no new ones
 - [ ] Operator panel, wheel, "Invoice details": name, address and tax number. Without them no paid session can be confirmed
-- [ ] Stripe's dashboard, in test mode (sandbox): your business details; invoice numbers one after another for the whole account, not for each customer; cards and bank transfer switched on
+- [ ] Stripe's dashboard, in test mode (sandbox): your business details; invoice numbers one after another for the whole account, not for each customer; cards switched on. Leave bank transfer and direct debit off: every invoice offers cards only, because a transfer that arrives late would get lost (`docs/specs/stripe.md`, "Cards only", says what is missing)
 - [ ] There, under Developers, API keys: a restricted key with "Write" for Customers and Invoices and "Read" for Payment Intents, Charges, Disputes and Balance. Keep keys out of chats, mails and the repository
 - [ ] In an admin session: `python3 -I infra/aws/setup_stripe.py --check`, then without `--check`, then `--check` again (`infra/aws/README.md`, "Payments")
 - [ ] Try it: request a paid session with an address of your own, confirm it, pay with the test card 4242 4242 4242 4242, look at the line in the panel and at the invoice; refund it in Stripe and look again. This is the first time the code meets the real Stripe
 - [ ] Have the paragraphs about Stripe in both privacy texts (website, account page) and the sentence in the terms checked. They are public from the release on, worded as "if we send you to Stripe to pay"
 - [ ] Ask your tax adviser, with a sample of Stripe's invoice: is it complete with the § 19 note; may you go without e-invoices (Stripe writes none); what is needed when a paid session moves to another day, when money goes back, and when a credit pays; how long to keep what
-- [ ] Look up Stripe's prices for your account (cards, bank transfer, invoices): `docs/specs/stripe.md` has them second-hand
+- [ ] Look up Stripe's prices for your account (cards, invoices): `docs/specs/stripe.md` has them second-hand
 - [ ] Going live is a decision of its own and needs a change of the code
 
 ## Needed for invoices

@@ -73,6 +73,8 @@ export const EVENTS = [
 const PER_TICK = 5;
 const PER_REFRESH = 12;
 const REFRESH_MS = 15_000;
+/** So long the timer or a request goes on asking: a call that is under way may add its own limit. */
+const ASKING_MS = 10_000;
 /** An open bill is looked at this often, should a webhook have been lost. */
 const LOOK_MS = 12 * HOUR;
 /** Refunds and disputes of older ones come by webhook, or when somebody asks for that one. */
@@ -109,6 +111,8 @@ export interface BillView {
   came?: Came;
   /** The session is on another day than the paid invoice says. */
   otherDay?: true;
+  /** Money went back or is disputed, but the session is still to take place. */
+  stillBooked?: true;
   /** It is to be voided: what it asks for is no longer wanted. */
   ending?: true;
 }
@@ -139,6 +143,9 @@ export interface StripeView {
 
 const iso = (time: number): string => new Date(time).toISOString();
 const isFinal = ({ state }: Bill): boolean => state === "paid" || state === "void";
+/** Nobody answers, or nobody can be asked: the next bill would fare no better. */
+const isSilent = (error: unknown): boolean =>
+  error instanceof StripeError && ["no-answer", "no-key", "not-a-test-key"].includes(error.code);
 /** Something is still to be done with it at Stripe. */
 const waits = (bill: Bill): boolean =>
   !isFinal(bill) && (bill.wanted === "void" || bill.state === "making");
@@ -213,10 +220,13 @@ export class Payments {
   /**
    * Brings the bills in line with the bookings, at the end of every transaction on these: each
    * booking that awaits payment has one bill that fits it, and no other bill stays open. Answers
-   * with those that are new or no longer wanted.
+   * with those that are new or no longer wanted: the caller works on them, or `later` leaves them to
+   * the timer.
    */
-  settle(tx: Tx): string[] {
+  settle(tx: Tx, later = false): string[] {
     const now = this.now();
+    // Worked on at once; the timer comes to it only if that was cut short.
+    const next = later ? now : now + 2 * 60_000;
     const touched: string[] = [];
     const bookings = new Map(tx.bookings().map((b) => [b.id, b]));
     const served = new Set<string>();
@@ -235,7 +245,7 @@ export class Payments {
         !served.has(booking.id);
       if (fits) served.add(booking.id);
       else {
-        tx.putBill({ ...bill, wanted: "void", next: now + 2 * 60_000 });
+        tx.putBill({ ...bill, wanted: "void", next });
         touched.push(bill.id);
       }
     }
@@ -262,8 +272,7 @@ export class Payments {
         due: Math.min(now + paymentDays * DAY, booking.start),
         wanted: "open",
         state: "making",
-        // Worked on at once; the timer comes to it only if that was cut short.
-        next: now + 2 * 60_000,
+        next,
       });
       touched.push(id);
     }
@@ -285,19 +294,30 @@ export class Payments {
     });
   }
 
-  /** Takes a bill as far as it goes. Never throws: what fails is tried again by the timer. */
-  async work(id: string): Promise<void> {
+  /** One after another, until Stripe is silent or it takes too long: the timer goes on with the rest. */
+  async workOn(ids: readonly string[], stop = Date.now() + ASKING_MS): Promise<boolean> {
+    for (const id of ids) if (Date.now() >= stop || !(await this.work(id))) return false;
+    return true;
+  }
+
+  /**
+   * Takes a bill as far as it goes. Never throws: what fails is tried again by the timer. False if
+   * Stripe was silent.
+   */
+  private async work(id: string): Promise<boolean> {
     try {
       // Making one and voiding it at once are two rounds; more would be a mistake.
       for (let round = 0; round < 3; round++) {
         const bill = await this.bill(id);
-        if (!bill || isFinal(bill)) return;
+        if (!bill || isFinal(bill)) return true;
         if (bill.wanted === "void") await this.end(bill);
         else if (bill.state === "making") await this.make(bill);
-        else return;
+        else return true;
       }
+      return true;
     } catch (error) {
       await this.failed(id, error);
+      return !isSilent(error);
     }
   }
 
@@ -449,6 +469,9 @@ export class Payments {
           .join(", "),
         ...(smallBusiness ? [EXEMPTION, EXEMPTION_DE] : []),
       ].join("\n"),
+      // Cards only: a bank transfer takes days, and may arrive for an invoice that is void by then.
+      // What is missing before that can be offered: docs/specs/stripe.md, "Cards only".
+      payment_settings: { payment_method_types: ["card"] },
       metadata: about,
     };
   }
@@ -677,12 +700,17 @@ export class Payments {
     }
   }
 
-  /** The timer: goes on with what was interrupted, and looks after what may have been missed. */
+  /**
+   * The timer: goes on with what was interrupted, and looks after what may have been missed. It ends
+   * at the first call that Stripe does not answer.
+   */
   async tick(): Promise<void> {
+    const stop = Date.now() + ASKING_MS;
     const now = this.now();
     const bills = await this.database.atomically((tx) => tx.bills());
     const due = bills.filter((bill) => waits(bill) && now >= (bill.next ?? 0));
-    for (const { id } of due.slice(0, PER_TICK)) await this.work(id);
+    const first = due.slice(0, PER_TICK).map(({ id }) => id);
+    if (!(await this.workOn(first, stop))) return;
     const stale = bills.filter(
       (b) =>
         !waits(b) &&
@@ -690,11 +718,12 @@ export class Payments {
         (!isFinal(b) || (b.state === "paid" && b.fee === undefined && now - b.made < RECENT_MS)),
     );
     for (const { id } of stale.slice(0, PER_TICK)) {
+      if (Date.now() >= stop) return;
       try {
         await this.fetch(id);
-      } catch {
+      } catch (error) {
         console.error("account: a bill could not be fetched from Stripe");
-        return;
+        if (isSilent(error)) return;
       }
     }
   }
@@ -712,8 +741,9 @@ export class Payments {
     let done = 0;
     for (const { id, state, wanted } of due.slice(0, PER_REFRESH)) {
       if (Date.now() > stop) break;
-      if (state === "making" || wanted === "void") await this.work(id);
-      else {
+      if (state === "making" || wanted === "void") {
+        if (!(await this.work(id))) throw new Refusal(503, "no-stripe");
+      } else {
         try {
           await this.fetch(id);
         } catch {
@@ -732,6 +762,11 @@ export class Payments {
       .bills()
       .find((b) => b.booking === booking.id && b.wanted === "open" && b.state === "open");
     return open?.page;
+  }
+
+  /** Whether there is, or will be, an invoice of Stripe for it. */
+  billed(tx: Tx, booking: string): boolean {
+    return tx.bills().some((bill) => bill.booking === booking && bill.state !== "void");
   }
 
   /** Whether the operator still marks it as paid: only what was billed before the switch. */
@@ -759,6 +794,7 @@ export class Payments {
     const { refunded, taken, dispute, credited, fee, invoice, fetched, problem, wanted } = bill;
     const left = leftOf(bill);
     const stands = came === "paid" && booking?.state === "booked";
+    const back = !!refunded || !!credited || (!!dispute && dispute !== "won");
     return {
       ...{ id, booking: bill.booking, cents, made: iso(made), due: iso(due) },
       state: state === "open" && now > due ? "overdue" : state,
@@ -779,6 +815,7 @@ export class Payments {
       ...(problem ? { problem } : {}),
       ...(came ? { came } : {}),
       ...(stands && germanDay(booking.start) !== bill.service ? { otherDay: true as const } : {}),
+      ...(stands && back && booking.start > now ? { stillBooked: true as const } : {}),
       ...(wanted === "void" && !isFinal(bill) ? { ending: true as const } : {}),
     };
   }
