@@ -259,8 +259,10 @@ export function mountInvitations(
     element(
       "p",
       "The server keeps no names or addresses. Each link carries the name and a number that the " +
-        "server works out from the address; for the session it keeps that number with the seat, so " +
-        "that a player who is muted or removed stays so. This browser keeps those you invited, to " +
+        "server works out from the address. It keeps that number with the seat until the session " +
+        "is over or the game server is started again, so that this link stays muted or removed if " +
+        "you decide so. With the shared link the same person can still join as a new player, " +
+        "unless you switch it off. This browser keeps those you invited, to " +
         "send the same link again, until you forget them or create a new session.",
     ),
   );

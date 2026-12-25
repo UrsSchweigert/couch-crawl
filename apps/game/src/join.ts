@@ -15,12 +15,12 @@ import {
   takesPictures,
   waitForStart,
 } from "./connect";
-import { chooseIdentity } from "./identity";
+import { identityFor } from "./identity";
 import { hostKeyIn, playersLink, seatIn } from "./link";
 import { ClientNet } from "./netcode";
 import { CHECK_MS, Rejoin } from "./rejoin";
 import { PICTURES_TEXT } from "./pictures";
-import { browser, nameIn, read, rememberName, tab, wishedColor, write } from "./profile";
+import { browser, forget, nameIn, read, rememberName, tab, wishedColor, write } from "./profile";
 import { mountMicCheck } from "./voiceView";
 
 /** The host has a place of their own: the same browser may play as well. */
@@ -28,6 +28,7 @@ const tokenKey = (code: string, host?: string): string =>
   `cc.${host === undefined ? "token" : "host"}.${code}`;
 /** The personal link this tab or browser has joined with. */
 const seatKey = (code: string): string => `cc.seat.${code}`;
+/** The token with which somebody was removed in this browser. */
 const removedKey = (code: string): string => `cc.removed.${code}`;
 /** "1" while this tab's player wants to be heard: a reload keeps it, a new tab does not. */
 export const MIC_STORE = "cc.mic";
@@ -86,13 +87,8 @@ export async function joinFromAddress(): Promise<ClientNet> {
   const { name, heroClass } = asked
     ? await askPlayer(host !== undefined, invited || nameIn(browser), seat !== undefined)
     : { name: nameIn(tab), heroClass: undefined };
-  // After a removal another tab presents the removed token too, and is refused with it.
-  const { token, takeover } =
-    seat !== undefined
-      ? { token: seat, takeover: true }
-      : host === undefined && read(browser, removedKey(code))
-        ? { token: own ?? stored, takeover: false }
-        : await chooseIdentity(own, stored, claim);
+  const removed = host === undefined ? read(browser, removedKey(code)) : undefined;
+  const { token, takeover } = await identityFor({ seat, own, stored, removed }, claim);
   // A duplicated tab is a new player with this tab's storage: its microphone stays off.
   if (!asked && own !== undefined && token !== own) write(tab, MIC_STORE, "0");
   // A second player in this browser must not overwrite the first one's token.
@@ -105,27 +101,29 @@ export async function joinFromAddress(): Promise<ClientNet> {
   const net = new ClientNet(connection(code), now);
   net.onWelcome = (welcomed) => {
     if (welcomed !== token) void claim(welcomed);
+    // The server was started again and knows of no removal.
+    if (token !== undefined && token === removed) forget(browser, removedKey(code));
     write(tab, key, welcomed);
     if (!secondPlayer) write(browser, key, welcomed);
   };
   if (host === undefined) {
     net.onRemoved = () => {
-      write(browser, removedKey(code), "1");
-      // The shared link then presents the removed seat, and is refused with it.
-      if (seat !== undefined) write(browser, tokenKey(code), seat);
+      const refused = net.token ?? token;
+      if (refused !== undefined) write(browser, removedKey(code), refused);
     };
   }
   // Here and not on the welcome, which comes again: the name may have changed since.
   rememberName(tab, name);
-  const enter = (): void => net.join(name, token, takeover, heroClass, wishedColor(), host, page);
-  enter();
+  const enter = (again: boolean): void =>
+    net.join(name, token, takeover, heroClass, wishedColor(), host, page, again);
+  enter(false);
   const rejoin = new Rejoin(net, {
     server: () => askServer(code),
     account: accountAsker(code),
     join: () => {
       net.reconnect(connection(code));
       // Once let in, the token is this tab's own: a connection still using it is the lost one.
-      if (net.token === undefined) enter();
+      if (net.token === undefined) enter(true);
       else net.join(nameIn(tab), net.token, true, net.heroClass, wishedColor(), host, page, true);
     },
     now,

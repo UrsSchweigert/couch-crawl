@@ -128,6 +128,14 @@ describe("a personal link", () => {
     expect(open(anna, "P").slot).toBe(now.slot);
   });
 
+  it("is not taken from a newer page by an older one that never got in", () => {
+    const { open, anna } = setup();
+    const now = open(anna);
+    // Its first try was lost on the way; this is the next one, by itself.
+    expect(open(anna, "P", "older", true).types()).toEqual(["moved"]);
+    expect(now.client.connected).toBe(true);
+  });
+
   it("brings the hero back after it has left, and any page into a session that was made anew", () => {
     const { session, open, walkIn, anna, run } = setup();
     walkIn();
@@ -215,10 +223,13 @@ describe("the shared link", () => {
   it("stays off when the lead takes the end back", () => {
     const { open, walkIn, anna, command } = setup();
     open(anna);
+    const early = walkIn("Early");
     command("unshare");
     command("end");
     command("restart");
     expect(walkIn().types()).toEqual(["personal"]);
+    // Nobody is known any more: who came by the shared link before is somebody new as well.
+    expect(walkIn("Early", early.token).types()).toEqual(["personal"]);
     expect(open(anna).slot).toBe(0);
   });
 

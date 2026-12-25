@@ -281,7 +281,7 @@ export class Session {
   private reward = "";
   /** No new players; those who were in can come back. */
   locked = false;
-  /** The link without a seat lets new players in. Who was in can come back in any case. */
+  /** The link without a seat lets new players in. Who was in can come back until the end. */
   shared = true;
   /** Personal links that have been opened, by token. */
   private readonly seats = new Map<string, Seat>();

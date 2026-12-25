@@ -21,10 +21,17 @@ import { QUEST_CHOICES } from "./quests";
 
 const RECONNECT_MS = 2000;
 const SHARED_ON =
-  "Anybody who has this link can join. An invitation by email has a link of its own for each person.";
+  "Anybody who has this link can join, also somebody you have muted or removed, as a new player. " +
+  "An invitation by email has a link of its own for each person.";
 const SHARED_OFF =
   "This link lets nobody new in, only the personal ones in the invitations by email do. Whoever " +
-  "has joined can come back. If you play too, join first or invite yourself.";
+  "is in can come back until you end the session. If you play too, join first or invite yourself. " +
+  "If the game server has to be started again, this link is on again, and nobody is muted or " +
+  "removed any more: look here then.";
+/** Beside the players, where the lead mutes and removes. */
+const COME_BACK =
+  "Whoever you mute or remove can come in again as a new player while the shared link is on. " +
+  "To prevent that, switch it off above.";
 const PICTURES_ON =
   "Pictures of the best fights are taken, without names, chat or voice. The players are told. " +
   "You find them on your account page. Off also deletes those of this session.";
@@ -342,6 +349,7 @@ export function mountControls(
       body.append(progressView(progress, usedNow(progress, Date.now())), ...mercy(progress));
     }
     body.append(note, element("p", `${players} of ${seats} players`), list);
+    if (client.shared && players > 0) body.append(element("p", COME_BACK, "about"));
   }
 
   function open(): void {

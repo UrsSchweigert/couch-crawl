@@ -59,7 +59,10 @@ describe("the messages about seats", () => {
       ...{ decorations: true, quests: 0, pictures: "none" },
     };
     expect(decodeServerMessage(encodeMessage(state))).toEqual(state);
-    expect(decodeServerMessage(JSON.stringify({ ...state, shared: undefined }))).toBeUndefined();
+    expect(decodeServerMessage(JSON.stringify({ ...state, shared: "no" }))).toBeUndefined();
+    // The controls also work against a game server from before the switch.
+    const before = JSON.stringify({ ...state, shared: undefined });
+    expect(decodeServerMessage(before)).toEqual({ ...state, shared: true });
     for (const type of ["personal", "moved"] as const) {
       expect(decodeServerMessage(encodeMessage({ type }))).toEqual({ type });
     }

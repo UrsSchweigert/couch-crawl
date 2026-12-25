@@ -68,6 +68,7 @@ test("an invited person has one seat, and the shared link can be switched off", 
   await expect(players).toHaveText(["Anna Maria"]);
   await first.context().close();
 
+  await expect(lead.getByText("Whoever you mute or remove can come in again")).toBeVisible();
   await lead.getByRole("button", { name: "Switch this link off" }).click();
   await expect(lead.getByRole("button", { name: "Switch this link on" })).toBeVisible();
   // Said before anybody types a name.
@@ -82,6 +83,22 @@ test("an invited person has one seat, and the shared link can be switched off", 
   const third = await open(link);
   await enter(third);
   await expect(third.getByText("You were removed")).toBeVisible();
+  await expect(players).toHaveCount(0);
+  await third.context().close();
+
+  // Removed after joining by the shared link: the own link does not help in the same browser.
+  await lead.getByRole("button", { name: "Switch this link on" }).click();
+  const ben = await open(shared);
+  await ben.locator("#join input[name=name]").fill("Ben");
+  await enter(ben);
+  await expect.poll(() => status(ben)).toBe("playing");
+  await lead.getByRole("button", { name: "Remove" }).click();
+  await lead.getByRole("button", { name: "Confirm: remove" }).click();
+  await expect.poll(() => status(ben)).toBe("removed");
+  const again = await ben.context().newPage();
+  await again.goto(personalLink(site, code, seatToken(adminKey, code, "ben@example.com"), "Ben"));
+  await enter(again);
+  await expect.poll(() => status(again)).toBe("removed");
   await expect(players).toHaveCount(0);
   expect(errors).toEqual([]);
 });

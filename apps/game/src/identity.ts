@@ -28,3 +28,20 @@ export async function chooseIdentity(
   }
   return { token: undefined, takeover: false };
 }
+
+/**
+ * The token for a page opened by the shared link, or by a personal one with its `seat`. `removed`:
+ * the token with which the team lead has removed somebody in this browser. It is presented again,
+ * also in place of a seat, and refused; only a tab that was already in as somebody else goes on.
+ */
+export async function identityFor(
+  { seat, own, stored, removed }: Record<"seat" | "own" | "stored" | "removed", string | undefined>,
+  claim: (token: string) => Promise<boolean | undefined>,
+): Promise<Identity> {
+  if (seat !== undefined) {
+    if (removed !== undefined && own !== seat) return { token: removed, takeover: false };
+    return { token: seat, takeover: true };
+  }
+  if (removed !== undefined) return { token: own ?? removed, takeover: false };
+  return chooseIdentity(own, stored, claim);
+}

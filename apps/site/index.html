@@ -659,7 +659,8 @@
                 <dd>
                   Names and addresses are used to send the mail through Amazon SES. The game does
                   not keep them. Each mail has a personal link with the name and a number worked out
-                  from the address; the number is kept while the session exists.
+                  from the address; the number is kept until the session is over or the game server
+                  is started again.
                 </dd>
               </div>
               <div>
@@ -742,9 +743,12 @@
               6(1)(f) GDPR) and are not kept by the game. The link in such a mail is personal: it
               carries the name, to fill in the form, and a number that we work out from the address
               with a secret key. Once the link is opened, our server keeps that number with the
-              place in the game while the session exists, so that the same person comes back to it
-              and stays muted or removed if the team lead has decided so. The address cannot be read
-              from it.
+              place in the game until the session is over or the server is started again, so that
+              the same person comes back to it, and so that this link stays muted or removed if the
+              team lead has decided so. The address cannot be read from it. This is no ban of a
+              person: whoever has the link for the whole team can join with it as a new player,
+              unless the team lead has switched it off. A restart of the server forgets mutes and
+              removals and switches that link on again.
             </p>
             <p>
               Voice chat is optional. Your microphone is off until you turn it on and allow it in

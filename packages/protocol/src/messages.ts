@@ -393,8 +393,8 @@ export interface JoinMessage {
   /** A name of this page, made anew whenever it is loaded. Says who comes back with `back`. */
   page?: string;
   /**
-   * The page was in before and comes back by itself. With a personal link it gives way to a page
-   * opened since; without this it takes the seat over.
+   * The page tries again by itself, whether it was in before or not. With a personal link it gives
+   * way to another page that has got in with it; without this it takes the seat over.
    */
   back?: boolean;
 }
@@ -906,7 +906,9 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   }
   if (m.type === "picture")
     return isTicket(m.ticket) ? { type: "picture", ticket: m.ticket } : undefined;
-  const { locked, shared, decorations, quests } = m;
+  const { locked, decorations, quests } = m;
+  // A game server from before there was a switch does not say.
+  const shared = m.shared === undefined ? true : m.shared;
   const pictures = PICTURE_STATES.find((state) => state === m.pictures);
   if (
     m.type === "state" &&
