@@ -448,6 +448,8 @@ export function reportPanel(
   const mail = byId<HTMLInputElement>("report-mail");
   const note = byId("report-note");
   const correctNote = byId("report-correct-note");
+  /** What was sent last and is not known to have arrived: the same again keeps its id. */
+  let sending: { id: string; what: string } | undefined;
   const number = (id: string): HTMLInputElement => byId(`report-${id}`);
   let report: Report | undefined;
   let loading = false;
@@ -547,7 +549,16 @@ export function reportPanel(
     }
     void panel.act(byId<HTMLButtonElement>("report-correct-save"), async () => {
       const still = panel.still();
-      await api.correct(correction);
+      const what = JSON.stringify(correction);
+      if (sending?.what !== what) {
+        // Not `randomUUID`, which plain http on another host does not have.
+        const id = [...crypto.getRandomValues(new Uint8Array(16))]
+          .map((byte) => byte.toString(16).padStart(2, "0"))
+          .join("");
+        sending = { id, what };
+      }
+      await api.correct({ id: sending.id, ...correction });
+      sending = undefined;
       if (!still()) return;
       number("correct-eur").value = "";
       await load();
@@ -580,6 +591,7 @@ export function reportPanel(
     open: (): void => reload(null),
     forget(): void {
       report = undefined;
+      sending = undefined;
       hideTip();
       page.replaceChildren();
       year.replaceChildren();

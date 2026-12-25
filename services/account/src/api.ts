@@ -58,7 +58,8 @@
  *   POST   /operator/credits {email, product, change} -> 200 {credits}
  *   GET    /operator/reports               -> 200 `Report` (packages/protocol/src/reports.ts)
  *   PUT    /operator/reports {prepareMinutes, mail, otherTurnover} -> 204
- *   POST   /operator/corrections {day, cents, why} -> 204; adds a `Correction` of the money received
+ *   POST   /operator/corrections {id, day, cents, why} -> 204; adds a `Correction` of the money
+ *                                             received, once for each `id`
  *
  * A refusal is `{"error": "<word>"}`.
  */

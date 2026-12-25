@@ -192,10 +192,22 @@ test("reports of a month and a year, as files and on paper", async ({ page }) =>
   await page.getByRole("button", { name: "Add the correction" }).click();
   await expect(page.locator("#report-correct-note")).toHaveText("Money paid back needs a minus.");
   await page.locator("#report-correct-eur").fill("-99.5");
+  // The answer to the first try is lost after the service has added it.
+  await page.route(
+    "**/operator/corrections",
+    async (route) => {
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await page.getByRole("button", { name: "Add the correction" }).click();
+  await expect(page.locator("#problem")).toContainText("No answer from the server");
   await page.getByRole("button", { name: "Add the correction" }).click();
   await expect(page.locator("#report-correct-note")).toHaveText("Added.");
   const corrections = page.getByRole("table", { name: "Corrections of the money received" });
   await expect(corrections).toContainText("15 Sept 2027Money paid back15 Sept 2027-99.50 EUR");
+  await expect(corrections.locator("tbody tr")).toHaveCount(1);
   await shot(page, "corrected");
   await fits(page);
 

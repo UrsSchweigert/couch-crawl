@@ -180,6 +180,8 @@ export class Reports {
     await this.options.database.atomically((tx) => {
       const reports = tx.reports();
       const { corrections = [] } = reports;
+      // Its answer was lost, and the page has sent it again.
+      if (corrections.some(({ id }) => id === correction.id)) return;
       if (corrections.length >= MAX_CORRECTIONS) throw new Refusal(409, "too-many-corrections");
       const added = { ...correction, entered: iso(now) };
       tx.putReports({ ...reports, corrections: [...corrections, added] });
@@ -289,6 +291,7 @@ export function reportText(report: Report, month: string, panel: string): string
         ]
       : ["None was reported."]),
     "",
+    "Payments and corrections entered later for this month are only in the panel.",
     `Everything else, with charts: ${panel}#reports`,
     "You get this mail because it is switched on there.",
   ];

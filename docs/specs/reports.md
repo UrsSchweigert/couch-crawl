@@ -29,8 +29,8 @@ Months, weekdays and hours are those of Germany. Trials are in no amount.
 
 A form under the reports adds a correction: a day of this year or the last one, an amount (minus for less money) and one of three reasons. Nothing is typed, so that nobody is named.
 
-- A correction is a record of its own with the day it was entered. None is ever changed or deleted; an opposite one takes it back. At most 500 are kept, and one more is refused.
-- Money paid back counts on the day it was paid back. A wrongly marked payment is taken off on the day it was entered for. A payment on the wrong day needs two: minus on that day, plus on the right one. Which year paid back money belongs to is for the tax adviser.
+- A correction is a record of its own with the day it was entered. None is ever changed or deleted; an opposite one takes it back. At most 500 are kept, and one more is refused. The page gives each a random id and keeps it until the service has answered, so one that is sent again after a lost answer is added once.
+- Money paid back counts on the day it was paid back. A wrongly marked payment is taken off on the day it was entered for. A payment on the wrong day needs two: minus on that day, plus on the right one; so does money that arrived before the request, which "Mark as paid" does not take. Which year paid back money belongs to is for the tax adviser.
 - The page shows the sum, a column by month and each correction (with its CSV file) where there are any; the monthly mail says the sums of the month and the year.
 - It changes no booking, credit or invoice. If the money for a booking never came, the booking is cancelled in the table and the credit that this gives back is taken away under "Credits".
 
@@ -79,4 +79,4 @@ The invoices issued in the period, by the date on them, with the CSV for the tax
 
 ## The monthly mail
 
-Off by default. Once a month is over the timer mails its sums to the operators' addresses, once; if the mail service fails, it is not tried again and the page says so. Switched on in the middle of a month, the first mail is about that month. It names nobody.
+Off by default. Once a month is over the timer mails its sums to the operators' addresses, once; if the mail service fails, it is not tried again and the page says so. Switched on in the middle of a month, the first mail is about that month. Payments and corrections entered later for a month that was mailed are only in the panel, and the mail says so. It names nobody.

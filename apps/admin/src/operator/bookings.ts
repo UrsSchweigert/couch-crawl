@@ -333,7 +333,8 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     });
     const words =
       "The day the money arrived, as on the bank statement. It decides the month and the tax year " +
-      "in the reports.";
+      "in the reports. If it arrived before the request, take the first day allowed, then enter two " +
+      "corrections in the reports: minus on that day, plus on the right one.";
     form.append(element("p", words), field, save, keep);
     form.onsubmit = (event) => {
       event.preventDefault();

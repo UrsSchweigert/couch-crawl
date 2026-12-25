@@ -251,7 +251,11 @@ describe("operator", () => {
     ["POST", "/operator/confirm", { booking: "abc" }],
     ["POST", "/operator/decline", { booking: "abc" }],
     ["POST", "/operator/paid", { booking: "abc" }],
-    ["POST", "/operator/corrections", { day: "2027-01-04", cents: -1, why: "other" }],
+    [
+      "POST",
+      "/operator/corrections",
+      { id: "a".repeat(32), day: "2027-01-04", cents: -1, why: "other" },
+    ],
     ["GET", "/operator/anything"],
   ];
 

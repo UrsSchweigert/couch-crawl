@@ -243,14 +243,20 @@ describe("reports", () => {
     await service.open(3);
     const a = await lead();
     await a.paid({ size: "small", start: at(5 * DAY) });
+    let n = 0;
+    const send = (body: object) => service.asOperator("POST", "/operator/corrections", body);
     const correct = (day: unknown, cents: unknown, why: unknown = "other") =>
-      service.asOperator("POST", "/operator/corrections", { day, cents, why });
+      send({ id: String(++n).padStart(32, "0"), day, cents, why });
     for (const [day, cents, why] of [
       ...[["2027-01-05", -1], ["2025-12-31", -1], ["2027-01-32", -1], [undefined, -1]], // prettier-ignore
       ...[["2027-01-04", 0], ["2027-01-04", 1.5], ["2027-01-04", "-1"], ["2027-01-04", 1e12]], // prettier-ignore
       ...[["2027-01-04", 1, "paid-back"], ["2027-01-04", -1, "because"]], // prettier-ignore
     ]) {
       expect((await correct(day, cents, why)).status).toBe(400);
+    }
+    for (const id of [undefined, "", "x".repeat(32), 1]) {
+      const { status } = await send({ id, day: "2027-01-04", cents: -1, why: "other" });
+      expect(status).toBe(400);
     }
     expect((await report()).corrections).toEqual([]);
     // It had arrived in the old year.
@@ -276,12 +282,35 @@ describe("reports", () => {
     expect((await report()).corrections).toHaveLength(3);
   });
 
+  it("add a correction once that is sent again, also when no more fit in", async () => {
+    const one = { id: "a".repeat(32), day: "2027-01-04", cents: -9900, why: "paid-back" as const };
+    const send = (body: object) => service.asOperator("POST", "/operator/corrections", body);
+    expect((await send(one)).status).toBe(204);
+    expect((await send(one)).status).toBe(204);
+    expect((await report()).corrections).toHaveLength(1);
+    expect(turnoverOf(await report(), "2027")).toBe(-99);
+    // The same words with another id are another one.
+    expect((await send({ ...one, id: "b".repeat(32) })).status).toBe(204);
+    expect((await report()).corrections).toHaveLength(2);
+    await service.database.atomically((tx) => {
+      const [first] = tx.reports().corrections!;
+      tx.putReports({ ...tx.reports(), corrections: Array(MAX_CORRECTIONS).fill(first) });
+    });
+    expect((await send(one)).status).toBe(204);
+  });
+
   it("refuse a correction too many instead of dropping one", async () => {
-    const one = { day: "2027-01-04", cents: 1, why: "other" as const, entered: at(0) };
+    const one = {
+      ...{ id: "a".repeat(32), day: "2027-01-04", cents: 1 },
+      ...{ why: "other" as const, entered: at(0) },
+    };
     await service.database.atomically((tx) =>
       tx.putReports({ ...tx.reports(), corrections: Array(MAX_CORRECTIONS).fill(one) }),
     );
-    const { status } = await service.asOperator("POST", "/operator/corrections", one);
+    const { status } = await service.asOperator("POST", "/operator/corrections", {
+      ...one,
+      id: "b".repeat(32),
+    });
     expect(status).toBe(409);
     expect((await report()).corrections).toHaveLength(MAX_CORRECTIONS);
   });
@@ -309,6 +338,7 @@ describe("reports", () => {
     expect(mail.subject).toBe("Wickwardens: report for January 2027");
     expect(mail.text).toContain("Money received in the month: 99.00 EUR (payments: 1)");
     expect(mail.text).toContain("1,099.00 EUR");
+    expect(mail.text).toContain("entered later for this month are only in the panel");
     expect(mail.text).toContain("check with your tax adviser");
     expect(mail.text).not.toMatch(/lead@|Muster/);
     service.time = Date.parse("2027-03-01T08:00:00Z");
@@ -400,7 +430,7 @@ describe("totals", () => {
     expect(reports.from).toBe("2027-02");
     expect(capMonths(reports, 2)).toBe(false);
     // What a correction corrects is gone with its month; the correction itself is kept.
-    const of = (day: string) => ({ day, cents: -1, why: "other" as const, entered: "" });
+    const of = (day: string) => ({ id: day, day, cents: -1, why: "other" as const, entered: "" });
     reports.corrections = [of("2027-01-31"), of("2027-02-01")];
     countCorrections(reports, countInto(reports.months));
     expect(Object.keys(reports.months).sort()).toEqual(["2027-02", "2027-03"]);

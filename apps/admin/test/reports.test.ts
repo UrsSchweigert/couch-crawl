@@ -105,7 +105,9 @@ describe("the figures of the reports", () => {
       "2027-01": { "received.eur": 298, "corrected.n": 1, "corrected.cents": -9950 },
     };
     const entered = "2027-02-28T23:30:00Z";
-    const corrections = [{ day: "2027-01-05", cents: -9950, why: "paid-back" as const, entered }];
+    const corrections = [
+      { id: "a", day: "2027-01-05", cents: -9950, why: "paid-back" as const, entered },
+    ];
     const found = report(months, { corrections });
     const table = moneyTable(moneyByMonth(found, "2027"), "2027");
     expect(table.head.slice(0, 3)).toEqual(["Month", "Received", "Corrections"]);

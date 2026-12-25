@@ -794,7 +794,8 @@ export class Bookings {
     const now = this.options.now();
     const today = germanDay(now);
     if (day === undefined || day === today) return now;
-    // Nobody pays before they ask. If that was not written down, a year is far enough for a slip.
+    // Not before the request, against slips; money that did come earlier takes two corrections in
+    // the reports. If the request was not written down, a year back is allowed.
     const first = germanDay(historyOf(found)[0]?.at ?? now - 365 * DAY);
     if (!isDate(day) || day > today || day < first) throw new Refusal(400, "bad-day");
     return momentOn(day);

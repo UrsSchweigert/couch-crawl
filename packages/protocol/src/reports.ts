@@ -212,6 +212,8 @@ export type CorrectionReason = (typeof CORRECTION_REASONS)[number];
 
 /** A record of its own beside the money received: never changed, only followed by another one. */
 export interface Correction {
+  /** Made up by the page: sent again after a lost answer, it is not added again. */
+  id: string;
   /** The day it counts on, in Germany, "2027-01-04". */
   day: string;
   /** Cents; negative for less money. */
@@ -223,7 +225,8 @@ export interface Correction {
 
 /** What the operator enters; undefined unless all of it is right. Which days may be is not checked. */
 export function decodeCorrection(value: unknown): Omit<Correction, "entered"> | undefined {
-  const { day, cents, why } = (value ?? {}) as Record<string, unknown>;
+  const { id, day, cents, why } = (value ?? {}) as Record<string, unknown>;
+  if (typeof id !== "string" || !/^[0-9a-f]{32}$/.test(id)) return undefined;
   const reason = CORRECTION_REASONS.find((known) => known === why);
   if (typeof day !== "string" || typeof cents !== "number" || !reason) return undefined;
   if (!Number.isInteger(cents) || cents === 0 || Math.abs(cents) > MAX_AMOUNT * 100) {
@@ -231,7 +234,7 @@ export function decodeCorrection(value: unknown): Omit<Correction, "entered"> | 
   }
   // Paying back never makes it more.
   if (reason === "paid-back" && cents > 0) return undefined;
-  return { day, cents, why: reason };
+  return { id, day, cents, why: reason };
 }
 
 export interface WaitingRequest {
