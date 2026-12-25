@@ -491,6 +491,10 @@ body[data-around="none"] #party em {
   padding: 0 4px;
   overflow: hidden;
 }
+/* In a low window the chat makes room while the class guide is open, or the guide is a strip. */
+body.low #right:has(#guide:not([hidden])) #chat {
+  flex-basis: 150px;
+}
 #chat .about,
 #chat .note {
   color: var(--dim);

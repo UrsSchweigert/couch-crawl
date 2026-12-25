@@ -4,10 +4,13 @@ import { expect, test } from "@playwright/test";
 
 const GAME = process.env.GAME_URL ?? "http://localhost:5173";
 const WINDOWS = [
+  [1072, 588],
   [1280, 600],
   [1366, 588],
   [1366, 650],
   [1536, 730],
+  [1366, 759],
+  [1366, 760],
   [1920, 1080],
 ] as const;
 
@@ -58,5 +61,17 @@ test("nothing overlaps around the game, and a card keeps its size", async ({ bro
     expect(new Set(seen.after).size).toBe(1);
     expect(seen.rows).toBe(2);
   }
+  // The class guide is shown on the surface of an online session only: stand in for its text here.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await expect(page.locator("body")).toHaveClass(/low/);
+  const shown = await page.evaluate(() => {
+    const guide = document.querySelector<HTMLElement>("#guide")!;
+    guide.hidden = false;
+    const text = document.createElement("div");
+    text.style.height = "600px";
+    guide.append(text);
+    return guide.clientHeight;
+  });
+  expect(shown).toBeGreaterThan(160);
   expect(errors).toEqual([]);
 });
