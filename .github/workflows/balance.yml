@@ -1,0 +1,144 @@
+name: Balance runs
+
+# Whole runs with bots (tools/playtest/runs.ts), spread over GitHub's free runners, and one table
+# of all of them in the summary of the workflow run and as an artifact. By hand only, on any branch:
+#
+#   gh workflow run balance.yml --ref main -f runs=32 -f sizes=4,5,6,7,8,9,10
+#
+# No secrets, a read-only token, nothing paid. How to read it: docs/playtests/m1-balance.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs for each size, profile and party
+        default: '32'
+      first:
+        description: First seed; another one than last time gives new runs
+        default: '1'
+      sizes:
+        description: Party sizes, 1 to 10
+        default: '4,5,6,7,8,9,10'
+      party:
+        description: Classes by letter, repeated over the party; several with commas
+        default: wcr
+      profiles:
+        description: Bots (new, casual, practised), several with commas
+        default: casual
+      difficulty:
+        type: choice
+        options: [relaxed, normal]
+        default: relaxed
+      floors:
+        description: Stop after this floor
+        default: '10'
+      lead:
+        description: Divine intervention when half of the party is down at a boss
+        type: boolean
+        default: false
+      set:
+        description: Other numbers, as JSON, such as {"FLOOR_DAMAGE":[120,130]}
+        default: '{}'
+      shards:
+        description: Machines to spread it over
+        type: choice
+        options: ['1', '4', '8', '16']
+        default: '16'
+
+permissions:
+  contents: read
+
+env:
+  RUNS: ${{ inputs.runs }}
+  FIRST: ${{ inputs.first }}
+  SIZES: ${{ inputs.sizes }}
+  PARTY: ${{ inputs.party }}
+  PROFILES: ${{ inputs.profiles }}
+  DIFFICULTY: ${{ inputs.difficulty }}
+  FLOORS: ${{ inputs.floors }}
+  LEAD: ${{ inputs.lead }}
+  SET: ${{ inputs.set }}
+  SHARDS: ${{ inputs.shards }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.list.outputs.shards }}
+    steps:
+      - id: list
+        run: echo "shards=$(seq "$SHARDS" | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  play:
+    needs: plan
+    runs-on: ubuntu-latest
+    # `--minutes` ends the runs well before this and keeps what is finished.
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Play
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          args=(--damage --shop --loot 40 --brief)
+          args+=(--runs "$RUNS" --first "$FIRST" --sizes "$SIZES" --party "$PARTY")
+          args+=(--profiles "$PROFILES" --difficulty "$DIFFICULTY" --floors "$FLOORS" --set "$SET")
+          if [ "$LEAD" = true ]; then args+=(--lead); fi
+          npx tsx tools/playtest/runs.ts "${args[@]}" \
+            --shard "$SHARD/$SHARDS" --out "shard-$SHARD.json" --minutes 45 --jobs "$(nproc)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.json
+          retention-days: 7
+
+  merge:
+    needs: play
+    # Also with a shard that failed: the table says what is missing.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: shards
+          merge-multiple: true
+      - name: Merge
+        run: |
+          npx tsx tools/playtest/runs.ts --merge shards > balance.txt
+          {
+            echo "Commit \`$GITHUB_SHA\`"
+            echo
+            echo '```'
+            cat balance.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat balance.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: balance
+          path: |
+            balance.txt
+            shards/*.json
+          retention-days: 90
