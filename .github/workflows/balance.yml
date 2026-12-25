@@ -99,6 +99,8 @@ jobs:
           npx tsx tools/playtest/runs.ts "${args[@]}" \
             --shard "$SHARD/$SHARDS" --out "shard-$SHARD.json" --minutes 45 --jobs "$(nproc)"
       - uses: actions/upload-artifact@v4
+        # Also after a run that crashed: the finished ones are in the file.
+        if: ${{ !cancelled() }}
         with:
           name: shard-${{ matrix.shard }}
           path: shard-${{ matrix.shard }}.json
