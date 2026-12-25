@@ -105,7 +105,7 @@ Played on one computer with the code as it is now, seeds 20001 on:
 | 6 heroes, of 48 (all: of 96) | 17 (35%) | 21 (44%) | 48 (50%) |
 | 10 heroes, of 32 (all: of 96) | 15 (47%) | 16 (50%) | 47 (49%) |
 
-So with six heroes fewer Clerics are harder, but possible; with ten it makes no difference that so few runs could show (all wanted, on the same 32 seeds: 14).
+So in casual parties of six fewer Clerics are harder, but possible; with ten it makes no difference that so few runs could show (all wanted, on the same 32 seeds: 14). The curve and the shares were changed after a first look at these same seeds, so this table is not confirmed on new ones. **Open: beginner pairs without a Cleric do better than those with one** (the trial below: 25 of 48 through floor 4 against 10 of 48).
 
 On the way, with the curve before (the root) and a boss at 39 percent without Clerics, six heroes won 20 of 40 without and 25 of 40 with one: fewer Clerics were easier. With the bosses at the damage they have now and no extra mercy from them, six without a Cleric had won 1 of 32 (King 25 and Hog 30 percent up then).
 
@@ -116,7 +116,7 @@ On the way, with the curve before (the root) and a boss at 39 percent without Cl
 | Through floor 1, of 48 | 48 | 48 | 46 | 47 | 48 |
 | Through floor 3, of 64 | | | 58 | 59 | 56 |
 
-(Floor 3: seeds 9001 on, ten heroes at 275 percent in place of 280.)
+(Floor 3: seeds 9001 on, ten heroes at 275 percent in place of 280.) Further down it looks much worse for beginners, with numbers close to those in the game (run 51796632122): 54 of 64 parties of four were wiped on floor 4, and no beginner party of 4, 6 or 10 won a run (0 of 192). Of the beginner pairs of a Cleric and a Ranger, 6 of 24 were wiped on floor 1 already.
 
 | Two heroes through floor 4, of 24 | Warrior, Cleric | Warrior, Ranger | Cleric, Ranger | two Warriors |
 | --- | --- | --- | --- | --- |
@@ -143,10 +143,10 @@ History: the numbers in the game are those of the third round. Aim (the agent's,
 
 | Won of 48 by Clerics | none | one | all wanted |
 | --- | --- | --- | --- |
-| 6 heroes (two wanted) | 13 | 28 | 19 |
-| 10 heroes (three wanted) | 18 | 22 | 18 |
+| 6 heroes (two wanted) | 13 | 28 | 22 |
+| 10 heroes (three wanted) | 18 | 22 | 22 |
 
-So 31 to 44 percent with all Clerics in the second half of the seeds, 29 to 47 in both together (nine heroes under the aim), beginners above three in four, and no Cleric never easier than all. **Still open: one Cleric is easier than all wanted** (28 against 19 of 48 with six heroes; the same way on the first seeds), likely because a second Cleric takes the place of somebody who does damage.
+So 31 to 44 percent with all Clerics in the second half of the seeds, 29 to 47 in both together (nine heroes under the aim), beginners above three in four, and no Cleric never easier than all. **Still open: one Cleric is easier than all wanted** (28 against 22 of 48 with six heroes; the same way on the first seeds), likely because a second Cleric takes the place of somebody who does damage.
 
 | Runs won of 48, seeds 1001 to 1048 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
