@@ -386,6 +386,8 @@ const KEEP_AWAY = 90;
 const FOLLOW = 170;
 /** This far from the Warrior nobody takes a step the way back has to undo. */
 const LEASH_END = FOLLOW - 30;
+/** Whoever is this close to where the party goes has arrived, in the loose ring around it. */
+const AT_GOAL = 60;
 
 /** Whether the two points lie in opposite directions from `from`. */
 const opposite = (from: Point, a: Point, b: Point): boolean =>
@@ -472,13 +474,17 @@ export function decide(
   } else if (goal) {
     // Arriving in a loose ring, so the heroes do not stand in one spot.
     const angle = hero.slot * 2.4;
+    // With the Warrior there already both ways lead to the same place: always the one to the
+    // Warrior, or a bot whose ways part at a wall waits there for ever.
+    const there = friend && distance(friend, goal) <= AT_GOAL;
     const to =
       distance(hero, goal) > 40
-        ? ways.towards(hero, goal)
+        ? ways.towards(hero, there ? friend : goal)
         : { x: goal.x + Math.cos(angle) * 30, y: goal.y + Math.sin(angle) * 30 };
     // Waits instead of walking on and turning round at the end of the leash, over and over.
     const turnsBack =
       friend &&
+      !there &&
       distance(hero, friend) > LEASH_END &&
       opposite(hero, to, ways.towards(hero, friend));
     if (!turnsBack) walkTo = to;

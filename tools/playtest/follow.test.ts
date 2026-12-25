@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { TILE_SIZE, addHero, createWorld, parseRoom } from "@couch-crawl/sim";
+import {
+  TICK_RATE,
+  TILE_SIZE,
+  addHero,
+  createWorld,
+  generateFloor,
+  parseRoom,
+  step,
+} from "@couch-crawl/sim";
 import { HeroClass } from "@couch-crawl/protocol";
 import { PROFILES, Ways, decide, newBot } from "./bots";
 
@@ -44,6 +52,25 @@ describe("a bot that keeps by the Warrior", () => {
     expect(pair(-200).walks().stickX).toBeLessThan(0);
     // The Warrior ahead, on the way to the stairs: nothing to wait for.
     expect(pair(155).walks().stickX).toBeGreaterThan(0);
+  });
+
+  it("goes on to a Warrior who waits at the stairs, where two ways lead there", () => {
+    // Behind a wall from the stairs, 150 to 170 from the Warrior: whole runs ended here (#84).
+    const room = generateFloor(503106, 7);
+    const exit = room.exit!;
+    const world = createWorld(1, room);
+    addHero(world, 0, HeroClass.Cleric);
+    addHero(world, 1, HeroClass.Warrior);
+    const [cleric, warrior] = [world.heroes[0]!, world.heroes[1]!];
+    Object.assign(cleric, { x: exit.x - 10, y: exit.y - 164 });
+    Object.assign(warrior, { x: exit.x + 30, y: exit.y });
+    const [bot, ways] = [newBot(1), new Ways(room)];
+    const profile = { ...PROFILES["practised"]!, idle: 0 };
+    const reached = () => Math.hypot(cleric.x - exit.x, cleric.y - exit.y) <= 48;
+    for (let tick = 0; tick < 20 * TICK_RATE && !reached(); tick++) {
+      step(world, new Map([[0, decide(world, cleric, bot, profile, ways, exit)]]));
+    }
+    expect(reached()).toBe(true);
   });
 
   it("goes round a corner to a fallen friend it cannot see", () => {
