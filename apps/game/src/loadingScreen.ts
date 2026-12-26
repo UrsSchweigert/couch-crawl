@@ -3,6 +3,8 @@
  * it also says when the game could not start: a page that fails must not just stay dark.
  */
 import { Loading, errorWords } from "@couch-crawl/admin/loading";
+import { Broken } from "./broken";
+import { reportFailure } from "./failures";
 import { COMPUTER } from "./loadingWords";
 
 export const loading = new Loading(document.querySelector<HTMLElement>("#loading")!, true);
@@ -12,15 +14,30 @@ export function couldNotStart(error?: unknown): void {
   // The first thing that broke is the cause.
   if (loading.failed) return;
   loading.fail("The game could not start", COMPUTER, errorWords(error));
+  reportFailure("start", error);
 }
 
-/** Errors count only while the game is not there yet: later ones need not be its end. */
+/** After an error the game draws nothing for so many seconds: it has stopped. */
+const stopped = new Broken(3, (error) => reportFailure("error", error));
+/** The picture has not come back for so many seconds: it will not. */
+const dark = new Broken(30, () => reportFailure("graphics"));
+/** Called after each picture that the game has drawn. */
+export const drawn = (): void => stopped.fine();
+
+/** While the game is not there yet an error is its end. A later one is if nothing is drawn after it. */
 export function watchTheStart(): void {
   window.addEventListener("error", ({ error, message, filename }) => {
     // Those of a browser's extensions are not ours.
-    if (!loading.shown || !filename.startsWith(window.location.origin)) return;
+    if (!filename.startsWith(window.location.origin)) return;
     if (message.startsWith("ResizeObserver")) return;
-    couldNotStart(error ?? message);
+    if (loading.shown) couldNotStart(error ?? message);
+    else stopped.broke(error ?? message);
+  });
+  setInterval(() => {
+    for (const one of [stopped, dark]) one.check(document.visibilityState === "visible");
+  }, 1000);
+  window.addEventListener("pagehide", () => {
+    for (const one of [stopped, dark]) one.leave();
   });
 }
 
@@ -33,6 +50,7 @@ export function watchThePicture(canvas: HTMLCanvasElement): void {
   let told = false;
   canvas.addEventListener("webglcontextlost", () => {
     clearTimeout(gone);
+    dark.broke(undefined);
     gone = setTimeout(() => {
       // The first thing that broke is the cause.
       if (loading.failed) return;
@@ -45,6 +63,7 @@ export function watchThePicture(canvas: HTMLCanvasElement): void {
   });
   canvas.addEventListener("webglcontextrestored", () => {
     clearTimeout(gone);
+    dark.fine();
     if (told) loading.recover();
     told = false;
   });

@@ -24,6 +24,7 @@ import {
   voiceIdentity,
   type ProfileMessage,
   decodeClassMessage,
+  decodeFailure,
   decodeHealthMessage,
   decodeInput,
   decodeJoinMessage,
@@ -115,7 +116,8 @@ import { CHAT_BURST, CHAT_REFILL_MS, PLANS, WARNING_SECONDS, type Plan } from ".
 import type { Photographer } from "./photographer";
 import type { Checkpoint, SavedMember, SavedSession } from "./runs";
 import { isSeatToken, seatToken } from "./seats";
-import type { Tally } from "./tally";
+import { failureLine } from "./stays";
+import type { SavedTally, Tally } from "./tally";
 import type { VoiceRoom } from "./voice";
 
 /** Inputs held back to even out network jitter. More than this and the oldest are dropped. */
@@ -458,6 +460,7 @@ export class Session {
       if (call) this.signal(peer, player, call.signal, call.on);
       if (decodeVoiceRequest(text)) this.offerVoice(player);
       if (isLoadedMessage(text)) player.loaded = true;
+      this.hearFailure(peer, player.member, text);
       const health = decodeHealthMessage(text);
       if (health && !player.member.healthTold) {
         player.member.healthTold = true;
@@ -508,9 +511,42 @@ export class Session {
     }
   }
 
+  /** The game failed for them, says their page: once it is back if it could not before. */
+  private hearFailure(peer: number, { token }: Member, text: string): void {
+    const failure = this.tally && decodeFailure(text, this.names);
+    if (!failure) return;
+    const browser = this.browserOf(peer);
+    if (this.tally!.stays.failed(digest(token), failure, browser)) {
+      console.error(failureLine(failure, browser));
+    }
+  }
+
+  /** The same from a page that has not come so far as to join. */
+  strangerFailed(text: string, browser: Browser): void {
+    const failure = this.tally && decodeFailure(text, this.names);
+    if (failure && this.tally!.stays.strangerFailed(failure, browser)) {
+      console.error(failureLine(failure, browser));
+    }
+  }
+
+  /** Of everybody who is known here, for keeping them out of the log. */
+  private get names(): string[] {
+    const { here, away, gone, hostBefore } = this;
+    const members = [...[...here, ...away.values()].map((p) => p.member), ...gone.values()];
+    return [...members, ...(hostBefore ? [hostBefore.member] : [])].map(({ name }) => name);
+  }
+
+  /** The counts for the server's disk, with who is connected right now. */
+  get savedTally(): SavedTally | undefined {
+    const { tally } = this;
+    if (tally) tally.stays.here = this.here.map(({ member }) => digest(member.token));
+    return tally?.saved;
+  }
+
   /** The host talks and calls like a player, and has no say in the game. */
   private hear(host: Player, text: string): void {
     const { peer, member } = host;
+    this.hearFailure(peer, member, text);
     const name = decodeProfileMessage(text)?.name;
     if (name !== undefined && name !== member.name) {
       member.name = name;
@@ -932,13 +968,13 @@ export class Session {
       ],
       floor: over ? undefined : this.floorStart,
       boss: this.checkpoint,
-      tally: this.tally?.saved,
+      tally: this.savedTally,
     };
   }
 
   /** Has the counts kept if there is news of them: most of it comes without any other change. */
   keepCounts(): void {
-    const text = JSON.stringify(this.tally?.saved);
+    const text = JSON.stringify(this.savedTally);
     if (text === this.keptCounts) return;
     this.keptCounts = text;
     this.onChange?.();
@@ -1291,6 +1327,9 @@ export class Session {
     if (message.name) joined.name = message.name;
     if (member && message.heroClass !== undefined) this.changeClass(member, message.heroClass);
     this.hush(joined);
+    // After a restart in the lobby nobody is known, and they are let in with a token of their own.
+    const same = token !== undefined && token !== joined.token && this.isFree(token);
+    this.tally?.stays.came(digest(joined.token), same ? digest(token) : undefined);
     const player = this.connected(peer, joined);
     this.players.set(peer, player);
     if (member) this.tally?.cameBack();
@@ -1354,6 +1393,7 @@ export class Session {
     if (before && before.seed === world.room.seed) {
       Object.assign(world.ghost!, { x: before.x, y: before.y });
     }
+    this.tally?.stays.came(digest(member.token), token === undefined ? undefined : digest(token));
     this.host = this.connected(peer, member);
     this.greet(this.host);
     this.sendResumed(peer);

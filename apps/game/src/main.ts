@@ -167,7 +167,7 @@ import { LOOKS } from "./hudState";
 import { MissileRenderer, type MissileView } from "./missiles";
 import { COMPRESSED } from "./compressed";
 import { command, wantsOnline } from "./connect";
-import { couldNotStart, loading, watchThePicture } from "./loadingScreen";
+import { couldNotStart, drawn, loading, watchThePicture } from "./loadingScreen";
 import { FETCHING, JOINING, MISSING } from "./loadingWords";
 import { EnemyRenderer, type EnemyView, type ShotView } from "./enemyView";
 import { LootView, type LootState } from "./lootView";
@@ -501,6 +501,7 @@ class GameScene extends Phaser.Scene {
     }
     this.events.on(Phaser.Scenes.Events.PRE_UPDATE, () => (this.frameStart = performance.now()));
     this.game.events.on(Phaser.Core.Events.POST_RENDER, () => {
+      drawn();
       this.workMs += (performance.now() - this.frameStart - this.workMs) * 0.05;
     });
 

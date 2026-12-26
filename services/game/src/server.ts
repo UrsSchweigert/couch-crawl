@@ -16,6 +16,8 @@
  *   POST /sessions/<code>/pictures   a JPEG, header X-Ticket: the server has asked this player for it
  *                                -> 204, 403 for a ticket that is not (or no longer) good, 400 if
  *                                it is no picture of the game
+ *   POST /sessions/<code>/failures   the game could not start on this page (`stays.ts`), at most 2 KB
+ *                                -> 204, also if it is not counted; 404 if the session is not open
  *   GET  /voice               -> 200 {"voice": true} where there is a media server
  *   GET  /health              -> 200 {"idleSeconds": 0, "players": 0, "upSeconds": 0,
  *                                "interrupted": 0, "mailsFailed": 0, "checks": true,
@@ -32,6 +34,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto
 import { createServer, type IncomingMessage } from "node:http";
 import {
   CHECK_PATH,
+  MAX_FAILURE_BYTES,
   MAX_PICTURE_BYTES,
   PROTOCOL_VERSION,
   TICKET_MS,
@@ -68,11 +71,16 @@ import { Presence } from "./presence";
 import { RunStore } from "./runs";
 import { Session } from "./session";
 import { SessionSockets } from "./socketServer";
+import { STALL_MS, VERSION } from "./stays";
 import { Tally, TallyReport, type PlayedStore } from "./tally";
 import { VOICE_SWEEP_MS, VoiceRoom, type MediaServer } from "./voice";
 
 const invitationPath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})/invitations$`);
 const picturePath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})/pictures$`);
+const failurePath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})/failures$`);
+/** Anybody may send them: so many at a time, and no longer than this. */
+const FAILURES_AT_ONCE = 20;
+const FAILURE_MS = 3000;
 const sessionPath = new RegExp(`^/sessions/([${CODE_ALPHABET}]{${CODE_LENGTH}})$`);
 const MAX_SESSIONS = 100;
 /** Ten players, the host, two sets of admin controls and two spares for reconnects. */
@@ -136,6 +144,8 @@ export interface GameServerOptions {
   media?: MediaServer;
   /** Shared with the account service, which signs the tickets of connection tests; else there are none. */
   checkKey?: string | undefined;
+  /** A tick later than this counts as a stall. */
+  stallMs?: number;
   /** Milliseconds, for the idle time in `/health`. */
   now?: () => number;
 }
@@ -337,13 +347,14 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       session.closeBy(until);
       session.decisions = decisions.of(code, Date.now() + booking.endsIn);
       // From before a restart, or before an error closed the session.
+      const counted = runs.tallyOf(code);
       const saved = runs.take(code, Date.now() + booking.endsIn);
       try {
         if (saved) session.restore(saved);
       } catch {
         runs.drop(code);
       }
-      session.onChange = () => runs.keep(code, session.saved);
+      session.onChange = () => runs.keep(code, session.saved, session.savedTally);
       if (options.pictures && booking.pictures !== "none") {
         const token = (): string => randomBytes(16).toString("hex");
         const on = booking.pictures === "on";
@@ -351,7 +362,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         session.photographer.onSwitched = () => session.sendState();
       }
       if (options.played) {
-        session.tally = new Tally(TICK_RATE, saved?.tally);
+        session.tally = new Tally(TICK_RATE, counted);
         session.browserOf = (peer) => sockets.get(code)?.browserOf(peer) ?? "other";
         const report = new TallyReport(code, session.tally, options.played, now);
         tallies.set(code, report);
@@ -375,6 +386,21 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     );
     if (received === "no-ticket") return 403;
     return received === "no-picture" ? 400 : 204;
+  };
+
+  let failuresRead = 0;
+  /** From any browser: a page that cannot start the game has nothing to show who it is. */
+  const takeFailure = async (code: string, request: IncomingMessage): Promise<number> => {
+    if (!sessions.get(code)?.tally) return 404;
+    if (failuresRead >= FAILURES_AT_ONCE) return 503;
+    failuresRead++;
+    const bytes = await readBytes(request, MAX_FAILURE_BYTES, FAILURE_MS).finally(
+      () => failuresRead--,
+    );
+    if (!bytes) return 400;
+    const browser = browserOf(request.headers["user-agent"]);
+    sessions.get(code)?.strangerFailed(Buffer.from(bytes).toString("utf8"), browser);
+    return 204;
   };
 
   const http = createServer((request, response) => {
@@ -464,6 +490,12 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
           response.end();
         },
       );
+    } else if (request.method === "POST" && failurePath.test(request.url ?? "")) {
+      void takeFailure(failurePath.exec(request.url ?? "")![1]!, request).then((status) => {
+        // What was not read is not waited for.
+        if (status !== 204) response.setHeader("Connection", "close");
+        response.writeHead(status).end();
+      });
     } else if (request.method === "POST" && picturePath.test(request.url ?? "")) {
       takePicture(picturePath.exec(request.url ?? "")![1]!, request)
         .catch(() => {
@@ -582,11 +614,24 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     }
   };
 
+  /** The program did nothing for so long: nobody was heard or told anything. */
+  const noteStall = (ms: number): void => {
+    let hit = 0;
+    for (const { tally, players } of sessions.values()) {
+      if (!tally || players.size === 0) continue;
+      tally.stays.stalled(players.size);
+      hit++;
+    }
+    if (hit > 0) console.error(`failure: stall, ${VERSION}, ${Math.round(ms)} ms`);
+  };
+
   const tickMs = 1000 / TICK_RATE;
   let last = performance.now();
   let owed = 0;
+  const stallMs = options.stallMs ?? STALL_MS;
   const loop = setInterval(() => {
     const time = performance.now();
+    if (time - last >= stallMs) noteStall(time - last);
     owed = Math.min(owed + time - last, tickMs * MAX_CATCH_UP_TICKS);
     last = time;
     if (countPlayers() > 0) lastBusy = now();
@@ -640,7 +685,11 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     port: typeof address === "object" && address ? address.port : 0,
     sessions,
     close: async () => {
-      for (const session of sessions.values()) session.keepCounts();
+      for (const session of sessions.values()) {
+        // So that the next one does not take this one for fallen over.
+        if (session.tally) session.tally.stays.stopping = true;
+        session.keepCounts();
+      }
       // Nobody is left talking in a session whose game is gone. What was counted would be lost.
       const lastWords = Promise.all([
         ...[...sessions.values()].map((session) => session.voice?.close()),

@@ -7,6 +7,7 @@ import { PROTOCOL_VERSION } from "./version";
 import type { VoiceRequest } from "./voice";
 import { PICTURE_STATES, isTicket, type Pictures } from "./pictures";
 import { isSignal, type Signal } from "./signals";
+import type { FailureMessage } from "./stays";
 
 export const MAX_NAME_LENGTH = 16;
 /** Of the special reward the team lead sets. */
@@ -554,6 +555,7 @@ export function encodeMessage(
     | BoonMessage
     | LoadedMessage
     | HealthMessage
+    | FailureMessage
     | BackMessage
     | ShopMessage
     | ProfileMessage

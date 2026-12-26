@@ -88,3 +88,83 @@ test("a run goes on after a restart of the game server", async ({ browser }, inf
     rmSync(folder, { recursive: true });
   }
 });
+
+test("each way the game fails on a page is counted once", async ({ browser }, info) => {
+  const { server: port, game } = info.config.metadata as Record<string, number>;
+  const folder = mkdtempSync(join(tmpdir(), "failures-"));
+  const start = (): Promise<GameServer> =>
+    startGameServer({
+      port: port!,
+      runFolder: folder,
+      bookings: async () => ({
+        ...{ plan: "team", start: new Date().toISOString(), startsIn: 0, pictures: "none" },
+        ...{ endsIn: 3_600_000, adminKey: ADMIN_KEY },
+      }),
+      played: async () => true,
+    });
+  let server = await start();
+  const counts = () => server.sessions.get(CODE)?.tally?.stays.counts;
+  const page = await (
+    await browser.newContext({ viewport: { width: 1280, height: 720 } })
+  ).newPage();
+  const playing = () =>
+    expect.poll(async () => (await net(page).catch(() => undefined))?.status).toBe("playing");
+  try {
+    await fetch(`http://localhost:${port}/sessions/${CODE}`);
+    // The program does not arrive: nobody is let in, and it is said all the same.
+    await page.route("**/src/main.ts*", (route) => route.abort());
+    await page.goto(`http://localhost:${game}/?code=${CODE}&lights=off`);
+    await expect(page.locator("#loading")).toContainText("The game could not start");
+    await expect.poll(counts).toMatchObject({ n: 1, failed: 1, kinds: { start: 1 } });
+
+    await page.unroute("**/src/main.ts*");
+    await page.reload();
+    await page.locator("#join input[name=name]").fill("Ada");
+    await page.locator("#join input[name=name]").press("Enter");
+    await playing();
+    await expect.poll(() => counts()?.n).toBe(1);
+
+    // An error in the loop of the game, after which nothing is drawn.
+    // From a file of ours: those of a browser's extensions do not count.
+    await page.route("**/broken.js", (route) =>
+      route.fulfill({
+        contentType: "text/javascript",
+        body: "couchNet.sendInput = () => { throw new Error('broken for Ada'); };",
+      }),
+    );
+    await page.addScriptTag({ url: "/broken.js" });
+    await expect.poll(counts).toMatchObject({ failed: 1, kinds: { start: 1, error: 1 } });
+    await page.reload();
+    await playing();
+
+    // The picture goes and does not come back; the player loads the page again, as it says.
+    await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>("#game canvas")!;
+      const context = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+      context!.getExtension("WEBGL_lose_context")!.loseContext();
+    });
+    await expect(page.locator("#loading")).toContainText("The picture is gone");
+    await page.reload();
+    await playing();
+    await expect.poll(counts).toMatchObject({ kinds: { start: 1, error: 1, graphics: 1 } });
+
+    // The game server is gone for more than a minute, and the account service answers.
+    await page.route("**/link/*", (route) =>
+      route.fulfill({
+        ...{ contentType: "application/json", body: JSON.stringify({ start: new Date() }) },
+        headers: { "Access-Control-Allow-Origin": "*" },
+      }),
+    );
+    await server.close();
+    await page.waitForTimeout(65_000);
+    server = await start();
+    await playing();
+    const all = { start: 1, error: 1, graphics: 1, restart: 1, out: 1 };
+    await expect.poll(counts).toMatchObject({ n: 1, failed: 1, crashes: 0, kinds: all });
+    expect(Object.keys(counts()!.kinds).sort()).toEqual(Object.keys(all).sort());
+  } finally {
+    await Promise.all(browser.contexts().map((context) => context.close()));
+    await server.close();
+    rmSync(folder, { recursive: true });
+  }
+});

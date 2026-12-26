@@ -23,7 +23,7 @@ import {
 } from "./limits";
 import type { Templates } from "./templates";
 import { endOf, isLive } from "./times";
-import { capMonths, countInto, noReports, retire, type KeptReports } from "./totals";
+import { capMonths, countInto, noReports, retire, retireStays, type KeptReports } from "./totals";
 
 export interface Account {
   email: string;
@@ -571,7 +571,11 @@ export function shedHistory(data: Data): boolean {
 export function shedPlayed(data: Data): boolean {
   const kept = [...data.bookings.values()].filter((b) => b.played);
   for (const booking of kept) delete booking.played;
-  return kept.length > 0;
+  const tests = Object.values(data.reports.tests ?? {});
+  const parts = tests.some((test) => Object.keys(test.parts).length > 0);
+  for (const test of tests) test.parts = {};
+  delete data.reports.failures;
+  return kept.length > 0 || parts;
 }
 
 /** The older half of the months of the reports, if there is nothing else left to give up. */
@@ -593,7 +597,10 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
       for (const mail of data.mails.values()) if (mail.booking === id) data.mails.delete(mail.id);
     },
     tests: () => copy([...data.tests.values()]),
-    putTest: (test) => void data.tests.set(test.id, copy(test)),
+    putTest: (test) => {
+      data.tests.set(test.id, copy(test));
+      (data.reports.tests ??= {})[test.code] ??= { start: test.start, parts: {} };
+    },
     deleteTest: (id) => void data.tests.delete(id),
     reports: () => copy(data.reports),
     putReports: (reports) => void (data.reports = copy(reports)),
@@ -630,6 +637,7 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
       for (const { id, start } of data.tests.values()) {
         if (start + TEST_SESSION_MS <= now) data.tests.delete(id);
       }
+      retireStays(data.reports, now);
       data.reports.since ??= now;
       forgetOld(data, now);
       forgetRefunds(data);

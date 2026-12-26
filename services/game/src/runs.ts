@@ -164,6 +164,12 @@ export class RunStore {
     return [...this.entries.keys()];
   }
 
+  /** How a session was played so far: also before its first run, and where that does not fit. */
+  tallyOf(code: string): SavedTally | undefined {
+    const text = this.entries.get(code)?.text;
+    return text === undefined ? undefined : savedTally(JSON.parse(text).tally);
+  }
+
   /**
    * What there is of a session that is over at `until`. If it does not fit, or has been tried too
    * often, it is dropped.
@@ -172,7 +178,8 @@ export class RunStore {
     const entry = this.entries.get(code) ?? { until, text: undefined, tries: 0, triedAt: 0 };
     entry.until = until;
     this.entries.set(code, entry);
-    if (entry.text === undefined) return undefined;
+    // Without a phase there are only the counts: no run had been begun.
+    if (entry.text === undefined || !("phase" in JSON.parse(entry.text))) return undefined;
     if (entry.tries >= MAX_TRIES) {
       console.error("runs: one was dropped, it has not lasted after several restarts");
       this.keep(code, undefined);
@@ -196,8 +203,11 @@ export class RunStore {
     this.keep(code, undefined);
   }
 
-  /** Remembers a session as it is now; one that is not known (any more) is not kept. */
-  keep(code: string, saved: SavedSession | undefined): void {
+  /**
+   * Remembers a session as it is now; one that is not known (any more) is not kept. `tally`: what
+   * there is of one that has had no run.
+   */
+  keep(code: string, saved: SavedSession | undefined, tally?: SavedTally): void {
     const entry = this.entries.get(code);
     if (!entry) return;
     let text: string | undefined;
@@ -211,6 +221,7 @@ export class RunStore {
         boss: boss && packPoint(boss),
       });
     }
+    if (!saved && tally) text = JSON.stringify({ tally });
     if (text === undefined && entry.text === undefined) return;
     entry.text = text;
     this.write(code);

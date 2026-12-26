@@ -143,6 +143,10 @@ export const PLAYED_LATE_MS = DAY;
 /** Sessions that the operator's report lists one by one. */
 export const MAX_LISTED_SESSIONS = 200;
 
+/** Failures of the game that are kept one by one, and how long totals by version are. */
+export const MAX_KEPT_FAILURES = 100;
+export const VERSION_DAYS = 365;
+
 export const MAX_CREDITS = 100;
 export const MAX_CAPACITY = 20;
 export const MAX_WINDOWS = 50;

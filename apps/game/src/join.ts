@@ -15,6 +15,7 @@ import {
   takesPictures,
   waitForStart,
 } from "./connect";
+import { failuresGoTo, reportFailure } from "./failures";
 import { identityFor } from "./identity";
 import { loading } from "./loadingScreen";
 import { JOINING } from "./loadingWords";
@@ -112,6 +113,7 @@ export async function joinFromAddress(): Promise<ClientNet> {
     // The server was started again and knows of no removal.
     if (token !== undefined && token === removed) forget(browser, removedKey(code));
     write(tab, key, welcomed);
+    failuresGoTo((failure) => net.tellFailure(failure));
     if (!secondPlayer) write(browser, key, welcomed);
   };
   if (host === undefined) {
@@ -134,6 +136,7 @@ export async function joinFromAddress(): Promise<ClientNet> {
       if (net.token === undefined) enter(true);
       else net.join(nameIn(tab), net.token, true, net.heroClass, wishedColor(), host, page, true);
     },
+    failed: () => reportFailure("out"),
     now,
   });
   // Not from the drawing loop: a hidden tab draws nothing.

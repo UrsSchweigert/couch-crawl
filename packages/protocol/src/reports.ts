@@ -4,6 +4,7 @@
  * monthly mail show. Months are those of Germany, "2027-01"; amounts are EUR.
  */
 import type { Browser } from "./played";
+import type { Failure, FailureKind } from "./stays";
 import { KICKOFF_MINUTES, PRODUCTS, SIZES, hostProduct, type Host, type Product } from "./tariffs";
 
 /**
@@ -77,6 +78,12 @@ export type TotalKey =
   | `fell.${number}`
   /** Players by browser family. */
   | `browser.${Browser}`
+  // Stays in booked and in test sessions (`stays.ts`), by the month of the session.
+  | `stays.${"n" | "failed" | "crashes" | "stalls"}`
+  /** People hit, by kind. */
+  | `failures.${FailureKind}`
+  /** By the version of the game server; kept for a year. */
+  | `version.${string}.${"n" | "failed"}`
   // By the month in which it happened.
   | `returned.${Sum}`
   | `credits.${"given" | "taken"}`;
@@ -273,6 +280,8 @@ export interface Report {
   waiting: WaitingRequest[];
   /** The latest first. Missing: the service is from before there were any. */
   sessions?: PlayedSession[];
+  /** The latest failures of the game, the latest first. Missing: the service does not know of any. */
+  failures?: Failure[];
   credits: Record<Product, UnusedCredits>;
   /** In the order they were entered. Missing: the service is from before there were any. */
   corrections?: Correction[];

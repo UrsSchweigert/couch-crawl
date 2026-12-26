@@ -21,6 +21,7 @@ function setup(account?: () => AccountAnswer) {
     server: "join" as ServerAnswer,
     joins: 0,
     accountCalls: 0,
+    failed: 0,
   };
   const net = new ClientNet(network.connect("client"), () => now, ARENA);
   net.join("Ada");
@@ -32,6 +33,7 @@ function setup(account?: () => AccountAnswer) {
       net.reconnect(network.connect("client"));
       net.join("Ada", net.token, net.token !== undefined);
     },
+    failed: () => void state.failed++,
     now: () => now,
   });
   const run = async (ms: number): Promise<void> => {
@@ -111,6 +113,48 @@ describe("a lost connection", () => {
     await run(ATTEMPT_MS + 4000);
     expect(net.status).toBe("playing");
     expect(server.connected).toBe(true);
+  });
+
+  it("is our fault after a minute if only the game server does not answer, once", async () => {
+    const { state, run } = setup(() => new Date());
+    await run(1000);
+    state.up = false;
+    await run(55_000);
+    expect(state.failed).toBe(0);
+    await run(60_000);
+    expect(state.failed).toBe(1);
+    state.up = true;
+    await run(20_000);
+    state.up = false;
+    await run(120_000);
+    expect(state.failed).toBe(2);
+  });
+
+  it("is not our fault without a network, or if it was short", async () => {
+    const { state, run } = setup(() => undefined);
+    await run(1000);
+    state.up = false;
+    await run(200_000);
+    state.up = true;
+    await run(10_000);
+    const short = setup(() => new Date());
+    await short.run(1000);
+    short.state.up = false;
+    await short.run(50_000);
+    short.state.up = true;
+    await short.run(60_000);
+    expect([state.failed, short.state.failed]).toEqual([0, 0]);
+  });
+
+  it("is our fault if the server answers and still lets nobody in", async () => {
+    const { network, net, state, run, dropAll } = setup();
+    await run(1000);
+    dropAll();
+    network.advance(1);
+    network.connect = (role) => new MemoryNetwork().connect(role);
+    await run(90_000);
+    expect(net.status).toBe("disconnected");
+    expect(state.failed).toBe(1);
   });
 
   it("ends when the session is gone, and says why where that is known", async () => {

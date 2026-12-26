@@ -13,15 +13,25 @@ import {
   joinPlayed,
   type Browser,
   type Correction,
+  type Failure,
+  type FailureKind,
   type Outcome,
   type Played,
   type ReportSettings,
+  type StayCounts,
   type TotalKey,
   type Totals,
 } from "@couch-crawl/protocol";
 import type { Booking } from "./database";
 import { historyOf } from "./history";
-import { DAY, MAX_REPORT_MONTHS } from "./limits";
+import {
+  DAY,
+  MAX_KEPT_FAILURES,
+  MAX_REPORT_MONTHS,
+  PLAYED_LATE_MS,
+  TEST_SESSION_MS,
+  VERSION_DAYS,
+} from "./limits";
 import { amountDue, priceIn, productsOf } from "./prices";
 import { endOf, germanDay, germanHour, momentOn } from "./times";
 
@@ -34,6 +44,13 @@ export interface KeptReports {
   settings?: ReportSettings;
   /** Only ever added to. */
   corrections?: Correction[];
+  /**
+   * Test sessions (`testSessions.ts`) by code, for crash-free stays alone: nothing else of them is
+   * counted. They stay a day longer than the session, for what the game server says last.
+   */
+  tests?: Record<string, { start: number; parts: Record<string, StayCounts> }>;
+  /** Of sessions that are kept no longer, the oldest first. */
+  failures?: Failure[];
   /** The last month whose report was mailed, or was not to be. */
   mailed?: { month: string; failed?: true };
 }
@@ -84,9 +101,69 @@ export const seatsOf = ({ size }: Pick<Booking, "size">): number =>
 export const playedOf = ({ played }: Booking): Played | undefined =>
   played && joinPlayed(Object.values(played));
 
+const staysOf = ({ played }: Booking): StayCounts[] =>
+  Object.values(played ?? {}).flatMap(({ stays }) => (stays ? [stays] : []));
+
+function countStays(start: number, parts: readonly StayCounts[], count: Count): void {
+  for (const { version, n, failed, crashes, stalls, kinds } of parts) {
+    count(start, "stays.n", n);
+    count(start, "stays.failed", failed);
+    count(start, "stays.crashes", crashes);
+    count(start, "stays.stalls", stalls);
+    count(start, `version.${version}.n`, n);
+    count(start, `version.${version}.failed`, failed);
+    for (const [kind, by] of Object.entries(kinds))
+      count(start, `failures.${kind as FailureKind}`, by);
+  }
+}
+
+/** Test sessions that are over. */
+export function countTests({ tests = {} }: KeptReports, now: number, count: Count): void {
+  for (const { start, parts } of Object.values(tests)) {
+    if (now >= start + TEST_SESSION_MS) countStays(start, Object.values(parts), count);
+  }
+}
+
+/** Of all sessions, also of those that go on; the latest first. */
+export function failuresOf(
+  { failures = [], tests = {} }: KeptReports,
+  bookings: readonly Booking[],
+): Failure[] {
+  const parts = [...bookings.flatMap(staysOf), ...Object.values(tests).flatMap((t) => Object.values(t.parts))]; // prettier-ignore
+  return latestOf([...failures, ...parts.flatMap(({ latest }) => latest)]).reverse();
+}
+
+const latestOf = (failures: Failure[]): Failure[] =>
+  failures.sort((a, b) => a.at.localeCompare(b.at)).slice(-MAX_KEPT_FAILURES);
+
+/** Counts for good those of which nothing more can come, and forgets old versions. */
+export function retireStays(reports: KeptReports, now: number): void {
+  const count = countInto(reports.months);
+  for (const [code, { start, parts }] of Object.entries(reports.tests ?? {})) {
+    if (now <= start + TEST_SESSION_MS + PLAYED_LATE_MS) continue;
+    countStays(start, Object.values(parts), count);
+    keepFailures(reports, Object.values(parts));
+    delete reports.tests![code];
+  }
+  const oldest = monthOf(now - VERSION_DAYS * DAY);
+  for (const [month, totals] of Object.entries(reports.months)) {
+    if (month >= oldest) continue;
+    for (const key of Object.keys(totals)) {
+      if (key.startsWith("version.")) delete totals[key as TotalKey];
+    }
+  }
+}
+
+function keepFailures(reports: KeptReports, parts: readonly StayCounts[]): void {
+  const more = parts.flatMap(({ latest }) => latest);
+  if (more.length > 0) reports.failures = latestOf([...(reports.failures ?? []), ...more]);
+}
+
 function countPlayed(booking: Booking, count: Count): void {
+  countStays(booking.start, staysOf(booking), count);
   const played = playedOf(booking);
-  if (!played) return;
+  // Only a host was there, or somebody whose game did not start.
+  if (!played?.players) return;
   const { start } = booking;
   const { players, minutes, floor, runs, won, fell, browsers } = played;
   const { reconnects, measured, loadSeconds, slowLoads, slowFrames } = played;
@@ -234,6 +311,7 @@ export function retire(
     for (const later of all) if (isEarlierPaid(booking, later)) later.returning = true;
     const count = countInto(reports.months);
     for (const [at, key, by] of counted) count(at, key, by);
+    if (booking.state === "booked") keepFailures(reports, staysOf(booking));
     capMonths(reports);
   } catch (error) {
     console.error(

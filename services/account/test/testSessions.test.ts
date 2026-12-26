@@ -77,7 +77,8 @@ describe("a test session", () => {
     const made = await make();
     const tell = accountPlayed(service.url, SERVER_KEY);
     const played = { ...new Tally(60).played, players: 4, minutes: 30 };
-    expect(await tell(codeOf(made), "0123456789abcdef", played)).toBe(false);
+    // Taken for the crash-free stays alone (stays.test.ts).
+    expect(await tell(codeOf(made), "0123456789abcdef", played)).toBe(true);
     await service.sweep();
     expect((await listed()).bookings).toEqual([]);
     expect(await report()).toEqual(reported);
@@ -102,6 +103,10 @@ describe("a test session", () => {
     const gone = await service.asOperator("GET", `/operator/tests/${made.body.id}`);
     expect(gone).toEqual({ status: 404, body: { error: "no-test" } });
     expect(service.database.dump()).toContain(code);
+    await service.sweep();
+    expect(service.database.dump()).toContain(code);
+    // The game server may still say how it went.
+    service.time += 25 * HOUR;
     await service.sweep();
     expect(service.database.dump()).not.toContain(code);
   });

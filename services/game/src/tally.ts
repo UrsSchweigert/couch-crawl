@@ -14,6 +14,7 @@ import {
   type Played,
 } from "@couch-crawl/protocol";
 import { foundCount, questResults, type World } from "@couch-crawl/sim";
+import { Stays, savedStays, type SavedStays } from "./stays";
 
 /** Hands the counts to where they are kept. False: nobody wants to know (any more). */
 export type PlayedStore = (code: string, id: string, played: Played) => Promise<boolean>;
@@ -26,24 +27,31 @@ const SETTLED_EVERY_MS = 60 * 1000;
 export interface SavedTally {
   id: string;
   played: Played;
+  /** Missing from a program that did not count them. */
+  stays?: SavedStays | undefined;
 }
 
 /** Undefined for what is none, or is of another version of the program. */
 export function savedTally(value: unknown): SavedTally | undefined {
   const { id, played: given } = (value ?? {}) as Record<string, unknown>;
   const played = decodePlayed(given);
-  return typeof id === "string" && /^[0-9a-f]{16}$/.test(id) && played ? { id, played } : undefined;
+  if (typeof id !== "string" || !/^[0-9a-f]{16}$/.test(id) || !played) return undefined;
+  const stays = savedStays((value as Record<string, unknown>).stays);
+  return { id, played, ...(stays ? { stays } : {}) };
 }
 
 export class Tally {
   /** Stays the same when the counts go on after a restart, so that nothing is counted twice. */
   readonly id: string;
+  /** For whom the game failed. */
+  readonly stays: Stays;
   private readonly counts: Played;
   private readonly ticksPerMinute: number;
 
   constructor(tickRate: number, before?: SavedTally) {
     this.ticksPerMinute = tickRate * 60;
     this.id = before?.id ?? randomBytes(8).toString("hex");
+    this.stays = new Stays(before?.stays);
     this.counts = before ? structuredClone(before.played) : nothingPlayed();
     // This server counts them: none so far is known to be none.
     this.counts.bosses ??= 0;
@@ -101,12 +109,15 @@ export class Tally {
   /** As it is now. */
   get played(): Played {
     // A hair more than the sum of so many small steps.
-    return boundPlayed({ ...this.counts, minutes: this.counts.minutes + 1e-6 });
+    const { counts, stays } = this;
+    return boundPlayed({ ...counts, minutes: counts.minutes + 1e-6, stays: stays.counts });
   }
 
   /** For the server's disk. A minute that has begun is not in it. */
   get saved(): SavedTally {
-    return { id: this.id, played: forKeeping(this.played) };
+    const played = forKeeping(this.played);
+    delete played.stays;
+    return { id: this.id, played, stays: this.stays.saved };
   }
 }
 
@@ -129,7 +140,8 @@ export class TallyReport {
     if (last) await this.busy;
     const { played, id } = this.tally;
     const text = JSON.stringify(played);
-    if (this.busy || this.unwanted || played.players === 0 || text === this.told) return;
+    const nobody = played.players === 0 && !played.stays?.n;
+    if (this.busy || this.unwanted || nobody || text === this.told) return;
     const wait = settled ? SETTLED_EVERY_MS : EVERY_MS;
     if (!last && this.now() - this.triedAt < wait) return;
     this.triedAt = this.now();

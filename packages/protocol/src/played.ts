@@ -3,6 +3,7 @@
  * reports.md). The game server counts, the account service adds up. Nothing about one player: no
  * name, no address, no chat, no hero.
  */
+import { decodeStays, type StayCounts } from "./stays";
 
 /** Families only: a version or a system could point at somebody. */
 export const BROWSERS = ["chrome", "edge", "firefox", "safari", "other"] as const;
@@ -55,6 +56,8 @@ export interface Played extends Record<PlayedCount, number>, Partial<Record<Best
   fell: Record<string, number>;
   /** How many joined with which browser. */
   browsers: Partial<Record<Browser, number>>;
+  /** For how many people the game failed. Missing: from a game server that does not count it. */
+  stays?: StayCounts;
 }
 
 export const nothingPlayed = (): Played => ({
@@ -89,6 +92,7 @@ export function boundPlayed(played: Played): Played {
     ) as Record<PlayedCount, number>),
     ...bestsOf(played, (n, name) => Math.min(n, BESTS[name])),
     ...{ fell: least(played.fell), browsers: least(played.browsers) },
+    ...(played.stays ? { stays: played.stays } : {}),
   };
 }
 
@@ -110,11 +114,21 @@ export function decodePlayed(value: unknown): Played | undefined {
   const fell = table(given.fell, (key) => /^([0-9]|10)$/.test(key));
   const browsers = table(given.browsers, (key) => BROWSERS.includes(key as Browser));
   if (!fell || !browsers) return undefined;
+  const stays = given.stays === undefined ? undefined : decodeStays(given.stays);
+  if (given.stays !== undefined && !stays) return undefined;
   const counts = Object.fromEntries(names.map((name) => [name, given[name]]));
-  return { ...(counts as Record<PlayedCount, number>), ...bestsOf(given), fell, browsers };
+  return {
+    ...(counts as Record<PlayedCount, number>),
+    ...bestsOf(given),
+    ...{ fell, browsers },
+    ...(stays ? { stays } : {}),
+  };
 }
 
-/** Several parts of one session: the game server was started again in between. */
+/**
+ * Several parts of one session: the game server was started again in between. Without `stays`: each
+ * part counts for the version that it was played with.
+ */
 export function joinPlayed(parts: readonly Played[]): Played {
   const all = nothingPlayed();
   const add = (to: Record<string, number>, from: Record<string, number>): void => {
@@ -141,8 +155,15 @@ export function joinPlayed(parts: readonly Played[]): Played {
  */
 export const forKeeping = (played: Played): Played =>
   played.players < 2
-    ? { ...played, measured: 0, loadSeconds: 0, slowLoads: 0, slowFrames: 0, browsers: {} }
+    ? {
+        ...{ ...played, measured: 0, loadSeconds: 0, slowLoads: 0, slowFrames: 0, browsers: {} },
+        ...(played.stays ? { stays: withoutBrowsers(played.stays) } : {}),
+      }
     : played;
+const withoutBrowsers = (stays: StayCounts): StayCounts => ({
+  ...stays,
+  latest: stays.latest.map(({ at, kind, version, n }) => ({ at, kind, version, n })),
+});
 
 /** What the team lead sees of a session that is over: of the team as a whole (D17). */
 export interface TeamResult extends Partial<Record<Best, number>> {

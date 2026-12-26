@@ -17,6 +17,7 @@ export * from "./played";
 export * from "./refused";
 export * from "./reports";
 export * from "./snapshot";
+export * from "./stays";
 export * from "./tariffs";
 export * from "./voice";
 export * from "./transport";
