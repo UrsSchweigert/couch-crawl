@@ -26,6 +26,10 @@ Nothing of one area stands on a screen of the other. What both kinds of session 
 
 The session has four tabs: **Now** (the situation and its main action, worked out in `src/session/situation.ts`), **Party** (health, connection, and a screen for each player), **Chronicle** (statistics) and **Setup** (link and invitations, lock, quests, reward, pictures, decorations, the run, end). The room behind is the party's place; without a run, and in all of the booking area, it is the Crypt. What the pages know of the party comes from the server's `lead` message (`docs/03-system-design.md`, "What the lead sees"). The screens are drawn anew with each message and patched into the page (`src/session/morph.ts`), so that focus and typed text stay.
 
+## On the home screen
+
+`account.html` and `index.html` can be added to a phone's home screen and then fill it, upright, without the browser's bars (`home/manifest.json`, `home/plugin.ts`, icons made by `node apps/admin/home/icons.mjs`). Whichever of them it was added from, the icon opens `account.html`, with nothing after it: no booking, code or key is saved in it. The key of a session is never in an address in any case. As there is no browser button to go back, every screen has a way of its own. A build without the account pages leaves all of this out, and the app's build has none of it. An iPhone keeps the sign-in of a home-screen page apart from Safari's: the lead signs in there once more.
+
 ## Built for the web
 
 `VITE_SERVER_URL` (the game server, default port 8787 of the page's host) and `VITE_START_URL` (the function that starts it, default none) are read when the game and this page are built. With either set, this page asks for the create key, starts a stopped server and waits for it, and the invite link points at the site's root: the page is served under `/admin/` of the game's site (`infra/aws/publish.sh`). In the built site, open `/admin/`, with the slash.

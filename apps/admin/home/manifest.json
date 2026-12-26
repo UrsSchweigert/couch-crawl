@@ -1,0 +1,23 @@
+{
+  "id": "../account.html",
+  "name": "Wickwardens: your sessions",
+  "short_name": "Wickwardens",
+  "description": "For the team lead: bookings, and the controls of a running session.",
+  "lang": "en",
+  "start_url": "../account.html",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c0a0d",
+  "theme_color": "#0c0a0d",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

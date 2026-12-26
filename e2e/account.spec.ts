@@ -835,3 +835,52 @@ test("whoever reads the mails signs in, however many codes others ask for", asyn
   await expect(page.locator("#who")).toContainText(address);
   expect(errors).toEqual([]);
 });
+
+test("on a phone's home screen the bookings open like an app, and no booking or key is saved", async ({
+  browser,
+}) => {
+  const page = await browser.newPage();
+  const site = `http://localhost:${ports.admin}/`;
+  const phone = await page.context().newCDPSession(page);
+  // From wherever it is added: also from a running session, or as the link of one was opened.
+  for (const from of [
+    "account.html",
+    "account.html?session=abc#setup/link",
+    "account.html?code=ABCDE",
+    "",
+  ]) {
+    await page.goto(site + from);
+    const { url, errors: wrong, data } = await phone.send("Page.getAppManifest");
+    expect(url).toBe(`${site}home/manifest.json`);
+    expect(wrong).toEqual([]);
+    const manifest = JSON.parse(data!) as Record<string, string> & {
+      icons: { src: string; sizes: string }[];
+    };
+    const at = (path: string): string => new URL(path, url).href;
+    expect(at(manifest.start_url!)).toBe(`${site}account.html`);
+    expect(at(manifest.scope!)).toBe(site);
+    expect(manifest).toMatchObject({ display: "standalone", orientation: "portrait" });
+    // The browser's own word on whether it could be installed.
+    const { installabilityErrors } = await phone.send("Page.getInstallabilityErrors");
+    // What a test opens is a private window, which is the one thing it may mind.
+    const minded = installabilityErrors.map(({ errorId }) => errorId);
+    expect(minded.filter((id) => id !== "in-incognito")).toEqual([]);
+    for (const { src, sizes } of manifest.icons) {
+      const size = await page.evaluate(async (icon) => {
+        const image = await createImageBitmap(await (await fetch(icon)).blob());
+        return `${image.width}x${image.height}`;
+      }, at(src));
+      expect(size).toBe(sizes);
+    }
+    await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute(
+      "content",
+      "yes",
+    );
+    const touch = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
+    expect((await page.request.get(new URL(touch!, page.url()).href)).ok()).toBe(true);
+  }
+  // The operator panel is for a desktop.
+  await page.goto(`${site}operator.html`);
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
+  await page.close();
+});

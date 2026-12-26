@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
+import { homeScreen } from "./home/plugin";
 
 const page = (name: string): string => fileURLToPath(new URL(name, import.meta.url));
 
@@ -10,6 +11,7 @@ export default defineConfig(({ mode }) => {
   const accounts = !publicSite || Boolean(env.VITE_ACCOUNT_URL);
   return {
     base: "./",
+    plugins: [homeScreen(accounts)],
     // Next to the game's 5173; the invite link points there.
     server: { port: 5174, strictPort: true },
     build: {
