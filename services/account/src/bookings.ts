@@ -1,12 +1,15 @@
 import { createHmac } from "node:crypto";
 import {
   CREDIT_HOURS,
+  LAPSE_NOTE,
   MONEY_BACK,
   cancelSteps,
   decodeBilling,
   isHost,
   isProduct,
   isSize,
+  waitingSteps,
+  waitingWords,
   type Billing,
   type CancelTimes,
   type Credits,
@@ -40,6 +43,7 @@ import {
   promiseBy,
   stepOf,
   timesOf,
+  waitingUntil,
   type Step as Back,
 } from "./conditions";
 import { historyOf, historyView, noted, type StepView } from "./history";
@@ -58,6 +62,7 @@ import { isZone, toMail, whatText, whenText, type MailSender } from "./mail";
 import { picturesView, type BookingPictures, type PicturesView } from "./pictures";
 import {
   amountDue,
+  countCredits,
   dueOf,
   giveCredit,
   priceIn,
@@ -140,10 +145,11 @@ export interface BookingView {
   cancelTimes?: CancelTimes<string>;
   /**
    * What cancelling it now brings back of what is paid: `percent` of `cents` as money, or all as
-   * credit. Without `cents`: only as credit. `credit`: a part was paid by credit. Missing where money never comes back, or nothing is
-   * paid.
+   * credit. Without `cents`: only as credit. `credit`: a part was paid by credit. `until`: the end
+   * of the step "full" while it waits for us or for money, when `cancelTimes` do not count yet.
+   * Missing where money never comes back, or nothing is paid.
    */
-  back?: { step: Back; cents?: number; percent?: number; credit?: true };
+  back?: { step: Back; cents?: number; percent?: number; credit?: true; until?: string };
   /** It fell through and money goes back: until the day `by`, or it went back at `sent`. */
   refund?: { cents: number; percent: number; by: string; sent?: string };
   /** It came back as credit, and the lead can have so many cents instead of it. */
@@ -249,8 +255,8 @@ export class Bookings {
       lapsed = [];
       for (const booking of tx.bookings()) {
         if (!isRequest(booking) || now < booking.start) continue;
-        this.drop(tx, booking, "lapsed");
-        lapsed.push(booking);
+        const { held } = booking;
+        lapsed.push({ ...this.drop(tx, booking, "lapsed"), held });
       }
       const done = work(tx);
       bills = this.options.payments?.settle(tx, timer) ?? [];
@@ -430,8 +436,10 @@ export class Bookings {
     const percent = step === "full" ? 100 : step === "part" ? booking.moneyBack!.percent : 0;
     const cents = centsFor(booking, paidWithMoney(booking), percent);
     const credit = !!booking.byCredit?.length;
+    const waits = booking.state !== "booked" && step === "full";
     return {
       step,
+      ...(waits ? { until: iso(waitingUntil(booking, now)) } : {}),
       ...(cents > 0 ? { cents, percent } : {}),
       ...(credit ? { credit: true as const } : {}),
     };
@@ -453,6 +461,30 @@ export class Bookings {
         : {}),
       ...(possible ? { exchange: centsFor(booking, choice) } : {}),
     };
+  }
+
+  /**
+   * After credits of `account` were used or taken back: no more of them can still be had as money
+   * than there are left. Else a credit that comes later, for something else, would stand in for one
+   * that was spent. A credit that nobody offered money for goes first, then the oldest offer.
+   */
+  private closeOffers(tx: Tx, account: Account): void {
+    const offers = tx
+      .bookings()
+      .filter((b) => b.email === account.email && b.choice?.length)
+      .sort((a, b) => (b.returned?.at ?? 0) - (a.returned?.at ?? 0));
+    const offered = new Map<string, number>();
+    for (const booking of offers) {
+      const choice = booking.choice!.filter((product) => {
+        const price = priceIn(booking, product) ?? 0;
+        const key = `${product} ${price}`;
+        const n = (offered.get(key) ?? 0) + 1;
+        if (n > countCredits(account, product, price)) return false;
+        offered.set(key, n);
+        return true;
+      });
+      if (choice.length < booking.choice!.length) tx.putBooking({ ...booking, choice });
+    }
   }
 
   /** The account without the credits that `choice` came back as; undefined if one is used up. */
@@ -551,12 +583,15 @@ export class Bookings {
         ? `What you get back if you cancel: ${only}.`
         : `What you get back if you cancel:\n${steps.map((step) => `- ${step}`).join("\n")}`;
     const partly = !byCredit && booking.byCredit?.length;
+    const waits = state !== "booked" && held.length > 0;
     const notes = [
-      state !== "booked" && held.length === 0
-        ? `Until you have paid you can withdraw it at no cost at any time before the start. Then:\n${list}`
-        : list,
+      waits
+        ? this.waitingNote(booking, steps, now, when)
+        : state !== "booked"
+          ? `Until you have paid you can withdraw it at no cost at any time before the start. Then:\n${list}`
+          : list,
       partly ? "What was paid by credit comes back as credit." : "",
-      (booking.promised ?? 0) >= now
+      !waits && (booking.promised ?? 0) >= now
         ? "We moved it: if the new time does not suit you, you can cancel for everything back " +
           `until ${when(Math.min(booking.promised!, start))}.`
         : "",
@@ -566,6 +601,24 @@ export class Bookings {
         : "",
     ];
     return notes.filter(Boolean).join("\n");
+  }
+
+  /** Something is paid, and a new time waits for us or the rest for money. `steps`: those after that. */
+  private waitingNote(
+    booking: Booking,
+    steps: string[],
+    now: number,
+    when: (time: number) => string,
+  ): string {
+    const { state, start, moneyBack } = booking;
+    const { until, once } = waitingWords(state === "requested");
+    const full = waitingUntil(booking, now);
+    const waiting = waitingSteps({ full: now <= full ? full : undefined, start }, when, {
+      byCredit: paidWithMoney(booking).length === 0,
+      percent: moneyBack!.percent,
+    });
+    const lines = (all: string[]): string[] => all.map((step) => `- ${step}`);
+    return [`${until}:`, ...lines(waiting), LAPSE_NOTE, once, ...lines(steps)].join("\n");
   }
 
   /** What became of the money, in the mail about one that fell through. */
@@ -742,6 +795,7 @@ export class Bookings {
       account = change > 0 ? giveCredit(account, product, 0) : takeCredit(account, product);
     }
     tx.putAccount(account);
+    if (change < 0) this.closeOffers(tx, account);
     tx.count(this.options.now(), change > 0 ? "credits.given" : "credits.taken", Math.abs(change));
     return account.credits;
   }
@@ -931,7 +985,9 @@ export class Bookings {
       if (!operator) this.countRequest(tx, found.email, id);
       const rest = { ...found };
       delete rest.promised;
-      const promised = operator ? promiseBy(found, start, since) : undefined;
+      // What we promised stays when the lead asks for yet another time, as long as it lasts.
+      const kept = found.moneyBack && (found.promised ?? 0) >= since ? found.promised : undefined;
+      const promised = operator ? promiseBy(found, start, since) : kept;
       const moved = noted(
         found,
         {
@@ -941,8 +997,8 @@ export class Bookings {
         },
         {
           ...{ at: since, what: "moved", by: operator ? "us" : "lead", start },
-          ...(promised === undefined ? {} : { freeUntil: Math.min(start, promised) }),
-          ...(promised !== undefined && found.moneyBack ? { money: 100 } : {}),
+          ...(operator && promised !== undefined ? { freeUntil: Math.min(start, promised) } : {}),
+          ...(operator && promised !== undefined && found.moneyBack ? { money: 100 } : {}),
         },
       );
       tx.putBooking(moved);
@@ -983,7 +1039,8 @@ export class Bookings {
       const found = tx.bookings().find((b) => b.id === id && b.email === email);
       if (!found) throw new Refusal(404, "no-booking");
       const { choice = [], returned, refund, ...rest } = found;
-      if (choice.length === 0) throw new Refusal(409, "changed");
+      if (!found.choice) throw new Refusal(409, "changed");
+      if (choice.length === 0) throw new Refusal(409, "credit-used");
       const account = this.withoutCredits(tx.account(email), found);
       if (!account) throw new Refusal(409, "credit-used");
       tx.putAccount(account);
@@ -1048,6 +1105,7 @@ export class Bookings {
       }
       if (used.length > 0) {
         tx.putAccount(account);
+        this.closeOffers(tx, account);
         // An invoice from before a new time asks for money that is no longer due.
         this.oweCancellation(tx, found.id);
       }

@@ -68,12 +68,14 @@ export interface Booking {
   /**
    * What cancelling it now brings back of what is paid: `percent`, which is `cents`, as money, or all
    * as credit; without `cents` only as credit. `credit`: a part was paid by credit.
+   * `until`: the end of "full" while it waits for a confirmation or for money.
    */
   back?: {
     step: "full" | "part" | "credit" | "none";
     cents?: number;
     percent?: number;
     credit?: boolean;
+    until?: string;
   };
   /** Money goes back for it: until the German day `by`, or it went back at `sent`. */
   refund?: { cents: number; percent: number; by: string; sent?: string };

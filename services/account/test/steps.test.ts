@@ -1,6 +1,7 @@
 /** What comes back when a paid session is cancelled, step by step (#115). */
 import { MONEY_BACK, cancelSteps, noCredits, timesFor, totalsOf } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
+import { dueDay } from "../src/refunds";
 import { endOfDay } from "../src/times";
 import { DAY, HOUR, START, at, testService } from "./helpers";
 
@@ -90,6 +91,18 @@ describe("the steps", () => {
     expect(endOfDay("2027-07-01")).toBe(Date.parse("2027-07-01T21:59:59Z"));
     expect(endOfDay("2027-03-28")).toBe(Date.parse("2027-03-28T21:59:59Z"));
     expect(endOfDay("2027-10-31")).toBe(Date.parse("2027-10-31T22:59:59Z"));
+  });
+
+  it("count days of the calendar, also when the clocks change", async () => {
+    const a = await lead();
+    // 23:30 in Germany, a week before the summer time.
+    await a.at(Date.parse("2027-03-20T22:30:00Z"));
+    const id = await a.paid(120 * DAY);
+    expect((await a.booking(id)).cancelTimes.full).toBe("2027-04-03T21:59:59.000Z");
+    await a.cancel(id, "money");
+    expect((await a.booking(id)).refund.by).toBe("2027-04-03");
+    // 00:30, a week before the winter time.
+    expect(dueDay(Date.parse("2027-10-24T22:30:00Z"))).toBe("2027-11-08");
   });
 
   it("count the days from the first confirmation: a new time does not start them anew", async () => {
@@ -275,6 +288,47 @@ describe("another time", () => {
     expect(await a.booking(id)).toMatchObject({ state: "lapsed", exchange: 9900 });
   });
 
+  it("is told as what counts until we confirm it, however near it is", async () => {
+    const a = await lead();
+    const id = await a.paid(FAR);
+    await a.at(DAYS_END - DAY);
+    await a.ask("PUT", `/bookings/${id}`, { start: at(FAR + DAY) });
+    expect(last()).toContain(
+      "Until we have confirmed the new time, what you get back if you cancel",
+    );
+    expect(last()).toMatch(/until Mon, 18 January 2027.*: everything you paid, as money or as/);
+    expect(last()).toContain("after that: 80% of what you paid as money, or 100% as credit");
+    expect((await a.booking(id)).back).toMatchObject({
+      ...{ step: "full", until: new Date(DAYS_END).toISOString() },
+    });
+    await a.cancel(id, "money");
+    // Less than a day ahead.
+    await a.at(START + FAR + 49 * HOUR);
+    const far = await a.paid(FAR + 6 * DAY);
+    await a.ask("PUT", `/bookings/${far}`, { start: at(FAR + 50 * HOUR) });
+    const [until, then] = last().split("Once we have confirmed it");
+    expect(until).toContain("everything you paid, as money or as credit");
+    expect(until).not.toContain("nothing");
+    expect(then).toContain("nothing comes back any more");
+  });
+
+  it("does not take away the 48 hours that we promised", async () => {
+    const a = await lead();
+    const id = await a.paid(FAR);
+    await a.at(START + 30 * DAY);
+    await operator("PUT", `bookings/${id}`, { start: at(41 * DAY) });
+    await a.ask("PUT", `/bookings/${id}`, { start: at(42 * DAY) });
+    expect(await a.step(id)).toBe("full");
+    await a.confirm(id);
+    service.time += 48 * HOUR;
+    expect(await a.step(id)).toBe("full");
+    service.time += 1;
+    expect(await a.step(id)).toBe("part");
+    // Over: a new time does not bring it back.
+    await a.ask("PUT", `/bookings/${id}`, { start: at(43 * DAY) });
+    expect(await a.step(id)).toBe("part");
+  });
+
   it("from us lets them cancel for everything within 48 hours, before the new start", async () => {
     const a = await lead();
     const id = await a.paid(FAR);
@@ -347,6 +401,76 @@ describe("what falls through on our side", () => {
     await service.grant(EMAIL, "small");
     expect(await a.ask("POST", `/bookings/${id}/money`, {})).toEqual(refused("credit-used"));
     expect(await refunds()).toEqual([]);
+  });
+
+  it("is not swapped for the credit of another booking", async () => {
+    for (const told of ["back", "late"]) {
+      const a = await lead();
+      const [b, c] = [await a.paid(9 * DAY), await a.paid(10 * DAY)];
+      await operator("DELETE", `bookings/${b}`);
+      const d = await a.request(11 * DAY);
+      await a.confirm(d);
+      expect((await a.booking(d)).state).toBe("booked");
+      // The same thing at the same price comes back as a credit, in the first step or a later one.
+      if (told === "late") service.time = START + 10 * DAY - 30 * HOUR;
+      await a.cancel(c, "back");
+      expect((await a.credits()).small).toBe(1);
+      expect(await a.booking(b)).not.toHaveProperty("exchange");
+      expect(await a.ask("POST", `/bookings/${b}/money`, {})).toEqual(refused("credit-used"));
+      expect((await a.credits()).small).toBe(1);
+      expect(await refunds()).toEqual([]);
+      await a.cancel(d, "back");
+      await a.ask("DELETE", "/account?credit=none");
+      service.time = START;
+    }
+  });
+
+  it("stays on offer while the lead has another credit that pays instead", async () => {
+    const a = await lead();
+    const [b, c] = [await a.paid(9 * DAY), await a.paid(10 * DAY)];
+    await a.cancel(c, "back");
+    await operator("DELETE", `bookings/${b}`);
+    await a.confirm(await a.request(11 * DAY));
+    expect((await a.booking(b)).exchange).toBe(9900);
+    expect((await a.ask("POST", `/bookings/${b}/money`, {})).status).toBe(200);
+    expect((await a.credits()).small).toBe(0);
+  });
+
+  it("loses the offer of one of two when one credit is used, and the rest can be had", async () => {
+    const a = await lead();
+    const both = [
+      await a.paid(9 * DAY, { host: "kickoff" }),
+      await a.paid(10 * DAY, { host: "kickoff" }),
+    ];
+    for (const id of both) await operator("DELETE", `bookings/${id}`);
+    await a.confirm(await a.request(11 * DAY));
+    const offers = [];
+    for (const id of both) offers.push((await a.booking(id)).exchange);
+    expect(offers.sort()).toEqual([14900, 5000]);
+    for (const id of both) {
+      expect((await a.ask("POST", `/bookings/${id}/money`, {})).status).toBe(200);
+    }
+    expect(await a.credits()).toEqual(noCredits());
+  });
+
+  it("goes when the operator takes the credit back", async () => {
+    const a = await lead();
+    const [b, c] = [await a.paid(9 * DAY), await a.paid(10 * DAY)];
+    await operator("DELETE", `bookings/${b}`);
+    await service.grant(EMAIL, "small", -1);
+    await a.cancel(c, "back");
+    expect(await a.ask("POST", `/bookings/${b}/money`, {})).toEqual(refused("credit-used"));
+  });
+
+  it("says in the mail about a lapse that it can be money", async () => {
+    const a = await lead();
+    const id = await a.paid(9 * DAY);
+    await a.ask("PUT", `/bookings/${id}`, { start: at(8 * DAY) });
+    service.time = START + 8 * DAY;
+    await service.sweep();
+    expect(await a.booking(id)).toMatchObject({ state: "lapsed", exchange: 9900 });
+    expect(last()).toContain("What was paid is back in your account as credit.");
+    expect(last()).toContain("You can have 99.00 EUR as money instead");
   });
 
   it("is nobody else's to take", async () => {

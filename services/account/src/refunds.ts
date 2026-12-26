@@ -5,9 +5,9 @@
  */
 import { createHash } from "node:crypto";
 import type { Bill, Booking, Refund, Tx } from "./database";
-import { DAY, MAX_CORRECTIONS } from "./limits";
+import { MAX_CORRECTIONS } from "./limits";
 import { Refusal } from "./refusal";
-import { germanDay } from "./times";
+import { germanDay, germanDayAfter } from "./times";
 
 /** Within so many days of the cancellation it has to be back. */
 const REFUND_DAYS = 14;
@@ -132,7 +132,7 @@ export function refundViews(tx: Tx): RefundView[] {
     });
 }
 
-export const dueDay = (since: number): string => germanDay(since + REFUND_DAYS * DAY);
+export const dueDay = (since: number): string => germanDayAfter(since, REFUND_DAYS);
 
 /** Test mode only, as all of Stripe here. */
 export const dashboardOf = (invoice: string): string =>

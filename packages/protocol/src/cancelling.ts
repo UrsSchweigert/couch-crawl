@@ -39,9 +39,40 @@ export interface CancelTimes<T = number> {
 export function timesFor(start: number, now: number): CancelTimes {
   const money = start - MONEY_BACK.hours * HOUR;
   // Confirmed now or later, its days end after that anyway.
-  const near = now + MONEY_BACK.days * DAY >= money;
+  // (An hour less, for when the clocks change.)
+  const near = now + MONEY_BACK.days * DAY - HOUR >= money;
   return { ...(near ? { full: money } : {}), money, credit: start - CREDIT_HOURS * HOUR };
 }
+
+/**
+ * What comes back of what is paid while a new time waits for us, or a part is still to be paid: how
+ * near the start is does not count then. `full`: until when all of it does; missing if that is over.
+ */
+export function waitingSteps(
+  { full, start }: { full?: number | undefined; start: number },
+  when: (time: number) => string,
+  { byCredit = false, percent = MONEY_BACK.percent } = {},
+): string[] {
+  if (byCredit) return ["everything, as credit"];
+  const all = "everything you paid, as money or as credit";
+  const part = `${percent}% of what you paid as money, or 100% as credit`;
+  if (full === undefined) return [part];
+  return full >= start ? [all] : [`until ${when(full)}: ${all}`, `after that: ${part}`];
+}
+
+/** Until when `waitingSteps` count, for the beginning of a sentence, and what is said after that. */
+export const waitingWords = (newTime: boolean): { until: string; once: string } =>
+  newTime
+    ? {
+        until: "Until we have confirmed the new time, what you get back if you cancel",
+        once: "Once we have confirmed it, what you get back if you cancel:",
+      }
+    : {
+        until: "Until all of it is paid, what you get back if you cancel",
+        once: "Once it is paid, what you get back if you cancel:",
+      };
+/** Of one that waits. */
+export const LAPSE_NOTE = "If it still waits at its start, everything you paid comes back.";
 
 /** What comes back until when, a line for each step that is still ahead. `when` writes a time. */
 export function cancelSteps(

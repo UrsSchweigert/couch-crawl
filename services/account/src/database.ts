@@ -132,8 +132,9 @@ export interface Booking {
   /** It fell through and money goes back for it (`Refund`): cents, and those that we keep. */
   refund?: { at: number; cents: number; kept: number };
   /**
-   * It fell through on our side: these came back as credit, and the lead may have the money instead
-   * as long as the credits are there.
+   * It fell through on our side: these came back as credit, and the lead may have the money instead.
+   * What is spent of those credits is taken out here at once (`closeOffers`): one that comes later
+   * is another one. Empty: all of it was used. Missing: there is or was no such choice, or it is made.
    */
   choice?: Product[];
   /** The lead had a paid session before this one, which is kept no longer. */
@@ -285,8 +286,6 @@ export interface Refund {
   /** The start of the session. */
   start: number;
   since: number;
-  /** The bill that was paid at Stripe, if it was paid there. */
-  bill?: string;
   /** When all of it had gone back. */
   done?: number;
 }

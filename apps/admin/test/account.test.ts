@@ -313,6 +313,31 @@ describe("days and times", () => {
       expect(cancelText(byCredit, before(300))).toContain("everything, as credit");
     });
 
+    it("say what counts until we confirm a new time, whatever is near", () => {
+      const waiting = { state: "requested" as const, cancelTimes: none.cancelTimes! };
+      const all = booked({
+        ...waiting,
+        back: { step: "full", cents: 9900, percent: 100, until: iso(before(0.5)) },
+      });
+      expect(cancelText(all, before(1))).toMatch(
+        /^Until we have confirmed the new time, .* cancel: until .*: everything you paid, as money/,
+      );
+      const some = booked({ ...waiting, back: part.back! });
+      expect(cancelText(some, before(1))).toContain("80% of what you paid as money, or 100% as");
+      const details = cancelDetails(all, before(1));
+      expect(details[0]).toBe("After that: 80% of what you paid as money, or 100% as credit.");
+      // How near the start is counts only once we have confirmed it, and that is said first.
+      const nothing = details.findIndex((line) => line.includes("Nothing comes back any more"));
+      const once = details.findIndex((line) => line.startsWith("Once we have confirmed it"));
+      expect(once).toBeGreaterThan(0);
+      expect(nothing).toBe(once + 1);
+      const byCredit = booked({ ...waiting, back: { step: "part", credit: true } });
+      expect(cancelText(byCredit, before(1))).toContain("everything, as credit");
+      // Confirmed, and a part of it is still to be paid.
+      const partly = booked({ ...waiting, state: "awaiting-payment", back: byCredit.back! });
+      expect(cancelText(partly, before(1))).toMatch(/^Until all of it is paid, /);
+    });
+
     it("let the time be changed until 48 hours before the start", () => {
       expect(isFixed(full, before(48))).toBe(false);
       expect(isFixed(full, before(47.99))).toBe(true);

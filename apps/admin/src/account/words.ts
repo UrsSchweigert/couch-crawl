@@ -3,12 +3,15 @@ import {
   CREDIT_HOURS,
   HOST_PRICES,
   KICKOFF_MINUTES,
+  LAPSE_NOTE,
   MONEY_BACK,
   SIZE_TARIFFS,
   cancelSteps,
   hostProduct,
   priceOf,
   timesFor,
+  waitingSteps,
+  waitingWords,
   type CancelTimes,
   type Choice,
   type Credits,
@@ -175,6 +178,16 @@ const stepsOf = (booking: Booking, now: number): string[] =>
     byCredit: isByCredit(booking),
   });
 
+/** The same while something is paid and a new time waits for us, or the rest for money. */
+const waitingOf = ({ start, back }: Booking): string[] =>
+  waitingSteps(
+    { full: back?.until ? Date.parse(back.until) : undefined, start: Date.parse(start) },
+    dateText,
+    { byCredit: back?.cents === undefined },
+  );
+const isNewTime = ({ state }: Booking): boolean => state === "requested";
+const sentence = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+
 /** What cancelling means now, in a line, for a booking that is still to come; nothing for a trial. */
 export function cancelText(booking: Booking, now: number): string {
   const { state, freeUntil, late, cancelTimes, paid } = booking;
@@ -185,7 +198,7 @@ export function cancelText(booking: Booking, now: number): string {
   if (cancelTimes) {
     if (state === "booked") return `What you get back if you cancel ${stepsOf(booking, now)[0]}.`;
     if (!paid) return "Until you have paid, you can withdraw it at no cost before the start.";
-    return "What was paid comes back if you cancel it before we have confirmed the new time.";
+    return `${waitingWords(isNewTime(booking)).until}: ${waitingOf(booking)[0]}.`;
   }
   if (!freeUntil) return "Cancelling is free until the start.";
   if (state === "booked" || now <= Date.parse(freeUntil)) {
@@ -196,15 +209,23 @@ export function cancelText(booking: Booking, now: number): string {
 
 /** What follows on that line, to be opened by whoever wants to read it. */
 export function cancelDetails(booking: Booking, now: number): string[] {
-  const { state, late, cancelTimes, back } = booking;
+  const { state, late, cancelTimes, back, paid } = booking;
   if (!isToCome(booking, now) || !cancelTimes || late) return [];
   const steps = stepsOf(booking, now);
   const booked = state === "booked";
   const listed = booked ? steps.slice(1) : steps;
   const movable = !isFixed(booking, now);
   return [
-    ...(booked ? [] : ["What you get back once you have paid, if you cancel:"]),
-    ...listed.map((step) => `${step.charAt(0).toUpperCase()}${step.slice(1)}.`),
+    ...(booked
+      ? []
+      : paid
+        ? [
+            ...waitingOf(booking).slice(1).map(sentence),
+            LAPSE_NOTE,
+            waitingWords(isNewTime(booking)).once,
+          ]
+        : ["What you get back once you have paid, if you cancel:"]),
+    ...listed.map(sentence),
     ...(back?.credit && !isByCredit(booking)
       ? ["What was paid by credit comes back as credit."]
       : []),

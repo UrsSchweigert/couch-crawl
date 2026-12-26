@@ -58,6 +58,13 @@ describe("what the app says about a booking with money still to come", () => {
         stepWords({ what: "exchanged", money }, "play"),
       ];
     });
+    for (const cents of [undefined, 9900]) {
+      const back = { step: "full" as const, ...(cents ? { cents, percent: 100 } : {}) };
+      const waits: Booking = { ...base, state: "requested", paid: true, cancelTimes, back };
+      said.push(cancelText(waits, now), ...cancelDetails(waits, now));
+      const until = { ...waits, back: { ...back, until: cancelTimes.full } };
+      said.push(cancelText(until, now), ...cancelDetails(until, now));
+    }
     for (const text of said) expect(text).not.toMatch(MONEY);
     expect(said.join("\n")).toContain("80%");
     expect(cancelText({ ...base, cancelTimes }, now)).not.toMatch(MONEY);

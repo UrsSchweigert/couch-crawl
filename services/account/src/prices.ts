@@ -90,6 +90,10 @@ export function removeCredit(
   );
 }
 
+/** How many credits there are for which exactly `price` was received. */
+export const countCredits = (account: Account, product: Product, price: number): number =>
+  worthOf(account, product).filter((one) => one === price).length;
+
 /** The operator takes one back: the other way round, so that what was paid for goes last. */
 export function takeCredit(account: Account, product: Product): Account {
   const worth = worthOf(account, product);

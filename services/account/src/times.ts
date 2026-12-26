@@ -85,6 +85,9 @@ const GERMAN_HOUR = new Intl.DateTimeFormat("en-GB", {
 export const germanDay = (time: number): string => GERMAN_DAY.format(time);
 /** A moment on that day in Germany. */
 export const momentOn = (day: string): number => Date.parse(`${day}T12:00:00Z`);
+/** The calendar day in Germany so many days after that of `time`: a day there can have 23 or 25 hours. */
+export const germanDayAfter = (time: number, days: number): string =>
+  new Date(momentOn(germanDay(time)) + days * DAY).toISOString().slice(0, 10);
 /** The last moment of that day in Germany: midnight there is at 22:00 or 23:00 UTC. */
 export function endOfDay(day: string): number {
   const early = momentOn(day) + 10 * HOUR;

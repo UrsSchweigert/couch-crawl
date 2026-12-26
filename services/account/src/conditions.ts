@@ -8,9 +8,9 @@
  */
 import { CREDIT_HOURS, type CancelTimes, type Choice } from "@couch-crawl/protocol";
 import type { Booking } from "./database";
-import { DAY, HOUR } from "./limits";
+import { HOUR } from "./limits";
 import { Refusal } from "./refusal";
-import { endOfDay, germanDay } from "./times";
+import { endOfDay, germanDayAfter } from "./times";
 
 type Terms = Pick<Booking, "start" | "freeHours" | "promised" | "moneyBack" | "confirmed">;
 
@@ -38,13 +38,16 @@ export const isFixed = (booking: Booking, now: number): boolean =>
     ? booking.state === "booked" && now > until(booking, booking.moneyBack.hours)
     : isLate(booking, now);
 
+/** The end of the days in which all of it comes back. The last one counts as a whole. */
+const daysEnd = ({ confirmed, moneyBack }: Terms, now: number): number =>
+  endOfDay(germanDayAfter(confirmed ?? now, moneyBack!.days));
+
 /** Until when which step holds; undefined where money never comes back. */
 export function timesOf(booking: Terms, now: number): CancelTimes | undefined {
   const { moneyBack, freeHours, promised, confirmed, start } = booking;
   if (!moneyBack || freeHours === undefined) return undefined;
   const money = until(booking, moneyBack.hours);
-  // The last day counts as a whole.
-  const days = endOfDay(germanDay((confirmed ?? now) + moneyBack.days * DAY));
+  const days = daysEnd(booking, now);
   const full = Math.min(money, Math.max(days, Math.min(promised ?? -Infinity, start)));
   // Of one that we have not confirmed that is only known if the days last longer than the money.
   const known = confirmed !== undefined || full === money;
@@ -53,6 +56,13 @@ export function timesOf(booking: Terms, now: number): CancelTimes | undefined {
 
 /** What cancelling brings back now, the best first. */
 export type Step = "full" | "part" | "credit" | "none";
+
+/**
+ * Until when all of it comes back while we have not confirmed a new time, or not all is paid: at
+ * its start it lapses, and then all of it comes back anyway.
+ */
+export const waitingUntil = (booking: Booking, now: number): number =>
+  Math.min(booking.start, Math.max(daysEnd(booking, now), booking.promised ?? -Infinity));
 
 /**
  * Of what was paid for `booking`. While we have not confirmed its new time only the days count: it
@@ -66,9 +76,7 @@ export function stepOf(booking: Booking, now: number): Step {
     if (now > times.money) return "credit";
     return now <= (times.full ?? times.money) ? "full" : "part";
   }
-  const { confirmed = now, moneyBack, promised = -Infinity } = booking;
-  const days = endOfDay(germanDay(confirmed + moneyBack!.days * DAY));
-  return now <= Math.max(days, promised) ? "full" : "part";
+  return now <= waitingUntil(booking, now) ? "full" : "part";
 }
 
 /**
