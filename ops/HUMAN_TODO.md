@@ -87,9 +87,10 @@ In this order. Switch it on only while no real customer has to pay: they would g
 - [ ] Read the text for AWS in `infra/aws/setup_mail.py` (`USE_CASE`), which speaks for you, and give the go-ahead to run that script once as admin
 - [ ] Answer AWS if they ask back about leaving the SES test mode; they write to the account's own address
 
-## Needed once: frame rate on a weak laptop (M1-10a)
+## Needed once: frame rate on a company laptop (#121)
 
-- [ ] On a laptop with integrated graphics, such as a typical company laptop, open https://ursschweigert.github.io/couch-crawl/?stress in a full-screen window, wait 20 seconds and note the line "lighting ... frame ... ms". Press L and note it again. Write both lines and the laptop model in an issue labelled `answer`
+- [ ] After the release that contains it: on one or two ordinary company laptops (no graphics card of their own) open https://wickwardens.com/play/?measure in a large window and leave it in front for about three minutes. It runs by itself. Press "Copy the result" and paste it into an issue labelled `answer`, with the laptop's model. Once plugged in, once on battery: reload the page for the second time
+- [ ] In the ten-player session for the gate of M3: whoever has such a laptop adds `&figures` to the address of their link (before the `#`, if there is one), plays, and presses "Copy" in the lower right corner before the end
 
 ## Needed for human gates
 

@@ -14,6 +14,10 @@ describe("an invitation link", () => {
     expect(seatIn(link)).toEqual({ seat: "abc_-9", name: "Anna Berg" });
     expect(codeIn(link)).toBe("ABCD2345");
     expect(playersLink(link)).toBe("https://game.test/play/?code=ABCD2345");
+    // Nor are the frame times that somebody has asked for.
+    expect(playersLink("https://game.test/play/?figures&code=ABCD2345#host=k")).toBe(
+      "https://game.test/play/?code=ABCD2345",
+    );
     // The name is only a suggestion, and cleaned like any other.
     expect(seatIn("https://game.test/?code=A#seat=x&name=%3Cb%3EAnna")!.name).toBe("bAnna");
     expect(seatIn("https://game.test/?code=A#seat=x")).toEqual({ seat: "x", name: "" });

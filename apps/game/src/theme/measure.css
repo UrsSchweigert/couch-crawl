@@ -1,0 +1,100 @@
+/* `?measure` and `&figures` (measureView.ts). */
+#measure {
+  position: fixed;
+  /* Over the loading screen. */
+  z-index: 1100;
+  top: 8px;
+  left: 50%;
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 16px));
+  padding: 10px 14px;
+  transform: translateX(-50%);
+  background: var(--stone);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+}
+#measure > b {
+  color: var(--gold);
+  font-size: 17px;
+}
+#measure progress {
+  width: 100%;
+  accent-color: var(--brass);
+}
+/* Beside the game where there is room: what lies over it costs frame time. */
+#measure.running {
+  inset: auto 8px 8px auto;
+  width: 300px;
+  transform: none;
+}
+/* The result has the page to itself. */
+body.measured > :not(#measure) {
+  display: none;
+}
+#measure.result {
+  top: 0;
+  width: min(760px, 100vw);
+  max-height: 100vh;
+  padding: 20px 24px;
+  overflow: auto;
+  font-size: 16px;
+}
+#measure h1 {
+  margin: 0 0 8px;
+  color: var(--gold);
+  font-size: 26px;
+}
+#measure table {
+  width: 100%;
+  margin: 12px 0;
+  border-collapse: collapse;
+}
+#measure :is(th, td) {
+  padding: 4px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--edge);
+}
+#measure dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 14px;
+  margin: 12px 0;
+}
+#measure dt {
+  color: var(--dim);
+}
+#measure dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#measure button {
+  margin-bottom: 10px;
+  padding: 10px 18px;
+  font-size: 18px;
+}
+#measure textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: 160px;
+}
+
+#figures {
+  position: fixed;
+  z-index: 1100;
+  right: 4px;
+  bottom: 4px;
+  max-width: 340px;
+  padding: 2px 6px;
+  color: var(--dim);
+  background: rgb(12 10 13 / 0.8);
+  font-size: 13px;
+  /* The game under it can still be clicked. */
+  pointer-events: none;
+}
+#figures :is(button, textarea) {
+  pointer-events: auto;
+}
+#figures button {
+  margin-left: 6px;
+  padding: 0 6px;
+}

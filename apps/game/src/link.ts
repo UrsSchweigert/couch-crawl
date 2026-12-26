@@ -17,9 +17,14 @@ export function seatIn(address: string): { seat: string; name: string } | undefi
 
 /**
  * The link the players use: what is shown to be passed on must not make anybody the host or
- * somebody else.
+ * somebody else, nor show them the frame times that somebody has asked for (`&figures`).
  */
-export const playersLink = (address: string): string => address.replace(/#.*$/, "");
+export function playersLink(address: string): string {
+  const url = new URL(address);
+  url.hash = "";
+  if (url.searchParams.has("figures")) url.searchParams.delete("figures");
+  return url.href;
+}
 
 /** The code in the address, as it may have been typed or cut out of a sentence. */
 export const codeIn = (address: string): string | undefined =>

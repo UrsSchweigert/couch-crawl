@@ -1,0 +1,197 @@
+/**
+ * `?measure`: the game measures itself, for people who are no developers. Ten heroes fight a hundred
+ * fiends on three floors, with the lights on and off, always the same fight. This is what happens and
+ * when; measureView.ts shows it, main.ts draws the game. No DOM, so it is tested in Node.
+ */
+import { Button, HeroClass, MAX_PLAYERS } from "@couch-crawl/protocol";
+import {
+  MAX_ENEMIES,
+  TICK_RATE,
+  addEnemy,
+  addHero,
+  catchUp,
+  createWorld,
+  generateFloor,
+  kindsOn,
+  maxHealth,
+  placeOf,
+  type FiendType,
+  type HeroInput,
+  type Point,
+  type Room,
+  type World,
+} from "@couch-crawl/sim";
+import { Frames, type Stretch } from "./frames";
+
+/** The first floor, one where two places meet, and the one with the most art. */
+const FLOORS = [1, 7, 9] as const;
+/** The same floors on every computer. */
+const SEED = 121;
+
+export interface Part {
+  floor: number;
+  lit: boolean;
+}
+/** `lights`: false where the browser cannot draw them at all. */
+export const parts = (lights = true): Part[] =>
+  FLOORS.flatMap((floor) => (lights ? [true, false] : [false]).map((lit) => ({ floor, lit })));
+
+/** So long nothing may have loaded before a part counts. Longer than between two pages in art.ts. */
+export const SETTLE_MS = 3000;
+export const PART_MS = 16_000;
+/** Then the art is not coming any more. */
+export const PATIENCE_MS = 5 * 60_000;
+/** A computer that slept, not a slow frame. */
+const ASLEEP_MS = 10_000;
+
+/** Goes through the parts by the time of the frames. */
+export class Run {
+  readonly done: Stretch[] = [];
+  /** How often a part had to begin again. */
+  interruptions = 0;
+  private frames = new Frames();
+  private quiet = 0;
+  private waited = 0;
+
+  constructor(private readonly all: readonly Part[]) {}
+
+  /** What to draw now; undefined once all is measured. */
+  get part(): Part | undefined {
+    return this.all[this.done.length];
+  }
+
+  get stuck(): boolean {
+    return this.waited > PATIENCE_MS;
+  }
+
+  /** From 0 to 1. */
+  get share(): number {
+    return (this.done.length + Math.min(this.frames.total / PART_MS, 1)) / this.all.length;
+  }
+
+  /** What is left if nothing has to load any more. */
+  get secondsLeft(): number {
+    const left = this.all.length - this.done.length;
+    if (!left) return 0;
+    const settling = this.frames.count ? 0 : SETTLE_MS - this.quiet;
+    const here = settling + PART_MS - this.frames.total;
+    return Math.max(Math.ceil((here + (left - 1) * (SETTLE_MS + PART_MS)) / 1000), 0);
+  }
+
+  /** One frame. `ready`: the floor is there, and nothing is loading. */
+  frame(ms: number, ready: boolean): void {
+    const { part } = this;
+    if (!part || this.stuck) return;
+    if (ms > ASLEEP_MS) {
+      this.again();
+      return;
+    }
+    if (this.quiet < SETTLE_MS) {
+      this.waited += ms;
+      this.quiet = ready ? this.quiet + ms : 0;
+      return;
+    }
+    this.frames.add(ms);
+    if (this.frames.total < PART_MS) return;
+    this.done.push({ ...part, sharp: true, frames: this.frames });
+    this.begin();
+  }
+
+  /** The window was out of sight: this part begins again. */
+  again(): void {
+    if (!this.part) return;
+    if (this.frames.count) this.interruptions++;
+    this.begin();
+  }
+
+  private begin(): void {
+    this.frames = new Frames();
+    this.quiet = 0;
+    this.waited = 0;
+  }
+}
+
+/** Open cells that can be walked to from the start without opening a door, the nearest first. */
+export function around(room: Room, count: number): Point[] {
+  const { columns, rows, tile, solid, spawn } = room;
+  const first = Math.floor(spawn.y / tile) * columns + Math.floor(spawn.x / tile);
+  const found = [first];
+  const seen = new Set(found);
+  for (let i = 0; i < found.length && found.length < count; i++) {
+    const cell = found[i]!;
+    const [column, row] = [cell % columns, Math.floor(cell / columns)];
+    for (const [c, r] of [
+      [column + 1, row],
+      [column - 1, row],
+      [column, row + 1],
+      [column, row - 1],
+    ] as const) {
+      const next = r * columns + c;
+      if (c < 0 || r < 0 || c >= columns || r >= rows || solid[next] || seen.has(next)) continue;
+      seen.add(next);
+      found.push(next);
+    }
+  }
+  return found.map((cell) => ({
+    x: ((cell % columns) + 0.5) * tile,
+    y: (Math.floor(cell / columns) + 0.5) * tile,
+  }));
+}
+
+/** Percent of a fiend's health, so that no blow is its last. */
+const TOUGH = 3000;
+/** One in so many is an elite, which has a light of its own. */
+const ELITE_EVERY = 14;
+
+/** A floor with ten heroes in the gear one has there, and a hundred of its own fiends about them. */
+export function measuredWorld(level: number): World {
+  const world = createWorld(SEED, generateFloor(SEED, level));
+  const classes = Object.values(HeroClass);
+  for (let slot = 0; slot < MAX_PLAYERS; slot++) {
+    addHero(world, slot, classes[slot % classes.length]);
+    catchUp(world, world.heroes[slot]!);
+  }
+  const places = around(world.room, MAX_ENEMIES);
+  for (let i = 0; i < MAX_ENEMIES; i++) {
+    const { x, y } = places[i % places.length]!;
+    const type = 1 + 3 * placeOf(level) + (i % kindsOn(level));
+    addEnemy(world, type as FiendType, x, y, TOUGH, i % ELITE_EVERY === 0);
+  }
+  return world;
+}
+
+/** Ticks between two skills of a hero. */
+const SKILL_EVERY = TICK_RATE;
+const SKILLS = [Button.Skill1, Button.Skill2, Button.Skill3];
+
+/** All walk in circles, strike all the time and use their skills in turn. */
+export function measuredInputs({ tick, heroes }: World): Map<number, HeroInput> {
+  const t = tick / TICK_RATE;
+  return new Map(
+    heroes.flatMap((hero, slot) => {
+      if (!hero) return [];
+      const turn = tick + slot * 7;
+      const skill = turn % SKILL_EVERY === 0 ? SKILLS[(turn / SKILL_EVERY) % SKILLS.length]! : 0;
+      return [
+        [
+          slot,
+          {
+            stickX: Math.cos(t + slot),
+            stickY: Math.sin(t * 0.7 + slot * 2),
+            buttons: Button.Attack | skill,
+          },
+        ],
+      ];
+    }),
+  );
+}
+
+/** Hurt, but never beaten: the fight stays as large as it was. */
+export function keepStanding({ heroes, enemies }: World): void {
+  for (const hero of heroes) {
+    if (hero && hero.health < maxHealth(hero) * 0.6) hero.health = maxHealth(hero);
+  }
+  for (const enemy of enemies) {
+    if (enemy.health < enemy.maxHealth * 0.6) enemy.health = enemy.maxHealth;
+  }
+}

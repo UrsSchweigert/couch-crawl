@@ -1,0 +1,47 @@
+/// <reference types="node" />
+/** The page that measures the game begins by itself, and a session shows frame times if asked to. */
+import { expect, test } from "@playwright/test";
+
+const GAME = process.env.GAME_URL ?? "http://localhost:5173";
+
+test("?measure begins by itself, sends nothing and keeps nothing", async ({ page }) => {
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET") sent.push(request.url());
+  });
+  await page.goto(`${GAME}/?measure`);
+  const panel = page.locator("#measure");
+  await expect(panel).toContainText("Measuring the game on this computer");
+  await expect(panel).toContainText("Floor 1, lights on");
+  // The first of the six parts is through.
+  await expect(panel).toContainText("Floor 1, lights off", { timeout: 120_000 });
+  expect(sent).toEqual([]);
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+});
+
+test("&figures shows frame times in a session, and only then", async ({ browser }) => {
+  const ada = await (await browser.newContext()).newPage();
+  const errors: string[] = [];
+  ada.on("pageerror", (error) => errors.push(error.message));
+  await ada.goto(`${GAME}/?online&floor=7&figures&lights=off`);
+  await ada.locator("#join input[name=name]").fill("Ada");
+  await ada.locator("#join input[name=name]").press("Enter");
+  const host = ada.locator("#host");
+  await host.locator("summary").click();
+  await host.getByRole("button", { name: "Start" }).click();
+  await expect(ada.locator("#figures")).toContainText(/Floor 7, lights off: mean \d+\.\d ms/);
+
+  const bo = await (await browser.newContext()).newPage();
+  const url = new URL(ada.url());
+  url.searchParams.delete("figures");
+  await bo.goto(url.href);
+  await expect(bo.locator("#join")).toBeVisible();
+  await expect(bo.locator("#figures")).toHaveCount(0);
+  if (process.env.SHOTS) {
+    await ada.setViewportSize({ width: 1536, height: 730 });
+    await ada.waitForTimeout(8000);
+    await ada.screenshot({ path: `${process.env.SHOTS}/4-session-figures.png` });
+  }
+  expect(errors).toEqual([]);
+  await Promise.all(browser.contexts().map((context) => context.close()));
+});

@@ -159,6 +159,7 @@ export const pageOf = (
 
 /** How many pages are on their way. */
 let loading = 0;
+export const artIsLoading = (): boolean => loading > 0;
 
 /** Pages whose files the browser has in its cache, as far as this game has put them there. */
 const fetched = new Set<string>();

@@ -99,3 +99,13 @@ Written down on 2026-12-26 (#121), before anything was measured on a company lap
 - Both have to hold, on every floor that is measured. A screen that shows 60 pictures a second gives 16.7 ms at best; the rest is room for a missed picture now and then.
 - The time is that between two frames as the browser shows them, not the time the game works on one. Counted from three seconds after the last picture of the floor has arrived, while the window can be seen. The slowest frame is told as well, but decides nothing.
 - A browser or screen that shows fewer than 60 pictures a second by itself, as with an energy saver, cannot pass. That says nothing about the game, and the result has to say so.
+
+### How it is measured
+
+`https://wickwardens.com/play/?measure` measures by itself, for people who are no developers (`apps/game/src/measure.ts`, `measureView.ts`): ten heroes of three classes in the gear of the floor fight a hundred of its fiends, with all effects, on floors 1, 7 and 9, each with the lights on and off, 16 seconds each. It takes about two minutes and the loading of the floors. Heroes and fiends are hurt but never beaten, floors and moves are the same every time, and there is no sound and no holiday.
+
+- **The result** has mean, 95th percentile and slowest frame of each part, loading time, graphics chip, compressed art or not, size of the window, browser, plugged in or on battery (only Chrome and Edge tell), and how many pictures a second browser and screen show of an empty page. One button copies it. Nothing is sent and nothing is kept.
+- A part counts once nothing has loaded for three seconds, so the slowest frame leaves out what a new floor costs in its first seconds. If the window goes out of sight the part begins again.
+- The game does not give up sharpness or light by itself here, as it does in a session when it is slow. So "no" with the lights on does not mean that a session would be as slow: there the picture would become less sharp first, then lose its light.
+- The simulation runs in the page as well, which in a session the server does; what a session costs instead (network, prediction) is not in it. No boss is fought. So the gate itself needs a real session:
+- **In a session** `&figures` in the address, before a `#` if there is one, shows the same figures for the floor one is on in the lower right corner, with a button that copies those of all floors so far. Off without it, and the link for the players never has it. Here the game does give up sharpness and light, and the figures are kept apart for each.

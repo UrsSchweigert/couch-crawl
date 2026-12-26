@@ -89,7 +89,7 @@ import {
 } from "@couch-crawl/sim";
 import { addHealers, botInputs } from "./bots";
 import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voiceOf } from "./anim";
-import { HERO_GLOW, addStartPages, fit, hasFloor, heroArt, preloadArt } from "./art";
+import { HERO_GLOW, addStartPages, artIsLoading, fit, hasFloor, heroArt, preloadArt } from "./art";
 import { FONT, loadFonts } from "./fonts";
 import { RARITY_COLORS, gearCard } from "./gearText";
 import { GhostView } from "./ghostView";
@@ -137,6 +137,9 @@ import {
 import { cardLine, favoured, giftLine, nextStep, type QuestSight } from "./questText";
 import { QuestView, questMarks } from "./questView";
 import { HelpView } from "./helpView";
+import { downloadedMB, emptyPace, machine } from "./machine";
+import { Run, keepStanding, measuredInputs, measuredWorld, parts } from "./measure";
+import { Figures, MeasureView, wantsFigures, wantsMeasure } from "./measureView";
 import { HeroGear } from "./heroGear";
 import { PageLayout } from "./pageLayout";
 import { PictureTaker, PicturesNote, sendPicture } from "./pictures";
@@ -257,6 +260,9 @@ const page = new PageLayout();
 /** `?watch` on the dev server: bots play and this tab looks on. */
 let watching: Watch | undefined;
 
+/** `?measure`: the game measures itself (measure.ts). Never in a session. */
+const measuring = !wantsOnline() && wantsMeasure() ? new MeasureView() : undefined;
+
 /** A hero in Stealth: the party still sees where they are. */
 const HIDDEN_ALPHA = 0.45;
 /** Over a figure whose lamp is out. */
@@ -295,12 +301,17 @@ class GameScene extends Phaser.Scene {
   private readonly meter = new FrameMeter();
   /** Seconds from opening the page until the game was loaded. */
   private loadSeconds = 0;
+  private downloaded = 0;
   /** The frame meter has taken something away: this computer has a hard time. */
   private struggled = false;
   /** `?lights=off` or the L key: the player decides, not the frame meter. */
   private chosen = false;
   /** `?stress`: ten heroes and a hundred enemies, to measure frame time. */
   private stress = false;
+  /** In `?measure`: how far it is. */
+  private measured: Run | undefined;
+  /** `&figures` in a session: frame times in a corner. */
+  private figures: Figures | undefined;
   /** Attack warnings and arcs on the floor; off unless the player turns them on with T. */
   private marks = false;
   private frameStart = 0;
@@ -405,6 +416,7 @@ class GameScene extends Phaser.Scene {
 
   create(): void {
     this.loadSeconds = performance.now() / 1000;
+    this.downloaded = downloadedMB();
     if (this.load.totalFailed > 0 && !COMPRESSED) {
       // Without it there would be holes in everything, or no game at all.
       loading.fail("Some pictures did not arrive", MISSING);
@@ -415,7 +427,7 @@ class GameScene extends Phaser.Scene {
     }
     addStartPages(this);
     this.sharpness = new Sharpness(this);
-    this.sharpness.sharp = read(browser, SHARP_STORE) !== "0";
+    this.sharpness.sharp = !!measuring || read(browser, SHARP_STORE) !== "0";
     this.audio = new GameAudio();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.audio.dispose());
     const seed = watching?.seed ?? (startSeed() ?? Date.now()) >>> 0;
@@ -476,8 +488,12 @@ class GameScene extends Phaser.Scene {
     const params = new URLSearchParams(window.location.search);
     this.chosen = params.get("lights") === "off";
     this.scenery.setLit(!this.chosen);
-    this.stress = !this.online && params.has("stress");
-    if (this.stress) this.fillRoom();
+    this.stress = !this.online && (params.has("stress") || !!measuring);
+    if (measuring) this.startMeasuring();
+    else if (this.stress) this.fillRoom();
+    if (this.online && wantsFigures()) {
+      this.figures = new Figures(() => machine(this, this.loadSeconds, this.downloaded));
+    }
     this.events.on(Phaser.Scenes.Events.PRE_UPDATE, () => (this.frameStart = performance.now()));
     this.game.events.on(Phaser.Core.Events.POST_RENDER, () => {
       this.workMs += (performance.now() - this.frameStart - this.workMs) * 0.05;
@@ -505,7 +521,7 @@ class GameScene extends Phaser.Scene {
     this.rings = this.add.graphics().setDepth(MARK_DEPTH);
     this.plights = new PlightView(this, lit, possible);
     this.enemies = new EnemyRenderer(this, this.scenery, this.plights, MARK_DEPTH + 1);
-    this.marks = read(browser, MARKS_STORE) === "1";
+    this.marks = !measuring && read(browser, MARKS_STORE) === "1";
     this.enemies.setMarks(this.marks);
     this.gear = new HeroGear(this, this.scenery);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
@@ -643,8 +659,8 @@ class GameScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(HUD_DEPTH)
       .setVisible(false);
-    this.listenForKeys();
-    if (!watching) this.listenForMouse();
+    if (!measuring) this.listenForKeys();
+    if (!watching && !measuring) this.listenForMouse();
     page.onChange = () => this.fitPage();
     this.fitPage();
     this.input.mouse?.disableContextMenu();
@@ -803,6 +819,48 @@ class GameScene extends Phaser.Scene {
     }
   }
 
+  private startMeasuring(): void {
+    const run = new Run(parts(this.scenery.possible));
+    this.measured = run;
+    // The parts say how it is drawn, not the frame meter.
+    this.chosen = true;
+    // Three minutes of a fight that nobody plays would only disturb the office.
+    this.audio.muted = true;
+    this.world = measuredWorld(run.part!.floor);
+    this.scenery.setLit(run.part!.lit);
+    document.addEventListener("visibilitychange", () => run.again());
+  }
+
+  /** Once a frame in `?measure`: on to the next part, or to the result. */
+  private measure(run: Run, view: MeasureView): void {
+    const { part } = run;
+    if (!part) return;
+    run.frame(this.game.loop.rawDelta, hasFloor(this, part.floor) && !artIsLoading());
+    if (run.stuck) {
+      view.stuck(part.floor);
+      return;
+    }
+    view.show(run);
+    const next = run.part;
+    if (next === part) return;
+    if (!next) {
+      void this.endMeasuring(run, view);
+      return;
+    }
+    if (next.floor !== part.floor) this.world = measuredWorld(next.floor);
+    this.scenery.setLit(next.lit);
+  }
+
+  private async endMeasuring(run: Run, view: MeasureView): Promise<void> {
+    // Before the page changes: the size of the game is in it.
+    const about = await machine(this, this.loadSeconds, this.downloaded);
+    // Nothing is drawn any more, so what is left is the pace of browser and screen.
+    this.update = () => {};
+    this.game.loop.stop();
+    view.finishing();
+    view.result(run, { ...about, pace: await emptyPace() });
+  }
+
   private listenForKeys(): void {
     // Physical key codes, so WASD sits in the same place on QWERTZ and AZERTY keyboards.
     const down = (event: KeyboardEvent): void => {
@@ -904,6 +962,8 @@ class GameScene extends Phaser.Scene {
       this.meter.reset();
     }
     this.tellHealth();
+    if (this.measured && measuring) this.measure(this.measured, measuring);
+    this.showFigures();
     // Fixed-step simulation; clamp the backlog so a background tab does not spiral.
     const pace = watching?.pace(this.world) ?? 1;
     this.accumulator = Math.min(this.accumulator + (deltaMs / 1000) * pace, 0.25 * pace);
@@ -920,7 +980,8 @@ class GameScene extends Phaser.Scene {
         this.restartWhenOver();
       }
       // Nobody falls while frame time is measured.
-      if (this.stress)
+      if (measuring) keepStanding(this.world);
+      else if (this.stress)
         for (const hero of this.world.heroes) if (hero) hero.health = maxHealth(hero);
       this.accumulator -= TICK_SECONDS;
       // Eight times the speed is more than some computers can do: then as fast as it goes.
@@ -941,6 +1002,14 @@ class GameScene extends Phaser.Scene {
     this.healthAt ||= performance.now() + HEALTH_AFTER_MS;
     if (performance.now() < this.healthAt || !this.meter.stats()) return;
     this.net.tellHealth(this.loadSeconds, this.struggled || this.meter.tooSlow());
+  }
+
+  private showFigures(): void {
+    const { figures, net, scenery, sharpness } = this;
+    if (!figures || !net) return;
+    const floor = this.room().level ?? 0;
+    const ready = net.status === "playing" && net.phase === "running" && hasFloor(this, floor);
+    figures.frame(this.game.loop.rawDelta, ready, floor, scenery.lit, sharpness.sharp);
   }
 
   /** The party is in the last hall, and this computer is still loading it. */
@@ -1111,6 +1180,8 @@ class GameScene extends Phaser.Scene {
 
   /** Whose surprise this floor has: the server says, local play goes by this computer's date. */
   private holiday(): Holiday | "" {
+    // The same picture on every day of the year.
+    if (measuring) return "";
     if (this.online) return this.net?.floor?.holiday ?? "";
     return holidayOn(this.day, this.room().level ?? 0) ?? "";
   }
@@ -1495,6 +1566,7 @@ class GameScene extends Phaser.Scene {
   }
 
   private collectInputs(): Map<number, HeroInput> {
+    if (measuring) return measuredInputs(this.world);
     const inputs = new Map<number, HeroInput>();
     inputs.set(0, this.ownInput(this.world.heroes[0]));
     if (!this.stress) {
@@ -2079,7 +2151,7 @@ class GameScene extends Phaser.Scene {
 
   private perf(): string {
     const stats = this.meter.stats();
-    if (!stats || !(this.stress || window.location.search.includes("perf"))) return "";
+    if (!stats || measuring || !(this.stress || window.location.search.includes("perf"))) return "";
     return (
       `. Frame ${stats.mean.toFixed(1)} ms (p95 ${stats.p95.toFixed(1)})` +
       `  work ${this.workMs.toFixed(1)} ms`
