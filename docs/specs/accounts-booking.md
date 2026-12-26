@@ -157,6 +157,16 @@ The owner's rule and the approved words: `docs/decisions.md`, 2026-12-26. The wo
 - **What we keep:** the panel shows "Cancelled late" and "Paid, kept" for a session that brought nothing back. The 20% are in the reports under "Kept after cancellation". For our own invoices the panel asks for a cancellation invoice as before; the 20% have no document of their own.
 - **Deleting the account** gives up what is paid for sessions to come; the page says to cancel first. Money already due stays due, and the address is kept until it is sent.
 
+## As built: how-to guides (#112)
+
+- **Four PDFs** for team lead, players, host and operator, A5: readable on a phone, two pages on a printed A4. Source: `tools/guides/<id>.html` with `look.css`; pictures of the running pages with made-up people from `tools/guides/shots.ts`; `npm run guides` prints them into `services/account/guides`, which is in the repository and goes into the function's zip (`infra/aws/build_account.sh`). A test fails if a source has changed and the PDFs have not.
+- **Mails:** the guides for team lead and players go with "Request received", "Confirmed, nothing to pay" and "Paid: the link", with a line under the text that says so. Not with the mail about paying, where files would look like the invoice, nor with any other. No mail to a team lead ever carries the other two.
+- **Host:** the owner sends the host's guide and link by hand. The service knows no address of a host.
+- **If it fails:** a mail that is refused with its guides, or not answered within 3.5 seconds, goes once more without them. In the second case somebody may get it twice. The panel keeps the one that went last. A guide that cannot be read is left out and logged.
+- **Size:** about 0.7 MB each, 2 MB for the mail with both. SES takes 40 MB, many mailboxes 10. The right to send mails with files (`ses:SendRawEmail`) is there since the invoices.
+- **Operator panel:** all four behind the wheel, "How-to guides" (`GET /operator/guides/<id>`, operators only).
+- **Rules for the texts:** nothing for team lead or players names a price, a way to pay, the host's link or the operator (D16); no addresses. What stands on a button is marked `<b class="ui">` and tested against the pages; the numbers of the cancellation steps (`data-fact`) against the code. Whoever changes a page changes its guide.
+
 ## As built: mails kept (#85)
 
 - **Sent:** every mail to a team lead about a booking is kept with it: when, subject, text, names of the files, and whether it went out. Not kept: sign-in codes, mails to the operator, the files themselves. Mails from before are not there, and the panel says so.

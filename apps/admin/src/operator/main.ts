@@ -10,6 +10,7 @@ import { accountServer } from "../config";
 import { OperatorApi } from "./api";
 import { bookingTable } from "./bookings";
 import { creditPanel } from "./credits";
+import { guidePanel } from "./guides";
 import { operatorProblem } from "./hours";
 import { invoicePanel } from "./invoices";
 import { openingPanel } from "./opening";
@@ -50,6 +51,7 @@ const panel: Panel = {
 };
 const credits = creditPanel(api, panel);
 const opening = openingPanel(api, panel);
+guidePanel(api, panel);
 const invoicing = invoicePanel(api, panel);
 const texts = templatePanel(api, panel);
 const thanks = thanksPanel(api, panel, loadBookings);

@@ -529,6 +529,9 @@ pre {
   border: 1px solid var(--edge);
   overflow-wrap: anywhere;
 }
+.cards h4 {
+  margin: 0;
+}
 .cards p {
   margin: 2px 0;
 }

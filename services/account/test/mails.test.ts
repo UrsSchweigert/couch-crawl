@@ -3,12 +3,14 @@ import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { encodeData, emptyData, over } from "../src/database";
 import { DynamoDatabase, type Stored, type Table } from "../src/dynamo";
+import { GUIDES } from "../src/guides";
 import { DEFAULT_SETTINGS } from "../src/invoices";
 import { HELD, INBOX, KEPT, type MailView } from "../src/mails";
 import { BILLING, DAY, HOUR, OPERATOR, REPLY_DOMAIN, at, testService } from "./helpers";
 
 const EMAIL = "lead@example.test";
 const OTHER = "other@example.test";
+const GUIDES_SENT = [GUIDES.lead, GUIDES.player];
 
 function calls(service: ReturnType<typeof testService>) {
   const mailsOf = async (id: string): Promise<MailView[]> =>
@@ -34,7 +36,7 @@ describe("mails sent to a team lead", () => {
       "Your Wickwardens session is confirmed",
       "We have your Wickwardens request",
     ]);
-    expect(mails[0]).toMatchObject({ received: false, files: [], at: expect.any(String) });
+    expect(mails[0]).toMatchObject({ received: false, files: GUIDES_SENT, at: expect.any(String) });
     expect(mails[0]!.text).toContain("?code=");
     expect(JSON.stringify(mails)).not.toMatch(/sign-in code|Your code/);
     expect(await row(id)).toEqual({ mails: { sent: 2, received: 0 }, receiving: false });

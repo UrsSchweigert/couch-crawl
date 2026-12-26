@@ -8,6 +8,8 @@ export interface Mail {
   text: string;
   replyTo?: string;
   attachments?: Attachment[];
+  /** How long the mail service may take, in ms, where another try follows. */
+  within?: number;
 }
 
 export interface Attachment {

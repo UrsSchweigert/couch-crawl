@@ -6,6 +6,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApi, type Api, type ApiOptions } from "./api";
 import { dynamoTable, DynamoDatabase } from "./dynamo";
+import { loadGuides } from "./guides";
 import { loadFonts } from "./invoice/fonts";
 import { MAX_BODY_BYTES } from "./limits";
 import type { MailFiles } from "./mails";
@@ -259,6 +260,8 @@ async function stripeFrom(mode: string): Promise<StripeOptions | undefined> {
 async function fromEnvironment() {
   const startUrl = need("START_URL");
   const createKey = need("CREATE_KEY");
+  /** The files beside the program (`infra/aws/build_account.sh`). */
+  const here = dirname(fileURLToPath(import.meta.url));
   return createFunction({
     database: new DynamoDatabase(await dynamoTable(need("TABLE_NAME"))),
     mail: sesSender({
@@ -280,7 +283,8 @@ async function fromEnvironment() {
     operators: need("OPERATOR_EMAILS").split(","),
     site: need("SITE_URL"),
     accountPage: need("ACCOUNT_PAGE"),
-    fonts: loadFonts(dirname(fileURLToPath(import.meta.url))),
+    fonts: loadFonts(here),
+    guides: loadGuides(here),
     // Not set until the bucket is there (infra/aws/README.md): then no pictures are taken.
     ...(process.env.PHOTO_BUCKET
       ? { pictures: await pictureBucket(process.env.PHOTO_BUCKET) }

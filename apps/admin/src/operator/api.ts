@@ -295,6 +295,11 @@ export class OperatorApi extends AccountApi {
     return (await this.call<{ pdf: string }>("GET", path)).pdf;
   }
 
+  /** A how-to guide: its file name, and the PDF as base64. */
+  guide(id: string): Promise<{ name: string; pdf: string }> {
+    return this.call("GET", `/operator/guides/${encodeURIComponent(id)}`);
+  }
+
   /** `stripe` is missing while payments are not Stripe's. */
   stripe(): Promise<{ stripe?: StripeView }> {
     return this.call("GET", "/operator/stripe");

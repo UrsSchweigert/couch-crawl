@@ -19,7 +19,15 @@ import {
   MAX_RAW_MAIL,
   type Rule,
 } from "./limits";
-import { MailRefused, whatText, whenText, type Mail, type MailSender } from "./mail";
+import {
+  MailRefused,
+  whatText,
+  whenText,
+  type Attachment,
+  type Mail,
+  type MailSender,
+} from "./mail";
+import { guidesNote } from "./guides";
 import { readMail, type ReadMail } from "./mime";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
@@ -63,6 +71,12 @@ export const KEPT = "kept/";
 /** Mails over the day's limit wait here for a look by hand, as long as the inbox would keep them. */
 export const HELD = "held/";
 const keyOf = (id: string): string => `${KEPT}${id}.txt`;
+
+/**
+ * A try with guides leaves time for one without: together with the 6 s of a plain mail
+ * (`sesSender.ts`) less than the 10 s that a page waits for an answer.
+ */
+const GUIDED_MS = 3500;
 
 /** One look at the inbox: the function runs 30 seconds at most, and a mail may take 20 to send. */
 const LOOK_MS = 5000;
@@ -120,13 +134,33 @@ export class CustomerMails {
     return `r-${hmac.digest("hex").slice(0, 20)}`;
   }
 
-  /** Sends to the team lead of a booking and writes it down. Rejects as the sender does. */
-  async send(booking: { id: string; email: string }, mail: Mail): Promise<void> {
+  /**
+   * Sends to the team lead of a booking and writes it down. Rejects as the sender does. With
+   * `guides` it goes once more without them if that failed: rather a mail twice than none.
+   */
+  async send(
+    booking: { id: string; email: string },
+    plain: Mail,
+    guides: Attachment[] = [],
+  ): Promise<void> {
     const { replyDomain } = this.options;
     const replyTo = replyDomain && `Wickwardens <${this.tokenOf(booking.id)}@${replyDomain}>`;
     let outcome: KeptMail["outcome"];
+    let mail = plain;
+    const hand = (): Promise<void> =>
+      this.options.mail.send(booking.email, replyTo ? { ...mail, replyTo } : mail);
     try {
-      await this.options.mail.send(booking.email, replyTo ? { ...mail, replyTo } : mail);
+      if (guides.length > 0) {
+        const text = `${plain.text}\n\n${guidesNote(guides)}`;
+        mail = { ...plain, text, attachments: guides, within: GUIDED_MS };
+        try {
+          return await hand();
+        } catch {
+          console.error("account: a mail did not go out with its guides, trying without");
+          mail = plain;
+        }
+      }
+      await hand();
     } catch (error) {
       outcome = error instanceof MailRefused ? "failed" : "unknown";
       throw error;

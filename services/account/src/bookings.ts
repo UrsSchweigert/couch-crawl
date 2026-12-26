@@ -58,6 +58,7 @@ import {
   START_STEP_MS,
 } from "./limits";
 import type { CustomerMails } from "./mails";
+import { guidesWith, type Guides } from "./guides";
 import { isZone, toMail, whatText, whenText, type MailSender } from "./mail";
 import { picturesView, type BookingPictures, type PicturesView } from "./pictures";
 import {
@@ -105,6 +106,8 @@ export interface BookingsOptions {
   mail: MailSender;
   /** For the team leads. */
   mails: CustomerMails;
+  /** The how-to guides that go with some of those mails. */
+  guides?: Guides;
   secrets: Secrets;
   /** Without one, nothing is paid here: the operator marks bookings as paid. */
   store?: Store | undefined;
@@ -538,8 +541,9 @@ export class Bookings {
     const words = insisting(paying, id, over ? "credit_note" : "cancel_note");
     const mail = toMail(render(words, id, values), replyTo ? { replyTo } : {});
     try {
-      if (operator === undefined) await this.options.mails.send(booking, mail);
-      else await this.options.mail.send(operator, mail);
+      if (operator === undefined) {
+        await this.options.mails.send(booking, mail, guidesWith(id, this.options.guides ?? {}));
+      } else await this.options.mail.send(operator, mail);
     } catch {
       // Not the error: it may repeat the address.
       console.error("account: a booking mail could not be sent");

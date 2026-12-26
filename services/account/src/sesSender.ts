@@ -83,7 +83,7 @@ export function sesSender(options: SesSenderOptions): MailSender {
       });
       const date = new Date(now()).toISOString().replace(/[-:]|\.\d+/g, "");
       const headers = signedHeaders(url, body, date, region, credentials());
-      const signal = AbortSignal.timeout(raw ? RAW_MS : SIMPLE_MS);
+      const signal = AbortSignal.timeout(mail.within ?? (raw ? RAW_MS : SIMPLE_MS));
       const response = await ask(url, { method: "POST", headers, body, signal });
       if (response.ok) return;
       // Only the kind of error: its message repeats the address.

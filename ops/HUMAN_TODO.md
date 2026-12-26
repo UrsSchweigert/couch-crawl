@@ -35,6 +35,9 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] Personal invitation links (#95): have the new sentences on invitations in both privacy texts checked (website and account page). If you have changed the words of the invitation in the operator panel, "enter a name" there may become "check your name"
 - [ ] Mails with team leads (#85): confirm 90 days or name another period, and have the new paragraph in both privacy texts checked
 
+- [ ] How-to guides (#112): read the four PDFs in `services/account/guides` **before** the next release; from then on two of them go with live mails. After it, request a trial with an address of your own and look at the mail
+- [ ] For each booking with a host: send the host link and the host's guide yourself (operator panel, "Host link"; wheel, "How-to guides")
+
 ## Needed for Stripe (#90, test mode only: no real money)
 
 In this order. Switch it on only while no real customer has to pay: they would get test invoices.

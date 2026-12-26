@@ -60,6 +60,8 @@
  *   GET    /operator/tests/<id>            -> 200 the same with `adminKey`, for its controls
  *   DELETE /operator/tests/<id>            -> 204; ends it
  *   GET    /operator/mails/<booking>       -> 200 {mails}, the newest first
+ *   GET    /operator/guides/<id>           -> 200 {name, pdf}, the PDF as base64: a how-to guide, `lead`,
+ *                                             `player`, `host` or `operator`
  *   POST   /operator/confirm {booking}     -> 200 booking: booked, or awaiting payment
  *   POST   /operator/decline {booking}     -> 200 booking
  *   POST   /operator/paid {booking, day?}  -> 200 booking. `day`: when the money arrived, in
@@ -87,6 +89,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { CODE_PATTERN } from "../../game/src/limits";
 import { Bookings } from "./bookings";
 import type { Database } from "./database";
+import { GUIDES, isGuideId, loadGuides, type Guides } from "./guides";
 import { loadFonts } from "./invoice/fonts";
 import type { Fonts } from "./invoice/pdf";
 import { Invoicing } from "./invoices";
@@ -130,6 +133,8 @@ export interface ApiOptions {
   now?: () => number;
   /** The invoice's fonts; by default those of the installed package. */
   fonts?: Fonts;
+  /** The how-to guides; by default those of the repository. */
+  guides?: Guides;
   publishInvitation?: PublishInvitation;
   /** Where pictures of the sessions are kept; without it none are taken. */
   pictures?: PictureFiles | undefined;
@@ -204,8 +209,9 @@ export function createApi(options: ApiOptions): Api {
   const files = options.pictures;
   const pictures = new BookingPictures({ database, files, mails, now });
   const payments = options.stripe && new Payments(database, options.stripe, now);
+  const guides = options.guides ?? loadGuides();
   const bookings = new Bookings({
-    ...{ database, key, mail, mails, store, payments, secrets, now, site, accountPage },
+    ...{ database, key, mail, mails, guides, store, payments, secrets, now, site, accountPage },
     operators: [...operators],
     ...(files ? { pictures } : {}),
   });
@@ -314,6 +320,11 @@ export function createApi(options: ApiOptions): Api {
       if (!operators.has(email)) throw new Refusal(403, "not-operator");
       if (third !== undefined && second === "invoices") {
         if (request.method === "GET") return [200, await invoicing.pdf(third)];
+      } else if (third !== undefined && second === "guides") {
+        const data = isGuideId(third) ? guides[third] : undefined;
+        if (request.method === "GET" && isGuideId(third) && data) {
+          return [200, { name: GUIDES[third], pdf: data.toString("base64") }];
+        }
       } else if (third !== undefined && second === "mails") {
         if (request.method === "GET") return [200, { mails: await mails.list(third) }];
       } else if (third !== undefined && second === "bookings") {

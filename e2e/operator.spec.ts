@@ -3,6 +3,7 @@
  * marks as paid, moves and cancels a team lead's requests, and reads the mails with them; somebody
  * else gets nothing. At the width of a phone and of a desktop.
  */
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
@@ -127,6 +128,20 @@ for (const [size, viewport] of [
     await operator.getByRole("button", { name: "Save opening times" }).click();
     await expect(operator.locator("#hours-note")).toHaveText("Saved.");
     expect((await stored()).closed).toEqual([]);
+
+    // The how-to guides, as files with names of their own.
+    const guides = operator.locator("#guides");
+    await expect(guides.getByRole("button")).toHaveCount(4);
+    await expect(guides).toContainText("Not for customers");
+    const hosts = operator.waitForEvent("download");
+    await guides.getByRole("button", { name: "Download PDF: Host" }).click();
+    const file = await hosts;
+    expect(file.suggestedFilename()).toBe("Wickwardens-guide-host.pdf");
+    expect(
+      readFileSync((await file.path())!)
+        .subarray(0, 5)
+        .toString(),
+    ).toBe("%PDF-");
 
     // Credits for the lead, who signed in above.
     await operator.locator("#credit-email").fill(address);

@@ -228,3 +228,5 @@ Done and approved by the owner from a screenshot: large by default, the party ab
 **Rings of light (#113, 2026-12-26, not released):** the rings that fill (quests, revive, stairs, help over a head) are soft moving light, and a column of light comes down on what has been unlocked (`docs/specs/quests.md`, "Rings and the column of light"). Pages only, no new protocol. For the owner: look at the pictures before the release. Not tried: a real office laptop, an online session.
 
 **A box after each step of a quest (#114, 2026-12-26, not released):** whoever does a step reads what it was, why it matters in the story and what comes next; the others get a shorter note (`docs/specs/quests.md`, "The box after a step"). It is away in a fight, goes by itself and closes with X. Pages only, no new protocol. For the owner: look at the texts and pictures before the release. Not tried: an online session with several people.
+
+**How-to guides (#112, 2026-12-26):** four PDFs from `tools/guides`; team lead and players by mail with the request and with the link, all four in the operator panel (`docs/specs/accounts-booking.md`). Not released: the owner looks at them first.

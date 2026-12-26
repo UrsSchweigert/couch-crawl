@@ -1,0 +1,256 @@
+/* The guides: A5, so that they can be read on a phone, and two pages fit on a printed A4. The first
+   page has the look of the game; the others are dark on white, for a printer. */
+@page {
+  size: A5;
+  margin: 13mm 12mm 15mm;
+  @bottom-left {
+    content: "Wickwardens";
+    font: 600 10pt Grenze;
+    color: #8a6426;
+  }
+  @bottom-right {
+    content: counter(page);
+    font: 700 9pt Alegreya;
+    color: #6b5a45;
+  }
+}
+@page cover {
+  margin: 0;
+  @bottom-left {
+    content: none;
+  }
+  @bottom-right {
+    content: none;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #231c1f;
+  font: 400 11pt/1.36 Alegreya;
+  -webkit-print-color-adjust: exact;
+}
+b {
+  font-weight: 700;
+}
+h1,
+h2 {
+  font-family: Grenze;
+  font-weight: 600;
+  line-height: 1.05;
+}
+.cover {
+  page: cover;
+  position: relative;
+  height: 209.85mm;
+  overflow: hidden;
+  break-after: page;
+  color: #ece0c6;
+  background: #0c0a0d;
+}
+.cover > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 122mm;
+  object-fit: cover;
+}
+.cover::after {
+  position: absolute;
+  inset: 60mm 0 auto;
+  height: 63mm;
+  background: linear-gradient(transparent, #0c0a0d);
+  content: "";
+}
+.cover > div {
+  position: absolute;
+  inset: 98mm 12mm auto;
+  z-index: 1;
+}
+.cover svg.logo {
+  display: block;
+  width: 66mm;
+  height: auto;
+}
+.cover h1 {
+  margin: 7mm 0 2mm;
+  font-size: 32pt;
+  color: #f0c766;
+}
+.cover p {
+  margin: 0 0 3mm;
+  font-size: 12.5pt;
+}
+.cover ul {
+  columns: 2;
+  margin: 5mm 0 0;
+  padding: 4mm 0 0;
+  border-top: 0.4mm solid #7d6036;
+  list-style: none;
+}
+.cover li {
+  margin: 0 0 1mm;
+  color: #cdbd9d;
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 2.5mm;
+  margin: 7mm 0 2.5mm;
+  padding-bottom: 1.5mm;
+  border-bottom: 0.4mm solid #c79a4a;
+  font-size: 19pt;
+  color: #6d4a14;
+  break-after: avoid;
+}
+h2.new {
+  margin-top: 0;
+  break-before: page;
+}
+h2 svg {
+  flex: none;
+  width: 9mm;
+  height: 9mm;
+}
+h3 {
+  margin: 4mm 0 1mm;
+  font-size: 12pt;
+  break-after: avoid;
+}
+p {
+  margin: 0 0 2.2mm;
+}
+ul,
+ol {
+  margin: 0 0 2.5mm;
+  padding-left: 5.5mm;
+}
+li {
+  margin-bottom: 1.1mm;
+}
+li,
+p,
+tr,
+figure,
+.box {
+  break-inside: avoid;
+}
+ol.steps {
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+ol.steps > li {
+  position: relative;
+  min-height: 7mm;
+  margin-bottom: 2.2mm;
+  padding-left: 10mm;
+  counter-increment: step;
+}
+ol.steps > li::before {
+  position: absolute;
+  left: 0;
+  width: 7mm;
+  height: 7mm;
+  border: 0.4mm solid #c79a4a;
+  border-radius: 50%;
+  color: #6d4a14;
+  background: #f8edd2;
+  font: 700 10.5pt/6.2mm Alegreya;
+  text-align: center;
+  content: counter(step);
+}
+/* What stands on a button or as a title in the product, word for word (services/account/test/guides.test.ts). */
+b.ui {
+  color: #7a4d0a;
+}
+kbd {
+  display: inline-block;
+  min-width: 6mm;
+  padding: 0 1.4mm;
+  border: 0.3mm solid #7d6036;
+  border-bottom-width: 0.7mm;
+  border-radius: 1mm;
+  background: #f8edd2;
+  font: 700 10pt/1.35 Alegreya;
+  text-align: center;
+  white-space: nowrap;
+}
+table {
+  break-inside: avoid;
+  width: 100%;
+  margin: 0 0 3mm;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 1.3mm 2mm 1.3mm 0;
+  border-bottom: 0.2mm solid #d9c9a4;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  color: #6d4a14;
+}
+td:first-child {
+  width: 38%;
+}
+.box {
+  margin: 3mm 0;
+  padding: 2.5mm 3.5mm;
+  border-left: 1mm solid #c79a4a;
+  background: #f8edd2;
+}
+.box p:last-child,
+.box ul:last-child {
+  margin-bottom: 0;
+}
+figure {
+  margin: 3mm 0;
+}
+figure img {
+  display: block;
+  width: 100%;
+  border: 0.4mm solid #7d6036;
+  border-radius: 1mm;
+}
+/* Only the upper part of a picture. */
+figure.top img {
+  height: 58mm;
+  object-fit: cover;
+  object-position: top;
+}
+figure.low img {
+  height: 44mm;
+}
+figure.tall img {
+  height: 86mm;
+}
+figcaption {
+  margin-top: 1mm;
+  color: #5d4d3a;
+  font-size: 9.5pt;
+  line-height: 1.25;
+}
+.phones {
+  display: grid;
+  grid-template-columns: repeat(3, 34mm);
+  justify-content: center;
+  gap: 7mm;
+  break-inside: avoid;
+}
+.phones figure {
+  margin: 2mm 0;
+}
+.beside {
+  display: grid;
+  grid-template-columns: 1fr 44mm;
+  gap: 5mm;
+  align-items: start;
+  break-inside: avoid;
+}
+.beside figure {
+  margin: 0 0 3mm;
+}

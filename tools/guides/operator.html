@@ -1,0 +1,321 @@
+<title>Wickwardens: a guide for the operator</title>
+<section class="cover">
+  <img src="shots/cover-operator.jpg" alt="" />
+  <div>
+    {{logo}}
+    <h1>For the operator</h1>
+    <p>
+      From the first request to the thank-you mail: how to run Wickwardens in the operator panel.
+      For you only.
+    </p>
+    <ul>
+      <li>The panel</li>
+      <li>From request to session</li>
+      <li>The day itself</li>
+      <li>After the session</li>
+      <li>Changes and money back</li>
+      <li>Set up</li>
+      <li>Test and reports</li>
+      <li>If something is wrong</li>
+    </ul>
+  </div>
+</section>
+
+<h2>{{icon:book}} The panel</h2>
+<p>
+  Open the operator page and sign in with your operator address and the mailed code. Everybody else
+  is turned away.
+</p>
+<table>
+  <tr>
+    <td><b>The table</b></td>
+    <td>
+      All bookings: <b class="ui">Future</b>, <b class="ui">Ongoing</b> and
+      <b class="ui">Archived</b>. The line at the top says how many wait for your answer. In a
+      narrow window each booking is a card, as in the pictures here.
+    </td>
+  </tr>
+  <tr>
+    <td><b class="ui">Settings</b></td>
+    <td>Opening times, credits, guides, texts and invoice details.</td>
+  </tr>
+  <tr>
+    <td><b class="ui">Reports</b></td>
+    <td>Money and sessions by month and year.</td>
+  </tr>
+  <tr>
+    <td><kbd>/</kbd></td>
+    <td>Jumps to the search: address, company, day, state.</td>
+  </tr>
+</table>
+<p>
+  Tap the state of a booking to see its history. Under "Mails", <b class="ui">Sent</b> and
+  <b class="ui">Received</b> open what was written. You answer from your own mailbox.
+</p>
+<div class="box">
+  <p>
+    Buttons that cannot be undone ask for a second tap. <b class="ui">Confirm</b> does not: one tap
+    confirms the booking and mails the team lead.
+  </p>
+</div>
+
+<h2 class="new">{{icon:check}} From request to session</h2>
+<figure>
+  <img
+    src="shots/operator-request.jpg"
+    alt="A request in the panel, with the buttons to confirm and decline"
+  />
+  <figcaption>A new request. You also get a mail about it.</figcaption>
+</figure>
+<ol class="steps">
+  <li><b>Check it.</b> Is the time good for you? Is a host booked, and is one free?</li>
+  <li>
+    <b class="ui">Confirm</b> or <b class="ui">Decline</b> it. The team lead gets a mail either way.
+    A free trial, or one paid by credit, is ready at once, and the link goes out.
+  </li>
+  <li>
+    <b>Send the invoice.</b> Tap <b class="ui">Invoice</b>, look at the <b class="ui">Preview</b>,
+    then <b class="ui">Send invoice</b>. A sent invoice is never changed, only cancelled by a second
+    one.
+  </li>
+  <li>
+    <b>Wait for the money.</b> When it is in the bank, tap <b class="ui">Mark as paid</b> and enter
+    the day it arrived. That day decides the month in the reports. The link then goes out by itself.
+  </li>
+</ol>
+<figure>
+  <img
+    src="shots/operator-paid.jpg"
+    alt="Marking a booking as paid, with the day the money arrived"
+  />
+</figure>
+<p>
+  A request that is not confirmed and paid by its start lapses. You and the team lead are warned by
+  mail before that.
+</p>
+<div class="box">
+  <p>
+    <b>Once payments go through Stripe</b>, invoices and payments are made there, and
+    <b class="ui">Mark as paid</b> and <b class="ui">Invoice</b> are gone for new bookings. The
+    panel then shows a part of its own for it.
+  </p>
+</div>
+
+<h2 class="new">{{icon:party}} The host</h2>
+<p>A booking with a host needs you to act. Nothing goes to the host by itself.</p>
+<ol class="steps">
+  <li>
+    When the booking is confirmed and paid, tap <b class="ui">Host link</b>. It is now copied.
+  </li>
+  <li>
+    Under <b class="ui">Settings</b>, <b class="ui">How-to guides</b>, download the guide for the
+    host, and the one for players.
+  </li>
+  <li>
+    Mail all three to the host yourself, with the day, the time zone, the kind of booking (kick-off
+    or whole session), the number of players and the team lead's name.
+  </li>
+</ol>
+<div class="box">
+  <p>
+    <b>Never send the host link or the host's guide to a customer.</b> Whoever opens that link is
+    the host. The team lead has the team's link.
+  </p>
+</div>
+<figure class="top tall">
+  <img
+    src="shots/operator-booked.jpg"
+    alt="A confirmed booking, with the host link and the mails that were sent"
+  />
+  <figcaption>Confirmed and paid: the link, the host link, and the mails that went out.</figcaption>
+</figure>
+
+<h2 class="new">{{icon:lantern}} The day itself</h2>
+<ul>
+  <li>The game server wakes up by itself, about 15 minutes before a session.</li>
+  <li>
+    The link opens at the start. The team lead runs the session from their own controls. You need to
+    do nothing.
+  </li>
+  <li>The booking moves to <b class="ui">Ongoing</b>, and later to <b class="ui">Archived</b>.</li>
+</ul>
+
+<h2>{{icon:star}} After the session</h2>
+<ul>
+  <li>
+    <b>Pictures.</b> If there are any, <b class="ui">Pictures</b> in the line opens them. Choose
+    some, change the words if you like, and <b class="ui">Send the mail</b>: a thank-you with the
+    pictures, once for each booking. It needs an address under "Replies to mails go to".
+  </li>
+  <li><b>Pictures and mails go by themselves:</b> pictures after 30 days, mails after 90.</li>
+</ul>
+
+<h2 class="new">{{icon:key}} Changes and money back</h2>
+<table>
+  <tr>
+    <td><b class="ui">Move</b></td>
+    <td>
+      Gives a booking another start and mails the team lead. If it is paid, they can then cancel for
+      everything for 48 hours.
+    </td>
+  </tr>
+  <tr>
+    <td><b class="ui">Cancel</b></td>
+    <td>
+      Ends it. What was paid comes back to the team lead as credit, and they may take the money
+      instead.
+    </td>
+  </tr>
+  <tr>
+    <td><b class="ui">Credits</b></td>
+    <td>Give credits as a gift, or take back a gift. Not for refunds.</td>
+  </tr>
+</table>
+<h3>What a team lead gets back for a paid session</h3>
+<table>
+  <tr>
+    <td>
+      Within <span data-fact="days">14</span> days after you confirmed, at least
+      <span data-fact="hours">48</span> hours before
+    </td>
+    <td>All, as money or credit</td>
+  </tr>
+  <tr>
+    <td>Later, at least <span data-fact="hours">48</span> hours before</td>
+    <td><span data-fact="percent">80</span>% as money, or all as credit</td>
+  </tr>
+  <tr>
+    <td><span data-fact="hours">48</span> to <span data-fact="credit">24</span> hours before</td>
+    <td>All, as credit</td>
+  </tr>
+  <tr>
+    <td>Less than <span data-fact="credit">24</span> hours before</td>
+    <td>Nothing</td>
+  </tr>
+</table>
+<h3>Money to pay back</h3>
+<p>
+  No money goes back by itself. If you owe some, <b class="ui">Money to pay back</b> stands above
+  the table: to whom, how much, and by which day.
+</p>
+<ol class="steps">
+  <li>Send the money the way it came.</li>
+  <li>
+    Tap <b class="ui">Mark as sent</b>. With Stripe, make the refund in Stripe's dashboard instead:
+    the note then goes by itself.
+  </li>
+  <li>
+    If an invoice was sent, issue its <b class="ui">Cancellation invoice</b>. The panel says where
+    one is owed.
+  </li>
+</ol>
+
+<h2 class="new">{{icon:map}} Set up</h2>
+<p>All of this is under <b class="ui">Settings</b>. Each part has its own button to save.</p>
+<figure class="top">
+  <img src="shots/operator-opening.jpg" alt="The opening times of a week" />
+</figure>
+<table>
+  <tr>
+    <td><b class="ui">Opening times</b></td>
+    <td>
+      When sessions can be booked, week by week. Without any, nobody can book. Look again when the
+      clocks change: the times then shift by an hour.
+    </td>
+  </tr>
+  <tr>
+    <td><b class="ui">Hosting times</b></td>
+    <td>
+      When a host can be booked. A kick-off needs its first
+      <span data-fact="kickoff">20</span> minutes inside, a whole session all 4 hours.
+    </td>
+  </tr>
+  <tr>
+    <td><b class="ui">Closed dates</b></td>
+    <td>Holidays and days off.</td>
+  </tr>
+  <tr>
+    <td><b class="ui">Capacity</b></td>
+    <td>How many sessions may run at the same time.</td>
+  </tr>
+  <tr>
+    <td><b class="ui">Mail and invoice texts</b></td>
+    <td>
+      Change the words of any mail. Try the <b class="ui">Preview</b> first.
+      <b class="ui">Reset to default</b> brings the old words back.
+    </td>
+  </tr>
+  <tr>
+    <td><b class="ui">Invoice details</b></td>
+    <td>Your name, address, tax number and bank account. Without them no invoice can be sent.</td>
+  </tr>
+</table>
+<p>New opening times leave bookings that are already made as they are.</p>
+
+<h2 class="new">{{icon:scroll}} The guides</h2>
+<div class="beside">
+  <div>
+    <p>There are four, as PDFs, under <b class="ui">How-to guides</b> in the settings.</p>
+    <ul>
+      <li>
+        <b>Team lead</b> and <b>players</b>: go to the team lead by themselves, with the mail that a
+        request has come in and with the mail that brings the link.
+      </li>
+      <li><b>Host</b>: you send it to the host.</li>
+      <li><b>Operator</b>: this one.</li>
+    </ul>
+  </div>
+  <figure><img src="shots/operator-guides.jpg" alt="The four guides in the settings" /></figure>
+</div>
+
+<h2>{{icon:play}} Test and reports</h2>
+<ul>
+  <li>
+    <b class="ui">New test session</b> opens a real session at once, for 4 hours and 10 seats,
+    outside all bookings and figures. Use it to try something or to train a host. It stops after 30
+    minutes without players, or with <b class="ui">End it</b>. Customers may be playing on the same
+    server.
+  </li>
+  <li>
+    <b class="ui">Reports</b> shows a month or a year. <b class="ui">Print, or save as PDF</b> makes
+    a copy for your files. If a payment was entered wrongly, add a correction there: nothing is ever
+    deleted.
+  </li>
+</ul>
+
+<h2 class="new">{{icon:lock}} If something is wrong</h2>
+<table>
+  <tr>
+    <td>"Not sent" beside a mail</td>
+    <td>
+      The mail service refused it. Check the address and write from your own mailbox. The link is in
+      the table.
+    </td>
+  </tr>
+  <tr>
+    <td>A mail has no guides</td>
+    <td>
+      They could not be attached, so the mail went without them. Download them and send them
+      yourself.
+    </td>
+  </tr>
+  <tr>
+    <td>The team lead has no link</td>
+    <td>Is the booking paid and confirmed? Then copy the link from the table.</td>
+  </tr>
+  <tr>
+    <td>A player cannot get in</td>
+    <td>
+      Ask what the page says. "Not yet open": too early. "This link does not work": part of it is
+      missing.
+    </td>
+  </tr>
+  <tr>
+    <td>You marked the wrong booking as paid</td>
+    <td>The link is out. Write to the team lead, and correct the money in the reports.</td>
+  </tr>
+  <tr>
+    <td>Nobody can book</td>
+    <td>Look at the opening times, the closed dates and the capacity.</td>
+  </tr>
+</table>

@@ -11,7 +11,7 @@ const rays = Array.from({ length: 8 }, (_, i) => {
   return pane(`M${at(-0.39, 16)}L${at(0, 30)}L${at(0.39, 16)}Z`, i % 2 ? "#7fa9c9" : "#dcecf5");
 }).join("");
 
-const ICONS = {
+export const ICONS = {
   lantern:
     pane("M22 8h20l4 8H18Z", "#c79a4a") +
     pane("M18 16h28v34H18Z", "#e0a63a") +

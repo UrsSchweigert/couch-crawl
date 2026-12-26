@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the account service's function as a zip: one program and the two invoice fonts. Used by
-# create.py and publish.sh. The AWS SDK is left out: the Lambda runtime brings it.
+# Builds the account service's function as a zip: one program, the two invoice fonts and the
+# how-to guides. Used by create.py and publish.sh. The AWS SDK is left out: the Lambda runtime brings it.
 #
 #   infra/aws/build_account.sh <zip to write>
 set -euo pipefail
@@ -14,5 +14,6 @@ node_modules/.bin/esbuild index=services/account/src/lambda.ts \
   --bundle --platform=node --format=esm --target=node22 \
   --outdir="$work" --out-extension:.js=.mjs '--external:@aws-sdk/*'
 cp node_modules/dejavu-fonts-ttf/ttf/{DejaVuSans,DejaVuSans-Bold}.ttf "$work/"
+cp services/account/guides/*.pdf "$work/"
 rm -f "$zipfile"
-(cd "$work" && zip -q -X "$zipfile" index.mjs ./*.ttf)
+(cd "$work" && zip -q -X "$zipfile" index.mjs ./*.ttf ./*.pdf)
