@@ -17,6 +17,10 @@ on:
         description: Afterwards two and three sessions at once, five minutes each
         type: boolean
         default: true
+      unlimited:
+        description: Credit mode unlimited instead of standard (AWS bills what is used above the share)
+        type: boolean
+        default: false
 
 concurrency:
   group: capacity
@@ -51,9 +55,10 @@ jobs:
           # Through the environment, never into the script's text.
           MINUTES: ${{ inputs.minutes }}
           MORE: ${{ inputs.more }}
+          UNLIMITED: ${{ inputs.unlimited }}
         run: |
           set -o pipefail
-          python3 -u infra/aws/capacity.py --minutes "$MINUTES" $([ "$MORE" = true ] && echo --more) | tee "$RUNNER_TEMP/figures"
+          python3 -u infra/aws/capacity.py --minutes "$MINUTES" $([ "$MORE" = true ] && echo --more) $([ "$UNLIMITED" = true ] && echo --unlimited) | tee "$RUNNER_TEMP/figures"
       - name: The figures in the summary
         if: always()
         run: |
