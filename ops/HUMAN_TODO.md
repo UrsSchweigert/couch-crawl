@@ -46,10 +46,9 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 You said yes to both on 2026-12-26. About 0.40 USD a month (`infra/aws/README.md`, "Trouble and backup").
 
 - [x] Yes to the sentence on the backup in both privacy texts (2026-12-26), word for word: "A backup of our database, which nobody uses except to repair a fault, still holds deleted data for up to 35 days." It has to be live before the backup is switched on; the release that contains the script contains it too
-- [ ] After the release that contains it, on your Mac, from an up-to-date `main`, in an admin session (profile `default`): `python3 -I infra/aws/setup_watch.py --check`, then without `--check` (20 to 60 minutes, mostly waiting). It switches the backup on, makes the alarm, restores the table once into a second one, compares and deletes that. It grants nobody any right
-- [ ] Once more after the fix of 2026-12-26: your first run left the table `crawl-account-rehearsal`, with customer data, because the script did not know its own copy again. From an up-to-date `main`, run it without an option: it says when that table was made and prints the command that deletes it. If that is the time of your first run, use the command, wait a minute and run the script again; it rehearses the backup once more (10 to 40 minutes) and clears up by itself
-- [ ] While it runs: press "Confirm subscription" in the mail "AWS Notification - Subscription Confirmation". Then `python3 -I infra/aws/setup_watch.py --sample`
-- [ ] Operator panel, Settings, "When something breaks": "Send me a sample". Read `docs/operator-alerts.md` once
+- [x] 2026-12-26: you ran `infra/aws/setup_watch.py`: backup on, alarm made, the restored copy found good. You deleted the copy by hand (the script's check of its own copy was wrong on real AWS, fixed the same day) and the second run finished
+- [x] 2026-12-26: subscription confirmed, the sample alarm arrived
+- [x] 2026-12-26: the panel's sample mail tried. Still worth a read: `docs/operator-alerts.md`
 
 ## Needed for Stripe (#90, test mode only: no real money)
 
@@ -138,4 +137,4 @@ Exact steps: `apps/mobile/README.md`, "The owner's steps". You are registered wi
 
 ## Capacity test (#120)
 
-- [ ] Once, in an admin session: `python3 -I infra/aws/setup_capacity.py --profile <admin profile>`, then the `gh secret set AWS_CAPACITY_ROLE ...` line it prints. It makes one role for GitHub (machines of the type t4g.small called crawl-capacity, and the ports of one security group) and that security group. After the test `--remove` takes both away
+- [x] 2026-12-26: the capacity test's role, security group and GitHub secret are set up (you ran it)
