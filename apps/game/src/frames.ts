@@ -97,6 +97,11 @@ export function remarks(machine: Machine, interruptions = 0): string[] {
       `Browser or screen show only ${Math.round(1000 / machine.pace!)} pictures a second here, whatever the game does. An energy saver does that.`,
     );
   }
+  if (machine.pace === undefined) {
+    found.push(
+      "A session cannot tell whether browser or screen show fewer than 60 pictures a second by themselves, as with an energy saver. Before a no counts against the game, check that on the same computer with ?measure.",
+    );
+  }
   if (interruptions > 0) {
     found.push("The window was out of sight for a while. That part was measured again.");
   }

@@ -159,11 +159,13 @@ export const pageOf = (
 
 /** How many pages are on their way. */
 let loading = 0;
-export const artIsLoading = (): boolean => loading > 0;
 
 /** Pages whose files the browser has in its cache, as far as this game has put them there. */
 const fetched = new Set<string>();
 let fetching: AbortController | undefined;
+
+/** Also while files are only fetched ahead; one that fails is tried again and again. */
+export const artIsLoading = (): boolean => loading > 0 || fetching !== undefined;
 
 /** Fetches the files of one more page of the floors beside this one, if none is on its way. */
 function fetchNear(level: number): void {

@@ -82,6 +82,12 @@ describe("the result in words", () => {
     expect(remarks(MACHINE)).toEqual([]);
   });
 
+  it("says that a session cannot tell an energy saver from a slow game", () => {
+    const { pace, ...session } = MACHINE;
+    expect(pace).toBeDefined();
+    expect(remarks(session).join()).toContain("with ?measure");
+  });
+
   it("says when the graphics chip is not used", () => {
     expect(drawsWithoutChip(MACHINE.chip)).toBe(false);
     for (const chip of [

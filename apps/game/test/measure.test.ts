@@ -2,10 +2,13 @@ import { HeroClass, MAX_PLAYERS } from "@couch-crawl/protocol";
 import { EnemyState, MAX_ENEMIES, TICK_RATE, isSolidAt, step } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import {
+  AHEAD_MS,
+  ASLEEP_MS,
   PART_MS,
   PATIENCE_MS,
   Run,
   SETTLE_MS,
+  SessionFrames,
   keepStanding,
   measuredInputs,
   measuredWorld,
@@ -64,10 +67,65 @@ describe("the course of a measurement", () => {
     expect(run.done[0]!.frames.worst).toBe(FRAME);
   });
 
+  it("begins the fight anew whenever the settling starts afresh", () => {
+    const run = new Run(parts());
+    pass(run, 5000, false);
+    expect(run.starts).toBe(0);
+    run.frame(FRAME, true);
+    expect(run.starts).toBe(1);
+    // Something else came meanwhile.
+    run.frame(FRAME, true, true);
+    pass(run, SETTLE_MS + 2000);
+    expect(run.starts).toBe(2);
+    run.again();
+    pass(run, SETTLE_MS + 2000);
+    expect(run.starts).toBe(3);
+    // The same floor with the lights off.
+    pass(run, PART_MS);
+    expect(run.done).toHaveLength(1);
+    expect(run.starts).toBe(4);
+  });
+
+  it("waits for art fetched ahead, but not for ever and once a floor", () => {
+    const run = new Run(parts());
+    let ms = 0;
+    for (; run.done.length < 2 && ms < 10 * PATIENCE_MS; ms += FRAME) run.frame(FRAME, true, true);
+    expect(run.stuck).toBe(false);
+    expect(ms).toBeGreaterThan(AHEAD_MS);
+    expect(ms).toBeLessThan(AHEAD_MS + 2 * (SETTLE_MS + PART_MS) + 1000);
+  });
+
   it("gives up when the art does not come", () => {
     const run = new Run(parts());
     pass(run, PATIENCE_MS + FRAME * 2, false);
     expect(run.stuck).toBe(true);
+  });
+});
+
+describe("frame times in a session", () => {
+  const play = (all: SessionFrames, count: number, lit = true) => {
+    for (let i = 0; i < count; i++) all.frame(FRAME, true, 7, lit, true);
+  };
+
+  it("leaves out the sleep of a computer, and settles again after it", () => {
+    const all = new SessionFrames();
+    play(all, 400);
+    const { frames } = all.stretches[0]!;
+    const before = frames.count;
+    expect(before).toBeGreaterThan(0);
+    expect(all.frame(ASLEEP_MS + 1, true, 7, true, true)).toBeUndefined();
+    play(all, SETTLE_MS / FRAME - 1);
+    expect(frames.count).toBe(before);
+    play(all, 1);
+    expect(frames.count).toBe(before + 1);
+    expect(frames.worst).toBe(FRAME);
+  });
+
+  it("keeps the settings of the picture apart", () => {
+    const all = new SessionFrames();
+    play(all, 400);
+    play(all, 400, false);
+    expect(all.stretches.map(({ lit }) => lit)).toEqual([true, false]);
   });
 });
 

@@ -310,6 +310,8 @@ class GameScene extends Phaser.Scene {
   private stress = false;
   /** In `?measure`: how far it is. */
   private measured: Run | undefined;
+  /** The start of a part for which the fight has begun anew. */
+  private measuredStart = 0;
   /** `&figures` in a session: frame times in a corner. */
   private figures: Figures | undefined;
   /** Attack warnings and arcs on the floor; off unless the player turns them on with T. */
@@ -835,20 +837,23 @@ class GameScene extends Phaser.Scene {
   private measure(run: Run, view: MeasureView): void {
     const { part } = run;
     if (!part) return;
-    run.frame(this.game.loop.rawDelta, hasFloor(this, part.floor) && !artIsLoading());
+    run.frame(this.game.loop.rawDelta, hasFloor(this, part.floor), artIsLoading());
     if (run.stuck) {
       view.stuck(part.floor);
       return;
     }
     view.show(run);
     const next = run.part;
-    if (next === part) return;
     if (!next) {
       void this.endMeasuring(run, view);
       return;
     }
-    if (next.floor !== part.floor) this.world = measuredWorld(next.floor);
-    this.scenery.setLit(next.lit);
+    if (next.floor !== part.floor || run.starts !== this.measuredStart) {
+      this.measuredStart = run.starts;
+      this.world = measuredWorld(next.floor);
+      this.accumulator = 0;
+    }
+    if (next !== part) this.scenery.setLit(next.lit);
   }
 
   private async endMeasuring(run: Run, view: MeasureView): Promise<void> {
@@ -966,7 +971,9 @@ class GameScene extends Phaser.Scene {
     this.showFigures();
     // Fixed-step simulation; clamp the backlog so a background tab does not spiral.
     const pace = watching?.pace(this.world) ?? 1;
-    this.accumulator = Math.min(this.accumulator + (deltaMs / 1000) * pace, 0.25 * pace);
+    // The measured fight goes by the clock its parts go by.
+    const passed = measuring ? this.game.loop.rawDelta : deltaMs;
+    this.accumulator = Math.min(this.accumulator + (passed / 1000) * pace, 0.25 * pace);
     const begun = performance.now();
     while (this.accumulator >= TICK_SECONDS) {
       if (this.online && this.net?.bot) {

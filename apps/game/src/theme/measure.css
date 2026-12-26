@@ -27,6 +27,9 @@
   width: 300px;
   transform: none;
 }
+body.measuring #hints {
+  display: none;
+}
 /* The result has the page to itself. */
 body.measured > :not(#measure) {
   display: none;

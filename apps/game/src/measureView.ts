@@ -1,17 +1,7 @@
 /** What `?measure` and `&figures` show: how far it is, the result, and the figures in a session. */
 import "./theme/measure.css";
-import {
-  Frames,
-  cells,
-  lightsOf,
-  machineLines,
-  remarks,
-  report,
-  verdict,
-  type Machine,
-  type Stretch,
-} from "./frames";
-import { SETTLE_MS, type Run } from "./measure";
+import { cells, lightsOf, machineLines, remarks, report, verdict, type Machine } from "./frames";
+import { SessionFrames, type Run } from "./measure";
 
 const param = (name: string): boolean => new URLSearchParams(window.location.search).has(name);
 export const wantsMeasure = (): boolean => param("measure");
@@ -62,6 +52,8 @@ export class MeasureView {
   constructor() {
     const { root } = this;
     root.id = "measure";
+    // Without the button of the help, whose options would change what is measured.
+    document.body.classList.add("measuring");
     root.setAttribute("aria-label", "Measuring the game");
     element("b", "Measuring the game on this computer", root);
     element(
@@ -138,9 +130,7 @@ const REFRESH_MS = 1000;
 export class Figures {
   private readonly root = element("section", "", document.body);
   private readonly line = element("span", "", this.root);
-  private readonly stretches = new Map<string, Stretch>();
-  private quiet = 0;
-  private last = "";
+  private readonly counted = new SessionFrames();
   private shownAt = 0;
 
   constructor(machine: () => Promise<Machine>) {
@@ -153,28 +143,16 @@ export class Figures {
     // The size of the window may have changed.
     setInterval(read, 10 * REFRESH_MS);
     copyButton(this.root, "Copy", () =>
-      about
-        ? report("Wickwardens, a session", [...this.stretches.values()], about, remarks(about))
-        : "",
+      about ? report("Wickwardens, a session", this.counted.stretches, about, remarks(about)) : "",
     );
     // What was not drawn is not slow.
-    document.addEventListener("visibilitychange", () => (this.quiet = 0));
+    document.addEventListener("visibilitychange", () => this.counted.again());
   }
 
   /** One frame. `ready`: the game runs, the floor is there. */
   frame(ms: number, ready: boolean, floor: number, lit: boolean, sharp: boolean): void {
-    const key = `${floor} ${lit} ${sharp}`;
-    // Counted a while after every change.
-    if (key !== this.last || !ready) this.quiet = 0;
-    else this.quiet += ms;
-    this.last = key;
-    if (this.quiet < SETTLE_MS) return;
-    let stretch = this.stretches.get(key);
-    if (!stretch) {
-      stretch = { floor, lit, sharp, frames: new Frames() };
-      this.stretches.set(key, stretch);
-    }
-    stretch.frames.add(ms);
+    const stretch = this.counted.frame(ms, ready, floor, lit, sharp);
+    if (!stretch) return;
     const now = performance.now();
     if (now - this.shownAt < REFRESH_MS) return;
     this.shownAt = now;

@@ -41,16 +41,26 @@ export const SETTLE_MS = 3000;
 export const PART_MS = 16_000;
 /** Then the art is not coming any more. */
 export const PATIENCE_MS = 5 * 60_000;
+/** What comes ahead for the floors beside is waited for this long at most, once a floor. */
+export const AHEAD_MS = 60_000;
 /** A computer that slept, not a slow frame. */
-const ASLEEP_MS = 10_000;
+export const ASLEEP_MS = 10_000;
 
 /** Goes through the parts by the time of the frames. */
 export class Run {
   readonly done: Stretch[] = [];
   /** How often a part had to begin again. */
   interruptions = 0;
+  /**
+   * Goes up whenever the settling starts afresh. The fight then has to begin anew, or it would
+   * depend on how long the art took to load.
+   */
+  starts = 0;
+  private ready = false;
+  private here = false;
   private frames = new Frames();
   private quiet = 0;
+  /** On this floor, all its parts together. */
   private waited = 0;
 
   constructor(private readonly all: readonly Part[]) {}
@@ -61,7 +71,7 @@ export class Run {
   }
 
   get stuck(): boolean {
-    return this.waited > PATIENCE_MS;
+    return this.waited > PATIENCE_MS && !this.here;
   }
 
   /** From 0 to 1. */
@@ -78,9 +88,10 @@ export class Run {
     return Math.max(Math.ceil((here + (left - 1) * (SETTLE_MS + PART_MS)) / 1000), 0);
   }
 
-  /** One frame. `ready`: the floor is there, and nothing is loading. */
-  frame(ms: number, ready: boolean): void {
+  /** One frame. `here`: the floor's art is there. `loading`: some other art is on its way. */
+  frame(ms: number, here: boolean, loading = false): void {
     const { part } = this;
+    this.here = here;
     if (!part || this.stuck) return;
     if (ms > ASLEEP_MS) {
       this.again();
@@ -88,12 +99,16 @@ export class Run {
     }
     if (this.quiet < SETTLE_MS) {
       this.waited += ms;
+      const ready = here && (!loading || this.waited > AHEAD_MS);
+      if (ready && !this.ready) this.starts++;
+      this.ready = ready;
       this.quiet = ready ? this.quiet + ms : 0;
       return;
     }
     this.frames.add(ms);
     if (this.frames.total < PART_MS) return;
     this.done.push({ ...part, sharp: true, frames: this.frames });
+    if (this.part?.floor !== part.floor) this.waited = 0;
     this.begin();
   }
 
@@ -107,7 +122,47 @@ export class Run {
   private begin(): void {
     this.frames = new Frames();
     this.quiet = 0;
-    this.waited = 0;
+    // The next frame that is ready starts it afresh.
+    this.ready = false;
+  }
+}
+
+/** Frame times in a session, kept apart by floor, lights and sharpness. */
+export class SessionFrames {
+  private readonly all = new Map<string, Stretch>();
+  private quiet = 0;
+  private last = "";
+
+  get stretches(): Stretch[] {
+    return [...this.all.values()];
+  }
+
+  /** What was not drawn is not slow. */
+  again(): void {
+    this.quiet = 0;
+  }
+
+  /** One frame. `ready`: the game runs, the floor is there. Says what it was counted for, if it was. */
+  frame(
+    ms: number,
+    ready: boolean,
+    floor: number,
+    lit: boolean,
+    sharp: boolean,
+  ): Stretch | undefined {
+    const key = `${floor} ${lit} ${sharp}`;
+    // Counted a while after every change.
+    if (key !== this.last || !ready || ms > ASLEEP_MS) this.quiet = 0;
+    else this.quiet += ms;
+    this.last = key;
+    if (this.quiet < SETTLE_MS) return undefined;
+    let stretch = this.all.get(key);
+    if (!stretch) {
+      stretch = { floor, lit, sharp, frames: new Frames() };
+      this.all.set(key, stretch);
+    }
+    stretch.frames.add(ms);
+    return stretch;
   }
 }
 

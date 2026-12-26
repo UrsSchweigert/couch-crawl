@@ -15,6 +15,13 @@ test("?measure begins by itself, sends nothing and keeps nothing", async ({ page
   await expect(panel).toContainText("Floor 1, lights on");
   // The first of the six parts is through.
   await expect(panel).toContainText("Floor 1, lights off", { timeout: 120_000 });
+  // The fight has begun anew with it.
+  const tick = await page.evaluate(
+    () => (window as Window & { couchScene?: { world: { tick: number } } }).couchScene!.world.tick,
+  );
+  expect(tick).toBeLessThan(200);
+  // Its options would change what is measured.
+  await expect(page.locator("#hints")).toBeHidden();
   expect(sent).toEqual([]);
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
 });
