@@ -41,6 +41,27 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] How-to guides (#112): read the four PDFs in `services/account/guides` **before** the next release; from then on two of them go with live mails. After it, request a trial with an address of your own and look at the mail
 - [ ] For each booking with a host: send the host link and the host's guide yourself (operator panel, "Host link"; wheel, "How-to guides")
 
+## Ten minutes with a Mac and an iPad (#123)
+
+After the release that contains it. Write down for each step whether it worked, and what you saw if not.
+
+**Mac, Safari (5 minutes).** A session of your own, so that nobody waits for you:
+
+- [ ] Operator panel, "New test session"; open its link in Safari, type a name, tick "Talk with my microphone", allow the microphone, "Join"
+- [ ] Open the same link in Chrome on another computer (or in Chrome on the Mac, with headphones) and join under another name, microphone on
+- [ ] Voice: speak on each side and listen on the other. The one who speaks is marked in the party. Press V in Safari and speak: silence. Press V again: you are heard. Mute the Safari player in the lead's controls: the button says "Muted by the team lead"
+- [ ] Switch the Mac's Wi-Fi off for ten seconds: "Connection lost", then the same hero again by itself, and voice as before
+- [ ] Floors 1, 7 and 9: `https://wickwardens.com/play/?floor=1`, then `7`, then `9`. Walk and fight a minute on each: is anything black, missing or wrongly coloured?
+- [ ] If you have Firefox on the Mac: the first three steps there too
+
+**iPad, Safari (5 minutes).**
+
+- [ ] Open the link of the test session. First comes "Open this on your computer". Try "Send the link", then "Play on this tablet anyway", and join; allow the microphone and say something once
+- [ ] The same three floor addresses, a minute each. The question is the memory: does the page reload by itself, go black, or say "The picture is gone"? On which floor?
+- [ ] `https://wickwardens.com/admin/account.html` and the operator panel, held upright and sideways: is everything there and can it be tapped?
+
+Then tell the agent the iPad's model and the version of iPadOS, macOS and Safari. Only then may the website name them.
+
 ## Needed to hear of trouble, and for the backup (#128)
 
 You said yes to both on 2026-12-26. About 0.40 USD a month (`infra/aws/README.md`, "Trouble and backup").
