@@ -38,7 +38,7 @@ Gate: testers ask to play a second run.
 
 ### M3 Alpha
 
-Gate: 60 fps on a typical company laptop in a 10-player online session; one server core carries several sessions; a session survives a server restart.
+Gate: 60 fps on a typical company laptop in a 10-player online session (what counts as 60: `docs/specs/limits.md`, "Frame rate"); one server core carries several sessions; a session survives a server restart.
 
 ### M4 Beta
 

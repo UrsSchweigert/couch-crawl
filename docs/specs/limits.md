@@ -86,3 +86,16 @@ The later load does come from the cache. CloudFront sends the art with `cache-co
 The game loads BC7 copies of the pages (`tools/art/compress.py`), a byte a pixel instead of four, so the graphics memory in the table above is about a quarter; three floors are kept, the owner's choice, but for the last hall. The download is larger, Brotli-packed: about 19 MiB at the start instead of 8, and about 32 MiB for floor 9's figures instead of 7. The owner chose this, so the download limits above hold for the original pages only. A floor that is not there within 0.3 s is covered by a loading screen. The copies are used by `scripts/solo.command` and on AWS. The originals are used on GitHub Pages, where the copies were not made, on a computer without BC7, and with `?original`. Not yet tried on an office laptop.
 
 **The last hall is loaded on arrival** (#72). Measured in headless Chromium without a graphics chip, two players online (Warrior and Cleric) on one machine, files from the same machine: 121 to 123 MiB of art in graphics memory on floor 9, 76 on floor 10; the hall was there 1.1 to 1.3 s after the arrival, 1.5 s with the original pages. The fight waits for it, 30 s at most (`run.md`). With a cache on disk, as usual, all of the King's compressed files came from it on arrival; a browser that keeps its cache in memory only (a private window, and this measurement) fetched the two largest, 15 and 6 MiB, again. Not measured on a slow line, on an office laptop or on the live site.
+
+## Frame rate: what counts as 60
+
+Written down on 2026-12-26 (#121), before anything was measured on a company laptop. It is what the gate of M3 means by "60 fps". The figures are for one floor, with one setting of the lights:
+
+| | At most |
+| --- | --- |
+| Mean time from one frame to the next | 17.5 ms |
+| 95th percentile (19 of 20 frames are no slower) | 25 ms |
+
+- Both have to hold, on every floor that is measured. A screen that shows 60 pictures a second gives 16.7 ms at best; the rest is room for a missed picture now and then.
+- The time is that between two frames as the browser shows them, not the time the game works on one. Counted from three seconds after the last picture of the floor has arrived, while the window can be seen. The slowest frame is told as well, but decides nothing.
+- A browser or screen that shows fewer than 60 pictures a second by itself, as with an energy saver, cannot pass. That says nothing about the game, and the result has to say so.
