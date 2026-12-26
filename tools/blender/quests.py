@@ -1,12 +1,11 @@
-"""The things of the quests (docs/specs/quests.md): a cage with somebody in it and one that is open,
-a winch, a pillar with a lock, the sealed door, and a key. Pale stone and gold only, and slim, so
+"""The things of the quests (docs/specs/quests.md): the cage of cage.py, shut and open, and a winch, a
+pillar with a lock, the sealed door, and a key. These are of pale stone and gold only, and slim, so
 that they stand apart from fiends, finds and traps and hide nobody."""
 include("redress.py")
 
 GILT = painted("gilt", 26, None, 0.7, 1.3, 1.9, 0.4, 0.55, 0.5, (1.0, 0.95, 0.8))
 PALE = painted("pale", 18, None, 0.8, 1.15, 1.6, 0.5)
-LINEN = painted("linen", 50, None, 0.85, 1.12, 1.4, 0.55)
-GILD, MARBLE, CLOTH, SKIN = (0.78, 0.52, 0.10), (0.62, 0.59, 0.53), (0.72, 0.68, 0.60), (0.55, 0.36, 0.25)
+GILD, MARBLE = (0.78, 0.52, 0.10), (0.62, 0.59, 0.53)
 DARK = (0.03, 0.025, 0.03)
 
 
@@ -16,66 +15,6 @@ def gold(o):
 
 def bar(a, b, r=0.016):
     return gold(rod(a, b, r, GILD, seg=8))
-
-
-def around(r, degrees, z):
-    a = math.radians(degrees)
-    return (r * math.cos(a), r * math.sin(a), z)
-
-
-def prisoner():
-    """A small townsperson in linen, hands at the bars."""
-    dress(cone(0.17, 0.075, 0.42, (0, 0, 0.06), CLOTH, seg=20), LINEN, CLOTH)
-    orb(0.095, (0, 0, 0.55), SKIN, LINEN)
-    orb(0.102, (-0.018, 0.018, 0.575), (0.45, 0.40, 0.33), LINEN, (1, 1, 0.85))
-    for k in (-1, 1):
-        dress(rod((0.05 * k + 0.03, 0.05 * k - 0.03, 0.42), (0.12 * k + 0.16, 0.12 * k - 0.16, 0.47), 0.026, CLOTH, seg=8), LINEN, CLOTH)
-
-
-CAGE_R, CAGE_H, BARS = 0.36, 0.74, 14
-# The side towards the viewer, where the door is.
-FRONT_ANGLE = 315
-
-
-def cage(shut):
-    ground()
-    dress(cone(CAGE_R + 0.05, CAGE_R + 0.03, 0.055, (0, 0, 0), MARBLE, seg=40), PALE, MARBLE)
-    for z in (0.06, CAGE_H):
-        gold(ring((0, 0, z), CAGE_R, 0.022, GILD, rot=(0, 0, 0)))
-    step_ = 360 / BARS
-    for k in range(BARS):
-        a = FRONT_ANGLE + (k + 0.5) * step_
-        door_ = min(k, BARS - 1 - k) < 2
-        if door_ and not shut:
-            continue
-        bar(around(CAGE_R, a, 0.06), around(CAGE_R, a, CAGE_H), 0.013)
-    for k in range(BARS):
-        # The dome.
-        a, last = FRONT_ANGLE + (k + 0.5) * step_, None
-        for i in range(6):
-            t = math.pi / 2 * i / 5
-            at = around(CAGE_R * math.cos(t), a, CAGE_H + 0.24 * math.sin(t))
-            if last:
-                bar(last, at, 0.011)
-            last = at
-    gold(ring((0, 0, CAGE_H + 0.31), 0.055, 0.016, GILD, rot=(math.pi / 2, 0, math.pi / 4)))
-    if shut:
-        prisoner()
-        x, y, _ = around(CAGE_R + 0.03, FRONT_ANGLE, 0)
-        o = box((0.13, 0.05, 0.13), (x, y, 0.40), GILD, bevel=0.012, rot=(0, 0, math.pi / 4))
-        gold(o)
-        x, y, _ = around(CAGE_R + 0.062, FRONT_ANGLE, 0)
-        ball(0.022, (x, y, 0.41), DARK)
-        return
-    # The door has swung out, away from the way in.
-    hinge = Vector(around(CAGE_R, FRONT_ANGLE + 2 * step_, 0))
-    out = Vector((math.cos(math.radians(FRONT_ANGLE + 20)), math.sin(math.radians(FRONT_ANGLE + 20)), 0))
-    for k in range(4):
-        at = hinge + out * 0.10 * k
-        bar((at.x, at.y, 0.09), (at.x, at.y, CAGE_H - 0.03), 0.013)
-    for z in (0.09, CAGE_H - 0.03):
-        end = hinge + out * 0.30
-        bar((hinge.x, hinge.y, z), (end.x, end.y, z), 0.015)
 
 
 def winch():
@@ -162,5 +101,8 @@ def key():
 
 
 def render_entry(entry, out, only):
-    pictures([("questCage", lambda: cage(True)), ("questCageOpen", lambda: cage(False)), ("questWinch", winch), ("questLock", lock),
-              ("questArch", lambda: arch(True)), ("questArchOpen", lambda: arch(False)), ("questKey", key)], out, only, 96)
+    pictures([("questWinch", winch), ("questLock", lock), ("questArch", lambda: arch(True)),
+              ("questArchOpen", lambda: arch(False)), ("questKey", key)], out, only, 96)
+    # Last, because it brings the heroes' script with it.
+    include("cage.py")
+    render_cages(out, only)

@@ -122,7 +122,7 @@ The decoder checks all ranges; snapshot and inputs are unchanged. `Session` keep
 - "Your {mark} key does not fit this lock." replaces "here", since it may fit the other one.
 - Long lines stand longer than 3 s (60 ms a letter). What just happened comes before the lines about the start and the floor, and is dropped when older than 8 s.
 - Others' keys are a plain key sign by the name, the own one shows its mark.
-- Cage, winch and arch are Blender renders (`tools/blender/quests.py`), sorted by depth like other props and see-through when they hide the own hero. Their page is loaded only when a quest is on: 0.1 MiB to download, 3 MiB of graphics memory.
+- Cage, winch and arch are Blender renders (`tools/blender/quests.py`; the cage, of rusted iron with an old beggar in it, `cage.py`), sorted by depth like other props and see-through when they hide the own hero. Their page is loaded only when a quest is on: 0.12 MiB to download, 2.1 MiB of graphics memory.
 - `?quests=fifty,doors` also works with `?watch`.
 
 **Rings and the column of light (#113, 2026-12-26)**

@@ -154,7 +154,7 @@ The stairs (`stairs.py`, `apps/game/src/stairs.ts`) stop nobody; figures are dra
 
 One festive scene a floor around a holiday, each on a small page of its own (`fest-<id>`), built in `tools/blender/holidays.py`: what there is, where and when is in `docs/specs/holidays.md`.
 
-Cage, winch, keys and arch of the quests are on the page `quests`, built in `tools/blender/quests.py`; the six marks on keys and locks are drawn in code (`apps/game/src/questMarks.ts`).
+Cage, winch, keys and arch of the quests are on the page `quests`, built in `tools/blender/quests.py`; the six marks on keys and locks are drawn in code (`apps/game/src/questMarks.ts`). The cage and the beggar in it have a script of their own, `tools/blender/cage.py` (#117): rusted iron on the crypt's stones, and a figure sculpted with the heroes' body, both in the heroes' light (`studio`) and brighter than life (`BRIGHT_AS`), because the game shows them in the dark.
 
 The things of the King's Staff are on `staff1` to `staff9`, a page for each floor, at `sharp` 1.5: each still to be done and `...Done`, and what joins the two things of a pair (`staffCord`, `staffYarn`, `staffTwine`, `staffHawser`, `staffRunner`, `staffTrack`, `staffRibbon`), pieces of 40 units that the game lays end to end. `tools/blender/staff.py` has the pages, the shared parts and the Crypt; `staff_moss.py`, `staff_ice.py` and `staff_king.py` the rest; `theme` gives them the wood, metal and cloth of their place. What they show: `docs/specs/story.md`, "As built".
 
