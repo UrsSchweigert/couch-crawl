@@ -28,7 +28,35 @@ jobs:
       - run: npm run check
       - run: npm run build
 
-  e2e:
+  # The browser tests run side by side. Those that play the game are the slow ones, a test browser
+  # having no graphics chip, so they are split in two. Every spec file runs in exactly one job.
+  e2e-game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/2 --reporter=list
+      # What the pages showed when a browser test failed: a failure here may not happen anywhere else.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results-game-${{ matrix.shard }}
+          path: test-results
+          retention-days: 3
+          if-no-files-found: ignore
+
+  # The team lead's, the operator's and the app's pages, and voice chat.
+  e2e-pages:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -39,10 +67,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
-      - run: npm run e2e:account
-      - run: npm run e2e:operator
-      - run: npm run e2e:app
+      - run: npm run e2e:account -- --reporter=list
+      - run: npm run e2e:operator -- --reporter=list
+      - run: npm run e2e:app -- --reporter=list
       # The LiveKit media server, pinned and checked, for the voice chat test.
       - name: Install LiveKit
         run: |
@@ -51,12 +78,12 @@ jobs:
             "https://github.com/livekit/livekit/releases/download/v$version/livekit_${version}_linux_amd64.tar.gz"
           echo "29343c0fec9fd0ef87e68fd339eb7aae4b8c9c22217db7b5695bb0290f91eb54  $RUNNER_TEMP/livekit.tar.gz" | sha256sum -c -
           sudo tar -xzf "$RUNNER_TEMP/livekit.tar.gz" -C /usr/local/bin livekit-server
-      - run: npm run e2e:voice
+      - run: npm run e2e:voice -- --reporter=list
       # What the pages showed when a browser test failed: a failure here may not happen anywhere else.
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: browser-test-results
+          name: browser-test-results-pages
           path: test-results
           retention-days: 3
           if-no-files-found: ignore
