@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { policy, privacyFrom, serversFrom } from "../build";
@@ -33,6 +33,22 @@ describe("the native projects", () => {
       `<data android:path="${LINK_PATH}" />`,
       `<data android:path="${LINK_PATH}index.html" />`,
     ]);
+  });
+
+  it("builds on Xcode Cloud: pages first, and Apple signs", () => {
+    const script = "ios/App/ci_scripts/ci_post_clone.sh";
+    expect(statSync(at(script)).mode & 0o111).not.toBe(0);
+    const text = read(script);
+    for (const step of [
+      "npm ci --ignore-scripts",
+      "npm run build -w @couch-crawl/mobile",
+      "cap sync ios",
+    ]) {
+      expect(text).toContain(step);
+    }
+    const project = read("ios/App/App.xcodeproj/project.pbxproj");
+    expect(project).not.toContain("CODE_SIGN_STYLE = Manual");
+    expect(project).not.toContain("PROVISIONING_PROFILE_SPECIFIER");
   });
 
   it("stays upright: portrait only, on both", () => {

@@ -58,15 +58,22 @@ GitHub, Actions, "App", newest run, artifact `wickwardens-android-debug`: unpack
 
 From then on step 2 uploads by itself, and you release the draft in the Play Console. If a run says that Google does not hold changes back: nothing was changed; upload the artifact by hand as in step 3.
 
-### Apple
+### Apple: Xcode Cloud
 
-1. [App Store Connect](https://appstoreconnect.apple.com), Users and Access, Integrations, App Store Connect API: note the **Issuer ID** and make two team keys. One with the role **Admin**, for the script only; one with the role **Developer**, for GitHub. Download both files (`AuthKey_....p8`; Apple gives each only once) and keep their names.
-2. `node apps/mobile/tools/setup-stores.mjs apple --issuer <Issuer ID> --admin <AuthKey_ADMIN.p8> --upload <AuthKey_DEVELOPER.p8>` registers the bundle id with its links, makes the certificate and the profile, stores six secrets and writes the Team ID into `links.json`.
-3. Revoke the Admin key and delete both files.
-4. App Store Connect, Apps, New App: iOS, Wickwardens, English, bundle id `com.wickwardens.lead`, SKU `wickwardens-lead`. If the name is taken, the store's name can differ from the one under the icon.
-5. GitHub, Actions, "App to the test tracks": version `0.1.0`, iPhone on. Then App Store Connect, TestFlight, Internal Testing: make a group with yourself in it and install the app through TestFlight.
+The owner's choice (2026-12-26): Apple builds from `main`, signs with certificates it keeps itself, and hands the build to TestFlight. No API keys and no certificate to export. `ios/App/ci_scripts/ci_post_clone.sh` builds the app's pages on Apple's machine. The menus are described from Apple's documentation and may be named a little differently.
 
-Certificate and profile are valid for a year; then steps 1 to 3 again. If Apple refuses the upload for lack of rights, make the second key with the role App Manager and repeat step 2.
+Once, on your Mac, with Xcode 27 and Node 24:
+
+1. In the clone: `npm ci`, then `VITE_ACCOUNT_URL=$(gh variable get ACCOUNT_URL) VITE_SERVER_URL=https://game.couchcrawl.derschweigert.de npm run sync -w @couch-crawl/mobile`, then `open apps/mobile/ios/App/App.xcodeproj`.
+2. Target "App", Signing & Capabilities: "Automatically manage signing", choose your team, and see that "Associated Domains" is listed without an error. Run it in the simulator once.
+3. Product, Scheme, Manage Schemes: tick "Shared" for "App". Xcode Cloud only sees shared schemes.
+4. Commit what Xcode made and ship it: the team in `project.pbxproj`, `App.xcodeproj/xcshareddata/xcschemes/App.xcscheme` and `App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` (Xcode Cloud does not look for package versions itself). Put the Team ID into `links.json`.
+5. Product, Xcode Cloud, Create Workflow. Let Apple's GitHub app see this repository only. Apple offers to create the app in App Store Connect: bundle id `com.wickwardens.lead`, name Wickwardens.
+6. In the workflow: Environment, two variables, `VITE_ACCOUNT_URL` (`gh variable get ACCOUNT_URL`) and `VITE_SERVER_URL` (`https://game.couchcrawl.derschweigert.de`). Start condition: branch `main`, only when files in `apps/mobile`, `apps/admin` or `packages/protocol` change, so that not every push builds. Action: Archive, iOS, "TestFlight (Internal Testing Only)". Post-action: TestFlight Internal Testing, with a group you are in.
+
+Each build then starts by itself from `main`, or by hand with "Start Build". Apple includes some hours of building each month with the membership; App Store Connect shows how many are left. Internal testers are users of your App Store Connect team. A build for the public needs the distribution "TestFlight and App Store" instead.
+
+`app-stores.yml` can still sign and upload the iPhone app from GitHub (`setup-stores.mjs apple`); with Xcode Cloud it is not needed, and it is started with "iPhone" off.
 
 ### Links that open the app
 
