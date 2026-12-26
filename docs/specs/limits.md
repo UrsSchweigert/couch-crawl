@@ -7,6 +7,10 @@
 
 The server sets the plan when it creates a session; no client can. On one's own computer `SESSION_PLAN=team` on the server makes team sessions (`npm run dev` does), anything else is a trial. Time is wall-clock time from the first start, through pauses, restarts and an empty session. The lobby before the first start has no limit, but an unbooked one no longer keeps the server awake four hours after the last new player came. On a public server (`CREATE_KEY` set) only the owner's key makes a session directly; everybody else, trials included, comes in by a booked link (D19). A page opened there without a link (`/play/?online`) says so and leads to the account page. Ten minutes before the end the players and the lead are warned (`timeLeft`); at the end the session ends.
 
+## Sessions at once
+
+Not measured yet on the real kind of machine (#120): `infra/aws/README.md`, "Capacity test". The owner plans one session at a time to start with (2026-12-26), so that is what the test has to show, for two hours; two and three at once are measured briefly for information. Until then the "Capacity" setting in the operator panel should stay at 1, its default.
+
 ## Atlas pages
 
 The game always has `atlas` (what every floor uses), `living` (small plants and critters) and the heroes that are played (on floor 0 all three). On top come, with compressed pages, those of three floors: the one the party is on, the one before and the next one, also across places. The last hall is the exception (owner, 2026-12-23, #72): it is not loaded ahead, so floor 9 keeps floors 8 and 9, and floor 10 only its own, since nobody goes back up. Its files are fetched into the browser's cache on floor 9, not decoded. With the original pages it is only the floor the party is on ("Original pages" below). All else is freed. Lists: `apps/game/src/pages.ts`. `tools/art/test/atlas.test.ts` checks:

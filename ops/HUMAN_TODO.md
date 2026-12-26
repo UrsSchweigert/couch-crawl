@@ -123,3 +123,7 @@ Exact steps: `apps/mobile/README.md`, "The owner's steps". You are registered wi
 - Steer the agent: comment on or edit a `task` issue, open an issue labelled `direction`, or start a session with a focus (`scripts/agent-start.sh "focus text"`)
 - See the backlog: the Issues tab, filtered by the label `task` and a milestone
 - Cloud fallback without Blender: Actions, "Drive (autonomous agent)", Run workflow. Never while a local session runs
+
+## Capacity test (#120)
+
+- [ ] Once, in an admin session: `python3 -I infra/aws/setup_capacity.py --profile <admin profile>`, then the `gh secret set AWS_CAPACITY_ROLE ...` line it prints. It makes one role for GitHub (machines of the type t4g.small called crawl-capacity, and the ports of one security group) and that security group. After the test `--remove` takes both away

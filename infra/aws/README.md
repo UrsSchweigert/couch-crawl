@@ -209,6 +209,7 @@ The files that let links open the app come from `apps/mobile/links.json` with ev
 | --- | --- | --- |
 | `deploy-aws.yml` | site, server program, account pages and the account function's program | `crawl-owner-deploy` |
 | `render-aws.yml` | `render.py` on a spot server; the frames are the run's artifact; `only` limits it to the frames whose names match | `crawl-owner-render` |
+| `capacity-aws.yml` | `capacity.py`: bots against a machine of its own, which is there for the test only | `crawl-owner-capacity` |
 
 **Releasing is how things are deployed.** After `scripts/ship.sh`:
 
@@ -225,3 +226,15 @@ npm run release -- --minor       # the next MINOR instead
 - **Emergency:** `-f skip_ci_check=true` deploys a release without asking whether CI has succeeded. The run carries a warning.
 
 Rendering is started by hand. Both run only from `main` (the GitHub environment `aws`, which both roles trust). `setup_cloud.py` prints the commands that set the secrets `AWS_DEPLOY_ROLE` and `AWS_RENDER_ROLE` and the variables `AWS_DISTRIBUTION_ID`, `START_URL` and `ACCOUNT_URL`. The workflows cannot change the function's settings, the table or any role; that stays with `create.py` and the setup scripts.
+
+## Capacity test
+
+`capacity.py` rents a second t4g.small, as the game server is one (credit mode "standard"), plays one session of ten bots against it for two hours, then two and three sessions for five minutes each (`--more`), prints the figures and ends it. The live server is not touched. About 0.25 USD for all of it: note each run in `ops/SPEND.md`.
+
+Once, from an admin session: `python3 -I infra/aws/setup_capacity.py --profile <admin profile>`, then the `gh secret set` line it prints. `--remove` takes both away again. Then `gh workflow run capacity-aws.yml` (from `main`). Without the script it also runs on the owner's computer, with the profile `crawl-agent`: `python3 infra/aws/capacity.py --more`; the computer has to stay awake and online for two and a half hours.
+
+- **Ends itself:** the first line of its start script sets the time (15 minutes for the start, plus the runs), and a shutdown deletes it with its disk. The workflow also ends it, whatever happened before; `capacity.py --clean` does so by hand.
+- **Closed:** its security group lets in one address, the tester's, on port 443, and nobody after the run. The machine has no AWS role, no key of ours and no shell access. Its certificate is made for the run and trusted by the load script only.
+- **Like the game server:** machine type, credit mode, disk type, image, node, Caddy, both service files, TLS. **Unlike it:** no accounts, mail, voice, HAProxy or CloudWatch agent; a disk of 8 GB; about 100 enemies put near the party.
+- **Credits:** a new t4g starts with none saved up, so the two hours begin at the hardest point. For good it may use 40% of one processor (20% of each of its two); the figures say how much was used and how much was refused.
+- **Voice** is not part of it. LiveKit runs on the same machine as the game (`server/voice.sh`), so it does cost the game something; to measure that takes a media server on the test machine, two more open ports and a program that sends the sound of ten people.
