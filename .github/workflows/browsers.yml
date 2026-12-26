@@ -1,0 +1,83 @@
+name: Browsers
+
+# What a session needs, in Firefox and in the engine of Safari. What is left out and why:
+# docs/specs/limits.md, "Browsers". Apart from CI, because a release waits for CI
+# (infra/aws/ci-gate.mjs) and this takes longer: look at it before a release.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: browsers-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    env:
+      E2E_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      # Mesa draws WebGL without a graphics chip; Firefox wants a screen for it, here a made-up one.
+      - id: ready
+        run: sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libgl1 libegl1
+      # Each goes on after a failure of the one before, so that one run tells all.
+      - name: This browser draws the game, says what it lacks, chat, phone page
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        timeout-minutes: 8
+        run: >-
+          xvfb-run -a -s "-screen 0 1920x1200x24" npm run e2e --
+          --reporter=list --output=test-results/game --global-timeout=450000
+          e2e/browsers.spec.ts e2e/chat.spec.ts e2e/phone.spec.ts
+      - name: Account pages, joining, a lost connection, the end screen, a restart
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        timeout-minutes: 18
+        run: >-
+          xvfb-run -a -s "-screen 0 1920x1200x24" npm run e2e:account --
+          --reporter=list --output=test-results/account --global-timeout=1050000
+      - name: Operator panel
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        timeout-minutes: 5
+        run: >-
+          xvfb-run -a -s "-screen 0 1920x1200x24" npm run e2e:operator --
+          --reporter=list --output=test-results/operator --global-timeout=270000
+      # The same media server as in ci.yml.
+      - name: Install LiveKit
+        id: livekit
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: |
+          version=1.14.1
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/livekit.tar.gz" \
+            "https://github.com/livekit/livekit/releases/download/v$version/livekit_${version}_linux_amd64.tar.gz"
+          echo "29343c0fec9fd0ef87e68fd339eb7aae4b8c9c22217db7b5695bb0290f91eb54  $RUNNER_TEMP/livekit.tar.gz" | sha256sum -c -
+          sudo tar -xzf "$RUNNER_TEMP/livekit.tar.gz" -C /usr/local/bin livekit-server
+      - name: Voice chat
+        if: ${{ !cancelled() && steps.livekit.outcome == 'success' }}
+        timeout-minutes: 5
+        run: >-
+          xvfb-run -a -s "-screen 0 1920x1200x24" npm run e2e:voice --
+          --reporter=list --output=test-results/voice --global-timeout=270000
+          e2e/voice.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results-${{ matrix.browser }}
+          path: test-results
+          retention-days: 3
+          if-no-files-found: ignore
