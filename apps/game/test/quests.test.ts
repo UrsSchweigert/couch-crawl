@@ -32,6 +32,7 @@ import {
   giftLine,
   nearLine,
   nextStep,
+  NOT_FOUND,
   openSpots,
   questPlaces,
   readsLocks,
@@ -109,6 +110,17 @@ describe("a click on such a line", () => {
     const turned: QuestState["turned"] = [[0, winched.node, 1, 5]];
     expect(next({ cageKeys: 1, turned }, winch)).toMatchObject(place(winched));
     expect(next({ cageKeys: 1, done: [0b110000, 0, 0, 0, 0, 0] }, plain)).toBe(NOTHING_HERE);
+  });
+
+  it("shows the way to nothing that the party has not found while the map is silent", () => {
+    const keyed = sight(3, { cageKeys: 1 }, plain);
+    expect(nextStep(keyed, Quest.Fifty, () => false)).toBe(NOT_FOUND);
+    const onlyWinched = (at: Point): boolean => at.x === winch.x && at.y === winch.y;
+    expect(nextStep(sight(3, { cageKeys: 1 }, winched), Quest.Fifty, onlyWinched)).toMatchObject(
+      place(winch),
+    );
+    expect(nextStep(sight(2, {}), Quest.Doors, () => false)).toBe(NOT_FOUND);
+    expect(nextStep(sight(2, { keyHolder: holding(0) }), Quest.Doors, () => false)).toBe(NOT_FOUND);
   });
 
   it("leads to a key, and with the right one to its lock", () => {

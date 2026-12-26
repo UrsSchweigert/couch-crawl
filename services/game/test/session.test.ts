@@ -1,4 +1,4 @@
-import { Action, Missile, dummyEnemy } from "@couch-crawl/sim";
+import { Action, Missile, QUEST_HINT_TICKS, dummyEnemy } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import {
   Button,
@@ -885,6 +885,27 @@ describe("a boss's introduction in a session", () => {
     run(3);
     expect(ends()).toBe(0);
     expect(s.phase).toBe("paused");
+  });
+});
+
+describe("the quest marks on the map", () => {
+  it("are told to the players once the party has been ten minutes on the floor", () => {
+    const network = new MemoryNetwork();
+    const s = new Session("TEST", network.server, 1, makeToken, "key", generateFloor(1, 1));
+    const a = joined(network);
+    s.phase = "running";
+    const run = (): void => {
+      for (let t = 0; t < 3; t++) s.tick();
+      network.advance(1);
+    };
+    const told = (): boolean =>
+      (a.messages.filter((m) => m.type === "floor").at(-1) as { questMarks: boolean }).questMarks;
+    s.world.floorTicks[1] = QUEST_HINT_TICKS - 30;
+    run();
+    expect(told()).toBe(false);
+    s.world.floorTicks[1] = QUEST_HINT_TICKS;
+    run();
+    expect(told()).toBe(true);
   });
 });
 

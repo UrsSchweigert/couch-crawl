@@ -1065,7 +1065,14 @@ class GameScene extends Phaser.Scene {
   private followQuest(quest: number): void {
     const sight = this.questSight(this.heroViews());
     if (!sight?.own || !this.ownHealth() || this.covered || this.over()) return;
-    const next = nextStep(sight, quest);
+    const hinted = this.online ? this.net?.questsHinted : questsHinted(this.world);
+    const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
+    // Until the map shows the quests' places, only to those the party has been to.
+    const next = nextStep(
+      sight,
+      quest,
+      ({ x, y }) => !!hinted || explored.has(exploreCell(sight.room, x, y)),
+    );
     if (typeof next === "string") this.quests.say(next);
     else this.mouse.walkTo(next);
   }

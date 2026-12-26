@@ -322,18 +322,30 @@ export function trackerLines({ room, quest, own, beaten }: QuestSight): TrackerL
 }
 
 export const NOTHING_HERE = "Nothing to do here.";
+export const NOT_FOUND = "Not found yet: explore the floor.";
 export const ASK_OTHERS = "Your key may not fit. Ask the others what the locks show.";
 export const KEY_FIRST = "First a key: the big fiends have them.";
 
-/** Where a click on the tracker leads the own hero, or why nowhere. */
-export function nextStep(sight: QuestSight, quest: number): Point | string {
+/**
+ * Where a click on the tracker leads the own hero, or why nowhere. `found` says which places it may
+ * lead to: a click must not show the way to what the map still keeps to itself.
+ */
+export function nextStep(
+  sight: QuestSight,
+  quest: number,
+  found: (at: Point) => boolean = () => true,
+): Point | string {
   const { room, own } = sight;
   if (!own) return NOTHING_HERE;
   const spots = openSpots(sight).filter((s) => s.quest === quest);
   const nearest = (of: readonly QuestSpot[]): QuestSpot | undefined =>
-    [...of].sort(
-      (a, b) => Math.hypot(a.x - own.x, a.y - own.y) - Math.hypot(b.x - own.x, b.y - own.y),
-    )[0];
+    of
+      .filter(found)
+      .sort(
+        (a, b) => Math.hypot(a.x - own.x, a.y - own.y) - Math.hypot(b.x - own.x, b.y - own.y),
+      )[0];
+  const lead = (of: readonly QuestSpot[]): Point | string =>
+    nearest(of) ?? (of.length > 0 ? NOT_FOUND : NOTHING_HERE);
   const isTurned = (s: QuestSpot, part: number): boolean =>
     sight.quest.turned.some(([q, n, p]) => q === s.quest && n === s.node && p === part);
   if (quest === Quest.Fifty || quest >= FIRST_STAFF) {
@@ -349,7 +361,7 @@ export function nextStep(sight: QuestSight, quest: number): Point | string {
       const up = !isPair(nodeOf(s)) || isTurned(s, 1);
       return up === (s.part === 0);
     });
-    return nearest(useful) ?? NOTHING_HERE;
+    return lead(useful);
   }
   const mine = heldBy(sight.quest, own.slot).filter((key) => fits(room, key));
   const locks = spots.filter((s) => s.node < FIRST_KEY);
@@ -359,7 +371,10 @@ export function nextStep(sight: QuestSight, quest: number): Point | string {
   const mySide = locks.filter((s) => mine.some((key) => key % KEYS_PER_PLACE === s.part));
   // Alone one has to have both keys first.
   const ready = mySide.length > 0 && (!alone(sight) || mine.length === 2);
-  if (ready) return nearest(mySide.filter((s) => !isTurned(s, s.part))) ?? nearest(mySide)!;
+  if (ready) {
+    const unturned = mySide.filter((s) => !isTurned(s, s.part));
+    return lead(unturned.length > 0 ? unturned : mySide);
+  }
   if (isDone(sight.quest, Quest.Doors, placeOf(room))) return NOTHING_HERE;
   // With a key in hand, going to another one would only swap them, back and forth.
   const has = heldBy(sight.quest, own.slot).some((key) => inPlace(room, key));
@@ -368,9 +383,9 @@ export function nextStep(sight: QuestSight, quest: number): Point | string {
     return door === room.level ? ASK_OTHERS : `The door for your key is on floor ${door}.`;
   }
   const search = told ? wanted : lying;
-  if (search.length > 0) return nearest(search)!;
+  if (search.length > 0) return lead(search);
   // Nothing in hand: one can still read the locks to the others.
-  return (heldBy(sight.quest, own.slot).length === 0 && nearest(locks)) || NOTHING_HERE;
+  return heldBy(sight.quest, own.slot).length === 0 ? lead(locks) : NOTHING_HERE;
 }
 
 /** What to do with the thing the own hero is near, and which it is. */

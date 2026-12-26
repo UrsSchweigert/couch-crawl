@@ -49,7 +49,7 @@ npx tsx tools/playtest/runs.ts --runs 10 --sizes 1,3,6,10 --safe --loot 50 [--sh
 | 2 | Mend and Polish | by new rarity | | A **chosen hero's** lowest gear slot rises one rarity, for good (ties: weapon, armour, charm) | "{name}'s {slot} becomes {rarity}." |
 | 3 | Chalk Note | 40 | | Secret hint (#43): the secret's line and minimap "?" for everybody | "Somebody scribbled where the secret is." |
 | 4 | Spare Cage Key | 60 | | Quest clue or ingredient (#49), Free the Fifty: one key | "Fits a cage. Do not ask where she got it." |
-| 5 | Door Rubbing | 40 | | #49, Sealed Doors: marks this place's two right keys on the minimap | "Shows which keys the door wants." |
+| 5 | Door Rubbing | 40 | | #49, Sealed Doors: marks this place's two right keys on the minimap (from the tenth minute on a floor) | "Shows which keys the door wants." |
 
 | Polish to | Common | Fine | Rare | Epic | Legendary |
 | --- | --- | --- | --- | --- | --- |

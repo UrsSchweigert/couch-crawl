@@ -72,7 +72,7 @@ A tall arch stands alone in a chamber on floors 2, 5 and 8. It has two locks, 12
 
 ## What players see
 
-- Tracker under the goal line, for everybody, one line per active quest. Clicking it walks the own hero to the nearest useful node on this floor (the usual mouse way); else "Nothing to do here."
+- Tracker under the goal line, for everybody, one line per active quest. Clicking it walks the own hero to the nearest useful node on this floor (the usual mouse way); else "Nothing to do here." Before the party's tenth minute on a floor it leads only to places the party has been to, else "Not found yet: explore the floor." (owner, 2026-12-26).
 - Minimap: a small mark for every open cage, winch, key and lock of the floor, from the party's tenth minute on that floor (owner, 2026-12-26).
 - Banners for 3 s, one at a time; near-lines only on that player's screen. End screen: "Prisoners freed: 45 of 50", "Sealed doors: 2 of 3".
 - **Ten heroes:** nodes are flat or slim, gold and white only, drawn under figures; a carried key is a small sign by the holder's name. Nothing pauses.
@@ -111,7 +111,7 @@ The decoder checks all ranges; snapshot and inputs are unchanged. `Session` keep
 - **Swapping keys takes one second** of standing on the other key; and never happens with a fiend within 320; with empty hands a key is taken at once. Bots showed why: keys lie where packs stand, and whoever fought there or crossed the chamber lost the right key. The key given back lies where it was found, which may be another floor.
 - An opened door uses up all four keys of its place.
 - Spots keep clear of traps and barrels, and nothing stands between the two halves of a pair.
-- The merchant sells the **Spare Cage Key** (60 gold) while cages outnumber keys and the **Door Rubbing** (40 gold) while this place's door is shut. The rubbing lasts for the place: the tracker names the two marks, the minimap shows only the keys that fit.
+- The merchant sells the **Spare Cage Key** (60 gold) while cages outnumber keys and the **Door Rubbing** (40 gold) while this place's door is shut. The rubbing lasts for the place: the tracker names the two marks, the minimap, from the tenth minute on a floor, shows only the keys that fit.
 
 **What players see**
 
