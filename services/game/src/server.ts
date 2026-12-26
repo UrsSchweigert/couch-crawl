@@ -86,6 +86,13 @@ const LAST_WORDS_MS = 15_000;
 export const CHECK_REST_MS = 10 * 60_000;
 /** The machine is switched off from 1800 on (infra/aws/server/crawl-idle), but not under a test. */
 export const CHECK_IDLE_MAX_S = 1799;
+/**
+ * Nor for want of players near a booked session: so long after each word of the account service, which
+ * comes every 5 minutes, it says no more than this. Less than what that service takes for a server
+ * gone to sleep (`IDLE_S` in its watch.ts).
+ */
+export const STAY_MS = 11 * 60_000;
+export const STAY_IDLE_MAX_S = 1700;
 
 export interface GameServerOptions {
   port?: number;
@@ -163,6 +170,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const unused = lastBusy;
   /** The account service has said that this server is up for a connection test only. */
   let onlyChecks = false;
+  /** Until then it must not be switched off: a booked session is near or on. */
+  let stayUntil = -Infinity;
   const { checkKey } = options;
   const isCheckTicket = (kind: TicketKind, given: unknown): boolean =>
     checkKey !== undefined && isTicket(checkKey, kind, given, Date.now());
@@ -388,17 +397,20 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const said = request.headers["x-check"];
       if (isCheckTicket("rest", said)) onlyChecks = true;
       // A server that a test has started may be idle for half an hour just when a session begins.
+      // Not `lastBusy`: the first start with voice (setup.sh) would take it for somebody's arrival, and
+      // leave voice out.
       if (isCheckTicket("stay", said)) {
         onlyChecks = false;
-        lastBusy = now();
+        stayUntil = now() + STAY_MS;
       }
       const testing = connectionTests.running > 0;
       // Not while a test runs, and never once somebody has opened a session.
       const sooner = onlyChecks && lastBusy === unused && !testing ? CHECK_REST_MS : 0;
       const idle = players > 0 ? 0 : Math.max(0, now() - lastBusy + sooner);
-      const idleSeconds = Math.floor(idle / 1000);
+      const most =
+        now() < stayUntil ? STAY_IDLE_MAX_S : testing ? CHECK_IDLE_MAX_S : Number.MAX_SAFE_INTEGER;
       json(200, {
-        idleSeconds: testing ? Math.min(idleSeconds, CHECK_IDLE_MAX_S) : idleSeconds,
+        idleSeconds: Math.min(Math.floor(idle / 1000), most),
         players,
         upSeconds: Math.floor((now() - began) / 1000),
         interrupted: presence.interrupted,

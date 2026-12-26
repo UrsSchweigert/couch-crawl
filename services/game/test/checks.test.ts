@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 import { MAX_CHECKS, MAX_WAITING } from "../src/checks";
 import { CHECK_TICKET_MS, isTicket, makeTicket, type TicketKind } from "../src/checkTicket";
-import { CHECK_IDLE_MAX_S, CHECK_REST_MS, startGameServer, type GameServer } from "../src/server";
+import {
+  CHECK_IDLE_MAX_S,
+  CHECK_REST_MS,
+  STAY_IDLE_MAX_S,
+  startGameServer,
+  type GameServer,
+} from "../src/server";
 import type { MediaServer } from "../src/voice";
 
 const KEY = "the shared key";
@@ -234,12 +240,21 @@ describe("a server that was started for a test", () => {
     };
     // Started 31 minutes before the session: without a word it would stop a minute before it.
     await idle(1, "rest");
-    for (const minutes of [16, 21, 26, 31, 36]) expect(await idle(minutes, "stay")).toBe(0);
-    expect(await idle(40)).toBe(4 * 60);
-    // Only the account service can say so.
-    expect(await idle(41, "check")).toBe(5 * 60);
-    // That it is there for a test only is over.
-    expect(await idle(42, "rest")).toBe(6 * 60);
+    for (const minutes of [16, 21, 26]) expect(await idle(minutes, "stay")).toBe(minutes * 60);
+    for (const minutes of [31, 36]) expect(await idle(minutes, "stay")).toBe(STAY_IDLE_MAX_S);
+    // One word may get lost.
+    expect(await idle(46)).toBe(STAY_IDLE_MAX_S);
+    // Only the account service can say so, and once it no longer does the server stops.
+    expect(await idle(47, "check")).toBe(47 * 60);
+  });
+
+  it("does not take the word to stay for somebody's arrival", async () => {
+    await start();
+    clock = 60_000;
+    // The first start with voice restarts the game only if this has not gone down (setup.sh).
+    expect(await health(ticket("stay"))).toMatchObject({ idleSeconds: 60, players: 0 });
+    clock = 120_000;
+    expect(await health()).toMatchObject({ idleSeconds: 120 });
   });
 
   it("has its whole half hour again once somebody opens a session", async () => {
