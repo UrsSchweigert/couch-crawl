@@ -14,6 +14,7 @@ size and the graphics memory it takes. Run: python3 tools/blender/pack.py [page 
 import glob
 import json
 import os
+import random
 import re
 import sys
 
@@ -45,6 +46,7 @@ SHARED = {"crypt": WARM + "|brazier", "moss": COMMON + "|cobweb", "ice": COMMON,
 GAP = 2  # round every sprite
 # Pages of few sprites of many sizes: rows would waste a quarter of them.
 NESTED = ("atlas", "quests", *(f"staff{k}" for k in range(1, 10)), "secrets-crypt", "secrets-moss", "secrets-ice")
+FEW = 8
 LIMIT = 4096  # the largest texture to count on, both ways
 SIZE, FOOT = 320, (160, 204)  # the canvas of a sprite (times its `sharp` and its `canvas`) and the place of its ground point
 TILE = (80, 40)  # half a floor tile
@@ -312,9 +314,12 @@ def nested(width, items):
 
 
 def nest(most, items):
-    """The width up to `most`, and the places on it, that waste the least."""
+    """The width up to `most`, and the places on it, that waste the least. A few sprites are tried in
+    many orders, always the same ones."""
     widest = max(i[1].width for i in items) + 2 * GAP + 1
-    tries = ((width, *nested(width, items)) for width in range(most - most % 8, max(widest, most // 4), -8))
+    dice = random.Random(1)
+    orders = [items] + ([dice.sample(items, len(items)) for _ in range(2500)] if len(items) <= FEW else [])
+    tries = ((width, *nested(width, order)) for order in orders for width in range(most - most % 8, max(widest, most // 4), -8))
     return min((t for t in tries if t[2] <= LIMIT), key=lambda t: t[0] * t[2])
 
 

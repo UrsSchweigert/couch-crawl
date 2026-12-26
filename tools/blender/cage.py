@@ -434,14 +434,15 @@ def blanket(rng):
 CARVED_CLOTH = painted("blanket", 55, None, 0.8, 1.15, 1.4, 0.45)
 
 
-def render_cages(out, only):
-    for name, shut in (("questCage", True), ("questCageOpen", False)):
+def lit_pictures(jobs, out, only):
+    """Single pictures in the heroes' light, made brighter for the dark."""
+    for name, build in jobs:
         if only and not only.fullmatch(name):
             continue
         clear()
         lamps = studio()
         try:
-            cage(shut)
+            build()
             scene.view_settings.exposure = math.log2(BRIGHT_AS)
             colour_shot(os.path.join(out, name + ".png"), 256)
             scene.view_settings.exposure = 0
@@ -449,3 +450,7 @@ def render_cages(out, only):
         finally:
             scene.view_settings.exposure = 0
             strike(lamps)
+
+
+def render_cages(out, only):
+    lit_pictures([("questCage", lambda: cage(True)), ("questCageOpen", lambda: cage(False))], out, only)

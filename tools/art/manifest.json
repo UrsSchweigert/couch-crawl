@@ -330,7 +330,7 @@
       "kind": "tile",
       "milestone": "M1",
       "script": "quests.py",
-      "prompt": "the things of the quests: a round crypt cage of rusted wrought iron with a pointed crown, thorns, a chain and a brass padlock on a base of old mossy stone, a skull and candle stubs beside it, and in it on straw a thin old beggar, bald with long grey hair and a white beard, in patched sackcloth, one hand at a bar, a wooden bowl in the other; the same cage open and empty, his blanket and bowl left behind; and in pale stone and gold, slim: a winch with a wheel, a pillar with a lock, a round arch with gold leaves shut and open, a large key on the floor",
+      "prompt": "the things of the quests: a round crypt cage of rusted wrought iron with a pointed crown, thorns, a chain and a brass padlock on a base of old mossy stone, a skull and candle stubs beside it, and in it on straw a thin old beggar, bald with long grey hair and a white beard, in patched sackcloth, one hand at a bar, a wooden bowl in the other; the same cage open and empty, his blanket and bowl left behind; in the same old stone, rusted iron and brass: a free-standing pointed arch with a skull at its keystone and two barred leaves before the dark, chained shut under a round brass seal with two keyholes, and the same open, warm light within, the seal and chain on the threshold; a stone pillar with iron bands and brass lock plates; a winch of two oak trestles, a chain on its drum and a six-gripped iron wheel; a large brass key with a bow of three rings on the floor",
       "sharp": 2,
       "status": "done"
     },

@@ -18,7 +18,7 @@ The game always has `atlas` (what every floor uses), `living` (small plants and 
 | The floors kept and all three heroes, counted in original pages; compressed it is a quarter | under 480 MiB (600 until #72) | 470 MiB (floor 7, where two places meet; 479.1 with the pages of quest, the King's Staff, host, holiday, shrines and secrets), 462 (floors 8 and 9); 594 (floors 9 and 10) while the last hall was loaded ahead |
 | Graphics memory with the original pages: one floor and all three heroes | under 480 MiB | 462 MiB (floor 9) |
 | Better weapons and armour of the heroes (#65), on top of that; all looks of all classes worn at once | under 160 MiB, download under 8 MB | 148 MiB, 6.7 MB |
-| Of that, the quest page (`quests`), only with a quest on; not in the 462 | under 4 MiB | 2.1 MiB (1.8 until the new cage, #117) |
+| Of that, the quest page (`quests`), only with a quest on; not in the 462 | under 4 MiB | 2.1 MiB (1.8 until the new cage, #117; the new gates, #118, take no more) |
 | Of that, the things of the King's Staff (`staff1` to `staff9`, #74 to #76), only with that quest on, one page at a time, that of the floor the party is on; not in the 462 | under 2 MiB each (3.5 for one page until #75), under 0.12 MB of download each | 1.1 to 1.9 MiB, 0.05 to 0.10 MB; all nine 0.65 MB |
 | Of that, the shrine page (`shrines`, #83), on floors with a shrine; not in the 462 | under 1.5 MiB, under 0.2 MB of download | 1.3 MiB, 0.08 MB |
 | Of that, the things of a place's secrets (`secrets-...`, #78), one page at a time on floors 1 to 9; not in the 462 | under 3 MiB, under 0.3 MB of download | 2.9 MiB, 0.25 MB |
@@ -34,7 +34,7 @@ In MiB of original pages, normals at half size included, with all three heroes; 
 | Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 248 | 242 | 368 | 409 | 436 | 403 | 444 | 470 | 462 | 462 | 310 |
 | The floor alone (kept of the original pages) | 209 | 204 | 229 | 368 | 206 | 234 | 403 | 206 | 232 | 462 | 310 |
 
-With every extra page at once (quests, the King's Staff, secrets, shrines, host's ghost and the largest holiday), worked out from the files, 2026-12-26 (#117). Floor 7 has 0.9 MiB left:
+With every extra page at once (quests, the King's Staff, secrets, shrines, host's ghost and the largest holiday), worked out from the files, 2026-12-26 (#118). Floor 7 has 0.9 MiB left:
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ With every extra page at once (quests, the King's Staff, secrets, shrines, host'
 
 Measured in headless Chromium with the original pages, three heroes of three classes and the look of each floor's start gear, 2026-12-24 (#93): 181, 186, 226, 366, 207, 234, 406, 213, 233, 470 and 313 MiB for floors 0 to 10.
 
-Pages with few sprites of many sizes (`atlas`, `quests`, `staff1` to `staff9`, the secrets) and the second pages of figures are packed nested instead of in rows since 2026-12-25 (`nest` in `tools/blender/pack.py`): the same pictures on up to 5 MiB less.
+Pages with few sprites of many sizes (`atlas`, `quests`, `staff1` to `staff9`, the secrets) and the second pages of figures are packed nested instead of in rows since 2026-12-25 (`nest` in `tools/blender/pack.py`): the same pictures on up to 5 MiB less. A page of at most eight sprites is tried in 2,500 orders since #118, which is what the larger arch needed: 0.08 MiB less for `quests`.
 
 This is what fiends and bosses at twice the canvas cost, and the owner's choice (2026-12-22: "all bosses", "yes. always keep three floors"), with the exception for the last hall since 2026-12-23; before, one place at a time was loaded and the limit was 300 MiB. Not yet tried on an office laptop with shared graphics memory. If it is too much there, the cheapest cut is the bosses' second pages.
 

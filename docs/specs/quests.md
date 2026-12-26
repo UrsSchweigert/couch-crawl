@@ -75,7 +75,7 @@ A tall arch stands alone in a chamber on floors 2, 5 and 8. It has two locks, 12
 - Tracker under the goal line, for everybody, one line per active quest. Clicking it walks the own hero to the nearest useful node on this floor (the usual mouse way); else "Nothing to do here." Before the party's tenth minute on a floor it leads only to places the party has been to, else "Not found yet: explore the floor." (owner, 2026-12-26).
 - Minimap: a small mark for every open cage, winch, key and lock of the floor, from the party's tenth minute on that floor (owner, 2026-12-26).
 - Banners for 3 s, one at a time; near-lines only on that player's screen. End screen: "Prisoners freed: 45 of 50", "Sealed doors: 2 of 3".
-- **Ten heroes:** nodes are flat or slim, gold and white only, drawn under figures; a carried key is a small sign by the holder's name. Nothing pauses.
+- **Ten heroes:** nodes are flat or slim, of old stone, rusted iron and oak with brass where there is something to do (#117, #118), drawn under figures; a carried key is a small sign by the holder's name. Nothing pauses.
 - **Delay:** the server decides. Every timer is at least 1 s. Lock marks are hidden by the client only, which is enough for a game among colleagues.
 
 ## Data and determinism
@@ -122,7 +122,7 @@ The decoder checks all ranges; snapshot and inputs are unchanged. `Session` keep
 - "Your {mark} key does not fit this lock." replaces "here", since it may fit the other one.
 - Long lines stand longer than 3 s (60 ms a letter). What just happened comes before the lines about the start and the floor, and is dropped when older than 8 s.
 - Others' keys are a plain key sign by the name, the own one shows its mark.
-- Cage, winch and arch are Blender renders (`tools/blender/quests.py`; the cage, of rusted iron with an old beggar in it, `cage.py`), sorted by depth like other props and see-through when they hide the own hero. Their page is loaded only when a quest is on: 0.12 MiB to download, 2.1 MiB of graphics memory.
+- Cage, winch and arch are Blender renders (`tools/blender/quests.py`; the cage, of rusted iron with an old beggar in it, `cage.py`; arch, lock pillar, winch and key `gates.py`), sorted by depth like other props and see-through when they hide the own hero. Their page is loaded only when a quest is on: 0.14 MiB to download, 2.1 MiB of graphics memory.
 - `?quests=fifty,doors` also works with `?watch`.
 
 **Rings and the column of light (#113, 2026-12-26)**
