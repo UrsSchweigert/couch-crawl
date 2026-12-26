@@ -11,10 +11,6 @@ include("site.py")
 # The pale rim takes a figure off the stone behind it; here everything is to sit in its surroundings.
 _painted = painted
 
-# The colour of the hall's fire. A name of its own: fiends.py, included above, has a VIOLET too.
-HALL_VIOLET = (0.42, 0.035, 0.46)
-
-
 def painted(name, grain, streak=None, lo=0.7, hi=1.25, edge=1.6, dark=0.5, shine=0.0, rim=0.0, rim_color=(1, 1, 1)):
     return _painted(name, grain, streak, lo, hi, edge, dark, shine * 0.35, rim * 0.1, rim_color)
 
@@ -22,6 +18,9 @@ def painted(name, grain, streak=None, lo=0.7, hi=1.25, edge=1.6, dark=0.5, shine
 include("surface.py")
 include("landmarks.py")
 include("final.py")
+
+# The colour of the hall's fire. A name of its own: fiends.py, included by now, has a VIOLET too.
+HALL_VIOLET = (0.42, 0.035, 0.46)
 
 PIXELS = (1290, 2796)
 WIDE = 4.1  # what the picture is across, in tiles of the floor
