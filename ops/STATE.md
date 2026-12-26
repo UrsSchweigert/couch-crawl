@@ -3,8 +3,8 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M2 Vertical slice. Only #97 is open: the owner's voice test with real microphones (`ops/HUMAN_TODO.md`). The gate ("testers ask to play a second run") needs people.
-- **Last completed task:** a run survives a restart of the game server (#119), not released yet. Before it: the how-to guides (#112) and the loading screens, released as v0.1.29 on 2026-12-26; "not released" further down is older than that.
-- **Next task:** the next open issue of M3 (from #120). M3, M4 and M5 are detailed since 2026-12-26 (#119 to #142, on the owner's request, ahead of the M2 gate).
+- **Last completed task:** M3-01 (#119), a run survives a restart of the game server (2026-12-26). Not released yet. The restart that installs it still loses a running session once.
+- **Next task:** the open M3 task with the lowest id that needs nothing from the owner: M3-07 (#125), how far the team got, in past sessions.
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player); live: https://wickwardens.com/
 - **Blockers:** #97, #89 and #90 wait for the owner; so does the gate of M2.
 
