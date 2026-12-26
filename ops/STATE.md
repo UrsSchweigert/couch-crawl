@@ -3,8 +3,8 @@
 Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M2 Vertical slice. Only #97 is open: the owner's voice test with real microphones (`ops/HUMAN_TODO.md`). The gate ("testers ask to play a second run") needs people.
-- **Last completed task:** M4-11 (#143), every customer mail rewritten; before it M3-07 (#125), released as v0.1.31 (2026-12-26). The website's new pictures and the mails are not released yet.
-- **Next task:** the open task with the lowest id that needs nothing from the owner. #128 (mails about trouble, backup) is built and waits for a release and the owner's script `infra/aws/setup_watch.py`. #120 (capacity test) waits for the owner to run its setup script. #131 and #132 (German) are on hold at the owner's word.
+- **Last completed task:** M4-11 (#143), every customer mail rewritten, released with the website's new pictures as v0.1.32 (2026-12-26).
+- **Next task:** #121 (a page that measures the frame rate on a company laptop). #128 (mails about trouble, backup) is built and waits for a release and the owner's script `infra/aws/setup_watch.py`. #120 (capacity test) waits for the owner to run its setup script. #131 and #132 (German) are on hold at the owner's word.
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player); live: https://wickwardens.com/
 - **Blockers:** #97, #89 and #90 wait for the owner; so does the gate of M2.
 
