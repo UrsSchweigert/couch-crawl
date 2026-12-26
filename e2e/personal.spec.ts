@@ -35,7 +35,22 @@ test("an invited person has one seat, and the shared link can be switched off", 
   await lead.locator("input[name=email]").fill("lead@example.test");
   await lead.locator("#sign-in button").click();
   await lead.getByRole("button", { name: "Create session" }).click();
+  const tab = (name: string) =>
+    lead.getByRole("navigation").getByRole("button", { name, exact: true }).click();
+  const invitations = async (): Promise<void> => {
+    await tab("Setup");
+    await lead.getByRole("button", { name: "Link and invitations" }).click();
+  };
+  /** The one player there is, removed on the screen about them. */
+  const remove = async (): Promise<void> => {
+    await tab("Party");
+    await players.click();
+    await lead.getByRole("button", { name: "Remove" }).click();
+    await lead.getByRole("button", { name: "Confirm: remove" }).click();
+  };
+  await invitations();
   const shared = await lead.locator("#controls input[readonly]").inputValue();
+  await tab("Party");
   const players = lead.locator("#controls li .name");
 
   // As the mail program makes it; no mail is sent here.
@@ -69,6 +84,7 @@ test("an invited person has one seat, and the shared link can be switched off", 
   await first.context().close();
 
   await expect(lead.getByText("Whoever you mute or remove can come in again")).toBeVisible();
+  await invitations();
   await lead.getByRole("button", { name: "Switch this link off" }).click();
   await expect(lead.getByRole("button", { name: "Switch this link on" })).toBeVisible();
   // Said before anybody types a name.
@@ -77,8 +93,7 @@ test("an invited person has one seat, and the shared link can be switched off", 
   await expect(stranger.locator("#join")).toBeHidden();
   await stranger.context().close();
 
-  await lead.getByRole("button", { name: "Remove" }).click();
-  await lead.getByRole("button", { name: "Confirm: remove" }).click();
+  await remove();
   await expect.poll(() => status(second)).toBe("removed");
   const third = await open(link);
   await enter(third);
@@ -87,13 +102,13 @@ test("an invited person has one seat, and the shared link can be switched off", 
   await third.context().close();
 
   // Removed after joining by the shared link: the own link does not help in the same browser.
+  await invitations();
   await lead.getByRole("button", { name: "Switch this link on" }).click();
   const ben = await open(shared);
   await ben.locator("#join input[name=name]").fill("Ben");
   await enter(ben);
   await expect.poll(() => status(ben)).toBe("playing");
-  await lead.getByRole("button", { name: "Remove" }).click();
-  await lead.getByRole("button", { name: "Confirm: remove" }).click();
+  await remove();
   await expect.poll(() => status(ben)).toBe("removed");
   // The same browser, with the old tab closed: two games drawn at once are slow to load on CI.
   const bens = ben.context();

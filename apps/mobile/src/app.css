@@ -1,28 +1,14 @@
 /* The look of the account page; here only what a phone app needs on top of it. */
 @import "../../admin/src/account/account.css";
+@import "../../admin/src/look.css";
+@import "../../admin/src/account/pages.css";
+@import "../../admin/src/session/session.css";
 
 body {
-  padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
-    calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  padding-right: calc(16px + env(safe-area-inset-right));
+  padding-left: calc(16px + env(safe-area-inset-left));
   /* Text gets as large as the phone is set to, but not larger by turning it. */
   -webkit-text-size-adjust: 100%;
-}
-.logo {
-  width: min(240px, 70%);
-}
-h1 {
-  font-size: 22px;
-}
-#session > .row {
-  margin-bottom: 12px;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-#session > .row button,
-main section > button {
-  min-height: 44px;
-  padding: 10px 14px;
 }
 /* A phone enlarges the page for a field with smaller letters. */
 input,
@@ -34,12 +20,6 @@ textarea {
 .pictures a[download] {
   display: none;
 }
-main section > button {
-  margin-right: 8px;
-}
-#account > section > .about {
-  margin-top: 12px;
-}
-.legal {
-  margin-top: 32px;
+#legal {
+  margin-top: 16px;
 }

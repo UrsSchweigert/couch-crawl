@@ -82,6 +82,7 @@ The team lead's game tab is a client like any other. All players have the same n
 | Explored | Server to client | Squares of the floor that anybody of the party has seen, for the minimap; all of them on joining and on a new floor, then only new ones | On change, at most 4 per second |
 | Control | Client to server | Join, hero choice, equip, spend point, shop, vote | On action |
 | Admin | Admin controls to server and back | Lock, switch the shared link, remove or mute a player, let a bot play for one, bring a hero to the party, divine intervention, start, pause, new run, restart from the last boss beaten, settings; lobby, run state and progress | On action or change |
+| Lead state | Server to admin controls only | Floor, camp and boss with their time and health, gold and what was bought, for each hero class, health, connection, whether they are done choosing, and the figures of the run; after the end the last run's, with names | Once a second |
 
 Input packets that arrive late or out of order are ignored. The server applies one input per tick from a short queue that evens out jitter, drains a backlog at double speed (button presses are kept), and stops a hero whose tab has sent nothing for a fifth of a second. The client eases corrections in over about 200 ms. Messages carry a version field so an outdated client can be told to reload.
 
@@ -153,11 +154,21 @@ A restarted game server makes a booked session anew when its link is next asked 
 
 ## The lead's help during a run
 
-All three are on the admin page and in the host controls (protocol 26).
+All three are in the session controls (Party, one player; Setup, The run; intervention also on the first screen of a boss fight) and in the host controls (protocol 26).
 
 - **Bring to party.** Moves a player's hero, the lead's own included, to a free spot beside the largest group of the others on their feet (heroes within 200 units, one to the next, are a group; those with a player at the controls count first). A downed hero is moved and stays down, to be revived there; an away hero is moved too. Nothing happens when nobody else stands.
 - **Divine intervention.** Weakens the boss of the place the party has got to, awake or still ahead, by a quarter of its full health and damage, at most twice per boss and run, only in a started run, after a second tap. The boss keeps the share of health it has, so this cannot beat it, and the thirds of the Lantern King's shield stay. Called fiends are not weakened. Everybody sees a line about it.
 - **Progress.** Floors 1 to 10 with the bosses marked, and the session time used with marks at 90 minutes (the planned run) and 180 (double, still fine), with a line on the pace: on the planned pace a floor takes 9 minutes. The server gives the times, so a reload keeps them.
+
+## What the lead sees
+
+The team lead's screens follow the party (#111, protocol 50): the place behind them, and the one thing to tap that fits the moment.
+
+- **The message** `lead` (`LeadState` in `packages/protocol/src/messages.ts`, made in `services/game/src/leadState.ts`) goes once a second to connections that have shown the admin key, and to nobody else. Pages work everything out from it; the simulation only answers two questions for it (`bossAwake`, `stillChoosing`).
+- **Connections.** The server pings each player's socket and averages the time there and back; an answer that is overdue counts with the time it has taken so far. Rounded to 5 ms. Three bars up to 100 ms, two up to 250, one above.
+- **Nothing is stored.** The figures live as long as the run; those of the last run stay in the server's memory until the session is gone, so that they can be read after the end. The privacy text names them.
+- **Versions apart.** The message is only added. An older page or app ignores it and works as before. A newer page with an older server has no such figures: it takes the floor from the progress, shows no health, connection, gold or statistics, and every control works. Admin connections carry no version; players' tabs with another protocol are told to reload, as always.
+- **The situations** are worked out in one pure function (`apps/admin/src/session/situation.ts`): waiting to start, exploring, somebody away, camp and merchant, boss fight, introduction, everybody down, paused, won, ended. Each has a main action.
 
 ## A bot stands in
 

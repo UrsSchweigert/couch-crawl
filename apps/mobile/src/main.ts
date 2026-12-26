@@ -4,6 +4,7 @@
  *
  * A page of its own on the parts of the account page (`apps/admin`), instead of that page with things
  * hidden: requesting and paying are on the web only, so nothing of them is here to slip through (D16).
+ * Booking and controlling are two areas that never share a screen (`pages.ts`, `session/screens.ts`).
  * Everything from the server goes in as text.
  */
 import { App } from "@capacitor/app";
@@ -12,6 +13,14 @@ import { PRODUCTS, SIZE_TARIFFS } from "@couch-crawl/protocol";
 import { AccountApi, ApiError, type Account, type Booking } from "../../admin/src/account/api";
 import { gallery } from "../../admin/src/account/gallery";
 import { dropProof, keepMissingProof } from "../../admin/src/account/known";
+import {
+  aboutBooking,
+  homeRows,
+  inOrder,
+  openScreen,
+  shortBooking,
+  wireWays,
+} from "../../admin/src/account/pages";
 import {
   TOKEN_KEY,
   byId,
@@ -31,14 +40,16 @@ import {
   mailOf,
   outcomeText,
   picturesText,
-  stateName,
   stepTime,
   timeOfDay,
   timeRange,
 } from "../../admin/src/account/words";
 import { accountServer, gameServer } from "../../admin/src/config";
-import { mountInvitations, sendInvitations } from "../../admin/src/invitations";
-import { mountControls } from "../../admin/src/panel";
+import { sendInvitations } from "../../admin/src/invitations";
+import { box, line, plaque } from "../../admin/src/look";
+import { goTo, onScreen, replaceBy, screenNow } from "../../admin/src/route";
+import { icon } from "../../admin/src/session/icons";
+import { mountSession } from "../../admin/src/session/screens";
 import { codeOf, mayOpen } from "./links";
 import { nextText, problemWords, stepWords } from "./words";
 
@@ -48,8 +59,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** The seats of a trial. */
 const TRIAL_SEATS = 2;
 const REFRESH_MS = 30_000;
-/** Of those that are over or fell through. */
-const PAST_SHOWN = 5;
 
 const api = new AccountApi(accountServer(), storedToken);
 const confirm = confirmer(() => render());
@@ -67,8 +76,7 @@ let asked = 0;
 let loads = 0;
 /** Something the lead asked for is under way. */
 let busy = 0;
-const unfolded = new Set<string>();
-/** What the list shows, so that a refresh that changes nothing leaves it alone. */
+/** What the lists show, so that a refresh that changes nothing leaves them alone. */
 let listed = "";
 
 const shown = gallery({
@@ -82,17 +90,18 @@ function show(id: "ask-code" | "enter-code" | "account" | "session"): void {
   for (const view of ["ask-code", "enter-code", "account", "session"]) {
     byId(view).hidden = view !== id;
   }
+  document.body.classList.toggle("dim", id === "account" && screenNow() !== "");
+  // Not beside the controls of a session, and in the booking area with the account.
+  byId("legal").hidden = id === "session" || (id === "account" && screenNow() !== "account");
 }
 
 function closePictures(): void {
   shown.close();
-  byId("gallery").hidden = true;
 }
 
 function stopMoving(): void {
   moving = undefined;
   asked++;
-  byId("move").hidden = true;
 }
 
 function signedOut(): void {
@@ -101,11 +110,13 @@ function signedOut(): void {
   listed = "";
   list.replaceChildren();
   account = undefined;
-  unfolded.clear();
+  byId("booking").replaceChildren();
+  byId("past").replaceChildren();
   stopMoving();
   closePictures();
   notice.textContent = "";
   byId<HTMLInputElement>("code").value = "";
+  replaceBy("");
   show("ask-code");
 }
 
@@ -170,14 +181,13 @@ function move(booking: Booking): void {
   day.value = dayValue(new Date(booking.start));
   problem.textContent = notice.textContent = "";
   byId("move-about").textContent = `Now: ${timeRange(booking)}`;
-  byId("move").hidden = false;
-  byId("move").scrollIntoView({ block: "center" });
+  goTo("move");
   void loadStarts().catch(complain);
 }
 
 /** The link with all that is done with it. */
 function linkOf(link: string, booking: Booking): HTMLElement[] {
-  const field = element("input");
+  const field = element("input", "", "link-field");
   field.readOnly = true;
   field.value = link;
   field.setAttribute("aria-label", "Session link");
@@ -189,11 +199,10 @@ function linkOf(link: string, booking: Booking): HTMLElement[] {
       () => {},
     );
   });
-  const row = element("div", "", "link");
-  row.append(field, copy);
-  const mail = element("a", "Mail it to your team");
+  const mail = element("a", "", "button");
   mail.href = mailOf(link, booking);
-  return [row, mail];
+  mail.append(icon("mail", 22), "Mail the link");
+  return [field, box("pair", mail, copy)];
 }
 
 function changesOf(booking: Booking): HTMLElement {
@@ -224,14 +233,7 @@ function picturesOf(booking: Booking, live: boolean): HTMLElement[] {
   const parts: HTMLElement[] = [];
   const acts = element("div", "", "acts");
   if (taken.length > 0) {
-    acts.append(
-      button(`Look at the pictures (${taken.length})`, () => {
-        byId("gallery").hidden = false;
-        byId("gallery-title").textContent = `Pictures: ${timeRange(booking)}`;
-        shown.open(booking);
-        byId("gallery").scrollIntoView({ block: "start" });
-      }),
-    );
+    acts.append(button(`Look at the pictures (${taken.length})`, () => goTo(`pictures/${id}`)));
   }
   if (live) {
     parts.push(element("p", picturesText(on)));
@@ -266,45 +268,52 @@ function historyOf({ history = [], kind }: Booking): HTMLElement[] {
     item.append(when, element("span", stepWords(step, kind)));
     steps.append(item);
   }
-  return [steps];
+  return [box("panel", element("h2", "History"), steps)];
 }
 
-function row(booking: Booking): HTMLLIElement {
-  const { id, state, link } = booking;
-  const live = isLive(booking);
-  const changeable = live && !booking.adminKey && Date.now() < Date.parse(booking.start);
-  const item = element("li", "", `${state}${live ? "" : " past"}`);
-  const lines = [element("h3", timeRange(booking)), element("p", bookingName(booking))];
-  lines.push(element("p", stateName(booking), "state"));
-  const rule = booking.adminKey ? "" : cancelText(booking, Date.now());
-  for (const text of [nextText(booking), rule]) if (text) lines.push(element("p", text));
-  const todo = element("div", "", "todo");
-  if (booking.adminKey) {
-    todo.append(button("Open the controls", () => go(`?session=${encodeURIComponent(id)}`)));
-  }
-  if (link) todo.append(...linkOf(link, booking));
-  item.append(...lines, todo);
+const changeable = (booking: Booking): boolean =>
+  isLive(booking) && !booking.adminKey && Date.now() < Date.parse(booking.start);
 
-  const more = [
-    ...(changeable ? [changesOf(booking)] : []),
-    ...picturesOf(booking, live),
-    ...historyOf(booking),
-  ];
-  if (more.length === 0) return item;
-  const open = unfolded.has(id);
-  const fold = button(changeable ? "Change, cancel, history" : "More", () => {
-    if (!unfolded.delete(id)) unfolded.add(id);
-    render();
-  });
-  fold.className = "fold";
-  fold.setAttribute("aria-expanded", String(open));
-  item.append(fold);
-  if (open) {
-    const box = element("div", "", "more");
-    box.append(...more);
-    item.append(box);
+/** When, what, what became of it and what comes next, and what is to be done about it now. */
+function summary(booking: Booking): HTMLElement[] {
+  const { id, link } = booking;
+  const rule = booking.adminKey ? "" : cancelText(booking, Date.now());
+  const parts = aboutBooking(booking, [nextText(booking), rule]);
+  if (booking.adminKey) {
+    const open = (): void => go(`?session=${encodeURIComponent(id)}`);
+    parts.push(plaque("lantern", "Open the session", "Go to the controls", open));
   }
-  return item;
+  if (link) parts.push(...linkOf(link, booking));
+  return parts;
+}
+
+/** The screen of one booking: all of it. */
+function detail(booking: Booking): HTMLElement[] {
+  const pictures = picturesOf(booking, isLive(booking));
+  return [
+    box("panel", ...summary(booking), ...(changeable(booking) ? [changesOf(booking)] : [])),
+    ...historyOf(booking),
+    ...(pictures.length > 0 ? [box("panel", element("h2", "Pictures"), ...pictures)] : []),
+  ];
+}
+
+/** Shows the screen the address names, as far as there is such a thing. */
+function place(): void {
+  const { name, id } = openScreen(screenNow());
+  if (name !== "move" && moving) stopMoving();
+  const booking = account?.bookings.find((b) => b.id === id);
+  if (name === "pictures") {
+    if (booking && shown.booking?.id !== id) {
+      byId("gallery-title").textContent = timeRange(booking);
+      shown.open(booking);
+    }
+  } else closePictures();
+  if (!account) return;
+  if (name === "move" && !moving) replaceBy("");
+  if (name === "booking" && !booking) replaceBy("");
+  if (name === "pictures" && !booking?.pictures?.list.length) {
+    replaceBy(booking ? `booking/${id}` : "");
+  }
 }
 
 function render(): void {
@@ -313,24 +322,46 @@ function render(): void {
   byId("who").textContent = `Signed in as ${email}`;
   const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
   byId("zone").textContent = bookings.length ? `Times in ${timeZone}.` : "";
-  const current = bookings.filter(isLive);
-  const past = bookings.filter((b) => !isLive(b)).reverse();
-  const rows = [...current, ...past.slice(0, PAST_SHOWN)];
+  const { live, past } = inOrder(bookings);
+  const { id } = openScreen(screenNow());
+  const one = bookings.find((b) => b.id === id);
   const showing = JSON.stringify([
-    rows.map((b) => [b, Date.now() >= Date.parse(b.start)]),
+    [...live, ...past].map((b) => [b, Date.now() >= Date.parse(b.start)]),
     confirm.armed,
-    [...unfolded],
+    id,
   ]);
   if (showing !== listed) {
     listed = showing;
-    list.replaceChildren(...rows.map(row));
+    list.replaceChildren(...homeRows(live, summary));
     // How to get one is not said here: that is on the web (D16).
-    if (rows.length === 0) list.append(element("li", "There is no session for this address."));
+    if (live.length === 0) {
+      list.append(element("li", "There is no session for this address.", "panel"));
+    }
+    byId("booking").replaceChildren(...(one ? detail(one) : []));
+    byId("past").replaceChildren(
+      ...past.map((b) => {
+        const item = element("li");
+        item.append(shortBooking(b));
+        return item;
+      }),
+    );
+    byId("ways").replaceChildren(
+      ...(past.length > 0
+        ? [
+            line(
+              ...(["frame", "Past sessions", `${past.length} · pictures and history`] as const),
+              () => goTo("past"),
+              "further",
+            ),
+          ]
+        : []),
+      line("key", "Account", "Sign out, privacy", () => goTo("account"), "further"),
+    );
   }
   shown.follow(bookings);
-  if (!shown.booking?.pictures?.list.length) closePictures();
+  place();
   const remove = byId<HTMLButtonElement>("delete");
-  const loses = PRODUCTS.some((product) => credits[product] > 0) || current.some(isPaid);
+  const loses = PRODUCTS.some((product) => credits[product] > 0) || live.some(isPaid);
   const outcome = loses ? "nothing that was paid comes back" : "";
   const work = (): void =>
     void act(remove, async () => {
@@ -380,17 +411,17 @@ async function openSession(id: string): Promise<void> {
   }
   const { adminKey, link } = found;
   const seats = found.size ? SIZE_TARIFFS[found.size].seats : TRIAL_SEATS;
-  const controls = byId("session").querySelector<HTMLElement>(".controls")!;
-  mountControls(controls, code, adminKey, link, seats, true);
-  const invitations = byId("invitations");
-  invitations.hidden = false;
-  mountInvitations(
-    invitations,
-    (from, players) => sendInvitations({ server, code, adminKey, from, players }),
-    code,
-    localStorage,
-    `The link works until your booked time is over. The session has ${seats} seats.`,
-  );
+  byId("session-wait").hidden = true;
+  mountSession({
+    root: byId("session").querySelector<HTMLElement>(".controls-of-session")!,
+    ...{ code, key: adminKey, link, seats, booked: true },
+    about: about.textContent,
+    leave: () => go(),
+    invite: {
+      send: (from, players) => sendInvitations({ server, code, adminKey, from, players }),
+      lasts: `The link works until your booked time is over. The session has ${seats} seats.`,
+    },
+  });
 }
 
 /** The same, tried again until it works. */
@@ -431,17 +462,28 @@ byId<HTMLFormElement>("move-form").onsubmit = (event) => {
     await api.move(booking.id, at);
     stopMoving();
     await load();
+    replaceBy(`booking/${booking.id}`);
     notice.textContent = "New time requested. We mail you when it is confirmed.";
-    notice.scrollIntoView({ block: "nearest" });
   });
 };
-byId("keep").onclick = stopMoving;
+byId("keep").onclick = () => replaceBy(moving ? `booking/${moving.id}` : "");
 day.onchange = () => void loadStarts().catch(complain);
 const now = new Date();
 day.min = dayValue(now);
 day.max = dayValue(new Date(now.getTime() + AHEAD_DAYS * DAY_MS));
 
-byId("gallery-close").onclick = closePictures;
+byId("gallery-close").onclick = () => {
+  const { id } = openScreen(screenNow());
+  replaceBy(`booking/${id}`);
+};
+wireWays();
+onScreen(() => {
+  if (sessionAsked !== null) return;
+  // What was said is about the screen before.
+  problem.textContent = notice.textContent = "";
+  render();
+  if (account) show("account");
+});
 byId("back").onclick = () => go();
 // A phone that was in the pocket has lost its connection.
 byId("again").onclick = () => window.location.reload();
@@ -449,7 +491,6 @@ byId("sign-out").onclick = () => {
   // Signed out here also when the server cannot be told.
   void api.signOut().catch(() => {});
   signedOut();
-  problem.textContent = "";
 };
 
 // No link leads out of the app but a mail of the lead's own, whoever has put it on the page.

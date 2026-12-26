@@ -2,32 +2,38 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Wickwardens controls</title>
     <link rel="icon" type="image/svg+xml" href="./logo/mark.svg" />
     <link rel="apple-touch-icon" href="./logo/touch.png" />
     <link rel="stylesheet" href="/src/admin.css" />
+    <link rel="stylesheet" href="/src/look.css" />
+    <link rel="stylesheet" href="/src/session/session.css" />
   </head>
-  <body>
-    <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />
-    <h1>Controls</h1>
-    <form id="sign-in" hidden>
-      <label for="email">Your email</label>
-      <input id="email" name="email" type="email" required />
-      <button type="submit">Sign in</button>
-      <p>Test sign-in: nothing is checked, and the address stays in this browser.</p>
-    </form>
-    <label id="key-field" hidden>
-      Key for creating sessions
-      <input id="key" type="password" autocomplete="off" />
-    </label>
-    <button id="create" type="button" hidden>Create session</button>
-    <p id="account-link" hidden>
-      <a href="account.html">Book a session and manage your account</a>
-    </p>
-    <p id="problem" role="alert"></p>
-    <div id="controls" class="controls"></div>
-    <section id="invitations" hidden></section>
+  <body data-room="crypt">
+    <!-- Two areas, never both: making or choosing a session, and running it. -->
+    <main id="start" hidden>
+      <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />
+      <div class="scene"></div>
+      <h1>Your session</h1>
+      <p id="problem" role="alert"></p>
+      <form id="sign-in" class="panel" hidden>
+        <label for="email">Your email</label>
+        <input id="email" name="email" type="email" required />
+        <button type="submit">Sign in</button>
+        <p>Test sign-in: nothing is checked, and the address stays in this browser.</p>
+      </form>
+      <div id="open"></div>
+      <label id="key-field" class="panel" hidden>
+        Key for creating sessions
+        <input id="key" type="password" autocomplete="off" />
+      </label>
+      <button id="create" type="button" hidden>Create session</button>
+      <p id="account-link" hidden>
+        <a href="account.html">Book a session and manage your account</a>
+      </p>
+    </main>
+    <div id="controls" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -80,8 +80,11 @@ Keyboard and mouse work side by side; there is no mode to switch.
 
 The team lead's phone is the session's remote control. It is not a game controller. The controls are an app from the App Store or Google Play, and the same thing as a web page for a team lead who cannot or does not want to install an app; they can also sit in a panel next to the game.
 
+The pages keep two areas apart (#111): **booking management** (sign in, sessions, history, pictures, account), always in the Crypt, and **session controls**, with the place the party is in behind them and the action that fits the moment first. Neither has anything of the other but the way there.
+
 - **Session.** Sign in, start a free trial or a paid team session, share the invite link.
 - **Lobby.** See who is in, lock the session, remove a player, mute a player or everyone.
+- **At a glance.** Floor and place, every hero as in the game with health and connection, the party's gold and who is done at the merchant, the boss's health, and the statistics of the run.
 - **Run.** Start, pause, restart (a new run, or from the last boss beaten) and end the run; set difficulty (relaxed by default) and run length; choose the daily seeded run.
 - **Past sessions.** See them with their team summaries. Sessions are paid for on the web only, by card or invoice; the app sells nothing, shows no prices and links to no checkout (D16).
 

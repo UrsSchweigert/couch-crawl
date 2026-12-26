@@ -1,0 +1,291 @@
+/*
+ * The look of the team lead's pages and of the app: a room of the dungeon behind everything, the
+ * game's headline letters, and panes of coloured glass in brass. Only for pages that a person holds
+ * in the hand or opens now and then; the operator panel stays dense and does not load this.
+ */
+@font-face {
+  /* From the game, where its licence stands beside it (grenze-gotisch-OFL.txt). */
+  font-family: "Grenze Gotisch";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../../game/src/theme/grenze-gotisch-latin-600.woff2") format("woff2");
+}
+:root {
+  --title: "Grenze Gotisch", var(--body);
+  --light: #ffd97d;
+  --glass: rgb(24 18 23 / 0.8);
+  --top: env(safe-area-inset-top, 0px);
+  --bottom: env(safe-area-inset-bottom, 0px);
+}
+html {
+  background: #110d12;
+}
+body {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 520px;
+  padding: calc(16px + var(--top)) 16px calc(24px + var(--bottom));
+  background: none;
+  font-size: 16px;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
+}
+
+/* The room, and a shade over it that grows towards the words. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+}
+body::before {
+  background: #1b1512 url("./session/art/room_crypt.webp") 50% 30% / cover no-repeat;
+}
+body[data-room="moss"]::before {
+  background-image: url("./session/art/room_moss.webp");
+}
+body[data-room="ice"]::before {
+  background-image: url("./session/art/room_ice.webp");
+}
+body[data-room="hall"]::before {
+  background-image: url("./session/art/room_hall.webp");
+}
+/* On a wide screen the corner of the room with its light, not the floor below. */
+@media (min-aspect-ratio: 1) {
+  body::before {
+    background-position: 50% 12%;
+  }
+}
+body::after {
+  background: linear-gradient(transparent 30%, rgb(10 8 12 / 0.34) 46%, rgb(10 8 12 / 0.6) 70%);
+  box-shadow: inset 0 0 60px rgb(0 0 0 / 0.55);
+}
+body.dim::before {
+  /* Larger than the screen, else the blur lets light in at the edges. */
+  inset: -8px;
+  filter: brightness(0.42) blur(2px);
+}
+
+h1 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: 600 38px/1.05 var(--title);
+  color: var(--light);
+  text-align: center;
+  text-shadow:
+    0 0 14px rgb(0 0 0 / 0.9),
+    0 3px 3px #000;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font: 600 24px/1.1 var(--title);
+  color: #ffe9b0;
+}
+.about {
+  color: #cbbd9f;
+}
+.logo {
+  width: 190px;
+  margin: 0 auto;
+  filter: drop-shadow(0 2px 4px #000);
+}
+.in-session .logo {
+  display: none;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+button {
+  min-height: 44px;
+  text-shadow: inherit;
+}
+.icon {
+  flex: none;
+}
+
+/* Room to look at the place before the words begin. */
+.scene {
+  height: clamp(60px, calc(100dvh - 610px), 240px);
+}
+.sub {
+  margin: 0;
+  text-align: center;
+}
+
+.panel,
+.line,
+.chip,
+.screens .quests {
+  box-sizing: border-box;
+  border: 10px solid transparent;
+  border-image: url("../../game/src/theme/frame.svg") 34 / 11px;
+  background: var(--glass) padding-box;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 8px;
+}
+.panel > * {
+  margin: 0;
+}
+.panel.centre {
+  align-items: center;
+  text-align: center;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 2px 8px;
+  text-align: left;
+  box-shadow: none;
+  border-radius: 0;
+}
+.line > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.line small {
+  display: block;
+  font-size: 14px;
+  color: #cbbd9f;
+}
+.line.further::after {
+  content: "\203A" / "";
+  font: 700 26px/1 var(--body);
+  color: var(--brass);
+}
+.line.danger > span {
+  color: #ff9d7a;
+}
+.line.armed > span {
+  color: var(--light);
+  font-weight: 700;
+}
+.line.armed small {
+  font-weight: 400;
+}
+.line:hover:enabled {
+  background-color: rgb(58 44 40 / 0.86);
+}
+
+.plaque {
+  --a: #9a6a22;
+  --b: #3f2a12;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 62px;
+  margin: 2px 0;
+  padding: 6px 14px;
+  color: #fff0c4;
+  text-align: left;
+  text-decoration: none;
+  border: 2px solid #0a080b;
+  border-radius: 28px 8px;
+  background:
+    repeating-linear-gradient(64deg, transparent 0 34px, rgb(10 8 11 / 0.35) 34px 36px),
+    repeating-linear-gradient(-64deg, transparent 0 34px, rgb(10 8 11 / 0.35) 34px 36px),
+    linear-gradient(var(--a), var(--b));
+  box-shadow:
+    0 0 0 1.8px #d9ab55,
+    0 6px 14px rgb(0 0 0 / 0.55),
+    inset 0 1px #ffffff40;
+}
+.plaque.ruby {
+  --a: #a23044;
+  --b: #3c101c;
+}
+.plaque.emerald {
+  --a: #3f7a3a;
+  --b: #14301a;
+}
+.plaque:hover:enabled,
+a.plaque:hover {
+  border-color: #0a080b;
+  filter: brightness(1.15);
+}
+.plaque b {
+  display: block;
+  font: 600 24px/1.1 var(--title);
+  text-shadow: 0 2px 3px #000;
+}
+.plaque small {
+  display: block;
+  font-size: 14px;
+  color: #f0e2c4;
+}
+.ring {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid #d9ab55;
+  border-radius: 50%;
+  background: radial-gradient(#3a2d28, #140f16);
+}
+
+/* A thin brass line with a stone in its middle. */
+.rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 14px;
+}
+.rule::before,
+.rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--edge);
+}
+.rule i {
+  width: 5px;
+  height: 5px;
+  border: 1px solid #1a1310;
+  background: #a2455a;
+  rotate: 45deg;
+}
+.rule i:nth-child(2) {
+  width: 9px;
+  height: 9px;
+  background: var(--brass);
+}
+
+/* Sign-in, and the booking pages. */
+body > form {
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 10px solid transparent;
+  border-image: url("../../game/src/theme/frame.svg") 34 / 11px;
+  background: var(--glass) padding-box;
+}
+#problem:not(:empty),
+#notice:not(:empty) {
+  margin: 10px 0;
+  padding: 8px 12px;
+  text-align: center;
+  color: var(--light);
+  background: rgb(24 18 23 / 0.86);
+  border: 1px solid var(--brass);
+}
+#problem:empty,
+#notice:empty {
+  margin: 0;
+}

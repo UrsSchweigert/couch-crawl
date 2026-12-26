@@ -160,36 +160,57 @@ test("sessions in every state, without a price or a way to one", async ({ page }
   await expect(rows.nth(0)).toContainText("Send the link to your team");
   await expect(rows.nth(1)).toContainText("Confirmed, not paid yet");
   await expect(rows.nth(1).getByLabel("Session link")).toHaveCount(0);
-  await expect(rows.nth(2)).toContainText("Waiting for our answer");
+  await expect(rows.nth(2)).toContainText("Requested");
   await clean(page);
   await shot(page, "2-sessions");
 
-  // All of it, with the history and the whole privacy text.
-  for (const row of await rows.all()) await row.getByRole("button", { name: /history$/ }).click();
+  // All of each, with the history, on a screen of its own; and the whole privacy text.
+  const booking = page.locator("#booking");
+  const open = (at: number) => rows.nth(at).getByRole("button").last().click();
+  const home = () => page.locator("main button:visible", { hasText: "‹ Your bookings" }).click();
+  for (const [at, words] of [
+    [0, "You requested a session"],
+    [1, "It was not paid yet"],
+    [2, "Waiting for our answer"],
+  ] as const) {
+    await open(at);
+    await expect(booking).toContainText(words);
+    await expect(booking).toContainText("History");
+    await clean(page);
+    await home();
+    await expect(rows).toHaveCount(3);
+  }
+  await page.getByRole("button", { name: /^Account/ }).click();
   await page.getByText("Privacy", { exact: true }).click();
-  await expect(rows.nth(1)).toContainText("It was not paid yet");
   await expect(page.locator("footer")).toContainText("Controller: DerSchweigert");
   await clean(page);
+  // The phone's own way back leads there too.
+  await page.goBack();
 
   // Another time for the first one, and the last one is cancelled.
-  await rows.nth(0).getByRole("button", { name: "Change time" }).click();
+  await open(0);
+  await booking.getByRole("button", { name: "Change time" }).click();
   await expect(page.locator("#start option").first()).toBeAttached();
   await page.locator("#start").selectOption({ index: 2 });
-  await page.locator("#move").scrollIntoViewIfNeeded();
   await clean(page);
   await shot(page, "4-another-time");
   await page.getByRole("button", { name: "Ask for the new time" }).click();
   await expect(page.locator("#notice")).toContainText("New time requested");
-  await expect(rows.nth(0)).toContainText("Waiting for our answer");
-  await rows.nth(2).getByRole("button", { name: "Cancel request" }).click();
+  await expect(booking).toContainText("Waiting for our answer");
+  await home();
+  await open(2);
+  await booking.getByRole("button", { name: "Cancel request" }).click();
   await clean(page);
-  await rows
-    .nth(2)
-    .getByRole("button", { name: /^Confirm: cancel/ })
-    .click();
+  await booking.getByRole("button", { name: /^Confirm: cancel/ }).click();
   await expect(page.locator("#notice")).toContainText("Cancelled");
-  await expect(rows.nth(2)).toContainText("Cancelled");
+  await expect(booking).toContainText("Cancelled");
   await clean(page);
+  await home();
+  await expect(rows).toHaveCount(2);
+  await page.getByRole("button", { name: /^Past sessions/ }).click();
+  await expect(page.locator("#past > li")).toContainText("Cancelled");
+  await clean(page);
+  await home();
 
   // Whatever puts a link on the page: a tap on it opens nothing.
   await page.evaluate(() => {
@@ -206,7 +227,8 @@ test("sessions in every state, without a price or a way to one", async ({ page }
   expect(page.url()).toBe(before);
 
   await page.reload();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: /^Account/ }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.locator("#ask-code")).toBeVisible();
   await expect(page.locator("#bookings > li")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -229,33 +251,51 @@ test("the link of a session leads to its controls", async ({ page }) => {
 
   ahead = Date.parse(bookings[0]!.start) + 60_000 - Date.now();
   await page.getByRole("button", { name: "Connect again" }).click();
-  await expect(page.locator(".controls")).toContainText("In the lobby");
+  const controls = page.locator(".screens");
+  const tab = (name: string) =>
+    page.getByRole("navigation").getByRole("button", { name, exact: true }).click();
+  /** Nothing of a booking stands beside the controls. */
+  const apart = async (): Promise<void> => {
+    await clean(page);
+    const seen = await page.evaluate(() => document.body.innerText);
+    expect(seen).not.toMatch(/your bookings|change time|cancel|sign out|delete account/i);
+  };
+  await expect(controls).toContainText("In the village, not started");
   for (const name of ["Anna", "Jonas", "Mira"]) {
     const socket = new WebSocket(`ws://127.0.0.1:${ports.server}/s/${session_}?role=client`);
     sockets.push(socket);
     await new Promise((resolve, reject) => socket.on("open", resolve).on("error", reject));
     socket.send(encodeMessage(joinMessage(name)));
   }
-  await expect(page.locator(".controls li")).toHaveCount(3);
-  await clean(page);
-  await page.getByRole("button", { name: "Start", exact: true }).click();
-  await expect(page.locator(".controls")).toContainText("Running");
-  await clean(page);
+  await expect(page.locator(".screens .strip li")).toHaveCount(3);
+  await expect(controls).toContainText("3 of 5 are here");
+  await apart();
+  await page.getByRole("button", { name: /^Start/ }).click();
+  await expect(controls).toContainText("The Surface");
+  await apart();
   await shot(page, "3-controls");
-  await page.locator(".controls li").first().scrollIntoViewIfNeeded();
-  await page.evaluate(() => {
-    const list = document.querySelector(".controls ul")!.getBoundingClientRect();
-    window.scrollBy(0, list.top - 120);
-  });
+  await tab("Party");
+  await expect(page.locator(".screens .gallery li")).toHaveCount(3);
+  await expect(page.locator(".screens .gallery li").first()).toContainText("100 % health");
+  await expect(page.locator(".screens .gallery li").first()).toContainText(/\d+ ms/);
+  await apart();
   await shot(page, "5-players");
-  await page.getByRole("button", { name: "Pause" }).click();
-  await expect(page.locator(".controls")).toContainText("Paused");
+  await tab("Chronicle");
+  await expect(controls.locator("table")).toContainText("Mira");
+  await apart();
+  await tab("Setup");
+  await apart();
+  await tab("Now");
+  await page.getByRole("button", { name: /^Pause/ }).click();
+  await expect(controls).toContainText("Paused");
 
-  await page.getByRole("button", { name: "Your sessions" }).click();
+  await page.getByRole("button", { name: "Leave" }).click();
   await expect(page.locator("#bookings > li")).toContainText("Running now");
+  // No control of the session stands beside the bookings.
+  await expect(controls).toHaveCount(0);
   await clean(page);
   await page.goBack();
-  await expect(page.locator(".controls")).toContainText("Paused");
+  await expect(controls).toContainText("Paused");
 });
 
 test("a link of somebody else's session, and the account deleted", async ({ page }) => {
@@ -264,7 +304,8 @@ test("a link of somebody else's session, and the account deleted", async ({ page
   await expect(page.locator("#notice")).toContainText("belongs to no open session");
   await expect(page.locator("#bookings")).toContainText("no session for this address");
   await clean(page);
-  await page.getByRole("button", { name: "Delete account" }).click();
+  await page.getByRole("button", { name: /^Account/ }).click();
+  await page.getByRole("button", { name: "Delete account", exact: true }).click();
   await page.getByRole("button", { name: "Confirm: delete account" }).click();
   await expect(page.locator("#problem")).toContainText("Your account is deleted");
   await expect(page.locator("#ask-code")).toBeVisible();

@@ -41,11 +41,11 @@ What this cannot stop: a player who changes the program can send another picture
 
 ## The team lead's page
 
-On the account page, under a booking with pictures: "Look at the pictures", each with "Save" and "Delete". A deleted one is gone for the operator too. Pictures of a session that is over stay until they are 30 days old.
+On the account page, on the screen of a booking with pictures: "Look at the pictures", each with "Save" and "Delete". A deleted one is gone for the operator too. Pictures of a session that is over stay until they are 30 days old.
 
 ## The switch
 
-On by default, one switch per booking, on the account page (until the session is over; after that each picture can be deleted) and in the controls of the running session. Off stops at once and deletes. A picture that was on its way at that moment is not kept, also if the switch goes on again at once.
+On by default, one switch per booking, on the account page (until the session is over; after that each picture can be deleted) and in the controls of the running session (Setup, Pictures). Off stops at once and deletes. A picture that was on its way at that moment is not kept, also if the switch goes on again at once.
 
 A game server that cannot reach the account service takes no more pictures and tries again every 30 seconds, also after the end of the session, until the service has deleted them or says that there is no such booking. It remembers this only in its memory: if it stops or restarts before that, also because it was idle, this "off" is lost. The pictures already kept then stay, visible to the team lead and the operator, until one of them deletes them or the team lead switches them off on the account page, at the latest until they are 30 days old; and if the session is still running, it goes on with the switch as the account service knows it, which is on. The account page shows what the service knows.
 

@@ -1,0 +1,542 @@
+/* The controls of a running session (`screens.ts`). */
+.screens {
+  --nav: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: calc(var(--nav) + 8px);
+}
+.screens .bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: -8px 0 0;
+  font-size: 15px;
+}
+.screens .leave {
+  padding: 6px 12px 6px 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.screens .mine {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.screens .mine span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.screens .title {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: center;
+}
+.screens .title p {
+  margin: 2px 0 0;
+}
+.screens .title p:empty {
+  display: none;
+}
+/* Room to look at the place before the words begin. */
+.screens.open .title {
+  min-height: clamp(96px, calc(100dvh - 538px), 340px);
+}
+.screens.open[data-now="camp"] .title {
+  min-height: clamp(96px, calc(100dvh - 568px), 320px);
+}
+.screens.open[data-now="won"] .title {
+  min-height: clamp(96px, calc(100dvh - 550px), 320px);
+}
+.screens .stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.screens .stage:empty {
+  display: none;
+}
+.screens .stage > p {
+  margin: 0;
+}
+.screens .stage > .about {
+  text-align: center;
+  font-size: 15px;
+}
+
+.screens .path {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 2px;
+}
+.screens .path i {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-style: normal;
+}
+.screens .path svg {
+  width: 21px;
+  height: 28px;
+}
+.screens .path .boss svg {
+  width: 27px;
+  height: 36px;
+}
+.screens .path .lit svg {
+  filter: drop-shadow(0 0 5px rgb(255 190 80 / 0.65));
+}
+.screens .path .here svg {
+  filter: drop-shadow(0 0 9px #ffd97d) drop-shadow(0 0 4px #fff1c0);
+}
+.screens .path small {
+  font-size: 12px;
+  color: #e3d6ba;
+}
+.screens .path .here small {
+  color: var(--light);
+  font-weight: 700;
+}
+
+.screens .strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.screens .strip.many {
+  grid-template-columns: repeat(5, 1fr);
+}
+.screens .hero {
+  min-width: 0;
+}
+.screens .hero button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.screens .hero b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.screens .hero .state {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  color: #b5e296;
+}
+.screens .hero .state.busy {
+  color: var(--light);
+}
+.screens .many .state {
+  font-size: 12px;
+}
+
+/* A lancet window with leads, in the player's colour. */
+.pane {
+  --w: 58px;
+  --h: 62px;
+  --figure: 112px;
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--w);
+  height: var(--h);
+}
+.pane.mid {
+  --w: 76px;
+  --h: 94px;
+  --figure: 166px;
+}
+.pane.big {
+  --w: 80px;
+  --h: 104px;
+  --figure: 184px;
+}
+.pane .glass,
+.pane.host {
+  overflow: hidden;
+  border: 2px solid #0a080b;
+  border-radius: 50% 50% 3px 3px / 44% 44% 3px 3px;
+  box-shadow: 0 0 0 1.5px #b08a48;
+}
+.pane .glass {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(58deg, transparent 0 13px, rgb(10 8 11 / 0.55) 13px 14.5px),
+    repeating-linear-gradient(-58deg, transparent 0 13px, rgb(10 8 11 / 0.55) 13px 14.5px),
+    radial-gradient(circle at 50% 30%, #fff6 0, transparent 42%),
+    linear-gradient(var(--c), #1a1318 105%);
+}
+.pane.host {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  background: radial-gradient(#3a2d28, #140f16);
+}
+.pane .figure,
+.pane .cloth {
+  position: absolute;
+  top: 4px;
+  left: -60%;
+  right: -60%;
+  height: var(--figure);
+  background: no-repeat top center / contain;
+}
+.pane .figure {
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.8));
+}
+/* Pale cloth times the colour, as the game tints it. */
+.pane .cloth {
+  background-color: var(--c);
+  background-blend-mode: multiply;
+  mask: no-repeat top center / contain;
+}
+.pane.down {
+  --figure: 62px;
+}
+.pane.big.down {
+  --figure: 96px;
+}
+.pane.down .glass {
+  background: radial-gradient(circle at 50% 80%, #8a2418 0, #1a0d0c 75%);
+  box-shadow:
+    0 0 0 1.5px #d8602f,
+    0 0 10px rgb(216 96 47 / 0.7);
+}
+.pane.gone .glass {
+  background: #19151a;
+  box-shadow: 0 0 0 1.5px #5a4d3a;
+}
+.pane.gone :is(.figure, .cloth) {
+  filter: grayscale(1) brightness(0.45);
+}
+.pane .badge {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: #140f16;
+  border: 1px solid #b08a48;
+  border-radius: 50%;
+}
+.signal {
+  flex: none;
+  width: 18px;
+  height: 14px;
+}
+.vial {
+  display: block;
+  box-sizing: border-box;
+  width: 56px;
+  height: 8px;
+  overflow: hidden;
+  background: #0a080b;
+  border: 1px solid #8d6d3a;
+  border-radius: 4px;
+}
+.vial s {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#b6e27a, #4d7434 60%, #3a5a28);
+}
+.vial.low s {
+  background: linear-gradient(#ffb066, #c04a20 60%, #8a2f12);
+}
+.vial.out {
+  background: #3a120c;
+  border-color: #d8602f;
+}
+.vial.none {
+  opacity: 0.3;
+}
+.warn {
+  color: #ffa67c;
+  font-weight: 700;
+}
+.screens .hero .warn {
+  font-weight: 700;
+}
+.screens .note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  text-align: center;
+}
+.screens .said {
+  text-align: center;
+  color: var(--light);
+}
+.screens .said:empty {
+  display: none;
+}
+.screens .acts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.screens .acts .plaque {
+  flex: 1;
+  width: auto;
+}
+.screens .round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  background: radial-gradient(#4a3a30, #1c1418);
+  border: 1.8px solid #d9ab55;
+  border-radius: 50%;
+}
+.screens .purse {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.screens .purse b {
+  display: block;
+  font: 600 30px/1 var(--title);
+  color: var(--light);
+}
+.screens .purse small {
+  font-size: 14px;
+  color: #cbbd9f;
+}
+.screens .ready {
+  margin-left: auto;
+  text-align: right;
+}
+
+.screens .gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.screens .person {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 2px;
+  text-align: left;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.screens .who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.screens .who b {
+  overflow: hidden;
+  font: 600 22px/1.1 var(--title);
+  color: #ffe9b0;
+  text-overflow: ellipsis;
+}
+.screens .person small {
+  font-size: 14px;
+  color: #cbbd9f;
+}
+.screens .who .vial {
+  width: 100%;
+  height: 11px;
+}
+.screens .net {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 58px;
+}
+.screens .net .signal {
+  width: 26px;
+  height: 20px;
+}
+
+.screens .chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.screens .chips.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.screens .chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.screens .chip b,
+.screens .award b {
+  font: 600 22px/1.1 var(--title);
+  color: var(--light);
+}
+.screens :is(.chip, .award) small {
+  font-size: 13px;
+  line-height: 1.2;
+  color: #cbbd9f;
+}
+.screens .awards {
+  display: flex;
+  justify-content: space-around;
+}
+.screens .award {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.screens .award small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.screens .medal {
+  display: grid;
+  z-index: 1;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-top: -18px;
+  background: radial-gradient(#5a4326, #1c1410);
+  border: 1.5px solid #d9ab55;
+  border-radius: 50%;
+}
+.screens table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  text-align: right;
+}
+.screens :is(td, th) {
+  position: relative;
+  padding: 4px 5px;
+  border-bottom: 1px solid #4a3920;
+}
+.screens tr:last-child td {
+  border-bottom: 0;
+}
+.screens td:first-child {
+  max-width: 120px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.screens td i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin: 0 7px 0 3px;
+  border: 1px solid #0a080b;
+  rotate: 45deg;
+}
+.screens .legend {
+  font-size: 13px;
+  text-align: center;
+  color: #cbbd9f;
+}
+
+.screens .link {
+  display: flex;
+  gap: 8px;
+}
+.screens .link input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+}
+.screens .reward label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.screens :is(.extras, .quests label) {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+}
+.screens .quests b {
+  display: block;
+}
+.screens :is(.extras, .quests) input {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+  margin: 0;
+}
+.screens #invitations {
+  margin-top: 0;
+}
+
+.screens nav {
+  position: fixed;
+  z-index: 2;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 8px var(--bottom);
+  background: linear-gradient(#1d161c, #0d0a0e);
+  border-top: 2px solid var(--edge);
+}
+.screens nav button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  max-width: 130px;
+  height: var(--nav);
+  padding: 0;
+  font-size: 13px;
+  color: #b3a58c;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.screens nav button:not([aria-current]) .icon {
+  filter: saturate(0.35) brightness(0.8);
+}
+.screens nav [aria-current] {
+  color: var(--light);
+  background: radial-gradient(60px 50px at 50% 40%, rgb(240 199 102 / 0.22), transparent);
+}

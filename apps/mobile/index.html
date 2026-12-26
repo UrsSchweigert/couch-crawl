@@ -9,9 +9,10 @@
     <title>Wickwardens</title>
     <link rel="stylesheet" href="/src/app.css" />
   </head>
-  <body>
+  <body data-room="crypt">
     <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />
     <p id="problem" role="alert"></p>
+    <p id="notice" role="status"></p>
 
     <form id="ask-code" hidden>
       <h1>For the team lead</h1>
@@ -41,14 +42,25 @@
     </form>
 
     <main id="account" hidden>
-      <h1>Your sessions</h1>
-      <p id="notice" role="status"></p>
-      <ul id="bookings"></ul>
-      <p id="zone" class="about"></p>
+      <!-- Each section is a screen (apps/admin/src/account/pages.ts). -->
+      <section data-screen="">
+        <div class="scene"></div>
+        <h1>Your bookings</h1>
+        <ul id="bookings"></ul>
+        <p id="zone" class="about"></p>
+        <div id="ways"></div>
+      </section>
 
-      <section id="move" hidden>
-        <h2>Another time</h2>
-        <form id="move-form">
+      <section data-screen="booking" hidden>
+        <button class="back" type="button" data-to="">‹ Your bookings</button>
+        <h1>Your booking</h1>
+        <div id="booking"></div>
+      </section>
+
+      <section id="move" data-screen="move" hidden>
+        <button id="keep" class="back" type="button">‹ Keep the old time</button>
+        <h1>Another time</h1>
+        <form id="move-form" class="panel">
           <p id="move-about"></p>
           <label for="day">Day</label>
           <input id="day" type="date" required />
@@ -56,44 +68,57 @@
           <select id="start" required></select>
           <p id="move-hint" class="about" role="status"></p>
           <button id="move-button" type="submit">Ask for the new time</button>
-          <button id="keep" type="button">Keep the old time</button>
         </form>
       </section>
 
-      <section id="gallery" hidden>
-        <h2 id="gallery-title">Pictures</h2>
+      <section data-screen="past" hidden>
+        <button class="back" type="button" data-to="">‹ Your bookings</button>
+        <h1>Past sessions</h1>
+        <ul id="past"></ul>
+      </section>
+
+      <section id="gallery" data-screen="pictures" hidden>
+        <button id="gallery-close" class="back" type="button">‹ Back to the booking</button>
+        <h1>Pictures</h1>
+        <p id="gallery-title"></p>
         <p class="about">
           Nobody but you and we can see them. They are deleted 30 days after they were taken: to
           save one, sign in on your computer. They show the game as one of your players saw it, so
           ask your team before you show them to anybody else.
         </p>
         <ul id="pictures" class="pictures"></ul>
-        <button id="gallery-close" type="button">Close</button>
       </section>
 
-      <section>
-        <h2>Account</h2>
-        <p id="who"></p>
-        <button id="sign-out" type="button">Sign out</button>
-        <button id="delete" type="button">Delete account</button>
-        <p class="about">
-          Deleting removes your address, credits, bookings and the mails kept with them, and ends
-          every link. Nothing that was paid comes back.
-        </p>
+      <section data-screen="account" hidden>
+        <button class="back" type="button" data-to="">‹ Your bookings</button>
+        <h1>Account</h1>
+        <div class="panel">
+          <p id="who"></p>
+          <button id="sign-out" type="button">Sign out</button>
+        </div>
+        <div class="panel">
+          <h2>Delete account</h2>
+          <p class="about">
+            Deleting removes your address, credits, bookings and the mails kept with them, and ends
+            every link. Nothing that was paid comes back.
+          </p>
+          <button id="delete" type="button">Delete account</button>
+        </div>
       </section>
     </main>
 
     <section id="session" hidden>
-      <div class="row">
-        <button id="back" type="button">Your sessions</button>
+      <div id="session-wait">
+        <button id="back" class="back" type="button">‹ Your bookings</button>
+        <div class="scene"></div>
+        <h1>Your session</h1>
+        <p id="session-about" class="panel" role="status"></p>
         <button id="again" type="button">Connect again</button>
       </div>
-      <p id="session-about" role="status"></p>
-      <div class="controls"></div>
-      <div id="invitations" hidden></div>
+      <div class="controls-of-session"></div>
     </section>
 
-    <footer class="legal">
+    <footer id="legal" class="legal panel">
       <!-- privacy: vite.config.ts puts the text of the account page here, without its links. -->
       <p class="about">Imprint: derschweigert.de/impressum</p>
     </footer>

@@ -59,6 +59,10 @@ test("10 players and the lead play a session", async ({ browser }) => {
   await lead.locator("input[name=email]").fill("lead@example.test");
   await lead.locator("#sign-in button").click();
   await lead.getByRole("button", { name: "Create session" }).click();
+  const tab = (name: string) =>
+    lead.getByRole("navigation").getByRole("button", { name, exact: true }).click();
+  // Nobody is there yet: the first thing to do is to invite.
+  await lead.getByRole("button", { name: "Invite players" }).click();
   const invite = await lead.locator("#controls input[readonly]").inputValue();
 
   // All at once: one after another, each waits for every page opened before it.
@@ -71,7 +75,10 @@ test("10 players and the lead play a session", async ({ browser }) => {
       return page;
     }),
   );
+  await tab("Party");
   await expect(lead.getByText(`${PLAYERS} of 10 players`)).toBeVisible();
+  await tab("Now");
+  await expect(lead.getByText(`${PLAYERS} of 10 are here`)).toBeVisible();
 
   await lead.getByRole("button", { name: "Start" }).click();
   for (const page of players) {
@@ -102,6 +109,7 @@ test("10 players and the lead play a session", async ({ browser }) => {
   await lead.getByRole("button", { name: "Resume" }).click();
   await expect.poll(async () => (await seen(first))?.phase).toBe("running");
 
+  await tab("Setup");
   await lead.getByRole("button", { name: "End session" }).click();
   await lead.getByRole("button", { name: "End for everybody" }).click();
   for (const page of players) {

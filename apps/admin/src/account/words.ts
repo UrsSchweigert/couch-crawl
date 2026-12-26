@@ -226,7 +226,7 @@ export function nextText(booking: Booking, payOnline: boolean, stripe = false): 
     case "booked":
       return "Send the link to your team. It opens at the start.";
     case "declined":
-      return "We cannot offer this time. You can request another one below.";
+      return "We cannot offer this time. You can request another one.";
     case "lapsed":
       return kind === "trial"
         ? "It was not confirmed before its start."

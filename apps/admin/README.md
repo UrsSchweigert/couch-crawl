@@ -2,9 +2,9 @@
 
 The team lead's remote control for a session. It is not a game controller.
 
-Built (M1-07): a mobile web page with a placeholder sign-in, creating a session, the invite link, the lobby list, lock, remove, start, pause, restart and end (asked about first, `src/ending.ts`, and undone with "Open it again"). The same controls (`src/panel.ts`) appear as "Host controls" in the game app for whoever created the session there with `?online`. `npm run dev` serves it on port 5174.
+Built (M1-07): a mobile web page with a placeholder sign-in, creating a session, the invite link, the lobby list, lock, remove, start, pause, restart and end (asked about first, `src/ending.ts`, and undone with "Open it again"). The game has a compact list of the same controls (`src/panel.ts`) as "Host controls" for whoever created the session there with `?online`. `npm run dev` serves it on port 5174.
 
-The server gives the creator of a session an admin key and obeys only connections that show it. The iPhone and Android app (`apps/mobile`) is made from modules of `src/account` and from `src/panel.ts`; what these say must name no price and link to no web page (D16).
+The server gives the creator of a session an admin key and obeys only connections that show it. The iPhone and Android app (`apps/mobile`) is made from modules of `src/account` and `src/session`; what these say must name no price and link to no web page (D16).
 
 `account.html` (`src/account/`) is the team lead's account: sign-in by mailed code, booking with a fake store, and the controls of a booked session while it runs. It talks to `services/account` (`VITE_ACCOUNT_URL`, default port 8788 of the page's host); start everything with `npm run dev:account`. The placeholder sign-in of the first page stays for sessions made on the spot.
 
@@ -13,6 +13,18 @@ The server gives the creator of a session an admin key and obeys only connection
 For a running session the page also has "Let a bot play" (for a break) and "Bring to party" for each player, "Divine intervention" against the boss of the place, and the progress of the run against the session's time (`src/progress.ts`; `docs/03-system-design.md`).
 
 "Invite by email" (`src/invitations.ts`, M2-07) sends the link to up to ten players through the server and shows what became of each mail. Whom a mail went to is kept in the lead's browser for the current session, to send the link again per person or to all. It needs the create key where there is one, or the controls of a booked session; a local server sends nothing and the page says so.
+
+## Two areas (#111)
+
+| | Page here | In the app | Modules |
+| --- | --- | --- | --- |
+| Booking management | `account.html` | its first page | `src/account/`, screens in `pages.ts` |
+| Session controls | `index.html`, `account.html?session=<id>` | "Open the session" | `src/session/screens.ts` |
+| Controls beside the game | the game's page | none | `src/panel.ts` |
+
+Nothing of one area stands on a screen of the other. What both kinds of session controls do and say is in `src/parts.ts`; `src/look.ts` and `look.css` are the common look, `src/route.ts` the addresses of the screens (after the `#`).
+
+The session has four tabs: **Now** (the situation and its main action, worked out in `src/session/situation.ts`), **Party** (health, connection, and a screen for each player), **Chronicle** (statistics) and **Setup** (link and invitations, lock, quests, reward, pictures, decorations, the run, end). The room behind is the party's place; without a run, and in all of the booking area, it is the Crypt. What the pages know of the party comes from the server's `lead` message (`docs/03-system-design.md`, "What the lead sees"). The screens are drawn anew with each message and patched into the page (`src/session/morph.ts`), so that focus and typed text stay.
 
 ## Built for the web
 

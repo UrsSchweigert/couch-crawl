@@ -1,0 +1,272 @@
+/**
+ * What the compact controls beside the game (`panel.ts`) and the lead's own screens
+ * (`session/screens.ts`) share: the connection, the second tap, the forms and the longer texts.
+ */
+import {
+  DEFAULT_REWARD,
+  MAX_REWARD_LENGTH,
+  cleanReward,
+  webSocketTransport,
+  type AdminCommand,
+} from "@couch-crawl/protocol";
+import { AdminClient } from "./client";
+import { gameServer } from "./config";
+import { beforeEnding } from "./ending";
+import { element } from "./look";
+import { bossName } from "./progress";
+import { QUEST_CHOICES } from "./quests";
+
+const RECONNECT_MS = 2000;
+/** A forgotten first tap must not fire much later. */
+const CONFIRM_MS = 4000;
+/** After this many connections that never got an answer, the session is taken to be gone. */
+const MAX_UNANSWERED = 3;
+
+export const SHARED_ON =
+  "Anybody who has this link can join, also somebody you have muted or removed, as a new player. " +
+  "An invitation by email has a link of its own for each person.";
+export const SHARED_OFF =
+  "This link lets nobody new in, only the personal ones in the invitations by email do. Whoever " +
+  "is in can come back until you end the session. If you play too, join first or invite yourself.";
+/** Beside the players, where the lead mutes and removes. */
+export const COME_BACK =
+  "Whoever you mute or remove can come in again as a new player while the shared link is on. ";
+export const PICTURES_ON =
+  "Pictures of the best fights are taken, without names, chat or voice. The players are told. " +
+  "You find them on your account page. Off also deletes those of this session.";
+export const PICTURES_OFF = "No pictures are taken.";
+
+export interface Lead {
+  /** Another one after each loss of the connection. */
+  readonly client: AdminClient;
+  /** Nobody has answered for a while: there is no such session any more. */
+  readonly gone: boolean;
+}
+
+/** Connects to a session as its owner, again whenever that is lost. */
+export function connect(code: string, key: string, changed: () => void): Lead {
+  let unanswered = 0;
+  const lead = { client: undefined as never as AdminClient, gone: false };
+  function open(): void {
+    const socket = new WebSocket(`${gameServer().ws}/s/${encodeURIComponent(code)}?role=admin`);
+    const client = new AdminClient(webSocketTransport(socket, "admin"), key);
+    lead.client = client;
+    client.onChange = () => {
+      if (client.status === "ready") unanswered = 0;
+      // The session goes on without the controls; come back when the network does.
+      else if (client.status === "disconnected") {
+        if (++unanswered < MAX_UNANSWERED) setTimeout(open, RECONNECT_MS);
+        else lead.gone = true;
+      }
+      changed();
+    };
+    changed();
+  }
+  // Not at once: whoever asks for it has to have it before the first `changed`.
+  queueMicrotask(open);
+  // The minutes left change without any message.
+  setInterval(() => {
+    if (lead.client.endsAt !== undefined) changed();
+  }, 30_000);
+  return lead;
+}
+
+/** Something to tap: what it says now, and whether it waits for the second tap. */
+export interface Press {
+  id: string;
+  label: string;
+  armed: boolean;
+  tap: () => void;
+}
+
+/** `render` draws again: something is armed, let go, or done. */
+export function leadParts(lead: Lead, booked: boolean, render: () => void) {
+  /** The action waiting for its second tap. */
+  let armed = "";
+  let disarm: ReturnType<typeof setTimeout> | undefined;
+
+  /** One that takes a second tap; `id` says what would be done, and to whom. */
+  function twice(id: string, label: string, work: () => void, asked?: string): Press {
+    return {
+      id,
+      label: armed === id ? (asked ?? `Confirm: ${label.toLowerCase()}`) : label,
+      armed: armed === id,
+      tap: () => {
+        clearTimeout(disarm);
+        if (armed === id) {
+          armed = "";
+          work();
+        } else {
+          armed = id;
+          disarm = setTimeout(() => {
+            armed = "";
+            render();
+          }, CONFIRM_MS);
+        }
+        render();
+      },
+    };
+  }
+
+  function once(id: string, label: string, work: () => void): Press {
+    const tap = (): void => {
+      clearTimeout(disarm);
+      armed = "";
+      work();
+      render();
+    };
+    return { id, label, armed: false, tap };
+  }
+
+  /** Restarting, weakening and removing take a second tap. */
+  const CONFIRMED: readonly AdminCommand[] = ["retry", "restart", "intervene", "remove"];
+
+  function command(label: string, name: AdminCommand, slot?: number): Press {
+    const { client } = lead;
+    // The name too: the slot may have passed to somebody else since the first tap.
+    // For intervention the boss, and for going back the floor: the party may have got further.
+    const who =
+      name === "intervene"
+        ? (client.progress?.target ?? "")
+        : name === "retry"
+          ? (client.progress?.retry ?? "")
+          : (client.roster.find((p) => p.slot === slot)?.name ?? "");
+    const id = `${name}:${slot ?? ""}:${who}`;
+    const work = (): void => lead.client.send(name, slot);
+    return CONFIRMED.includes(name) ? twice(id, label, work) : once(id, label, work);
+  }
+
+  /** Whether the link works for new players. */
+  const linkSwitch = (): { press: Press; about: string } =>
+    lead.client.shared
+      ? { press: command("Switch this link off", "unshare"), about: SHARED_ON }
+      : { press: command("Switch this link on", "share"), about: SHARED_OFF };
+
+  /** Whether pictures are taken. A second tap for "off", which deletes. */
+  const pictureSwitch = (): { press: Press; about: string } =>
+    lead.client.pictures === "on"
+      ? {
+          press: twice(
+            "pictures",
+            "Switch pictures off",
+            () => lead.client.setPictures(false),
+            "Confirm: switch off and delete",
+          ),
+          about: PICTURES_ON,
+        }
+      : {
+          press: once("take", "Take pictures", () => lead.client.setPictures(true)),
+          about: PICTURES_OFF,
+        };
+
+  /** Divine intervention: whether it can be had, and what it would do. */
+  function mercy(): { press: Press; can: boolean; about: string } {
+    const { phase, progress } = lead.client;
+    const { target = 0, left = 0 } = progress ?? {};
+    const running = phase === "running" || phase === "paused";
+    const about = !target
+      ? "No boss to weaken here now."
+      : left === 0
+        ? `${bossName(target)} cannot be weakened any further.`
+        : `Takes a quarter off the health and damage of ${bossName(target)}: ` +
+          `${left === 1 ? "once more" : "twice"}. Everybody sees it.` +
+          (running ? "" : " Once the run has started.");
+    return {
+      press: command("Divine intervention", "intervene"),
+      can: running && target > 0 && left > 0,
+      about,
+    };
+  }
+
+  const endWords = (): { about: string; keep: string; end: string } => ({
+    about: beforeEnding(booked, lead.client.endsAt, Date.now()),
+    keep: "Keep playing",
+    end: booked ? "End my booking" : "End for everybody",
+  });
+
+  return { once, command, linkSwitch, pictureSwitch, mercy, endWords, forms: forms(lead) };
+}
+
+/** Fields that stay on the page, so that nothing typed is lost when somebody joins. */
+function forms(lead: Lead) {
+  const reward = element("form", "", "reward");
+  const prize = element("input");
+  prize.maxLength = MAX_REWARD_LENGTH;
+  prize.placeholder = DEFAULT_REWARD;
+  const label = element("label", "Special reward for beating the last boss");
+  label.append(prize);
+  const save = element("button", "Save reward");
+  const saved = element("span");
+  saved.setAttribute("role", "status");
+  reward.append(label, save, saved);
+  let asked: AdminClient | undefined;
+  let told = 0;
+  let sent: string | undefined;
+  prize.oninput = () => (saved.textContent = "");
+  reward.onsubmit = (event) => {
+    event.preventDefault();
+    prize.blur();
+    save.blur();
+    sent = cleanReward(prize.value);
+    lead.client.setReward(prize.value);
+  };
+  const tick = (words: Node | string, changed: () => void) => {
+    const row = element("label");
+    const input = element("input");
+    input.type = "checkbox";
+    input.onchange = () => {
+      // Space must go back to playing, not tick again.
+      input.blur();
+      changed();
+    };
+    row.append(input, words);
+    return { row, input };
+  };
+  const extras = tick(" Small holiday decorations in the dungeon", () =>
+    lead.client.setDecorations(extras.input.checked),
+  );
+  extras.row.className = "extras";
+  const quests = element("fieldset", "", "quests");
+  quests.append(element("legend", "Quests (from the next new run)"));
+  const ticks = QUEST_CHOICES.map(({ name, text }) => {
+    const about = element("span");
+    about.append(element("b", name), ` ${text}`);
+    const choice = tick(about, () =>
+      lead.client.setQuests(
+        ticks.reduce((mask, t, i) => (t.checked ? mask | QUEST_CHOICES[i]!.mask : mask), 0),
+      ),
+    );
+    quests.append(choice.row);
+    return choice.input;
+  });
+
+  return {
+    reward,
+    extras: extras.row,
+    quests,
+    /** Shows in them what the server has said. */
+    update(): void {
+      const { client } = lead;
+      extras.input.checked = client.decorations;
+      ticks.forEach((input, i) => {
+        input.checked = (client.quests & QUEST_CHOICES[i]!.mask) !== 0;
+      });
+      if (asked !== client) {
+        asked = client;
+        told = 0;
+      }
+      // The first answer fills the field, later ones say what became of what was sent.
+      if (client.rewardsTold === told) return;
+      told = client.rewardsTold;
+      const kept = client.reward ?? "";
+      const refused = sent !== undefined && sent !== kept;
+      if (document.activeElement !== prize) prize.value = kept;
+      sent = undefined;
+      saved.textContent = refused
+        ? " Not changed: this run is won. Start a new run first."
+        : kept
+          ? " Saved. The players see it when they have won."
+          : " Empty: the text in grey is shown.";
+    },
+  };
+}

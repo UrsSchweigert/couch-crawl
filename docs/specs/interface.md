@@ -15,6 +15,8 @@ The owner asked for a gothic look (2026-12-22). Everything is drawn in code, ori
 | What | File |
 | --- | --- |
 | Colours, body font, buttons, fields, the team lead's controls; shared with the admin page | `apps/admin/src/theme/theme.css` |
+| The team lead's screens (#111): rooms behind, plaques, titles; the session's own; the bookings' own | `apps/admin/src/look.css`, `apps/admin/src/session/session.css`, `apps/admin/src/account/pages.css` |
+| The signs on those screens as leaded glass, in the manner of the skills | `apps/admin/src/session/icons.ts` |
 | Everything on the game page | `apps/game/src/theme/game.css` |
 | Edge of the panels (cut in nine), stone, window lit and cold | `frame.svg`, `stone.svg`, `window.svg`, `window-cold.svg` beside it |
 | The eleven skills as leaded glass | `apps/game/src/effectsIcons.ts` |

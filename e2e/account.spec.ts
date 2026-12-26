@@ -4,7 +4,7 @@
  * lead pays, moves and cancels, and a player joins by the link once its time has come; at the width
  * of a phone and of a desktop.
  */
-import { devices, expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { devices, expect, test, type Browser, type Page } from "@playwright/test";
 import type { Booking } from "../apps/admin/src/account/api";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
@@ -106,6 +106,34 @@ async function chooseStart(page: Page, days: number, time: string): Promise<void
   await page.locator("#start").selectOption({ label: time });
 }
 
+/** The screens of the booking area: from any of them home, and on from there. */
+async function home(page: Page): Promise<void> {
+  // The title is on the home screen alone.
+  const title = page.getByRole("heading", { name: "Your bookings" });
+  await expect(page.locator("#account")).toBeVisible();
+  await expect(async () => {
+    if (!(await title.isVisible()))
+      await page.locator("main button:visible", { hasText: "‹" }).first().click({ timeout: 500 });
+    await expect(title).toBeVisible({ timeout: 500 });
+  }).toPass();
+}
+async function to(page: Page, screen: "Request a session" | "Account" | "Past sessions") {
+  await home(page);
+  await page.getByRole("button", { name: new RegExp(`^${screen}`) }).click();
+}
+/** All about one booking. */
+async function about(page: Page, words: string | RegExp): Promise<void> {
+  await home(page);
+  await page.locator("#bookings > li", { hasText: words }).getByRole("button").last().click();
+}
+
+/** What leads back from the screen of that name can be seen. */
+async function waysBack(page: Page, screen: string, words: string): Promise<void> {
+  await page.evaluate((to) => (location.hash = to), screen);
+  const back = page.locator("button:visible, a:visible").filter({ hasText: words });
+  await expect(back, `the way back from "${screen}"`).toHaveCount(1);
+}
+
 /** Else the pages of this test go on drawing while the next one runs. */
 test.afterEach(async ({ browser }) => {
   await Promise.all(browser.contexts().map((context) => context.close()));
@@ -138,6 +166,7 @@ for (const [size, viewport] of [
     await expect(lead.locator("#who")).toContainText(address);
 
     // A play session is requested; nothing is charged yet.
+    await to(lead, "Request a session");
     const request = lead.locator("#book-button");
     await lead.getByRole("radio", { name: /Play session/ }).check();
     await lead.getByRole("radio", { name: "4 to 5 players, 99 EUR" }).check();
@@ -160,7 +189,8 @@ for (const [size, viewport] of [
     await lead.locator("#zip").fill("00000");
     await lead.locator("#city").fill("Musterstadt");
     await request.click();
-    const play = lead.locator("#bookings > li", { hasText: "Play session" });
+    // Its own screen, at once.
+    const play = lead.locator("#booking", { hasText: "Play session" });
     await expect(play).toContainText("Waiting for our answer; we mail you");
     await expect(play).toContainText("4 to 5 players, host for the kick-off");
     await expect(play.getByLabel("Session link")).toHaveCount(0);
@@ -176,7 +206,11 @@ for (const [size, viewport] of [
     await lead.reload();
     await expect(play.locator(".steps li")).toContainText("You requested a session for");
     await expect(play.locator(".steps li")).toBeInViewport();
-    await expect(play.getByRole("button", { name: "Cancel request" })).toHaveCount(0);
+    // In the list of them there is nothing to cancel by accident.
+    await home(lead);
+    await expect(lead.locator("#bookings")).toContainText("Play session");
+    await expect(lead.getByRole("button", { name: "Cancel request" })).toBeHidden();
+    await about(lead, "Play session");
 
     await confirmRequest(address);
     expect(mail().subject).toContain("payment");
@@ -191,10 +225,11 @@ for (const [size, viewport] of [
     expect(mail().subject).toContain("link");
 
     // A trial needs the confirmation only.
+    await to(lead, "Request a session");
     await lead.getByRole("radio", { name: /Free trial/ }).check();
     await chooseStart(lead, 1, "14:00");
     await request.click();
-    const trial = lead.locator("#bookings > li", { hasText: "Free trial" });
+    const trial = lead.locator("#booking", { hasText: "Free trial" });
     await expect(trial).toContainText("Waiting for our answer; we mail you");
     await confirmRequest(address);
     await lead.reload();
@@ -203,8 +238,6 @@ for (const [size, viewport] of [
     await fits(lead);
 
     // A new time has to be confirmed again.
-    const unfold = (of: Locator) => of.getByRole("button", { name: /^History/ }).click();
-    await unfold(trial);
     await trial.getByRole("button", { name: "Change time" }).click();
     await expect(lead.locator("#form-title")).toContainText("New time");
     // Its own time does not stand in the way.
@@ -217,27 +250,32 @@ for (const [size, viewport] of [
     await confirmRequest(address);
     await lead.reload();
     expect(await trial.getByLabel("Session link").inputValue()).toBe(link);
-    await expect(trial.locator(".steps li")).toHaveCount(1);
-    await unfold(trial);
     await expect(trial.locator(".steps li")).toContainText([
       /We confirmed it for .*14:15 and released the link/,
       /You asked for a new time: .*14:15/,
       /We confirmed it for .*14:00 and released the link/,
       /You requested a session for .*14:00/,
     ]);
-    await expect(trial.getByRole("button", { name: /^History/ })).toBeFocused();
     await shot(lead, `${size}-3a-history`);
     await fits(lead);
 
-    await unfold(play);
+    // The trial comes first; the other one is a line under it, which opens by key as well.
+    await home(lead);
+    await lead.locator("#bookings > li").nth(1).getByRole("button").press("Enter");
     const cancelled = await play.getByLabel("Session link").inputValue();
-    await play.getByRole("button", { name: "Cancel booking" }).click();
-    await play
-      .getByRole("button", { name: "Confirm: cancel booking, what was paid comes back as credit" })
-      .click();
+    await play.getByRole("button", { name: "Cancel booking" }).press("Enter");
+    const confirm = play.getByRole("button", {
+      name: "Confirm: cancel booking, what was paid comes back as credit",
+    });
+    // Drawn anew, it keeps the focus.
+    await expect(confirm).toBeFocused();
+    await confirm.press("Enter");
     await expect(play).toContainText("Cancelled");
     await expect(play).toContainText("You cancelled it. What was paid is back as credit.");
     await shot(lead, `${size}-3c-cancelled`);
+    await to(lead, "Past sessions");
+    await expect(lead.locator("#past > li")).toContainText("Cancelled");
+    await to(lead, "Account");
     await expect(lead.locator("#credits")).toContainText("1 × Session, 4 to 5 players");
     await expect(lead.locator("#credits")).toContainText("1 × Host for the kick-off");
     expect(mail().subject).toContain("cancelled");
@@ -270,16 +308,41 @@ for (const [size, viewport] of [
       )
       .toBe(true);
 
+    await home(lead);
     await lead.reload();
-    await expect(trial).toContainText("Your booked time is running");
+    const running = lead.locator("#bookings > li", { hasText: "Free trial" });
+    await expect(running).toContainText("Your booked time is running");
     await shot(lead, `${size}-5-running`);
-    await trial.getByRole("link", { name: "Open the controls" }).click();
-    await expect(lead.locator("#session .controls")).toContainText("In the lobby");
-    await expect(lead.locator("#session .controls")).toContainText("Ada");
-    await lead.getByRole("button", { name: "Start", exact: true }).click();
-    const controls = lead.locator("#session .controls");
-    await expect(controls).toContainText("Running");
+    await running.getByRole("link", { name: "Open the session" }).click();
+    const controls = lead.locator("#session .screens");
+    const tab = (name: string) =>
+      controls.getByRole("navigation").getByRole("button", { name, exact: true }).click();
+    await expect(controls).toContainText("In the village, not started");
+    await expect(controls).toContainText("Ada");
+    await lead.getByRole("button", { name: /^Start/ }).click();
+    await expect(controls.getByRole("heading")).toContainText("The Surface");
+    await expect(controls.getByRole("button", { name: /^Pause/ })).toBeVisible();
+    // A screen of the controls survives a reload, and the browser's way back leads through them.
+    await tab("Setup");
+    await controls.getByRole("button", { name: "Link and invitations" }).click();
+    await lead.reload();
     await expect(lead.locator("#invitations")).toContainText("Invite by email");
+    await fits(lead);
+    await lead.goBack();
+    await expect(controls.getByRole("heading").first()).toHaveText("Setup");
+    // Opened from a phone's home screen there is no browser around them: each has a way back itself.
+    const deep = ["link", "quests", "reward", "decorations", "pictures", "run", "end"];
+    for (const screen of [
+      "",
+      "party",
+      "party/0",
+      "chronicle",
+      "setup",
+      ...deep.map((d) => `setup/${d}`),
+    ])
+      await waysBack(lead, screen, screen.includes("/") ? "‹ Back" : "‹ Leave");
+    await lead.evaluate(() => (location.hash = "setup"));
+    await tab("Now");
     await shot(lead, `${size}-6-controls`);
     await fits(lead);
 
@@ -297,17 +360,20 @@ for (const [size, viewport] of [
     await player.context().setOffline(false);
     await expect.poll(net).toEqual({ status: "playing", slot: 0 });
     await expect(player.locator("#trouble")).toBeHidden();
-    await expect(controls).not.toContainText("(away)");
+    await expect(controls.getByRole("heading").first()).toHaveText("The Surface");
+    await expect(controls).not.toContainText("away");
 
     // As if the party had been down there: a run that never left the surface has no awards.
     games.sessions.get(new URL(link).searchParams.get("code")!)!.world.deepest = 3;
     // The end is asked about first, shows the awards also to who comes later, and can be undone.
+    await tab("Setup");
     await lead.getByRole("button", { name: "End session" }).click();
     await expect(controls).toContainText("This ends your booking for everybody");
     await shot(lead, `${size}-8-ending`);
     await fits(lead);
     await lead.getByRole("button", { name: "Keep playing" }).click();
     await expect(controls).not.toContainText("This ends your booking");
+    await tab("Setup");
     await lead.getByRole("button", { name: "End session" }).click();
     await lead.getByRole("button", { name: "End my booking" }).click();
     await expect(player.locator("#summary")).toContainText("The session has ended");
@@ -319,7 +385,7 @@ for (const [size, viewport] of [
     await expect(late.locator("#summary")).toContainText("The session has ended");
     await expect(late.locator("#join")).toBeHidden();
     await lead.getByRole("button", { name: "Open it again" }).click();
-    await expect(controls).toContainText("In the lobby");
+    await expect(controls).toContainText("not started");
 
     // A phone with the link leads to the controls of this booking.
     const phone = await browser.newContext({
@@ -329,12 +395,13 @@ for (const [size, viewport] of [
     const small = await phone.newPage();
     await small.goto(link);
     await small.getByRole("link", { name: "Open the controls" }).click();
-    await expect(small.locator("#session .controls")).toContainText("In the lobby");
+    await expect(small.locator("#session .screens")).toContainText("not started");
     await shot(small, `${size}-10-phone`);
     await phone.close();
 
-    await lead.getByRole("link", { name: "Back to your account" }).click();
-    await lead.getByRole("button", { name: "Delete account" }).click();
+    await lead.getByRole("button", { name: "Leave" }).click();
+    await to(lead, "Account");
+    await lead.getByRole("button", { name: "Delete account", exact: true }).click();
     await lead.getByRole("button", { name: "Confirm: delete account" }).click();
     await expect(lead.locator("#problem")).toContainText("deleted");
     await expect(lead.locator("#ask-code")).toBeVisible();
@@ -371,6 +438,7 @@ test("the free trial can be asked for again and again, and never becomes a paid 
   const request = lead.locator("#book-button");
   const before = mails.length;
 
+  await to(lead, "Request a session");
   await expect(trial).toBeChecked();
   await expect(request).toHaveText("Request a free trial: 0 EUR");
   await shot(lead, "trial-1-first");
@@ -379,6 +447,7 @@ test("the free trial can be asked for again and again, and never becomes a paid 
   await expect(lead.locator("#notice")).toContainText("Requested");
 
   // The same button once more: another trial, not a session for 4 to 5 players.
+  await to(lead, "Request a session");
   await expect(trial).toBeEnabled();
   await expect(trial).toBeChecked();
   await expect(lead.locator("#price")).toContainText("The trial is free");
@@ -393,6 +462,7 @@ test("the free trial can be asked for again and again, and never becomes a paid 
   await ask("/operator/credits", { email: address, product: "medium", change: 1 });
   await lead.reload();
   await expect(lead.locator("#credits")).toContainText("1 × Session, 6 to 7 players");
+  await to(lead, "Request a session");
   await expect(trial).toBeEnabled();
   await expect(trial).toBeChecked();
   await chooseStart(lead, 5, "10:00");
@@ -407,6 +477,7 @@ test("the free trial can be asked for again and again, and never becomes a paid 
   }
   await expect(lead.locator("#bookings")).not.toContainText(/EUR|\bpa(y|id)|invoice/i);
 
+  await to(lead, "Request a session");
   // What is asked for changes only by the lead's hand, and the button says it.
   await lead.getByRole("radio", { name: /Play session/ }).check();
   await expect(request).toHaveText(/^Request a play session, 6 to 7 players: covered by/);
@@ -417,10 +488,13 @@ test("the free trial can be asked for again and again, and never becomes a paid 
   await shot(lead, "trial-3-play");
 
   // The page of another day, with other prices: it is told to reload, and nothing is booked.
-  // What was just asked for is unfolded.
-  await lead.getByRole("button", { name: "Cancel request" }).last().click();
+  await home(lead);
+  // What was just asked for stands last.
+  await lead.locator("#bookings > li").last().getByRole("button").last().click();
+  await lead.getByRole("button", { name: "Cancel request" }).click();
   await lead.getByRole("button", { name: "Confirm: cancel request" }).click();
   await expect(lead.locator("#notice")).toContainText("Cancelled");
+  await to(lead, "Request a session");
   await lead.getByRole("radio", { name: /^6 to 7 players/ }).check();
   await chooseStart(lead, 6, "10:00");
   for (const [name, value] of Object.entries({
@@ -441,7 +515,8 @@ test("the free trial can be asked for again and again, and never becomes a paid 
 
   // The one credit is promised once.
   await request.click();
-  await expect(lead.locator("#bookings")).toContainText("Price: 149 EUR");
+  await expect(lead.locator("#booking")).toContainText("Price: 149 EUR");
+  await to(lead, "Request a session");
   await expect(request).toHaveText("Request a play session, 6 to 7 players: 149 EUR");
   await shot(lead, "trial-4-promised");
   await fits(lead);
@@ -460,6 +535,7 @@ test("less than 48 hours before the start nothing comes back, and the page says 
   await lead.reload();
   const conditions = lead.locator("#conditions");
   const request = lead.locator("#book-button");
+  await to(lead, "Request a session");
   await expect(conditions).toBeEmpty();
   await lead.getByRole("radio", { name: /Play session/ }).check();
   await chooseStart(lead, 5, "10:00");
@@ -486,7 +562,7 @@ test("less than 48 hours before the start nothing comes back, and the page says 
   await expect(lead.locator("#problem")).toContainText("out of date. Reload it");
   await lead.unroute("**/bookings");
   await request.click();
-  const row = lead.locator("#bookings > li");
+  const row = lead.locator("#booking");
   await expect(row).toContainText("binding once it is confirmed and paid");
   expect(mails.at(-2)!.mail.text).toContain("once it is confirmed and paid it is binding");
 
@@ -495,7 +571,6 @@ test("less than 48 hours before the start nothing comes back, and the page says 
   expect(mail().text).toContain("so it is binding");
   await lead.reload();
   await expect(row).toContainText("Binding: nothing comes back if you cancel now");
-  await row.getByRole("button", { name: /^History/ }).click();
   await expect(row.getByRole("button", { name: "Change time" })).toHaveCount(0);
   await row.getByRole("button", { name: "Cancel booking" }).click();
   const second = row.getByRole("button", {
@@ -520,6 +595,7 @@ test("less than 48 hours before the start nothing comes back, and the page says 
   await second.click();
   await expect(lead.locator("#notice")).toContainText("Cancelled");
   await expect(row).toContainText("What was paid does not come back");
+  await to(lead, "Account");
   await expect(lead.locator("#credits")).toContainText("None.");
   expect(mail().text).toContain("does not come back as credit");
   await shot(lead, "cancel-4-cancelled-late");
@@ -541,7 +617,7 @@ test("less than 48 hours before the start nothing comes back, and the page says 
   expect(errors).toEqual([]);
 });
 
-test("older sessions are folded, and a service without histories takes nothing away", async ({
+test("older sessions have a screen of their own, and a service without histories takes nothing away", async ({
   browser,
 }) => {
   ahead = 0;
@@ -564,19 +640,24 @@ test("older sessions are folded, and a service without histories takes nothing a
   });
   await lead.reload();
   const rows = lead.locator("#bookings > li");
-  const fold = lead.getByRole("button", { name: "More past sessions (2)" });
-  await expect(fold).toHaveAttribute("aria-expanded", "false");
-  // The running one, three that are past, and the fold.
-  await expect(rows).toHaveCount(5);
-  await fold.press("Enter");
-  await expect(rows).toHaveCount(7);
-  await expect(fold).toBeFocused();
-  await rows.first().getByRole("button", { name: "pictures" }).click();
-  await expect(rows.first().getByRole("button", { name: "Switch pictures off" })).toBeVisible();
+  const past = lead.locator("#past > li");
+  // The running one; the five that are past are one line, until they are asked for.
+  await expect(rows).toHaveCount(1);
+  await expect(past.first()).toBeHidden();
+  const way = lead.getByRole("button", { name: /^Past sessions 5/ });
+  await way.press("Enter");
+  await expect(past).toHaveCount(5);
+  await expect(past.first()).toBeVisible();
+  await expect(past.first()).toContainText("Over");
   await shot(lead, "past-sessions");
   await fits(lead);
-  await fold.click();
-  await expect(rows).toHaveCount(5);
+  await about(lead, "Free trial");
+  await expect(lead.getByRole("button", { name: "Switch pictures off" })).toBeVisible();
+  await expect(lead.locator("#booking .steps")).toHaveCount(0);
+  await home(lead);
+  await expect(past.first()).toBeHidden();
+  for (const screen of ["booking/now", "booking/p1", "past", "request", "account"])
+    await waysBack(lead, screen, "‹ Your bookings");
   expect(errors).toEqual([]);
 });
 
@@ -607,10 +688,11 @@ test("a picture of a fight reaches the lead, and the lead's mail", async ({ brow
   await expect(lead.locator("#enter-code")).toBeVisible();
   await lead.locator("#code").fill(/\d{6}/.exec(mail().text)![0]);
   await lead.getByRole("button", { name: "Sign in" }).click();
+  await to(lead, "Request a session");
   await lead.getByRole("radio", { name: /Free trial/ }).check();
   await chooseStart(lead, 1, "09:00");
   await lead.locator("#book-button").click();
-  const trial = lead.locator("#bookings > li", { hasText: "Free trial" });
+  const trial = lead.locator("#booking", { hasText: "Free trial" });
   await expect(trial).toContainText("Pictures of the best fights are taken");
   await trial.getByRole("button", { name: "Switch pictures off" }).click();
   await expect(trial).toContainText("No pictures are taken.");
@@ -636,9 +718,9 @@ test("a picture of a fight reaches the lead, and the lead's mail", async ({ brow
 
   await lead.reload();
   await expect(trial).toContainText("Running now");
-  await trial.getByRole("link", { name: "Open the controls" }).click();
-  await lead.getByRole("button", { name: "Start", exact: true }).click();
-  await expect(lead.locator("#session .controls")).toContainText("Running");
+  await trial.getByRole("link", { name: "Open the session" }).click();
+  await lead.getByRole("button", { name: /^Start/ }).click();
+  await expect(lead.locator("#session .screens")).toContainText("The Surface");
   await shot(lead, "pictures-4-controls");
   const session = games.sessions.get(new URL(link).searchParams.get("code")!)!;
   await expect
@@ -663,8 +745,8 @@ test("a picture of a fight reaches the lead, and the lead's mail", async ({ brow
     writeFileSync(`${process.env.SHOTS}/pictures-5-taken.jpg`, [...pictures.files.values()][0]!);
   }
 
-  await lead.getByRole("link", { name: "Back to your account" }).click();
-  await trial.getByRole("button", { name: "History, pictures" }).click();
+  await lead.getByRole("button", { name: "Leave" }).click();
+  await about(lead, "Free trial");
   await trial.getByRole("button", { name: "Look at the pictures (1)" }).click();
   const image = lead.locator("#pictures img");
   await expect(image).toBeVisible();
@@ -703,6 +785,7 @@ test("a picture of a fight reaches the lead, and the lead's mail", async ({ brow
 
   // Off deletes them, and the players hear of it.
   session.world.enemies = [];
+  await lead.getByRole("button", { name: "Back to the booking" }).click();
   await trial.getByRole("button", { name: "Switch pictures off and delete them" }).click();
   await trial.getByRole("button", { name: "Confirm: switch pictures off" }).click();
   await expect(trial).toContainText("No pictures are taken.");
@@ -743,7 +826,8 @@ test("whoever reads the mails signs in, however many codes others ask for", asyn
   await expect(page.locator("#code")).toHaveAttribute("maxlength", "24");
 
   // This browser is known now: it gets its codes, whatever others do.
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await to(page, "Account");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await ask();
   await expect(page.locator("#sent-to")).toContainText("We mailed a code");
   await page.getByLabel("The 6 digits from the mail").fill(/\d{6}/.exec(mail().text)![0]);

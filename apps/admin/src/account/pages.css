@@ -1,0 +1,92 @@
+/* The booking area of the account page and the app (`pages.ts`). */
+[data-screen] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+main [data-screen] {
+  margin-top: 0;
+}
+[data-screen] > p {
+  margin: 0;
+}
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px 0 0;
+  color: var(--bone);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+ul#bookings,
+ul#past,
+#ways,
+#booking {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.state {
+  font-weight: 700;
+  color: var(--light);
+}
+.rule-late {
+  font-weight: 700;
+}
+#booking .panel > *,
+#bookings .panel > * {
+  margin: 0;
+}
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pair > * {
+  flex: 1 1 130px;
+}
+a.button,
+.pair button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 6px 10px;
+  color: var(--bone);
+  text-decoration: none;
+  background: linear-gradient(#3a2d28, #241b1b);
+  border: 1px solid var(--edge);
+}
+.link-field {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ask form {
+  gap: 10px;
+}
+.ask .panel {
+  gap: 8px;
+}
+.legal summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+#booking .steps time {
+  flex-basis: 100%;
+}

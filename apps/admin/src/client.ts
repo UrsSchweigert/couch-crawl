@@ -6,6 +6,7 @@ import {
   decodeServerMessage,
   encodeMessage,
   type AdminCommand,
+  type LeadState,
   type Phase,
   type Pictures,
   type ProgressState,
@@ -37,6 +38,8 @@ export class AdminClient {
   endsAt: number | undefined;
   /** How the run goes; `at`: when that was said, as a `Date.now` time. */
   progress: (ProgressState & { at: number }) | undefined;
+  /** How the party does right now; undefined with a server from before it was told. */
+  lead: LeadState | undefined;
   /** What became of the last thing done to the run, to be read by the lead. */
   note = "";
   private forget: ReturnType<typeof setTimeout> | undefined;
@@ -60,6 +63,8 @@ export class AdminClient {
         this.endsAt = Date.now() + message.seconds * 1000;
       } else if (message?.type === "progress") {
         this.progress = { ...message, at: Date.now() };
+      } else if (message?.type === "lead") {
+        this.lead = message;
       } else if (message?.type === "brought") {
         const who = this.roster.find((p) => p.slot === message.slot)?.name ?? "The player";
         this.say(

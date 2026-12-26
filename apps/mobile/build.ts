@@ -24,7 +24,7 @@ payments for as long as the law asks, also when you delete your account; see
  * no page on the web (D16).
  */
 export function privacyFrom(accountPage: string): string {
-  const footer = /<footer class="legal all">([\s\S]*?)<\/footer>/.exec(accountPage)?.[1];
+  const footer = /<footer class="legal panel">([\s\S]*?)<\/footer>/.exec(accountPage)?.[1];
   const text = /<details>[\s\S]*<\/details>/.exec(footer ?? "")?.[0];
   if (!text) throw new Error("account.html has no privacy text where the app looks for it");
   const stripe = /<p id="privacy-stripe">[\s\S]*?<\/p>/;

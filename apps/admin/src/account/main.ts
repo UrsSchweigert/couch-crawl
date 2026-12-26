@@ -1,7 +1,9 @@
 /**
  * The team lead's account page: sign in by a mailed code, request, change, pay and cancel
  * sessions, and run one that is open (`?session=<booking id>`, or `?code=<code of its link>`, as the
- * page a phone shows for the link has it). Everything from the server goes in as text.
+ * page a phone shows for the link has it). Booking and controlling are two areas that never share a
+ * screen: `pages.ts` has those of the first, `session/screens.ts` those of the second. Everything
+ * from the server goes in as text.
  */
 import {
   FREE_CANCEL_HOURS,
@@ -17,12 +19,16 @@ import {
   type Size,
 } from "@couch-crawl/protocol";
 import { NEW_SITE, accountServer, gameServer } from "../config";
-import { mountInvitations, sendInvitations } from "../invitations";
-import { mountControls } from "../panel";
+import { sendInvitations } from "../invitations";
+import { box, fillPlaque, line } from "../look";
+import { goTo, onScreen, replaceBy, screenNow } from "../route";
+import { icon } from "../session/icons";
+import { mountSession } from "../session/screens";
 import { AccountApi, ApiError, type Account, type Booking } from "./api";
 import { billingFields } from "./billing";
 import { gallery } from "./gallery";
 import { dropProof, keepMissingProof } from "./known";
+import { aboutBooking, homeRows, inOrder, openScreen, shortBooking, wireWays } from "./pages";
 import { TOKEN_KEY, byId, confirmer, element, storedToken, wireSignIn } from "./ui";
 import {
   HOST_NAMES,
@@ -46,7 +52,6 @@ import {
   requestText,
   sizeName,
   spareCredits,
-  stateName,
   stepText,
   stepTime,
   timeOfDay,
@@ -92,7 +97,6 @@ const shown = gallery({
 });
 function closePictures(): void {
   shown.close();
-  byId("gallery").hidden = true;
 }
 
 let account: Account | undefined;
@@ -104,19 +108,14 @@ let asked = 0;
 let loads = 0;
 /** Something the lead asked for is under way. */
 let busy = 0;
-/** The bookings of which all is shown. */
-const unfolded = new Set<string>();
-/** Of those that are over or fell through, this many are shown; the rest unfolds. */
-const PAST_SHOWN = 3;
-let pastOpen = false;
-/** What the list shows, so that a refresh that changes nothing leaves it alone. */
+/** What the lists show, so that a refresh that changes nothing leaves them alone. */
 let listed = "";
 
 function show(id: "ask-code" | "enter-code" | "account" | "session"): void {
   for (const view of ["ask-code", "enter-code", "account", "session"]) {
     byId(view).hidden = view !== id;
   }
-  document.body.classList.toggle("wide", id === "account");
+  document.body.classList.toggle("dim", id === "account" && screenNow() !== "");
 }
 
 function signedOut(): void {
@@ -129,13 +128,14 @@ function signedOut(): void {
   byId("operator-link").hidden = true;
   account = undefined;
   moving = undefined;
-  unfolded.clear();
-  pastOpen = false;
+  byId("booking").replaceChildren();
+  byId("past").replaceChildren();
   closePictures();
   billing.write(undefined);
   billingFilled = false;
   notice.textContent = "";
   code.value = "";
+  replaceBy("");
   show("ask-code");
 }
 
@@ -342,13 +342,7 @@ function picturesOf({ id, pictures }: Booking, live: boolean): HTMLElement[] {
     const open = element("button", `Look at the pictures (${list.length})`);
     open.type = "button";
     open.dataset.key = `look:${id}`;
-    open.onclick = () => {
-      const booking = account!.bookings.find((b) => b.id === id)!;
-      byId("gallery").hidden = false;
-      byId("gallery-title").textContent = `Pictures: ${timeRange(booking)}`;
-      shown.open(booking);
-      byId("gallery").scrollIntoView({ block: "start" });
-    };
+    open.onclick = () => goTo(`pictures/${id}`);
     acts.append(open);
   }
   if (live) {
@@ -376,7 +370,7 @@ function picturesOf({ id, pictures }: Booking, live: boolean): HTMLElement[] {
 
 /** The link with all that is done with it. */
 function linkOf(link: string, booking: Booking): HTMLElement[] {
-  const field = element("input");
+  const field = element("input", "", "link-field");
   field.readOnly = true;
   field.value = link;
   field.setAttribute("aria-label", "Session link");
@@ -386,11 +380,10 @@ function linkOf(link: string, booking: Booking): HTMLElement[] {
   copier.type = "button";
   copier.dataset.key = `copy:${booking.id}`;
   copier.onclick = () => copy(field, copier);
-  const share = element("div", "", "link");
-  const mail = element("a", "Mail it to your team");
+  const mail = element("a", "", "button");
   mail.href = mailOf(link, booking);
-  share.append(field, copier);
-  return [share, mail];
+  mail.append(icon("mail", 22), "Mail the link");
+  return [field, box("pair", mail, copier)];
 }
 
 /** New time and cancelling, until the start. */
@@ -403,10 +396,9 @@ function changesOf(booking: Booking): HTMLElement {
   change.onclick = () => {
     moving = booking;
     day.value = dayValue(new Date(booking.start));
-    problem.textContent = notice.textContent = "";
+    goTo("request");
     renderForm();
     refreshStarts();
-    form.scrollIntoView({ block: "center" });
   };
   const cancel = element("button");
   cancel.type = "button";
@@ -428,91 +420,76 @@ function changesOf(booking: Booking): HTMLElement {
   return acts;
 }
 
-/** What happened to it, the newest on top; all of it once it is unfolded. */
-function historyOf({ history = [], kind }: Booking, all: boolean): HTMLElement[] {
+/** What happened to it, the newest on top. */
+function historyOf({ history = [], kind }: Booking): HTMLElement[] {
   if (history.length === 0) return [];
   const steps = element("ol", "", "steps");
-  steps.setAttribute("aria-label", all ? "History, the newest first" : "Latest");
-  for (const step of all ? [...history].reverse() : history.slice(-1)) {
+  steps.setAttribute("aria-label", "History, the newest first");
+  for (const step of [...history].reverse()) {
     const item = element("li");
     const when = element("time", stepTime(step));
     if (step.at) when.dateTime = step.at;
     item.append(when, element("span", stepText(step, kind, "lead")));
     steps.append(item);
   }
-  return [steps];
+  return [box("panel", element("h2", "History"), steps)];
 }
 
-/** One line: when, what became of it and what comes next, the link; more unfolds under it. */
-function row(booking: Booking): HTMLLIElement {
-  const { id, state, link, history = [] } = booking;
-  const live = isLive(booking);
-  const changeable = live && !booking.adminKey && Date.now() < Date.parse(booking.start);
-  const item = element("li", "", `${state}${live ? "" : " past"}`);
-  const about = element("div");
-  about.append(element("h3", timeRange(booking)), element("p", bookingName(booking)));
-  const became = element("div");
-  became.append(element("p", stateName(booking), "state"));
-  const next = nextText(booking, account!.payOnline, account!.stripe);
-  if (next) became.append(element("p", next));
+const changeable = (booking: Booking): boolean =>
+  isLive(booking) && !booking.adminKey && Date.now() < Date.parse(booking.start);
+
+/** When, what, what became of it and what comes next, and what is to be done about it now. */
+function summary(booking: Booking): HTMLElement[] {
+  const { id, state, link } = booking;
+  const parts = aboutBooking(booking, [nextText(booking, account!.payOnline, account!.stripe)]);
   const rule = booking.adminKey ? "" : cancelText(booking, Date.now());
-  if (rule) became.append(element("p", rule, booking.late ? "rule late" : "rule"));
-  const todo = element("div", "", "todo");
+  if (rule) parts.push(element("p", rule, booking.late ? "rule-late" : ""));
   if (booking.adminKey) {
-    const open = element("a", "Open the controls");
+    const open = element("a", "", "plaque amber");
     open.href = `account.html?session=${encodeURIComponent(id)}`;
-    todo.append(open);
+    fillPlaque(open, "lantern", "Open the session", "Go to the controls");
+    parts.push(open);
   }
-  if (link) todo.append(...linkOf(link, booking));
-  if (state === "awaiting-payment" && changeable && (account!.payOnline || booking.payPage)) {
-    todo.append(payment(booking));
+  if (link) parts.push(...linkOf(link, booking));
+  if (
+    state === "awaiting-payment" &&
+    changeable(booking) &&
+    (account!.payOnline || booking.payPage)
+  ) {
+    parts.push(payment(booking));
   }
-  if (!live) todo.append(...picturesOf(booking, false));
-
-  const all = unfolded.has(id);
-  const under = element("div", "", "under");
-  under.append(...historyOf(booking, all));
-  const inside = [
-    history.length > 0 && "History",
-    live && booking.pictures && "pictures",
-    changeable && !booking.late && "change",
-    changeable && "cancel",
-  ].filter((part) => typeof part === "string");
-  // Also from a service that sends no history yet.
-  if (inside.some((part) => part !== "History") || history.length > 1) {
-    const fold = element("button", inside.join(", "), "fold");
-    fold.type = "button";
-    fold.dataset.key = `fold:${id}`;
-    fold.setAttribute("aria-expanded", String(all));
-    fold.onclick = () => {
-      if (!unfolded.delete(id)) unfolded.add(id);
-      render();
-    };
-    under.append(fold);
-  }
-  item.append(about, became, todo, under);
-  if (all && live) {
-    const more = element("div", "", "more");
-    if (changeable) more.append(changesOf(booking));
-    more.append(...picturesOf(booking, true));
-    item.append(more);
-  }
-  return item;
+  return parts;
 }
 
-/** Shows and hides the older ones that are past. */
-function pastFold(count: number): HTMLLIElement {
-  const item = element("li");
-  const fold = element("button", `More past sessions (${count})`, "fold");
-  fold.type = "button";
-  fold.dataset.key = "past";
-  fold.setAttribute("aria-expanded", String(pastOpen));
-  fold.onclick = () => {
-    pastOpen = !pastOpen;
-    render();
-  };
-  item.append(fold);
-  return item;
+/** The screen of one booking: all of it. */
+function detail(booking: Booking): HTMLElement[] {
+  const pictures = picturesOf(booking, isLive(booking));
+  return [
+    box("panel", ...summary(booking), ...(changeable(booking) ? [changesOf(booking)] : [])),
+    ...historyOf(booking),
+    ...(pictures.length > 0 ? [box("panel", element("h2", "Pictures"), ...pictures)] : []),
+  ];
+}
+
+/** Shows the screen the address names, as far as there is such a thing. */
+function place(): void {
+  const { name, id } = openScreen(screenNow());
+  if (name !== "request" && moving) {
+    moving = undefined;
+    renderForm();
+    refreshStarts();
+  }
+  const booking = account?.bookings.find((b) => b.id === id);
+  if (name === "pictures") {
+    if (booking && shown.booking?.id !== id) {
+      byId("gallery-title").textContent = timeRange(booking);
+      shown.open(booking);
+    }
+  } else closePictures();
+  if (!account) return;
+  if (name === "booking" && !booking) replaceBy("");
+  if (name === "pictures" && !booking?.pictures?.list.length)
+    replaceBy(booking ? `booking/${id}` : "");
 }
 
 function render(): void {
@@ -522,39 +499,61 @@ function render(): void {
   byId("zone").textContent = account.bookings.length ? `Times in ${timeZone}.` : "";
   byId("operator-link").hidden = !account.operator;
   renderForm();
-  // What is to come first, then what is past, newest first.
-  const current = account.bookings.filter(isLive);
-  const past = account.bookings.filter((b) => !isLive(b)).reverse();
-  const rows = [...current, ...past];
+  const { live, past } = inOrder(account.bookings);
+  const { id } = openScreen(screenNow());
+  const one = account.bookings.find((b) => b.id === id);
   const showing = JSON.stringify([
-    rows.map((b) => [b, Date.now() >= Date.parse(b.start)]),
+    [...live, ...past].map((b) => [b, Date.now() >= Date.parse(b.start)]),
     account.credits,
     confirm.armed,
-    [...unfolded],
-    pastOpen,
+    id,
   ]);
   if (showing !== listed) {
     listed = showing;
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
-    const older = past.slice(PAST_SHOWN);
-    list.replaceChildren(
-      ...[...current, ...past.slice(0, PAST_SHOWN)].map(row),
-      ...(older.length > 0 ? [pastFold(older.length)] : []),
-      ...(pastOpen ? older.map(row) : []),
-    );
-    if (rows.length === 0) {
-      list.append(element("li", "Nothing requested yet. What you request below appears here."));
+    list.replaceChildren(...homeRows(live, summary));
+    if (live.length === 0) {
+      list.append(element("li", "Nothing is booked. What you request appears here.", "panel"));
     }
+    byId("booking").replaceChildren(...(one ? detail(one) : []));
+    byId("past").replaceChildren(
+      ...past.map((b) => {
+        const item = element("li");
+        item.append(shortBooking(b));
+        return item;
+      }),
+    );
+    byId("ways").replaceChildren(
+      line(
+        "scroll",
+        "Request a session",
+        "A free trial, or for the whole team",
+        () => goTo("request"),
+        "further",
+      ),
+      ...(past.length > 0
+        ? [
+            line(
+              "frame",
+              "Past sessions",
+              `${past.length} · pictures and history`,
+              () => goTo("past"),
+              "further",
+            ),
+          ]
+        : []),
+      line("key", "Account", "Credits, sign out, privacy", () => goTo("account"), "further"),
+    );
     // Drawn again: the keyboard stays where it was.
-    const same = [...list.querySelectorAll<HTMLElement>("[data-key]")].find(
-      ({ dataset }) => focused && dataset.key === focused,
+    const same = [...document.querySelectorAll<HTMLElement>("#account [data-key]")].find(
+      (node) => focused && node.dataset.key === focused && node.offsetParent,
     );
     same?.focus({ preventScroll: true });
   }
   shown.follow(account.bookings);
-  if (!shown.booking?.pictures?.list.length) closePictures();
+  place();
   const remove = byId<HTMLButtonElement>("delete");
-  const loses = PRODUCTS.some((product) => account!.credits[product] > 0) || current.some(isPaid);
+  const loses = PRODUCTS.some((product) => account!.credits[product] > 0) || live.some(isPaid);
   const work = (): void =>
     void act(remove, async () => {
       await api.delete();
@@ -589,7 +588,6 @@ async function testSession(id: string): Promise<Booking | undefined> {
 
 /** The controls of one running session. */
 async function openSession(id: string): Promise<void> {
-  const root = byId("session");
   const about = byId("session-about");
   show("session");
   const { bookings, operator } = await api.account();
@@ -617,19 +615,19 @@ async function openSession(id: string): Promise<void> {
     return;
   }
   const seats = found.size ? SIZE_TARIFFS[found.size].seats : TRIAL_SEATS;
-  const controls = root.querySelector<HTMLElement>(".controls")!;
-  const { adminKey } = found;
-  mountControls(controls, session, adminKey, found.link, seats, true);
-  const invitations = byId("invitations");
-  invitations.hidden = false;
-  mountInvitations(
-    invitations,
-    (from, players) =>
-      sendInvitations({ server: gameServer().http, code: session, adminKey, from, players }),
-    session,
-    localStorage,
-    `The link works until your booked time is over. The session has ${seats} seats.`,
-  );
+  const { adminKey, link } = found;
+  byId("session-wait").hidden = true;
+  mountSession({
+    root: byId("session").querySelector<HTMLElement>(".controls-of-session")!,
+    ...{ code: session, key: adminKey, link, seats, booked: true },
+    about: about.textContent,
+    leave: () => window.location.assign("account.html"),
+    invite: {
+      send: (from, players) =>
+        sendInvitations({ server: gameServer().http, code: session, adminKey, from, players }),
+      lasts: `The link works until your booked time is over. The session has ${seats} seats.`,
+    },
+  });
 }
 
 /** The same, tried again until it works. */
@@ -685,22 +683,18 @@ form.onsubmit = (event) => {
       asked = await api.book(kind, at, { ...extras, ...buyer });
     }
     moving = undefined;
-    // There to be seen at once, with all that can be done with it.
-    if (asked) unfolded.add(asked.id);
     // A host is chosen for one booking, not for the next one too.
     hosts[0]!.checked = true;
     // Taken now, by this booking: not to be reported as lost.
     start.replaceChildren();
     await load();
+    // There to be seen at once, with all that can be done with it.
+    replaceBy(asked ? `booking/${asked.id}` : "");
     notice.textContent = `${booking ? "New time requested" : "Requested"}. We mail you when it is confirmed.`;
     notice.scrollIntoView({ block: "nearest" });
   });
 };
-keep.onclick = () => {
-  moving = undefined;
-  renderForm();
-  refreshStarts();
-};
+keep.onclick = () => replaceBy(moving ? `booking/${moving.id}` : "");
 day.onchange = refreshStarts;
 for (const kind of kinds) {
   kind.onchange = () => {
@@ -720,12 +714,21 @@ for (const host of hosts) {
 }
 start.onchange = checkForm;
 
-byId("gallery-close").onclick = closePictures;
+byId("gallery-close").onclick = () => {
+  const { id } = openScreen(screenNow());
+  replaceBy(`booking/${id}`);
+};
+wireWays();
+onScreen(() => {
+  if (sessionAsked !== null) return;
+  // What was said is about the screen before.
+  problem.textContent = notice.textContent = "";
+  render();
+});
 byId<HTMLButtonElement>("sign-out").onclick = () => {
   // Signed out here also when the server cannot be told.
   void api.signOut().catch(() => {});
   signedOut();
-  problem.textContent = "";
 };
 
 // What a browser keeps, it keeps per address: a sign-in at the old one does not count here.

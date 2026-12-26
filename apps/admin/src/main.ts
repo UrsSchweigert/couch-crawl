@@ -1,8 +1,13 @@
-/** The admin page: a placeholder sign-in, a new session, then its controls. */
+/**
+ * The admin page: a placeholder sign-in and a new session, or the controls of the session there is
+ * (`session/screens.ts`). `?start` shows the first of the two although there is a session.
+ */
+import { MAX_PLAYERS } from "@couch-crawl/protocol";
 import { gameServer, isHosted, startUrl } from "./config";
 import { CreateError, createSession, type Owned } from "./create";
-import { forgetInvited, mountInvitations, sendInvitations } from "./invitations";
-import { mountControls } from "./panel";
+import { forgetInvited, sendInvitations } from "./invitations";
+import { plaque } from "./look";
+import { mountSession } from "./session/screens";
 
 const EMAIL_KEY = "cc.lead.email";
 const SESSION_KEY = "cc.lead.session";
@@ -16,7 +21,6 @@ const controls = byId("controls");
 const keyField = byId("key-field");
 const keyInput = byId<HTMLInputElement>("key");
 const problem = byId("problem");
-const invitations = byId("invitations");
 
 function stored(): Owned | undefined {
   try {
@@ -41,12 +45,29 @@ function show(): void {
   keyField.hidden = email === null || !isHosted();
   keyInput.value = localStorage.getItem(KEY_NAME) ?? "";
   create.textContent = owned ? "New session" : "Create session";
-  if (owned && email !== null) {
-    mountControls(controls, owned.code, owned.adminKey, inviteLink(owned.code));
-    invitations.hidden = false;
-    mountInvitations(
-      invitations,
-      (from, players) =>
+  const choosing = new URLSearchParams(window.location.search).has("start");
+  const running = owned !== undefined && email !== null && !choosing;
+  byId("start").hidden = running;
+  controls.hidden = !running;
+  if (owned && email !== null && choosing) {
+    byId("open").replaceChildren(
+      plaque("lantern", "Open the session", "Go to the controls", () =>
+        window.location.assign("./"),
+      ),
+    );
+  }
+  if (!running) return;
+  mountSession({
+    root: controls,
+    code: owned.code,
+    key: owned.adminKey,
+    link: inviteLink(owned.code),
+    seats: MAX_PLAYERS,
+    booked: false,
+    about: "A session without a booking",
+    leave: () => window.location.assign("?start"),
+    invite: {
+      send: (from, players) =>
         sendInvitations({
           server: gameServer().http,
           code: owned.code,
@@ -54,9 +75,8 @@ function show(): void {
           from,
           players,
         }),
-      owned.code,
-    );
-  }
+    },
+  });
 }
 
 signIn.onsubmit = (event) => {
@@ -101,8 +121,8 @@ create.onclick = async () => {
     // They had the link of the session that is left now.
     forgetInvited(localStorage);
     if (isHosted()) localStorage.setItem(KEY_NAME, key);
-    // A reload drops the controls of the previous session with its connection.
-    window.location.reload();
+    // Another page load drops the controls of the previous session with its connection.
+    window.location.replace(window.location.pathname);
   } catch (error) {
     const wrongKey = error instanceof CreateError && error.reason === "wrong-key";
     problem.textContent = wrongKey ? "That key is not right." : "No game server reachable.";
