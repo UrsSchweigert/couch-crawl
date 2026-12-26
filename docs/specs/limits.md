@@ -9,7 +9,7 @@ The server sets the plan when it creates a session; no client can. On one's own 
 
 ## Sessions at once
 
-Not measured yet on the real kind of machine (#120): `infra/aws/README.md`, "Capacity test". The owner plans one session at a time to start with (2026-12-26), so that is what the test has to show, for two hours; two and three at once are measured briefly for information. Until then the "Capacity" setting in the operator panel should stay at 1, its default.
+Measured on 2026-12-26 on a t4g.small of its own, credit mode "standard" as the game server, starting with no credits (#120, run 51988478389; voice not included). **Not passed.** One session of ten bots, two hours: all ten in the whole time, 20 snapshots a second, but the tick took 6.1 ms at p95 (limit 4), one tick in ten was late and the worst second had 47 ticks of 60. The machine used 35 % of one processor and was refused 55 %: it wants more than the 40 % it may use for good, and is held back once its credits are gone (worst from minute 40 on). Two sessions at once: 59.3 ticks a second; three: 54.3, and 31 in the worst second. So the "Capacity" setting in the operator panel stays at 1, its default. Next: the same run with the credit mode "unlimited".
 
 ## Atlas pages
 

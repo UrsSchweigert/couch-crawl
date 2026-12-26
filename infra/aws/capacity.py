@@ -4,11 +4,12 @@ second t4g.small in the credit mode "standard", plays sessions of bots against i
 the figures and ends it. It costs money (ops/SPEND.md), about 0.25 USD for a full run. The live
 server, its data and its settings are not touched.
 
-    python3 infra/aws/capacity.py [--minutes 120] [--more]
+    python3 infra/aws/capacity.py [--minutes 120] [--more] [--unlimited]
     python3 infra/aws/capacity.py --clean      ends what an interrupted run has left
 
 --minutes: how long one session of ten bots is played. --more: afterwards also two and three
-sessions at once, five minutes each.
+sessions at once, five minutes each. --unlimited: the machine may use more than its share, for
+which AWS bills by the processor-hour; without it the credit mode is that of the game server.
 
 The machine runs the same game server program behind the same Caddy, with the same service files,
 but without accounts, mail, voice and the CloudWatch agent. It has no role and no key of AWS; its
@@ -202,7 +203,7 @@ def own_address():
     return mask(address)
 
 
-def start(link, lifetime, group, folder):
+def start(link, lifetime, group, folder, unlimited):
     script = os.path.join(folder, "boot.sh")
     with open(script, "w") as out:
         out.write(BOOT.format(lifetime=lifetime, link=link))
@@ -210,7 +211,7 @@ def start(link, lifetime, group, folder):
                  "Name=tag:Project,Values=crawl")["Subnets"][0]["SubnetId"]
     answer = aws(
         "ec2", "run-instances", "--image-id", AMI, "--instance-type", TYPE, "--count", "1",
-        "--credit-specification", "CpuCredits=standard",
+        "--credit-specification", f"CpuCredits={'unlimited' if unlimited else 'standard'}",
         # With the shutdown in its first line: this is what deletes it, disk and all.
         "--instance-initiated-shutdown-behavior", "terminate",
         "--subnet-id", subnet, "--security-group-ids", group,
@@ -256,6 +257,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--minutes", type=int, default=MAX_MINUTES)
     parser.add_argument("--more", action="store_true")
+    parser.add_argument("--unlimited", action="store_true")
     parser.add_argument("--clean", action="store_true")
     args = parser.parse_args()
     if args.clean:
@@ -296,7 +298,8 @@ def main():
             shut(group)
             aws("ec2", "authorize-security-group-ingress", "--group-id", group["GroupId"],
                 "--protocol", "tcp", "--port", "443", "--cidr", f"{own_address()}/32")
-            machine = start(link, lifetime, group["GroupId"], work)
+            machine = start(link, lifetime, group["GroupId"], work, args.unlimited)
+            print(f"credit mode: {'unlimited' if args.unlimited else 'standard'}", flush=True)
             print(f"machine started; it ends itself after {lifetime} minutes at the latest", flush=True)
             address = address_of(machine)
             for sessions, seconds in runs:
