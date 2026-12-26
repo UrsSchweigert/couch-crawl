@@ -16,7 +16,9 @@ const KEYS = { LIVEKIT_API_KEY: "devkey", LIVEKIT_API_SECRET: "secret" };
 const media = [
   "livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1",
   // As on AWS: only the game server makes rooms, and no browser is sent to a foreign STUN server.
-  `--config-body '{port: ${MEDIA_PORT}, rtc: {tcp_port: 7891, udp_port: 7892, enable_loopback_candidate: true, stun_servers: ["127.0.0.1:7892"]}, room: {auto_create: false}}'`,
+  // It offers 127.0.0.1 for whatever address it listens on. With a second one, as every machine has,
+  // that was at some starts the wrong socket, and no browser without a microphone got through by UDP.
+  `--config-body '{port: ${MEDIA_PORT}, rtc: {tcp_port: 7891, udp_port: 7892, enable_loopback_candidate: true, stun_servers: ["127.0.0.1:7892"], ips: {includes: [127.0.0.1/32]}}, room: {auto_create: false}}'`,
 ].join(" ");
 
 export default defineConfig({

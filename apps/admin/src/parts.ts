@@ -21,6 +21,9 @@ import { QUEST_CHOICES } from "./quests";
 const RECONNECT_MS = 2000;
 /** A forgotten first tap must not fire much later. */
 const CONFIRM_MS = 4000;
+/** A computer that draws two pictures a second beside the game needs longer to show it and to click. */
+const CONFIRM_FRAMES = 30;
+const CONFIRM_LONGEST_MS = 20_000;
 /** After this many connections without an answer the server is asked whether there is the session. */
 const MAX_UNANSWERED = 3;
 /** A server that is asleep does not refuse a connection, it leaves it hanging. */
@@ -113,6 +116,24 @@ export function connect(
   return lead;
 }
 
+/**
+ * Calls `done` when a first tap counts as forgotten: after a few seconds in which the page was really
+ * drawn. Returns the way to stop that.
+ */
+export function forgetLater(done: () => void): () => void {
+  const since = performance.now();
+  let drawn = 0;
+  let next = requestAnimationFrame(look);
+  function look(): void {
+    drawn++;
+    const passed = performance.now() - since;
+    const seen = passed >= CONFIRM_MS && drawn >= CONFIRM_FRAMES;
+    if (seen || passed >= CONFIRM_LONGEST_MS) done();
+    else next = requestAnimationFrame(look);
+  }
+  return () => cancelAnimationFrame(next);
+}
+
 /** Something to tap: what it says now, and whether it waits for the second tap. */
 export interface Press {
   id: string;
@@ -125,7 +146,7 @@ export interface Press {
 export function leadParts(lead: Lead, booked: boolean, render: () => void) {
   /** The action waiting for its second tap. */
   let armed = "";
-  let disarm: ReturnType<typeof setTimeout> | undefined;
+  let stopForgetting = (): void => {};
 
   /** One that takes a second tap; `id` says what would be done, and to whom. */
   function twice(id: string, label: string, work: () => void, asked?: string): Press {
@@ -134,16 +155,16 @@ export function leadParts(lead: Lead, booked: boolean, render: () => void) {
       label: armed === id ? (asked ?? `Confirm: ${label.toLowerCase()}`) : label,
       armed: armed === id,
       tap: () => {
-        clearTimeout(disarm);
+        stopForgetting();
         if (armed === id) {
           armed = "";
           work();
         } else {
           armed = id;
-          disarm = setTimeout(() => {
+          stopForgetting = forgetLater(() => {
             armed = "";
             render();
-          }, CONFIRM_MS);
+          });
         }
         render();
       },
@@ -152,7 +173,7 @@ export function leadParts(lead: Lead, booked: boolean, render: () => void) {
 
   function once(id: string, label: string, work: () => void): Press {
     const tap = (): void => {
-      clearTimeout(disarm);
+      stopForgetting();
       armed = "";
       work();
       render();
