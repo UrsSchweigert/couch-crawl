@@ -109,3 +109,25 @@ Written down on 2026-12-26 (#121), before anything was measured on a company lap
 - The game does not give up sharpness or light by itself here, as it does in a session when it is slow. So "no" with the lights on does not mean that a session would be as slow: there the picture would become less sharp first, then lose its light.
 - The simulation runs in the page as well, which in a session the server does; what a session costs instead (network, prediction) is not in it. No boss is fought. So the gate itself needs a real session:
 - **In a session** `&figures` in the address, before a `#` if there is one, shows the same figures for the floor one is on in the lower right corner, with a button that copies those of all floors so far. Off without it, and the link for the players never has it. Here the game does give up sharpness and light, and the figures are kept apart for each. A browser or screen that shows fewer than 60 pictures a second cannot be told from a slow game there; the copied text says so and points to `?measure`.
+
+### Measured on real computers
+
+The owner's MacBook Pro with an M1 Pro, 2026-12-26, live v0.1.34, `/play/?measure`, compressed art, both browsers on the same Mac. It is faster than an ordinary company laptop, and does not reach 60 with the lights on. Mean, 95th percentile and slowest frame in ms; bold is what counts as 60:
+
+| Floor, lights | Safari 26 | Chrome 159 |
+| --- | --- | --- |
+| 1, on | 36.5 / 53.0 / 185.0 | 19.3 / 25.3 / 374.8 |
+| 1, off | 21.5 / 33.0 / 67.0 | **12.9 / 17.3 / 133.3** |
+| 7, on | 41.4 / 56.0 / 106.0 | 21.7 / 32.7 / 34.2 |
+| 7, off | 24.3 / 37.0 / 79.0 | **15.4 / 24.5 / 26.0** |
+| 9, on | 46.9 / 61.0 / 82.0 | 25.6 / 34.2 / 175.0 |
+| 9, off | 27.7 / 41.0 / 66.0 | 17.3 / 25.1 / 34.3 |
+| Window, drawn at | 1510 x 1040, 2400 x 1350 | 1800 x 1009, 2560 x 1440 |
+| Pictures a second of an empty page | 59 | 120 |
+| Loading | 1.1 s, 0.6 MB (art was in the cache) | 2.2 s, 18.9 MB |
+| Power | not told by Safari | plugged in |
+
+- Safari takes 1.6 to 1.9 times as long as Chrome for fewer pixels.
+- The lights cost 15 to 19 ms a frame in Safari, 6 to 8 ms in Chrome.
+- On 2026-12-22 an M1 Pro had 11.2 to 11.4 ms with the lights on in a built-in browser (`ops/log/2026-12-22.md`), before much of today's picture was there. That was `?stress` on floor 1, where nobody strikes, so it is no exact comparison.
+- Not measured yet: a laptop with ordinary integrated graphics, Windows, a run on battery.
