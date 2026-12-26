@@ -92,14 +92,16 @@ The game goes on when the phone is locked or offline; only the admin controls ar
 
 ## Scope for version 1.0
 
+Owner, 2026-12-26: the content is complete for 1.0 as it is built: Warrior, Cleric and Ranger, ten floors with four bosses, the quests. A fourth and fifth class, skill trees, item affixes and sets, more enemy types, a choice of run length and a daily seeded run, described here and above, are not part of 1.0.
+
 | Item | Launch target |
 | --- | --- |
-| Classes | 5 |
-| Biomes | 3, each with 3 floors and a boss |
-| Enemy types | About 30, plus elite modifiers |
-| Items | About 200 base items, 60 affixes, 6 sets |
+| Classes | 3 |
+| Biomes | 3, each with 3 floors and a boss, and the last hall |
+| Enemy types | As built, plus elite modifiers |
+| Items | As built |
 | Run length | 90 to 120 minutes (owner, 2026-12-24) |
-| Modes | Team run with adjustable length and difficulty, daily seeded run |
+| Modes | Team run with adjustable difficulty |
 | Languages | English, German at launch |
 | Platforms | Web game in desktop browsers; admin controls as web page and as app on iPhone and Android |
 

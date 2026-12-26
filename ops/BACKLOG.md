@@ -46,4 +46,4 @@ Gate: crash-free sessions above 99%, both store reviews passed, a real payment m
 
 ### M5 Launch
 
-No gate defined yet.
+Gate (owner, 2026-12-26): web game, web payment and apps public on the same day; three paid sessions by team leads the owner did not know before, played to the end without our help; crash-free above 99% in the first 30 days; no open legal point.

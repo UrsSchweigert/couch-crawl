@@ -49,12 +49,10 @@ Closed on 2026-12-22: Q2 (pixel art tile size and palette) no longer applies, th
 - 2026-12-23, invoices: a team lead cannot change the billing address after the request; the operator corrects it in the preview before issuing, or cancels the invoice and issues a new one.
 - 2026-12-23, run length (#43, `docs/playtests/m1-balance.md`): with half the extra toughness (bosses 2.5x, King 5.5x with none found) six bots need 107 minutes with no secret found (126 before), 87 with all counted as found and 94 when they fetch all nine; the goal is 60 to 90, and people are slower. Is that short enough? Default: leave it until people have played. If it is too long, the levers are the base healths of the bosses, or a smaller share for each missing secret. **Answered 2026-12-24:** a run takes 90 to 120 minutes, the story quests included.
 
-## Questions from the plan for Alpha, Beta and Launch (2026-12-26)
+## Answered by the owner on 2026-12-26 (plan for Alpha, Beta and Launch)
 
-The default holds until the owner says otherwise.
-
-1. Is the content complete for 1.0 as it is (the brief also lists more classes, a skill tree, affixes and sets, more enemies, a choice of run length, a daily run)? Default: yes, no tasks for these.
-2. The M4 gate wants a payment "by invoice", but a Stripe invoice can only be paid by card so far. Default: a bank transfer on a Stripe invoice counts, so #90 adds transfers first.
-3. How is "99% crash-free sessions" counted (#127)? Default: by person and session, over at least 100.
-4. Can the owner bring eight to ten people for one evening (#126) and about a dozen pilot teams later (#136)? Default: yes.
-5. What is the gate of Launch (#137)? Default: everything public on one day, three paid sessions by leads the owner did not know, played to the end without our help, above 99% crash-free in the first 30 days, no open legal point.
+1. The content is complete for 1.0 as it is (`docs/01-game-brief.md`, "Scope for version 1.0").
+2. The M4 gate's payment "by invoice" is a bank transfer on a Stripe invoice, so #90 adds transfers first.
+3. "99% crash-free sessions" is counted by person and session, over at least 100 (#127).
+4. People: one evening with 8 to 10 testers (#126), not the pilot teams (#136). The M4 gate's 100 stays need sessions that the owner cannot promise yet.
+5. Gate of Launch: see `ops/BACKLOG.md`, M5 (#137).
