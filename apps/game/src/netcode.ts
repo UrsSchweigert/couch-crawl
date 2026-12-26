@@ -209,7 +209,8 @@ export class ClientNet {
       const message = decodeServerMessage(text);
       if (!message || message.type === "denied" || message.type === "reward") return;
       // The team lead's page alone is told these.
-      if (message.type === "progress" || message.type === "brought") return;
+      if (message.type === "progress" || message.type === "brought" || message.type === "lead")
+        return;
       if (message.type === "timeLeft") this.endsAt = this.now() + message.seconds * 1000;
       else if (message.type === "floor") this.setFloor(message);
       else if (message.type === "explored") {

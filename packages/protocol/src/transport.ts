@@ -143,7 +143,8 @@ export class MemoryNetwork {
 
   private schedule(link: Endpoint, reliable: boolean, deliver: () => void): void {
     const c = link.conditions;
-    let at = this.now + c.latencyMs + this.random() * c.jitterMs;
+    // A steady link draws nothing: what is sent over it must not change how the others fare.
+    let at = this.now + c.latencyMs + (c.jitterMs > 0 ? this.random() * c.jitterMs : 0);
     if (reliable) {
       at = Math.max(at, link.lastReliableAt);
       link.lastReliableAt = at;

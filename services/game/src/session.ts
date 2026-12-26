@@ -39,10 +39,12 @@ import {
   type Holiday,
   type InputPacket,
   type JoinMessage,
+  type LeadState,
   type PartyRow,
   type Phase,
   type Pictures,
   type Refusal,
+  type RosterEntry,
   slotAsFacing,
   type SelfState,
   type ShopMessage,
@@ -108,6 +110,7 @@ import {
   type World,
 } from "@couch-crawl/sim";
 import { Decisions } from "./decisions";
+import { leadState, roundDelay } from "./leadState";
 import { CHAT_BURST, CHAT_REFILL_MS, PLANS, WARNING_SECONDS, type Plan } from "./limits";
 import type { Photographer } from "./photographer";
 import { isSeatToken, seatToken } from "./seats";
@@ -122,6 +125,8 @@ export const TARGET_QUEUED_INPUTS = 2;
 export const STALE_INPUT_TICKS = 12;
 /** 20 snapshots per second. */
 export const TICKS_PER_SNAPSHOT = 3;
+/** Once a second: what the lead's controls show of the party. */
+export const TICKS_PER_LEAD = TICK_RATE;
 /** Between two looks for a scene worth a picture. */
 const TICKS_PER_LOOK = 15;
 /** Enemies further than this from a player's hero are not sent to that player. */
@@ -236,6 +241,14 @@ interface Checkpoint {
   taken: number;
 }
 
+/** What is told of a run once the session has ended. */
+interface Farewell {
+  /** To players: the end screen, as messages. */
+  messages: string[];
+  /** To the team lead: the figures of the run. */
+  lead: LeadState;
+}
+
 /** The next input to apply. A skipped one passes its buttons on, so no key press is lost. */
 function takeInput(queue: InputPacket[]): InputPacket | undefined {
   const next = queue.shift();
@@ -296,6 +309,8 @@ export class Session {
   photographer: Photographer | undefined;
   /** Set by the server for a booked session: counts how it is played, for all together. */
   tally: Tally | undefined;
+  /** Set by the server: milliseconds to a connection and back, once known. */
+  delayOf: (peer: number) => number | undefined = () => undefined;
   /** Set by the server: the browser family of a connection. */
   browserOf: (peer: number) => Browser = () => "other";
   /** Which puzzle the last boss sets; 0: as the run's seed says. */
@@ -328,10 +343,12 @@ export class Session {
   private readonly away = new Map<string, { member: Member; ticksLeft: number }>();
   /** Players whose hero has left, by token. */
   private readonly gone = new Map<string, Member>();
-  /** The end screen that everybody is shown at the end, as messages; empty before there is one. */
-  private farewell: string[] = [];
+  /** The end screen that everybody is shown at the end; undefined before there is one. */
+  private farewell: Farewell | undefined;
   /** That of the last run that was won. */
-  private won: string[] | undefined;
+  private won: Farewell | undefined;
+  /** By admin controls: what they were last told of the party. */
+  private readonly toldLead = new Map<number, string>();
   /** Connected admin controls that have shown the key. */
   private readonly admins = new Set<number>();
   /** Connections that have not said who they are yet: ticks left to do so. */
@@ -457,6 +474,7 @@ export class Session {
       this.sendProgress(peer);
       this.sendReward();
       this.sendRoster();
+      this.sendLead();
     } else if (this.admins.has(peer) && message?.type === "reward") {
       // What has been won stays as it was promised.
       if (this.world.result !== RunResult.Won) this.reward = message.text;
@@ -694,6 +712,7 @@ export class Session {
     } else return;
     this.sendState();
     this.sendProgress();
+    this.sendLead();
   }
 
   /** Hands the hero to a bot, or back to its player at once. The hero stays as it is. */
@@ -764,6 +783,31 @@ export class Session {
     this.tell(only === undefined ? this.admins : [only], message);
   }
 
+  /** To the team lead and nobody else: how the party does, to each where that has changed. */
+  private sendLead(): void {
+    if (this.admins.size === 0) return;
+    const ended = this.phase === "ended" ? this.farewell?.lead : undefined;
+    const state = ended ?? this.leadState();
+    for (const peer of this.admins) {
+      const message = encodeMessage({
+        type: "lead",
+        ...state,
+        delay: roundDelay(this.delayOf(peer)),
+      });
+      if (this.toldLead.get(peer) === message) continue;
+      this.toldLead.set(peer, message);
+      this.transport.sendReliable(message, peer);
+    }
+  }
+
+  private leadState(): LeadState {
+    const peers = new Map([...this.players.values()].map(({ slot, peer }) => [slot, peer]));
+    return leadState(this.world, (slot) => {
+      const peer = peers.get(slot);
+      return peer === undefined ? undefined : this.delayOf(peer);
+    });
+  }
+
   /** A new run is a new floor. */
   private freshWorld(): World {
     const { tick, seed, room, difficulty } = this.world;
@@ -787,6 +831,7 @@ export class Session {
     this.sendState();
     this.sendTimeLeft();
     this.sendProgress();
+    this.sendLead();
   }
 
   /** A fresh world with the same players in the same colours. */
@@ -939,20 +984,29 @@ export class Session {
     void this.voice?.close();
     this.world = createWorld(this.world.seed, this.world.room, this.world.difficulty);
     this.sendRoster();
+    this.sendLead();
   }
 
   /** Says that the session has ended, after how its last run went. */
   private dismiss(peer: number): void {
-    for (const message of this.farewell) this.transport.sendReliable(message, peer);
+    for (const message of this.farewell?.messages ?? []) this.transport.sendReliable(message, peer);
     this.refuse(peer, "ended");
   }
 
   /** The end screen: of a run that was won, else of the last one that left the surface. */
-  private lastWords(): string[] {
+  private lastWords(): Farewell | undefined {
     const { phase, world, won, farewell } = this;
     if (won) return won;
     const played = phase === "over" || (phase !== "lobby" && world.deepest > 0);
-    return played ? this.endScreen() : farewell;
+    return played ? this.goodbye() : farewell;
+  }
+
+  private goodbye(): Farewell {
+    // The roster is empty by the time the lead reads it.
+    const names = this.people()
+      .filter(({ slot }) => slot !== HOST_SLOT)
+      .map(({ slot, name, color }): [number, string, number] => [slot, name, color]);
+    return { messages: this.endScreen(), lead: { ...this.leadState(), names } };
   }
 
   /** For somebody who may know nothing of the session: who they were, too. */
@@ -1308,6 +1362,7 @@ export class Session {
   private drop(peer: number): void {
     this.pending.delete(peer);
     this.admins.delete(peer);
+    this.toldLead.delete(peer);
     if (this.host?.peer === peer) {
       this.leaveHost();
       this.sendRoster();
@@ -1338,7 +1393,11 @@ export class Session {
   }
 
   private rosterMessage(): string {
-    const players = [
+    return encodeMessage({ type: "roster", players: this.people() });
+  }
+
+  private people(): RosterEntry[] {
+    return [
       ...this.here.map((p) => ({ member: p.member, away: false })),
       ...[...this.away.values()].map((a) => ({ member: a.member, away: true })),
     ]
@@ -1352,7 +1411,6 @@ export class Session {
         ...(member.settlingTicks > 0 ? { settling: true as const } : {}),
       }))
       .sort((a, b) => a.slot - b.slot);
-    return encodeMessage({ type: "roster", players });
   }
 
   private sendRoster(): void {
@@ -1431,12 +1489,14 @@ export class Session {
     if (this.world.result !== RunResult.None && this.phase === "running") {
       this.phase = "over";
       if (this.world.result === RunResult.Won) {
-        this.won = this.endScreen();
+        this.won = this.goodbye();
         this.tally?.won();
       } else this.tally?.fell(this.world.room.level ?? 0);
       this.sendState();
       this.sendSummary();
+      this.sendLead();
     }
+    if (this.world.tick % TICKS_PER_LEAD === 0) this.sendLead();
     if (this.world.tick % TICKS_PER_SNAPSHOT === 0) {
       this.sendProgress();
       this.sendFloor();

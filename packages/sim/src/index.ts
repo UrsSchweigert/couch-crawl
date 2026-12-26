@@ -192,6 +192,7 @@ export {
   INTERVENTION_PERCENT,
   MAX_INTERVENTIONS,
   barred,
+  bossAwake,
   bossFactor,
   bossOf,
   companyLeft,
@@ -256,6 +257,7 @@ export {
   gainBoon,
   pickBoon,
   startCamp,
+  stillChoosing,
   rollOffer,
   type BoonValue,
 } from "./boons";

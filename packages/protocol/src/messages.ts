@@ -302,6 +302,48 @@ export interface ProgressState {
   intro: number;
 }
 
+/**
+ * A hero as the lead's controls show them. `health`: percent, 0 is down. `delay`: milliseconds to
+ * their computer and back, -1 not known. `done`: 1 once a camp need not wait for them. Then what
+ * they have done in the run (`HeroStats` in packages/sim).
+ */
+export type LeadHero = [
+  slot: number,
+  heroClass: number,
+  health: number,
+  delay: number,
+  done: number,
+  kills: number,
+  healing: number,
+  revives: number,
+  damageTaken: number,
+  barrels: number,
+  explored: number,
+];
+
+/** How the party does right now, for the team lead's controls and nobody else. */
+export interface LeadState {
+  /** The floor the party is on, which is not always the lowest it has reached. */
+  level: number;
+  /** Of the run so far: its seconds, and the fiends beaten. */
+  seconds: number;
+  beaten: number;
+  gold: number;
+  /** Seconds a camp still lasts at most, 0: none; and whether the merchant has anything to sell. */
+  camp: number;
+  shop: boolean;
+  /** What was bought on this floor. */
+  bought: PurchaseRow[];
+  /** The boss that is awake, 10 to 13, or 0, and its health in percent. */
+  boss: number;
+  bossHealth: number;
+  /** Of the lead's own connection, as in `LeadHero`. */
+  delay: number;
+  heroes: LeadHero[];
+  /** Only once the session has ended, when the roster is empty: who the heroes were. */
+  names: [slot: number, name: string, color: number][];
+}
+
 /** The Lantern King's puzzle as it stands. */
 export interface HallState {
   /** 1 to 5. */
@@ -356,6 +398,11 @@ export type ServerMessage =
   | { type: "chatRefused"; reason: ChatRefusal; text: string }
   /** Only to the admin controls, on joining and on every change but that of the time. */
   | ({ type: "progress" } & ProgressState)
+  /**
+   * Only to the admin controls: at most once a second, and only when something has changed. Pages
+   * from before it ignore it, and those made for it do without where a server does not send it.
+   */
+  | ({ type: "lead" } & LeadState)
   /** Only to the admin controls: whether the hero of `slot` was brought to the others. */
   | { type: "brought"; slot: number; ok: boolean }
   /** To everybody: divine intervention has weakened this boss; `left`: how often it still can. */
@@ -776,6 +823,45 @@ function questOf(value: unknown): QuestState | undefined {
   } as QuestState;
 }
 
+const MAX_LEVEL = 10;
+
+function leadOf(m: Record<string, unknown>): LeadState | undefined {
+  const { level, seconds, beaten, gold, camp, shop, bought, boss, bossHealth, delay } = m;
+  const { heroes, names } = m;
+  const counts = [seconds, beaten, gold, camp, boss].every((n) =>
+    within(n, 0, Number.MAX_SAFE_INTEGER),
+  );
+  const good =
+    counts &&
+    within(level, 0, MAX_LEVEL) &&
+    within(bossHealth, 0, 100) &&
+    within(delay, -1, Number.MAX_SAFE_INTEGER) &&
+    typeof shop === "boolean" &&
+    rows(bought, 3) &&
+    rows(heroes, 11) &&
+    heroes.every(
+      ([slot, heroClass, health, late, done]) =>
+        within(slot, 0, MAX_PLAYERS - 1) &&
+        isHeroClass(heroClass) &&
+        within(health, 0, 100) &&
+        within(late, -1, Number.MAX_SAFE_INTEGER) &&
+        within(done, 0, 1),
+    ) &&
+    Array.isArray(names) &&
+    names.every(
+      (row) =>
+        Array.isArray(row) &&
+        within(row[0], 0, MAX_PLAYERS - 1) &&
+        typeof row[1] === "string" &&
+        isColor(row[2]),
+    );
+  if (!good) return undefined;
+  return {
+    ...{ level, seconds, beaten, gold, camp, shop, bought, boss, bossHealth, delay },
+    ...{ heroes, names },
+  } as LeadState;
+}
+
 /** Returns undefined for anything that is not a well-formed server message. */
 export function decodeServerMessage(text: string): ServerMessage | undefined {
   const m = parseObject(text);
@@ -793,6 +879,10 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     const state = { floor, bosses, result, used, limit, since, target, left, retry, intro };
     if (!ints(Object.values(state))) return undefined;
     return { type: "progress", ...state } as { type: "progress" } & ProgressState;
+  }
+  if (m.type === "lead") {
+    const state = leadOf(m);
+    return state && { type: "lead", ...state };
   }
   if (m.type === "brought") {
     if (!Number.isInteger(m.slot) || typeof m.ok !== "boolean") return undefined;

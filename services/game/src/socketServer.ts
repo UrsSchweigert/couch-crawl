@@ -12,6 +12,10 @@ export class SessionSockets implements Transport {
   private open = true;
   private readonly peers = new Map<number, WebSocket>();
   private readonly browsers = new Map<number, Browser>();
+  /** How long each peer took to answer pings, in milliseconds, evened out a little. */
+  private readonly delays = new Map<number, number>();
+  /** When the ping was sent that a peer has not answered yet. */
+  private readonly pinged = new Map<number, number>();
   /** Sockets that have not answered the last ping. */
   private readonly silent = new WeakSet<WebSocket>();
   private connectedHandlers: Array<(peerId: number, role: Role) => void> = [];
@@ -38,13 +42,38 @@ export class SessionSockets implements Transport {
     });
     // A protocol error (oversized frame, bad UTF-8) is followed by "close".
     socket.on("error", () => {});
-    socket.on("pong", () => this.silent.delete(socket));
+    socket.on("pong", () => {
+      this.silent.delete(socket);
+      const sent = this.pinged.get(id);
+      if (sent === undefined) return;
+      this.pinged.delete(id);
+      const took = performance.now() - sent;
+      this.delays.set(id, ((this.delays.get(id) ?? took) + took) / 2);
+    });
     socket.on("close", () => {
       this.peers.delete(id);
       this.browsers.delete(id);
+      this.delays.delete(id);
+      this.pinged.delete(id);
       for (const h of this.disconnectedHandlers) h(id);
     });
     for (const h of this.connectedHandlers) h(id, role);
+    // Not waiting for the next round, so that the lead sees soon how good the connection is.
+    this.ping(id, socket);
+  }
+
+  private ping(id: number, socket: WebSocket): void {
+    // One that is still out counts from when it was sent.
+    if (!this.pinged.has(id)) this.pinged.set(id, performance.now());
+    socket.ping();
+  }
+
+  /** Milliseconds to this peer and back; grows while an answer is late. */
+  delayOf(peer: number): number | undefined {
+    const sent = this.pinged.get(peer);
+    const late = sent === undefined ? 0 : performance.now() - sent;
+    const known = this.delays.get(peer);
+    return known === undefined ? undefined : Math.max(known, late);
   }
 
   browserOf(peer: number): Browser {
@@ -53,11 +82,11 @@ export class SessionSockets implements Transport {
 
   /** Pings every peer and drops those that did not answer the previous ping. */
   heartbeat(): void {
-    for (const socket of this.peers.values()) {
+    for (const [id, socket] of this.peers) {
       if (this.silent.has(socket)) socket.terminate();
       else {
         this.silent.add(socket);
-        socket.ping();
+        this.ping(id, socket);
       }
     }
   }

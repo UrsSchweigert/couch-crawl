@@ -242,6 +242,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     session.plan = plan;
     session.puzzle = puzzle;
     session.now = () => performance.now();
+    session.delayOf = (peer) => transport.delayOf(peer);
     session.today = () => day ?? new Date().toISOString().slice(0, 10);
     // Not the code alone: a later session may get the same one.
     if (options.media) {
