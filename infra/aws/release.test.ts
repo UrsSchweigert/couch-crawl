@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askOver, waitUntilFits, waitUntilFree } from "./release.mjs";
+import { WAIT_AGAIN_MS, WAIT_MS, askOver, waitUntilFits, waitUntilFree } from "./release.mjs";
 
 type Answer = { status: number; body: Record<string, unknown> };
 const MINUTE = 60_000;
@@ -11,6 +11,8 @@ const ok = (body: Record<string, unknown>): Answer => ({ status: 200, body });
 const quiet = ok({ busy: false, release: OLD, protocol: 50 });
 const busy = ok({ busy: true, release: OLD, protocol: 50 });
 const empty = ok({ players: 0, empty: true, release: OLD, protocol: 50 });
+/** Only the proxy in front of the game. */
+const down = { status: 502, body: {} };
 const before = { status: 401, body: { error: "signed-out" } };
 
 interface World {
@@ -21,7 +23,7 @@ interface World {
 
 /** `at`: what is live after so many minutes; undefined: no answer. */
 async function run(
-  what: "wait" | "now" | "fits",
+  what: "wait" | "again" | "fits",
   at: (minutes: number) => World,
   account: string | undefined = ACCOUNT,
 ) {
@@ -43,7 +45,7 @@ async function run(
   const done =
     what === "fits"
       ? waitUntilFits(NEW, options)
-      : waitUntilFree({ ...options, patient: what === "wait" });
+      : waitUntilFree({ ...options, most: what === "wait" ? WAIT_MS : WAIT_AGAIN_MS });
   const outcome = await done.then(
     () => "good",
     (error: Error) => error.message,
@@ -53,10 +55,21 @@ async function run(
 
 describe("before a deploy", () => {
   it("goes on at once when nobody plays and nothing is due", async () => {
-    for (const server of [empty, undefined]) {
-      const found = await run("now", () => ({ account: quiet, server }));
-      expect(found).toMatchObject({ outcome: "good", minutes: 0 });
-      expect(found.asked).toContain("https://account.example.test/release");
+    const found = await run("again", () => ({ account: quiet, server: empty }));
+    expect(found).toMatchObject({ outcome: "good", minutes: 0 });
+    expect(found.asked).toContain("https://account.example.test/release");
+  });
+
+  it("asks a silent game server twice before it takes it for off", async () => {
+    for (const server of [undefined, down]) {
+      const off = await run("again", () => ({ account: quiet, server }));
+      expect(off).toMatchObject({ outcome: "good", minutes: 1 / 3 });
+      // It was only starting again, and people play.
+      const blip = await run("again", (m) => ({
+        account: quiet,
+        server: m === 0 ? server : ok({ players: 3 }),
+      }));
+      expect(blip.outcome).toContain("running or due");
     }
   });
 
@@ -66,11 +79,11 @@ describe("before a deploy", () => {
     expect(found.said.match(/Waiting/g)).toHaveLength(1);
   });
 
-  it("stops at once where it may not wait, and at last also where it may", async () => {
+  it("stops at last, shortly before the upload after 12 minutes", async () => {
     const world = () => ({ account: busy, server: undefined });
-    const now = await run("now", world);
-    expect(now.outcome).toContain("running or due");
-    expect(now.minutes).toBe(0);
+    const again = await run("again", world);
+    expect(again.outcome).toContain("running or due");
+    expect(again.minutes).toBe(12);
     const { outcome, minutes } = await run("wait", world);
     expect(outcome).toContain("running or due");
     // GitHub ends the job after 355 minutes, of which CI may have taken 60.
@@ -78,33 +91,41 @@ describe("before a deploy", () => {
     expect(minutes).toBeLessThan(290);
   });
 
+  it("lets a connection test shortly before the upload end", async () => {
+    const found = await run("again", (m) => ({
+      account: quiet,
+      server: ok({ players: 0, empty: m >= 5 }),
+    }));
+    expect(found).toMatchObject({ outcome: "good", minutes: 6 });
+  });
+
   it("sees a session that no booking knows of", async () => {
     for (const body of [{ players: 3 }, { players: 0, empty: false }]) {
-      const found = await run("now", () => ({ account: quiet, server: ok(body) }));
+      const found = await run("again", () => ({ account: quiet, server: ok(body) }));
       expect(found.outcome).toContain("running or due");
     }
   });
 
   it("deploys nothing without an answer of the account service", async () => {
-    for (const account of [undefined, { status: 429, body: {} }, ok({ busy: "no" })]) {
+    for (const account of [undefined, down, { status: 429, body: {} }, ok({ busy: "no" })]) {
       const { outcome, minutes } = await run("wait", () => ({ account, server: empty }));
       expect(outcome).toContain("does not say");
       expect(minutes).toBe(6);
     }
-    const blip = await run("now", (m) => ({ account: m < 3 ? undefined : quiet }));
+    const blip = await run("again", (m) => ({ account: m < 3 ? undefined : quiet, server: empty }));
     expect(blip.outcome).toBe("good");
   });
 
   it("does not hold the release that brings the question, nor one after going back", async () => {
-    const found = await run("now", () => ({ account: before, server: ok({ players: 0 }) }));
+    const found = await run("again", () => ({ account: before, server: ok({ players: 0 }) }));
     expect(found.outcome).toBe("good");
     expect(found.said).toContain("::warning::");
-    const playing = await run("now", () => ({ account: before, server: ok({ players: 1 }) }));
+    const playing = await run("again", () => ({ account: before, server: ok({ players: 1 }) }));
     expect(playing.outcome).toContain("running or due");
   });
 
   it("asks only the game server where there is no account service", async () => {
-    const found = await run("now", () => ({ server: empty }), "");
+    const found = await run("again", () => ({ server: empty }), "");
     expect(found.outcome).toBe("good");
     expect(found.said).toContain("::warning::");
     expect((await run("fits", () => ({ pages: ok({ release: NEW }) }), "")).outcome).toBe("good");
@@ -134,7 +155,35 @@ describe("after a deploy", () => {
   it("is content with a server that is off", async () => {
     const { outcome, said } = await run("fits", () => ({ pages, account }));
     expect(outcome).toBe("good");
-    expect(said).toContain("next start");
+    expect(said).toContain("has not been started yet");
+  });
+
+  it("fails when the new program does not run, and names the way back", async () => {
+    for (const broken of [down, undefined]) {
+      const crashed = await run("fits", (m) => ({
+        ...{ pages, account, server: m < 1 ? empty : broken },
+      }));
+      expect(crashed.outcome).toContain("go back");
+      expect(crashed.minutes).toBe(6);
+    }
+    // From the first look on.
+    expect((await run("fits", () => ({ pages, account, server: down }))).outcome).toContain("back");
+  });
+
+  it("gives a server that starts again its time, however it is silent meanwhile", async () => {
+    const found = await run("fits", (m) => ({
+      ...{ pages, account },
+      server: m < 1 ? empty : m < 2 ? down : m < 4 ? undefined : server,
+    }));
+    expect(found).toMatchObject({ outcome: "good", minutes: 4 });
+  });
+
+  it("does not take a server for broken that was about to switch itself off", async () => {
+    const tired = ok({ players: 0, idleSeconds: 1790, protocol: 50, release: OLD });
+    const found = await run("fits", (m) => ({
+      ...{ pages, account, server: m < 1 ? tired : undefined },
+    }));
+    expect(found.outcome).toBe("good");
   });
 
   it("says which part is of another release", async () => {
@@ -174,5 +223,7 @@ describe("asking", () => {
     expect(refused).toEqual({ status: 403, body: {} });
     const silent = await askOver("https://x.test", () => Promise.reject(new Error("no")), 0);
     expect(silent).toBeUndefined();
+    const proxy = async () => new Response("", { status: 502 });
+    expect(await askOver("https://x.test", proxy, 0)).toEqual({ status: 502, body: {} });
   });
 });

@@ -82,7 +82,7 @@ node_modules/.bin/esbuild server=services/game/src/main.ts mail=services/game/sr
   --external:bufferutil --external:utf-8-validate \
   "--define:process.env.RELEASE=\"$RELEASE\"" \
   "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
-cp infra/aws/server/{setup.sh,voice.sh,crawl-idle,crawl-park,crawl-voice-cert,Caddyfile,crawl-game.service,crawl-mail.service,crawl-front.service,crawl-voice.service,caddy.service} "$out/server/"
+cp infra/aws/server/{setup.sh,voice.sh,crawl-idle,crawl-stay,crawl-park,crawl-voice-cert,Caddyfile,crawl-game.service,crawl-mail.service,crawl-front.service,crawl-voice.service,caddy.service} "$out/server/"
 COPYFILE_DISABLE=1 tar -czf "$out/server.tar.gz" -C "$out/server" .
 
 [ "${1:-}" = --build-only ] && exit 0

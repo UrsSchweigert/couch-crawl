@@ -1,6 +1,7 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdtempSync,
   readFileSync,
@@ -145,5 +146,54 @@ describe("taking a new program", () => {
   it("switches off rather than starting again", () => {
     expect(look(HOUR, { ...nobody, idleSeconds: 1800 })).toBe("off");
     expect(starts()).toBe(0);
+  });
+});
+
+describe("setting up beside a running game", () => {
+  const nobody: Health = { idleSeconds: 60, players: 0, empty: true };
+  const here = (name: string): string => fileURLToPath(new URL(name, import.meta.url));
+
+  /** The real setup.sh as far as its first change, which fails here with 9. */
+  function setUp(health?: Health): number | null {
+    look(HOUR, health);
+    for (const name of ["setup.sh", "crawl-stay"]) copyFileSync(here(name), join(dir, name));
+    writeFileSync(join(dir, "install"), "#!/bin/sh\nexit 9\n");
+    chmodSync(join(dir, "install"), 0o755);
+    writeFileSync(join(dir, "env"), "BUCKET=bucket\nSITE=example.test\n");
+    const env = { PATH: `${dir}:${process.env.PATH}`, CRAWL_ETC: dir };
+    return spawnSync("bash", [join(dir, "setup.sh")], {
+      env: { ...env, CRAWL_TRIED: join(dir, "tried") },
+    }).status;
+  }
+
+  it("goes on at a real boot, and when nobody is there", () => {
+    expect(setUp()).toBe(9);
+    expect(setUp(nobody)).toBe(9);
+  });
+
+  it("leaves a session alone, and crawl-idle comes again once it is over", () => {
+    // The new program has been fetched and noted as tried.
+    published = 1_800_000_000;
+    writeFileSync(join(dir, "server.tar.gz"), "");
+    writeFileSync(join(dir, "tried"), String(published));
+    look(HOUR, nobody);
+    expect(existsSync(join(dir, "started"))).toBe(false);
+    expect(setUp({ idleSeconds: 0, players: 1, empty: false })).toBe(0);
+    look(HOUR + 60, { idleSeconds: 0, players: 1, empty: false });
+    expect(existsSync(join(dir, "started"))).toBe(false);
+    look(HOUR + 120, nobody);
+    expect(existsSync(join(dir, "started"))).toBe(true);
+  });
+
+  it("asks again right before the first restart", () => {
+    const script = readFileSync(here("setup.sh"), "utf8");
+    const question = 'if bash "$here/crawl-stay"; then exit 0; fi\n';
+    expect(script.split(question)).toHaveLength(3);
+    // Whatever is indented is a function or comes later.
+    expect(script.indexOf("\nsystemctl ")).toBe(script.lastIndexOf(question) + question.length - 1);
+  });
+
+  it("has the question with it", () => {
+    expect(readFileSync(here("../publish.sh"), "utf8")).toContain(",crawl-stay,");
   });
 });

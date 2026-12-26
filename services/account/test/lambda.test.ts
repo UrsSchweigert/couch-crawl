@@ -140,6 +140,10 @@ describe("the function", () => {
     expect(await busy(start - 2 * HOUR - 1)).toBe(false);
     // Not confirmed yet, but that can still happen.
     expect(await busy(start - 2 * HOUR)).toBe(true);
+    expect(await busy(start - 1)).toBe(true);
+    // Too late for that; nothing has let it lapse yet.
+    expect(await busy(start)).toBe(false);
+    s.at(start - 2 * HOUR);
     await s.call("POST", "/operator/confirm", { booking: body.id }, operator);
     const end = Date.parse(body.end as string);
     expect(await busy(start)).toBe(true);

@@ -1,8 +1,10 @@
 #!/bin/bash
 # Run by crawl-boot at every boot, as root, from the unpacked program bundle. Safe to repeat.
 set -euo pipefail
-. /etc/crawl/env
+. "${CRAWL_ETC:-/etc/crawl}/env" # another place only in the test
 here=$(cd "$(dirname "$0")" && pwd)
+# Not even the files: what crashes now would start again with half of the new ones.
+if bash "$here/crawl-stay"; then exit 0; fi
 game="game.$SITE"
 
 # The newest word on when to switch off. First, so that it holds whatever fails below.
@@ -142,6 +144,8 @@ start_with_voice() { # starts the game and Caddy (again), and always leaves them
   systemctl restart crawl-game caddy
 }
 
+# Again, now that the slow part is done: from here on the game is interrupted.
+if bash "$here/crawl-stay"; then exit 0; fi
 systemctl daemon-reload
 # From a run before this one; they hold port 443, which Caddy needs without voice.
 systemctl stop crawl-front crawl-voice 2>/dev/null || true

@@ -324,15 +324,17 @@ export class Bookings {
   }
 
   /**
-   * Whether a session is running or starts within so many ms. Also one that is not confirmed or paid
-   * yet: that can still happen. And the test sessions.
+   * Whether a session is running or starts within so many ms. Until its start also one that is not
+   * confirmed or paid: that can still happen. And the test sessions.
    */
   isNear(ms: number): Promise<boolean> {
     const now = this.options.now();
     const on = (start: number, end: number): boolean => now >= start - ms && now < end;
     return this.options.database.atomically(
       (tx) =>
-        tx.bookings().some((b) => isLive(b) && on(b.start, endOf(b))) ||
+        tx
+          .bookings()
+          .some((b) => isLive(b) && on(b.start, b.state === "booked" ? endOf(b) : b.start)) ||
         tx.tests().some(({ start }) => on(start, start + TEST_SESSION_MS)),
     );
   }

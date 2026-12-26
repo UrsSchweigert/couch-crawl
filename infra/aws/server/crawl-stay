@@ -1,0 +1,12 @@
+#!/bin/bash
+# Succeeds if the game must be left running: it answers, and a session is open or a test runs (#130).
+# setup.sh asks before it changes and before it restarts anything, because crawl-idle also starts it
+# beside a running game, and somebody may have come since. At a real boot nothing answers.
+#
+# The program that is not used now has to look like an old one: then crawl-idle comes with it again
+# once nobody is there.
+health=$(curl -fsS -m 5 http://127.0.0.1:8787/health) || exit 1
+[[ $health != *'"empty":true'* ]] || exit 1
+touch -d @0 "$(dirname "$0")/server.tar.gz"
+rm -f "${CRAWL_TRIED:-/run/crawl-tried}"
+echo "somebody is here: the new program waits until they are gone"
