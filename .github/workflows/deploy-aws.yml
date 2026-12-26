@@ -146,6 +146,7 @@ jobs:
       - run: infra/aws/publish.sh
         env:
           VITE_COMPRESSED: "1"
+          VERSION: ${{ inputs.tag }}
           VITE_START_URL: ${{ vars.START_URL }}
           VITE_ACCOUNT_URL: ${{ vars.ACCOUNT_URL }}
           DISTRIBUTION_ID: ${{ vars.AWS_DISTRIBUTION_ID }}
