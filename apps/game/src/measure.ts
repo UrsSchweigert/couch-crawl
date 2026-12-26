@@ -46,9 +46,19 @@ export const AHEAD_MS = 60_000;
 /** A computer that slept, not a slow frame. */
 export const ASLEEP_MS = 10_000;
 
+/** How long a part takes, in ms. */
+export interface Times {
+  /** So long nothing may have loaded before it counts. */
+  settle: number;
+  count: number;
+  /** After it, for what would falsify the frame times. */
+  after: number;
+}
+const TIMES: Times = { settle: SETTLE_MS, count: PART_MS, after: 0 };
+
 /** Goes through the parts by the time of the frames. */
-export class Run {
-  readonly done: Stretch[] = [];
+export class Run<P extends Part = Part> {
+  readonly done: (P & Stretch)[] = [];
   /** How often a part had to begin again. */
   interruptions = 0;
   /**
@@ -60,13 +70,18 @@ export class Run {
   private here = false;
   private frames = new Frames();
   private quiet = 0;
+  /** Of the time after the counting. */
+  private past = 0;
   /** On this floor, all its parts together. */
   private waited = 0;
 
-  constructor(private readonly all: readonly Part[]) {}
+  constructor(
+    readonly all: readonly P[],
+    private readonly times: Times = TIMES,
+  ) {}
 
   /** What to draw now; undefined once all is measured. */
-  get part(): Part | undefined {
+  get part(): P | undefined {
     return this.all[this.done.length];
   }
 
@@ -74,18 +89,25 @@ export class Run {
     return this.waited > PATIENCE_MS && !this.here;
   }
 
+  /** What the next frame is for. */
+  get phase(): "settling" | "counting" | "after" {
+    if (this.quiet < this.times.settle) return "settling";
+    return this.frames.total < this.times.count ? "counting" : "after";
+  }
+
   /** From 0 to 1. */
   get share(): number {
-    return (this.done.length + Math.min(this.frames.total / PART_MS, 1)) / this.all.length;
+    return (this.done.length + Math.min(this.frames.total / this.times.count, 1)) / this.all.length;
   }
 
   /** What is left if nothing has to load any more. */
   get secondsLeft(): number {
     const left = this.all.length - this.done.length;
     if (!left) return 0;
-    const settling = this.frames.count ? 0 : SETTLE_MS - this.quiet;
-    const here = settling + PART_MS - this.frames.total;
-    return Math.max(Math.ceil((here + (left - 1) * (SETTLE_MS + PART_MS)) / 1000), 0);
+    const { settle, count, after } = this.times;
+    const settling = this.frames.count ? 0 : settle - this.quiet;
+    const here = settling + count - this.frames.total + after - this.past;
+    return Math.max(Math.ceil((here + (left - 1) * (settle + count + after)) / 1000), 0);
   }
 
   /** One frame. `here`: the floor's art is there. `loading`: some other art is on its way. */
@@ -97,7 +119,7 @@ export class Run {
       this.again();
       return;
     }
-    if (this.quiet < SETTLE_MS) {
+    if (this.phase === "settling") {
       this.waited += ms;
       const ready = here && (!loading || this.waited > AHEAD_MS);
       if (ready && !this.ready) this.starts++;
@@ -105,8 +127,9 @@ export class Run {
       this.quiet = ready ? this.quiet + ms : 0;
       return;
     }
-    this.frames.add(ms);
-    if (this.frames.total < PART_MS) return;
+    if (this.phase === "counting") this.frames.add(ms);
+    else this.past += ms;
+    if (this.phase === "counting" || this.past < this.times.after) return;
     this.done.push({ ...part, sharp: true, frames: this.frames });
     if (this.part?.floor !== part.floor) this.waited = 0;
     this.begin();
@@ -121,6 +144,7 @@ export class Run {
 
   private begin(): void {
     this.frames = new Frames();
+    this.past = 0;
     this.quiet = 0;
     // The next frame that is ready starts it afresh.
     this.ready = false;

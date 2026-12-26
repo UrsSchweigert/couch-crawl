@@ -30,6 +30,10 @@
 body.measuring #hints {
   display: none;
 }
+/* "No words and panels" of `?measure=why`. */
+body.bare > :not(#game, #measure) {
+  visibility: hidden !important;
+}
 /* The result has the page to itself. */
 body.measured > :not(#measure) {
   display: none;

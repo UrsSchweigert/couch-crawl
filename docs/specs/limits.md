@@ -131,3 +131,34 @@ The owner's MacBook Pro with an M1 Pro, 2026-12-26, live v0.1.34, `/play/?measur
 - The lights cost 15 to 19 ms a frame in Safari, 6 to 8 ms in Chrome.
 - On 2026-12-22 an M1 Pro had 11.2 to 11.4 ms with the lights on in a built-in browser (`ops/log/2026-12-22.md`), before much of today's picture was there. That was `?stress` on floor 1, where nobody strikes, so it is no exact comparison.
 - Not measured yet: a laptop with ordinary integrated graphics, Windows, a run on battery.
+
+### What a frame is spent on: the suspects
+
+From the code and from counting what is drawn, not from timings: floor 9 of `?measure` in headless Chromium, 12 frames, 2026-12-26 (#122). "Screens" are pixels drawn, in multiples of the whole picture. Counts depend on where the fight stands, by a tenth or so. The likeliest first; `?measure=why` below has to confirm the order on a real chip.
+
+| | Lights on | Lights off |
+| --- | --- | --- |
+| Screens drawn one over the other | 7.5, of them 6.5 lit | 7.3 |
+| Draw calls | 331 | 39 |
+| Writes to the vertex buffer | 80 | 54 |
+| Changes of shader | 56 | 33 |
+| Lights in view | 11 | 0 |
+| Pictures handed over, of them outside the view | 2,625, 1,087 | 2,222, 817 |
+
+1. **The light of every pixel.** Each lit pixel reads a second picture (the normals) and goes through all lights in view, also where the picture is transparent (`scenery.ts`, `LIGHT_PATCHES`; those out of reach are skipped early). At 2400 x 1350 that is 21 million lit pixels a frame. It is the only suspect with a real figure so far: 15 to 19 ms in Safari, 6 to 8 in Chrome.
+2. **How many pixels, and how often.** Floor 2.0 screens, cast shadows 1.2, fiends 1.0, soft shadows 0.8, fog 0.6, walls 0.5, sparks and blows 0.5, halos 0.2, rings and auras 0.1. 2400 x 1350 is 3.5 times the pixels of 1280 x 720.
+3. **Many small batches.** With the lights on a batch holds one page of the atlas only (Phaser, `BatchHandlerQuad`), and figures of different pages stand among each other, so there are eight times as many draw calls. Phaser also writes each batch to the start of the same buffer of 1.8 MB while the chip may still read the last one. How a browser deals with that differs: it may wait or copy. This is the first thing to look at for Safari being so much slower than Chrome; it is a guess until measured.
+4. **Smoothed edges.** The browser is asked for four samples a pixel (`antialias`, on by default), 13 million at 2400 x 1350, though the pictures have soft edges of their own and only drawn shapes gain.
+5. **Shaders made in the middle of a fight.** Phaser makes one for each number of pages in an unlit batch, when it first comes up: ten when the lights went off, one during a fight that was being measured. Along with new pictures this is the suspect for the lone frames of 100 to 375 ms.
+6. **The page's own work.** 2.3 to 2.6 ms with the lights on on 2026-12-22 on an M1 Pro; not known since. Four of ten pictures handed over lie outside the view, which costs work here and nothing on the chip.
+7. **Words and panels** over the game: small on the canvas; what the browser needs to lay the panels over it is not known.
+
+### What the time goes on: `?measure=why`
+
+`https://wickwardens.com/play/?measure=why` shows floor 9 again and again, each time with one suspect switched off (`apps/game/src/why.ts`, `whyProbe.ts`). Up to fifteen parts of 11.5 seconds: nothing changed, drawn at 1920 x 1080 and 1280 x 720 (left out where the window is no larger), lights off, four lights at most, no shadows, no rings, halos and auras, no sparks, blows and shots, no fog and dust, no fiends, no words and panels, fresh memory for every batch, edges not smoothed, all of it but the fiends, and nothing changed once more. It takes about three and a half minutes with the loading, a little over four if the art comes slowly. As with `?measure` nothing is sent or kept, and the game itself is not changed.
+
+- **How to read it:** what a part saves against "Nothing changed" is what the thing costs. If the first and the last part differ much, the computer became slower meanwhile (heat, another program), and small differences mean nothing.
+- **Page** is the time the page itself works on a frame; the copied text splits it into the fight, planning the picture and handing it over. In a session the server has the fight.
+- **Chip** is how long the page then waits for the finished picture. It is measured in 1.5 seconds of its own after the frames of a part, since waiting slows the game down. The browser's own work on the picture is in it. Unlike the time between frames it is not rounded to the pace of the screen, so it shows small gains too.
+- **The slowest frame** comes with the page's time in it and with how many shaders and pictures were new.
+- **Edges not smoothed** draws into a picture first and copies that to the screen, so the gain without the copy would be a little larger.

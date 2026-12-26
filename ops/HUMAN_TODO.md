@@ -90,6 +90,8 @@ In this order. Switch it on only while no real customer has to pay: they would g
 ## Needed once: frame rate on a company laptop (#121)
 
 - [ ] After the release that contains it: on one or two ordinary company laptops (no graphics card of their own) open https://wickwardens.com/play/?measure in a large window and leave it in front for about three minutes. It runs by itself. Press "Copy the result" and paste it into an issue labelled `answer`, with the laptop's model. Once plugged in, once on battery: reload the page for the second time
+- Done on the owner's MacBook Pro (M1 Pro) in Safari and Chrome, 2026-12-26: `docs/specs/limits.md`, "Measured on real computers". Ordinary laptops are still open
+- [ ] After the next release, on the MacBook Pro in Safari and then in Chrome, plugged in: open https://wickwardens.com/play/?measure=why, leave it in front for about four minutes, press "Copy the result" and paste it into the chat or an issue labelled `answer`. It says what makes the game slow (#122)
 - [ ] In the ten-player session for the gate of M3: whoever has such a laptop adds `&figures` to the address of their link (before the `#`, if there is one), plays, and presses "Copy" in the lower right corner before the end
 
 ## Needed for human gates

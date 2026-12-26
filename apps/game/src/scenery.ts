@@ -34,9 +34,9 @@ export const FLOOR_DEPTH = -10;
 export const LITTER_DEPTH = FLOOR_DEPTH + 0.2;
 /** Steps lie under every figure and mark; only the archway of the stairs up stands. */
 export const STAIRS_DEPTH = FLOOR_DEPTH + 0.3;
-const SHADE_DEPTH = FLOOR_DEPTH + 0.4;
+export const SHADE_DEPTH = FLOOR_DEPTH + 0.4;
 /** The shadows figures cast, over the soft ones and still under every mark and ring. */
-const CAST_DEPTH = FLOOR_DEPTH + 0.45;
+export const CAST_DEPTH = FLOOR_DEPTH + 0.45;
 /** Small plants, then critters and fog: over all shadows, under every mark. */
 const LIVING_DEPTH = FLOOR_DEPTH + 0.5;
 /** With a cast shadow the soft one at the feet is only where they touch the floor. */

@@ -4,7 +4,7 @@ Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M2 Vertical slice. Only #97 is open: the owner's voice test with real microphones (`ops/HUMAN_TODO.md`). The gate ("testers ask to play a second run") needs people.
 - **Last completed task:** M4-11 (#143), every customer mail rewritten, released with the website's new pictures as v0.1.32 (2026-12-26).
-- **Next task:** #123 (Firefox, Safari and the iPad). #121 (`/play/?measure`) is built and pushed; the owner opens it on company laptops after the next release (`ops/HUMAN_TODO.md`), and #122 waits for that. #128 (mails about trouble, backup) is done: live, set up by the owner on 2026-12-26. #120 (capacity test): set up; the five-minute trial passed on 2026-12-26 and the two-hour run is under way. #131 and #132 (German) are on hold at the owner's word.
+- **Next task:** #123 (Firefox, Safari and the iPad). #121 is done: first figures from the owner's M1 Pro, no 60 with the lights on, Safari nearly twice as slow as Chrome (`docs/specs/limits.md`, "Frame rate"). #122 is begun: `/play/?measure=why` says what the time goes on and waits for a release and the owner's run (`ops/HUMAN_TODO.md`); the summary of an ended session no longer draws at full rate. #128 (mails about trouble, backup) is done: live, set up by the owner on 2026-12-26. #120 (capacity test): set up; the five-minute trial passed on 2026-12-26 and the two-hour run is under way. #131 and #132 (German) are on hold at the owner's word.
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player); live: https://wickwardens.com/
 - **Blockers:** #97, #89 and #90 wait for the owner; so does the gate of M2.
 

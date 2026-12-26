@@ -29,9 +29,9 @@ import { CELL, TEXTURE, makeTexture } from "./effectsTexture";
 import { toScreen } from "./view";
 
 /** Above the hero arcs (-5) and under the warnings (-4). */
-const FLOOR_EFFECT_DEPTH = -4.5;
+export const FLOOR_EFFECT_DEPTH = -4.5;
 /** Over the figures, under the health bars (50000). */
-const AIR_DEPTH = 40001;
+export const AIR_DEPTH = 40001;
 /** World units from the own hero beyond which nothing is made: it is off the screen. */
 const OFF_SCREEN = 480;
 /** How high a spore flies, and from what height, in screen pixels. */

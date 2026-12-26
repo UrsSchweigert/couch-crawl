@@ -1,10 +1,22 @@
 /** What `?measure` and `&figures` show: how far it is, the result, and the figures in a session. */
 import "./theme/measure.css";
 import { cells, lightsOf, machineLines, remarks, report, verdict, type Machine } from "./frames";
-import { SessionFrames, type Run } from "./measure";
+import { SessionFrames, type Part, type Run } from "./measure";
+import {
+  WHY_HEAD,
+  WHY_NOTE,
+  whyCells,
+  whyRemarks,
+  whyReport,
+  type Costs,
+  type WhyPart,
+} from "./why";
 
 const param = (name: string): boolean => new URLSearchParams(window.location.search).has(name);
 export const wantsMeasure = (): boolean => param("measure");
+/** What the time goes on, instead of whether it is enough. */
+export const wantsWhy = (): boolean =>
+  new URLSearchParams(window.location.search).get("measure") === "why";
 export const wantsFigures = (): boolean => param("figures");
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -58,7 +70,7 @@ export class MeasureView {
     element("b", "Measuring the game on this computer", root);
     element(
       "p",
-      "It runs by itself for about three minutes. Leave this window open and in front.",
+      `It runs by itself for about ${wantsWhy() ? "four" : "three"} minutes. Leave this window open and in front.`,
       root,
     );
     this.bar = element("progress", "", root);
@@ -68,12 +80,15 @@ export class MeasureView {
   }
 
   /** Once a frame. */
-  show(run: Run): void {
+  show(run: Run<Part & { name?: string }>): void {
     const { part } = run;
     if (!part) return;
     this.root.classList.add("running");
     this.bar.value = run.share;
-    const words = `Floor ${part.floor}, lights ${part.lit ? "on" : "off"}. About ${run.secondsLeft} s left, plus loading`;
+    const what = part.name
+      ? `${run.done.length + 1} of ${run.all.length}: ${part.name}`
+      : `Floor ${part.floor}, lights ${part.lit ? "on" : "off"}`;
+    const words = `${what}. About ${run.secondsLeft} s left, plus loading`;
     if (this.state.textContent !== words) this.state.textContent = words;
   }
 
@@ -90,32 +105,58 @@ export class MeasureView {
   }
 
   result(run: Run, machine: Machine): void {
-    const { root } = this;
     const answer = verdict(run.done, machine);
     const notes = remarks(machine, run.interruptions);
+    this.page(
+      answer,
+      notes,
+      ["Floor", "Lights", "Mean", "19 of 20 within", "Slowest", "60 a second"],
+      run.done.map(cells),
+      machine,
+      () => report(`Wickwardens, measured by itself. ${answer}`, run.done, machine, notes),
+    );
+  }
+
+  why(run: Run<WhyPart>, costs: readonly Costs[], machine: Machine): void {
+    const notes = whyRemarks(machine, run.interruptions);
+    this.page(
+      "What a frame takes",
+      [WHY_NOTE, ...notes],
+      WHY_HEAD,
+      run.done.map((stretch, i) => whyCells(stretch, costs[i]!)),
+      machine,
+      () => whyReport("Wickwardens, what a frame takes", run.done, costs, machine, notes),
+    );
+  }
+
+  private page(
+    title: string,
+    notes: readonly string[],
+    names: readonly string[],
+    rows: readonly (readonly string[])[],
+    machine: Machine,
+    text: () => string,
+  ): void {
+    const { root } = this;
     root.className = "result";
     root.setAttribute("aria-label", "The result");
     root.replaceChildren();
-    element("h1", answer, root);
+    element("h1", title, root);
     for (const note of notes) element("p", note, root);
     const table = element("table", "", root);
     const head = element("tr", "", element("thead", "", table));
-    for (const name of ["Floor", "Lights", "Mean", "19 of 20 within", "Slowest", "60 a second"]) {
-      element("th", name, head).scope = "col";
-    }
+    for (const name of names) element("th", name, head).scope = "col";
     const body = element("tbody", "", table);
-    for (const stretch of run.done) {
+    for (const cellsOfRow of rows) {
       const row = element("tr", "", body);
-      for (const cell of cells(stretch)) element("td", cell, row);
+      for (const cell of cellsOfRow) element("td", cell, row);
     }
     const list = element("dl", "", root);
     for (const [name, value] of machineLines(machine)) {
       element("dt", name, list);
       element("dd", value, list);
     }
-    copyButton(root, "Copy the result", () =>
-      report(`Wickwardens, measured by itself. ${answer}`, run.done, machine, notes),
-    );
+    copyButton(root, "Copy the result", text);
     element(
       "p",
       "Nothing has been sent: the result is only on this page. To measure again, on battery for example, reload the page.",

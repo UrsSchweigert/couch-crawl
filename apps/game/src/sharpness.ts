@@ -11,6 +11,7 @@ export { SCREEN_HEIGHT, SCREEN_WIDTH };
 export class Sharpness {
   private on = true;
   private applied = 0;
+  private most = Infinity;
 
   constructor(private readonly scene: Phaser.Scene) {
     const { main } = scene.cameras;
@@ -45,6 +46,17 @@ export class Sharpness {
     this.fit();
   }
 
+  /** Pixels drawn per unit of the layout. */
+  get scale(): number {
+    return this.applied;
+  }
+
+  /** Never more pixels per unit than this, however many the screen shows: for `?measure=why`. */
+  limit(most = Infinity): void {
+    this.most = most;
+    this.fit();
+  }
+
   centerOn(x: number, y: number): void {
     this.scene.cameras.main.setScroll(x - SCREEN_WIDTH / 2, y - SCREEN_HEIGHT / 2);
   }
@@ -57,7 +69,11 @@ export class Sharpness {
   private fit(): void {
     const { scale, cameras, children } = this.scene;
     const { width, height } = scale.parentSize;
-    const next = pixelScale(shownWidth(width, height), window.devicePixelRatio, this.on);
+    const { devicePixelRatio } = window;
+    const next = Math.min(
+      pixelScale(shownWidth(width, height), devicePixelRatio, this.on),
+      this.most,
+    );
     if (next === this.applied) return;
     this.applied = next;
     // This announces a resize again, which then finds nothing left to do.

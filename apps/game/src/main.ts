@@ -139,7 +139,9 @@ import { QuestView, questMarks } from "./questView";
 import { HelpView } from "./helpView";
 import { downloadedMB, emptyPace, machine } from "./machine";
 import { Run, keepStanding, measuredInputs, measuredWorld, parts } from "./measure";
-import { Figures, MeasureView, wantsFigures, wantsMeasure } from "./measureView";
+import { Figures, MeasureView, wantsFigures, wantsMeasure, wantsWhy } from "./measureView";
+import { WHY_TIMES, whyParts, type WhyPart } from "./why";
+import { WhyProbe } from "./whyProbe";
 import { HeroGear } from "./heroGear";
 import { PageLayout } from "./pageLayout";
 import { PictureTaker, PicturesNote, sendPicture } from "./pictures";
@@ -310,6 +312,8 @@ class GameScene extends Phaser.Scene {
   private stress = false;
   /** In `?measure`: how far it is. */
   private measured: Run | undefined;
+  /** In `?measure=why`: the same course, and what is switched off in it. */
+  private why: { run: Run<WhyPart>; probe: WhyProbe } | undefined;
   /** The start of a part for which the fight has begun anew. */
   private measuredStart = 0;
   /** `&figures` in a session: frame times in a corner. */
@@ -822,7 +826,13 @@ class GameScene extends Phaser.Scene {
   }
 
   private startMeasuring(): void {
-    const run = new Run(parts(this.scenery.possible));
+    const { possible } = this.scenery;
+    let run: Run;
+    if (wantsWhy()) {
+      const why = new Run(whyParts(possible, this.sharpness.scale), WHY_TIMES);
+      this.why = { run: why, probe: new WhyProbe(this, this.sharpness, why) };
+      run = why;
+    } else run = new Run(parts(possible));
     this.measured = run;
     // The parts say how it is drawn, not the frame meter.
     this.chosen = true;
@@ -853,17 +863,22 @@ class GameScene extends Phaser.Scene {
       this.world = measuredWorld(next.floor);
       this.accumulator = 0;
     }
-    if (next !== part) this.scenery.setLit(next.lit);
+    if (next === part) return;
+    this.scenery.setLit(next.lit);
+    this.why?.probe.apply(this.why.run.part!.cuts);
   }
 
   private async endMeasuring(run: Run, view: MeasureView): Promise<void> {
+    this.why?.probe.apply([]);
     // Before the page changes: the size of the game is in it.
     const about = await machine(this, this.loadSeconds, this.downloaded);
     // Nothing is drawn any more, so what is left is the pace of browser and screen.
     this.update = () => {};
     this.game.loop.stop();
     view.finishing();
-    view.result(run, { ...about, pace: await emptyPace() });
+    const now = { ...about, pace: await emptyPace() };
+    if (this.why) view.why(this.why.run, this.why.probe.costs, now);
+    else view.result(run, now);
   }
 
   private listenForKeys(): void {
@@ -994,6 +1009,7 @@ class GameScene extends Phaser.Scene {
       // Eight times the speed is more than some computers can do: then as fast as it goes.
       if (watching && performance.now() - begun > WATCH_BUDGET_MS) this.accumulator = 0;
     }
+    this.why?.probe.fought(performance.now() - begun);
     this.draw(time);
     this.drawOnboarding(time);
     if (this.net?.room.level === FINAL_FLOOR && !this.hallMissing()) this.net.tellLoaded();

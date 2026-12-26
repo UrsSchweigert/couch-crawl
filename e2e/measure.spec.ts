@@ -26,6 +26,18 @@ test("?measure begins by itself, sends nothing and keeps nothing", async ({ page
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
 });
 
+test("?measure=why switches off one thing after another", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`${GAME}/?measure=why`);
+  const panel = page.locator("#measure");
+  await expect(panel).toContainText(/1 of \d+: Nothing changed/);
+  await expect(panel).toContainText(/2 of \d+: Lights off/, { timeout: 120_000 });
+  await expect(panel).toContainText(/3 of \d+: 4 lights at most/);
+  expect(errors).toEqual([]);
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+});
+
 test("&figures shows frame times in a session, and only then", async ({ browser }) => {
   const ada = await (await browser.newContext()).newPage();
   const errors: string[] = [];
