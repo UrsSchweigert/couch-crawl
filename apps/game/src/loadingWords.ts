@@ -23,6 +23,7 @@ export const LOOKING: Wait = {
 export const JOINING: Wait = {
   title: "Joining the party",
   text: "The game server makes room for you.",
+  ...{ late: SLOW, patience: 30_000, reload: true },
 };
 
 export const COMPUTER =

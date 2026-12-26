@@ -54,6 +54,7 @@ import {
   timeOfDay,
   timeRange,
 } from "../../admin/src/account/words";
+import { Backoff } from "../../admin/src/backoff";
 import { accountServer, gameServer } from "../../admin/src/config";
 import { sendInvitations } from "../../admin/src/invitations";
 import { Loading, SERVER_STARTS_FOR_LEAD, type Wait } from "../../admin/src/loading";
@@ -423,6 +424,7 @@ async function load(): Promise<void> {
   show("account");
 }
 
+const backoff = new Backoff();
 /** While the game server of an open session is still on its way up. */
 const waking = new Loading(byId("waking"));
 const APP_WAITS: Wait = {
@@ -436,6 +438,7 @@ async function openSession(id: string): Promise<void> {
   const about = byId("session-about");
   show("session");
   const found = (await api.account()).bookings.find((b) => b.id === id);
+  backoff.reset();
   if (found?.state === "booked" && !found.adminKey) {
     about.textContent = `This session is booked for ${timeRange(found)}. The controls open then.`;
     setTimeout(() => showSession(id), REFRESH_MS / 2);
@@ -477,7 +480,7 @@ function showSession(id: string): void {
     () => (problem.textContent = ""),
     (error: unknown) => {
       complain(error);
-      if (storedToken()) setTimeout(() => showSession(id), REFRESH_MS / 6);
+      if (storedToken()) setTimeout(() => showSession(id), backoff.next());
     },
   );
 }
@@ -592,7 +595,7 @@ document.addEventListener("visibilitychange", refresh);
 function begin(): void {
   enter().catch((error: unknown) => {
     complain(error);
-    if (storedToken()) setTimeout(begin, REFRESH_MS / 6);
+    if (storedToken()) setTimeout(begin, backoff.next());
   });
 }
 if (storedToken()) begin();

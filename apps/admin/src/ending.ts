@@ -4,6 +4,10 @@
 export const canReopen = (endsAt: number | undefined, now: number): boolean =>
   endsAt === undefined || endsAt > now;
 
+/** Whether a session that no longer answers is over, by the last that was heard of it. */
+export const isOver = (phase: string, endsAt: number | undefined, now: number): boolean =>
+  phase === "ended" || (endsAt !== undefined && endsAt <= now);
+
 const clock = (time: number): string =>
   new Date(time).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 

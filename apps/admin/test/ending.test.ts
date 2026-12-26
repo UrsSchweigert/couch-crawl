@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterEnding, beforeEnding, canReopen } from "../src/ending";
+import { afterEnding, beforeEnding, canReopen, isOver } from "../src/ending";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -10,6 +10,13 @@ describe("ending a session", () => {
     expect(text).toContain("2 h 30 min are left");
     expect(text).toContain("New run");
     expect(beforeEnding(false, undefined, 0)).toContain("ends the session for everybody:");
+  });
+
+  it("is known when the server no longer answers, by the last that was heard", () => {
+    expect(isOver("running", undefined, 5)).toBe(false);
+    expect(isOver("running", 6, 5)).toBe(false);
+    expect(isOver("running", 5, 5)).toBe(true);
+    expect(isOver("ended", 6, 5)).toBe(true);
   });
 
   it("can be taken back only while there is time", () => {

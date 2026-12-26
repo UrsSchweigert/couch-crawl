@@ -11,6 +11,7 @@ import {
 } from "@couch-crawl/protocol";
 import { AdminClient } from "./client";
 import { gameServer } from "./config";
+import { isOver } from "./ending";
 import { askSession } from "./ready";
 import { beforeEnding } from "./ending";
 import { element } from "./look";
@@ -44,6 +45,8 @@ export interface Lead {
   readonly client: AdminClient;
   /** The server says that there is no such session any more. */
   readonly gone: boolean;
+  /** Nobody answers, and the time was over or the lead had ended it: not tried again. */
+  readonly over: boolean;
   /** Nobody has answered for a while: the server may be starting. It is tried again. */
   readonly silent: boolean;
 }
@@ -59,13 +62,20 @@ export function connect(
   partyChanged: () => void,
 ): Lead {
   let unanswered = 0;
-  const lead = { client: undefined as never as AdminClient, gone: false, silent: false };
+  /** The last that was heard; each connection has a client of its own. */
+  let phase = "lobby";
+  let endsAt: number | undefined;
+  const lead = {
+    client: undefined as never as AdminClient,
+    ...{ gone: false, over: false, silent: false },
+  };
   /** Never given up while nobody has said that the session is gone. */
   async function look(): Promise<void> {
     const said = await askSession(code);
+    lead.over = said !== "there" && isOver(phase, endsAt, Date.now());
     lead.gone = said === "gone";
     lead.silent = said === "silent";
-    if (!lead.gone) setTimeout(open, RECONNECT_MS);
+    if (!lead.gone && !lead.over) setTimeout(open, RECONNECT_MS);
     changed();
   }
   function open(): void {
@@ -82,6 +92,8 @@ export function connect(
       if (client.status === "ready") {
         unanswered = 0;
         lead.silent = false;
+        phase = client.phase;
+        endsAt = client.endsAt ?? endsAt;
       }
       // The session goes on without the controls; come back when the network does.
       else if (client.status === "disconnected") {

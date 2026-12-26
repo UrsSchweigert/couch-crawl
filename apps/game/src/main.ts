@@ -408,7 +408,9 @@ class GameScene extends Phaser.Scene {
     if (this.load.totalFailed > 0 && !COMPRESSED) {
       // Without it there would be holes in everything, or no game at all.
       loading.fail("Some pictures did not arrive", MISSING);
-      this.scene.pause();
+      // Not `scene.pause`: the scene is set running after this.
+      this.update = () => {};
+      this.game.loop.stop();
       return;
     }
     addStartPages(this);
@@ -1966,10 +1968,8 @@ class GameScene extends Phaser.Scene {
       ? undefined
       : troubleOf(status, net?.lostFor(), net?.dead, net?.slot !== undefined);
     this.trouble.show(trouble, status === "disconnected");
-    if (!loading.failed) {
-      if (net?.status === "connecting" && net.slot === undefined) loading.say(JOINING);
-      else if (!this.online || this.unreachable || net) loading.hide();
-    }
+    if (net?.status === "connecting" && net.slot === undefined) loading.say(JOINING);
+    else if (!this.online || this.unreachable || net) loading.hide();
     if (trouble && outForGood(status)) this.rest();
     return trouble !== undefined;
   }

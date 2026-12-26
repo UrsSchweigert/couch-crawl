@@ -5,7 +5,7 @@
 import { Loading, errorWords } from "@couch-crawl/admin/loading";
 import { COMPUTER } from "./loadingWords";
 
-export const loading = new Loading(document.querySelector<HTMLElement>("#loading")!);
+export const loading = new Loading(document.querySelector<HTMLElement>("#loading")!, true);
 
 /** Where nothing goes on by itself any more. */
 export function couldNotStart(error?: unknown): void {
@@ -30,9 +30,13 @@ export function watchTheStart(): void {
  */
 export function watchThePicture(canvas: HTMLCanvasElement): void {
   let gone: ReturnType<typeof setTimeout> | undefined;
+  let told = false;
   canvas.addEventListener("webglcontextlost", () => {
     clearTimeout(gone);
     gone = setTimeout(() => {
+      // The first thing that broke is the cause.
+      if (loading.failed) return;
+      told = true;
       loading.fail(
         "The picture is gone",
         `This device has run short of graphics memory. ${COMPUTER}`,
@@ -41,7 +45,8 @@ export function watchThePicture(canvas: HTMLCanvasElement): void {
   });
   canvas.addEventListener("webglcontextrestored", () => {
     clearTimeout(gone);
-    if (loading.failed) loading.hide();
+    if (told) loading.recover();
+    told = false;
   });
 }
 const PICTURE_BACK_MS = 3000;

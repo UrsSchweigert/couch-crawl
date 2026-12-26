@@ -60,8 +60,16 @@ export class Loading {
   private timer: ReturnType<typeof setTimeout> | undefined;
   /** What is being shown, so that saying it again does not start its patience anew. */
   private saying = "";
+  private current: Wait | undefined;
+  /** After a final failure: what would be shown now, for when it is taken back. */
+  private meanwhile: Wait | undefined;
+  private recovered: (() => void)[] = [];
 
-  constructor(private readonly root: HTMLElement) {
+  /** `final`: a failure stays until `recover`, whatever goes on behind it. */
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly final = false,
+  ) {
     const part = (selector: string): HTMLElement => root.querySelector<HTMLElement>(selector)!;
     this.title = part("h1, h2");
     this.text = part(".what");
@@ -80,11 +88,21 @@ export class Loading {
     return this.shown && this.root.classList.contains("failed");
   }
 
+  /** A failure that nothing but `recover` takes away. */
+  private get stuck(): boolean {
+    return this.final && this.failed;
+  }
+
   say(wait: Wait): void {
+    if (this.stuck) {
+      this.meanwhile = wait;
+      return;
+    }
     const saying = wait.title + wait.text;
     if (this.shown && saying === this.saying) return;
     this.write(wait.title, wait.text, "");
     this.saying = saying;
+    this.current = wait;
     this.root.classList.remove("failed");
     this.button.hidden = true;
     this.wait(wait);
@@ -92,6 +110,7 @@ export class Loading {
 
   /** `share`: from 0 to 1. While it grows nothing is late. */
   progress(share: number, wait: Wait): void {
+    if (this.stuck) return;
     const before = this.bar.getAttribute("aria-valuenow");
     const percent = String(Math.floor(Math.min(Math.max(share, 0), 1) * 100));
     this.bar.hidden = false;
@@ -105,12 +124,31 @@ export class Loading {
 
   /** The end of it: nothing goes on by itself any more, so the words say what to do. */
   fail(title: string, text: string, detail = ""): void {
+    if (!this.failed) this.meanwhile = this.shown ? this.current : undefined;
     this.write(title, text, detail);
     this.root.classList.add("failed");
     this.button.hidden = false;
   }
 
+  /** The failure is over: on with what has come meanwhile. */
+  recover(): void {
+    if (!this.failed) return;
+    this.root.classList.remove("failed");
+    if (this.meanwhile) this.say(this.meanwhile);
+    else this.hide();
+    for (const go of this.recovered.splice(0)) go();
+  }
+
+  /** At once, unless there is a failure: then only after `recover`, which may be never. */
+  unlessFailed(): Promise<void> {
+    return this.stuck ? new Promise((go) => this.recovered.push(go)) : Promise.resolve();
+  }
+
   hide(): void {
+    if (this.stuck) {
+      this.meanwhile = undefined;
+      return;
+    }
     clearTimeout(this.timer);
     this.saying = "";
     this.root.hidden = true;

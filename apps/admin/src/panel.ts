@@ -150,11 +150,13 @@ export function mountControls(
         ? `${words[phase]}${locked ? " · locked" : ""}${soon}`
         : status === "denied"
           ? "This browser may not control the session."
-          : lead.gone
-            ? "This session no longer exists."
-            : lead.silent
-              ? "The game server does not answer. It may be starting. Trying again…"
-              : "Connecting to the server…";
+          : lead.over
+            ? "This session is over."
+            : lead.gone
+              ? "This session no longer exists."
+              : lead.silent
+                ? "The game server does not answer. It may be starting. Trying again…"
+                : "Connecting to the server…";
     body.replaceChildren();
     const over = status !== "ready" || phase === "ended";
     for (const part of [reward, extras, quests, sharing]) part.hidden = over;

@@ -82,6 +82,8 @@ export async function joinFromAddress(): Promise<ClientNet> {
   const known = seat === undefined ? own !== undefined : own === seat;
   // The server says at once that this link is switched off: no name is typed for nothing.
   const shut = personalOnly && [host, seat, own, stored].every((way) => way === undefined);
+  // No name is asked for behind the words that the game could not start.
+  await loading.unlessFailed();
   const asked = !known && !shut && open === "join";
   // The name of the invitation, unless this browser has joined with it under another one.
   const invited = stored === seat ? undefined : personal?.name;

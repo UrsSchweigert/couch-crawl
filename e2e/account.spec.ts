@@ -1052,6 +1052,13 @@ test("while the game server is off, player and lead see that it starts, and go o
     pictures: accountPictures(`http://127.0.0.1:${ports.account}`, "test server key"),
   });
   await expect(lead.getByRole("heading", { name: /here$/ })).toBeVisible();
+
+  // Off for good after the end: nothing "may be starting" any more.
+  const code = new URL(link).searchParams.get("code")!;
+  games.sessions.get(code)!.cancel();
+  await expect(lead.getByText("The time of this session is over.")).toBeVisible();
+  await games.close();
+  await expect(lead.getByRole("heading", { name: "This session is over" })).toBeVisible();
   await context.close();
 });
 
@@ -1064,6 +1071,17 @@ test("a game that cannot start says so, and what to do", async ({ browser }) => 
   await cut.goto(address);
   await expect(cut.locator("#loading h1")).toHaveText("Some pictures did not arrive");
   await expect(cut.locator("#loading button")).toBeVisible();
+  // Nothing goes on behind it.
+  const errorsBehind: string[] = [];
+  cut.on("pageerror", (error) => errorsBehind.push(error.message));
+  const frames = await cut.evaluate(async () => {
+    let asked = 0;
+    const real = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (call) => (asked++, real(call));
+    await new Promise((done) => setTimeout(done, 500));
+    return asked;
+  });
+  expect([frames, errorsBehind]).toEqual([0, []]);
 
   const half = await open();
   await half.route("**/src/main.ts*", (route) => route.abort());
@@ -1079,5 +1097,8 @@ test("a game that cannot start says so, and what to do", async ({ browser }) => 
     const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
     gl!.getExtension("WEBGL_lose_context")!.loseContext();
   });
+  await expect(lost.locator("#loading h1")).toHaveText("The picture is gone");
+  // The game goes on behind it and must not take the words away.
+  await lost.waitForTimeout(1000);
   await expect(lost.locator("#loading h1")).toHaveText("The picture is gone");
 });

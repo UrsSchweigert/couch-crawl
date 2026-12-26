@@ -24,6 +24,7 @@ import { box, fillPlaque, line } from "../look";
 import { goTo, onScreen, replaceBy, screenNow } from "../route";
 import { icon } from "../session/icons";
 import { mountSession } from "../session/screens";
+import { Backoff } from "../backoff";
 import { SERVER_STARTS_FOR_LEAD, Loading, type Wait } from "../loading";
 import { askSession } from "../ready";
 import {
@@ -142,6 +143,7 @@ const loading = new Loading(byId("loading"));
 /** On the screen of a session that is not open yet. */
 const waking = new Loading(byId("waking"));
 let retry: ReturnType<typeof setTimeout> | undefined;
+const backoff = new Backoff();
 
 function show(id: "loading" | "ask-code" | "enter-code" | "account" | "session"): void {
   if (id === "loading") loading.say(OPENING);
@@ -186,7 +188,10 @@ function complain(error: unknown): void {
       text: `${words} This page tries again.`,
     });
     clearTimeout(retry);
-    retry = setTimeout(refresh, RETRY_MS);
+    retry = setTimeout(() => {
+      retry = undefined;
+      refresh();
+    }, backoff.next());
     return;
   }
   problem.textContent = words;
@@ -648,6 +653,7 @@ async function load(): Promise<void> {
   render();
   show("account");
   await loadStarts();
+  backoff.reset();
 }
 
 /** One that the operator made for trying things out, as if it were booked; none if it is over. */
@@ -664,11 +670,13 @@ async function testSession(id: string): Promise<Booking | undefined> {
 async function openSession(id: string): Promise<void> {
   const about = byId("session-about");
   show("session");
-  if (!waking.shown) waking.say(LOOKING);
+  // Only at first: before a booked time this comes again and again.
+  if (!waking.shown && !about.textContent) waking.say(LOOKING);
   const { bookings, operator } = await api.account();
   const booked = bookings.find((b) => b.id === id);
   const test = !booked && operator ? await testSession(id) : undefined;
   const found = booked ?? test;
+  backoff.reset();
   if (found?.state === "booked" && !found.adminKey) {
     waking.hide();
     about.textContent = `This session is booked for ${timeRange(found)}. The controls open then.`;
@@ -727,7 +735,7 @@ function showSession(id: string): void {
     () => (problem.textContent = ""),
     (error: unknown) => {
       complain(error);
-      if (localStorage.getItem(TOKEN_KEY)) setTimeout(() => showSession(id), REFRESH_MS / 6);
+      if (localStorage.getItem(TOKEN_KEY)) setTimeout(() => showSession(id), backoff.next());
     },
   );
 }
@@ -865,7 +873,10 @@ function begin(): void {
     .catch(complain)
     .finally(() => (refreshing = false));
 }
-setInterval(refresh, REFRESH_MS);
+setInterval(() => {
+  // Not beside a try that is due anyway.
+  if (retry === undefined) refresh();
+}, REFRESH_MS);
 document.addEventListener("visibilitychange", refresh);
 
 if (localStorage.getItem(TOKEN_KEY)) begin();

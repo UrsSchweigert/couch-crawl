@@ -6,6 +6,7 @@
 import { PASSING, failure, reasonOf, step } from "../account/api";
 import { keepMissingProof } from "../account/known";
 import { TOKEN_KEY, byId, storedToken, wireSignIn } from "../account/ui";
+import { Backoff } from "../backoff";
 import { accountServer } from "../config";
 import { Loading, type Wait } from "../loading";
 import { OperatorApi } from "./api";
@@ -74,9 +75,9 @@ const table = bookingTable(api, panel, {
 });
 
 const OPENING: Wait = { title: "Opening the panel", text: "One moment." };
-const RETRY_MS = 5000;
 const loading = new Loading(byId("loading"));
 let retry: ReturnType<typeof setTimeout> | undefined;
+const backoff = new Backoff();
 
 type View = "loading" | "ask-code" | "enter-code" | "refused" | "operator";
 
@@ -151,7 +152,10 @@ function complain(error: unknown): void {
     if (reason === undefined) return loading.fail("The panel does not open", words);
     loading.say({ title: "The panel does not open yet", text: `${words} This page tries again.` });
     clearTimeout(retry);
-    retry = setTimeout(refresh, RETRY_MS);
+    retry = setTimeout(() => {
+      retry = undefined;
+      refresh();
+    }, backoff.next());
     return;
   }
   problem.textContent = words;
@@ -212,6 +216,7 @@ async function open(): Promise<void> {
     step("the texts of the mails", texts.load()),
   ]);
   if (mine !== session) return;
+  backoff.reset();
   byId("who").textContent = account.email;
   show("operator");
   showPart();
@@ -250,7 +255,10 @@ function refresh(): void {
     )
     .finally(() => loadings--);
 }
-setInterval(refresh, REFRESH_MS);
+setInterval(() => {
+  // Not beside a try that is due anyway.
+  if (retry === undefined) refresh();
+}, REFRESH_MS);
 document.addEventListener("visibilitychange", refresh);
 
 // "/" goes to the search, as on many pages; not where somebody is typing.
