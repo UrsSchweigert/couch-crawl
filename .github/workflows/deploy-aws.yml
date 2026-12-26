@@ -37,7 +37,7 @@ jobs:
   check:
     if: vars.AWS_DISTRIBUTION_ID != '' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # An hour for CI and most of five for sessions.
+    # An hour for CI and most of five for sessions: not always enough, then it is started again.
     timeout-minutes: 355
     permissions:
       contents: read
@@ -105,7 +105,8 @@ jobs:
       contents: read
       id-token: write
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 12 of them for a session that has just begun, 6 for the server to start again.
+    timeout-minutes: 50
     # The role trusts only jobs in this environment.
     environment:
       name: aws
@@ -137,7 +138,7 @@ jobs:
         if: ${{ !inputs.during_session }}
         env:
           ACCOUNT_URL: ${{ vars.ACCOUNT_URL }}
-        run: node now/infra/aws/release.mjs now
+        run: node now/infra/aws/release.mjs again
       - name: Sign in to AWS
         env:
           ROLE: ${{ secrets.AWS_DEPLOY_ROLE }}
