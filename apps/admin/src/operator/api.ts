@@ -22,6 +22,20 @@ export interface Opening {
   capacity: number;
 }
 
+/** Something that is wrong now, as the mail about it says. */
+export interface Alert {
+  id: string;
+  title: string;
+  what: string;
+  /** What to do first. */
+  first: string[];
+  since: string;
+  /** When it was last seen. */
+  last: string;
+  /** The mail about it has gone out. */
+  told: boolean;
+}
+
 export interface OperatorBooking extends Booking {
   email: string;
   /** Opens the session as its host. For nobody but the host. */
@@ -190,15 +204,21 @@ export class OperatorApi extends AccountApi {
 
   /**
    * `receiving`: whether mails from team leads arrive at the service. `tests`: missing where the
-   * service knows of no test sessions yet, as `refunds` is where it knows of none.
+   * service knows of no test sessions yet, as `refunds` and `alerts` are where it knows of none.
    */
   bookings(): Promise<{
     bookings: OperatorBooking[];
     receiving?: boolean;
     tests?: TestSession[];
     refunds?: Refund[];
+    alerts?: Alert[];
   }> {
     return this.call("GET", "/operator/bookings");
+  }
+
+  /** Mails the operators what a mail about trouble looks like. */
+  async alertSample(): Promise<void> {
+    await this.call("POST", "/operator/alerts");
   }
 
   /** On the live game server, from now on; the answer waits for the start function. */

@@ -132,7 +132,7 @@ describe("room for kept mails", () => {
 
   it("is given up before a booking is refused", async () => {
     let state: Stored | undefined;
-    const table: Table = {
+    const table: Pick<Table, "get" | "write"> = {
       get: async () => state,
       write: async (next) => {
         state = next;

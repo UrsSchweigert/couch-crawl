@@ -63,6 +63,7 @@ export async function startAccountServer(options: AccountServerOptions): Promise
       await api.mails.take();
       await api.reports.mailDue();
       await api.payments?.tick();
+      await api.watch.look({ bytes: options.database.bytes });
       return swept;
     },
     close: () =>

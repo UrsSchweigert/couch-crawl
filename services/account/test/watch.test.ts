@@ -1,0 +1,358 @@
+/** Trouble is told once when it begins and once when it is over (docs/operator-alerts.md). */
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryDatabase, type Booking } from "../src/database";
+import { DynamoWatch, type Stored } from "../src/dynamo";
+import { askGame, createFunction } from "../src/lambda";
+import { MailRefused, type Mail } from "../src/mail";
+import { Refusal } from "../src/refusal";
+import {
+  BEAT,
+  KINDS,
+  LARGE_BYTES,
+  MemoryWatch,
+  TROUBLES,
+  alertMail,
+  type ServerHealth,
+  type Trouble,
+} from "../src/watch";
+import { FAKE_KEYS } from "../src/stripe/fake";
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const START = Date.parse("2027-01-05T10:00:00Z");
+const OPERATOR = "boss@example.test";
+const UP: ServerHealth = {
+  ...{ idleSeconds: 0, players: 4, upSeconds: 900 },
+  ...{ interrupted: 0, mailsFailed: 0 },
+};
+
+let errors: string[];
+let beats: number;
+beforeEach(() => {
+  errors = [];
+  beats = 0;
+  vi.spyOn(console, "error").mockImplementation((text: string) => void errors.push(text));
+  vi.spyOn(console, "log").mockImplementation(
+    (text: string) => void (beats += Number(text === BEAT)),
+  );
+});
+afterEach(() => void vi.restoreAllMocks());
+
+class Sized extends MemoryDatabase {
+  bytes = 1000;
+  broken: Error | undefined;
+  override atomically<T>(work: Parameters<MemoryDatabase["atomically"]>[0]): Promise<T> {
+    return this.broken ? Promise.reject(this.broken) : (super.atomically(work) as Promise<T>);
+  }
+}
+
+function setup() {
+  const s = {
+    time: START,
+    server: UP as ServerHealth | null,
+    machine: "running" as string | Error,
+    asked: 0,
+    mailDown: false,
+    mails: [] as { to: string; mail: Mail }[],
+    database: new Sized(),
+    store: new MemoryWatch(),
+    /** What the mails since the last look are about. */
+    news: (): string[] =>
+      s.mails.splice(0).map(({ mail }) => mail.subject.slice("Wickwardens, ".length)),
+    book: (booking: Partial<Booking> = {}) =>
+      s.database.atomically((tx) =>
+        tx.putBooking({
+          ...{ id: "b", email: "lead@example.test", kind: "play", size: "small", start: START },
+          ...{ code: "ABCDEFGH", state: "booked", held: [] },
+          ...booking,
+        } as Booking),
+      ),
+    tick: (minutes = 0): Promise<unknown> => {
+      s.time += minutes * MINUTE;
+      return handler({ source: "aws.events" });
+    },
+    call: (method: string, path: string, headers = {}, body?: unknown) =>
+      handler({
+        requestContext: { http: { method, sourceIp: "192.0.2.1" } },
+        ...{ rawPath: path, headers },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      }) as Promise<{ statusCode: number }>,
+  };
+  const handler = createFunction({
+    ...{ database: s.database, watch: s.store, now: () => s.time, operators: [OPERATOR] },
+    ...{ key: "k", serverKey: "server key", site: "https://x.test/play/" },
+    accountPage: "https://x.test/admin/account.html",
+    stripe: { keys: async () => FAKE_KEYS },
+    mail: {
+      send: async (to, mail) => {
+        if (s.mailDown) throw new MailRefused("no");
+        s.mails.push({ to, mail });
+      },
+    },
+    wake: async () => {
+      if (s.machine instanceof Error) throw s.machine;
+      return s.machine;
+    },
+    askServer: async () => {
+      s.asked++;
+      return s.server;
+    },
+  });
+  return s;
+}
+const trouble = (id: Trouble): string => `trouble: ${KINDS[id].title}`;
+const over = (id: Trouble): string => `over: ${KINDS[id].title}`;
+
+describe("a game server that does not answer", () => {
+  it("is told before the start, once, and once more when it answers again", async () => {
+    const s = setup();
+    await s.book();
+    s.time = START - 14 * MINUTE;
+    s.server = null;
+    s.machine = "pending";
+    await s.tick();
+    expect(s.asked).toBe(0);
+    // It has had five minutes: now it should be there.
+    s.machine = "running";
+    await s.tick(5);
+    expect(s.news()).toEqual([trouble("server-silent")]);
+    await s.tick(5);
+    await s.tick(5);
+    expect(s.news()).toEqual([]);
+    s.server = UP;
+    await s.tick(5);
+    expect(s.news()).toEqual([]);
+    await s.tick(5);
+    expect(s.news()).toEqual([over("server-silent")]);
+    await s.tick(5);
+    expect(s.news()).toEqual([]);
+  });
+
+  it("is no trouble without a session, or while it wakes up again from its sleep", async () => {
+    const s = setup();
+    s.server = null;
+    await s.tick();
+    expect(s.asked).toBe(0);
+    await s.book();
+    s.server = { ...UP, players: 0, idleSeconds: 1700 };
+    await s.tick();
+    // It is just going to sleep, then it is started, then it is there.
+    s.server = null;
+    await s.tick(5);
+    s.machine = "pending";
+    await s.tick(3);
+    s.server = { ...UP, players: 0, upSeconds: 200 };
+    await s.tick(5);
+    expect(s.news()).toEqual([]);
+  });
+
+  it("is told if it goes on starting, or cannot be started", async () => {
+    const s = setup();
+    await s.book();
+    s.server = null;
+    s.machine = "pending";
+    await s.tick();
+    expect(s.news()).toEqual([]);
+    await s.tick(5);
+    await s.tick(5);
+    expect(s.news()).toEqual([trouble("server-silent")]);
+    const other = setup();
+    await other.book();
+    other.server = null;
+    other.machine = new Error("no start function");
+    // AWS calls again: the start is tried once more within a minute.
+    await expect(other.tick()).rejects.toThrow("no start function");
+    expect(other.news()).toEqual([trouble("server-silent")]);
+  });
+});
+
+describe("a game server that restarted", () => {
+  it("is told if people were playing, and once for each time", async () => {
+    const s = setup();
+    await s.book();
+    await s.tick();
+    s.server = { ...UP, upSeconds: 100, interrupted: 4 };
+    await s.tick(5);
+    expect(s.news()).toEqual([trouble("server-restarted")]);
+    s.server = { ...UP, upSeconds: 400, interrupted: 4 };
+    await s.tick(5);
+    s.server = { ...UP, upSeconds: 2200, interrupted: 4 };
+    await s.tick(30);
+    expect(s.news()).toEqual([over("server-restarted")]);
+    s.server = { ...UP, upSeconds: 20, interrupted: 2 };
+    await s.tick(5);
+    expect(s.news()).toEqual([trouble("server-restarted")]);
+  });
+
+  it("is no news if nobody played, if it is long ago, or from an older server", async () => {
+    for (const server of [
+      { ...UP, upSeconds: 100 },
+      { ...UP, upSeconds: 5000, interrupted: 4 },
+      { idleSeconds: 0, players: 3 },
+    ]) {
+      const s = setup();
+      await s.book();
+      s.server = server;
+      await s.tick();
+      expect(s.news()).toEqual([]);
+    }
+  });
+});
+
+describe("the account service itself", () => {
+  const SIGNED = { "stripe-signature": "t=1,v1=00ff" };
+
+  it("tells of repeated failures, not of one", async () => {
+    const s = setup();
+    s.database.broken = new Error("no table");
+    await s.call("GET", "/link/ABCDEFGH");
+    s.database.broken = undefined;
+    await s.tick();
+    expect(s.news()).toEqual([]);
+    s.database.broken = new Error("no table");
+    for (let i = 0; i < 2; i++) await s.call("GET", "/link/ABCDEFGH");
+    s.database.broken = undefined;
+    await s.tick(5);
+    expect(s.news()).toEqual([trouble("service-failing")]);
+    await s.tick(30);
+    expect(s.news()).toEqual([over("service-failing")]);
+  });
+
+  it("shows no sign of life while the timer cannot do its work, and tells of the second time", async () => {
+    const s = setup();
+    await s.tick();
+    expect(beats).toBe(1);
+    s.database.broken = new Error("no table");
+    await expect(s.tick(5)).rejects.toThrow("no table");
+    expect(s.news()).toEqual([]);
+    await expect(s.tick(1)).rejects.toThrow("no table");
+    expect(s.news()).toEqual([trouble("service-failing")]);
+    expect(beats).toBe(1);
+  });
+
+  it("writes little, however much fails", async () => {
+    const s = setup();
+    const save = vi.spyOn(s.store, "save");
+    s.database.broken = new Error("no table");
+    for (let i = 0; i < 50; i++) await s.call("GET", "/link/ABCDEFGH");
+    expect(save).toHaveBeenCalledTimes(3);
+  });
+
+  it("tells that the store is large, and that it is full", async () => {
+    const s = setup();
+    s.database.bytes = LARGE_BYTES;
+    await s.tick();
+    expect(s.news()).toEqual([]);
+    s.database.bytes = LARGE_BYTES + 1;
+    await s.tick(5);
+    expect(s.news()).toEqual([trouble("store-large")]);
+    s.database.broken = new Refusal(503, "store-full");
+    expect((await s.call("GET", "/link/ABCDEFGH")).statusCode).toBe(503);
+    s.database.broken = undefined;
+    await s.tick(5);
+    expect(s.news()).toEqual([trouble("store-full")]);
+  });
+
+  it("tells of refused mails once mails go out again, and has the alarm go off until then", async () => {
+    const s = setup();
+    s.mailDown = true;
+    await s.call("POST", "/signin/code", {}, { email: "lead@example.test" });
+    await s.tick();
+    await s.tick(5);
+    expect(beats).toBe(0);
+    s.mailDown = false;
+    await s.tick(5);
+    expect(s.news()).toEqual([trouble("mails-refused")]);
+    expect(beats).toBe(1);
+    await s.tick(60);
+    expect(s.news()).toEqual([over("mails-refused")]);
+  });
+
+  it("tells of invitations that the game server could not send", async () => {
+    const s = setup();
+    await s.book();
+    await s.tick();
+    s.server = { ...UP, upSeconds: 1200, mailsFailed: 2 };
+    await s.tick(5);
+    expect(s.news()).toEqual([trouble("mails-refused")]);
+  });
+
+  it("tells of a message of Stripe's, but not of what a stranger sends", async () => {
+    const s = setup();
+    expect((await s.call("POST", "/stripe", {}, {})).statusCode).toBe(400);
+    await s.tick();
+    expect(s.news()).toEqual([]);
+    expect((await s.call("POST", "/stripe", SIGNED, {})).statusCode).toBe(400);
+    await s.tick(5);
+    expect(s.news()).toEqual([trouble("stripe-unheard")]);
+  });
+});
+
+describe("the mails", () => {
+  it("go to the operator only, name nobody, and a sample can be had", async () => {
+    const s = setup();
+    await s.book();
+    s.server = null;
+    await s.tick();
+    const [{ to, mail }] = s.mails as [{ to: string; mail: Mail }];
+    expect(to).toBe(OPERATOR);
+    expect(mail.text).toContain("Tue, 5 January 2027, 11:00 CET");
+    expect(mail.text).toContain("https://x.test/admin/operator.html");
+    expect(mail.text).not.toMatch(/lead@|ABCDEFGH/);
+    expect(mail.text).toMatch(/^Hello,\n\nYou receive this mail because/);
+    expect(mail.text).toMatch(/\n\nWickwardens team$/);
+  });
+
+  it("are not sent twice by two timers at once", async () => {
+    const s = setup();
+    await s.book();
+    s.server = null;
+    await Promise.all([s.tick(), s.tick()]);
+    expect(s.news()).toEqual([trouble("server-silent")]);
+  });
+
+  it("are explained on the operator's page, every one of them", () => {
+    const page = readFileSync(new URL("../../../docs/operator-alerts.md", import.meta.url), "utf8");
+    for (const id of TROUBLES as readonly Trouble[]) {
+      expect(page).toContain(`## ${KINDS[id].title}\n`);
+      expect(alertMail(id, START, false, "").body).toContain("What to do first:\n1. ");
+    }
+  });
+});
+
+describe("asking the game server", () => {
+  it("goes by its public name, tries twice, and takes only a proper answer", async () => {
+    const asked: string[] = [];
+    const answers = [new Response("<html>"), Response.json({ idleSeconds: 3, players: 0 })];
+    const ask = async (url: unknown): Promise<Response> => {
+      asked.push(String(url));
+      return answers.shift() ?? Promise.reject(new Error("silent"));
+    };
+    const site = "https://wickwardens.example/play/";
+    expect(await askGame(site, ask as typeof fetch, 0)).toMatchObject({ idleSeconds: 3 });
+    expect(asked[0]).toBe("https://game.wickwardens.example/health");
+    expect(await askGame(site, ask as typeof fetch, 0)).toBeNull();
+    expect(asked).toHaveLength(4);
+  });
+});
+
+describe("on the table", () => {
+  it("is an item of its own, written on condition", async () => {
+    const items = new Map<string, Stored>();
+    const store = new DynamoWatch({
+      get: async (key) => items.get(key),
+      put: async (key, item, seen) => {
+        if ((items.get(key)?.version ?? 0) !== seen) return false;
+        items.set(key, item);
+        return true;
+      },
+    });
+    expect(await store.load()).toBeUndefined();
+    const data = { open: {}, notes: {}, silent: HOUR };
+    expect(await store.save(data, 0)).toBe(true);
+    expect(await store.save(data, 0)).toBe(false);
+    expect(await store.load()).toEqual({ version: 1, data });
+    expect([...items.keys()]).toEqual(["watch"]);
+  });
+});

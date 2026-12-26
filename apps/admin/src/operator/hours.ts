@@ -115,6 +115,7 @@ const OPERATOR_PROBLEMS: Record<string, string> = {
   "too-many-corrections": "No more corrections fit in. Tell whoever looks after the service.",
   "too-many-tests": "Three test sessions run already. End one first.",
   "tests-used": "That is enough test sessions for one day. Try again later.",
+  "samples-used": "That is enough samples for one day.",
   "no-test": "That test session is over.",
   "no-account": "No account has that address. The team lead has to sign in once first.",
   "credit-limit": "That would leave fewer than 0 or more than 100 credits.",

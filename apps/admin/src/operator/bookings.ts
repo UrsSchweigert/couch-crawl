@@ -5,7 +5,7 @@
 import { byId, confirmer, element } from "../account/ui";
 import { bookingName, germanDay, isLive, stepText, stepTime, timeRange } from "../account/words";
 import type { TestSession } from "../account/api";
-import type { OperatorApi, OperatorBooking, Refund } from "./api";
+import type { Alert, OperatorApi, OperatorBooking, Refund } from "./api";
 import type { invoicePanel } from "./invoices";
 import { mailPanel } from "./mails";
 import type { Panel } from "./panel";
@@ -34,6 +34,7 @@ export interface TableParts {
   tests(found: TestSession[] | undefined): void;
   /** So does the money that is due. */
   refunds(found: Refund[] | undefined): void;
+  alerts(found: Alert[] | undefined): void;
 }
 
 /** What can be open under a line. */
@@ -541,6 +542,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       render();
       parts.tests(found.tests);
       parts.refunds(found.refunds);
+      parts.alerts(found.alerts);
     }
     return bookings;
   }

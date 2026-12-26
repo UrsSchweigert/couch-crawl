@@ -50,7 +50,9 @@
  * Operators only (403 for others):
  *   GET    /operator/opening               -> 200 {windows, hosting, closed, capacity}
  *   PUT    /operator/opening               -> 204
- *   GET    /operator/bookings              -> 200 {bookings, receiving, tests, refunds}; `receiving`:
+ *   GET    /operator/bookings              -> 200 {bookings, receiving, tests, refunds, alerts};
+ *                                             `alerts`: trouble that is going on (`watch.ts`), missing if
+ *                                             that cannot be found out; `receiving`:
  *                                             whether mails from team leads arrive here; `refunds`:
  *                                             money that is due or went back (`refunds.ts`)
  *   POST   /operator/refunds {booking}     -> 204; the money due for it was sent by hand. 409 "stripe":
@@ -77,6 +79,8 @@
  *   POST   /operator/stripe {booking?}     -> 200 {more}; asks Stripe again how things stand: for one
  *                                             booking, or for those asked longest ago; `more` are left
  *   POST   /operator/credits {email, product, change} -> 200 {credits}
+ *   POST   /operator/alerts                -> 204; mails the operators a sample of the mails about
+ *                                             trouble. 502 "no-mail", 429 "samples-used"
  *   GET    /operator/reports               -> 200 `Report` (packages/protocol/src/reports.ts)
  *   PUT    /operator/reports {prepareMinutes, mail, otherTurnover} -> 204
  *   POST   /operator/corrections {id, day, cents, why} -> 204; adds a `Correction` of the money
@@ -93,10 +97,11 @@ import { GUIDES, isGuideId, loadGuides, type Guides } from "./guides";
 import { loadFonts } from "./invoice/fonts";
 import type { Fonts } from "./invoice/pdf";
 import { Invoicing } from "./invoices";
-import { MAX_STRIPE_BODY } from "./limits";
+import { ALERT_SAMPLES, MAX_STRIPE_BODY } from "./limits";
 import type { MailSender } from "./mail";
 import { CustomerMails, type MailFiles } from "./mails";
 import { BookingPictures, MAX_PICTURE_BODY, type PictureFiles } from "./pictures";
+import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
 import { Reports } from "./reports";
 import { randomSecrets, type Secrets } from "./secrets";
@@ -104,6 +109,7 @@ import { Payments, type StripeOptions } from "./stripe/payments";
 import { CodeSignIn, type SignIn } from "./signIn";
 import type { Store } from "./store";
 import { TestSessions } from "./testSessions";
+import { MemoryWatch, Watch, type WatchStore } from "./watch";
 import { Texts, type PublishInvitation } from "./texts";
 import { decodeOpening } from "./times";
 
@@ -142,6 +148,8 @@ export interface ApiOptions {
   received?: MailFiles | undefined;
   /** Answers to mails go to an address there, instead of to the operator's own. */
   replyDomain?: string | undefined;
+  /** What is known of trouble; without it that lasts as long as the program. */
+  watch?: WatchStore;
   /** Starts the game server for a test session; without it the server is taken to be running. */
   wake?: () => Promise<void>;
 }
@@ -167,6 +175,7 @@ export interface Api {
   mails: CustomerMails;
   reports: Reports;
   payments?: Payments | undefined;
+  watch: Watch;
 }
 
 /** One form of an address, or the request is refused. */
@@ -190,7 +199,7 @@ async function body(request: ApiRequest, max?: number): Promise<Record<string, u
 
 /** The HTTP API without the HTTP: for the local server and for the function on AWS. */
 export function createApi(options: ApiOptions): Api {
-  const { database, mail, store, key, site } = options;
+  const { database, store, key, site } = options;
   const now = options.now ?? Date.now;
   const secrets = options.secrets ?? randomSecrets;
   const { accountPage } = options;
@@ -199,6 +208,12 @@ export function createApi(options: ApiOptions): Api {
     !!options.serverKey && timingSafeEqual(digest(String(given)), digest(options.serverKey));
   const operators = new Set(options.operators.map((email) => email.trim().toLowerCase()));
   operators.delete("");
+  const panel = accountPage?.replace(/account\.html$/, "operator.html") ?? "";
+  const watch = new Watch({
+    ...{ store: options.watch ?? new MemoryWatch(), mail: options.mail, now, panel },
+    operators: [...operators],
+  });
+  const mail = watch.watched(options.mail);
   const signIn = options.signIn ?? new CodeSignIn({ database, mail, secrets, now, key, operators });
   const { replyDomain } = options;
   const mails = new CustomerMails({
@@ -221,7 +236,6 @@ export function createApi(options: ApiOptions): Api {
     ...{ database, mails, fonts, now, replyDomain },
     closed: !!payments,
   });
-  const panel = accountPage?.replace(/account\.html$/, "operator.html") ?? "";
   const reports = new Reports({ database, mail, now, panel, operators: [...operators] });
   const texts = new Texts(database, options.publishInvitation, !!payments);
 
@@ -350,7 +364,17 @@ export function createApi(options: ApiOptions): Api {
           const found = await bookings.operatorBookings();
           const refunds = await bookings.refunds();
           const { receives: receiving } = mails;
-          return [200, { bookings: found, receiving, tests: await tests.list(), refunds }];
+          // Whatever is wrong with it, the bookings are shown.
+          const alerts = await watch.view().catch(() => undefined);
+          return [200, { bookings: found, receiving, tests: await tests.list(), refunds, alerts }];
+        }
+        if (what === "POST /operator/alerts") {
+          const free = await database.atomically((tx) =>
+            countWithin(tx, now(), [["alert samples", ALERT_SAMPLES]]),
+          );
+          if (!free) throw new Refusal(429, "samples-used");
+          if (!(await watch.sample())) throw new Refusal(502, "no-mail");
+          return [204];
         }
         if (what === "POST /operator/refunds") {
           await bookings.markSent((await body(request)).booking);
@@ -476,13 +500,27 @@ export function createApi(options: ApiOptions): Api {
     throw new Refusal(404, "not-found");
   }
 
+  /** Written down for the timer, which tells the operators. */
+  async function noteFailure(request: ApiRequest, error: unknown): Promise<void> {
+    const reason = error instanceof Refusal ? error.reason : undefined;
+    if (reason === undefined || reason === "busy") await watch.note("service-failing");
+    if (reason === "store-full") await watch.note("store-full");
+    // Without what looks like Stripe's signature it is some stranger's. While it is off, nobody waits.
+    const signed = /^t=\d+,(.*,)?v1=[0-9a-f]+/.test(request.stripeSignature ?? "");
+    if (request.url === "/stripe" && signed && reason !== "stripe-off") {
+      await watch.note("stripe-unheard");
+    }
+  }
+
   return {
     bookings,
     mails,
     reports,
     payments,
+    watch,
     answer: (request) =>
-      route(request).catch((error: unknown): Answer => {
+      route(request).catch(async (error: unknown): Promise<Answer> => {
+        await noteFailure(request, error);
         if (error instanceof Refusal) return [error.status, { error: error.reason }];
         // Without the error: it may hold an address. Its kind alone says what broke.
         console.error(`account: a request failed (${error instanceof Error ? error.name : "?"})`);

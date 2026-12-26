@@ -9,6 +9,7 @@ import { TOKEN_KEY, byId, storedToken, wireSignIn } from "../account/ui";
 import { Backoff } from "../backoff";
 import { accountServer } from "../config";
 import { Loading, type Wait } from "../loading";
+import { alertPanel } from "./alerts";
 import { OperatorApi } from "./api";
 import { bookingTable } from "./bookings";
 import { creditPanel } from "./credits";
@@ -58,12 +59,14 @@ const invoicing = invoicePanel(api, panel);
 const texts = templatePanel(api, panel);
 const thanks = thanksPanel(api, panel, loadBookings);
 const reports = reportPanel(api, panel, invoicing);
+const alerts = alertPanel(api, panel);
 const tests = testPanel(api, panel, loadBookings);
 const refunds = refundPanel(api, panel, loadBookings);
 const stripe = stripePanel(api, panel, loadBookings);
 const table = bookingTable(api, panel, {
   stripe,
   tests: tests.show,
+  alerts: alerts.show,
   refunds: refunds.show,
   invoicing,
   pictures: thanks.open,
@@ -126,6 +129,7 @@ function forget(): void {
   texts.forget();
   thanks.forget();
   tests.forget();
+  alerts.forget();
   refunds.forget();
   reports.forget();
   stripe.forget();

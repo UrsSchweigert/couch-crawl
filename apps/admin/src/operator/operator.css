@@ -238,6 +238,31 @@ body {
   padding: 2px 8px;
 }
 
+/* Trouble that is going on: before anything else, in every part of the panel. */
+#alerts {
+  margin: 12px 0 16px;
+  padding: 8px 12px 10px;
+  border: 2px solid var(--ember);
+}
+#alerts h2 {
+  margin: 0;
+  font-size: 1.05em;
+}
+#alerts :is(p, ol) {
+  max-width: 90ch;
+  margin: 4px 0;
+}
+
+#alerts ol {
+  padding-left: 1.4em;
+}
+#alerts ol li {
+  margin: 2px 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
 /* What is due to team leads: gone once it is sent. */
 #refunds {
   margin: 0 0 16px;

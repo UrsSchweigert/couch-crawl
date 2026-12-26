@@ -31,6 +31,11 @@ function fakeTable() {
       table.writes++;
       return true;
     },
+    async put(key, item, seen) {
+      if ((items.get(key)?.version ?? 0) !== seen) return false;
+      items.set(key, item);
+      return true;
+    },
   };
   return table;
 }

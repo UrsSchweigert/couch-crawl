@@ -99,6 +99,10 @@
     </div>
 
     <main id="operator" hidden>
+      <section id="alerts" aria-labelledby="alerts-title" hidden>
+        <h2 id="alerts-title">Something is wrong</h2>
+        <ul class="plain cards"></ul>
+      </section>
       <section id="draft" tabindex="-1" hidden>
         <h2 id="draft-title">Invoice</h2>
         <form id="draft-form">
@@ -402,6 +406,17 @@
               themselves.
             </p>
             <ul id="guides" class="plain cards"></ul>
+          </section>
+          <section>
+            <h3>When something breaks</h3>
+            <p class="about">
+              You get a mail when the game server does not answer for a booked session or restarts
+              while people play, when this service fails repeatedly, when its store is getting full,
+              when mails are refused, and when a message from Stripe could not be handled. One mail
+              when it begins and one when it is over; until then it also stands at the top of this
+              panel, with what to do first.
+            </p>
+            <button id="alert-sample" type="button">Send me a sample</button>
           </section>
           <section>
             <h3>Mail and invoice texts</h3>

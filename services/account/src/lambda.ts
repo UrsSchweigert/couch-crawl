@@ -1,11 +1,12 @@
 /**
  * The account service on AWS (`crawl-account`): one function with a public URL, and a timer that
- * wakes the game server before a booked session. A new test session wakes it at once. See `infra/aws/README.md`.
+ * wakes the game server before a booked session, looks whether it answers, and tells the operators
+ * of trouble (`watch.ts`). A new test session wakes it at once. See `infra/aws/README.md`.
  */
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApi, type Api, type ApiOptions } from "./api";
-import { dynamoTable, DynamoDatabase } from "./dynamo";
+import { dynamoTable, DynamoDatabase, DynamoWatch } from "./dynamo";
 import { loadGuides } from "./guides";
 import { loadFonts } from "./invoice/fonts";
 import { MAX_BODY_BYTES } from "./limits";
@@ -17,9 +18,15 @@ import type { StripeKeys } from "./stripe/client";
 import type { StripeOptions } from "./stripe/payments";
 import type { PublishInvitation } from "./texts";
 import { endOf } from "./times";
+import { BEAT, type ServerHealth } from "./watch";
+import { Refusal } from "./refusal";
 
 /** The timer comes every 5 minutes: the server has at least 10 to start. */
 const WAKE_MS = 15 * 60_000;
+/** From then on it has to answer; it was woken at the look before this one. */
+const ANSWER_MS = 10 * 60_000;
+/** A failed look of the timer counts twice: a second one in a row is "repeatedly". */
+const TICK_FAILED = 2;
 
 export interface FunctionEvent {
   /** Set by the timer (EventBridge); a call of the URL has no such field. */
@@ -32,39 +39,69 @@ export interface FunctionEvent {
   isBase64Encoded?: boolean;
 }
 
-export interface FunctionOptions extends ApiOptions {
-  /** Wakes the game server. */
-  wake: () => Promise<void>;
+export interface FunctionOptions extends Omit<ApiOptions, "wake"> {
+  /** Wakes the game server, and gives the state its machine is in if that is known. */
+  wake: () => Promise<string | void>;
+  /** Asks the game server how it is; null if it does not answer. Without it nobody asks. */
+  askServer?: () => Promise<ServerHealth | null>;
 }
 
 /** CORS is set on the function URL, not here. */
-export function createFunction({ wake, ...options }: FunctionOptions) {
-  const api: Api = createApi({ ...options, wake });
+export function createFunction({ wake, askServer, ...options }: FunctionOptions) {
+  const api: Api = createApi({ ...options, wake: async () => void (await wake()) });
   const now = options.now ?? Date.now;
 
   async function tick(): Promise<void> {
     const at = now();
-    const { bookings, tests } = await api.bookings.sweep();
-    const soon = bookings.some(
-      (b) => b.state === "booked" && at >= b.start - WAKE_MS && at < endOf(b),
-    );
-    if (soon || tests.some((test) => wakesFor(test, at))) await wake();
+    let swept: Awaited<ReturnType<typeof api.bookings.sweep>> | undefined;
+    let failed: { error: unknown } | undefined;
+    try {
+      swept = await api.bookings.sweep();
+    } catch (error) {
+      failed = { error };
+      const full = error instanceof Refusal && error.reason === "store-full";
+      await api.watch.note(full ? "store-full" : "service-failing", TICK_FAILED);
+    }
+    const { bookings = [], tests = [] } = swept ?? {};
+    const within = (ms: number): boolean =>
+      bookings.some((b) => b.state === "booked" && at >= b.start - ms && at < endOf(b));
+    const due = within(ANSWER_MS);
+    const [machine, server] = await Promise.all([
+      within(WAKE_MS) || tests.some((test) => wakesFor(test, at))
+        ? wake().catch((error: unknown) => void (failed ??= { error }))
+        : undefined,
+      due || tests.length > 0 ? askServer?.() : undefined,
+    ]);
+    const bytes = swept && options.database.bytes;
+    const found = { due, server, machine: machine ?? undefined, bytes };
+    const told = await api.watch.look(found).catch(() => {
+      console.error("account: the watch for trouble does not work");
+      return false;
+    });
+    // The alarm outside of this service waits for this line (infra/aws/setup_watch.py). It must not
+    // hang on anything below, which may take until the function's time is up.
+    if (swept && told) console.log(BEAT);
+    // AWS calls again in a minute, and twice at most.
+    if (failed) throw failed.error;
     // After what is ours: that does not wait for what somebody has sent.
     try {
       await api.mails.take();
     } catch {
       console.error("account: the received mails could not be looked at");
+      await api.watch.note("service-failing", TICK_FAILED);
     }
     try {
       await api.reports.mailDue();
     } catch {
       console.error("account: the monthly report could not be made");
+      await api.watch.note("service-failing", TICK_FAILED);
     }
     // Last: nothing waits for Stripe, which may not answer until the function's time is up.
     try {
       await api.payments?.tick();
     } catch {
       console.error("account: the bills at Stripe could not be looked after");
+      await api.watch.note("service-failing", TICK_FAILED);
     }
   }
 
@@ -257,13 +294,39 @@ async function stripeFrom(mode: string): Promise<StripeOptions | undefined> {
   };
 }
 
+/**
+ * The game server's `/health`, by its public name: so it is the way the players take that is tried,
+ * name, certificate and all. Two tries, 10 seconds together: a restart takes two.
+ */
+export async function askGame(
+  site: string,
+  ask: typeof fetch = fetch,
+  pause = 2000,
+): Promise<ServerHealth | null> {
+  const url = `https://game.${new URL(site).host}/health`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0) await new Promise((done) => setTimeout(done, pause));
+    try {
+      const response = await ask(url, { signal: AbortSignal.timeout(4000) });
+      const health = (await response.json()) as ServerHealth;
+      if (response.ok && typeof health.idleSeconds === "number") return health;
+    } catch {
+      // The next try, or none.
+    }
+  }
+  return null;
+}
+
 async function fromEnvironment() {
   const startUrl = need("START_URL");
   const createKey = need("CREATE_KEY");
   /** The files beside the program (`infra/aws/build_account.sh`). */
   const here = dirname(fileURLToPath(import.meta.url));
+  const table = await dynamoTable(need("TABLE_NAME"));
   return createFunction({
-    database: new DynamoDatabase(await dynamoTable(need("TABLE_NAME"))),
+    database: new DynamoDatabase(table),
+    watch: new DynamoWatch(table),
+    askServer: () => askGame(need("SITE_URL")),
     mail: sesSender({
       region: need("AWS_REGION"),
       from: need("MAIL_FROM"),
@@ -300,7 +363,11 @@ async function fromEnvironment() {
         headers: { "x-create-key": createKey },
         signal: AbortSignal.timeout(15_000),
       });
-      if (!response.ok) console.error(`account: the start function answered ${response.status}`);
+      if (!response.ok) {
+        console.error(`account: the start function answered ${response.status}`);
+        return undefined;
+      }
+      return ((await response.json()) as { state?: string }).state;
     },
   });
 }

@@ -18,6 +18,7 @@ import {
   type Tx,
 } from "./database";
 import { Refusal } from "./refusal";
+import { LARGE_BYTES, type Watched, type WatchStore } from "./watch";
 
 export interface Stored {
   version: number;
@@ -32,19 +33,24 @@ export interface Table {
    * are not there yet, all or nothing. False: somebody else was first.
    */
   write(state: Stored, seen: number, documents: [string, Buffer][]): Promise<boolean>;
+  /** Writes the item `key`, which is not the state, on the same condition. */
+  put(key: string, item: Stored, seen: number): Promise<boolean>;
 }
 
 /** DynamoDB takes 400 KB an item, names included. */
 export const MAX_STATE_BYTES = 390_000;
-const WARN_BYTES = 300_000;
+const WARN_BYTES = LARGE_BYTES;
 const TRIES = 8;
 
 export class DynamoDatabase implements Database {
-  constructor(private readonly table: Table) {}
+  bytes: number | undefined;
+
+  constructor(private readonly table: Pick<Table, "get" | "write">) {}
 
   async atomically<T>(work: (tx: Tx) => T): Promise<T> {
     for (let attempt = 0; attempt < TRIES; attempt++) {
       const found = await this.table.get("state");
+      this.bytes = found?.data.length;
       const before = found ? gunzipSync(found.data).toString() : encodeData(emptyData());
       const data = decodeData(before);
       const documents = new Map<string, Buffer>();
@@ -72,7 +78,10 @@ export class DynamoDatabase implements Database {
       }
       const seen = found?.version ?? 0;
       const next = { version: seen + 1, data: packed };
-      if (await this.table.write(next, seen, [...documents])) return result;
+      if (await this.table.write(next, seen, [...documents])) {
+        this.bytes = packed.length;
+        return result;
+      }
       await new Promise((done) => setTimeout(done, Math.random() * 50 * (attempt + 1)));
     }
     console.error("account: the store was busy");
@@ -81,6 +90,25 @@ export class DynamoDatabase implements Database {
 
   async document(key: string): Promise<Buffer | undefined> {
     return (await this.table.get(key))?.data;
+  }
+}
+
+/** What the service knows of trouble (`watch.ts`): a small item beside the state. */
+export class DynamoWatch implements WatchStore {
+  constructor(private readonly table: Pick<Table, "get" | "put">) {}
+
+  async load() {
+    const found = await this.table.get("watch");
+    if (!found) return undefined;
+    return { version: found.version, data: JSON.parse(found.data.toString()) as Watched };
+  }
+
+  save(data: Watched, seen: number): Promise<boolean> {
+    return this.table.put(
+      "watch",
+      { version: seen + 1, data: Buffer.from(JSON.stringify(data)) },
+      seen,
+    );
   }
 }
 
@@ -107,10 +135,29 @@ export async function dynamoTable(name: string): Promise<Table> {
     version: { N: String(version) },
     data: { B: data },
   });
+  /** On condition that nobody has written since `seen`. */
+  const still = (seen: number) =>
+    seen === 0
+      ? { ConditionExpression: "attribute_not_exists(pk)" }
+      : {
+          ConditionExpression: "version = :seen",
+          ExpressionAttributeValues: { ":seen": { N: String(seen) } },
+        };
   return {
     async get(key) {
       const { version, data } = await read(key);
       return data && { version: Number(version?.N), data: Buffer.from(data.B) };
+    },
+    async put(key, { version, data }, seen) {
+      try {
+        await client.send(
+          new PutItemCommand({ TableName: name, Item: item(key, version, data), ...still(seen) }),
+        );
+        return true;
+      } catch (error) {
+        if ((error as Error).name === "ConditionalCheckFailedException") return false;
+        throw error;
+      }
     },
     async write({ version, data }, seen, documents) {
       // Says whose write it is: the SDK sends again when an answer is lost, and the second try
@@ -119,12 +166,7 @@ export async function dynamoTable(name: string): Promise<Table> {
       const state = {
         TableName: name,
         Item: { ...item("state", version, data), by: { S: by } },
-        ...(seen === 0
-          ? { ConditionExpression: "attribute_not_exists(pk)" }
-          : {
-              ConditionExpression: "version = :seen",
-              ExpressionAttributeValues: { ":seen": { N: String(seen) } },
-            }),
+        ...still(seen),
       };
       const others = documents.map(([key, bytes]) => ({
         Put: {

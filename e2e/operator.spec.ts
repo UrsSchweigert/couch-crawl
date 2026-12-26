@@ -10,6 +10,7 @@ import type { Mail } from "../services/account/src/mail";
 import { INBOX, MemoryMails } from "../services/account/src/mails";
 import { startAccountServer, type AccountServer } from "../services/account/src/server";
 import { fakeStore } from "../services/account/src/store";
+import { MemoryWatch } from "../services/account/src/watch";
 
 const DAY = 24 * 60 * 60 * 1000;
 const OPERATOR = "operator@example.test";
@@ -18,6 +19,7 @@ const errors: string[] = [];
 let accounts: AccountServer;
 let database: MemoryDatabase;
 let received: MemoryMails;
+let watch: MemoryWatch;
 let ports: { account: number; admin: number };
 
 // Playwright wants the fixtures as a pattern, also where none is used.
@@ -26,6 +28,7 @@ test.beforeEach(async ({}, info) => {
   ports = info.config.metadata as typeof ports;
   database = new MemoryDatabase();
   received = new MemoryMails();
+  watch = new MemoryWatch();
   accounts = await startAccountServer({
     port: ports.account,
     database,
@@ -34,6 +37,7 @@ test.beforeEach(async ({}, info) => {
     key: "test key",
     operators: [OPERATOR],
     received,
+    watch,
     replyDomain: "reply.example.test",
     site: "http://game.example.test/",
   });
@@ -512,3 +516,51 @@ test("a test session: one button, its links, and no line in the table", async ({
   await signIn(other, "lead-other@example.test");
   await expect(other.locator("#session-about")).toContainText("no longer exists");
 });
+
+for (const [size, viewport] of [
+  ["phone", { width: 375, height: 812 }],
+  ["laptop", { width: 1280, height: 800 }],
+] as const) {
+  test(`trouble stands above everything on a ${size}, and a sample can be sent`, async ({
+    browser,
+  }) => {
+    const page = await (await browser.newContext({ viewport })).newPage();
+    await page.goto(`http://localhost:${ports.admin}/operator.html`);
+    await signIn(page, OPERATOR);
+    const alerts = page.locator("#alerts");
+    await expect(page.locator("#bookings")).toBeVisible();
+    await expect(alerts).toBeHidden();
+    const at = Date.now();
+    const open = {
+      "server-silent": { since: at, last: at, told: true as const },
+      "mails-refused": { since: at - 60_000, last: at },
+    };
+    await watch.save({ open, notes: {} }, 0);
+    await page.reload();
+    await expect(alerts.getByRole("heading", { level: 3 })).toHaveText([
+      "The game server does not answer",
+      "Mails are refused",
+    ]);
+    await expect(alerts).toContainText("You got a mail about it.");
+    await expect(alerts).toContainText("has not gone out yet");
+    await fits(page);
+    await shot(page, `${size}-alerts`);
+
+    // Also in the settings, where the sample is.
+    await page.getByRole("button", { name: "Settings" }).click();
+    await expect(alerts).toBeVisible();
+    await page.getByRole("button", { name: "Send me a sample" }).click();
+    await expect(page.locator("#notice")).toContainText("A sample is on its way");
+    expect(mails.at(-1)!.address).toBe(OPERATOR);
+    expect(mail().subject).toContain("sample");
+    if (process.env.SHOTS) {
+      const block = page.locator("section", { has: page.locator("#alert-sample") });
+      await block.last().screenshot({ path: `${process.env.SHOTS}/${size}-alert-sample.png` });
+    }
+    await watch.save({ open: {}, notes: {} }, 1);
+    await page.reload();
+    await expect(page.locator("#operator")).toBeVisible();
+    await expect(alerts).toBeHidden();
+    await page.context().close();
+  });
+}

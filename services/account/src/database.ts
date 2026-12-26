@@ -421,6 +421,8 @@ export interface Database {
    */
   atomically<T>(work: (tx: Tx) => T): Promise<T>;
   document(key: string): Promise<Buffer | undefined>;
+  /** How large the state was when it was last read or written, where there is a limit to that. */
+  readonly bytes?: number | undefined;
 }
 
 export interface Data {

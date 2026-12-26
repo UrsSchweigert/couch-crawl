@@ -115,6 +115,9 @@ export const MAX_TEST_SESSIONS = 3;
 export const TEST_SESSIONS_IN_ALL: Rule[] = [{ ms: DAY, max: 20 }];
 export const TEST_WAKE_MS = 15 * MINUTE;
 
+/** Samples of the mails about trouble that the operator can ask for. */
+export const ALERT_SAMPLES: Rule[] = [{ ms: DAY, max: 10 }];
+
 /** Months of totals for the reports: ten years, about 1 KB each before packing. */
 export const MAX_REPORT_MONTHS = 120;
 
