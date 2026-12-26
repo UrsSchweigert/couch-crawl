@@ -1,0 +1,66 @@
+name: Capacity test on AWS
+
+# Measures what the game server's kind of machine carries, on a machine of its own that is there for
+# the test only (infra/aws/capacity.py); the live server is not touched. Costs about 0.25 USD for a
+# full run, which nothing here counts, so note each run in ops/SPEND.md. Needs the repository secret
+# AWS_CAPACITY_ROLE, made by infra/aws/setup_capacity.py. The figures are in the log and the summary.
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: How long one session of ten bots is played
+        type: choice
+        options: ["5", "30", "120"]
+        default: "120"
+      more:
+        description: Afterwards two and three sessions at once, five minutes each
+        type: boolean
+        default: true
+
+concurrency:
+  group: capacity
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  capacity:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 190
+    # The role trusts only jobs in this environment.
+    environment: aws
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Before the sign-in, so that the packages' install scripts never see the AWS credentials.
+      - run: npm ci
+      - name: Sign in to AWS
+        env:
+          ROLE: ${{ secrets.AWS_CAPACITY_ROLE }}
+          SECONDS_VALID: 12600
+        run: infra/aws/oidc.sh
+      - name: Measure
+        env:
+          # Through the environment, never into the script's text.
+          MINUTES: ${{ inputs.minutes }}
+          MORE: ${{ inputs.more }}
+        run: |
+          set -o pipefail
+          python3 -u infra/aws/capacity.py --minutes "$MINUTES" $([ "$MORE" = true ] && echo --more) | tee "$RUNNER_TEMP/figures"
+      - name: The figures in the summary
+        if: always()
+        run: |
+          if [ -s "$RUNNER_TEMP/figures" ]; then
+            { echo '```'; grep -v '^::' "$RUNNER_TEMP/figures"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # The machine ends itself at its own time too, whatever becomes of this job.
+      - name: End the machine if it is still there
+        if: always()
+        run: python3 infra/aws/capacity.py --clean
