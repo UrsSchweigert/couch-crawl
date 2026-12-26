@@ -12,6 +12,8 @@ export default defineConfig({
     "reports.spec.ts",
     "stripe.spec.ts",
     "app.spec.ts",
+    "check.spec.ts",
+    "checkVoice.spec.ts",
   ],
   // Eleven pages share one machine, and CI draws them without a graphics chip.
   timeout: 5 * 60_000,
