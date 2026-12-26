@@ -10,6 +10,7 @@ import {
   type Host,
   type Product,
   type Size,
+  type TeamResult,
 } from "@couch-crawl/protocol";
 import { errorWords } from "../loading";
 
@@ -101,6 +102,11 @@ export interface Booking {
   };
   /** Oldest first. Missing from a service that is older than this page. */
   history?: Step[];
+  /**
+   * How far the team got, once its time is over; null if nobody played or it was not counted.
+   * Missing from a service that is older than this page.
+   */
+  result?: TeamResult | null;
   /** Stripe's page to pay on, while it awaits payment. */
   payPage?: string;
   /** It awaits a payment that is not made through Stripe, though that is switched on. */

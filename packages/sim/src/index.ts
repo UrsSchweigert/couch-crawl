@@ -305,6 +305,7 @@ export {
   placeKeys,
   questElite,
   questMask,
+  questResults,
   questSpots,
   questState,
   rangeOf,

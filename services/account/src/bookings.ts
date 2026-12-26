@@ -8,6 +8,7 @@ import {
   isHost,
   isProduct,
   isSize,
+  resultOf,
   waitingSteps,
   waitingWords,
   type Billing,
@@ -17,6 +18,7 @@ import {
   type Pictures,
   type Product,
   type Size,
+  type TeamResult,
 } from "@couch-crawl/protocol";
 /**
  * Accounts, credits and bookings. Who is asking has been settled before: `email` is the signed-in
@@ -97,6 +99,7 @@ import {
   noticeAt,
   onGrid,
 } from "./times";
+import { playedOf } from "./totals";
 
 export interface BookingsOptions {
   database: Database;
@@ -165,6 +168,8 @@ export interface BookingView {
   pictures?: PicturesView;
   /** Oldest first. */
   history: StepView[];
+  /** Only once its time is over: how far the team got; null if nobody played or counted. */
+  result?: TeamResult | null;
   /** Stripe's page to pay on, while it awaits payment. */
   payPage?: string;
   /**
@@ -431,6 +436,7 @@ export class Bookings {
       ...(state === "booked" && !over ? { link: this.link(booking) } : {}),
       ...(pictures ? { pictures } : {}),
       history: historyView(booking),
+      ...(over ? { result: resultOf(playedOf(booking)) ?? null } : {}),
     };
   }
 

@@ -1,5 +1,6 @@
 /** Counts of booked sessions for the operator's reports. */
 import {
+  BESTS,
   MemoryNetwork,
   decodeServerMessage,
   encodeMessage,
@@ -8,12 +9,23 @@ import {
   type Played,
   type ServerMessage,
 } from "@couch-crawl/protocol";
-import { ARENA, RunResult, TICK_RATE } from "@couch-crawl/sim";
+import {
+  ALL_SECRETS,
+  ARENA,
+  BOSSES,
+  CAGES,
+  QUESTS,
+  RunResult,
+  TICK_RATE,
+  foundCount,
+} from "@couch-crawl/sim";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 import { startGameServer, type GameServer } from "../src/server";
 import { Session } from "../src/session";
-import { Tally, TallyReport } from "../src/tally";
+import { Tally, TallyReport, savedTally } from "../src/tally";
+
+const ALL_QUESTS = 2 ** QUESTS.length - 1;
 
 function setup() {
   const network = new MemoryNetwork();
@@ -67,6 +79,45 @@ describe("the counts of a session", () => {
     expect({ runs, won, fell }).toEqual({ runs: 2, won: 1, fell: { [ARENA.level ?? 0]: 1 } });
     expect(JSON.stringify(tally.played)).not.toContain("Ada");
     network.advance(1);
+  });
+
+  it("have the most bosses, quests and secrets of any run, and go on after a restart", () => {
+    const { session, tally, join, command, run } = setup();
+    join();
+    join();
+    command("start");
+    run(1);
+    expect(tally.played).toMatchObject({ bosses: 0, secrets: 0 });
+    // No run has had a quest: that is not the same as none done.
+    expect(tally.played.quests).toBeUndefined();
+    // All cages, one door of three and one favour.
+    Object.assign(session.world, {
+      ...{ bossesBeaten: 2, found: 0b1011, deepest: 7 },
+      ...{ quests: ALL_QUESTS, questDone: [2 ** CAGES - 1, 0b1, 0b100, 0, 0, 0] },
+    });
+    run(60);
+    command("restart");
+    run(1);
+    const before = tally.played;
+    expect(before).toMatchObject({ bosses: 2, quests: 2, secrets: 3, floor: 7, runs: 2 });
+    const kept = savedTally(JSON.parse(JSON.stringify(tally.saved)));
+    const after = new Tally(TICK_RATE, kept);
+    expect(after.id).toBe(tally.id);
+    expect(after.played).toEqual(before);
+    after.here(1);
+    after.reached(session.world);
+    expect(after.played).toEqual(before);
+    for (const bad of [undefined, {}, { id: "x", played: before }, { id: tally.id, played: {} }]) {
+      expect(savedTally(bad)).toBeUndefined();
+    }
+  });
+
+  it("have limits that fit the game", () => {
+    expect(BESTS).toEqual({
+      bosses: Object.keys(BOSSES).length,
+      quests: QUESTS.length,
+      secrets: foundCount(ALL_SECRETS),
+    });
   });
 
   it("hear from each computer once", () => {

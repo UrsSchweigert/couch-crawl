@@ -7,6 +7,8 @@ import {
   encodeMessage,
   joinPlayed,
   nothingPlayed,
+  resultOf,
+  forKeeping,
 } from "../src";
 
 const CHROME =
@@ -48,6 +50,30 @@ describe("a session as played", () => {
     const part = { ...nothingPlayed(), players: 4, minutes: 30, floor: 3, fell: { 3: 1 } };
     const all = joinPlayed([part, { ...part, players: 3, floor: 5, fell: { 3: 1, 5: 1 } }]);
     expect(all).toMatchObject({ players: 4, minutes: 60, floor: 5, fell: { 3: 2, 5: 1 } });
+  });
+
+  it("has bosses, quests and secrets where the game server counts them, the most of one run", () => {
+    const old = { ...nothingPlayed(), players: 4, minutes: 30, floor: 3, runs: 1 };
+    expect(decodePlayed(old)).toEqual(old);
+    expect(resultOf(old)).toEqual({ floor: 3, won: false, minutes: 30, players: 4 });
+    const part = { ...old, bosses: 1, secrets: 4 };
+    expect(decodePlayed(part)).toEqual(part);
+    for (const bad of [{ bosses: 5 }, { quests: -1 }, { secrets: 1.5 }, { secrets: null }]) {
+      expect(decodePlayed({ ...part, ...bad })).toBeUndefined();
+    }
+    const all = joinPlayed([old, part, { ...part, bosses: 2, secrets: 3, won: 1 }]);
+    const result = { floor: 3, won: true, minutes: 90, players: 4, bosses: 2, secrets: 4 };
+    expect(resultOf(all)).toEqual(result);
+    const wild = { ...part, bosses: 99, quests: 99, secrets: 99 };
+    expect(boundPlayed(wild)).toMatchObject({ bosses: 4, quests: 6, secrets: 9 });
+  });
+
+  it("has no result where no run was begun, and keeps that of one player alone", () => {
+    expect(resultOf(undefined)).toBeUndefined();
+    expect(resultOf({ ...nothingPlayed(), players: 3 })).toBeUndefined();
+    const alone = { ...nothingPlayed(), players: 1, runs: 1, floor: 2, browsers: { edge: 1 } };
+    expect(forKeeping(alone)).toEqual({ ...alone, browsers: {} });
+    expect(resultOf(forKeeping(alone))).toMatchObject({ floor: 2, players: 1 });
   });
 
   it("takes from a computer how it does", () => {

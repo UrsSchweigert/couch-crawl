@@ -6,11 +6,14 @@ import { randomBytes } from "node:crypto";
 import {
   SLOW_LOAD_SECONDS,
   boundPlayed,
+  decodePlayed,
+  forKeeping,
   nothingPlayed,
   type Browser,
   type HealthMessage,
   type Played,
 } from "@couch-crawl/protocol";
+import { foundCount, questResults, type World } from "@couch-crawl/sim";
 
 /** Hands the counts to where they are kept. False: nobody wants to know (any more). */
 export type PlayedStore = (code: string, id: string, played: Played) => Promise<boolean>;
@@ -19,14 +22,32 @@ const EVERY_MS = 10 * 60 * 1000;
 /** Sooner when nothing much will change any more. */
 const SETTLED_EVERY_MS = 60 * 1000;
 
+/** The counts as they outlive a restart of the server (`runs.ts`), to be gone on with. */
+export interface SavedTally {
+  id: string;
+  played: Played;
+}
+
+/** Undefined for what is none, or is of another version of the program. */
+export function savedTally(value: unknown): SavedTally | undefined {
+  const { id, played: given } = (value ?? {}) as Record<string, unknown>;
+  const played = decodePlayed(given);
+  return typeof id === "string" && /^[0-9a-f]{16}$/.test(id) && played ? { id, played } : undefined;
+}
+
 export class Tally {
-  /** Of this run of the server: it may be started again within the time of a session. */
-  readonly id = randomBytes(8).toString("hex");
-  private readonly counts = nothingPlayed();
+  /** Stays the same when the counts go on after a restart, so that nothing is counted twice. */
+  readonly id: string;
+  private readonly counts: Played;
   private readonly ticksPerMinute: number;
 
-  constructor(tickRate: number) {
+  constructor(tickRate: number, before?: SavedTally) {
     this.ticksPerMinute = tickRate * 60;
+    this.id = before?.id ?? randomBytes(8).toString("hex");
+    this.counts = before ? structuredClone(before.played) : nothingPlayed();
+    // This server counts them: none so far is known to be none.
+    this.counts.bosses ??= 0;
+    this.counts.secrets ??= 0;
   }
 
   here(players: number): void {
@@ -46,9 +67,20 @@ export class Tally {
   }
 
   /** A tick of the running game with somebody connected. */
-  tick(floor: number): void {
+  tick(world: World): void {
     this.counts.minutes += 1 / this.ticksPerMinute;
-    this.counts.floor = Math.max(this.counts.floor, floor);
+    this.reached(world);
+  }
+
+  /** How far the party is: the most of any run counts. */
+  reached(world: World): void {
+    const { counts } = this;
+    counts.floor = Math.max(counts.floor, world.deepest);
+    counts.bosses = Math.max(counts.bosses ?? 0, world.bossesBeaten);
+    counts.secrets = Math.max(counts.secrets ?? 0, foundCount(world.found));
+    if (!world.quests) return;
+    const done = questResults(world).filter(([, part, whole]) => part === whole).length;
+    counts.quests = Math.max(counts.quests ?? 0, done);
   }
 
   won(): void {
@@ -70,6 +102,11 @@ export class Tally {
   get played(): Played {
     // A hair more than the sum of so many small steps.
     return boundPlayed({ ...this.counts, minutes: this.counts.minutes + 1e-6 });
+  }
+
+  /** For the server's disk. A minute that has begun is not in it. */
+  get saved(): SavedTally {
+    return { id: this.id, played: forKeeping(this.played) };
   }
 }
 

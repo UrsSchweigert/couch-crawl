@@ -301,6 +301,8 @@ export class Session {
   private floorStart: Checkpoint | undefined;
   /** Set by the server for a booked session: called whenever `saved` is another one. */
   onChange: (() => void) | undefined;
+  /** The counts as `keepCounts` last had them kept. */
+  private keptCounts: string | undefined;
   /** After a restart of the server nothing goes on before the first player is back. */
   private held = false;
   /** The floor the run went on from after a restart, while the party is on it. */
@@ -928,7 +930,16 @@ export class Session {
       ],
       floor: over ? undefined : this.floorStart,
       boss: this.checkpoint,
+      tally: this.tally?.saved,
     };
+  }
+
+  /** Has the counts kept if there is news of them: most of it comes without any other change. */
+  keepCounts(): void {
+    const text = JSON.stringify(this.tally?.saved);
+    if (text === this.keptCounts) return;
+    this.keptCounts = text;
+    this.onChange?.();
   }
 
   /**
@@ -1630,7 +1641,7 @@ export class Session {
     this.checkTime();
     if (this.phase === "paused") this.stand();
     else this.advance();
-    if (this.phase === "running" && this.players.size > 0) this.tally?.tick(this.world.deepest);
+    if (this.phase === "running" && this.players.size > 0) this.tally?.tick(this.world);
     if (this.world.result !== RunResult.None && this.phase === "running") {
       this.phase = "over";
       if (this.world.result === RunResult.Won) {
@@ -1895,7 +1906,10 @@ export class Session {
     }
     const beaten = this.world.bossesBeaten > bossesBeaten;
     if (beaten) this.saveCheckpoint();
-    if (arrived || beaten) this.onChange?.();
+    if (arrived || beaten) {
+      this.tally?.reached(this.world);
+      this.onChange?.();
+    }
   }
 
   /** The players at their controls whose hero stands. */

@@ -14,6 +14,7 @@ import { fakeStore } from "../services/account/src/store";
 import { writeFileSync } from "node:fs";
 import { EnemyType, addEnemy } from "@couch-crawl/sim";
 import { accountBookings, accountPictures } from "../services/game/src/bookings";
+import { PLAYED, tellPlayed } from "./played";
 import { startGameServer, type GameServer } from "../services/game/src/server";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -773,6 +774,83 @@ test("older sessions have a screen of their own, and a service without histories
   await expect(past.first()).toBeHidden();
   for (const screen of ["booking/now", "booking/p1", "past", "request", "account"])
     await waysBack(lead, screen, "‹ Your bookings");
+  expect(errors).toEqual([]);
+});
+
+test("past sessions say how far the team got, and the best so far (#125)", async ({ browser }) => {
+  ahead = 0;
+  const address = "record@example.test";
+  const lead = await leadPage(browser, address);
+  await lead.setViewportSize({ width: 390, height: 844 });
+  await ask("/operator/credits", { email: address, product: "full", change: PLAYED.length });
+  const token = await lead.evaluate(() => localStorage.getItem("cc.account.token"));
+  const own = async (path: string, body?: unknown): Promise<Record<string, unknown>> => {
+    const response = await fetch(`http://127.0.0.1:${ports.account}${path}`, {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: `Bearer ${token}` },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    expect(response.ok).toBe(true);
+    return (await response.json()) as Record<string, unknown>;
+  };
+  const billing = {
+    ...{ company: "Muster Testfirma GmbH", street: "Beispielweg 1", zip: "00000" },
+    ...{ city: "Musterstadt", country: "DE" },
+  };
+  const starts = PLAYED.map((_, i) =>
+    new Date(Date.now() + (i + 1) * DAY).setUTCHours(13, 0, 0, 0),
+  );
+  for (const start of starts) {
+    const asked = { kind: "play", size: "full", start: new Date(start).toISOString() };
+    await own("/bookings", { ...asked, billing, prices: { full: 199 }, freeHours: 24 });
+    await confirmRequest(address);
+  }
+  const links = ((await own("/account?zone=UTC")).bookings as Booking[]).map(({ link }) => link!);
+  const past = lead.locator("#past > li");
+  const best = lead.locator("#best");
+  for (const [i, played] of PLAYED.entries()) {
+    ahead = starts[i]! + 60 * 60_000 - Date.now();
+    if (played) expect((await tellPlayed(ports.account, links[i]!, played)).status).toBe(204);
+    ahead += 4 * 60 * 60_000;
+    if (i > 0) continue;
+    // One alone is no best.
+    await lead.reload();
+    await to(lead, "Past sessions");
+    await expect(past).toHaveCount(1);
+    await expect(best).toBeHidden();
+  }
+  await lead.reload();
+  await home(lead);
+  await to(lead, "Past sessions");
+  await expect(past).toHaveCount(4);
+  for (const [i, words] of ["No result", "Floor 7", "Won", "Floor 4"].entries()) {
+    await expect(past.nth(i)).toContainText(words);
+  }
+  await expect(best).toContainText("Sessions won1 of 3");
+  await expect(best).toContainText("Secrets found6 of 9");
+  await fits(lead);
+  await shot(lead, "record-past-sessions");
+  const booking = lead.locator("#booking");
+  const open = async (at: number): Promise<void> => {
+    await to(lead, "Past sessions");
+    await past.nth(at).getByRole("button").click();
+    await arrived(lead, "Your booking");
+  };
+  await open(1);
+  await expect(booking).toContainText("How far your team got");
+  await expect(booking).toContainText("Deepest floorFloor 7 of 9");
+  await expect(booking).toContainText("Bosses beaten2 of 4");
+  await expect(booking).toContainText("Time played2 h 52 min");
+  await expect(booking).toContainText("deleted with it or with your account");
+  await fits(lead);
+  await shot(lead, "record-session");
+  // From an older game server: what it has not counted is not said to be none.
+  await open(3);
+  await expect(booking).toContainText("Deepest floorFloor 4 of 9");
+  await expect(booking).not.toContainText("Bosses beaten");
+  await open(0);
+  await expect(booking).toContainText("No result: nobody played, or it was not counted.");
+  await shot(lead, "record-no-result");
   expect(errors).toEqual([]);
 });
 

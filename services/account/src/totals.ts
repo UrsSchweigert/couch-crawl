@@ -88,7 +88,10 @@ function countPlayed(booking: Booking, count: Count): void {
   const played = playedOf(booking);
   if (!played) return;
   const { start } = booking;
-  const { players, minutes, floor, runs, won, fell, browsers, ...health } = played;
+  const { players, minutes, floor, runs, won, fell, browsers } = played;
+  const { reconnects, measured, loadSeconds, slowLoads, slowFrames } = played;
+  // Bosses, quests and secrets are for the team lead alone, and go with the booking.
+  const health = { reconnects, measured, loadSeconds, slowLoads, slowFrames };
   const sums = { n: 1, seats: seatsOf(booking), players, minutes, runs, won, ...health };
   for (const [key, by] of Object.entries(sums)) {
     count(start, `played.${key as keyof typeof sums}`, by);

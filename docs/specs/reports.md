@@ -49,14 +49,26 @@ The game server counts each booked session (`services/game/src/tally.ts`), for a
 | Players | The most connected at the same time, against the seats booked |
 | Minutes | With the game running and somebody connected; no lobby, no pauses |
 | Floors | The deepest floor; on which floor the whole party fell; runs begun from the start (a retry from a checkpoint is not counted, and the page says so) and won, also after a retry |
+| Bosses, quests, secrets | The most of each in one run. For the team lead only ("What the team lead sees"): in no report and no sum. Quests only if a run had any |
 | Came back | A lost connection, or the page loaded again |
 | Loading | Seconds from opening the page until the game was loaded; 20 or more is slow |
 | Poor frame rate | The game had to give up sharpness or light by itself, or was still under 45 frames a second. After a minute on a dungeon floor in a visible tab each computer says so once (message `health`) |
 | Browser | The family only (Chrome, Edge, Firefox, Safari, other), from the header of the connection |
 
-No names, addresses, chat, heroes or single players, and nothing for sessions without a booking. All values are bounded, and a message with anything out of bounds is refused. If the server is started again within a session, that is a second part; at most four are kept. The counts stay on the booking until that is deleted, then only in the sums by month; the page lists the latest 200 sessions one by one. When the store is full they go first after the mails. A session is in the report once its booked time is over; counts are taken until a day after that.
+No names, addresses, chat, heroes or single players, and nothing for sessions without a booking. All values are bounded, and a message with anything out of bounds is refused. If the server is started again within a session, the counts go on under the same id, since they are in the file of the run (`docs/03-system-design.md`, "What outlives a restart"); without that file they begin anew as a second part, and at most four parts are kept. The counts stay on the booking until that is deleted, then only in the sums by month; the page lists the latest 200 sessions one by one. When the store is full they go first after the mails. A session is in the report once its booked time is over; counts are taken until a day after that.
 
 An old page open in a player's tab sends no `health` and is not in the technical counts; an old game server ignores the message. No new protocol version. The account service has to be released before the game server: an older one answers 401, and the game server tries again until the new one takes the counts.
+
+## What the team lead sees
+
+Issue #125. Once the booked time of a session is over, its page in the account and in the app says "How far your team got", from the counts above: won or not, deepest floor, bosses beaten, quests done, secrets found, time played, players at the same time. Its line under "Past sessions" says "Won", the floor or "No result".
+
+- **What counts.** Floor, bosses, quests and secrets are the most in one run, the time is of all runs together. A quest counts once it is done to the end: all fifty prisoners, all three sealed doors, or one of the four favours of the King's Staff; six at most.
+- **"Your best so far"** stands above the past sessions once two of them have a result: the best of each figure, and how many sessions were won. It is worked out on the page from what is kept, and nothing of it is stored.
+- **"No result"** where no run was begun, or nothing was counted or kept. A session that did not take place (cancelled, declined, lapsed) says nothing. A figure that an older game server did not count is left out, not shown as 0; quests are also left out if no run had any.
+- **The team as a whole** (D17): no names, no awards, nothing by player. If one person played alone it is their result; the privacy texts say so.
+- **How long.** It is part of the booking: up to about 90 days, and gone with the account. When the store is full it goes with the other counts of sessions.
+- **In the answer** (`GET /account`): `result` on a booking that is over, `null` for none (`resultOf` in `packages/protocol/src/played.ts`). An older page or app ignores it; from an older service it is missing, and a newer page then says nothing.
 
 ## How it is kept
 

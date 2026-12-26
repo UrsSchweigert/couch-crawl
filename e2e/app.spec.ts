@@ -12,6 +12,7 @@ import type { Mail } from "../services/account/src/mail";
 import { startAccountServer, type AccountServer } from "../services/account/src/server";
 import { fakeStore } from "../services/account/src/store";
 import { accountBookings } from "../services/game/src/bookings";
+import { PLAYED, tellPlayed } from "./played";
 import { startGameServer, type GameServer } from "../services/game/src/server";
 
 const HOUR = 60 * 60 * 1000;
@@ -330,6 +331,46 @@ test("the link of a session leads to its controls", async ({ page }) => {
   await clean(page);
   await page.goBack();
   await expect(controls).toContainText("Paused");
+});
+
+test("past sessions say how far the team got, without a price (#125)", async ({ page }) => {
+  const address = "record@example.test";
+  const calls: [Call, Call] = [await signedIn(address), await signedIn(OPERATOR)];
+  for (const i of PLAYED.keys()) await session(calls, "play", i + 1, "paid");
+  const { bookings } = (await calls[0]("/account?zone=UTC")) as {
+    bookings: { link: string; start: string; end: string }[];
+  };
+  for (const [i, { link, start, end }] of bookings.entries()) {
+    ahead = Date.parse(start) + HOUR - Date.now();
+    const played = PLAYED[i];
+    if (played) expect((await tellPlayed(ports.account, link, played)).status).toBe(204);
+    ahead = Date.parse(end) + 60_000 - Date.now();
+  }
+  await page.goto("/");
+  await signIn(page, address);
+  const past = page.locator("#past > li");
+  const open = async (at: number): Promise<void> => {
+    await page.evaluate(() => (location.hash = "past"));
+    await past.nth(at).getByRole("button").click();
+  };
+  await page.getByRole("button", { name: /^Past sessions/ }).click();
+  await expect(past).toHaveCount(4);
+  for (const [i, words] of ["No result", "Floor 7", "Won", "Floor 4"].entries()) {
+    await expect(past.nth(i)).toContainText(words);
+  }
+  await expect(page.locator("#best")).toContainText("Sessions won1 of 3");
+  await clean(page);
+  await shot(page, "record-past-sessions");
+  const booking = page.locator("#booking");
+  await open(2);
+  await expect(booking).toContainText("Deepest floorThe Last Hall");
+  await expect(booking).toContainText("Quests done2");
+  await clean(page);
+  await shot(page, "record-session");
+  await open(0);
+  await expect(booking).toContainText("No result");
+  await clean(page);
+  await shot(page, "record-no-result");
 });
 
 test("a link of somebody else's session, and the account deleted", async ({ page }) => {

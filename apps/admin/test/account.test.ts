@@ -28,6 +28,7 @@ import {
   timeRange,
   totalOf,
 } from "../src/account/words";
+import { bestSoFar, resultRows, resultShort, timeWords } from "../src/account/results";
 
 const BASE = "http://account.example.test";
 
@@ -487,5 +488,44 @@ describe("the link of a booking", () => {
     const bookings = [{ id: "a" }, { id: "b", link }] as Parameters<typeof bookingOf>[0];
     expect(bookingOf(bookings, "ABCD2345")?.id).toBe("b");
     expect(bookingOf(bookings, "ZZZZ2345")).toBeUndefined();
+  });
+});
+
+describe("how far the team got", () => {
+  const result = { floor: 7, won: false, minutes: 125, players: 8, bosses: 2, secrets: 4 };
+
+  it("is said in figures of the team, without those that nobody has counted", () => {
+    expect(resultRows({ ...result, quests: 1 })).toEqual([
+      ["Won", "Not this time"],
+      ["Deepest floor", "Floor 7 of 9"],
+      ["Bosses beaten", "2 of 4"],
+      ["Quests done", "1"],
+      ["Secrets found", "4 of 9"],
+      ["Time played", "2 h 5 min"],
+      ["Players at the same time", "8"],
+    ]);
+    const old = resultRows({ floor: 10, won: true, minutes: 0, players: 2 });
+    expect(old.map(([name]) => name)).not.toContain("Bosses beaten");
+    expect(old).toContainEqual(["Deepest floor", "The Last Hall"]);
+    expect([0, 1, 60].map(timeWords)).toEqual(["Less than a minute", "1 min", "1 h"]);
+  });
+
+  it("is in the line of a session, and none is not zero", () => {
+    expect(resultShort({ result })).toBe("Floor 7");
+    expect(resultShort({ result: { ...result, won: true } })).toBe("Won");
+    expect(resultShort({ result: null })).toBe("No result");
+    // Did not take place, or the service is older than the page.
+    expect(resultShort({})).toBe("");
+  });
+
+  it("has a best once there are two, each figure by itself", () => {
+    expect(bestSoFar([{ result }, { result: null }, {}])).toBeUndefined();
+    const other = { floor: 9, won: true, minutes: 1, players: 2, bosses: 1 };
+    expect(bestSoFar([{ result }, { result: null }, { result: other }])!.rows).toEqual([
+      ["Sessions won", "1 of 2"],
+      ["Deepest floor", "Floor 9 of 9"],
+      ["Bosses beaten", "2 of 4"],
+      ["Secrets found", "4 of 9"],
+    ]);
   });
 });

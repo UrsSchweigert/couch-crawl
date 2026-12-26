@@ -2,6 +2,7 @@
 import { nothingPlayed, totalsOf, type Report } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import { accountPlayed } from "../../game/src/bookings";
+import type { BookingView } from "../src/bookings";
 import { emptyData, shedPlayed } from "../src/database";
 import { DAY, HOUR, SERVER_KEY, at, testService } from "./helpers";
 
@@ -100,6 +101,46 @@ describe("sessions as played", () => {
     expect(await store("ABCDEFGH", RUN, played)).toBe(false);
     const [booking] = await service.database.atomically((tx) => tx.bookings());
     expect(booking!.played).toEqual({ [RUN]: played });
+  });
+
+  it("give the lead the result once the time is over, until the account is deleted", async () => {
+    const { token, tell } = await booked();
+    const own = async () =>
+      (await service.ask("GET", "/account", undefined, token)).body.bookings[0] as BookingView;
+    // An older game server tells no bosses, quests and secrets.
+    await tell({ id: RUN, ...played });
+    expect(await own()).not.toHaveProperty("result");
+    service.time += 4 * HOUR;
+    expect((await own()).result).toEqual({ floor: 6, won: false, minutes: 130, players: 4 });
+    // After a restart that has lost the counts so far.
+    const later = { ...played, floor: 9, won: 1, bosses: 3, quests: 1, secrets: 5, minutes: 20 };
+    await tell({ id: "fedcba9876543210", ...later });
+    const result = { floor: 9, won: true, minutes: 150, players: 4 };
+    expect((await own()).result).toEqual({ ...result, bosses: 3, quests: 1, secrets: 5 });
+    // The operator's sums have nothing new in them.
+    const totals = totalsOf((await report()).months, "2027");
+    expect(Object.keys(totals).filter((key) => /boss|quests$|secret/.test(key))).toEqual([]);
+    expect((await service.ask("DELETE", "/account?credit=none", undefined, token)).status).toBe(
+      204,
+    );
+    const data = await service.database.atomically((tx) => [tx.bookings(), tx.reports()]);
+    expect(JSON.stringify(data)).not.toContain("secrets");
+  });
+
+  it("are no result where nobody played, or for a session that did not take place", async () => {
+    const { token } = await booked();
+    const own = async () => {
+      const { body } = await service.ask("GET", "/account", undefined, token);
+      return body.bookings as BookingView[];
+    };
+    service.time += 4 * HOUR;
+    expect((await own())[0]).toMatchObject({ state: "over", result: null });
+    const asked = { kind: "trial", start: at(3 * DAY) };
+    const { body } = await service.ask("POST", "/bookings", asked, token);
+    await service.ask("DELETE", `/bookings/${body.id}?credit=back`, undefined, token);
+    const cancelled = (await own()).find(({ state }) => state === "cancelled");
+    expect(cancelled).toBeDefined();
+    expect(cancelled).not.toHaveProperty("result");
   });
 
   it("are not in what the lead sees, and given up first for want of room", async () => {

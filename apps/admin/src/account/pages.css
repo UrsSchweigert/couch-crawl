@@ -103,6 +103,28 @@ a.button,
   align-content: center;
   cursor: pointer;
 }
+#booking .facts,
+#best .facts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+#best > *,
+.facts dd {
+  margin: 0;
+}
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.facts dt {
+  color: var(--dim);
+}
+.facts dd {
+  font-weight: 700;
+  text-align: right;
+}
 #booking .steps time {
   flex-basis: 100%;
 }

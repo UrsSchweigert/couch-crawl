@@ -11,6 +11,7 @@ import {
   correctedOf,
   decodeCorrection,
   decodePlayed,
+  forKeeping,
   decodeReportSettings,
   hostingOf,
   periodName,
@@ -130,8 +131,8 @@ export class Reports {
   }
 
   /**
-   * From the game server: how a session has been played so far. `id` names one run of that server,
-   * which tells its own story again as it goes on.
+   * From the game server: how a session has been played so far. `id` names the counts, which are
+   * told again as they grow, also after a restart of that server if it still has them.
    */
   async played(code: string, value: unknown): Promise<void> {
     const { id } = (value ?? {}) as { id?: unknown };
@@ -145,10 +146,7 @@ export class Reports {
       if (!booking || now < booking.start || now > endOf(booking) + PLAYED_LATE_MS) {
         throw new Refusal(404, "no-booking");
       }
-      // One player alone: what their computer and browser did is about them, and is left out.
-      const alone = { measured: 0, loadSeconds: 0, slowLoads: 0, slowFrames: 0, browsers: {} };
-      const kept = played.players < 2 ? { ...played, ...alone } : played;
-      const parts = { ...booking.played, [id]: kept };
+      const parts = { ...booking.played, [id]: forKeeping(played) };
       if (Object.keys(parts).length > MAX_PLAYED_PARTS) return;
       tx.putBooking({ ...booking, played: parts });
     });

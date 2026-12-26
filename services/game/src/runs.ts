@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { PLAYER_COLORS, isHeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { isKeptHero, packRun, unpackRun, type KeptHero, type SavedRun } from "@couch-crawl/sim";
 import { CODE_PATTERN } from "./limits";
+import { savedTally, type SavedTally } from "./tally";
 
 /** The run as it was at one moment, to go on from there. */
 export interface Checkpoint {
@@ -55,6 +56,8 @@ export interface SavedSession {
   floor: Checkpoint | undefined;
   /** Where the lead can restart from. */
   boss: Checkpoint | undefined;
+  /** How the session was played so far, in counts; undefined where nobody counts. */
+  tally: SavedTally | undefined;
 }
 
 /** A session that has been taken up again this often without lasting is not tried once more. */
@@ -119,6 +122,8 @@ function unpack(text: string, now: number): SavedSession {
     endsIn: (endsAt as number) - now,
     floor: unpackPoint(all.floor),
     boss: unpackPoint(all.boss),
+    // Without it the run goes on all the same.
+    tally: savedTally(all.tally),
   };
 }
 

@@ -25,7 +25,8 @@ import {
   inOrder,
   openScreen,
   readMore,
-  shortBooking,
+  resultOf,
+  showPast,
   wireWays,
 } from "../../admin/src/account/pages";
 import {
@@ -124,7 +125,7 @@ function signedOut(): void {
   list.replaceChildren();
   account = undefined;
   byId("booking").replaceChildren();
-  byId("past").replaceChildren();
+  showPast([]);
   stopMoving();
   closePictures();
   notice.textContent = "";
@@ -329,6 +330,7 @@ function detail(booking: Booking): HTMLElement[] {
   const pictures = picturesOf(booking, isLive(booking));
   return [
     box("panel", ...summary(booking), ...(changeable(booking) ? [changesOf(booking)] : [])),
+    ...resultOf(booking),
     ...historyOf(booking),
     ...(pictures.length > 0 ? [box("panel", element("h2", "Pictures"), ...pictures)] : []),
   ];
@@ -379,18 +381,16 @@ function render(): void {
       list.append(element("li", none, "panel"));
     }
     byId("booking").replaceChildren(...(one ? detail(one) : []));
-    byId("past").replaceChildren(
-      ...past.map((b) => {
-        const item = element("li");
-        item.append(shortBooking(b));
-        return item;
-      }),
-    );
+    showPast(past);
     byId("ways").replaceChildren(
       ...(past.length > 0
         ? [
             line(
-              ...(["frame", "Past sessions", `${past.length} · pictures and history`] as const),
+              ...([
+                "frame",
+                "Past sessions",
+                `${past.length} · results, pictures, history`,
+              ] as const),
               () => goTo("past"),
               "further",
             ),

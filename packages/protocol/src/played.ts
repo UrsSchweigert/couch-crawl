@@ -41,7 +41,16 @@ const COUNTS = {
 } as const;
 export type PlayedCount = keyof typeof COUNTS;
 
-export interface Played extends Record<PlayedCount, number> {
+/** The most of each in one run. Missing: from a game server that is older than these counts. */
+export const BESTS = {
+  bosses: 4,
+  /** Quests done to the end; also missing while no run has had any. */
+  quests: 6,
+  secrets: 9,
+} as const;
+type Best = keyof typeof BESTS;
+
+export interface Played extends Record<PlayedCount, number>, Partial<Record<Best, number>> {
   /** On which floors the whole party fell, and how often. */
   fell: Record<string, number>;
   /** How many joined with which browser. */
@@ -57,6 +66,18 @@ export const nothingPlayed = (): Played => ({
 
 const MAX_COUNT = 1000;
 const names = Object.keys(COUNTS) as PlayedCount[];
+const bests = Object.keys(BESTS) as Best[];
+
+/** Those there are, each as `value` makes it. */
+const bestsOf = (
+  given: Partial<Record<Best, unknown>>,
+  value: (n: number, name: Best) => number = (n) => n,
+): Partial<Record<Best, number>> =>
+  Object.fromEntries(
+    bests
+      .filter((name) => given[name] !== undefined)
+      .map((name) => [name, value(given[name] as number, name)]),
+  );
 
 /** Whole and within the limits, so that it always passes `decodePlayed`. */
 export function boundPlayed(played: Played): Played {
@@ -66,6 +87,7 @@ export function boundPlayed(played: Played): Played {
     ...(Object.fromEntries(
       names.map((name) => [name, Math.min(Math.floor(played[name]), COUNTS[name])]),
     ) as Record<PlayedCount, number>),
+    ...bestsOf(played, (n, name) => Math.min(n, BESTS[name])),
     ...{ fell: least(played.fell), browsers: least(played.browsers) },
   };
 }
@@ -76,6 +98,9 @@ export function decodePlayed(value: unknown): Played | undefined {
   const within = (n: unknown, max: number): boolean =>
     Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
   if (!names.every((name) => within(given[name], COUNTS[name]))) return undefined;
+  if (!bests.every((name) => given[name] === undefined || within(given[name], BESTS[name]))) {
+    return undefined;
+  }
   const table = (of: unknown, known: (key: string) => boolean) => {
     if (typeof of !== "object" || of === null) return undefined;
     const all = Object.entries(of);
@@ -86,7 +111,7 @@ export function decodePlayed(value: unknown): Played | undefined {
   const browsers = table(given.browsers, (key) => BROWSERS.includes(key as Browser));
   if (!fell || !browsers) return undefined;
   const counts = Object.fromEntries(names.map((name) => [name, given[name]]));
-  return { ...(counts as Record<PlayedCount, number>), fell, browsers };
+  return { ...(counts as Record<PlayedCount, number>), ...bestsOf(given), fell, browsers };
 }
 
 /** Several parts of one session: the game server was started again in between. */
@@ -100,8 +125,40 @@ export function joinPlayed(parts: readonly Played[]): Played {
       const highest = name === "players" || name === "floor";
       all[name] = highest ? Math.max(all[name], part[name]) : all[name] + part[name];
     }
+    Object.assign(
+      all,
+      bestsOf(part, (n, name) => Math.max(all[name] ?? 0, n)),
+    );
     add(all.fell, part.fell);
     add(all.browsers, part.browsers);
   }
   return all;
+}
+
+/**
+ * One player alone: what their computer and browser did is about them, and is not kept. The result
+ * of the session stays.
+ */
+export const forKeeping = (played: Played): Played =>
+  played.players < 2
+    ? { ...played, measured: 0, loadSeconds: 0, slowLoads: 0, slowFrames: 0, browsers: {} }
+    : played;
+
+/** What the team lead sees of a session that is over: of the team as a whole (D17). */
+export interface TeamResult extends Partial<Record<Best, number>> {
+  /** The deepest; 0 is the surface. */
+  floor: number;
+  /** At least one run. */
+  won: boolean;
+  /** Of all runs together. */
+  minutes: number;
+  /** The most at the same time. */
+  players: number;
+}
+
+/** Undefined where nothing was counted, or no run was begun. */
+export function resultOf(played: Played | undefined): TeamResult | undefined {
+  if (!played || (played.runs === 0 && played.floor === 0)) return undefined;
+  const { floor, won, minutes, players } = played;
+  return { floor, won: won > 0, minutes, players, ...bestsOf(played) };
 }

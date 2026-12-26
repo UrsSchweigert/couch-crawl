@@ -3,9 +3,10 @@
  * past ones and so on. They always stand in the Crypt, and nothing on them controls a session that
  * runs; the way to that is a page of its own. No word about money is written here (D16).
  */
-import { element, line, setRoom } from "../look";
+import { box, element, line, setRoom } from "../look";
 import { goTo } from "../route";
 import type { Booking } from "./api";
+import { NO_RESULT, RESULT_NOTE, bestSoFar, resultRows, resultShort, type Row } from "./results";
 import { bookingName, isLive, isRunning, stateName, timeRange } from "./words";
 
 /** A screen is a section with its name in `data-screen`; "booking/ab12" is the screen "booking" of "ab12". */
@@ -59,18 +60,52 @@ export function readMore(lines: readonly string[], id: string): HTMLElement[] {
   return [more];
 }
 
+function factsOf(rows: readonly Row[]): HTMLElement {
+  const list = element("dl", "", "facts");
+  for (const [name, value] of rows) {
+    list.append(box("", element("dt", name), element("dd", value)));
+  }
+  return list;
+}
+
+/** How far the team got; nothing where that is not known here, or it has not taken place. */
+export function resultOf({ result }: Booking): HTMLElement[] {
+  if (result === undefined) return [];
+  const about = result
+    ? [factsOf(resultRows(result)), element("p", RESULT_NOTE, "about")]
+    : [element("p", NO_RESULT)];
+  return [box("panel", element("h2", "How far your team got"), ...about)];
+}
+
+/** The screen of what is past: the best of it, and a line for each. */
+export function showPast(past: readonly Booking[]): void {
+  const best = bestSoFar(past);
+  const panel = document.getElementById("best")!;
+  panel.hidden = !best;
+  panel.replaceChildren(
+    ...(best
+      ? [element("h2", "Your best so far"), factsOf(best.rows), element("p", best.note, "about")]
+      : []),
+  );
+  document.getElementById("past")!.replaceChildren(
+    ...past.map((booking) => {
+      const item = element("li");
+      item.append(shortBooking(booking));
+      return item;
+    }),
+  );
+}
+
 /** A booking in one line, which leads to all about it. */
 export function shortBooking(booking: Booking): HTMLButtonElement {
   const pictures = booking.pictures?.list.length ?? 0;
   const seen =
-    pictures > 0 && !isLive(booking)
-      ? ` · ${pictures === 1 ? "1 picture" : `${pictures} pictures`}`
-      : "";
+    pictures > 0 && !isLive(booking) ? (pictures === 1 ? "1 picture" : `${pictures} pictures`) : "";
   const to = `booking/${booking.id}`;
   const node = line(
     isLive(booking) ? "book" : "frame",
     timeRange(booking),
-    `${stateName(booking)}${seen}`,
+    [stateName(booking), resultShort(booking), seen].filter(Boolean).join(" · "),
     () => goTo(to),
     "further",
   );

@@ -19,6 +19,7 @@ import {
   joinMessage,
   webSocketTransport,
   type AdminCommand,
+  type Played,
   type ServerMessage,
 } from "@couch-crawl/protocol";
 import { EnemyState, RunResult } from "@couch-crawl/sim";
@@ -553,6 +554,44 @@ describe("a game server with a booked session", () => {
       ...{ port: 0, bookings: async () => booked, bookingCheckMs: 10, runFolder: folder },
     });
     await vi.waitFor(() => expect(existsSync(file())).toBe(false));
+  });
+
+  it("goes on with the counts, also of a server that was killed", async () => {
+    const told: [id: string, played: Played][] = [];
+    const again = async (from: string): Promise<Session> => {
+      server = await startGameServer({
+        ...{ port: 0, bookings: async () => booked, bookingCheckMs: 10, runFolder: from },
+        played: async (_, id, played) => (told.push([id, played]), true),
+      });
+      return ask();
+    };
+    const session = await again(folder);
+    const { token } = await enter();
+    await enter();
+    const socket = new WebSocket(`ws://127.0.0.1:${server!.port}/s/${CODE}?role=admin`);
+    const lead = webSocketTransport(socket, "admin");
+    lead.sendReliable(encodeMessage({ type: "auth", key: KEY }));
+    lead.sendReliable(encodeMessage({ type: "admin", command: "start" }));
+    await vi.waitFor(() => expect(session.phase).toBe("running"));
+    // Without a new floor or a boss: it is written all the same.
+    Object.assign(session.world, { found: 0b11, deepest: 4 });
+    const kept = () => JSON.parse(readFileSync(file(), "utf8")).tally;
+    await vi.waitFor(() => expect(kept().played).toMatchObject({ secrets: 2, floor: 4 }));
+    // As a killed server leaves it: nothing is told or written any more.
+    const copy = join(folder, "copy");
+    mkdirSync(copy);
+    writeFileSync(join(copy, `${CODE}.json`), readFileSync(file()));
+    const { id } = kept();
+    await server!.close();
+    told.length = 0;
+    const next = await again(copy);
+    expect(next.phase).toBe("running");
+    await enter(token);
+    await server!.close();
+    server = undefined;
+    const [last, played] = told.at(-1)!;
+    expect(last).toBe(id);
+    expect(played).toMatchObject({ players: 2, runs: 1, reconnects: 1, floor: 4, secrets: 2 });
   });
 
   it("goes on with the run also after an error has closed the session", async () => {

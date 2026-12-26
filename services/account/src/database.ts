@@ -152,8 +152,8 @@ export interface Booking {
   /** Goes up with every switch: a picture from before one is not kept after it. */
   pictureSwitches?: number;
   /**
-   * How it was played, as the game server says, by the server's run of it: one for each time the
-   * server was started. For all players together (`played.ts` in the protocol).
+   * How it was played, as the game server says, in parts: a new one where that server was started
+   * again without the counts so far. For all players together (`played.ts` in the protocol).
    */
   played?: Record<string, Played>;
   /** When the thank-you mail went out. */

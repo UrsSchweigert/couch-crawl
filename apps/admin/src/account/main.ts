@@ -45,7 +45,8 @@ import {
   inOrder,
   openScreen,
   readMore,
-  shortBooking,
+  resultOf,
+  showPast,
   wireWays,
 } from "./pages";
 import { TOKEN_KEY, byId, confirmer, element, storedToken, wireSignIn } from "./ui";
@@ -165,7 +166,7 @@ function signedOut(): void {
   account = undefined;
   moving = undefined;
   byId("booking").replaceChildren();
-  byId("past").replaceChildren();
+  showPast([]);
   closePictures();
   billing.write(undefined);
   billingFilled = false;
@@ -545,6 +546,7 @@ function detail(booking: Booking): HTMLElement[] {
   const pictures = picturesOf(booking, isLive(booking));
   return [
     box("panel", ...summary(booking), ...(changeable(booking) ? [changesOf(booking)] : [])),
+    ...resultOf(booking),
     ...historyOf(booking),
     ...(pictures.length > 0 ? [box("panel", element("h2", "Pictures"), ...pictures)] : []),
   ];
@@ -595,13 +597,7 @@ function render(): void {
       list.append(element("li", "Nothing is booked. What you request appears here.", "panel"));
     }
     byId("booking").replaceChildren(...(one ? detail(one) : []));
-    byId("past").replaceChildren(
-      ...past.map((b) => {
-        const item = element("li");
-        item.append(shortBooking(b));
-        return item;
-      }),
-    );
+    showPast(past);
     byId("ways").replaceChildren(
       line(
         "scroll",
@@ -615,7 +611,7 @@ function render(): void {
             line(
               "frame",
               "Past sessions",
-              `${past.length} · pictures and history`,
+              `${past.length} · results, pictures, history`,
               () => goTo("past"),
               "further",
             ),

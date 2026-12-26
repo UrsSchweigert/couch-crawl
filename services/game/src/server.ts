@@ -304,7 +304,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         session.photographer.onSwitched = () => session.sendState();
       }
       if (options.played) {
-        session.tally = new Tally(TICK_RATE);
+        session.tally = new Tally(TICK_RATE, saved?.tally);
         session.browserOf = (peer) => sockets.get(code)?.browserOf(peer) ?? "other";
         tallies.set(code, new TallyReport(code, session.tally, options.played, now));
       }
@@ -453,6 +453,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const tellTallies = (): void => {
     for (const [code, report] of tallies) {
       const session = sessions.get(code);
+      // First on the disk: after a crash no less is told than before it.
+      session?.keepCounts();
       void report.tell(!session || session.phase !== "running" || session.players.size === 0);
     }
   };
@@ -556,6 +558,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     port: typeof address === "object" && address ? address.port : 0,
     sessions,
     close: async () => {
+      for (const session of sessions.values()) session.keepCounts();
       // Nobody is left talking in a session whose game is gone. What was counted would be lost.
       const lastWords = Promise.all([
         ...[...sessions.values()].map((session) => session.voice?.close()),
