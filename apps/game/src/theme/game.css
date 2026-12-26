@@ -299,6 +299,11 @@ h1 {
   font-size: 15px;
   color: var(--dim);
 }
+body[data-around="none"] #news {
+  /* Up to 120 letters, in a narrow gap over the hero. */
+  padding: 4px 8px;
+  font-size: clamp(13px, 19px * var(--k), 19px);
+}
 body[data-around="none"] #place {
   zoom: var(--k);
   left: calc((var(--x) + 8px) / var(--k));
@@ -1156,6 +1161,57 @@ body[data-around="none"] #practice {
   pointer-events: auto;
 }
 
+/* What the own hero has just done for a quest: in the place of the first minute's card. */
+#deed {
+  position: fixed;
+  left: calc(var(--x) + var(--card-from));
+  right: calc(100vw - var(--x) - var(--w) + var(--card-to));
+  bottom: calc(100vh - var(--y) - var(--h) + 10px);
+  box-sizing: border-box;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 7px 8px 8px 14px;
+  font-size: 16px;
+  line-height: 1.22;
+  background: #0c0a0de8;
+  border: 1px solid var(--gold);
+  /* Only its button takes clicks. */
+  pointer-events: none;
+}
+#deed b {
+  font-size: 18px;
+  color: var(--gold);
+}
+#deed p {
+  margin: 2px 0 3px;
+}
+#deed small {
+  font-size: inherit;
+  font-weight: 700;
+}
+#deed button {
+  float: right;
+  margin: 0 0 4px 10px;
+  padding: 3px 8px;
+  font-size: 15px;
+  pointer-events: auto;
+}
+body[data-around="none"] #deed {
+  /* Beside the party's list and above the skills, as low as it can be: the hero is right over it. */
+  left: calc(var(--x) + max(var(--w) * 0.27 + 8px, var(--card-from)));
+  bottom: calc(100vh - var(--y) - var(--h) + 148px * var(--k));
+  padding: 4px 6px 5px 10px;
+  font-size: clamp(13px, 16px * var(--k), 16px);
+  line-height: 1.15;
+}
+body[data-around="none"] #deed b {
+  font-size: clamp(15px, 18px * var(--k), 18px);
+}
+body[data-around="none"] #deed button {
+  padding: 1px 6px;
+  font-size: 13px;
+}
+
 #boss {
   /* Between the name of the place and the map. */
   width: min(560px, var(--w) * 0.38);
@@ -1557,8 +1613,8 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
     width: auto;
     height: calc(var(--y) - 16px);
   }
-  /* The card and the captions go below it, where nothing else is. */
-  body[data-around="none"] #practice {
+  /* The cards and the captions go below it, where nothing else is. */
+  body[data-around="none"] :is(#practice, #deed) {
     left: 8px;
     right: 8px;
     top: calc(var(--y) + var(--h) + 8px);
@@ -1571,6 +1627,9 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
     top: calc(var(--y) + var(--h) + 116px);
     max-width: none;
     margin: 0;
+  }
+  body[data-around="none"]:has(#deed:not([hidden])) #story {
+    top: calc(var(--y) + var(--h) + 216px);
   }
 }
 

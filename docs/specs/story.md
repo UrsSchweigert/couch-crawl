@@ -251,6 +251,7 @@ What is not said here is as for Afternoons Off below.
 - **Choices A to F** stay at the suggestion.
 - **Bots:** they do all 13 steps in nine of ten runs. With all four quests a run takes 100 minutes for one, 93 for three, 87 for six and 85 for ten; the quests add 2 minutes. Casual parties of 4, 6 and 10 won 56 of 96 runs, before 51 (`docs/playtests/m1-balance.md`).
 - **Where they lie:** on the floor of a boss never where only the arena leads, or the favour would always be too late.
+- **What is said when a step is done** (#114, 2026-12-26) is no longer the line in the column "When done" above. Whoever did it gets a box with what it was, why it matters and what comes next, the others a shorter note (`quests.md`, "The box after a step"; words in `apps/game/src/questDeeds.ts`). The jokes of that column live on in the texts.
 - **What burns** (the lamps, the fire under the pot) has a flame drawn unshaded and gives real light.
 - **Not tried:** an online session with several people, a real laptop. Nobody has listened to the sounds.
 

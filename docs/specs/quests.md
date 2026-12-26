@@ -42,8 +42,8 @@ Extends `run.md`. Units: ticks (60 per second), world units.
 | Near a cage, no key (120) | "Locked. A big fiend has the key." |
 | Near a plain cage with key | "Stand by the cage to unlock it." |
 | Near a winch cage | "One holds the winch, another opens the cage." (alone: "Turn the winch, then run to the cage.") |
-| Key found | "A key! You have {k}." |
-| Cage opens | "Thank you! {n} of 50 are free." |
+| Key found | "A cage key! You have {k}. Each opens one cage." |
+| Cage opens | "Thank you! {n} of 50 are free. They leave gold at the next camp."; whoever opened it gets the box (below) |
 | Camp | "Freed friends left {g} gold by the fire." |
 | All fifty | "All fifty are home. Each of them brought you something." |
 | Tracker | "Free the Fifty: {n} of 50 · keys {k}" |
@@ -62,11 +62,11 @@ A tall arch stands alone in a chamber on floors 2, 5 and 8. It has two locks, 12
 | --- | --- |
 | Start | "The Sealed Doors: three old doors, and keys lying about. Look at the marks." |
 | Door floor | "A sealed door is on this floor." |
-| Key taken | "You have the {mark} key." |
+| Key taken | The box, once for each key; when taken again "You have the {mark} key." The others, once: "Somebody has picked up a key to a sealed door. Ask which mark is on it." |
 | Near a lock, no key held | "This lock wants the {mark} key. Tell the others!" |
 | Near a lock, holding the wrong one | "Your {mark} key does not fit here." |
 | Near a lock, right key | "It fits! Now both locks at once." |
-| Door opens | "The door swings open. Somebody left presents." |
+| Door opens | "The door swings open. Somebody left presents."; whoever opened it gets the box |
 | Third door | "All three doors are open. Nobody remembers who locked them." |
 | Tracker | "Sealed Doors: {d} of 3 · you hold: {mark or nothing}" |
 
@@ -132,6 +132,17 @@ The decoder checks all ranges; snapshot and inputs are unchanged. `Session` keep
 - **The server tells work in tenths**, the client lets the ring run on evenly between them (`RingClock`); it is at most a tenth off.
 - **Unlocked:** when a cage, a door or a step of the King's Staff is done, a column of light comes down on it, stands for a second and is gone after 2.4 s. It is see-through, sorted by depth with the figures, and so behind whoever stands in front. Coming to a floor where things are open already, or back after a lost connection, shows none. A red circle right behind it stays readable (looked at in the Crypt and the Icehouse).
 - **Cost:** one painted texture of 1 MiB for all of it, no files, nothing for the compressed art to do. A full ring is about 95 small pictures, one to stand in two, one at the stairs about 30 while it is empty and 45 when full; what is outside the view is not drawn. With the lights off a third fewer dabs, half the motes and no real light. With reduced motion nothing moves but the filling. Without WebGL each of the six colours gets a texture of its own, painted when the game starts.
+
+**The box after a step (#114, 2026-12-26)**
+
+- **Why:** the owner had put up the scoreboard and had "no idea about the significance". The one line that came was a joke for those who knew the story already.
+- **For whoever did it** a box over the lower edge of the game, where the card of the first minute is: what was done, why it matters in the story, what comes next. Every cage, sealed door and step of the King's Staff has a text of its own, and each key to a sealed door the first time one has it. All words are in `apps/game/src/questDeeds.ts`; title, text and next are at most 330 letters together.
+- **For the others** a note of at most 120 letters in the line at the top, as before.
+- **Who did it** is worked out by the page: whose hero was within reach of the thing, or of its other half, up to a second before the server said that it was done. So there is no new protocol. Whoever only walked past gets the box too. Who looks on gets the notes.
+- **It keeps out of the way:** it is not there while a fiend that is awake is within 400, while a warning stands over the skills, or under a panel; its time stands still, and it comes back after 1.5 s of peace. After two minutes of waiting it is dropped. The card of the first minute waits while the box is there.
+- **It goes by itself** after 4 s and 60 ms a letter, at most 25 s: about 15 to 24 s. The button "Close (X)" or the X key closes it at once.
+- **Several at once** come one after the other; of the cages only the latest waits.
+- **Small windows:** where the panels lie over the game it is beside the party's list and above the skills, in smaller type; held upright it is below the game.
 
 **Measured with bots** (10 seeds for each size, casual, `--safe`, which means nobody can lose; the bots know which keys fit, people have to find out):
 

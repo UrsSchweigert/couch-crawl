@@ -29,10 +29,12 @@ import {
   type QuestSpot,
   type Room,
 } from "@couch-crawl/sim";
+import { KEY_NOTE, cageDeed, doorDeed, keyDeed, stepDeed, type Deed } from "./questDeeds";
 
 /** By the number of the mark. */
 export const MARKS = ["Moon", "Leaf", "Star", "Fish", "Bell", "Snail"] as const;
 const DOORS = 3;
+const FLOORS_PER_PLACE = 3;
 /** A line about a thing shows this close to it. */
 export const NEAR = 120;
 
@@ -60,23 +62,28 @@ interface StepText {
   near: string;
   /** The same for a hero who is alone. */
   alone?: string;
-  done: string;
   /** Then the attacks of the boss are drawn on the floor (questView.ts). */
   demo?: true;
   /** What is heard as it is done, close by. */
   sound?: StepSound;
 }
 /** By quest, from `FIRST_STAFF` on. */
-const FAVOURS: readonly { name: string; finished: string; steps: readonly StepText[] }[] = [
+const FAVOURS: readonly {
+  name: string;
+  /** Whom it is for. */
+  boss: string;
+  finished: string;
+  steps: readonly StepText[];
+}[] = [
   {
     name: "Afternoons Off",
+    boss: "Old Clapper",
     finished: "done, he wears the sock",
     steps: [
       {
         name: "the duty roster",
         things: ["Duty roster"],
         near: "A duty roster. Stand here to read it.",
-        done: '"Mornings: ring. Afternoons: ring. Evenings: ring. Signed, Old Clapper, tired."',
         sound: "page",
       },
       {
@@ -84,7 +91,6 @@ const FAVOURS: readonly { name: string; finished: string; steps: readonly StepTe
         things: ["Little bells", "Big rope"],
         near: "One pulls the big rope, another the little ones.",
         alone: "Pull the big rope, then run to the little ones.",
-        done: "DONG: step back from him. Ding, ding: keep walking.",
         demo: true,
         sound: "softBell",
       },
@@ -93,26 +99,24 @@ const FAVOURS: readonly { name: string; finished: string; steps: readonly StepTe
         things: ["Needles", "Wool"],
         near: "One holds the wool, another knits. It is a very large sock.",
         alone: "Hold the wool, then run to the needles. It is a very large sock.",
-        done: "The sock is done. He will not hear himself think. That is the idea.",
       },
     ],
   },
   {
     name: "A Place at the Table",
+    boss: "Mother Morel",
     finished: "done, everybody has eaten up",
     steps: [
       {
         name: "the salt sack",
         things: ["Salt sack"],
         near: "Her salt. Stand here to fill the sack.",
-        done: "Salt, for ten. She always cooks for ten. One comes.",
       },
       {
         name: "the great onion",
         things: ["Great onion", "Winch"],
         near: "One pulls, another pushes.",
         alone: "Turn the winch, then run and push the onion.",
-        done: "It came out in a straight line. So does she: when she bows her hat, step aside.",
         demo: true,
       },
       {
@@ -120,26 +124,24 @@ const FAVOURS: readonly { name: string; finished: string; steps: readonly StepTe
         things: ["Soup pot", "Tasting table"],
         near: "One stirs, another tastes.",
         alone: "Taste it, then run and stir.",
-        done: "Everybody has eaten up. She will hear of it.",
       },
     ],
   },
   {
     name: "Second Place",
+    boss: "the Hoarfrost Hog",
     finished: "done, he has his ribbon",
     steps: [
       {
         name: "the scoreboard",
         things: ["Scoreboard"],
         near: "Something is under the snow. Stand here to dig.",
-        done: "Winter fair. First: the goose. Second: the Hog. The same for eleven years.",
       },
       {
         name: "the old race",
         things: ["Starter's flag", "Starting line"],
         near: "One waves the flag, another stands at the line.",
         alone: "Stand at the line, then run and wave the flag.",
-        done: "Three runs, each at somebody else. Then he has to puff.",
         demo: true,
       },
       {
@@ -147,19 +149,18 @@ const FAVOURS: readonly { name: string; finished: string; steps: readonly StepTe
         things: ["First prize", "Ribbon"],
         near: "One holds the ribbon, another ties the bow.",
         alone: "Hold the ribbon, then run and tie the bow.",
-        done: "FIRST PRIZE. The goose need not know.",
       },
     ],
   },
   {
     name: "The Thank-You Card",
+    boss: "the Lantern King",
     finished: "done, signed by all of you",
     steps: [
       {
         name: "his first lamp",
         things: ["Old street lamp"],
         near: "An old street lamp, with a page tied to it. Stand here to light it.",
-        done: "Night 1: lit every lamp in town. Nobody looked up. It was cloudy. That may be why.",
         sound: "page",
       },
       {
@@ -167,14 +168,12 @@ const FAVOURS: readonly { name: string; finished: string; steps: readonly StepTe
         things: ["Garden lamp", "Ladder"],
         near: "One holds the ladder, another lights the lamp.",
         alone: "Set up the ladder, then run and light the lamp.",
-        done: "Year 12: a pot of soup by the garden gate. For me? I ate it. I hope it was for me.",
         sound: "page",
       },
       {
         name: "the snowed-in lamp",
         things: ["Snowed-in lamp"],
         near: "One more lamp, one more page.",
-        done: "Year 30: my own lamp went out. I waited to see whether anybody would notice.",
         sound: "page",
       },
       {
@@ -182,15 +181,14 @@ const FAVOURS: readonly { name: string; finished: string; steps: readonly StepTe
         things: ["A card"],
         near: "A card for the watchman. Everybody together: {n} of {needed} are here.",
         alone: "A card for the watchman. Stand here to sign it.",
-        done: "Signed by all of you. His shield opens when you solve the plates. This will keep it open longer.",
         sound: "page",
       },
     ],
   },
 ];
-/** Every line of these quests, for the tests. */
+/** Every line by a thing of these quests, for the tests. */
 export const FAVOUR_TEXTS: readonly string[] = FAVOURS.flatMap(({ steps }) =>
-  steps.flatMap(({ near, alone = near, done }) => [near, alone, done]),
+  steps.flatMap(({ near, alone = near }) => [near, alone]),
 );
 /** The last step of the King's quest. */
 const CARD = QUESTS[Quest.Card]!.nodes.length - 1;
@@ -227,6 +225,18 @@ const isDone = (state: QuestState, quest: number, node: number): boolean =>
 /** Whether its step is still to be done, also where it can no longer be. */
 export const unfinished = (state: QuestState, { quest, node }: QuestSpot): boolean =>
   !isDone(state, quest, node);
+
+/** What comes after a step of the King's Staff, seen from this floor. */
+function afterStep(state: QuestState, quest: number, level: number): string {
+  const next = stepAhead(state, quest, level);
+  const i = quest - FIRST_STAFF;
+  const floor =
+    next === undefined
+      ? Math.min((i + 1) * FLOORS_PER_PLACE, FINAL_FLOOR)
+      : QUESTS[quest]!.nodes[next]!.floor!;
+  const what = next === undefined ? FAVOURS[i]!.boss : FAVOURS[i]!.steps[next]!.name;
+  return `Next: ${what}, on ${floor === level ? "this floor" : `floor ${floor}`}.`;
+}
 
 /** At the last stairs down: nobody comes back for the card. Empty if there is nothing to say. */
 export const cardLine = (state: QuestState): string =>
@@ -441,8 +451,10 @@ export const giftLine = (gold: number): string =>
 
 /** What a piece of news is about: a later one of the same kind takes its place. */
 export interface News {
-  kind: "start" | "floor" | "keys" | "cages" | "own" | "back" | "doors" | "step";
+  kind: "start" | "floor" | "keys" | "cages" | "own" | "back" | "taken" | "doors" | "step";
   text: string;
+  /** For whoever did it: said in the box instead of the line. */
+  deed?: Deed;
   /** The step of the King's Staff that ends with a demonstration. */
   demo?: { quest: number; node: number };
   /** What is heard at that step, for those who are near. */
@@ -456,16 +468,31 @@ const STARTS = [
 const STAFF_START =
   "The King's Staff: they are not bad, only forgotten. Do each of them a favour on the way.";
 
+/** Whoever stood at a thing so shortly before it was done has done it: the server tells it later. */
+const JUST_MS = 1000;
+/** And this much further off, as one may already be walking on. */
+const LEEWAY = 24;
+
 /** Notices what has changed from one frame to the next. */
 export class QuestNews {
   private run: number | undefined;
   /** By level, not by its walls: those change when a hollow one falls in. */
   private level: number | undefined;
   private before: { quest: QuestState; held: readonly number[] } | undefined;
+  /** Milliseconds since the own hero was last at a thing of this floor, by quest and node. */
+  private stood = new Map<string, number>();
+  /** The keys to the sealed doors that have been explained: they are often swapped. */
+  private readonly explained = new Set<number>();
+  /** Those of which the others have been told. */
+  private readonly noted = new Set<number>();
 
-  update({ room, quest, own, beaten }: QuestSight): News[] {
+  /** `ms`: since the last frame. */
+  update(sight: QuestSight, ms = 0): News[] {
+    const { room, quest, own, beaten } = sight;
     const level = room.level ?? 0;
     const run = (room.seed ?? 0) - level;
+    if (level !== this.level || run !== this.run) this.stood.clear();
+    this.stand(sight, ms);
     const news: News[] = [];
     const add = (kind: News["kind"], text: string): void => void news.push({ kind, text });
     const held = quest.active ? heldBy(quest, own?.slot) : [];
@@ -474,46 +501,85 @@ export class QuestNews {
     const lost = old?.quest.done.some((mask, q) => (mask & ~quest.done[q]!) !== 0);
     const begins = run !== this.run || !old || lost || old.quest.active !== quest.active;
     if (begins) {
+      this.explained.clear();
+      this.noted.clear();
       STARTS.forEach((text, i) => {
         if (questOn(quest, i)) add("start", text);
       });
       if (quest.active & STAFF) add("start", STAFF_START);
     } else if (quest.active) {
-      if (quest.cageKeys > old.quest.cageKeys) add("keys", `A key! You have ${quest.cageKeys}.`);
-      const n = freed(quest.done[0]);
-      if (n > freed(old.quest.done[0])) {
-        add(
+      if (quest.cageKeys > old.quest.cageKeys) {
+        add("keys", `A cage key! You have ${quest.cageKeys}. Each opens one cage.`);
+      }
+      const tell = (kind: News["kind"], text: string, deed: Deed | undefined): void =>
+        void news.push({ kind, text, ...(deed ? { deed } : {}) });
+      /** Those done since the last frame, and whether the own hero had a hand in it. */
+      const fresh = (q: number): { node: number; mine: boolean }[] =>
+        QUESTS[q]!.nodes.flatMap((_, node) =>
+          isDone(quest, q, node) && !isDone(old.quest, q, node)
+            ? [{ node, mine: this.stood.has(`${q}/${node}`) }]
+            : [],
+        );
+      const cages = fresh(Quest.Fifty);
+      if (cages.length > 0) {
+        const n = freed(quest.done[0]);
+        const mine = cages.find((cage) => cage.mine)?.node;
+        tell(
           "cages",
           n === PRISONERS
             ? "All fifty are home. Each of them brought you something."
-            : `Thank you! ${n} of ${PRISONERS} are free.`,
+            : `Thank you! ${n} of ${PRISONERS} are free. They leave gold at the next camp.`,
+          mine === undefined
+            ? undefined
+            : cageDeed(mine, QUESTS[Quest.Fifty]!.nodes[mine]!.prisoners, n, quest.cageKeys),
         );
       }
-      const opened = doorsOpen(quest) > doorsOpen(old.quest);
-      if (opened) {
-        add(
+      for (const { node, mine } of fresh(Quest.Doors)) {
+        const open = doorsOpen(quest);
+        const shut = [0, 1, 2].filter((door) => !isDone(quest, Quest.Doors, door));
+        // Further down first, so that nobody is sent back up without need.
+        const next = shut.find((door) => door > node) ?? shut.at(-1);
+        tell(
           "doors",
-          doorsOpen(quest) === DOORS
+          open === DOORS
             ? "All three doors are open. Nobody remembers who locked them."
             : "The door swings open. Somebody left presents.",
+          mine ? doorDeed(node, open, next === undefined ? undefined : doorFloor(next)) : undefined,
         );
       }
-      FAVOURS.forEach(({ steps }, i) =>
-        steps.forEach(({ done, demo, sound }, node) => {
-          const at = { quest: FIRST_STAFF + i, node };
-          if (!isDone(quest, at.quest, node) || isDone(old.quest, at.quest, node)) return;
+      FAVOURS.forEach(({ steps }, i) => {
+        const q = FIRST_STAFF + i;
+        for (const { node, mine } of fresh(q)) {
+          const { demo, sound } = steps[node]!;
+          const { title, text, note } = stepDeed(q, node);
+          const at = { quest: q, node };
           news.push({
-            ...{ kind: "step", text: done },
+            ...{ kind: "step", text: note },
+            ...(mine ? { deed: { title, text, next: afterStep(quest, q, level) } } : {}),
             ...(demo ? { demo: at } : {}),
             ...(sound ? { sound: { name: sound, ...at } } : {}),
           });
-        }),
-      );
+        }
+      });
       const name = (key: number): string => MARKS[keyMark(room, key)]!;
       const back = old.held.find((key) => quest.keyHolder[key] === KEY_LIES);
       if (back !== undefined) add("back", `The ${name(back)} key is back where it lay.`);
       const taken = held.filter((key) => !old.held.includes(key)).at(-1);
-      if (taken !== undefined) add("own", `You have the ${name(taken)} key.`);
+      if (taken !== undefined) {
+        const door = doorFloor(Math.floor(taken / KEYS_PER_PLACE));
+        tell(
+          "own",
+          `You have the ${name(taken)} key.`,
+          this.explained.has(taken) ? undefined : keyDeed(name(taken), door, alone(sight)),
+        );
+        this.explained.add(taken);
+      }
+      quest.keyHolder.forEach((slot, key) => {
+        const lay = old.quest.keyHolder[key] === KEY_LIES;
+        if (!lay || slot < 0 || slot === own?.slot || this.noted.has(key)) return;
+        this.noted.add(key);
+        add("taken", KEY_NOTE);
+      });
     }
     const door = questSpots(room).find((s) => nodeOf(s).kind === "door");
     if (
@@ -527,6 +593,18 @@ export class QuestNews {
     this.level = room.level;
     this.before = { quest, held };
     return news;
+  }
+
+  private stand({ room, own }: QuestSight, ms: number): void {
+    for (const [key, ago] of this.stood) {
+      if (ago + ms > JUST_MS) this.stood.delete(key);
+      else this.stood.set(key, ago + ms);
+    }
+    if (!own) return;
+    for (const spot of questSpots(room)) {
+      const away = Math.hypot(spot.x - own.x, spot.y - own.y);
+      if (away <= rangeOf(nodeOf(spot)) + LEEWAY) this.stood.set(`${spot.quest}/${spot.node}`, 0);
+    }
   }
 }
 

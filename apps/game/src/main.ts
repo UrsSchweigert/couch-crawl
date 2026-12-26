@@ -821,7 +821,7 @@ class GameScene extends Phaser.Scene {
         this.help.toggle(false);
         this.chat.close();
       } else if (event.code === "KeyX") {
-        this.onboarding.skip();
+        if (!this.quests.closeBox()) this.onboarding.skip();
       } else if (event.code === "KeyL") {
         this.toggleLights();
       } else if (event.code === "KeyG") {
@@ -1199,7 +1199,11 @@ class GameScene extends Phaser.Scene {
     if (!this.gearNote.visible) return;
     // Above the cards of the practice and of burrs and the like, if they are there.
     const { y, height } = page.frame;
-    const top = Math.min(this.onboarding.cardTop ?? Infinity, this.plightCard.top ?? Infinity);
+    const top = Math.min(
+      ...[this.onboarding.cardTop, this.plightCard.top, this.quests.boxTop].map(
+        (edge) => edge ?? Infinity,
+      ),
+    );
     const covered = (top - y) * (SCREEN_HEIGHT / height);
     const lowest = covered - this.gearNote.height / 2 - 8;
     this.gearNote.setY(Math.min(SCREEN_HEIGHT - this.gearNoteUp, lowest));
@@ -1399,11 +1403,16 @@ class GameScene extends Phaser.Scene {
     return input;
   }
 
-  /** The card of the guided first minute can be seen. */
+  /** The card of the guided first minute can be seen. The box of a quest takes its place. */
   private get cardVisible(): boolean {
     const joined = !this.online || (this.net?.status === "playing" && !!this.net.floor);
     return (
-      joined && !this.net?.isHost && (this.ownHealth() ?? 0) > 0 && !this.covered && !this.over()
+      joined &&
+      !this.net?.isHost &&
+      (this.ownHealth() ?? 0) > 0 &&
+      !this.covered &&
+      !this.over() &&
+      this.quests.boxTop === undefined
     );
   }
 
@@ -1807,7 +1816,14 @@ class GameScene extends Phaser.Scene {
     this.drawSpeaking();
     const sight = this.over() ? undefined : this.questSight(views);
     this.quests.draw(
-      sight && { sight, covered: this.covered, ms: Math.min(this.game.loop.rawDelta, 250) },
+      sight && {
+        sight,
+        covered: this.covered,
+        busy:
+          this.plightCard.top !== undefined ||
+          (!!sight.own && underAttack(sight.own, this.enemyViews().enemies)),
+        ms: Math.min(this.game.loop.rawDelta, 250),
+      },
     );
     if (sight) {
       this.names.forEach((name, slot) => {

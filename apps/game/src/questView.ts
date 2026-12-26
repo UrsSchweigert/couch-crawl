@@ -39,6 +39,7 @@ import {
   type QuestSight,
   type StepSound,
 } from "./questText";
+import { DeedBox, type DeedScene } from "./questDeeds";
 import { COLUMN_MS, RING_COLORS, RingClock } from "./ringLooks";
 import { RingView, ringWidth } from "./ringView";
 import { LAMP_LIGHT } from "./secretLooks";
@@ -123,6 +124,8 @@ export interface QuestScene {
   sight: QuestSight;
   /** Something lies over the game: news can wait. */
   covered: boolean;
+  /** Fiends are at the own hero, or a warning stands where the box would. */
+  busy: DeedScene["busy"];
   /** Milliseconds since the last frame. */
   ms: number;
 }
@@ -153,6 +156,9 @@ export class QuestView {
   private readonly queue = new NewsQueue();
   private readonly panel = document.querySelector<HTMLElement>("#news")!;
   private readonly tracker = document.querySelector<HTMLElement>("#quests")!;
+  private readonly deeds = new DeedBox();
+  /** Says to whoever did a step what it was and why it matters. */
+  private readonly box = document.querySelector<HTMLElement>("#deed")!;
   private shown = "";
   private readonly glow: RingView;
   private readonly clock = new RingClock();
@@ -179,6 +185,12 @@ export class QuestView {
     this.floor = scene.add.graphics().setDepth(RING_DEPTH);
     this.signs = scene.add.graphics().setDepth(SIGN_DEPTH);
     this.near = this.text(19).setOrigin(0.5, 0).setWordWrapWidth(330).setAlign("center");
+    const close = this.box.querySelector("button")!;
+    close.onclick = () => {
+      // Or the space bar would press it again.
+      close.blur();
+      this.closeBox();
+    };
     this.tracker.onclick = (event) => {
       const line = (event.target as Element).closest<HTMLButtonElement>("button");
       if (!line) return;
@@ -188,9 +200,22 @@ export class QuestView {
     };
   }
 
+  /** The reader is done with the box; false if there is none. */
+  closeBox(): boolean {
+    if (this.box.hidden) return false;
+    this.deeds.close();
+    this.box.hidden = true;
+    return true;
+  }
+
+  /** The upper edge of the box in the window, while it is there. */
+  get boxTop(): number | undefined {
+    return this.box.hidden ? undefined : this.box.getBoundingClientRect().top;
+  }
+
   /** A line is being said, or waits under what covers the game. */
   get talking(): boolean {
-    return this.panel.textContent !== "";
+    return this.panel.textContent !== "" || !this.box.hidden;
   }
 
   /** Something to say right away, such as why a click leads nowhere. */
@@ -207,12 +232,19 @@ export class QuestView {
     for (const label of this.labels) label.setVisible(false);
     const sight = scene?.sight;
     if (scene)
-      for (const news of this.news.update(scene.sight)) {
-        this.queue.add(news);
+      for (const news of this.news.update(scene.sight, scene.ms)) {
+        // Another run: what was done in the last one is gone.
+        if (news.kind === "start") this.deeds.clear();
+        if (news.deed) this.deeds.add(news.kind, news.deed);
+        else this.queue.add(news);
         if (news.demo) this.begin(scene.sight, news.demo);
         if (news.sound) this.ring(scene.sight, news.sound);
       }
-    if (!sight?.quest.active) this.queue.clear();
+    if (!sight?.quest.active) {
+      this.queue.clear();
+      this.deeds.clear();
+    }
+    this.tellDeed(scene);
     const line = this.queue.now(scene && !scene.covered ? scene.ms : 0);
     if (this.panel.textContent !== line) this.panel.textContent = line;
     this.panel.hidden = line === "" || !!scene?.covered;
@@ -253,6 +285,21 @@ export class QuestView {
         at.y + LINE_DOWN + ringLow(rangeOf(nodeOf(near.at))) - ringLow(QUEST_RANGE),
       )
       .setVisible(true);
+  }
+
+  private tellDeed(scene: QuestScene | undefined): void {
+    const deed = scene && this.deeds.frame(scene, scene.ms);
+    this.box.hidden = !deed;
+    if (!deed) return;
+    for (const [selector, words] of [
+      ["b", deed.title],
+      ["p", deed.text],
+      ["small", deed.next],
+    ] as const) {
+      const part = this.box.querySelector(selector)!;
+      // Written on a change only: the box is read out.
+      if (part.textContent !== words) part.textContent = words;
+    }
   }
 
   /** Everything there is to see of the quests that are on, done or not. */

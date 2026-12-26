@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { NO_QUESTS, type QuestState } from "@couch-crawl/protocol";
 import {
   FIRST_KEY,
+  QUESTS,
   Quest,
   STAFF,
   addHero,
@@ -42,6 +43,7 @@ import {
   type QuestSight,
 } from "../src/questText";
 
+import { DeedBox, KEY_NOTE, LATE_MS, deedMs, type Deed } from "../src/questDeeds";
 import { litFrame, nameUp, staffFrame, staffFrames, strandFrame } from "../src/staffLooks";
 
 const RUN = 40;
@@ -229,9 +231,9 @@ describe("news of the quests", () => {
     const news = new QuestNews();
     texts(news, sight(1, {}));
     const now = (quest: Partial<QuestState>): string[] => texts(news, sight(1, quest));
-    expect(now({ cageKeys: 2 })).toEqual(["A key! You have 2."]);
+    expect(now({ cageKeys: 2 })).toEqual(["A cage key! You have 2. Each opens one cage."]);
     expect(now({ cageKeys: 1, done: [1, 0, 0, 0, 0, 0] })).toEqual([
-      "Thank you! 2 of 50 are free.",
+      "Thank you! 2 of 50 are free. They leave gold at the next camp.",
     ]);
     const all = 2 ** 18 - 1;
     expect(now({ done: [all, 0, 0, 0, 0, 0] })[0]).toContain("All fifty are home");
@@ -240,11 +242,13 @@ describe("news of the quests", () => {
     expect(now({ done: [all, 7, 0, 0, 0, 0] })[0]).toContain("All three doors");
   });
 
-  it("tells a player of the own key only", () => {
+  it("tells a player which key is the own, and the others once that somebody has one", () => {
     const news = new QuestNews();
     texts(news, sight(1, {}));
     const now = (...slots: (number | undefined)[]): string[] =>
       texts(news, sight(1, { keyHolder: holding(...slots) }));
+    expect(now(1)).toEqual([KEY_NOTE]);
+    expect(now()).toEqual([]);
     expect(now(1)).toEqual([]);
     expect(now(1, 0)).toEqual([`You have the ${name(1)} key.`]);
     expect(now(1, undefined, 0)).toEqual([
@@ -393,9 +397,9 @@ describe("the King's Staff", () => {
     expect(start[0]!.text).toContain("The King's Staff");
     const told = [0b001, 0b011, 0b111].flatMap((done, i) => news.update(staff(i + 1, done)));
     expect(told.map((n) => n.text.slice(0, 12))).toEqual([
-      '"Mornings: r',
-      "DONG: step b",
-      "The sock is ",
+      "Your team re",
+      "Your team ra",
+      "Your team kn",
     ]);
     expect(told.map((n) => n.demo)).toEqual([
       undefined,
@@ -453,7 +457,7 @@ describe("the other favours of the King's Staff", () => {
   });
 
   it("have a name, a line and a picture for everything there is, to be done and done", () => {
-    expect(FAVOUR_TEXTS).toHaveLength(3 * 13);
+    expect(FAVOUR_TEXTS).toHaveLength(2 * 13);
     for (const text of FAVOUR_TEXTS) {
       expect(text.length).toBeGreaterThan(20);
       expect(text.length).toBeLessThanOrEqual(200);
@@ -531,5 +535,149 @@ describe("the other favours of the King's Staff", () => {
     expect([1, 2, 4, 5, 7, 8, 0].some((l) => favoured(staff(9, done(7, 7, 15)).quest, l))).toBe(
       false,
     );
+  });
+});
+
+describe("the box after a step", () => {
+  const NOTHING: QuestState["done"] = [0, 0, 0, 0, 0, 0];
+  const all = (1 << 6) - 1;
+  const at = (level: number, own: Point, done = NOTHING, more: Partial<QuestState> = {}) =>
+    sight(level, { active: all, done, ...more }, own);
+  const nodes = QUESTS.flatMap(({ nodes: list }, quest) =>
+    list.flatMap((n, node) => (n.kind === "key" ? [] : [{ quest, node, level: n.floor! }])),
+  );
+  /** What is told as this step is done, with the own hero there or at the stairs. */
+  const told = (s: { quest: number; node: number; level: number }, there: boolean, part = 0) => {
+    const spot = questSpots(floor(s.level)).find(
+      (o) => o.quest === s.quest && o.node === s.node && o.part === part,
+    )!;
+    const own = there ? spot : floor(s.level).spawn;
+    const news = new QuestNews();
+    news.update(at(s.level, own));
+    const after = NOTHING.map((mask, q) => (q === s.quest ? mask | (1 << s.node) : mask));
+    return news.update(at(s.level, own, after as QuestState["done"]), 16);
+  };
+  const deed = (title: string, text = "Why."): Deed => ({ title, text, next: "Next." });
+  const calm = { covered: false, busy: false };
+  const wait = (box: DeedBox, ms: number, scene = calm): Deed | undefined => {
+    let seen: Deed | undefined;
+    for (let t = 0; t < ms; t += 100) seen = box.frame(scene, 100);
+    return seen;
+  };
+
+  it("has a text for every step of every quest, and a shorter note for the others", () => {
+    expect(nodes).toHaveLength(18 + 3 + 13);
+    const seen = new Set<string>();
+    for (const step of nodes) {
+      const which = `quest ${step.quest}, step ${step.node}`;
+      const [mine, ...more] = told(step, true);
+      expect(more, which).toEqual([]);
+      expect(mine!.deed, which).toBeDefined();
+      const { title, text, next } = mine!.deed!;
+      expect(title, which).toMatch(/^You .+\.$/);
+      expect(text.length, which).toBeGreaterThan(80);
+      // Four lines or so, also in a low window.
+      expect(title.length + text.length + next.length, which).toBeLessThanOrEqual(330);
+      expect(next, which).toMatch(/^Next: /);
+      seen.add(text);
+      const [note] = told(step, false);
+      expect(note!.deed, which).toBeUndefined();
+      expect(note!.text.length, which).toBeGreaterThan(20);
+      expect(note!.text.length, which).toBeLessThanOrEqual(120);
+      expect(note!.text.length, which).toBeLessThan(text.length);
+    }
+    expect(seen.size).toBe(nodes.length);
+  });
+
+  it("is for whoever held the other end too, and for who has just walked off", () => {
+    const pairs = nodes.filter((s) => isPair(nodeOf(s)));
+    for (const step of pairs) expect(told(step, true, 1)[0]!.deed).toBeDefined();
+    const roster = questSpots(floor(1)).find((s) => s.quest === Quest.Afternoons)!;
+    const after = (ms: number): Deed | undefined => {
+      const news = new QuestNews();
+      news.update(at(1, roster));
+      news.update(at(1, floor(1).spawn), ms);
+      return news.update(at(1, floor(1).spawn, [0, 0, 1, 0, 0, 0]), 16)[0]!.deed;
+    };
+    expect(after(500)).toBeDefined();
+    expect(after(1500)).toBeUndefined();
+  });
+
+  it("says what comes next: the step ahead, then whom it was for", () => {
+    const next = (quest: number, node: number): string =>
+      told(
+        nodes.find((s) => s.quest === quest && s.node === node)!,
+        true,
+      )[0]!.deed!.next;
+    expect(next(Quest.Race, 0)).toBe("Next: the old race, on floor 8.");
+    expect(next(Quest.Race, 1)).toBe("Next: the first prize, on floor 9.");
+    expect(next(Quest.Race, 2)).toBe("Next: the Hoarfrost Hog, on this floor.");
+    expect(next(Quest.Card, 3)).toBe("Next: the Lantern King, on floor 10.");
+    expect(next(Quest.Doors, 0)).toContain("the sealed door on floor 5");
+    expect(next(Quest.Doors, 2)).toContain("the sealed door on floor 5");
+    expect(next(Quest.Fifty, 0)).toContain("beat a big fiend");
+  });
+
+  it("tells the last cage and the last door from the others", () => {
+    const last = (quest: number, level: number, bit: number, count: number): Deed => {
+      const spot = questSpots(floor(level)).find((s) => s.quest === quest && s.node === bit)!;
+      const whole = 2 ** count - 1;
+      const done = (mask: number): QuestState["done"] =>
+        quest === Quest.Fifty ? [mask, 0, 0, 0, 0, 0] : [0, mask, 0, 0, 0, 0];
+      const news = new QuestNews();
+      news.update(at(level, spot, done(whole & ~(1 << bit))));
+      return news.update(at(level, spot, done(whole)), 16)[0]!.deed!;
+    };
+    expect(last(Quest.Fifty, 9, 17, 18).title).toContain("all fifty are free");
+    expect(last(Quest.Doors, 8, 2, 3).next).toContain("That was the last one");
+  });
+
+  it("explains each key to a sealed door once", () => {
+    const news = new QuestNews();
+    news.update(sight(1, {}));
+    const now = (...slots: (number | undefined)[]): (Deed | undefined)[] =>
+      news.update(sight(1, { keyHolder: holding(...slots) })).map((n) => n.deed);
+    expect(now(0)[0]).toMatchObject({ title: `You have the ${name(0)} key.` });
+    expect(now(undefined, 0).at(-1)).toMatchObject({ title: `You have the ${name(1)} key.` });
+    expect(now(0)).toEqual([undefined, undefined]);
+  });
+
+  it("stays long enough to be read, goes by itself and can be closed", () => {
+    const box = new DeedBox();
+    const [a, b] = [deed("A", "word ".repeat(40)), deed("B")];
+    box.add("step", a);
+    box.add("step", b);
+    expect(deedMs(a)).toBeGreaterThan(15_000);
+    expect(wait(box, deedMs(a) - 200)).toBe(a);
+    expect(wait(box, 400)).toBe(b);
+    box.close();
+    expect(wait(box, 100)).toBeUndefined();
+  });
+
+  it("is away in a fight or under a panel, and comes back with the time it had", () => {
+    const box = new DeedBox();
+    const a = deed("A");
+    box.add("step", a);
+    expect(wait(box, 100)).toBe(a);
+    expect(wait(box, 60_000, { covered: false, busy: true })).toBeUndefined();
+    // Not between two blows.
+    expect(wait(box, 1000)).toBeUndefined();
+    expect(wait(box, 1000)).toBe(a);
+    expect(wait(box, 2 * LATE_MS, { covered: true, busy: false })).toBeUndefined();
+    expect(wait(box, 100)).toBe(a);
+    wait(box, LATE_MS, { covered: false, busy: true });
+    expect(wait(box, 3000)).toBeUndefined();
+  });
+
+  it("keeps only the latest cage waiting, but every step of a story", () => {
+    const box = new DeedBox();
+    for (const title of ["a", "b"]) box.add("step", deed(title));
+    for (const title of ["c", "d"]) box.add("cages", deed(title));
+    const seen: string[] = [];
+    for (let left = box.frame(calm, 16); left; left = box.frame(calm, 16)) {
+      seen.push(left.title);
+      box.close();
+    }
+    expect(seen).toEqual(["a", "b", "d"]);
   });
 });
