@@ -52,3 +52,11 @@ jobs:
           echo "29343c0fec9fd0ef87e68fd339eb7aae4b8c9c22217db7b5695bb0290f91eb54  $RUNNER_TEMP/livekit.tar.gz" | sha256sum -c -
           sudo tar -xzf "$RUNNER_TEMP/livekit.tar.gz" -C /usr/local/bin livekit-server
       - run: npm run e2e:voice
+      # What the pages showed when a browser test failed: a failure here may not happen anywhere else.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: test-results
+          retention-days: 3
+          if-no-files-found: ignore
