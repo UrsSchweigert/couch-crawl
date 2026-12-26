@@ -25,6 +25,18 @@ describe("the website", () => {
     }
   });
 
+  it("has the same menu on every page, so that one finds the way back", () => {
+    const menus = pages.map((page) => {
+      const menu = read(page).match(/<nav aria-label="Menu">([\s\S]*?)<\/nav>/)![1]!;
+      expect(all(menu, /aria-current="(page)"/g), page).toHaveLength(1);
+      return all(menu, />([^<>]+)<\/a>/g);
+    });
+    for (const names of menus) {
+      expect(names[0]).toBe("Home");
+      expect(names).toEqual(menus[0]);
+    }
+  });
+
   it.each(styles)("%s points only to what is there", (style) => {
     for (const link of all(read(style), /url\("([^"]+)"\)/g))
       if (!ELSEWHERE.test(link)) expect(existsSync(join(SITE, link)), link).toBe(true);

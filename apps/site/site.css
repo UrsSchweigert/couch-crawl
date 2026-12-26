@@ -177,7 +177,9 @@ a:hover {
 }
 .top nav {
   display: flex;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 var(--space-3);
 }
 .top nav a {
   padding-block: var(--space-1);
@@ -187,6 +189,10 @@ a:hover {
 }
 .top nav a:hover {
   color: var(--gold);
+}
+.top nav a[aria-current="page"] {
+  color: var(--gold);
+  border-bottom: 2px solid var(--gold);
 }
 .top .button {
   order: 1;
@@ -1192,8 +1198,8 @@ footer h2 {
     width: min(10.25rem, 41vw);
   }
   .top nav {
-    justify-content: space-between;
-    gap: var(--space-1);
+    justify-content: center;
+    gap: 0 var(--space-2);
     padding-inline: 1.25rem;
     font-size: min(1rem, 4.4vw);
   }

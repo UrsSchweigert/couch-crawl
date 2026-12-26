@@ -92,7 +92,15 @@ h2 {
   margin: 0 auto;
   filter: drop-shadow(0 2px 4px #000);
 }
-.in-session .logo {
+.website {
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 10px 12px;
+  color: var(--bone);
+}
+.in-session .logo,
+.in-session .website {
   display: none;
 }
 .unseen {
