@@ -1,7 +1,12 @@
 /** Opens the online mode: joins the session in the page address, or creates one. */
 import { accountServer, gameServer, isHosted } from "@couch-crawl/admin/config";
 import { mountControls } from "@couch-crawl/admin/panel";
-import { webSocketTransport, type AdminCommand, type Transport } from "@couch-crawl/protocol";
+import {
+  throughLimit,
+  webSocketTransport,
+  type AdminCommand,
+  type Transport,
+} from "@couch-crawl/protocol";
 import { startDay, startFloor, startPuzzle } from "./start";
 import { codeIn, playersLink } from "./link";
 import { DEAD_LINKS, type DeadLink } from "./trouble";
@@ -112,9 +117,12 @@ export function accountAsker(code: string): (() => Promise<AccountAnswer>) | und
   if (!import.meta.env.VITE_ACCOUNT_URL && !import.meta.env.VITE_ACCOUNT_PORT) return undefined;
   return async () => {
     try {
-      const response = await fetch(`${accountServer()}/link/${encodeURIComponent(code)}`, {
-        signal: AbortSignal.timeout(ASK_MS),
-      });
+      // A whole team opens its links at the same time.
+      const response = await throughLimit(() =>
+        fetch(`${accountServer()}/link/${encodeURIComponent(code)}`, {
+          signal: AbortSignal.timeout(ASK_MS),
+        }),
+      );
       if (response.status === 404) {
         const { error } = (await response.json().catch(() => ({}))) as { error?: unknown };
         return DEAD_LINKS.find((why) => why === error) ?? ("not-found" satisfies DeadLink);

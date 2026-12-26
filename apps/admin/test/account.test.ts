@@ -1,6 +1,7 @@
-import { noCredits } from "@couch-crawl/protocol";
+import { ACCOUNT_CALLS, REFUSED_AGAIN_MS, noCredits } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import { AccountApi, type Booking, type Step } from "../src/account/api";
+import { OperatorApi } from "../src/operator/api";
 import { dropProof, keepMissingProof, keepProof, knownProofs } from "../src/account/known";
 import {
   PRODUCT_NAMES,
@@ -64,6 +65,91 @@ describe("account calls", () => {
       throw new TypeError("no network");
     }) as typeof fetch);
     await expect(down.account()).rejects.toMatchObject({ reason: "offline" });
+  });
+});
+
+/** The function on AWS: more than two calls at once are refused before it sees them. */
+function limited(others = 0) {
+  const seen = { running: others, most: 0, refused: 0, done: 0 };
+  const refusal = {
+    Reason: "ReservedFunctionConcurrentInvocationLimitExceeded",
+    message: "Rate Exceeded.",
+  };
+  const request = (async () => {
+    if (seen.running >= 2) {
+      seen.refused++;
+      return new Response(JSON.stringify(refusal), { status: 429 });
+    }
+    seen.most = Math.max(seen.most, ++seen.running);
+    await new Promise((done) => setTimeout(done, 5));
+    seen.running--;
+    seen.done++;
+    return new Response(JSON.stringify({ bookings: [], invoices: [], templates: [] }));
+  }) as typeof fetch;
+  return { seen, request };
+}
+
+describe("a service that takes two calls at once", () => {
+  it("gets no more from a page, which still has all its answers", async () => {
+    const { seen, request } = limited();
+    const api = new OperatorApi(BASE, () => "abc", request);
+    // What the operator panel asks for when it opens.
+    const { opening, bookings, stripe, settings, invoices, templates } = {
+      opening: api.opening(),
+      bookings: api.bookings(),
+      stripe: api.stripe(),
+      settings: api.settings(),
+      invoices: api.invoices(),
+      templates: api.templates(),
+    };
+    await Promise.all([opening, bookings, stripe, settings, invoices, templates]);
+    expect(seen).toEqual({ running: 0, most: ACCOUNT_CALLS, refused: 0, done: 6 });
+  });
+
+  it("is asked again when others have taken its places, also to do something", async () => {
+    const { seen, request } = limited(2);
+    const slept: number[] = [];
+    const api = new OperatorApi(
+      BASE,
+      () => "abc",
+      request,
+      async (ms) => {
+        slept.push(ms);
+        if (slept.length === 3) seen.running = 0;
+      },
+    );
+    await api.makeTest();
+    expect(seen).toMatchObject({ refused: 3, done: 1 });
+    expect(slept.every((ms, i) => ms <= REFUSED_AGAIN_MS[i]!)).toBe(true);
+  });
+
+  it("is not asked for ever, and the page says that it is busy", async () => {
+    const { seen, request } = limited(2);
+    const api = new AccountApi(
+      BASE,
+      () => "abc",
+      request,
+      async () => {},
+    );
+    await expect(api.account()).rejects.toMatchObject({ reason: "busy" });
+    expect(seen.refused).toBe(REFUSED_AGAIN_MS.length + 1);
+    // The next call has its turn all the same.
+    seen.running = 0;
+    await expect(api.account()).resolves.toBeDefined();
+  });
+
+  it("is not asked again after its own word", async () => {
+    const out = api(429, { error: "too-many" });
+    await expect(out.client.sendCode("lead@example.test")).rejects.toMatchObject({
+      reason: "too-many",
+    });
+    expect(out.asked).toHaveLength(1);
+  });
+
+  it("does not pass for an answer that was cut off", async () => {
+    const cut = (async () => new Response('{"bookings": [')) as typeof fetch;
+    const api = new AccountApi(BASE, () => "abc", cut);
+    await expect(api.account()).rejects.toMatchObject({ reason: "offline" });
   });
 });
 

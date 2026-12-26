@@ -1,12 +1,15 @@
 /** The account service's calls, as the team lead's pages make them (`services/account`). */
-import type {
-  Billing,
-  CancelTimes,
-  Choice,
-  Credits,
-  Host,
-  Product,
-  Size,
+import {
+  ACCOUNT_CALLS,
+  queue,
+  throughLimit,
+  type Billing,
+  type CancelTimes,
+  type Choice,
+  type Credits,
+  type Host,
+  type Product,
+  type Size,
 } from "@couch-crawl/protocol";
 
 /** One step of what became of a booking. */
@@ -136,11 +139,15 @@ export interface TestSession {
 }
 
 export class AccountApi {
+  /** A page asks for several things at once, and the service takes few. */
+  private readonly turn = queue(ACCOUNT_CALLS);
+
   constructor(
     private readonly base: string,
     /** The sign-in token, where somebody is signed in. */
     private readonly token: () => string | undefined,
     private readonly request: typeof fetch = (input, init) => fetch(input, init),
+    private readonly sleep?: (ms: number) => Promise<unknown>,
   ) {}
 
   protected async call<T>(
@@ -150,22 +157,30 @@ export class AccountApi {
     ms = REQUEST_MS,
   ): Promise<T> {
     const token = this.token();
-    let response: Response;
-    try {
-      response = await this.request(`${this.base}${path}`, {
+    const ask = (): Promise<Response> =>
+      this.request(`${this.base}${path}`, {
         method,
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(ms),
       });
-    } catch {
-      throw new ApiError("offline");
-    }
-    const answer = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!response.ok) {
-      throw new ApiError(typeof answer.error === "string" ? answer.error : "failed");
-    }
-    return answer as T;
+    return this.turn(async () => {
+      let response: Response;
+      try {
+        response = await throughLimit(ask, this.sleep);
+      } catch {
+        throw new ApiError("offline");
+      }
+      const answer = (await response.json().catch(() => undefined)) as
+        Record<string, unknown> | undefined;
+      if (!response.ok) {
+        if (typeof answer?.error === "string") throw new ApiError(answer.error);
+        throw new ApiError(response.status === 429 ? "busy" : "failed");
+      }
+      // Cut off on the way, or no answer of the service: nothing that a page could show.
+      if (!answer && response.status !== 204) throw new ApiError("offline");
+      return (answer ?? {}) as T;
+    });
   }
 
   /** `known`: what this browser has kept from its sign-ins. The ticket goes with the code. */

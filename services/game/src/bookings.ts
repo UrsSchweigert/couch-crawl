@@ -2,7 +2,7 @@
  * Booked sessions: asks the account service what a session link opens. The server creates such a
  * session when it is first asked for between its start and its end.
  */
-import { PICTURE_STATES, isSize, type Pictures } from "@couch-crawl/protocol";
+import { PICTURE_STATES, isSize, throughLimit, type Pictures } from "@couch-crawl/protocol";
 import type { Plan } from "./limits";
 import type { PictureStore } from "./photographer";
 import type { PlayedStore } from "./tally";
@@ -29,11 +29,13 @@ const REQUEST_MS = 5000;
 const PICTURE_MS = 15_000;
 
 export function accountBookings(url: string, key: string): BookingLookup {
-  return async (code) => {
-    const response = await fetch(`${url.replace(/\/+$/, "")}/session/${code}`, {
-      headers: { "X-Server-Key": key },
-      signal: AbortSignal.timeout(REQUEST_MS),
-    });
+  const lookup: BookingLookup = async (code) => {
+    const response = await throughLimit(() =>
+      fetch(`${url.replace(/\/+$/, "")}/session/${code}`, {
+        headers: { "X-Server-Key": key },
+        signal: AbortSignal.timeout(REQUEST_MS),
+      }),
+    );
     if (response.status === 404) return undefined;
     if (!response.ok) throw new Error(`account service: ${response.status}`);
     const answer = (await response.json()) as Record<string, unknown>;
@@ -55,17 +57,28 @@ export function accountBookings(url: string, key: string): BookingLookup {
     const host = typeof hostKey === "string" && hostKey !== "" ? { hostKey } : {};
     return { plan, start, startsIn, endsIn, adminKey, pictures, ...host };
   };
+  /** Being asked right now: a whole team comes at the same moment, and one answer does for all. */
+  const asked = new Map<string, ReturnType<BookingLookup>>();
+  return (code) => {
+    const there = asked.get(code);
+    if (there) return there;
+    const mine = lookup(code).finally(() => asked.delete(code));
+    asked.set(code, mine);
+    return mine;
+  };
 }
 
 /** Hands the counts of a session to the account service, for the operator's reports. */
 export function accountPlayed(url: string, key: string): PlayedStore {
   return async (code, id, played) => {
-    const { ok, status } = await fetch(`${url.replace(/\/+$/, "")}/session/${code}/played`, {
-      method: "POST",
-      headers: { "X-Server-Key": key, "Content-Type": "application/json" },
-      body: JSON.stringify({ id, ...played }),
-      signal: AbortSignal.timeout(REQUEST_MS),
-    });
+    const { ok, status } = await throughLimit(() =>
+      fetch(`${url.replace(/\/+$/, "")}/session/${code}/played`, {
+        method: "POST",
+        headers: { "X-Server-Key": key, "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...played }),
+        signal: AbortSignal.timeout(REQUEST_MS),
+      }),
+    );
     // The booking is gone. A service from before there were such counts answers 401: tried again.
     if (!ok && status !== 404) throw new Error(`account service: ${status}`);
     return ok;
@@ -75,12 +88,14 @@ export function accountPlayed(url: string, key: string): PlayedStore {
 /** Hands the pictures of a session to the account service. */
 export function accountPictures(url: string, key: string): (code: string) => PictureStore {
   const ask = async (code: string, method: string, body: unknown) => {
-    const response = await fetch(`${url.replace(/\/+$/, "")}/session/${code}/pictures`, {
-      method,
-      headers: { "X-Server-Key": key, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(PICTURE_MS),
-    });
+    const response = await throughLimit(() =>
+      fetch(`${url.replace(/\/+$/, "")}/session/${code}/pictures`, {
+        method,
+        headers: { "X-Server-Key": key, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(PICTURE_MS),
+      }),
+    );
     const { ok, status } = response;
     return { ok, status, text: await response.text() };
   };

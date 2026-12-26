@@ -449,6 +449,7 @@ export const hostPrice = (host: Host): number => HOST_PRICES[host];
 
 const PROBLEMS: Record<string, string> = {
   offline: "No answer from the server. Check your connection and try again.",
+  busy: "The server has too much to do right now. Try again in a moment.",
   "bad-email": "That does not look like an email address.",
   "too-many": "Too many tries. Wait a while and try again.",
   "codes-used": "No more codes are sent to this address for now. Try again later.",

@@ -375,6 +375,46 @@ for (const [size, viewport] of [
   });
 }
 
+test("the pages open although AWS lets only two calls run at once", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });
+  let running = 0;
+  let most = 0;
+  let refused = 0;
+  // The first calls find the places taken, as by another tab or the timer.
+  let taken = 3;
+  await context.route(`http://localhost:${ports.account}/**`, async (route) => {
+    if (route.request().method() === "OPTIONS") return route.continue();
+    if (running >= 2 || (signedIn && taken-- > 0)) {
+      refused++;
+      const json = { Reason: "ReservedFunctionConcurrentInvocationLimitExceeded" };
+      const headers = { "Access-Control-Allow-Origin": "*" };
+      return route.fulfill({ status: 429, json, headers });
+    }
+    most = Math.max(most, ++running);
+    await new Promise((done) => setTimeout(done, 200));
+    const response = await route.fetch();
+    running--;
+    await route.fulfill({ response });
+  });
+  let signedIn = false;
+  const page = await context.newPage();
+  await page.goto(`http://localhost:${ports.admin}/operator.html`);
+  await signIn(page, OPERATOR);
+  signedIn = true;
+  await expect(page.locator("#operator")).toBeVisible();
+  await expect(page.locator("#problem")).toBeEmpty();
+  await page.reload();
+  await expect(page.locator("#operator")).toBeVisible();
+  await page.goto(`http://localhost:${ports.admin}/account.html`);
+  await expect(page.locator("#who")).toContainText(OPERATOR);
+  expect(most).toBe(2);
+  // Only those that others had taken, none of the pages' own making.
+  expect(refused).toBe(3);
+  // Else what is under way fails into the next test.
+  await context.unrouteAll({ behavior: "wait" });
+  await context.close();
+});
+
 test("a test session: one button, its links, and no line in the table", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();

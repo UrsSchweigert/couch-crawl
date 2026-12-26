@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 /** What a booked link opens: for the game server, the team lead's controls and the mails. */
 import { describe, expect, it } from "vitest";
 import { accountBookings } from "../../game/src/bookings";
@@ -103,6 +105,26 @@ describe("the link of a booking", () => {
     });
     expect(await lookup("AAAAAAAA")).toBeUndefined();
     await expect(accountBookings("http://127.0.0.1:1", SERVER_KEY)(code)).rejects.toThrow();
+  });
+
+  it("is looked up once for a team that comes together, and again when AWS refuses", async () => {
+    let calls = 0;
+    const busy = createServer((_, response) => {
+      const refuse = ++calls === 1;
+      response.writeHead(refuse ? 429 : 404);
+      response.end(
+        refuse ? '{"Reason":"ReservedFunctionConcurrentInvocationLimitExceeded"}' : "{}",
+      );
+    });
+    await new Promise<void>((done) => busy.listen(0, "127.0.0.1", done));
+    const { port } = busy.address() as AddressInfo;
+    const lookup = accountBookings(`http://127.0.0.1:${port}`, SERVER_KEY);
+    const team = Array.from({ length: 10 }, () => lookup("AAAAAAAA"));
+    expect(await Promise.all(team)).toEqual(Array(10).fill(undefined));
+    expect(calls).toBe(2);
+    await lookup("AAAAAAAA");
+    expect(calls).toBe(3);
+    busy.close();
   });
 
   it("gives the game server a plan for every size", async () => {
