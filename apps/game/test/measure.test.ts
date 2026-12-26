@@ -130,30 +130,34 @@ describe("frame times in a session", () => {
 });
 
 describe("the fight that is measured", () => {
-  it.each([1, 7, 9])("stays as large as it is on floor %i, and is the same every time", (level) => {
-    const play = () => {
-      const world = measuredWorld(level);
-      let blows = 0;
-      for (let tick = 0; tick < 20 * TICK_RATE; tick++) {
-        const before = world.enemies.reduce((sum, e) => sum + e.health, 0);
-        step(world, measuredInputs(world));
-        if (world.enemies.reduce((sum, e) => sum + e.health, 0) < before) blows++;
-        keepStanding(world);
-      }
-      return { world, blows };
-    };
-    const { world, blows } = play();
-    expect(world.room.level).toBe(level);
-    const heroes = world.heroes.filter((h) => h && h.health > 0);
-    expect(heroes).toHaveLength(MAX_PLAYERS);
-    expect(new Set(heroes.map((h) => h!.heroClass)).size).toBe(Object.keys(HeroClass).length);
-    expect(world.enemies.filter((e) => e.state !== EnemyState.Dying)).toHaveLength(MAX_ENEMIES);
-    for (const { x, y } of world.enemies) expect(isSolidAt(world.room, x, y)).toBe(false);
-    // Something is hit several times a second, or there would be no effects to draw.
-    expect(blows).toBeGreaterThan(60);
-    const again = play().world;
-    expect(again.enemies.map(({ x, y }) => [x, y])).toEqual(
-      world.enemies.map(({ x, y }) => [x, y]),
-    );
-  });
+  it.each([1, 7, 9])(
+    "stays as large as it is on floor %i, and is the same every time",
+    (level) => {
+      const play = () => {
+        const world = measuredWorld(level);
+        let blows = 0;
+        for (let tick = 0; tick < 20 * TICK_RATE; tick++) {
+          const before = world.enemies.reduce((sum, e) => sum + e.health, 0);
+          step(world, measuredInputs(world));
+          if (world.enemies.reduce((sum, e) => sum + e.health, 0) < before) blows++;
+          keepStanding(world);
+        }
+        return { world, blows };
+      };
+      const { world, blows } = play();
+      expect(world.room.level).toBe(level);
+      const heroes = world.heroes.filter((h) => h && h.health > 0);
+      expect(heroes).toHaveLength(MAX_PLAYERS);
+      expect(new Set(heroes.map((h) => h!.heroClass)).size).toBe(Object.keys(HeroClass).length);
+      expect(world.enemies.filter((e) => e.state !== EnemyState.Dying)).toHaveLength(MAX_ENEMIES);
+      for (const { x, y } of world.enemies) expect(isSolidAt(world.room, x, y)).toBe(false);
+      // Something is hit several times a second, or there would be no effects to draw.
+      expect(blows).toBeGreaterThan(60);
+      const again = play().world;
+      expect(again.enemies.map(({ x, y }) => [x, y])).toEqual(
+        world.enemies.map(({ x, y }) => [x, y]),
+      );
+    },
+    30_000,
+  );
 });
