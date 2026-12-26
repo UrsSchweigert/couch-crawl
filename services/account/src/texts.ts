@@ -5,6 +5,7 @@ import { Refusal } from "./refusal";
 import {
   DEFINITIONS,
   LATE_SAMPLE,
+  LINKS_SAMPLE,
   SAMPLES,
   insisting,
   isTemplateId,
@@ -103,7 +104,8 @@ export class Texts {
     if (which !== "cancelled") {
       const notes = ["cancel_note", "next_step", "lead_note"];
       const noted = notes.reduce<Templates>((all, note) => insisting(all, which, note), own);
-      return render(noted, which, SAMPLES);
+      const waits = which === "received" || which === "changed";
+      return render(noted, which, waits ? { ...SAMPLES, lead_note: LINKS_SAMPLE } : SAMPLES);
     }
     const lacks = insisting(own, which, "credit_note");
     const late = { ...SAMPLES, credit_note: LATE_SAMPLE };

@@ -169,6 +169,51 @@ describe("the link of a booking", () => {
     expect(last()).not.toContain("?session=");
   });
 
+  it("is announced, with the lead's own, in every mail that cannot bring both yet", async () => {
+    await service.open(5);
+    const token = await service.signIn(EMAIL);
+    const last = () => service.mails.filter((m) => m.address === EMAIL).at(-1)!.mail.text;
+    const both = "We mail you both links when we confirm the session";
+    const apart = "when we confirm it, and the link for your players once it is paid.";
+    const there = 'the button "Open the session" there leads to the controls.';
+    const ask = async (kind: string, start: number, size?: string): Promise<string> =>
+      (await service.ask("POST", "/bookings", { kind, size, start: at(start) }, token)).body.id;
+
+    const trial = await ask("trial", 6 * DAY);
+    expect(last()).toContain(both);
+    expect(last()).toContain(there);
+    const id = await ask("play", 3 * DAY, "small");
+    expect(last()).toContain(apart);
+    await service.asOperator("PUT", `/operator/bookings/${id}`, { start: at(4 * DAY) });
+    expect(last()).toContain(apart);
+    expect(last()).not.toContain("?session=");
+    await service.asOperator("POST", "/operator/confirm", { booking: id });
+    // The payment mail: the one is there, the other is still to come.
+    expect(last()).toContain(`?session=${id}`);
+    expect(last()).toContain("We mail you the link for your players once it is paid.");
+    expect(last()).toContain(there);
+
+    // What it says of the account page: the players' link once booked, the controls at the start.
+    const shown = async () =>
+      (await service.ask("GET", "/account", undefined, token)).body.bookings.find(
+        (b: { id: string }) => b.id === id,
+      );
+    expect(await shown()).not.toHaveProperty("link");
+    await service.ask("POST", "/payments", { booking: id }, token);
+    expect(last()).not.toContain("We mail you");
+    expect(await shown()).toHaveProperty("link");
+    expect(await shown()).not.toHaveProperty("adminKey");
+
+    // Nothing left to pay, so a new time needs our answer only.
+    await service.asOperator("POST", "/operator/confirm", { booking: trial });
+    await service.ask("PUT", `/bookings/${trial}`, { start: at(7 * DAY) }, token);
+    expect(last()).toContain("Until then the link does not work.");
+    expect(last()).toContain(both);
+
+    service.time = Date.parse(at(4 * DAY));
+    expect(await shown()).toHaveProperty("adminKey");
+  });
+
   it("lists the starts beside the booking that is moved, only for its own lead", async () => {
     const { id, token } = await booked();
     const range = `kind=trial&from=${at(DAY)}&to=${at(DAY)}`;

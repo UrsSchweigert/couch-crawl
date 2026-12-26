@@ -1035,11 +1035,13 @@ test("the lead's own link from the mail leads through the sign-in to the control
   ahead = 0;
   const email = "own-link@example.test";
   const service = `http://127.0.0.1:${ports.account}`;
+  // A place of its own: the tests before have used up what one place may ask for in an hour.
+  const place = { "X-Test-Source": "10.0.1.1" };
   const post = async (path: string, body: object, token = "") =>
     (
       await fetch(`${service}${path}`, {
         method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: { ...place, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify(body),
       })
     ).json() as Promise<Record<string, string>>;
@@ -1053,16 +1055,24 @@ test("the lead's own link from the mail leads through the sign-in to the control
 
   // A browser that is not signed in.
   const page = await (await browser.newContext()).newPage();
+  await page.route("**/signin/code", (route) =>
+    route.continue({ headers: { ...route.request().headers(), ...place } }),
+  );
   await page.goto(own);
   await page.locator("#email").fill(email);
   // Past the one code a minute.
   ahead += 61_000;
   await page.getByRole("button", { name: "Send me a code" }).click();
-  await expect(page.locator("#enter-code")).toBeVisible();
+  await expect(page.locator("#sent-to")).toContainText("We mailed a code");
   await page.locator("#code").fill(/\d{6}/.exec(mail().text)![0]);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator("#session-about")).toContainText("The controls open then.");
   expect(page.url()).toBe(own);
+
+  // Once its time has come the same address has the controls.
+  ahead = Date.parse(start) - Date.now() + 60_000;
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Nobody is here yet" })).toBeVisible();
   ahead = 0;
 });
 

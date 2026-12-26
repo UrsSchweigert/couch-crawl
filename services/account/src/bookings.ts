@@ -674,18 +674,34 @@ export class Bookings {
   }
 
   /**
-   * The address of the session's controls, for its team lead alone: it holds no key and asks for the
-   * sign-in. Only for what is confirmed; the mails about what fell through have no place for it.
+   * The team lead's own link, and when what this mail cannot bring yet comes. That link is the
+   * address of the session's controls: it holds no key and asks for the sign-in. The account page
+   * has the players' link once a session is booked, and the way to the controls while it runs. The
+   * mails about what fell through have no place for this.
    */
-  private leadNote({ id, state }: Booking): string {
+  private leadNote(booking: Booking): string {
+    const { id, state } = booking;
     const { accountPage } = this.options;
-    const paid = state === "booked";
-    if (!accountPage || !(paid || state === "awaiting-payment")) return "";
-    return (
+    if (!accountPage || !isLive(booking)) return "";
+    const there =
+      "Your account page then shows the link for your players too, and from the start time the " +
+      'button "Open the session" there leads to the controls.';
+    if (state === "requested") {
+      const when =
+        dueOf(booking).length === 0
+          ? "We mail you both links when we confirm the session: one for your players, and your " +
+            "own to run it."
+          : "We mail you your own link, to run the session, when we confirm it, and the link for " +
+            "your players once it is paid.";
+      return `${when} ${there}`;
+    }
+    const own =
       "Your link, to run the session (sign in first; do not send it to your players):\n" +
-      `${accountPage}?session=${encodeURIComponent(id)}\n` +
-      `The controls open at the start time${paid ? "" : ", once the session is paid"}.`
-    );
+      `${accountPage}?session=${encodeURIComponent(id)}\nThe controls open at the start time`;
+    return state === "booked"
+      ? `${own}.`
+      : `${own}, once the session is paid.\nWe mail you the link for your players once it is ` +
+          `paid. ${there}`;
   }
 
   /** `stripe`: it is paid there. */
@@ -709,9 +725,8 @@ export class Bookings {
           : "We send you the payment details separately.",
       credit_note: this.creditNote(booking),
       lead_note: this.leadNote(booking),
-      link_note: booked
-        ? `The link for your players stays the same: ${link}`
-        : `You get the link once it is confirmed${booking.kind === "trial" ? "" : " and paid"}.`,
+      // Until it is booked, `lead_note` says when that link comes.
+      link_note: booked ? `The link for your players stays the same: ${link}` : "",
     };
   }
 

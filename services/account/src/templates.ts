@@ -95,13 +95,14 @@ export const DEFINITIONS = {
   received: mail(
     "Request received (to the team lead)",
     ["time"],
-    ["what", "price_note", "cancel_note", "account_page"],
+    ["what", "price_note", "cancel_note", "lead_note", "account_page"],
     "We have your Wickwardens request",
     HELLO,
     `${WHY} you asked for a Wickwardens session. It tells you that your request has arrived.`,
     SESSION + "\n{price_note}",
     "{cancel_note}",
-    `${WAIT} it by mail. Until then there is no link.`,
+    `${WAIT} it by mail.`,
+    "{lead_note}",
     SIGN_IN,
     bye("Thank you for your request."),
   ),
@@ -138,7 +139,7 @@ export const DEFINITIONS = {
     SESSION,
     "To pay: {amount}.\n{how_to_pay}",
     "{cancel_note}",
-    "Please pay before the start time. The link for your players follows once it is paid. If it is not paid by the start time, the request lapses.",
+    "Please pay before the start time. If it is not paid by the start time, the request lapses.",
     "{lead_note}",
     SIGN_IN,
     bye("Thank you for choosing Wickwardens."),
@@ -188,13 +189,14 @@ export const DEFINITIONS = {
   changed: mail(
     "New time asked by the team lead",
     ["time"],
-    ["what", "cancel_note", "account_page"],
+    ["what", "cancel_note", "lead_note", "account_page"],
     "We have your request for a new Wickwardens time",
     HELLO,
     `${WHY} you asked for a new time for your Wickwardens session. It tells you that your request has arrived.`,
     SESSION,
     "{cancel_note}",
     `${WAIT} the new time by mail. Until then the link does not work.`,
+    "{lead_note}",
     SIGN_IN,
     bye("Thank you for telling us."),
   ),
@@ -370,6 +372,12 @@ export const LATE_SAMPLE =
   "due as a cancellation fee, and an invoice for it stays valid. What we keep is a flat-rate " +
   "compensation. You may show that our loss was lower, or that we had none: we then keep only the " +
   "lower amount, or nothing.";
+
+/** In the mails about what is not confirmed yet, instead of the team lead's own link. */
+export const LINKS_SAMPLE =
+  "We mail you your own link, to run the session, when we confirm it, and the link for your " +
+  "players once it is paid. Your account page then shows the link for your players too, and from " +
+  'the start time the button "Open the session" there leads to the controls.';
 
 /** Made-up values, for the preview. */
 export const SAMPLES: Record<string, string> = {
