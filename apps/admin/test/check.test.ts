@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   answer,
@@ -10,7 +12,7 @@ import {
   type Here,
   type Voice,
 } from "../src/check/answers";
-import { isWhole, startFiles } from "../src/check/here";
+import { isCurrent, isWhole, startFiles } from "../src/check/here";
 import { figures, waitForServer, whyBroken } from "../src/check/server";
 import { fits, only } from "../src/check/voice";
 
@@ -19,7 +21,9 @@ const HERE: Here = {
     browser: "Edge 143 on Windows",
     phone: false,
     tablet: false,
+    old: false,
     missing: [],
+    webrtc: true,
     chip: "Intel Iris Xe",
   },
   ...{ noChip: false, art: "small", loadSeconds: 12, account: true },
@@ -70,6 +74,22 @@ describe("the answer in one sentence", () => {
     expect(say({ game: slow, voice: ways(false, false, false) })).toMatch(/voice will not work/);
     expect(say({ game: { is: "unsteady" } })).toMatch(/breaks off/);
     expect(say({ game: FAST }, { missing: ["graphics (WebGL)"] })).toMatch(/cannot show the game/);
+  });
+
+  it("does not blame the network for an old browser", () => {
+    const old = { ...HERE, old: true, art: "untried", account: undefined } as const;
+    expect(say({}, old)).toBe("This browser cannot show the game");
+    const said = [...meaning({ here: old }), ...hasLines({ here: old }).map((l) => l.says)].join();
+    expect(said).toContain("It is too old.");
+    expect(said).not.toMatch(/do not arrive|does not answer|lacks/);
+  });
+
+  it("does not need voice for the game", () => {
+    const mute = { ...HERE, webrtc: false };
+    expect(say({}, mute)).toBe("This computer can show the game");
+    expect(say({ game: FAST }, mute)).toBe("The game works, voice will not");
+    expect(meaning({ here: mute, game: FAST }).join()).not.toContain("IT department");
+    expect(hasLines({ here: mute }).at(-1)).toMatchObject({ name: "Voice", tone: "part" });
   });
 
   it("tells each way of voice apart", () => {
@@ -180,6 +200,41 @@ describe("waiting for the game server", () => {
 });
 
 describe("the parts on this computer", () => {
+  it("call a browser too old whenever the game's own page does", () => {
+    const able = readFileSync(join(import.meta.dirname, "../../game/public/able.js"), "utf8");
+    /** Whether the game's page stops this browser. */
+    const stopped = (page: Record<string, unknown>): boolean => {
+      const part = { querySelector: () => ({}), hidden: true };
+      const document = {
+        ...{ documentElement: { className: "" }, getElementById: () => part },
+        createElement: (tag: string) =>
+          tag === "script" ? page.script : { getContext: () => ({ getExtension: () => null }) },
+      };
+      const window = { ...page, document, location: { href: "" } };
+      new Function("window", "document", "navigator", "Object", able)(
+        ...[window, document, { userAgent: "" }, page.Object],
+      );
+      return !part.hidden;
+    };
+    const whole = {
+      ...{ script: { noModule: false }, WebSocket: 1, Object: { hasOwn: 1 } },
+      ...{ AbortSignal: { timeout: 1 }, CSS: { supports: () => true } },
+    };
+    const current = (page: Record<string, unknown>): boolean =>
+      isCurrent({ ...page, document: { createElement: () => page.script } } as never);
+    expect([stopped(whole), current(whole)]).toEqual([false, true]);
+    for (const lack of [
+      ...[{ script: {} }, { Object: {} }, { AbortSignal: {} }, { AbortSignal: undefined }],
+      ...[{ CSS: undefined }, { CSS: { supports: () => false } }],
+    ]) {
+      const page = { ...whole, ...lack };
+      expect([stopped(page), current(page)], JSON.stringify(lack)).toEqual([true, false]);
+    }
+    const without: Record<string, unknown> = { ...whole };
+    delete without.WebSocket;
+    expect([stopped(without), current(without)]).toEqual([true, false]);
+  });
+
   it("find the files of the start in the game's page", () => {
     const page =
       '<meta name="compressed-art"><meta name="art-sizes" content="atlas/a.webp:20 bc7/a.bc7:40 x:0">';

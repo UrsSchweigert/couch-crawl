@@ -15,14 +15,14 @@ Written down on 2026-12-26 (#123). "Tried" means that somebody or something has 
 | --- | --- |
 | Chromium (the base of Chrome and Edge) | all browser tests, with every push, without a graphics chip |
 | Chrome 159, Safari 26 on a Mac | the owner's measuring runs of 2026-12-26 ("Measured on real computers" below): the game, not a session, no voice |
-| Firefox, and WebKit for Linux (the engine of Safari) | set up in CI, job `e2e-browsers`; **no run yet** |
+| Firefox, and WebKit for Linux (the engine of Safari) | set up, workflow "Browsers" (`browsers.yml`); **no run yet** |
 | Edge itself, Firefox on a real computer, iPad, any Android tablet | nothing |
 
 The website names only what is in the first two rows. When a row changes, change it there too (`apps/site`, "What your IT will ask").
 
-**What a browser needs.** WebGL, and the youngest things that the page uses: module scripts, `:has()` in style sheets, `AbortSignal.timeout`, `Object.hasOwn`, WebSockets. By their release notes that is about Chrome and Edge 107, Safari 16 and Firefox 121; the page asks for the things, not for the version. `apps/game/public/able.js` looks before anything of the game is loaded and before a name is typed, says what is missing, names Chrome or Edge on a computer, and hands over the link. It is ES5, so that an old browser can read it. Without WebRTC the game goes on without voice.
+**What a browser needs.** WebGL, and the youngest things that the page uses: module scripts, `:has()` in style sheets, `AbortSignal.timeout`, `Object.hasOwn`, WebSockets. By their release notes that is about Chrome and Edge 107, Safari 16 and Firefox 121; the page asks for the things, not for the version. `apps/game/public/able.js` looks before anything of the game is loaded and before a name is typed, says what is missing, names Chrome or Edge on a computer, and hands over the link. Where only WebGL is missing it also offers a reload, since a browser can lose it for a while. The connection test asks for the same things and says "It is too old". The file is ES5, so that an old browser can read it. Without WebRTC the game goes on without voice.
 
-**In CI in Firefox and WebKit** (`E2E_BROWSER=firefox npm run e2e:account`, and so on): joining by link, playing, losing the connection and coming back, the end screen, the account, operator and connection-test pages, a restart of the server, chat, the phone page, the notices of this section, and voice where there is WebRTC. Left out, each with its reason:
+**On GitHub in Firefox and WebKit** (`E2E_BROWSER=firefox npm run e2e:account`, and so on): joining by link, playing, losing the connection and coming back, the end screen, the account, operator and connection-test pages, a restart of the server, chat, the phone page, the notices of this section, and voice where there is WebRTC. Left out, each with its reason:
 
 | Left out | Why |
 | --- | --- |
@@ -30,10 +30,11 @@ The website names only what is in the first two rows. When a row changes, change
 | Reading the clipboard | tests may not in Firefox and WebKit; what the page wrote is kept beside it |
 | Ten players at once, bosses' introductions, `?measure`, the other specs of `npm run e2e` | they test the game rather than the browser, and take long without a graphics chip |
 | Voice in WebKit, if the test's build has no WebRTC | the test then says that it is left out; Safari is tried by hand (`ops/HUMAN_TODO.md`) |
+| The connection test's three ways of voice (`checkVoice.spec.ts`) | they look inside the browser's connections; in Firefox and Safari tried by hand with `/admin/check.html` |
 | A real microphone, echo, sound itself | the test makes its own tone in the page |
 | Compressed art, a real graphics chip, the memory of an iPad | CI has none of them |
 
-The job may fail without making CI red until it has succeeded once (`continue-on-error`), because it could not be tried before it was on `main`. Then that line has to go.
+It is a workflow of its own, with every push to `main` and by hand: a release waits for CI only, so this neither delays nor stops one. Look at it before a release.
 
 ## Tablets
 

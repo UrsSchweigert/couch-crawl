@@ -793,6 +793,9 @@ body[data-around="none"] #bar > div {
   margin: 0 0 12px;
   text-wrap: pretty;
 }
+#unable .reload {
+  margin-bottom: 14px;
+}
 #unable input {
   display: block;
   box-sizing: border-box;

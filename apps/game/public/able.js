@@ -7,7 +7,8 @@
   // A phone gets a page of its own, whatever its browser can do (src/entry.ts).
   if (/iPhone|iPod|Android.+Mobile/.test(navigator.userAgent)) return;
 
-  // The youngest things that the game cannot do without, and the build's own (Vite's target).
+  // The youngest things that the game cannot do without, and the build's own (Vite's target). The
+  // connection test asks for the same (isCurrent in apps/admin/src/check/here.ts).
   function current() {
     return (
       "noModule" in document.createElement("script") &&
@@ -47,7 +48,10 @@
   link.onfocus = function () {
     link.select();
   };
-  page.querySelector("button").onclick = function () {
+  page.querySelector(".reload").onclick = function () {
+    window.location.reload();
+  };
+  page.querySelector(".copy").onclick = function () {
     link.focus();
     link.select();
     // Old, but there in old browsers and where a page may not write to the clipboard.

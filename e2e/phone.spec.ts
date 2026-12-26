@@ -56,6 +56,9 @@ test("a laptop with a touch screen gets the game", async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 720 },
     hasTouch: true,
+    // The WebKit of these tests calls itself a Mac, and a Mac with a touch screen is an iPad.
+    userAgent:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
   });
   const page = await context.newPage();
   // A link that opens nothing says so before anybody types a name.

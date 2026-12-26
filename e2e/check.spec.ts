@@ -174,3 +174,24 @@ test("a colleague without an account tests the computer alone", async ({ browser
   expect(asked.filter((what) => !what.startsWith("GET"))).toEqual([]);
   expect(asked).not.toContain(`GET ${ports.server}`);
 });
+
+test("an old browser is not taken for a blocked network, nor one without voice for a useless one", async ({
+  browser,
+}) => {
+  const open = async (without: () => void): Promise<Page> => {
+    const page = await (await browser.newContext()).newPage();
+    await page.addInitScript(without);
+    await page.goto(url());
+    await run(page);
+    return page;
+  };
+  const old = await open(() => void delete (AbortSignal as { timeout?: unknown }).timeout);
+  await expect(old.locator("#answer")).toHaveText("This browser cannot show the game");
+  await expect(old.locator("#meaning")).toContainText("It is too old.");
+  await expect(old.locator("#lines")).not.toContainText("do not arrive");
+  const mute = await open(
+    () => void delete (window as Partial<Window & typeof globalThis>).RTCPeerConnection,
+  );
+  await expect(mute.locator("#answer")).toHaveText("This computer can show the game");
+  await expect(mute.locator("#lines")).toContainText("the game goes on without");
+});

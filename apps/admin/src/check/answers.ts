@@ -13,21 +13,25 @@ export interface Here {
   browser: string;
   phone: boolean;
   tablet: boolean;
-  /** What the browser lacks, in plain words. */
+  /** Too old for the game, which then says so itself; the download is not tried either. */
+  old: boolean;
+  /** What else the game cannot do without, in plain words. */
   missing: string[];
+  /** Without it there is no voice, and the game goes on. */
+  webrtc: boolean;
   /** Name of the graphics chip; empty if the browser cannot draw the game at all. */
   chip: string;
   /** The processor does the work of the chip. */
   noChip: boolean;
   /**
    * The game's pictures: `small` compressed, `large` the original ones since this computer or this site has
-   * no others, `broken` changed on the way, `blocked` did not come.
+   * no others, `broken` changed on the way, `blocked` did not come, `untried` in an old browser.
    */
-  art: "small" | "large" | "broken" | "blocked";
+  art: "small" | "large" | "broken" | "blocked" | "untried";
   /** About how long the game takes to load. */
   loadSeconds?: number;
-  /** Whether the address of the account page's service answers. Players do not need it. */
-  account: boolean;
+  /** Whether the address of the account page's service answers. Players do not need it. Missing: not tried. */
+  account?: boolean;
 }
 
 /**
@@ -71,6 +75,8 @@ export type Tone = "good" | "part" | "bad" | "open";
 
 /** The answer in one sentence. */
 export function answer({ here, game, voice }: Found): { words: string; tone: Tone } {
+  if (here.old) return { words: "This browser cannot show the game", tone: "bad" };
+  const silent = !here.webrtc || (voice !== undefined && voiceBlocked(voice));
   if (here.art === "blocked" || here.art === "broken" || game?.is === "blocked") {
     return { words: "The game is blocked", tone: "bad" };
   }
@@ -82,10 +88,10 @@ export function answer({ here, game, voice }: Found): { words: string; tone: Ton
   }
   if (game?.is === "works") {
     if (game.median > SLOW_MS) {
-      const also = voice && voiceBlocked(voice) ? ", and voice will not work" : "";
+      const also = silent ? ", and voice will not work" : "";
       return { words: `The game works, but slowly${also}`, tone: "part" };
     }
-    if (voice && voiceBlocked(voice)) {
+    if (silent) {
       return { words: "The game works, voice will not", tone: "part" };
     }
     if (voice && voiceWorks(voice)) return { words: "Everything works", tone: "good" };
@@ -101,7 +107,9 @@ export function answer({ here, game, voice }: Found): { words: string; tone: Ton
 export function meaning(found: Found): string[] {
   const { here, game, voice } = found;
   const said: string[] = [];
-  if (here.art === "broken") {
+  if (here.old) {
+    said.push("It is too old. Update it, or use a current Chrome or Edge.");
+  } else if (here.art === "broken") {
     said.push("The game's pictures arrive damaged: something on the way changes them.");
   } else if (here.art === "blocked") {
     said.push("The game's pictures do not arrive on this computer.");
@@ -112,7 +120,7 @@ export function meaning(found: Found): string[] {
         : "Our game server is up and we can reach it, but this computer cannot. Send the text below to your IT department.",
     );
   }
-  if (here.missing.length > 0 && !here.phone) {
+  if (here.missing.length > 0 && !here.phone && !here.old) {
     said.push(`This browser lacks: ${here.missing.join(", ")}. A current Chrome or Edge has it.`);
   }
   if (game?.is === "unsteady") {
@@ -124,7 +132,11 @@ export function meaning(found: Found): string[] {
     if (game.median > SLOW_MS) {
       said.push("Every step comes with a delay that players will feel. Try it without the VPN.");
     }
-    if (voice && voiceBlocked(voice)) {
+    if (!here.webrtc) {
+      said.push(
+        "This browser has no voice connections (WebRTC), or they are switched off. The game goes on without; a current Chrome or Edge has them.",
+      );
+    } else if (voice && voiceBlocked(voice)) {
       said.push(
         "Use your usual call beside the game, or send the text below to your IT department.",
       );
@@ -152,7 +164,7 @@ export function meaning(found: Found): string[] {
   } else if (game?.is === "old") {
     said.push("Our game server is still the one from before an update. Try again in an hour.");
   }
-  if (here.noChip && here.missing.length === 0 && here.art !== "blocked") {
+  if (here.noChip && !here.old && here.missing.length === 0 && here.art !== "blocked") {
     said.push(
       "The browser draws without the graphics chip, so the game may stutter. Switch on hardware acceleration in its settings, or ask your IT department to.",
     );
@@ -187,7 +199,7 @@ export interface Line {
 }
 
 export function hereLines(here: Here): Line[] {
-  const { chip, noChip, missing, loadSeconds, art, account } = here;
+  const { chip, noChip, old, missing, loadSeconds, art, account } = here;
   const time =
     loadSeconds === undefined
       ? ""
@@ -199,20 +211,29 @@ export function hereLines(here: Here): Line[] {
     large: "arrive in the large form, which works too",
     broken: "arrive damaged",
     blocked: "do not arrive",
+    untried: "not tested",
   }[art];
   const arrives = art === "small" || art === "large";
   return [
     {
       name: "Browser",
-      says: missing.length > 0 ? `${here.browser}, lacks ${missing.join(", ")}` : here.browser,
-      tone: missing.length > 0 ? "bad" : "good",
+      says: old
+        ? `${here.browser}, too old`
+        : missing.length > 0
+          ? `${here.browser}, lacks ${missing.join(", ")}`
+          : here.browser,
+      tone: old || missing.length > 0 ? "bad" : "good",
     },
     {
       name: "Graphics",
       says: !chip ? "cannot draw the game" : noChip ? "works without the graphics chip" : "works",
       tone: !chip ? "bad" : noChip ? "part" : "good",
     },
-    { name: "The game's pictures", says: pictures, tone: arrives ? "good" : "bad" },
+    {
+      name: "The game's pictures",
+      says: pictures,
+      tone: arrives ? "good" : art === "untried" ? "open" : "bad",
+    },
     ...(time
       ? [
           {
@@ -222,11 +243,15 @@ export function hereLines(here: Here): Line[] {
           } as const,
         ]
       : []),
-    {
-      name: "Account service",
-      says: account ? "answers" : "does not answer; only you as team lead need it",
-      tone: account ? "good" : "part",
-    },
+    ...(account === undefined
+      ? []
+      : [
+          {
+            name: "Account service",
+            says: account ? "answers" : "does not answer; only you as team lead need it",
+            tone: account ? "good" : "part",
+          } as const,
+        ]),
   ];
 }
 
@@ -284,10 +309,16 @@ export function voiceLines(voice: Voice): Line[] {
   });
 }
 
+const NO_WEBRTC: Line = {
+  name: "Voice",
+  says: "this browser has no voice connections (WebRTC); the game goes on without",
+  tone: "part",
+};
+
 export const hasLines = (found: Found): Line[] => [
   ...hereLines(found.here),
   ...(found.game ? [gameLine(found.game)] : []),
-  ...(found.voice ? voiceLines(found.voice) : []),
+  ...(!found.here.webrtc ? [NO_WEBRTC] : found.voice ? voiceLines(found.voice) : []),
 ];
 
 /** The names of our servers, as this page uses them. */

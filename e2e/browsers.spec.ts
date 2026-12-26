@@ -77,6 +77,11 @@ for (const [lack, take, words] of [
     await shot(page, `unable-${lack.replaceAll(" ", "-")}`);
     await panel.getByRole("button", { name: "Copy the link" }).click();
     await expect(panel.locator(".note")).toContainText(/Copied|Copy the selected link/);
+    const again = panel.getByRole("button", { name: "Reload" });
+    if (lack === "WebGL") {
+      await Promise.all([page.waitForEvent("load"), again.click()]);
+      await expect(panel).toBeVisible();
+    } else await expect(again).toBeHidden();
     await expect(page.locator("#join")).toBeHidden();
     await expect(page.locator("#loading")).toBeHidden();
     await expect(page.locator("#help-hint")).toBeHidden();

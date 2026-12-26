@@ -146,7 +146,7 @@ async function withServer(now: Found): Promise<void> {
     );
     now.game = game.is === "works" ? game : { is: await whyBroken(ask) };
     showLines();
-    if (game.is !== "works") return;
+    if (game.is !== "works" || !now.here.webrtc) return;
     doing("Testing voice", "No microphone is needed.");
     // Loaded only now: most who open this page never need it.
     const { tryVoice } = await import("./voice");
@@ -174,7 +174,8 @@ async function run(): Promise<void> {
   const now: Found = { here: await lookHere(GAME, SERVICE) };
   found = now;
   showLines();
-  if (server) await withServer(now);
+  // In an old browser it would tell nothing, and take one of the day's tests.
+  if (server && !now.here.old) await withServer(now);
   tested = new Date();
   byId("running").hidden = true;
   const { words, tone } = answer(now);
@@ -186,7 +187,7 @@ async function run(): Promise<void> {
   showIt();
   for (const id of ["result", "it", "after"]) byId(id).hidden = false;
   // A phone does not play, and what cannot be drawn cannot be measured.
-  byId("frames").hidden = now.here.phone || now.here.missing.length > 0;
+  byId("frames").hidden = now.here.phone || now.here.old || now.here.missing.length > 0;
   byId("result").focus();
   await askState();
   showScope();

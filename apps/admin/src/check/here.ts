@@ -20,13 +20,25 @@ function graphics(): { chip: string; bc7: boolean } {
   return { chip: chip || "unknown", bc7 };
 }
 
+/** The same list as in apps/game/public/able.js, which stops such a browser; a test compares them. */
+export function isCurrent(page: Window & typeof globalThis): boolean {
+  try {
+    return (
+      "noModule" in page.document.createElement("script") &&
+      "WebSocket" in page &&
+      "hasOwn" in page.Object &&
+      "timeout" in page.AbortSignal &&
+      page.CSS.supports("selector(:has(a))")
+    );
+  } catch {
+    return false;
+  }
+}
+
 function lacking(chip: string): string[] {
   const parts: [boolean, string][] = [
     [chip !== "", "graphics (WebGL)"],
-    // As the game itself asks (apps/game/public/able.js).
-    [CSS.supports("selector(:has(a))"), "what a current version has"],
     ["WebSocket" in window, "WebSockets"],
-    ["RTCPeerConnection" in window, "voice connections (WebRTC)"],
   ];
   return parts.filter(([there]) => !there).map(([, name]) => name);
 }
@@ -112,12 +124,18 @@ async function answers(service: string): Promise<boolean> {
 export async function lookHere(game: string, service: string): Promise<Here> {
   const device = thisDevice();
   const { chip, bc7 } = graphics();
-  const [art, account] = await Promise.all([pictures(game, bc7), answers(service)]);
+  const old = !isCurrent(window);
+  // An old browser cannot even ask as this page does: that would look like a blocked network.
+  const [art, account] = old
+    ? [{ art: "untried" } as const, undefined]
+    : await Promise.all([pictures(game, bc7), answers(service)]);
   return {
     browser: browserName(device.userAgent),
     phone: isPhone(device),
     tablet: isTablet(device),
+    old,
     missing: lacking(chip),
+    webrtc: "RTCPeerConnection" in window,
     chip,
     noChip: drawsWithoutChip(chip),
     ...art,

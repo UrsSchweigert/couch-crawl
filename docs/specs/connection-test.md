@@ -6,7 +6,7 @@
 
 | Part | Who | How |
 | --- | --- | --- |
-| Browser, graphics | everybody | what the game needs is there; whether the graphics chip draws |
+| Browser, graphics | everybody | what the game needs is there, by the same list as the game's own page; whether the graphics chip draws. In a browser that is too old nothing else is tested. Without WebRTC the game works and voice will not |
 | The game's pictures | everybody | the smallest file arrives whole and unchanged |
 | Download | everybody | speed of a large file, as seconds until the game is loaded |
 | Account service | everybody | it answers |

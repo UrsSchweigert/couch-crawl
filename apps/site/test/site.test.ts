@@ -66,7 +66,7 @@ describe("the website", () => {
     const html = read("index.html");
     const from = html.indexOf("<dt>Browser</dt>");
     const said = html.slice(from, html.indexOf("</dd>", from));
-    expect(said).toMatch(/Chrome 159 and Safari 26 on a Mac/);
+    expect(said.replace(/\s+/g, " ")).toContain("Safari 26 on a Mac (our speed test)");
     expect(html).not.toMatch(/Firefox|iPad/);
   });
 
