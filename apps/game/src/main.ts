@@ -2051,13 +2051,15 @@ class GameScene extends Phaser.Scene {
     this.trouble.show(trouble, status === "disconnected");
     if (net?.status === "connecting" && net.slot === undefined) loading.say(JOINING);
     else if (!this.online || this.unreachable || net) loading.hide();
-    if (trouble && outForGood(status)) this.rest();
+    // Also behind the summary of a session that has ended.
+    if ((trouble || told) && outForGood(status)) this.rest();
     return trouble !== undefined;
   }
 
   /**
-   * The page may stay open for hours behind the panel that says why the player is out: drawn once a
-   * second, which still follows a change of the window, it leaves the computer to other things.
+   * The page may stay open for hours behind the summary, or the panel that says why the player is
+   * out: drawn once a second, which still follows a change of the window, it leaves the computer to
+   * other things.
    */
   private rest(): void {
     if (this.resting) return;

@@ -389,6 +389,15 @@ for (const [size, viewport] of [
     await lead.getByRole("button", { name: "End my booking" }).click();
     await expect(player.locator("#summary")).toContainText("The session has ended");
     await shot(player, `${size}-9-ended`);
+    // Behind the awards the game is hardly drawn any more, but still follows the window.
+    await expect.poll(() => drawn(player), { intervals: [0] }).toBeLessThanOrEqual(5);
+    expect(await drawn(player)).toBeGreaterThan(0);
+    const { width, height } = player.viewportSize()!;
+    const wide = async (): Promise<number> => (await player.locator("canvas").boundingBox())!.width;
+    const before = await wide();
+    await player.setViewportSize({ width: Math.round(width * 0.7), height });
+    await expect.poll(wide).toBeLessThan(before);
+    await player.setViewportSize({ width, height });
     await player.reload();
     await expect(player.locator("#summary")).toContainText("The session has ended");
     const late = await open();
@@ -434,6 +443,19 @@ async function leadPage(browser: Browser, address: string): Promise<Page> {
   await expect(page.locator("#who")).toContainText(address);
   return page;
 }
+
+/** How often the game is drawn in four seconds. */
+const drawn = (page: Page): Promise<number> =>
+  page.evaluate(
+    () =>
+      new Promise((done) => {
+        type Events = { on(event: string, then: () => void): void };
+        const { events } = (window as never as { couchScene: { events: Events } }).couchScene;
+        let count = 0;
+        events.on("prerender", () => count++);
+        setTimeout(() => done(count), 4000);
+      }),
+  );
 
 test("the free trial can be asked for again and again, and never becomes a paid session (#86)", async ({
   browser,
