@@ -12,6 +12,23 @@ test("each way of voice is told apart", async ({ page }, info) => {
   const server = liveKit({ url: media.replace("http", "ws"), key: "devkey", secret: "secret" });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  // A way failed once on a build machine and left no trace: say how far each connection got.
+  page.on("console", (message) => console.log(Date.now(), message.text()));
+  await page.addInitScript(() => {
+    const Real = window.RTCPeerConnection;
+    window.RTCPeerConnection = class extends Real {
+      constructor(config?: RTCConfiguration) {
+        super(config);
+        this.addEventListener("icecandidate", (event) => {
+          console.log("voice: own", event.candidate?.candidate ?? "no more");
+        });
+        this.addEventListener("iceconnectionstatechange", () => {
+          const theirs = this.remoteDescription?.sdp.match(/a=candidate:.*/g)?.join(" | ");
+          console.log("voice: ice", this.iceConnectionState, theirs ?? "");
+        });
+      }
+    };
+  });
   await page.goto(`${admin}/check.html`);
   const tryWay = async (way: string): Promise<boolean | undefined> => {
     await server.createRoom("check-test");
