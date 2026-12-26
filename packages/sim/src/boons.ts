@@ -107,24 +107,22 @@ export function pickBoon(world: World, slot: number, index: number): boolean {
   return true;
 }
 
-/** Whether a hero in a camp has a boon to pick yet, or has not said that they want nothing more. */
-export const stillChoosing = ({ offer, picked, shopped }: Hero): boolean =>
-  (offer.length > 0 && picked < 0) || !shopped;
-
 /**
- * One tick of waiting. It ends when everybody at the controls has picked and wants nothing more
- * from the merchant, or after its time. A connected player for whom a bot stands in has all that
- * time to come back and pick; at the merchant's nobody waits for them.
+ * Whether the camp waits for this hero: for the pick of a boon, or for the word that they want
+ * nothing more from the merchant. It does not wait for somebody who is away, but a connected player
+ * for whom a bot stands in has all its time to come back and pick; at the merchant's nobody waits
+ * for them.
  */
+export const stillChoosing = ({ away, expected, offer, picked, shopped }: Hero): boolean =>
+  ((!away || expected) && offer.length > 0 && picked < 0) || (!away && !shopped);
+
+/** One tick of waiting. It ends when nobody is choosing any more, or after its time. */
 export function stepCamp(world: World): void {
   const heroes = world.heroes.filter((h): h is Hero => h !== undefined);
   settleShop(world);
   // With nothing left that the pot can pay, nobody has to say so.
   if (!canShop(world)) for (const hero of heroes) hero.shopped = true;
-  const waiting = heroes.some(
-    (h) =>
-      ((!h.away || h.expected) && h.offer.length > 0 && h.picked < 0) || (!h.away && !h.shopped),
-  );
+  const waiting = heroes.some(stillChoosing);
   if (--world.campTicks > 0 && waiting) return;
   world.campTicks = 1;
   for (const hero of heroes) {

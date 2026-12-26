@@ -8,7 +8,7 @@ import {
   type LeadState,
   type ServerMessage,
 } from "@couch-crawl/protocol";
-import { ARENA, EnemyState, createWorld, generateFloor, maxHealth } from "@couch-crawl/sim";
+import { ARENA, EnemyState, createWorld, generateFloor, maxHealth, step } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import { leadState } from "../src/leadState";
 import { Session, TICKS_PER_LEAD } from "../src/session";
@@ -128,6 +128,26 @@ describe("what the lead is told of the party", () => {
   });
 });
 
+describe("the figures after the end", () => {
+  it("are those of the run on the players' final screen: the one that was won, not a later one", () => {
+    const { session, join, run, told, command } = setup();
+    const ada = join("Ada");
+    command("start");
+    Object.assign(session.world, { deepest: 10, fallen: 300, result: 1 });
+    run(2);
+    expect(session.phase).toBe("over");
+    command("restart");
+    Object.assign(session.world, { deepest: 2, fallen: 7 });
+    run(TICKS_PER_LEAD);
+    expect(told().at(-1)!.beaten).toBe(7);
+    ada.heard.length = 0;
+    command("end");
+    expect(told().at(-1)).toMatchObject({ beaten: 300, names: [[0, "Ada", 0]] });
+    const shown = ada.heard.find((m) => m.type === "summary");
+    expect(JSON.stringify(shown)).toContain("300");
+  });
+});
+
 describe("a look at the world", () => {
   it("never shows somebody as down who stands", () => {
     const { session, join } = setup();
@@ -173,5 +193,18 @@ describe("a look at the world", () => {
     Object.assign(cy!, { offer: [0, 1, 2], picked: -1, shopped: true });
     expect(done()).toEqual([1, 0, 0]);
     expect(leadState(world)).toMatchObject({ camp: 2, shop: true, gold: 500 });
+
+    // As the camp itself waits: not for who is away, but for the boon of a player who may come back.
+    Object.assign(bo!, { away: true, bot: true, expected: true });
+    Object.assign(cy!, { away: true });
+    expect(done()).toEqual([1, 1, 1]);
+    Object.assign(bo!, { picked: -1 });
+    expect(done()).toEqual([1, 0, 1]);
+    step(world, new Map());
+    expect(world.campTicks).toBeGreaterThan(0);
+    Object.assign(bo!, { picked: 0 });
+    expect(done()).toEqual([1, 1, 1]);
+    step(world, new Map());
+    expect(world.campTicks).toBe(0);
   });
 });
