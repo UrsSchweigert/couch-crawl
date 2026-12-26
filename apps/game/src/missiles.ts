@@ -3,6 +3,7 @@
  * and the snare's net. Bright shapes that need no light of the room to be seen.
  */
 import Phaser from "phaser";
+import { MISSILE_AIR_DEPTH, MISSILE_FLOOR_DEPTH } from "./depths";
 import { Missile } from "@couch-crawl/sim";
 import { fit, sprite } from "./art";
 import { around, castWindow } from "./effectsBrush";
@@ -27,9 +28,6 @@ export interface MissileView {
   look?: number;
 }
 
-/** Under the warnings (enemyView.ts), over the floor. */
-const FLOOR_DEPTH = -4.7;
-const AIR_DEPTH = 40000;
 /** Chest height in screen pixels. */
 const HEIGHT = 46;
 /** World units. */
@@ -60,15 +58,15 @@ export class MissileRenderer {
     private readonly scene: Phaser.Scene,
     private readonly lit: () => boolean,
   ) {
-    this.floor = scene.add.graphics().setDepth(FLOOR_DEPTH);
+    this.floor = scene.add.graphics().setDepth(MISSILE_FLOOR_DEPTH);
     this.cast = scene.add
       .graphics()
-      .setDepth(FLOOR_DEPTH + 0.01)
+      .setDepth(MISSILE_FLOOR_DEPTH + 0.01)
       .setBlendMode(Phaser.BlendModes.ADD);
-    this.air = scene.add.graphics().setDepth(AIR_DEPTH);
+    this.air = scene.add.graphics().setDepth(MISSILE_AIR_DEPTH);
     this.glow = scene.add
       .graphics()
-      .setDepth(AIR_DEPTH + 0.1)
+      .setDepth(MISSILE_AIR_DEPTH + 0.1)
       .setBlendMode(Phaser.BlendModes.ADD);
   }
 
@@ -199,7 +197,7 @@ export class MissileRenderer {
       const at = toScreen(m.x, m.y);
       fit(image.setTexture(PATCH_PAGE, "slowPatch"), m.radius / PATCH_RADIUS)
         .setPosition(at.x, at.y)
-        .setDepth(FLOOR_DEPTH - 0.01)
+        .setDepth(MISSILE_FLOOR_DEPTH - 0.01)
         .setLighting(this.lit())
         .setAlpha(alpha)
         .setVisible(true);

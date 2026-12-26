@@ -6,6 +6,7 @@
 import Phaser from "phaser";
 import { colorOf } from "./playerColors";
 import { EnemyType, HAMMER_RADIUS, SHOT_RADIUS, fuseOf } from "@couch-crawl/sim";
+import { EFFECT_AIR_DEPTH, EFFECT_FLOOR_DEPTH } from "./depths";
 import { BOSS_COLORS } from "./effectsColors";
 import {
   type Effect,
@@ -28,10 +29,6 @@ import { type Layers, paintMark, paintShape } from "./effectsShapes";
 import { CELL, TEXTURE, makeTexture } from "./effectsTexture";
 import { toScreen } from "./view";
 
-/** Above the hero arcs (-5) and under the warnings (-4). */
-export const FLOOR_EFFECT_DEPTH = -4.5;
-/** Over the figures, under the health bars (50000). */
-export const AIR_DEPTH = 40001;
 /** World units from the own hero beyond which nothing is made: it is off the screen. */
 const OFF_SCREEN = 480;
 /** How high a spore flies, and from what height, in screen pixels. */
@@ -69,18 +66,18 @@ export class Effects {
     const layer = (depth: number): Phaser.GameObjects.Graphics =>
       scene.add.graphics().setDepth(depth);
     this.layers = {
-      floor: layer(FLOOR_EFFECT_DEPTH),
-      floorLight: layer(FLOOR_EFFECT_DEPTH + 0.01).setBlendMode(Phaser.BlendModes.ADD),
-      air: layer(AIR_DEPTH),
-      airLight: layer(AIR_DEPTH + 0.05).setBlendMode(Phaser.BlendModes.ADD),
+      floor: layer(EFFECT_FLOOR_DEPTH),
+      floorLight: layer(EFFECT_FLOOR_DEPTH + 0.01).setBlendMode(Phaser.BlendModes.ADD),
+      air: layer(EFFECT_AIR_DEPTH),
+      airLight: layer(EFFECT_AIR_DEPTH + 0.05).setBlendMode(Phaser.BlendModes.ADD),
     };
     for (let i = 0; i < MAX_BALLS; i++) this.balls.push(this.image("solid"));
   }
 
   private image(kind: keyof Effects["images"]): Drawn {
-    const image = this.scene.add.image(0, 0, TEXTURE, "bead").setDepth(AIR_DEPTH);
+    const image = this.scene.add.image(0, 0, TEXTURE, "bead").setDepth(EFFECT_AIR_DEPTH);
     if (kind === "shining") {
-      image.setDepth(AIR_DEPTH + 0.1).setBlendMode(Phaser.BlendModes.ADD);
+      image.setDepth(EFFECT_AIR_DEPTH + 0.1).setBlendMode(Phaser.BlendModes.ADD);
     }
     return image.setVisible(false);
   }

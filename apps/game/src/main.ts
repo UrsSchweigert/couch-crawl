@@ -177,6 +177,7 @@ import { Hud, type OwnState } from "./hud";
 import { GameAudio } from "./sound";
 import { HEARING_RANGE } from "./soundEvents";
 import type { Watch } from "./watch";
+import { MARK_DEPTH } from "./depths";
 import { Effects } from "./effects";
 import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
@@ -201,8 +202,6 @@ import { RingView, ringWidth } from "./ringView";
 import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
 import { inputToWorld, toScreen, toWorld } from "./view";
 
-/** Drawn under the figures and over the floor. */
-const MARK_DEPTH = -5;
 /** A dungeon floor has been drawn for so long before this computer says how it does. */
 const HEALTH_AFTER_MS = 60_000;
 const HUD_DEPTH = 100000;

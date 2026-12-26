@@ -3,16 +3,10 @@
  * graphics chip. Made only there: it changes the renderer in ways the game itself never does.
  */
 import Phaser from "phaser";
-import { AIR_DEPTH, FLOOR_EFFECT_DEPTH } from "./effects";
-import { TEXTURE } from "./effectsTexture";
-import { AIR } from "./livingTexture";
 import type { Run } from "./measure";
-import { FIGURE_PAGES } from "./pages";
-import { RING_LIGHT } from "./ringTexture";
-import { CAST_DEPTH, SHADE_DEPTH } from "./scenery";
 import type { Sharpness } from "./sharpness";
-import { SHRINE_LIGHT } from "./shrineTexture";
 import { Costs, FEW_LIGHTS, SMALLER, type Cut, type WhyPart } from "./why";
+import { cutOf, type Thing } from "./whyCuts";
 
 /** As far as they are used here, of what Phaser's types leave out. */
 interface Buffer {
@@ -27,35 +21,26 @@ interface Inside {
   renderNodes: { getNode(name: string): { vertexBufferLayout: { buffer: Buffer } } };
   glWrapper: { updateBindingsFramebuffer(state: object): void };
 }
-type Thing = Phaser.GameObjects.GameObject & {
+type Child = Phaser.GameObjects.GameObject & {
   depth: number;
   blendMode: number;
   texture?: Phaser.Textures.Texture;
 };
 
-const FIENDS = new Set(Object.values(FIGURE_PAGES).flat());
-const { ADD } = Phaser.BlendModes;
-/** Graphics of the blows (effects.ts) lie within so much of these depths. */
-const LAYERS = 0.2;
-const near = (depth: number, at: number): boolean => depth >= at && depth < at + LAYERS;
-
-/** Which things in the room a cut leaves out. */
-const LEFT_OUT: Partial<Record<Cut, (thing: Thing, key: string) => boolean>> = {
-  shadows: ({ depth }) => depth === SHADE_DEPTH || depth === CAST_DEPTH,
-  glows: ({ blendMode }, key) =>
-    key.startsWith(RING_LIGHT) ||
-    key.startsWith(SHRINE_LIGHT) ||
-    (blendMode === (ADD as number) && key !== TEXTURE && key !== AIR),
-  effects: (thing, key) =>
-    key === TEXTURE ||
-    thing instanceof Phaser.GameObjects.Particles.ParticleEmitter ||
-    (thing instanceof Phaser.GameObjects.Graphics &&
-      (near(thing.depth, FLOOR_EFFECT_DEPTH) || near(thing.depth, AIR_DEPTH))),
-  air: (_, key) => key === AIR,
-  // With the shadows they cast, which are the same pictures.
-  fiends: (_, key) => FIENDS.has(key),
-  panels: (thing, key) => thing instanceof Phaser.GameObjects.Text || key === "minimap",
-};
+const { Graphics, Particles, Text } = Phaser.GameObjects;
+const seenAs = (child: Child): Thing => ({
+  kind:
+    child instanceof Graphics
+      ? "shape"
+      : child instanceof Particles.ParticleEmitter
+        ? "emitter"
+        : child instanceof Text
+          ? "words"
+          : "picture",
+  key: child.texture?.key ?? "",
+  depth: child.depth,
+  shines: child.blendMode === (Phaser.BlendModes.ADD as number),
+});
 
 export class WhyProbe {
   /** One for each part, in their order. */
@@ -86,15 +71,15 @@ export class WhyProbe {
       this.freshMemory();
     }
     const manager = cameras as unknown as {
-      getVisibleChildren(children: Thing[], camera: unknown): Thing[];
+      getVisibleChildren(children: Child[], camera: unknown): Child[];
     };
     const visible = manager.getVisibleChildren.bind(manager);
-    manager.getVisibleChildren = (children, camera) => {
-      const tests = this.cuts.flatMap((cut) => LEFT_OUT[cut] ?? []);
-      const all = visible(children, camera);
-      if (!tests.length) return all;
-      return all.filter((thing) => !tests.some((out) => out(thing, thing.texture?.key ?? "")));
-    };
+    // Asked in every part, also where all stays: so it costs each the same.
+    manager.getVisibleChildren = (children, camera) =>
+      visible(children, camera).filter((child) => {
+        const cut = cutOf(seenAs(child));
+        return cut === undefined || !this.cuts.includes(cut);
+      });
     events.on(Phaser.Scenes.Events.PRE_UPDATE, () => this.begin());
     events.on(Phaser.Scenes.Events.PRE_RENDER, () => (this.handing = performance.now()));
     game.events.on(Phaser.Core.Events.POST_RENDER, () => this.end());

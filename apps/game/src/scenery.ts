@@ -7,6 +7,7 @@ import Phaser from "phaser";
 import type { HeroClassValue, Holiday } from "@couch-crawl/protocol";
 import { doorLeaf, isVillager, type Door, type Point, type Room } from "@couch-crawl/sim";
 import { ATLAS, LIVING, fit, hasPage, loadFloor, pageOf, sprite } from "./art";
+import { CAST_DEPTH, FLOOR_DEPTH, SHADE_DEPTH } from "./depths";
 import { type Fire, decorations, fires, floorFrame, floorShade, wallFrame } from "./decor";
 import { HolidayView } from "./holidayView";
 import { landmarkSize } from "./landmarks";
@@ -29,14 +30,11 @@ import {
 } from "./village";
 import { isDrawn, landmarkCells } from "./wallShape";
 
-export const FLOOR_DEPTH = -10;
+export { FLOOR_DEPTH };
 /** On the floor, but under every mark and ring: stains and litter, then soft shadows. */
 export const LITTER_DEPTH = FLOOR_DEPTH + 0.2;
 /** Steps lie under every figure and mark; only the archway of the stairs up stands. */
 export const STAIRS_DEPTH = FLOOR_DEPTH + 0.3;
-export const SHADE_DEPTH = FLOOR_DEPTH + 0.4;
-/** The shadows figures cast, over the soft ones and still under every mark and ring. */
-export const CAST_DEPTH = FLOOR_DEPTH + 0.45;
 /** Small plants, then critters and fog: over all shadows, under every mark. */
 const LIVING_DEPTH = FLOOR_DEPTH + 0.5;
 /** With a cast shadow the soft one at the feet is only where they touch the floor. */
