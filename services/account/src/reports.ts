@@ -147,7 +147,12 @@ export class Reports {
         throw new Refusal(404, "no-booking");
       }
       const parts = { ...booking.played, [id]: forKeeping(played) };
-      if (Object.keys(parts).length > MAX_PLAYED_PARTS) return;
+      if (Object.keys(parts).length > MAX_PLAYED_PARTS) {
+        // One in which nobody left the lobby says the least; it may be the new one.
+        const idle = Object.keys(parts).find((p) => parts[p]!.runs === 0 && parts[p]!.floor === 0);
+        if (idle === undefined || idle === id) return;
+        delete parts[idle];
+      }
       tx.putBooking({ ...booking, played: parts });
     });
   }

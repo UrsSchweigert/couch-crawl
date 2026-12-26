@@ -84,6 +84,26 @@ describe("sessions as played", () => {
     expect((await tell(good)).status).toBe(404);
   });
 
+  it("of a run are kept, however often the server was started again in the lobby", async () => {
+    const { tell } = await booked();
+    const lobby = { ...nothingPlayed(), players: 2 };
+    const kept = async () => {
+      const [booking] = await service.database.atomically((tx) => tx.bookings());
+      return Object.keys(booking!.played!);
+    };
+    const id = (i: number) => `${i}${RUN}`;
+    for (let i = 0; i < 4; i++) await tell({ id: id(i), ...lobby });
+    await tell({ id: RUN, ...played });
+    expect(await kept()).toHaveLength(4);
+    expect(await kept()).toContain(RUN);
+    // Neither the lobbies after it nor other runs push it out.
+    for (let i = 4; i < 9; i++) await tell({ id: id(i), ...lobby });
+    expect(await kept()).toContain(RUN);
+    for (let i = 1; i < 9; i++) await tell({ id: id(i), ...played });
+    expect(await kept()).toHaveLength(4);
+    expect(await kept()).toContain(RUN);
+  });
+
   it("leave out how the computer did where one player was alone", async () => {
     const { tell } = await booked();
     expect((await tell({ id: RUN, ...played, players: 1 })).status).toBe(204);

@@ -306,7 +306,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       if (options.played) {
         session.tally = new Tally(TICK_RATE, saved?.tally);
         session.browserOf = (peer) => sockets.get(code)?.browserOf(peer) ?? "other";
-        tallies.set(code, new TallyReport(code, session.tally, options.played, now));
+        const report = new TallyReport(code, session.tally, options.played, now);
+        tallies.set(code, report);
+        // The lead may look at the result right away.
+        session.onEnded = () => void report.tell(true, true);
       }
       bookedUntil.set(code, until);
       leadKeys.set(code, digest(booking.adminKey));

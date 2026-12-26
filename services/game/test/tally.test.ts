@@ -188,6 +188,31 @@ describe("the game server", () => {
   let server: GameServer | undefined;
   afterEach(() => server?.close());
 
+  it("hands them over at once when the session ends", async () => {
+    const told: Played[] = [];
+    const over = Date.now() + 1500;
+    server = await startGameServer({
+      port: 0,
+      bookings: async () => ({
+        ...{ plan: "trial", start: "2027-01-05T00:00:00.000Z", startsIn: 0, pictures: "none" },
+        ...{ endsIn: over - Date.now(), adminKey: "key" },
+      }),
+      // Long: what is told comes from the end, not from the look every now and then.
+      bookingCheckMs: 3_600_000,
+      played: async (_, __, played) => (told.push(played), true),
+    });
+    await fetch(`http://127.0.0.1:${server.port}/sessions/ABCDEFGH`);
+    const socket = new WebSocket(`ws://127.0.0.1:${server.port}/s/ABCDEFGH?role=client`);
+    const transport = webSocketTransport(socket, "client");
+    transport.sendReliable(encodeMessage(joinMessage("Ada")));
+    const session = server.sessions.get("ABCDEFGH")!;
+    await vi.waitFor(() => expect(session.players.size).toBe(1));
+    expect(told).toHaveLength(0);
+    await vi.waitFor(() => expect(session.phase).toBe("ended"), 5000);
+    await vi.waitFor(() => expect(told).toHaveLength(1));
+    expect(told[0]).toMatchObject({ players: 1 });
+  });
+
   it("hands over the counts of a booked session when it stops, and of no other", async () => {
     const told: [string, string, Played][] = [];
     server = await startGameServer({

@@ -42,7 +42,7 @@ A form under the reports adds a correction: a day of this year or the last one, 
 
 ## Sessions as played
 
-The game server counts each booked session (`services/game/src/tally.ts`), for all of its players together, and hands the counts to the account service: `POST /session/<code>/played` with the server key it has had before, every ten minutes if there is news, sooner once a run is over or nobody is there, and when it stops. It has no AWS credentials for this and waits for nothing: if the account service cannot be reached, it tries again later.
+The game server counts each booked session (`services/game/src/tally.ts`), for all of its players together, and hands the counts to the account service: `POST /session/<code>/played` with the server key it has had before, every ten minutes if there is news, sooner once a run is over or nobody is there, at once when the session ends, and when it stops. It has no AWS credentials for this and waits for nothing: if the account service cannot be reached, it tries again later.
 
 | Count | What it is |
 | --- | --- |
@@ -55,7 +55,7 @@ The game server counts each booked session (`services/game/src/tally.ts`), for a
 | Poor frame rate | The game had to give up sharpness or light by itself, or was still under 45 frames a second. After a minute on a dungeon floor in a visible tab each computer says so once (message `health`) |
 | Browser | The family only (Chrome, Edge, Firefox, Safari, other), from the header of the connection |
 
-No names, addresses, chat, heroes or single players, and nothing for sessions without a booking. All values are bounded, and a message with anything out of bounds is refused. If the server is started again within a session, the counts go on under the same id, since they are in the file of the run (`docs/03-system-design.md`, "What outlives a restart"); without that file they begin anew as a second part, and at most four parts are kept. The counts stay on the booking until that is deleted, then only in the sums by month; the page lists the latest 200 sessions one by one. When the store is full they go first after the mails. A session is in the report once its booked time is over; counts are taken until a day after that.
+No names, addresses, chat, heroes or single players, and nothing for sessions without a booking. All values are bounded, and a message with anything out of bounds is refused. If the server is started again within a session, the counts go on under the same id, since they are in the file of the run (`docs/03-system-design.md`, "What outlives a restart"); without that file they begin anew as a second part, and at most four parts are kept; one without a run goes first. The counts stay on the booking until that is deleted, then only in the sums by month; the page lists the latest 200 sessions one by one. When the store is full they go first after the mails. A session is in the report once its booked time is over; counts are taken until a day after that.
 
 An old page open in a player's tab sends no `health` and is not in the technical counts; an old game server ignores the message. No new protocol version. The account service has to be released before the game server: an older one answers 401, and the game server tries again until the new one takes the counts.
 

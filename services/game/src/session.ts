@@ -301,6 +301,8 @@ export class Session {
   private floorStart: Checkpoint | undefined;
   /** Set by the server for a booked session: called whenever `saved` is another one. */
   onChange: (() => void) | undefined;
+  /** Set by the server for a booked session: called whenever it ends, also once more after `reopen`. */
+  onEnded: (() => void) | undefined;
   /** The counts as `keepCounts` last had them kept. */
   private keptCounts: string | undefined;
   /** After a restart of the server nothing goes on before the first player is back. */
@@ -1128,6 +1130,7 @@ export class Session {
     void this.voice?.close();
     this.world = createWorld(this.world.seed, this.world.room, this.world.difficulty);
     this.onChange?.();
+    this.onEnded?.();
     this.sendRoster();
     this.sendLead();
   }
