@@ -35,6 +35,15 @@ describe("the native projects", () => {
     ]);
   });
 
+  it("stays upright: portrait only, on both", () => {
+    expect(read("android/app/src/main/AndroidManifest.xml")).toContain(
+      'android:screenOrientation="portrait"',
+    );
+    const plist = read("ios/App/App/Info.plist");
+    expect(plist).toContain("UIInterfaceOrientationPortrait</string>");
+    expect(plist).not.toMatch(/LandscapeLeft|LandscapeRight|UpsideDown/);
+  });
+
   it("ask for the network and nothing else", () => {
     const manifest = read("android/app/src/main/AndroidManifest.xml");
     expect(manifest.match(/uses-permission.*/g)).toEqual([
