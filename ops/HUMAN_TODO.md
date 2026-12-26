@@ -99,6 +99,13 @@ In this order. Switch it on only while no real customer has to pay: they would g
 - [ ] After the release that contains it: sign in at https://wickwardens.com/admin/account.html with an address that has a request or a session (ask for a free trial if there is none), best on a company laptop in the company's network, and once more with its VPN. Choose "Connection test" and "Start the test". It takes three to six minutes. Paste the text for the IT department into an issue labelled `answer`; leave out the name of the company, the repository is public
 - [ ] The day after: look in the AWS console whether the game server was up for less than half an hour for the test (EC2, the server's CPU graph)
 
+## Needed once: going back to an earlier release (#130)
+
+No new permission and no setup script. At a time without a session within the next two hours:
+
+- [ ] Publish the release that contains #130 as usual, best while the game server is off. It carries two warnings the first time, because what is live before it cannot be asked yet
+- [ ] Publish the release after it. Then try going back once: GitHub, Actions, "Deploy to AWS", "Run workflow", the tag of the release that contains #130. Wait until it is green, open the game, and run it again with the newest tag. Then #130 can be closed
+
 ## Needed for human gates
 
 - [ ] M1: one 4-player and one 10-player online session with the playtest URL, players in different households; report in the gate issue

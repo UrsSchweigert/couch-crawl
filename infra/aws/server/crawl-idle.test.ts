@@ -1,5 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,8 +20,18 @@ let dir: string;
 beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), "crawl-idle-"))));
 afterEach(() => rmSync(dir, { recursive: true }));
 
+interface Health {
+  idleSeconds: number;
+  players: number;
+  empty?: boolean;
+}
+
+/** When the program in the bucket was published; undefined: S3 does not answer. */
+let published: number | undefined;
+beforeEach(() => void (published = undefined));
+
 /** One look of the script, `up` seconds after the start. No `health`: the game does not answer. */
-function look(up: number, health?: { idleSeconds: number; players: number }): "on" | "off" {
+function look(up: number, health?: Health, boot = "inactive"): "on" | "off" {
   const program = (name: string, body: string): void => {
     writeFileSync(join(dir, name), `#!/bin/sh\n${body}\n`);
     chmodSync(join(dir, name), 0o755);
@@ -22,6 +40,13 @@ function look(up: number, health?: { idleSeconds: number; players: number }): "o
   // The name is given up before the machine stops.
   program("crawl-park", `touch "${dir}/parked"`);
   program("shutdown", `[ -e "${dir}/parked" ] && touch "${dir}/off"`);
+  program(
+    "aws",
+    `echo "$@" >> "${dir}/asked"; ` +
+      (published === undefined ? "exit 254" : `echo ${new Date(published * 1000).toISOString()}`),
+  );
+  program("systemctl", `[ $1 = is-active ] && echo ${boot} || echo "$@" >> "${dir}/started"`);
+  writeFileSync(join(dir, "env"), "BUCKET=bucket\n");
   writeFileSync(join(dir, "uptime"), `${up}.42 1.00\n`);
   execFileSync("bash", [SCRIPT], {
     env: {
@@ -29,6 +54,9 @@ function look(up: number, health?: { idleSeconds: number; players: number }): "o
       CRAWL_UPTIME: join(dir, "uptime"),
       CRAWL_SEEN: join(dir, "seen"),
       CRAWL_LOG: join(dir, "log"),
+      CRAWL_ETC: dir,
+      CRAWL_PROGRAM: join(dir, "server.tar.gz"),
+      CRAWL_TRIED: join(dir, "tried"),
     },
   });
   return existsSync(join(dir, "off")) ? "off" : "on";
@@ -62,5 +90,60 @@ describe("switching the game server off", () => {
 
   it("happens after a day whatever the server says: its count may be stuck", () => {
     expect(look(24 * HOUR, { idleSeconds: 0, players: 1 })).toBe("off");
+  });
+});
+
+describe("taking a new program", () => {
+  const FETCHED = 1_800_000_000;
+  const nobody: Health = { idleSeconds: 60, players: 0, empty: true };
+  const starts = (): number => {
+    const file = join(dir, "started");
+    return existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").length : 0;
+  };
+  beforeEach(() => {
+    writeFileSync(join(dir, "server.tar.gz"), "");
+    utimesSync(join(dir, "server.tar.gz"), FETCHED, FETCHED);
+    published = FETCHED + 1;
+  });
+
+  it("starts again once when nobody is there", () => {
+    expect(look(HOUR, nobody)).toBe("on");
+    expect(readFileSync(join(dir, "started"), "utf8")).toBe("start --no-block crawl-boot\n");
+    expect(readFileSync(join(dir, "asked"), "utf8")).toContain("--bucket bucket --key server.tar");
+    // It could not be fetched: not again every minute, but the one after it.
+    look(HOUR + 60, nobody);
+    expect(starts()).toBe(1);
+    published = FETCHED + 100;
+    look(HOUR + 120, nobody);
+    expect(starts()).toBe(2);
+  });
+
+  it("does nothing while the program is the one that runs, or S3 does not say", () => {
+    for (published of [FETCHED, FETCHED - 100, undefined]) look(HOUR, nobody);
+    expect(starts()).toBe(0);
+  });
+
+  it("never disturbs a session, a test or a start", () => {
+    look(HOUR, { idleSeconds: 0, players: 4, empty: false });
+    look(HOUR, { idleSeconds: 300, players: 0, empty: false });
+    look(HOUR, { idleSeconds: 300, players: 0 });
+    look(HOUR, nobody, "activating");
+    expect(starts()).toBe(0);
+    look(HOUR, nobody);
+    expect(starts()).toBe(1);
+  });
+
+  it("replaces a game that has not answered for five minutes, not one that is short of breath", () => {
+    look(HOUR, { idleSeconds: 0, players: 4, empty: false });
+    look(HOUR + 60);
+    look(HOUR + 299);
+    expect(starts()).toBe(0);
+    look(HOUR + 300);
+    expect(starts()).toBe(1);
+  });
+
+  it("switches off rather than starting again", () => {
+    expect(look(HOUR, { ...nobody, idleSeconds: 1800 })).toBe("off");
+    expect(starts()).toBe(0);
   });
 });

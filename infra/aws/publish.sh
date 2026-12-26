@@ -2,7 +2,8 @@
 # Builds the site (website at /, game under /play/, the lead's pages under /admin/) and the server
 # program, and uploads them.
 # Used by create.py and the "Deploy to AWS" workflow; it uses the AWS credentials of its
-# environment. The server takes the new program at its next start.
+# environment. The server takes the new program at its next start, which it brings about by itself
+# once it is empty (server/crawl-idle).
 #
 # With VITE_ACCOUNT_URL (the account function's URL) the two account pages are built too and the
 # function gets the new program; without it both are left as they are.
@@ -27,6 +28,11 @@ else
   out=$(mktemp -d)
   trap 'rm -rf "$out"' EXIT
 fi
+# Pages, server and account function say which release they are; release.mjs compares them.
+RELEASE=$(git rev-parse HEAD)
+export RELEASE
+protocol=$(sed -n 's/^export const PROTOCOL_VERSION = \([0-9]*\);$/\1/p' packages/protocol/src/version.ts)
+[ -n "$protocol" ] || { echo "packages/protocol/src/version.ts has no version" >&2; exit 1; }
 export VITE_SERVER_URL="${VITE_SERVER_URL:-https://game.$SITE}"
 
 # The game's build is two vite runs, so an --outDir would reach only the second: copy instead.
@@ -51,6 +57,7 @@ fi
 cp -R apps/site/{index.html,story.html,site.css,story.css,fonts,img,video} "$out/site/"
 # Says that this release knows the new address: setup_domain.py switches only then.
 cp infra/aws/address.txt "$out/site/"
+echo "{\"release\":\"$RELEASE\",\"protocol\":$protocol}" > "$out/site/release.json"
 # Lets the links of sessions open the team lead's app, once apps/mobile/links.json names it.
 node apps/mobile/tools/association.mjs "$out/site/.well-known"
 npm run build -w @couch-crawl/admin -- --outDir "$out/site/admin" --emptyOutDir
@@ -73,6 +80,7 @@ node_modules/.bin/esbuild server=services/game/src/main.ts mail=services/game/sr
   --bundle --platform=node --format=esm --target=node22 \
   --outdir="$out/server" --out-extension:.js=.mjs \
   --external:bufferutil --external:utf-8-validate \
+  "--define:process.env.RELEASE=\"$RELEASE\"" \
   "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
 cp infra/aws/server/{setup.sh,voice.sh,crawl-idle,crawl-park,crawl-voice-cert,Caddyfile,crawl-game.service,crawl-mail.service,crawl-front.service,crawl-voice.service,caddy.service} "$out/server/"
 COPYFILE_DISABLE=1 tar -czf "$out/server.tar.gz" -C "$out/server" .
@@ -94,7 +102,7 @@ if [ -d "$bc7" ]; then
     --content-encoding br --content-type application/octet-stream
 fi
 aws s3 cp --recursive "$out/site" "s3://$WEB_BUCKET/" --cache-control "public, max-age=60" \
-  --exclude "play/assets/bc7/*" --exclude "video/*.mp4" --exclude address.txt --exclude ".well-known/*"
+  --exclude "play/assets/bc7/*" --exclude "video/*.mp4" --exclude address.txt --exclude release.json --exclude ".well-known/*"
 # Phones want them as JSON, and one has no ending to guess from.
 if [ -d "$out/site/.well-known" ]; then
   aws s3 cp --recursive "$out/site/.well-known" "s3://$WEB_BUCKET/.well-known/" \
@@ -109,6 +117,7 @@ for folder in admin play; do
     --content-type "text/html; charset=utf-8" --cache-control "public, max-age=60" >/dev/null
 done
 # Last: by now everything of this release is up.
+aws s3 cp "$out/site/release.json" "s3://$WEB_BUCKET/release.json" --cache-control "public, max-age=60"
 aws s3 cp "$out/site/address.txt" "s3://$WEB_BUCKET/address.txt" --cache-control "public, max-age=60"
 if [ -n "${DISTRIBUTION_ID:-}" ]; then
   aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*" >/dev/null

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
 import {
   MAX_PLAYERS,
+  PROTOCOL_VERSION,
   decodeServerMessage,
   encodeInput,
   encodeMessage,
@@ -190,6 +191,24 @@ describe("create key", () => {
 });
 
 describe("health", () => {
+  it("says whether a restart would disturb nobody, and which program this is", async () => {
+    server = await startGameServer({ port: 0, emptySessionMs: 300 });
+    const { port } = server;
+    const health = async (): Promise<unknown> =>
+      (await fetch(`http://127.0.0.1:${port}/health`)).json();
+    expect(await health()).toMatchObject({
+      ...{ empty: true, release: "", protocol: PROTOCOL_VERSION },
+    });
+    const made = await fetch(`http://127.0.0.1:${port}/sessions`, { method: "POST" });
+    const { code } = (await made.json()) as { code: string };
+    const peer = await join(port, code);
+    expect(await health()).toMatchObject({ empty: false });
+    peer.transport.close();
+    // The session is gone some time after its last player.
+    await until(() => server!.sessions.size === 0);
+    expect(await health()).toMatchObject({ empty: true });
+  });
+
   it("says how long no player has been connected", async () => {
     let clock = 0;
     server = await startGameServer({ port: 0, createKey: "secret", now: () => clock });

@@ -40,7 +40,7 @@ Over: after half an hour without another one.
 Three calls within a quarter of an hour, or two rounds of its timer in a row.
 
 1. Open the account page and the panel: do they work?
-2. A release just before? Put the one before it live again (`infra/aws/README.md`, "Going back").
+2. A release just before? Put the one before it live again (`infra/aws/README.md`, "Going back"). The deploy asks this service whether a session is running; if it cannot answer, tick `during_session`.
 3. Else the program needs a look: log group `/crawl/account`.
 
 Over: after half an hour without a failure.

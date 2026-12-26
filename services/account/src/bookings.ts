@@ -58,6 +58,7 @@ import {
   REQUESTS_IN_ALL,
   REQUESTS_PER_ACCOUNT,
   START_STEP_MS,
+  TEST_SESSION_MS,
 } from "./limits";
 import type { CustomerMails } from "./mails";
 import { guidesWith, type Guides } from "./guides";
@@ -320,6 +321,20 @@ export class Bookings {
       });
     }
     return found;
+  }
+
+  /**
+   * Whether a session is running or starts within so many ms. Also one that is not confirmed or paid
+   * yet: that can still happen. And the test sessions.
+   */
+  isNear(ms: number): Promise<boolean> {
+    const now = this.options.now();
+    const on = (start: number, end: number): boolean => now >= start - ms && now < end;
+    return this.options.database.atomically(
+      (tx) =>
+        tx.bookings().some((b) => isLive(b) && on(b.start, endOf(b))) ||
+        tx.tests().some(({ start }) => on(start, start + TEST_SESSION_MS)),
+    );
   }
 
   /**

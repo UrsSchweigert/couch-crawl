@@ -1,6 +1,6 @@
 /** The function as AWS calls it, on a made-up table and a made-up SES. */
 import { isTicket } from "../../game/src/checkTicket";
-import { MAX_PICTURE_BYTES } from "@couch-crawl/protocol";
+import { MAX_PICTURE_BYTES, PROTOCOL_VERSION } from "@couch-crawl/protocol";
 import { describe, expect, it, vi } from "vitest";
 import { DynamoDatabase, MAX_STATE_BYTES, type Stored, type Table } from "../src/dynamo";
 import { createFunction, stripeKeys, type FunctionEvent } from "../src/lambda";
@@ -119,6 +119,37 @@ function setup() {
 }
 
 describe("the function", () => {
+  it("tells a deploy whether a session is running or due, and nothing about it", async () => {
+    const s = setup();
+    const free = { busy: false, release: "", protocol: PROTOCOL_VERSION };
+    const start = Date.parse("2027-01-06T10:00:00Z");
+    expect(await s.call("GET", "/release")).toEqual({ status: 200, body: free });
+    const operator = await s.signIn(OPERATOR);
+    const lead = await s.signIn("lead@example.test");
+    const opening = {
+      ...{ windows: [{ day: 3, from: 0, to: 1440 }], hosting: [], closed: [], capacity: 1 },
+    };
+    await s.call("PUT", "/operator/opening", opening, operator);
+    const asked = { kind: "trial", start: new Date(start).toISOString() };
+    const { status, body } = await s.call("POST", "/bookings", asked, lead);
+    expect(status).toBe(201);
+    const busy = async (ms: number): Promise<unknown> => {
+      s.at(ms);
+      return (await s.call("GET", "/release")).body.busy;
+    };
+    expect(await busy(start - 2 * HOUR - 1)).toBe(false);
+    // Not confirmed yet, but that can still happen.
+    expect(await busy(start - 2 * HOUR)).toBe(true);
+    await s.call("POST", "/operator/confirm", { booking: body.id }, operator);
+    const end = Date.parse(body.end as string);
+    expect(await busy(start)).toBe(true);
+    expect(await busy(end - 1)).toBe(true);
+    expect(await busy(end)).toBe(false);
+    await s.call("POST", "/operator/tests", undefined, operator);
+    expect(await busy(end + 1)).toBe(true);
+    expect(await busy(end + 4 * HOUR)).toBe(false);
+  });
+
   it("starts the server for a test session at once, and only just after that", async () => {
     const s = setup();
     const made = Date.parse("2027-01-05T10:00:00Z");

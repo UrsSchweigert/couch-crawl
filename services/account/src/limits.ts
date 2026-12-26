@@ -150,3 +150,9 @@ export const MAX_CLOSED_DATES = 366;
 export const MAX_BODY_BYTES = 16 * 1024;
 /** A webhook of Stripe's carries a whole invoice. */
 export const MAX_STRIPE_BODY = 256 * 1024;
+
+/**
+ * A release waits if a session starts within so long (infra/aws/release.mjs): enough to put it live,
+ * to notice that something is wrong with it and to go back.
+ */
+export const RELEASE_AHEAD_MS = 2 * HOUR;

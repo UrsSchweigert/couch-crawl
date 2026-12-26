@@ -9,6 +9,9 @@
  *   GET    /link/<code>                    -> 200 {kind, start, end, open}; no sign-in. 404 with why
  *                                             it is dead: not-found, link-waiting, link-cancelled,
  *                                             link-over
+ *   GET    /release                        -> 200 {busy, release, protocol}; no sign-in. For a deploy
+ *                                             (infra/aws/release.mjs): whether a session is running or
+ *                                             due soon, yes or no, and which program this is
  * Only for Stripe, header `Stripe-Signature`:
  *   POST   /stripe                         -> 200 {received}; an event. 400 "bad-signature",
  *                                             503 "stripe-off" while payments are not Stripe's
@@ -95,7 +98,7 @@
  *
  * A refusal is `{"error": "<word>"}`.
  */
-import { inviteAddress } from "@couch-crawl/protocol";
+import { PROTOCOL_VERSION, inviteAddress } from "@couch-crawl/protocol";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { CODE_PATTERN } from "../../game/src/limits";
 import { Bookings } from "./bookings";
@@ -105,7 +108,7 @@ import { GUIDES, isGuideId, loadGuides, type Guides } from "./guides";
 import { loadFonts } from "./invoice/fonts";
 import type { Fonts } from "./invoice/pdf";
 import { Invoicing } from "./invoices";
-import { ALERT_SAMPLES, MAX_STRIPE_BODY } from "./limits";
+import { ALERT_SAMPLES, MAX_STRIPE_BODY, RELEASE_AHEAD_MS } from "./limits";
 import type { MailSender } from "./mail";
 import { CustomerMails, type MailFiles } from "./mails";
 import { BookingPictures, MAX_PICTURE_BODY, type PictureFiles } from "./pictures";
@@ -286,6 +289,12 @@ export function createApi(options: ApiOptions): Api {
           throw error;
         }
         return [200, { received: true }];
+      }
+      if (what === "GET /release") {
+        const busy = await bookings.isNear(RELEASE_AHEAD_MS);
+        // Set by infra/aws/build_account.sh.
+        const release = process.env.RELEASE ?? "";
+        return [200, { busy, release, protocol: PROTOCOL_VERSION }];
       }
       if (request.method === "GET" && first === "link" && second !== undefined) {
         if (!CODE_PATTERN.test(second)) throw new Refusal(404, "not-found");

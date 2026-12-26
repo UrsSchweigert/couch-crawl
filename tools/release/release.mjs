@@ -73,4 +73,6 @@ const made = JSON.parse(
   }),
 );
 console.log(`Published ${made.html_url}`);
-console.log('It goes live once CI has succeeded: see the runs of "Deploy to AWS" on GitHub.');
+console.log(
+  'It goes live once CI has succeeded and no session is running or due within two hours: see the runs of "Deploy to AWS" on GitHub.',
+);

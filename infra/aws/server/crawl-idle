@@ -6,6 +6,10 @@
 # - 24 hours after the start: off whatever the game server says. It counts nobody for longer than
 #   a session lasts (services/game/src/server.ts), so this is for a count that is stuck.
 # While players are connected there is no other limit: sessions may follow each other all day.
+#
+# It also takes a program that was published since the last start (#130), by starting crawl-boot
+# again, which takes under a minute. Only while no session is open and no connection test runs, or
+# when the game has not answered for 5 minutes. Each program is tried once.
 PATH=$PATH:/usr/local/bin
 # Other places only in the test.
 uptime=${CRAWL_UPTIME:-/proc/uptime}
@@ -14,7 +18,10 @@ log=${CRAWL_LOG:-/var/log/crawl/boot.log}
 limit=1800
 max_up=86400
 now=$(cut -d. -f1 "$uptime")
-idle=$(curl -fsS -m 5 http://127.0.0.1:8787/health | grep -o '"idleSeconds":[0-9]*' | cut -d: -f2)
+program=${CRAWL_PROGRAM:-/opt/crawl/current/server.tar.gz}
+tried=${CRAWL_TRIED:-/run/crawl-tried}
+health=$(curl -fsS -m 5 http://127.0.0.1:8787/health)
+idle=$(echo "$health" | grep -o '"idleSeconds":[0-9]*' | cut -d: -f2)
 if [ -n "$idle" ]; then
   echo "$now" > "$seen"
 else
@@ -24,4 +31,24 @@ if [ "$idle" -ge "$limit" ] || [ "$now" -ge "$max_up" ]; then
   echo "$(date -Is) idle for ${idle}s, up for ${now}s, stopping" >> "$log"
   crawl-park >> "$log" 2>&1
   shutdown -h now
+  exit
+fi
+
+if [ -n "$health" ]; then
+  [[ $health == *'"empty":true'* ]] || exit 0
+elif [ "$idle" -lt 300 ]; then
+  exit 0
+fi
+# Not while it is still starting.
+[ "$(systemctl is-active crawl-boot)" != activating ] || exit 0
+. "${CRAWL_ETC:-/etc/crawl}/env"
+# `aws s3 cp` gives the file the time of the object, or else that of the download: both are later
+# than the time of any program published before.
+published=$(timeout 20 aws s3api head-object --bucket "$BUCKET" --key server.tar.gz --region eu-central-1 \
+  --query LastModified --output text) && published=$(date -d "$published" +%s) || exit 0
+have=$(stat -c %Y "$program" 2>/dev/null || echo 0)
+if [ "$published" -gt "$have" ] && [ "$published" -gt "$(cat "$tried" 2>/dev/null || echo 0)" ]; then
+  echo "$published" > "$tried"
+  echo "$(date -Is) nobody is here: starting again with the new program" >> "$log"
+  systemctl start --no-block crawl-boot
 fi

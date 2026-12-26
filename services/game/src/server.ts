@@ -18,10 +18,12 @@
  *                                it is no picture of the game
  *   GET  /voice               -> 200 {"voice": true} where there is a media server
  *   GET  /health              -> 200 {"idleSeconds": 0, "players": 0, "upSeconds": 0,
- *                                "interrupted": 0, "mailsFailed": 0, "checks": true}; how many
+ *                                "interrupted": 0, "mailsFailed": 0, "checks": true,
+ *                                "empty": true, "release": "...", "protocol": 50}; how many
  *                                were playing when the server before this one went down, how many
- *                                invitations could not be sent since the start, and whether there
- *                                is the connection test
+ *                                invitations could not be sent since the start, whether there
+ *                                is the connection test, whether a restart would disturb nobody
+ *                                (no session is open and no test runs), and which program this is
  *   WS   /s/<code>?role=client
  *   WS   /s/<code>?role=admin    then the admin key as the first message
  *   WS   /check                  the connection test (`checks.ts`), its ticket as the first message
@@ -31,6 +33,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import {
   CHECK_PATH,
   MAX_PICTURE_BYTES,
+  PROTOCOL_VERSION,
   TICKET_MS,
   browserOf,
   decodeInvitations,
@@ -416,6 +419,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         interrupted: presence.interrupted,
         mailsFailed,
         checks: checkKey !== undefined,
+        empty: sessions.size === 0 && !testing,
+        // Set by infra/aws/publish.sh.
+        release: process.env.RELEASE ?? "",
+        protocol: PROTOCOL_VERSION,
       });
     } else if (request.method === "GET" && request.url === "/voice") {
       json(200, { voice: options.media !== undefined });
