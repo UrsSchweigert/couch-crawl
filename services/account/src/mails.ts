@@ -31,6 +31,7 @@ import { guidesNote } from "./guides";
 import { readMail, type ReadMail } from "./mime";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
+import { withParagraph } from "./templates";
 import { isLive } from "./times";
 
 /** A private store of files; on AWS a bucket that also deletes by itself. */
@@ -151,7 +152,7 @@ export class CustomerMails {
       this.options.mail.send(booking.email, replyTo ? { ...mail, replyTo } : mail);
     try {
       if (guides.length > 0) {
-        const text = `${plain.text}\n\n${guidesNote(guides)}`;
+        const text = withParagraph(plain.text, guidesNote(guides));
         mail = { ...plain, text, attachments: guides, within: GUIDED_MS };
         try {
           return await hand();

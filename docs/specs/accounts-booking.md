@@ -91,6 +91,7 @@ This is our own invoicing. Once Stripe is switched on it makes no new invoices (
 - **Operator:** may move a booking outside opening times and notice, but not beyond capacity and not after its start, and may cancel one while it runs. The lead gets the same mails. Lowering capacity or changing opening times leaves bookings as they are.
 - **Credits:** at most 100 of each product by purchase or grant, 10 in one purchase.
 - **Mails** are plain text. Times are in the time zone of whoever reads them, as their browser last told the account page (`GET /account?zone=`), with its name: "Tue, 5 January 2027, 10:00 CET (Europe/Berlin)". The operator's mails use the operator's zone, else the lead's; without any it is UTC.
+- **Their order** (#143, owner), in every mail to a customer: a greeting, why it comes and what it is, the content, what to do next (or that there is nothing to do), thanks, "Wickwardens team". Short and plain; "we" are Wickwardens, never "the organiser". A line that the program adds goes before the thanks (`withParagraph`). The draft behind "Mail the link" is the lead's own and has no signature of ours. The sentences on prices, cancelling, refunds and privacy change only after the lawyer has seen them.
 - **Link:** `GET /link/<code>` says when the session begins and ends, or in its 404 why it does not open: unknown (`not-found`), a request or a new time not confirmed or paid yet (`link-waiting`), `link-cancelled`, `link-over`.
 
 ## As built: team lead pages and the link (M1-23)

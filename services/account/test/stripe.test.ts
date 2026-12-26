@@ -765,7 +765,7 @@ describe("a booking through Stripe", () => {
       expect(invoices()).toEqual([]);
       expect(paymentMails()).toHaveLength(mails + 1);
       const { text } = paymentMails().at(-1)!.mail;
-      expect(text).toContain("Payment details follow from the organiser.");
+      expect(text).toContain("We send you the payment details separately.");
       expect(text).not.toContain("Stripe");
       const seen = await bookingOf(token);
       expect(seen).toMatchObject({ state: "awaiting-payment", byHand: true });
@@ -779,7 +779,9 @@ describe("a booking through Stripe", () => {
       // Not two invoices at once for the same session: first the old one has to go.
       expect(invoices()).toEqual([]);
       expect(paymentMails()).toHaveLength(mails + 1);
-      expect(paymentMails().at(-1)!.mail.text).toContain("follow from the organiser");
+      expect(paymentMails().at(-1)!.mail.text).toContain(
+        "We send you the payment details separately",
+      );
       const { body } = await service.asOperator("GET", "/operator/invoices");
       expect(body.invoices[0].needsCancellation).toBe(true);
       const invoice = body.invoices[0].number;
@@ -836,7 +838,7 @@ describe("without Stripe", () => {
     const { body: account } = await service.ask("GET", "/account", undefined, token);
     expect(account.stripe).toBeUndefined();
     expect(account.bookings[0].payPage).toBeUndefined();
-    expect(service.mails.at(-1)!.mail.text).toContain("Payment details follow from the organiser");
+    expect(service.mails.at(-1)!.mail.text).toContain("We send you the payment details separately");
     expect((await service.asOperator("GET", "/operator/stripe")).body).toEqual({});
     expect((await service.asOperator("POST", "/operator/stripe", {})).status).toBe(409);
     const hook = await service.ask("POST", "/stripe", {});

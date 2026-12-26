@@ -303,11 +303,14 @@ export class Bookings {
       const asWhat = booking.moneyBack ? ", as credit or as money" : " as credit";
       await this.tell("lapsing", booking, {
         missing: due
-          ? `It is not paid yet: ${due}. If you have paid already, or do not have the payment ` +
-            "details, tell the organiser now, so that your link can be released in time. " +
-            `What was paid before comes back${asWhat}.`
-          : "We have not confirmed it yet. We have just been reminded of it." +
+          ? `It is not paid yet: ${due}. What was paid before comes back${asWhat}.`
+          : "We have not confirmed it yet." +
             (booking.kind === "play" ? ` What was paid before comes back${asWhat}.` : ""),
+        next_step: due
+          ? "Please pay now. If you have paid already, or do not have the payment details, tell us " +
+            "now, so that you get your link in time."
+          : "You do not need to do anything now: it is up to us to answer, and we have just been " +
+            "reminded of it.",
       });
       await this.notify(booking, "operator_lapsing", {
         missing: due
@@ -544,7 +547,9 @@ export class Bookings {
     // Without a bill at Stripe those words may well say themselves how to pay.
     if (stripe) paying = insisting(paying, id, "how_to_pay");
     const over = booking.late || booking.refund || booking.choice;
-    const words = insisting(paying, id, over ? "credit_note" : "cancel_note");
+    const noted = insisting(paying, id, over ? "credit_note" : "cancel_note");
+    // Words from before that was a text of its own would no longer say what to do.
+    const words = insisting(noted, id, "next_step");
     const mail = toMail(render(words, id, values), replyTo ? { replyTo } : {});
     try {
       if (operator === undefined) {
@@ -684,12 +689,12 @@ export class Bookings {
       how_to_pay: store
         ? "Pay on your account page."
         : stripe
-          ? "You find the page to pay on, and the invoice, on your account page."
-          : "Payment details follow from the organiser.",
+          ? "The page to pay on and your invoice are on your account page."
+          : "We send you the payment details separately.",
       credit_note: this.creditNote(booking),
       link_note: booked
         ? `Your link stays the same: ${link}`
-        : `The link follows once it is confirmed${booking.kind === "trial" ? "" : " and paid"}.`,
+        : `You get the link once it is confirmed${booking.kind === "trial" ? "" : " and paid"}.`,
     };
   }
 

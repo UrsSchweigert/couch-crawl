@@ -36,6 +36,10 @@ describe("the guides in the mails", () => {
       ["Your Wickwardens link", FOR_LEADS],
     ]);
     expect(sent()[0]!.text).toMatch(/\n\nAttached: a guide for you, and a guide for your players/);
+    // Before the thanks and the signature.
+    expect(sent()[0]!.text).toMatch(
+      /\(PDF\)\.\n\nThank you for your request\.\n\nWickwardens team$/,
+    );
     expect(sent()[1]!.text).not.toContain("Attached");
     for (const { data } of sent()[0]!.attachments!) {
       expect(data.subarray(0, 5).toString()).toBe("%PDF-");

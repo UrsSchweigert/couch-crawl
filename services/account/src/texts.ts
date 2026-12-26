@@ -99,7 +99,10 @@ export class Texts {
     const [which, template] = this.checked(id, subject, body);
     const own = { [which]: template };
     // As it is mailed: with the sentence about cancelling that these words may lack.
-    if (which !== "cancelled") return render(insisting(own, which, "cancel_note"), which, SAMPLES);
+    if (which !== "cancelled") {
+      const noted = insisting(insisting(own, which, "cancel_note"), which, "next_step");
+      return render(noted, which, SAMPLES);
+    }
     const lacks = insisting(own, which, "credit_note");
     const late = { ...SAMPLES, credit_note: LATE_SAMPLE };
     return render(lacks, which, lacks === own ? SAMPLES : late);

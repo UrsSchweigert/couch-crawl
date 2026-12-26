@@ -233,3 +233,5 @@ Done and approved by the owner from a screenshot: large by default, the party ab
 **How-to guides (#112, 2026-12-26):** four PDFs from `tools/guides`; team lead and players by mail with the request and with the link, all four in the operator panel (`docs/specs/accounts-booking.md`). Not released: the owner looks at them first.
 
 **A run survives a restart of the game server (#119, 2026-12-26, not released):** a booked session goes on from the start of the floor it was on, with heroes, gear, boons, gold, quests, clock and lock (`docs/03-system-design.md`, "What outlives a restart"). Ten players over real sockets play on within about 5 s of a `kill -9` on one computer, 2 s of them the service's own wait. The restart that brings this program to the live server is the last one that loses a run.
+
+**Wording of the customer mails (#143, 2026-12-26, not released):** every mail to a team lead or a player is rewritten in English, in the order the owner set. The owner compares old and new before a release. Texts changed in the operator panel stay as they are until they are reset there.

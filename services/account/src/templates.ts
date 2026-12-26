@@ -44,7 +44,27 @@ const words = (title: string, optional: string[], max: number, text: string): De
 });
 
 const SESSION = "{what}\nStart: {time}";
-const SIGN_IN = "Sign in to see, change or cancel it:\n{account_page}";
+const SIGN_IN = "See, change or cancel it on your account page:\n{account_page}";
+const TEAM = "Wickwardens team";
+/** What closes every mail to a customer: a word of thanks, and who we are. */
+const bye = (thanks: string): string => `${thanks}\n\n${TEAM}`;
+/**
+ * Every mail to a customer: a greeting, why it comes and what it is, what it has to say, what to do
+ * next, thanks and signature.
+ */
+const HELLO = "Hello,";
+const WHY = "You receive this mail because";
+const TEAM_LINK = "Link: {link}\nIt opens at the start time, and nobody needs an account.";
+const SEND_LINK = "Please send the link to your team.";
+const WAIT = "You do not need to do anything now: we will confirm or decline";
+
+/** `text` with a paragraph more: before the thanks if the mail ends as ours do, else at its end. */
+export function withParagraph(text: string, more: string): string {
+  const parts = text.split("\n\n");
+  if (parts.length > 2 && parts.at(-1) === TEAM) parts.splice(-2, 0, more);
+  else parts.push(more);
+  return parts.join("\n\n");
+}
 
 export const DEFINITIONS = {
   signin: mail(
@@ -52,32 +72,37 @@ export const DEFINITIONS = {
     ["code"],
     [],
     "Your Wickwardens sign-in code",
+    HELLO,
+    `${WHY} somebody asked for a code to sign in to Wickwardens with this address.`,
     "Your code: {code}",
-    "It works once, for 10 minutes, on the page that asked for it. If you did not ask for it, " +
-      "ignore this mail.",
+    "Enter it on the page that asked for it. It works once, for 10 minutes. If you did not ask for a code, ignore this mail.",
+    bye("Thank you for using Wickwardens."),
   ),
   signin_last: mail(
     "Sign-in code, the last one for a while",
     ["code", "long_code"],
     [],
     "Your Wickwardens sign-in code",
-    "Your code: {code}",
-    "It works once, for 10 minutes, on the page that asked for it.",
-    "Many codes were asked for with your address, so we send no more for now. If that was not " +
-      "you, nothing has happened to your account. You can still sign in: ask for a code on the " +
-      "page as usual, and enter this long code there. It works once, for a day.",
-    "Your long code: {long_code}",
-    "Give it to nobody.",
+    HELLO,
+    `${WHY} somebody asked for a code to sign in to Wickwardens with this address. It is the last one for now, because many codes were asked for.`,
+    "Your code: {code}\nIt works once, for 10 minutes, on the page that asked for it.",
+    "Your long code: {long_code}\nIt works once, for a day. Please give it to nobody.",
+    "Enter your code on the page that asked for it. Later you can still sign in: ask for a code on the page as usual, and enter the long code there.",
+    "If you did not ask for a code, nothing has happened to your account, and you can ignore this mail.",
+    bye("Thank you for using Wickwardens."),
   ),
   received: mail(
     "Request received (to the team lead)",
     ["time"],
     ["what", "price_note", "cancel_note", "account_page"],
     "We have your Wickwardens request",
+    HELLO,
+    `${WHY} you asked for a Wickwardens session. It tells you that your request has arrived.`,
     SESSION + "\n{price_note}",
-    "We confirm it or decline it by mail. Until then there is no link.",
     "{cancel_note}",
+    `${WAIT} it by mail. Until then there is no link.`,
     SIGN_IN,
+    bye("Thank you for your request."),
   ),
   operator_request: mail(
     "New request (to the operator)",
@@ -92,79 +117,109 @@ export const DEFINITIONS = {
     ["link", "time"],
     ["what", "cancel_note", "account_page"],
     "Your Wickwardens session is confirmed",
+    HELLO,
+    `${WHY} your Wickwardens session is confirmed. It brings the link for your team.`,
     SESSION,
-    "Link: {link}\nSend it to your team. It opens at the start time, without an account.",
+    TEAM_LINK,
     "{cancel_note}",
+    SEND_LINK,
     SIGN_IN,
+    bye("Thank you for choosing Wickwardens."),
   ),
   payment: mail(
     "Confirmed, payment details",
     ["amount", "time"],
     ["what", "how_to_pay", "cancel_note", "account_page"],
     "Your Wickwardens request is confirmed: payment is next",
+    HELLO,
+    `${WHY} we have confirmed your request for a Wickwardens session. It tells you how to pay for it.`,
     SESSION,
     "To pay: {amount}.\n{how_to_pay}",
-    "The link follows once it is paid. If it is not paid by the start time, the request lapses.",
     "{cancel_note}",
+    "Please pay as described above. The link follows once it is paid. If it is not paid by the start time, the request lapses.",
     SIGN_IN,
+    bye("Thank you for choosing Wickwardens."),
   ),
   released: mail(
     "Paid: the link",
     ["link", "time"],
     ["what", "cancel_note", "account_page"],
     "Your Wickwardens link",
+    HELLO,
+    `${WHY} your Wickwardens session is paid. It brings the link for your team.`,
     SESSION,
-    "Link: {link}\nSend it to your team. It opens at the start time, without an account.",
+    TEAM_LINK,
     "{cancel_note}",
+    SEND_LINK,
     SIGN_IN,
+    bye("Thank you for your payment."),
   ),
   declined: mail(
     "Declined",
     ["time"],
-    ["what", "credit_note"],
+    ["what", "credit_note", "account_page"],
     "Your Wickwardens request is declined",
+    HELLO,
+    `${WHY} you asked for a Wickwardens session. We are sorry, but we cannot run this one.`,
     SESSION,
-    "We cannot run this one.\n{credit_note}",
+    "{credit_note}",
+    "You can ask for another time on your account page:\n{account_page}",
+    bye("Thank you for your request."),
   ),
   moved: mail(
     "Moved by the operator",
     ["time"],
     ["what", "link_note", "cancel_note", "account_page"],
     "Your Wickwardens session has a new time",
+    HELLO,
+    `${WHY} we have moved your Wickwardens session. It tells you the new time.`,
     SESSION,
     "{link_note}",
     "{cancel_note}",
+    "Please check that the new time suits you and your team.",
     SIGN_IN,
+    bye("Thank you for your understanding."),
   ),
   changed: mail(
     "New time asked by the team lead",
     ["time"],
     ["what", "cancel_note", "account_page"],
-    "Your new Wickwardens time waits for confirmation",
+    "We have your request for a new Wickwardens time",
+    HELLO,
+    `${WHY} you asked for a new time for your Wickwardens session. It tells you that your request has arrived.`,
     SESSION,
-    "We confirm it or decline it by mail. Until then the link does not work.",
     "{cancel_note}",
+    `${WAIT} the new time by mail. Until then the link does not work.`,
     SIGN_IN,
+    bye("Thank you for telling us."),
   ),
   cancelled: mail(
     "Cancelled",
     ["time"],
-    ["what", "credit_note"],
+    ["what", "credit_note", "account_page"],
     "Your Wickwardens session is cancelled",
+    HELLO,
+    `${WHY} your Wickwardens session is cancelled. It confirms that to you.`,
     SESSION,
-    "There is no link to this session any more.\n{credit_note}",
+    "{credit_note}",
+    "If your team already has the link, please tell them that it no longer works. Otherwise there is nothing you need to do.",
+    "Your account page:\n{account_page}",
+    bye("Thank you for your interest in Wickwardens."),
   ),
   lapsing: mail(
     "About to lapse (to the team lead)",
     ["time", "missing"],
-    ["what", "cancel_note", "account_page"],
+    ["what", "cancel_note", "next_step", "account_page"],
     "Your Wickwardens request is about to lapse",
+    HELLO,
+    `${WHY} your request for a Wickwardens session is still open and the start is near. It is a reminder.`,
     SESSION,
     "{missing}",
-    "A request that is still open at its start lapses: there is no session then and it costs " +
-      "nothing. You can choose a later time on your account page until the start.",
+    "A request that is still open at its start lapses: there is no session then and it costs nothing. You can choose a later time on your account page until the start.",
     "{cancel_note}",
+    "{next_step}",
     SIGN_IN,
+    bye("Thank you for your request."),
   ),
   operator_lapsing: mail(
     "About to lapse (to the operator)",
@@ -178,43 +233,49 @@ export const DEFINITIONS = {
   lapsed: mail(
     "Lapsed",
     ["time"],
-    ["what", "credit_note"],
+    ["what", "credit_note", "account_page"],
     "Your Wickwardens request has lapsed",
+    HELLO,
+    `${WHY} your request for a Wickwardens session has lapsed. It was still open at its start, so there is no session.`,
     SESSION,
-    "It was still open at its start.\n{credit_note}",
+    "{credit_note}",
+    "You do not need to do anything. If you like, ask for a new session on your account page:\n{account_page}",
+    bye("Thank you for your interest in Wickwardens."),
   ),
   invoice: mail(
     "Invoice mail",
     ["number"],
     ["company", "amount", "time", "due_date", "what"],
     "Wickwardens invoice {number}",
-    "Hello,",
-    "attached is invoice {number} for {company}: {amount} for the session on {time}.",
-    "Due date: {due_date}. The invoice is in the attached PDF, which your accounting software " +
-      "can also read (ZUGFeRD / Factur-X).",
-    "Kind regards",
+    HELLO,
+    `${WHY} you booked a Wickwardens session. It brings you invoice {number} for {company}.`,
+    "{amount} for the session on {time}.\nDue date: {due_date}.",
+    "The invoice is attached as a PDF. Your accounting software can read it too (ZUGFeRD / Factur-X).",
+    "Please pay what is still open by the due date, or pass the invoice on to whoever pays it.",
+    bye("Thank you for your booking."),
   ),
   storno: mail(
     "Cancellation invoice mail",
     ["number", "original"],
     ["company", "amount", "time", "what"],
     "Wickwardens cancellation invoice {number}",
-    "Hello,",
-    "attached is cancellation invoice {number}. It cancels invoice {original} for {company}.",
-    "Kind regards",
+    HELLO,
+    `${WHY} an invoice for your Wickwardens session is cancelled. It brings you cancellation invoice {number}.`,
+    "It cancels invoice {original} for {company}, and is attached as a PDF.",
+    "Please pass it on to whoever has the first invoice. There is nothing else you need to do.",
+    bye("Thank you for your interest in Wickwardens."),
   ),
   thanks: mail(
     "Thank you, with the pictures (sent by hand)",
     ["pictures"],
     ["time", "what", "delete_date"],
     "Thank you for playing Wickwardens",
-    "Hello,",
-    "thank you for playing Wickwardens with your team on {time}. Attached: {pictures} of your " +
-      "session.",
-    "If you have a minute, reply and tell us what your team liked and what it missed. If we may " +
-      "quote you, please say so, and with which name. Without your written yes we quote nothing.",
+    HELLO,
+    `${WHY} you played Wickwardens with your team on {time}. It brings you pictures of that.`,
+    "Attached: {pictures} of your session.",
     "The pictures show the game only. Our copies are deleted from {delete_date} on.",
-    "Kind regards",
+    "If you have a minute, reply and tell us what your team liked and what it missed. If we may quote you, please say so, and with which name. Without your written yes we quote nothing.",
+    bye("Thank you for playing Wickwardens."),
   ),
   invoice_intro: words(
     "Invoice: introduction",
@@ -240,18 +301,20 @@ export const DEFINITIONS = {
       "Invitation to a player (sent by the game server)",
       ["link"],
       ["name", "from"],
-      "Your team is going to play Wickwardens",
+      "You are invited to play Wickwardens with your team",
       "Hello {name},",
-      "{from} invites you to a round of Wickwardens with your team.",
+      "{from} invites you to a round of Wickwardens with your team. It is a game that you play " +
+        "together in the browser: nothing to install, no account, no experience with games needed.",
       "Somebody has stolen every light in town and taken them down into the cellars. Up to ten " +
-        "of you go after them together. You play in the browser and need no experience with " +
-        "games. There is nothing to install and no account.",
-      "Wait until {from} tells you when to join. The game server sleeps while nobody plays, so " +
-        "the link does not work at every hour. Use a laptop or desktop computer with a mouse " +
-        "and a keyboard. Open the link, check your name and pick a hero.",
-      "You can talk to each other in the game: a microphone is optional, and headphones are best.",
+        "of you go after them together.",
       "Your link: {link}",
+      "Wait until {from} tells you when to join. The link does not work at every hour, because " +
+        "the game server sleeps while nobody plays.",
+      "Then open the link on a laptop or desktop computer with a mouse and a keyboard, check your " +
+        "name and pick a hero.",
+      "You can talk to each other in the game: a microphone is optional, and headphones are best.",
       "If the link does not find the game, ask {from} for a new one.",
+      bye("Thank you, and have fun."),
     ),
   },
 } satisfies Record<string, Definition>;
@@ -285,14 +348,14 @@ export function render(
 }
 
 /**
- * The templates with `note` in the one of `id`, as a paragraph of its own at the end if the
+ * The templates with `note` in the one of `id`, as a paragraph of its own (`withParagraph`) if the
  * operator's words are without it. Nothing changes for a mail that has no such note.
  */
 export function insisting(templates: Templates, id: TemplateId, note: string): Templates {
   const own = templates[id];
   const { placeholders }: Definition = DEFINITIONS[id];
   if (!own || !(note in placeholders) || own.body.includes(`{${note}}`)) return templates;
-  return { ...templates, [id]: { ...own, body: `${own.body}\n\n{${note}}` } };
+  return { ...templates, [id]: { ...own, body: withParagraph(own.body, `{${note}}`) } };
 }
 
 /** What is added to the mail about a late cancellation if the operator's words do not say it. */
@@ -314,7 +377,7 @@ export const SAMPLES: Record<string, string> = {
   link: "https://example.com/?code=ABCDEFGH",
   amount: "199.00 EUR",
   price_note: "Price: 199.00 EUR, to be paid once we have confirmed it.",
-  how_to_pay: "Payment details follow from the organiser.",
+  how_to_pay: "We send you the payment details separately.",
   credit_note: "What was paid is back in your account as credit.",
   cancel_note:
     "What you get back if you cancel:\n" +
@@ -324,6 +387,7 @@ export const SAMPLES: Record<string, string> = {
     "You can ask for another time until Sat, 2 January 2027, 10:00 CET (Europe/Berlin), 48 hours " +
     "before the start.",
   missing: "It is not paid yet: 199.00 EUR.",
+  next_step: "Please pay now.",
   link_note: "Your link stays the same: https://example.com/?code=ABCDEFGH",
   number: "CC-2027-0001",
   original: "CC-2027-0001",

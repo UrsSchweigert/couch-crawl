@@ -42,6 +42,9 @@ describe("the invitation", () => {
       expect(body).toContain(`${SITE}?code=ABCDEFGH`);
       expect(body).toMatch(/laptop.*mouse.*keyboard/);
       expect(body).toMatch(/Urs tells you when/);
+      expect(body).toMatch(
+        /Thank you, and have fun\.[^]*Wickwardens team[^]*You get this mail because/,
+      );
     }
   });
 

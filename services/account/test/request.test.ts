@@ -52,7 +52,7 @@ describe("where there is no store (a public server)", () => {
     const confirmed = await answer(service, "confirm", made.body.id);
     expect(confirmed.body).toMatchObject({ state: "awaiting-payment", due: 99 });
     expect(confirmed.body).not.toHaveProperty("link");
-    expect(service.mails.at(-1)!.mail.text).toContain("Payment details follow from the organiser");
+    expect(service.mails.at(-1)!.mail.text).toContain("We send you the payment details separately");
     expect(service.mails.at(-1)!.mail.text).not.toContain(code);
     expect((await session(service, code)).status).toBe(404);
     expect(await a.ask("POST", "/payments", { booking: made.body.id })).toEqual(refused("no-shop"));

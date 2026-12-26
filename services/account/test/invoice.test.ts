@@ -373,6 +373,16 @@ describe("the operator's texts", () => {
     }
   });
 
+  it("have one order for customers: greeting, why it comes, what to do, thanks, signature", () => {
+    for (const [id, { hasSubject, body }] of Object.entries(DEFINITIONS)) {
+      // The invoice's own words, and the operator's mails.
+      if (!hasSubject || id.startsWith("operator_")) continue;
+      const start = /^Hello( \{name\})?,\n\n(You receive this mail because|\{from\} invites you) /;
+      expect(body, id).toMatch(start);
+      expect(body, id).toMatch(/\n\nThank you[^\n]*\n\nWickwardens team$/);
+    }
+  });
+
   it("are checked, previewed, used and reset", async () => {
     await service.open();
     const save = (id: string, subject: string, body: string) =>

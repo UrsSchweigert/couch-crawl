@@ -66,10 +66,13 @@ export function timeRange({ start, end }: Pick<Booking, "start" | "end">): strin
 /** A mail from the lead's own address, for the days before the session: whom to is left open. */
 export function mailOf(link: string, booking: Pick<Booking, "start" | "end">): string {
   const text =
-    `We play Wickwardens together: ${timeRange(booking)}.\n\n` +
-    `Open this link in a browser on your laptop or desktop computer, with a mouse and a keyboard:\n${link}\n\n` +
-    "Until the start the page shows when it begins, in your own time.\n\n" +
-    "You can talk to each other in the game: a microphone is optional, and headphones are best.\n";
+    "Hello,\n\nI invite you to play Wickwardens with our team. It is a game that we play together in the " +
+    "browser: nothing to install, no account, no experience with games needed.\n\n" +
+    `When: ${timeRange(booking)}\nLink: ${link}\n\n` +
+    "Please open the link then on your laptop or desktop computer, with a mouse and a keyboard. If you " +
+    "open it earlier, the page shows when we begin, in your time zone.\n\n" +
+    "You can talk to each other in the game: a microphone is optional, and headphones are best.\n\n" +
+    "Thank you, and see you there!\n";
   return `mailto:?subject=${encodeURIComponent("Invitation: Wickwardens")}&body=${encodeURIComponent(text)}`;
 }
 

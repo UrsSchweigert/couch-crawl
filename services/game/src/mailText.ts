@@ -73,32 +73,39 @@ export function invitationMail(
 ): Mail {
   if (template) return writtenMail(template, from, name, link);
   // The subject has no names in it: it is a header.
-  const subject = "Your team is going to play Wickwardens";
-  const intro = `${from} invites you to a round of Wickwardens with your team.`;
-  const game =
-    "Somebody has stolen every light in town and taken them down into the cellars. " +
-    "Up to ten of you go after them together: you fight silly monsters, find better gear, " +
-    "help each other up again and face the Lantern King at the bottom. You play in the " +
-    "browser and need no experience with games. There is nothing to install and no account.";
+  const subject = "You are invited to play Wickwardens with your team";
+  const intro =
+    `${from} invites you to a round of Wickwardens with your team. It is a game that you play ` +
+    "together in the browser: nothing to install, no account, no experience with games needed.";
   const steps = [
-    `Wait until ${from} tells you when to join. The game server sleeps while nobody plays, ` +
-      "so the link does not work at every hour.",
+    `Wait until ${from} tells you when to join. The link does not work at every hour, because ` +
+      "the game server sleeps while nobody plays.",
     "Use a laptop or desktop computer with a mouse and a keyboard. Phones and tablets do not work.",
-    "Open the link, check your name and pick a hero. The game shows you the rest. Opened again, " +
-      "also on another computer, the link brings you back to your hero.",
+    "Open the link, check your name and pick a hero. The game shows you the rest.",
     "You can talk to each other in the game: a microphone is optional, and headphones are best.",
   ];
+  const again =
+    "If you open the link again, also on another computer, it brings you back to your hero.";
+  const story =
+    "Somebody has stolen every light in town and taken them down into the cellars. " +
+    "Up to ten of you go after them together: you fight silly monsters, find better gear, " +
+    "help each other up again and face the Lantern King at the bottom.";
   const trouble = `If the link does not find the game, ask ${from} for a new one.`;
+  const thanks = "Thank you, and have fun.";
+  const team = "Wickwardens team";
   const footer = footerFor(from);
 
   const text = [
     `Hello ${name},`,
     intro,
-    game,
+    story,
+    `Your link: ${link}`,
     "How to join",
     steps.map((step, i) => `${i + 1}. ${step}`).join("\n"),
-    `Your link: ${link}`,
+    again,
     trouble,
+    thanks,
+    team,
     `--\n${footer}`,
   ].join("\n\n");
 
@@ -107,14 +114,17 @@ export function invitationMail(
     subject,
     `${paragraph(`Hello ${name},`)}
 ${paragraph(intro)}
-${paragraph(game)}
+${paragraph(story)}
+<p style="margin:0 0 16px"><a href="${href}" style="display:inline-block;padding:12px 20px;background:#6b3f10;color:#ffffff;text-decoration:none;border-radius:4px">Join the game</a></p>
+<p style="margin:0 0 16px">Or copy this address into your browser:<br><a href="${href}" style="color:#6b3f10">${href}</a></p>
 <h2 style="margin:24px 0 8px;font-size:18px">How to join</h2>
 <ol style="margin:0 0 16px;padding-left:24px">
 ${steps.map((step) => `<li style="margin:0 0 8px">${escapeHtml(step)}</li>`).join("\n")}
 </ol>
-<p style="margin:0 0 16px"><a href="${href}" style="display:inline-block;padding:12px 20px;background:#6b3f10;color:#ffffff;text-decoration:none;border-radius:4px">Join the game</a></p>
-<p style="margin:0 0 16px">Or copy this address into your browser:<br><a href="${href}" style="color:#6b3f10">${href}</a></p>
+${paragraph(again)}
 ${paragraph(trouble)}
+${paragraph(thanks)}
+${paragraph(team)}
 ${small(footer)}`,
   );
   return { subject, text, html };

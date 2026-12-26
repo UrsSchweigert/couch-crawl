@@ -29,6 +29,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] An AWS spend cap in `ops/SPEND.md` (and ideally an AWS budget alert). Sessions between real computers (M1 gate) and voice chat (M2) cannot be tested without it
 - [x] A domain name: wickwardens.com, reserved with Route 53 and confirmed
 - [ ] After that release: in the operator panel, look through the texts you have changed for "Couch Crawl"; a release does not overwrite them. Also what you entered under "Invoice details"
+- [ ] Mail texts (#143): compare old and new before the release. After it, reset the mail texts you have changed in the operator panel if you want the new ones; a release does not overwrite them
 - [ ] Switch to wickwardens.com (#87), after the release that contains it is live and at a time without a session: `python3 -I infra/aws/setup_domain.py --check`, then without `--check`, in an admin session (profile `default`). Steps and the way back: `infra/aws/README.md`, "The address"
 - [ ] Operator panel (#85): look at the pictures of it before the release. After the release that contains it: `python3 -I infra/aws/setup_replies.py --check`, then without `--check`, then `--check` again, in an admin session; then answer a mail of a booking of your own and look for it in the panel and in your mailbox. Below 0.10 USD a month. Steps and the way back: `infra/aws/README.md`, "Answers to mails"
 - [x] Voice chat on AWS (#97): switched on 2026-12-24. The way back: `bash ~/Downloads/wickwardens-voice.sh off`, and then the public texts have to go back too
