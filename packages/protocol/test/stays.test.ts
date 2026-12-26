@@ -15,8 +15,7 @@ const failure = {
   ...{ type: "failure", id: "0123456789abcdef", kind: "error", version: "v0.1.33" },
   ...{ text: "TypeError: x is undefined", place: "main-Bx1.js:1:2345" },
 };
-const decode = (more: object, names?: string[]) =>
-  decodeFailure(JSON.stringify({ ...failure, ...more }), names);
+const decode = (more: object) => decodeFailure(JSON.stringify({ ...failure, ...more }));
 
 describe("the words of an error", () => {
   it("lose whatever could be about somebody", () => {
@@ -38,11 +37,43 @@ describe("the words of an error", () => {
     ] as const) {
       expect(cleanWords(said, ["Ada", "Ada Lovelace", "B"])).toBe(kept);
     }
-    expect(cleanWords("x ".repeat(5000))).toHaveLength(200);
+    expect(cleanWords("x ".repeat(5000)).length).toBeLessThanOrEqual(200);
   });
 
   it("take a name with any signs in it", () => {
     expect(cleanWords("no (Bo.*b) here", [".*", "Bo.*b"])).toBe("no ([name]) here");
+  });
+
+  it("are not cut within a name, a code or a token", () => {
+    for (let n = 150; n < 320; n++) {
+      const start = `${"x".repeat(n % 7)} ${"y ".repeat(n / 2)}`;
+      for (const secret of ["Ada Lovelace", "ABCDEFGH", "0123456789abcdef0123456789abcdef"]) {
+        // Once by the page, which knows no names, and again by the server.
+        const words = cleanWords(cleanWords(`${start}${secret} ${"z ".repeat(200)}`), [
+          "Ada Lovelace",
+        ]);
+        expect(words).not.toMatch(/Ada|AB|01/);
+      }
+    }
+  });
+
+  it("cost little, whatever somebody makes up", () => {
+    const parts = ["?", "?a", "a.", "&a", "a", "a-", "'a", '"', ".js?", ".js", ".js?::", ":1", "1", "@", "a@", "://", "( ", "A2", "1."]; // prettier-ignore
+    for (const part of parts) {
+      for (const length of [1900, 100_000]) {
+        const text = part.repeat(length / part.length);
+        const from = performance.now();
+        for (let i = 0; i < 50; i++) {
+          cleanWords(text, ["Ada", "aaaa"]);
+          placesIn(text);
+          decode({ text });
+        }
+        // It was 5 ms for each of these, or 250 in all.
+        expect(performance.now() - from, `${part} ${length}`).toBeLessThan(
+          length < 2000 ? 60 : 200,
+        );
+      }
+    }
   });
 
   it("say where, by our files alone", () => {
@@ -56,11 +87,10 @@ describe("the words of an error", () => {
 });
 
 describe("a page's report", () => {
-  it("is read, and cleaned again", () => {
+  it("is read, and cut", () => {
     expect(decode({})).toEqual(failure);
-    expect(decode({ text: "Ada https://x.test/", place: "Ada" }, ["Ada"])).toMatchObject({
-      ...{ text: "[name] [link]", place: "" },
-    });
+    expect(decode({ text: "x ".repeat(400) })!.text.length).toBeLessThanOrEqual(300);
+    expect(decode({ text: "x ".repeat(1400) })).toBeUndefined();
     expect(decode({ name: "Ada" })).not.toHaveProperty("name");
     expect(decode({ text: 5, place: undefined })).toMatchObject({ text: "", place: "" });
   });

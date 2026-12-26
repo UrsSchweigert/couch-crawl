@@ -17,7 +17,8 @@
  *                                -> 204, 403 for a ticket that is not (or no longer) good, 400 if
  *                                it is no picture of the game
  *   POST /sessions/<code>/failures   the game could not start on this page (`stays.ts`), at most 2 KB
- *                                -> 204, also if it is not counted; 404 if the session is not open
+ *                                -> 204, also if it is not counted; 404 if the session is not open,
+ *                                429 (nothing is read) if it has been told enough
  *   GET  /voice               -> 200 {"voice": true} where there is a media server
  *   GET  /health              -> 200 {"idleSeconds": 0, "players": 0, "upSeconds": 0,
  *                                "interrupted": 0, "mailsFailed": 0, "checks": true,
@@ -391,7 +392,9 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   let failuresRead = 0;
   /** From any browser: a page that cannot start the game has nothing to show who it is. */
   const takeFailure = async (code: string, request: IncomingMessage): Promise<number> => {
-    if (!sessions.get(code)?.tally) return 404;
+    const session = sessions.get(code);
+    if (!session?.tally) return 404;
+    if (!session.hearsStrangers(performance.now())) return 429;
     if (failuresRead >= FAILURES_AT_ONCE) return 503;
     failuresRead++;
     const bytes = await readBytes(request, MAX_FAILURE_BYTES, FAILURE_MS).finally(
@@ -616,12 +619,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
 
   /** The program did nothing for so long: nobody was heard or told anything. */
   const noteStall = (ms: number): void => {
-    let hit = 0;
-    for (const { tally, players } of sessions.values()) {
-      if (!tally || players.size === 0) continue;
-      tally.stays.stalled(players.size);
-      hit++;
-    }
+    const hit = [...sessions.values()].filter((session) => session.stalled()).length;
     if (hit > 0) console.error(`failure: stall, ${VERSION}, ${Math.round(ms)} ms`);
   };
 

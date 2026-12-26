@@ -4,6 +4,7 @@
  * server counts, the account service adds up. Of a failure only its kind, the version and the family
  * of browser are kept; its text goes to the game server's log and nowhere else.
  */
+import { MAX_NAME_LENGTH } from "./messages";
 import { BROWSERS, type Browser } from "./played";
 
 /**
@@ -53,7 +54,8 @@ export interface StayCounts {
 
 export const MAX_STAYS = 100;
 export const MAX_LATEST = 40;
-const MAX_TIMES = 10_000;
+/** Of any one count: more is refused (`decodeStays`). */
+export const MAX_TIMES = 10_000;
 
 /** A release such as "v0.1.32", the first characters of a commit, or "dev". */
 const VERSION = /^(v\d{1,4}\.\d{1,4}\.\d{1,4}|[0-9a-f]{7}|dev)$/;
@@ -107,10 +109,17 @@ export interface FailureMessage {
 }
 export const MAX_FAILURE_BYTES = 2048;
 const MAX_TEXT = 200;
+/** What is looked at: whoever sends more must not cost us more. */
+const MAX_HEARD = 300;
+const MAX_STACK = 8000;
 const MAX_PLACES = 5;
 
-/** Undefined for anything else. `names`: of the players, to be taken out of the text. */
-export function decodeFailure(text: string, names: readonly string[] = []) {
+/**
+ * Undefined for anything else. Text and place are cut, but as they came: `cleanWords` and `placesIn`
+ * are for those that are news, since anybody can send the same thing again and again.
+ */
+export function decodeFailure(text: string): FailureMessage | undefined {
+  if (text.length > MAX_FAILURE_BYTES) return undefined;
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -123,23 +132,34 @@ export function decodeFailure(text: string, names: readonly string[] = []) {
   if (!kind || !isVersion(version) || typeof id !== "string" || !/^[0-9a-f]{16}$/.test(id)) {
     return undefined;
   }
-  const words = typeof value.text === "string" ? cleanWords(value.text, names) : "";
-  const place = typeof value.place === "string" ? placesIn(value.place) : "";
-  return { type: "failure", id, kind, version, text: words, place } satisfies FailureMessage;
+  const said = typeof value.text === "string" ? cut(value.text, MAX_HEARD) : "";
+  const place = typeof value.place === "string" ? value.place.slice(0, 2 * MAX_HEARD) : "";
+  return { type: "failure", id, kind, version, text: said, place };
+}
+
+/** At a space, and well before the end: half a name or half a code would not be known as one. */
+function cut(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const end = text.lastIndexOf(" ", max - MAX_NAME_LENGTH - 1);
+  return end < 0 ? "" : text.slice(0, end);
 }
 
 /**
  * An error's words without what could be about somebody: links, addresses, tokens, codes, names and
- * whatever was quoted. One line, and not long.
+ * whatever was quoted. One line, and not long. Whatever the text, the time it takes grows only with
+ * its length, which is limited first.
  */
 export function cleanWords(text: string, names: readonly string[] = []): string {
-  let words = text
-    .slice(0, 2000)
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\s]+/g, " ")
-    // The browser quotes the data that it could not read: from the first mark to the last.
-    .replace(/["`“”].*["`“”]/g, "[text]")
-    .replace(/["`“”].*$/, "[text]");
+  let words = cut(
+    cut(text, 10 * MAX_HEARD)
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\s]+/g, " "),
+    MAX_HEARD,
+  );
+  // The browser quotes the data that it could not read: from the first mark to the last.
+  const [first, last] = [words.search(/["`“”]/), words.search(/["`“”][^"`“”]*$/)];
+  if (first >= 0)
+    words = `${words.slice(0, first)}[text]${last > first ? words.slice(last + 1) : ""}`;
   for (const name of [...names].sort((a, b) => b.length - a.length)) {
     if (name.trim().length < 2) continue;
     const literal = name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -147,33 +167,42 @@ export function cleanWords(text: string, names: readonly string[] = []): string 
       new RegExp(`(?<![\\p{L}\\p{N}])${literal}(?![\\p{L}\\p{N}])`, "giu"),
       "[name]",
     );
+    // The page may have cut the text in the middle of a name of several words.
+    const parts = name.trim().toLowerCase().split(/\s+/);
+    for (let n = parts.length - 1; n > 0; n--) {
+      const start = ` ${parts.slice(0, n).join(" ")}`;
+      if (!words.toLowerCase().endsWith(start)) continue;
+      words = `${words.slice(0, -start.length)} [name]`;
+      break;
+    }
   }
-  return (
-    words
-      // The name of a property says what is missing; anything else in quotes may be data.
-      .replace(/'([^']*)'/g, (all, inner: string) =>
-        /^[\w$.]{1,40}$/.test(inner) ? all : "[text]",
-      )
-      .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S*/gi, "[link]")
-      .replace(/\S*[?#&][\w.-]+=\S*/g, "[link]")
-      .replace(/\S+@\S+/g, "[address]")
-      .replace(/\b\d{1,3}(\.\d{1,3}){3}\b/g, "[address]")
-      .replace(/\b[A-HJ-NP-Z2-9]{8}\b/g, "[code]")
-      .replace(/(?<![\w-])(?=[\w-]*\d)[\w-]{12,}(?![\w-])/g, "[token]")
-      .replace(/(?<![\w-])[\w-]{32,}(?![\w-])/g, "[token]")
-      .replace(/\d{6,}/g, "[number]")
-      .trim()
-      .slice(0, MAX_TEXT)
+  // The name of a property says what is missing; anything else in quotes may be data.
+  words = words.replace(/'([^']*)'/g, (all, inner: string) =>
+    /^[\w$.]{1,40}$/.test(inner) ? all : "[text]",
   );
+  return cut(words.split(" ").map(cleanWord).join(" ").trim(), MAX_TEXT);
+}
+
+function cleanWord(word: string): string {
+  if (word.includes("://") || /[?#&][\w.-]+=/.test(word)) return "[link]";
+  if (/[^@]@[^@]/.test(word)) return "[address]";
+  return word
+    .replace(/\b\d{1,3}(\.\d{1,3}){3}\b/g, "[address]")
+    .replace(/\b[A-HJ-NP-Z2-9]{8}\b/g, "[code]")
+    .replace(/[\w-]{12,}/g, (run) => (run.length >= 32 || /\d/.test(run) ? "[token]" : run))
+    .replace(/\d{6,}/g, "[number]");
 }
 
 /** The places in our files that a stack names, the innermost first: "main-Bx1.js:1:2345". */
 export function placesIn(stack: string): string {
-  const found = stack
-    .slice(0, 8000)
-    .matchAll(/([\w.-]{1,60}\.m?[jt]s)(?:\?[^\s:)]*)?:(\d{1,7}):(\d{1,7})/g);
-  return [...found]
-    .slice(0, MAX_PLACES)
-    .map(([, file, line, column]) => `${file}:${line}:${column}`)
-    .join(" < ");
+  const found: string[] = [];
+  for (const word of stack.slice(0, MAX_STACK).split(/[\s()]+/)) {
+    const at = /:\d{1,7}:\d{1,7}$/.exec(word);
+    if (!at) continue;
+    // Without what follows the address, and without the way to the file.
+    const file = word.slice(0, at.index).split("?")[0]!.split(/[/@]/).at(-1)!;
+    if (file.length <= 60 && /^[\w.-]+\.m?[jt]s$/.test(file)) found.push(file + at[0]);
+    if (found.length === MAX_PLACES) break;
+  }
+  return found.join(" < ");
 }

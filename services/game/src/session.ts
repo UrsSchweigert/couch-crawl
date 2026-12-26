@@ -120,6 +120,10 @@ import { failureLine } from "./stays";
 import type { SavedTally, Tally } from "./tally";
 import type { VoiceRoom } from "./voice";
 
+/** A page says at most four failures each time it is let in; the rest of what it says is ignored. */
+const FAILURES_HEARD = 20;
+/** Reports by `POST` that are read for one session. */
+const STRANGERS_A_MINUTE = 30;
 /** Inputs held back to even out network jitter. More than this and the oldest are dropped. */
 export const MAX_QUEUED_INPUTS = 6;
 /** A longer queue than this is drained at double speed, so a stall leaves no lasting delay. */
@@ -233,6 +237,8 @@ export interface Player {
   loaded: boolean;
   /** When the last voice token was made for them. */
   voiceAt?: number;
+  /** Failures that their page has told over this connection. */
+  failures?: number;
 }
 
 /** What is told of a run once the session has ended. */
@@ -331,6 +337,8 @@ export class Session {
   quests = 0;
   /** What the team lead promises for a won run; empty: the default. Only admins are told. */
   private reward = "";
+  private strangersSince = -Infinity;
+  private strangersHeard = 0;
   /** No new players; those who were in can come back. */
   locked = false;
   /**
@@ -460,7 +468,7 @@ export class Session {
       if (call) this.signal(peer, player, call.signal, call.on);
       if (decodeVoiceRequest(text)) this.offerVoice(player);
       if (isLoadedMessage(text)) player.loaded = true;
-      this.hearFailure(peer, player.member, text);
+      this.hearFailure(player, text);
       const health = decodeHealthMessage(text);
       if (health && !player.member.healthTold) {
         player.member.healthTold = true;
@@ -512,21 +520,45 @@ export class Session {
   }
 
   /** The game failed for them, says their page: once it is back if it could not before. */
-  private hearFailure(peer: number, { token }: Member, text: string): void {
-    const failure = this.tally && decodeFailure(text, this.names);
+  private hearFailure(player: Player, text: string): void {
+    const { peer, member, failures = 0 } = player;
+    if (!this.tally || failures >= FAILURES_HEARD) return;
+    const failure = decodeFailure(text);
     if (!failure) return;
+    player.failures = failures + 1;
     const browser = this.browserOf(peer);
-    if (this.tally!.stays.failed(digest(token), failure, browser)) {
-      console.error(failureLine(failure, browser));
+    if (this.tally.stays.failed(digest(member.token), failure, browser)) {
+      console.error(failureLine(failure, browser, this.names));
     }
+  }
+
+  /** Whether to read one more report of somebody who did not get in: anybody can send them. */
+  hearsStrangers(now: number): boolean {
+    if (!this.tally?.stays.takesStrangers) return false;
+    if (now - this.strangersSince >= 60_000) {
+      this.strangersSince = now;
+      this.strangersHeard = 0;
+    }
+    return ++this.strangersHeard <= STRANGERS_A_MINUTE;
   }
 
   /** The same from a page that has not come so far as to join. */
   strangerFailed(text: string, browser: Browser): void {
-    const failure = this.tally && decodeFailure(text, this.names);
+    const failure = this.tally && decodeFailure(text);
     if (failure && this.tally!.stays.strangerFailed(failure, browser)) {
-      console.error(failureLine(failure, browser));
+      console.error(failureLine(failure, browser, this.names));
     }
+  }
+
+  /** The program stood still. False: nobody was here, or it is not counted. */
+  stalled(): boolean {
+    if (!this.tally || this.here.length === 0) return false;
+    this.tally.stays.stalled(this.digests);
+    return true;
+  }
+
+  private get digests(): string[] {
+    return this.here.map(({ member }) => digest(member.token));
   }
 
   /** Of everybody who is known here, for keeping them out of the log. */
@@ -539,14 +571,14 @@ export class Session {
   /** The counts for the server's disk, with who is connected right now. */
   get savedTally(): SavedTally | undefined {
     const { tally } = this;
-    if (tally) tally.stays.here = this.here.map(({ member }) => digest(member.token));
+    if (tally) tally.stays.here = this.digests;
     return tally?.saved;
   }
 
   /** The host talks and calls like a player, and has no say in the game. */
   private hear(host: Player, text: string): void {
     const { peer, member } = host;
-    this.hearFailure(peer, member, text);
+    this.hearFailure(host, text);
     const name = decodeProfileMessage(text)?.name;
     if (name !== undefined && name !== member.name) {
       member.name = name;

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   PAGE_FAILURES,
+  decodeStays,
   encodeMessage,
   joinMessage,
   webSocketTransport,
@@ -116,6 +117,37 @@ describe("a failure on a page", () => {
     expect(JSON.stringify(told)).not.toMatch(/Ada|Error|main\.js/);
   });
 
+  it("is no second person's in a tab that was duplicated", async () => {
+    const { say, token } = await enter();
+    say(failure("error"));
+    await vi.waitFor(() => expect(counts().failed).toBe(1));
+    // The copy has the failures of the first tab, but is let in as somebody else.
+    (await enter("Bo")).say(failure("error"));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(counts()).toMatchObject({ n: 2, failed: 1, kinds: { error: 1 } });
+    // Also after a restart in the lobby, where everybody gets a new token.
+    await server.close();
+    await boot();
+    for (const { say } of [await enter("Ada", token), await enter("Cy")]) say(failure("error"));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(counts()).toMatchObject({ n: 3, failed: 2, kinds: { error: 1, restart: 2 } });
+  });
+
+  it("is not listened to without end", async () => {
+    const { say } = await enter();
+    const decoded = vi.spyOn(JSON, "parse");
+    const text = "?a".repeat(140);
+    for (let i = 0; i < 200; i++) say({ ...failure("error", String(i).padStart(16, "0")), text });
+    say({ type: "chat", text: "still here" });
+    await vi.waitFor(() =>
+      expect(decoded.mock.calls.some(([said]) => String(said).includes("still here"))).toBe(true),
+    );
+    decoded.mockRestore();
+    expect(counts()).toMatchObject({ n: 1, failed: 1, kinds: { error: 1 } });
+    expect(server.sessions.get(CODE)!.savedTally!.stays!.told).toHaveLength(20);
+    expect(logged).toHaveLength(1);
+  });
+
   it("before anybody is let in is counted too, and not again once they are", async () => {
     await open();
     const body = JSON.stringify(failure("start"));
@@ -136,14 +168,57 @@ describe("a failure on a page", () => {
     expect((await post("x".repeat(3000))).status).toBe(400);
     expect((await post("nonsense")).status).toBe(204);
     expect(counts().n).toBe(0);
+    const answers: number[] = [];
     for (let i = 0; i < 30; i++) {
-      await post(JSON.stringify(failure("start", String(i).padStart(16, "0"))));
+      const { status } = await post(JSON.stringify(failure("start", String(i).padStart(16, "0"))));
+      answers.push(status);
     }
+    expect(answers.slice(0, 10)).toEqual(Array(10).fill(204));
+    expect(new Set(answers.slice(10))).toEqual(new Set([429]));
     expect(counts()).toMatchObject({ n: 10, failed: 10 });
     expect(logged).toHaveLength(10);
     // Nor does it take the place of those who come.
     await enter();
     expect(counts()).toMatchObject({ n: 11, failed: 10 });
+  });
+});
+
+describe("somebody who makes failures up", () => {
+  const id = (i: number): string => i.toString(16).padStart(16, "0");
+
+  it("is not read more than thirty times a minute", async () => {
+    const session = await open();
+    const heard = (now: number): number =>
+      Array.from({ length: 40 }, () => session.hearsStrangers(now)).filter(Boolean).length;
+    expect([heard(0), heard(59_999), heard(60_000)]).toEqual([30, 0, 30]);
+  });
+
+  it("gets past no limit by taking them over, and never spoils the counts", () => {
+    let stays = new Stays();
+    stays.came("me");
+    let news = 0;
+    for (let i = 0; i < 10_050; i++) {
+      if (stays.strangerFailed(failure("start", id(i)), "chrome")) news++;
+      if (stays.failed("me", failure("start", id(i)), "chrome")) news++;
+      if (i % 1000 === 0) stays = new Stays(savedStays(JSON.parse(JSON.stringify(stays.saved))));
+    }
+    expect(news).toBe(10);
+    expect(stays.counts).toMatchObject({ n: 1, failed: 1, kinds: { start: 1 } });
+    expect(decodeStays(stays.counts)).toEqual(stays.counts);
+  });
+
+  it("has counts that are taken after any number of crashes and stalls, each person once", () => {
+    let stays = new Stays();
+    stays.came("me");
+    stays.came("you");
+    for (let i = 0; i < 10_050; i++) {
+      stays.here = ["me"];
+      stays = new Stays(stays.saved);
+      stays.stalled(["me", "you"]);
+    }
+    expect(stays.counts).toMatchObject({ n: 2, failed: 1, crashes: 10_000, stalls: 10_000 });
+    expect(stays.counts.kinds).toEqual({ crash: 1, stall: 2 });
+    expect(decodeStays(stays.counts)).toEqual(stays.counts);
   });
 });
 

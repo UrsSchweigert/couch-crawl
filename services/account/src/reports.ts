@@ -155,7 +155,7 @@ export class Reports {
     const now = this.options.now();
     await this.options.database.atomically((tx) => {
       const booking = tx.bookings().find((b) => b.code === code && b.state === "booked");
-      if (!booking && this.testPlayed(tx, code, id, played.stays)) return;
+      if (!booking && this.testPlayed(tx, code, id, forKeeping(played).stays)) return;
       if (!booking || now < booking.start || now > endOf(booking) + PLAYED_LATE_MS) {
         throw new Refusal(404, "no-booking");
       }

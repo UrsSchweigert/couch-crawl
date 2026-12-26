@@ -93,6 +93,18 @@ describe("crash-free stays", () => {
     expect((await report()).failures).toHaveLength(4);
   });
 
+  it("of a test session with one player do not say which browser", async () => {
+    const { body } = await service.asOperator("POST", "/operator/tests");
+    await accountPlayed(service.url, SERVER_KEY)(
+      codeOf(body.link as string),
+      RUN,
+      played(stays(), 1),
+    );
+    const { failures } = await report();
+    expect(failures).toHaveLength(1);
+    expect(failures![0]).not.toHaveProperty("browser");
+  });
+
   it("that are not right are refused", async () => {
     const code = await booked();
     const wrong = played({ ...stays(), failed: 9 });
