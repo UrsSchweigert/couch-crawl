@@ -93,6 +93,12 @@ const REFUSED: Record<Refusal | "unreachable", Trouble> = {
   },
 };
 
+type Status = "connecting" | "playing" | "disconnected" | "gone" | "unreachable" | Refusal;
+
+/** Whether only loading the page again gets the player in; it does not try by itself any more. */
+export const outForGood = (status: Status): boolean =>
+  status !== "connecting" && status !== "playing" && status !== "disconnected";
+
 /** After this many seconds a drop is no longer a short one. */
 const LONG_DROP = 45;
 
@@ -101,7 +107,7 @@ const LONG_DROP = 45;
  * page is trying to get back all that time. `joined`: they have been in the session before.
  */
 export function troubleOf(
-  status: "connecting" | "playing" | "disconnected" | "gone" | "unreachable" | Refusal,
+  status: Status,
   lost = 0,
   dead: DeadLink = "not-found",
   joined = true,

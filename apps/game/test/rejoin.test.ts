@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { AUTOPILOT_TICKS, Session } from "../../../services/game/src/session";
 import { ClientNet } from "../src/netcode";
 import { ATTEMPT_MS, CHECK_MS, Rejoin, SILENCE_MS } from "../src/rejoin";
-import { troubleOf } from "../src/trouble";
+import { outForGood, troubleOf } from "../src/trouble";
 import type { AccountAnswer, ServerAnswer } from "../src/waiting";
 
 const TICK_MS = 1000 / 60;
@@ -156,6 +156,15 @@ describe("a lost connection", () => {
 });
 
 describe("the words for it", () => {
+  it("counts as out for good only where the page has stopped trying", () => {
+    for (const status of ["connecting", "playing", "disconnected"] as const) {
+      expect(outForGood(status)).toBe(false);
+    }
+    for (const status of ["removed", "moved", "full", "ended", "gone", "unreachable"] as const) {
+      expect(outForGood(status)).toBe(true);
+    }
+  });
+
   it("say what to do, and are silent while all is well", () => {
     expect(troubleOf("playing")).toBeUndefined();
     expect(troubleOf("connecting")).toBeUndefined();

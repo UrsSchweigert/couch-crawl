@@ -156,7 +156,7 @@ import { Voice } from "./voice";
 import { MIC_KEY, MicButton } from "./voiceView";
 import { whatNext } from "./summary";
 import { SummaryView } from "./summaryView";
-import { troubleOf } from "./trouble";
+import { outForGood, troubleOf } from "./trouble";
 import { TroubleView } from "./troubleView";
 import { LOOKS } from "./hudState";
 import { MissileRenderer, type MissileView } from "./missiles";
@@ -386,6 +386,8 @@ class GameScene extends Phaser.Scene {
   private audio!: GameAudio;
   private effects!: Effects;
   private unreachable = false;
+  /** Out of the session for good: the game is hardly drawn any more. */
+  private resting = false;
 
   constructor() {
     super("game");
@@ -1936,7 +1938,19 @@ class GameScene extends Phaser.Scene {
       ? undefined
       : troubleOf(status, net?.lostFor(), net?.dead, net?.slot !== undefined);
     this.trouble.show(trouble);
+    if (trouble && outForGood(status)) this.rest();
     return trouble !== undefined;
+  }
+
+  /**
+   * The page may stay open for hours behind the panel that says why the player is out: drawn once a
+   * second, which still follows a change of the window, it leaves the computer to other things.
+   */
+  private rest(): void {
+    if (this.resting) return;
+    this.resting = true;
+    // Not within a frame: Phaser would then ask for the next one twice.
+    setTimeout(() => this.game.loop.setFPSLimit(1));
   }
 
   private updateVoice(): void {

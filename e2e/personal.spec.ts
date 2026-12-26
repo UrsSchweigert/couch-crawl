@@ -9,6 +9,22 @@ type Seen = Window & { couchNet?: { status: string } };
 const status = (page: Page): Promise<string | undefined> =>
   page.evaluate(() => (window as Seen).couchNet?.status);
 
+/** In how many frames of the next three seconds the page draws its game. */
+const drawn = (page: Page): Promise<number> =>
+  page.evaluate(async () => {
+    const canvas = document.querySelector<HTMLCanvasElement>("#game canvas")!;
+    const gl = (canvas.getContext("webgl2") ?? canvas.getContext("webgl"))!;
+    let [frames, calls] = [0, 0];
+    const clear = gl.clear.bind(gl);
+    gl.clear = (mask) => (calls++, clear(mask));
+    for (const end = performance.now() + 3000; performance.now() < end;) {
+      calls = 0;
+      await new Promise(requestAnimationFrame);
+      if (calls > 0) frames++;
+    }
+    return frames;
+  });
+
 /** Else the pages of this test go on drawing while the next one runs. */
 test.afterEach(async ({ browser }) => {
   await Promise.all(browser.contexts().map((context) => context.close()));
@@ -18,6 +34,8 @@ test("an invited person has one seat, and the shared link can be switched off", 
   browser,
 }) => {
   const errors: string[] = [];
+  /** Without the light, as in the other tests: it is slow to draw without a graphics chip. */
+  const dark = (link: string): string => link.replace(/(?=#)|$/, "&lights=off");
   /** Each in a browser of its own, as on another computer. */
   const open = async (url: string): Promise<Page> => {
     const page = await (await browser.newContext()).newPage();
@@ -62,7 +80,7 @@ test("an invited person has one seat, and the shared link can be switched off", 
   const site = shared.slice(0, shared.indexOf("?"));
   const link = personalLink(site, code, seat, "Anna Maria Magdalena Berg");
 
-  const first = await open(link);
+  const first = await open(dark(link));
   const field = first.locator("#join input[name=name]");
   await expect(field).toHaveValue("Anna Maria");
   await expect(first.locator("#join input[name=link]")).toBeHidden();
@@ -76,7 +94,7 @@ test("an invited person has one seat, and the shared link can be switched off", 
   await expect.poll(() => status(first)).toBe("playing");
   await expect(players).toHaveText(["Annie"]);
 
-  const second = await open(link);
+  const second = await open(dark(link));
   await enter(second);
   await expect.poll(() => status(second)).toBe("playing");
   await expect(first.getByText("You are playing somewhere else")).toBeVisible();
@@ -88,14 +106,16 @@ test("an invited person has one seat, and the shared link can be switched off", 
   await lead.getByRole("button", { name: "Switch this link off" }).click();
   await expect(lead.getByRole("button", { name: "Switch this link on" })).toBeVisible();
   // Said before anybody types a name.
-  const stranger = await open(shared);
+  const stranger = await open(dark(shared));
   await expect(stranger.getByText("This link is switched off")).toBeVisible();
   await expect(stranger.locator("#join")).toBeHidden();
   await stranger.context().close();
 
   await remove();
   await expect.poll(() => status(second)).toBe("removed");
-  const third = await open(link);
+  // The page may stay open for long: it leaves the computer to other things.
+  await expect.poll(() => drawn(second)).toBeLessThan(5);
+  const third = await open(dark(link));
   await enter(third);
   await expect(third.getByText("You were removed")).toBeVisible();
   await expect(players).toHaveCount(0);
@@ -104,7 +124,7 @@ test("an invited person has one seat, and the shared link can be switched off", 
   // Removed after joining by the shared link: the own link does not help in the same browser.
   await invitations();
   await lead.getByRole("button", { name: "Switch this link on" }).click();
-  const ben = await open(shared);
+  const ben = await open(dark(shared));
   await ben.locator("#join input[name=name]").fill("Ben");
   await enter(ben);
   await expect.poll(() => status(ben)).toBe("playing");
@@ -114,7 +134,8 @@ test("an invited person has one seat, and the shared link can be switched off", 
   const bens = ben.context();
   await ben.close();
   const again = await bens.newPage();
-  await again.goto(personalLink(site, code, seatToken(adminKey, code, "ben@example.com"), "Ben"));
+  const own = personalLink(site, code, seatToken(adminKey, code, "ben@example.com"), "Ben");
+  await again.goto(dark(own));
   await enter(again);
   await expect.poll(() => status(again)).toBe("removed");
   await expect(players).toHaveCount(0);
