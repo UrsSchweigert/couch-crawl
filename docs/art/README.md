@@ -15,6 +15,8 @@ The mock scenes are composed outside the game, and their torch light is simulate
 
 `tools/blender/rooms.py` (`room_crypt`, `room_moss`, `room_ice`, `room_hall` in the manifest, kind `scene`, not packed for the game): one large room of each place, 1290 by 2796 pixels, seen at the game's angle but closer, with nobody in it. The corner of the room and most of its few props are in the upper third; the floor below is quiet, for the controls lie over it, and dark enough for light text. `PERCENT=33 SAMPLES=24` makes a draft.
 
+`python3 tools/art/lead_app.py` (needs Pillow) makes what the pages use (`apps/admin/src/session/art`): the rooms at 1080 pixels width, 61 to 164 KB each, of which a page loads the one it shows; and each class standing and lying, cut out of the game's atlas with the first weapon, 2 to 7 KB, with the cloth as a layer of its own that the page tints in the player's colour. Run it again when the heroes or the rooms change.
+
 ## Lighting in the game (M1-10a)
 
 - One atlas and one matching normal atlas for the room and the figures (see "The pipeline"), stored as WebP. With lighting on, Phaser draws one texture per call, so everything lit must share an atlas.
