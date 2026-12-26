@@ -300,6 +300,10 @@ h1 {
   font-size: 15px;
   color: var(--dim);
 }
+/* The camp says it itself, and would cover half of this. */
+body:has(#camp:not([hidden])) #mercy {
+  visibility: hidden;
+}
 body[data-around="none"] #news {
   /* Up to 120 letters, in a narrow gap over the hero. */
   padding: 4px 8px;

@@ -87,6 +87,7 @@ In this order. Switch it on only while no real customer has to pay: they would g
 
 - [ ] Reports (#96): ask the tax adviser for the limits of § 19 UStG (the page uses 25,000 EUR for the year before and 100,000 EUR for the running year, not verified), and whether money kept after a late cancellation counts
 - [ ] Reports (#96): have the paragraphs on counts of a session and by month in the privacy texts (website, account page) read together with the rest; also whether a computer may tell its loading time and frame rate without asking the player (§ 25 TDDDG)
+- [ ] Runs that survive a restart (#119): have the new paragraph on what the server stores of a run read together with the rest, in both privacy texts (website, account page); also the changed sentences on the number in a personal link and on what the team lead sees live
 - [ ] Mutes and removals (#107): have the paragraph on what the server stores about them in the privacy texts (website, account page) read together with the rest
 - [ ] Web payment: a legal entity that can issue invoices, Stripe's live mode after the test mode has been tried ("Needed for Stripe", above), no VAT (§ 19 UStG)
 - [ ] Read the App Store and Google Play rules on an app that controls sessions paid for on the web, and sells nothing itself (D16)

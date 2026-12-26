@@ -53,6 +53,7 @@ import {
 } from "./limits";
 import { Photographer, type PictureStore } from "./photographer";
 import { readBody, readBytes } from "./readBody";
+import { RunStore } from "./runs";
 import { Session } from "./session";
 import { SessionSockets } from "./socketServer";
 import { Tally, TallyReport, type PlayedStore } from "./tally";
@@ -96,6 +97,8 @@ export interface GameServerOptions {
   pictures?: (code: string) => PictureStore;
   /** Where mutes, removals and the switch of the shared link outlive a restart; else they do not. */
   decisionFile?: string | undefined;
+  /** The folder where the runs of booked sessions outlive a restart; without it they do not. */
+  runFolder?: string | undefined;
   /** How often a booked session is checked for still being booked. */
   bookingCheckMs?: number;
   /** How long closing waits for what still has to be said elsewhere. */
@@ -125,6 +128,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const unsettled = new Set<Photographer>();
   /** What the leads of booked sessions have decided. */
   const decisions = new DecisionStore(options.decisionFile);
+  const runs = new RunStore(options.runFolder);
   /** Hashes of the admin keys of booked sessions: whoever was confirmed may send invitations. */
   const leadKeys = new Map<string, Buffer>();
 
@@ -272,6 +276,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     if (!booking) {
       // Cancelled or deleted while this server was off.
       decisions.forget(code);
+      runs.forget(code);
       return { status: 404, body: {} };
     }
     if (booking.startsIn > 0) return { status: 200, body: { start: booking.start } };
@@ -284,6 +289,14 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const session = sessions.get(code)!;
       session.closeBy(until);
       session.decisions = decisions.of(code, Date.now() + booking.endsIn);
+      // From before a restart, or before an error closed the session.
+      const saved = runs.take(code, Date.now() + booking.endsIn);
+      try {
+        if (saved) session.restore(saved);
+      } catch {
+        runs.drop(code);
+      }
+      session.onChange = () => runs.keep(code, session.saved);
       if (options.pictures && booking.pictures !== "none") {
         const token = (): string => randomBytes(16).toString("hex");
         const on = booking.pictures === "on";
@@ -420,6 +433,9 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     if (photographer?.owesOff) unsettled.add(photographer);
   };
   const closeSession = (code: string): void => {
+    // What is kept stays as it is: who loses the connection now has not left.
+    const session = sessions.get(code);
+    if (session) session.onChange = undefined;
     sockets.get(code)?.close();
     sockets.delete(code);
     void sessions.get(code)?.voice?.close();
@@ -459,7 +475,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       if (!photographer.owesOff) unsettled.delete(photographer);
     }
     // Also the sessions from before a restart that nobody has asked for again.
-    for (const code of new Set([...bookedUntil.keys(), ...decisions.codes])) {
+    for (const code of new Set([...bookedUntil.keys(), ...decisions.codes, ...runs.codes])) {
       try {
         const photographer = sessions.get(code)?.photographer;
         let found = true;
@@ -478,6 +494,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       keepOwed(code);
       leadKeys.delete(code);
       decisions.forget(code);
+      runs.forget(code);
       if (bookedUntil.delete(code)) sessions.get(code)?.cancel();
     }
   };
@@ -529,6 +546,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const checks = setInterval(() => {
     tellTallies();
     decisions.sweep();
+    runs.sweep();
     void checkBookings();
   }, options.bookingCheckMs ?? 30_000);
 
@@ -553,11 +571,12 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         clearInterval(pings);
         clearInterval(sweeps);
         clearInterval(checks);
+        for (const session of sessions.values()) session.onChange = undefined;
         for (const transport of sockets.values()) transport.close();
         http.close(() => resolve());
         http.closeAllConnections();
       });
-      await decisions.settled();
+      await Promise.all([decisions.settled(), runs.settled()]);
     },
   };
 }

@@ -16,6 +16,8 @@ import {
 import { bossName } from "./progress";
 
 const NOTE_MS = 8000;
+/** Whoever looks at the phone a little later has to find out why the run is not where it was. */
+const RESUMED_MS = 60_000;
 
 export class AdminClient {
   status: "connecting" | "ready" | "denied" | "disconnected" = "connecting";
@@ -78,6 +80,9 @@ export class AdminClient {
         );
       } else if (message?.type === "intervention") {
         this.say(`Done: ${bossName(message.boss)} is weakened.`);
+      } else if (message?.type === "resumed") {
+        const from = message.floor === 0 ? "the surface" : `the start of floor ${message.floor}`;
+        this.say(`The game server was restarted. The run goes on from ${from}.`, RESUMED_MS);
       } else if (message?.type === "roster") this.roster = message.players;
       else if (message?.type === "reward") {
         this.reward = message.text;
@@ -94,13 +99,13 @@ export class AdminClient {
   }
 
   /** Read and gone: later it would be about something else. */
-  private say(note: string): void {
+  private say(note: string, ms = NOTE_MS): void {
     this.note = note;
     clearTimeout(this.forget);
     this.forget = setTimeout(() => {
       this.note = "";
       this.onChange();
-    }, NOTE_MS);
+    }, ms);
   }
 
   setReward(text: string): void {

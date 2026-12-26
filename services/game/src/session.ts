@@ -80,7 +80,6 @@ import {
   saveRun,
   LAST_FLOOR,
   type KeptHero,
-  type SavedRun,
   shopState,
   skipIntro,
   questState,
@@ -110,10 +109,11 @@ import {
   type HeroInput,
   type World,
 } from "@couch-crawl/sim";
-import { Decisions } from "./decisions";
+import { DIGEST_MARK, Decisions, digest } from "./decisions";
 import { leadState, roundDelay } from "./leadState";
 import { CHAT_BURST, CHAT_REFILL_MS, PLANS, WARNING_SECONDS, type Plan } from "./limits";
 import type { Photographer } from "./photographer";
+import type { Checkpoint, SavedMember, SavedSession } from "./runs";
 import { isSeatToken, seatToken } from "./seats";
 import type { Tally } from "./tally";
 import type { VoiceRoom } from "./voice";
@@ -165,6 +165,7 @@ const MAX_REMEMBERED = 40;
 
 /** Who a hero belongs to; outlives the connection and the hero. */
 interface Member {
+  /** After a restart of the server, until they are back: `DIGEST_MARK` and the digest of it. */
   token: string;
   /** Empty: shown as "Player <number>". */
   name: string;
@@ -197,6 +198,8 @@ interface Member {
   healthTold?: boolean;
   /** Who they are in the voice room; made with their first token. */
   voiceKey?: string;
+  /** Was playing when the server was restarted and has not been back: a camp waits for them. */
+  awaited?: boolean;
 }
 
 /** A personal link that has been opened. */
@@ -228,18 +231,6 @@ export interface Player {
   loaded: boolean;
   /** When the last voice token was made for them. */
   voiceAt?: number;
-}
-
-/**
- * The run as it was when the last boss fell, or when the party left floor 9 after that. It lasts as
- * long as the session.
- */
-interface Checkpoint {
-  run: SavedRun;
-  /** By token, for a slot may pass to somebody else: also of those who had left by then. */
-  heroes: Map<string, KeptHero>;
-  /** Seconds the run had taken of the session by then. */
-  taken: number;
 }
 
 /** What is told of a run once the session has ended. */
@@ -298,8 +289,22 @@ export class Session {
   private toldSettling = "";
   /** Seconds of the session that had passed when this run began. */
   private runSince = 0;
-  /** Where the lead can restart from, once a boss has been beaten. */
+  /**
+   * Where the lead can restart from, once a boss has been beaten: the run as it was when the last one
+   * fell, or when the party left floor 9 after that. It lasts as long as the session.
+   */
   private checkpoint: Checkpoint | undefined;
+  /**
+   * Where the run goes on after a restart of the server: the run as the party came to this floor, or
+   * the checkpoint once the boss of the floor has fallen. Undefined on the surface it starts from.
+   */
+  private floorStart: Checkpoint | undefined;
+  /** Set by the server for a booked session: called whenever `saved` is another one. */
+  onChange: (() => void) | undefined;
+  /** After a restart of the server nothing goes on before the first player is back. */
+  private held = false;
+  /** The floor the run went on from after a restart, while the party is on it. */
+  private resumed: number | undefined;
   /** Whether enemies come once the run has started; the server turns this on. */
   spawnPacks = false;
   /** Which bosses are introduced with a film, one bit for each; the server sets this too. */
@@ -409,8 +414,8 @@ export class Session {
 
   /** Whether there is anything to simulate or to time out. */
   get active(): boolean {
-    const { players, away, pending, host } = this;
-    return players.size > 0 || away.size > 0 || pending.size > 0 || host !== undefined;
+    const { players, away, pending, host, held } = this;
+    return players.size > 0 || (away.size > 0 && !held) || pending.size > 0 || host !== undefined;
   }
 
   /** Everybody who is told what goes on: the players and the host. */
@@ -476,12 +481,14 @@ export class Session {
       this.sendReward();
       this.sendRoster();
       this.sendLead();
+      this.sendResumed(peer);
     } else if (this.admins.has(peer) && message?.type === "reward") {
       // What has been won stays as it was promised.
       if (this.world.result !== RunResult.Won) this.reward = message.text;
       this.sendReward();
     } else if (this.admins.has(peer) && message?.type === "decorations") {
       this.decorations = message.on;
+      this.onChange?.();
       // Seen at once, in a pause too.
       for (const player of this.here) player.toldFloor = "";
       this.sendState();
@@ -490,6 +497,7 @@ export class Session {
       this.sendState();
     } else if (this.admins.has(peer) && message?.type === "quests") {
       this.quests = message.mask;
+      this.onChange?.();
       this.sendState();
     } else if (this.admins.has(peer) && message?.type === "admin") {
       this.command(message.command, message.slot);
@@ -635,6 +643,7 @@ export class Session {
   private changeClass(member: Member, heroClass: HeroClassValue): void {
     if (!chooseClass(this.world, member.slot, heroClass)) return;
     member.heroClass = heroClass;
+    this.onChange?.();
     this.retell();
   }
 
@@ -645,6 +654,7 @@ export class Session {
     if (name !== undefined) member.name = name;
     if (color !== undefined && this.freeColor(color, member) === color) member.color = color;
     if (member.name !== oldName || member.color !== oldColor) this.sendRoster();
+    if (member.color !== oldColor) this.onChange?.();
   }
 
   /** The wished colour, or the next one that nobody else in the session has. */
@@ -711,6 +721,7 @@ export class Session {
       this.sendProgress();
       return;
     } else return;
+    this.onChange?.();
     this.sendState();
     this.sendProgress();
     this.sendLead();
@@ -727,6 +738,7 @@ export class Session {
       if (player.member === member) this.forgetInput(player);
     }
     if (on) this.hush(member);
+    this.onChange?.();
     this.sendRoster();
     // Who hears a call for help may have changed.
     this.retell();
@@ -829,20 +841,24 @@ export class Session {
     this.phase = "lobby";
     // Nobody is known any more, so a lock would keep everybody out.
     this.locked = false;
+    this.onChange?.();
     this.sendState();
     this.sendTimeLeft();
     this.sendProgress();
     this.sendLead();
   }
 
+  private runWorld(): World {
+    const { spawnPacks, intros, puzzle, quests } = this;
+    return Object.assign(this.freshWorld(), { spawnPacks, intros, puzzle, quests });
+  }
+
   /** A fresh world with the same players in the same colours. */
   private startRun(): void {
     this.farewell = this.lastWords();
-    this.world = this.freshWorld();
-    this.world.spawnPacks = this.spawnPacks;
-    this.world.intros = this.intros;
-    this.world.puzzle = this.puzzle;
-    this.world.quests = this.quests;
+    this.world = this.runWorld();
+    this.floorStart = undefined;
+    this.resumed = undefined;
     for (const { member } of [...this.players.values(), ...this.away.values()]) {
       member.settlingTicks = 0;
       addHero(this.world, member.slot, member.heroClass);
@@ -867,35 +883,147 @@ export class Session {
    */
   private saveCheckpoint(): void {
     if (this.world.result === RunResult.Won) {
-      this.checkpoint = undefined;
+      this.checkpoint = this.floorStart = undefined;
       return;
     }
-    const run = saveRun(this.world);
+    this.checkpoint = this.floorStart = this.pointAt(1);
+  }
+
+  /** The run as it is now, to go on from on the next floor that way. */
+  private pointAt(travel: World["travel"]): Checkpoint {
+    const run = saveRun(this.world, travel);
     const heroes = new Map<string, KeptHero>();
-    for (const { token, left } of this.gone.values()) if (left) heroes.set(token, keepHero(left));
+    for (const { token, left } of this.gone.values()) {
+      if (left) heroes.set(digest(token), keepHero(left));
+    }
     for (const { member } of [...this.players.values(), ...this.away.values()]) {
       const hero = run.heroes[member.slot];
-      if (hero) heroes.set(member.token, hero);
+      if (hero) heroes.set(digest(member.token), hero);
     }
-    this.checkpoint = { run, heroes, taken: this.secondsUsed() - this.runSince };
+    return { run, heroes, taken: this.secondsUsed() - this.runSince };
+  }
+
+  /**
+   * What has to be known to go on after a restart of the server, without names; undefined before the
+   * first start of a run.
+   */
+  get saved(): SavedSession | undefined {
+    if (this.endsAt === undefined) return undefined;
+    const { phase, world, locked, decorations, quests, runSince: since } = this;
+    const row = ({ token, slot, heroClass, color, bot }: Member, here: boolean): SavedMember => {
+      return { id: digest(token), slot, heroClass, color, bot, here };
+    };
+    const over = phase === "ended" || world.result === RunResult.Won;
+    return {
+      ...{ since, locked, decorations, quests, questsNow: world.quests },
+      endsIn: this.endsAt - this.now(),
+      // A party that has just fallen gets the floor once more: the end screen is not kept.
+      phase: over ? "lobby" : phase === "over" ? "running" : phase,
+      introsSeen: world.introsSeen,
+      members: [
+        ...[...this.players.values(), ...this.away.values()].map((p) => row(p.member, true)),
+        ...[...this.gone.values()].map((member) => row(member, false)),
+      ],
+      floor: over ? undefined : this.floorStart,
+      boss: this.checkpoint,
+    };
+  }
+
+  /**
+   * Goes on after a restart of the server: the party at the start of the floor it was on, as members
+   * who are away. Nothing moves before the first of them is back. Throws, and has changed nothing,
+   * if it does not fit.
+   */
+  restore(saved: SavedSession): void {
+    const { floor, boss, phase, since, members } = saved;
+    const playing = phase !== "lobby";
+    const party = members.map((kept) => {
+      const token = DIGEST_MARK + kept.id;
+      const own = floor?.heroes.get(kept.id);
+      const heroClass = own?.heroClass ?? kept.heroClass;
+      const member: Member = {
+        ...this.member(kept.slot, "", heroClass, kept.color),
+        ...{ token, bot: kept.bot, muted: this.decisions.isMuted(token), settlingTicks: 0 },
+      };
+      const here = playing && kept.here;
+      if (here) member.awaited = true;
+      else if (own) member.left = keepHero(own);
+      return { member, here, own };
+    });
+    const here = party.filter((p) => p.here);
+    let world = this.world;
+    if (playing && floor) {
+      world = resumeRun(
+        floor.run,
+        { ...this.world, introsSeen: saved.introsSeen },
+        here.map(({ member: { slot, heroClass }, own }) => ({ slot, heroClass, kept: own })),
+      );
+    } else if (playing) {
+      world = Object.assign(this.runWorld(), { quests: saved.questsNow });
+      for (const { member } of here) addHero(world, member.slot, member.heroClass);
+    }
+    // Two in the same place, or a number that is none.
+    if (playing && heroCount(world) !== here.length) throw new Error("no place for all");
+
+    this.world = world;
+    const { locked, decorations, quests } = saved;
+    Object.assign(this, { phase, locked, decorations, quests });
+    this.checkpoint = boss;
+    this.floorStart = floor;
+    this.endsAt = Math.min(this.now() + saved.endsIn, this.deadline ?? Infinity);
+    // As if the time on the floor had not been played; the session's clock went on.
+    this.runSince = floor ? Math.max(Math.floor(this.secondsUsed() - floor.taken), 0) : since;
+    this.held = playing;
+    this.resumed = playing ? (floor?.run.floor ?? 0) : undefined;
+    for (const { member, here } of party) {
+      if (here) this.away.set(member.token, { member, ticksLeft: AUTOPILOT_TICKS });
+      else this.gone.set(member.token, member);
+    }
+  }
+
+  /** Somebody from before a restart of the server is back: known by the token itself from now on. */
+  private recognise(token: string): boolean {
+    const known = DIGEST_MARK + digest(token);
+    const waiting = this.away.get(known);
+    const member = waiting?.member ?? this.gone.get(known);
+    if (!member) return false;
+    member.token = token;
+    member.awaited = false;
+    if (waiting) this.away.set(token, waiting);
+    else this.gone.set(token, member);
+    this.away.delete(known);
+    this.gone.delete(known);
+    return true;
+  }
+
+  private sendResumed(peer: number): void {
+    if (this.resumed === undefined) return;
+    this.transport.sendReliable(encodeMessage({ type: "resumed", floor: this.resumed }), peer);
   }
 
   /** The same players on the floor below the last boss beaten, with what they had at the checkpoint. */
-  private retryRun({ run, heroes, taken }: Checkpoint): void {
+  private retryRun(checkpoint: Checkpoint): void {
+    const { run, heroes, taken } = checkpoint;
     this.farewell = this.lastWords();
+    this.floorStart = checkpoint;
+    this.resumed = undefined;
     const members = [...this.players.values(), ...this.away.values()].map(({ member }) => member);
     for (const member of members) {
       member.settlingTicks = 0;
-      member.heroClass = heroes.get(member.token)?.heroClass ?? member.heroClass;
+      member.heroClass = heroes.get(digest(member.token))?.heroClass ?? member.heroClass;
     }
     this.world = resumeRun(
       run,
       this.world,
-      members.map(({ slot, heroClass, token }) => ({ slot, heroClass, kept: heroes.get(token) })),
+      members.map(({ slot, heroClass, token }) => ({
+        slot,
+        heroClass,
+        kept: heroes.get(digest(token)),
+      })),
     );
     if (this.host) addGhost(this.world);
     for (const member of this.gone.values()) {
-      const kept = heroes.get(member.token);
+      const kept = heroes.get(digest(member.token));
       member.left = kept && keepHero(kept);
       member.leftFloor = undefined;
       if (kept) member.heroClass = kept.heroClass;
@@ -981,9 +1109,12 @@ export class Session {
     this.gone.clear();
     this.decisions.forgetInside();
     // Nobody is known any more who could be given back what they had.
-    this.checkpoint = undefined;
+    this.checkpoint = this.floorStart = undefined;
+    this.held = false;
+    this.resumed = undefined;
     void this.voice?.close();
     this.world = createWorld(this.world.seed, this.world.room, this.world.difficulty);
+    this.onChange?.();
     this.sendRoster();
     this.sendLead();
   }
@@ -1056,6 +1187,7 @@ export class Session {
       removeGhost(this.world);
     } else removeHero(this.world, slot);
     this.away.delete(member.token);
+    this.onChange?.();
     if (player) {
       this.players.delete(player.peer);
       this.refuse(player.peer, "removed");
@@ -1095,7 +1227,10 @@ export class Session {
     for (const peer of peers) this.transport.sendReliable(message, peer);
   }
 
-  private join(peer: number, message: JoinMessage): void {
+  private join(peer: number, { token, ...wish }: JoinMessage): void {
+    // What stands in a file in place of a token lets nobody in.
+    const real = token !== undefined && !token.startsWith(DIGEST_MARK);
+    const message: JoinMessage = real ? { ...wish, token } : wish;
     if (message.version !== PROTOCOL_VERSION) {
       this.refuse(peer, "outdated");
       return;
@@ -1118,6 +1253,7 @@ export class Session {
       this.refuse(peer, "moved");
       return;
     }
+    const awaited = message.token !== undefined && this.recognise(message.token);
     const member = message.token === undefined ? undefined : this.reclaim(message, !!seat);
     if (!member && !seat && !this.shared && !this.mayReturn(message.token)) {
       this.refuse(peer, "personal");
@@ -1144,7 +1280,10 @@ export class Session {
     if (member) this.tally?.cameBack();
     else this.tally?.joined(this.browserOf(peer));
     this.tally?.here(this.players.size);
+    this.held = false;
+    this.onChange?.();
     this.greet(player);
+    if (awaited) this.sendResumed(peer);
   }
 
   /** What is known of the seat if the token is of a personal link, else undefined. */
@@ -1201,6 +1340,7 @@ export class Session {
     }
     this.host = this.connected(peer, member);
     this.greet(this.host);
+    this.sendResumed(peer);
   }
 
   /** Whenever they like: nobody waits for them, and nothing stops. */
@@ -1387,9 +1527,11 @@ export class Session {
       member.leftFloor = this.world.room.seed;
       removeHero(this.world, member.slot);
     }
+    member.awaited = false;
     this.away.delete(member.token);
     this.gone.set(member.token, member);
     if (this.gone.size > MAX_REMEMBERED) this.gone.delete(this.gone.keys().next().value!);
+    this.onChange?.();
     this.sendRoster();
   }
 
@@ -1493,6 +1635,7 @@ export class Session {
         this.won = this.goodbye();
         this.tally?.won();
       } else this.tally?.fell(this.world.room.level ?? 0);
+      this.onChange?.();
       this.sendState();
       this.sendSummary();
       this.sendLead();
@@ -1684,9 +1827,11 @@ export class Session {
   }
 
   private advance(): void {
+    // A camp stands still for the host's page too.
+    if (this.held && (!this.host || this.world.campTicks > 0)) return this.stand();
     const hostInput = this.host && this.inputOf(this.host);
     // The host waits alone: only the ghost moves, and a run stands as it does with nobody there.
-    if (this.host && heroCount(this.world) === 0) {
+    if (this.host && (this.held || heroCount(this.world) === 0)) {
       moveGhost(this.world.ghost!, hostInput ?? { stickX: 0, stickY: 0 }, this.world.room);
       this.world.tick++;
       return;
@@ -1713,7 +1858,8 @@ export class Session {
     for (const hero of this.world.heroes) if (hero) hero.away = hero.bot = hero.expected = false;
     for (const { member } of this.away.values()) {
       const hero = this.world.heroes[member.slot];
-      if (hero) hero.away = true;
+      // Whoever was cut off by a restart is on the way back, and has a boon to pick.
+      if (hero) Object.assign(hero, { away: true, expected: member.awaited ?? false });
     }
     this.settle();
     if (this.settlers() !== this.toldSettling) this.sendRoster();
@@ -1727,13 +1873,22 @@ export class Session {
       hero.loading = !loaded;
     }
     const { bossesBeaten, room, clearedTicks, travel } = this.world;
-    // Nobody comes back from the last hall: what was found after the boss fell is kept too.
-    if (clearedTicks === 1 && travel === 1 && room.level === LAST_FLOOR) this.saveCheckpoint();
+    if (clearedTicks === 1 && room.seed !== undefined) {
+      // Nobody comes back from the last hall: what was found after the boss fell is kept too.
+      if (travel === 1 && room.level === LAST_FLOOR) this.saveCheckpoint();
+      else this.floorStart = this.pointAt(travel);
+    }
     step(this.world, inputs);
     this.watchIdle();
     this.widenCalls();
-    if (this.world.room.seed !== room.seed) this.awaitLoading();
-    if (this.world.bossesBeaten > bossesBeaten) this.saveCheckpoint();
+    const arrived = this.world.room.seed !== room.seed;
+    if (arrived) {
+      this.awaitLoading();
+      this.resumed = undefined;
+    }
+    const beaten = this.world.bossesBeaten > bossesBeaten;
+    if (beaten) this.saveCheckpoint();
+    if (arrived || beaten) this.onChange?.();
   }
 
   /** The players at their controls whose hero stands. */

@@ -15,5 +15,6 @@ npm run dev -w @couch-crawl/game-server
 - `GET /health` returns `{"idleSeconds", "players"}`. `idleSeconds` counts since a player was last connected, a team session was created or the server started (players waiting in a trial that never started do not count); the server on AWS stops at 30 minutes (`infra/aws`).
 - `ws://host:8787/s/<code>?role=client` joins it. Text frames are reliable messages, binary frames are input packets.
 - `DECISION_FILE` names the file in which mutes, removals and the switch of the shared link of booked sessions outlive a restart (`docs/03-system-design.md`, "What outlives a restart"). Unset: nothing is written.
+- `RUN_FOLDER` names the folder in which the runs of booked sessions outlive a restart (same section). Unset: nothing is written.
 - `GAME_PORT` and `HOST` change where it listens (default `127.0.0.1:8787`).
 - On AWS it runs as one bundled file behind Caddy, which holds the certificate (`infra/aws/README.md`).

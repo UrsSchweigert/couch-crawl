@@ -431,6 +431,7 @@ class GameScene extends Phaser.Scene {
         (net) => {
           this.net = net;
           net.onIntervention = (boss) => this.mercy.show(boss);
+          net.onResumed = (floor) => this.mercy.resumed(floor);
           const code = codeIn(window.location.href)!;
           const camera = new PictureTaker(this, HUD_DEPTH - 2, (ticket, picture) =>
             sendPicture(code, ticket, picture),
@@ -1047,7 +1048,8 @@ class GameScene extends Phaser.Scene {
     const seconds = Math.max(Math.ceil((net.floor.camp - net.timerTick()) / TICK_RATE), 0);
     const shopped = (net.floor.shop.shopped & (1 << (net.slot ?? 0))) !== 0;
     const gift = giftLine(net.floor.quest.gift);
-    return { ...net.self, shopped, story: campLine(net.floor.level), gift, seconds };
+    const story = this.mercy.restarted || campLine(net.floor.level);
+    return { ...net.self, shopped, story, gift, seconds };
   }
 
   /** The introduction of a boss that everybody is being shown. */

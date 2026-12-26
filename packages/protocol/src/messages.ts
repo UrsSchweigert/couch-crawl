@@ -410,6 +410,12 @@ export type ServerMessage =
   /** To everybody: divine intervention has weakened this boss; `left`: how often it still can. */
   | { type: "intervention"; boss: number; left: number }
   /**
+   * The game server was restarted, and the run goes on from the start of this floor, 0 for the
+   * surface. To every player and the host when they are back, and to the admin controls while the
+   * party is on that floor. Only added: pages from before it ignore it.
+   */
+  | { type: "resumed"; floor: number }
+  /**
    * To every player standing, when somebody is down and none of those standing does anything: a bot
    * plays their hero from the tick `until` on unless one of them does. 0: no longer.
    */
@@ -894,6 +900,9 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return within(m.until, 0, Number.MAX_SAFE_INTEGER)
       ? { type: "idle", until: m.until }
       : undefined;
+  }
+  if (m.type === "resumed") {
+    return within(m.floor, 0, MAX_LEVEL) ? { type: "resumed", floor: m.floor } : undefined;
   }
   if (m.type === "intervention") {
     if (!ints([m.boss, m.left])) return undefined;

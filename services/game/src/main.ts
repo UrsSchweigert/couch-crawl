@@ -25,6 +25,8 @@ const server = await startGameServer({
     : {}),
   // Set on AWS: what the team lead has decided about players outlives a restart.
   decisionFile: process.env.DECISION_FILE || undefined,
+  // So does the run, from the start of the floor.
+  runFolder: process.env.RUN_FOLDER || undefined,
   // Set on AWS only: anywhere else invitations are not sent.
   ...(process.env.MAIL_SOCKET ? { invitations: mailProgram(process.env.MAIL_SOCKET) } : {}),
 });

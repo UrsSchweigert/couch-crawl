@@ -1,7 +1,8 @@
 /**
  * What the team lead has decided about who may be in a session: mutes, removals and the switch of
- * the shared link. Unlike the run it outlives a restart of the server: for booked sessions, the
- * only ones that a restarted server opens again, it is kept in a file until their time is over.
+ * the shared link. It outlives a restart of the server: for booked sessions, the only ones that a
+ * restarted server opens again, it is kept in a file until their time is over. The run has files of
+ * its own (`runs.ts`).
  *
  * The file names nobody. It has the code of the session, and of a player only a digest of the token,
  * with which nobody can join.
@@ -20,7 +21,14 @@ interface Saved {
   inside: string[];
 }
 
-const digest = (token: string): string => createHash("sha256").update(token).digest("base64url");
+/** In place of the token of somebody of whom only the digest is known; no token begins with it. */
+export const DIGEST_MARK = "#";
+
+/** How a token stands in a file. */
+export const digest = (token: string): string =>
+  token.startsWith(DIGEST_MARK)
+    ? token.slice(DIGEST_MARK.length)
+    : createHash("sha256").update(token).digest("base64url");
 
 export class Decisions {
   /** Called after every change. */

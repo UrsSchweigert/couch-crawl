@@ -2,7 +2,7 @@
 /**
  * The team lead's account pages: sign in, book, move, cancel and join. The test runs the account
  * service and the game server itself, so that it can read the mails and turn the clock; the two
- * apps are served here. All on ports of their own, so it runs beside `npm run dev`.
+ * apps are served here. Likewise for a restart of the game server in a run (`restart.spec.ts`). All on ports of their own, so it runs beside `npm run dev`.
  */
 import { defineConfig } from "@playwright/test";
 
@@ -18,7 +18,7 @@ const env = {
 
 export default defineConfig({
   testDir: "e2e",
-  testMatch: "account.spec.ts",
+  testMatch: ["account.spec.ts", "restart.spec.ts"],
   timeout: 4 * 60_000,
   expect: { timeout: 60_000 },
   workers: 1,

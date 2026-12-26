@@ -8,10 +8,12 @@ import {
   createWorld,
   generateFloor,
   hashWorld,
+  packRun,
   heroSpeed,
   resumeRun,
   saveRun,
   step,
+  unpackRun,
   type Returning,
   type World,
 } from "../src/index";
@@ -134,5 +136,51 @@ describe("a run taken back to the last boss beaten", () => {
       return hashWorld(back);
     };
     expect(hash()).toBe(hash());
+  });
+});
+
+describe("a run in a file", () => {
+  const through = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
+
+  it("comes back as it was, down or up the stairs", () => {
+    const world = fallen(6);
+    world.exploredBefore = new Map([[5, new Set([3, 4, 9])]]);
+    world.explored = new Set([12, 11]);
+    // Nothing is known of the surface.
+    world.shrineStood = [];
+    world.shrineStood[2] = 3;
+    for (const travel of [1, -1] as const) {
+      const saved = saveRun(world, travel);
+      const read = unpackRun(through(packRun(saved)))!;
+      expect(read.floor).toBe(6 + travel);
+      const back = resumeRun({ ...read, heroes: saved.heroes }, world, party(world, saved));
+      const same = resumeRun(saved, world, party(world, saved));
+      expect(back.room.level).toBe(6 + travel);
+      same.shrineStood = [0, 0, 3];
+      same.floorTicks = Array.from(same.floorTicks, (ticks) => ticks ?? 0);
+      expect(lasting(back)).toEqual(lasting(same));
+      expect(back.broken).toEqual(same.broken);
+      expect(back.deepBroken).toEqual(same.deepBroken);
+      if (travel === -1) expect(back.deepBroken).toEqual(world.broken);
+    }
+  });
+
+  it("is refused if anything in it has another shape", () => {
+    const packed = packRun(saveRun(fallen()));
+    expect(unpackRun(through(packed))).toBeDefined();
+    const { gold, ...without } = packed.world;
+    const others: unknown[] = [
+      ...[undefined, null, 1, [], {}],
+      { ...packed, format: 0 },
+      { ...packed, travel: 0 },
+      { ...packed, from: [1] },
+      { ...packed, explored: ["1"] },
+      { ...packed, world: without },
+      { ...packed, world: { ...packed.world, gold: String(gold) } },
+      { ...packed, world: { ...packed.world, difficulty: "unheard of" } },
+      { ...packed, world: { ...packed.world, keyHolder: [1] } },
+      { ...packed, world: { ...packed.world, more: 1 } },
+    ];
+    for (const other of others) expect(unpackRun(other)).toBeUndefined();
   });
 });

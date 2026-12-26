@@ -122,6 +122,8 @@ export class ClientNet {
   onPicture: (ticket: string) => void = () => {};
   /** Divine intervention has weakened this boss. */
   onIntervention: (boss: number) => void = () => {};
+  /** The game server was restarted, and the run goes on from the start of this floor. */
+  onResumed: (floor: number) => void = () => {};
   /** Somebody is down, and nobody standing has done anything for a while, this player included. */
   onIdle: () => void = () => {};
   slot: number | undefined;
@@ -230,6 +232,7 @@ export class ClientNet {
         if (message.until > 0 && this.idleUntil === 0) this.onIdle();
         this.idleUntil = message.until;
       } else if (message.type === "intervention") this.onIntervention(message.boss);
+      else if (message.type === "resumed") this.onResumed(message.floor);
       else if (message.type === "chat") {
         const from = this.roster.find((p) => p.slot === message.slot);
         if (from && message.text) this.onChat(from, message.text);

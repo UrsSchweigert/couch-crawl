@@ -12,6 +12,8 @@ Environment=MAIL_SOCKET=/run/crawl-mail/socket
 StateDirectory=crawl-game
 StateDirectoryMode=0700
 Environment=DECISION_FILE=/var/lib/crawl-game/decisions.json
+# The runs of booked sessions, one file for each, also until the booked time is over.
+Environment=RUN_FOLDER=/var/lib/crawl-game/runs
 EnvironmentFile=/etc/crawl/server.env
 # Where there is voice chat (voice.sh).
 EnvironmentFile=-/etc/crawl/voice-game.env

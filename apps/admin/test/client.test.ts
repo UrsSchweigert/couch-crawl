@@ -178,6 +178,22 @@ describe("admin client", () => {
     expect(client.progress!.used).toBe(1);
   });
 
+  it("says where the run goes on after a restart of the game server", () => {
+    const network = new MemoryNetwork();
+    let peer = 0;
+    network.server.onReliable((_, from) => (peer = from));
+    const client = new AdminClient(network.connect("admin"), "key");
+    network.advance(1);
+    for (const [floor, from] of [
+      [5, "the start of floor 5"],
+      [0, "the surface"],
+    ] as const) {
+      network.server.sendReliable(encodeMessage({ type: "resumed", floor }), peer);
+      network.advance(1);
+      expect(client.note).toBe(`The game server was restarted. The run goes on from ${from}.`);
+    }
+  });
+
   it("says when the key is wrong", () => {
     const { network, client } = setup("other");
     network.advance(1);

@@ -7,6 +7,7 @@ export default defineConfig({
   testIgnore: [
     "voice.spec.ts",
     "account.spec.ts",
+    "restart.spec.ts",
     "operator.spec.ts",
     "reports.spec.ts",
     "stripe.spec.ts",

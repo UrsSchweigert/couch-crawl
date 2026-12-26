@@ -725,8 +725,7 @@
                 <dd>
                   Names and addresses are used to send the mail through Amazon SES. The game does
                   not keep them. Each mail has a personal link with the name and a number worked out
-                  from the address; the number is kept until the session is over or the game server
-                  is started again.
+                  from the address; the number is kept until the session is over.
                 </dd>
               </div>
               <div>
@@ -735,6 +734,14 @@
                   Whom the team lead has muted or removed is stored as a number, without a name,
                   until the booked time is over. If the server is off then, it is deleted at the
                   next start.
+                </dd>
+              </div>
+              <div>
+                <dt>Progress in the game</dt>
+                <dd>
+                  The run and each player's hero and figures, under a number and without a name, are
+                  stored until the booked time is over, so that a restart of our server does not end
+                  the game. If the server is off then, they are deleted at the next start.
                 </dd>
               </div>
               <div>
@@ -817,10 +824,10 @@
               6(1)(f) GDPR) and are not kept by the game. The link in such a mail is personal: it
               carries the name, to fill in the form, and a number that we work out from the address
               with a secret key. Once the link is opened, our server keeps that number with the
-              place in the game until the session is over or the server is started again, so that
-              the same person comes back to it. The address cannot be read from it. This is no ban
-              of a person: whoever has the link for the whole team can join with it as a new player,
-              unless the team lead has switched it off.
+              place in the game until the session is over, so that the same person comes back to it.
+              The address cannot be read from it. This is no ban of a person: whoever has the link
+              for the whole team can join with it as a new player, unless the team lead has switched
+              it off.
             </p>
             <p>
               While you play, your team lead sees live, next to your name: the class and the health
@@ -828,7 +835,15 @@
               you, whether you are done choosing in a camp, and your figures of the run (fiends
               beaten, health given, teammates helped up, damage taken, barrels broken, map squares
               found). This is to see who needs help (Art. 6(1)(f) GDPR). It is in the game server's
-              memory only and is gone when the session is.
+              memory and is gone when the session is. What is also stored comes next.
+            </p>
+            <p>
+              A run has to survive a restart of our server. So for a booked session, or one we set
+              up for testing, it stores how far the team is and, for each player, the hero, the
+              figures of the run and whether a bot plays for them (Art. 6(1)(f) GDPR, our interest
+              in not losing your game). Each player is a random-looking number there, no name and no
+              address. It is deleted when the booked time is over or the booking is cancelled; if
+              the server is switched off then, as soon as it is started the next time.
             </p>
             <p>
               What the team lead decides about players has to hold when our server is started again

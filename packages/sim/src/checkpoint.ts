@@ -1,12 +1,16 @@
 /**
- * The run as it was when a boss fell, or when the party left the last floor for good, and the way
- * back to it: the party arrives on the floor below as if it had taken the stairs right then. Whoever
- * runs the world keeps it. The design is in docs/specs/run.md, "Down, win, lose, again".
+ * The run as it was when a boss fell, or when the party took the stairs, and the way back to it: the
+ * party arrives on the next floor as if it had taken the stairs right then. Whoever runs the world
+ * keeps it, also in a file (`packRun`). The design is in docs/specs/run.md, "Down, win, lose, again".
  */
-import type { HeroClassValue } from "@couch-crawl/protocol";
-import { catchUp } from "./boons";
-import { stepGear } from "./gear";
+import { fromRuns, isHeroClass, toRuns, type HeroClassValue } from "@couch-crawl/protocol";
+import { catchUp, noBoons } from "./boons";
+import { generateFloor } from "./floor";
+import { noGear, stepGear } from "./gear";
 import { DropKind } from "./loot";
+import { Difficulty } from "./recovery";
+import { newStats } from "./run";
+import { Shrine } from "./shrines";
 import { heroSpeed } from "./strength";
 import { addHero, createWorld, resetRoom, type Hero, type World } from "./world";
 
@@ -45,11 +49,14 @@ type KeptWorld = Pick<
   | "deepest"
   | "exploredBefore"
   | "explored"
+  | "broken"
+  | "deepBroken"
 >;
 
 export interface SavedRun {
-  /** The floor a restart leads to: the one below the boss. */
+  /** The floor it leads to, and which way the party takes the stairs: 1 down, -1 up. */
   floor: number;
+  travel: World["travel"];
   world: KeptWorld;
   /** By slot at that moment. */
   heroes: (KeptHero | undefined)[];
@@ -91,16 +98,18 @@ const keepWorld = (world: KeptWorld): KeptWorld => ({
   shrineUsed: world.shrineUsed.slice(),
   shrineStood: world.shrineStood.slice(),
   deepest: world.deepest,
+  broken: [...world.broken],
+  deepBroken: [...world.deepBroken],
   explored: new Set(world.explored),
   exploredBefore: new Map([...world.exploredBefore].map(([level, seen]) => [level, new Set(seen)])),
 });
 
 /**
- * To be called in the tick a boss has fallen, with floors still below it, and again just before the
- * party goes down to the last hall. Gear that lies there, the boss's own above all, is counted as
+ * To be called in the tick a boss has fallen, with floors still below it, and just before the party
+ * arrives on another floor, with the way it goes. Gear that lies there, the boss's own above all, is counted as
  * taken, as on leaving a floor.
  */
-export function saveRun(world: World): SavedRun {
+export function saveRun(world: World, travel: World["travel"] = 1): SavedRun {
   const copy: World = {
     ...world,
     heroes: world.heroes.map((hero) => hero && { ...hero, ...keepHero(hero) }),
@@ -109,7 +118,8 @@ export function saveRun(world: World): SavedRun {
     if (drop.kind === DropKind.Gear) stepGear(copy, { ...drop }, true);
   }
   return {
-    floor: (world.room.level ?? 0) + 1,
+    floor: (world.room.level ?? 0) + travel,
+    travel,
     world: keepWorld(copy),
     heroes: copy.heroes.map((hero) => hero && keepHero(hero)),
   };
@@ -148,7 +158,89 @@ export function resumeRun(
     // Who came later, or was away for a while, gets what the others have had.
     catchUp(world, hero);
   }
-  world.travel = 1;
+  world.travel = saved.travel;
   resetRoom(world);
   return world;
+}
+
+/** Goes up with every change after which an older file would be read wrongly without looking so. */
+export const RUN_FORMAT = 1;
+
+/** A run as plain JSON. Not its heroes: whoever keeps it knows whose they are. */
+export function packRun({ floor, travel, world }: SavedRun) {
+  const { room, explored, exploredBefore, floorTicks, shrineUsed, shrineStood, ...plain } = world;
+  const levels = Math.max(-1, ...exploredBefore.keys()) + 1;
+  // By level, and nothing is known of some: JSON has no gaps.
+  const whole = (list: number[]): number[] => Array.from(list, (n) => n ?? 0);
+  return {
+    format: RUN_FORMAT,
+    floor,
+    travel,
+    from: [room.seed ?? 0, room.level ?? 0],
+    world: {
+      ...plain,
+      floorTicks: whole(floorTicks),
+      shrineUsed: whole(shrineUsed),
+      shrineStood: whole(shrineStood),
+    },
+    explored: toRuns(explored),
+    before: Array.from({ length: levels }, (_, level) => toRuns(exploredBefore.get(level) ?? [])),
+  };
+}
+
+const isPlain = (value: unknown): boolean =>
+  Array.isArray(value)
+    ? value.every(isPlain)
+    : typeof value === "boolean" || Number.isFinite(value);
+
+/** Same fields with the same kinds of values; lists that are not empty in `like` also as long. */
+function sameShape(value: unknown, like: unknown): boolean {
+  if (Array.isArray(like)) {
+    const long = Array.isArray(value) && (like.length === 0 || value.length === like.length);
+    return long && isPlain(value);
+  }
+  if (typeof like !== "object" || like === null) {
+    return typeof value === typeof like && (typeof value === "string" || isPlain(value));
+  }
+  if (typeof value !== "object" || value === null) return false;
+  const [mine, known] = [value as Record<string, unknown>, like as Record<string, unknown>];
+  return (
+    Object.keys(mine).length === Object.keys(known).length &&
+    Object.keys(known).every((key) => key in mine && sameShape(mine[key], known[key]))
+  );
+}
+
+/** What `packRun` has made; undefined for anything that does not fit this version of the game. */
+export function unpackRun(value: unknown): SavedRun | undefined {
+  // `from` has a length to compare; the other lists that grow are empty in a new world.
+  const fresh = createWorld(0);
+  const like = packRun({ floor: 1, travel: 1, world: keepWorld(fresh), heroes: [] });
+  if (!sameShape(value, like)) return undefined;
+  const { format, floor, travel, from, world, explored, before } = value as typeof like;
+  if (format !== RUN_FORMAT || (travel !== 1 && travel !== -1)) return undefined;
+  if (!Object.values(Difficulty).includes(world.difficulty)) return undefined;
+  return {
+    floor,
+    travel,
+    world: {
+      ...world,
+      room: generateFloor(from[0]!, from[1]!),
+      explored: new Set(fromRuns(explored)),
+      exploredBefore: new Map(
+        before.flatMap((runs, level) =>
+          runs.length > 0 ? [[level, new Set(fromRuns(runs))] as const] : [],
+        ),
+      ),
+    },
+    heroes: [],
+  };
+}
+
+/** Whether this can be a hero's belongings, from a file. */
+export function isKeptHero(value: unknown): value is KeptHero {
+  const like: KeptHero = {
+    ...{ heroClass: 0, boons: noBoons(), gear: noGear(), stats: newStats() },
+    ...{ shrine: Shrine.None, shrineTicks: 0 },
+  };
+  return sameShape(value, like) && isHeroClass((value as KeptHero).heroClass);
 }
