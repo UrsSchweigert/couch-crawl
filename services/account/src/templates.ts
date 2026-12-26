@@ -54,8 +54,9 @@ const bye = (thanks: string): string => `${thanks}\n\n${TEAM}`;
  */
 const HELLO = "Hello,";
 const WHY = "You receive this mail because";
-const TEAM_LINK = "Link: {link}\nIt opens at the start time, and nobody needs an account.";
-const SEND_LINK = "Please send the link to your team.";
+const TEAM_LINK =
+  "The link for your players: {link}\nIt opens at the start time, and nobody needs an account.";
+const SEND_LINK = "Please send the link for your players to your team.";
 const WAIT = "You do not need to do anything now: we will confirm or decline";
 
 /** `text` with a paragraph more: before the thanks if the mail ends as ours do, else at its end. */
@@ -115,42 +116,45 @@ export const DEFINITIONS = {
   confirmed: mail(
     "Confirmed, nothing to pay (with the link)",
     ["link", "time"],
-    ["what", "cancel_note", "account_page"],
+    ["what", "cancel_note", "lead_note", "account_page"],
     "Your Wickwardens session is confirmed",
     HELLO,
-    `${WHY} your Wickwardens session is confirmed. It brings the link for your team.`,
+    `${WHY} your Wickwardens session is confirmed. It brings the link for your players, and your own.`,
     SESSION,
     TEAM_LINK,
     "{cancel_note}",
     SEND_LINK,
+    "{lead_note}",
     SIGN_IN,
     bye("Thank you for choosing Wickwardens."),
   ),
   payment: mail(
     "Confirmed, payment details",
     ["amount", "time"],
-    ["what", "how_to_pay", "cancel_note", "account_page"],
+    ["what", "how_to_pay", "cancel_note", "lead_note", "account_page"],
     "Your Wickwardens request is confirmed: payment is next",
     HELLO,
-    `${WHY} we have confirmed your request for a Wickwardens session. It tells you how to pay for it.`,
+    `${WHY} we have confirmed your request for a Wickwardens session. It tells you what it costs and what comes next.`,
     SESSION,
     "To pay: {amount}.\n{how_to_pay}",
     "{cancel_note}",
-    "Please pay as described above. The link follows once it is paid. If it is not paid by the start time, the request lapses.",
+    "Please pay before the start time. The link for your players follows once it is paid. If it is not paid by the start time, the request lapses.",
+    "{lead_note}",
     SIGN_IN,
     bye("Thank you for choosing Wickwardens."),
   ),
   released: mail(
     "Paid: the link",
     ["link", "time"],
-    ["what", "cancel_note", "account_page"],
+    ["what", "cancel_note", "lead_note", "account_page"],
     "Your Wickwardens link",
     HELLO,
-    `${WHY} your Wickwardens session is paid. It brings the link for your team.`,
+    `${WHY} your Wickwardens session is paid. It brings the link for your players, and your own.`,
     SESSION,
     TEAM_LINK,
     "{cancel_note}",
     SEND_LINK,
+    "{lead_note}",
     SIGN_IN,
     bye("Thank you for your payment."),
   ),
@@ -163,13 +167,13 @@ export const DEFINITIONS = {
     `${WHY} you asked for a Wickwardens session. We are sorry, but we cannot run this one.`,
     SESSION,
     "{credit_note}",
-    "You can ask for another time on your account page:\n{account_page}",
+    "You can ask for a new session on your account page:\n{account_page}",
     bye("Thank you for your request."),
   ),
   moved: mail(
     "Moved by the operator",
     ["time"],
-    ["what", "link_note", "cancel_note", "account_page"],
+    ["what", "link_note", "cancel_note", "lead_note", "account_page"],
     "Your Wickwardens session has a new time",
     HELLO,
     `${WHY} we have moved your Wickwardens session. It tells you the new time.`,
@@ -177,6 +181,7 @@ export const DEFINITIONS = {
     "{link_note}",
     "{cancel_note}",
     "Please check that the new time suits you and your team.",
+    "{lead_note}",
     SIGN_IN,
     bye("Thank you for your understanding."),
   ),
@@ -202,14 +207,14 @@ export const DEFINITIONS = {
     `${WHY} your Wickwardens session is cancelled. It confirms that to you.`,
     SESSION,
     "{credit_note}",
-    "If your team already has the link, please tell them that it no longer works. Otherwise there is nothing you need to do.",
+    "If your team already has the link, please tell them that it no longer works.",
     "Your account page:\n{account_page}",
     bye("Thank you for your interest in Wickwardens."),
   ),
   lapsing: mail(
     "About to lapse (to the team lead)",
     ["time", "missing"],
-    ["what", "cancel_note", "next_step", "account_page"],
+    ["what", "cancel_note", "next_step", "lead_note", "account_page"],
     "Your Wickwardens request is about to lapse",
     HELLO,
     `${WHY} your request for a Wickwardens session is still open and the start is near. It is a reminder.`,
@@ -218,6 +223,7 @@ export const DEFINITIONS = {
     "A request that is still open at its start lapses: there is no session then and it costs nothing. You can choose a later time on your account page until the start.",
     "{cancel_note}",
     "{next_step}",
+    "{lead_note}",
     SIGN_IN,
     bye("Thank you for your request."),
   ),
@@ -239,7 +245,7 @@ export const DEFINITIONS = {
     `${WHY} your request for a Wickwardens session has lapsed. It was still open at its start, so there is no session.`,
     SESSION,
     "{credit_note}",
-    "You do not need to do anything. If you like, ask for a new session on your account page:\n{account_page}",
+    "You can ask for a new session on your account page:\n{account_page}",
     bye("Thank you for your interest in Wickwardens."),
   ),
   invoice: mail(
@@ -262,7 +268,7 @@ export const DEFINITIONS = {
     HELLO,
     `${WHY} an invoice for your Wickwardens session is cancelled. It brings you cancellation invoice {number}.`,
     "It cancels invoice {original} for {company}, and is attached as a PDF.",
-    "Please pass it on to whoever has the first invoice. There is nothing else you need to do.",
+    "Please pass it on to whoever has the first invoice.",
     bye("Thank you for your interest in Wickwardens."),
   ),
   thanks: mail(
@@ -388,7 +394,10 @@ export const SAMPLES: Record<string, string> = {
     "before the start.",
   missing: "It is not paid yet: 199.00 EUR.",
   next_step: "Please pay now.",
-  link_note: "Your link stays the same: https://example.com/?code=ABCDEFGH",
+  lead_note:
+    "Your link, to run the session (sign in first; do not send it to your players):\n" +
+    "https://example.com/account?session=example\nThe controls open at the start time.",
+  link_note: "The link for your players stays the same: https://example.com/?code=ABCDEFGH",
   number: "CC-2027-0001",
   original: "CC-2027-0001",
   company: "Example GmbH",

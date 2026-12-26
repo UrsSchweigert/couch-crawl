@@ -302,7 +302,9 @@ describe("the conditions of a booking", () => {
     // A trial adds nothing.
     const { body } = await a.ask("POST", "/bookings", { kind: "trial", start: at(9 * DAY) });
     await operator("POST", "confirm", { booking: body.id });
-    expect(last()).toMatch(/^Wed, 13 January 2027, 00:00 UTC http\S+\n\nAttached: .*$/);
+    expect(last()).toMatch(
+      /^Wed, 13 January 2027, 00:00 UTC http\S+\n\nYour link, to run the session [^\n]*:\nhttp\S+\?session=\w+\nThe controls open at the start time\.\n\nAttached: .*$/,
+    );
   });
 
   it("show in a history that was dropped for want of room", () => {

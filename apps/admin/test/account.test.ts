@@ -11,6 +11,7 @@ import {
   cancelText,
   cancelWays,
   conditionsText,
+  controlsText,
   dayRange,
   dayValue,
   isFixed,
@@ -482,6 +483,22 @@ describe("the link of a booking", () => {
     expect(body).toContain(link);
     expect(body).toContain(timeRange(times));
     expect(body).toContain("mouse and a keyboard");
+  });
+
+  it("of the controls says when they open, also before it is paid or confirmed", () => {
+    const said = (state: string, kind = "play") =>
+      controlsText({ ...times, state, kind } as Booking);
+    for (const state of ["booked", "awaiting-payment", "requested"]) {
+      expect(said(state)).toContain(timeRange(times));
+      expect(said(state)).toContain("The controls open then");
+    }
+    expect(said("booked")).not.toMatch(/paid|confirmed/);
+    expect(said("awaiting-payment")).toContain("not paid yet");
+    expect(said("requested")).toContain("once it is confirmed and paid");
+    expect(said("requested", "trial")).not.toContain("paid");
+    for (const state of ["cancelled", "declined", "lapsed", "over"]) {
+      expect(said(state)).toBeUndefined();
+    }
   });
 
   it("finds the booking it belongs to", () => {

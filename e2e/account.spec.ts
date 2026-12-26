@@ -1029,6 +1029,43 @@ test("whoever reads the mails signs in, however many codes others ask for", asyn
   expect(errors).toEqual([]);
 });
 
+test("the lead's own link from the mail leads through the sign-in to the controls", async ({
+  browser,
+}) => {
+  ahead = 0;
+  const email = "own-link@example.test";
+  const service = `http://127.0.0.1:${ports.account}`;
+  const post = async (path: string, body: object, token = "") =>
+    (
+      await fetch(`${service}${path}`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: JSON.stringify(body),
+      })
+    ).json() as Promise<Record<string, string>>;
+  const { ticket } = await post("/signin/code", { email });
+  const code = /\d{6}/.exec(mail().text)![0];
+  const { token } = await post("/signin", { email, code, ticket });
+  const start = new Date(Math.ceil(Date.now() / DAY) * DAY + 2 * DAY).toISOString();
+  await post("/bookings", { kind: "trial", start }, token);
+  await confirmRequest(email);
+  const own = /do not send it to your players\):\n(\S+)/.exec(mail().text)![1]!;
+
+  // A browser that is not signed in.
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(own);
+  await page.locator("#email").fill(email);
+  // Past the one code a minute.
+  ahead += 61_000;
+  await page.getByRole("button", { name: "Send me a code" }).click();
+  await expect(page.locator("#enter-code")).toBeVisible();
+  await page.locator("#code").fill(/\d{6}/.exec(mail().text)![0]);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator("#session-about")).toContainText("The controls open then.");
+  expect(page.url()).toBe(own);
+  ahead = 0;
+});
+
 test("on a phone's home screen the bookings open like an app, and no booking or key is saved", async ({
   browser,
 }) => {

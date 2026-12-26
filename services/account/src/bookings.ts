@@ -308,7 +308,7 @@ export class Bookings {
             (booking.kind === "play" ? ` What was paid before comes back${asWhat}.` : ""),
         next_step: due
           ? "Please pay now. If you have paid already, or do not have the payment details, tell us " +
-            "now, so that you get your link in time."
+            "now, so that the link for your players comes in time."
           : "You do not need to do anything now: it is up to us to answer, and we have just been " +
             "reminded of it.",
       });
@@ -548,8 +548,9 @@ export class Bookings {
     if (stripe) paying = insisting(paying, id, "how_to_pay");
     const over = booking.late || booking.refund || booking.choice;
     const noted = insisting(paying, id, over ? "credit_note" : "cancel_note");
-    // Words from before that was a text of its own would no longer say what to do.
-    const words = insisting(noted, id, "next_step");
+    // Words from before these were texts of their own would no longer say what to do, or bring the
+    // lead's own link.
+    const words = insisting(insisting(noted, id, "next_step"), id, "lead_note");
     const mail = toMail(render(words, id, values), replyTo ? { replyTo } : {});
     try {
       if (operator === undefined) {
@@ -672,6 +673,21 @@ export class Bookings {
       : credit;
   }
 
+  /**
+   * The address of the session's controls, for its team lead alone: it holds no key and asks for the
+   * sign-in. Only for what is confirmed; the mails about what fell through have no place for it.
+   */
+  private leadNote({ id, state }: Booking): string {
+    const { accountPage } = this.options;
+    const paid = state === "booked";
+    if (!accountPage || !(paid || state === "awaiting-payment")) return "";
+    return (
+      "Your link, to run the session (sign in first; do not send it to your players):\n" +
+      `${accountPage}?session=${encodeURIComponent(id)}\n` +
+      `The controls open at the start time${paid ? "" : ", once the session is paid"}.`
+    );
+  }
+
   /** `stripe`: it is paid there. */
   private values(booking: Booking, stripe: boolean): Record<string, string> {
     const { accountPage, store } = this.options;
@@ -692,8 +708,9 @@ export class Bookings {
           ? "The page to pay on and your invoice are on your account page."
           : "We send you the payment details separately.",
       credit_note: this.creditNote(booking),
+      lead_note: this.leadNote(booking),
       link_note: booked
-        ? `Your link stays the same: ${link}`
+        ? `The link for your players stays the same: ${link}`
         : `You get the link once it is confirmed${booking.kind === "trial" ? "" : " and paid"}.`,
     };
   }

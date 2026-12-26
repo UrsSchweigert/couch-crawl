@@ -12,6 +12,7 @@ import {
   render,
   type Definition,
   type TemplateId,
+  type Templates,
 } from "./templates";
 
 const OWN_INVOICE: TemplateId[] = ["invoice_intro", "invoice_payment", "invoice_footer"];
@@ -100,7 +101,8 @@ export class Texts {
     const own = { [which]: template };
     // As it is mailed: with the sentence about cancelling that these words may lack.
     if (which !== "cancelled") {
-      const noted = insisting(insisting(own, which, "cancel_note"), which, "next_step");
+      const notes = ["cancel_note", "next_step", "lead_note"];
+      const noted = notes.reduce<Templates>((all, note) => insisting(all, which, note), own);
       return render(noted, which, SAMPLES);
     }
     const lacks = insisting(own, which, "credit_note");

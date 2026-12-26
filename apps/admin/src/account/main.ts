@@ -60,6 +60,7 @@ import {
   cancelText,
   cancelWays,
   conditionsText,
+  controlsText,
   dayRange,
   dayValue,
   euros,
@@ -673,16 +674,20 @@ async function openSession(id: string): Promise<void> {
   const test = !booked && operator ? await testSession(id) : undefined;
   const found = booked ?? test;
   backoff.reset();
-  if (found?.state === "booked" && !found.adminKey) {
+  const waits = found && !found.adminKey ? controlsText(found) : undefined;
+  if (waits) {
     waking.hide();
-    about.textContent = `This session is booked for ${timeRange(found)}. The controls open then.`;
+    about.textContent = waits;
     setTimeout(() => showSession(id), REFRESH_MS / 2);
     return;
   }
   if (!found?.adminKey || !found.link) {
     waking.hide();
     byId("wait-link").hidden = true;
-    about.textContent = "This session is over or no longer exists.";
+    about.textContent = found
+      ? "This session is over."
+      : "This session is over, or it belongs to another address. If you booked with another one, " +
+        "go to your bookings, sign out, and sign in with that one.";
     return;
   }
   const session = new URL(found.link).searchParams.get("code") ?? "";

@@ -349,6 +349,20 @@ export function stateName(booking: Booking): string {
   }
 }
 
+/** On the address of a session's controls while they are not open; undefined if they never will be. */
+export function controlsText(booking: Booking): string | undefined {
+  const time = timeRange(booking);
+  if (booking.state === "booked")
+    return `This session is booked for ${time}. The controls open then.`;
+  if (booking.state === "awaiting-payment") {
+    return `This session is confirmed for ${time}, but not paid yet. The controls open then, once it is paid.`;
+  }
+  if (booking.state === "requested") {
+    return `This session is asked for, for ${time}. The controls open then, once it is confirmed${booking.kind === "trial" ? "" : " and paid"}.`;
+  }
+  return undefined;
+}
+
 /** What happens next, or is to be done; `payOnline`: the lead can pay on this page; `stripe`: on Stripe's. */
 export function nextText(booking: Booking, payOnline: boolean, stripe = false): string {
   const { kind, state, due } = booking;

@@ -150,6 +150,25 @@ describe("the link of a booking", () => {
     expect(text).toContain("https://admin.example.test/account.html");
   });
 
+  it("goes out beside the lead's own to the controls, while it is confirmed and to come", async () => {
+    const { id, token } = await booked();
+    const own = `Your link, to run the session (sign in first; do not send it to your players):\nhttps://admin.example.test/account.html?session=${id}\n`;
+    const last = () => service.mails.filter((m) => m.address === EMAIL).at(-1)!.mail.text;
+    expect(last()).toContain("The link for your players: ");
+    expect(last()).toContain(own);
+    const edited = { id: "moved", subject: "Moved", body: "{time}" };
+    expect((await service.asOperator("PUT", "/operator/templates", edited)).status).toBe(204);
+    await service.asOperator("PUT", `/operator/bookings/${id}`, { start: at(2 * DAY) });
+    expect(last()).toContain(own);
+    await service.ask("PUT", `/bookings/${id}`, { start: at(3 * DAY) }, token);
+    expect(last()).not.toContain("?session=");
+    await service.asOperator("POST", "/operator/confirm", { booking: id });
+    expect(last()).toContain(own);
+    await service.ask("DELETE", `/bookings/${id}`, undefined, token);
+    expect(last()).toContain("cancelled");
+    expect(last()).not.toContain("?session=");
+  });
+
   it("lists the starts beside the booking that is moved, only for its own lead", async () => {
     const { id, token } = await booked();
     const range = `kind=trial&from=${at(DAY)}&to=${at(DAY)}`;
