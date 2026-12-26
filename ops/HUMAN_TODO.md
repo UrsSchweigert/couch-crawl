@@ -94,6 +94,11 @@ In this order. Switch it on only while no real customer has to pay: they would g
 - [ ] After the next release, on the MacBook Pro in Safari and then in Chrome, plugged in: open https://wickwardens.com/play/?measure=why, leave it in front for about four minutes, press "Copy the result" and paste it into the chat or an issue labelled `answer`. It says what makes the game slow (#122)
 - [ ] In the ten-player session for the gate of M3: whoever has such a laptop adds `&figures` to the address of their link (before the `#`, if there is one), plays, and presses "Copy" in the lower right corner before the end
 
+## Needed once: the connection test from a company network (#124)
+
+- [ ] After the release that contains it: sign in at https://wickwardens.com/admin/account.html with an address that has a request or a session (ask for a free trial if there is none), best on a company laptop in the company's network, and once more with its VPN. Choose "Connection test" and "Start the test". It takes three to six minutes. Paste the text for the IT department into an issue labelled `answer`; leave out the name of the company, the repository is public
+- [ ] The day after: look in the AWS console whether the game server was up for less than half an hour for the test (EC2, the server's CPU graph)
+
 ## Needed for human gates
 
 - [ ] M1: one 4-player and one 10-player online session with the playtest URL, players in different households; report in the gate issue
