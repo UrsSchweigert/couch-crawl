@@ -13,6 +13,7 @@ const here = (name: string): string => fileURLToPath(new URL(name, import.meta.u
 const ADDRESS = "boss@example.test";
 const CUSTOMER = "lead@example.test";
 const COPY = "crawl-account-rehearsal";
+const COPY_ID = "/crawl/backup-rehearsal-table";
 
 const item = (pk: string, data: Buffer) => ({
   ...{ pk: { S: pk }, version: { N: "3" } },
@@ -21,6 +22,7 @@ const item = (pk: string, data: Buffer) => ({
 type Item = ReturnType<typeof item>;
 interface Table {
   status: string;
+  id?: string;
   from?: string;
   items: Record<string, Item>;
 }
@@ -56,6 +58,8 @@ const untouched = () => ({
   },
   changes: [] as string[],
   fail: undefined as string | undefined,
+  /** The call after which the script is killed. */
+  dies: undefined as string | undefined,
 });
 type Aws = ReturnType<typeof untouched>;
 
@@ -180,12 +184,65 @@ describe("the backup and the alarm", { timeout: 60_000 }, () => {
       expect(Object.keys(aws.watch.tables)).toEqual(["crawl-account"]);
       expect(aws.changes).not.toContain("dynamodb restore-table-to-point-in-time");
     }
-    const other = untouched();
-    other.watch.tables[COPY] = { status: "ACTIVE", items: {} };
-    const { ok, said, aws } = run(other);
+    // Without a note, with the note of an earlier copy, and restored from another table.
+    for (const [note, table] of [
+      [undefined, { status: "ACTIVE", items: {} }],
+      ["an earlier one", { status: "ACTIVE", id: "another", items: {} }],
+      [undefined, { status: "CREATING", from: "other-table", items: {} }],
+    ] as [string | undefined, Table][]) {
+      const other = untouched();
+      other.watch.tables[COPY] = table;
+      if (note) other.watch.parameters[COPY_ID] = note;
+      for (const option of [[], ["--rehearse"], ["--off"]]) {
+        const { ok, said, aws } = run(other, ...option, "--profile", "my admin");
+        expect(ok).toBe(false);
+        expect(said).toContain("cannot tell whether it made the table");
+        expect(said).toContain("made at 2027-01-01T10:00:00+01:00");
+        expect(said).toContain(
+          `aws dynamodb delete-table --table-name ${COPY} --region eu-central-1 --profile 'my admin' --no-cli-pager\n`,
+        );
+        expect(aws.watch.tables[COPY]).toBeDefined();
+        expect(aws.changes).toEqual([]);
+      }
+      const look = run(other, "--check");
+      expect(look.said).toContain("leaves it alone");
+      expect(look.said).not.toContain("it deletes it");
+      expect(look.aws.changes).toEqual([]);
+    }
+  });
+
+  it("knows its copy again after it was killed during the restore", () => {
+    const killed = run({ ...untouched(), dies: "ssm put-parameter" });
+    expect(killed.ok).toBe(false);
+    const { watch } = killed.aws;
+    expect(watch.parameters[COPY_ID]).toBe(watch.tables[COPY]!.id);
+    // Still being restored, and long finished: then only the note tells whose it is.
+    for (const status of ["CREATING", "ACTIVE"]) {
+      watch.tables[COPY]!.status = status;
+      const next = run({ ...killed.aws, dies: undefined });
+      expect(next.said).toContain("the second table is deleted");
+      expect(next.ok).toBe(true);
+      expect(Object.keys(next.aws.watch.tables)).toEqual(["crawl-account"]);
+      expect(next.aws.watch.parameters["/crawl/backup-rehearsed"]).toBeDefined();
+    }
+  });
+
+  it("knows it also without the note, as long as AWS names the source", () => {
+    const killed = run({ ...untouched(), dies: "dynamodb restore-table-to-point-in-time" });
+    expect(killed.aws.watch.tables[COPY]).toBeDefined();
+    expect(killed.aws.watch.parameters[COPY_ID]).toBeUndefined();
+    expect(run({ ...killed.aws, dies: undefined }).ok).toBe(true);
+    // Killed once more while it clears away: by then the note is made.
+    const twice = run({ ...killed.aws, dies: "ssm put-parameter" });
+    twice.aws.watch.tables[COPY]!.status = "ACTIVE";
+    expect(run({ ...twice.aws, dies: undefined }).ok).toBe(true);
+  });
+
+  it("leaves no copy behind if the note cannot be made", () => {
+    const { ok, said, aws } = run({ ...untouched(), fail: "ssm put-parameter" });
     expect(ok).toBe(false);
-    expect(said).toContain("is not a copy of ours");
-    expect(aws.watch.tables[COPY]).toBeDefined();
+    expect(said).toContain("ssm put-parameter failed");
+    expect(Object.keys(aws.watch.tables)).toEqual(["crawl-account"]);
   });
 
   it("does nothing as crawl-agent", () => {

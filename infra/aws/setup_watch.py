@@ -19,6 +19,7 @@ It adds:
 - the alarm `crawl-account-silent`: 8 minutes without one, and it mails; and once more when they are back
 Then it rehearses the backup, once: it restores the table into a second one,
 `crawl-account-rehearsal`, compares the two and deletes the second one. The table itself is only read.
+It deletes only what it knows as its own: AWS's id of the copy is kept in /crawl/backup-rehearsal-table.
 
 It GRANTS NOTHING to anybody: no user, role or policy is made or changed. Only this AWS account can
 send to the topic.
@@ -34,6 +35,7 @@ import base64
 import gzip
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -46,6 +48,8 @@ TOPIC, ALARM, FILTER = "crawl-alarms", "crawl-account-silent", "crawl-account-be
 LOG = "/crawl/account"
 SPACE, METRIC = "Crawl", "AccountBeat"
 OPERATORS, REHEARSED = "/crawl/operator-emails", "/crawl/backup-rehearsed"
+# The TableId of the copy that was restored last. AWS gives every table a new one, also under an old name.
+COPY_ID = "/crawl/backup-rehearsal-table"
 # As in services/account/src/watch.ts. A test compares them.
 BEAT = "account: the timer has looked after everything"
 # The timer comes every 5 minutes, and its line takes a minute or two to be counted.
@@ -154,9 +158,34 @@ def beats():
     return bool(found.get("events"))
 
 
-def rehearsed():
-    found = aws("ssm", "get-parameter", "--name", REHEARSED, missing=["ParameterNotFound"])
+def noted(name):
+    found = aws("ssm", "get-parameter", "--name", name, missing=["ParameterNotFound"])
     return found and found["Parameter"]["Value"]
+
+
+def rehearsed():
+    return noted(REHEARSED)
+
+
+def copy():
+    found = aws("dynamodb", "describe-table", "--table-name", COPY, missing=["ResourceNotFound"])
+    return found and found["Table"]
+
+
+def is_ours(table):
+    """Whether this script restored it. AWS names the source only while the restore runs: once the
+    table is ACTIVE there is no RestoreSummary any more (seen on 2026-12-26). So the id counts too."""
+    source = (table.get("RestoreSummary") or {}).get("SourceTableArn", "")
+    return source.endswith(f":table/{TABLE}") or table["TableId"] == noted(COPY_ID)
+
+
+def second_table():
+    table = copy()
+    if table is None:
+        return "none"
+    if is_ours(table):
+        return f"{COPY} IS THERE, with customer data: run this without an option, it deletes it"
+    return f"{COPY} IS THERE, and may hold customer data. {not_known(table)}"
 
 
 def check():
@@ -171,8 +200,7 @@ def check():
     for label, look in (
         ("backup of the account table", lambda: "on" if backup() else "off"),
         ("backup rehearsed", lambda: rehearsed() or "not yet"),
-        ("second table of a rehearsal", lambda: "none" if copy() is None else
-         f"{COPY} IS THERE, with customer data: run this without an option, it deletes it"),
+        ("second table of a rehearsal", second_table),
         ("the account service shows signs of life",
          lambda: "yes" if beats() else "no: a release is needed first, or the service is down"),
         ("they are counted", lambda: "yes" if filters() else "no"),
@@ -268,26 +296,48 @@ def state_of(item):
     return json.loads(gzip.decompress(base64.b64decode(item["data"]["B"])))
 
 
-def copy():
-    return aws("dynamodb", "describe-table", "--table-name", COPY, missing=["ResourceNotFound"])
+def not_known(table):
+    """For the person: what to look at, and how to delete it by hand."""
+    return (f"""This script cannot tell whether it made the table {COPY}, so it leaves it alone.
+What to check: the table was made at {table.get("CreationDateTime", "a time AWS does not tell")}.
+Did you run this script at that time, and has nobody else made a table of this name? Then it is the
+copy of a rehearsal. Delete it with this command, wait a minute and run this script again:
+  aws dynamodb delete-table --table-name {COPY} --region {REGION} --profile {shlex.quote(profile)} --no-cli-pager
+If not, ask whoever made it. Until it is gone, the backup cannot be rehearsed.""")
+
+
+def note_copy(table_id):
+    aws("ssm", "put-parameter", "--name", COPY_ID, "--value", table_id, "--type", "String", "--overwrite")
 
 
 def drop_copy():
     """Only what was restored from our own table."""
-    found = copy()
-    if found is None:
+    table = copy()
+    if table is None:
         return
-    source = found["Table"].get("RestoreSummary", {}).get("SourceTableArn", "")
-    if not source.endswith(f":table/{TABLE}"):
-        raise Failed(f"the table {COPY} is not a copy of ours; nobody touched it")
-    wait_for(copy_ready, "the second table")
-    aws("dynamodb", "delete-table", "--table-name", COPY)
-    wait_for(lambda: copy() is None, "deleting the second table")
+    if not is_ours(table):
+        raise Failed(not_known(table))
+    own = table["TableId"]
+    try:
+        # AWS may forget the source while this waits, and this may be killed.
+        note_copy(own)
+    except Failed:
+        pass  # It is known here all the same; better to delete it than to leave it.
+
+    def settled():
+        now = copy()
+        return "gone" if now is None else now["TableStatus"] == "ACTIVE" and now
+    now = wait_for(settled, "the second table")
+    if now != "gone":
+        if now["TableId"] != own:
+            raise Failed(not_known(now))
+        aws("dynamodb", "delete-table", "--table-name", COPY)
+        wait_for(lambda: copy() is None, "deleting the second table")
     print("the second table is deleted")
 
 
 def copy_ready():
-    return aws("dynamodb", "describe-table", "--table-name", COPY)["Table"]["TableStatus"] == "ACTIVE"
+    return (copy() or {}).get("TableStatus") == "ACTIVE"
 
 
 def compare():
@@ -309,9 +359,11 @@ def rehearse():
     # A backup that has just been switched on has nothing to give for a few minutes.
     wait_for(lambda: (backup() or {}).get("LatestRestorableDateTime"), "the first backup")
     print("rehearsal: restoring into a second table, 10 to 40 minutes", flush=True)
-    aws("dynamodb", "restore-table-to-point-in-time", "--source-table-name", TABLE,
-        "--target-table-name", COPY, "--use-latest-restorable-time")
+    made = aws("dynamodb", "restore-table-to-point-in-time", "--source-table-name", TABLE,
+               "--target-table-name", COPY, "--use-latest-restorable-time")
     try:
+        # At once: whatever stops this from here on, the next run knows the copy.
+        note_copy(made["TableDescription"]["TableId"])
         wait_for(copy_ready, "the restore")
         compare()
     finally:

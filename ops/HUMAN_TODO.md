@@ -47,6 +47,7 @@ You said yes to both on 2026-12-26. About 0.40 USD a month (`infra/aws/README.md
 
 - [x] Yes to the sentence on the backup in both privacy texts (2026-12-26), word for word: "A backup of our database, which nobody uses except to repair a fault, still holds deleted data for up to 35 days." It has to be live before the backup is switched on; the release that contains the script contains it too
 - [ ] After the release that contains it, on your Mac, from an up-to-date `main`, in an admin session (profile `default`): `python3 -I infra/aws/setup_watch.py --check`, then without `--check` (20 to 60 minutes, mostly waiting). It switches the backup on, makes the alarm, restores the table once into a second one, compares and deletes that. It grants nobody any right
+- [ ] Once more after the fix of 2026-12-26: your first run left the table `crawl-account-rehearsal`, with customer data, because the script did not know its own copy again. From an up-to-date `main`, run it without an option: it says when that table was made and prints the command that deletes it. If that is the time of your first run, use the command, wait a minute and run the script again; it rehearses the backup once more (10 to 40 minutes) and clears up by itself
 - [ ] While it runs: press "Confirm subscription" in the mail "AWS Notification - Subscription Confirmation". Then `python3 -I infra/aws/setup_watch.py --sample`
 - [ ] Operator panel, Settings, "When something breaks": "Send me a sample". Read `docs/operator-alerts.md` once
 

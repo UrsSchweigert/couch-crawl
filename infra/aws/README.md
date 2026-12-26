@@ -137,7 +137,7 @@ python3 -I infra/aws/setup_watch.py --sample     # after "Confirm subscription" 
 - **A release from before #128** put live again writes no such line: the alarm goes off. `--off` takes it away, the script without an option puts it back.
 - **Other addresses:** after a change of `OPERATOR_EMAILS` run it again. An address that is no longer wanted unsubscribes with the link in Amazon's mails.
 - **Cost a month,** from Amazon's price list for Frankfurt (read 2026-12-26): count 0.30 USD, alarm 0.10 USD, backup 0.2448 USD per GB, which is under 0.01; the mails are within the free 1,000. A restore costs 0.1836 USD per GB.
-- **Not tried on AWS** before the owner's first run; tested against a stand-in.
+- **The owner's first run on AWS (2026-12-26):** backup on, topic and alarm made, restore done and the copy found good. Then it stopped before deleting the copy: `describe-table` names the source of a restored table (`RestoreSummary`) only while the restore runs, and tells nothing once the table is `ACTIVE`. So the script now keeps the copy's `TableId` in `/crawl/backup-rehearsal-table` as soon as the restore has begun, and deletes only a table with that id, or one that AWS still says comes from `crawl-account`. Any other table of that name it leaves alone, and prints what to check and the command to delete it by hand; so also the copy of that first run, which has no note.
 
 ### Backup of the account table
 

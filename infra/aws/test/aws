@@ -6,9 +6,11 @@ import base64
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
+import uuid
 
 path = os.environ["FAKE_AWS"]
 with open(path) as f:
@@ -45,6 +47,9 @@ def done(out=None, change=False):
         s["changes"].append(name)
     with open(path, "w") as f:
         json.dump(s, f)
+    if s.get("dies") == name:
+        # Whoever asked is killed before it hears the answer.
+        os.kill(os.getppid(), signal.SIGKILL)
     if out is not None:
         print(json.dumps(out))
     sys.exit(0)
@@ -169,7 +174,7 @@ if "watch" in s:
         found = w["parameters"].get(o["name"])
         done({"Parameter": {"Value": found}}) if found else fail("ParameterNotFound")
     if name == "ssm put-parameter":
-        if o["name"] != "/crawl/backup-rehearsed":
+        if o["name"] not in ("/crawl/backup-rehearsed", "/crawl/backup-rehearsal-table"):
             fail("a value in the process list")
         w["parameters"][o["name"]] = o["value"]
         done({}, True)
@@ -180,9 +185,11 @@ if "watch" in s:
                 fail("ResourceNotFoundException")
             found = w["tables"][table]
             now, found["status"] = found["status"], "ACTIVE"
-            done({"Table": {"TableStatus": now, **({"RestoreSummary": {
-                "SourceTableArn": f"arn:aws:dynamodb:eu-central-1:123456789012:table/{found['from']}"}}
-                if "from" in found else {})}})
+            # As seen on AWS on 2026-12-26: the source is told only until the table is ACTIVE.
+            done({"Table": {"TableStatus": now, "TableId": found.get("id", f"id of {table}"),
+                            "CreationDateTime": "2027-01-01T10:00:00+01:00", **({"RestoreSummary": {
+                "SourceTableArn": f"arn:aws:dynamodb:eu-central-1:123456789012:table/{found['from']}",
+                "RestoreInProgress": True}} if "from" in found and now != "ACTIVE" else {})}})
         if name == "dynamodb describe-continuous-backups":
             done({"ContinuousBackupsDescription": {"PointInTimeRecoveryDescription": {
                 "PointInTimeRecoveryStatus": "ENABLED", "LatestRestorableDateTime": "2027-01-01T00:00:00Z"}
@@ -194,8 +201,9 @@ if "watch" in s:
             if not w["backup"] or table in w["tables"]:
                 fail("TableAlreadyExistsException")
             items = {**w["tables"][o["source-table-name"]]["items"], **w["damage"]}
-            w["tables"][table] = {"status": "CREATING", "from": o["source-table-name"], "items": items}
-            done({}, True)
+            w["tables"][table] = {"status": "CREATING", "from": o["source-table-name"], "items": items,
+                                  "id": str(uuid.uuid4())}
+            done({"TableDescription": {"TableStatus": "CREATING", "TableId": w["tables"][table]["id"]}}, True)
         if name == "dynamodb scan":
             done({"Items": [i for i in w["tables"][table]["items"].values() if i]})
         if name == "dynamodb delete-table":
