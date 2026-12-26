@@ -17,6 +17,8 @@ The agent never waits on these. Each has a default that is used until the owner 
 | Q26 | A request can be made up to 15 minutes ahead and lapses at its start. Do you want more notice for confirming and payment? | Same 15 minutes; a late request just lapses | |
 | Q20 | Does the smallest PixelLab subscription include API access, or is the API billed separately? Not verified | Assume it does; if not, stop and open a `needs-human` issue | |
 | Q15 | Details of the offer: how often is the trial free, how long is a paid session valid, what happens when a session fails on our side? | Paid session valid 4 hours from its start; a failed session returns the credit | Partly, 2026-12-24: more than one free trial per person (#86) |
+| Q27 | When is a stay crash-free (#127)? The unit, a person in a session, is answered | No uncaught error stopped the game, the picture was not lost for good, the server did not restart while they were connected (a release counts too), and they were not out for more than 60 seconds because of us. A server that stood still is counted but fails no stay | |
+| Q28 | A page keeps a failure in its tab until it can say it. Does the law on terminal equipment (§ 25 TDDDG) allow that without asking? Not verified; for whoever checks the privacy texts | Yes: nothing but the failure itself, gone with the tab | |
 | Q16 | Is the price of 150 EUR including or excluding VAT? Companies usually compare net prices | No VAT is charged | Answered 2026-12-24: small business under § 19 UStG, no VAT |
 | Q17 | Players keep no progress between sessions; the team lead's account keeps a team record instead. Is that right? | Yes | |
 | Q18 | Which AWS region runs the servers? It decides the delay for each player | One region in central Europe | |
