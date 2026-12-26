@@ -47,10 +47,10 @@ export interface FunctionOptions extends Omit<ApiOptions, "wake" | "answers"> {
   /** Asks the game server how it is; null if it does not answer. Without it nobody asks. */
   askServer?: () => Promise<ServerHealth | null>;
   /**
-   * One short question to it, for the connection test (`checks.ts`). `rest`: the ticket that says that
-   * it is up for nothing else.
+   * One short question to it, for the connection test (`checks.ts`). `told`: the ticket that says that
+   * it is up for nothing else, or that it has to stay.
    */
-  glance?: (rest?: string) => Promise<ServerHealth | null>;
+  glance?: (told?: string) => Promise<ServerHealth | null>;
 }
 
 /** CORS is set on the function URL, not here. */
@@ -76,11 +76,15 @@ export function createFunction({ wake, askServer, glance, ...options }: Function
     const within = (ms: number): boolean =>
       bookings.some((b) => b.state === "booked" && at >= b.start - ms && at < endOf(b));
     const due = within(ANSWER_MS);
+    const near = within(WAKE_MS);
     const [machine, server] = await Promise.all([
-      within(WAKE_MS) || tests.some((test) => wakesFor(test, at))
+      near || tests.some((test) => wakesFor(test, at))
         ? wake().catch((error: unknown) => void (failed ??= { error }))
         : undefined,
       due || tests.length > 0 ? askServer?.() : undefined,
+      // Waking does nothing to a machine that runs. If this fails, the next look tries again; a game
+      // server from before #124 does not listen, and no connection test has started that one.
+      near ? glance?.(api.checks.stay()).catch(() => null) : undefined,
     ]);
     const bytes = swept && options.database.bytes;
     const found = { due, server, machine: machine ?? undefined, bytes };
@@ -319,14 +323,14 @@ export async function askGame(
   site: string,
   ask: typeof fetch = fetch,
   pause = 2000,
-  { tries = 2, ms = 4000, rest = "" } = {},
+  { tries = 2, ms = 4000, told = "" } = {},
 ): Promise<ServerHealth | null> {
   const url = `https://game.${new URL(site).host}/health`;
   for (let attempt = 0; attempt < tries; attempt++) {
     if (attempt > 0) await new Promise((done) => setTimeout(done, pause));
     try {
       const response = await ask(url, {
-        ...(rest ? { headers: { "x-check": rest } } : {}),
+        ...(told ? { headers: { "x-check": told } } : {}),
         signal: AbortSignal.timeout(ms),
       });
       const health = (await response.json()) as ServerHealth;
@@ -348,7 +352,7 @@ async function fromEnvironment() {
     database: new DynamoDatabase(table),
     watch: new DynamoWatch(table),
     askServer: () => askGame(need("SITE_URL")),
-    glance: (rest) => askGame(need("SITE_URL"), fetch, 0, { tries: 1, ms: GLANCE_MS, rest }),
+    glance: (told) => askGame(need("SITE_URL"), fetch, 0, { tries: 1, ms: GLANCE_MS, told }),
     mail: sesSender({
       region: need("AWS_REGION"),
       from: need("MAIL_FROM"),

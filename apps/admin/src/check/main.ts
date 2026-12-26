@@ -18,7 +18,7 @@ import {
   type Hosts,
 } from "./answers";
 import { lookHere } from "./here";
-import { Line, healthOf, waitForServer } from "./server";
+import { Line, healthOf, waitForServer, whyBroken } from "./server";
 
 /** The folder with the game's page: beside this one on the site, the game's own server otherwise. */
 const GAME = isHosted()
@@ -115,10 +115,11 @@ async function withServer(now: Found): Promise<void> {
     now.game = { is: "unknown" };
     return;
   }
-  const waited = await waitForServer({
+  const ask = {
     health: () => healthOf(SERVER.http),
     up: async () => (await api.checkUp(ticket)).up,
-  });
+  };
+  const waited = await waitForServer(ask);
   if (waited !== "up") {
     now.game = waited === "blocked" ? { is: "blocked", web: false } : { is: waited };
     return;
@@ -130,21 +131,22 @@ async function withServer(now: Found): Promise<void> {
     await new Promise((done) => setTimeout(done, SECOND_TRY_MS));
     line = await Line.open(SERVER.ws, ticket);
   }
-  if (line === "refused") {
-    now.game = { is: "busy" };
+  if (typeof line === "string") {
+    now.game = { is: line };
     return;
   }
   if (!line) {
-    const there = await healthOf(SERVER.http);
-    now.game = there ? { is: "blocked", web: true } : { is: "unsteady" };
+    const there = await ask.health();
+    now.game = there ? { is: "blocked", web: true } : { is: await whyBroken(ask) };
     return;
   }
   try {
-    now.game = await line.roundTrips((share) =>
+    const game = await line.roundTrips((share) =>
       doing("Testing the connection to the game", "Twenty seconds.", share),
     );
+    now.game = game.is === "works" ? game : { is: await whyBroken(ask) };
     showLines();
-    if (now.game.is !== "works") return;
+    if (game.is !== "works") return;
     doing("Testing voice", "No microphone is needed.");
     // Loaded only now: most who open this page never need it.
     const { tryVoice } = await import("./voice");

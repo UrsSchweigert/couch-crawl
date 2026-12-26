@@ -47,7 +47,7 @@ import {
 import { WebSocketServer } from "ws";
 import type { BookingLookup } from "./bookings";
 import { Checks } from "./checks";
-import { isTicket } from "./checkTicket";
+import { isTicket, type TicketKind } from "./checkTicket";
 import { DecisionStore } from "./decisions";
 import { noMail, type InvitationSender } from "./invitations";
 import {
@@ -84,6 +84,8 @@ const LAST_WORDS_MS = 15_000;
  * longer: it is up for less than the half hour that the owner has allowed for a test (#124).
  */
 export const CHECK_REST_MS = 10 * 60_000;
+/** The machine is switched off from 1800 on (infra/aws/server/crawl-idle), but not under a test. */
+export const CHECK_IDLE_MAX_S = 1799;
 
 export interface GameServerOptions {
   port?: number;
@@ -162,7 +164,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   /** The account service has said that this server is up for a connection test only. */
   let onlyChecks = false;
   const { checkKey } = options;
-  const isCheckTicket = (kind: "check" | "rest", given: unknown): boolean =>
+  const isCheckTicket = (kind: TicketKind, given: unknown): boolean =>
     checkKey !== undefined && isTicket(checkKey, kind, given, Date.now());
   const connectionTests = new Checks({
     isTicket: (given) => isCheckTicket("check", given),
@@ -383,13 +385,20 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         .end();
     } else if (request.method === "GET" && request.url === "/health") {
       const players = countPlayers();
-      if (isCheckTicket("rest", request.headers["x-check"])) onlyChecks = true;
+      const said = request.headers["x-check"];
+      if (isCheckTicket("rest", said)) onlyChecks = true;
+      // A server that a test has started may be idle for half an hour just when a session begins.
+      if (isCheckTicket("stay", said)) {
+        onlyChecks = false;
+        lastBusy = now();
+      }
+      const testing = connectionTests.running > 0;
       // Not while a test runs, and never once somebody has opened a session.
-      const sooner =
-        onlyChecks && lastBusy === unused && connectionTests.running === 0 ? CHECK_REST_MS : 0;
+      const sooner = onlyChecks && lastBusy === unused && !testing ? CHECK_REST_MS : 0;
       const idle = players > 0 ? 0 : Math.max(0, now() - lastBusy + sooner);
+      const idleSeconds = Math.floor(idle / 1000);
       json(200, {
-        idleSeconds: Math.floor(idle / 1000),
+        idleSeconds: testing ? Math.min(idleSeconds, CHECK_IDLE_MAX_S) : idleSeconds,
         players,
         upSeconds: Math.floor((now() - began) / 1000),
         interrupted: presence.interrupted,

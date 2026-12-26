@@ -178,12 +178,26 @@ describe("the function", () => {
     await s.tick();
     expect(s.glanced).toHaveLength(told);
 
-    // Near a booked session it has to stay as long as ever.
+    // Near a booked session it has to stay as long as ever: started 31 minutes before, it would stop
+    // a minute before the session, and waking does nothing to a machine that runs.
     await s.call("POST", "/operator/confirm", { booking: booking.id }, operator);
-    s.at(made + 3 * HOUR - 30 * 60_000);
+    const begins = made + 3 * HOUR;
+    s.at(begins - 31 * 60_000);
     expect((await s.call("POST", "/check", undefined, lead)).status).toBe(201);
     await s.tick();
     expect(s.glanced).toHaveLength(told);
+    for (const minutes of [-14, -9, -4, 1, 30]) {
+      s.at(begins + minutes * 60_000);
+      await s.tick();
+      expect(isTicket("server key", "stay", s.glanced.at(-1), begins + minutes * 60_000)).toBe(
+        true,
+      );
+    }
+    expect(s.glanced).toHaveLength(told + 5);
+    // Over: nothing keeps it.
+    s.at(begins + 2 * HOUR);
+    await s.tick();
+    expect(s.glanced).toHaveLength(told + 5);
   });
 
   it("makes a test session also when the start function does not answer", async () => {

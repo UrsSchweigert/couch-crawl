@@ -39,13 +39,14 @@ export type Game =
   | { is: "unsteady" }
   /** `web`: other calls to the same server get through, so it is the WebSocket. */
   | { is: "blocked"; web: boolean }
-  | { is: "silent" | "unknown" | "busy" | "old" };
+  /** `refused`: our server does not take the ticket of our own service. */
+  | { is: "silent" | "unknown" | "busy" | "refused" | "old" };
 
 export interface Voice {
   /** `off`: our server has none now. `late`: it did not start in time. `untried`: nobody could ask. */
   is: "tried" | "off" | "late" | "untried";
-  /** Missing: our server did not offer this way. */
-  ways: Partial<Record<Way, boolean>>;
+  /** `none`: our server did not offer this way. Missing: it was not tried. */
+  ways: Partial<Record<Way, boolean | "none">>;
 }
 
 export interface Found {
@@ -60,7 +61,7 @@ export const SLOW_MS = 250;
 /** Longer than that and people give up. */
 const LONG_LOAD_S = 120;
 
-const voiceWorks = ({ ways }: Voice): boolean => WAYS.some((way) => ways[way]);
+const voiceWorks = ({ ways }: Voice): boolean => WAYS.some((way) => ways[way] === true);
 /** All three were tried, and none got through. Without one of them that cannot be said. */
 const voiceBlocked = ({ is, ways }: Voice): boolean =>
   is === "tried" && WAYS.every((way) => ways[way] === false);
@@ -135,7 +136,7 @@ export function meaning(found: Found): string[] {
   }
   if (game?.is === "silent") {
     said.push(
-      "Our game server did not start. That says nothing about your network. Try again later.",
+      "Our game server did not start, or it has stopped. That says nothing about your network. Try again later.",
     );
   } else if (game?.is === "unknown") {
     said.push(
@@ -143,6 +144,10 @@ export function meaning(found: Found): string[] {
     );
   } else if (game?.is === "busy") {
     said.push("Our game server takes no more tests just now. Try again in a few minutes.");
+  } else if (game?.is === "refused") {
+    said.push(
+      "Our game server did not accept the test. That is a fault on our side and says nothing about your network. Please tell us.",
+    );
   } else if (game?.is === "old") {
     said.push("Our game server is still the one from before an update. Try again in an hour.");
   }
@@ -223,9 +228,10 @@ const GAME_SAYS: Record<Game["is"], [string, Tone]> = {
   works: ["", "good"],
   unsteady: ["opens, then breaks off", "bad"],
   blocked: ["does not get through", "bad"],
-  silent: ["not tested: our server did not start", "open"],
+  silent: ["not tested: our server is not up", "open"],
   unknown: ["not tested", "open"],
   busy: ["not tested: too many tests at once", "open"],
+  refused: ["not tested: a fault on our side", "open"],
   old: ["not tested: our server is not up to date", "open"],
 };
 export function gameLine(game: Game): Line {
@@ -259,13 +265,15 @@ export function voiceLines(voice: Voice): Line[] {
       name: WAY_NAMES[way],
       says:
         got === undefined
-          ? "not offered by our server now"
-          : got
-            ? "works"
-            : works
-              ? "does not get through; not needed, another way works"
-              : "does not get through",
-      tone: got ? "good" : got === undefined ? "open" : works ? "part" : "bad",
+          ? "not tested"
+          : got === "none"
+            ? "not offered by our server now"
+            : got
+              ? "works"
+              : works
+                ? "does not get through; not needed, another way works"
+                : "does not get through",
+      tone: got === true ? "good" : got !== false ? "open" : works ? "part" : "bad",
     };
   });
 }

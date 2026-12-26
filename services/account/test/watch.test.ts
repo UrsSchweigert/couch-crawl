@@ -478,6 +478,18 @@ describe("asking the game server", () => {
     expect(await askGame(site, ask as typeof fetch, 0)).toBeNull();
     expect(asked).toHaveLength(4);
   });
+  it("is told what the account service has signed, and nothing else", async () => {
+    const heads: unknown[] = [];
+    const ask = async (_url: unknown, init?: RequestInit): Promise<Response> => {
+      heads.push(init?.headers);
+      throw new Error("no answer");
+    };
+    const site = "https://wickwardens.example/play/";
+    const once = { tries: 1, ms: 100 };
+    await askGame(site, ask as typeof fetch, 0, { ...once, told: "ticket" });
+    await askGame(site, ask as typeof fetch, 0, once);
+    expect(heads).toEqual([{ "x-check": "ticket" }, undefined]);
+  });
 });
 
 describe("on the table", () => {

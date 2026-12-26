@@ -17,7 +17,10 @@ import type { MediaServer } from "./voice";
 export const MAX_CHECKS = 5;
 /** Voice may come minutes after the game when the server has just started. */
 export const CHECK_MS = 5 * 60_000;
-const TICKET_WAIT_MS = 5000;
+/** The page sends its ticket as soon as the connection stands. */
+const TICKET_WAIT_MS = 3000;
+/** Without a ticket yet. A place of their own, so that a stranger takes none from a test. */
+export const MAX_WAITING = 50;
 /** Three ways, and asking again while voice is not there yet. */
 export const MAX_VOICE_ASKED = 40;
 /** Far more than a test needs. */
@@ -31,7 +34,10 @@ export interface ChecksOptions {
 }
 
 export class Checks {
+  /** With a good ticket. */
   private readonly open = new Set<WebSocket>();
+  /** Not admitted: no ticket yet, or told no and not gone yet. */
+  private readonly waiting = new Set<WebSocket>();
 
   constructor(private readonly options: ChecksOptions) {}
 
@@ -42,8 +48,13 @@ export class Checks {
   attach(socket: WebSocket): void {
     // Followed by "close".
     socket.on("error", () => {});
-    if (this.open.size >= MAX_CHECKS) return socket.close(CHECK_BUSY);
-    this.open.add(socket);
+    if (this.waiting.size >= MAX_WAITING) {
+      // Told why, or the page would blame the network.
+      socket.close(CHECK_BUSY);
+      setTimeout(() => socket.terminate(), 1000).unref();
+      return;
+    }
+    this.waiting.add(socket);
     const { isTicket, media, checkMs = CHECK_MS } = this.options;
     const room = `check-${randomBytes(12).toString("hex")}`;
     let admitted = false;
@@ -69,8 +80,13 @@ export class Checks {
     socket.on("message", (data, isBinary) => {
       const text = isBinary ? "" : String(data);
       if (!admitted) {
+        // Whoever does not close as told is cut off by the timer.
+        if (socket.readyState !== socket.OPEN) return;
         if (!isTicket(text)) return socket.close(CHECK_REFUSED);
+        if (this.open.size >= MAX_CHECKS) return socket.close(CHECK_BUSY);
         admitted = true;
+        this.waiting.delete(socket);
+        this.open.add(socket);
         clearTimeout(timer);
         timer = setTimeout(() => socket.terminate(), checkMs);
         return say({ type: "ready" });
@@ -84,6 +100,7 @@ export class Checks {
     });
     socket.on("close", () => {
       clearTimeout(timer);
+      this.waiting.delete(socket);
       this.open.delete(socket);
       // Also one that is only just being made.
       void made?.then(() => media?.deleteRoom(room)).catch(() => {});
@@ -91,6 +108,6 @@ export class Checks {
   }
 
   close(): void {
-    for (const socket of this.open) socket.terminate();
+    for (const socket of [...this.waiting, ...this.open]) socket.terminate();
   }
 }

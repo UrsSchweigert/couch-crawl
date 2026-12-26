@@ -2,9 +2,9 @@
 import { CHECK_BUSY, CHECK_REFUSED } from "@couch-crawl/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
-import { MAX_CHECKS } from "../src/checks";
-import { CHECK_TICKET_MS, isTicket, makeTicket } from "../src/checkTicket";
-import { CHECK_REST_MS, startGameServer, type GameServer } from "../src/server";
+import { MAX_CHECKS, MAX_WAITING } from "../src/checks";
+import { CHECK_TICKET_MS, isTicket, makeTicket, type TicketKind } from "../src/checkTicket";
+import { CHECK_IDLE_MAX_S, CHECK_REST_MS, startGameServer, type GameServer } from "../src/server";
 import type { MediaServer } from "../src/voice";
 
 const KEY = "the shared key";
@@ -20,8 +20,7 @@ async function start(options: Parameters<typeof startGameServer>[0] = {}): Promi
   clock = 0;
   server = await startGameServer({ port: 0, checkKey: KEY, now: () => clock, ...options });
 }
-const ticket = (kind: "check" | "rest" = "check", at = Date.now()): string =>
-  makeTicket(KEY, kind, at);
+const ticket = (kind: TicketKind = "check", at = Date.now()): string => makeTicket(KEY, kind, at);
 
 function open(first?: string) {
   const socket = new WebSocket(`ws://127.0.0.1:${server.port}/check`);
@@ -133,6 +132,34 @@ describe("the connection test", () => {
     });
   });
 
+  it("keeps its places from whoever shows no ticket", async () => {
+    await start();
+    const strangers = Array.from({ length: MAX_CHECKS + 1 }, () => open());
+    await vi.waitFor(() =>
+      expect(strangers.every(({ socket }) => socket.readyState === socket.OPEN)).toBe(true),
+    );
+    clock = 60_000;
+    // Nor does it count as a test, which would put off the server's early end.
+    expect(await health(ticket("rest"))).toMatchObject({ idleSeconds: 60 + CHECK_REST_MS / 1000 });
+    const page = open(ticket());
+    await vi.waitFor(() => expect(page.heard).toEqual([{ type: "ready" }]));
+    await vi.waitFor(
+      () => expect(strangers.every(({ closed }) => closed() !== undefined)).toBe(true),
+      5000,
+    );
+    expect(page.closed()).toBeUndefined();
+  });
+
+  it("has an end to how many may wait without a ticket", async () => {
+    await start();
+    const strangers = Array.from({ length: MAX_WAITING }, () => open());
+    await vi.waitFor(() =>
+      expect(strangers.every(({ socket }) => socket.readyState === socket.OPEN)).toBe(true),
+    );
+    const late = open(ticket());
+    await vi.waitFor(() => expect(late.closed()).toBe(CHECK_BUSY));
+  });
+
   it("opens an empty voice room to listen only, and takes it away again", async () => {
     const voice = media(false);
     await start({ media: voice.server });
@@ -186,6 +213,33 @@ describe("a server that was started for a test", () => {
     expect(await health()).toMatchObject({ idleSeconds: 60 });
     page.socket.close();
     await vi.waitFor(async () => expect(await health()).toMatchObject({ idleSeconds: sooner }));
+  });
+
+  it("is not switched off under a test", async () => {
+    await start();
+    const page = open(ticket());
+    await vi.waitFor(() => expect(page.heard).toHaveLength(1));
+    clock = 45 * 60_000;
+    expect(await health()).toMatchObject({ idleSeconds: CHECK_IDLE_MAX_S });
+    page.socket.close();
+    await vi.waitFor(async () => expect(await health()).toMatchObject({ idleSeconds: 45 * 60 }));
+  });
+
+  it("stays for a booked session, however long ago the test has started it", async () => {
+    await start();
+    const MINUTE = 60_000;
+    const idle = async (minutes: number, told?: TicketKind): Promise<number> => {
+      clock = minutes * MINUTE;
+      return (await health(told && ticket(told))).idleSeconds as number;
+    };
+    // Started 31 minutes before the session: without a word it would stop a minute before it.
+    await idle(1, "rest");
+    for (const minutes of [16, 21, 26, 31, 36]) expect(await idle(minutes, "stay")).toBe(0);
+    expect(await idle(40)).toBe(4 * 60);
+    // Only the account service can say so.
+    expect(await idle(41, "check")).toBe(5 * 60);
+    // That it is there for a test only is over.
+    expect(await idle(42, "rest")).toBe(6 * 60);
   });
 
   it("has its whole half hour again once somebody opens a session", async () => {

@@ -12,6 +12,8 @@ import { startGameServer, type GameServer } from "../services/game/src/server";
 const LEAD = "lead@example.test";
 const KEY = "test server key";
 const mails: Mail[] = [];
+/** Whether the account service reaches the game server. */
+let reached = true;
 let accounts: AccountServer;
 let games: GameServer;
 let ports: { server: number; account: number; game: number; admin: number };
@@ -44,6 +46,7 @@ test.beforeAll(async ({}, info) => {
     mail: { send: async (_address, mail) => void mails.push(mail) },
     key: "test key",
     serverKey: KEY,
+    answers: async () => reached,
     operators: [],
     site: `http://localhost:${ports.game}/`,
   });
@@ -123,6 +126,39 @@ test("a lead with a request tests the game, and can do so a few times a day", as
   // That was the third.
   await expect(page.locator("#again-note")).toContainText("used up");
   expect(errors).toEqual([]);
+});
+
+test("a fault on our side is not called one of the network", async ({ browser }) => {
+  const token = await signIn("other@example.test");
+  const quarter = 15 * 60_000;
+  const start = new Date(Math.ceil((Date.now() + 86_400_000) / quarter) * quarter).toISOString();
+  await ask("/bookings", { kind: "trial", start }, token);
+  const context = await browser.newContext();
+  await context.addInitScript((mine) => localStorage.setItem("cc.account.token", mine), token);
+  const page = await context.newPage();
+  let gone = false;
+  await page.route(/\/health$/, (route) => (gone ? route.abort() : route.continue()));
+  // The server takes the test and goes away under it.
+  await page.routeWebSocket(/\/check$/, (socket) => {
+    socket.onMessage(() => {
+      socket.send(JSON.stringify({ type: "ready" }));
+      gone = true;
+      reached = false;
+      setTimeout(() => void socket.close(), 500);
+    });
+  });
+  await page.goto(url());
+  await expect(page.locator("#scope")).toContainText("more tests today");
+  await run(page);
+  await expect(page.locator("#answer")).toHaveText("The game could not be tested now");
+  await expect(page.locator("#meaning")).toContainText("did not start, or it has stopped");
+
+  gone = false;
+  reached = true;
+  await page.routeWebSocket(/\/check$/, (socket) => void socket.close({ code: 4403 }));
+  await page.locator("#again").click();
+  await expect(page.locator("#lines")).toContainText("a fault on our side");
+  await expect(page.locator("#answer")).toHaveText("The game could not be tested now");
 });
 
 test("a colleague without an account tests the computer alone", async ({ browser }) => {

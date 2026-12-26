@@ -11,7 +11,7 @@ import {
   type Voice,
 } from "../src/check/answers";
 import { isWhole, startFiles } from "../src/check/here";
-import { figures, waitForServer } from "../src/check/server";
+import { figures, waitForServer, whyBroken } from "../src/check/server";
 import { fits, only } from "../src/check/voice";
 
 const HERE: Here = {
@@ -19,7 +19,7 @@ const HERE: Here = {
   ...{ noChip: false, art: "small", loadSeconds: 12, account: true },
 };
 const FAST: Game = { is: "works", median: 31.4, worst: 88 };
-const ways = (udp: boolean, tcp: boolean, tls?: boolean): Voice => ({
+const ways = (udp: boolean, tcp: boolean, tls?: boolean | "none"): Voice => ({
   is: "tried",
   ways: { udp, tcp, ...(tls === undefined ? {} : { tls }) },
 });
@@ -39,14 +39,22 @@ describe("the answer in one sentence", () => {
 
   it("blames the network only for what was really tried", () => {
     // The way for strict networks is the one that counts there.
-    for (const voice of [ways(false, false), { is: "off", ways: {} }, { is: "late", ways: {} }]) {
+    for (const voice of [
+      ways(false, false),
+      ways(false, false, "none"),
+      { is: "off", ways: {} },
+      { is: "late", ways: {} },
+    ]) {
       expect(say({ game: FAST, voice: voice as Voice })).toMatch(/voice could not be tested/);
     }
-    for (const is of ["silent", "unknown", "busy", "old"] as const) {
+    for (const is of ["silent", "unknown", "busy", "refused", "old"] as const) {
       expect(say({ game: { is } })).toBe("The game could not be tested now");
     }
     expect(say({})).toBe("This computer can show the game");
     expect(meaning({ here: HERE }).join()).toContain("not tested yet");
+    const told = (is: "busy" | "refused"): string => meaning({ here: HERE, game: { is } }).join();
+    expect(told("refused")).toContain("a fault on our side");
+    expect(told("busy")).toContain("no more tests just now");
   });
 
   it("does not call a bad connection good", () => {
@@ -65,7 +73,9 @@ describe("the answer in one sentence", () => {
     const other = "does not get through; not needed, another way works";
     expect(says(ways(false, true, true))).toEqual([other, "works", "works"]);
     expect(says(ways(false, false, false))).toEqual(Array(3).fill("does not get through"));
-    expect(says(ways(false, true)).at(-1)).toBe("not offered by our server now");
+    expect(says(ways(false, true, "none")).at(-1)).toBe("not offered by our server now");
+    // The connection broke before its turn: that is nothing our server has said.
+    expect(says(ways(false, true)).at(-1)).toBe("not tested");
   });
 });
 
@@ -145,6 +155,15 @@ describe("waiting for the game server", () => {
   it("blames nobody if it did not start, or nobody could tell", async () => {
     expect((await waiting(Infinity, Infinity)).is).toBe("silent");
     expect((await waiting(0, Infinity, false)).is).toBe("unknown");
+  });
+
+  it("asks whether the server has gone before it calls a connection unsteady", async () => {
+    const why = (there: boolean, up: () => Promise<boolean>) =>
+      whyBroken({ health: async () => (there ? {} : undefined), up });
+    expect(await why(true, async () => false)).toBe("unsteady");
+    expect(await why(false, async () => true)).toBe("unsteady");
+    expect(await why(false, async () => false)).toBe("silent");
+    expect(await why(false, () => Promise.reject(new Error("offline")))).toBe("unknown");
   });
 
   it("does not take a server from before the test for a blocked one", async () => {

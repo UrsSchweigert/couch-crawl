@@ -111,6 +111,15 @@ export class ConnectionChecks {
   }
 
   /**
+   * For the timer, while a booked session is near or on: what tells the game server not to stop for
+   * want of players. A test may have started it so long ago that it would stop at the session's start.
+   */
+  stay(): string | undefined {
+    const { serverKey, now } = this.options;
+    return serverKey && makeTicket(serverKey, "stay", now());
+  }
+
+  /**
    * For the timer: what tells the game server that it was started for a test and nothing else, so that
    * it stops sooner. Undefined if there was no test lately, or a session is on or near.
    */

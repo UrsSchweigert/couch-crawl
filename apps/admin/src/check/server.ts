@@ -72,6 +72,19 @@ export async function waitForServer(
   }
 }
 
+/**
+ * What it means that the connection has broken, or does not open any more. The server may have gone,
+ * and that is not the network's doing: our own service is asked before anybody is blamed.
+ */
+export async function whyBroken({
+  health,
+  up,
+}: Pick<Waiting, "health" | "up">): Promise<"unsteady" | "silent" | "unknown"> {
+  if (await health()) return "unsteady";
+  const there = await up().catch(() => undefined);
+  return there === undefined ? "unknown" : there ? "unsteady" : "silent";
+}
+
 export async function healthOf(server: string): Promise<{ checks?: boolean } | undefined> {
   try {
     const answer = await fetch(`${server}/health`, {
@@ -97,8 +110,8 @@ export class Line {
   private onAnswer: ((answer: CheckAnswer) => void) | undefined;
   private readonly gone: Promise<undefined>;
   closed = false;
-  /** The server itself has ended it: it takes no more tests, or not with this ticket. */
-  private refused = false;
+  /** Why the server itself has ended it: too many tests, or it does not take the ticket. */
+  private no: "busy" | "refused" | undefined;
 
   private constructor(private readonly socket: WebSocket) {
     socket.onmessage = ({ data }) => this.onAnswer?.(JSON.parse(String(data)) as CheckAnswer);
@@ -108,15 +121,18 @@ export class Line {
         done(undefined);
       };
       socket.addEventListener("close", ({ code }) => {
-        this.refused = code === CHECK_BUSY || code === CHECK_REFUSED;
+        this.no = code === CHECK_BUSY ? "busy" : code === CHECK_REFUSED ? "refused" : undefined;
         end();
       });
       socket.addEventListener("error", end);
     });
   }
 
-  /** Undefined if it does not open; "refused" if it does and the server says no. */
-  static async open(server: string, ticket: string): Promise<Line | "refused" | undefined> {
+  /** Undefined if it does not open; a word if it does and the server says no. */
+  static async open(
+    server: string,
+    ticket: string,
+  ): Promise<Line | "busy" | "refused" | undefined> {
     let line: Line;
     try {
       line = new Line(new WebSocket(`${server}${CHECK_PATH}`));
@@ -127,7 +143,7 @@ export class Line {
     line.socket.onopen = () => line.socket.send(ticket);
     if (await ready) return line;
     line.close();
-    return line.refused ? "refused" : undefined;
+    return line.no;
   }
 
   private say(request: CheckRequest): void {
@@ -198,7 +214,9 @@ export class Line {
         if (got.state === "on") {
           trying(way);
           const through = await connect(way, got.url, got.token);
-          if (through !== undefined) ways[way] = through;
+          // The server may have gone meanwhile: then that says nothing about this way.
+          if (!through && this.closed) return { is: "tried", ways };
+          ways[way] = through ?? "none";
           break;
         }
         if (performance.now() > until) return { is: "late", ways };

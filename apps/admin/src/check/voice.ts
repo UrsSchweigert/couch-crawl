@@ -3,7 +3,7 @@
  * lets the browser know of that way only. It counts once the encrypted connection for sound stands and
  * the browser says that it took this way. No microphone is asked for and no sound is sent.
  */
-import { Room } from "livekit-client";
+import { Room, RoomEvent } from "livekit-client";
 import type { Way } from "./answers";
 
 const JOIN_MS = 12_000;
@@ -41,7 +41,7 @@ async function taken(connection: RTCPeerConnection): Promise<Way | undefined> {
   return local?.protocol === "udp" || local?.protocol === "tcp" ? local.protocol : undefined;
 }
 
-/** Undefined if our server did not offer this way. */
+/** Undefined if our server did not offer this way. Without a way into the room there is no voice at all. */
 export async function tryVoice(way: Way, url: string, token: string): Promise<boolean | undefined> {
   const Real = window.RTCPeerConnection;
   const made: RTCPeerConnection[] = [];
@@ -92,6 +92,8 @@ export async function tryVoice(way: Way, url: string, token: string): Promise<bo
   }
   window.RTCPeerConnection = OneWay;
   const room = new Room();
+  let joined = false;
+  room.on(RoomEvent.SignalConnected, () => (joined = true));
   try {
     await room.connect(url, token, {
       autoSubscribe: false,
@@ -102,7 +104,7 @@ export async function tryVoice(way: Way, url: string, token: string): Promise<bo
     const ways = await Promise.all(made.map(taken));
     return ways.includes(way);
   } catch {
-    return offered ? false : undefined;
+    return offered || !joined ? false : undefined;
   } finally {
     window.RTCPeerConnection = Real;
     await room.disconnect().catch(() => {});
