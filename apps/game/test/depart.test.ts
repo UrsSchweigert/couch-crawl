@@ -34,7 +34,17 @@ describe("a client in the last hall", () => {
     const hall = (load: number, camp = 0): void =>
       tell({
         ...{ type: "floor", seed: 15, level: FINAL_FLOOR, open: [], broken: [], traps: [] },
-        ...{ drops: [], gold: 0, camp, intro: 0, depart: 0, load, stairs: false, holiday: "" },
+        ...{
+          drops: [],
+          gold: 0,
+          camp,
+          intro: 0,
+          depart: 0,
+          load,
+          stairs: false,
+          questMarks: false,
+          holiday: "",
+        },
         secret: { found: 0, beaten: 3, step: 0, lit: [0, 0, 0], hint: false },
         shrines: { count: 0, used: 0 },
         shop: { offers: [], proposals: [], bought: [], shopped: 0, needed: 1 },

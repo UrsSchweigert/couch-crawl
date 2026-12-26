@@ -10,7 +10,7 @@ import {
 describe("the way to the last hall", () => {
   const floor: ServerMessage = {
     ...{ type: "floor", seed: 14, level: 9, open: [], broken: [], traps: [], drops: [], gold: 0 },
-    ...{ camp: 0, intro: 0, depart: 5000, load: 0, stairs: false, holiday: "" },
+    ...{ camp: 0, intro: 0, depart: 5000, load: 0, stairs: false, questMarks: false, holiday: "" },
     secret: { found: 0, beaten: 3, step: 0, lit: [0, 0, 0], hint: false },
     shrines: { count: 0, used: 0 },
     shop: { offers: [], proposals: [], bought: [], shopped: 0, needed: 1 },

@@ -159,6 +159,8 @@ export interface FloorState {
   load: number;
   /** The party has been here so long that the map shows the stairs down. */
   stairs: boolean;
+  /** And so long that it shows where the quests have something to do. */
+  questMarks: boolean;
   secret: SecretProgress;
   shrines: ShrineState;
   shop: ShopState;
@@ -898,13 +900,26 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return { type: "intervention", boss: m.boss as number, left: m.left as number };
   }
   if (m.type === "floor") {
-    const { seed, level, open, broken, traps, drops, gold, camp, intro, stairs, holiday } = m;
+    const {
+      seed,
+      level,
+      open,
+      broken,
+      traps,
+      drops,
+      gold,
+      camp,
+      intro,
+      stairs,
+      questMarks,
+      holiday,
+    } = m;
     const { depart, load } = m;
     if (!Number.isInteger(seed) || !ints(open) || !ints(broken)) return undefined;
     if (!Number.isInteger(level) || (level as number) < 0) return undefined;
     if (!rows(traps, 2) || !rows(drops, 6)) return undefined;
     if (![gold, camp, intro, depart, load].every(Number.isInteger)) return undefined;
-    if (typeof stairs !== "boolean") return undefined;
+    if (typeof stairs !== "boolean" || typeof questMarks !== "boolean") return undefined;
     if (holiday !== "" && !isHoliday(holiday)) return undefined;
     const shop = shopOf(m.shop);
     const quest = questOf(m.quest);
@@ -925,6 +940,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       depart: depart as number,
       load: load as number,
       stairs,
+      questMarks,
       secret,
       shrines,
       shop,

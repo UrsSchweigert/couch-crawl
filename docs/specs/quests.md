@@ -30,7 +30,7 @@ Extends `run.md`. Units: ticks (60 per second), world units.
 | 1 to 8, each | 2 prisoners | 3 prisoners | 5 |
 | 9 | 2 prisoners | 8 prisoners | 10 |
 
-- **Keys.** Every elite beaten adds one to the party's key ring (nothing to pick up), until keys plus opened cages reach 18. Keys are kept between floors. A floor has 5 elite packs, a boss floor 2. The minimap marks elite packs not yet met while cages outnumber keys.
+- **Keys.** Every elite beaten adds one to the party's key ring (nothing to pick up), until keys plus opened cages reach 18. Keys are kept between floors. A floor has 5 elite packs, a boss floor 2. From the tenth minute on a floor the minimap marks elite packs not yet met, while cages outnumber keys.
 - **Opening** takes one key and 180 work.
 - **Winch cage:** the winch stands 120 from its cage, so one hero cannot do both. The cage fills only while somebody stands at the winch. Alone, the winch stays up for 600 ticks (10 s) after you leave it.
 - **Gift at camp:** for each prisoner freed since the last camp, 2 gold per hero goes into the pot.
@@ -73,7 +73,7 @@ A tall arch stands alone in a chamber on floors 2, 5 and 8. It has two locks, 12
 ## What players see
 
 - Tracker under the goal line, for everybody, one line per active quest. Clicking it walks the own hero to the nearest useful node on this floor (the usual mouse way); else "Nothing to do here."
-- Minimap: a small mark for every open cage, winch, key and lock of the floor, from arrival.
+- Minimap: a small mark for every open cage, winch, key and lock of the floor, from the party's tenth minute on that floor (owner, 2026-12-26).
 - Banners for 3 s, one at a time; near-lines only on that player's screen. End screen: "Prisoners freed: 45 of 50", "Sealed doors: 2 of 3".
 - **Ten heroes:** nodes are flat or slim, gold and white only, drawn under figures; a carried key is a small sign by the holder's name. Nothing pauses.
 - **Delay:** the server decides. Every timer is at least 1 s. Lock marks are hidden by the client only, which is enough for a game among colleagues.

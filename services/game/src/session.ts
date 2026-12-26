@@ -85,6 +85,7 @@ import {
   skipIntro,
   questState,
   stairsHinted,
+  questsHinted,
   secretProgress,
   vote,
   HeroWays,
@@ -1527,6 +1528,7 @@ export class Session {
     return encodeMessage({
       type: "floor",
       stairs: stairsHinted(this.world),
+      questMarks: questsHinted(this.world),
       secret: secretProgress(this.world),
       shrines: {
         count: this.world.shrineCount,

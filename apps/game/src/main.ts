@@ -77,6 +77,7 @@ import {
   type Room,
   type World,
   stairsHinted,
+  questsHinted,
   SHRINE_RADIUS,
   Shrine,
   exploreCell,
@@ -1869,7 +1870,9 @@ class GameScene extends Phaser.Scene {
       ownSlot,
       [
         ...plateMarks(this.room(), hall),
-        ...(sight ? questMarks(sight) : []),
+        ...(sight && (this.online ? this.net?.questsHinted : questsHinted(this.world))
+          ? questMarks(sight)
+          : []),
         ...this.shrineMarks(shrines, explored),
       ],
       calls.flatMap((call) => {

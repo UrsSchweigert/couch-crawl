@@ -135,6 +135,7 @@ describe("messages about decorations", () => {
     depart: 0,
     load: 0,
     stairs: false,
+    questMarks: false,
     secret: { found: 0, beaten: 0, step: 0, lit: [0, 0, 0] as number[], hint: false },
     shrines: { count: 0, used: 0 },
     shop,

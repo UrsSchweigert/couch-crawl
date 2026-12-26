@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  QUEST_HINT_TICKS,
   STAIRS_HINT_TICKS,
+  TICK_RATE,
   addHero,
   createWorld,
   generateFloor,
+  questsHinted,
   stairsHinted,
   step,
   type World,
@@ -45,5 +48,21 @@ describe("the hint at the stairs", () => {
     expect(stairsHinted(world)).toBe(false);
     world.room = generateFloor(2, 2);
     expect(stairsHinted(world)).toBe(true);
+  });
+});
+
+describe("the quest marks on the map", () => {
+  it("come after ten minutes on the floor, not on arrival", () => {
+    const world = floor();
+    world.spawnPacks = true;
+    expect(QUEST_HINT_TICKS).toBe(10 * 60 * TICK_RATE);
+    expect(questsHinted(world)).toBe(false);
+    world.floorTicks[1] = QUEST_HINT_TICKS - 2;
+    run(world, 1);
+    expect(questsHinted(world)).toBe(false);
+    run(world, 1);
+    expect(questsHinted(world)).toBe(true);
+    world.room = generateFloor(2, 2);
+    expect(questsHinted(world)).toBe(false);
   });
 });
