@@ -15,7 +15,13 @@ import { figures, waitForServer, whyBroken } from "../src/check/server";
 import { fits, only } from "../src/check/voice";
 
 const HERE: Here = {
-  ...{ browser: "Edge 143 on Windows", phone: false, missing: [], chip: "Intel Iris Xe" },
+  ...{
+    browser: "Edge 143 on Windows",
+    phone: false,
+    tablet: false,
+    missing: [],
+    chip: "Intel Iris Xe",
+  },
   ...{ noChip: false, art: "small", loadSeconds: 12, account: true },
 };
 const FAST: Game = { is: "works", median: 31.4, worst: 88 };
@@ -51,6 +57,7 @@ describe("the answer in one sentence", () => {
       expect(say({ game: { is } })).toBe("The game could not be tested now");
     }
     expect(say({})).toBe("This computer can show the game");
+    expect(say({}, { tablet: true })).toBe("This tablet can show the game");
     expect(meaning({ here: HERE }).join()).toContain("not tested yet");
     const told = (is: "busy" | "refused"): string => meaning({ here: HERE, game: { is } }).join();
     expect(told("refused")).toContain("a fault on our side");

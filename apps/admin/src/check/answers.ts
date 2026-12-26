@@ -12,6 +12,7 @@ export type Way = (typeof WAYS)[number];
 export interface Here {
   browser: string;
   phone: boolean;
+  tablet: boolean;
   /** What the browser lacks, in plain words. */
   missing: string[];
   /** Name of the graphics chip; empty if the browser cannot draw the game at all. */
@@ -93,7 +94,7 @@ export function answer({ here, game, voice }: Found): { words: string; tone: Ton
   if (game) return { words: "The game could not be tested now", tone: "open" };
   return here.phone
     ? { words: "The website works on this phone", tone: "open" }
-    : { words: "This computer can show the game", tone: "open" };
+    : { words: `This ${here.tablet ? "tablet" : "computer"} can show the game`, tone: "open" };
 }
 
 /** What follows from it, in a sentence or two. */
@@ -159,6 +160,11 @@ export function meaning(found: Found): string[] {
   if (here.phone) {
     said.push(
       "Players need a computer with a keyboard. What was tested holds for the network this phone is in.",
+    );
+  }
+  if (here.tablet) {
+    said.push(
+      "The game opens on a tablet, but to play well players need a computer with a keyboard.",
     );
   }
   if (game && ["works", "blocked", "unsteady"].includes(game.is)) {

@@ -148,6 +148,7 @@ body:not([data-around="none"]) #hero {
 #join,
 #waiting,
 #no-link,
+#unable,
 #trouble,
 #camp,
 #summary,
@@ -163,6 +164,7 @@ body:not([data-around="none"]) #hero {
 #join,
 #waiting,
 #no-link,
+#unable,
 #trouble,
 #camp,
 #summary {
@@ -775,6 +777,7 @@ body[data-around="none"] #bar > div {
 
 #waiting,
 #no-link,
+#unable,
 #trouble {
   left: 50%;
   width: min(460px, 94vw);
@@ -783,12 +786,32 @@ body[data-around="none"] #bar > div {
 #no-link p {
   margin: 0 0 12px;
 }
+.unable body > :not(#unable) {
+  display: none;
+}
+#unable p {
+  margin: 0 0 12px;
+  text-wrap: pretty;
+}
+#unable input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 4px 0 12px;
+  text-overflow: ellipsis;
+}
+#unable .note {
+  min-height: 1.4em;
+  margin: 8px 0 0;
+  color: var(--gold);
+}
 #no-link a {
   color: var(--gold);
   font-weight: 700;
 }
 #waiting .logo,
-#no-link .logo {
+#no-link .logo,
+#unable .logo {
   width: min(340px, 90%);
 }
 #join {
@@ -1968,6 +1991,10 @@ body.low #bar .slots .name {
   min-height: 1.4em;
   margin-top: 8px;
   color: var(--gold);
+}
+#phone .anyway {
+  width: 100%;
+  margin-bottom: 20px;
 }
 #phone .lead {
   margin-top: 8px;

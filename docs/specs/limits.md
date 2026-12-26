@@ -7,6 +7,41 @@
 
 The server sets the plan when it creates a session; no client can. On one's own computer `SESSION_PLAN=team` on the server makes team sessions (`npm run dev` does), anything else is a trial. Time is wall-clock time from the first start, through pauses, restarts and an empty session. The lobby before the first start has no limit, but an unbooked one no longer keeps the server awake four hours after the last new player came. On a public server (`CREATE_KEY` set) only the owner's key makes a session directly; everybody else, trials included, comes in by a booked link (D19). A page opened there without a link (`/play/?online`) says so and leads to the account page. Ten minutes before the end the players and the lead are warned (`timeLeft`); at the end the session ends.
 
+## Browsers
+
+Written down on 2026-12-26 (#123). "Tried" means that somebody or something has run it there:
+
+| | What has been tried |
+| --- | --- |
+| Chromium (the base of Chrome and Edge) | all browser tests, with every push, without a graphics chip |
+| Chrome 159, Safari 26 on a Mac | the owner's measuring runs of 2026-12-26 ("Measured on real computers" below): the game, not a session, no voice |
+| Firefox, and WebKit for Linux (the engine of Safari) | set up in CI, job `e2e-browsers`; **no run yet** |
+| Edge itself, Firefox on a real computer, iPad, any Android tablet | nothing |
+
+The website names only what is in the first two rows. When a row changes, change it there too (`apps/site`, "What your IT will ask").
+
+**What a browser needs.** WebGL, and the youngest things that the page uses: module scripts, `:has()` in style sheets, `AbortSignal.timeout`, `Object.hasOwn`, WebSockets. By their release notes that is about Chrome and Edge 107, Safari 16 and Firefox 121; the page asks for the things, not for the version. `apps/game/public/able.js` looks before anything of the game is loaded and before a name is typed, says what is missing, names Chrome or Edge on a computer, and hands over the link. It is ES5, so that an old browser can read it. Without WebRTC the game goes on without voice.
+
+**In CI in Firefox and WebKit** (`E2E_BROWSER=firefox npm run e2e:account`, and so on): joining by link, playing, losing the connection and coming back, the end screen, the account, operator and connection-test pages, a restart of the server, chat, the phone page, the notices of this section, and voice where there is WebRTC. Left out, each with its reason:
+
+| Left out | Why |
+| --- | --- |
+| What a phone's home screen makes of the manifest | only Chromium tells a test; Safari's own tags are looked at in the Chromium run |
+| Reading the clipboard | tests may not in Firefox and WebKit; what the page wrote is kept beside it |
+| Ten players at once, bosses' introductions, `?measure`, the other specs of `npm run e2e` | they test the game rather than the browser, and take long without a graphics chip |
+| Voice in WebKit, if the test's build has no WebRTC | the test then says that it is left out; Safari is tried by hand (`ops/HUMAN_TODO.md`) |
+| A real microphone, echo, sound itself | the test makes its own tone in the page |
+| Compressed art, a real graphics chip, the memory of an iPad | CI has none of them |
+
+The job may fail without making CI red until it has succeeded once (`continue-on-error`), because it could not be tried before it was on `main`. Then that line has to go.
+
+## Tablets
+
+The game opens on a tablet, but the page says first that a computer is needed to play well, with ways to send the link there and "Play on this tablet anyway". Until that is pressed nothing of the game is loaded and no seat is taken; a reload of the same tab does not ask again. The reason: the brief leaves tablets out of 1.0. The controls are made for keyboard and mouse, an iPad may have to take the original pages (no BC7), four times the graphics memory, and whether Safari's memory lasts there is not known. It is no wall, because a tablet with a keyboard may do and somebody may have nothing else.
+
+- Told as tablets: iPads, also when they call themselves Macs, and Android tablets. An Android tablet that asks for desktop pages looks like a Linux laptop and gets the game at once; so does a Windows computer without its keyboard.
+- The pages of the team lead and the operator work on an iPad: tested in Chromium at 820 x 1180 and 1180 x 820 with touch, not on a real one.
+
 ## Sessions at once
 
 Measured on 2026-12-26 on a t4g.small of its own, credit mode "standard" as the game server, starting with no credits (#120, run 51988478389; voice not included). **Not passed.** One session of ten bots, two hours: all ten in the whole time, 20 snapshots a second, but the tick took 6.1 ms at p95 (limit 4), one tick in ten was late and the worst second had 47 ticks of 60. The machine used 35 % of one processor and was refused 55 %: it wants more than the 40 % it may use for good, and is held back once its credits are gone (worst from minute 40 on). Two sessions at once: 59.3 ticks a second; three: 54.3, and 31 in the worst second. So the "Capacity" setting in the operator panel stays at 1, its default. Next: the same run with the credit mode "unlimited".

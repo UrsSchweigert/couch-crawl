@@ -207,6 +207,27 @@
         <p><a href="../admin/account.html">Ask for a free trial</a></p>
       </div>
     </section>
+    <section id="unable" role="alert" hidden>
+      <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />
+      <h1>This browser cannot run the game</h1>
+      <div class="old" hidden>
+        <p>It is too old, or it lacks something that the game needs.</p>
+        <p>
+          Update it, or open your link in a current Chrome or Edge on a laptop or desktop computer.
+        </p>
+      </div>
+      <div class="webgl" hidden>
+        <p>The game draws its pictures with WebGL, which is missing or switched off here.</p>
+        <p>
+          Open your link in a current Chrome or Edge on a laptop or desktop computer. If you see
+          this there too, switch on hardware acceleration in the browser’s settings, or ask your IT
+          department to allow WebGL.
+        </p>
+      </div>
+      <label>The link <input readonly /></label>
+      <button type="button">Copy the link</button>
+      <p class="note" role="status"></p>
+    </section>
     <form id="join" hidden>
       <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />
       <h1>Join the party</h1>
@@ -232,9 +253,13 @@
       <div>
         <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />
         <h1>Open this on your computer</h1>
-        <p>
+        <p class="on-phone">
           Wickwardens is a game for a laptop or desktop computer, with a keyboard and a mouse. It
           cannot be played on a phone.
+        </p>
+        <p class="on-tablet" hidden>
+          Wickwardens is a game for a laptop or desktop computer, with a keyboard and a mouse. It
+          opens on a tablet too, but to play well you need a computer.
         </p>
         <p class="invited">Your invitation works there: open the same link to join your team.</p>
       </div>
@@ -246,13 +271,18 @@
           <button type="button" class="copy">Copy the link</button>
         </div>
         <p class="note" role="status"></p>
+        <button type="button" class="anyway" hidden>Play on this tablet anyway</button>
         <div class="lead">
           <h2>Are you the team lead?</h2>
-          <p>Sign in with the address you booked with, and run your session from this phone.</p>
+          <p>
+            Sign in with the address you booked with, and run your session from this
+            <span class="device">phone</span>.
+          </p>
           <a>Open the controls</a>
         </div>
       </div>
     </main>
+    <script src="/able.js"></script>
     <script type="module" src="/src/entry.ts"></script>
   </body>
 </html>

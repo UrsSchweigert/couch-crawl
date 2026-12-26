@@ -1,6 +1,7 @@
 /** The parts of the connection test that need neither our game server nor an account. */
 import { browserName, drawsWithoutChip } from "../../../game/src/frames";
-import { isPhone } from "../../../game/src/phone";
+import { thisDevice } from "../../../game/src/device";
+import { isPhone, isTablet } from "../../../game/src/phone";
 import type { Here } from "./answers";
 
 const FILE_MS = 20_000;
@@ -22,6 +23,8 @@ function graphics(): { chip: string; bc7: boolean } {
 function lacking(chip: string): string[] {
   const parts: [boolean, string][] = [
     [chip !== "", "graphics (WebGL)"],
+    // As the game itself asks (apps/game/public/able.js).
+    [CSS.supports("selector(:has(a))"), "what a current version has"],
     ["WebSocket" in window, "WebSockets"],
     ["RTCPeerConnection" in window, "voice connections (WebRTC)"],
   ];
@@ -107,20 +110,13 @@ async function answers(service: string): Promise<boolean> {
 }
 
 export async function lookHere(game: string, service: string): Promise<Here> {
-  const { userAgent, userAgentData } = navigator as Navigator & {
-    userAgentData?: { mobile?: boolean };
-  };
+  const device = thisDevice();
   const { chip, bc7 } = graphics();
   const [art, account] = await Promise.all([pictures(game, bc7), answers(service)]);
   return {
-    browser: browserName(userAgent),
-    phone: isPhone({
-      userAgent,
-      mobile: userAgentData?.mobile,
-      finePointer: matchMedia("(any-pointer: fine)").matches,
-      coarsePointer: matchMedia("(any-pointer: coarse)").matches,
-      shortSide: Math.min(screen.width, screen.height),
-    }),
+    browser: browserName(device.userAgent),
+    phone: isPhone(device),
+    tablet: isTablet(device),
     missing: lacking(chip),
     chip,
     noChip: drawsWithoutChip(chip),

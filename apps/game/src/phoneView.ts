@@ -1,6 +1,7 @@
 /**
  * What a phone shows in place of the game: that it is played on a computer, and ways to get the link
- * there. It connects to nothing, so an invitation opened here takes no seat.
+ * there. It connects to nothing, so an invitation opened here takes no seat. A tablet shows it first,
+ * with a way on to the game.
  */
 import { isHosted } from "@couch-crawl/admin/config";
 import { codeIn } from "./link";
@@ -18,7 +19,8 @@ function controlsAddress(): string | undefined {
   return VITE_ACCOUNT_PORT ? controlsPage(local, code) : local;
 }
 
-export function showPhonePage(): void {
+/** `play`: only on a tablet, for whoever wants to play there all the same. */
+export function showPhonePage(play?: () => void): void {
   const page = document.querySelector<HTMLElement>("#phone")!;
   const find = <T extends HTMLElement>(selector: string): T => page.querySelector<T>(selector)!;
   const link = window.location.href;
@@ -61,6 +63,15 @@ export function showPhonePage(): void {
   find(".lead").hidden = controls === undefined;
   if (controls) find<HTMLAnchorElement>(".lead a").href = controls;
 
-  document.documentElement.classList.add("phone");
+  const { classList } = document.documentElement;
+  find(".on-phone").hidden = play !== undefined;
+  find(".on-tablet").hidden = find(".anyway").hidden = play === undefined;
+  find(".device").textContent = play ? "tablet" : "phone";
+  find<HTMLButtonElement>(".anyway").onclick = () => {
+    classList.remove("phone");
+    page.hidden = true;
+    play?.();
+  };
+  classList.add("phone");
   page.hidden = false;
 }

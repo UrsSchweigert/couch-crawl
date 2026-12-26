@@ -17,6 +17,19 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   prettier,
   {
+    // Read by browsers too old for the game, to tell them so.
+    files: ["apps/game/public/able.js"],
+    languageOptions: {
+      ecmaVersion: 5,
+      sourceType: "script",
+      globals: { document: "readonly", navigator: "readonly", window: "readonly" },
+    },
+    rules: {
+      "no-var": "off",
+      "@typescript-eslint/no-unused-vars": ["error", { caughtErrors: "none" }],
+    },
+  },
+  {
     // Rule 2: the simulation stays pure and deterministic.
     files: ["packages/sim/src/**/*.ts"],
     rules: {
