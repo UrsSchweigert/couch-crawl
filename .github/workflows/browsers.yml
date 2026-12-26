@@ -35,27 +35,36 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       # Mesa draws WebGL without a graphics chip; Firefox wants a screen for it, here a made-up one.
+      # With xcompmgr no window there counts as hidden by another: Firefox stops drawing such a page.
       - id: ready
-        run: sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libgl1 libegl1
+        run: |
+          sudo apt-get install -y --no-install-recommends \
+            xvfb xcompmgr libgl1-mesa-dri libgl1 libegl1
+          nohup Xvfb :99 -screen 0 1920x1200x24 > "$RUNNER_TEMP/xvfb.log" 2>&1 &
+          timeout 20 sh -c 'until [ -S /tmp/.X11-unix/X99 ]; do sleep 0.2; done'
+          nohup xcompmgr -d :99 > "$RUNNER_TEMP/xcompmgr.log" 2>&1 &
+          sleep 1
+          pgrep -x xcompmgr
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
       # Each goes on after a failure of the one before, so that one run tells all.
       - name: This browser draws the game, says what it lacks, chat, phone page
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         timeout-minutes: 8
         run: >-
-          xvfb-run -a -s "-screen 0 1920x1200x24" npm run e2e --
+          npm run e2e --
           --reporter=list --output=test-results/game --global-timeout=450000
           e2e/browsers.spec.ts e2e/chat.spec.ts e2e/phone.spec.ts
       - name: Account pages, joining, a lost connection, the end screen, a restart
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         timeout-minutes: 18
         run: >-
-          xvfb-run -a -s "-screen 0 1920x1200x24" npm run e2e:account --
+          npm run e2e:account --
           --reporter=list --output=test-results/account --global-timeout=1050000
       - name: Operator panel
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         timeout-minutes: 5
         run: >-
-          xvfb-run -a -s "-screen 0 1920x1200x24" npm run e2e:operator --
+          npm run e2e:operator --
           --reporter=list --output=test-results/operator --global-timeout=270000
       # The same media server as in ci.yml.
       - name: Install LiveKit
@@ -71,7 +80,7 @@ jobs:
         if: ${{ !cancelled() && steps.livekit.outcome == 'success' }}
         timeout-minutes: 5
         run: >-
-          xvfb-run -a -s "-screen 0 1920x1200x24" npm run e2e:voice --
+          npm run e2e:voice --
           --reporter=list --output=test-results/voice --global-timeout=270000
           e2e/voice.spec.ts
       - uses: actions/upload-artifact@v4
