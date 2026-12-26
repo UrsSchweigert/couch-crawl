@@ -2,6 +2,8 @@
 
 For the operator. The account service watches itself and the game server, and mails the operator's address when something is wrong: one mail when it begins, one when it is over. Until then it also stands at the top of the operator panel. Each mail says what to do first; this page says the same, with a little more.
 
+One that keeps coming back is mailed twice in a day at once (six times for the game server), and after that only once 6 hours have passed since the last mail about its beginning. Until then it is only in the panel, which says so.
+
 Try it: operator panel, Settings, "When something breaks", "Send me a sample".
 
 "Whoever looks after the program" is the agent today: start a session and paste the mail.
@@ -73,7 +75,7 @@ Over: after an hour without a refused mail.
 
 ## A message from Stripe could not be handled
 
-Stripe sends it again, and the service also asks by itself, so usually nothing is lost. It can also come while `setup_stripe.py` runs, or if a stranger imitates a message.
+Stripe sends it again, and the service also asks by itself, so usually nothing is lost. It can also come while `setup_stripe.py` runs, if the message is about an invoice of ours. What strangers send does not count.
 
 1. In the panel, "Payments through Stripe", "Fetch again", and compare with Stripe's dashboard.
 2. If it goes on: Stripe's dashboard, Developers, Webhooks says why. After a change of keys run `infra/aws/setup_stripe.py` again.

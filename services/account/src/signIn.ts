@@ -89,8 +89,9 @@ export class CodeSignIn implements SignIn {
   private isKnown(email: string, proofs: unknown): boolean {
     if (!Array.isArray(proofs)) return false;
     return proofs.slice(0, MAX_KNOWN).some((proof: unknown) => {
+      if (typeof proof !== "string") return false;
       const [, until, signature] =
-        /^[0-9a-f]{16}\.([0-9a-z]{1,12})\.([0-9a-f]{64})$/.exec(String(proof)) ?? [];
+        /^[0-9a-f]{16}\.([0-9a-z]{1,12})\.([0-9a-f]{64})$/.exec(proof) ?? [];
       if (until === undefined || signature === undefined) return false;
       return (
         same(signature, this.hash("known", email, until)) &&

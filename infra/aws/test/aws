@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 path = os.environ["FAKE_AWS"]
 with open(path) as f:
@@ -224,14 +225,19 @@ if "watch" in s:
     if name == "logs describe-metric-filters":
         done({"metricFilters": w["filters"]})
     if name == "logs put-metric-filter":
+        w["filtered"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         w["filters"] = [{"filterName": o["filter-name"], "filterPattern": o["filter-pattern"],
                          "metricTransformations": json.loads(o["metric-transformations"])}]
         done({}, True)
     if name == "logs delete-metric-filter":
         w["filters"] = []
         done({}, True)
-    if name == "cloudwatch list-metrics":
-        done({"Metrics": w["filters"]})
+    if name == "cloudwatch get-metric-statistics":
+        # The count begins with the filter, and takes a few looks to get here.
+        if not w["filtered"] < o["start-time"] < o["end-time"]:
+            fail("counts from before the filter was made prove nothing")
+        w["looks"] += 1
+        done({"Datapoints": [{"Sum": 1.0}] if w["filters"] and w["looks"] % 3 == 0 else []}, True)
     if name == "cloudwatch describe-alarms":
         done({"MetricAlarms": [w["alarm"]] if w["alarm"] else []})
     if name == "cloudwatch put-metric-alarm":

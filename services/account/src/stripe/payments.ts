@@ -693,6 +693,30 @@ export class Payments {
   }
 
   /**
+   * Whether the operators should know that `hear` refused this one. Anybody can send something with
+   * a wrong signature: that counts only if it is about an invoice of ours, whose id no stranger
+   * knows. Everything else went wrong here, or with something that Stripe has signed.
+   */
+  async isMissed(body: string | undefined, error: unknown): Promise<boolean> {
+    if (body === undefined) return false;
+    if (!(error instanceof Refusal) || error.reason !== "bad-signature") return true;
+    try {
+      const { invoice, intent } = subjectOf(JSON.parse(body));
+      return await this.database.atomically((tx) =>
+        tx
+          .bills()
+          .some(
+            (bill) =>
+              (!!invoice && bill.invoice === invoice) ||
+              (!!intent && !!bill.intents?.includes(intent)),
+          ),
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * The timer: goes on with what was interrupted, and looks after what may have been missed. It ends
    * at the first call that Stripe does not answer.
    */

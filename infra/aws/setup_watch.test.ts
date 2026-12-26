@@ -51,6 +51,8 @@ const untouched = () => ({
     filters: [] as Record<string, unknown>[],
     alarm: null as Record<string, unknown> | null,
     published: "",
+    /** How often somebody has asked for the count. */
+    looks: 0,
   },
   changes: [] as string[],
   fail: undefined as string | undefined,
@@ -130,6 +132,12 @@ describe("the backup and the alarm", { timeout: 60_000 }, () => {
 
     const off = run(aws, "--off").aws.watch;
     expect([off.alarm, off.filters, off.topic, off.backup]).toEqual([null, [], null, true]);
+
+    // On again: the count from before proves nothing, so it waits for a new one.
+    const back = run({ ...aws, watch: off });
+    expect(back.ok).toBe(true);
+    expect(back.aws.watch.looks).toBe(off.looks + 3);
+    expect(back.aws.watch.alarm).not.toBeNull();
   });
 
   it("makes the backup also before the release, and says that the alarm is missing", () => {
@@ -162,7 +170,16 @@ describe("the backup and the alarm", { timeout: 60_000 }, () => {
   it("clears away a copy that was left, but no table that is not ours", () => {
     const left = untouched();
     left.watch.tables[COPY] = { status: "CREATING", from: "crawl-account", items: {} };
-    expect(run(left).ok).toBe(true);
+    expect(run(left, "--check").said).toContain(`${COPY} IS THERE, with customer data`);
+    expect(run(untouched(), "--check").said).toContain("second table of a rehearsal: none");
+    // Also if there is nothing to rehearse any more, and if it is taken away.
+    left.watch.parameters["/crawl/backup-rehearsed"] = "2027-01-01";
+    for (const option of [[], ["--off"]]) {
+      const { ok, aws } = run(left, ...option);
+      expect(ok).toBe(true);
+      expect(Object.keys(aws.watch.tables)).toEqual(["crawl-account"]);
+      expect(aws.changes).not.toContain("dynamodb restore-table-to-point-in-time");
+    }
     const other = untouched();
     other.watch.tables[COPY] = { status: "ACTIVE", items: {} };
     const { ok, said, aws } = run(other);

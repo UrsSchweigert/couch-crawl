@@ -13,11 +13,15 @@ export function alertPanel(api: OperatorApi, panel: Panel) {
   const sample = byId<HTMLButtonElement>("alert-sample");
   let listed = "";
 
-  function item({ title, what, first, since, told }: Alert): HTMLLIElement {
+  function item({ title, what, first, since, told, held }: Alert): HTMLLIElement {
     const node = element("li");
     const steps = element("ol");
     steps.append(...first.map((step) => element("li", step)));
-    const mailed = told ? "You got a mail about it." : "The mail about it has not gone out yet.";
+    const mailed = told
+      ? "You got a mail about it."
+      : held
+        ? "No mail for now: you had several about it in the last hours."
+        : "The mail about it has not gone out yet.";
     node.append(
       element("h3", title),
       element("p", `Since ${momentText(since)}. ${mailed}`),

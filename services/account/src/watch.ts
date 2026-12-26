@@ -17,6 +17,7 @@ export const BEAT = "account: the timer has looked after everything";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 export const TROUBLES = [
   ...["server-silent", "server-restarted", "service-failing"],
@@ -133,6 +134,15 @@ const IDLE_LONG_S = 45 * 60;
 /** Writes of one copy of the program for one kind of trouble in a minute; the rest is added up. */
 const WRITES = 3;
 const MAX_NOTES = 20;
+/**
+ * One that comes back is mailed so many times in a day, and then only so long after the last time:
+ * whatever a stranger finds to make something fail with, it is a few mails, and a real failure is
+ * told after these hours at the latest. Until then it is in the panel. Of the game server, which no
+ * stranger can stop, more is told at once.
+ */
+const FREELY = 2;
+const FREELY_SERVER = 6;
+const APART_MS = 6 * HOUR;
 const TRIES = 6;
 
 interface Open {
@@ -150,6 +160,8 @@ export interface Watched {
   open: Partial<Record<Trouble, Open>>;
   /** When and how often something was noted, until the timer has looked at it. */
   notes: Partial<Record<Trouble, [at: number, n: number][]>>;
+  /** When the mails about a trouble that began went out, of the last day. */
+  mailed?: Partial<Record<Trouble, number[]>>;
   /** The first look at which the game server did not answer. */
   silent?: number;
   /** The game server at the last look: when it had started, and what is known of that run. */
@@ -252,6 +264,16 @@ export function afterLook(before: Watched, found: Findings, now: number): Watche
   return next;
 }
 
+const mailedOf = (kept: Watched, trouble: Trouble, now: number): number[] =>
+  (kept.mailed?.[trouble] ?? []).filter((at) => now - at < DAY);
+
+/** It was told often enough lately. */
+function isHeld(kept: Watched, trouble: Trouble, now: number): boolean {
+  const mailed = mailedOf(kept, trouble, now);
+  const freely = trouble.startsWith("server-") ? FREELY_SERVER : FREELY;
+  return mailed.length >= freely && now - mailed.at(-1)! < APART_MS;
+}
+
 const isOver = (trouble: Trouble, { last }: Open, now: number): boolean =>
   now - last >= KINDS[trouble].quiet;
 
@@ -305,6 +327,8 @@ export interface AlertView {
   last: string;
   /** Whether the mail about it has gone out. */
   told: boolean;
+  /** No mail for now: there were several about it lately. */
+  held?: true;
 }
 
 export interface WatchOptions {
@@ -383,6 +407,11 @@ export class Watch {
         const trouble = name as Trouble;
         if (open.mailing !== undefined && now - open.mailing < MAILING_MS) continue;
         if (open.told && !isOver(trouble, open, now)) continue;
+        if (!open.told && isHeld(kept, trouble, now)) {
+          // Nobody was told of it, so nobody waits to hear that it is over.
+          if (isOver(trouble, open, now)) delete next.open[trouble];
+          continue;
+        }
         // Written down before the mail goes out: another copy of the program leaves it alone.
         open.mailing = now;
         mine.push([trouble, open]);
@@ -399,6 +428,10 @@ export class Watch {
       await this.update((kept) => {
         const { [trouble]: open, ...others } = kept.open;
         if (!open || open.since !== since) return kept;
+        if (first && !told) {
+          const mailed = [...mailedOf(kept, trouble, now), now];
+          kept = { ...kept, mailed: { ...kept.mailed, [trouble]: mailed } };
+        }
         // It may have been seen once more in the meantime: then it stays, and is over later.
         if (done && open.last === last) return { ...kept, open: others };
         const stays: Open = { since, last: open.last, ...(first ? { told: true as const } : {}) };
@@ -436,7 +469,9 @@ export class Watch {
         const id = name as Trouble;
         const { title, what, first } = KINDS[id];
         const times = { since: new Date(since).toISOString(), last: new Date(last).toISOString() };
-        return { id, title, what, first, ...times, told: !!told };
+        const held = !told && kept && isHeld(kept.data, id, this.options.now());
+        const shown = { id, title, what, first, ...times, told: !!told };
+        return held ? { ...shown, held } : shown;
       });
   }
 }

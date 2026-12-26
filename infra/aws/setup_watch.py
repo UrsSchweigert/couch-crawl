@@ -171,6 +171,8 @@ def check():
     for label, look in (
         ("backup of the account table", lambda: "on" if backup() else "off"),
         ("backup rehearsed", lambda: rehearsed() or "not yet"),
+        ("second table of a rehearsal", lambda: "none" if copy() is None else
+         f"{COPY} IS THERE, with customer data: run this without an option, it deletes it"),
         ("the account service shows signs of life",
          lambda: "yes" if beats() else "no: a release is needed first, or the service is down"),
         ("they are counted", lambda: "yes" if filters() else "no"),
@@ -227,9 +229,18 @@ def set_alarm():
         "--filter-pattern", f'"{BEAT}"', "--metric-transformations",
         js([{"metricName": METRIC, "metricNamespace": SPACE, "metricValue": "1"}]))
     if not alarm():
-        # Else the alarm would go off at once, for want of a past.
+        # Else the alarm would go off at once, for want of a past. The metric's name does not tell:
+        # it stays for two weeks after --off. So a count from after the filter was made.
+        def clock(seconds):
+            return time.strftime("%Y-%m-%dT%H:%M:00Z", time.gmtime(seconds))
+        since = time.time() + 60
+
         def counted():
-            return aws("cloudwatch", "list-metrics", "--namespace", SPACE, "--metric-name", METRIC)["Metrics"]
+            points = aws("cloudwatch", "get-metric-statistics", "--namespace", SPACE,
+                         "--metric-name", METRIC, "--start-time", clock(since),
+                         "--end-time", clock(max(time.time(), since) + 120),
+                         "--period", "60", "--statistics", "Sum")["Datapoints"]
+            return any(point["Sum"] > 0 for point in points)
         print("waiting for the first sign of life to be counted, up to 20 minutes", flush=True)
         wait_for(counted, "the count")
     arn = topic_arn()
@@ -257,9 +268,13 @@ def state_of(item):
     return json.loads(gzip.decompress(base64.b64decode(item["data"]["B"])))
 
 
+def copy():
+    return aws("dynamodb", "describe-table", "--table-name", COPY, missing=["ResourceNotFound"])
+
+
 def drop_copy():
     """Only what was restored from our own table."""
-    found = aws("dynamodb", "describe-table", "--table-name", COPY, missing=["ResourceNotFound"])
+    found = copy()
     if found is None:
         return
     source = found["Table"].get("RestoreSummary", {}).get("SourceTableArn", "")
@@ -267,8 +282,7 @@ def drop_copy():
         raise Failed(f"the table {COPY} is not a copy of ours; nobody touched it")
     wait_for(copy_ready, "the second table")
     aws("dynamodb", "delete-table", "--table-name", COPY)
-    wait_for(lambda: aws("dynamodb", "describe-table", "--table-name", COPY,
-                         missing=["ResourceNotFound"]) is None, "deleting the second table")
+    wait_for(lambda: copy() is None, "deleting the second table")
     print("the second table is deleted")
 
 
@@ -277,22 +291,21 @@ def copy_ready():
 
 
 def compare():
-    copy, live = items(COPY), items(TABLE)
-    if "state" not in copy:
+    old, live = items(COPY), items(TABLE)
+    if "state" not in old:
         raise Failed("the copy has no bookings in it: the backup is NOT good")
-    state = state_of(copy["state"])
+    state = state_of(old["state"])
     if not all(isinstance(state.get(k), list) for k in ("accounts", "bookings", "invoices")):
         raise Failed("the bookings in the copy cannot be read: the backup is NOT good")
     # Invoices are written once and never changed; the others are, all the time.
-    for key, item in copy.items():
+    for key, item in old.items():
         if key.startswith("invoice:") and item != live.get(key):
             raise Failed("an invoice in the copy is not as in the table: the backup is NOT good")
     print(f"the copy is good: accounts, bookings and the list of invoices can be read, and "
-          f"{sum(k.startswith('invoice:') for k in copy)} invoice documents are the same")
+          f"{sum(k.startswith('invoice:') for k in old)} invoice documents are the same")
 
 
 def rehearse():
-    drop_copy()
     # A backup that has just been switched on has nothing to give for a few minutes.
     wait_for(lambda: (backup() or {}).get("LatestRestorableDateTime"), "the first backup")
     print("rehearsal: restoring into a second table, 10 to 40 minutes", flush=True)
@@ -320,6 +333,8 @@ def sample():
 
 def on(files, again):
     preflight()
+    # One that was killed on the way may have left customer data behind.
+    drop_copy()
     switch_backup_on()
     subscribe(files)
     released = beats()
@@ -340,6 +355,7 @@ def on(files, again):
 
 def off():
     preflight()
+    drop_copy()
     aws("cloudwatch", "delete-alarms", "--alarm-names", ALARM,
         missing=["ResourceNotFound"])
     aws("logs", "delete-metric-filter", "--log-group-name", LOG, "--filter-name", FILTER,

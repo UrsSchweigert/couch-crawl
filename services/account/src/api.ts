@@ -255,14 +255,23 @@ export function createApi(options: ApiOptions): Api {
         const { email: given, code, ticket } = await body(request);
         // From a page that was opened before there were tickets: the code is not what is wrong.
         if (ticket === undefined) throw new Refusal(400, "old-page");
+        if (typeof code !== "string" || typeof ticket !== "string") {
+          throw new Refusal(400, "bad-request");
+        }
         const email = address(given);
-        const signedIn = await signIn.finish(email, String(code), String(ticket), source);
+        const signedIn = await signIn.finish(email, code, ticket, source);
         return [200, { ...signedIn, email, operator: operators.has(email) }];
       }
       if (what === "POST /stripe") {
         // Said to anybody: the owner's script asks whether this program knows of Stripe.
         if (!payments) throw new Refusal(503, "stripe-off");
-        await payments.hear(await request.body(MAX_STRIPE_BODY), request.stripeSignature);
+        const event = await request.body(MAX_STRIPE_BODY);
+        try {
+          await payments.hear(event, request.stripeSignature);
+        } catch (error) {
+          if (await payments.isMissed(event, error)) await watch.note("stripe-unheard");
+          throw error;
+        }
         return [200, { received: true }];
       }
       if (request.method === "GET" && first === "link" && second !== undefined) {
@@ -501,15 +510,10 @@ export function createApi(options: ApiOptions): Api {
   }
 
   /** Written down for the timer, which tells the operators. */
-  async function noteFailure(request: ApiRequest, error: unknown): Promise<void> {
+  async function noteFailure(error: unknown): Promise<void> {
     const reason = error instanceof Refusal ? error.reason : undefined;
     if (reason === undefined || reason === "busy") await watch.note("service-failing");
     if (reason === "store-full") await watch.note("store-full");
-    // Without what looks like Stripe's signature it is some stranger's. While it is off, nobody waits.
-    const signed = /^t=\d+,(.*,)?v1=[0-9a-f]+/.test(request.stripeSignature ?? "");
-    if (request.url === "/stripe" && signed && reason !== "stripe-off") {
-      await watch.note("stripe-unheard");
-    }
   }
 
   return {
@@ -520,7 +524,7 @@ export function createApi(options: ApiOptions): Api {
     watch,
     answer: (request) =>
       route(request).catch(async (error: unknown): Promise<Answer> => {
-        await noteFailure(request, error);
+        await noteFailure(error);
         if (error instanceof Refusal) return [error.status, { error: error.reason }];
         // Without the error: it may hold an address. Its kind alone says what broke.
         console.error(`account: a request failed (${error instanceof Error ? error.name : "?"})`);

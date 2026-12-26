@@ -12,11 +12,13 @@ import {
   LARGE_BYTES,
   MemoryWatch,
   TROUBLES,
+  Watch,
   alertMail,
   type ServerHealth,
   type Trouble,
 } from "../src/watch";
 import { FAKE_KEYS } from "../src/stripe/fake";
+import { sign } from "../src/stripe/signature";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -54,6 +56,7 @@ function setup() {
     machine: "running" as string | Error,
     asked: 0,
     mailDown: false,
+    keys: FAKE_KEYS as typeof FAKE_KEYS | undefined,
     mails: [] as { to: string; mail: Mail }[],
     database: new Sized(),
     store: new MemoryWatch(),
@@ -83,7 +86,11 @@ function setup() {
     ...{ database: s.database, watch: s.store, now: () => s.time, operators: [OPERATOR] },
     ...{ key: "k", serverKey: "server key", site: "https://x.test/play/" },
     accountPage: "https://x.test/admin/account.html",
-    stripe: { keys: async () => FAKE_KEYS },
+    stripe: {
+      // Nobody listens there.
+      url: "http://127.0.0.1:1",
+      keys: async () => s.keys ?? Promise.reject(new Error("no parameter")),
+    },
     mail: {
       send: async (to, mail) => {
         if (s.mailDown) throw new MailRefused("no");
@@ -201,8 +208,6 @@ describe("a game server that restarted", () => {
 });
 
 describe("the account service itself", () => {
-  const SIGNED = { "stripe-signature": "t=1,v1=00ff" };
-
   it("tells of repeated failures, not of one", async () => {
     const s = setup();
     s.database.broken = new Error("no table");
@@ -278,14 +283,152 @@ describe("the account service itself", () => {
     expect(s.news()).toEqual([trouble("mails-refused")]);
   });
 
-  it("tells of a message of Stripe's, but not of what a stranger sends", async () => {
+  describe("with a message for /stripe", () => {
+    const about = (id: unknown) => ({
+      livemode: false,
+      data: { object: { object: "invoice", id } },
+    });
+    const post = async (s: ReturnType<typeof setup>, body: unknown, secret = "whsec_wrong") => {
+      const seconds = Math.floor(s.time / 1000);
+      const signature = `t=${seconds},v1=${sign(JSON.stringify(body), secret, seconds)}`;
+      return (await s.call("POST", "/stripe", { "stripe-signature": signature }, body)).statusCode;
+    };
+    const billed = async () => {
+      const s = setup();
+      const bill = { id: "a", booking: "b", invoice: "in_ours", state: "paid", wanted: "open" };
+      await s.database.atomically((tx) =>
+        tx.putBill({ ...bill, made: START, fetched: START, fee: 1, products: [] } as never),
+      );
+      return s;
+    };
+
+    it("tells of a wrong signature only if it is about an invoice of ours", async () => {
+      const s = await billed();
+      for (const body of [{}, null, 7, about("in_none"), about({ id: 1 }), { data: "x" }]) {
+        expect(await post(s, body)).toBe(400);
+      }
+      await s.tick();
+      expect(s.news()).toEqual([]);
+      expect(await post(s, about("in_ours"))).toBe(400);
+      await s.tick(5);
+      expect(s.news()).toEqual([trouble("stripe-unheard")]);
+      // Junk does not keep it up.
+      for (let hour = 0; hour < 6; hour++) {
+        expect(await post(s, about("in_none"))).toBe(400);
+        await s.tick(60);
+      }
+      expect(s.news()).toEqual([over("stripe-unheard")]);
+    });
+
+    it("tells if the keys cannot be read, or if a signed one cannot be followed up", async () => {
+      const s = await billed();
+      s.keys = undefined;
+      expect(await post(s, {})).toBe(503);
+      await s.tick();
+      expect(s.news()).toEqual([trouble("stripe-unheard")]);
+      const other = await billed();
+      expect(await post(other, about("in_ours"), FAKE_KEYS.webhooks[0])).toBe(503);
+      await other.tick();
+      expect(other.news()).toEqual([trouble("stripe-unheard")]);
+    });
+  });
+
+  it("does not fail at whatever anybody sends", async () => {
     const s = setup();
-    expect((await s.call("POST", "/stripe", {}, {})).statusCode).toBe(400);
-    await s.tick();
-    expect(s.news()).toEqual([]);
-    expect((await s.call("POST", "/stripe", SIGNED, {})).statusCode).toBe(400);
+    const email = "lead@example.test";
+    const odd = [{ toString: 1, valueOf: 1 }, [{ toString: 1 }], [[]], null, 7, true, "", "\0"];
+    for (const value of odd) {
+      const codes = await s.call("POST", "/signin/code", {}, { email, known: [value, value] });
+      expect([202, 429]).toContain(codes.statusCode);
+      for (const body of [
+        { email, code: value, ticket: "a" },
+        { email, code: "123456", ticket: value },
+        { email: value, code: "123456", ticket: "a" },
+      ]) {
+        const { statusCode } = await s.call("POST", "/signin", {}, body);
+        const isText = [body.email, body.code, body.ticket].every((v) => typeof v === "string");
+        expect(isText ? [400, 401] : [400]).toContain(statusCode);
+      }
+      for (const [method, path] of [
+        ["POST", "/signin/code"],
+        ["POST", "/signin"],
+        ["POST", "/stripe"],
+      ] as const) {
+        expect((await s.call(method, path, {}, value)).statusCode).toBe(400);
+      }
+    }
+    expect((await s.store.load())?.data.notes ?? {}).toEqual({});
+  });
+});
+
+describe("a trouble that keeps coming back", () => {
+  const failing = async (s: ReturnType<typeof setup>) => {
+    s.database.broken = new Error("no table");
+    for (let i = 0; i < 3; i++) await s.call("GET", "/link/ABCDEFGH");
+    s.database.broken = undefined;
+  };
+
+  it("is a few mails a day, and a later one is told again", async () => {
+    const s = setup();
+    const begun: number[] = [];
+    // For a day: three failures, then silence until it is over.
+    for (let minute = 0; minute < 24 * 60; minute += 40) {
+      await failing(s);
+      await s.tick(5);
+      if (s.news().includes(trouble("service-failing"))) begun.push(minute / 60);
+      await s.tick(35);
+      s.news();
+    }
+    expect(begun).toHaveLength(5);
+    expect(begun[1]).toBeLessThan(1);
+    expect(beats).toBe(72);
+    // Something real, once the last mail is six hours old.
+    await s.tick(6 * 60);
+    s.news();
+    await failing(s);
     await s.tick(5);
-    expect(s.news()).toEqual([trouble("stripe-unheard")]);
+    expect(s.news()).toEqual([trouble("service-failing")]);
+  });
+
+  it("is told later if it stays, and the panel knows that it is held back", async () => {
+    const s = setup();
+    for (let i = 0; i < 2; i++) {
+      await failing(s);
+      await s.tick(1);
+      await s.tick(35);
+    }
+    expect(s.news()).toHaveLength(4);
+    const watch = new Watch({
+      ...{ store: s.store, now: () => s.time, operators: [], panel: "" },
+      mail: { send: async () => {} },
+    });
+    await failing(s);
+    await s.tick(5);
+    expect(s.news()).toEqual([]);
+    expect(await watch.view()).toMatchObject([{ told: false, held: true }]);
+    // Another kind has nothing to do with it.
+    s.database.bytes = LARGE_BYTES + 1;
+    await s.tick(5);
+    expect(s.news()).toEqual([trouble("store-large")]);
+    for (let i = 0; i < 12 * 6; i++) {
+      await failing(s);
+      await s.tick(5);
+    }
+    expect(s.news()).toEqual([trouble("service-failing")]);
+    expect(await watch.view()).toMatchObject([{ told: true }, { told: true }]);
+  });
+
+  it("does not hold back a game server that is silent for the third time", async () => {
+    const s = setup();
+    for (let i = 0; i < 3; i++) {
+      await s.book({ start: s.time });
+      s.server = null;
+      await s.tick(1);
+      expect(s.news()).toEqual([trouble("server-silent")]);
+      s.server = UP;
+      await s.tick(10);
+      s.news();
+    }
   });
 });
 

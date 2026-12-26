@@ -34,6 +34,8 @@ export interface Alert {
   last: string;
   /** The mail about it has gone out. */
   told: boolean;
+  /** No mail for now: there were several about it lately. */
+  held?: true;
 }
 
 export interface OperatorBooking extends Booking {
