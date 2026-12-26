@@ -67,6 +67,8 @@ const MAX_PEERS = 15;
 const MAX_MESSAGE_BYTES = 4096;
 /** After a stall, at most this many ticks are caught up at once. */
 const MAX_CATCH_UP_TICKS = 6;
+/** systemd kills the server 30 s after it was told to stop (crawl-game.service). */
+const LAST_WORDS_MS = 15_000;
 
 export interface GameServerOptions {
   port?: number;
@@ -96,6 +98,8 @@ export interface GameServerOptions {
   decisionFile?: string | undefined;
   /** How often a booked session is checked for still being booked. */
   bookingCheckMs?: number;
+  /** How long closing waits for what still has to be said elsewhere. */
+  lastWordsMs?: number;
   /** For voice chat; without it there is none. */
   media?: MediaServer;
   /** Milliseconds, for the idle time in `/health`. */
@@ -438,7 +442,18 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   };
 
   /** A cancelled booking, or one of a deleted account, ends its session. */
+  let checking = false;
   const checkBookings = async (): Promise<void> => {
+    // One at a time: a slow look-up is shared, and the next check would take its answer for news.
+    if (checking) return;
+    checking = true;
+    try {
+      await checkAll();
+    } finally {
+      checking = false;
+    }
+  };
+  const checkAll = async (): Promise<void> => {
     for (const photographer of [...unsettled]) {
       await photographer.settle();
       if (!photographer.owesOff) unsettled.delete(photographer);
@@ -524,10 +539,15 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     sessions,
     close: async () => {
       // Nobody is left talking in a session whose game is gone. What was counted would be lost.
-      await Promise.all([
+      const lastWords = Promise.all([
         ...[...sessions.values()].map((session) => session.voice?.close()),
         ...[...tallies.values()].map((report) => report.tell(true, true)),
       ]);
+      let given: ReturnType<typeof setTimeout> | undefined;
+      const over = new Promise((late) => {
+        given = setTimeout(late, options.lastWordsMs ?? LAST_WORDS_MS);
+      });
+      await Promise.race([lastWords, over]).finally(() => clearTimeout(given));
       await new Promise<void>((resolve) => {
         clearInterval(loop);
         clearInterval(pings);

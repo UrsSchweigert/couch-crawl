@@ -6,6 +6,8 @@
   "exports": {
     "./client": "./src/client.ts",
     "./config": "./src/config.ts",
+    "./loading": "./src/loading.ts",
+    "./loading.css": "./src/theme/loading.css",
     "./panel": "./src/panel.ts",
     "./theme.css": "./src/theme/theme.css"
   },

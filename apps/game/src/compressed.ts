@@ -5,6 +5,7 @@
  * took to load and what the art takes of the graphics memory.
  */
 import Phaser from "phaser";
+import { brazier } from "@couch-crawl/admin/loading";
 import { coverFor } from "./cover";
 
 /** COMPRESSED_RGBA_BPTC_UNORM: BC7. */
@@ -90,7 +91,7 @@ function offerReload(node: HTMLElement, level: number): void {
   const button = document.createElement("button");
   button.textContent = "Reload";
   button.style.cssText =
-    "pointer-events:auto;margin-left:16px;padding:8px 20px;cursor:pointer;" +
+    "pointer-events:auto;padding:8px 20px;cursor:pointer;" +
     "background:#2a1f1a;color:#e8dcc0;border:1px solid #d9a85a;font:20px serif";
   button.onclick = () => window.location.reload();
   node.replaceChildren(`Floor ${level} is not loading.`, button);
@@ -116,7 +117,7 @@ export function loadingScreen(
   const node = screen;
   const full =
     "position:fixed;inset:0;z-index:1000;pointer-events:none;display:flex;align-items:center;" +
-    "justify-content:center;background:#0d0b10;color:#e8dcc0;font:28px serif";
+    "flex-direction:column;gap:16px;justify-content:center;background:#0d0b10;color:#e8dcc0;font:28px var(--body)";
   const note =
     "position:fixed;left:8px;bottom:8px;z-index:1000;pointer-events:none;" +
     "background:#0d0b10cc;color:#e8dcc0;font:14px sans-serif;padding:4px 8px";
@@ -138,7 +139,12 @@ export function loadingScreen(
       }
       offered = false;
       node.style.cssText = cover === "full" ? full : note;
-      node.textContent = `Loading floor ${level}…`;
+      const words = `Loading floor ${level}…`;
+      // Once, so that the fire burns on.
+      if (node.textContent !== words) node.replaceChildren(words);
+      const fire = node.querySelector(".brazier");
+      if (cover === "full" && !fire) node.prepend(brazier());
+      else if (cover !== "full") fire?.remove();
       return;
     }
     clearInterval(timer);

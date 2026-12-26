@@ -999,3 +999,85 @@ test("on a phone's home screen the bookings open like an app, and no booking or 
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
   await page.close();
 });
+
+test("while the game server is off, player and lead see that it starts, and go on by themselves", async ({
+  browser,
+}) => {
+  ahead = 0;
+  const { id, link } = (await ask("/operator/tests", {})) as { id: string; link: string };
+  const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });
+  const page = async (): Promise<Page> => {
+    const made = await context.newPage();
+    made.on("pageerror", (error) => errors.push(error.message));
+    return made;
+  };
+  await games.close();
+  const player = await page();
+  await player.goto(link, { waitUntil: "commit" });
+  // Before any of the art is here.
+  await expect(player.locator("#loading .brazier")).toBeVisible();
+  await expect(player.locator("#loading h1")).toHaveText("The game server is starting");
+  await shot(player, "waking-player");
+
+  const lead = await page();
+  await lead.addInitScript(
+    ([token]) => localStorage.setItem("cc.account.token", token!),
+    [operator],
+  );
+  await lead.goto(`http://localhost:${ports.admin}/account.html?session=${id}`);
+  await expect(lead.locator("#waking h2")).toHaveText("The game server is starting");
+  await expect(lead.locator("#wait-link input")).toHaveValue(link);
+  await shot(lead, "waking-lead");
+
+  games = await startGameServer({
+    port: ports.server,
+    bookings: accountBookings(`http://127.0.0.1:${ports.account}`, "test server key"),
+    pictures: accountPictures(`http://127.0.0.1:${ports.account}`, "test server key"),
+  });
+  await expect(player.locator("#join")).toBeVisible();
+  await expect(player.locator("#loading")).toBeHidden();
+  await expect(lead.getByRole("heading", { name: "Nobody is here yet" })).toBeVisible();
+  await player.locator("#join button[type=submit]").click();
+  await expect(player.locator("#party li")).toHaveCount(1);
+  await expect(player.locator("#loading")).toBeHidden();
+
+  // Off again for longer: the controls are not given up.
+  await games.close();
+  await expect(
+    lead.getByRole("heading", { name: "The game server does not answer" }),
+  ).toBeVisible();
+  games = await startGameServer({
+    port: ports.server,
+    bookings: accountBookings(`http://127.0.0.1:${ports.account}`, "test server key"),
+    pictures: accountPictures(`http://127.0.0.1:${ports.account}`, "test server key"),
+  });
+  await expect(lead.getByRole("heading", { name: /here$/ })).toBeVisible();
+  await context.close();
+});
+
+test("a game that cannot start says so, and what to do", async ({ browser }) => {
+  const address = `http://localhost:${ports.game}/`;
+  const open = async (): Promise<Page> => (await browser.newContext()).newPage();
+
+  const cut = await open();
+  await cut.route("**/assets/atlas/atlas.webp", (route) => route.abort());
+  await cut.goto(address);
+  await expect(cut.locator("#loading h1")).toHaveText("Some pictures did not arrive");
+  await expect(cut.locator("#loading button")).toBeVisible();
+
+  const half = await open();
+  await half.route("**/src/main.ts*", (route) => route.abort());
+  await half.goto(address);
+  await expect(half.locator("#loading h1")).toHaveText("The game could not start");
+  await expect(half.locator("#loading .what")).toContainText("laptop or desktop");
+
+  // A tablet that runs out of graphics memory.
+  const lost = await open();
+  await lost.goto(address);
+  await expect(lost.locator("#loading")).toBeHidden();
+  await lost.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    gl!.getExtension("WEBGL_lose_context")!.loseContext();
+  });
+  await expect(lost.locator("#loading h1")).toHaveText("The picture is gone");
+});

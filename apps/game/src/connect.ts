@@ -1,5 +1,6 @@
 /** Opens the online mode: joins the session in the page address, or creates one. */
 import { accountServer, gameServer, isHosted } from "@couch-crawl/admin/config";
+import { SERVER_STARTS } from "@couch-crawl/admin/loading";
 import { mountControls } from "@couch-crawl/admin/panel";
 import {
   throughLimit,
@@ -7,6 +8,8 @@ import {
   type AdminCommand,
   type Transport,
 } from "@couch-crawl/protocol";
+import { loading } from "./loadingScreen";
+import { LOOKING } from "./loadingWords";
 import { startDay, startFloor, startPuzzle } from "./start";
 import { codeIn, playersLink } from "./link";
 import { DEAD_LINKS, type DeadLink } from "./trouble";
@@ -48,6 +51,7 @@ function askForLink(): Promise<never> {
   panel.querySelector<HTMLElement>(".lead")!.hidden = !(
     isHosted() && import.meta.env.VITE_ACCOUNT_URL
   );
+  loading.hide();
   panel.hidden = false;
   return new Promise(() => {});
 }
@@ -142,13 +146,19 @@ export function accountAsker(code: string): (() => Promise<AccountAnswer>) | und
  */
 export async function waitForStart(code: string): Promise<"join" | "ended"> {
   const panel = document.querySelector<HTMLElement>("#waiting")!;
+  loading.say(LOOKING);
   const open = await untilOpen({
     server: () => askServer(code),
     account: accountAsker(code),
     show: (title, text) => {
       panel.querySelector("h1")!.textContent = title;
       panel.querySelector("p")!.textContent = text;
+      loading.hide();
       panel.hidden = false;
+    },
+    starting: () => {
+      panel.hidden = true;
+      loading.say(SERVER_STARTS);
     },
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
     now: () => Date.now(),

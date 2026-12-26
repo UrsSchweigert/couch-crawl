@@ -3,10 +3,11 @@
  * while. The page is open to anybody; the service gives and takes nothing for an address that is
  * not an operator's. Everything from the server goes in as text.
  */
-import { ApiError } from "../account/api";
+import { PASSING, failure, reasonOf, step } from "../account/api";
 import { keepMissingProof } from "../account/known";
 import { TOKEN_KEY, byId, storedToken, wireSignIn } from "../account/ui";
 import { accountServer } from "../config";
+import { Loading, type Wait } from "../loading";
 import { OperatorApi } from "./api";
 import { bookingTable } from "./bookings";
 import { creditPanel } from "./credits";
@@ -72,9 +73,16 @@ const table = bookingTable(api, panel, {
   },
 });
 
-type View = "ask-code" | "enter-code" | "refused" | "operator";
+const OPENING: Wait = { title: "Opening the panel", text: "One moment." };
+const RETRY_MS = 5000;
+const loading = new Loading(byId("loading"));
+let retry: ReturnType<typeof setTimeout> | undefined;
+
+type View = "loading" | "ask-code" | "enter-code" | "refused" | "operator";
 
 function show(id: View): void {
+  if (id === "loading") loading.say(OPENING);
+  else loading.hide();
   for (const view of ["ask-code", "enter-code", "refused", "operator"]) {
     byId(view).hidden = view !== id;
   }
@@ -129,14 +137,24 @@ function signedOut(): void {
 }
 
 function complain(error: unknown): void {
-  const reason = error instanceof ApiError ? error.reason : "failed";
+  const reason = reasonOf(error);
   if (reason === "signed-out") signedOut();
   else if (reason === "not-operator") {
     forget();
     show("refused");
   }
   notice.textContent = "";
-  problem.textContent = operatorProblem(reason);
+  const words = failure(error, operatorProblem);
+  if (loading.shown) {
+    // Nothing else is on the page yet: it says why, and goes on trying.
+    problem.textContent = "";
+    if (reason === undefined) return loading.fail("The panel does not open", words);
+    loading.say({ title: "The panel does not open yet", text: `${words} This page tries again.` });
+    clearTimeout(retry);
+    retry = setTimeout(refresh, RETRY_MS);
+    return;
+  }
+  problem.textContent = words;
 }
 
 async function act(button: HTMLButtonElement | null, work: () => Promise<void>): Promise<void> {
@@ -164,9 +182,22 @@ async function loadBookings(): Promise<void> {
   if (mine === session) thanks.follow(bookings);
 }
 
+/** Under way: another one would only wait behind it. */
+let loadings = 0;
+
 async function enter(): Promise<void> {
+  loadings++;
+  try {
+    await open();
+  } finally {
+    loadings--;
+  }
+}
+
+async function open(): Promise<void> {
   const mine = session;
-  const account = await api.account();
+  show("loading");
+  const account = await step("your account", api.account());
   if (mine !== session) return;
   keepMissingProof(account.known);
   if (!account.operator) {
@@ -174,7 +205,12 @@ async function enter(): Promise<void> {
     show("refused");
     return;
   }
-  await Promise.all([opening.load(), loadBookings(), invoicing.load(), texts.load()]);
+  await Promise.all([
+    step("the opening times", opening.load()),
+    step("the bookings", loadBookings()),
+    step("the invoices", invoicing.load()),
+    step("the texts of the mails", texts.load()),
+  ]);
   if (mine !== session) return;
   byId("who").textContent = account.email;
   show("operator");
@@ -193,7 +229,8 @@ byId("sign-out").onclick = byId("sign-out-refused").onclick = signOut;
 
 /** Bookings only: the opening times may be half edited. */
 function refresh(): void {
-  if (document.hidden || busy || table.busy || tests.busy || refunds.busy) return;
+  if (loadings > 0 || document.hidden || busy) return;
+  if (table.busy || tests.busy || refunds.busy) return;
   if (byId("operator").hidden) {
     // Also gets the page going if its first answer never came.
     if (localStorage.getItem(TOKEN_KEY) && byId("refused").hidden) {
@@ -201,12 +238,17 @@ function refresh(): void {
     }
     return;
   }
-  loadBookings().then(
-    () => {
-      if (problem.textContent === operatorProblem("offline")) problem.textContent = "";
-    },
-    (error: unknown) => complain(error),
-  );
+  loadings++;
+  loadBookings()
+    .then(
+      () => {
+        if (PASSING.some((reason) => problem.textContent === operatorProblem(reason))) {
+          problem.textContent = "";
+        }
+      },
+      (error: unknown) => complain(error),
+    )
+    .finally(() => loadings--);
 }
 setInterval(refresh, REFRESH_MS);
 document.addEventListener("visibilitychange", refresh);

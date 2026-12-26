@@ -20,6 +20,7 @@ import {
   staffPageOf,
   type HeroFigure,
 } from "./pages";
+import { ArtProgress, readSizes } from "./artProgress";
 import { fetchAhead, loadPage, pageFiles } from "./pageLoader";
 import {
   COMPRESSED,
@@ -61,7 +62,27 @@ const SPRITE_SCALE = VIEW_SCALE / RENDERED_SCALE;
 export const HERO_GLOW = 0x77747c;
 export const FIEND_GLOW = 0x4c6066;
 
-export function preloadArt(load: Phaser.Loader.LoaderPlugin): void {
+export function preloadArt(
+  load: Phaser.Loader.LoaderPlugin,
+  /** How much is here, from 0 to 1. */
+  told: (share: number) => void,
+): void {
+  const sizes = document.querySelector<HTMLMetaElement>('meta[name="art-sizes"]')?.content ?? "";
+  const progress = new ArtProgress(readSizes(sizes));
+  const url = (file: Phaser.Loader.File): string => String(file.url);
+  load.on(
+    Phaser.Loader.Events.ADD,
+    (_key: string, _type: string, _loader: unknown, file: Phaser.Loader.File) =>
+      progress.add(url(file)),
+  );
+  load.on(Phaser.Loader.Events.FILE_PROGRESS, (file: Phaser.Loader.File) => {
+    progress.got(url(file), file.bytesLoaded);
+    told(progress.share);
+  });
+  load.on(Phaser.Loader.Events.FILE_LOAD, (file: Phaser.Loader.File) => {
+    progress.done(url(file));
+    told(progress.share);
+  });
   for (const key of [...CORE, FIRST_PAGE]) {
     if (!COMPRESSED) {
       load.atlas({ key, ...pageFiles(key) });

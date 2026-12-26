@@ -20,6 +20,7 @@ The owner replaced the couch premise (TV host, iPhone controllers) in one sessio
 - `apps/game`: Phaser 4 page that runs and draws the simulation; keyboard hero plus bots. Becomes the game app (client of the game server, plus local mode)
 - `services/game`: game server (sessions by code, 60 ticks per second, WebSocket); `npm run dev` starts it with the app. `?online` in the app address connects to it, with prediction and interpolation
 - `apps/mobile`: the team lead's app for iPhone and Android with Capacitor (#89); workflows `app.yml` (compiles) and `app-stores.yml` (test tracks, by hand)
+- Loading screens on the game, account and operator pages and in the app: no page is dark while something loads or the game server starts (`docs/specs/interface.md`)
 - Lint: ESLint and Prettier, part of `npm run check` (M0-06)
 - Workflows: `ci.yml`, `deploy.yml` (GitHub Pages), `claude.yml` (owner mentions), `drive.yml` (cloud fallback, by hand only)
 - Scripts: `scripts/agent-start.sh`, `scripts/ship.sh`

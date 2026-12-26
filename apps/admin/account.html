@@ -18,6 +18,20 @@
     <p id="problem" role="alert"></p>
     <p id="notice" role="status"></p>
 
+    <section id="loading" class="loading" role="status">
+      <div class="brazier" aria-hidden="true">
+        <span><i></i></span>
+      </div>
+      <h1>Opening your account</h1>
+      <p class="what">One moment.</p>
+      <div class="progress" hidden><i></i></div>
+      <p class="late unscripted">
+        This takes longer than usual. Check your network connection or VPN, then reload this page.
+      </p>
+      <p class="detail"></p>
+      <button type="button" hidden>Reload</button>
+    </section>
+
     <form id="ask-code" hidden>
       <h1>For the team lead</h1>
       <label for="email">Your work email</label>
@@ -339,6 +353,18 @@
         <div class="scene"></div>
         <h1>Your session</h1>
         <p id="session-about" class="panel" role="status"></p>
+        <div id="waking" class="loading" role="status" hidden>
+          <div class="brazier" aria-hidden="true">
+            <span><i></i></span>
+          </div>
+          <h2>Your session</h2>
+          <p class="what">One moment.</p>
+          <div class="progress" hidden><i></i></div>
+          <p class="late"></p>
+          <p class="detail"></p>
+          <button type="button" hidden>Reload</button>
+        </div>
+        <div id="wait-link" class="panel" hidden></div>
       </div>
       <div class="controls-of-session"></div>
     </section>

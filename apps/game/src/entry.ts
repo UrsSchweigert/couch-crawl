@@ -1,4 +1,6 @@
 /** Where the page starts: the game on a computer, a page about it on a phone. */
+import { couldNotStart, loading, watchTheStart } from "./loadingScreen";
+import { OPENING } from "./loadingWords";
 import { isPhone } from "./phone";
 
 const { userAgent, userAgentData } = navigator as Navigator & {
@@ -13,5 +15,13 @@ const phone = isPhone({
 });
 
 // Loaded only now, so that a phone does not download the game.
-if (phone) void import("./phoneView").then(({ showPhonePage }) => showPhonePage());
-else void import("./main");
+if (phone) {
+  void import("./phoneView").then(({ showPhonePage }) => {
+    loading.hide();
+    showPhonePage();
+  }, couldNotStart);
+} else {
+  loading.say(OPENING);
+  watchTheStart();
+  import("./main").catch(couldNotStart);
+}

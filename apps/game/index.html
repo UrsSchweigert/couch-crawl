@@ -161,8 +161,34 @@
     </section>
     <section id="summary" aria-live="polite" hidden></section>
     <section id="trouble" role="status" hidden>
+      <div class="brazier" aria-hidden="true" hidden>
+        <span><i></i></span>
+      </div>
       <h1></h1>
       <p></p>
+    </section>
+    <section id="loading" class="loading" role="status">
+      <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />
+      <div class="brazier" aria-hidden="true">
+        <span><i></i></span>
+      </div>
+      <h1>Opening the game</h1>
+      <p class="what">One moment.</p>
+      <div
+        class="progress"
+        role="progressbar"
+        aria-label="Loaded"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        hidden
+      >
+        <i></i>
+      </div>
+      <p class="late unscripted">
+        This takes longer than usual. Check your network connection or VPN, then reload this page.
+      </p>
+      <p class="detail"></p>
+      <button type="button" hidden>Reload</button>
     </section>
     <section id="waiting" hidden>
       <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />

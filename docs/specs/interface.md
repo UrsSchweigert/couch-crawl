@@ -27,6 +27,14 @@ Palette: ink `#0c0a0d`, stone `#231c1f`, bone `#ece0c6`, dim `#b3a58c`, brass `#
 
 The fonts are served by the site itself, under the SIL Open Font License, with the licence beside the files. They come from the npm packages `@fontsource/alegreya-sans` and `@fontsource/grenze-gotisch` 5.3.1 (latin; Alegreya Sans also latin-ext, for the names of colleagues).
 
+## While there is nothing to see
+
+No page is ever dark and silent (owner, 2026-12-26). The loading screen is in the pages themselves, so it is there before any script or art: the crypt's brazier with its flame burning (`tools/art/loading.py`, 24 KB), what is happening in plain words, and after too long what to do. The flame is moved by the browser's compositor, so it burns on while the page is busy; with reduced motion it stands still. Code: `apps/admin/src/loading.ts`, `theme/loading.css`; the game's words are in `apps/game/src/loadingWords.ts`.
+
+- **Game:** opening, fetching the art (a bar that counts bytes; the build tells the page the sizes), looking for the session, the game server is starting, joining. It goes on by itself; the server is asked every few seconds. After 6 minutes it says to tell the team lead.
+- **Lead and operator:** the same while the account opens and while the game server of an open session starts. The players' link is there to be sent before the server is up. The controls are given up only when the server says that the session is gone.
+- **What fails is said:** which part of a page could not be loaded and why; that the game could not start, that pictures did not arrive, or that the device lost the picture for want of graphics memory, each with a button to reload and the advice to use a computer.
+
 ## Parts
 
 - **Upper left of the game**: the name of the place, the goal in one line, and only when needed a notice (waiting for the start, paused, the last ten minutes, connection lost). Below the goal come the quests, the secrets found and the boon of a shrine.

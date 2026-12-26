@@ -1,0 +1,112 @@
+/*
+ * What a page shows while there is nothing else to see (`loading.ts`): a burning brazier, words, and
+ * how far a download is. The flame is a strip of pictures (tools/art/loading.py) that is moved, not
+ * drawn, so it goes on burning while the page is busy.
+ */
+.brazier {
+  position: relative;
+  width: 120px;
+  height: 200px;
+  margin: 0 auto;
+}
+.brazier::before {
+  content: "";
+  position: absolute;
+  inset: -30px -70px 20px;
+  background: radial-gradient(closest-side, rgb(255 154 74 / 0.42), transparent);
+}
+.brazier > span {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.brazier i {
+  display: block;
+  width: 960px;
+  height: 200px;
+  background: url("./brazier.webp") 0 0 / 960px 200px no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brazier::before {
+    animation: brazier-glow 1.7s ease-in-out infinite alternate;
+  }
+  .brazier i {
+    animation: brazier-burn 0.9s steps(8) infinite;
+  }
+}
+@keyframes brazier-burn {
+  to {
+    transform: translateX(-960px);
+  }
+}
+@keyframes brazier-glow {
+  from {
+    opacity: 0.6;
+  }
+}
+
+.loading {
+  text-align: center;
+}
+.loading[hidden],
+.loading [hidden] {
+  display: none;
+}
+.loading.failed .brazier {
+  display: none;
+}
+.loading h1 {
+  margin: 14px 0 8px;
+}
+.loading p {
+  max-width: 460px;
+  margin: 0 auto 10px;
+}
+.loading .late:not(:empty) {
+  color: var(--gold);
+}
+.loading .detail {
+  font-size: 14px;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.loading .detail:empty,
+.loading .late:empty {
+  display: none;
+}
+.loading .progress {
+  box-sizing: border-box;
+  width: min(320px, 80%);
+  height: 14px;
+  margin: 0 auto 6px;
+  background: var(--stone);
+  border: 1px solid var(--edge);
+}
+.loading .progress i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #a87a2f, var(--gold));
+  transform-origin: left;
+}
+.loading button {
+  margin: 6px auto 0;
+  padding: 10px 20px;
+}
+/* In the page from the start, for when its script never comes: only then does it get to be seen. */
+.loading .unscripted {
+  visibility: hidden;
+  animation: loading-unscripted 0s 45s forwards;
+}
+@keyframes loading-unscripted {
+  to {
+    visibility: visible;
+  }
+}
+/* Below a page's header: room for the glow. */
+section.loading {
+  padding-top: 36px;
+}
+/* The brazier is the scene here, and its words are to be on the screen. */
+#session-wait .scene:has(~ .loading:not([hidden])) {
+  display: none;
+}

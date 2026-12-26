@@ -11,6 +11,7 @@ import {
 } from "@couch-crawl/protocol";
 import { AdminClient } from "./client";
 import { gameServer } from "./config";
+import { askSession } from "./ready";
 import { beforeEnding } from "./ending";
 import { element } from "./look";
 import { bossName } from "./progress";
@@ -19,8 +20,10 @@ import { QUEST_CHOICES } from "./quests";
 const RECONNECT_MS = 2000;
 /** A forgotten first tap must not fire much later. */
 const CONFIRM_MS = 4000;
-/** After this many connections that never got an answer, the session is taken to be gone. */
+/** After this many connections without an answer the server is asked whether there is the session. */
 const MAX_UNANSWERED = 3;
+/** A server that is asleep does not refuse a connection, it leaves it hanging. */
+const CONNECT_MS = 8000;
 
 export const SHARED_ON =
   "Anybody who has this link can join, also somebody you have muted or removed, as a new player. " +
@@ -39,8 +42,10 @@ export const PICTURES_OFF = "No pictures are taken.";
 export interface Lead {
   /** Another one after each loss of the connection. */
   readonly client: AdminClient;
-  /** Nobody has answered for a while: there is no such session any more. */
+  /** The server says that there is no such session any more. */
   readonly gone: boolean;
+  /** Nobody has answered for a while: the server may be starting. It is tried again. */
+  readonly silent: boolean;
 }
 
 /**
@@ -54,18 +59,34 @@ export function connect(
   partyChanged: () => void,
 ): Lead {
   let unanswered = 0;
-  const lead = { client: undefined as never as AdminClient, gone: false };
+  const lead = { client: undefined as never as AdminClient, gone: false, silent: false };
+  /** Never given up while nobody has said that the session is gone. */
+  async function look(): Promise<void> {
+    const said = await askSession(code);
+    lead.gone = said === "gone";
+    lead.silent = said === "silent";
+    if (!lead.gone) setTimeout(open, RECONNECT_MS);
+    changed();
+  }
   function open(): void {
     const socket = new WebSocket(`${gameServer().ws}/s/${encodeURIComponent(code)}?role=admin`);
-    const client = new AdminClient(webSocketTransport(socket, "admin"), key);
+    const transport = webSocketTransport(socket, "admin");
+    const client = new AdminClient(transport, key);
+    const patience = setTimeout(() => {
+      if (client.status === "connecting") transport.close();
+    }, CONNECT_MS);
     lead.client = client;
     client.onLead = partyChanged;
     client.onChange = () => {
-      if (client.status === "ready") unanswered = 0;
+      if (client.status !== "connecting") clearTimeout(patience);
+      if (client.status === "ready") {
+        unanswered = 0;
+        lead.silent = false;
+      }
       // The session goes on without the controls; come back when the network does.
       else if (client.status === "disconnected") {
         if (++unanswered < MAX_UNANSWERED) setTimeout(open, RECONNECT_MS);
-        else lead.gone = true;
+        else void look();
       }
       changed();
     };

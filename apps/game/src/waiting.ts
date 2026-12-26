@@ -10,7 +10,7 @@ import { deadLink, type DeadLink } from "./trouble";
 const ASK_AGAIN_MS = 30_000;
 
 /** The session has begun and the server is still on its way up. */
-const STARTING_AGAIN_MS = 10_000;
+const STARTING_AGAIN_MS = 4000;
 
 /** The account service is one small function for everybody: it is asked seldom. */
 export const ASK_ACCOUNT_AGAIN_MS = 5 * 60_000;
@@ -29,6 +29,8 @@ export interface Waiting {
   /** Absent where the build names no account service. */
   account?: (() => Promise<AccountAnswer>) | undefined;
   show: (title: string, text: string) => void;
+  /** The server is on its way up. */
+  starting: () => void;
   sleep: (ms: number) => Promise<unknown>;
   now: () => number;
 }
@@ -45,6 +47,7 @@ export async function untilOpen({
   server,
   account,
   show,
+  starting,
   sleep,
   now,
 }: Waiting): Promise<"join" | "ended"> {
@@ -73,7 +76,7 @@ export async function untilOpen({
     }
     const left = known.getTime() - now();
     if (!(answer instanceof Date) && account && left <= 0) {
-      show("Starting", "Your session is starting. Leave this page open: it opens by itself.");
+      starting();
       await sleep(STARTING_AGAIN_MS);
     } else {
       show("Not yet open", begins(known));

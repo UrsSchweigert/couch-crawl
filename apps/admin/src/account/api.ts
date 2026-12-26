@@ -11,6 +11,7 @@ import {
   type Product,
   type Size,
 } from "@couch-crawl/protocol";
+import { errorWords } from "../loading";
 
 /** One step of what became of a booking. */
 export interface Step {
@@ -126,6 +127,40 @@ export class ApiError extends Error {
     super(reason);
   }
 }
+
+/** One of several things a page needs before it can show anything: says which one failed. */
+export class StepError extends Error {
+  constructor(
+    readonly what: string,
+    override readonly cause: unknown,
+  ) {
+    super(what);
+  }
+}
+export const step = <T>(what: string, work: Promise<T>): Promise<T> =>
+  work.catch((error: unknown) => {
+    throw new StepError(what, error);
+  });
+
+/** The service's word for it; undefined where it was the page itself that failed. */
+export function reasonOf(error: unknown): string | undefined {
+  const cause = error instanceof StepError ? error.cause : error;
+  return cause instanceof ApiError ? cause.reason : undefined;
+}
+
+/** For the page. `words`: what the page calls the service's reasons. */
+export function failure(error: unknown, words: (reason: string) => string): string {
+  const reason = reasonOf(error);
+  const cause = error instanceof StepError ? error.cause : error;
+  const said =
+    reason === undefined
+      ? `Something in this page went wrong. Reload it; if that does not help, send us these words: ${errorWords(cause)}`
+      : words(reason);
+  return error instanceof StepError ? `Could not load ${error.what}. ${said}` : said;
+}
+
+/** Goes away by itself, so the message goes with the next answer. */
+export const PASSING = ["offline", "busy"] as const;
 
 const REQUEST_MS = 10_000;
 

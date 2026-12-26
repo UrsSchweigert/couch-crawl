@@ -119,8 +119,8 @@ export function troubleOf(
     return {
       title: "No connection yet",
       text:
-        "This page keeps trying to let you in. " +
-        "If it takes longer, check your network or VPN, or tell your team lead.",
+        "The game server may still be starting, which can take a few minutes. This page keeps trying " +
+        "to let you in. If it takes longer, check your network or VPN, or tell your team lead.",
     };
   }
   if (lost < LONG_DROP) {

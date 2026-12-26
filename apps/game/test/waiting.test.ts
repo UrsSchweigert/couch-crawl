@@ -29,6 +29,9 @@ async function wait(options: {
     show: (title) => {
       if (titles.at(-1) !== title) titles.push(title);
     },
+    starting: () => {
+      if (titles.at(-1) !== "Starting") titles.push("Starting");
+    },
     sleep: async (ms) => void (now += ms),
     now: () => now,
   });
@@ -66,7 +69,7 @@ describe("waiting for a booked session", () => {
     const show = vi.fn();
     const answers: ServerAnswer[] = ["none", "none", "ended"];
     const server = async (): Promise<ServerAnswer> => answers.shift();
-    const waiting = { server, show, sleep: async () => {}, now: () => 0 };
+    const waiting = { server, show, starting: () => {}, sleep: async () => {}, now: () => 0 };
     expect(await untilOpen(waiting)).toBe("ended");
     expect(show.mock.calls.map(([title]) => title)).toEqual(
       Array(2).fill("This link does not work"),

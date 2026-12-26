@@ -430,6 +430,40 @@ test("the pages open although AWS lets only two calls run at once", async ({ bro
   await context.close();
 });
 
+test("a panel that does not open says which part failed, and opens by itself later", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ viewport: { width: 1024, height: 768 } });
+  const page = await context.newPage();
+  await page.goto(`http://localhost:${ports.admin}/operator.html`);
+  let broken = true;
+  const headers = { "Access-Control-Allow-Origin": "*" };
+  await context.route("**/operator/opening", (route) =>
+    broken && route.request().method() === "GET"
+      ? route.fulfill({ status: 500, json: { error: "failed" }, headers })
+      : route.continue(),
+  );
+  await signIn(page, OPERATOR);
+  const loading = page.locator("#loading");
+  await expect(loading.locator(".what")).toContainText("Could not load the opening times.");
+  // The flame stays below the bar at the top.
+  for (const size of [
+    { width: 1024, height: 768 },
+    { width: 375, height: 812 },
+  ]) {
+    await page.setViewportSize(size);
+    const flame = (await loading.locator(".brazier").boundingBox())!;
+    const bar = (await page.locator("header").first().boundingBox())!;
+    expect(flame.y).toBeGreaterThanOrEqual(bar.y + bar.height + 30);
+    await shot(page, `panel-does-not-open-${size.width}`);
+  }
+  broken = false;
+  await expect(page.locator("#operator")).toBeVisible({ timeout: 20_000 });
+  await expect(loading).toBeHidden();
+  await context.unrouteAll({ behavior: "wait" });
+  await context.close();
+});
+
 test("a test session: one button, its links, and no line in the table", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();

@@ -24,7 +24,17 @@ import { box, fillPlaque, line } from "../look";
 import { goTo, onScreen, replaceBy, screenNow } from "../route";
 import { icon } from "../session/icons";
 import { mountSession } from "../session/screens";
-import { AccountApi, ApiError, type Account, type Booking } from "./api";
+import { SERVER_STARTS_FOR_LEAD, Loading, type Wait } from "../loading";
+import { askSession } from "../ready";
+import {
+  AccountApi,
+  ApiError,
+  PASSING,
+  failure,
+  reasonOf,
+  type Account,
+  type Booking,
+} from "./api";
 import { billingFields } from "./billing";
 import { gallery } from "./gallery";
 import { dropProof, keepMissingProof } from "./known";
@@ -123,7 +133,19 @@ let busy = 0;
 /** What the lists show, so that a refresh that changes nothing leaves them alone. */
 let listed = "";
 
-function show(id: "ask-code" | "enter-code" | "account" | "session"): void {
+const OPENING: Wait = { title: "Opening your account", text: "One moment." };
+const RETRY_MS = 5000;
+/** Of the game server, before the account service is asked again. */
+const ASKS = 12;
+const LOOKING: Wait = { title: "Looking for your session", text: "One moment." };
+const loading = new Loading(byId("loading"));
+/** On the screen of a session that is not open yet. */
+const waking = new Loading(byId("waking"));
+let retry: ReturnType<typeof setTimeout> | undefined;
+
+function show(id: "loading" | "ask-code" | "enter-code" | "account" | "session"): void {
+  if (id === "loading") loading.say(OPENING);
+  else loading.hide();
   for (const view of ["ask-code", "enter-code", "account", "session"]) {
     byId(view).hidden = view !== id;
   }
@@ -152,9 +174,22 @@ function signedOut(): void {
 }
 
 function complain(error: unknown): void {
-  const reason = error instanceof ApiError ? error.reason : "failed";
+  const reason = reasonOf(error);
   if (reason === "signed-out") signedOut();
-  problem.textContent = problemText(reason);
+  const words = failure(error, problemText);
+  if (loading.shown) {
+    // Nothing else is on the page yet: it says why, and goes on trying.
+    problem.textContent = "";
+    if (reason === undefined) return loading.fail("Your account does not open", words);
+    loading.say({
+      title: "Your account does not open yet",
+      text: `${words} This page tries again.`,
+    });
+    clearTimeout(retry);
+    retry = setTimeout(refresh, RETRY_MS);
+    return;
+  }
+  problem.textContent = words;
   problem.scrollIntoView({ block: "nearest" });
 }
 
@@ -629,30 +664,47 @@ async function testSession(id: string): Promise<Booking | undefined> {
 async function openSession(id: string): Promise<void> {
   const about = byId("session-about");
   show("session");
+  if (!waking.shown) waking.say(LOOKING);
   const { bookings, operator } = await api.account();
   const booked = bookings.find((b) => b.id === id);
   const test = !booked && operator ? await testSession(id) : undefined;
   const found = booked ?? test;
   if (found?.state === "booked" && !found.adminKey) {
+    waking.hide();
     about.textContent = `This session is booked for ${timeRange(found)}. The controls open then.`;
     setTimeout(() => showSession(id), REFRESH_MS / 2);
     return;
   }
   if (!found?.adminKey || !found.link) {
+    waking.hide();
+    byId("wait-link").hidden = true;
     about.textContent = "This session is over or no longer exists.";
     return;
   }
   const session = new URL(found.link).searchParams.get("code") ?? "";
   about.textContent = `${test ? "Test session" : bookingName(found)}, ${timeRange(found)}`;
-  // The first to ask after the start has the game server set the session up.
-  const ready = await fetch(`${gameServer().http}/sessions/${encodeURIComponent(session)}`).catch(
-    () => undefined,
-  );
-  if (!ready?.ok) {
-    about.textContent = "The game server does not answer yet. This page tries again.";
-    setTimeout(() => showSession(id), REFRESH_MS / 6);
-    return;
+  // The link is there before the server is: it can be sent meanwhile.
+  const waitLink = byId("wait-link");
+  if (waitLink.hidden) {
+    const words = "You can send it already. Whoever opens it waits there until the server is up.";
+    waitLink.replaceChildren(
+      element("h2", "The link for your players"),
+      ...linkOf(found.link, found),
+      element("p", words, "about"),
+    );
+    waitLink.hidden = false;
   }
+  if ((await askSession(session)) !== "there") {
+    waking.say(SERVER_STARTS_FOR_LEAD);
+    // Its booking is looked at again now and then: it may be cancelled meanwhile.
+    let there = false;
+    for (let i = 0; i < ASKS && !there; i++) {
+      await new Promise((again) => setTimeout(again, RETRY_MS));
+      there = (await askSession(session)) === "there";
+    }
+    if (!there) return showSession(id);
+  }
+  waking.hide();
   const seats = found.size ? SIZE_TARIFFS[found.size].seats : TRIAL_SEATS;
   const { adminKey, link } = found;
   byId("session-wait").hidden = true;
@@ -685,6 +737,7 @@ let sessionAsked = address.get("session");
 let codeAsked = address.get("code");
 
 async function enter(): Promise<void> {
+  show("loading");
   if (sessionAsked === null && codeAsked !== null) {
     const found = bookingOf((await api.account()).bookings, codeAsked);
     codeAsked = null;
@@ -779,20 +832,41 @@ day.max = dayValue(new Date(now.getTime() + AHEAD_DAYS * 24 * 60 * 60 * 1000));
 // An hour from now is on today, unless today is nearly over.
 day.value = dayValue(new Date(now.getTime() + 60 * 60 * 1000));
 
+let refreshing = false;
+
 /** Also gets the page going if its first answer never came. */
 function refresh(): void {
-  if (!localStorage.getItem(TOKEN_KEY) || sessionAsked !== null || codeAsked !== null) return;
+  if (refreshing) return;
+  if (!localStorage.getItem(TOKEN_KEY) || sessionAsked !== null) return;
+  if (codeAsked !== null) {
+    // Its first answer never came.
+    if (loading.shown && !busy) begin();
+    return;
+  }
   // Not under the finger of somebody about to tap a second time.
   if (document.hidden || confirm.armed || busy) return;
-  load().then(
-    () => {
-      if (problem.textContent === problemText("offline")) problem.textContent = "";
-    },
-    (error: unknown) => complain(error),
-  );
+  refreshing = true;
+  load()
+    .then(
+      () => {
+        if (PASSING.some((reason) => problem.textContent === problemText(reason))) {
+          problem.textContent = "";
+        }
+      },
+      (error: unknown) => complain(error),
+    )
+    .finally(() => (refreshing = false));
+}
+
+/** For whoever is signed in already. */
+function begin(): void {
+  refreshing = true;
+  enter()
+    .catch(complain)
+    .finally(() => (refreshing = false));
 }
 setInterval(refresh, REFRESH_MS);
 document.addEventListener("visibilitychange", refresh);
 
-if (localStorage.getItem(TOKEN_KEY)) void enter().catch(complain);
+if (localStorage.getItem(TOKEN_KEY)) begin();
 else show("ask-code");

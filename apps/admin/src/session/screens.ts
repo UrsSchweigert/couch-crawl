@@ -8,6 +8,7 @@ import { HOST_SLOT, type Invitee, type RosterEntry } from "@couch-crawl/protocol
 import { afterEnding } from "../ending";
 import { mountInvitations, type InviteAnswer } from "../invitations";
 import { box, element, line, plaque, rule, setRoom, tapped, type Room } from "../look";
+import { brazier } from "../loading";
 import { COME_BACK, connect, leadParts, type Press } from "../parts";
 import { FLOORS, aboutRetry, clock, progressView, usedNow } from "../progress";
 import { QUEST_CHOICES } from "../quests";
@@ -58,6 +59,9 @@ const TABS: readonly [screen: string, name: string, icon: IconName][] = [
   ["setup", "Setup", "key"],
 ];
 const BOSS_FLOORS = [3, 6, 9, 10];
+const NO_ANSWER =
+  "It may be starting, which can take a few minutes, or your own connection is down. " +
+  "Leave this page open: the controls appear by themselves.";
 const NOT_TOLD = "The game server is older than this page and does not tell this.";
 const endTime = (at: number): string =>
   new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -643,9 +647,10 @@ export function mountSession(page: SessionPage): void {
       if (status === "denied") {
         return draw("Not your session", "This browser may not control the session.", []);
       }
-      return lead.gone
-        ? draw("Nobody answers", "This session no longer exists.", [again])
-        : draw("One moment", "Connecting to the server…", [again]);
+      if (lead.gone) return draw("Nobody answers", "This session no longer exists.", [again]);
+      return lead.silent
+        ? draw("The game server does not answer", NO_ANSWER, [brazier(), again])
+        : draw("One moment", "Connecting to the server…", [brazier(), again]);
     }
     parts.forms.update();
     const { link, id } = { link: parts.linkSwitch(), id: Number(screen.split("/")[1]) };

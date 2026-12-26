@@ -160,7 +160,10 @@ import { outForGood, troubleOf } from "./trouble";
 import { TroubleView } from "./troubleView";
 import { LOOKS } from "./hudState";
 import { MissileRenderer, type MissileView } from "./missiles";
+import { COMPRESSED } from "./compressed";
 import { command, wantsOnline } from "./connect";
+import { couldNotStart, loading, watchThePicture } from "./loadingScreen";
+import { FETCHING, JOINING, MISSING } from "./loadingWords";
 import { EnemyRenderer, type EnemyView, type ShotView } from "./enemyView";
 import { LootView, type LootState } from "./lootView";
 import { announcement, reviveProgress } from "./downed";
@@ -394,11 +397,20 @@ class GameScene extends Phaser.Scene {
   }
 
   preload(): void {
-    preloadArt(this.load);
+    watchThePicture(this.game.canvas);
+    loading.say(FETCHING);
+    loading.progress(0, FETCHING);
+    preloadArt(this.load, (share) => loading.progress(share, FETCHING));
   }
 
   create(): void {
     this.loadSeconds = performance.now() / 1000;
+    if (this.load.totalFailed > 0 && !COMPRESSED) {
+      // Without it there would be holes in everything, or no game at all.
+      loading.fail("Some pictures did not arrive", MISSING);
+      this.scene.pause();
+      return;
+    }
     addStartPages(this);
     this.sharpness = new Sharpness(this);
     this.sharpness.sharp = read(browser, SHARP_STORE) !== "0";
@@ -1953,7 +1965,11 @@ class GameScene extends Phaser.Scene {
     const trouble = told
       ? undefined
       : troubleOf(status, net?.lostFor(), net?.dead, net?.slot !== undefined);
-    this.trouble.show(trouble);
+    this.trouble.show(trouble, status === "disconnected");
+    if (!loading.failed) {
+      if (net?.status === "connecting" && net.slot === undefined) loading.say(JOINING);
+      else if (!this.online || this.unreachable || net) loading.hide();
+    }
     if (trouble && outForGood(status)) this.rest();
     return trouble !== undefined;
   }
@@ -2385,16 +2401,18 @@ async function loadWatch(): Promise<void> {
   watching = new (await import("./watch")).Watch();
 }
 
-void Promise.all([loadFonts(), loadWatch()]).then(
-  () =>
-    new Phaser.Game({
-      type: Phaser.AUTO,
-      parent: "game",
-      width: SCREEN_WIDTH,
-      height: SCREEN_HEIGHT,
-      backgroundColor: "#050508",
-      render: { antialias: true, maxLights: 16 },
-      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-      scene: [GameScene],
-    }),
-);
+Promise.all([loadFonts(), loadWatch()])
+  .then(
+    () =>
+      new Phaser.Game({
+        type: Phaser.AUTO,
+        parent: "game",
+        width: SCREEN_WIDTH,
+        height: SCREEN_HEIGHT,
+        backgroundColor: "#050508",
+        render: { antialias: true, maxLights: 16 },
+        scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+        scene: [GameScene],
+      }),
+  )
+  .catch(couldNotStart);

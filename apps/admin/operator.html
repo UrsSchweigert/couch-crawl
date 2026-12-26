@@ -57,6 +57,20 @@
       <p id="notice" role="status"></p>
     </header>
 
+    <section id="loading" class="loading" role="status">
+      <div class="brazier" aria-hidden="true">
+        <span><i></i></span>
+      </div>
+      <h1>Opening the panel</h1>
+      <p class="what">One moment.</p>
+      <div class="progress" hidden><i></i></div>
+      <p class="late unscripted">
+        This takes longer than usual. Check your network connection or VPN, then reload this page.
+      </p>
+      <p class="detail"></p>
+      <button type="button" hidden>Reload</button>
+    </section>
+
     <form id="ask-code" hidden>
       <label for="email">Operator email</label>
       <input id="email" type="email" autocomplete="email" required />

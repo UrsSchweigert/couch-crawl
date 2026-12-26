@@ -1,0 +1,47 @@
+/**
+ * The loading screen of the game page. It is up from the first moment (index.html), and until it goes
+ * it also says when the game could not start: a page that fails must not just stay dark.
+ */
+import { Loading, errorWords } from "@couch-crawl/admin/loading";
+import { COMPUTER } from "./loadingWords";
+
+export const loading = new Loading(document.querySelector<HTMLElement>("#loading")!);
+
+/** Where nothing goes on by itself any more. */
+export function couldNotStart(error?: unknown): void {
+  // The first thing that broke is the cause.
+  if (loading.failed) return;
+  loading.fail("The game could not start", COMPUTER, errorWords(error));
+}
+
+/** Errors count only while the game is not there yet: later ones need not be its end. */
+export function watchTheStart(): void {
+  window.addEventListener("error", ({ error, message, filename }) => {
+    // Those of a browser's extensions are not ours.
+    if (!loading.shown || !filename.startsWith(window.location.origin)) return;
+    if (message.startsWith("ResizeObserver")) return;
+    couldNotStart(error ?? message);
+  });
+}
+
+/**
+ * A tablet or an old computer may run out of graphics memory; the browser then takes the picture away
+ * and leaves the page black. It mostly comes back by itself.
+ */
+export function watchThePicture(canvas: HTMLCanvasElement): void {
+  let gone: ReturnType<typeof setTimeout> | undefined;
+  canvas.addEventListener("webglcontextlost", () => {
+    clearTimeout(gone);
+    gone = setTimeout(() => {
+      loading.fail(
+        "The picture is gone",
+        `This device has run short of graphics memory. ${COMPUTER}`,
+      );
+    }, PICTURE_BACK_MS);
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    clearTimeout(gone);
+    if (loading.failed) loading.hide();
+  });
+}
+const PICTURE_BACK_MS = 3000;

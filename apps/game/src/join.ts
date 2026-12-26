@@ -16,6 +16,8 @@ import {
   waitForStart,
 } from "./connect";
 import { identityFor } from "./identity";
+import { loading } from "./loadingScreen";
+import { JOINING } from "./loadingWords";
 import { hostKeyIn, playersLink, seatIn } from "./link";
 import { ClientNet } from "./netcode";
 import { CHECK_MS, Rejoin } from "./rejoin";
@@ -87,6 +89,7 @@ export async function joinFromAddress(): Promise<ClientNet> {
   const { name, heroClass } = asked
     ? await askPlayer(host !== undefined, invited || nameIn(browser), seat !== undefined)
     : { name: nameIn(tab), heroClass: undefined };
+  loading.say(JOINING);
   const removed = host === undefined ? read(browser, removedKey(code)) : undefined;
   const { token, takeover } = await identityFor({ seat, own, stored, removed }, claim);
   // A duplicated tab is a new player with this tab's storage: its microphone stays off.
@@ -158,6 +161,7 @@ function askPlayer(
     form.querySelector<HTMLElement>("fieldset")!.hidden = true;
     form.querySelector<HTMLElement>(".ghost")!.hidden = false;
   }
+  loading.hide();
   form.hidden = false;
   input.focus();
   return new Promise((resolve) => {

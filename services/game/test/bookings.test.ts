@@ -156,3 +156,39 @@ describe("a booked link", () => {
     expect(String(logged.mock.calls)).not.toContain(CODE);
   });
 });
+
+describe("a slow account service", () => {
+  it("is not checked again while a check is under way", async () => {
+    let asked = 0;
+    let slow = false;
+    server = await startGameServer({
+      port: 0,
+      bookingCheckMs: 10,
+      bookings: async () => {
+        asked++;
+        if (slow) await new Promise((done) => setTimeout(done, 150));
+        return booking;
+      },
+    });
+    await ask();
+    slow = true;
+    asked = 0;
+    await new Promise((done) => setTimeout(done, 120));
+    expect(asked).toBeLessThanOrEqual(2);
+  });
+
+  it("does not keep the server from closing", async () => {
+    server = await startGameServer({
+      port: 0,
+      bookings: async () => booking,
+      played: () => new Promise(() => {}),
+      lastWordsMs: 50,
+    });
+    await ask();
+    await join();
+    const from = performance.now();
+    await server.close();
+    server = undefined;
+    expect(performance.now() - from).toBeLessThan(2000);
+  });
+});

@@ -10,7 +10,13 @@
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { PRODUCTS, SIZE_TARIFFS } from "@couch-crawl/protocol";
-import { AccountApi, ApiError, type Account, type Booking } from "../../admin/src/account/api";
+import {
+  AccountApi,
+  ApiError,
+  PASSING,
+  type Account,
+  type Booking,
+} from "../../admin/src/account/api";
 import { gallery } from "../../admin/src/account/gallery";
 import { dropProof, keepMissingProof } from "../../admin/src/account/known";
 import {
@@ -50,7 +56,9 @@ import {
 } from "../../admin/src/account/words";
 import { accountServer, gameServer } from "../../admin/src/config";
 import { sendInvitations } from "../../admin/src/invitations";
+import { Loading, SERVER_STARTS_FOR_LEAD, type Wait } from "../../admin/src/loading";
 import { box, line, plaque } from "../../admin/src/look";
+import { askSession } from "../../admin/src/ready";
 import { goTo, onScreen, replaceBy, screenNow } from "../../admin/src/route";
 import { icon } from "../../admin/src/session/icons";
 import { mountSession } from "../../admin/src/session/screens";
@@ -415,6 +423,14 @@ async function load(): Promise<void> {
   show("account");
 }
 
+/** While the game server of an open session is still on its way up. */
+const waking = new Loading(byId("waking"));
+const APP_WAITS: Wait = {
+  ...SERVER_STARTS_FOR_LEAD,
+  text: "It is off while nobody plays. Starting it can take a few minutes. The controls appear by themselves.",
+  late: "This takes longer than it should. The app keeps trying. Please answer our last mail, so that we can help.",
+};
+
 /** The controls of one running session. */
 async function openSession(id: string): Promise<void> {
   const about = byId("session-about");
@@ -426,6 +442,7 @@ async function openSession(id: string): Promise<void> {
     return;
   }
   if (!found?.adminKey || !found.link) {
+    waking.hide();
     about.textContent = "This session is over or no longer exists.";
     return;
   }
@@ -433,14 +450,12 @@ async function openSession(id: string): Promise<void> {
   about.textContent = `${bookingName(found)}, ${timeRange(found)}`;
   const server = gameServer().http;
   // The first to ask after the start has the game server set the session up.
-  const ready = await fetch(`${server}/sessions/${encodeURIComponent(code)}`).catch(
-    () => undefined,
-  );
-  if (!ready?.ok) {
-    about.textContent = "The game server does not answer yet. The app tries again.";
+  if ((await askSession(code)) !== "there") {
+    waking.say(APP_WAITS);
     setTimeout(() => showSession(id), REFRESH_MS / 6);
     return;
   }
+  waking.hide();
   const { adminKey, link } = found;
   const seats = found.size ? SIZE_TARIFFS[found.size].seats : TRIAL_SEATS;
   byId("session-wait").hidden = true;
@@ -551,16 +566,24 @@ if (Capacitor.isNativePlatform()) {
   });
 }
 
+let refreshing = false;
+
 function refresh(): void {
   if (!storedToken() || sessionAsked !== null) return;
   // Not under the finger of somebody about to tap a second time.
   if (document.hidden || confirm.armed || busy || byId("account").hidden) return;
-  load().then(
-    () => {
-      if (problem.textContent === problemWords("offline")) problem.textContent = "";
-    },
-    (error: unknown) => complain(error),
-  );
+  if (refreshing) return;
+  refreshing = true;
+  load()
+    .then(
+      () => {
+        if (PASSING.some((reason) => problem.textContent === problemWords(reason))) {
+          problem.textContent = "";
+        }
+      },
+      (error: unknown) => complain(error),
+    )
+    .finally(() => (refreshing = false));
 }
 setInterval(refresh, REFRESH_MS);
 document.addEventListener("visibilitychange", refresh);

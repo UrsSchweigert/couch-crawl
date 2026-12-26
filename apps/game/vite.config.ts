@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import { galleryFiles } from "./gallery.vite";
-import { atlasPages, gearPages } from "./src/pages";
+import { FIRST_PAGE, atlasPages, gearPages } from "./src/pages";
 
 /**
  * Tells the page which atlas pages there are, so that figures can move to new ones without a change
@@ -24,6 +24,30 @@ function pages(): Plugin {
         injectTo: "head",
       },
     ],
+  };
+}
+
+/**
+ * Tells the page how large the files of the start are, for its loading screen: from a server that
+ * packs them the browser does not get to know.
+ */
+function artSizes(): Plugin {
+  let dir = "";
+  return {
+    name: "art-sizes",
+    configResolved: ({ publicDir }) => void (dir = `${publicDir}/assets`),
+    transformIndexHtml: () => {
+      const files = [...atlasPages(readdirSync(`${dir}/atlas`)), FIRST_PAGE].flatMap((page) => [
+        ...[".webp", "_n.webp", ".json"].map((end) => `atlas/${page}${end}`),
+        ...[".bc7", "_n.bc7"].map((end) => `bc7/${page}${end}`),
+      ]);
+      const sizes = files
+        .filter((file) => existsSync(`${dir}/${file}`))
+        .map((file) => `${file}:${statSync(`${dir}/${file}`).size}`);
+      return [
+        { tag: "meta", attrs: { name: "art-sizes", content: sizes.join(" ") }, injectTo: "head" },
+      ];
+    },
   };
 }
 
@@ -60,6 +84,6 @@ function compressedArt(): Plugin {
 export default defineConfig({
   base: "./",
   // The gallery's plugin is for the development server; its build is vite.gallery.config.ts.
-  plugins: [pages(), compressedArt(), galleryFiles()],
+  plugins: [pages(), artSizes(), compressedArt(), galleryFiles()],
   build: { outDir: "dist", chunkSizeWarningLimit: 2500 },
 });
