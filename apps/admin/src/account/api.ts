@@ -1,11 +1,28 @@
 /** The account service's calls, as the team lead's pages make them (`services/account`). */
-import type { Billing, Credits, Host, Product, Size } from "@couch-crawl/protocol";
+import type {
+  Billing,
+  CancelTimes,
+  Choice,
+  Credits,
+  Host,
+  Product,
+  Size,
+} from "@couch-crawl/protocol";
 
 /** One step of what became of a booking. */
 export interface Step {
   /** ISO time; missing where it was not written down. */
   at?: string;
-  what: "requested" | "moved" | "confirmed" | "paid" | "declined" | "cancelled" | "lapsed";
+  what:
+    | "requested"
+    | "moved"
+    | "confirmed"
+    | "paid"
+    | "declined"
+    | "cancelled"
+    | "lapsed"
+    /** The lead took the money instead of the credit. */
+    | "exchanged";
   /** Who moved or cancelled it, if that is known. */
   by?: "lead" | "us";
   /** The start of the session that this was about. */
@@ -16,6 +33,8 @@ export interface Step {
   credit?: boolean;
   /** Cancelled by the lead less than so many hours before the start: nothing came back. */
   late?: number;
+  /** Percent that came back as money. Moved by us: that can be had until `freeUntil`. */
+  money?: number;
   /** Moved by us: cancelling is free until then. */
   freeUntil?: string;
   /** Paid: the day in Germany the money arrived, if it was marked on another one. */
@@ -44,6 +63,22 @@ export interface Booking {
   freeHours?: number;
   /** The last moment at which cancelling is free; missing where there is no such rule. */
   freeUntil?: string;
+  /** Until when what comes back; missing where money never does. */
+  cancelTimes?: CancelTimes<string>;
+  /**
+   * What cancelling it now brings back of what is paid: `percent`, which is `cents`, as money, or all
+   * as credit; without `cents` only as credit. `credit`: a part was paid by credit.
+   */
+  back?: {
+    step: "full" | "part" | "credit" | "none";
+    cents?: number;
+    percent?: number;
+    credit?: boolean;
+  };
+  /** Money goes back for it: until the German day `by`, or it went back at `sent`. */
+  refund?: { cents: number; percent: number; by: string; sent?: string };
+  /** It came back as credit, and so many cents can be had instead. */
+  exchange?: number;
   /** If the lead cancels it now nothing comes back, or that is how it was cancelled. */
   late?: boolean;
   link?: string;
@@ -194,11 +229,16 @@ export class AccountApi {
   }
 
   /**
-   * `told`: what the page said would come back of what was paid. The service refuses if nothing
-   * does and the page did not say so.
+   * `told`: what the page said would come back of what was paid, and the lead chose. The service
+   * refuses if it is less than that.
    */
-  cancel(id: string, told: "back" | "none"): Promise<Booking> {
+  cancel(id: string, told: Choice): Promise<Booking> {
     return this.call("DELETE", `/bookings/${encodeURIComponent(id)}?credit=${told}`);
+  }
+
+  /** The money instead of the credit, for one that fell through on our side. */
+  exchange(id: string): Promise<Booking> {
+    return this.call("POST", `/bookings/${encodeURIComponent(id)}/money`, {});
   }
 
   /** For an operator only: a test session with the key of its controls. */

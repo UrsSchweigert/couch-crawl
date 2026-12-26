@@ -44,6 +44,21 @@ export function aboutBooking(booking: Booking, further: readonly string[]): HTML
   ];
 }
 
+/** The bookings whose "Read more" is open: they stay so when the page is drawn again. */
+const opened = new Set<string>();
+
+/** What not everybody has to read, closed until somebody asks for it. */
+export function readMore(lines: readonly string[], id: string): HTMLElement[] {
+  if (lines.length === 0) return [];
+  const more = element("details", "", "more");
+  more.open = opened.has(id);
+  more.ontoggle = () => void (more.open ? opened.add(id) : opened.delete(id));
+  const head = element("summary", "Read more");
+  head.dataset.key = `more:${id}`;
+  more.append(head, ...lines.map((text) => element("p", text)));
+  return [more];
+}
+
 /** A booking in one line, which leads to all about it. */
 export function shortBooking(booking: Booking): HTMLButtonElement {
   const pictures = booking.pictures?.list.length ?? 0;

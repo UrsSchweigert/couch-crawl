@@ -5,7 +5,7 @@
 import { byId, confirmer, element } from "../account/ui";
 import { bookingName, germanDay, isLive, stepText, stepTime, timeRange } from "../account/words";
 import type { TestSession } from "../account/api";
-import type { OperatorApi, OperatorBooking } from "./api";
+import type { OperatorApi, OperatorBooking, Refund } from "./api";
 import type { invoicePanel } from "./invoices";
 import { mailPanel } from "./mails";
 import type { Panel } from "./panel";
@@ -32,6 +32,8 @@ export interface TableParts {
   credits(email: string): void;
   /** The test sessions come with the bookings, and are shown elsewhere. */
   tests(found: TestSession[] | undefined): void;
+  /** So does the money that is due. */
+  refunds(found: Refund[] | undefined): void;
 }
 
 /** What can be open under a line. */
@@ -186,7 +188,8 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
     }
     if (isLive(booking)) {
       const what = state === "booked" ? "booking" : "request";
-      const back = ". What was paid comes back as credit, however late it is";
+      const instead = booking.cancelTimes ? ". The team lead can have it as money instead" : "";
+      const back = `. What was paid comes back as credit, however late it is${instead}`;
       const title = `Cancel this ${what}${booking.size ? back : ""}`;
       acts.append(
         answer(booking, "Cancel", title, () => api.cancelAny(id), {
@@ -256,7 +259,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
   }
 
   /** In the words of the booking, and under them those of Stripe. */
-  function paymentOf({ id }: OperatorBooking, words: string): (Node | string)[] {
+  function paymentOf({ id, refund }: OperatorBooking, words: string): (Node | string)[] {
     const bill = stripe.of(id);
     if (!bill) return [words];
     const warnings = warningsOf(bill);
@@ -271,7 +274,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       notes.push(note);
     }
     return [
-      `${words}${bill.state === "paid" ? ` ${(bill.cents / 100).toFixed(0)} EUR` : ""}`.trim(),
+      `${words}${bill.state === "paid" && !refund ? ` ${(bill.cents / 100).toFixed(0)} EUR` : ""}`.trim(),
       ...notes,
     ];
   }
@@ -335,7 +338,9 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       moving = undefined;
       render();
     });
-    const free = `If the team lead can still cancel free of charge, that stays so for at least ${booking.freeHours} hours from now, or until the start.`;
+    const free = booking.cancelTimes
+      ? "If it does not suit the team lead, they can cancel for everything back within 48 hours from now, before the new start."
+      : `If the team lead can still cancel free of charge, that stays so for at least ${booking.freeHours} hours from now, or until the start.`;
     const words = "New start, in your time zone, also outside opening times.";
     form.append(element("p", booking.freeHours ? `${words} ${free}` : words), field);
     form.append(save, keep);
@@ -535,6 +540,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       receiving = found.receiving ?? false;
       render();
       parts.tests(found.tests);
+      parts.refunds(found.refunds);
     }
     return bookings;
   }

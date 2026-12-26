@@ -80,6 +80,18 @@ describe("the table of bookings", () => {
     expect(payment({ state: "lapsed" })).toBe("");
   });
 
+  it("says what has to go back, and that it did", () => {
+    const refund = { cents: 7920, percent: 80, by: "2027-02-01" };
+    const said = (more: object) =>
+      lineOf(
+        booking("x", 90, { state: "cancelled", refund: { ...refund, ...more } }),
+        undefined,
+        NOW,
+      );
+    expect(said({})).toMatchObject({ state: "Cancelled", payment: "79.20 EUR to pay back" });
+    expect(said({ sent: iso(0) }).payment).toBe("79.20 EUR paid back");
+  });
+
   it("turns the order round, and back to the usual one", () => {
     const up = nextOrder(undefined, "state");
     expect(up).toEqual({ column: "state", down: false });

@@ -149,7 +149,7 @@ describe("the function", () => {
     const booking = await s.call(
       "POST",
       "/bookings",
-      { ...asked, billing: BILLING, prices: PRICES(), freeHours: 48 },
+      { ...asked, billing: BILLING, prices: PRICES(), freeHours: 24 },
       lead,
     );
     expect(booking.status).toBe(201);
@@ -225,7 +225,7 @@ describe("the function", () => {
       const made = await s.call(
         "POST",
         "/bookings",
-        { ...asked, billing: BILLING, prices: PRICES(), freeHours: 48 },
+        { ...asked, billing: BILLING, prices: PRICES(), freeHours: 24 },
         lead,
       );
       seen = s.sent.length;

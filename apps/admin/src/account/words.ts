@@ -1,11 +1,16 @@
 /** Days, times and the words of the account page. No DOM, so it is tested in Node. */
 import {
-  FREE_CANCEL_HOURS,
+  CREDIT_HOURS,
   HOST_PRICES,
   KICKOFF_MINUTES,
+  MONEY_BACK,
   SIZE_TARIFFS,
+  cancelSteps,
   hostProduct,
   priceOf,
+  timesFor,
+  type CancelTimes,
+  type Choice,
   type Credits,
   type Host,
   type Product,
@@ -114,9 +119,31 @@ export function spareCredits(credits: Credits, bookings: Booking[]): Credits {
   return spare;
 }
 
-/** The conditions of a paid session that starts at `start`, before it is asked for. */
-export function conditionsText(start: string, now: number, hours = FREE_CANCEL_HOURS): string {
-  const until = Date.parse(start) - hours * 60 * 60 * 1000;
+const dateText = (time: number): string => momentText(new Date(time).toISOString());
+const HOUR = 60 * 60 * 1000;
+
+/** What the conditions, which stand beside it, come to for a paid session that starts at `start`. */
+export function conditionsText(start: string, now: number): string {
+  const { money, credit } = timesFor(Date.parse(start), now);
+  const near = (hours: number): string =>
+    `This start is less than ${hours} hours ahead: once you have paid, `;
+  const fixed = "you cannot change its time.";
+  if (now > credit) return `${near(CREDIT_HOURS)}nothing comes back if you cancel, and ${fixed}`;
+  if (now > money) {
+    return (
+      `${near(MONEY_BACK.hours)}it comes back as credit if you cancel until ${dateText(credit)}, ` +
+      `never as money, and ${fixed}`
+    );
+  }
+  return (
+    `For this start: money or credit until ${dateText(money)}, only credit until ` +
+    `${dateText(credit)}, then nothing.`
+  );
+}
+
+/** The same for a booking from before 2026-12-26 that gets a new time: it keeps its conditions. */
+export function oldConditionsText(start: string, now: number, hours: number): string {
+  const until = Date.parse(start) - hours * HOUR;
   if (now > until) {
     return (
       `This start is less than ${hours} hours ahead: once the session is confirmed and paid it is ` +
@@ -124,18 +151,41 @@ export function conditionsText(start: string, now: number, hours = FREE_CANCEL_H
     );
   }
   return (
-    `Cancelling is free until ${momentText(new Date(until).toISOString())} (${hours} hours before ` +
-    "the start): what was paid comes back as credit. After that a confirmed and paid session is " +
-    "binding: nothing comes back, and you cannot change its time."
+    `Cancelling is free until ${dateText(until)} (${hours} hours before the start): what was paid ` +
+    "comes back as credit. After that a confirmed and paid session is binding: nothing comes " +
+    "back, and you cannot change its time."
   );
 }
 
-/** The same in a line, for a booking that is still to come; nothing for a trial. */
+const numbers = ({ full, money, credit }: CancelTimes<string>): CancelTimes => ({
+  ...(full ? { full: Date.parse(full) } : {}),
+  ...{ money: Date.parse(money), credit: Date.parse(credit) },
+});
+const isToCome = (booking: Booking, now: number): boolean =>
+  booking.kind === "play" && isLive(booking) && now < Date.parse(booking.start);
+/** All of it was paid by credit, as far as that can be told: money never comes back for it. */
+const isByCredit = ({ state, back }: Booking): boolean =>
+  state === "booked" &&
+  !!back?.credit &&
+  back.cents === undefined &&
+  (back.step === "full" || back.step === "part");
+
+const stepsOf = (booking: Booking, now: number): string[] =>
+  cancelSteps(numbers(booking.cancelTimes!), now, dateText, {
+    byCredit: isByCredit(booking),
+  });
+
+/** What cancelling means now, in a line, for a booking that is still to come; nothing for a trial. */
 export function cancelText(booking: Booking, now: number): string {
-  const { kind, state, start, freeUntil, late } = booking;
-  if (kind === "trial" || !isLive(booking) || now >= Date.parse(start)) return "";
+  const { state, freeUntil, late, cancelTimes, paid } = booking;
+  if (!isToCome(booking, now)) return "";
   if (late) {
     return "Binding: nothing comes back if you cancel now, and its time can no longer be changed.";
+  }
+  if (cancelTimes) {
+    if (state === "booked") return `What you get back if you cancel ${stepsOf(booking, now)[0]}.`;
+    if (!paid) return "Until you have paid, you can withdraw it at no cost before the start.";
+    return "What was paid comes back if you cancel it before we have confirmed the new time.";
   }
   if (!freeUntil) return "Cancelling is free until the start.";
   if (state === "booked" || now <= Date.parse(freeUntil)) {
@@ -144,13 +194,85 @@ export function cancelText(booking: Booking, now: number): string {
   return "It starts soon: binding once it is confirmed and paid. Until then cancelling is free.";
 }
 
-/** What a second tap on "Cancel" will do. */
-export function outcomeText(booking: Booking): string {
-  if (booking.late) return "nothing comes back";
-  if (!isPaid(booking)) return "free of charge";
-  return booking.state === "booked"
-    ? "what was paid comes back as credit"
-    : "anything already paid comes back as credit";
+/** What follows on that line, to be opened by whoever wants to read it. */
+export function cancelDetails(booking: Booking, now: number): string[] {
+  const { state, late, cancelTimes, back } = booking;
+  if (!isToCome(booking, now) || !cancelTimes || late) return [];
+  const steps = stepsOf(booking, now);
+  const booked = state === "booked";
+  const listed = booked ? steps.slice(1) : steps;
+  const movable = !isFixed(booking, now);
+  return [
+    ...(booked ? [] : ["What you get back once you have paid, if you cancel:"]),
+    ...listed.map((step) => `${step.charAt(0).toUpperCase()}${step.slice(1)}.`),
+    ...(back?.credit && !isByCredit(booking)
+      ? ["What was paid by credit comes back as credit."]
+      : []),
+    ...(booked && movable
+      ? [`You can ask for another time until ${momentText(cancelTimes.money)}.`]
+      : []),
+    "What we keep is a flat-rate compensation. You may show that our loss was lower, or that we " +
+      "had none. We then keep only the lower amount, or nothing.",
+  ];
+}
+
+/** The service refuses a new time for it. */
+export const isFixed = ({ state, late, cancelTimes }: Booking, now: number): boolean =>
+  !!late || (state === "booked" && !!cancelTimes && now > Date.parse(cancelTimes.money));
+
+/** "79.20 EUR" */
+export const centsText = (cents: number): string => `${(cents / 100).toFixed(2)} EUR`;
+
+/** One way to cancel: its button, and what the second tap on it will do. */
+export interface CancelWay {
+  told: Choice;
+  label: string;
+  outcome: string;
+}
+
+/** Two where the lead has the choice. `amounts`: where amounts are shown at all (D16). */
+export function cancelWays(booking: Booking, amounts: boolean): CancelWay[] {
+  const { state, late, back } = booking;
+  const label = state === "booked" ? "Cancel booking" : "Cancel request";
+  if (late) return [{ told: "none", label, outcome: "nothing comes back" }];
+  if (!isPaid(booking)) return [{ told: "back", label, outcome: "free of charge" }];
+  if (back?.cents === undefined) {
+    const paid = state === "booked" ? "what was paid" : "anything already paid";
+    return [{ told: "back", label, outcome: `${paid} comes back as credit` }];
+  }
+  const { step, percent, cents, credit } = back;
+  const all = step === "full";
+  const sum = amounts ? ` (${centsText(cents)})` : "";
+  const share = credit ? "what you paid with money" : "what you paid";
+  const rest = credit ? ", and what was paid by credit as credit" : "";
+  return [
+    {
+      told: all ? "money" : "part",
+      label: all ? "Cancel for the money" : `Cancel for ${percent}% as money`,
+      outcome:
+        `${all ? "all" : `${percent}%`} of ${share}${sum} comes back as money within 14 days` +
+        rest,
+    },
+    {
+      told: "back",
+      label: "Cancel for a credit",
+      outcome: "all of it comes back as credit, no money",
+    },
+  ];
+}
+
+/** What became of the money of one that fell through. */
+export function refundText({ refund, exchange }: Booking, amounts: boolean): string {
+  if (refund) {
+    const { cents, percent, by, sent } = refund;
+    const what = amounts ? centsText(cents) : `${percent}% of what you paid with money`;
+    return sent
+      ? `${what} went back the way you paid, on ${dayName(germanDay(Date.parse(sent)))}.`
+      : `${what} goes back the way you paid, by ${dayName(by)}.`;
+  }
+  if (exchange === undefined) return "";
+  const what = amounts ? centsText(exchange) : "the money";
+  return `It is back as credit. As long as you have not used that, you can have ${what} instead.`;
 }
 
 /** Whether money or credit is in it, also while a new time waits; an older service says it less often. */
@@ -251,20 +373,28 @@ export const stepTime = ({ at }: Step): string => (at ? momentText(at) : "Time n
 
 /** One step in plain words. `reader`: the team lead ("you"), or the operator in the panel. */
 export function stepText(
-  { what, by, start, due, credit, late, freeUntil, at, day }: Step,
+  { what, by, start, due, credit, money, late, freeUntil, at, day }: Step,
   kind: Booking["kind"],
   reader: "lead" | "operator",
 ): string {
   const lead = reader === "lead" ? "You" : "The team lead";
   const time = start && momentText(start);
-  const back = credit ? " What was paid is back as credit." : "";
+  const back = money
+    ? ` ${money}% of what was paid with money goes back${credit ? ", what was paid by credit is back as credit" : ""}.`
+    : credit
+      ? " What was paid is back as credit."
+      : "";
   switch (what) {
     case "requested":
       return `${lead} requested ${time ? `a session for ${time}` : "this session"}.`;
     case "moved":
       if (!by) return `New time: ${time ?? "not recorded"}.`;
       if (by === "us") {
-        const free = freeUntil && ` Cancelling is free until ${momentText(freeUntil)}.`;
+        const free =
+          freeUntil &&
+          (money
+            ? ` ${reader === "lead" ? "You" : "They"} can cancel for everything back until ${momentText(freeUntil)}.`
+            : ` Cancelling is free until ${momentText(freeUntil)}.`);
         return `We moved it to ${time}.${free ?? ""}`;
       }
       return `${lead} asked for a new time: ${time}.`;
@@ -284,6 +414,8 @@ export function stepText(
         return `${lead} cancelled it less than ${late} hours before the start. What was paid does not come back, and an invoice for it stays valid.`;
       }
       return `${by === "lead" ? `${lead} cancelled it.` : by === "us" ? "We cancelled it." : "It was cancelled."}${back}`;
+    case "exchanged":
+      return `${lead} took the money instead of the credit.`;
     case "lapsed":
       return `It lapsed: not confirmed ${kind === "trial" ? "" : "and paid "}by its start.${back}`;
   }
@@ -318,7 +450,9 @@ const PROBLEMS: Record<string, string> = {
   "out-of-reach": "Book between 15 minutes and 90 days ahead.",
   "too-late":
     "It is too close to its start: the time of a paid session can no longer be changed here. Answer one of our mails if it has to be.",
-  late: "Nothing was cancelled: by now it is too close to the start for anything to come back. Look at it again.",
+  late: "Nothing was cancelled: by now it is too close to the start for what this page said. Look at it again.",
+  "credit-used": "That credit is used, so it can no longer become money.",
+  stripe: "Only Stripe can say that: refund it in Stripe's dashboard.",
   started: "That session has already started.",
   cancelled: "That booking is already cancelled.",
   "no-picture": "That picture no longer exists.",

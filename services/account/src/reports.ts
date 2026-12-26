@@ -248,7 +248,7 @@ export function reportText(report: Report, month: string, panel: string): string
     `Paid sessions of the month: ${sessionsOf(totals)}, worth ${eur(sold.eur)}, host included`,
     ...(average === undefined ? [] : [`On average a session: ${eur(average)}`]),
     `Not paid yet: ${eur(get("open.eur"))} (${get("open.n")})`,
-    `Kept after late cancellations: ${eur(get("kept.eur"))} (${get("kept.n")})`,
+    `Kept after cancellations: ${eur(get("kept.eur"))} (${get("kept.n")})`,
     `Given back as credits: ${get("returned.n")}, worth ${eur(get("returned.eur"))}`,
     ...(unknown > 0
       ? ["Some amounts from before 24 December 2026 are not known: see the panel."]

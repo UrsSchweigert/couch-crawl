@@ -15,6 +15,7 @@ export interface StepView {
   due?: number;
   credit?: true;
   late?: number;
+  money?: number;
   freeUntil?: string;
   day?: string;
 }

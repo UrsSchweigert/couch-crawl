@@ -127,7 +127,7 @@ export function countBooking(
   count: Count,
   leaving = false,
 ): void {
-  const { kind, state, start, email, late, returned } = booking;
+  const { kind, state, start, email, late, returned, refund } = booking;
   const over = state === "booked" && now >= (leaving ? start : endOf(booking));
   const steps = historyOf(booking);
   const confirmed = steps.filter(({ what }) => what === "confirmed");
@@ -183,6 +183,10 @@ export function countBooking(
   if (state === "requested") {
     count(start, "pending.n");
     count(start, "pending.eur", amountDue(booking));
+  }
+  if (refund && refund.kept > 0) {
+    count(start, "kept.n");
+    count(start, "kept.eur", refund.kept / 100);
   }
   if (!stands(booking)) return;
   const back = booking.returning || others.some((b) => isEarlierPaid(b, booking));

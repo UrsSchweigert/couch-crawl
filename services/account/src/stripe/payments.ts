@@ -8,12 +8,13 @@
  * hint that something has changed: what has is always asked of Stripe itself, so it does not matter
  * whether one comes twice, late, or in another order.
  */
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type { Bill, Booking, Database, InvoiceSettings, Tx } from "../database";
 import { EXEMPTION, EXEMPTION_DE, VAT_PERCENT } from "../invoice/model";
 import { DEFAULT_SETTINGS, lineName } from "../invoices";
-import { DAY, HOUR, MAX_CORRECTIONS } from "../limits";
+import { DAY, HOUR } from "../limits";
 import { amountDue, dueOf, priceIn } from "../prices";
+import { addCorrection, dashboardOf, followRefunds, isBackTwice } from "../refunds";
 import { Refusal } from "../refusal";
 import { endOf, germanDay } from "../times";
 import {
@@ -113,6 +114,8 @@ export interface BillView {
   otherDay?: true;
   /** Money went back or is disputed, but the session is still to take place. */
   stillBooked?: true;
+  /** Its money went back, and it is there as a credit too. */
+  twice?: true;
   /** It is to be voided: what it asks for is no longer wanted. */
   ending?: true;
 }
@@ -276,6 +279,7 @@ export class Payments {
       });
       touched.push(id);
     }
+    followRefunds(tx, now);
     return touched;
   }
 
@@ -638,20 +642,8 @@ export class Payments {
   private correct(tx: Tx, bill: Bill, should: number): number {
     const { corrected: is = 0 } = bill;
     if (should === is) return is;
-    const reports = tx.reports();
-    const { corrections = [] } = reports;
-    if (corrections.length >= MAX_CORRECTIONS) return is;
-    const id = createHash("sha256").update(`${bill.id}\n${corrections.length}\n${should}`);
-    const cents = should - is;
-    const added = {
-      id: id.digest("hex").slice(0, 32),
-      day: germanDay(this.now()),
-      cents,
-      why: cents < 0 ? ("paid-back" as const) : ("other" as const),
-      entered: iso(this.now()),
-    };
-    tx.putReports({ ...reports, corrections: [...corrections, added] });
-    return should;
+    const about = `${bill.id}\n${should}`;
+    return addCorrection(tx, about, should - is, this.now()) ? should : is;
   }
 
   /**
@@ -782,7 +774,11 @@ export class Payments {
       const asked = Math.max(0, ...bills.map(({ fetched = 0 }) => fetched));
       return {
         mode: "test" as const,
-        bills: bills.map((bill) => this.viewOf(bill, bookings.get(bill.booking), now)),
+        bills: bills.map((bill) => {
+          const booking = bookings.get(bill.booking);
+          const twice = !!bill.refunded && isBackTwice(tx, booking);
+          return { ...this.viewOf(bill, booking, now), ...(twice ? { twice } : {}) };
+        }),
         months: monthsOf(bills),
         ...(asked ? { fetched: iso(asked) } : {}),
       };
@@ -810,7 +806,7 @@ export class Payments {
       ...(left === undefined ? {} : { left }),
       ...(page ? { page } : {}),
       ...(pdf ? { pdf } : {}),
-      ...(invoice ? { dashboard: `https://dashboard.stripe.com/test/invoices/${invoice}` } : {}),
+      ...(invoice ? { dashboard: dashboardOf(invoice) } : {}),
       ...(fetched ? { fetched: iso(fetched) } : {}),
       ...(problem ? { problem } : {}),
       ...(came ? { came } : {}),

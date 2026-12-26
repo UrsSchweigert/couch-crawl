@@ -18,6 +18,7 @@ import {
   homeRows,
   inOrder,
   openScreen,
+  readMore,
   shortBooking,
   wireWays,
 } from "../../admin/src/account/pages";
@@ -32,14 +33,17 @@ import {
 import {
   bookingName,
   bookingOf,
+  cancelDetails,
   cancelText,
+  cancelWays,
   dayRange,
   dayValue,
+  isFixed,
   isLive,
   isPaid,
   mailOf,
-  outcomeText,
   picturesText,
+  refundText,
   stepTime,
   timeOfDay,
   timeRange,
@@ -206,24 +210,44 @@ function linkOf(link: string, booking: Booking): HTMLElement[] {
 }
 
 function changesOf(booking: Booking): HTMLElement {
-  const { id, state, late } = booking;
+  const { id } = booking;
   const acts = element("div", "", "acts");
-  // The service refuses a new time for one that is binding by now.
-  if (!late) acts.append(button("Change time", () => move(booking)));
-  const cancel = element("button");
-  cancel.type = "button";
-  const outcome = outcomeText(booking);
-  const work = (): void =>
-    void act(cancel, async () => {
-      await api.cancel(id, late ? "none" : "back");
-      if (moving?.id === id) stopMoving();
-      await load();
-      notice.textContent = "Cancelled. We sent you a mail.";
-    });
-  const what = state === "booked" ? "Cancel booking" : "Cancel request";
-  confirm.twice(cancel, `cancel:${id}:${outcome}`, what, work, outcome);
-  acts.append(cancel);
+  if (!isFixed(booking, Date.now())) {
+    acts.append(button("Change time", () => move(booking)));
+  }
+  for (const { told, label, outcome } of cancelWays(booking, false)) {
+    const cancel = element("button");
+    cancel.type = "button";
+    const work = (): void =>
+      void act(cancel, async () => {
+        await api.cancel(id, told);
+        if (moving?.id === id) stopMoving();
+        await load();
+        notice.textContent = "Cancelled. We sent you a mail.";
+      });
+    confirm.twice(cancel, `cancel:${id}:${outcome}`, label, work, outcome);
+    acts.append(cancel);
+  }
   return acts;
+}
+
+/** The money instead of the credit, where that is to be had. */
+function exchangeOf(booking: Booking): HTMLElement[] {
+  if (booking.exchange === undefined) return [];
+  const { id } = booking;
+  const take = element("button");
+  take.type = "button";
+  const work = (): void =>
+    void act(take, async () => {
+      await api.exchange(id);
+      await load();
+      notice.textContent = "The money goes back to you. We sent you a mail.";
+    });
+  const outcome = "your credit for it goes";
+  confirm.twice(take, `exchange:${id}`, "Take the money instead", work, outcome);
+  const acts = element("div", "", "acts");
+  acts.append(take);
+  return [acts];
 }
 
 function picturesOf(booking: Booking, live: boolean): HTMLElement[] {
@@ -279,6 +303,10 @@ function summary(booking: Booking): HTMLElement[] {
   const { id, link } = booking;
   const rule = booking.adminKey ? "" : cancelText(booking, Date.now());
   const parts = aboutBooking(booking, [nextText(booking), rule]);
+  if (!booking.adminKey) parts.push(...readMore(cancelDetails(booking, Date.now()), id));
+  const money = refundText(booking, false);
+  if (money) parts.push(element("p", money));
+  parts.push(...exchangeOf(booking));
   if (booking.adminKey) {
     const open = (): void => go(`?session=${encodeURIComponent(id)}`);
     parts.push(plaque("lantern", "Open the session", "Go to the controls", open));

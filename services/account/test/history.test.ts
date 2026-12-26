@@ -45,8 +45,9 @@ describe("the history of a booking", () => {
     await a.ask("PUT", `/bookings/${id}`, { start: at(5 * DAY) });
     steps.push({ at: later(), what: "confirmed", start: at(5 * DAY) });
     await answer("confirm", id);
-    const moved = { what: "moved", by: "us", start: at(6 * DAY), freeUntil: at(4 * DAY) };
-    steps.push({ at: later(), ...moved });
+    const moved = { what: "moved", by: "us", start: at(6 * DAY), money: 100 };
+    const at48 = () => new Date(service.time + 48 * HOUR).toISOString();
+    steps.push({ at: later(), ...moved, freeUntil: at48() });
     await service.asOperator("PUT", `/operator/bookings/${id}`, { start: at(6 * DAY) });
     steps.push({ at: later(), what: "cancelled", by: "lead", start: at(6 * DAY), credit: true });
     await a.ask("DELETE", `/bookings/${id}`);

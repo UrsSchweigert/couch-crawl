@@ -1,12 +1,13 @@
 /**
  * What is kept, behind an interface: in memory on one computer, in DynamoDB on AWS. Every record
  * with an `expires` may be dropped after that time; `prune` also drops what has not been used for
- * long. Invoices and bills are never dropped.
+ * long. Invoices and bills are never dropped, nor is money that is owed.
  */
 import type {
   Billing,
   Credits,
   Host,
+  MoneyBack,
   Played,
   Product,
   Size,
@@ -50,7 +51,15 @@ export interface BookingPicture {
 export interface Step {
   /** Missing if it was not written down when it happened. */
   at?: number;
-  what: "requested" | "moved" | "confirmed" | "paid" | "declined" | "cancelled" | "lapsed";
+  what:
+    | "requested"
+    | "moved"
+    | "confirmed"
+    | "paid"
+    | "declined"
+    | "cancelled"
+    | "lapsed"
+    | "exchanged";
   /** Who moved or cancelled it, if that is known. */
   by?: "lead" | "us";
   /** The start of the session that this was about. */
@@ -59,6 +68,11 @@ export interface Step {
   due?: number;
   /** Confirmed: credits paid for some or all of it. Fell through: what was paid became credit. */
   credit?: true;
+  /**
+   * Fell through or `exchanged` (the lead took money for the credit): percent back as money. Moved
+   * by us: so much can be had until `freeUntil`.
+   */
+  money?: number;
   /** Moved by us: cancelling is free until then. */
   freeUntil?: number;
   /** Paid: the day in Germany the money arrived, if it was marked on another one. */
@@ -96,10 +110,17 @@ export interface Booking {
    */
   prices?: Partial<Record<Product, number | null>>;
   /**
-   * Cancelling is free until so many hours before the start (`conditions.ts`). Missing on a trial
-   * and on requests from before there was such a rule: those are free until the start.
+   * Cancelling brings back what was paid until so many hours before the start (`conditions.ts`).
+   * Missing on a trial and on requests from before there was such a rule: those are free until the
+   * start.
    */
   freeHours?: number;
+  /** When it can come back as money. Missing on requests from before 2026-12-26: only as credit. */
+  moneyBack?: MoneyBack;
+  /** When we first confirmed it: the days of `moneyBack` run from then, whatever moves later. */
+  confirmed?: number;
+  /** What of `held` a credit has paid: that never comes back as money. */
+  byCredit?: Product[];
   /** We moved it: cancelling is free at least until then, or until the start if that is sooner. */
   promised?: number;
   /** Cancelled by the lead when it was too late: nothing came back, and its invoice stands. */
@@ -108,6 +129,13 @@ export interface Booking {
   received?: { at: number; eur: number };
   /** What went back as credits when it fell through: how many, and EUR as far as it is known. */
   returned?: { at: number; n: number; eur: number; unknown?: number };
+  /** It fell through and money goes back for it (`Refund`): cents, and those that we keep. */
+  refund?: { at: number; cents: number; kept: number };
+  /**
+   * It fell through on our side: these came back as credit, and the lead may have the money instead
+   * as long as the credits are there.
+   */
+  choice?: Product[];
   /** The lead had a paid session before this one, which is kept no longer. */
   returning?: true;
   /** When it was requested, moved or confirmed, whichever came last. */
@@ -243,6 +271,26 @@ export interface Bill {
   turn?: number;
 }
 
+/**
+ * Money that the operator owes a team lead, one for each booking at most (`refunds.ts`). It outlives
+ * the booking and the account until it is paid back.
+ */
+export interface Refund {
+  booking: string;
+  email: string;
+  company?: string;
+  cents: number;
+  /** Of what was paid with money. */
+  percent: number;
+  /** The start of the session. */
+  start: number;
+  since: number;
+  /** The bill that was paid at Stripe, if it was paid there. */
+  bill?: string;
+  /** When all of it had gone back. */
+  done?: number;
+}
+
 /** A mail to or from a team lead, for the operator panel. It goes with its booking. */
 export interface KeptMail {
   id: string;
@@ -358,6 +406,9 @@ export interface Tx {
   putBill(bill: Bill): void;
   /** Only one that never became an invoice. */
   deleteBill(id: string): void;
+  refunds(): Refund[];
+  putRefund(refund: Refund): void;
+  deleteRefund(booking: string): void;
   /** 1, 2, 3 and on: a number is taken once, with what is written in the same go. */
   nextInvoiceNumber(): number;
   /** A document that is written once and never changed. */
@@ -387,6 +438,7 @@ export interface Data {
   mails: Map<string, KeptMail>;
   invoices: Map<string, InvoiceEntry>;
   bills: Map<string, Bill>;
+  refunds: Map<string, Refund>;
   invoiceSeq: number;
   reports: KeptReports;
 }
@@ -405,13 +457,14 @@ export const emptyData = (): Data => ({
   mails: new Map(),
   invoices: new Map(),
   bills: new Map(),
+  refunds: new Map(),
   invoiceSeq: 0,
   reports: noReports(),
 });
 
 const MAPS = [
   ...["accounts", "bookings", "challenges", "counters", "tokens", "invoices", "doomed", "mails"],
-  ...["tests", "bills"],
+  ...["tests", "bills", "refunds"],
 ] as const;
 
 export const encodeData = (data: Data): string =>
@@ -455,6 +508,13 @@ function forgetOld(data: Data, now: number): void {
   for (const { email, credits, created } of data.accounts.values()) {
     const empty = Object.values(credits).every((count) => !count);
     if (empty && !used.has(email) && created < now - KEPT_MS) data.accounts.delete(email);
+  }
+}
+
+/** Money that has gone back, once nothing is left that it was for. */
+function forgetRefunds(data: Data): void {
+  for (const { booking, done } of data.refunds.values()) {
+    if (done && !data.bookings.has(booking)) data.refunds.delete(booking);
   }
 }
 
@@ -571,6 +631,7 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
       }
       data.reports.since ??= now;
       forgetOld(data, now);
+      forgetRefunds(data);
       forgetMails(data, now);
     },
     settings: () => copy(data.settings),
@@ -587,6 +648,9 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
     bills: () => copy([...data.bills.values()]),
     putBill: (bill) => void data.bills.set(bill.id, copy(bill)),
     deleteBill: (id) => void data.bills.delete(id),
+    refunds: () => copy([...data.refunds.values()]),
+    putRefund: (refund) => void data.refunds.set(refund.booking, copy(refund)),
+    deleteRefund: (booking) => void data.refunds.delete(booking),
     nextInvoiceNumber: () => ++data.invoiceSeq,
     putDocument: (key, bytes) => void documents.set(key, Buffer.from(bytes)),
   };

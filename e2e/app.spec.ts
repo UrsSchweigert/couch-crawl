@@ -62,7 +62,7 @@ async function session(
     ...{ company: "Muster Testfirma GmbH", street: "Beispielweg 1", zip: "00000" },
     ...{ city: "Musterstadt", country: "DE" },
   };
-  const play = { size: "small", billing, prices: { small: 99 }, freeHours: 48 };
+  const play = { size: "small", billing, prices: { small: 99 }, freeHours: 24 };
   const { id } = await lead("/bookings", {
     ...{ kind, start: starts[0] },
     ...(kind === "play" ? play : {}),
@@ -243,6 +243,29 @@ test("sessions in every state, without a price or a way to one", async ({ page }
   await expect(page.locator("#ask-code")).toBeVisible();
   await expect(page.locator("#bookings > li")).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("the choice between money and credit names no amount (#115)", async ({ page }) => {
+  const address = "jo.example@example.test";
+  const calls: [Call, Call] = [await signedIn(address), await signedIn(OPERATOR)];
+  await session(calls, "play", 28, "paid");
+  await page.goto("/");
+  await signIn(page, address);
+  const row = page.locator("#bookings > li");
+  await expect(row).toContainText("everything you paid, as money or as credit");
+  await row.getByText("Read more").click();
+  await expect(row).toContainText("80% of what you paid as money, or 100% as credit");
+  await row.getByRole("button").last().click();
+  const booking = page.locator("#booking");
+  await expect(booking.getByRole("button", { name: "Cancel for a credit" })).toBeVisible();
+  await booking.getByRole("button", { name: "Cancel for the money" }).click();
+  const second = booking.getByRole("button", { name: /^Confirm: cancel for the money, all of/ });
+  await expect(second).toBeVisible();
+  await clean(page);
+  await shot(page, "5-choice");
+  await second.click();
+  await expect(booking).toContainText("100% of what you paid with money goes back");
+  await clean(page);
 });
 
 test("the link of a session leads to its controls", async ({ page }) => {

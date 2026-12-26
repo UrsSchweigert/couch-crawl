@@ -13,6 +13,44 @@ const all = (text: string, pattern: RegExp): string[] =>
 /** Built by others and put beside the site (infra/aws/publish.sh). */
 const ELSEWHERE = /^(https:|data:|admin\/|play\/)/;
 
+/** What the owner has approved (docs/decisions.md, 2026-12-26), word for word. */
+const STEPS = [
+  "You can withdraw a request, or cancel a free trial, at no cost at any time before the start.",
+  "After you have paid, what you get back depends on when you cancel:",
+  "Within 14 days after we confirm your booking, and at least 48 hours before the start: everything you paid, as money or as credit.",
+  "After those 14 days, and at least 48 hours before the start: your choice of 80% of what you paid as money, or 100% as credit.",
+  "Less than 48 hours, but at least 24 hours before the start: 100% as credit, no money.",
+  "Less than 24 hours before the start: nothing. The full price is due as a cancellation fee.",
+];
+const DETAILS = [
+  "These amounts include the fee for a host, if you booked one.",
+  "What we keep is a flat-rate compensation. You may show that our loss was lower, or that we had none. We then keep only the lower amount, or nothing.",
+  "Money goes back the way you paid, within 14 days of your cancellation. A credit counts towards another session, cannot be paid out, and is valid until the end of the third year after the year we give it.",
+  "You can ask for another time until 48 hours before the start.",
+  "If we cancel, decline or cannot run it, you get everything back, as money or credit. If we move it and the new time does not suit you, you can cancel for everything back within 48 hours of our message, and in any case before the new start.",
+  "A session is a leisure service booked for a fixed time, so there is no statutory right of withdrawal. The 14 days above are our own promise.",
+];
+
+describe("the conditions of cancelling", () => {
+  it.each([
+    ["the website", "index.html", 'id="cancelling"'],
+    ["the account page", "../admin/account.html", 'id="terms"'],
+  ])("are those approved on %s, the details closed", (_name, file, where) => {
+    const html = read(file);
+    const from = html.indexOf(where);
+    const [open = "", closed = ""] = html
+      .slice(from, html.indexOf("</details>", from))
+      .replace(/\s+/g, " ")
+      .split(/<details class="\w+">/);
+    for (const text of STEPS) expect(open).toContain(text);
+    for (const text of DETAILS) {
+      expect(closed).toContain(text);
+      expect(open).not.toContain(text);
+    }
+    expect(closed).toMatch(/^ <summary>Read more/);
+  });
+});
+
 describe("the website", () => {
   it.each(pages)("%s points only to what is there", (page) => {
     const html = read(page);

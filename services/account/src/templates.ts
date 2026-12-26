@@ -297,8 +297,10 @@ export function insisting(templates: Templates, id: TemplateId, note: string): T
 
 /** What is added to the mail about a late cancellation if the operator's words do not say it. */
 export const LATE_SAMPLE =
-  "You cancelled it less than 48 hours before the start, so what was paid does not come back as " +
-  "credit. An invoice for it stays valid.";
+  "You cancelled it less than 24 hours before the start, so nothing comes back: the full price is " +
+  "due as a cancellation fee, and an invoice for it stays valid. What we keep is a flat-rate " +
+  "compensation. You may show that our loss was lower, or that we had none: we then keep only the " +
+  "lower amount, or nothing.";
 
 /** Made-up values, for the preview. */
 export const SAMPLES: Record<string, string> = {
@@ -315,9 +317,12 @@ export const SAMPLES: Record<string, string> = {
   how_to_pay: "Payment details follow from the organiser.",
   credit_note: "What was paid is back in your account as credit.",
   cancel_note:
-    "Cancelling is free until Sat, 2 January 2027, 10:00 CET (Europe/Berlin), 48 hours before the " +
-    "start: what was paid then comes back as credit. After that a session that is confirmed and " +
-    "paid is binding: nothing comes back if you cancel, and you cannot change its time.",
+    "What you get back if you cancel:\n" +
+    "- until Sat, 2 January 2027, 10:00 CET (Europe/Berlin): everything you paid, as money or as credit\n" +
+    "- until Sun, 3 January 2027, 10:00 CET (Europe/Berlin): 100% as credit, no money\n" +
+    "- after that: nothing\n" +
+    "You can ask for another time until Sat, 2 January 2027, 10:00 CET (Europe/Berlin), 48 hours " +
+    "before the start.",
   missing: "It is not paid yet: 199.00 EUR.",
   link_note: "Your link stays the same: https://example.com/?code=ABCDEFGH",
   number: "CC-2027-0001",

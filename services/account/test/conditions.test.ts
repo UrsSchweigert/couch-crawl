@@ -1,14 +1,17 @@
-/** Cancelling a paid session is free until 48 hours before its start (#100). */
-import { FREE_CANCEL_HOURS, noCredits } from "@couch-crawl/protocol";
+/**
+ * What was requested from 2026-12-24 to 2026-12-26 keeps its conditions (#100): cancelling is free
+ * until 48 hours before the start, for a credit. Those of today: steps.test.ts.
+ */
+import { noCredits } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import type { Booking } from "../src/database";
 import { historyView } from "../src/history";
 import { at, BILLING, DAY, HOUR, PRICES, START, testService } from "./helpers";
 
-const service = testService({ shop: false });
+const service = testService({ shop: false, old: true });
 const EMAIL = "lead@example.test";
 const refused = (error: string) => ({ status: 409, body: { error } });
-const LIMIT = FREE_CANCEL_HOURS * HOUR;
+const LIMIT = 48 * HOUR;
 const IN_FIVE_DAYS = 5 * DAY;
 
 const operator = (method: string, path: string, body?: unknown) =>
@@ -252,7 +255,7 @@ describe("the conditions of a booking", () => {
   it("are those that the page showed, or nothing is booked", async () => {
     const a = await lead();
     const play = { kind: "play", size: "small", start: at(DAY), billing: BILLING };
-    for (const freeHours of [undefined, 24, "48"]) {
+    for (const freeHours of [undefined, 48, "24"]) {
       const asked = { ...play, prices: PRICES(), freeHours };
       expect(await a.ask("POST", "/bookings", asked)).toEqual(refused("old-page"));
     }
@@ -283,10 +286,11 @@ describe("the conditions of a booking", () => {
     const own = { id: "confirmed", subject: "Yes", body: "{time} {link}" };
     expect((await operator("PUT", "templates", own)).status).toBe(204);
     const seen = (await operator("POST", "preview", own)).body.body;
-    expect(seen).toContain("\n\nCancelling is free until");
+    // The preview shows what a request of today gets.
+    expect(seen).toContain("\n\nWhat you get back if you cancel:\n- until Sat, 2 January");
     const gone = { id: "cancelled", subject: "Bye", body: "{time}" };
     const left = (await operator("POST", "preview", gone)).body.body;
-    expect(left).toContain("\n\nYou cancelled it less than 48 hours");
+    expect(left).toContain("\n\nYou cancelled it less than 24 hours");
     expect((await operator("PUT", "templates", gone)).status).toBe(204);
     await service.grant(EMAIL, "small");
     const id = await a.request();

@@ -6,7 +6,7 @@
  * from the server goes in as text.
  */
 import {
-  FREE_CANCEL_HOURS,
+  CREDIT_HOURS,
   HOSTS,
   PRODUCTS,
   SIZES,
@@ -28,7 +28,15 @@ import { AccountApi, ApiError, type Account, type Booking } from "./api";
 import { billingFields } from "./billing";
 import { gallery } from "./gallery";
 import { dropProof, keepMissingProof } from "./known";
-import { aboutBooking, homeRows, inOrder, openScreen, shortBooking, wireWays } from "./pages";
+import {
+  aboutBooking,
+  homeRows,
+  inOrder,
+  openScreen,
+  readMore,
+  shortBooking,
+  wireWays,
+} from "./pages";
 import { TOKEN_KEY, byId, confirmer, element, storedToken, wireSignIn } from "./ui";
 import {
   HOST_NAMES,
@@ -36,19 +44,23 @@ import {
   PRODUCT_NAMES,
   bookingName,
   bookingOf,
+  cancelDetails,
   cancelText,
+  cancelWays,
   conditionsText,
   dayRange,
   dayValue,
   euros,
   hostPrice,
+  isFixed,
   isLive,
   isPaid,
   mailOf,
   nextText,
-  outcomeText,
+  oldConditionsText,
   picturesText,
   problemText,
+  refundText,
   requestText,
   sizeName,
   spareCredits,
@@ -199,18 +211,22 @@ function priceText(): string {
   return `Price: ${euros(totalOf(due))}. No VAT is charged (§ 19 UStG). Nothing is charged now: payment starts only after we confirm.`;
 }
 
-/** Until when cancelling is free, for the start that is chosen; a trial has no such limit. */
+/** What the conditions come to for the start that is chosen; a trial has none. */
 function conditions(): string {
   if (chosenKind() !== "play" || !start.value) return "";
-  // A moved booking keeps its own conditions, and one from before there were any has none.
-  if (!moving) return conditionsText(start.value, Date.now());
-  return moving.freeHours ? conditionsText(start.value, Date.now(), moving.freeHours) : "";
+  if (onTerms()) return conditionsText(start.value, Date.now());
+  // Each booking keeps its own conditions, and one from before there were any has none.
+  return moving?.freeHours ? oldConditionsText(start.value, Date.now(), moving.freeHours) : "";
 }
+
+/** Whether today's conditions hold for what is asked for. */
+const onTerms = (): boolean => chosenKind() === "play" && (!moving || !!moving.cancelTimes);
 
 /** Always all: the button must not name another thing than the price does. */
 function showPrice(): void {
   byId("price").textContent = priceText();
   byId("conditions").textContent = conditions();
+  byId("terms").hidden = !onTerms();
   bookButton.textContent = moving
     ? "Request the new time"
     : requestText({ kind: chosenKind(), ...chosenExtras() }, toPay());
@@ -388,7 +404,7 @@ function linkOf(link: string, booking: Booking): HTMLElement[] {
 
 /** New time and cancelling, until the start. */
 function changesOf(booking: Booking): HTMLElement {
-  const { id, state, late } = booking;
+  const { id } = booking;
   const acts = element("div", "", "acts");
   const change = element("button", "Change time");
   change.type = "button";
@@ -400,24 +416,43 @@ function changesOf(booking: Booking): HTMLElement {
     renderForm();
     refreshStarts();
   };
-  const cancel = element("button");
-  cancel.type = "button";
-  cancel.dataset.key = `cancel:${id}`;
-  const what = state === "booked" ? "Cancel booking" : "Cancel request";
-  // With what will happen: if that changes meanwhile, the first tap does not count for it.
-  const outcome = outcomeText(booking);
-  const work = (): void =>
-    void act(cancel, async () => {
-      await api.cancel(id, late ? "none" : "back");
-      if (moving?.id === id) moving = undefined;
-      await load();
-      notice.textContent = "Cancelled. We sent you a mail.";
-    });
-  confirm.twice(cancel, `cancel:${id}:${outcome}`, what, work, outcome);
-  // The service refuses a new time for it.
-  if (!late) acts.append(change);
-  acts.append(cancel);
+  if (!isFixed(booking, Date.now())) acts.append(change);
+  for (const { told, label, outcome } of cancelWays(booking, true)) {
+    const cancel = element("button");
+    cancel.type = "button";
+    cancel.dataset.key = `cancel:${id}:${told}`;
+    const work = (): void =>
+      void act(cancel, async () => {
+        await api.cancel(id, told);
+        if (moving?.id === id) moving = undefined;
+        await load();
+        notice.textContent = "Cancelled. We sent you a mail.";
+      });
+    // With what will happen: if that changes meanwhile, the first tap does not count for it.
+    confirm.twice(cancel, `cancel:${id}:${outcome}`, label, work, outcome);
+    acts.append(cancel);
+  }
   return acts;
+}
+
+/** The money instead of the credit, where that is to be had. */
+function exchangeOf(booking: Booking): HTMLElement[] {
+  if (booking.exchange === undefined) return [];
+  const { id } = booking;
+  const take = element("button");
+  take.type = "button";
+  take.dataset.key = `exchange:${id}`;
+  const work = (): void =>
+    void act(take, async () => {
+      await api.exchange(id);
+      await load();
+      notice.textContent = "The money goes back to you. We sent you a mail.";
+    });
+  const outcome = "your credit for it goes";
+  confirm.twice(take, `exchange:${id}`, "Take the money instead", work, outcome);
+  const acts = element("div", "", "acts");
+  acts.append(take);
+  return [acts];
 }
 
 /** What happened to it, the newest on top. */
@@ -444,6 +479,10 @@ function summary(booking: Booking): HTMLElement[] {
   const parts = aboutBooking(booking, [nextText(booking, account!.payOnline, account!.stripe)]);
   const rule = booking.adminKey ? "" : cancelText(booking, Date.now());
   if (rule) parts.push(element("p", rule, booking.late ? "rule-late" : ""));
+  if (!booking.adminKey) parts.push(...readMore(cancelDetails(booking, Date.now()), id));
+  const money = refundText(booking, true);
+  if (money) parts.push(element("p", money));
+  parts.push(...exchangeOf(booking));
   if (booking.adminKey) {
     const open = element("a", "", "plaque amber");
     open.href = `account.html?session=${encodeURIComponent(id)}`;
@@ -679,7 +718,7 @@ form.onsubmit = (event) => {
     if (booking) await api.move(booking.id, at);
     else {
       const buyer =
-        kind === "play" ? { billing: billing.read(), prices, freeHours: FREE_CANCEL_HOURS } : {};
+        kind === "play" ? { billing: billing.read(), prices, freeHours: CREDIT_HOURS } : {};
       asked = await api.book(kind, at, { ...extras, ...buyer });
     }
     moving = undefined;

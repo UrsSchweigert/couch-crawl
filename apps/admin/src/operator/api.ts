@@ -60,6 +60,34 @@ export interface Bill {
   stillBooked?: boolean;
   otherDay?: true;
   ending?: true;
+  /** Its money went back, and it is there as a credit too. */
+  twice?: true;
+}
+
+/** Money that is due to a team lead, or went back. Amounts are cents. */
+export interface Refund {
+  booking: string;
+  email: string;
+  company?: string;
+  /** Of the session. */
+  start: string;
+  cents: number;
+  /** Of what was paid with money. */
+  percent: number;
+  /** When it was cancelled. */
+  since: string;
+  /** The last day for it, in Germany. */
+  by: string;
+  /** What has gone back so far, as Stripe says. */
+  sent?: number;
+  /** All of it went back then. */
+  done?: string;
+  /** Of the invoice at Stripe. */
+  number?: string;
+  dashboard?: string;
+  disputed?: true;
+  /** It was not paid through Stripe: it is marked as sent here. */
+  byHand?: true;
 }
 
 export interface StripeMonth {
@@ -162,12 +190,13 @@ export class OperatorApi extends AccountApi {
 
   /**
    * `receiving`: whether mails from team leads arrive at the service. `tests`: missing where the
-   * service knows of no test sessions yet.
+   * service knows of no test sessions yet, as `refunds` is where it knows of none.
    */
   bookings(): Promise<{
     bookings: OperatorBooking[];
     receiving?: boolean;
     tests?: TestSession[];
+    refunds?: Refund[];
   }> {
     return this.call("GET", "/operator/bookings");
   }
@@ -199,6 +228,11 @@ export class OperatorApi extends AccountApi {
   /** `day`: when the money arrived, in Germany. */
   markPaid(booking: string, day: string): Promise<Booking> {
     return this.call("POST", "/operator/paid", { booking, day });
+  }
+
+  /** The money that is due for it was sent by hand. */
+  markSent(booking: string): Promise<void> {
+    return this.call("POST", "/operator/refunds", { booking });
   }
 
   moveAny(id: string, start: string): Promise<Booking> {

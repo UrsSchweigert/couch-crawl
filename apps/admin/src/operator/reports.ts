@@ -229,7 +229,7 @@ export function reportPage(
           `${plural(get("pending.n"), "session")}, ${eur(get("pending.eur"))}`,
       },
       {
-        label: "Kept after late cancellation",
+        label: "Kept after cancellation",
         value: eur(get("kept.eur")),
         note: `${plural(get("kept.n"), "session")}, not among the paid ones`,
       },
@@ -284,7 +284,7 @@ export function reportPage(
     "Small business, § 19 UStG",
     `${SMALL_BUSINESS.note} Source: ${SMALL_BUSINESS.source}. All of your businesses count ` +
       "together: add what this service does not know under the figures. Counted here: all money " +
-      "received in the calendar year, also what was kept after a late cancellation, with your " +
+      "received in the calendar year, also what was kept after a cancellation, with your " +
       "corrections.",
     limits,
   );

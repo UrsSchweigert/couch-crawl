@@ -62,6 +62,12 @@ describe("what the panel says of Stripe", () => {
     expect(warningsOf(back)).toEqual([expect.stringMatching(/still booked.*Credits/)]);
   });
 
+  it("warns of money that went back beside a credit", () => {
+    expect(warningsOf(paid({ refunded: 19900, twice: true }))).toEqual([
+      expect.stringMatching(/as a credit too.*Credits/),
+    ]);
+  });
+
   it("takes the bill that counts", () => {
     const bills = [bill({ id: "new", state: "void" }), bill({ id: "old" }), bill({ id: "x", booking: "c" })]; // prettier-ignore
     expect(billOf(bills, "b")!.id).toBe("old");

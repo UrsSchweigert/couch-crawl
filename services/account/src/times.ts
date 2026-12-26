@@ -85,6 +85,11 @@ const GERMAN_HOUR = new Intl.DateTimeFormat("en-GB", {
 export const germanDay = (time: number): string => GERMAN_DAY.format(time);
 /** A moment on that day in Germany. */
 export const momentOn = (day: string): number => Date.parse(`${day}T12:00:00Z`);
+/** The last moment of that day in Germany: midnight there is at 22:00 or 23:00 UTC. */
+export function endOfDay(day: string): number {
+  const early = momentOn(day) + 10 * HOUR;
+  return (germanHour(early) % 24 === 0 ? early : early + HOUR) - 1000;
+}
 /** The hour of the week in Germany: 0 is midnight on Sunday, 167 the last one of Saturday. */
 export const germanHour = (time: number): number =>
   new Date(`${germanDay(time)}T00:00:00Z`).getUTCDay() * 24 + Number(GERMAN_HOUR.format(time));

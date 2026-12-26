@@ -27,7 +27,7 @@ Defaults the agent uses until the owner decides otherwise (question Q15):
 
 ## How the team lead pays
 
-On the web only, by card or invoice (D16). The team lead app sells nothing, shows no prices and links to no checkout. A team lead requests a session, the owner confirms it, then it is paid (D19). Credits on the account come from paid sessions cancelled at least 48 hours before their start (#100) and grants by the owner.
+On the web only, by card or invoice (D16). The team lead app sells nothing, shows no prices and links to no checkout. A team lead requests a session, the owner confirms it, then it is paid (D19). Credits on the account come from paid sessions cancelled for a credit (possible until 24 hours before the start, #115) or by us and grants by the owner.
 
 | Route | For whom | Notes |
 | --- | --- | --- |

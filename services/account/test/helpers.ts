@@ -1,6 +1,6 @@
-import { FREE_CANCEL_HOURS, priceOf, PRODUCTS } from "@couch-crawl/protocol";
+import { CREDIT_HOURS, priceOf, PRODUCTS } from "@couch-crawl/protocol";
 import { afterEach, beforeEach, expect, vi } from "vitest";
-import { MemoryDatabase } from "../src/database";
+import { MemoryDatabase, type Tx } from "../src/database";
 import { MailRefused, type Mail, type MailSender } from "../src/mail";
 import { INBOX, MemoryMails } from "../src/mails";
 import { MemoryPictures } from "../src/pictures";
@@ -34,8 +34,24 @@ export const PRICES = () => Object.fromEntries(PRODUCTS.map((p) => [p, priceOf(p
 export function withBilling(method: string, path: string, body: unknown): unknown {
   const asked = body as { kind?: string } | undefined;
   const play = method === "POST" && path === "/bookings" && asked?.kind === "play";
-  const shown = { billing: BILLING, prices: PRICES(), freeHours: FREE_CANCEL_HOURS };
+  const shown = { billing: BILLING, prices: PRICES(), freeHours: CREDIT_HOURS };
   return play ? { ...shown, ...asked } : body;
+}
+
+/** Every new booking gets the conditions of #100, as those from before 2026-12-26 still have them. */
+class OldBookings extends MemoryDatabase {
+  override atomically<T>(work: (tx: Tx) => T): Promise<T> {
+    return super.atomically((tx) =>
+      work({
+        ...tx,
+        putBooking: (booking) => {
+          if (booking.moneyBack) booking.freeHours = 48;
+          delete booking.moneyBack;
+          tx.putBooking(booking);
+        },
+      }),
+    );
+  }
 }
 
 export interface Reply {
@@ -49,11 +65,13 @@ export interface Reply {
  */
 /** `receiving`: mails from team leads arrive, as once the owner has set that up. */
 /** `stripe`: payments go through a stand-in for Stripe, whose events wait until they are sent. */
+/** `old`: bookings on the conditions of before 2026-12-26 (#100). */
 export function testService({
   shop = true,
   pictures = true,
   receiving = false,
   stripe = false,
+  old = false,
 } = {}) {
   let server: AccountServer;
   let logged: string[] = [];
@@ -61,7 +79,7 @@ export function testService({
   let arrived = 0;
   const service = {
     time: START,
-    database: new MemoryDatabase(),
+    database: old ? new OldBookings() : new MemoryDatabase(),
     mails: [] as { address: string; mail: Mail }[],
     /** The mail service refuses every mail. */
     mailDown: false,
@@ -170,7 +188,7 @@ export function testService({
       vi.spyOn(console, kind).mockImplementation((...args) => void logged.push(args.join(" ")));
     }
     service.time = START;
-    service.database = new MemoryDatabase();
+    service.database = old ? new OldBookings() : new MemoryDatabase();
     service.mails = [];
     service.mailDown = false;
     service.mailSilent = false;

@@ -65,7 +65,7 @@ In this order. Switch it on only while no real customer has to pay: they would g
 - [ ] Fill in "Invoice details" in the operator panel
 - [ ] Say yes or no to downloading the free e-invoice validator (Mustang-CLI 2.27.0, about 60 MB, from Maven Central) so that `tools/invoice/validate.sh` can be run; until then the e-invoices are not checked against the official EN 16931 and PDF/A-3 rules
 
-- [ ] Before the first paid session: have a lawyer look at the cancellation rule (#100: free until 48 hours before the start, later nothing comes back and the invoice stands; the words on the account page, in the mails and on the website) and say what written terms of sale are needed. There are none, and the agent has written none
+- [ ] Before the first paid session: have a lawyer look at the cancellation rule (#115: the four steps in `docs/specs/accounts-booking.md`; that there is no statutory right of withdrawal, § 312g (2) no. 9 BGB; the flat-rate fee and the sentence that a lower loss may be shown, § 309 no. 5 BGB; never call our 14 days "Widerruf"; the words on the account page, in the mails and on the website) and say what written terms of sale are needed. There are none, and the agent has written none
 
 ## Needed for invitation mails (#52)
 

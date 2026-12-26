@@ -73,6 +73,23 @@ export function spendCredit(
   return { account: change(account, product, -1, rest), price: worth[at] ?? null };
 }
 
+/** The account without one credit for which exactly `price` was received; undefined if there is none. */
+export function removeCredit(
+  account: Account,
+  product: Product,
+  price: number,
+): Account | undefined {
+  const worth = worthOf(account, product);
+  const at = worth.indexOf(price);
+  if (at < 0) return undefined;
+  return change(
+    account,
+    product,
+    -1,
+    worth.filter((_, index) => index !== at),
+  );
+}
+
 /** The operator takes one back: the other way round, so that what was paid for goes last. */
 export function takeCredit(account: Account, product: Product): Account {
   const worth = worthOf(account, product);

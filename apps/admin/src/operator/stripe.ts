@@ -53,7 +53,7 @@ const PROBLEMS: Record<string, string> = {
 };
 /** What is wrong or to be done; the most pressing first. */
 export function warningsOf(bill: Bill): string[] {
-  const { problem, came, dispute, otherDay, ending, state, stillBooked } = bill;
+  const { problem, came, dispute, otherDay, ending, state, stillBooked, twice } = bill;
   const words: string[] = [];
   if (came === "refund" && !bill.refunded) {
     words.push("Paid, but there is nothing it pays for any more: pay it back in Stripe.");
@@ -65,6 +65,12 @@ export function warningsOf(bill: Bill): string[] {
     words.push(
       "Money went back or is disputed, but the session is still booked. If you cancel it, or the " +
         'team lead does in time, they get a credit as well: take that back under "Credits".',
+    );
+  }
+  if (twice) {
+    words.push(
+      "More money went back than was due, and what was paid is there as a credit too: take that " +
+        'back under "Credits".',
     );
   }
   if (problem) {

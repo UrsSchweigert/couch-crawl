@@ -6,15 +6,19 @@ import {
   PRODUCT_NAMES,
   bookingName,
   bookingOf,
+  cancelDetails,
   cancelText,
+  cancelWays,
   conditionsText,
   dayRange,
   dayValue,
+  isFixed,
   isPaid,
   mailOf,
   nextText,
-  outcomeText,
+  oldConditionsText,
   problemText,
+  refundText,
   requestText,
   spareCredits,
   stateName,
@@ -203,10 +207,12 @@ describe("days and times", () => {
     expect(stepText({ what: "lapsed", at }, "trial", "lead")).not.toContain("paid");
   });
 
-  it("say until when cancelling is free, and what it will do (#100)", () => {
+  it("say what holds for a booking from before 2026-12-26 (#100)", () => {
     const start = new Date(2027, 0, 8, 10, 0);
     const hours = (n: number): Date => new Date(start.getTime() - n * 3_600_000);
-    const asked = (n: number) => conditionsText(start.toISOString(), hours(n).getTime());
+    const asked = (n: number) => oldConditionsText(start.toISOString(), hours(n).getTime(), 48);
+    const outcomes = (b: Booking) =>
+      cancelWays(b, true).map(({ told, outcome }) => [told, outcome]);
     // Free at exactly 48 hours, as the service has it.
     for (const n of [100, 48]) {
       expect(asked(n)).toMatch(/^Cancelling is free until Wed.*6 Jan 2027, 10:00 \(48 hours/);
@@ -221,17 +227,17 @@ describe("days and times", () => {
     };
     const [early, close] = [hours(60).getTime(), hours(10).getTime()];
     expect(cancelText(booked, early)).toMatch(/^Cancelling is free until Wed.*10:00\.$/);
-    expect(outcomeText(booked)).toBe("what was paid comes back as credit");
+    expect(outcomes(booked)).toEqual([["back", "what was paid comes back as credit"]]);
     const late = { ...booked, late: true };
     expect(cancelText(late, close)).toContain("nothing comes back");
-    expect(outcomeText(late)).toBe("nothing comes back");
+    expect(outcomes(late)).toEqual([["none", "nothing comes back"]]);
     const requested: Booking = { ...booked, state: "requested" };
     expect(cancelText(requested, close)).toContain("binding once it is confirmed and paid");
-    expect(outcomeText(requested)).toBe("free of charge");
+    expect(outcomes(requested)).toEqual([["back", "free of charge"]]);
     // Paid, with a new time that waits.
-    expect(outcomeText({ ...requested, paid: true })).toBe(
-      "anything already paid comes back as credit",
-    );
+    expect(outcomes({ ...requested, paid: true })).toEqual([
+      ["back", "anything already paid comes back as credit"],
+    ]);
     expect([booked, requested, { ...requested, paid: true }].map(isPaid)).toEqual([
       ...[true, false, true],
     ]);
@@ -250,8 +256,104 @@ describe("days and times", () => {
     );
   });
 
+  describe("on the conditions of today (#115)", () => {
+    const start = new Date(2027, 0, 30, 10, 0);
+    const before = (hours: number): number => start.getTime() - hours * 3_600_000;
+    const iso = (time: number): string => new Date(time).toISOString();
+    const booked = (more: Partial<Booking>): Booking => ({
+      ...{ id: "a", kind: "play", size: "small", state: "booked", paid: true },
+      ...{ start: iso(start.getTime()), end: iso(start.getTime()), freeUntil: iso(before(24)) },
+      cancelTimes: { full: iso(before(200)), money: iso(before(48)), credit: iso(before(24)) },
+      ...more,
+    });
+    const full = booked({ back: { step: "full", cents: 9900, percent: 100 } });
+    const part = booked({ back: { step: "part", cents: 7920, percent: 80 } });
+    const credit = booked({ back: { step: "credit" } });
+    const none = booked({ back: { step: "none" }, late: true });
+
+    it("offer money or credit where there is the choice, and say what comes back", () => {
+      expect(cancelWays(full, true)).toEqual([
+        {
+          ...{ told: "money", label: "Cancel for the money" },
+          outcome: "all of what you paid (99.00 EUR) comes back as money within 14 days",
+        },
+        {
+          ...{ told: "back", label: "Cancel for a credit" },
+          outcome: "all of it comes back as credit, no money",
+        },
+      ]);
+      expect(cancelWays(part, true)[0]).toEqual({
+        ...{ told: "part", label: "Cancel for 80% as money" },
+        outcome: "80% of what you paid (79.20 EUR) comes back as money within 14 days",
+      });
+      const told = [part, credit, none].map((b) => cancelWays(b, true).map((way) => way.told));
+      expect(told).toEqual([["part", "back"], ["back"], ["none"]]);
+      const mixed = booked({ back: { ...part.back!, credit: true } });
+      expect(cancelWays(mixed, true)[0]!.outcome).toMatch(
+        /^80% of what you paid with money .*, and what was paid by credit as credit$/,
+      );
+    });
+
+    it("say the step that applies, and the later ones only on request", () => {
+      expect(cancelText(full, before(300))).toMatch(
+        /^What you get back if you cancel until .*: everything you paid, as money or as credit\.$/,
+      );
+      const later = cancelDetails(full, before(300));
+      expect(later[0]).toMatch(/^Until .*: 80% of what you paid as money, or 100% as credit\.$/);
+      expect(later[1]).toMatch(/^Until .*: 100% as credit, no money\.$/);
+      expect(later[2]).toBe("After that: nothing.");
+      expect(later.at(-1)).toContain("You may show that our loss was lower");
+      expect(cancelText(part, before(48))).toContain("80%");
+      expect(cancelText(credit, before(47))).toContain("100% as credit, no money");
+      expect(cancelText(none, before(23))).toContain("nothing comes back");
+      expect(cancelDetails(none, before(23))).toEqual([]);
+      const unpaid = booked({ state: "requested", paid: false });
+      expect(cancelText(unpaid, before(1))).toContain("at no cost before the start");
+      const byCredit = booked({ back: { step: "full", credit: true } });
+      expect(cancelText(byCredit, before(300))).toContain("everything, as credit");
+    });
+
+    it("let the time be changed until 48 hours before the start", () => {
+      expect(isFixed(full, before(48))).toBe(false);
+      expect(isFixed(full, before(47.99))).toBe(true);
+      expect(isFixed({ ...full, state: "requested" }, before(1))).toBe(false);
+    });
+
+    it("come to this for the start that is asked for", () => {
+      const asked = (hours: number) => conditionsText(iso(start.getTime()), before(hours));
+      expect(asked(48)).toMatch(
+        /^For this start: money or credit until Thu.*only credit until Fri/,
+      );
+      expect(asked(47.99)).toMatch(/less than 48 hours ahead.*as credit.*never as money/);
+      expect(asked(24)).toMatch(/less than 48 hours ahead/);
+      expect(asked(23.99)).toMatch(/less than 24 hours ahead.*nothing comes back/);
+    });
+
+    it("say what became of the money", () => {
+      const refund = { cents: 7920, percent: 80, by: "2027-02-01" };
+      const gone = booked({ state: "cancelled", refund });
+      expect(refundText(gone, true)).toBe("79.20 EUR goes back the way you paid, by 1 Feb 2027.");
+      const sent = "2027-01-20T12:00:00Z";
+      expect(refundText({ ...gone, refund: { ...refund, sent } }, true)).toContain(
+        "went back the way you paid, on 20 Jan 2027",
+      );
+      expect(refundText(booked({ state: "declined", exchange: 9900 }), true)).toContain(
+        "you can have 99.00 EUR instead",
+      );
+      expect(refundText(full, true)).toBe("");
+      const said = (step: object) => stepText(step as Step, "play", "lead");
+      expect(said({ what: "cancelled", by: "lead", money: 80, credit: true })).toBe(
+        "You cancelled it. 80% of what was paid with money goes back, what was paid by credit is back as credit.",
+      );
+      expect(said({ what: "exchanged", money: 100 })).toContain("took the money instead");
+      expect(
+        said({ what: "moved", by: "us", start: full.start, money: 100, freeUntil: full.start }),
+      ).toContain("You can cancel for everything back until");
+    });
+  });
+
   it("has words for every refusal", () => {
-    for (const reason of ["late", "too-late"]) {
+    for (const reason of ["late", "too-late", "credit-used"]) {
       expect(problemText(reason)).not.toBe(problemText("something-new"));
     }
     expect(problemText("too-many-requests")).toContain("3 requests");

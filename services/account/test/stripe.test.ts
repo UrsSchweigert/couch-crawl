@@ -9,6 +9,7 @@ import type { Bill } from "../src/database";
 import { Invoicing } from "../src/invoices";
 import { loadFonts } from "../src/invoice/fonts";
 import { API_VERSION, StripeClient, encodeForm, isTestKey } from "../src/stripe/client";
+import type { RefundView } from "../src/refunds";
 import { FAKE_KEYS, FakeStripe, decodeForm } from "../src/stripe/fake";
 import { EVENTS, type BillView, type StripeView } from "../src/stripe/payments";
 import { isSigned, sign } from "../src/stripe/signature";
@@ -527,6 +528,107 @@ describe("a booking through Stripe", () => {
         200,
       );
       expect((await bill()).stillBooked).toBeUndefined();
+    });
+
+    const owed = async () =>
+      (await service.asOperator("GET", "/operator/bookings")).body.refunds as RefundView[];
+    const cancel = async (token: string, told: string) =>
+      service.ask(
+        "DELETE",
+        `/bookings/${(await bookingOf(token)).id}?credit=${told}`,
+        undefined,
+        token,
+      );
+
+    it("is due after a cancellation until Stripe says that it was sent", async () => {
+      const { token, id } = await paid();
+      const booking = (await bookingOf(token)).id;
+      expect((await bookingOf(token)).back).toEqual({ step: "full", cents: 19900, percent: 100 });
+      expect((await cancel(token, "money")).status).toBe(200);
+      const since = new Date(service.time).toISOString();
+      const [due] = await owed();
+      expect(due).toEqual({
+        ...{ booking, email: LEAD, company: BILLING.company, start: PLAY.start },
+        ...{ cents: 19900, percent: 100, since, by: "2027-01-18" },
+        ...{ number: stripe().invoices.get(id)!.number, dashboard: (await bill()).dashboard },
+      });
+      expect(due).not.toHaveProperty("byHand");
+      // No credit beside it, and no money has moved yet.
+      expect((await service.ask("GET", "/account", undefined, token)).body.credits.full).toBe(0);
+      expect((await newMoney()).corrected).toBe(0);
+      // Nobody can say it was sent but Stripe.
+      const said = await service.asOperator("POST", "/operator/refunds", { booking });
+      expect([said.status, said.body.error]).toEqual([409, "stripe"]);
+
+      await stripe().refund(id, 5000);
+      await sendAll();
+      expect((await owed())[0]).toMatchObject({ sent: 5000 });
+      expect((await owed())[0]).not.toHaveProperty("done");
+      await stripe().refund(id);
+      await sendAll();
+      expect((await owed())[0]).toMatchObject({ sent: 19900, done: expect.any(String) });
+      expect((await bookingOf(token)).refund).toMatchObject({ sent: expect.any(String) });
+      // Taken off the reports once.
+      expect(await newMoney()).toEqual({ n: 1, eur: 199, corrected: -19900 });
+      expect(await bill()).not.toHaveProperty("twice");
+    });
+
+    it("is due again if the refund fails, and is not lost with the account", async () => {
+      const { token, id } = await paid();
+      await cancel(token, "money");
+      expect((await service.ask("DELETE", "/account?credit=none", undefined, token)).status).toBe(
+        204,
+      );
+      expect((await owed())[0]).toMatchObject({ email: LEAD, cents: 19900 });
+      await stripe().refund(id);
+      await sendAll();
+      expect((await owed())[0]).toHaveProperty("done");
+      await stripe().refund(id, -19900);
+      await sendAll();
+      expect((await owed())[0]).not.toHaveProperty("done");
+      await stripe().refund(id);
+      await sendAll();
+      await service.sweep();
+      expect(await owed()).toEqual([]);
+      expect(service.database.dump()).not.toContain(LEAD);
+    });
+
+    it("counts what the payer's bank has taken back", async () => {
+      const { token, id } = await paid();
+      await cancel(token, "money");
+      await stripe().dispute(id);
+      await sendAll();
+      expect((await owed())[0]).toMatchObject({ disputed: true, done: expect.any(String) });
+    });
+
+    it("is pointed out when it is there as a credit too", async () => {
+      const { token, id } = await paid();
+      await cancel(token, "back");
+      expect(await owed()).toEqual([]);
+      expect(await bill()).not.toHaveProperty("twice");
+      await stripe().refund(id);
+      await sendAll();
+      expect(await bill()).toMatchObject({ twice: true });
+      await service.grant(LEAD, "full", -1);
+      expect(await bill()).not.toHaveProperty("twice");
+    });
+
+    it("can be had for what came after the booking had fallen through", async () => {
+      const token = await ready();
+      await service.confirmed(token, PLAY);
+      const id = invoices()[0]!.id as string;
+      await stripe().pay(id);
+      // Cancelled before the webhook arrives.
+      await cancel(token, "back");
+      sent = 0;
+      await sendAll();
+      const found = await bookingOf(token);
+      expect(found).toMatchObject({ state: "cancelled", exchange: 19900 });
+      expect((await service.ask("POST", `/bookings/${found.id}/money`, {}, token)).status).toBe(
+        200,
+      );
+      expect((await service.ask("GET", "/account", undefined, token)).body.credits.full).toBe(0);
+      expect((await owed())[0]).toMatchObject({ cents: 19900 });
     });
 
     it("knows what a credit note took off before it was paid", async () => {

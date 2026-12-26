@@ -1,11 +1,14 @@
 import { createHmac } from "node:crypto";
 import {
-  FREE_CANCEL_HOURS,
+  CREDIT_HOURS,
+  MONEY_BACK,
+  cancelSteps,
   decodeBilling,
   isHost,
   isProduct,
   isSize,
   type Billing,
+  type CancelTimes,
   type Credits,
   type Host,
   type Pictures,
@@ -16,8 +19,29 @@ import {
  * Accounts, credits and bookings. Who is asking has been settled before: `email` is the signed-in
  * team lead, and the `operator` methods are only called for an operator.
  */
-import type { Bill, Booking, Database, Kind, Opening, Step, TestSession, Tx } from "./database";
-import { checkTold, conditionsShown, freeUntil, isLate, promiseBy } from "./conditions";
+import type {
+  Account,
+  Bill,
+  Booking,
+  Database,
+  Kind,
+  Opening,
+  Step,
+  TestSession,
+  Tx,
+} from "./database";
+import {
+  checkTold,
+  chosen,
+  conditionsShown,
+  freeUntil,
+  isFixed,
+  isLate,
+  promiseBy,
+  stepOf,
+  timesOf,
+  type Step as Back,
+} from "./conditions";
 import { historyOf, historyView, noted, type StepView } from "./history";
 import {
   DAY,
@@ -40,11 +64,13 @@ import {
   pricesNow,
   pricesOf,
   productsOf,
+  removeCredit,
   shownNow,
   spendCredit,
   takeCredit,
 } from "./prices";
 import { countWithin } from "./rate";
+import { dueDay, markSent, oweMoney, refundViews, type RefundView } from "./refunds";
 import { Refusal } from "./refusal";
 import type { Came, Payments } from "./stripe/payments";
 import type { Secrets } from "./secrets";
@@ -110,6 +136,18 @@ export interface BookingView {
   freeUntil?: string;
   /** If the lead cancels it now nothing comes back, or that is how it was cancelled. */
   late?: true;
+  /** Until when what comes back, where it can be money (`conditions.ts`). */
+  cancelTimes?: CancelTimes<string>;
+  /**
+   * What cancelling it now brings back of what is paid: `percent` of `cents` as money, or all as
+   * credit. Without `cents`: only as credit. `credit`: a part was paid by credit. Missing where money never comes back, or nothing is
+   * paid.
+   */
+  back?: { step: Back; cents?: number; percent?: number; credit?: true };
+  /** It fell through and money goes back: until the day `by`, or it went back at `sent`. */
+  refund?: { cents: number; percent: number; by: string; sent?: string };
+  /** It came back as credit, and the lead can have so many cents instead of it. */
+  exchange?: number;
   /** Only while it works or will work. */
   link?: string;
   /** Only for its team lead and only while it runs: opens their controls on the game server. */
@@ -155,9 +193,27 @@ export type DeadLink = "not-found" | "link-waiting" | "link-cancelled" | "link-o
 
 const iso = (time: number): string => new Date(time).toISOString();
 
+const timesView = ({ full, money, credit }: CancelTimes): CancelTimes<string> => ({
+  ...(full === undefined ? {} : { full: iso(full) }),
+  ...{ money: iso(money), credit: iso(credit) },
+});
+
 /** Not yet confirmed and paid: these lapse at their start and count against the limit. */
 const isRequest = ({ state }: Booking): boolean =>
   state === "requested" || state === "awaiting-payment";
+
+/** What of it was paid with money that can go back. */
+const paidWithMoney = ({ moneyBack, held, byCredit = [] }: Booking): Product[] =>
+  moneyBack ? held.filter((product) => !byCredit.includes(product)) : [];
+
+const centsFor = (booking: Booking, products: Product[], percent = 100): number =>
+  products.reduce((sum, product) => sum + (priceIn(booking, product) ?? 0), 0) * percent;
+
+const moneyText = (cents: number): string => `${(cents / 100).toFixed(2)} EUR`;
+
+const FLAT_RATE =
+  "What we keep is a flat-rate compensation. You may show that our loss was lower, or that we had " +
+  "none: we then keep only the lower amount, or nothing.";
 
 /** In the mail with the payment details. */
 const payOn = (page: string): string =>
@@ -230,13 +286,14 @@ export class Bookings {
     }
     for (const booking of lapsing) {
       const due = booking.state === "awaiting-payment" ? `${amountDue(booking)}.00 EUR` : "";
+      const asWhat = booking.moneyBack ? ", as credit or as money" : " as credit";
       await this.tell("lapsing", booking, {
         missing: due
           ? `It is not paid yet: ${due}. If you have paid already, or do not have the payment ` +
             "details, tell the organiser now, so that your link can be released in time. " +
-            "What was paid before comes back as credit."
+            `What was paid before comes back${asWhat}.`
           : "We have not confirmed it yet. We have just been reminded of it." +
-            (booking.kind === "play" ? " What was paid before comes back as credit." : ""),
+            (booking.kind === "play" ? ` What was paid before comes back${asWhat}.` : ""),
       });
       await this.notify(booking, "operator_lapsing", {
         missing: due
@@ -248,45 +305,63 @@ export class Bookings {
     return found;
   }
 
-  /** It falls through: what was paid for it comes back as credit, unless the lead was too `late`. */
+  /**
+   * It falls through. `back`: what comes back of what was paid. Where we are the reason it is all of
+   * it, as credit at once, and the lead may have the money instead (`exchange`).
+   */
   private drop(
     tx: Tx,
     booking: Booking,
     state: "declined" | "cancelled" | "lapsed",
     by?: Step["by"],
-    late = false,
+    back: Back = "credit",
   ): Booking {
-    const { start, held } = booking;
+    const { start, held, moneyBack } = booking;
+    const now = this.options.now();
     // It lapses at its start, whenever somebody looks.
-    const at = state === "lapsed" ? start : this.options.now();
-    const prices = held.map((product) => priceIn(booking, product));
+    const at = state === "lapsed" ? start : now;
+    const late = back === "none";
+    const paid = paidWithMoney(booking);
+    const asMoney = back === "full" || back === "part" ? paid : [];
+    const credits = late ? [] : held.filter((product) => !asMoney.includes(product));
+    const prices = credits.map((product) => priceIn(booking, product));
     const unknown = prices.filter((price) => price === null).length;
     const eur = prices.reduce<number>((sum, price) => sum + (price ?? 0), 0);
-    const returned = { at, n: held.length, eur, ...(unknown > 0 ? { unknown } : {}) };
+    const returned = { at, n: credits.length, eur, ...(unknown > 0 ? { unknown } : {}) };
+    const percent = back === "part" ? moneyBack!.percent : 100;
+    const cents = centsFor(booking, asMoney, percent);
+    const kept = centsFor(booking, asMoney) - cents;
+    const choice = by === "lead" ? [] : paid;
     const dropped = noted(
       booking,
       {
         ...{ ...booking, state },
-        ...(late ? { late } : { held: [], ...(held.length > 0 ? { returned } : {}) }),
+        ...(late ? { late } : { held: [] }),
+        ...(credits.length > 0 ? { returned } : {}),
+        ...(cents > 0 ? { refund: { at, cents, kept } } : {}),
+        ...(choice.length > 0 ? { choice } : {}),
       },
       {
         at,
         what: state,
         ...(by ? { by } : {}),
         start,
-        ...(late ? { late: booking.freeHours! } : held.length > 0 ? { credit: true } : {}),
+        ...(late ? { late: booking.freeHours! } : {}),
+        ...(credits.length > 0 ? { credit: true } : {}),
+        ...(cents > 0 ? { money: percent } : {}),
       },
     );
     tx.putBooking(dropped);
     // The invoice stands, and so does what was paid.
     if (late) return dropped;
     this.oweCancellation(tx, booking.id);
+    if (cents > 0) oweMoney(tx, booking, { cents, percent }, now);
     // Without a limit: paid is paid.
     let account = this.accountOf(tx, booking.email);
-    for (const product of booking.held) {
+    for (const product of credits) {
       account = giveCredit(account, product, priceIn(booking, product));
     }
-    if (booking.held.length > 0) tx.putAccount(account);
+    if (credits.length > 0) tx.putAccount(account);
     return dropped;
   }
 
@@ -323,6 +398,7 @@ export class Bookings {
     const over = state === "booked" && now >= endOf(booking);
     const until = freeUntil(booking);
     const coming = isLive(booking) && now < start;
+    const times = coming ? timesOf(booking, now) : undefined;
     const pictures = this.options.pictures && picturesView(booking, this.options.now());
     return {
       id,
@@ -334,6 +410,8 @@ export class Bookings {
       ...(coming && booking.freeHours !== undefined ? { freeHours: booking.freeHours } : {}),
       ...(coming && until !== undefined ? { freeUntil: iso(until) } : {}),
       ...(booking.late || (coming && isLate(booking, now)) ? { late: true } : {}),
+      ...(times ? { cancelTimes: timesView(times) } : {}),
+      ...(times && booking.held.length > 0 ? { back: this.backView(booking, now) } : {}),
       start: iso(start),
       end: iso(endOf(booking)),
       state: over ? "over" : state,
@@ -345,6 +423,45 @@ export class Bookings {
       ...(pictures ? { pictures } : {}),
       history: historyView(booking),
     };
+  }
+
+  private backView(booking: Booking, now: number): NonNullable<BookingView["back"]> {
+    const step = stepOf(booking, now);
+    const percent = step === "full" ? 100 : step === "part" ? booking.moneyBack!.percent : 0;
+    const cents = centsFor(booking, paidWithMoney(booking), percent);
+    const credit = !!booking.byCredit?.length;
+    return {
+      step,
+      ...(cents > 0 ? { cents, percent } : {}),
+      ...(credit ? { credit: true as const } : {}),
+    };
+  }
+
+  /** What became of the money of one that fell through. */
+  private moneyOf(tx: Tx, booking: Booking): Pick<BookingView, "refund" | "exchange"> {
+    const refund = tx.refunds().find((r) => r.booking === booking.id);
+    const { choice = [], email } = booking;
+    const possible = choice.length > 0 && this.withoutCredits(tx.account(email), booking);
+    return {
+      ...(refund
+        ? {
+            refund: {
+              ...{ cents: refund.cents, percent: refund.percent, by: dueDay(refund.since) },
+              ...(refund.done === undefined ? {} : { sent: iso(refund.done) }),
+            },
+          }
+        : {}),
+      ...(possible ? { exchange: centsFor(booking, choice) } : {}),
+    };
+  }
+
+  /** The account without the credits that `choice` came back as; undefined if one is used up. */
+  private withoutCredits(account: Account | undefined, booking: Booking): Account | undefined {
+    let left = account;
+    for (const product of booking.choice ?? []) {
+      left = left && removeCredit(left, product, priceIn(booking, product) ?? 0);
+    }
+    return left;
   }
 
   /**
@@ -377,7 +494,8 @@ export class Bookings {
     if (payments) paying = insisting(paying, id, "credit_note");
     // Without a bill at Stripe those words may well say themselves how to pay.
     if (stripe) paying = insisting(paying, id, "how_to_pay");
-    const words = insisting(paying, id, booking.late ? "credit_note" : "cancel_note");
+    const over = booking.late || booking.refund || booking.choice;
+    const words = insisting(paying, id, over ? "credit_note" : "cancel_note");
     const mail = toMail(render(words, id, values), replyTo ? { replyTo } : {});
     try {
       if (operator === undefined) await this.options.mails.send(booking, mail);
@@ -392,6 +510,7 @@ export class Bookings {
   private cancelNote(booking: Booking, zone?: string): string {
     const { freeHours: hours, state, start } = booking;
     if (hours === undefined) return "";
+    if (booking.moneyBack) return this.stepsNote(booking, zone);
     const until = freeUntil(booking)!;
     if (until === start) {
       return (
@@ -417,6 +536,66 @@ export class Bookings {
           "Until then you can withdraw it free of charge.";
   }
 
+  /** The steps that are still ahead of this booking (#115). */
+  private stepsNote(booking: Booking, zone?: string): string {
+    const now = this.options.now();
+    const { state, start, moneyBack, held } = booking;
+    const times = timesOf(booking, now)!;
+    const { days, percent, hours } = moneyBack!;
+    const when = (time: number): string => whenText(time, zone);
+    const byCredit = dueOf(booking).length === 0 && paidWithMoney(booking).length === 0;
+    const steps = cancelSteps(times, now, when, { byCredit, percent, days });
+    const [only] = steps;
+    const list =
+      steps.length === 1
+        ? `What you get back if you cancel: ${only}.`
+        : `What you get back if you cancel:\n${steps.map((step) => `- ${step}`).join("\n")}`;
+    const partly = !byCredit && booking.byCredit?.length;
+    const notes = [
+      state !== "booked" && held.length === 0
+        ? `Until you have paid you can withdraw it at no cost at any time before the start. Then:\n${list}`
+        : list,
+      partly ? "What was paid by credit comes back as credit." : "",
+      (booking.promised ?? 0) >= now
+        ? "We moved it: if the new time does not suit you, you can cancel for everything back " +
+          `until ${when(Math.min(booking.promised!, start))}.`
+        : "",
+      // As the page has it: what is not paid can be moved until its start.
+      state === "booked" && !isFixed(booking, now)
+        ? `You can ask for another time until ${when(times.money)}, ${hours} hours before the start.`
+        : "",
+    ];
+    return notes.filter(Boolean).join("\n");
+  }
+
+  /** What became of the money, in the mail about one that fell through. */
+  private creditNote(booking: Booking): string {
+    const { late, freeHours, held, refund, returned, choice, moneyBack } = booking;
+    if (late) {
+      const when = `You cancelled it less than ${freeHours} hours before the start, so `;
+      return moneyBack
+        ? `${when}nothing comes back: the full price is due as a cancellation fee, and an invoice ` +
+            `for it stays valid. ${FLAT_RATE}`
+        : `${when}what was paid does not come back as credit. An invoice for it stays valid.`;
+    }
+    if (refund) {
+      const part = refund.kept > 0 ? `, ${moneyBack!.percent}% of what you paid with money` : "";
+      return [
+        `You get back ${moneyText(refund.cents)}${part}, the way you paid, within 14 days.`,
+        refund.kept > 0 ? `We keep ${moneyText(refund.kept)}. ${FLAT_RATE}` : "",
+        returned ? "What was paid by credit is back in your account as credit." : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+    }
+    if (held.length === 0) return "";
+    const credit = "What was paid is back in your account as credit.";
+    return choice?.length
+      ? `${credit} You can have ${moneyText(centsFor(booking, choice))} as money instead: say so ` +
+          "on your account page, at this booking, as long as the credit is not used."
+      : credit;
+  }
+
   /** `stripe`: it is paid there. */
   private values(booking: Booking, stripe: boolean): Record<string, string> {
     const { accountPage, store } = this.options;
@@ -436,12 +615,7 @@ export class Bookings {
         : stripe
           ? "You find the page to pay on, and the invoice, on your account page."
           : "Payment details follow from the organiser.",
-      credit_note: booking.late
-        ? `You cancelled it less than ${booking.freeHours} hours before the start, so what was ` +
-          "paid does not come back as credit. An invoice for it stays valid."
-        : booking.held.length > 0
-          ? "What was paid is back in your account as credit."
-          : "",
+      credit_note: this.creditNote(booking),
       link_note: booked
         ? `Your link stays the same: ${link}`
         : `The link follows once it is confirmed${booking.kind === "trial" ? "" : " and paid"}.`,
@@ -493,6 +667,7 @@ export class Bookings {
         .map((b) => ({
           ...this.view(b),
           ...this.payingFor(tx, b),
+          ...this.moneyOf(tx, b),
           ...(this.running(b) ? { adminKey: this.adminKey(b) } : {}),
         })),
     };
@@ -535,6 +710,10 @@ export class Bookings {
         }
         tx.deleteBooking(id, now);
         this.options.pictures?.forget(tx, id);
+      }
+      // Money that is still due goes back all the same: until then it is known to whom.
+      for (const { booking, email: whose, done } of tx.refunds()) {
+        if (whose === email && done !== undefined) tx.deleteRefund(booking);
       }
       tx.deleteAccount(email);
       return gone;
@@ -664,7 +843,7 @@ export class Bookings {
     billing?: unknown,
     /** EUR for each thing asked for, as the page showed it. */
     shown?: unknown,
-    /** Until how many hours before the start cancelling is free, as the page showed it. */
+    /** Until how many hours before the start something comes back, as the page showed it. */
     freeHours?: unknown,
   ): Promise<BookingView> {
     if (kind !== "trial" && kind !== "play") throw new Refusal(400, "bad-request");
@@ -703,7 +882,11 @@ export class Bookings {
         kind,
         ...wanted,
         ...(kind === "play"
-          ? { prices: pricesNow(productsOf(wanted)), freeHours: FREE_CANCEL_HOURS }
+          ? {
+              prices: pricesNow(productsOf(wanted)),
+              freeHours: CREDIT_HOURS,
+              moneyBack: { ...MONEY_BACK },
+            }
           : {}),
         start,
         code,
@@ -734,8 +917,7 @@ export class Bookings {
   /**
    * A new time. The team lead's (`email`) has to be confirmed again; the operator's (`email`
    * undefined, see `check`) leaves the state as it is. What was paid stays with the booking, and so
-   * do its price and conditions. The lead cannot move what they can no longer cancel for a credit:
-   * else moving it first would get round that.
+   * do its price and conditions. The lead cannot move it when it is too close (`isFixed`).
    */
   async move(id: string, at: unknown, email?: string): Promise<BookingView> {
     const start = this.startOf(at);
@@ -744,7 +926,7 @@ export class Bookings {
       const found = this.changeable(tx, id, email);
       const since = this.options.now();
       if (since >= found.start) throw new Refusal(409, "started");
-      if (!operator && isLate(found, since)) throw new Refusal(409, "too-late");
+      if (!operator && isFixed(found, since)) throw new Refusal(409, "too-late");
       this.check(tx, { ...found, start }, id, operator);
       if (!operator) this.countRequest(tx, found.email, id);
       const rest = { ...found };
@@ -760,6 +942,7 @@ export class Bookings {
         {
           ...{ at: since, what: "moved", by: operator ? "us" : "lead", start },
           ...(promised === undefined ? {} : { freeUntil: Math.min(start, promised) }),
+          ...(promised !== undefined && found.moneyBack ? { money: 100 } : {}),
         },
       );
       tx.putBooking(moved);
@@ -776,20 +959,71 @@ export class Bookings {
 
   /**
    * The team lead until the start, the operator until the end. `shown`: what the lead's page said
-   * would come back (`checkTold`).
+   * would come back, and they chose (`chosen`).
    */
   async cancel(id: string, email?: string, shown?: unknown): Promise<BookingView> {
     const { booking, paid } = await this.run((tx) => {
       const found = this.changeable(tx, id, email);
       const until = email === undefined ? endOf(found) : found.start;
       if (this.options.now() >= until) throw new Refusal(409, "started");
-      const late = email !== undefined && isLate(found, this.options.now());
-      if (late) checkTold(shown);
       const by = email === undefined ? "us" : "lead";
-      return { booking: this.drop(tx, found, "cancelled", by, late), paid: found.held };
+      const back = by === "us" ? "credit" : chosen(found, shown, this.options.now());
+      return { booking: this.drop(tx, found, "cancelled", by, back), paid: found.held };
     });
     await this.tell("cancelled", { ...booking, held: paid });
     return this.view(booking);
+  }
+
+  /**
+   * We cancelled, declined or could not run it, and its lead takes the money instead of the credit,
+   * as long as that is not used: never both.
+   */
+  async exchange(email: string, id: string): Promise<BookingView> {
+    const booking = await this.run((tx) => {
+      const found = tx.bookings().find((b) => b.id === id && b.email === email);
+      if (!found) throw new Refusal(404, "no-booking");
+      const { choice = [], returned, refund, ...rest } = found;
+      if (choice.length === 0) throw new Refusal(409, "changed");
+      const account = this.withoutCredits(tx.account(email), found);
+      if (!account) throw new Refusal(409, "credit-used");
+      tx.putAccount(account);
+      const at = this.options.now();
+      const cents = centsFor(found, choice);
+      const left = {
+        ...{ at, n: 0, eur: 0, ...returned },
+        n: (returned?.n ?? 0) - choice.length,
+        eur: (returned?.eur ?? 0) - cents / 100,
+      };
+      const after = noted(
+        found,
+        {
+          ...rest,
+          ...(left.n > 0 ? { returned: left } : {}),
+          refund: { at, kept: refund?.kept ?? 0, cents: (refund?.cents ?? 0) + cents },
+        },
+        { at, what: "exchanged", money: 100 },
+      );
+      tx.putBooking(after);
+      oweMoney(tx, found, { cents, percent: 100 }, at);
+      return after;
+    });
+    if (
+      booking.state === "declined" ||
+      booking.state === "cancelled" ||
+      booking.state === "lapsed"
+    ) {
+      await this.tell(booking.state, booking);
+    }
+    return this.view(booking);
+  }
+
+  /** The operator has sent the money that was due for it by hand. */
+  markSent(id: unknown): Promise<void> {
+    return this.run((tx) => markSent(tx, id, this.options.now()));
+  }
+
+  refunds(): Promise<RefundView[]> {
+    return this.run((tx) => refundViews(tx));
   }
 
   /** The operator's answer to a request, and to a payment. */
@@ -824,6 +1058,8 @@ export class Bookings {
       const since = this.options.now();
       const after: Booking = {
         ...{ ...found, held, state, since, noticed: false },
+        ...(found.moneyBack ? { confirmed: found.confirmed ?? since } : {}),
+        ...(used.length > 0 ? { byCredit: [...(found.byCredit ?? []), ...used] } : {}),
         ...(found.size ? { prices } : {}),
       };
       const confirmed = noted(found, after, {
@@ -951,6 +1187,7 @@ export class Bookings {
     tx.putBooking({
       ...{ ...found, received: found.received ?? { at, eur } },
       returned: { ...returned, n: returned.n + products.length, eur: returned.eur + eur },
+      ...(found.moneyBack ? { choice: [...(found.choice ?? []), ...products] } : {}),
     });
     return "credit";
   }
@@ -1016,6 +1253,7 @@ export class Bookings {
           return {
             ...view,
             ...this.payingFor(tx, b),
+            ...this.moneyOf(tx, b),
             ...(b.state === "awaiting-payment" && this.options.payments?.byHand(tx, b.id) !== false
               ? { byHand: true as const }
               : {}),

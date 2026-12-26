@@ -238,6 +238,22 @@ body {
   padding: 2px 8px;
 }
 
+/* What is due to team leads: gone once it is sent. */
+#refunds {
+  margin: 0 0 16px;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--gold);
+}
+#refunds h2 {
+  margin: 0;
+  font-size: 1.05em;
+}
+#refunds p {
+  max-width: 90ch;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
 /* Payments through Stripe: sums by month, above the table. */
 #stripe {
   margin: 0 0 16px;

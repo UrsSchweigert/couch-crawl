@@ -180,7 +180,7 @@ for (const [size, viewport] of [
     await lead.getByRole("radio", { name: /kick-off.*50 EUR/ }).check();
     await expect(lead.locator("#price")).toContainText("149 EUR");
     await expect(lead.locator("#price")).toContainText("Nothing is charged now");
-    await expect(lead.locator("#conditions")).toContainText("Cancelling is free until");
+    await expect(lead.locator("#conditions")).toContainText("money or credit until");
     await expect(lead.locator("#start option:checked")).toHaveText("10:00");
     await expect(request).toHaveText(/4 to 5 players, host for the kick-off: 149 EUR$/);
     await shot(lead, `${size}-1b-price`);
@@ -264,9 +264,10 @@ for (const [size, viewport] of [
     await home(lead);
     await lead.locator("#bookings > li").nth(1).getByRole("button").press("Enter");
     const cancelled = await play.getByLabel("Session link").inputValue();
-    await play.getByRole("button", { name: "Cancel booking" }).press("Enter");
+    await expect(play.getByRole("button", { name: "Cancel for the money" })).toBeVisible();
+    await play.getByRole("button", { name: "Cancel for a credit" }).press("Enter");
     const confirm = play.getByRole("button", {
-      name: "Confirm: cancel booking, what was paid comes back as credit",
+      name: "Confirm: cancel for a credit, all of it comes back as credit, no money",
     });
     // Drawn anew, it keeps the focus.
     await expect(confirm).toBeFocused();
@@ -526,7 +527,7 @@ test("the free trial can be asked for again and again, and never becomes a paid 
   expect(errors).toEqual([]);
 });
 
-test("less than 48 hours before the start nothing comes back, and the page says so first (#100)", async ({
+test("less than 24 hours before the start nothing comes back, and the page says so first (#115)", async ({
   browser,
 }) => {
   ahead = 0;
@@ -538,12 +539,25 @@ test("less than 48 hours before the start nothing comes back, and the page says 
   const request = lead.locator("#book-button");
   await to(lead, "Request a session");
   await expect(conditions).toBeEmpty();
+  const terms = lead.locator("#terms");
+  await expect(terms).toBeHidden();
   await lead.getByRole("radio", { name: /Play session/ }).check();
   await chooseStart(lead, 5, "10:00");
-  await expect(conditions).toContainText(/Cancelling is free until .*10:00 \(48 hours before/);
+  await expect(conditions).toContainText(
+    /money or credit until .*10:00, only credit until .*10:00, then nothing/,
+  );
+  // The four steps are on the page; the rest is closed until somebody wants to read it.
+  await expect(terms.getByRole("listitem")).toHaveCount(4);
+  await expect(terms).toContainText("80% of what you paid as money, or 100% as credit");
+  await expect(terms.getByText("flat-rate compensation")).toBeHidden();
+  await terms.scrollIntoViewIfNeeded();
   await shot(lead, "cancel-1-request-free");
-  await chooseStart(lead, 1, "10:00");
-  await expect(conditions).toContainText("once the session is confirmed and paid it is binding");
+  await terms.getByText("Read more").click();
+  await expect(terms.getByText("flat-rate compensation")).toBeVisible();
+  await expect(terms.getByRole("heading", { name: "No statutory right" })).toBeVisible();
+  // Less than a day ahead, and more than the quarter of an hour that a request needs.
+  await chooseStart(lead, 1, new Date().getHours() < 23 ? "00:00" : "10:00");
+  await expect(conditions).toContainText("nothing comes back if you cancel, and you cannot change");
   await shot(lead, "cancel-2-request-short-notice");
   for (const [name, value] of Object.entries({
     company: "Muster Testfirma GmbH",
@@ -556,7 +570,7 @@ test("less than 48 hours before the start nothing comes back, and the page says 
   // A page from before the conditions books nothing.
   await lead.route("**/bookings", (route) => {
     const { freeHours, ...old } = route.request().postDataJSON();
-    expect(freeHours).toBe(48);
+    expect(freeHours).toBe(24);
     return route.continue({ postData: JSON.stringify(old) });
   });
   await request.click();
@@ -564,12 +578,12 @@ test("less than 48 hours before the start nothing comes back, and the page says 
   await lead.unroute("**/bookings");
   await request.click();
   const row = lead.locator("#booking");
-  await expect(row).toContainText("binding once it is confirmed and paid");
-  expect(mails.at(-2)!.mail.text).toContain("once it is confirmed and paid it is binding");
+  await expect(row).toContainText("Until you have paid, you can withdraw it at no cost");
+  expect(mails.at(-2)!.mail.text).toContain("Until you have paid you can withdraw it at no cost");
 
   // Paid by the credit.
   await confirmRequest(address);
-  expect(mail().text).toContain("so it is binding");
+  expect(mail().text).toContain("if you cancel: nothing comes back any more");
   await lead.reload();
   await expect(row).toContainText("Binding: nothing comes back if you cancel now");
   await expect(row.getByRole("button", { name: "Change time" })).toHaveCount(0);
@@ -598,7 +612,7 @@ test("less than 48 hours before the start nothing comes back, and the page says 
   await expect(row).toContainText("What was paid does not come back");
   await to(lead, "Account");
   await expect(lead.locator("#credits")).toContainText("None.");
-  expect(mail().text).toContain("does not come back as credit");
+  expect(mail().text).toContain("so nothing comes back: the full price is due");
   await shot(lead, "cancel-4-cancelled-late");
 
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -612,9 +626,101 @@ test("less than 48 hours before the start nothing comes back, and the page says 
   await expect(line.getByRole("button", { name: "Invoice" })).toBeVisible();
   await line.getByRole("button", { name: "Cancelled late" }).click();
   await expect(panel.locator("#archived .history")).toContainText(
-    "The team lead cancelled it less than 48 hours before the start.",
+    "The team lead cancelled it less than 24 hours before the start.",
   );
   await shot(panel, "cancel-5-panel");
+  expect(errors).toEqual([]);
+});
+
+test("the lead chooses money or credit, and takes money for what we cancelled (#115)", async ({
+  browser,
+}) => {
+  ahead = 0;
+  const address = "choice@example.test";
+  const lead = await leadPage(browser, address);
+  const row = lead.locator("#booking");
+  const request = async (days: number): Promise<void> => {
+    await to(lead, "Request a session");
+    await lead.getByRole("radio", { name: /Play session/ }).check();
+    await chooseStart(lead, days, "10:00");
+    for (const [name, value] of Object.entries({
+      company: "Muster Testfirma GmbH",
+      street: "Beispielweg 1",
+      zip: "00000",
+      city: "Musterstadt",
+    })) {
+      await lead.locator(`#${name}`).fill(value);
+    }
+    await lead.locator("#book-button").click();
+    await expect(row).toContainText("Waiting for our answer");
+    await confirmRequest(address);
+    await lead.reload();
+    await row.getByRole("button", { name: /^Pay / }).click();
+    await row.getByRole("button", { name: /^Confirm: pay/ }).click();
+    await expect(row).toContainText("Send the link to your team");
+  };
+
+  // Within the 14 days: all of it. The later steps are closed.
+  await request(28);
+  await expect(row).toContainText(/if you cancel until .*: everything you paid, as money or as/);
+  await expect(row.getByText(/80% of what you paid as money/)).toBeHidden();
+  await row.getByText("Read more").click();
+  await expect(row.getByText(/80% of what you paid as money/)).toBeVisible();
+  const money = row.getByRole("button", { name: "Cancel for the money" });
+  await money.click();
+  await expect(
+    row.getByRole("button", {
+      name: /^Confirm: cancel for the money, all of what you paid \(\d+\.00 EUR\) comes back/,
+    }),
+  ).toBeVisible();
+  // What was opened stays open when the page is drawn again.
+  await expect(row.getByText(/80% of what you paid as money/)).toBeVisible();
+
+  // After them: the choice.
+  ahead = 16 * 24 * 60 * 60 * 1000;
+  await lead.clock.setFixedTime(Date.now() + ahead);
+  await lead.reload();
+  await expect(row).toContainText(/if you cancel until .*: 80% of what you paid as money, or/);
+  const part = row.getByRole("button", { name: "Cancel for 80% as money" });
+  await expect(part).toBeVisible();
+  await expect(row.getByRole("button", { name: "Cancel for a credit" })).toBeVisible();
+  await part.click();
+  const second = row.getByRole("button", { name: /^Confirm: cancel for 80% as money, 80% of/ });
+  await expect(second).toBeVisible();
+  await second.scrollIntoViewIfNeeded();
+  await shot(lead, "choice-1-account");
+  await lead.setViewportSize({ width: 375, height: 812 });
+  await shot(lead, "choice-1b-account-phone");
+  await fits(lead);
+  await lead.setViewportSize({ width: 1440, height: 900 });
+  await second.click();
+  await expect(lead.locator("#notice")).toContainText("Cancelled");
+  await expect(row).toContainText(/\d+\.\d0 EUR goes back the way you paid, by /);
+  await expect(row).toContainText("80% of what was paid with money goes back.");
+  expect(mail().text).toContain("80% of what you paid with money, the way you paid");
+  await shot(lead, "choice-2-money-on-its-way");
+  await to(lead, "Account");
+  await expect(lead.locator("#credits")).toContainText("None.");
+
+  // We cancel one: it is there as credit, and the lead takes the money.
+  ahead = 0;
+  await lead.clock.setFixedTime(Date.now());
+  await lead.reload();
+  await request(9);
+  const { bookings } = await ask("/operator/bookings");
+  const mine = (bookings as { id: string; email: string; state: string }[]).find(
+    (b) => b.email === address && b.state === "booked",
+  )!;
+  await ask(`/operator/bookings/${mine.id}`, undefined, "DELETE");
+  await lead.reload();
+  await expect(row).toContainText("It is back as credit.");
+  await row.getByRole("button", { name: "Take the money instead" }).click();
+  await shot(lead, "choice-3-instead");
+  await row.getByRole("button", { name: /^Confirm: take the money instead/ }).click();
+  await expect(row).toContainText("goes back the way you paid");
+  await expect(row.getByRole("button", { name: /money instead/ })).toHaveCount(0);
+  await to(lead, "Account");
+  await expect(lead.locator("#credits")).toContainText("None.");
   expect(errors).toEqual([]);
 });
 

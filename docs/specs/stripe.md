@@ -36,12 +36,12 @@ The same holds for every other way to pay that takes days, such as direct debit.
 
 ## Refunds and cancellations
 
-The rules are those of `accounts-booking.md`: cancelled in time or by us, a paid session comes back as a credit; later nothing comes back. No money goes back by itself.
+The rules are those of `accounts-booking.md`: depending on when a paid session is cancelled, the lead chooses money or credit, gets a credit, or gets nothing (#115). No money goes back by itself.
 
-- Money back is sent by the owner in Stripe's dashboard. The panel shows it, and the reports count it as a correction on that day. It changes no booking and no credit.
+- Money back is sent by the owner in Stripe's dashboard. The panel says under "Money to pay back" how much, to whom, for which invoice and by when, with a link to the invoice there. That note goes once Stripe reports the amount as sent back, and comes back if the refund fails. The reports count it as a correction on that day. For the 20% that we keep, the owner can make a credit note in Stripe.
 - Paid when the booking had fallen through already: the lead gets a credit and a mail. If the account is gone, or it was paid twice, the panel says to pay it back in Stripe.
 - A payment that the bank takes back (dispute) is shown, with a call to answer it in Stripe.
-- Money went back or is disputed, and the session is still booked: the panel warns, because cancelling it in time gives a credit as well. That credit is taken back under "Credits".
+- Money went back or is disputed, and the session is still booked: the panel warns, because cancelling it may give a credit as well. The same if money went back and a credit was given. That credit is taken back under "Credits".
 
 ## The invoice
 

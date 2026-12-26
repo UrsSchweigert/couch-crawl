@@ -124,7 +124,7 @@ describe("reports", () => {
     await service.open(3);
     const a = await lead();
     const id = await a.paid({ size: "full", start: at(3 * DAY) });
-    service.time = START + 2 * DAY;
+    service.time = START + 2 * DAY + HOUR;
     expect((await a.ask("DELETE", `/bookings/${id}?credit=none`)).status).toBe(200);
     expect(await month()).toMatchObject({
       "kept.n": 1,

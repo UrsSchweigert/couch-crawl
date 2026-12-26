@@ -3,7 +3,7 @@
  * the team lead pays on the other page, and the panel shows what Stripe says.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { FREE_CANCEL_HOURS, priceOf } from "@couch-crawl/protocol";
+import { CREDIT_HOURS, priceOf } from "@couch-crawl/protocol";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
 import { startAccountServer, type AccountServer } from "../services/account/src/server";
@@ -15,6 +15,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const OPERATOR = "operator@example.test";
 const LEAD = "kim.muster@example.test";
 const mails: { address: string; mail: Mail }[] = [];
+/** What the account service's clock is ahead of the real one. */
+let ahead = 0;
 let accounts: AccountServer;
 let stripe: FakeStripe;
 let ports: { account: number; admin: number };
@@ -44,6 +46,7 @@ test.beforeEach(async ({}, info) => {
     operators: [OPERATOR],
     site: "http://game.example.test/",
     accountPage: `http://localhost:${ports.admin}/account.html`,
+    now: () => Date.now() + ahead,
   });
 });
 test.afterEach(async () => {
@@ -76,7 +79,7 @@ async function request(email: string, company: string, size: "small" | "full", d
   const asked = {
     ...{ kind: "play", start: new Date(start).toISOString(), size },
     ...{ billing: { ...billing, country: "DE" }, prices: { [size]: priceOf(size) } },
-    freeHours: FREE_CANCEL_HOURS,
+    freeHours: CREDIT_HOURS,
   };
   await call("POST", "/bookings", asked, token);
   return token as string;
@@ -172,5 +175,56 @@ test("a session is confirmed, paid on Stripe's page and shown as paid", async ({
     const over = () => document.documentElement.scrollWidth - innerWidth;
     expect(await operator.evaluate(over)).toBe(0);
   }
+  expect(errors).toEqual([]);
+});
+
+test("money that is due is shown until Stripe says that it went back (#115)", async ({
+  browser,
+}) => {
+  const look = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 };
+  const operator = await (await browser.newContext(look)).newPage();
+  const errors: string[] = [];
+  operator.on("pageerror", ({ message }) => errors.push(message));
+  const token = await request(LEAD, "Muster Testfirma GmbH", "full", 20);
+  await operator.goto(`http://localhost:${ports.admin}/operator.html`);
+  await signIn(operator, OPERATOR);
+  const line = operator.locator("#bookings tr.line", { hasText: LEAD });
+  await line.getByRole("button", { name: "Confirm" }).click();
+  await expect(line).toContainText("TEST-0001");
+  const [invoice] = [...stripe.invoices.values()];
+  await stripe.pay(invoice!.id as string);
+  const { bookings } = await call("GET", "/account", undefined, token);
+  const due = operator.locator("#refunds");
+  await expect(due).toBeHidden();
+  // After the 14 days.
+  ahead = 16 * DAY;
+  await call("DELETE", `/bookings/${bookings[0].id}?credit=part`, undefined, token);
+  ahead = 0;
+  await operator.reload();
+  await expect(due).toContainText("Pay back 159.20 EUR");
+  await expect(due).toContainText(`To Muster Testfirma GmbH, ${LEAD}.`);
+  await expect(due).toContainText("Open invoice TEST-0001 in Stripe");
+  await expect(due).toContainText("80% of what was paid with money");
+  await expect(due.getByRole("link")).toHaveAttribute(
+    "href",
+    /^https:\/\/dashboard\.stripe\.com\/test\/invoices\/in_/,
+  );
+  // Only Stripe can say that it was sent.
+  await expect(due.getByRole("button")).toHaveCount(0);
+  await operator.locator("#archive").click();
+  await expect(line).toContainText("159.20 EUR to pay back");
+  await shot(operator, "operator-refund-due");
+  for (const width of [375, 1280]) {
+    await operator.setViewportSize({ width, height: 800 });
+    const over = () => document.documentElement.scrollWidth - innerWidth;
+    expect(await operator.evaluate(over)).toBe(0);
+  }
+
+  await stripe.refund(invoice!.id as string, 15920);
+  await operator.reload();
+  await expect(operator.locator("#stripe-months")).toContainText("159.20 EUR");
+  await expect(due).toBeHidden();
+  await operator.locator("#archive").click();
+  await expect(line).toContainText("159.20 EUR paid back");
   expect(errors).toEqual([]);
 });

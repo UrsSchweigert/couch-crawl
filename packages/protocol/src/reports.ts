@@ -63,7 +63,7 @@ export type TotalKey =
   | `sold.${When}.${Product}.${Sum}`
   /** Paid sessions, host included; `eur` is of those of which all is known. */
   | `sessions.${Sum}`
-  /** Cancelled too late: what was paid stays ours. */
+  /** Cancelled by the lead: what of it stays ours, all or a part. */
   | `kept.${Sum}`
   | `open.${"n" | "eur"}`
   | `pending.${"n" | "eur"}`

@@ -32,22 +32,29 @@
  *   POST   /bookings {kind, start, size?, host?, billing?, prices?, freeHours?} -> 201 booking, requested;
  *                                             all but the first two for play only. `prices`: EUR for
  *                                             each product as shown, `freeHours`: until how many hours
- *                                             before the start cancelling is free, as shown; 409
+ *                                             before the start something comes back, as shown; 409
  *                                             "old-page" if they are not today's
  *   POST   /payments {booking}             -> 200 booking; only where there is a store
  *   PUT    /bookings/<id> {start}          -> 200 booking, requested again; 409 "too-late" for a paid
- *                                             one so close to its start that nothing would come back
+ *                                             one so close to its start that no money would come back
  *   DELETE /bookings/<id>?credit=          -> 200 booking. `credit`: what the page said of what was
- *                                             paid, "back" or "none". If nothing comes back and the
- *                                             page did not say so: 409 "late", without it "old-page"
+ *                                             paid and the lead chose: "money" for all of it as money,
+ *                                             "part" for the smaller part as money, "back" for a
+ *                                             credit, "none". If less than that comes back: 409
+ *                                             "late"; if nothing does and it is missing: "old-page"
+ *   POST   /bookings/<id>/money            -> 200 booking; money instead of the credit, for one that
+ *                                             fell through on our side. 409 "credit-used"
  *   PUT    /pictures/<booking> {on}        -> 204; off deletes. The lead's own, or any for an operator
  *   GET    /pictures/<booking>/<picture>   -> 200 {jpeg} in base64
  *   DELETE /pictures/<booking>/<picture>   -> 204
  * Operators only (403 for others):
  *   GET    /operator/opening               -> 200 {windows, hosting, closed, capacity}
  *   PUT    /operator/opening               -> 204
- *   GET    /operator/bookings              -> 200 {bookings, receiving, tests}; `receiving`: whether
- *                                             mails from team leads arrive here
+ *   GET    /operator/bookings              -> 200 {bookings, receiving, tests, refunds}; `receiving`:
+ *                                             whether mails from team leads arrive here; `refunds`:
+ *                                             money that is due or went back (`refunds.ts`)
+ *   POST   /operator/refunds {booking}     -> 204; the money due for it was sent by hand. 409 "stripe":
+ *                                             only Stripe says when that one went back
  *   POST   /operator/tests                 -> 201 {id, start, end, link}: a test session, from now on;
  *                                             no booking. 409 "too-many-tests", 429 "tests-used"
  *   GET    /operator/tests/<id>            -> 200 the same with `adminKey`, for its controls
@@ -330,7 +337,13 @@ export function createApi(options: ApiOptions): Api {
         }
         if (what === "GET /operator/bookings") {
           const found = await bookings.operatorBookings();
-          return [200, { bookings: found, receiving: mails.receives, tests: await tests.list() }];
+          const refunds = await bookings.refunds();
+          const { receives: receiving } = mails;
+          return [200, { bookings: found, receiving, tests: await tests.list(), refunds }];
+        }
+        if (what === "POST /operator/refunds") {
+          await bookings.markSent((await body(request)).booking);
+          return [204];
         }
         if (what === "GET /operator/stripe") {
           return [200, payments ? { stripe: await payments.view() } : {}];
@@ -401,6 +414,8 @@ export function createApi(options: ApiOptions): Api {
           return [200, { credits: await bookings.grant(address(whose), product, change) }];
         }
       }
+    } else if (first === "bookings" && second !== undefined && third === "money") {
+      if (request.method === "POST") return [200, await bookings.exchange(email, second)];
     } else if (third === undefined) {
       const told = new URLSearchParams(query).get("credit");
       if (what === "POST /signout") {

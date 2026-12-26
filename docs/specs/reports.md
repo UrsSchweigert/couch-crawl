@@ -15,7 +15,7 @@ Months, weekdays and hours are those of Germany. Trials are in no amount.
 | Paid sessions, worth | The price agreed at the request (`prices`), or for what a credit paid what was once received for that credit, 0 for a gift. Host included. Done: its time is over. To come: before that | the session |
 | Average | Worth divided by paid sessions, host included, gifts as 0, sessions of unknown worth left out | the session |
 | Not paid yet | Confirmed, what is still due. Asked for and not confirmed stands beside it | the session |
-| Kept after late cancellation | What was paid for a session cancelled too late (#100). Not among the paid sessions, but in the money received | the session |
+| Kept after cancellation | What was paid for a session cancelled too late, and the 20% kept when a lead chose money after the 14 days (#115). Not among the paid sessions, but in the money received | the session |
 | Owed as credits | What was received for credits that nobody has used yet, now | |
 | Given back | What went back as credits because a session fell through | the day it fell through |
 | Requests and what became of them | Every request in exactly one of: took place, to come, still open, declined, cancelled free, cancelled late, lapsed | the request |
@@ -71,7 +71,7 @@ An old page open in a player's tab sends no `health` and is not in the technical
 
 Three meters: last year against 25,000 EUR, this year against 25,000 EUR (which decides about next year) and this year against 100,000 EUR. The values are in one place, `SMALL_BUSINESS` in `packages/protocol/src/reports.ts`. **They are not verified:** nothing in the repository records them, and the law's text could not be opened when this was built. They are the agent's knowledge of § 19 (1) UStG as in force since 2025-01-01. The page says "check with your tax adviser".
 
-All of the owner's businesses count together, so the owner can add other turnover for this year and last year. Counted is all money received in the calendar year, by the day it arrived and with the corrections, also what was kept after a late cancellation; whether that is turnover is for the tax adviser.
+All of the owner's businesses count together, so the owner can add other turnover for this year and last year. Counted is all money received in the calendar year, by the day it arrived and with the corrections, also what was kept after a cancellation; whether that is turnover is for the tax adviser.
 
 ## Invoices
 

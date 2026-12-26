@@ -82,6 +82,22 @@ a.button,
 .ask .panel {
   gap: 8px;
 }
+.more p {
+  margin: 0 0 8px;
+}
+.terms ul {
+  margin: 4px 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+.terms li + li {
+  margin-top: 4px;
+}
+.terms h3 {
+  margin: 8px 0 2px;
+  font-size: 1em;
+}
+.more summary,
 .legal summary {
   min-height: 44px;
   align-content: center;
