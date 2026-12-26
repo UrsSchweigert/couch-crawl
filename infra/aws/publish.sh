@@ -31,6 +31,9 @@ fi
 # Pages, server and account function say which release they are; release.mjs compares them.
 RELEASE=$(git rev-parse HEAD)
 export RELEASE
+# What people call it, for the counts of failures: the release's tag, or the commit's first characters.
+VERSION=${VERSION:-${RELEASE:0:7}}
+export VITE_VERSION="$VERSION"
 protocol=$(sed -n 's/^export const PROTOCOL_VERSION = \([0-9]*\);$/\1/p' packages/protocol/src/version.ts)
 [ -n "$protocol" ] || { echo "packages/protocol/src/version.ts has no version" >&2; exit 1; }
 export VITE_SERVER_URL="${VITE_SERVER_URL:-https://game.$SITE}"
@@ -81,6 +84,7 @@ node_modules/.bin/esbuild server=services/game/src/main.ts mail=services/game/sr
   --outdir="$out/server" --out-extension:.js=.mjs \
   --external:bufferutil --external:utf-8-validate \
   "--define:process.env.RELEASE=\"$RELEASE\"" \
+  "--define:process.env.VERSION=\"$VERSION\"" \
   "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
 cp infra/aws/server/{setup.sh,voice.sh,crawl-idle,crawl-stay,crawl-park,crawl-voice-cert,Caddyfile,crawl-game.service,crawl-mail.service,crawl-front.service,crawl-voice.service,caddy.service} "$out/server/"
 COPYFILE_DISABLE=1 tar -czf "$out/server.tar.gz" -C "$out/server" .

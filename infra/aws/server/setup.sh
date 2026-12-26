@@ -147,6 +147,12 @@ start_with_voice() { # starts the game and Caddy (again), and always leaves them
 # Again, now that the slow part is done: from here on the game is interrupted.
 if bash "$here/crawl-stay"; then exit 0; fi
 systemctl daemon-reload
+# What the game writes is in CloudWatch, for 14 days. The copy on this disk must not be there longer,
+# so it is begun anew when it is a week old.
+log=/var/log/crawl/game.log
+if [ -z "$(find "$log.begun" -mtime -7 2>/dev/null)" ]; then
+  : > "$log" && touch "$log.begun" || echo "the old log could not be emptied"
+fi
 # From a run before this one; they hold port 443, which Caddy needs without voice.
 systemctl stop crawl-front crawl-voice 2>/dev/null || true
 last_busy() { # in seconds since this script began
