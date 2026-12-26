@@ -686,7 +686,7 @@ async function openSession(id: string): Promise<void> {
     byId("wait-link").hidden = true;
     about.textContent = found
       ? "This session is over."
-      : "This session is over, or it belongs to another address. If you booked with another one, " +
+      : "This session is over or no longer exists. If you booked with another address, " +
         "go to your bookings, sign out, and sign in with that one.";
     return;
   }
