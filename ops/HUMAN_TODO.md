@@ -1,5 +1,7 @@
 # Things only the owner can do
 
+Owner, 2026-12-26: the legal texts (terms, cancellation, privacy, imprint) are accepted as they are for now. The lawyer's check below stays open for later.
+
 The agent keeps this list current. Nothing here blocks M0 except the first group.
 
 ## Needed now: running the agent on your computer
