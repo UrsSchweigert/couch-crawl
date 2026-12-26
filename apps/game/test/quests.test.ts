@@ -558,7 +558,8 @@ describe("the box after a step", () => {
     return news.update(at(s.level, own, after as QuestState["done"]), 16);
   };
   const deed = (title: string, text = "Why."): Deed => ({ title, text, next: "Next." });
-  const calm = { covered: false, busy: false };
+  const calm = { covered: false, busy: false, level: 3, beaten: 0 };
+  const fight = { ...calm, busy: true };
   const wait = (box: DeedBox, ms: number, scene = calm): Deed | undefined => {
     let seen: Deed | undefined;
     for (let t = 0; t < ms; t += 100) seen = box.frame(scene, 100);
@@ -645,8 +646,8 @@ describe("the box after a step", () => {
   it("stays long enough to be read, goes by itself and can be closed", () => {
     const box = new DeedBox();
     const [a, b] = [deed("A", "word ".repeat(40)), deed("B")];
-    box.add("step", a);
-    box.add("step", b);
+    box.add("step", a, calm);
+    box.add("step", b, calm);
     expect(deedMs(a)).toBeGreaterThan(15_000);
     expect(wait(box, deedMs(a) - 200)).toBe(a);
     expect(wait(box, 400)).toBe(b);
@@ -657,27 +658,114 @@ describe("the box after a step", () => {
   it("is away in a fight or under a panel, and comes back with the time it had", () => {
     const box = new DeedBox();
     const a = deed("A");
-    box.add("step", a);
+    box.add("step", a, calm);
     expect(wait(box, 100)).toBe(a);
-    expect(wait(box, 60_000, { covered: false, busy: true })).toBeUndefined();
+    expect(wait(box, 60_000, fight)).toBeUndefined();
     // Not between two blows.
     expect(wait(box, 1000)).toBeUndefined();
     expect(wait(box, 1000)).toBe(a);
-    expect(wait(box, 2 * LATE_MS, { covered: true, busy: false })).toBeUndefined();
+    expect(wait(box, 2 * LATE_MS, { ...calm, covered: true })).toBeUndefined();
     expect(wait(box, 100)).toBe(a);
-    wait(box, LATE_MS, { covered: false, busy: true });
+    wait(box, LATE_MS, fight);
     expect(wait(box, 3000)).toBeUndefined();
   });
 
   it("keeps only the latest cage waiting, but every step of a story", () => {
     const box = new DeedBox();
-    for (const title of ["a", "b"]) box.add("step", deed(title));
-    for (const title of ["c", "d"]) box.add("cages", deed(title));
+    for (const title of ["a", "b"]) box.add("step", deed(title), calm);
+    for (const title of ["c", "d"]) box.add("cages", deed(title), calm);
     const seen: string[] = [];
     for (let left = box.frame(calm, 16); left; left = box.frame(calm, 16)) {
       seen.push(left.title);
       box.close();
     }
     expect(seen).toEqual(["a", "b", "d"]);
+  });
+
+  it("has the short line tell of it as well while the box cannot be seen", () => {
+    expect(new DeedBox().add("step", deed("A"), calm)).toBe(true);
+    expect(new DeedBox().add("step", deed("A"), fight)).toBe(false);
+    expect(new DeedBox().add("step", deed("A"), { ...calm, covered: true })).toBe(false);
+    const box = new DeedBox();
+    // Just after a fight, and behind another box.
+    wait(box, 100, fight);
+    expect(box.add("step", deed("A"), calm)).toBe(false);
+    wait(box, 3000);
+    expect(box.add("step", deed("B"), calm)).toBe(false);
+  });
+
+  it("goes with the floor, and a favour with its boss", () => {
+    const box = new DeedBox();
+    box.add("step", deed("A"), fight);
+    expect(wait(box, 3000, { ...calm, level: 4 })).toBeUndefined();
+    expect(wait(box, 3000)).toBeUndefined();
+    const sock = told({ quest: Quest.Afternoons, node: 2, level: 3 }, true)[0]!.deed!;
+    const roster = told({ quest: Quest.Afternoons, node: 0, level: 1 }, true)[0]!.deed!;
+    expect([sock.favour, roster.favour]).toEqual([Quest.Afternoons, undefined]);
+    box.add("step", sock, fight);
+    expect(wait(box, 3000)).toBe(sock);
+    expect(wait(box, 3000, { ...calm, beaten: 1 })).toBeUndefined();
+    // The card is for the last boss.
+    const card = told({ quest: Quest.Card, node: 3, level: 9 }, true)[0]!.deed!;
+    box.add("step", card, { ...calm, beaten: 3 });
+    expect(wait(box, 100, { ...calm, beaten: 3 })).toBe(card);
+  });
+
+  it("keeps the X key from the practice for a moment after it has gone", () => {
+    const box = new DeedBox();
+    expect(box.close()).toBe(false);
+    box.add("step", deed("A"), calm);
+    wait(box, 100);
+    wait(box, 500, fight);
+    // Meant for the box that a fight has just taken away: it does not come back.
+    expect(box.close()).toBe(true);
+    expect(wait(box, 3000)).toBeUndefined();
+    expect(box.close()).toBe(false);
+    // Gone by itself: the next one, not seen yet, stays.
+    box.add("step", deed("B"), calm);
+    wait(box, 100);
+    box.add("step", deed("C"), calm);
+    wait(box, 900, fight);
+    expect(box.close()).toBe(true);
+    expect(wait(box, 3000)?.title).toBe("C");
+    // Also while there is no floor.
+    box.frame(undefined, 600);
+    expect(box.close()).toBe(true);
+    box.frame(undefined, 600);
+    expect(box.close()).toBe(false);
+  });
+
+  it("is not for a hero who is down or steered by nobody", () => {
+    const cage = questSpots(floor(1)).find((s) => s.quest === Quest.Fifty)!;
+    const news = new QuestNews();
+    news.update({ ...at(1, cage), able: [1] });
+    const [told1] = news.update({ ...at(1, cage, [1, 0, 0, 0, 0, 0]), able: [1] }, 16);
+    expect(told1).toMatchObject({ kind: "cages" });
+    expect(told1!.deed).toBeUndefined();
+  });
+
+  it("does not take where one stood before a lost connection for just now", () => {
+    const cage = questSpots(floor(1)).find((s) => s.quest === Quest.Fifty)!;
+    const after = (gap: (news: QuestNews) => void, ms: number): Deed | undefined => {
+      const news = new QuestNews();
+      news.update(at(1, cage));
+      gap(news);
+      return news.update(at(1, floor(1).spawn, [1, 0, 0, 0, 0, 0]), ms)[0]!.deed;
+    };
+    expect(after(() => {}, 16)).toBeDefined();
+    expect(after((news) => news.reset(), 16)).toBeUndefined();
+    // A hidden tab: one long frame.
+    expect(after(() => {}, 60_000)).toBeUndefined();
+  });
+
+  it("replaces a waiting cage that nobody has seen, but not the one being read", () => {
+    const box = new DeedBox();
+    box.add("cages", deed("a"), fight);
+    box.add("cages", deed("b"), fight);
+    expect(wait(box, 3000)?.title).toBe("b");
+    box.add("cages", deed("c"), calm);
+    expect(wait(box, 100)?.title).toBe("b");
+    box.close();
+    expect(wait(box, 100)?.title).toBe("c");
   });
 });

@@ -39,7 +39,7 @@ import {
   type QuestSight,
   type StepSound,
 } from "./questText";
-import { DeedBox, type DeedScene } from "./questDeeds";
+import { DeedBox, type Deed, type DeedScene } from "./questDeeds";
 import { COLUMN_MS, RING_COLORS, RingClock } from "./ringLooks";
 import { RingView, ringWidth } from "./ringView";
 import { LAMP_LIGHT } from "./secretLooks";
@@ -159,6 +159,8 @@ export class QuestView {
   private readonly deeds = new DeedBox();
   /** Says to whoever did a step what it was and why it matters. */
   private readonly box = document.querySelector<HTMLElement>("#deed")!;
+  /** When it was last drawn: a hidden tab draws nothing, and Phaser leaves that time out. */
+  private drawn = performance.now();
   private shown = "";
   private readonly glow: RingView;
   private readonly clock = new RingClock();
@@ -200,10 +202,9 @@ export class QuestView {
     };
   }
 
-  /** The reader is done with the box; false if there is none. */
+  /** The reader is done with the box; false if there is none, nor was a moment ago. */
   closeBox(): boolean {
-    if (this.box.hidden) return false;
-    this.deeds.close();
+    if (!this.deeds.close()) return false;
     this.box.hidden = true;
     return true;
   }
@@ -231,12 +232,20 @@ export class QuestView {
     this.near.setVisible(false);
     for (const label of this.labels) label.setVisible(false);
     const sight = scene?.sight;
-    if (scene)
-      for (const news of this.news.update(scene.sight, scene.ms)) {
+    const now = performance.now();
+    const passed = now - this.drawn;
+    this.drawn = now;
+    const deeds = scene && {
+      ...{ covered: scene.covered, busy: scene.busy },
+      ...{ level: scene.sight.room.level ?? 0, beaten: scene.sight.beaten },
+    };
+    if (!scene) this.news.reset();
+    else
+      for (const news of this.news.update(scene.sight, passed)) {
         // Another run: what was done in the last one is gone.
         if (news.kind === "start") this.deeds.clear();
-        if (news.deed) this.deeds.add(news.kind, news.deed);
-        else this.queue.add(news);
+        const boxed = news.deed && this.deeds.add(news.kind, news.deed, deeds!);
+        if (!boxed) this.queue.add(news);
         if (news.demo) this.begin(scene.sight, news.demo);
         if (news.sound) this.ring(scene.sight, news.sound);
       }
@@ -244,7 +253,7 @@ export class QuestView {
       this.queue.clear();
       this.deeds.clear();
     }
-    this.tellDeed(scene);
+    this.tellDeed(this.deeds.frame(deeds, passed));
     const line = this.queue.now(scene && !scene.covered ? scene.ms : 0);
     if (this.panel.textContent !== line) this.panel.textContent = line;
     this.panel.hidden = line === "" || !!scene?.covered;
@@ -287,8 +296,7 @@ export class QuestView {
       .setVisible(true);
   }
 
-  private tellDeed(scene: QuestScene | undefined): void {
-    const deed = scene && this.deeds.frame(scene, scene.ms);
+  private tellDeed(deed: Deed | undefined): void {
     this.box.hidden = !deed;
     if (!deed) return;
     for (const [selector, words] of [

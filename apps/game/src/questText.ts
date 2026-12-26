@@ -486,7 +486,12 @@ export class QuestNews {
   /** Those of which the others have been told. */
   private readonly noted = new Set<number>();
 
-  /** `ms`: since the last frame. */
+  /** No floor is seen for a while: where one stood before that is long ago. */
+  reset(): void {
+    this.stood.clear();
+  }
+
+  /** `ms`: all of the time since the last frame, also what a hidden tab has slept. */
   update(sight: QuestSight, ms = 0): News[] {
     const { room, quest, own, beaten } = sight;
     const level = room.level ?? 0;
@@ -553,9 +558,10 @@ export class QuestNews {
           const { demo, sound } = steps[node]!;
           const { title, text, note } = stepDeed(q, node);
           const at = { quest: q, node };
+          const last = node === steps.length - 1 ? { favour: q } : {};
           news.push({
             ...{ kind: "step", text: note },
-            ...(mine ? { deed: { title, text, next: afterStep(quest, q, level) } } : {}),
+            ...(mine ? { deed: { title, text, next: afterStep(quest, q, level), ...last } } : {}),
             ...(demo ? { demo: at } : {}),
             ...(sound ? { sound: { name: sound, ...at } } : {}),
           });
@@ -595,12 +601,13 @@ export class QuestNews {
     return news;
   }
 
-  private stand({ room, own }: QuestSight, ms: number): void {
+  private stand({ room, own, able }: QuestSight, ms: number): void {
     for (const [key, ago] of this.stood) {
       if (ago + ms > JUST_MS) this.stood.delete(key);
       else this.stood.set(key, ago + ms);
     }
-    if (!own) return;
+    // Whoever is down, or steered by nobody, does nothing.
+    if (!own || !able.includes(own.slot)) return;
     for (const spot of questSpots(room)) {
       const away = Math.hypot(spot.x - own.x, spot.y - own.y);
       if (away <= rangeOf(nodeOf(spot)) + LEEWAY) this.stood.set(`${spot.quest}/${spot.node}`, 0);
