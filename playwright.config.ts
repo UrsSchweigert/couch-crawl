@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import { defineConfig } from "@playwright/test";
+import { inBrowser } from "./e2e/browser";
 
 export default defineConfig({
   testDir: "e2e",
@@ -20,7 +21,7 @@ export default defineConfig({
   expect: { timeout: 60_000 },
   workers: 1,
   forbidOnly: !!process.env.CI,
-  use: { viewport: { width: 480, height: 320 } },
+  use: { ...inBrowser(), viewport: { width: 480, height: 320 } },
   webServer: {
     command: "npm run dev",
     url: "http://localhost:5174",

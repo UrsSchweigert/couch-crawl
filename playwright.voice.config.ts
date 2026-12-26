@@ -5,6 +5,7 @@
  * their own, so it runs beside `npm run dev`.
  */
 import { defineConfig } from "@playwright/test";
+import { inBrowser } from "./e2e/browser";
 
 const MEDIA_PORT = 7890;
 const SERVER_PORT = 8797;
@@ -26,16 +27,14 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   use: {
+    ...inBrowser([
+      // A device to list, and no question whether it may be used; the test makes the sound.
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream",
+      "--autoplay-policy=no-user-gesture-required",
+    ]),
     baseURL: `http://localhost:${GAME_PORT}`,
     viewport: { width: 1440, height: 900 },
-    launchOptions: {
-      args: [
-        // A device to list, and no question whether it may be used; the test makes the sound.
-        "--use-fake-device-for-media-stream",
-        "--use-fake-ui-for-media-stream",
-        "--autoplay-policy=no-user-gesture-required",
-      ],
-    },
   },
   metadata: { media: `http://127.0.0.1:${MEDIA_PORT}`, admin: `http://localhost:${ADMIN_PORT}` },
   webServer: [

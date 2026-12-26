@@ -44,7 +44,9 @@ const iceServers = (page: Page) =>
   );
 
 async function open(browser: Browser): Promise<Page> {
-  const context = await browser.newContext({ permissions: ["microphone"] });
+  // Firefox knows no such permission in tests; there a setting stands for it (`browser.ts`).
+  const permissions = browser.browserType().name() === "firefox" ? [] : ["microphone"];
+  const context = await browser.newContext({ permissions });
   await context.addInitScript(toneForMicrophone);
   await context.addInitScript(rememberConnections);
   const page = await context.newPage();
@@ -66,6 +68,15 @@ async function join(page: Page, url: string, name: string, microphone: boolean):
   }
   await page.locator("#join input[name=name]").press("Enter");
 }
+
+/** The test's WebKit for Linux may be built without the connections that voice needs; Safari has them. */
+test.beforeEach(async ({ browser, browserName }) => {
+  if (browserName !== "webkit") return;
+  const page = await browser.newPage();
+  const there = await page.evaluate(() => "RTCPeerConnection" in window);
+  await page.close();
+  test.skip(!there, "This WebKit has no WebRTC: voice in Safari is tried by hand.");
+});
 
 const row = (page: Page, name: string) => page.locator("#party li", { hasText: name });
 

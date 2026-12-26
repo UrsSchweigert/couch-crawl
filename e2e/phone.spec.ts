@@ -5,13 +5,21 @@ import { devices, expect, test } from "@playwright/test";
 const GAME = process.env.GAME_URL ?? "http://localhost:5173";
 const LINK = `${GAME}/?code=PHONE1`;
 
-test("a phone is told to use a computer", async ({ browser }) => {
+test("a phone is told to use a computer", async ({ browser, browserName }) => {
   for (const [size, viewport] of [
     ["upright", { width: 360, height: 740 }],
     ["sideways", { width: 844, height: 390 }],
   ] as const) {
     const context = await browser.newContext({ ...devices["Pixel 7"], viewport });
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    if (browserName === "chromium")
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    // The others do not let a test read the clipboard: what was written is kept beside it.
+    else
+      await context.addInitScript(() => {
+        let text = "";
+        navigator.clipboard.writeText = async (written) => void (text = written);
+        navigator.clipboard.readText = async () => text;
+      });
     const page = await context.newPage();
     const errors: string[] = [];
     const requests: string[] = [];

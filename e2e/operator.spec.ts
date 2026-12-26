@@ -1,7 +1,7 @@
 /**
  * The operator signs in, sets opening times, grants and takes back credits, confirms, declines,
  * marks as paid, moves and cancels a team lead's requests, and reads the mails with them; somebody
- * else gets nothing. At the width of a phone and of a desktop.
+ * else gets nothing. At the width of a phone, an iPad and of a desktop.
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
@@ -71,13 +71,16 @@ const stored = () => database.atomically((tx) => tx.opening());
 
 for (const [size, viewport] of [
   ["phone", { width: 375, height: 812 }],
+  ["tablet", { width: 820, height: 1180 }],
   ["laptop", { width: 1280, height: 720 }],
   ["desktop", { width: 1920, height: 1080 }],
 ] as const) {
   test(`opening times, credits and bookings on a ${size}`, async ({ browser }) => {
     const open = async (): Promise<Page> => {
       // Without summer time and not UTC, so that the conversion shows.
-      const context = await browser.newContext({ viewport, timezoneId: "Asia/Kolkata" });
+      const context = await browser.newContext({
+        ...{ viewport, timezoneId: "Asia/Kolkata", hasTouch: size === "tablet" },
+      });
       const page = await context.newPage();
       page.on("pageerror", (error) => errors.push(error.message));
       return page;
@@ -367,7 +370,8 @@ for (const [size, viewport] of [
     await expect(over.locator("tr.line")).toHaveCount(1);
     await operator.locator("#search").fill("");
     await expect(over.locator("tr.line")).toHaveCount(2);
-    if (size !== "phone") {
+    // Narrower, each booking is a card and there are no columns to order by.
+    if (viewport.width > 1270) {
       await operator.getByRole("button", { name: "Session", exact: true }).click();
       await expect(over.locator("tr.line .session")).toContainText([/^Play/, /^Trial/]);
       await operator.getByRole("button", { name: "Session", exact: true }).click();

@@ -4,6 +4,7 @@
  * ports of its own, so it runs beside `npm run dev` and the other browser tests.
  */
 import { defineConfig } from "@playwright/test";
+import { inBrowser } from "./e2e/browser";
 
 const ACCOUNT_PORT = 8799;
 const ADMIN_PORT = 5185;
@@ -15,6 +16,7 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   workers: 1,
   forbidOnly: !!process.env.CI,
+  use: inBrowser(),
   metadata: { account: ACCOUNT_PORT, admin: ADMIN_PORT },
   webServer: {
     command: `npm run dev -w @couch-crawl/admin -- --port ${ADMIN_PORT} --strictPort`,

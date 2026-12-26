@@ -5,6 +5,7 @@
  * apps are served here. The connection test (`check.spec.ts`) works the same way. Likewise for a restart of the game server in a run (`restart.spec.ts`). All on ports of their own, so it runs beside `npm run dev`.
  */
 import { defineConfig } from "@playwright/test";
+import { inBrowser } from "./e2e/browser";
 
 const SERVER_PORT = 8797;
 const ACCOUNT_PORT = 8798;
@@ -24,6 +25,7 @@ export default defineConfig({
   expect: { timeout: 60_000 },
   workers: 1,
   forbidOnly: !!process.env.CI,
+  use: inBrowser(),
   metadata: { server: SERVER_PORT, account: ACCOUNT_PORT, game: GAME_PORT, admin: ADMIN_PORT },
   webServer: [
     {

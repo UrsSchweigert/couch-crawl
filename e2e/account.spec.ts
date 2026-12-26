@@ -1100,7 +1100,9 @@ test("the lead's own link from the mail leads through the sign-in to the control
 
 test("on a phone's home screen the bookings open like an app, and no booking or key is saved", async ({
   browser,
+  browserName,
 }) => {
+  test.skip(browserName !== "chromium", "Only Chromium tells what it makes of the manifest.");
   const page = await browser.newPage();
   const site = `http://localhost:${ports.admin}/`;
   const phone = await page.context().newCDPSession(page);
@@ -1145,6 +1147,52 @@ test("on a phone's home screen the bookings open like an app, and no booking or 
   await page.goto(`${site}operator.html`);
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
   await page.close();
+});
+
+test("the lead's pages are whole on an iPad, by touch, upright and sideways", async ({
+  browser,
+}) => {
+  ahead = 0;
+  const { id } = (await ask("/operator/tests", {})) as { id: string };
+  const seen: string[] = [];
+  const upright = { width: 820, height: 1180 };
+  const context = await browser.newContext({ viewport: upright, hasTouch: true });
+  await context.addInitScript((token) => localStorage.setItem("cc.account.token", token), operator);
+  const page = await context.newPage();
+  page.on("pageerror", (error) => seen.push(error.message));
+  const bothWays = async (): Promise<void> => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await fits(page);
+    await page.setViewportSize(upright);
+    await fits(page);
+  };
+  const site = `http://localhost:${ports.admin}/`;
+  await page.goto(`${site}account.html`);
+  await expect(page.getByRole("heading", { name: "Your bookings" })).toBeVisible();
+  await bothWays();
+  await page.getByRole("button", { name: /^Request a session/ }).tap();
+  await arrived(page, "Request a session");
+  await bothWays();
+
+  await page.goto(`${site}account.html?session=${id}`);
+  const controls = page.locator("#session .screens");
+  await expect(controls).toContainText("Nobody is here yet");
+  await shot(page, "ipad-lead");
+  for (const tab of ["Party", "Setup", "Now"]) {
+    await controls.getByRole("navigation").getByRole("button", { name: tab, exact: true }).tap();
+    await expect(controls.getByRole("navigation")).toBeInViewport();
+    await bothWays();
+  }
+
+  await page.goto(`${site}operator.html`);
+  await expect(page.locator("#who")).toContainText(OPERATOR);
+  await bothWays();
+  await shot(page, "ipad-operator");
+  await page.goto(`${site}check.html`);
+  await expect(page.getByRole("button", { name: "Start the test" })).toBeVisible();
+  await bothWays();
+  expect(seen).toEqual([]);
+  await context.close();
 });
 
 test("while the game server is off, player and lead see that it starts, and go on by themselves", async ({
