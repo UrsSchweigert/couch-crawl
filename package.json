@@ -28,6 +28,7 @@
     "e2e": "playwright test",
     "e2e:voice": "playwright test -c playwright.voice.config.ts",
     "soak": "tsx tools/playtest/run.ts",
+    "capacity": "tsx tools/playtest/capacity.ts",
     "release": "tsx tools/release/release.mjs",
     "audio:check": "tsx tools/audio/check.ts"
   },

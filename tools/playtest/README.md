@@ -15,6 +15,20 @@ prints server tick time, snapshot size, prediction error and how many sessions o
 
 That is the simulation and encoding only, not sockets or TLS, so take the session counts as an upper bound. Server tick times vary from run to run; bytes and prediction error do not.
 
+## Capacity
+
+`capacity.ts` plays whole sessions of bots over real WebSockets against any server and prints, for each session, tick time (mean, p95, worst), late ticks, snapshot rate and round trip, and how busy the machine was (#120). `capacityServer.ts` is the game server with a watch on its ticks; it also keeps about 100 enemies near the party and nobody falls. It is not for players: whoever reaches it can open sessions.
+
+```
+npx tsx tools/playtest/capacityServer.ts          # ports 8787 (game) and 8790 (figures)
+npm run capacity -- --figures http://127.0.0.1:8790 --sessions 2 --seconds 60
+```
+
+- Passed: p95 tick under 4 ms, never under 60 ticks a second for longer than a second, all bots still playing. A second counts as slow under 58 ticks, since the loop's own steps shift one or two into the next.
+- Late: a tick that began more than one tick's length (17 ms) after its time.
+- Against an ordinary game server (`--server https://...`, without `--figures`) there are only the figures the bots can see: it does not tell its tick times, and the enemies are those of the floor. Keys come from `CREATE_KEY` or `SESSIONS="<code>:<admin key>"` in the environment, never from the command line.
+- `capacity.test.ts` plays two sessions for a few seconds in the gate. The run on AWS: `infra/aws/README.md`, "Capacity test".
+
 ## Gold and the merchant
 
 `runs.ts --quests fifty,doors --seek` turns the quests on and lets the bots do them (`questBots.ts`); without `--seek` they walk past. It prints prisoners freed and doors opened for each run, and with `staff` (or `afternoons`, `table`, `race`, `card`) the steps of the King's Staff done, of 13, and the favours, of 4. With `--out` the file is written again after every run, so that a stop loses nothing that is finished. One hero alone cannot beat the first three bosses: `--set '{"BOSS_ALONE":[0]}'` takes away what they heal against one. Numbers: `docs/specs/quests.md`. In the browser: `?watch&safe&quests=fifty,doors`.
