@@ -63,7 +63,13 @@ export function mountControls(
   const sharing = element("div");
   const body = element("div");
   const pictures = element("div");
-  const lead = connect(code, key, () => render());
+  // It shows nothing of how the party does. Drawn anew each second, it would lose clicks and focus.
+  const lead = connect(
+    code,
+    key,
+    () => render(),
+    () => {},
+  );
   const { once, command, linkSwitch, pictureSwitch, mercy, endWords, forms } = leadParts(
     lead,
     booked,

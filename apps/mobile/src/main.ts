@@ -335,7 +335,11 @@ function render(): void {
     list.replaceChildren(...homeRows(live, summary));
     // How to get one is not said here: that is on the web (D16).
     if (live.length === 0) {
-      list.append(element("li", "There is no session for this address.", "panel"));
+      const none =
+        past.length > 0
+          ? "No session is coming up. Those that are over are under Past sessions."
+          : "There is no session for this address.";
+      list.append(element("li", none, "panel"));
     }
     byId("booking").replaceChildren(...(one ? detail(one) : []));
     byId("past").replaceChildren(

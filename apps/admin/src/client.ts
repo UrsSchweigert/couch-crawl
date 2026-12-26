@@ -44,6 +44,8 @@ export class AdminClient {
   note = "";
   private forget: ReturnType<typeof setTimeout> | undefined;
   onChange: () => void = () => {};
+  /** How the party does is news every second: apart from the rest, for a page that does not show it. */
+  onLead: () => void = () => {};
 
   constructor(
     private readonly transport: Transport,
@@ -65,6 +67,8 @@ export class AdminClient {
         this.progress = { ...message, at: Date.now() };
       } else if (message?.type === "lead") {
         this.lead = message;
+        this.onLead();
+        return;
       } else if (message?.type === "brought") {
         const who = this.roster.find((p) => p.slot === message.slot)?.name ?? "The player";
         this.say(

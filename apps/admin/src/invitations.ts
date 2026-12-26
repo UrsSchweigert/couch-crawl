@@ -54,7 +54,7 @@ export async function sendInvitations(options: {
     return {
       problem: adminKey
         ? "The server does not take this session's controls. Reload this page and try again."
-        : "The key for creating sessions is not right.",
+        : "The key for creating sessions is not right. Leave the controls to change it.",
     };
   }
   if (response.status === 404) return { problem: "This session no longer exists." };

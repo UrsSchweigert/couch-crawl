@@ -91,6 +91,10 @@ const CHRONICLE: Action = {
   ...{ icon: "book", words: "See the chronicle", sub: "Awards and statistics of the run" },
   screen: "chronicle",
 };
+const SKIP: Action = {
+  ...{ icon: "play", words: "Skip the introduction", sub: "For everybody, at once" },
+  command: "skip",
+};
 const NEW_RUN: Action = {
   ...{ icon: "play", words: "New run", sub: "From the first floor again" },
   command: "restart",
@@ -179,7 +183,7 @@ export function situation(known: Known): Situation {
         ...{ icon: "play", words: "Resume", sub: "The dungeon goes on" },
         ...{ tone: "emerald", command: "resume" },
       },
-      others: [],
+      others: progress?.intro ? [SKIP] : [],
     };
   }
 
@@ -187,10 +191,7 @@ export function situation(known: Known): Situation {
     return {
       ...{ kind: "intro", room, title: bossName(progress.intro) },
       sub: "Your players are watching the introduction",
-      main: {
-        ...{ icon: "play", words: "Skip the introduction", sub: "For everybody, at once" },
-        command: "skip",
-      },
+      main: SKIP,
       others: [PAUSE],
     };
   }
@@ -244,6 +245,19 @@ export function situation(known: Known): Situation {
     others: [],
   };
 }
+
+/**
+ * What run the chronicle is of. After the end that is the one on the final screen of the players: a
+ * run that was won, even if another one was begun after it.
+ */
+export const chronicleOf = (phase: Phase): string =>
+  ({
+    lobby: "The run has not started",
+    running: "This run, so far",
+    paused: "This run, so far",
+    over: "The whole run",
+    ended: "The run on your players' final screen",
+  })[phase];
 
 /** How the connections are, and for whom a bot plays; `bad`: something the lead may want to see to. */
 export function connectionNote(

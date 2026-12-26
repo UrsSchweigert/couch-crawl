@@ -120,3 +120,52 @@ test("an invited person has one seat, and the shared link can be switched off", 
   await expect(players).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("a wrong key for creating sessions is corrected, and the invitations go out with the new one", async ({
+  browser,
+}) => {
+  const lead = await browser.newPage();
+  // As the page is where creating a session takes the key.
+  await lead.route("**/src/config.ts*", async (route) => {
+    const answer = await route.fetch();
+    const text = await answer.text();
+    const hosted = text.replace(/isHosted = \(\) => /, "$&true || ");
+    expect(hosted).not.toBe(text);
+    await route.fulfill({ response: answer, body: hosted });
+  });
+  const keys: (string | undefined)[] = [];
+  await lead.route("**/invitations", async (route) => {
+    const request = route.request();
+    if (request.method() !== "POST") return route.continue();
+    const key = request.headers()["x-create-key"];
+    keys.push(key);
+    const headers = { "Access-Control-Allow-Origin": "*" };
+    await (key === "right"
+      ? route.fulfill({ headers, json: { results: ["sent"] } })
+      : route.fulfill({ status: 403, headers, json: {} }));
+  });
+  await lead.goto("http://localhost:5174");
+  await lead.locator("input[name=email]").fill("lead@example.test");
+  await lead.locator("#sign-in button").click();
+  const key = lead.getByLabel("Key for creating sessions");
+  await key.fill("wrong");
+  await lead.getByRole("button", { name: "Create session" }).click();
+  const invite = async (): Promise<void> => {
+    await lead.getByRole("navigation").getByRole("button", { name: "Setup", exact: true }).click();
+    await lead.getByRole("button", { name: "Link and invitations" }).click();
+    await lead.getByLabel("Your name, as the mail gives it").fill("Kim");
+    await lead.getByLabel(/^Players, one a line/).fill("Ada, ada@example.test");
+    await lead.getByRole("button", { name: "Send invitations" }).click();
+  };
+  await invite();
+  await expect(lead.locator("#invitations")).toContainText("Leave the controls to change it");
+
+  await lead.getByRole("button", { name: "Back" }).click();
+  await lead.getByRole("button", { name: "Leave" }).click();
+  await key.fill("right");
+  await lead.getByRole("button", { name: "Open the session" }).click();
+  await invite();
+  await expect(lead.locator("#invitations")).toContainText("Ada, ada@example.test: sent");
+  expect(keys).toEqual(["wrong", "right"]);
+  await lead.close();
+});

@@ -7,6 +7,7 @@ import {
   PLACE_NAMES,
   WARES,
   boughtLine,
+  chronicleOf,
   connectionNote,
   floorOf,
   heroOf,
@@ -111,6 +112,17 @@ describe("what the lead's first screen offers", () => {
     expect(all(at({ progress: progress({ intro: 11 }) }))).toContain("pause");
     expect(all(at({ roster: [player(0, "Ana", { away: true })] }))).toContain("pause");
     expect(all(at({ phase: "lobby", roster: [] }))).toContain("start");
+  });
+
+  it("lets an introduction be skipped in a pause too", () => {
+    const paused = at({ phase: "paused", progress: progress({ intro: 11 }) });
+    expect(all(paused)).toEqual(["resume", "skip"]);
+    expect(all(at({ phase: "paused" }))).toEqual(["resume"]);
+  });
+
+  it("says after the end that the chronicle is of the run on the final screen", () => {
+    expect(chronicleOf("running")).toBe("This run, so far");
+    expect(chronicleOf("ended")).toBe("The run on your players' final screen");
   });
 
   it("offers no bot where one plays already, and names whom it would play for", () => {

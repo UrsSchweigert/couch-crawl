@@ -86,6 +86,9 @@ signIn.onsubmit = (event) => {
   show();
 };
 
+// Also without a new session: the invitations of the one there is are sent with it.
+keyInput.onchange = () => localStorage.setItem(KEY_NAME, keyInput.value.trim());
+
 let confirming: ReturnType<typeof setTimeout> | undefined;
 
 create.onclick = async () => {

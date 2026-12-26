@@ -18,6 +18,7 @@ import { morph } from "./morph";
 import {
   CLASS_NAMES,
   boughtLine,
+  chronicleOf,
   connectionNote,
   floorOf,
   heroOf,
@@ -88,7 +89,12 @@ function lanterns(floor: number): HTMLElement {
 /** Shows the session's screens in `root` for as long as the page is open. */
 export function mountSession(page: SessionPage): void {
   const { root, seats } = page;
-  const lead = connect(page.code, page.key, () => render());
+  const lead = connect(
+    page.code,
+    page.key,
+    () => render(),
+    () => render(),
+  );
   const parts = leadParts(lead, page.booked, () => render());
   const { command, once } = parts;
   let room: Room = "crypt";
@@ -404,14 +410,7 @@ export function mountSession(page: SessionPage): void {
       };
     }
     const now = known();
-    const sub =
-      phase === "lobby"
-        ? "The run has not started"
-        : phase === "ended"
-          ? "The last run"
-          : phase === "over"
-            ? "The whole run"
-            : "This run, so far";
+    const sub = chronicleOf(phase);
     const best = leaders(state).map(({ slot, value, award }) => {
       const look = {
         heroClass: heroIn(slot)?.heroClass,
@@ -531,6 +530,9 @@ export function mountSession(page: SessionPage): void {
         ? [box("panel controls", progressView(progress, usedNow(progress, Date.now())))]
         : []),
       mercy,
+      ...(progress?.intro
+        ? [act("play", command("Skip the introduction", "skip"), "For everybody, at once")]
+        : []),
       ...(back > 0
         ? [act("stairs", command(`Restart from floor ${back}`, "retry"), aboutRetry(back))]
         : []),

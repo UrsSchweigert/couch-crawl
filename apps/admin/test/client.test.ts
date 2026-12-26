@@ -34,6 +34,26 @@ describe("admin client", () => {
     expect(changes).toBeGreaterThan(0);
   });
 
+  it("tells the news of the party apart, so that a page without them need not draw anew", () => {
+    const { network, session, client } = setup("key");
+    network.connect("client").sendReliable(encodeMessage(joinMessage("Ada")));
+    const run = (ticks: number): void => {
+      for (let i = 0; i < ticks; i++) {
+        network.advance(1);
+        session.tick();
+      }
+      network.advance(1);
+    };
+    run(120);
+    const told = { lead: 0, other: 0 };
+    client.onLead = () => told.lead++;
+    client.onChange = () => told.other++;
+    session.world.gold = 77;
+    run(120);
+    expect(client.lead?.gold).toBe(77);
+    expect(told).toEqual({ lead: 1, other: 0 });
+  });
+
   it("switches the shared link off and on", () => {
     const { network, session, client } = setup("key");
     expect(client.shared).toBe(true);

@@ -41,6 +41,13 @@ test("a bot stands in for a player", async ({ browser }) => {
   };
   const size = { width: 1440, height: 900 };
   const [ada, bo] = [await open(size), await open(size)];
+  /** How often the controls have heard how the party does. */
+  let news = 0;
+  ada.on("websocket", (socket) =>
+    socket.on("framereceived", ({ payload }) => {
+      if (typeof payload === "string" && payload.includes('"type":"lead"')) news++;
+    }),
+  );
   await join(ada, `${GAME}/?online&lights=off`, "Ada");
   await join(bo, `${ada.url()}&lights=off`, "Bo");
   // Ada leads the session from the controls beside her game.
@@ -58,10 +65,16 @@ test("a bot stands in for a player", async ({ browser }) => {
 
   // It follows Ada, while nobody touches Bo's computer.
   await letBot();
+  // The controls are not drawn anew by each of those: a button stays the one it was.
+  const stop = row.getByRole("button", { name: "Stop the bot" });
+  await stop.evaluate((node) => (node.dataset.same = "yes"));
+  const heard = news;
   await ada.locator("#game canvas").click({ position: { x: 300, y: 300 } });
   await ada.keyboard.down("d");
   await ada.waitForTimeout(3000);
   await ada.keyboard.up("d");
+  expect(news).toBeGreaterThan(heard);
+  await expect(stop).toHaveAttribute("data-same", "yes");
   await expect
     .poll(async () => {
       const [a, b] = [await place(ada), await place(bo)];

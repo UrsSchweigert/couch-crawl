@@ -43,14 +43,23 @@ export interface Lead {
   readonly gone: boolean;
 }
 
-/** Connects to a session as its owner, again whenever that is lost. */
-export function connect(code: string, key: string, changed: () => void): Lead {
+/**
+ * Connects to a session as its owner, again whenever that is lost. `partyChanged`: each second, when
+ * there is news of how the party does.
+ */
+export function connect(
+  code: string,
+  key: string,
+  changed: () => void,
+  partyChanged: () => void,
+): Lead {
   let unanswered = 0;
   const lead = { client: undefined as never as AdminClient, gone: false };
   function open(): void {
     const socket = new WebSocket(`${gameServer().ws}/s/${encodeURIComponent(code)}?role=admin`);
     const client = new AdminClient(webSocketTransport(socket, "admin"), key);
     lead.client = client;
+    client.onLead = partyChanged;
     client.onChange = () => {
       if (client.status === "ready") unanswered = 0;
       // The session goes on without the controls; come back when the network does.

@@ -212,6 +212,17 @@ test("sessions in every state, without a price or a way to one", async ({ page }
   await clean(page);
   await home();
 
+  // With only past ones left it does not say that there is none for this address.
+  const kept = await signedIn(LEAD);
+  const { bookings } = (await kept("/account")) as { bookings: { id: string; state: string }[] };
+  for (const { id, state } of bookings) {
+    if (state !== "cancelled") await kept(`/bookings/${id}?credit=back`, undefined, "DELETE");
+  }
+  await page.reload();
+  await expect(page.locator("#bookings")).toContainText("No session is coming up");
+  await expect(page.locator("#bookings")).not.toContainText("no session for this address");
+  await clean(page);
+
   // Whatever puts a link on the page: a tap on it opens nothing.
   await page.evaluate(() => {
     for (const href of ["https://wickwardens.com/admin/account.html", "account.html"]) {
