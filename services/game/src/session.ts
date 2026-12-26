@@ -915,7 +915,9 @@ export class Session {
     };
     const over = phase === "ended" || world.result === RunResult.Won;
     return {
-      ...{ since, locked, decorations, quests, questsNow: world.quests },
+      ...{ since, decorations, quests, questsNow: world.quests },
+      // Nobody of an ended session is known any more, so a lock would keep everybody out.
+      locked: phase !== "ended" && locked,
       endsIn: this.endsAt - this.now(),
       // A party that has just fallen gets the floor once more: the end screen is not kept.
       phase: over ? "lobby" : phase === "over" ? "running" : phase,
@@ -1842,6 +1844,11 @@ export class Session {
       const { member } = waiting;
       // With a bot the hero stays, as long as there is anybody to play with.
       const stays = member.bot && this.players.size > 0;
+      if (stays && member.awaited && --waiting.ticksLeft <= 0) {
+        // Not back after a restart: the camps wait for them no longer.
+        member.awaited = false;
+        waiting.ticksLeft = AUTOPILOT_TICKS;
+      }
       if (!stays && --waiting.ticksLeft <= 0) this.leave(member);
       else if (member.bot) inputs.set(member.slot, this.botInput(member.slot));
       else inputs.set(member.slot, this.autopilot(member.slot));

@@ -287,10 +287,46 @@ describe("a run after a restart of the game server", () => {
     expect(left).toBeLessThan(3 * HOUR);
 
     after.command("end");
+    // Also if the lead locks what is over.
+    after.command("lock");
     after = await restart(after);
-    expect(after.session.phase).toBe("lobby");
+    expect(after.session).toMatchObject({ phase: "lobby", locked: false });
     expect(after.session.saved!.members).toEqual([]);
     expect(Math.abs(after.session.saved!.endsIn - left)).toBeLessThan(5000);
+    expect(after.enter().first).toBe("welcome");
+  });
+
+  it("lets the camps wait only once for somebody a bot plays for", async () => {
+    const { before, ada, bo } = onFloorTwo();
+    before.command("bot", bo.slot);
+    const after = await restart(before);
+    const { client } = after.enter(ada.token);
+    const { world } = after.session;
+    const done = (): void => {
+      client.sendReliable(encodeMessage({ type: "boon", index: 0 }));
+      client.sendReliable(encodeMessage({ type: "shop", act: "done", ware: -1, target: -1 }));
+      after.run(5);
+    };
+    done();
+    expect(world.campTicks).toBeGreaterThan(0);
+    after.run(AUTOPILOT_TICKS);
+    expect(world.heroes[bo.slot]).toMatchObject({ bot: true, expected: false });
+    expect(world.campTicks).toBe(0);
+    // The next camp ends as soon as Ada is done.
+    Object.assign(world, { travel: 1, clearedTicks: 1, enemies: [] });
+    after.run(3);
+    expect(world.room.level).toBe(3);
+    expect(world.campTicks).toBeGreaterThan(0);
+    done();
+    expect(world.campTicks).toBe(0);
+    expect(world.heroes[bo.slot]).toBeDefined();
+    // Bo's hero then still has the usual half minute once nobody else is there.
+    client.close();
+    after.run(AUTOPILOT_TICKS - 10);
+    expect(world.heroes[bo.slot]).toBeDefined();
+    after.run(20);
+    expect(world.heroes[bo.slot]).toBeUndefined();
+    expect(after.enter(bo.token).slot).toBe(bo.slot);
   });
 
   it("keeps mutes and bots for those who are not back yet", async () => {
