@@ -102,7 +102,8 @@
       <section class="ask" data-screen="request" hidden>
         <button class="back" type="button" data-to="">‹ Your bookings</button>
         <h1 id="form-title">Request a session</h1>
-        <form id="book">
+        <!-- Off: Firefox would keep the last choice over a reload, also the size nobody chose. -->
+        <form id="book" autocomplete="off">
           <fieldset id="kinds">
             <legend>Which session</legend>
             <label><input type="radio" name="kind" value="trial" checked /> <span></span></label>

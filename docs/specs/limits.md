@@ -15,7 +15,7 @@ Written down on 2026-12-26 (#123). "Tried" means that somebody or something has 
 | --- | --- |
 | Chromium (the base of Chrome and Edge) | all browser tests, with every push, without a graphics chip |
 | Chrome 159, Safari 26 on a Mac | the owner's measuring runs of 2026-12-26 ("Measured on real computers" below): the game, not a session, no voice |
-| Firefox, and WebKit for Linux (the engine of Safari) | set up, workflow "Browsers" (`browsers.yml`); **no run yet** |
+| Firefox, and WebKit for Linux (the engine of Safari) | the workflow "Browsers" (`browsers.yml`). Its first run, 2026-12-26: 5 tests failed in Firefox and 1 in WebKit (below); **not yet run again** |
 | Edge itself, Firefox on a real computer, iPad, any Android tablet | nothing |
 
 The website names only what is in the first two rows. When a row changes, change it there too (`apps/site`, "What your IT will ask").
@@ -33,6 +33,8 @@ The website names only what is in the first two rows. When a row changes, change
 | The connection test's three ways of voice (`checkVoice.spec.ts`) | they look inside the browser's connections; in Firefox and Safari tried by hand with `/admin/check.html` |
 | A real microphone, echo, sound itself | the test makes its own tone in the page |
 | Compressed art, a real graphics chip, the memory of an iPad | CI has none of them |
+
+**The first run.** Faults of the pages: after a reload Firefox kept the size of session last chosen, so a credit for another size was not offered first; Safari reported an error when a tab closed, which nobody saw. The other four failures in Firefox come most likely from the test machine: Firefox stops drawing windows that others hide, and does not look for a media server on 127.0.0.1. The next run has to confirm all of it.
 
 It is a workflow of its own, with every push to `main` and by hand: a release waits for CI only, so this neither delays nor stops one. Look at it before a release.
 

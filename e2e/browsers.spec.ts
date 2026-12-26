@@ -55,6 +55,29 @@ test("this browser draws the game", async ({ page, browserName }) => {
   expect(errors).toEqual([]);
 });
 
+/** Several players share one screen here. A browser may stop drawing a window that others hide. */
+test("a page behind another window is still drawn", async ({ browser }) => {
+  const behind = await (
+    await browser.newContext({ viewport: { width: 600, height: 400 } })
+  ).newPage();
+  await behind.goto("about:blank");
+  const above = await (
+    await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  ).newPage();
+  await above.goto("about:blank");
+  const drawn = await behind.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        let count = 0;
+        const next = (): void => void requestAnimationFrame(() => (count++, next()));
+        next();
+        setTimeout(() => done(count), 3000);
+      }),
+  );
+  expect(drawn).toBeGreaterThan(10);
+  for (const page of [behind, above]) await page.context().close();
+});
+
 for (const [lack, take, words] of [
   ["WebGL", noWebGL, "allow WebGL"],
   ["the look of the page", noHas, "Update it"],

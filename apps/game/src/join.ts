@@ -57,10 +57,13 @@ function micCheck(section: HTMLElement): () => boolean {
 function claim(token: string): Promise<boolean | undefined> {
   if (!navigator.locks) return Promise.resolve(undefined);
   return new Promise((resolve) => {
-    void navigator.locks.request(`cc.${token}`, { ifAvailable: true }, (lock) => {
-      resolve(lock !== null);
-      return lock ? new Promise<never>(() => {}) : undefined;
-    });
+    navigator.locks
+      .request(`cc.${token}`, { ifAvailable: true }, (lock) => {
+        resolve(lock !== null);
+        return lock ? new Promise<never>(() => {}) : undefined;
+      })
+      // Safari says so when the tab closes; a browser that allows no locks says so at once.
+      .catch(() => resolve(undefined));
   });
 }
 

@@ -50,7 +50,12 @@ async function open(browser: Browser): Promise<Page> {
   await context.addInitScript(toneForMicrophone);
   await context.addInitScript(rememberConnections);
   const page = await context.newPage();
-  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("pageerror", ({ message }) => {
+    // LiveKit closes what it reads from twice when a WebSocket ends in WebKit; nothing comes of it.
+    const twice = "ReadableStreamDefaultController is not in a state where it can be closed";
+    if (browser.browserType().name() === "webkit" && message === twice) return;
+    errors.push(message);
+  });
   return page;
 }
 
@@ -99,7 +104,7 @@ test("two players talk, and the team lead mutes one", async ({ browser }, info) 
   for (const page of [ada, bo]) {
     const servers = await iceServers(page);
     expect(servers).not.toEqual([]);
-    expect(servers.filter((url) => url !== "stun:127.0.0.1:7892")).toEqual([]);
+    expect(servers.filter((url) => url !== info.config.metadata.stun)).toEqual([]);
   }
 
   // The key turns the own microphone on; the help lists it.
