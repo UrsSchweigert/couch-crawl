@@ -75,3 +75,30 @@ test("nothing overlaps around the game, and a card keeps its size", async ({ bro
   expect(shown).toBeGreaterThan(160);
   expect(errors).toEqual([]);
 });
+
+/** Its size and its number of pixels once chased each other, and the page stayed black. */
+test("the game appears at every size on a scaled screen", async ({ browser }) => {
+  for (const [scale, size] of [
+    [1.5, "large"],
+    [1.5, "fill"],
+    [1.25, "large"],
+    [2, "large"],
+  ] as const) {
+    const context = await browser.newContext({
+      deviceScaleFactor: scale,
+      viewport: { width: 1280, height: 720 },
+    });
+    await context.addInitScript((kept) => localStorage.setItem("cc.size", kept), size);
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`${GAME}/?floor=0&lights=off`);
+    await expect(page.locator("#party li").first()).toBeVisible();
+    for (const [width, height] of [[1707, 900], [1440, 900], [1024, 768], ...WINDOWS] as const) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(300);
+      expect(errors, `${width} by ${height} at ${scale}, ${size}`).toEqual([]);
+    }
+    await context.close();
+  }
+});

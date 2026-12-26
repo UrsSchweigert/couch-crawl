@@ -4,7 +4,7 @@
  * from the upper left corner, so what is fixed to the screen grows with it.
  */
 import Phaser from "phaser";
-import { SCREEN_HEIGHT, SCREEN_WIDTH, pixelScale } from "./pixelScale";
+import { SCREEN_HEIGHT, SCREEN_WIDTH, pixelScale, shownWidth } from "./pixelScale";
 
 export { SCREEN_HEIGHT, SCREEN_WIDTH };
 
@@ -56,7 +56,8 @@ export class Sharpness {
 
   private fit(): void {
     const { scale, cameras, children } = this.scene;
-    const next = pixelScale(scale.displaySize.width, window.devicePixelRatio, this.on);
+    const { width, height } = scale.parentSize;
+    const next = pixelScale(shownWidth(width, height), window.devicePixelRatio, this.on);
     if (next === this.applied) return;
     this.applied = next;
     // This announces a resize again, which then finds nothing left to do.
