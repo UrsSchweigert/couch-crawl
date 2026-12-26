@@ -24,7 +24,7 @@ npx tsx tools/playtest/capacityServer.ts          # ports 8787 (game) and 8790 (
 npm run capacity -- --figures http://127.0.0.1:8790 --sessions 2 --seconds 60
 ```
 
-- Passed: p95 tick under 4 ms, never under 60 ticks a second for longer than a second, all bots still playing. A second counts as slow under 58 ticks, since the loop's own steps shift one or two into the next.
+- Passed: p95 tick under 4 ms, never under 60 ticks a second for longer than a second, at least 59.5 over the whole run, all bots still playing. A second counts as slow under 58 ticks, since the loop's own steps shift one or two into the next.
 - Late: a tick that began more than one tick's length (17 ms) after its time.
 - Against an ordinary game server (`--server https://...`, without `--figures`) there are only the figures the bots can see: it does not tell its tick times, and the enemies are those of the floor. Keys come from `CREATE_KEY` or `SESSIONS="<code>:<admin key>"` in the environment, never from the command line.
 - `capacity.test.ts` plays two sessions for a few seconds in the gate. The run on AWS: `infra/aws/README.md`, "Capacity test".

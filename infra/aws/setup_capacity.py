@@ -10,13 +10,16 @@ It makes a security group and a role, both called crawl, and changes nothing tha
 - crawl-owner-capacity, a role for GitHub jobs of this repository's `main` in the environment "aws"
 
 What the role may do, and nothing more:
-- start machines of the type t4g.small, called crawl-capacity, from Amazon's own images, with a disk
-  of 8 GB at most, in the project's subnet and in that one security group, and without any role
+- start machines of the type t4g.small, called crawl-capacity, from Amazon's own images, with a gp3
+  disk of 8 GB at most, in the project's subnet and in that one security group, and without any role
 - end machines of that name, and read what they write to their console
 - open and shut ports of that one security group. AWS cannot limit which ports or for whom;
   capacity.py opens 443 for the tester's address alone
 - keep files under capacity/ in the deploy bucket
 - look at lists of machines, subnets and security groups
+
+What the role does not limit: how many such machines there are, how long they run, and their credit
+mode ("unlimited" would cost extra). capacity.py starts one, in the mode "standard", which ends itself.
 
 It can neither start, stop nor change the game server, nor reach its data. No account id is stored in
 the repository.
@@ -60,7 +63,8 @@ def policy(account):
     return document(
         allow("ec2:RunInstances", arn("instance"), {"StringEquals": {**new, "ec2:InstanceType": TYPE}}),
         allow("ec2:RunInstances", arn("volume"),
-              {"StringEquals": new, "NumericLessThanEquals": {"ec2:VolumeSize": "8"}}),
+              {"StringEquals": {**new, "ec2:VolumeType": "gp3"},
+               "NumericLessThanEquals": {"ec2:VolumeSize": "8"}}),
         allow("ec2:RunInstances", arn("network-interface"), {"StringEquals": new}),
         allow("ec2:RunInstances", arn("subnet"), {"StringEquals": {"aws:ResourceTag/Project": "crawl"}}),
         allow("ec2:RunInstances", arn("security-group"), ours),

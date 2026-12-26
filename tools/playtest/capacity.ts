@@ -41,6 +41,8 @@ import { hunt } from "./crowd";
 /** What the issue asks for. */
 export const MOST_TICK_MS = 4;
 const MOST_SLOW_SECONDS = 1;
+/** Over the whole run: many single slow seconds count too. Half a tick is for where it is cut off. */
+const LEAST_TICK_RATE = TICK_RATE - 0.5;
 /** What a t4g.small in the credit mode "standard" may use for good, in processors: 20% of each of two. */
 const BASELINE = 0.4;
 
@@ -307,10 +309,12 @@ function summary(bots: Bot[], seconds: number): SessionLoad {
 
 /** What stands against it; empty if the test is passed. */
 export function failures(report: LoadReport, bots: number): string[] {
-  return report.sessions.flatMap(({ playing, told }, i) => {
+  return report.sessions.flatMap(({ playing, tickRate, told }, i) => {
     const name = `session ${i + 1}`;
     const found: string[] = [];
     if (playing < bots) found.push(`${name}: only ${playing} of ${bots} bots still playing`);
+    if (tickRate < LEAST_TICK_RATE)
+      found.push(`${name}: ${tickRate.toFixed(1)} ticks a second over the whole run`);
     if (!told) return found;
     if (told.tick.p95 >= MOST_TICK_MS)
       found.push(`${name}: p95 tick ${told.tick.p95.toFixed(2)} ms, not under ${MOST_TICK_MS}`);
@@ -349,13 +353,15 @@ export function lines(report: LoadReport): string[] {
     from.reduce((all, minute) => all + minute[of], 0) / (from.length || 1);
   const percent = (share: number): string => `${(share * 100).toFixed(0)}%`;
   const busy = mean("busy");
+  // What it was refused it wanted too: a throttled machine never looks busier than its share.
+  const wanted = busy + mean("stolen");
   out.push(
     `machine: ${percent(busy)} of one processor used, ${percent(mean("stolen"))} refused;` +
       ` ${told.processors} processors`,
   );
   out.push(
     `  a t4g.small may use ${percent(BASELINE)} for good: ` +
-      (busy < BASELINE ? "it saves up credits" : "it uses up its credits"),
+      (wanted < BASELINE ? "it saves up credits" : "it wants more, and uses up its credits"),
   );
   // Twelve lines at most, however long it was.
   const size = Math.ceil(minutes.length / 12);

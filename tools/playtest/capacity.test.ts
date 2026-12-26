@@ -60,5 +60,24 @@ describe("load over real sockets", () => {
     const good = { ...told, tick: { ...times, p95: 1 }, slowSeconds: 1 };
     const passed = { ...session, playing: 10, told: good };
     expect(failures({ sessions: [passed], told: undefined }, 10)).toEqual([]);
+    // Never slow for two seconds in a row, but too often, also where the server tells nothing.
+    const often = { ...passed, tickRate: 59.4, told: undefined };
+    expect(failures({ sessions: [often], told: undefined }, 10)).toEqual([
+      "session 1: 59.4 ticks a second over the whole run",
+    ]);
+    expect(failures({ sessions: [{ ...passed, tickRate: 59.5 }], told: undefined }, 10)).toEqual(
+      [],
+    );
+  });
+
+  it("does not take a throttled machine for one that saves up credits", () => {
+    const verdict = (busy: number, stolen: number): string => {
+      const minutes = [{ busy, stolen, p95: 2 }];
+      const told = { seconds: 60, processors: 2, sessions: {}, minutes };
+      return lines({ sessions: [], told }).join("\n");
+    };
+    expect(verdict(0.3, 0)).toContain("saves up credits");
+    expect(verdict(0.38, 0.5)).toContain("uses up its credits");
+    expect(verdict(0.38, 0.5)).not.toContain("saves up");
   });
 });
