@@ -2,11 +2,11 @@
 
 Updated at the end of every agent run. Keep it under one screen.
 
-- **Current milestone:** M2 Vertical slice (M1 gate passed on the owner's word, `ops/gates/M1.md`; M0 gate waits for the owner: `ops/gates/M0.md`)
-- **Last completed task:** account service and panels for AWS (#56): code and deploy scripts written, nothing deployed yet (`infra/aws/README.md`, "Account service")
-- **Next task:** the open `task` issue with the lowest id in M1
-- **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player)
-- **Blockers:** none for M1 until the AWS spend cap (M1-18 and the human gate)
+- **Current milestone:** M2 Vertical slice. Only #97 is open: the owner's voice test with real microphones (`ops/HUMAN_TODO.md`). The gate ("testers ask to play a second run") needs people.
+- **Last completed task:** the how-to guides (#112) and the loading screens. Released as v0.1.29 and deployed on 2026-12-26; "not released" further down is older than that.
+- **Next task:** M3-01 (#119), a run that survives a restart of the game server, if the owner says so. M3, M4 and M5 are detailed since 2026-12-26 (#119 to #142, on the owner's request, ahead of the M2 gate).
+- **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player); live: https://wickwardens.com/
+- **Blockers:** #97, #89 and #90 wait for the owner; so does the gate of M2.
 
 ## Premise change on 2026-12-21
 
