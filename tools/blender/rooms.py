@@ -11,6 +11,9 @@ include("site.py")
 # The pale rim takes a figure off the stone behind it; here everything is to sit in its surroundings.
 _painted = painted
 
+# The colour of the hall's fire. A name of its own: fiends.py, included above, has a VIOLET too.
+HALL_VIOLET = (0.42, 0.035, 0.46)
+
 
 def painted(name, grain, streak=None, lo=0.7, hi=1.25, edge=1.6, dark=0.5, shine=0.0, rim=0.0, rim_color=(1, 1, 1)):
     return _painted(name, grain, streak, lo, hi, edge, dark, shine * 0.35, rim * 0.1, rim_color)
@@ -428,7 +431,7 @@ def hall_room():
             halo(p, 0.75, (1.0, 0.52, 0.16), 0.22)
     at = room.at("y", 0.75, 0.75)
     build(lambda: final_brazier(False), at)
-    bowl(at + Vector((0, 0, 0.1)), 1.0, 34, ((0.22, 0.02, 1.0), (0.42, 0.10, 1.0), (0.75, 0.42, 1.0)), VIOLET, 0.4)
+    bowl(at + Vector((0, 0, 0.1)), 1.0, 34, ((0.22, 0.02, 1.0), (0.42, 0.10, 1.0), (0.75, 0.42, 1.0)), HALL_VIOLET, 0.4)
     daylight((0.80, 0.68, 1.0), 0.42)
     daylight((0.66, 0.50, 1.0), 0.26, shadows=False)
     lamp(spot(0.0, 0.44, 2.5), (0.72, 0.50, 1.0), 105, 0.9)
