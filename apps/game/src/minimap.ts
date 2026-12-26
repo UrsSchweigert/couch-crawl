@@ -13,6 +13,7 @@ import {
   type Point,
   type Room,
 } from "@couch-crawl/sim";
+import { RING_COLORS } from "./ringLooks";
 import { minimapPoint } from "./view";
 
 export const MINIMAP_WIDTH = 360;
@@ -25,8 +26,8 @@ const FLOOR_COLOR = "#7c7ca2";
 /** Without a rim the explored part looks like a thing floating in the dark of the last hall. */
 const RIM_COLOR = "#d9a85a";
 const BACK_COLOR = "rgba(0, 0, 0, 0.45)";
-export const WAY_DOWN_COLOR = 0x9bff3d;
-export const WAY_UP_COLOR = 0xffd27a;
+export const WAY_DOWN_COLOR = RING_COLORS.green;
+export const WAY_UP_COLOR = RING_COLORS.wayUp;
 
 /** The middles of the open floor cells in one explored square. */
 export function openCells(room: Room, square: number): Point[] {

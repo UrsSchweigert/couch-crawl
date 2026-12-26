@@ -188,6 +188,7 @@ import { underAttack } from "./story";
 import { campLine } from "./storyText";
 import { HeldKeys, isGameKey, isTyping, sampleInput } from "./input";
 import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
+import { RING_COLORS } from "./ringLooks";
 import { RingView, ringWidth } from "./ringView";
 import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
 import { inputToWorld, toScreen, toWorld } from "./view";
@@ -2188,7 +2189,7 @@ class GameScene extends Phaser.Scene {
     const at = toScreen(hero.x, hero.y);
     const radius = ringWidth(REVIVE_RANGE);
     // Gold says where to stand, green that it works.
-    const color = hero.revive > 0 ? 0x9bff3d : 0xf0c766;
+    const color = hero.revive > 0 ? RING_COLORS.green : RING_COLORS.gold;
     this.revives.ring({ at, radius, color, full: hero.revive, way: 0.7 }, time / 1000);
   }
 

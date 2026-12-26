@@ -3,12 +3,15 @@ import Phaser from "phaser";
 import { Pool } from "./imagePool";
 import {
   COLUMN_SPARKS,
+  RING_COLORS,
   RING_SPARKS,
   columnAt,
   columnSparks,
   dabs,
+  ringSeen,
   ringSparks,
   type Band,
+  type RingColor,
 } from "./ringLooks";
 import {
   LINE_RADIUS,
@@ -19,9 +22,9 @@ import {
 } from "./ringTexture";
 import { VIEW_SCALE, type Point } from "./view";
 
-/** Under the light, or it would be lost on snow. */
-const SHADE = 0x120e14;
-const WHITE = 0xfff6e0;
+const { shade: SHADE, spark: WHITE } = RING_COLORS;
+/** Of an empty part at the stairs: a thin line, of few pieces. */
+const EMPTY = { wide: 0.55, long: 3 };
 /** Of the column, in screen pixels. */
 const COLUMN = { wide: 190, tall: 480, pool: 330 };
 
@@ -32,7 +35,7 @@ export interface Ring {
   /** Its middle on the screen, and half its width there. */
   at: Point;
   radius: number;
-  color: number;
+  color: RingColor;
   /** How far it is, 0 to 1. */
   full: number;
   /** How clearly its whole way shows, 0 to 1. */
@@ -57,6 +60,10 @@ export class RingView {
     private readonly possible: boolean,
   ) {
     makeRingTexture(scene);
+    // Now, and not in the middle of a fight: one takes longer than a frame.
+    if (!possible)
+      for (const color of Object.values(RING_COLORS))
+        makeRingTexture(scene, RING_LIGHT + color, color);
     const pool = (at: number, blend: Phaser.BlendModes): Pool =>
       new Pool(() => scene.add.image(0, 0, RING_LIGHT, "dab").setDepth(at).setBlendMode(blend));
     this.shade = pool(depth - 0.01, Phaser.BlendModes.NORMAL);
@@ -66,6 +73,7 @@ export class RingView {
 
   /** `t` in seconds. */
   ring({ at, radius, color, full, way = 0.5, wide = 1, upright = false }: Ring, t: number): void {
+    if (!this.seen(at, radius)) return;
     const high = upright ? 1 : 0.5;
     const line = (radius / LINE_RADIUS) * RING_FRAMES.line[2];
     if (way > 0) {
@@ -107,6 +115,7 @@ export class RingView {
     needed: number,
     t: number,
   ): void {
+    if (!this.seen(at, radius)) return;
     const line = (radius / LINE_RADIUS) * RING_FRAMES.line[2];
     this.put(this.shade, "shade", at.x, at.y, line, line / 2, SHADE, 0.3 + way * 0.4);
     // As wide as the light runs over, however many parts there are.
@@ -114,16 +123,17 @@ export class RingView {
     for (let part = 0; part < needed; part++) {
       const full = part < here;
       const [from, to] = [part / needed + gap / 2, (part + 1) / needed - gap / 2];
-      const band = { radius, from, to, full: 1, wide: full ? 1.15 : 0.55 };
+      const band = { radius, from, to, full: 1, ...(full ? { wide: 1.15 } : EMPTY) };
       this.band(band, at, 0.5, color, full ? 1 : way, t);
     }
   }
 
   /** `age` in milliseconds; `depth` of what is unlocked. Gives back how bright it is. */
-  column({ x, y }: Point, radius: number, depth: number, color: number, age: number): number {
+  column({ x, y }: Point, radius: number, depth: number, color: RingColor, age: number): number {
     const look = columnAt(age, this.calm.matches);
     if (!look) return 0;
     const { alpha, down, wide, wave } = look;
+    if (!this.seen({ x, y }, radius * 1.45, COLUMN.tall)) return alpha;
     this.put(this.light, "pool", x, y, COLUMN.pool, COLUMN.pool / 2, color, 0.75 * alpha * down);
     if (wave < 1) {
       const line = (radius / LINE_RADIUS) * RING_FRAMES.line[2] * (1 + 0.45 * wave);
@@ -132,7 +142,7 @@ export class RingView {
     // It ends a little in front of the middle, so that the thing stands in it.
     const top = y + 40 - COLUMN.tall;
     const tall = COLUMN.tall * down;
-    const shaft = (width: number, tint: number, strength: number): void =>
+    const shaft = (width: number, tint: RingColor, strength: number): void =>
       void this.put(
         this.air,
         "column",
@@ -160,18 +170,36 @@ export class RingView {
     this.air.done();
   }
 
+  private seen(at: Point, radius: number, up = 0): boolean {
+    return ringSeen(this.scene.cameras.main.worldView, at, radius, up);
+  }
+
   private band(
     band: Omit<Band, "fine">,
     at: Point,
     high: number,
-    color: number,
+    color: RingColor,
     alpha: number,
     t: number,
   ): void {
     const still = this.calm.matches ? 0 : t;
+    const { long = 1 } = band;
     for (const dab of dabs({ ...band, fine: this.lit() }, still)) {
       const { x, y } = spot(at, band.radius, high, dab.share);
-      this.put(this.light, "dab", x, y, dab.size, dab.size * high, color, dab.alpha * alpha);
+      // A long one lies along the ring, whose way is squeezed with the floor.
+      const angle = dab.share * Math.PI * 2;
+      const [dx, dy] = [Math.cos(angle), Math.sin(angle) * high];
+      const far = long > 1 ? Math.hypot(dx, dy) : 1;
+      this.put(
+        this.light,
+        "dab",
+        x,
+        y,
+        dab.size * long * far,
+        (dab.size * high) / far,
+        color,
+        dab.alpha * alpha,
+      ).setRotation(long > 1 ? Math.atan2(dy, dx) : 0);
     }
   }
 
@@ -182,16 +210,16 @@ export class RingView {
     y: number,
     width: number,
     height: number,
-    tint: number,
+    tint: RingColor,
     alpha: number,
   ): Phaser.GameObjects.Image {
-    let key = RING_LIGHT;
-    if (!this.possible) makeRingTexture(this.scene, (key += tint), tint);
+    const key = this.possible ? RING_LIGHT : RING_LIGHT + tint;
     const [, , wide, tall] = RING_FRAMES[frame];
     return pool
       .next()
       .setTexture(key, frame)
       .setPosition(x, y)
+      .setRotation(0)
       .setScale(width / wide, height / tall)
       .setTint(tint)
       .setAlpha(Math.min(alpha, 1));

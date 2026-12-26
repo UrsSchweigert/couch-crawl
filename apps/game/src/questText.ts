@@ -536,7 +536,17 @@ export class Unlocked {
   /** The last frame was of another floor. */
   moved = false;
 
+  /** The last state before a reset: online it is still there until the server tells the new one. */
+  private stale: QuestState | undefined;
+
+  /** Nothing is seen for a while: whoever comes back has just come. */
+  reset(): void {
+    this.stale = this.before?.quest ?? this.stale;
+    this.before = undefined;
+  }
+
   update({ room, quest }: QuestSight): QuestSpot[] {
+    if (quest === this.stale) return [];
     const floor = `${room.seed}/${room.level}`;
     const old = this.before;
     this.before = { floor, quest };

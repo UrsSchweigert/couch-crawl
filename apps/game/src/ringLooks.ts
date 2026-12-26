@@ -4,6 +4,20 @@
  * screen pixels along its width; it is half as high. No Phaser, so it is tested in Node.
  */
 
+/** All colours there are: without WebGL each is painted beforehand (ringView.ts). */
+export const RING_COLORS = {
+  gold: 0xf0c766,
+  /** Help and the way down. */
+  green: 0x9bff3d,
+  wayUp: 0xffd27a,
+  /** A winch or lock that stays turned. */
+  turned: 0xf4ecd8,
+  spark: 0xfff6e0,
+  /** Under the light, or it would be lost on snow. */
+  shade: 0x120e14,
+} as const;
+export type RingColor = (typeof RING_COLORS)[keyof typeof RING_COLORS];
+
 /** Pixels from one dab of light to the next, for a band of width 1: closer than one can see. */
 const STEP = 11;
 /** With the lights off: fewer and bigger. */
@@ -32,15 +46,36 @@ export interface Band {
   wide: number;
   /** The lights are on: this computer can afford it. */
   fine: boolean;
+  /** Dabs so many times longer than wide, along the ring: fewer of them, for what matters less. */
+  long?: number;
 }
+
+/** How far light reaches beyond its ring, in pixels. */
+const GLOW = 60;
+
+/** Whether any of a ring is in the view; `up`: so far above it something still shines. */
+export const ringSeen = (
+  view: { x: number; y: number; width: number; height: number },
+  { x, y }: { x: number; y: number },
+  radius: number,
+  up = 0,
+): boolean => {
+  const reach = radius + GLOW;
+  return (
+    x + reach > view.x &&
+    x - reach < view.x + view.width &&
+    y + reach > view.y &&
+    y - Math.max(reach, up) < view.y + view.height
+  );
+};
 
 /**
  * The dabs that make up a band. They stand still, and the last one comes up slowly, so the band
  * grows without steps. Older ones are a little fainter, and a slow wave runs towards the end.
  */
-export function dabs({ radius, from, to, full, wide, fine }: Band, t: number): Dab[] {
+export function dabs({ radius, from, to, full, wide, fine, long = 1 }: Band, t: number): Dab[] {
   const step = STEP * wide * (fine ? 1 : COARSE);
-  const count = Math.max(Math.round(((to - from) * Math.PI * 2 * radius) / step), 1);
+  const count = Math.max(Math.round(((to - from) * Math.PI * 2 * radius) / (step * long)), 1);
   const lit = Math.min(Math.max(full, 0), 1) * count;
   return Array.from({ length: Math.ceil(lit) }, (_, i) => {
     const along = (i + 0.5) / count;

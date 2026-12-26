@@ -10,6 +10,7 @@ import {
   RingClock,
   columnAt,
   columnSparks,
+  ringSeen,
   dabs,
   ringSparks,
 } from "../src/ringLooks";
@@ -55,6 +56,30 @@ describe("a ring that fills", () => {
     const part = dabs({ ...band, from: 0.3, to: 0.45, full: 1 }, 2);
     expect(part[0]!.share).toBeGreaterThan(0.3);
     expect(part.at(-1)!.share).toBeLessThan(0.45);
+  });
+
+  it("is thin and of few pieces where a place at the stairs is empty", () => {
+    const empty = { ...band, radius: 90.5, full: 1, wide: 0.55, long: 3 };
+    const all = dabs(empty, 0);
+    expect(all.length).toBeLessThan(36);
+    const apart = (Math.PI * 2 * empty.radius) / all.length;
+    for (const { size } of all) expect(apart).toBeLessThan((size * empty.long) / 6);
+  });
+
+  it("is drawn only where it can be seen", () => {
+    const view = { x: 1000, y: 500, width: 1280, height: 720 };
+    expect(ringSeen(view, { x: 1600, y: 800 }, 90)).toBe(true);
+    // Its middle is outside, its edge is not.
+    expect(ringSeen(view, { x: 920, y: 800 }, 90)).toBe(true);
+    for (const [x, y] of [
+      [800, 800],
+      [2500, 800],
+      [1600, 300],
+      [1600, 1400],
+    ] as const)
+      expect(ringSeen(view, { x, y }, 90)).toBe(false);
+    // A column stands far above its foot.
+    expect(ringSeen(view, { x: 1600, y: 1400 }, 90, 480)).toBe(true);
   });
 
   it("sends up motes from its full part only", () => {
@@ -149,6 +174,18 @@ describe("what has been unlocked", () => {
     expect(unlocked.update(at(0))).toEqual([]);
     expect(unlocked.update(at(open))).toEqual([{ ...cage, part: 0 }]);
     expect(unlocked.update(at(open))).toEqual([]);
+  });
+
+  it("is nothing after the connection was gone for a while", () => {
+    const unlocked = new Unlocked();
+    const before = at(0);
+    unlocked.update(before);
+    unlocked.reset();
+    unlocked.reset();
+    // Connected again, and the server has yet to say how things are.
+    expect(unlocked.update(before)).toEqual([]);
+    expect(unlocked.update(at(open))).toEqual([]);
+    expect(unlocked.update(at(open | (1 << (cage.node - 1))))).toHaveLength(1);
   });
 
   it("is nothing for whoever has just come, or changes floors", () => {

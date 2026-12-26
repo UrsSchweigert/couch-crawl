@@ -39,7 +39,7 @@ import {
   type QuestSight,
   type StepSound,
 } from "./questText";
-import { COLUMN_MS, RingClock } from "./ringLooks";
+import { COLUMN_MS, RING_COLORS, RingClock } from "./ringLooks";
 import { RingView, ringWidth } from "./ringView";
 import { LAMP_LIGHT } from "./secretLooks";
 import { hidesHero } from "./seeThrough";
@@ -51,8 +51,7 @@ const RING_DEPTH = -4.8;
 const LYING_DEPTH = -4.7;
 /** Over the figures, under the panels. */
 const SIGN_DEPTH = 99990;
-const GOLD = 0xf0c766;
-const WHITE = 0xf4ecd8;
+const { gold: GOLD, turned: WHITE } = RING_COLORS;
 const DARK = 0x17110f;
 /** The arch is wider than a canvas is meant for. */
 const ARCH_SIZE = 1.35;
@@ -314,7 +313,7 @@ export class QuestView {
   }
 
   /** A real light, as torches have. */
-  private shine({ x, y }: Point, fire: typeof COLUMN_FIRE, strength = 1): void {
+  private shine({ x, y }: Point, fire: Omit<typeof FIRE, "glass">, strength = 1): void {
     if (!this.lit()) return;
     const light = (this.lights[this.lightsUsed++] ??= this.scene.lights.addLight());
     light.setPosition(x, y).setRadius(fire.radius).setColor(fire.color);
@@ -323,7 +322,11 @@ export class QuestView {
 
   /** Light from above on what has just been unlocked. */
   private shafts(scene: QuestScene | undefined): void {
-    if (!scene) this.columns = [];
+    // The end of a run, or the connection is gone: what is done meanwhile is no news.
+    if (!scene) {
+      this.columns = [];
+      this.unlocked.reset();
+    }
     const opened = scene ? this.unlocked.update(scene.sight) : [];
     if (this.unlocked.moved) this.columns = [];
     for (const spot of opened) {

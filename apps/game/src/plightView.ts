@@ -7,6 +7,7 @@ import type Phaser from "phaser";
 import { Ailment, BELL_STILL_TICKS, BELL_TICKS } from "@couch-crawl/sim";
 import type { BellSight, Plight } from "./plight";
 import { BELL, BUBBLES, BURR, DEAD_LAMP, PLIGHT_ICONS, SWIRL, type Shape } from "./plightIcons";
+import { RING_COLORS } from "./ringLooks";
 import { RingView } from "./ringView";
 import { toScreen } from "./view";
 
@@ -162,7 +163,15 @@ export class PlightView {
     if (help <= 0) return;
     const radius = ICON_SIZE + 10;
     this.help.ring(
-      { at: { x, y: top }, radius, color: 0x9bff3d, full: help, way: 0, wide: 0.5, upright: true },
+      {
+        at: { x, y: top },
+        radius,
+        color: RING_COLORS.green,
+        full: help,
+        way: 0,
+        wide: 0.5,
+        upright: true,
+      },
       time / 1000,
     );
   }
