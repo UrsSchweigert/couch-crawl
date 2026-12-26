@@ -819,6 +819,42 @@
       "shares": 8,
       "samples": 96,
       "status": "pending"
+    },
+    {
+      "id": "room_crypt",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "rooms.py",
+      "prompt": "background of the lead's phone app, 1290 by 2796, nobody in it, quiet floor below: the Crypt, warm brown and amber: two great casks along the wall, a fire bowl in the corner, the host's banner",
+      "samples": 192,
+      "status": "pending"
+    },
+    {
+      "id": "room_moss",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "rooms.py",
+      "prompt": "background of the lead's phone app, 1290 by 2796, nobody in it, quiet floor below: the Mossworks, dim green dusk: grass over slabs, moss hanging from low brick walls, a tree, a planted bed, a teal lamp",
+      "samples": 192,
+      "status": "pending"
+    },
+    {
+      "id": "room_ice",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "rooms.py",
+      "prompt": "background of the lead's phone app, 1290 by 2796, nobody in it, quiet floor below: the Icehouse, pale blue: snow over ice and slabs, snow-capped walls, the striped stall of the winter fair, a stack of cut ice",
+      "samples": 192,
+      "status": "pending"
+    },
+    {
+      "id": "room_hall",
+      "kind": "scene",
+      "milestone": "M1",
+      "script": "rooms.py",
+      "prompt": "background of the lead's phone app, 1290 by 2796, nobody in it, quiet floor below: the Last Hall, deep violet: bare slabs with gold in some joints, the town's lamps on both walls, one bowl of violet fire",
+      "samples": 192,
+      "status": "pending"
     }
   ]
 }
