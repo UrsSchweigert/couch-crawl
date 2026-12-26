@@ -31,6 +31,16 @@ const DETAILS = [
   "A session is a leisure service booked for a fixed time, so there is no statutory right of withdrawal. The 14 days above are our own promise.",
 ];
 
+/** Approved by the owner on 2026-12-26 (#128), word for word. */
+const BACKUP =
+  "A backup of our database, which nobody uses except to repair a fault, still holds deleted data for up to 35 days.";
+
+describe("the privacy texts", () => {
+  it.each(["index.html", "../admin/account.html"])("name the backup in %s", (file) => {
+    expect(read(file).replace(/\s+/g, " ")).toContain(`mailbox, ask us. ${BACKUP} Apart from`);
+  });
+});
+
 describe("the conditions of cancelling", () => {
   it.each([
     ["the website", "index.html", 'id="cancelling"'],

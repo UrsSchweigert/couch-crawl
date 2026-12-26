@@ -45,7 +45,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 
 You said yes to both on 2026-12-26. About 0.40 USD a month (`infra/aws/README.md`, "Trouble and backup").
 
-- [ ] Before you switch the backup on: what is deleted stays in it for up to 35 days, also a deleted account. Both privacy texts (website, account page) say that deleting removes everything but counts and invoices. Say yes to this sentence, or give another one: "A backup of our database, which nobody uses except to repair a fault, still holds deleted data for up to 35 days."
+- [x] Yes to the sentence on the backup in both privacy texts (2026-12-26), word for word: "A backup of our database, which nobody uses except to repair a fault, still holds deleted data for up to 35 days." It has to be live before the backup is switched on; the release that contains the script contains it too
 - [ ] After the release that contains it, on your Mac, from an up-to-date `main`, in an admin session (profile `default`): `python3 -I infra/aws/setup_watch.py --check`, then without `--check` (20 to 60 minutes, mostly waiting). It switches the backup on, makes the alarm, restores the table once into a second one, compares and deletes that. It grants nobody any right
 - [ ] While it runs: press "Confirm subscription" in the mail "AWS Notification - Subscription Confirmation". Then `python3 -I infra/aws/setup_watch.py --sample`
 - [ ] Operator panel, Settings, "When something breaks": "Send me a sample". Read `docs/operator-alerts.md` once
@@ -101,6 +101,7 @@ In this order. Switch it on only while no real customer has to pay: they would g
 - [ ] Reports (#96): have the paragraphs on counts of a session and by month in the privacy texts (website, account page) read together with the rest; also whether a computer may tell its loading time and frame rate without asking the player (§ 25 TDDDG)
 - [ ] Runs that survive a restart (#119): have the new paragraph on what the server stores of a run ("A run has to survive a restart of our server ...") read together with the rest and its final wording settled, in both privacy texts (website, account page), and the entry "Progress in the game" in the website's list; also the changed sentences on the number in a personal link and on what the team lead sees live
 - [ ] How far the team got (#125): have the new paragraph ("Once the booked time is over ..."), the changed sentences on the counts of a session and on what is stored with a run, in both privacy texts (website, account page), and the entry "Result of a session" in the website's list read together with the rest
+- [ ] Backup of the account table (#128): have the sentence on it ("A backup of our database ...") in both privacy texts (website, account page) read together with the rest; also whether the 90 days named for mails, results and counts need the same addition
 - [ ] Mutes and removals (#107): have the paragraph on what the server stores about them in the privacy texts (website, account page) read together with the rest
 - [ ] Web payment: a legal entity that can issue invoices, Stripe's live mode after the test mode has been tried ("Needed for Stripe", above), no VAT (§ 19 UStG)
 - [ ] Read the App Store and Google Play rules on an app that controls sessions paid for on the web, and sells nothing itself (D16)
