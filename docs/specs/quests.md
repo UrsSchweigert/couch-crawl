@@ -125,6 +125,14 @@ The decoder checks all ranges; snapshot and inputs are unchanged. `Session` keep
 - Cage, winch and arch are Blender renders (`tools/blender/quests.py`), sorted by depth like other props and see-through when they hide the own hero. Their page is loaded only when a quest is on: 0.1 MiB to download, 3 MiB of graphics memory.
 - `?quests=fifty,doors` also works with `?watch`.
 
+**Rings and the column of light (#113, 2026-12-26)**
+
+- **The ring** is a band of soft light on the floor (`ringLooks.ts`, `ringView.ts`, `ringTexture.ts`), not a line. It fills clockwise from the top of the screen; the full part is broad and bright, the rest a thin faint line, and a white spark marks the end, so it reads without its colour. Motes rise from the full part. A soft dark band lies under it, for snow.
+- The same light is used for work on a quest (gold), how long a winch or lock stays turned (white, a smaller ring inside), a revive (gold to stand in, green once it works), the party at the stairs (in parts, because it counts people) and the help around the picture over a head. The warnings of attacks and the ring of the Supper bell stay as they are: they have to be the clearest thing on the floor.
+- **The server tells work in tenths**, the client lets the ring run on evenly between them (`RingClock`); it is at most a tenth off.
+- **Unlocked:** when a cage, a door or a step of the King's Staff is done, a column of light comes down on it, stands for a second and is gone after 2.4 s. It is see-through, sorted by depth with the figures, and so behind whoever stands in front. Coming to a floor where things are open already shows none.
+- **Cost:** one painted texture of 1 MiB for all of it, no files, nothing for the compressed art to do. A full ring is about 95 small pictures, an idle one two. With the lights off a third fewer dabs, half the motes and no real light. With reduced motion nothing moves but the filling. Without WebGL each colour gets a texture of its own.
+
 **Measured with bots** (10 seeds for each size, casual, `--safe`, which means nobody can lose; the bots know which keys fit, people have to find out):
 
 | Heroes (N) | 1 | 3 | 6 | 10 |

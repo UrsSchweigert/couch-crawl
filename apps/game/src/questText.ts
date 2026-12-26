@@ -530,6 +530,26 @@ export class QuestNews {
   }
 }
 
+/** What has been unlocked since the last frame, once each: the first of the two spots of a pair. */
+export class Unlocked {
+  private before: { floor: string; quest: QuestState } | undefined;
+  /** The last frame was of another floor. */
+  moved = false;
+
+  update({ room, quest }: QuestSight): QuestSpot[] {
+    const floor = `${room.seed}/${room.level}`;
+    const old = this.before;
+    this.before = { floor, quest };
+    this.moved = old?.floor !== floor;
+    // Whoever has just come sees nothing of what was done before.
+    if (!old || this.moved || old.quest.active !== quest.active || old.quest === quest) return [];
+    return questSpots(room).filter(
+      ({ quest: q, node, part }) =>
+        part === 0 && isDone(quest, q, node) && !isDone(old.quest, q, node),
+    );
+  }
+}
+
 /** At least so long a line stands; a long one longer, or nobody could read it. */
 const LINE_MS = 3000;
 const LETTER_MS = 60;

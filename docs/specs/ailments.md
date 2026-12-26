@@ -63,7 +63,7 @@ goes with them for 2 s, then stands still for 1 s and falls on a ring of 80.
 Shape and word, never colour alone. Red stays for attacks and green for healing.
 
 - **On the hero**: burrs sticking to the body with small puffs; or a dark figure with a wisp of
-  smoke; or green bubbles that rise; or swirls about the head. Over the head one picture; a circle around it fills while somebody helps.
+  smoke; or green bubbles that rise; or swirls about the head. Over the head one picture; a circle of light around it fills while somebody helps.
 - **On the elite**: it wears the burrs, or carries a dead lamp.
 - **On the floor**: the marks of these attacks show also with the warnings (T) off: the red ring of
   the shake, set with burrs; the red circle with smoke, bubbles or swirls; and the bell's ring in gold, in as many parts

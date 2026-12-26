@@ -188,6 +188,7 @@ import { underAttack } from "./story";
 import { campLine } from "./storyText";
 import { HeldKeys, isGameKey, isTyping, sampleInput } from "./input";
 import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
+import { RingView, ringWidth } from "./ringView";
 import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
 import { inputToWorld, toScreen, toWorld } from "./view";
 
@@ -272,7 +273,9 @@ class GameScene extends Phaser.Scene {
   private accumulator = 0;
   private rings!: Phaser.GameObjects.Graphics;
   /** The ring at each of the stairs, where the party gathers, and the sign below it. */
-  private gather!: Phaser.GameObjects.Graphics;
+  private gather!: RingView;
+  /** Around the downed. */
+  private revives!: RingView;
   private signs!: Record<"up" | "down", Phaser.GameObjects.Text>;
   /** The lowest floor this tab has seen; the server does not name the party's. */
   private deepest = 0;
@@ -462,7 +465,10 @@ class GameScene extends Phaser.Scene {
       this.workMs += (performance.now() - this.frameStart - this.workMs) * 0.05;
     });
 
-    this.gather = this.add.graphics().setDepth(FLOOR_DEPTH + 1);
+    const lit = (): boolean => this.scenery.lit;
+    const { possible } = this.scenery;
+    this.gather = new RingView(this, FLOOR_DEPTH + 1, lit, possible);
+    this.revives = new RingView(this, MARK_DEPTH + 0.02, lit, possible);
     const sign = (color: string): Phaser.GameObjects.Text =>
       this.add
         .text(0, 0, "", {
@@ -479,7 +485,7 @@ class GameScene extends Phaser.Scene {
         .setVisible(false);
     this.signs = { up: sign("#ffe2a8"), down: sign("#d2ff9a") };
     this.rings = this.add.graphics().setDepth(MARK_DEPTH);
-    this.plights = new PlightView(this);
+    this.plights = new PlightView(this, lit, possible);
     this.enemies = new EnemyRenderer(this, this.scenery, this.plights, MARK_DEPTH + 1);
     this.marks = read(browser, MARKS_STORE) === "1";
     this.enemies.setMarks(this.marks);
@@ -603,6 +609,7 @@ class GameScene extends Phaser.Scene {
       (image, on) => this.scenery.stand(image, 0.8, on),
       (quest) => this.followQuest(quest),
       (sound, gain) => this.audio.play(sound, gain),
+      this.scenery.possible,
     );
     this.gearNote = this.add
       .text(SCREEN_WIDTH / 2, 0, "", {
@@ -1782,7 +1789,7 @@ class GameScene extends Phaser.Scene {
         key: hero.x + hero.y,
         paint: (depth: number) => {
           if (this.marks) this.drawAction(hero, hero.slot === ownSlot);
-          if (hero.health === 0) this.drawRevive(hero);
+          if (hero.health === 0) this.drawRevive(hero, time);
           this.drawHero(hero, depth, time);
         },
       })),
@@ -1791,6 +1798,7 @@ class GameScene extends Phaser.Scene {
     drawables.sort((a, b) => a.key - b.key);
     for (const [order, drawable] of drawables.entries())
       drawable.paint(drawable.key + order / 1000);
+    this.revives.done();
     this.drawPlights(views, own, time);
     this.spreadNameTags();
     this.drawSpeaking();
@@ -1805,7 +1813,7 @@ class GameScene extends Phaser.Scene {
     }
     // In the fight with the King nobody is going anywhere: no sign over it.
     const fighting = !!king && king.state !== EnemyState.Asleep;
-    this.drawStairs(views, own, fighting);
+    this.drawStairs(views, own, fighting, time);
     this.drawDestination();
     this.banner.setText(
       announcement({
@@ -2113,6 +2121,7 @@ class GameScene extends Phaser.Scene {
   private drawPlights(views: readonly HeroView[], own: HeroView | undefined, time: number): void {
     const marked = views.find((hero) => hero.slot === this.bell?.slot);
     this.plights.bell(this.bell, marked, time);
+    this.plights.end();
     const left = this.online
       ? (this.net?.self?.ailmentUntil ?? 0) - (this.net?.timerTick() ?? 0)
       : (this.localHero?.ailmentTicks ?? 0);
@@ -2175,22 +2184,12 @@ class GameScene extends Phaser.Scene {
   }
 
   /** Around a downed hero: where to stand, and how far they are on the way up. */
-  private drawRevive(hero: HeroView): void {
-    const ring = (share: number): Phaser.Math.Vector2[] =>
-      vectors(
-        Array.from({ length: Math.ceil(32 * share) + 1 }, (_, i) => {
-          const angle = (Math.min(i / 32, share) - 0.25) * Math.PI * 2;
-          return toScreen(
-            hero.x + Math.cos(angle) * REVIVE_RANGE,
-            hero.y + Math.sin(angle) * REVIVE_RANGE,
-          );
-        }),
-      );
-    this.rings.lineStyle(2, 0xf0c766, 0.6);
-    this.rings.strokePoints(ring(1), false);
-    if (hero.revive <= 0) return;
-    this.rings.lineStyle(5, 0x9bff3d, 1);
-    this.rings.strokePoints(ring(hero.revive), false);
+  private drawRevive(hero: HeroView, time: number): void {
+    const at = toScreen(hero.x, hero.y);
+    const radius = ringWidth(REVIVE_RANGE);
+    // Gold says where to stand, green that it works.
+    const color = hero.revive > 0 ? 0x9bff3d : 0xf0c766;
+    this.revives.ring({ at, radius, color, full: hero.revive, way: 0.7 }, time / 1000);
   }
 
   /** A small mark where the hero is walking to. */
@@ -2220,12 +2219,12 @@ class GameScene extends Phaser.Scene {
     heroes: readonly HeroView[],
     own: HeroView | undefined,
     fighting: boolean,
+    time: number,
   ): void {
     const room = this.room();
     const open = this.exitOpen() || this.cleared();
     const departing = this.departState().depart > 0;
     this.scenery.openStairs(open);
-    this.gather.clear();
     const present = heroes.filter((hero) => this.counts(hero.slot));
     for (const way of ["up", "down"] as const) {
       const at = way === "up" ? room.up : room.exit;
@@ -2259,21 +2258,11 @@ class GameScene extends Phaser.Scene {
           .setPosition(middle.x, middle.y + 62);
       if (!usable) continue;
       const color = way === "up" ? WAY_UP_COLOR : WAY_DOWN_COLOR;
-      const gap = party.needed > 1 ? 0.12 : 0;
-      for (let part = 0; part < party.needed; part++) {
-        const filled = part < party.here;
-        const points = Array.from({ length: 33 }, (_, i) => {
-          const share = (part + gap / 2 + ((1 - gap) * i) / 32) / party.needed;
-          const angle = (share - 0.25) * Math.PI * 2;
-          return toScreen(
-            at.x + Math.cos(angle) * EXIT_RADIUS,
-            at.y + Math.sin(angle) * EXIT_RADIUS,
-          );
-        });
-        this.gather.lineStyle(filled ? 6 : 3, color, filled ? 1 : near ? 0.6 : 0.35);
-        this.gather.strokePoints(vectors(points), false);
-      }
+      const radius = ringWidth(EXIT_RADIUS);
+      const ring = { at: middle, radius, color, way: near ? 0.7 : 0.4 };
+      this.gather.parts(ring, party.here, party.needed, time / 1000);
     }
+    this.gather.done();
   }
 
   private drawGhost(at: Point | undefined, time: number): void {

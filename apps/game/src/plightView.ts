@@ -7,6 +7,7 @@ import type Phaser from "phaser";
 import { Ailment, BELL_STILL_TICKS, BELL_TICKS } from "@couch-crawl/sim";
 import type { BellSight, Plight } from "./plight";
 import { BELL, BUBBLES, BURR, DEAD_LAMP, PLIGHT_ICONS, SWIRL, type Shape } from "./plightIcons";
+import { RingView } from "./ringView";
 import { toScreen } from "./view";
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -64,8 +65,16 @@ export class PlightView {
   private used = 0;
   private readonly air: Graphics;
 
-  constructor(private readonly scene: Phaser.Scene) {
+  private readonly help: RingView;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    lit: () => boolean,
+    /** False without WebGL: no tint. */
+    possible: boolean,
+  ) {
     this.air = scene.add.graphics().setDepth(AIR_DEPTH);
+    this.help = new RingView(scene, AIR_DEPTH + 0.02, lit, possible);
   }
 
   /** Before the figures of a frame. */
@@ -73,6 +82,11 @@ export class PlightView {
     this.air.clear();
     for (const g of this.pool) g.clear();
     this.used = 0;
+  }
+
+  /** After the last hero of a frame. */
+  end(): void {
+    this.help.done();
   }
 
   private layer(depth: number): Graphics {
@@ -146,10 +160,11 @@ export class PlightView {
     g.strokeCircle(x, top, ICON_SIZE + 6);
     draw(g, PLIGHT_ICONS[plight], x, top, ICON_SIZE, plight === "confused" ? time / 260 : 0);
     if (help <= 0) return;
-    g.lineStyle(5, 0x9bff3d, 1);
-    g.beginPath();
-    g.arc(x, top, ICON_SIZE + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(help, 1));
-    g.strokePath();
+    const radius = ICON_SIZE + 10;
+    this.help.ring(
+      { at: { x, y: top }, radius, color: 0x9bff3d, full: help, way: 0, wide: 0.5, upright: true },
+      time / 1000,
+    );
   }
 
   /** The bell over its hero, who is at `hero` as drawn; then over the ring, and down. */

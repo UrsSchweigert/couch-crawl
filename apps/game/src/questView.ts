@@ -24,6 +24,7 @@ import {
   MARKS,
   NewsQueue,
   QuestNews,
+  Unlocked,
   archAt,
   heldBy,
   nearLine,
@@ -38,6 +39,8 @@ import {
   type QuestSight,
   type StepSound,
 } from "./questText";
+import { COLUMN_MS, RingClock } from "./ringLooks";
+import { RingView, ringWidth } from "./ringView";
 import { LAMP_LIGHT } from "./secretLooks";
 import { hidesHero } from "./seeThrough";
 import { HEARING_RANGE } from "./soundEvents";
@@ -61,6 +64,8 @@ const PLACE_GLOWS = [GLOW, 0x949c88, 0x8494ac];
 const HIDING_ALPHA = 0.45;
 /** Of a lamp, or the fire under the pot: seen on the floor and walls about it. */
 const FIRE = { color: LAMP_LIGHT, glass: 0xffd08c, radius: 210, intensity: 1.5, height: 90 };
+/** The same of the column that comes down on what has been unlocked. */
+const COLUMN_FIRE = { color: GOLD, radius: 330, intensity: 1.1, height: 140 };
 /** Middle of the sign over each thing, in screen pixels above its ground point. */
 const SIGN_UP = { lock: 92, key: 44 };
 /** Radius of the round sign with a mark, and of the one beside a name. */
@@ -68,6 +73,8 @@ const SIGN = 17;
 const CARRIED = 10;
 /** The line about a thing is below its ring, clear of who stands there. */
 const LINE_DOWN = 100;
+/** How long a winch or lock stays turned runs inside the ring of the work, at this share of it. */
+const TURNED = 0.8;
 /** After a step: attacks of its boss, once, one after the other, in gold and at true size. */
 const DEMO_SEEN = 300;
 const DEMO_MS = 3000;
@@ -148,6 +155,12 @@ export class QuestView {
   private readonly panel = document.querySelector<HTMLElement>("#news")!;
   private readonly tracker = document.querySelector<HTMLElement>("#quests")!;
   private shown = "";
+  private readonly glow: RingView;
+  private readonly clock = new RingClock();
+  private readonly unlocked = new Unlocked();
+  private columns: { at: Point; radius: number; age: number }[] = [];
+  /** Milliseconds, only while a floor is shown. */
+  private time = 0;
   private demo: { at: Point; ms: number; quest: number } | undefined;
   /** The lines under the goal, as they are shown. */
   lines: readonly string[] = [];
@@ -160,7 +173,10 @@ export class QuestView {
     follow: (quest: number) => void,
     /** `gain`, 0 to 1: how near it is. */
     private readonly hear: (sound: StepSound, gain: number) => void,
+    /** False without WebGL: no tint. */
+    possible: boolean,
   ) {
+    this.glow = new RingView(scene, RING_DEPTH, lit, possible);
     this.floor = scene.add.graphics().setDepth(RING_DEPTH);
     this.signs = scene.add.graphics().setDepth(SIGN_DEPTH);
     this.near = this.text(19).setOrigin(0.5, 0).setWordWrapWidth(330).setAlign("center");
@@ -214,6 +230,11 @@ export class QuestView {
     });
     this.lightsUsed = 0;
     things.forEach((thing, i) => this.thing(i, thing, sight!));
+    this.time += scene?.ms ?? 0;
+    this.shafts(scene);
+    if (sight && active) this.rings(sight, scene!.ms);
+    this.clock.done();
+    this.glow.done();
     for (const light of this.lights.slice(this.lightsUsed)) light.setVisible(false);
     for (const image of this.images.slice(things.length)) {
       image.setVisible(false);
@@ -221,7 +242,6 @@ export class QuestView {
     }
     leaveStaff(this.scene, level, (active & STAFF) !== 0);
     if (!sight?.quest.active) return;
-    this.rings(sight);
     this.demonstrate(scene!.ms);
     this.marks(sight);
     const near = scene!.covered ? undefined : nearLine(sight);
@@ -290,37 +310,60 @@ export class QuestView {
       .setLighting(this.lit() && !burns)
       .setVisible(true);
     this.stand(image, !lies && !burns);
-    if (burns && this.lit()) this.shine(middle);
+    if (burns) this.shine(middle, FIRE);
   }
 
   /** A real light, as torches have. */
-  private shine({ x, y }: Point): void {
+  private shine({ x, y }: Point, fire: typeof COLUMN_FIRE, strength = 1): void {
+    if (!this.lit()) return;
     const light = (this.lights[this.lightsUsed++] ??= this.scene.lights.addLight());
-    light.setPosition(x, y).setRadius(FIRE.radius).setColor(FIRE.color);
-    light.setIntensity(FIRE.intensity).setVisible(true).z = FIRE.height;
+    light.setPosition(x, y).setRadius(fire.radius).setColor(fire.color);
+    light.setIntensity(fire.intensity * strength).setVisible(true).z = fire.height;
+  }
+
+  /** Light from above on what has just been unlocked. */
+  private shafts(scene: QuestScene | undefined): void {
+    if (!scene) this.columns = [];
+    const opened = scene ? this.unlocked.update(scene.sight) : [];
+    if (this.unlocked.moved) this.columns = [];
+    for (const spot of opened) {
+      const at = nodeOf(spot).kind === "door" ? archAt(spot) : spot;
+      this.columns.push({ at, radius: ringWidth(rangeOf(nodeOf(spot))), age: 0 });
+    }
+    for (const column of this.columns) {
+      const { at, radius } = column;
+      const middle = toScreen(at.x, at.y);
+      // Before the thing and its flame, behind whoever stands in front of it.
+      const bright = this.glow.column(middle, radius, at.x + at.y + 0.002, GOLD, column.age);
+      this.shine(middle, COLUMN_FIRE, bright);
+      column.age += scene!.ms;
+    }
+    this.columns = this.columns.filter(({ age }) => age < COLUMN_MS);
   }
 
   /** Where to stand, how far the work is, and how long a winch or lock stays turned. */
-  private rings(sight: QuestSight): void {
+  private rings(sight: QuestSight, ms: number): void {
     const { quest, own } = sight;
+    const t = this.time / 1000;
     for (const spot of openSpots(sight)) {
       const same = ([q, n]: readonly number[]): boolean => q === spot.quest && n === spot.node;
-      const work = quest.work.find(same)?.[2] ?? 0;
+      const key = `${sight.room.seed}/${spot.quest}/${spot.node}/${spot.part}`;
+      const work = this.clock.at(key, (quest.work.find(same)?.[2] ?? 0) / 10, ms);
       // Of a key only that somebody is about to swap theirs for it.
       if (nodeOf(spot).kind === "key" && work === 0) continue;
       const range = rangeOf(nodeOf(spot));
       const near = !!own && Math.hypot(own.x - spot.x, own.y - spot.y) < range * 3;
-      this.floor.lineStyle(2, WHITE, near ? 0.6 : 0.25);
-      this.floor.strokePoints(arc(spot, 1, range), false);
-      const turned = quest.turned.find((row) => same(row) && row[2] === spot.part)?.[3] ?? 0;
-      if (turned > 0) {
-        this.floor.lineStyle(4, WHITE, 0.95);
-        this.floor.strokePoints(arc(spot, turned / 10), false);
-      }
+      const at = toScreen(spot.x, spot.y);
       // A door fills at both of its locks.
-      if (work === 0 || (nodeOf(spot).partner !== "lock" && spot.part === 1)) continue;
-      this.floor.lineStyle(7, GOLD, 1);
-      this.floor.strokePoints(arc(spot, work / 10, range), false);
+      const fills = nodeOf(spot).partner === "lock" || spot.part === 0;
+      const full = fills ? work : 0;
+      const way = near ? 0.75 : 0.35;
+      this.glow.ring({ at, radius: ringWidth(range), color: GOLD, full, way }, t);
+      const left = quest.turned.find((row) => same(row) && row[2] === spot.part)?.[3] ?? 0;
+      const turned = this.clock.at(`${key}/turned`, left / 10, ms);
+      if (turned === 0) continue;
+      const inner = ringWidth(QUEST_RANGE * TURNED);
+      this.glow.ring({ at, radius: inner, color: WHITE, full: turned, way: 0, wide: 0.6 }, t);
     }
   }
 
