@@ -197,27 +197,27 @@ describe("health", () => {
     const health = async (): Promise<unknown> =>
       (await fetch(`http://127.0.0.1:${port}/health`)).json();
     clock = 100_000;
-    expect(await health()).toEqual({ idleSeconds: 100, players: 0 });
+    expect(await health()).toMatchObject({ idleSeconds: 100, players: 0 });
 
     // Who asks without the key does not keep the server awake.
     expect((await fetch(`http://127.0.0.1:${port}/sessions`, { method: "POST" })).status).toBe(403);
-    expect(await health()).toEqual({ idleSeconds: 100, players: 0 });
+    expect(await health()).toMatchObject({ idleSeconds: 100, players: 0 });
     const keyed = await fetch(`http://127.0.0.1:${port}/sessions`, {
       method: "POST",
       headers: { "X-Create-Key": "secret" },
     });
     const { code } = (await keyed.json()) as { code: string };
-    expect(await health()).toEqual({ idleSeconds: 0, players: 0 });
+    expect(await health()).toMatchObject({ idleSeconds: 0, players: 0 });
 
     const peer = await join(port, code);
     clock = 500_000;
-    expect(await health()).toEqual({ idleSeconds: 0, players: 1 });
+    expect(await health()).toMatchObject({ idleSeconds: 0, players: 1 });
     // The loop notes that somebody is here before they leave.
     await new Promise((r) => setTimeout(r, 30));
     peer.transport.close();
     await until(() => server!.sessions.get(code)!.players.size === 0);
     clock = 560_000;
-    expect(await health()).toEqual({ idleSeconds: 60, players: 0 });
+    expect(await health()).toMatchObject({ idleSeconds: 60, players: 0 });
   });
 
   it("counts players all through a run, but not for ever in a lobby nobody starts", async () => {

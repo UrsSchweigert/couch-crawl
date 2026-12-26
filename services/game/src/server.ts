@@ -17,7 +17,10 @@
  *                                -> 204, 403 for a ticket that is not (or no longer) good, 400 if
  *                                it is no picture of the game
  *   GET  /voice               -> 200 {"voice": true} where there is a media server
- *   GET  /health              -> 200 {"idleSeconds": 0, "players": 0}
+ *   GET  /health              -> 200 {"idleSeconds": 0, "players": 0, "upSeconds": 0,
+ *                                "interrupted": 0, "mailsFailed": 0}; how many were playing when
+ *                                the server before this one went down, and how many invitations
+ *                                could not be sent since the start
  *   WS   /s/<code>?role=client
  *   WS   /s/<code>?role=admin    then the admin key as the first message
  */
@@ -53,6 +56,7 @@ import {
 } from "./limits";
 import { Photographer, type PictureStore } from "./photographer";
 import { readBody, readBytes } from "./readBody";
+import { Presence } from "./presence";
 import { RunStore } from "./runs";
 import { Session } from "./session";
 import { SessionSockets } from "./socketServer";
@@ -97,7 +101,10 @@ export interface GameServerOptions {
   pictures?: (code: string) => PictureStore;
   /** Where mutes, removals and the switch of the shared link outlive a restart; else they do not. */
   decisionFile?: string | undefined;
-  /** The folder where the runs of booked sessions outlive a restart; without it they do not. */
+  /**
+   * The folder where the runs of booked sessions outlive a restart; without it they do not, and
+   * nobody hears that the server went down while people played.
+   */
   runFolder?: string | undefined;
   /** How often a booked session is checked for still being booked. */
   bookingCheckMs?: number;
@@ -129,6 +136,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   /** What the leads of booked sessions have decided. */
   const decisions = new DecisionStore(options.decisionFile);
   const runs = new RunStore(options.runFolder);
+  const presence = new Presence(options.runFolder);
   /** Hashes of the admin keys of booked sessions: whoever was confirmed may send invitations. */
   const leadKeys = new Map<string, Buffer>();
 
@@ -137,6 +145,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const visitors = new Map<string, { tokens: Set<string>; latest: number }>();
   /** When a player was last connected, a team session was created, or the server started. */
   let lastBusy = now();
+  const began = now();
+  let mailsFailed = 0;
   /**
    * Players who keep the server awake. Everybody counts for a limited time only: a started session
    * and a booked one have an end, at which their players go; a lobby counts for `LOBBY_AWAKE_MS`.
@@ -205,6 +215,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     lastBusy = now();
     const seats = invitations.players.map(({ address }) => session.seatFor(address));
     const result = await (options.invitations ?? noMail).send(code, invitations, seats);
+    if ("results" in result) mailsFailed += result.results.filter((o) => o === "failed").length;
     // What was not sent does not count.
     const unsent =
       "left" in result
@@ -351,7 +362,13 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     } else if (request.method === "GET" && request.url === "/health") {
       const players = countPlayers();
       const idle = players > 0 ? 0 : Math.max(0, now() - lastBusy);
-      json(200, { idleSeconds: Math.floor(idle / 1000), players });
+      json(200, {
+        idleSeconds: Math.floor(idle / 1000),
+        players,
+        upSeconds: Math.floor((now() - began) / 1000),
+        interrupted: presence.interrupted,
+        mailsFailed,
+      });
     } else if (request.method === "GET" && request.url === "/voice") {
       json(200, { voice: options.media !== undefined });
     } else if (request.method === "POST" && request.url?.split("?")[0] === "/sessions") {
@@ -550,6 +567,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
 
   const checks = setInterval(() => {
     tellTallies();
+    presence.keep(countPlayers());
     decisions.sweep();
     runs.sweep();
     void checkBookings();

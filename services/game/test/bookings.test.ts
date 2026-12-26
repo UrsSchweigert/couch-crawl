@@ -75,7 +75,7 @@ describe("a booked link", () => {
     expect((await join()).type).toBe("full");
     // They keep the server awake while they wait for the lead to start.
     const health = await fetch(`http://127.0.0.1:${server.port}/health`);
-    expect(await health.json()).toEqual({ idleSeconds: 0, players: 2 });
+    expect(await health.json()).toMatchObject({ idleSeconds: 0, players: 2 });
     const auth = (key: string) => connect("admin", encodeMessage({ type: "auth", key }));
     expect((await auth("the-lead-key")).type).toBe("state");
     expect((await auth("another")).type).toBe("denied");
