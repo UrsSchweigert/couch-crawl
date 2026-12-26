@@ -118,14 +118,22 @@ async function home(page: Page): Promise<void> {
     // Without a limit a way that is not there shows only as the whole test running out of time.
   }).toPass({ timeout: 30_000 });
 }
+/**
+ * The address changes with the click, the screen a moment after it. Until it has, home is still
+ * there to be seen: the next step would begin on a screen that is about to go.
+ */
+const arrived = (page: Page, title: string): Promise<void> =>
+  expect(page.getByRole("heading", { name: title, level: 1, exact: true })).toBeVisible();
 async function to(page: Page, screen: "Request a session" | "Account" | "Past sessions") {
   await home(page);
   await page.getByRole("button", { name: new RegExp(`^${screen}`) }).click();
+  await arrived(page, screen);
 }
 /** All about one booking. */
 async function about(page: Page, words: string | RegExp): Promise<void> {
   await home(page);
   await page.locator("#bookings > li", { hasText: words }).getByRole("button").last().click();
+  await arrived(page, "Your booking");
 }
 
 /** What leads back from the screen of that name can be seen. */
