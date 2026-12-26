@@ -404,6 +404,8 @@ describe("the timer and Stripe", () => {
     });
     vi.spyOn(console, "error").mockImplementation(() => {});
     const handler = createFunction({
+      // Half past: in the first minutes of an hour the mail store is also tidied, and listed again.
+      now: () => Date.UTC(2027, 0, 4, 9, 30),
       ...{ database, received: mails, stripe: { keys: async () => FAKE_KEYS } },
       ...{ mail: { send: async () => {} }, key: "k", operators: [], site: "https://x.test/" },
       wake: async () => {},
