@@ -188,10 +188,11 @@ Assumes at most one session a day. List prices from memory, not rechecked; befor
 | --- | --- | --- |
 | Account service | One Lambda with a function URL, one DynamoDB table (on demand), logs | under 0.10 |
 | Mails | Sign-in codes and booking mails through SES, about 200 | about 0.02 |
+| Backup and alarm (#128) | Point-in-time recovery, one counted metric, one alarm; list prices of 2026-12-26 | 0.40 |
 | Waking the server | A 5-minute timer; the server starts 10 minutes before a booking | under 0.15 |
 | Both pages | Added to the existing bucket and CloudFront | 0 |
 
-- **Extra in all:** under 0.50 a month, no one-off charge. Proposed cap: 11 EUR (from 10).
+- **Extra in all:** under 0.50 a month without the backup and alarm, which came later; no one-off charge. Proposed cap: 11 EUR (from 10).
 - **Worst case:** a deliberate, sustained flood of the public function could cost some tens of USD until stopped; the 5 EUR budget alert warns.
 - **Design that keeps the code small:** the storage interface is synchronous, so the Lambda runs one request at a time, loads the whole state from one item and writes it back. Good up to the item limit of 400 KB.
 - **Needs one admin run** (owner's instruction): a role for the function (table, mail, starting the server) and the timer; `crawl-agent` has neither.

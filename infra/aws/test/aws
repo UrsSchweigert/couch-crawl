@@ -1,6 +1,6 @@
 #!/usr/bin/env -S python3 -IS
 """Stands in for the AWS CLI in the tests of setup_domain.py, setup_replies.py,
-setup_voice.py and setup_stripe.py: a small AWS in
+setup_voice.py, setup_stripe.py and setup_watch.py: a small AWS in
 the file $FAKE_AWS. Every call that changes something is noted under "changes"."""
 import base64
 import json
@@ -158,6 +158,89 @@ if name == "lambda update-function-configuration":
         fail("a secret in the process list")
     s["settings"] = json.loads(body(o["environment"]))["Variables"]
     done({"Environment": {"Variables": s["settings"]}}, True)
+# What setup_watch.py uses. Whatever takes time on AWS is there at the second look.
+if "watch" in s:
+    w = s["watch"]
+    arn = "arn:aws:sns:eu-central-1:123456789012:crawl-alarms"
+    if service == "sns" and o.get("topic-arn", arn) != arn:
+        fail("AuthorizationError")
+    if name == "ssm get-parameter":
+        found = w["parameters"].get(o["name"])
+        done({"Parameter": {"Value": found}}) if found else fail("ParameterNotFound")
+    if name == "ssm put-parameter":
+        if o["name"] != "/crawl/backup-rehearsed":
+            fail("a value in the process list")
+        w["parameters"][o["name"]] = o["value"]
+        done({}, True)
+    if service == "dynamodb":
+        table = o.get("table-name", o.get("target-table-name"))
+        if name == "dynamodb describe-table":
+            if table not in w["tables"]:
+                fail("ResourceNotFoundException")
+            found = w["tables"][table]
+            now, found["status"] = found["status"], "ACTIVE"
+            done({"Table": {"TableStatus": now, **({"RestoreSummary": {
+                "SourceTableArn": f"arn:aws:dynamodb:eu-central-1:123456789012:table/{found['from']}"}}
+                if "from" in found else {})}})
+        if name == "dynamodb describe-continuous-backups":
+            done({"ContinuousBackupsDescription": {"PointInTimeRecoveryDescription": {
+                "PointInTimeRecoveryStatus": "ENABLED", "LatestRestorableDateTime": "2027-01-01T00:00:00Z"}
+                if w["backup"] else {"PointInTimeRecoveryStatus": "DISABLED"}}})
+        if name == "dynamodb update-continuous-backups":
+            w["backup"] = True
+            done({}, True)
+        if name == "dynamodb restore-table-to-point-in-time":
+            if not w["backup"] or table in w["tables"]:
+                fail("TableAlreadyExistsException")
+            items = {**w["tables"][o["source-table-name"]]["items"], **w["damage"]}
+            w["tables"][table] = {"status": "CREATING", "from": o["source-table-name"], "items": items}
+            done({}, True)
+        if name == "dynamodb scan":
+            done({"Items": [i for i in w["tables"][table]["items"].values() if i]})
+        if name == "dynamodb delete-table":
+            if table == "crawl-account" or w["tables"][table]["status"] != "ACTIVE":
+                fail("ResourceInUseException")
+            del w["tables"][table]
+            done({}, True)
+    if name == "sns get-topic-attributes":
+        done({"Attributes": {}}) if w["topic"] is not None else fail("NotFound")
+    if name == "sns create-topic":
+        w["topic"] = {}
+        done({}, True)
+    if name == "sns list-subscriptions-by-topic":
+        done({"Subscriptions": [{"Protocol": "email", "Endpoint": a, "SubscriptionArn": state}
+                                for a, state in w["topic"].items()]})
+    if name == "sns subscribe":
+        w["topic"][json.loads(body(o["cli-input-json"]))["Endpoint"]] = "PendingConfirmation"
+        done({}, True)
+    if name == "sns publish":
+        w["published"] = o["message"]
+        done({}, True)
+    if name == "sns delete-topic":
+        w["topic"] = None
+        done({}, True)
+    if name == "logs filter-log-events":
+        done({"events": [{}] if o["filter-pattern"] == f'"{w["says"]}"' else []})
+    if name == "logs describe-metric-filters":
+        done({"metricFilters": w["filters"]})
+    if name == "logs put-metric-filter":
+        w["filters"] = [{"filterName": o["filter-name"], "filterPattern": o["filter-pattern"],
+                         "metricTransformations": json.loads(o["metric-transformations"])}]
+        done({}, True)
+    if name == "logs delete-metric-filter":
+        w["filters"] = []
+        done({}, True)
+    if name == "cloudwatch list-metrics":
+        done({"Metrics": w["filters"]})
+    if name == "cloudwatch describe-alarms":
+        done({"MetricAlarms": [w["alarm"]] if w["alarm"] else []})
+    if name == "cloudwatch put-metric-alarm":
+        w["alarm"] = {"StateValue": "OK", **o}
+        done({}, True)
+    if name == "cloudwatch delete-alarms":
+        w["alarm"] = None
+        done({}, True)
+    fail(f"{name} is not in the stand-in")
 # What setup_replies.py uses.
 if "replies" in s:
     r = s["replies"]

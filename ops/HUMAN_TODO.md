@@ -41,6 +41,15 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] How-to guides (#112): read the four PDFs in `services/account/guides` **before** the next release; from then on two of them go with live mails. After it, request a trial with an address of your own and look at the mail
 - [ ] For each booking with a host: send the host link and the host's guide yourself (operator panel, "Host link"; wheel, "How-to guides")
 
+## Needed to hear of trouble, and for the backup (#128)
+
+You said yes to both on 2026-12-26. About 0.40 USD a month (`infra/aws/README.md`, "Trouble and backup").
+
+- [ ] Before you switch the backup on: what is deleted stays in it for up to 35 days, also a deleted account. Both privacy texts (website, account page) say that deleting removes everything but counts and invoices. Say yes to this sentence, or give another one: "A backup of our database, which nobody uses except to repair a fault, still holds deleted data for up to 35 days."
+- [ ] After the release that contains it, on your Mac, from an up-to-date `main`, in an admin session (profile `default`): `python3 -I infra/aws/setup_watch.py --check`, then without `--check` (20 to 60 minutes, mostly waiting). It switches the backup on, makes the alarm, restores the table once into a second one, compares and deletes that. It grants nobody any right
+- [ ] While it runs: press "Confirm subscription" in the mail "AWS Notification - Subscription Confirmation". Then `python3 -I infra/aws/setup_watch.py --sample`
+- [ ] Operator panel, Settings, "When something breaks": "Send me a sample". Read `docs/operator-alerts.md` once
+
 ## Needed for Stripe (#90, test mode only: no real money)
 
 In this order. Switch it on only while no real customer has to pay: they would get test invoices.
@@ -59,7 +68,7 @@ In this order. Switch it on only while no real customer has to pay: they would g
 
 ## Needed for invoices
 
-- [ ] Say yes or no to backups of the account table (point-in-time recovery, far under 0.01 EUR a month at this size). Without it a wrong write cannot be undone, and invoices must be kept for years. After a yes: `aws dynamodb update-continuous-backups --table-name crawl-account --point-in-time-recovery-specification PointInTimeRecoveryEnabled=true --profile crawl-agent`
+- [x] Yes to backups of the account table (2026-12-26). Switched on by the script under "Needed to hear of trouble", below
 
 - [ ] Have the privacy note checked (account page, "Privacy"; and the site's privacy text) and the imprint link
 

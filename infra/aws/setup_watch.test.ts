@@ -1,0 +1,179 @@
+/** The owner's script for the backup and the alarm, against a stand-in for the AWS CLI. */
+import { spawnSync } from "node:child_process";
+import { chmodSync, copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { emptyData, encodeData } from "../../services/account/src/database";
+import { BEAT } from "../../services/account/src/watch";
+
+const here = (name: string): string => fileURLToPath(new URL(name, import.meta.url));
+const ADDRESS = "boss@example.test";
+const CUSTOMER = "lead@example.test";
+const COPY = "crawl-account-rehearsal";
+
+const item = (pk: string, data: Buffer) => ({
+  ...{ pk: { S: pk }, version: { N: "3" } },
+  data: { B: data.toString("base64") },
+});
+type Item = ReturnType<typeof item>;
+interface Table {
+  status: string;
+  from?: string;
+  items: Record<string, Item>;
+}
+const bookings = (): Buffer => {
+  const data = emptyData();
+  data.accounts.set(CUSTOMER, { email: CUSTOMER, credits: {}, created: 1 } as never);
+  return gzipSync(encodeData(data));
+};
+const untouched = () => ({
+  arn: "arn:aws:iam::123456789012:root",
+  watch: {
+    /** What the live service writes into its log. */
+    says: BEAT,
+    parameters: { "/crawl/operator-emails": ADDRESS } as Record<string, string>,
+    tables: {
+      "crawl-account": {
+        status: "ACTIVE",
+        items: {
+          state: item("state", bookings()),
+          "invoice:1": item("invoice:1", Buffer.from("a document")),
+        },
+      },
+    } as Record<string, Table>,
+    /** What comes out of the backup otherwise than it went in. */
+    damage: {} as Record<string, Item | null>,
+    backup: false,
+    topic: null as Record<string, string> | null,
+    filters: [] as Record<string, unknown>[],
+    alarm: null as Record<string, unknown> | null,
+    published: "",
+  },
+  changes: [] as string[],
+  fail: undefined as string | undefined,
+});
+type Aws = ReturnType<typeof untouched>;
+
+let dir: string;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "crawl-watch-"));
+  copyFileSync(here("./test/aws"), join(dir, "aws"));
+  chmodSync(join(dir, "aws"), 0o755);
+});
+afterEach(() => rmSync(dir, { recursive: true }));
+
+function run(aws: Aws, ...args: string[]) {
+  const file = join(dir, "state.json");
+  writeFileSync(file, JSON.stringify({ ...aws, changes: [] }));
+  const { status, stdout, stderr } = spawnSync(
+    "python3",
+    ["-I", here("./setup_watch.py"), ...args],
+    {
+      env: { PATH: `${dir}:${process.env.PATH}`, FAKE_AWS: file, CRAWL_POLL: "0", TMPDIR: dir },
+      encoding: "utf8",
+    },
+  );
+  const said = stdout + stderr;
+  for (const secret of [ADDRESS, CUSTOMER, "123456789012", "Traceback"]) {
+    expect(said).not.toContain(secret);
+  }
+  return { ok: status === 0, said, aws: JSON.parse(readFileSync(file, "utf8")) as Aws };
+}
+
+describe("the backup and the alarm", { timeout: 60_000 }, () => {
+  it("only looks with --check", () => {
+    const { ok, said, aws } = run(untouched(), "--check");
+    expect(ok).toBe(true);
+    expect(aws.changes).toEqual([]);
+    expect(said).toContain("backup of the account table: off\n");
+    expect(said).toContain("signs of life: yes\n");
+    expect(said).toContain("alarm: not there\n");
+    expect(said).not.toContain("cannot tell");
+  });
+
+  it("switches both on, rehearses the backup and leaves only one table", () => {
+    const { ok, said, aws } = run(untouched());
+    expect(said).toContain("Done. 0 of 1 addresses are confirmed.");
+    expect(said).toContain('press "Confirm subscription"');
+    expect(said).toContain("1 invoice documents are the same");
+    expect(ok).toBe(true);
+    const { watch } = aws;
+    expect(watch.backup).toBe(true);
+    expect(watch.tables).toEqual(untouched().watch.tables);
+    expect(watch.topic).toEqual({ [ADDRESS]: "PendingConfirmation" });
+    expect(watch.parameters["/crawl/backup-rehearsed"]).toMatch(/^\d{4}-\d\d-\d\d$/);
+    // The words of the program, or the alarm would never be quiet.
+    expect(watch.filters[0]!.filterPattern).toBe(`"${BEAT}"`);
+    const alarm = watch.alarm!;
+    expect(alarm).toMatchObject({
+      ...{ "treat-missing-data": "breaching", "comparison-operator": "LessThanThreshold" },
+      ...{ "evaluation-periods": "8", "datapoints-to-alarm": "8" },
+    });
+    expect(alarm["alarm-actions"]).toBe(alarm["ok-actions"]);
+    // As much as AWS takes.
+    expect(String(alarm["alarm-description"]).length).toBeLessThan(1024);
+    // Nobody is given a right.
+    expect(aws.changes.filter((name) => name.startsWith("iam"))).toEqual([]);
+
+    // Once more: nothing is made twice, and nobody who has confirmed is asked again.
+    watch.topic![ADDRESS] = "arn:aws:sns:confirmed";
+    const again = run(aws);
+    expect(again.ok).toBe(true);
+    expect(again.said).toContain("1 of 1 addresses are confirmed");
+    expect(again.aws.changes).toEqual(["logs put-metric-filter", "cloudwatch put-metric-alarm"]);
+    expect(run(aws, "--check").said).toContain("addresses for the alarm: 1 of 1 confirmed");
+    expect(run(aws, "--sample").aws.watch.published).toContain("nothing is wrong");
+    expect(run(aws, "--rehearse").aws.changes).toContain("dynamodb restore-table-to-point-in-time");
+
+    const off = run(aws, "--off").aws.watch;
+    expect([off.alarm, off.filters, off.topic, off.backup]).toEqual([null, [], null, true]);
+  });
+
+  it("makes the backup also before the release, and says that the alarm is missing", () => {
+    const aws = untouched();
+    aws.watch.says = "something else";
+    const { ok, said, aws: after } = run(aws);
+    expect(ok).toBe(false);
+    expect(said).toContain("the alarm is NOT there");
+    expect(after.watch.backup).toBe(true);
+    expect(after.watch.parameters["/crawl/backup-rehearsed"]).toBeDefined();
+    expect(after.watch.alarm).toBeNull();
+  });
+
+  it("says so if the backup is no good, and deletes the copy all the same", () => {
+    for (const damage of [
+      { state: null },
+      { state: item("state", gzipSync("{}")) },
+      { "invoice:1": item("invoice:1", Buffer.from("another")) },
+    ]) {
+      const aws = untouched();
+      aws.watch.damage = damage;
+      const { ok, said, aws: after } = run(aws);
+      expect(ok).toBe(false);
+      expect(said).toContain("the backup is NOT good");
+      expect(Object.keys(after.watch.tables)).toEqual(["crawl-account"]);
+      expect(after.watch.parameters["/crawl/backup-rehearsed"]).toBeUndefined();
+    }
+  });
+
+  it("clears away a copy that was left, but no table that is not ours", () => {
+    const left = untouched();
+    left.watch.tables[COPY] = { status: "CREATING", from: "crawl-account", items: {} };
+    expect(run(left).ok).toBe(true);
+    const other = untouched();
+    other.watch.tables[COPY] = { status: "ACTIVE", items: {} };
+    const { ok, said, aws } = run(other);
+    expect(ok).toBe(false);
+    expect(said).toContain("is not a copy of ours");
+    expect(aws.watch.tables[COPY]).toBeDefined();
+  });
+
+  it("does nothing as crawl-agent", () => {
+    const { ok, aws } = run({ ...untouched(), arn: "arn:aws:iam::123456789012:user/crawl-agent" });
+    expect(ok).toBe(false);
+    expect(aws.changes).toEqual([]);
+  });
+});

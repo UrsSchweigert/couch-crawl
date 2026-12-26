@@ -156,6 +156,7 @@ A restarted game server makes a booked session anew when its link is next asked 
 - **The clock goes on** while the server is off.
 - **How long:** until the booked time is over or the booking is found to be cancelled or deleted; if the server is off then, the file goes when it is next started. An end by the lead deletes run and players from it at once.
 - **If a file does not fit** this version of the program (`RUN_FORMAT`, and every field is compared) it is dropped, the log says `runs: ...`, and the session is an empty lobby. The same if the server has gone down five times in a row within a minute of taking it up. A session that an error has closed goes on in the same way, without a restart.
+- **Who hears of it:** beside the runs, `presence` holds how many players were connected, written every 30 seconds while there are any. A server that starts within 5 minutes of that says so in `/health`, and the account service mails the operator (`docs/operator-alerts.md`).
 - **Not kept:** what was done on the floor itself, the special reward (the lead's own words may name somebody; the field is empty again and players see the default), the end screen, calls and chat.
 
 **Decisions about players** (#107, `services/game/src/decisions.ts`):

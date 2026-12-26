@@ -18,7 +18,7 @@ Run it again after another project in the account creates a CloudFront distribut
 ## What an admin sets up for the agent (M1-18), on the owner's instruction
 
 - A VPC and subnets tagged `Project=crawl`, the CloudFront distribution and its certificate, the GitHub deploy role.
-- Permissions not granted yet, to add when first needed: shell access to the media server (SSM), changing CloudFront origin access controls and policies, CloudWatch alarms, autoscaling.
+- Permissions not granted yet, to add when first needed: shell access to the media server (SSM), changing CloudFront origin access controls and policies, CloudWatch alarms (the one there is comes from `setup_watch.py`, as admin), autoscaling.
 
 Known limit: an ECS service or load balancer can be told to use another project's subnet or security group; IAM cannot fully prevent that.
 
@@ -33,6 +33,7 @@ Known limit: an ECS service or load balancer can be told to use another project'
 | `setup_replies.py` | From an admin session, after a release that knows about them: answers to our mails arrive ("Answers to mails", below) |
 | `setup_voice.py` | From an admin session, after a release that knows about it: voice chat ("Voice chat", below) |
 | `setup_stripe.py` | From an admin session, after a release that knows about it: payments through Stripe, test mode ("Payments", below) |
+| `setup_watch.py` | From an admin session, after a release that knows about it: backup of the account table and the independent check ("Trouble and backup", below) |
 | `create.py` | As `crawl-agent`: security group, create key, log groups, start function, uploads, server |
 | `publish.sh` | Builds and uploads the site and the server program |
 | `start/index.mjs` | The start function |
@@ -120,6 +121,59 @@ python3 -I infra/aws/setup_stripe.py --check      # "listens to Stripe", "switch
 - **Off:** `--off`. First void the open invoices in Stripe's dashboard: they could still be paid, and nobody would hear of it.
 - **Cost:** nothing on AWS.
 
+## Trouble and backup (#128)
+
+Which mail means what and what to do first: `docs/operator-alerts.md`. The account service mails its operators from the release on, without any setup. The backup and the independent check need one run, after the release, in an admin session (profile `default`):
+
+```
+python3 -I infra/aws/setup_watch.py --check      # look only
+python3 -I infra/aws/setup_watch.py              # 20 to 60 minutes, mostly waiting
+python3 -I infra/aws/setup_watch.py --sample     # after "Confirm subscription" in Amazon's mail
+```
+
+- **What the service sees by itself** (`services/account/src/watch.ts`): its timer asks the game server's `/health` every 5 minutes from 10 minutes before a booked session until its end; it reads what calls and mails have failed, and the size of the store.
+- **The independent check:** after each look at which the timer could do its work and tell what it had to tell, it writes one line into `/crawl/account`. A filter counts the lines (`Crawl/AccountBeat`), and the alarm `crawl-account-silent` mails through the SNS topic `crawl-alarms` if there is none for 8 minutes, and again when they are back. SNS and not SES, so that it also works when our mails are refused.
+- **It grants nothing:** no role, user or policy is changed. The function needs no new right either.
+- **A release from before #128** put live again writes no such line: the alarm goes off. `--off` takes it away, the script without an option puts it back.
+- **Other addresses:** after a change of `OPERATOR_EMAILS` run it again. An address that is no longer wanted unsubscribes with the link in Amazon's mails.
+- **Cost a month,** from Amazon's price list for Frankfurt (read 2026-12-26): count 0.30 USD, alarm 0.10 USD, backup 0.2448 USD per GB, which is under 0.01; the mails are within the free 1,000. A restore costs 0.1836 USD per GB.
+- **Not tried on AWS** before the owner's first run; tested against a stand-in.
+
+### Backup of the account table
+
+Point-in-time recovery: the table as it was at any second since it was switched on, at most 35 days back. A restore never touches the table; it makes a second one. The script rehearses that once (`--rehearse`: again): it restores into `crawl-account-rehearsal`, reads the bookings in it, compares the invoice documents and deletes it. What was deleted, also a whole account, stays in the backup for up to 35 days.
+
+After a wrong write, with an admin login or as `crawl-agent` (`--profile`, and `--region eu-central-1` everywhere):
+
+1. **Note the time** of the last moment at which all was right. Change nothing in the panel.
+2. **Restore into a second table** (10 to 40 minutes):
+
+```
+aws dynamodb restore-table-to-point-in-time --source-table-name crawl-account \
+  --target-table-name crawl-account-before --restore-date-time 2027-01-05T10:00:00+01:00
+aws dynamodb wait table-exists --table-name crawl-account-before
+```
+
+3. **Compare.** Bookings, accounts and settings are the item `state`: `data` is gzipped JSON. It holds names and addresses, so keep it out of chats and the repository.
+
+```
+aws dynamodb get-item --table-name crawl-account-before --key '{"pk":{"S":"state"}}' \
+  --query Item.data.B --output text | base64 --decode | gunzip > before.json
+```
+
+4. **Bring back only what is wrong** if anything right has happened since, by a small script of the agent's. Bring back all of `state` only if nothing has: no request, payment or **invoice**. An old `state` would give a number that is used already to the next invoice, which then cannot be written. To bring back all of it: stop the service, write the old item with a version above the present one, start the service. The game server cannot open booked links meanwhile, and the alarm goes off.
+
+```
+aws lambda put-function-concurrency --function-name crawl-account --reserved-concurrent-executions 0
+aws dynamodb get-item --table-name crawl-account --key '{"pk":{"S":"state"}}' --query Item.version.N --output text
+aws dynamodb get-item --table-name crawl-account-before --key '{"pk":{"S":"state"}}' --query Item > state.json
+#   in state.json set "version" to the number above plus 1
+aws dynamodb put-item --table-name crawl-account --item file://state.json
+aws lambda put-function-concurrency --function-name crawl-account --reserved-concurrent-executions 2
+```
+
+5. **Look** at the panel, then clear up: `aws dynamodb delete-table --table-name crawl-account-before`, and delete `before.json` and `state.json`.
+
 ## Voice chat (#97)
 
 How it works in the game: `docs/03-system-design.md`, "Voice chat". A release works without it. After `setup_domain.py` and after the release, in an admin session (profile `default`), at a time without a session:
@@ -180,7 +234,7 @@ python3 -I infra/aws/create.py --check
 - **Operator addresses, keys:** SSM SecureStrings `/crawl/operator-emails`, `/crawl/account-key` (shown by the game server) and `/crawl/account-secret` (hashes of sign-in codes, keys of the sessions' controls; never change it). `OPERATOR_EMAILS` is needed at the first run and whenever the addresses change.
 - **Game server:** `secrets/server.env` in the deploy bucket gets `ACCOUNT_URL` and `ACCOUNT_KEY`. The server reads it, and takes a new program, at every start: after a deploy it has them once it has stopped (30 idle minutes) and started again. `--replace` is not needed.
 - **Timer:** `crawl-account-timer` calls the function every 5 minutes. It lets unpaid requests lapse and, from 15 minutes before a confirmed and paid session until its end, calls the start function. A test session of the operator (#106) calls it when it is made, and the timer for 15 minutes after that; it uses the same `START_URL` and `CREATE_KEY`, so nothing has to be set up.
-- **The store** is one item (`pk = state`), gzipped, at most 390 KB; beyond that nothing is written and the log says `THE STORE IS FULL` (a warning from 300 KB). Old sessions, sign-ins and empty accounts are pruned. Each invoice is an item of its own and is never removed. The table has deletion protection and a bound on its throughput; it has no backup (point-in-time recovery would cost extra).
+- **The store** is one item (`pk = state`), gzipped, at most 390 KB; beyond that nothing is written and the log says `THE STORE IS FULL` (a warning from 300 KB). Old sessions, sign-ins and empty accounts are pruned. Each invoice is an item of its own and is never removed. The table has deletion protection and a bound on its throughput; its backup is switched on by `setup_watch.py` ("Trouble and backup", below). What the service knows of trouble is a small item of its own, `pk = watch`.
 - **Pictures of sessions** (`docs/specs/pictures.md`): the bucket `crawl-photos-couchcrawl`, private, everything in it deleted after 30 days. Only the account function may read it. Without the function's setting `PHOTO_BUCKET` no pictures are taken. On a service that ran before pictures existed, both steps above have to run once more, in that order: step 1 gives the function the right to the bucket, step 2 makes the bucket and the setting. A deploy does neither. Then `setup_cloud.py --check` says "all as it should be" and `create.py --check` "picture bucket: found". To stop all pictures at once: take `PHOTO_BUCKET` out of the function's settings, and then empty the bucket, because without the setting the service deletes nothing: `aws s3 rm s3://crawl-photos-couchcrawl --recursive --profile crawl-agent`.
 - **Invitation words** changed in the panel are written to `templates/invitation.json` in the deploy bucket; the server reads it at its next start.
 - **Payment:** the operator marks bookings as paid, until `setup_stripe.py` has run ("Payments", above).
