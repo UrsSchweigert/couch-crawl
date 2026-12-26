@@ -115,7 +115,8 @@ async function home(page: Page): Promise<void> {
     if (!(await title.isVisible()))
       await page.locator("main button:visible", { hasText: "‹" }).first().click({ timeout: 500 });
     await expect(title).toBeVisible({ timeout: 500 });
-  }).toPass();
+    // Without a limit a way that is not there shows only as the whole test running out of time.
+  }).toPass({ timeout: 30_000 });
 }
 async function to(page: Page, screen: "Request a session" | "Account" | "Past sessions") {
   await home(page);
