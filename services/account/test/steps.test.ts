@@ -1,6 +1,7 @@
 /** What comes back when a paid session is cancelled, step by step (#115). */
 import { MONEY_BACK, cancelSteps, noCredits, timesFor, totalsOf } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
+import { spendCredit } from "../src/prices";
 import { dueDay } from "../src/refunds";
 import { endOfDay } from "../src/times";
 import { DAY, HOUR, START, at, testService } from "./helpers";
@@ -434,6 +435,39 @@ describe("what falls through on our side", () => {
     expect((await a.booking(b)).exchange).toBe(9900);
     expect((await a.ask("POST", `/bookings/${b}/money`, {})).status).toBe(200);
     expect((await a.credits()).small).toBe(0);
+  });
+
+  it("stays on offer while a gift can pay instead", async () => {
+    const a = await lead();
+    const b = await a.paid(9 * DAY);
+    await operator("DELETE", `bookings/${b}`);
+    await service.grant(EMAIL, "small");
+    const d = await a.request(11 * DAY);
+    await a.confirm(d);
+    expect((await a.booking(d)).state).toBe("booked");
+    expect((await a.booking(b)).exchange).toBe(9900);
+    expect((await a.ask("POST", `/bookings/${b}/money`, {})).status).toBe(200);
+    expect(await a.credits()).toEqual(noCredits());
+    expect(await refunds()).toMatchObject([{ cents: 9900 }]);
+  });
+
+  it("is what a credit pays with last, whatever the others cost", () => {
+    const having = (small: number, worth: number[]) => ({
+      ...{ email: EMAIL, created: 0, credits: { ...noCredits(), small }, worth: { small: worth } },
+    });
+    const spent = (small: number, worth: number[], offered: number[]) => {
+      const { account, price } = spendCredit(having(small, worth), "small", offered);
+      expect(account.credits.small).toBe(small - 1);
+      return [price, account.worth?.small];
+    };
+    expect(spent(2, [90, 99], [90])).toEqual([99, [90]]);
+    expect(spent(2, [99, 99], [99])).toEqual([99, [99]]);
+    expect(spent(3, [99, 0, 90], [99])).toEqual([90, [99, 0]]);
+    // One of which nobody knows what was paid.
+    expect(spent(2, [99], [99])).toEqual([null, [99]]);
+    // All are on offer, or none: the oldest that was paid for, then a gift.
+    expect(spent(2, [90, 99], [99, 90])).toEqual([90, [99]]);
+    expect(spent(3, [0, 90, 99], [])).toEqual([90, [0, 99]]);
   });
 
   it("loses the offer of one of two when one credit is used, and the rest can be had", async () => {

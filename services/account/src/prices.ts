@@ -61,14 +61,36 @@ const worthOf = ({ worth, credits }: Account, product: Product): number[] => {
 export const giveCredit = (account: Account, product: Product, price: number | null): Account =>
   change(account, product, 1, [...worthOf(account, product), ...(price === null ? [] : [price])]);
 
-/** One credit is spent: the oldest that was paid for, then a gift, then one of unknown worth. */
+/**
+ * One credit is spent: the oldest that was paid for, then a gift, then one of unknown worth.
+ * `offered`: the prices of those that the lead can still have as money instead. They go last, or
+ * that choice would be lost while another credit could have paid.
+ */
 export function spendCredit(
   account: Account,
   product: Product,
+  offered: number[] = [],
 ): { account: Account; price: number | null } {
   const worth = worthOf(account, product);
-  const paid = worth.findIndex((price) => price > 0);
-  const at = paid >= 0 ? paid : 0;
+  const left = [...offered];
+  const free = worth.map((price) => {
+    const found = left.indexOf(price);
+    if (found >= 0) left.splice(found, 1);
+    return found < 0;
+  });
+  const unknown = account.credits[product] > worth.length;
+  if (worth.length > 0 && unknown && !free.includes(true)) {
+    return { account: change(account, product, -1, worth), price: null };
+  }
+  const may = (index: number): boolean => free[index]! || !free.includes(true);
+  const paid = worth.findIndex((price, index) => price > 0 && may(index));
+  const at =
+    paid >= 0
+      ? paid
+      : Math.max(
+          0,
+          worth.findIndex((_, index) => may(index)),
+        );
   const rest = worth.filter((_, index) => index !== at);
   return { account: change(account, product, -1, rest), price: worth[at] ?? null };
 }

@@ -463,6 +463,14 @@ export class Bookings {
     };
   }
 
+  /** What was paid for each credit for `product` that the lead can still have as money instead. */
+  private offered(tx: Tx, email: string, product: Product): number[] {
+    return tx
+      .bookings()
+      .filter((b) => b.email === email && b.choice?.includes(product))
+      .map((b) => priceIn(b, product) ?? 0);
+  }
+
   /**
    * After credits of `account` were used or taken back: no more of them can still be had as money
    * than there are left. Else a credit that comes later, for something else, would stand in for one
@@ -1099,7 +1107,7 @@ export class Bookings {
       const used = dueOf(found).filter((product) => account.credits[product] > 0);
       const prices = pricesOf(found);
       for (const product of used) {
-        const spent = spendCredit(account, product);
+        const spent = spendCredit(account, product, this.offered(tx, found.email, product));
         account = spent.account;
         prices[product] = spent.price;
       }
