@@ -1,25 +1,26 @@
 /// <reference types="node" />
 /**
  * The voice chat test: a LiveKit media server (`livekit-server` has to be installed), a game
- * server told about it, and the game app. All on ports of their own, so it runs beside
- * `npm run dev`.
+ * server told about it, the game app, and the lead's pages for the connection test. All on ports of
+ * their own, so it runs beside `npm run dev`.
  */
 import { defineConfig } from "@playwright/test";
 
 const MEDIA_PORT = 7890;
 const SERVER_PORT = 8797;
 const GAME_PORT = 5193;
+const ADMIN_PORT = 5194;
 /** The keys of `livekit-server --dev`: for this computer only. */
 const KEYS = { LIVEKIT_API_KEY: "devkey", LIVEKIT_API_SECRET: "secret" };
 const media = [
   "livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1",
   // As on AWS: only the game server makes rooms, and no browser is sent to a foreign STUN server.
-  `--config-body '{port: ${MEDIA_PORT}, rtc: {tcp_port: 7891, udp_port: 7892, stun_servers: ["127.0.0.1:7892"]}, room: {auto_create: false}}'`,
+  `--config-body '{port: ${MEDIA_PORT}, rtc: {tcp_port: 7891, udp_port: 7892, enable_loopback_candidate: true, stun_servers: ["127.0.0.1:7892"]}, room: {auto_create: false}}'`,
 ].join(" ");
 
 export default defineConfig({
   testDir: "e2e",
-  testMatch: "voice.spec.ts",
+  testMatch: ["voice.spec.ts", "checkVoice.spec.ts"],
   timeout: 3 * 60_000,
   expect: { timeout: 30_000 },
   workers: 1,
@@ -36,7 +37,7 @@ export default defineConfig({
       ],
     },
   },
-  metadata: { media: `http://127.0.0.1:${MEDIA_PORT}` },
+  metadata: { media: `http://127.0.0.1:${MEDIA_PORT}`, admin: `http://localhost:${ADMIN_PORT}` },
   webServer: [
     // Its log is long; `DEBUG=pw:webserver` shows it.
     { command: media, url: `http://127.0.0.1:${MEDIA_PORT}`, stdout: "ignore", stderr: "ignore" },
@@ -54,6 +55,10 @@ export default defineConfig({
       command: `npm run dev -w @couch-crawl/game -- --port ${GAME_PORT} --strictPort`,
       url: `http://localhost:${GAME_PORT}`,
       env: { VITE_SERVER_PORT: String(SERVER_PORT) },
+    },
+    {
+      command: `npm run dev -w @couch-crawl/admin -- --port ${ADMIN_PORT} --strictPort`,
+      url: `http://localhost:${ADMIN_PORT}/check.html`,
     },
   ],
 });

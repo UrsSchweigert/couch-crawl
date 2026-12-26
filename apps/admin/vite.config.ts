@@ -19,7 +19,13 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           controls: page("index.html"),
-          ...(accounts ? { account: page("account.html"), operator: page("operator.html") } : {}),
+          ...(accounts
+            ? {
+                account: page("account.html"),
+                operator: page("operator.html"),
+                check: page("check.html"),
+              }
+            : {}),
         },
       },
     },

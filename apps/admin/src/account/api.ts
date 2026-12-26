@@ -5,6 +5,7 @@ import {
   throughLimit,
   type Billing,
   type CancelTimes,
+  type CheckState,
   type Choice,
   type Credits,
   type Host,
@@ -169,6 +170,7 @@ export function failure(error: unknown, words: (reason: string) => string): stri
 export const PASSING = ["offline", "busy"] as const;
 
 const REQUEST_MS = 10_000;
+const START_REQUEST_MS = 25_000;
 
 /** One of the operator's own, on the live game server; it is no booking. */
 export interface TestSession {
@@ -297,6 +299,21 @@ export class AccountApi {
   /** The money instead of the credit, for one that fell through on our side. */
   exchange(id: string): Promise<Booking> {
     return this.call("POST", `/bookings/${encodeURIComponent(id)}/money`, {});
+  }
+
+  /** Whether there can be a connection test now. */
+  checkState(): Promise<CheckState> {
+    return this.call("GET", "/check");
+  }
+
+  /** Starts the game server for one: that takes the service longer than most. */
+  startCheck(): Promise<{ ticket: string; left: number }> {
+    return this.call("POST", "/check", undefined, START_REQUEST_MS);
+  }
+
+  /** Whether the game server answers the service. */
+  checkUp(ticket: string): Promise<{ up: boolean }> {
+    return this.call("GET", `/check/${encodeURIComponent(ticket)}`, undefined, START_REQUEST_MS);
   }
 
   /** For an operator only: a test session with the key of its controls. */

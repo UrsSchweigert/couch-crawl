@@ -11,6 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_ACCOUNT_PORT?: string;
   /** Where a phone finds the admin pages in development; 5174 unless set. */
   readonly VITE_ADMIN_PORT?: string;
+  /** Where the connection test finds the game in development; 5173 unless set. */
+  readonly VITE_GAME_PORT?: string;
   /** The function that starts the game server. Unset: the server is taken to be running. */
   readonly VITE_START_URL?: string;
 }

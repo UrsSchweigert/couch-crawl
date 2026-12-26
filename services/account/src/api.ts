@@ -34,6 +34,13 @@
  *                                             each product as shown, `freeHours`: until how many hours
  *                                             before the start something comes back, as shown; 409
  *                                             "old-page" if they are not today's
+ *   GET    /check                          -> 200 `CheckState` (check.ts in the protocol): whether the
+ *                                             lead can make a connection test now
+ *   POST   /check                          -> 201 {ticket, left}; counts one and starts the game
+ *                                             server. 409 "no-session", 429 "checks-used", 503
+ *                                             "checks-off"
+ *   GET    /check/<ticket>                 -> 200 {up}: whether the game server answers us. 404 for a
+ *                                             ticket that is no longer good
  *   POST   /payments {booking}             -> 200 booking; only where there is a store
  *   PUT    /bookings/<id> {start}          -> 200 booking, requested again; 409 "too-late" for a paid
  *                                             one so close to its start that no money would come back
@@ -92,6 +99,7 @@ import { inviteAddress } from "@couch-crawl/protocol";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { CODE_PATTERN } from "../../game/src/limits";
 import { Bookings } from "./bookings";
+import { ConnectionChecks } from "./checks";
 import type { Database } from "./database";
 import { GUIDES, isGuideId, loadGuides, type Guides } from "./guides";
 import { loadFonts } from "./invoice/fonts";
@@ -152,6 +160,8 @@ export interface ApiOptions {
   watch?: WatchStore;
   /** Starts the game server for a test session; without it the server is taken to be running. */
   wake?: () => Promise<void>;
+  /** Asks the game server once, shortly, whether it is there; without it it is taken to be. */
+  answers?: () => Promise<boolean>;
 }
 
 export interface ApiRequest {
@@ -172,6 +182,7 @@ export type Answer = [status: number, body?: unknown];
 export interface Api {
   answer(request: ApiRequest): Promise<Answer>;
   bookings: Bookings;
+  checks: ConnectionChecks;
   mails: CustomerMails;
   reports: Reports;
   payments?: Payments | undefined;
@@ -231,6 +242,8 @@ export function createApi(options: ApiOptions): Api {
     ...(files ? { pictures } : {}),
   });
   const tests = new TestSessions({ database, key, secrets, now, site, wake: options.wake });
+  const { serverKey, wake, answers } = options;
+  const checks = new ConnectionChecks({ database, key, serverKey, now, wake, answers });
   const fonts = options.fonts ?? loadFonts();
   const invoicing = new Invoicing({
     ...{ database, mails, fonts, now, replyDomain },
@@ -479,6 +492,11 @@ export function createApi(options: ApiOptions): Api {
         await signIn.forget(email);
         return [204];
       }
+      if (what === "GET /check") return [200, await checks.state(email)];
+      if (what === "POST /check") return [201, await checks.start(email)];
+      if (request.method === "GET" && first === "check" && second !== undefined) {
+        return [200, await checks.up(second)];
+      }
       if (what === "POST /payments") {
         return [200, await bookings.pay(email, (await body(request)).booking)];
       }
@@ -518,6 +536,7 @@ export function createApi(options: ApiOptions): Api {
 
   return {
     bookings,
+    checks,
     mails,
     reports,
     payments,

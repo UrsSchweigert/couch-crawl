@@ -618,6 +618,13 @@ function render(): void {
             ),
           ]
         : []),
+      line(
+        "check",
+        "Connection test",
+        "Do the game and voice get through your network?",
+        () => window.location.assign("check.html"),
+        "further",
+      ),
       line("key", "Account", "Credits, sign out, privacy", () => goTo("account"), "further"),
     );
     // Drawn again: the keyboard stays where it was.

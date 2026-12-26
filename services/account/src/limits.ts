@@ -115,6 +115,17 @@ export const MAX_TEST_SESSIONS = 3;
 export const TEST_SESSIONS_IN_ALL: Rule[] = [{ ms: DAY, max: 20 }];
 export const TEST_WAKE_MS = 15 * MINUTE;
 
+/**
+ * Connection tests (`checks.ts`), of one account and of all together. Each may start the game server,
+ * which then is up for less than half an hour (the owner's word of 2026-12-26, `ops/SPEND.md`).
+ */
+export const CHECKS_PER_ACCOUNT: Rule[] = [{ ms: DAY, max: 3 }];
+export const CHECKS_IN_ALL: Rule[] = [{ ms: DAY, max: 6 }];
+/** For so long after a test the timer tells the game server that it is up for nothing else. */
+export const CHECK_WATCH_MS = 40 * MINUTE;
+/** Unless a booked session starts within this time. */
+export const CHECK_CLEAR_MS = 45 * MINUTE;
+
 /** Samples of the mails about trouble that the operator can ask for. */
 export const ALERT_SAMPLES: Rule[] = [{ ms: DAY, max: 10 }];
 

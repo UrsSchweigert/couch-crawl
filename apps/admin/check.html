@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Wickwardens connection test</title>
+    <link rel="icon" type="image/svg+xml" href="./logo/mark.svg" />
+    <link rel="stylesheet" href="/src/account/account.css" />
+    <link rel="stylesheet" href="/src/look.css" />
+    <link rel="stylesheet" href="/src/check/check.css" />
+  </head>
+  <body data-room="crypt" class="dim">
+    <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />
+    <a class="website" href="../">Back to the website</a>
+    <main>
+      <h1>Connection test</h1>
+      <section id="before" class="panel">
+        <p>Do the game and voice get through your company's network? This page finds out.</p>
+        <p class="about">
+          Open it on a work computer, in the network and with the VPN that your team will play with.
+          Nothing is installed, and no microphone is needed.
+        </p>
+        <p id="scope" role="status"></p>
+        <button id="start" type="button" disabled>Start the test</button>
+      </section>
+      <section id="running" class="panel" role="status" hidden>
+        <h2 id="doing"></h2>
+        <progress id="share" aria-label="How far the test is"></progress>
+        <p id="patience" class="about"></p>
+      </section>
+      <section id="result" class="panel" tabindex="-1" hidden>
+        <h2 id="answer"></h2>
+        <div id="meaning"></div>
+      </section>
+      <dl id="lines" class="panel" aria-label="What was tested" hidden></dl>
+      <section id="frames" class="panel" hidden>
+        <p id="frames-said">
+          Does the game run smoothly on this computer? It can measure that itself: about three
+          minutes, in a new window.
+        </p>
+        <button id="measure" type="button">Measure it</button>
+      </section>
+      <section id="it" class="panel" hidden>
+        <h2>For your IT department</h2>
+        <p class="about">Forward it as it stands.</p>
+        <textarea
+          id="it-text"
+          readonly
+          rows="16"
+          aria-label="Text for the IT department"
+        ></textarea>
+        <button id="copy" type="button">Copy the text</button>
+      </section>
+      <section id="after" class="panel" hidden>
+        <p id="again-note" class="about"></p>
+        <button id="again" type="button">Test again</button>
+      </section>
+      <section class="panel">
+        <p>
+          Colleagues can open this page too, without an account. It then tests their browser and
+          computer.
+        </p>
+        <button id="copy-link" type="button">Copy the link to this page</button>
+        <p class="about">
+          The result is only on this page: it is neither sent nor stored.
+          <a href="account.html">To the account page</a>
+        </p>
+      </section>
+    </main>
+    <script type="module" src="/src/check/main.ts"></script>
+  </body>
+</html>

@@ -23,6 +23,8 @@ const server = await startGameServer({
         played: accountPlayed(process.env.ACCOUNT_URL, process.env.ACCOUNT_KEY),
       }
     : {}),
+  // The connection test of a team lead: the same key signs its tickets.
+  checkKey: process.env.ACCOUNT_KEY || undefined,
   // Set on AWS: what the team lead has decided about players outlives a restart.
   decisionFile: process.env.DECISION_FILE || undefined,
   // So does the run, from the start of the floor.

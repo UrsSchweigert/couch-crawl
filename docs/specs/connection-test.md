@@ -1,0 +1,31 @@
+# Connection test (#124)
+
+`/admin/check.html`: does the game, and does voice, get through this network on this computer? For team leads and their colleagues, so the answer is one plain sentence; under it stands a text for the IT department with every address and port. The result is neither sent nor stored.
+
+## What is tested
+
+| Part | Who | How |
+| --- | --- | --- |
+| Browser, graphics | everybody | what the game needs is there; whether the graphics chip draws |
+| The game's pictures | everybody | the smallest file arrives whole and unchanged |
+| Download | everybody | speed of a large file, as seconds until the game is loaded |
+| Account service | everybody | it answers |
+| Frame rate | everybody, on request | opens `/play/?measure` (#121) in a new window, which tells its one line |
+| Game connection | a signed-in lead | a secure WebSocket, 20 seconds of round trips |
+| Voice, three ways | a signed-in lead | UDP 7882, TCP 7881 and TLS on 443, each alone: a real encrypted connection to the media server, in an empty room, without microphone or sound |
+
+The lead needs a request or a session that is not over. The page says so to everybody else, and to a lead who has used up the day's tests when the next one is possible.
+
+## How sure an answer is
+
+- **Everything works:** the WebSocket held for 20 seconds and at least one way of voice stands, by the browser's own word on the way it took. Sound itself is not sent.
+- **The game works, voice will not:** all three ways were tried and failed. If our server did not offer one, or voice did not start, it is "could not be tested". A fault of our media server that still opens rooms would look the same.
+- **The game is blocked:** our account service reached the game server while this browser could not for 100 seconds; or HTTPS to it works and the WebSocket fails twice; or the pictures do not arrive or arrive changed.
+- Anything else is said as it is: slow (over 250 ms), breaks off, could not be tested.
+
+## The server's part
+
+- `GET /check` at the account service: how many are left and why there can be none. `POST /check` counts one, starts the server and gives a ticket (signed, 10 minutes, names nobody). `GET /check/<ticket>`: whether the service reaches the game server; it starts it again if not.
+- 3 tests a day for each account, 6 in all. Kept for a day: the time of each, under a keyed hash of the address.
+- The game server takes the ticket at the WebSocket `/check`: at most 5 at once, 5 minutes each. It leads into no session, counts as no player and does not keep the server awake.
+- Every 5 minutes the account service's timer looks whether a server is up for a test only (a test in the last 40 minutes, no session on or within 45). It then tells the server, which counts as idle 10 minutes longer and stops about 20 minutes after its start. If that message does not arrive, the usual 30 minutes hold.

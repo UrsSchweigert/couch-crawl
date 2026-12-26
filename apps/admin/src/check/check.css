@@ -1,0 +1,62 @@
+/* The connection test (check.html). */
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+main section {
+  margin-top: 0;
+}
+main .panel p {
+  margin: 0;
+}
+#answer {
+  font-size: 32px;
+}
+.good {
+  color: #9fd48a;
+}
+.part {
+  color: var(--light);
+}
+.bad {
+  color: #ff9d7a;
+}
+#meaning {
+  display: grid;
+  gap: 8px;
+}
+#share {
+  width: 100%;
+  accent-color: var(--brass);
+}
+#lines {
+  margin: 0;
+}
+#lines > div {
+  display: grid;
+  grid-template-columns: 11em 1fr;
+  gap: 0 12px;
+}
+#lines dt {
+  color: #cbbd9f;
+}
+#lines dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#it-text {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  color: var(--bone);
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  font: 14px/1.4 var(--body);
+  resize: vertical;
+}
+@media (max-width: 420px) {
+  #lines > div {
+    grid-template-columns: 1fr;
+  }
+}

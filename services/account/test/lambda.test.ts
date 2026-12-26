@@ -1,4 +1,5 @@
 /** The function as AWS calls it, on a made-up table and a made-up SES. */
+import { isTicket } from "../../game/src/checkTicket";
 import { MAX_PICTURE_BYTES } from "@couch-crawl/protocol";
 import { describe, expect, it, vi } from "vitest";
 import { DynamoDatabase, MAX_STATE_BYTES, type Stored, type Table } from "../src/dynamo";
@@ -46,6 +47,8 @@ function setup() {
   let time = Date.parse("2027-01-04T08:00:00Z");
   let woken = 0;
   let wakeFails = false;
+  let asleep = true;
+  const glanced: (string | undefined)[] = [];
   const mail = sesSender({
     region: "eu-central-1",
     from: "Wickwardens <invite@example.test>",
@@ -70,6 +73,10 @@ function setup() {
     wake: async () => {
       woken++;
       if (wakeFails) throw new Error("no answer");
+    },
+    glance: async (rest) => {
+      glanced.push(rest);
+      return asleep ? null : { idleSeconds: 0, players: 0 };
     },
   });
   async function call(method: string, path: string, body?: unknown, token?: string, key?: string) {
@@ -105,6 +112,9 @@ function setup() {
     at: (ms: number) => (time = ms),
     woken: () => woken,
     failWakes: () => (wakeFails = true),
+    /** What the game server was asked for connection tests, and whether it answers. */
+    glanced,
+    getUp: () => (asleep = false),
   };
 }
 
@@ -129,6 +139,51 @@ describe("the function", () => {
     s.at(made + HOUR);
     await s.tick();
     expect(s.woken()).toBe(2);
+  });
+
+  it("starts the server for a connection test, and tells it when it is up for nothing else", async () => {
+    const s = setup();
+    const made = Date.parse("2027-01-04T10:00:00Z");
+    s.at(made);
+    const operator = await s.signIn(OPERATOR);
+    const lead = await s.signIn("lead@example.test");
+    const opening = {
+      windows: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 })),
+      ...{ hosting: [], closed: [], capacity: 1 },
+    };
+    await s.call("PUT", "/operator/opening", opening, operator);
+    expect((await s.call("POST", "/check", undefined, lead)).status).toBe(409);
+    expect(s.woken()).toBe(0);
+    const start = new Date(made + 3 * HOUR).toISOString();
+    const booking = (await s.call("POST", "/bookings", { kind: "trial", start }, lead)).body;
+    await s.tick();
+    expect(s.glanced).toEqual([]);
+
+    const { ticket } = (await s.call("POST", "/check", undefined, lead)).body;
+    expect(s.woken()).toBe(1);
+    // It may have been stopping: it is started again until it answers.
+    expect((await s.call("GET", `/check/${ticket}`, undefined, lead)).body).toEqual({ up: false });
+    expect(s.woken()).toBe(2);
+    s.getUp();
+    expect((await s.call("GET", `/check/${ticket}`, undefined, lead)).body).toEqual({ up: true });
+    expect(s.woken()).toBe(2);
+
+    s.at(made + 5 * 60_000);
+    await s.tick();
+    expect(isTicket("server key", "rest", s.glanced.at(-1), made + 5 * 60_000)).toBe(true);
+    // The timer itself never starts it for that.
+    expect(s.woken()).toBe(2);
+    const told = s.glanced.length;
+    s.at(made + HOUR);
+    await s.tick();
+    expect(s.glanced).toHaveLength(told);
+
+    // Near a booked session it has to stay as long as ever.
+    await s.call("POST", "/operator/confirm", { booking: booking.id }, operator);
+    s.at(made + 3 * HOUR - 30 * 60_000);
+    expect((await s.call("POST", "/check", undefined, lead)).status).toBe(201);
+    await s.tick();
+    expect(s.glanced).toHaveLength(told);
   });
 
   it("makes a test session also when the start function does not answer", async () => {

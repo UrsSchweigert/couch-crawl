@@ -115,6 +115,7 @@ export class MeasureView {
       machine,
       () => report(`Wickwardens, measured by itself. ${answer}`, run.done, machine, notes),
     );
+    tellOpener(answer);
   }
 
   why(run: Run<WhyPart>, costs: readonly Costs[], machine: Machine): void {
@@ -163,6 +164,13 @@ export class MeasureView {
       root,
     );
   }
+}
+
+/** To the connection test, if that has opened this window: its page shows the answer (#124). */
+function tellOpener(answer: string): void {
+  const opener = window.opener as Window | null;
+  // On the site both have one origin; in development each has a port of its own.
+  opener?.postMessage({ measured: answer }, import.meta.env.DEV ? "*" : window.location.origin);
 }
 
 const REFRESH_MS = 1000;

@@ -18,15 +18,18 @@
  *                                it is no picture of the game
  *   GET  /voice               -> 200 {"voice": true} where there is a media server
  *   GET  /health              -> 200 {"idleSeconds": 0, "players": 0, "upSeconds": 0,
- *                                "interrupted": 0, "mailsFailed": 0}; how many were playing when
- *                                the server before this one went down, and how many invitations
- *                                could not be sent since the start
+ *                                "interrupted": 0, "mailsFailed": 0, "checks": true}; how many
+ *                                were playing when the server before this one went down, how many
+ *                                invitations could not be sent since the start, and whether there
+ *                                is the connection test
  *   WS   /s/<code>?role=client
  *   WS   /s/<code>?role=admin    then the admin key as the first message
+ *   WS   /check                  the connection test (`checks.ts`), its ticket as the first message
  */
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import {
+  CHECK_PATH,
   MAX_PICTURE_BYTES,
   TICKET_MS,
   browserOf,
@@ -43,6 +46,8 @@ import {
 } from "@couch-crawl/sim";
 import { WebSocketServer } from "ws";
 import type { BookingLookup } from "./bookings";
+import { Checks } from "./checks";
+import { isTicket } from "./checkTicket";
 import { DecisionStore } from "./decisions";
 import { noMail, type InvitationSender } from "./invitations";
 import {
@@ -74,6 +79,11 @@ const MAX_MESSAGE_BYTES = 4096;
 const MAX_CATCH_UP_TICKS = 6;
 /** systemd kills the server 30 s after it was told to stop (crawl-game.service). */
 const LAST_WORDS_MS = 15_000;
+/**
+ * A server that was started for a connection test and for nothing else counts as idle for so much
+ * longer: it is up for less than the half hour that the owner has allowed for a test (#124).
+ */
+export const CHECK_REST_MS = 10 * 60_000;
 
 export interface GameServerOptions {
   port?: number;
@@ -112,6 +122,8 @@ export interface GameServerOptions {
   lastWordsMs?: number;
   /** For voice chat; without it there is none. */
   media?: MediaServer;
+  /** Shared with the account service, which signs the tickets of connection tests; else there are none. */
+  checkKey?: string | undefined;
   /** Milliseconds, for the idle time in `/health`. */
   now?: () => number;
 }
@@ -146,6 +158,16 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   /** When a player was last connected, a team session was created, or the server started. */
   let lastBusy = now();
   const began = now();
+  const unused = lastBusy;
+  /** The account service has said that this server is up for a connection test only. */
+  let onlyChecks = false;
+  const { checkKey } = options;
+  const isCheckTicket = (kind: "check" | "rest", given: unknown): boolean =>
+    checkKey !== undefined && isTicket(checkKey, kind, given, Date.now());
+  const connectionTests = new Checks({
+    isTicket: (given) => isCheckTicket("check", given),
+    media: options.media,
+  });
   let mailsFailed = 0;
   /**
    * Players who keep the server awake. Everybody counts for a limited time only: a started session
@@ -361,13 +383,18 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         .end();
     } else if (request.method === "GET" && request.url === "/health") {
       const players = countPlayers();
-      const idle = players > 0 ? 0 : Math.max(0, now() - lastBusy);
+      if (isCheckTicket("rest", request.headers["x-check"])) onlyChecks = true;
+      // Not while a test runs, and never once somebody has opened a session.
+      const sooner =
+        onlyChecks && lastBusy === unused && connectionTests.running === 0 ? CHECK_REST_MS : 0;
+      const idle = players > 0 ? 0 : Math.max(0, now() - lastBusy + sooner);
       json(200, {
         idleSeconds: Math.floor(idle / 1000),
         players,
         upSeconds: Math.floor((now() - began) / 1000),
         interrupted: presence.interrupted,
         mailsFailed,
+        checks: checkKey !== undefined,
       });
     } else if (request.method === "GET" && request.url === "/voice") {
       json(200, { voice: options.media !== undefined });
@@ -431,6 +458,12 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     socket.on("error", () => socket.destroy());
     // Split by hand: `new URL` throws on some targets a client can send.
     const [path = "", query] = (request.url ?? "").split("?", 2);
+    if (path === CHECK_PATH && checkKey !== undefined) {
+      upgrades.handleUpgrade(request, socket, head, (webSocket) =>
+        connectionTests.attach(webSocket),
+      );
+      return;
+    }
     const code = path.startsWith("/s/") ? path.slice(3) : "";
     const role = new URLSearchParams(query).get("role");
     const transport = sockets.get(code);
@@ -597,6 +630,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         clearInterval(checks);
         for (const session of sessions.values()) session.onChange = undefined;
         for (const transport of sockets.values()) transport.close();
+        connectionTests.close();
         http.close(() => resolve());
         http.closeAllConnections();
       });

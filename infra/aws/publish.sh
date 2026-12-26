@@ -58,7 +58,7 @@ for page in index.html story.html video/montage.mp4 play/index.html play/gallery
   [ -f "$out/site/$page" ] || { echo "the build has no $page" >&2; exit 1; }
 done
 if [ -n "${VITE_ACCOUNT_URL:-}" ]; then
-  for page in admin/account.html admin/operator.html; do
+  for page in admin/account.html admin/operator.html admin/check.html; do
     [ -f "$out/site/$page" ] || { echo "the build has no $page" >&2; exit 1; }
   done
   infra/aws/build_account.sh "$out/account.zip"

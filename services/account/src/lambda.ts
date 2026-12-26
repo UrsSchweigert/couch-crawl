@@ -25,6 +25,8 @@ import { Refusal } from "./refusal";
 const WAKE_MS = 15 * 60_000;
 /** From then on it has to answer; it was woken at the look before this one. */
 const ANSWER_MS = 10 * 60_000;
+/** For the connection test: somebody waits, and the function answers few at once. */
+const GLANCE_MS = 2500;
 /** A failed look of the timer counts twice: a second one in a row is "repeatedly". */
 const TICK_FAILED = 2;
 
@@ -39,16 +41,24 @@ export interface FunctionEvent {
   isBase64Encoded?: boolean;
 }
 
-export interface FunctionOptions extends Omit<ApiOptions, "wake"> {
+export interface FunctionOptions extends Omit<ApiOptions, "wake" | "answers"> {
   /** Wakes the game server, and gives the state its machine is in if that is known. */
   wake: () => Promise<string | void>;
   /** Asks the game server how it is; null if it does not answer. Without it nobody asks. */
   askServer?: () => Promise<ServerHealth | null>;
+  /**
+   * One short question to it, for the connection test (`checks.ts`). `rest`: the ticket that says that
+   * it is up for nothing else.
+   */
+  glance?: (rest?: string) => Promise<ServerHealth | null>;
 }
 
 /** CORS is set on the function URL, not here. */
-export function createFunction({ wake, askServer, ...options }: FunctionOptions) {
-  const api: Api = createApi({ ...options, wake: async () => void (await wake()) });
+export function createFunction({ wake, askServer, glance, ...options }: FunctionOptions) {
+  const api: Api = createApi({
+    ...{ ...options, wake: async () => void (await wake()) },
+    ...(glance ? { answers: async () => (await glance()) !== null } : {}),
+  });
   const now = options.now ?? Date.now;
 
   async function tick(): Promise<void> {
@@ -83,6 +93,13 @@ export function createFunction({ wake, askServer, ...options }: FunctionOptions)
     if (swept && told) console.log(BEAT);
     // AWS calls again in a minute, and twice at most.
     if (failed) throw failed.error;
+    try {
+      const rest = await api.checks.rest();
+      if (rest) await glance?.(rest);
+    } catch {
+      // It stops all the same, after its usual half hour.
+      console.error("account: the game server could not be told that it is up for a test only");
+    }
     // After what is ours: that does not wait for what somebody has sent.
     try {
       await api.mails.take();
@@ -302,12 +319,16 @@ export async function askGame(
   site: string,
   ask: typeof fetch = fetch,
   pause = 2000,
+  { tries = 2, ms = 4000, rest = "" } = {},
 ): Promise<ServerHealth | null> {
   const url = `https://game.${new URL(site).host}/health`;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < tries; attempt++) {
     if (attempt > 0) await new Promise((done) => setTimeout(done, pause));
     try {
-      const response = await ask(url, { signal: AbortSignal.timeout(4000) });
+      const response = await ask(url, {
+        ...(rest ? { headers: { "x-check": rest } } : {}),
+        signal: AbortSignal.timeout(ms),
+      });
       const health = (await response.json()) as ServerHealth;
       if (response.ok && typeof health.idleSeconds === "number") return health;
     } catch {
@@ -327,6 +348,7 @@ async function fromEnvironment() {
     database: new DynamoDatabase(table),
     watch: new DynamoWatch(table),
     askServer: () => askGame(need("SITE_URL")),
+    glance: (rest) => askGame(need("SITE_URL"), fetch, 0, { tries: 1, ms: GLANCE_MS, rest }),
     mail: sesSender({
       region: need("AWS_REGION"),
       from: need("MAIL_FROM"),
