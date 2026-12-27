@@ -31,6 +31,14 @@ describe("the place of a picture, in one number", () => {
       expect(Math.sin(back.turned)).toBeCloseTo(Math.sin(turned), 4);
     }
   });
+
+  it("leaves two pictures for the light when that is drawn small", () => {
+    const text = lightFragment("", "small");
+    expect(text).toContain(`uniform sampler2D uReliefs[${SLOTS - 1}]`);
+    expect(text).not.toContain(`uReliefs[${SLOTS - 1}],`);
+    expect(text).not.toContain("uLightCount) break");
+    expect(lightFragment("")).toContain("uLightCount) break");
+  });
 });
 
 describe("what is left out", () => {
@@ -60,5 +68,13 @@ describe("the shader", () => {
       expect(text).toContain(`uPictures[${i}]`);
       expect(text).toContain(`uReliefs[${i}]`);
     }
+  });
+
+  it("leaves two pictures for the light when that is drawn small", () => {
+    const text = lightFragment("", "small");
+    expect(text).toContain(`uniform sampler2D uReliefs[${SLOTS - 1}]`);
+    expect(text).not.toContain(`uReliefs[${SLOTS - 1}],`);
+    expect(text).not.toContain("uLightCount) break");
+    expect(lightFragment("")).toContain("uLightCount) break");
   });
 });

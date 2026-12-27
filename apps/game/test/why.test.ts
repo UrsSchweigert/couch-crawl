@@ -9,7 +9,7 @@ const names = (lights: boolean, scale: number) => whyParts(lights, scale).map((p
 describe("the parts that tell what a frame takes", () => {
   it("begin and end with nothing changed, all on one floor", () => {
     const all = whyParts(true, 1.875);
-    expect(all).toHaveLength(16);
+    expect(all).toHaveLength(17);
     for (const at of [0, all.length - 1]) {
       expect(all[at]!.cuts).toEqual([]);
       expect(all[at]!.lit).toBe(true);
@@ -24,6 +24,12 @@ describe("the parts that tell what a frame takes", () => {
     ]);
     expect(names(true, 1).filter((name) => name.startsWith("Drawn"))).toEqual([]);
     expect(names(false, 1).join()).not.toContain("ights");
+  });
+
+  it("try the cheaper light only where there is light, and never by itself in the game", () => {
+    const trials = (lights: boolean, scale: number) =>
+      names(lights, scale).filter((name) => name.startsWith("Trial")).length;
+    expect([trials(true, 2), trials(true, 1.2), trials(false, 2)]).toEqual([2, 1, 0]);
   });
 
   it("take four and a half minutes at most, a minute of loading included", () => {

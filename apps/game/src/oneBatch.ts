@@ -7,14 +7,17 @@
  */
 import Phaser from "phaser";
 import {
+  type LightFrom,
   LIGHT_VERTEX,
-  MOST_LIGHTS,
   NO_PICTURE,
   SLOTS,
+  SLOTS_SMALL,
   lightFragment,
   outside,
   pack,
 } from "./lightShader";
+import { type Programs, setLights } from "./lights";
+import { SmallLight } from "./smallLight";
 
 type Context = Phaser.Renderer.WebGL.DrawingContext;
 type Texture = Phaser.Renderer.WebGL.Wrappers.WebGLTextureWrapper;
@@ -28,13 +31,6 @@ interface Options {
 }
 type Batch = LitBatch["batch"];
 type Shapes = LitBatch["shape"];
-/** Of what Phaser's types leave out. */
-interface Programs {
-  getAddition(name: string): { additions: { fragmentHeader: string } } | null;
-  setUniform(name: string, value: unknown): void;
-  applyUniforms(program: unknown): void;
-  getCurrentProgramSuite(): { program: unknown; vao: unknown } | null;
-}
 /** So many pictures are written at once: a frame has about 2,000. */
 const AT_ONCE = 4096;
 /** Tint modes, as Phaser numbers them. */
@@ -54,28 +50,35 @@ class LitBatch extends BatchHandlerQuad {
   private readonly pictures: (Texture | undefined)[] = [];
   private readonly reliefs: (Texture | undefined)[] = [];
   private readonly usedIn: number[] = Array<number>(SLOTS).fill(-1);
+  private readonly slots: number;
   private pieces: Piece[] = [];
   /** Goes up with every piece, so that a slot in use is not given away. */
   private piece = 0;
   private start = 0;
   private last = 0;
-  private readonly at = new Float32Array(MOST_LIGHTS * 4);
-  private readonly color = new Float32Array(MOST_LIGHTS * 4);
-  private readonly matrix = new Phaser.GameObjects.Components.TransformMatrix();
-  private readonly spot = new Phaser.Math.Vector2();
 
-  constructor(manager: Manager, tint: string) {
+  constructor(
+    manager: Manager,
+    tint: string,
+    from: LightFrom,
+    private readonly small?: SmallLight,
+  ) {
     super(manager, {
-      name: "LitBatch",
-      shaderName: "LIT",
+      name: `LitBatch ${from}`,
+      shaderName: `LIT_${from}`,
       vertexSource: LIGHT_VERTEX,
-      fragmentSource: lightFragment(tint),
+      fragmentSource: lightFragment(tint, from),
       shaderAdditions: [],
       instancesPerBatch: AT_ONCE,
     } as Phaser.Types.Renderer.WebGL.RenderNodes.BatchHandlerConfig);
-    const from = (first: number): number[] => Array.from({ length: SLOTS }, (_, i) => first + i);
-    this.programs.setUniform("uPictures[0]", from(0));
-    this.programs.setUniform("uReliefs[0]", from(SLOTS));
+    this.slots = small ? SLOTS_SMALL : SLOTS;
+    const units = (first: number): number[] =>
+      Array.from({ length: this.slots }, (_, i) => first + i);
+    this.programs.setUniform("uPictures[0]", units(0));
+    this.programs.setUniform("uReliefs[0]", units(SLOTS));
+    // The two units that are left over with a slot less.
+    this.programs.setUniform("uStrength", SLOTS_SMALL);
+    this.programs.setUniform("uWay", SLOTS + SLOTS_SMALL);
   }
 
   /** The slot of a picture in the piece under way; begins another piece if all are taken. */
@@ -84,11 +87,11 @@ class LitBatch extends BatchHandlerQuad {
     const fits = (i: number): boolean =>
       pictures[i] === picture && (relief === undefined || reliefs[i] === relief);
     let found = fits(this.last) ? this.last : -1;
-    for (let i = 0; found < 0 && i < SLOTS; i++) if (fits(i)) found = i;
+    for (let i = 0; found < 0 && i < this.slots; i++) if (fits(i)) found = i;
     if (found < 0) {
       // The one that has not been used for longest.
       found = 0;
-      for (let i = 1; i < SLOTS; i++) if (usedIn[i]! < usedIn[found]!) found = i;
+      for (let i = 1; i < this.slots; i++) if (usedIn[i]! < usedIn[found]!) found = i;
       if (usedIn[found] === this.piece) this.cut();
       pictures[found] = picture;
       reliefs[found] = relief;
@@ -107,7 +110,7 @@ class LitBatch extends BatchHandlerQuad {
     const count = this.instanceCount - this.start;
     if (count > 0) {
       const textures: (Texture | undefined)[] = Array<undefined>(SLOTS * 2).fill(undefined);
-      for (let i = 0; i < SLOTS; i++) {
+      for (let i = 0; i < this.slots; i++) {
         if (this.usedIn[i] !== this.piece) continue;
         textures[i] = this.pictures[i];
         textures[i + SLOTS] = this.reliefs[i];
@@ -214,7 +217,15 @@ class LitBatch extends BatchHandlerQuad {
     );
     const suite = this.programs.getCurrentProgramSuite();
     if (suite) {
-      this.lights(context);
+      setLights(this.manager.renderer, context, this.programs);
+      if (this.small) {
+        const [strength, way] = this.small.of(context);
+        for (const { textures } of this.pieces) {
+          textures[SLOTS_SMALL] = strength;
+          textures[SLOTS + SLOTS_SMALL] = way;
+        }
+        this.programs.setUniform("uToSmall", [1 / context.width, 1 / context.height]);
+      }
       this.programs.applyUniforms(suite.program);
       const renderer = this.manager.renderer as unknown as {
         drawElements(...of: unknown[]): void;
@@ -232,50 +243,17 @@ class LitBatch extends BatchHandlerQuad {
     this.instanceCount = 0;
     this.onRunEnd(context);
   }
-
-  /** As Phaser's `updateLightingUniforms`, in two writes instead of four for each light. */
-  private lights(context: Context): void {
-    const { programs, matrix, spot, at, color } = this;
-    const { width, height } = context;
-    const camera = context.camera as Phaser.Cameras.Scene2D.Camera & {
-      matrixCombined: Phaser.GameObjects.Components.TransformMatrix;
-      rotation: number;
-    };
-    const renderer = this.manager.renderer as unknown as {
-      setProjectionMatrixFromDrawingContext(context: Context): void;
-      projectionMatrix: { val: Float32Array };
-    };
-    renderer.setProjectionMatrixFromDrawingContext(context);
-    const { lights } = camera.scene;
-    const found = lights.getLights(camera) as unknown as { light: Phaser.GameObjects.Light }[];
-    const count = Math.min(found.length, MOST_LIGHTS);
-    for (let i = 0; i < count; i++) {
-      const { light } = found[i]!;
-      matrix.copyWithScrollFactorFrom(
-        ...([camera.matrixCombined, camera.scrollX, camera.scrollY] as const),
-        ...([light.scrollFactorX, light.scrollFactorY] as const),
-      );
-      matrix.transformPoint(light.x, light.y, spot);
-      at.set([spot.x, height - spot.y, (light.z ?? 0) * camera.zoom, light.radius], i * 4);
-      color.set([light.color.r, light.color.g, light.color.b, light.intensity], i * 4);
-    }
-    const { r, g, b } = lights.ambientColor;
-    programs.setUniform("uProjectionMatrix", renderer.projectionMatrix.val);
-    programs.setUniform("uResolution", [width, height]);
-    programs.setUniform("uCameraTurn", camera.rotation);
-    programs.setUniform("uZoom", camera.zoom);
-    programs.setUniform("uAmbient", [r, g, b]);
-    programs.setUniform("uLightCount", count);
-    programs.setUniform("uLightAt[0]", at);
-    programs.setUniform("uLightColor[0]", color);
-  }
 }
 
 /** One for each renderer. */
 export class OneBatch {
   /** Off: everything goes through Phaser's own handlers, as `?measure=why` compares. */
   on = true;
-  private readonly lit: LitBatch | undefined;
+  private lit: LitBatch | undefined;
+  private joined!: Batch;
+  /** Made when they are first asked for, which only `?measure=why` does. */
+  private readonly made = new Map<LightFrom, LitBatch>();
+  private make: ((from: LightFrom) => LitBatch) | undefined;
 
   /** Where the shader or the chip does not allow it, nothing is changed. */
   constructor(scene: Phaser.Scene) {
@@ -286,10 +264,16 @@ export class OneBatch {
     const { programManager } = quads as unknown as { programManager: Programs };
     const tint = programManager.getAddition("Tint")?.additions.fragmentHeader;
     if (!tint?.includes("vec4 applyTint") || renderer.maxTextures < SLOTS * 2) return;
-    const lit = new LitBatch(manager, tint);
-    this.lit = lit;
+    let small: SmallLight | undefined;
+    this.make = (from) =>
+      new LitBatch(
+        manager,
+        tint,
+        from,
+        from === "exact" ? undefined : (small ??= new SmallLight(manager)),
+      );
+    this.lightFrom("exact");
     const plain = quads.batch.bind(quads);
-    const joined = lit.batch.bind(lit);
     quads.batch = (
       context,
       texture,
@@ -318,7 +302,7 @@ export class OneBatch {
     ) => {
       const { width, height } = context;
       if (this.on && outside(x0, y0, x1, y1, x2, y2, x3, y3, width, height)) return;
-      const batch = this.takes(context) ? joined : plain;
+      const batch = this.takes(context) ? this.joined : plain;
       batch(
         context,
         texture,
@@ -348,14 +332,21 @@ export class OneBatch {
     };
   }
 
+  /** For the trials of `?measure=why`. */
+  lightFrom(from: LightFrom): void {
+    if (!this.make) return;
+    if (!this.made.has(from)) this.made.set(from, this.make(from));
+    this.lit = this.made.get(from)!;
+    this.joined = this.lit.batch.bind(this.lit);
+  }
+
   private takes(context: Context): boolean {
     return this.on && !!context.camera?.scene?.lights.active;
   }
 
   /** Lets shapes that stand between the figures go with them. Not for large ones: they take more room. */
   join(graphics: Phaser.GameObjects.Graphics): Phaser.GameObjects.Graphics {
-    const { lit } = this;
-    if (!lit) return graphics;
+    if (!this.lit) return graphics;
     const plain = (graphics.defaultRenderNodes as Record<string, unknown>)["Submitter"] as {
       batch(...shape: [...Parameters<Shapes>, lighting: unknown]): void;
     };
@@ -368,7 +359,7 @@ export class OneBatch {
         colors: readonly number[],
         lighting: unknown,
       ): void => {
-        if (this.takes(context)) lit.shape(context, corners, at, colors);
+        if (this.takes(context)) this.lit!.shape(context, corners, at, colors);
         else plain.batch(context, corners, at, colors, lighting);
       },
     };

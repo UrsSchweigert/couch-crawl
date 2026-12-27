@@ -21,6 +21,7 @@ export type Cut =
   | "panels"
   | "uploads"
   | "singly"
+  | "smallLight"
   | "edges";
 
 export interface WhyPart extends Part {
@@ -34,6 +35,13 @@ export const FEW_LIGHTS = 4;
 
 /** So that all parts take four minutes and a half at most, a minute of loading included. */
 export const WHY_TIMES: Times = { settle: 2000, count: 8000, after: 1500 };
+
+/** What could be made cheaper at a small cost to the picture. For the owner to decide; off in the game. */
+function trials(part: (name: string, cuts: readonly Cut[]) => WhyPart, scale: number): WhyPart[] {
+  const small = part("Trial: light at a quarter of the size", ["smallLight"]);
+  if (scale <= SMALLER.to1080) return [small];
+  return [small, part("Trial: the same, all at 1920 x 1080", ["smallLight", "to1080"])];
+}
 
 /** `scale`: how many pixels per unit it is drawn with here. A part that changes nothing is left out. */
 export function whyParts(lights: boolean, scale: number): WhyPart[] {
@@ -56,13 +64,13 @@ export function whyParts(lights: boolean, scale: number): WhyPart[] {
           part("Handed over singly, as before", ["singly"]),
         ]
       : []),
+    ...(lights ? trials(part, scale) : []),
     part("No shadows", ["shadows"]),
     part("No rings, halos and auras", ["glows"]),
     part("No sparks, blows and shots", ["effects"]),
     part("No fog and dust", ["air"]),
     part("No fiends", ["fiends"]),
     part("No words and panels", ["panels"]),
-    part("Fresh memory for every batch", ["uploads"]),
     part("Edges not smoothed", ["edges"]),
     part(
       "All of it but the fiends",

@@ -80,11 +80,75 @@ void main ()
 }
 `;
 
-const fromSlot = (sampler: string): string =>
+const fromSlot = (sampler: string, slots: number): string =>
   Array.from(
-    { length: SLOTS },
+    { length: slots },
     (_, i) => `    if (outPlace.x < ${i}.5) return texture2D(${sampler}[${i}], outTexCoord);\n`,
   ).join("");
+
+/** What all the shaders here know of the lights. */
+const LIGHTS = `
+precision highp float;
+uniform vec2 uResolution;
+uniform float uZoom;
+/* Where on the screen, how high, how far it reaches. */
+uniform vec4 uLightAt[${MOST_LIGHTS}];
+uniform vec4 uLightColor[${MOST_LIGHTS}];
+uniform int uLightCount;
+`;
+
+/** Goes through the lights at a pixel; `each` has the way to one and its strength there. */
+const everyLight = (pixel: string, each: string): string => `
+    float res = min(uResolution.x, uResolution.y) * uZoom;
+    for (int index = 0; index < ${MOST_LIGHTS}; ++index)
+    {
+        if (index >= uLightCount) break;
+        vec4 at = uLightAt[index];
+        vec3 lightDir = vec3((at.xy / res) - (${pixel} / res), at.z / res);
+        lightDir.y *= 2.0;
+        float reach = at.w / res * uZoom;
+        if (dot(lightDir, lightDir) >= reach * reach) continue;
+        float distToSurf = length(lightDir) * uZoom;
+        float radius = reach * uZoom;
+        float attenuation = clamp(1.0 - distToSurf * distToSurf / (radius * radius), 0.0, 1.0);
+        vec4 color = uLightColor[index];
+        vec3 strength = attenuation * mix(vec3(1.0, 0.76, 0.5), vec3(1.0), attenuation) * color.rgb * color.a;
+        ${each}
+    }`;
+
+const EXACT = `
+vec3 lightOn (vec3 normal)
+{
+    vec3 sum = vec3(0.0);
+    ${everyLight(
+      "gl_FragCoord.xy",
+      "sum += strength * max((dot(normal, normalize(lightDir)) + 0.25) / 1.25, 0.0);",
+    )}
+    return sum;
+}
+`;
+
+/** Pictures a draw call can take from when the light comes from two pictures of its own. */
+export const SLOTS_SMALL = SLOTS - 1;
+
+/** The light as a small picture has it: how strong, and from where on the whole. */
+const FROM_SMALL = `
+uniform sampler2D uStrength;
+uniform sampler2D uWay;
+/* From a pixel of the screen to a place in the small pictures. */
+uniform vec2 uToSmall;
+vec3 lightOn (vec3 normal)
+{
+    vec2 at = gl_FragCoord.xy * uToSmall;
+    vec3 kept = texture2D(uStrength, at).rgb;
+    kept *= kept;
+    vec3 way = texture2D(uWay, at).rgb * 2.0 - 1.0;
+    return kept / max(1.0 - kept, 0.004) * max((dot(normal, way) + 0.25) / 1.25, 0.0);
+}
+`;
+
+/** Where the light comes from: worked out for each pixel as ever, or the trial of smallLight.ts. */
+export type LightFrom = "exact" | "small";
 
 /**
  * The sums of Phaser's own light shader with the changes of scenery.ts (LIGHT_PATCHES), so that a
@@ -92,52 +156,28 @@ const fromSlot = (sampler: string): string =>
  * picture is transparent, or black like the shadows, for light does not change either.
  * `tint`: Phaser's function of that name.
  */
-export const lightFragment = (tint: string): string => `
+export function lightFragment(tint: string, from: LightFrom = "exact"): string {
+  const slots = from === "exact" ? SLOTS : SLOTS_SMALL;
+  return `
 #pragma phaserTemplate(shaderName)
-precision highp float;
-uniform vec2 uResolution;
-uniform float uZoom;
+${LIGHTS}
 uniform vec3 uAmbient;
-uniform sampler2D uPictures[${SLOTS}];
-uniform sampler2D uReliefs[${SLOTS}];
-/* Where on the screen, how high, how far it reaches. */
-uniform vec4 uLightAt[${MOST_LIGHTS}];
-uniform vec4 uLightColor[${MOST_LIGHTS}];
-uniform int uLightCount;
+uniform sampler2D uPictures[${slots}];
+uniform sampler2D uReliefs[${slots}];
 varying vec2 outTexCoord;
 varying vec4 outTintEffect;
 varying vec4 outTint;
 varying vec4 outPlace;
 vec4 picture ()
 {
-${fromSlot("uPictures")}    return vec4(1.0);
+${fromSlot("uPictures", slots)}    return vec4(1.0);
 }
 vec4 relief ()
 {
-${fromSlot("uReliefs")}    return vec4(0.5, 0.5, 1.0, 1.0);
+${fromSlot("uReliefs", slots)}    return vec4(0.5, 0.5, 1.0, 1.0);
 }
 ${tint}
-vec3 lightOn (vec3 normal)
-{
-    vec3 sum = vec3(0.0);
-    float res = min(uResolution.x, uResolution.y) * uZoom;
-    for (int index = 0; index < ${MOST_LIGHTS}; ++index)
-    {
-        if (index >= uLightCount) break;
-        vec4 at = uLightAt[index];
-        vec3 lightDir = vec3((at.xy / res) - (gl_FragCoord.xy / res), at.z / res);
-        lightDir.y *= 2.0;
-        float reach = at.w / res * uZoom;
-        if (dot(lightDir, lightDir) >= reach * reach) continue;
-        float distToSurf = length(lightDir) * uZoom;
-        float radius = reach * uZoom;
-        float attenuation = clamp(1.0 - distToSurf * distToSurf / (radius * radius), 0.0, 1.0);
-        float facing = max((dot(normal, normalize(lightDir)) + 0.25) / 1.25, 0.0);
-        vec4 color = uLightColor[index];
-        sum += attenuation * mix(vec3(1.0, 0.76, 0.5), vec3(1.0), attenuation) * (color.rgb * facing) * color.a;
-    }
-    return sum;
-}
+${from === "exact" ? EXACT : FROM_SMALL}
 void main ()
 {
     vec4 color = picture();
@@ -159,5 +199,35 @@ void main ()
         color.rgb *= max(uAmbient + light / (1.0 + 0.3 * light), outTintEffect.bgr);
     }
     gl_FragColor = color;
+}
+`;
+}
+
+/** Fills a small picture with the light, once a frame: `what` is one of the two FROM_SMALL reads. */
+export const smallFragment = (what: "strength" | "way"): string => `
+#pragma phaserTemplate(shaderName)
+${LIGHTS}
+/* Pixels of the screen for one here. */
+uniform vec2 uStep;
+varying vec2 outTexCoord;
+varying vec4 outTintEffect;
+varying vec4 outTint;
+varying vec4 outPlace;
+void main ()
+{
+    vec3 sum = vec3(0.0);
+    vec3 way = vec3(0.0);
+    float all = 0.0;
+    vec2 pixel = gl_FragCoord.xy * uStep;
+    ${everyLight(
+      "pixel",
+      `sum += strength;
+        float much = dot(strength, vec3(0.3, 0.6, 0.1));
+        way += normalize(lightDir) * much;
+        all += much;`,
+    )}
+    gl_FragColor = vec4(${
+      what === "strength" ? "sqrt(sum / (1.0 + sum))" : "way / max(all, 0.0001) * 0.5 + 0.5"
+    }, 1.0);
 }
 `;

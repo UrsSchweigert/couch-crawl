@@ -279,3 +279,4 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
   - Both privacy texts say that a server that is switched off deletes its logs at its next start.
   - No store picture mentions payment (D16): the list of bookings is taken while a session runs. The app itself is unchanged.
   - The lead's screens say "90 to 120 minutes". Chosen by the agent: on pace is what will be done within 120 minutes (12 a floor); up to 3 hours stays "slower than planned, still fine"; the bar shows the plan as a stretch and no longer a mark "double", since double the plan is now the end of the session.
+- 2026-12-27: with the lights on, pictures go through a batch and shader of our own instead of Phaser's (#122), chosen by the agent, because Phaser starts a draw call for every other page of the atlas. Same picture, and it falls back to Phaser's where the chip has too few places for pictures. Undo: `on = false` in `apps/game/src/oneBatch.ts`.

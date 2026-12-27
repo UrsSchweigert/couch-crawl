@@ -241,6 +241,17 @@ Bold counts as 60. Chrome is close to it on floor 9: any one of the lights, the 
 - **The picture is the same:** frame for frame the same fight on floors 1, 7 and 9, lights on, two moments each, 1800 x 1013: at most 31 of 1.8 million pixels differ, by 1 of 255, which two runs of the old code do too. The panels are the same but for the light in a window that fills again, which can end one row of the screen higher or lower.
 - With fewer than 16 pictures at once on the chip, or if Phaser's shader has changed, everything goes the old way. With the lights off too.
 - The sums of the light stand in two places now: the changes to Phaser's shader (`scenery.ts`, `LIGHT_PATCHES`) and `lightShader.ts`. Change both.
+- Drawn in software, 1998 x 1124, one run of `?measure=why`: floor 9 took 862 and 827 ms a frame, and 1,450 ms when handed over singly as before. That is mostly the pixels that are no longer lit, and says little about a real chip.
+
+### Trials: what would cost a little of the picture
+
+For the owner to decide, off for players, measured only by `?measure=why` (parts that begin with "Trial").
+
+- **Light at a quarter of the size** (`smallLight.ts`): how strong the light is and where it comes from on the whole is worked out once a frame for every fourth pixel each way. Each lit pixel then reads that instead of going through up to 16 lights, and keeps its relief and full sharpness. Where one lamp shines it looks the same; where several do, walls, pillars and figures between them have a little more contrast, since their light is taken to come from one side. In software 600 ms a frame instead of about 845.
+- **The same, all at 1920 x 1080:** the picture is a little softer, names on the canvas included; the panels around it stay sharp.
+- **Looked at and dropped: floor and walls lit without relief.** Walls and pillars look flat and too bright, and it saves only one more reading of a picture.
+- **Not built: a kept picture of floor and walls.** The camera moves with the hero and the lamps flicker, heroes carry light and walls turn see-through, so it would have to be made anew nearly every frame.
+- **Not built: the world smaller, names sharp.** The names stand between the figures and would have to go over them all in a second pass; "Drawn at 1920 x 1080" shows the most it could save.
 
 ### What a frame is spent on: the suspects
 
@@ -265,7 +276,7 @@ From before the changes above. From the code and from counting what is drawn, no
 
 ### What the time goes on: `?measure=why`
 
-`https://wickwardens.com/play/?measure=why` shows floor 9 again and again, each time with one suspect switched off (`apps/game/src/why.ts`, `whyProbe.ts`). Up to sixteen parts of 11.5 seconds: nothing changed, drawn at 1920 x 1080 and 1280 x 720 (left out where the window is no larger), lights off, four lights at most, handed over singly as before `oneBatch.ts`, no shadows, no rings, halos and auras, no sparks, blows and shots, no fog and dust, no fiends, no words and panels, fresh memory for every batch, edges not smoothed, all of it but the fiends, and nothing changed once more. It takes about three and a half minutes with the loading, four and a half if the art comes slowly. As with `?measure` nothing is sent or kept, and the game itself is not changed.
+`https://wickwardens.com/play/?measure=why` shows floor 9 again and again, each time with one suspect switched off (`apps/game/src/why.ts`, `whyProbe.ts`). Up to seventeen parts of 11.5 seconds: nothing changed, drawn at 1920 x 1080 and 1280 x 720 (left out where the window is no larger), lights off, four lights at most, handed over singly as before `oneBatch.ts`, two trials of a cheaper light (above), no shadows, no rings, halos and auras, no sparks, blows and shots, no fog and dust, no fiends, no words and panels, edges not smoothed, all of it but the fiends, and nothing changed once more. It takes about three and a half minutes with the loading, four and a half if the art comes slowly. As with `?measure` nothing is sent or kept, and the game itself is not changed.
 
 - **What goes with which part** (`whyCuts.ts`): each thing goes with one part only. Sparks, blows and shots take the embers of the fires, the arcs and the warnings on the floor with them; the shadows of the fiends go with the shadows and stay when the fiends are gone; words and panels are also the map with its marks and all health bars.
 - **How to read it:** what a part saves against "Nothing changed" is what the thing costs. If the first and the last part differ much, the computer became slower meanwhile (heat, another program), and small differences mean nothing.

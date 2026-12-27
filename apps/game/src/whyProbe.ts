@@ -98,6 +98,7 @@ export class WhyProbe {
     // Drawn into a picture first, whose edges the chip does not smooth, then copied to the screen.
     cameras.main.setForceComposite(has("edges"));
     this.oneBatch.on = !has("singly");
+    this.oneBatch.lightFrom(has("smallLight") ? "small" : "exact");
     document.body.classList.toggle("bare", has("panels"));
     if (!has("uploads")) this.fullMemory();
   }
