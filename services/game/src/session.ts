@@ -24,6 +24,7 @@ import {
   voiceIdentity,
   type ProfileMessage,
   decodeClassMessage,
+  decodeFailure,
   decodeHealthMessage,
   decodeInput,
   decodeJoinMessage,
@@ -115,9 +116,14 @@ import { CHAT_BURST, CHAT_REFILL_MS, PLANS, WARNING_SECONDS, type Plan } from ".
 import type { Photographer } from "./photographer";
 import type { Checkpoint, SavedMember, SavedSession } from "./runs";
 import { isSeatToken, seatToken } from "./seats";
-import type { Tally } from "./tally";
+import { failureLine } from "./stays";
+import type { SavedTally, Tally } from "./tally";
 import type { VoiceRoom } from "./voice";
 
+/** A page says at most four failures each time it is let in; the rest of what it says is ignored. */
+const FAILURES_HEARD = 20;
+/** Reports by `POST` that are read for one session. */
+const STRANGERS_A_MINUTE = 30;
 /** Inputs held back to even out network jitter. More than this and the oldest are dropped. */
 export const MAX_QUEUED_INPUTS = 6;
 /** A longer queue than this is drained at double speed, so a stall leaves no lasting delay. */
@@ -231,6 +237,8 @@ export interface Player {
   loaded: boolean;
   /** When the last voice token was made for them. */
   voiceAt?: number;
+  /** Failures that their page has told over this connection. */
+  failures?: number;
 }
 
 /** What is told of a run once the session has ended. */
@@ -329,6 +337,8 @@ export class Session {
   quests = 0;
   /** What the team lead promises for a won run; empty: the default. Only admins are told. */
   private reward = "";
+  private strangersSince = -Infinity;
+  private strangersHeard = 0;
   /** No new players; those who were in can come back. */
   locked = false;
   /**
@@ -458,6 +468,7 @@ export class Session {
       if (call) this.signal(peer, player, call.signal, call.on);
       if (decodeVoiceRequest(text)) this.offerVoice(player);
       if (isLoadedMessage(text)) player.loaded = true;
+      this.hearFailure(player, text);
       const health = decodeHealthMessage(text);
       if (health && !player.member.healthTold) {
         player.member.healthTold = true;
@@ -508,9 +519,66 @@ export class Session {
     }
   }
 
+  /** The game failed for them, says their page: once it is back if it could not before. */
+  private hearFailure(player: Player, text: string): void {
+    const { peer, member, failures = 0 } = player;
+    if (!this.tally || failures >= FAILURES_HEARD) return;
+    const failure = decodeFailure(text);
+    if (!failure) return;
+    player.failures = failures + 1;
+    const browser = this.browserOf(peer);
+    if (this.tally.stays.failed(digest(member.token), failure, browser)) {
+      console.error(failureLine(failure, browser, this.names));
+    }
+  }
+
+  /** Whether to read one more report of somebody who did not get in: anybody can send them. */
+  hearsStrangers(now: number): boolean {
+    if (!this.tally?.stays.takesStrangers) return false;
+    if (now - this.strangersSince >= 60_000) {
+      this.strangersSince = now;
+      this.strangersHeard = 0;
+    }
+    return ++this.strangersHeard <= STRANGERS_A_MINUTE;
+  }
+
+  /** The same from a page that has not come so far as to join. */
+  strangerFailed(text: string, browser: Browser): void {
+    const failure = this.tally && decodeFailure(text);
+    if (failure && this.tally!.stays.strangerFailed(failure, browser)) {
+      console.error(failureLine(failure, browser, this.names));
+    }
+  }
+
+  /** The program stood still. False: nobody was here, or it is not counted. */
+  stalled(): boolean {
+    if (!this.tally || this.here.length === 0) return false;
+    this.tally.stays.stalled(this.digests);
+    return true;
+  }
+
+  private get digests(): string[] {
+    return this.here.map(({ member }) => digest(member.token));
+  }
+
+  /** Of everybody who is known here, for keeping them out of the log. */
+  private get names(): string[] {
+    const { here, away, gone, hostBefore } = this;
+    const members = [...[...here, ...away.values()].map((p) => p.member), ...gone.values()];
+    return [...members, ...(hostBefore ? [hostBefore.member] : [])].map(({ name }) => name);
+  }
+
+  /** The counts for the server's disk, with who is connected right now. */
+  get savedTally(): SavedTally | undefined {
+    const { tally } = this;
+    if (tally) tally.stays.here = this.digests;
+    return tally?.saved;
+  }
+
   /** The host talks and calls like a player, and has no say in the game. */
   private hear(host: Player, text: string): void {
     const { peer, member } = host;
+    this.hearFailure(host, text);
     const name = decodeProfileMessage(text)?.name;
     if (name !== undefined && name !== member.name) {
       member.name = name;
@@ -697,8 +765,10 @@ export class Session {
       this.phase = "running";
       // What ends at a tick ends later now: told first, so that nothing seems to be over.
       this.sendFloor();
-    } else if (command === "end") this.end();
-    else if (command === "remove" && slot !== undefined) this.remove(slot);
+    } else if (command === "end") {
+      this.tally?.ended(true);
+      this.end();
+    } else if (command === "remove" && slot !== undefined) this.remove(slot);
     else if ((command === "mute" || command === "unmute") && slot !== undefined) {
       const member = this.memberAt(slot);
       if (!member) return;
@@ -843,6 +913,7 @@ export class Session {
     if (end !== undefined && end <= this.now()) return;
     this.world = this.freshWorld();
     this.phase = "lobby";
+    this.tally?.ended(false);
     // Nobody is known any more, so a lock would keep everybody out.
     this.locked = false;
     this.onChange?.();
@@ -932,13 +1003,13 @@ export class Session {
       ],
       floor: over ? undefined : this.floorStart,
       boss: this.checkpoint,
-      tally: this.tally?.saved,
+      tally: this.savedTally,
     };
   }
 
   /** Has the counts kept if there is news of them: most of it comes without any other change. */
   keepCounts(): void {
-    const text = JSON.stringify(this.tally?.saved);
+    const text = JSON.stringify(this.savedTally);
     if (text === this.keptCounts) return;
     this.keptCounts = text;
     this.onChange?.();
@@ -1291,6 +1362,9 @@ export class Session {
     if (message.name) joined.name = message.name;
     if (member && message.heroClass !== undefined) this.changeClass(member, message.heroClass);
     this.hush(joined);
+    // After a restart in the lobby nobody is known, and they are let in with a token of their own.
+    const same = token !== undefined && token !== joined.token && this.isFree(token);
+    this.tally?.stays.came(digest(joined.token), same ? digest(token) : undefined);
     const player = this.connected(peer, joined);
     this.players.set(peer, player);
     if (member) this.tally?.cameBack();
@@ -1354,6 +1428,7 @@ export class Session {
     if (before && before.seed === world.room.seed) {
       Object.assign(world.ghost!, { x: before.x, y: before.y });
     }
+    this.tally?.stays.came(digest(member.token), token === undefined ? undefined : digest(token));
     this.host = this.connected(peer, member);
     this.greet(this.host);
     this.sendResumed(peer);

@@ -34,6 +34,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] Operator panel (#85): look at the pictures of it before the release. After the release that contains it: `python3 -I infra/aws/setup_replies.py --check`, then without `--check`, then `--check` again, in an admin session; then answer a mail of a booking of your own and look for it in the panel and in your mailbox. Below 0.10 USD a month. Steps and the way back: `infra/aws/README.md`, "Answers to mails"
 - [x] Voice chat on AWS (#97): switched on 2026-12-24. The way back: `bash ~/Downloads/wickwardens-voice.sh off`, and then the public texts have to go back too
 - [ ] Voice chat (#97), after that: two people with real microphones; once with speakers instead of headsets (echo); once from an office network, best one that blocks calls. If the button says "Voice unavailable" there, note the company's network or proxy
+- [ ] Crash-free stays (#127): agree to the definition (Q27) and to the new words in the website's privacy text before the release; have them checked with the others, with Q28
 - [ ] Have the paragraphs about voice chat in both privacy texts checked (website and account page); they are live by your word of 2026-12-24, unchecked
 - [ ] Personal invitation links (#95): have the new sentences on invitations in both privacy texts checked (website and account page). If you have changed the words of the invitation in the operator panel, "enter a name" there may become "check your name"
 - [ ] Mails with team leads (#85): confirm 90 days or name another period, and have the new paragraph in both privacy texts checked
@@ -162,6 +163,10 @@ Exact steps: `apps/mobile/README.md`, "The owner's steps". You are registered wi
 - [ ] Before a release to the public, for the agent to build and you to agree to: on iPhones the sign-in lies in the app's web storage and can end up in a backup of the phone; keep it in the keychain of the device instead, or accept it
 - [ ] Google: if the account is a personal one made after 13 November 2023, 12 testers for 14 days before the public release
 - [ ] Have the store texts and privacy answers in `apps/mobile/store/README.md` checked
+
+## Sessions that failed through our fault (#129)
+
+- [ ] Agree to the rule (30 minutes, `docs/specs/accounts-booking.md`, "a session that failed"), to the two mails (operator panel, mail texts: "Failed through our fault", "Free trial failed through our fault") and to the new paragraph in the privacy text, before the release
 
 ## Controls
 

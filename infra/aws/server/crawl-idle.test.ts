@@ -193,6 +193,30 @@ describe("setting up beside a running game", () => {
     expect(script.indexOf("\nsystemctl ")).toBe(script.lastIndexOf(question) + question.length - 1);
   });
 
+  it("empties the old log, but not before the agent has sent it", () => {
+    const script = readFileSync(here("setup.sh"), "utf8");
+    const from = script.indexOf("log=/var/log/crawl/game.log");
+    const [log, state] = [join(dir, "game.log"), join(dir, "state")];
+    const part = script
+      .slice(from, script.indexOf("# From a run before this one"))
+      .replace(/^log=.*$/m, `log=${log}`)
+      .replace(/^state=.*$/m, `state=${state}`)
+      // The agent catches up during the second wait.
+      .replace("sleep 1", `echo waited >> ${dir}/waits; [ $(wc -l < ${dir}/waits) -lt 2 ] || echo 9 > ${state}`); // prettier-ignore
+    const run = (sent?: string): number => {
+      writeFileSync(log, "old words");
+      rmSync(join(dir, "waits"), { force: true });
+      rmSync(state, { force: true });
+      if (sent !== undefined) writeFileSync(state, `${sent}\n${log}\n`);
+      execFileSync("bash", ["-euo", "pipefail", "-c", part]);
+      expect(readFileSync(log, "utf8")).toBe("");
+      const waits = join(dir, "waits");
+      return existsSync(waits) ? readFileSync(waits, "utf8").trim().split("\n").length : 0;
+    };
+    // Without a state that can be read there is nothing to wait for.
+    expect([run("9"), run("4"), run(), run("what?")]).toEqual([0, 2, 0, 0]);
+  });
+
   it("has the question with it", () => {
     expect(readFileSync(here("../publish.sh"), "utf8")).toContain(",crawl-stay,");
   });

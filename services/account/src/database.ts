@@ -7,12 +7,14 @@ import type {
   Billing,
   Credits,
   Host,
+  Look,
   MoneyBack,
   Played,
   Product,
   Size,
   TotalKey,
 } from "@couch-crawl/protocol";
+import type { Looks, Signs } from "./faults";
 import {
   DAY,
   MAIL_DAYS,
@@ -23,7 +25,7 @@ import {
 } from "./limits";
 import type { Templates } from "./templates";
 import { endOf, isLive } from "./times";
-import { capMonths, countInto, noReports, retire, type KeptReports } from "./totals";
+import { capMonths, countInto, noReports, retire, retireStays, type KeptReports } from "./totals";
 
 export interface Account {
   email: string;
@@ -33,6 +35,8 @@ export interface Account {
    * but not listed here is from before 2026-12-24: nobody knows what was paid (`prices.ts`).
    */
   worth?: Partial<Record<Product, number[]>>;
+  /** When the operator last gave a credit. */
+  granted?: number;
   created: number;
   /** Such as "Europe/Berlin", as the account page last said: mails give times in it. */
   zone?: string;
@@ -59,6 +63,8 @@ export interface Step {
     | "declined"
     | "cancelled"
     | "lapsed"
+    /** Through our fault. `by` us: the operator gave it back; else it came back by itself. */
+    | "failed"
     | "exchanged";
   /** Who moved or cancelled it, if that is known. */
   by?: "lead" | "us";
@@ -95,9 +101,11 @@ export interface Booking {
   /**
    * `requested`: the operator has not confirmed it. `awaiting-payment`: confirmed, not paid.
    * `booked`: confirmed and paid (or a trial): only this one has a link that opens.
-   * `lapsed`: its start came before it was confirmed and paid.
+   * `lapsed`: its start came before it was confirmed and paid. `failed`: its time is over, and it
+   * failed through our fault (`faults.ts`).
    */
-  state: "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed";
+  state:
+    "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed" | "failed";
   /**
    * What has been paid for it, by credit or money; given back as credits when it falls through, and
    * kept here if the lead cancelled too late for that.
@@ -156,6 +164,21 @@ export interface Booking {
    * again without the counts so far. For all players together (`played.ts` in the protocol).
    */
   played?: Record<string, Played>;
+  /** What is known of its booked time, to tell whether it failed (`faults.ts`). */
+  looks?: Looks;
+  signs?: Signs;
+  /** When that was judged, once. `look`: the operator has yet to say whether it comes back. */
+  judged?: { at: number; look?: Look };
+  /**
+   * A mail that has to go out, written down with what it is about: whoever wrote it sends it at once,
+   * and if that was cut off or refused, the timer does. `held`: what was paid.
+   */
+  toTell?: {
+    id: "lapsed" | "failed" | "failed_trial";
+    at: number;
+    held: Product[];
+    tries?: number;
+  };
   /** When the thank-you mail went out. */
   thanked?: number;
   /** The mail service has not said whether it took that mail. */
@@ -571,7 +594,11 @@ export function shedHistory(data: Data): boolean {
 export function shedPlayed(data: Data): boolean {
   const kept = [...data.bookings.values()].filter((b) => b.played);
   for (const booking of kept) delete booking.played;
-  return kept.length > 0;
+  const tests = Object.values(data.reports.tests ?? {});
+  const parts = tests.some((test) => Object.keys(test.parts).length > 0);
+  for (const test of tests) test.parts = {};
+  delete data.reports.failures;
+  return kept.length > 0 || parts;
 }
 
 /** The older half of the months of the reports, if there is nothing else left to give up. */
@@ -593,7 +620,10 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
       for (const mail of data.mails.values()) if (mail.booking === id) data.mails.delete(mail.id);
     },
     tests: () => copy([...data.tests.values()]),
-    putTest: (test) => void data.tests.set(test.id, copy(test)),
+    putTest: (test) => {
+      data.tests.set(test.id, copy(test));
+      (data.reports.tests ??= {})[test.code] ??= { start: test.start, parts: {} };
+    },
     deleteTest: (id) => void data.tests.delete(id),
     reports: () => copy(data.reports),
     putReports: (reports) => void (data.reports = copy(reports)),
@@ -630,6 +660,7 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
       for (const { id, start } of data.tests.values()) {
         if (start + TEST_SESSION_MS <= now) data.tests.delete(id);
       }
+      retireStays(data.reports, now);
       data.reports.since ??= now;
       forgetOld(data, now);
       forgetRefunds(data);

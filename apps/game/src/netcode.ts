@@ -35,6 +35,7 @@ import {
   type Snapshot,
   type SnapshotEntity,
   type Transport,
+  type FailureMessage,
   type FloorState,
 } from "@couch-crawl/protocol";
 import {
@@ -361,6 +362,11 @@ export class ClientNet {
     this.healthTold = true;
     const load = Math.min(Math.round(loadSeconds), MAX_LOAD_SECONDS);
     this.transport.sendReliable(encodeMessage({ type: "health", load, slow }));
+  }
+
+  /** The game has failed here. While the connection is lost it is not said: it is kept for later. */
+  tellFailure(failure: FailureMessage): void {
+    if (this.status === "playing") this.transport.sendReliable(encodeMessage(failure));
   }
 
   private setFloor(floor: FloorState): void {

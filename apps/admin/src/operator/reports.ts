@@ -3,6 +3,7 @@
  * when somebody looks at it, and again only on a tap.
  */
 import {
+  CRASH_FREE_GOAL,
   PRODUCTS,
   SMALL_BUSINESS,
   averageOf,
@@ -28,8 +29,11 @@ import {
   askedTable,
   cellText,
   correctionTable,
+  crashFree,
   creditTable,
   eur,
+  failureKinds,
+  failureTable,
   FLOORS,
   floorTable,
   gapsOf,
@@ -49,6 +53,8 @@ import {
   requestMonths,
   requestTable,
   shareText,
+  stayMonths,
+  stayVersions,
   waitingTable,
   yearsOf,
   type Table,
@@ -434,7 +440,47 @@ export function reportPage(
           ),
         ]),
   );
-  return [top, money, tax, invoicing, sales, hosting, played];
+
+  const stays = get("stays.n");
+  const failures = failureTable(report, period, start);
+  const none = "None. The latest hundred are kept.";
+  const crashes = section(
+    "Crash-free stays",
+    "One person's stay in one booked or test session counts once. It is crash-free if no error " +
+      "stopped the game, the picture was not lost for good, our server did not restart, and the " +
+      "person was not cut off for over a minute because of us. Sessions count once their time is " +
+      "over, the latest failures at once. The words of an error are in the game server's log for " +
+      "14 days.",
+    ...(stays === 0
+      ? [element("p", `No stay was counted in ${name}.`, "none-yet"), tableOf(failures, { none })]
+      : [
+          tiles([
+            {
+              label: "Crash-free",
+              value: `${crashFree(stays, get("stays.failed"))}%`,
+              note:
+                `Rests on ${plural(stays, "stay")}. Goal: above ${CRASH_FREE_GOAL.percent}%, ` +
+                `over at least ${CRASH_FREE_GOAL.stays}`,
+            },
+            { label: "Stays with a failure", value: String(get("stays.failed")) },
+            {
+              label: "Sessions cut off by a crash of our server",
+              value: String(get("stays.crashes")),
+            },
+            {
+              label: "Our server stood still",
+              value: plural(get("stays.stalls"), "time"),
+              note: "For 5 seconds or more",
+            },
+          ]),
+          pair(tableOf(stayMonths(report, year)), tableOf(failureKinds(totals, period))),
+          pair(
+            tableOf(failures, { none }),
+            tableOf(stayVersions(totals, period), { none: "Versions are kept for a year." }),
+          ),
+        ]),
+  );
+  return [top, money, tax, invoicing, sales, hosting, played, crashes];
 }
 
 export function reportPanel(

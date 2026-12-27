@@ -3,8 +3,15 @@
  * a printed page. `SHOTS=<folder>` keeps pictures.
  */
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
-import { SIZE_TARIFFS, priceOf, type Host, type Size } from "@couch-crawl/protocol";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  SIZE_TARIFFS,
+  priceOf,
+  type Failure,
+  type Host,
+  type Size,
+  type StayCounts,
+} from "@couch-crawl/protocol";
 import { MemoryDatabase, type Booking } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
 import { startAccountServer, type AccountServer } from "../services/account/src/server";
@@ -39,6 +46,22 @@ test.beforeEach(async ({}, info) => {
 test.afterEach(async () => {
   await accounts?.close();
 });
+
+/** Now and then something fails; one day the server fell over. */
+function staysOf(day: number, start: number, n: number): StayCounts {
+  const version = `v0.${day < -40 ? 1 : 2}.${40 + Math.floor(day / 12)}`;
+  const kind = ({ 0: "error", 1: "graphics", 2: "out" } as const)[Math.abs(day) % 14];
+  const crash = day === -6;
+  const about = { at: new Date(start + HOUR).toISOString(), version };
+  const latest: Failure[] = crash
+    ? [{ ...about, kind: "crash", n }]
+    : kind
+      ? [{ ...about, kind, browser: day % 3 ? "chrome" : "safari", n: 1 }]
+      : [];
+  const kinds = Object.fromEntries(latest.map((one) => [one.kind, one.n]));
+  const failed = latest[0]?.n ?? 0;
+  return { version, n, failed, crashes: crash ? 1 : 0, stalls: 0, kinds, latest };
+}
 
 /** 16 months of a small business that grows, most of it forgotten since but for its totals. */
 async function madeUp(): Promise<void> {
@@ -88,6 +111,7 @@ async function madeUp(): Promise<void> {
         ...{ loadSeconds: players * (4 + roll(9)), slowLoads: roll(9) === 0 ? 1 : 0 },
         ...{ slowFrames: roll(4) === 0 ? 1 : 0, fell: { [floor]: 1 + roll(2) } },
         browsers: { chrome: Math.ceil(players / 2), edge: Math.floor(players / 2) },
+        stays: staysOf(day, start, players),
       };
       const played = !coming && roll(12) > 0 ? { played: { run } } : {};
       if (late) all.push({ ...paid, state: "cancelled", late: true });
@@ -123,6 +147,10 @@ async function shot(page: Page, name: string, fullPage = true): Promise<void> {
   }
 }
 
+async function part(section: Locator, name: string): Promise<void> {
+  if (process.env.SHOTS) await section.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+}
+
 async function open(page: Page): Promise<void> {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`http://localhost:${ports.admin}/operator.html`);
@@ -150,6 +178,10 @@ test("reports of a month and a year, as files and on paper", async ({ page }) =>
   await expect(report).not.toContainText("example.test");
   await shot(page, "month");
   await shot(page, "month-top", false);
+  const stays = report.locator("section", { hasText: "One person's stay" });
+  await expect(stays.getByText("Rests on")).toContainText(/Rests on \d+ stays/);
+  await expect(stays.getByRole("table", { name: "Failures by kind" })).toContainText("fell over");
+  await part(stays, "stays");
   await fits(page);
 
   await report.locator(".column").nth(8).hover();
@@ -235,6 +267,8 @@ test("reports with nothing in them", async ({ page }) => {
   await expect(report).toContainText("Nothing waits.");
   await expect(report).toContainText("No session of September 2027 was reported as played.");
   await expect(report).toContainText("No invoice was issued in September 2027.");
+  await expect(report).toContainText("No stay was counted in September 2027.");
+  await part(report.locator("section", { hasText: "One person's stay" }), "stays-empty");
   await expect(report).not.toContainText(/NaN|undefined|Infinity/);
   await shot(page, "empty");
   for (const width of [1280, 1920, 375]) {

@@ -24,19 +24,29 @@ import {
   type PlayedSession,
   type Product,
   type Report,
+  type StayCounts,
   type Totals,
   type UnusedCredits,
 } from "@couch-crawl/protocol";
+import { afterReport, hearing } from "./faults";
 import type { Account, Booking, Database, Tx } from "./database";
 import type { MailSender } from "./mail";
 import { historyOf } from "./history";
-import { MAX_CORRECTIONS, MAX_LISTED_SESSIONS, MAX_PLAYED_PARTS, PLAYED_LATE_MS } from "./limits";
+import {
+  MAX_CORRECTIONS,
+  MAX_LISTED_SESSIONS,
+  MAX_PLAYED_PARTS,
+  PLAYED_LATE_MS,
+  TEST_SESSION_MS,
+} from "./limits";
 import { Refusal } from "./refusal";
 import { endOf, germanDay, isDate } from "./times";
 import {
   countBooking,
   countCorrections,
   countInto,
+  countTests,
+  failuresOf,
   monthOf,
   playedOf,
   seatsOf,
@@ -65,7 +75,7 @@ function unusedCredits(accounts: Account[]): Record<Product, UnusedCredits> {
 
 function playedSessions(bookings: Booking[], now: number): PlayedSession[] {
   return bookings
-    .filter((b) => b.state === "booked" && b.played && endOf(b) <= now)
+    .filter((b) => b.state === "booked" && playedOf(b)?.players && endOf(b) <= now)
     .sort((a, b) => b.start - a.start)
     .slice(0, MAX_LISTED_SESSIONS)
     .map((booking) => {
@@ -94,10 +104,12 @@ export class Reports {
 
   private report(tx: Tx): Report {
     const now = this.options.now();
-    const { months, since, from, mailed, corrections = [], ...rest } = tx.reports();
+    const reports = tx.reports();
+    const { months, since, from, mailed, corrections = [] } = reports;
     const bookings = tx.bookings();
     const count = countInto(months);
     for (const booking of bookings) countBooking(booking, bookings, now, count);
+    countTests(reports, now, count);
     countCorrections({ corrections, ...(from === undefined ? {} : { from }) }, count);
     const waiting = bookings
       .filter((b) => b.state === "requested" || b.state === "awaiting-payment")
@@ -123,9 +135,10 @@ export class Reports {
       months,
       waiting,
       sessions: playedSessions(bookings, now),
+      failures: failuresOf(reports, bookings),
       credits: unusedCredits(tx.accounts()),
       corrections,
-      settings: settingsOf(rest),
+      settings: settingsOf(reports),
       ...(mailed ? { mailed } : {}),
     };
   }
@@ -142,19 +155,47 @@ export class Reports {
     }
     const now = this.options.now();
     await this.options.database.atomically((tx) => {
-      const booking = tx.bookings().find((b) => b.code === code && b.state === "booked");
+      const booking = tx
+        .bookings()
+        .find((b) => b.code === code && (b.state === "booked" || b.state === "failed"));
+      if (!booking && this.testPlayed(tx, code, id, forKeeping(played).stays)) return;
       if (!booking || now < booking.start || now > endOf(booking) + PLAYED_LATE_MS) {
         throw new Refusal(404, "no-booking");
       }
+      const { won, ended } = played;
+      // Apart from the parts, which can be too many or be given up for want of room.
+      const signs = {
+        ...booking.signs,
+        ...(won > 0 ? { won: true as const } : {}),
+        ...(ended === undefined ? {} : { ended }),
+      };
+      const told = afterReport(hearing({ ...booking, signs }, now), id, played, now);
       const parts = { ...booking.played, [id]: forKeeping(played) };
       if (Object.keys(parts).length > MAX_PLAYED_PARTS) {
         // One in which nobody left the lobby says the least; it may be the new one.
         const idle = Object.keys(parts).find((p) => parts[p]!.runs === 0 && parts[p]!.floor === 0);
-        if (idle === undefined || idle === id) return;
+        if (idle === undefined || idle === id) {
+          tx.putBooking(told);
+          return;
+        }
         delete parts[idle];
       }
-      tx.putBooking({ ...booking, played: parts });
+      tx.putBooking({ ...told, played: parts });
     });
+  }
+
+  /** Of a test session only the stays are kept. False: there is or was none with this code. */
+  private testPlayed(tx: Tx, code: string, id: string, stays: StayCounts | undefined): boolean {
+    const reports = tx.reports();
+    const test = reports.tests?.[code];
+    const now = this.options.now();
+    if (!test || now > test.start + TEST_SESSION_MS + PLAYED_LATE_MS) return false;
+    const full = !(id in test.parts) && Object.keys(test.parts).length >= MAX_PLAYED_PARTS;
+    if (stays && !full) {
+      test.parts[id] = stays;
+      tx.putReports(reports);
+    }
+    return true;
   }
 
   async putSettings(value: unknown): Promise<void> {
@@ -273,7 +314,8 @@ export function reportText(report: Report, month: string, panel: string): string
     `Confirmed ${requestsOf(totals, "confirmed")}, paid ${requestsOf(totals, "paid")}, ` +
       `took place ${requestsOf(totals, "done")}, declined ${requestsOf(totals, "declined")}, ` +
       `cancelled ${requestsOf(totals, "cancelled") + requestsOf(totals, "late")}, ` +
-      `lapsed ${requestsOf(totals, "lapsed")}, still open ${requestsOf(totals, "open")}`,
+      `lapsed ${requestsOf(totals, "lapsed")}, failed through our fault ` +
+      `${requestsOf(totals, "failed")}, still open ${requestsOf(totals, "open")}`,
     `Trials that took place: ${get("trials.done")}, followed by a paid session: ` +
       `${get("trials.converted")}`,
     "",

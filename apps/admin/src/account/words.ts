@@ -344,6 +344,8 @@ export function stateName(booking: Booking): string {
       return "Cancelled";
     case "lapsed":
       return "Lapsed";
+    case "failed":
+      return "Failed, our fault";
     case "over":
       return "Over";
   }
@@ -391,6 +393,11 @@ export function nextText(booking: Booking, payOnline: boolean, stripe = false): 
       return kind === "trial"
         ? "It was not confirmed before its start."
         : "It was not confirmed and paid before its start.";
+    case "failed":
+      return (
+        "It could not be played as booked. The fault was on our side, and we are sorry." +
+        (kind === "trial" ? " You are welcome to ask for another free trial." : "")
+      );
     case "cancelled":
     case "over":
       return "";
@@ -452,6 +459,10 @@ export function stepText(
         return `${lead} cancelled it less than ${late} hours before the start. What was paid does not come back, and an invoice for it stays valid.`;
       }
       return `${by === "lead" ? `${lead} cancelled it.` : by === "us" ? "We cancelled it." : "It was cancelled."}${back}`;
+    case "failed": {
+      const given = by === "us" && reader === "operator" ? " You gave it back." : "";
+      return `It failed through our fault.${given}${back}`;
+    }
     case "exchanged":
       return `${lead} took the money instead of the credit.`;
     case "lapsed":
@@ -491,6 +502,10 @@ const PROBLEMS: Record<string, string> = {
     "It is too close to its start: the time of a paid session can no longer be changed here. Answer one of our mails if it has to be.",
   late: "Nothing was cancelled: by now it is too close to the start for what this page said. Look at it again.",
   "credit-used": "That credit is used, so it can no longer become money.",
+  "money-back":
+    "Money has already gone back for that session, so nothing more is given back for it here.",
+  given:
+    "Nothing was given back: in the meantime this team lead got a credit, or money paid back was entered. Look at the session again.",
   stripe: "Only Stripe can say that: refund it in Stripe's dashboard.",
   started: "That session has already started.",
   cancelled: "That booking is already cancelled.",

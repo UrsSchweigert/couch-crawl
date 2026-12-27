@@ -41,7 +41,7 @@ function setup() {
     network.advance(1);
     return { client, token: (welcome as { token: string }).token };
   };
-  const command = (what: "start" | "restart" | "pause" | "resume") => {
+  const command = (what: "start" | "restart" | "pause" | "resume" | "end") => {
     const admin = network.connect("admin");
     admin.sendReliable(encodeMessage({ type: "auth", key: "key" }));
     admin.sendReliable(encodeMessage({ type: "admin", command: what }));
@@ -110,6 +110,26 @@ describe("the counts of a session", () => {
     for (const bad of [undefined, {}, { id: "x", played: before }, { id: tally.id, played: {} }]) {
       expect(savedTally(bad)).toBeUndefined();
     }
+  });
+
+  it("say whether the team lead has ended it, also after a restart", () => {
+    const { session, tally, join, command } = setup();
+    join();
+    command("start");
+    expect(tally.played.ended).toBe(false);
+    command("end");
+    expect(tally.played.ended).toBe(true);
+    const kept = savedTally(JSON.parse(JSON.stringify(tally.saved)));
+    expect(new Tally(TICK_RATE, kept).played.ended).toBe(true);
+    // Taken back.
+    command("restart");
+    expect(tally.played.ended).toBe(false);
+    // Its time is up: that is nobody's decision.
+    session.now = () => 1e12;
+    session.closeBy(0);
+    session.checkTime();
+    expect(session.phase).toBe("ended");
+    expect(tally.played.ended).toBe(false);
   });
 
   it("have limits that fit the game", () => {

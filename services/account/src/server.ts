@@ -14,6 +14,8 @@ export interface AccountServer {
   port: number;
   /** What the timer does on AWS; nothing calls it here but tests. */
   sweep(): Promise<unknown>;
+  /** What it does with the game server's answer; undefined: it had no reason to ask. */
+  watchServer(up: boolean | undefined): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -66,6 +68,7 @@ export async function startAccountServer(options: AccountServerOptions): Promise
       await api.watch.look({ bytes: options.database.bytes });
       return swept;
     },
+    watchServer: (up) => api.bookings.watchServer(up),
     close: () =>
       new Promise<void>((resolve) => {
         http.close(() => resolve());

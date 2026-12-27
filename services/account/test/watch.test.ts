@@ -1,5 +1,6 @@
 /** Trouble is told once when it begins and once when it is over (docs/operator-alerts.md). */
 import { readFileSync } from "node:fs";
+import { noCredits } from "@couch-crawl/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryDatabase, type Booking } from "../src/database";
 import { DynamoWatch, type Stored } from "../src/dynamo";
@@ -70,6 +71,14 @@ function setup() {
           ...{ code: "ABCDEFGH", state: "booked", held: [] },
           ...booking,
         } as Booking),
+      ),
+    account: () =>
+      s.database.atomically((tx) =>
+        tx.putAccount({
+          email: "lead@example.test",
+          credits: noCredits(),
+          created: 0,
+        }),
       ),
     tick: (minutes = 0): Promise<unknown> => {
       s.time += minutes * MINUTE;
@@ -461,6 +470,87 @@ describe("the mails", () => {
       expect(page).toContain(`## ${KINDS[id].title}\n`);
       expect(alertMail(id, START, false, "").body).toContain("What to do first:\n1. ");
     }
+  });
+});
+
+describe("a session during which the game server is away", () => {
+  const kept = (s: ReturnType<typeof setup>) =>
+    s.database.atomically<Booking>((tx) => tx.bookings()[0]!);
+
+  it("has failed once its time is over, also when the machine cannot be started", async () => {
+    const s = setup();
+    await s.account();
+    await s.book({ held: ["small"], signs: { asked: true, missed: true } });
+    s.time = START - 10 * MINUTE;
+    s.server = null;
+    s.machine = new Error("no machine");
+    for (let i = 0; i < 50; i++) await s.tick(5).catch(() => undefined);
+    expect((await kept(s)).state).toBe("booked");
+    s.machine = "running";
+    s.mails.length = 0;
+    // It ended four hours after the start, and is judged half an hour later.
+    for (let i = 0; i < 6; i++) await s.tick(5);
+    expect((await kept(s)).state).toBe("failed");
+    const toLead = s.mails.filter(({ to }) => to === "lead@example.test");
+    expect(toLead.map(({ mail }) => mail.subject)).toEqual([
+      "We are sorry: your Wickwardens session failed",
+    ]);
+    await s.tick(5);
+    expect(s.mails.filter(({ to }) => to === "lead@example.test")).toHaveLength(1);
+  });
+
+  it("has failed too if the server is back only after the last look of its time", async () => {
+    const s = setup();
+    await s.account();
+    await s.book({ held: ["small"], signs: { asked: true, missed: true } });
+    s.time = START - 10 * MINUTE;
+    s.server = null;
+    for (let i = 0; i < 49; i++) await s.tick(5);
+    s.time += MINUTE;
+    await s.call("GET", "/session/ABCDEFGH", { "x-server-key": "server key" });
+    expect((await kept(s)).looks!.heard).toBe(true);
+    s.server = UP;
+    const asked = s.asked;
+    for (let i = 0; i < 7; i++) await s.tick(5);
+    // Once after the end, and no more.
+    expect(s.asked).toBe(asked + 1);
+    expect((await kept(s)).state).toBe("failed");
+  });
+
+  it("is told of again if the mail service refuses the mail, but not for ever", async () => {
+    const s = setup();
+    await s.account();
+    await s.book({ held: ["small"], signs: { asked: true, missed: true } });
+    s.time = START - 10 * MINUTE;
+    s.server = null;
+    for (let i = 0; i < 50; i++) await s.tick(5);
+    s.mailDown = true;
+    for (let i = 0; i < 6; i++) await s.tick(5);
+    expect((await kept(s)).toTell).toMatchObject({ tries: 2 });
+    const sorry = () => s.mails.filter(({ to }) => to === "lead@example.test");
+    const copy = structuredClone(await kept(s));
+    s.mailDown = false;
+    await s.tick(5);
+    await s.tick(5);
+    expect(sorry()).toHaveLength(1);
+    expect((await kept(s)).toTell).toBeUndefined();
+    await s.database.atomically((tx) => tx.putBooking(copy));
+    s.mailDown = true;
+    for (let i = 0; i < 3; i++) await s.tick(5);
+    expect((await kept(s)).toTell).toBeDefined();
+    await s.tick(5);
+    expect((await kept(s)).toTell).toBeUndefined();
+    expect((await kept(s)).state).toBe("failed");
+  });
+
+  it("has not if the server answered all the time", async () => {
+    const s = setup();
+    await s.book({ signs: { opened: true } });
+    s.time = START - 10 * MINUTE;
+    for (let i = 0; i < 60; i++) await s.tick(5);
+    const { state, judged } = await kept(s);
+    expect([state, judged?.look]).toEqual(["booked", undefined]);
+    expect(judged).toBeDefined();
   });
 });
 

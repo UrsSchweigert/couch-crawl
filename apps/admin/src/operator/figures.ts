@@ -1,6 +1,7 @@
 /** What the reports say, as tables: the numbers and words, no DOM. The rules: docs/specs/reports.md */
 import {
   BROWSERS,
+  FAILURES,
   HOSTS,
   HOST_HOURS,
   KICKOFF_MINUTES,
@@ -18,6 +19,7 @@ import {
   totalsOf,
   turnoverOf,
   type CorrectionReason,
+  type FailureKind,
   type Host,
   type Product,
   type Report,
@@ -193,6 +195,7 @@ const STAGES: [string, Parameters<typeof requestsOf>[1]][] = [
   ["Cancelled free of charge", "cancelled"],
   ["Cancelled too late", "late"],
   ["Lapsed", "lapsed"],
+  ["Failed through our fault, given back", "failed"],
 ];
 
 export function requestTable(totals: Totals, period: string): Table {
@@ -373,6 +376,80 @@ export function healthTable(totals: Totals, period: string): Table {
     ],
   };
 }
+
+/** Percent, never rounded up: 98.96 is not 99. Undefined where there was no stay. */
+export const crashFree = (n = 0, failed = 0): number | undefined =>
+  n === 0 ? undefined : Math.floor((1000 * (n - failed)) / n) / 10;
+
+const FAILURE_NAMES: Record<FailureKind, string> = {
+  start: "The game could not start",
+  error: "An error stopped the game",
+  graphics: "The picture was lost for good",
+  out: "Cut off for over a minute, our side",
+  crash: "Our server or the session fell over",
+  restart: "Our server was restarted",
+  stall: "Our server stood still (fails no stay)",
+};
+
+const stayHead = (first: string): string[] => [first, "Stays", "With a failure", "Crash-free, %"];
+const stayRow = (name: string, n = 0, failed = 0): Cell[] => [
+  name,
+  n,
+  failed,
+  crashFree(n, failed),
+];
+
+export function stayMonths({ months }: Pick<Report, "months">, year: string): Table {
+  const of = totalsOf(months, year);
+  return {
+    id: `stays-${year}`,
+    title: `Crash-free by month, ${year}`,
+    head: stayHead("Month"),
+    rows: monthsOf(year).map((month) => {
+      const { "stays.n": n, "stays.failed": failed } = months[month] ?? {};
+      return stayRow(periodName(month).split(" ")[0]!, n, failed);
+    }),
+    foot: stayRow(year, of["stays.n"], of["stays.failed"]),
+  };
+}
+
+/** The latest version first. */
+export function stayVersions(totals: Totals, period: string): Table {
+  const versions = Object.keys(totals).flatMap((key) => /^version\.(.+)\.n$/.exec(key)?.[1] ?? []);
+  const later = (a: string, b: string): number =>
+    b.localeCompare(a, "en", { numeric: true, sensitivity: "base" });
+  return {
+    id: `versions-${period}`,
+    title: "Crash-free by version",
+    head: stayHead("Version"),
+    rows: versions
+      .sort(later)
+      .map((name) => stayRow(name, totals[`version.${name}.n`], totals[`version.${name}.failed`])),
+  };
+}
+
+export const failureKinds = (totals: Totals, period: string): Table => ({
+  id: `failure-kinds-${period}`,
+  title: "Failures by kind",
+  head: ["What happened", "People hit"],
+  rows: FAILURES.map((kind) => [FAILURE_NAMES[kind], totals[`failures.${kind}`] ?? 0]),
+});
+
+/** One by one, the latest first. */
+export const failureTable = (
+  { failures = [] }: Pick<Report, "failures">,
+  period: string,
+  when: (iso: string) => string,
+): Table => ({
+  id: `failures-${period}`,
+  title: "The latest failures",
+  head: ["Hour", "What happened", "Version", "Browser", "People hit"],
+  rows: failures
+    .filter(({ at }) => germanDay(Date.parse(at)).startsWith(`${period}-`))
+    .map(({ at, kind, version, browser, n }) => [
+      ...[when(at), FAILURE_NAMES[kind], version, browser && BROWSER_NAMES[browser], n],
+    ]),
+});
 
 /** Issued in the period, by the date on the invoice. A cancellation invoice takes its sum back. */
 export function invoiceTable(invoices: readonly Invoice[], period: string): Table {

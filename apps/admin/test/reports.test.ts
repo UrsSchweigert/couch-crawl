@@ -11,6 +11,9 @@ import {
   playedTable,
   cellText,
   correctionTable,
+  crashFree,
+  failureKinds,
+  failureTable,
   gapsOf,
   invoiceTable,
   leadNames,
@@ -20,6 +23,8 @@ import {
   productTable,
   requestTable,
   shareText,
+  stayMonths,
+  stayVersions,
   waitingTable,
   yearsOf,
 } from "../src/operator/figures";
@@ -48,6 +53,45 @@ describe("files for a spreadsheet", () => {
     expect(toCsv([["=1+1", "@x", " -a", { eur: -99 }]])).toBe(
       '\uFEFF"\'=1+1";"\'@x";"\' -a";-99,00\r\n',
     );
+  });
+});
+
+describe("crash-free stays", () => {
+  it("are never shown as more than they are", () => {
+    expect(crashFree(0, 0)).toBeUndefined();
+    expect(crashFree(100, 1)).toBe(99);
+    expect(crashFree(2000, 21)).toBe(98.9);
+    expect(crashFree(3000, 1)).toBe(99.9);
+  });
+
+  it("stand by month, by version and by kind, and the latest failure first", () => {
+    const months: Record<string, Totals> = {
+      "2027-02": { "stays.n": 10, "version.v0.1.9.n": 10 },
+      "2027-03": {
+        ...{ "stays.n": 20, "stays.failed": 1, "failures.error": 1 },
+        ...{ "version.v0.1.9.n": 8, "version.v0.1.10.n": 12, "version.v0.1.10.failed": 1 },
+      },
+    };
+    const table = stayMonths({ months }, "2027");
+    expect(table.rows[2]).toEqual(["March", 20, 1, 95]);
+    expect(table.rows[3]).toEqual(["April", 0, 0, undefined]);
+    expect(table.foot).toEqual(["2027", 30, 1, 96.6]);
+    expect(stayVersions(months["2027-03"]!, "2027-03").rows).toEqual([
+      ["v0.1.10", 12, 1, 91.6],
+      ["v0.1.9", 8, 0, 100],
+    ]);
+    expect(failureKinds(months["2027-03"]!, "2027-03").rows).toContainEqual([
+      ...["An error stopped the game", 1],
+    ]);
+    const one = { kind: "crash", version: "v0.1.10", n: 4 } as const;
+    const failures = [
+      { ...one, at: "2027-03-09T10:00:00.000Z" },
+      { ...one, at: "2027-02-09T10:00:00.000Z" },
+    ];
+    expect(failureTable({ failures }, "2027-03", (iso) => iso).rows).toEqual([
+      [failures[0]!.at, "Our server or the session fell over", "v0.1.10", undefined, 4],
+    ]);
+    expect(failureTable({}, "2027", (iso) => iso).rows).toEqual([]);
   });
 });
 

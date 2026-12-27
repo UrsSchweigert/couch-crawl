@@ -49,6 +49,13 @@ const sentOf = (bills: Bill[]): number =>
     0,
   );
 
+/** Money went back for it or is due, or the payer's bank disputes it: a credit would be too much. */
+export const isMoneyBack = (tx: Tx, booking: string): boolean => {
+  const bills = billsOf(tx, booking);
+  const disputed = bills.some(({ dispute }) => dispute && dispute !== "won");
+  return disputed || sentOf(bills) > 0 || !!refundOf(tx, booking);
+};
+
 const refundOf = (tx: Tx, booking: string): Refund | undefined =>
   tx.refunds().find((refund) => refund.booking === booking);
 

@@ -18,6 +18,10 @@ const STEADY_MS = 10_000;
 /** Out for this long: the server may have stopped, so the account service is asked too. */
 const ASK_ACCOUNT_AFTER_MS = 30_000;
 export const CHECK_MS = 500;
+/** Whoever is out for longer has not had a crash-free stay, if the reason is ours. */
+const OUT_SECONDS = 60;
+/** So many connections that came to nothing, although the server answered just before. */
+const FAILED_JOINS = 2;
 
 export interface Ways {
   server: () => Promise<ServerAnswer>;
@@ -25,6 +29,8 @@ export interface Ways {
   account?: (() => Promise<AccountAnswer>) | undefined;
   /** Makes a new connection for `net` and asks to join on it. */
   join: () => void;
+  /** Once for each loss: out for more than a minute, and not for want of a network here. */
+  failed?: () => void;
   now: () => number;
 }
 
@@ -37,6 +43,12 @@ export class Rejoin {
   /** An answer is awaited. */
   private asking = false;
   private suspected = false;
+  /** Whether a connection is being tried, and how many came to nothing since the loss. */
+  private joining = false;
+  private failedJoins = 0;
+  /** The account service answered and the game server did not: the network here is fine. */
+  private ours = false;
+  private told = false;
 
   constructor(
     private readonly net: ClientNet,
@@ -56,6 +68,8 @@ export class Rejoin {
     const now = this.ways.now();
     if (net.status === "playing") {
       this.backAt ??= now;
+      this.joining = this.ours = this.told = false;
+      this.failedJoins = 0;
       if (now - this.backAt > STEADY_MS) this.tries = 0;
       const silent = net.silentFor() > SILENCE_MS;
       // Twice: after a sleep the messages that wait are read between two checks.
@@ -68,8 +82,21 @@ export class Rejoin {
       this.askedAccount = undefined;
       this.plan(now);
     }
+    this.judge();
     if (this.asking || net.awaitsWelcome || now < this.nextAt) return;
     void this.attempt();
+  }
+
+  /** Whose fault it is that somebody who was in does not get back. */
+  private judge(): void {
+    if (this.joining && !this.net.awaitsWelcome) {
+      this.joining = false;
+      this.failedJoins++;
+    }
+    const out = (this.net.lostFor() ?? 0) > OUT_SECONDS && this.net.token !== undefined;
+    if (!out || this.told || !(this.ours || this.failedJoins >= FAILED_JOINS)) return;
+    this.told = true;
+    this.ways.failed?.();
   }
 
   private plan(now: number): void {
@@ -88,6 +115,7 @@ export class Rejoin {
     if (dead) net.gone(dead);
     else if (answer !== undefined && answer !== "none") {
       this.triedAt = ways.now();
+      this.joining = true;
       ways.join();
     }
   }
@@ -104,6 +132,8 @@ export class Rejoin {
     if (account && due && (long || answer === "none")) {
       this.askedAccount = now();
       said = await account();
+      // It knows of a session that the game server does not answer for, or knows nothing of.
+      if (said instanceof Date) this.ours = true;
     }
     if (typeof said === "string") return said;
     // The account service knows better than a game server that has just started.

@@ -263,20 +263,27 @@ body {
   border: 0;
 }
 
-/* What is due to team leads: gone once it is sent. */
-#refunds {
+/* What is due to team leads, and what the operator has to decide: gone once it is done. */
+#refunds,
+#looks {
   margin: 0 0 16px;
   padding: 8px 12px 10px;
   border: 1px solid var(--gold);
 }
-#refunds h2 {
+#refunds h2,
+#looks h2 {
   margin: 0;
   font-size: 1.05em;
 }
-#refunds p {
+#refunds p,
+#looks p {
   max-width: 90ch;
   margin: 4px 0;
   overflow-wrap: anywhere;
+}
+
+#looks li button {
+  margin: 4px 8px 4px 0;
 }
 
 /* Payments through Stripe: sums by month, above the table. */

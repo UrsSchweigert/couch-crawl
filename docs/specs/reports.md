@@ -18,7 +18,7 @@ Months, weekdays and hours are those of Germany. Trials are in no amount.
 | Kept after cancellation | What was paid for a session cancelled too late, and the 20% kept when a lead chose money after the 14 days (#115). Not among the paid sessions, but in the money received | the session |
 | Owed as credits | What was received for credits that nobody has used yet, now | |
 | Given back | What went back as credits because a session fell through | the day it fell through |
-| Requests and what became of them | Every request in exactly one of: took place, to come, still open, declined, cancelled free, cancelled late, lapsed | the request |
+| Requests and what became of them | Every request in exactly one of: took place, to come, still open, declined, cancelled free, cancelled late, lapsed, failed through our fault (#129) | the request |
 | Trials followed by a paid session | The same lead has a later session that is paid | the trial |
 | Returning leads | The same lead had an earlier paid session | the session |
 | Host's fee for an hour | The fee alone, divided by the hours inside (kick-off 20 minutes, assumed; whole session 4 hours) and the assumed time to prepare, which the owner sets (30 minutes by default) | the session |
@@ -55,9 +55,40 @@ The game server counts each booked session (`services/game/src/tally.ts`), for a
 | Poor frame rate | The game had to give up sharpness or light by itself, or was still under 45 frames a second. After a minute on a dungeon floor in a visible tab each computer says so once (message `health`) |
 | Browser | The family only (Chrome, Edge, Firefox, Safari, other), from the header of the connection |
 
-No names, addresses, chat, heroes or single players, and nothing for sessions without a booking. All values are bounded, and a message with anything out of bounds is refused. If the server is started again within a session, the counts go on under the same id, since they are in the file of the run (`docs/03-system-design.md`, "What outlives a restart"); without that file they begin anew as a second part, and at most four parts are kept; one without a run goes first. The counts stay on the booking until that is deleted, then only in the sums by month; the page lists the latest 200 sessions one by one. When the store is full they go first after the mails. A session is in the report once its booked time is over; counts are taken until a day after that.
+No names, addresses, chat, heroes or single players, and nothing for sessions without a booking (of test sessions only the crash-free stays below). All values are bounded, and a message with anything out of bounds is refused. If the server is started again within a session, the counts go on under the same id, since they are in the file of the run (`docs/03-system-design.md`, "What outlives a restart"); without that file they begin anew as a second part, and at most four parts are kept; one without a run goes first. The counts stay on the booking until that is deleted, then only in the sums by month; the page lists the latest 200 sessions one by one. When the store is full they go first after the mails. A session is in the report once its booked time is over; counts are taken until a day after that.
 
 An old page open in a player's tab sends no `health` and is not in the technical counts; an old game server ignores the message. No new protocol version. The account service has to be released before the game server: an older one answers 401, and the game server tries again until the new one takes the counts.
+
+## Crash-free stays
+
+Issue #127, for the gates of M4 and M5: more than 99%, over at least 100 stays (`CRASH_FREE_GOAL`). The unit is the owner's answer of 2026-12-26; the four conditions are the default until the owner says otherwise (`ops/QUESTIONS.md`).
+
+**One person's stay in one booked or test session is one stay**, however often they come back. It is crash-free if
+
+1. no uncaught error stopped the game,
+2. the picture was not lost for good,
+3. the game server did not restart while they were connected, and
+4. they were not out for more than 60 seconds for a reason on our side.
+
+| Kind | When | Who says it |
+| --- | --- | --- |
+| `start` | The page says "The game could not start" | the page |
+| `error` | An uncaught error from our own files, and then no picture for 3 seconds in a visible tab (or the page is left before one) | the page |
+| `graphics` | The browser took the graphics away and has not given them back after 30 seconds in a visible tab, or the page is left before that | the page |
+| `out` | Connection lost for more than 60 seconds, and either the account service answered while the game server did not, or two new connections came to nothing although the server had answered. A network that is gone altogether is not our side | the page |
+| `crash` | The game server fell over, or an error closed the session | the game server, when the session is next opened |
+| `restart` | The game server was told to stop with somebody connected, such as by a release | likewise |
+| `stall` | The game server did nothing for 5 seconds or more. Counted, but by itself it fails no stay | the game server |
+
+- **Exactly once.** Each kind counts once for a person, also crashes, restarts and stalls. A page keeps its failures in its tab (`sessionStorage`) and says all of them again whenever it is let in; the server knows them already by the random id of each, also when they come from a duplicated tab. One stay with several kinds is one failed stay, so the kinds can add up to more than the stays with a failure.
+- **How it travels.** From the page over the game's own connection (message `failure`), or, if the game could not start, by `POST /sessions/<code>/failures` on the game server: 2 KB, 3 seconds, 20 at a time, 30 a minute and ten people a session (429 beyond that, without reading), only while that session is open. Over a connection 20 are heard. The words are looked at only if the failure is news, and cut before that, so that nobody can keep the server busy with them. The account service has no public address for it: the counts come to it with "Sessions as played". Whatever goes wrong with a report is silent.
+- **What is kept:** the full hour, kind, version, family of browser (not if one player was alone) and how many people it hit; the latest hundred, beside the sums by month. Sums by version go after a year. Test sessions are counted here only and nothing else of them is kept.
+- **The error's words** and its places in our files are only in the game server's log, kept 14 days (its copy on the server's disk until the next start): `failure: error, v0.1.33, chrome: ... (main-Bx1.js:1:2345)`. The page and the server both take out links, addresses, tokens, codes, the names of the players and whatever was quoted (`cleanWords`), and cut the rest at 200 characters. A cleaner cannot know everything: a name that is part of another word would stay.
+- **On the server's disk** until the booked time is over, in the file of the run: the digest of each player's token with the kinds of failure, who was connected, and the random ids of the failures. That is how the next start knows whom a crash cut off. A session has such a file from its first player on, not only from its first run.
+- **The version** is the release's tag (`VERSION`, from `deploy-aws.yml`), or the commit's first seven characters. Stays count for the version of the game server, a page's failure names the page's own.
+- **The rate** is rounded down, so 98.96% is not shown as 99%. A session counts once its time is over, the latest failures at once.
+
+What it cannot see: a page that was closed at once and never came back can take its failure with it, as can one that could not start while the session was not open on the server; after a crash the count comes only when somebody opens the session again; somebody who left up to 30 seconds before a crash may be counted as cut off; a tab with a page from before this change says nothing and passes as crash-free. Somebody who tries again in a new tab after a failure is let in as a new person and counts as two stays, one of them failed. Anybody with a session's link could make up failures: for ten people who never got in, and for each player they join as.
 
 ## What the team lead sees
 

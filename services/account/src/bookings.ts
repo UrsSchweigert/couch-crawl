@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import {
   CREDIT_HOURS,
+  FAILED_MINUTES,
   LAPSE_NOTE,
   MONEY_BACK,
   cancelSteps,
@@ -15,6 +16,7 @@ import {
   type CancelTimes,
   type Credits,
   type Host,
+  type Look,
   type Pictures,
   type Product,
   type Size,
@@ -48,6 +50,16 @@ import {
   waitingUntil,
   type Step as Back,
 } from "./conditions";
+import {
+  GAP_MS,
+  afterLook,
+  hear,
+  hearing,
+  isLastLook,
+  isToJudge,
+  verdictOf,
+  type Signs,
+} from "./faults";
 import { historyOf, historyView, noted, type StepView } from "./history";
 import {
   DAY,
@@ -62,7 +74,7 @@ import {
 } from "./limits";
 import type { CustomerMails } from "./mails";
 import { guidesWith, type Guides } from "./guides";
-import { isZone, toMail, whatText, whenText, type MailSender } from "./mail";
+import { MailRefused, isZone, toMail, whatText, whenText, type MailSender } from "./mail";
 import { picturesView, type BookingPictures, type PicturesView } from "./pictures";
 import {
   amountDue,
@@ -79,7 +91,7 @@ import {
   takeCredit,
 } from "./prices";
 import { countWithin } from "./rate";
-import { dueDay, markSent, oweMoney, refundViews, type RefundView } from "./refunds";
+import { dueDay, isMoneyBack, markSent, oweMoney, refundViews, type RefundView } from "./refunds";
 import { Refusal } from "./refusal";
 import type { Came, Payments } from "./stripe/payments";
 import type { Secrets } from "./secrets";
@@ -186,6 +198,12 @@ export interface OperatorBookingView extends BookingView {
   hostLink?: string;
   /** How many are kept (`mails.ts`). */
   mails: { sent: number; received: number };
+  /**
+   * Something was wrong with it, and the operator says whether it comes back. `spent`: money went
+   * back for it already, so it cannot. `given`: when the operator last gave the lead something since
+   * its start; whoever gives it back has to have seen that.
+   */
+  look?: Look & { spent?: true; given?: number };
 }
 
 export interface AccountView {
@@ -230,6 +248,21 @@ const FLAT_RATE =
   "What we keep is a flat-rate compensation. You may show that our loss was lower, or that we had " +
   "none: we then keep only the lower amount, or nothing.";
 
+/** Longer than a call may take (30 s on AWS): a mail that is still owed then was cut off. */
+const CUT_OFF_MS = 60_000;
+/** So often a mail that is owed is tried if the mail service refuses it, 5 minutes apart. */
+const MAIL_TRIES = 5;
+
+/** In the mail about one that failed: only what is certain. */
+function awayNote({ looks }: Booking): string {
+  const minutes = Math.floor((looks?.sure ?? 0) / 60_000);
+  // It was there in that time, so the players may well have reached it.
+  const doubtful = looks?.spoke || looks?.heard;
+  return minutes >= FAILED_MINUTES && !doubtful
+    ? `Our game server could not be reached for at least ${minutes} minutes of your booked time.`
+    : "";
+}
+
 /** In the mail with the payment details. */
 const payOn = (page: string): string =>
   `Pay by card on this page of Stripe, our payment provider:\n${page}\n` +
@@ -240,14 +273,18 @@ export class Bookings {
     options.payments?.serve({
       run: (work) => this.run(work),
       came: (tx, bill, at) => this.came(tx, bill, at),
-      payable: (booking, page) => this.tell("payment", booking, { how_to_pay: payOn(page) }),
+      payable: async (booking, page) =>
+        void (await this.tell("payment", booking, { how_to_pay: payOn(page) })),
       told: async (booking, came) => {
         if (came === "paid" && booking.state === "booked") await this.tell("released", booking);
         // It had fallen through before: the same mail once more, now with what came back as credit.
         const { state } = booking;
         if (
           came === "credit" &&
-          (state === "declined" || state === "cancelled" || state === "lapsed")
+          (state === "declined" ||
+            state === "cancelled" ||
+            state === "lapsed" ||
+            state === "failed")
         )
           await this.tell(state, { ...booking, held: productsOf(booking) });
       },
@@ -264,14 +301,13 @@ export class Bookings {
       lapsed = [];
       for (const booking of tx.bookings()) {
         if (!isRequest(booking) || now < booking.start) continue;
-        const { held } = booking;
-        lapsed.push({ ...this.drop(tx, booking, "lapsed"), held });
+        lapsed.push(this.oweMail(tx, this.drop(tx, booking, "lapsed"), booking.held));
       }
       const done = work(tx);
       bills = this.options.payments?.settle(tx, timer) ?? [];
       return done;
     });
-    for (const booking of lapsed) await this.tell("lapsed", booking);
+    for (const booking of lapsed) await this.tellOwed(booking);
     // The timer has more to do than to wait for Stripe: it comes to these at its end.
     if (!timer) await this.options.payments?.workOn(bills);
     return result;
@@ -324,6 +360,126 @@ export class Bookings {
   }
 
   /**
+   * The timer has asked the game server: `up` says whether it answered; undefined if nobody asked.
+   * Then those whose time is over are judged, each once (`faults.ts`), and mails that were cut off go
+   * out.
+   */
+  async watchServer(up: boolean | undefined): Promise<void> {
+    let owed: Booking[] = [];
+    await this.run((tx) => {
+      const now = this.options.now();
+      const reports = tx.reports();
+      const since = (reports.watchedSince ??= now);
+      if (since === now) tx.putReports(reports);
+      owed = tx.bookings().filter(({ toTell }) => toTell && now - toTell.at >= CUT_OFF_MS);
+      for (const booking of tx.bookings()) {
+        const on = booking.state === "booked" && now < endOf(booking);
+        if (up !== undefined && (on || isLastLook(booking, now))) {
+          // From just before the start on, so that the first minutes are known too.
+          if (now >= booking.start - GAP_MS) {
+            tx.putBooking({ ...booking, looks: afterLook(booking, up, now) });
+          }
+        } else if (isToJudge(booking, now, since)) {
+          const given = {
+            money: isMoneyBack(tx, booking.id),
+            other: this.lastGiven(tx, booking) !== undefined,
+          };
+          const verdict = verdictOf(booking, given);
+          const look = typeof verdict === "object" ? { look: verdict } : {};
+          const judged = { ...booking, judged: { at: now, ...look } };
+          // Without the account there is nobody to give it back to.
+          if (verdict !== "failed" || !tx.account(booking.email)) tx.putBooking(judged);
+          else owed.push(this.oweMail(tx, this.drop(tx, judged, "failed"), booking.held));
+        }
+      }
+    });
+    for (const booking of owed) await this.tellOwed(booking);
+  }
+
+  /** When the operator last gave the lead anything since the start: it may have been for this one. */
+  private lastGiven(tx: Tx, { email, start }: Booking): number | undefined {
+    const { corrections = [] } = tx.reports();
+    const back = corrections.filter(({ why }) => why === "paid-back");
+    const times = back.map(({ entered }) => Date.parse(entered));
+    const last = Math.max(tx.account(email)?.granted ?? -Infinity, ...times);
+    return last >= start ? last : undefined;
+  }
+
+  /** As it is now: something may have been given since it was judged. */
+  private lookOf(tx: Tx, booking: Booking): OperatorBookingView["look"] {
+    const look = booking.state === "booked" ? booking.judged?.look : undefined;
+    if (!look) return undefined;
+    const given = this.lastGiven(tx, booking);
+    const more = given !== undefined && !look.doubts.includes("given");
+    return {
+      ...look,
+      ...(more ? { doubts: [...look.doubts, "given" as const] } : {}),
+      ...(given === undefined ? {} : { given }),
+      ...(isMoneyBack(tx, booking.id) ? { spent: true as const } : {}),
+    };
+  }
+
+  /**
+   * The operator has looked at one that was not clear: it all comes back, or nothing does. `seen`: the
+   * `given` that the panel showed.
+   */
+  async settleLook(id: unknown, back: unknown, seen?: unknown): Promise<BookingView> {
+    if (typeof id !== "string" || typeof back !== "boolean") throw new Refusal(400, "bad-request");
+    const booking = await this.run((tx) => {
+      const found = tx.bookings().find((b) => b.id === id);
+      if (!found) throw new Refusal(404, "no-booking");
+      // Said twice, or by two at once: only the first counts.
+      if (found.state !== "booked" || !found.judged?.look) throw new Refusal(409, "changed");
+      if (back && isMoneyBack(tx, id)) throw new Refusal(409, "money-back");
+      const given = this.lastGiven(tx, found);
+      if (back && given !== undefined && given !== seen) throw new Refusal(409, "given");
+      const settled = { ...found, judged: { at: found.judged.at } };
+      if (back) return this.oweMail(tx, this.drop(tx, settled, "failed", "us"), found.held);
+      tx.putBooking(settled);
+      return settled;
+    });
+    if (back) await this.tellOwed(booking);
+    return this.view(booking);
+  }
+
+  /** Writes down that the lead has to hear of it, together with what has become of it. */
+  private oweMail(tx: Tx, booking: Booking, held: Product[]): Booking {
+    const failed = booking.kind === "trial" ? "failed_trial" : "failed";
+    const id = booking.state === "lapsed" ? "lapsed" : failed;
+    const owing: Booking = { ...booking, toTell: { id, at: this.options.now(), held } };
+    tx.putBooking(owing);
+    return owing;
+  }
+
+  private async tellOwed({ toTell, ...booking }: Booking): Promise<void> {
+    if (!toTell) return;
+    const gone = await this.tell(toTell.id, { ...booking, held: toTell.held });
+    await this.options.database.atomically((tx) => {
+      const found = tx.bookings().find(({ id }) => id === booking.id);
+      if (!found?.toTell) return;
+      const told = { ...found };
+      const { tries = 1 } = found.toTell;
+      if (gone || tries >= MAIL_TRIES) delete told.toTell;
+      else told.toTell = { ...found.toTell, tries: tries + 1 };
+      tx.putBooking(told);
+    });
+  }
+
+  /** The game server has called about this session. */
+  heard(code: string): Promise<void> {
+    return this.options.database.atomically((tx) => hear(tx, code, this.options.now()));
+  }
+
+  /** Writes down what is seen of a session in its booked time, each thing once. */
+  private see(tx: Tx, booking: Booking, more: Signs): void {
+    const { signs = {}, state, start } = booking;
+    const now = this.options.now();
+    if (state !== "booked" || now < start || now >= endOf(booking)) return;
+    const news = (Object.keys(more) as (keyof Signs)[]).some((key) => signs[key] !== more[key]);
+    if (news) tx.putBooking({ ...booking, signs: { ...signs, ...more } });
+  }
+
+  /**
    * Whether a session is running or starts within so many ms. Until its start also one that is not
    * confirmed or paid: that can still happen. And the test sessions.
    */
@@ -346,7 +502,7 @@ export class Bookings {
   private drop(
     tx: Tx,
     booking: Booking,
-    state: "declined" | "cancelled" | "lapsed",
+    state: "declined" | "cancelled" | "lapsed" | "failed",
     by?: Step["by"],
     back: Back = "credit",
   ): Booking {
@@ -542,7 +698,7 @@ export class Bookings {
     id: TemplateId,
     booking: Booking,
     more: Record<string, string> = {},
-  ): Promise<void> {
+  ): Promise<boolean> {
     const to = operator ?? booking.email;
     const { payments } = this.options;
     const { stripe, templates, replyTo, zone } = await this.options.database.atomically((tx) => ({
@@ -563,7 +719,8 @@ export class Bookings {
     if (payments) paying = insisting(paying, id, "credit_note");
     // Without a bill at Stripe those words may well say themselves how to pay.
     if (stripe) paying = insisting(paying, id, "how_to_pay");
-    const over = booking.late || booking.refund || booking.choice;
+    const failed = booking.state === "failed";
+    const over = booking.late || booking.refund || booking.choice || failed;
     const noted = insisting(paying, id, over ? "credit_note" : "cancel_note");
     // Words from before these were texts of their own would no longer say what to do, or bring the
     // lead's own link.
@@ -573,10 +730,12 @@ export class Bookings {
       if (operator === undefined) {
         await this.options.mails.send(booking, mail, guidesWith(id, this.options.guides ?? {}));
       } else await this.options.mail.send(operator, mail);
-    } catch {
+    } catch (error) {
       // Not the error: it may repeat the address.
       console.error("account: a booking mail could not be sent");
+      return !(error instanceof MailRefused);
     }
+    return true;
   }
 
   /** Until when cancelling is free, or that it no longer is; nothing where there is no such rule. */
@@ -741,13 +900,14 @@ export class Bookings {
           ? "The page to pay on and your invoice are on your account page."
           : "We send you the payment details separately.",
       credit_note: this.creditNote(booking),
+      away_note: awayNote(booking),
       lead_note: this.leadNote(booking),
       // Until it is booked, `lead_note` says when that link comes.
       link_note: booked ? `The link for your players stays the same: ${link}` : "",
     };
   }
 
-  private tell(id: TemplateId, booking: Booking, more?: Record<string, string>): Promise<void> {
+  private tell(id: TemplateId, booking: Booking, more?: Record<string, string>): Promise<boolean> {
     return this.send(undefined, id, booking, more);
   }
 
@@ -866,7 +1026,7 @@ export class Bookings {
     for (let i = 0; i < Math.abs(change); i++) {
       account = change > 0 ? giveCredit(account, product, 0) : takeCredit(account, product);
     }
-    tx.putAccount(account);
+    tx.putAccount(change > 0 ? { ...account, granted: this.options.now() } : account);
     if (change < 0) this.closeOffers(tx, account);
     tx.count(this.options.now(), change > 0 ? "credits.given" : "credits.taken", Math.abs(change));
     return account.credits;
@@ -1057,6 +1217,9 @@ export class Bookings {
       if (!operator) this.countRequest(tx, found.email, id);
       const rest = { ...found };
       delete rest.promised;
+      // Of the old time.
+      delete rest.looks;
+      delete rest.signs;
       // What we promised stays when the lead asks for yet another time, as long as it lasts.
       const kept = found.moneyBack && (found.promised ?? 0) >= since ? found.promised : undefined;
       const promised = operator ? promiseBy(found, start, since) : kept;
@@ -1110,7 +1273,9 @@ export class Bookings {
     const booking = await this.run((tx) => {
       const found = tx.bookings().find((b) => b.id === id && b.email === email);
       if (!found) throw new Refusal(404, "no-booking");
+      // The mail about the money says it all, should the first one not be out yet.
       const { choice = [], returned, refund, ...rest } = found;
+      delete rest.toTell;
       if (!found.choice) throw new Refusal(409, "changed");
       if (choice.length === 0) throw new Refusal(409, "credit-used");
       const account = this.withoutCredits(tx.account(email), found);
@@ -1139,7 +1304,8 @@ export class Bookings {
     if (
       booking.state === "declined" ||
       booking.state === "cancelled" ||
-      booking.state === "lapsed"
+      booking.state === "lapsed" ||
+      booking.state === "failed"
     ) {
       await this.tell(booking.state, booking);
     }
@@ -1313,9 +1479,11 @@ export class Bookings {
       credited = giveCredit(credited, product, priceIn(found, product));
     }
     tx.putAccount(credited);
-    const { returned = { at, n: 0, eur: 0 } } = found;
+    const { returned = { at, n: 0, eur: 0 }, ...rest } = found;
+    // The mail that follows on this says it all, should the first one not be out yet.
+    delete rest.toTell;
     tx.putBooking({
-      ...{ ...found, received: found.received ?? { at, eur } },
+      ...{ ...rest, received: found.received ?? { at, eur } },
       returned: { ...returned, n: returned.n + products.length, eur: returned.eur + eur },
       ...(found.moneyBack ? { choice: [...(found.choice ?? []), ...products] } : {}),
     });
@@ -1331,8 +1499,12 @@ export class Bookings {
       const now = this.options.now();
       if (!booking) return { dead: "not-found" };
       if (isRequest(booking)) return { dead: "link-waiting" };
+      if (booking.state === "failed") return { dead: "link-over" };
       if (booking.state !== "booked") return { dead: "link-cancelled" };
       if (now >= endOf(booking)) return { dead: "link-over" };
+      // A page asks here only when the game server has not opened the link for it.
+      const away = booking.looks?.up === false;
+      this.see(tx, booking, { asked: true, ...(away ? { missed: true } : {}) });
       const { kind, start } = booking;
       return { kind, start: iso(start), end: iso(endOf(booking)), open: now >= start };
     });
@@ -1353,9 +1525,12 @@ export class Bookings {
     | undefined
   > {
     return this.run((tx) => {
-      const booking = tx.bookings().find((b) => b.code === code && b.state === "booked");
+      const found = tx.bookings().find((b) => b.code === code && b.state === "booked");
       const now = this.options.now();
-      if (!booking || now >= endOf(booking)) return undefined;
+      if (!found || now >= endOf(found)) return undefined;
+      const booking = hearing(found, now);
+      if (booking !== found) tx.putBooking(booking);
+      this.see(tx, booking, { opened: true });
       const hostKey = this.hostKey(booking);
       return {
         ...(hostKey ? { hostKey } : {}),
@@ -1380,6 +1555,7 @@ export class Bookings {
         .map((b) => {
           const view = this.view(b);
           const key = this.hostKey(b);
+          const look = this.lookOf(tx, b);
           return {
             ...view,
             ...this.payingFor(tx, b),
@@ -1389,6 +1565,7 @@ export class Bookings {
               : {}),
             // After the "#": no server on the way gets to see it.
             ...(view.link && key ? { hostLink: `${view.link}#host=${key}` } : {}),
+            ...(look ? { look } : {}),
             email: b.email,
             mails: mails.get(b.id) ?? { sent: 0, received: 0 },
           };

@@ -35,6 +35,8 @@ export interface TableParts {
   /** So does the money that is due. */
   refunds(found: Refund[] | undefined): void;
   alerts(found: Alert[] | undefined): void;
+  /** All of them: some need a look (`looks.ts`). */
+  looks(bookings: OperatorBooking[]): void;
 }
 
 /** What can be open under a line. */
@@ -221,8 +223,9 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
   }
 
   function stateOf(booking: OperatorBooking, words: string): Node[] {
-    const { id, pictures } = booking;
+    const { id, pictures, look } = booking;
     const nodes: Node[] = [toggle(id, "history", words, "What happened to it, and when")];
+    if (look) nodes.push(element("small", "Look at this", "warn"));
     if (pictures?.thanked) {
       const text = pictures.unsure ? "Thank-you mail: unknown" : "Thank-you mail sent";
       const note = element("small", text);
@@ -542,6 +545,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       render();
       parts.tests(found.tests);
       parts.refunds(found.refunds);
+      parts.looks(bookings);
       parts.alerts(found.alerts);
     }
     return bookings;
