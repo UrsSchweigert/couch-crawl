@@ -54,8 +54,8 @@ await draw(
   "store/play-banner.png",
   1024,
   500,
-  `<style>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
-   i{position:absolute;inset:0;background:linear-gradient(90deg,#0c0a0dee 0 38%,#0c0a0d00 78%)}
+  `<style>img{position:absolute;inset:0 0 0 36px;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
+   i{position:absolute;inset:0;background:linear-gradient(90deg,#0c0a0d 4%,#0c0a0dee 12% 38%,#0c0a0d00 78%)}
    svg{position:absolute;left:56px;top:50%;transform:translateY(-50%)}</style>
    <img src="${inline("../site/img/hero.webp", "webp")}"><i></i>${logo("wordmark-on-dark", 470)}`,
 );

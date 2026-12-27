@@ -2,7 +2,7 @@
 
 Nothing here is submitted by a workflow. No text names a price or says where to buy (D16).
 
-Pictures: `icon-512.png` and `play-banner.png` (1024x500) for Google, `ios/` (1320x2868, 6.9 inch) and `android/` (1080x1920). All are drawn from the project's own art or taken from the real page with made-up names. Apple takes its icon from the app.
+Pictures: `icon-512.png` and `play-banner.png` (1024x500) for Google, `ios/` (1320x2868, 6.9 inch) and `android/` (1080x1920). All are drawn from the project's own art or taken from the real page with made-up names. Apple takes its icon from the app. `npx tsx tools/media/store.ts` takes the screenshots of both sizes again; do that when the lead's screens change, and `node apps/mobile/tools/pictures.mjs` when the logo or the website's `hero` does. Shown: sign-in, bookings, the session's first screen, another time, the party.
 
 ## Texts
 
