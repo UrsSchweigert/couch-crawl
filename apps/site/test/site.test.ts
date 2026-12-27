@@ -11,6 +11,13 @@ const styles = readdirSync(SITE).filter((file) => file.endsWith(".css"));
 const all = (text: string, pattern: RegExp): string[] =>
   [...text.matchAll(pattern)].map((match) => match[1]!);
 
+/** What a reader sees of a page. */
+const words = (page: string): string =>
+  read(page)
+    .replace(/<(script|style|title)[\s\S]*?<\/\1>/g, "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/\s+/g, " ");
+
 /** Built by others and put beside the site (infra/aws/publish.sh). */
 const ELSEWHERE = /^(https:|data:|admin\/|play\/)/;
 
@@ -37,6 +44,10 @@ const DETAILS = [
 /** Approved by the owner on 2026-12-26 (#128), word for word. */
 const BACKUP =
   "A backup of our database, which nobody uses except to repair a fault, still holds deleted data for up to 35 days.";
+
+/** The owner's own text of 2026-12-27 (#134), "use this and only this", and the sentence added after. */
+const CONTROLS =
+  "For the best experience, we recommend mouse and keyboard, however, the game is playable with trackpad or even keyboard alone (WASD and keys). You can customize hotkeys on a per player basis. Chrome or Chromium based browsers are suggested. The game contains flashes of light; people with photosensitive epilepsy are advised to be cautious.";
 
 describe("the privacy texts", () => {
   it.each(["index.html", "../admin/account.html"])("name the backup in %s", (file) => {
@@ -80,6 +91,41 @@ describe("the website", () => {
     const said = html.slice(from, html.indexOf("</dd>", from));
     expect(said.replace(/\s+/g, " ")).toContain("Safari 26 on a Mac (our speed test)");
     expect(html).not.toMatch(/Firefox|iPad/);
+    // Safari only with what was tried in it.
+    for (const page of pages) {
+      const text = words(page).replace("Safari 26 on a Mac (our speed test)", "");
+      expect(text).not.toMatch(/\b(Safari|Firefox|Opera|iPad|Android)\b/);
+    }
+  });
+
+  it("answers for accessibility in the owner's words and no others", () => {
+    const html = read("index.html").replace(/\s+/g, " ");
+    expect(html).toContain(`<dt>Accessibility</dt> <dd> ${CONTROLS} </dd>`);
+  });
+
+  it("has no long passages of text outside the legal texts and the owner's own", () => {
+    for (const page of pages) {
+      const main = read(page).replace(/<section id="privacy">[\s\S]*?<\/section>/, "");
+      const own = main.replace(/<div id="cancelling"[\s\S]*?<\/details>/, "");
+      for (const block of all(
+        own,
+        /<(?:p|li|dd|figcaption)\b[^>]*>([\s\S]*?)<\/(?:p|li|dd|figcaption)>/g,
+      )) {
+        const text = block
+          .replace(/<[^>]+>/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (text !== CONTROLS) expect(text.split(" ").length, text).toBeLessThanOrEqual(40);
+      }
+    }
+  });
+
+  it("names the same length everywhere", () => {
+    for (const page of pages) {
+      expect(words(page)).toContain("90 to 120 minutes");
+      const others = words(page).replaceAll("90 to 120 minutes", "");
+      expect(others).not.toMatch(/\b(60|90|120) minutes/);
+    }
   });
 
   it.each(pages)("%s points only to what is there", (page) => {
