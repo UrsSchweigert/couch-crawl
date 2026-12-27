@@ -51,8 +51,8 @@ function kit(service: ReturnType<typeof testService>) {
     sorry: () => k.mails().filter(({ subject }) => subject === SORRY),
     look: async () =>
       (await service.asOperator("GET", "/operator/bookings")).body.bookings[0].look as unknown,
-    settle: (booking: unknown, back: unknown) =>
-      service.asOperator("POST", "/operator/failed", { booking, back }),
+    settle: (booking: unknown, back: unknown, given?: unknown) =>
+      service.asOperator("POST", "/operator/failed", { booking, back, given }),
   };
   return k;
 }
@@ -151,6 +151,72 @@ describe("a session that failed through our fault", () => {
   });
 });
 
+describe("while the game server does not answer us but tells of the game", () => {
+  const service = testService({ shop: false });
+  const k = kit(service);
+
+  it("nothing comes back by itself: the team has played", async () => {
+    const one = await k.paid();
+    const { start } = await k.kept(one.id);
+    for (let minute = -10; minute < 240; minute += 5) {
+      service.time = start + minute * MINUTE;
+      await service.watch(minute < 60 || minute > 100);
+      if (minute === 70) await service.ask("GET", `/link/${one.code}`);
+      if (minute < 0 || minute % 10 !== 0) continue;
+      const told = { id: "0123456789abcdef", ...nothingPlayed(), players: 4, runs: 1, floor: 2 };
+      const { status } = await service.ask(
+        "POST",
+        `/session/${one.code}/played`,
+        { ...told, minutes: minute, ended: false },
+        undefined,
+        { "X-Server-Key": SERVER_KEY },
+      );
+      expect(status).toBe(204);
+    }
+    await k.over(one.id);
+    expect((await k.account(one.token)).credits.small).toBe(0);
+    expect(k.sorry()).toEqual([]);
+    expect(await k.look()).toMatchObject({ doubts: ["maybe"] });
+  });
+
+  it("a picture says so too", async () => {
+    const one = await k.paid();
+    service.time = Date.parse(at(DAY)) + 5 * MINUTE;
+    await service.watch(false);
+    const key = { "X-Server-Key": SERVER_KEY };
+    await service.ask("POST", `/session/${one.code}/pictures`, {}, undefined, key);
+    expect((await k.kept(one.id)).looks).toMatchObject({ up: false, heard: true });
+  });
+});
+
+describe("a mail that was cut off", () => {
+  const service = testService({ shop: false });
+  const k = kit(service);
+
+  it("goes out with the timer, once", async () => {
+    const one = await k.paid();
+    await k.goBy(one, [0, 240]);
+    await k.over(one.id);
+    expect(await k.kept(one.id)).not.toHaveProperty("toTell");
+    expect(k.sorry()).toHaveLength(1);
+    // As if the function had ended between the credit and the mail.
+    await service.database.atomically((tx) => {
+      const found = tx.bookings().find(({ id }) => id === one.id)!;
+      tx.putBooking({ ...found, toTell: { id: "failed", at: service.time, held: ["small"] } });
+    });
+    // Another call may be sending it just now.
+    service.time += MINUTE - 1;
+    await service.watch(undefined);
+    expect(k.sorry()).toHaveLength(1);
+    service.time += 1;
+    await service.watch(undefined);
+    await service.watch(undefined);
+    expect(k.sorry()).toHaveLength(2);
+    expect(k.sorry()[1]!.text).toContain("You can have 99.00 EUR as money instead");
+    expect((await k.account(one.token)).credits.small).toBe(1);
+  });
+});
+
 describe("nothing comes back by itself", () => {
   const service = testService({ shop: false });
   const k = kit(service);
@@ -196,7 +262,7 @@ describe("nothing comes back by itself", () => {
     await k.goBy(one, [120, 200]);
     await k.over(one.id);
     await quiet(one.token);
-    expect(await k.look()).toEqual({ doubts: ["ended"], away: [80, 90] });
+    expect(await k.look()).toEqual({ doubts: ["stopped", "ended"], away: [80, 90] });
     // Told late, but in time for a word about it.
     expect((await tell({ won: 1 })).status).toBe(204);
     expect((await k.kept(one.id)).signs).toMatchObject({ won: true, ended: true });
@@ -246,6 +312,32 @@ describe("one that is not clear", () => {
     expect(k.sorry()[0]!.text).not.toContain("minutes");
     await service.watch(undefined);
     expect((await k.account(one.token)).credits.small).toBe(1);
+  });
+
+  it("is not given back on top of a credit that the operator has not seen there", async () => {
+    const one = await unclear();
+    service.time += HOUR;
+    await service.grant(LEAD, "small");
+    expect((await k.settle(one.id, true)).body).toEqual({ error: "given" });
+    expect((await k.account(one.token)).credits.small).toBe(1);
+    const look = (await k.look()) as { doubts: string[]; given: number };
+    expect(look).toMatchObject({ doubts: ["maybe", "given"], given: service.time });
+    // One more since the panel was drawn.
+    service.time += MINUTE;
+    await service.grant(LEAD, "small");
+    expect((await k.settle(one.id, true, look.given)).status).toBe(409);
+    expect((await k.settle(one.id, true, service.time)).status).toBe(200);
+    expect((await k.account(one.token)).credits.small).toBe(3);
+  });
+
+  it("nor after money was entered as paid back", async () => {
+    const one = await unclear();
+    service.time += HOUR;
+    const correction = { id: "0".repeat(32), day: "2027-01-05", cents: -9900, why: "paid-back" };
+    const { status } = await service.asOperator("POST", "/operator/corrections", correction);
+    expect(status).toBeLessThan(300);
+    expect((await k.settle(one.id, true)).body).toEqual({ error: "given" });
+    expect((await k.settle(one.id, false)).status).toBe(200);
   });
 
   it("or says that nothing comes back, once", async () => {

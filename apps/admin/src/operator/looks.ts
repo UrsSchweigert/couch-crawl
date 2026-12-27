@@ -20,13 +20,18 @@ const REASONS: Record<Doubt, (look: Look) => string> = {
   unwatched: () =>
     "Nobody looked whether the game server was there: our own watch did not run in that time.",
   unseen: ({ away = [0, 0] }) =>
-    `The game server did not answer for ${minutes(away)}, but as far as we know nobody opened the link in that time.`,
+    `The game server did not answer for ${minutes(away)}, but no page with the link asked for the session in that time.`,
+  stopped: ({ away = [0, 0] }) =>
+    `The game server did not answer for ${minutes(away)}, but nobody had played for a while before. A page left open may have asked for the session.`,
   ended: ({ away = [0, 0] }) =>
     `The game server did not answer for ${minutes(away)}, but the team lead has ended the session.`,
+  "unknown-end": () =>
+    "The game server has not told us whether the team lead had ended the session by then.",
   given: () =>
     "Since the session began you gave this team lead a credit, or entered money that you paid back. If that was for this session, choose that nothing comes back.",
   "money-back": () => "Money has gone back for this session, or the payer's bank disputes it.",
-  "not-opened": () => "Somebody opened the link, but the session never opened on the game server.",
+  "not-opened": () =>
+    "A page with the link asked for the session, but it never opened on the game server.",
   "game-failed": ({ hit = [0, 0] }) =>
     `The game failed for ${hit[0]} of ${hit[1]} ${hit[1] === 1 ? "person" : "people"}, and the team did not win.`,
 };
@@ -52,7 +57,10 @@ export function giveBack({
       }
     : {
         label: "Give it back",
-        outcome: "all that was paid comes back as credit, and the team lead gets a mail",
+        outcome:
+          look.given === undefined
+            ? "all that was paid comes back as credit, and the team lead gets a mail"
+            : "all that was paid comes back as credit, on top of what you gave already, and the team lead gets a mail",
       };
 }
 
@@ -69,12 +77,13 @@ export function lookPanel(api: OperatorApi, panel: Panel, reload: () => Promise<
     const work = (): void =>
       void panel.act(node, async () => {
         const still = panel.still();
-        await api.settleLook(booking.id, back);
+        await api.settleLook(booking.id, back, booking.look?.given);
         if (!still()) return;
         await reload();
         panel.say(back ? "Done. The team lead got a mail." : "Done. Nothing comes back.");
       });
-    confirm.twice(node, `${back}:${booking.id}`, label, work, outcome);
+    // Something given in between: that is another question.
+    confirm.twice(node, `${back}:${booking.id}:${booking.look?.given ?? ""}`, label, work, outcome);
     return node;
   }
 

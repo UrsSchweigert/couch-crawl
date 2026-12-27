@@ -169,6 +169,11 @@ export interface Booking {
   signs?: Signs;
   /** When that was judged, once. `look`: the operator has yet to say whether it comes back. */
   judged?: { at: number; look?: Look };
+  /**
+   * A mail that has to go out, written down with what it is about: whoever wrote it sends it at once,
+   * and if that was cut off the timer does. `held`: what was paid.
+   */
+  toTell?: { id: "lapsed" | "failed" | "failed_trial"; at: number; held: Product[] };
   /** When the thank-you mail went out. */
   thanked?: number;
   /** The mail service has not said whether it took that mail. */

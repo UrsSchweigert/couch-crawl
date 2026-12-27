@@ -11,22 +11,26 @@ export const FAILED_MINUTES = 30;
  *
  * - `maybe`: it may have been `FAILED_MINUTES`, or may not
  * - `unwatched`: nobody looked whether the game server was there
- * - `unseen`: it was away for that long, but nobody is known to have wanted to play then
+ * - `unseen`: it was away for that long, but no page asked for the session then
+ * - `stopped`: it was away for that long, but play had stopped before
+ * - `unknown-end`: the game server has not told whether the team lead had ended the session
  * - `ended`: it was away for that long, but the team lead has ended the session
  * - `given`: the operator has given the lead a credit, or entered money paid back, since it began
  * - `money-back`: money has gone back for it, or the payer's bank disputes it
- * - `not-opened`: somebody opened the link, and the session never opened
+ * - `not-opened`: a page with the link asked for the session, which never opened
  * - `game-failed`: the game failed for at least half of the people
  */
 export const DOUBTS = [
-  ...["maybe", "unwatched", "unseen", "ended", "given"],
+  ...["maybe", "unwatched", "unseen", "stopped", "ended", "unknown-end", "given"],
   ...["money-back", "not-opened", "game-failed"],
 ] as const as readonly Doubt[];
 export type Doubt =
   | "maybe"
   | "unwatched"
   | "unseen"
+  | "stopped"
   | "ended"
+  | "unknown-end"
   | "given"
   | "money-back"
   | "not-opened"

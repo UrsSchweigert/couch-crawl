@@ -28,6 +28,7 @@ import {
   type Totals,
   type UnusedCredits,
 } from "@couch-crawl/protocol";
+import { afterReport, hearing } from "./faults";
 import type { Account, Booking, Database, Tx } from "./database";
 import type { MailSender } from "./mail";
 import { historyOf } from "./history";
@@ -168,18 +169,18 @@ export class Reports {
         ...(won > 0 ? { won: true as const } : {}),
         ...(ended === undefined ? {} : { ended }),
       };
-      booking.signs = signs;
+      const told = afterReport(hearing({ ...booking, signs }), id, played.minutes, now);
       const parts = { ...booking.played, [id]: forKeeping(played) };
       if (Object.keys(parts).length > MAX_PLAYED_PARTS) {
         // One in which nobody left the lobby says the least; it may be the new one.
         const idle = Object.keys(parts).find((p) => parts[p]!.runs === 0 && parts[p]!.floor === 0);
         if (idle === undefined || idle === id) {
-          tx.putBooking(booking);
+          tx.putBooking(told);
           return;
         }
         delete parts[idle];
       }
-      tx.putBooking({ ...booking, played: parts });
+      tx.putBooking({ ...told, played: parts });
     });
   }
 

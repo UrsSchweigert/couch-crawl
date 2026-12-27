@@ -67,10 +67,12 @@
  *                                             money that is due or went back (`refunds.ts`)
  *   POST   /operator/refunds {booking}     -> 204; the money due for it was sent by hand. 409 "stripe":
  *                                             only Stripe says when that one went back
- *   POST   /operator/failed {booking, back} -> 200 booking; one with a `look` (`faults.ts`): `back`
+ *   POST   /operator/failed {booking, back, given?} -> 200 booking; one with a `look` (`faults.ts`): `back`
  *                                             gives everything back and mails the lead, else nothing
  *                                             happens. Once: then 409 "changed". 409 "money-back":
- *                                             money has gone back for it already
+ *                                              money has gone back for it already.
+ *                                             409 "given": the operator has given the lead something
+ *                                             since its start, and `given` is not the look's
  *   POST   /operator/tests                 -> 201 {id, start, end, link}: a test session, from now on;
  *                                             no booking. 409 "too-many-tests", 429 "tests-used"
  *   GET    /operator/tests/<id>            -> 200 the same with `adminKey`, for its controls
@@ -325,6 +327,7 @@ export function createApi(options: ApiOptions): Api {
       if (!isGameServer(request.serverKey) || !CODE_PATTERN.test(second)) {
         throw new Refusal(404, "not-found");
       }
+      await bookings.heard(second);
       if (request.method === "POST") {
         await pictures.take(second, await body(request, MAX_PICTURE_BODY));
         return [204];
@@ -416,8 +419,8 @@ export function createApi(options: ApiOptions): Api {
           return [204];
         }
         if (what === "POST /operator/failed") {
-          const { booking, back } = await body(request);
-          return [200, await bookings.settleLook(booking, back)];
+          const { booking, back, given } = await body(request);
+          return [200, await bookings.settleLook(booking, back, given)];
         }
         if (what === "GET /operator/stripe") {
           return [200, payments ? { stripe: await payments.view() } : {}];

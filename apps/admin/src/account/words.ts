@@ -504,6 +504,8 @@ const PROBLEMS: Record<string, string> = {
   "credit-used": "That credit is used, so it can no longer become money.",
   "money-back":
     "Money has already gone back for that session, so nothing more is given back for it here.",
+  given:
+    "Nothing was given back: in the meantime this team lead got a credit, or money paid back was entered. Look at the session again.",
   stripe: "Only Stripe can say that: refund it in Stripe's dashboard.",
   started: "That session has already started.",
   cancelled: "That booking is already cancelled.",

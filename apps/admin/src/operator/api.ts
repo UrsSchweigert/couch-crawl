@@ -45,8 +45,11 @@ export interface OperatorBooking extends Booking {
   hostLink?: string;
   /** How many are kept. */
   mails?: { sent: number; received: number };
-  /** It is not clear whether it failed. `spent`: something came back for it already. */
-  look?: Look & { spent?: boolean };
+  /**
+   * It is not clear whether it failed. `spent`: money went back for it already. `given`: when the
+   * operator last gave the lead something since its start.
+   */
+  look?: Look & { spent?: boolean; given?: number };
   /** Where payments are Stripe's: this one is still marked as paid by hand. */
   byHand?: true;
 }
@@ -255,12 +258,12 @@ export class OperatorApi extends AccountApi {
     return this.call("POST", "/operator/paid", { booking, day });
   }
 
-  /** The money that is due for it was sent by hand. */
-  /** One with a `look`: everything comes back, or nothing. */
-  settleLook(booking: string, back: boolean): Promise<Booking> {
-    return this.call("POST", "/operator/failed", { booking, back });
+  /** One with a `look`: everything comes back, or nothing. `given` as the look says it. */
+  settleLook(booking: string, back: boolean, given?: number): Promise<Booking> {
+    return this.call("POST", "/operator/failed", { booking, back, given });
   }
 
+  /** The money that is due for it was sent by hand. */
   markSent(booking: string): Promise<void> {
     return this.call("POST", "/operator/refunds", { booking });
   }

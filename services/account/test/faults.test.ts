@@ -2,7 +2,15 @@
 import { nothingPlayed, type Look, type StayCounts } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import type { Booking } from "../src/database";
-import { SETTLE_MS, afterLook, isToJudge, verdictOf, type Signs } from "../src/faults";
+import {
+  SETTLE_MS,
+  afterLook,
+  afterReport,
+  hearing,
+  isToJudge,
+  verdictOf,
+  type Signs,
+} from "../src/faults";
 import { DAY, HOUR, START } from "./helpers";
 
 const MINUTE = 60_000;
@@ -59,7 +67,7 @@ describe("a session has failed", () => {
     const early = afterLook({ ...booking(), looks: { at: START - HOUR, up: false, sure: 0, maybe: 0 } }, false, START); // prettier-ignore
     expect(early).toMatchObject({ sure: 0, maybe: 0 });
     const end = START + 4 * HOUR;
-    const looks = { at: end - MINUTE, up: false, sure: 0, maybe: 0 };
+    const looks = { at: end - MINUTE, up: false, sure: 0, maybe: 0, run: { ms: 0 } };
     expect(afterLook(booking({ looks }), false, end + 5 * MINUTE).sure).toBe(MINUTE);
   });
 
@@ -109,15 +117,65 @@ describe("the operator looks at it", () => {
     expect(doubts(booking())).toEqual(["unwatched"]);
   });
 
-  it("when the game server spoke to us although it did not answer", () => {
-    let one = watched([], { signs: CAME });
-    one = { ...one, looks: { at: START, up: false, sure: 0, maybe: 0 } };
-    for (let minute = 5; minute < 240; minute += 5) {
-      one.looks = { ...one.looks!, heard: true };
-      one = { ...one, looks: afterLook(one, false, START + minute * MINUTE) };
+  /** Looks from the start on, all silent up to `until`; `each`: what else happens after one. */
+  const silent = (until: number, each: (one: Booking, minute: number) => Booking, signs = CAME) => {
+    let one = booking({ signs });
+    for (let minute = 0; minute < 240; minute += 5) {
+      const at = START + minute * MINUTE;
+      one = each({ ...one, looks: afterLook(one, minute > until, at) }, minute);
     }
-    expect(one.looks).not.toHaveProperty("heard");
+    return one;
+  };
+
+  it("when the game server spoke to us although it did not answer", () => {
+    // Every ten minutes, as it tells how a session is played: what was between was no outage.
+    const one = silent(240, (b, minute) => (minute % 10 === 5 ? hearing(b) : b));
+    expect(one.looks!.sure).toBeLessThan(10 * MINUTE);
     expect(doubts(one)).toEqual(["maybe"]);
+    // Once is enough to doubt all of the time before it.
+    const once = silent(60, (b, minute) => (minute === 50 ? hearing(b) : b));
+    expect(once.looks!.sure).toBe(5 * MINUTE);
+    // Nobody looked again after its word.
+    const last = silent(240, (b, minute) => (minute === 235 ? hearing(b) : b));
+    expect(doubts(last)).toEqual(["maybe"]);
+  });
+
+  it("but not if it speaks because it has come back", () => {
+    const one = silent(40, (b, minute) => (minute === 40 ? hearing(b) : b));
+    expect(one.looks!.sure).toBe(40 * MINUTE);
+    expect(verdict(one)).toBe("failed");
+  });
+
+  it("when more was played than there was time for beside the outage", () => {
+    const signs = { ...CAME, ended: false };
+    const at = (minute: number) => START + minute * MINUTE;
+    const before = afterReport(booking({ signs }), "a", 0, START);
+    const told = (minutes: number) =>
+      afterReport(silent(60, (b, m) => (m === 0 ? { ...b, signs: before.signs! } : b)), "a", minutes, at(240)); // prettier-ignore
+    // Away from minute 0 to 60: there was room for 180, and two more for rounding.
+    expect(told(182).looks!.sure).toBe(60 * MINUTE);
+    expect(verdict(told(182))).toBe("failed");
+    expect(told(183).looks!.sure).toBe(0);
+    expect(doubts(told(183))).toEqual(["maybe"]);
+  });
+
+  it("when play had stopped before the outage, and only a page was left open", () => {
+    const report = (grew: number) => ({ id: "a", minutes: 40, at: START + grew * MINUTE, sure: 0, grew: START + grew * MINUTE }); // prettier-ignore
+    const signs = (grew: number) => ({ ...CAME, ended: false, report: report(grew) });
+    expect(verdict(watched(away, { signs: signs(40) }))).toBe("failed");
+    expect(doubts(watched(away, { signs: signs(39) }))).toEqual(["stopped"]);
+    // Only the outage before which they had played counts.
+    let one = watched([[60, 90]], { signs: signs(50) }); // prettier-ignore
+    expect(verdict(one)).toBe("failed");
+    one = { ...one, looks: { ...one.looks!, sure: 50 * MINUTE, idle: 21 * MINUTE } };
+    expect(doubts(one)).toEqual(["stopped"]);
+  });
+
+  it("when an old game server does not tell whether the lead ended it", () => {
+    const signs = { ...CAME };
+    expect(doubts(watched(away, { signs, played: played(4, 0) }))).toEqual(["unknown-end"]);
+    const known = { ...CAME, ended: false };
+    expect(verdict(watched(away, { signs: known, played: played(4, 0) }))).toBe("failed");
   });
 
   it("when somebody came and it never opened, though the server was there", () => {
@@ -139,16 +197,15 @@ describe("it is judged", () => {
   const looks = { at: end - MINUTE, up: true, sure: 0, maybe: 0 };
 
   it("once, half an hour after its end, and only if it was booked", () => {
-    expect(isToJudge(booking({ looks }), end + SETTLE_MS - 1)).toBe(false);
-    expect(isToJudge(booking({ looks }), end + SETTLE_MS)).toBe(true);
-    expect(isToJudge(booking({ looks, judged: { at: end } }), end + SETTLE_MS)).toBe(false);
+    expect(isToJudge(booking({ looks }), end + SETTLE_MS - 1, START)).toBe(false);
+    expect(isToJudge(booking({ looks }), end + SETTLE_MS, START)).toBe(true);
+    expect(isToJudge(booking({ looks, judged: { at: end } }), end + SETTLE_MS, START)).toBe(false);
     for (const state of ["requested", "awaiting-payment", "declined", "cancelled", "lapsed", "failed"] as const)
-      expect(isToJudge(booking({ looks, state }), end + SETTLE_MS)).toBe(false); // prettier-ignore
+      expect(isToJudge(booking({ looks, state }), end + SETTLE_MS, START)).toBe(false); // prettier-ignore
   });
 
-  it("not if it is from before anybody looked", () => {
-    expect(isToJudge(booking(), end + DAY - 1)).toBe(true);
-    expect(isToJudge(booking(), end + DAY)).toBe(false);
-    expect(isToJudge(booking({ looks }), end + 9 * DAY)).toBe(true);
+  it("however late we are, but not if it was over before we first watched", () => {
+    expect(isToJudge(booking(), end + 30 * DAY, end - 1)).toBe(true);
+    expect(isToJudge(booking(), end + 30 * DAY, end)).toBe(false);
   });
 });

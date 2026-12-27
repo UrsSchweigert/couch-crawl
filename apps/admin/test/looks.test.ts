@@ -17,6 +17,8 @@ describe("a session that needs a look", () => {
     const look = { doubts: ["unseen" as const] };
     expect(giveBack({ kind: "play", look })!.outcome).toContain("comes back as credit");
     expect(giveBack({ kind: "trial", look })!.outcome).not.toContain("credit");
+    const given = { ...look, given: 1 };
+    expect(giveBack({ kind: "play", look: given })!.outcome).toContain("on top of what you gave");
     const spent = { ...look, spent: true };
     expect(giveBack({ kind: "play", look: spent })).toBeUndefined();
     expect(lookLines(spent).at(-1)).toContain("Money has gone back");

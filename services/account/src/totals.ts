@@ -42,6 +42,8 @@ export interface KeptReports {
   from?: string;
   months: Record<string, Totals>;
   settings?: ReportSettings;
+  /** When the timer first watched the game server for sessions that fail (`faults.ts`). */
+  watchedSince?: number;
   /** Only ever added to. */
   corrections?: Correction[];
   /**
