@@ -270,3 +270,11 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 - 2026-12-27: the website's "Accessibility" answer is the owner's own text ("use this and only this") and, after it, their sentence on flashing lights: "The game contains flashes of light; people with photosensitive epilepsy are advised to be cautious." The same sentence stands above the Join button and in the team member guide (the owner's yes). The earlier list of what is not possible is no longer on the page; the findings stay in `docs/specs/access.md`. The owner also wants a pass that shortens the website's texts.
 
 - 2026-12-27: the owner, setting up Stripe: "i will only accept payments by card than". Cards only stays; bank transfer, named in #90 as a follow-up, is not wanted.
+
+- 2026-12-27: the owner's answers to the open questions of the morning:
+  - #129 stays as built: a long outage before hours of play still gives everything back by itself, if the team did not win ("Give it back").
+  - The game server runs in credit mode "unlimited" (#120, `ops/SPEND.md`). The owner has switched the running one.
+  - A declined time change has a mail of its own (`declined_change`), which says that the whole session is cancelled; the reminder names what was paid only if something was. Chosen by the agent: a template of its own, so that words the operator has changed in "Declined" stay as they are.
+  - Both privacy texts say that a server that is switched off deletes its logs at its next start.
+  - No store picture mentions payment (D16): the list of bookings is taken while a session runs. The app itself is unchanged.
+  - The lead's screens say "90 to 120 minutes". Chosen by the agent: on pace is what will be done within 120 minutes (12 a floor); up to 3 hours stays "slower than planned, still fine"; the bar shows the plan as a stretch and no longer a mark "double", since double the plan is now the end of the session.

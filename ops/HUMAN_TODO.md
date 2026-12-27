@@ -168,7 +168,7 @@ Exact steps: `apps/mobile/README.md`, "The owner's steps". You are registered wi
 ## Sessions that failed through our fault (#129)
 
 - [x] The rule (30 minutes), the two mails and the new paragraph in the privacy text: agreed 2026-12-27
-- [ ] Decide: a team that lost the first 45 minutes and then played for hours still gets everything back by itself. Ask the operator instead (recommended)? And shall the terms name the 30 minutes?
+- [x] Decided 2026-12-27: it stays as built. A team that lost the first 45 minutes, then played for hours and did not win still gets everything back by itself
 - [ ] Have the new paragraph in both privacy texts checked
 
 ## Controls
@@ -181,4 +181,6 @@ Exact steps: `apps/mobile/README.md`, "The owner's steps". You are registered wi
 
 ## Capacity test (#120)
 
+- [x] 2026-12-27: the running game server is switched to credit mode "unlimited" (you did it)
+- [ ] After the first sessions: look in the AWS bill what the processor time above the share costs (expected: a cent or two for a session of ten)
 - [x] 2026-12-26: the capacity test's role, security group and GitHub secret are set up (you ran it)
