@@ -51,6 +51,7 @@ import hmac
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -380,6 +381,70 @@ def use(files, change):
         aws("lambda", "wait", "function-updated-v2", "--function-name", ACCOUNT)
 
 
+def insist(step):
+    """Tried a few times, because stopping here would leave things half done. What went wrong, if it did."""
+    for tries in range(3):
+        if tries:
+            time.sleep(POLL)
+        try:
+            step()
+            return None
+        except Failed as error:
+            trouble = error
+    return trouble
+
+
+def undisturbed():
+    """From here on Ctrl-C does nothing, here and in the programs this starts: the end is near."""
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+
+
+NOW = {TEST: "PAYMENTS ARE IN TEST MODE NOW", LIVE: "PAYMENTS ARE LIVE NOW, with REAL MONEY"}
+SIGN_IN = "Sign in to AWS again if the session has run out, then run this with"
+
+
+def delete_endpoint(secret, endpoint):
+    """Never a reason to stop, or to say less of what matters more."""
+    try:
+        stripe(secret, "DELETE", f"/v1/webhook_endpoints/{endpoint}", what="deleting a webhook endpoint")
+        return ""
+    except Failed as error:
+        where = "live mode" if mode == LIVE else "test mode or sandbox"
+        return (f"A webhook endpoint of the account service is left over at Stripe ({error}). The next run "
+                f"deletes it, or you do: Stripe's dashboard, {where}, Developers, Webhooks.")
+
+
+def give_up(files, url, secret, made, was, switched, trouble):
+    """It is not understood, or something or somebody stopped it: back to how it was. What to say."""
+    if isinstance(trouble, KeyboardInterrupt):
+        reason = "you stopped it before the account service had understood a signed message"
+    else:
+        reason = str(trouble or "the account service did not understand a signed message")
+    again = "this once more"
+    if was == mode:
+        still = "Payments are still LIVE, with REAL MONEY" if mode == LIVE else "The test mode is still on"
+        return f"{reason}. {still}, and the old endpoint is still there; run --check, then {again}"
+    refused = switched and not trouble and answer_of(url) == (503, "stripe-off")
+    failed = insist(lambda: use(files, {"STRIPE_MODE": was}))
+    if failed:
+        now = NOW[mode] if switched else NOW[mode].replace("ARE", "MAY BE")
+        go_on = "--live" if mode == LIVE else "neither --live nor --off"
+        # The endpoint stays: without it a payment would not be heard of.
+        return (f"{now}: switching back failed ({failed}).\nThe reason to switch back: {reason}.\n"
+                f"{SIGN_IN} --off to stop payments, or with {go_on} to try again. --check says how it is. "
+                "Until then do not run create.py")
+    words = [f"{reason}. It is {'in the ' + was + ' mode' if was else 'switched off'} again;"]
+    if refused:
+        words.append("It may be a release that does not know this mode." if mode == LIVE else
+                     "If real money has come in, the service refuses the test mode for good.")
+    elif switched and mode == LIVE:
+        words.append("It was live for a moment, so what was paid in the test mode may count for nothing "
+                     "already (docs/specs/stripe.md);")
+    words.append(f"run --check, then {again}")
+    left = delete_endpoint(secret, made["id"]) if mode == LIVE else ""
+    return " ".join(words) + (f"\n{left}" if left else "")
+
+
 def understands(url, secret):
     """A message signed as Stripe signs, about nothing. New permissions take a moment to work."""
     body = js({"object": "event", "type": "crawl.setup", "livemode": mode == LIVE, "data": {"object": {}}})
@@ -467,37 +532,30 @@ def on(files):
         aws("iam", "put-role-policy", "--role-name", ACCOUNT_ROLE, "--policy-name", POLICY,
             "--policy-document", js(wanted_policy(account, mode)))
     print("permission ready")
-    understood = False
+    understood = switched = False
+    trouble = None
     try:
         use(files, {"STRIPE_MODE": mode})
+        switched = True
         print("switched on; trying it (up to 2 minutes)", flush=True)
         # One that was on already may keep the old secret in memory for a minute; it looks again by itself.
         understood = understands(url, signing)
-    finally:
-        # Also if somebody stops it here: never half switched to another mode.
-        if not understood and was != mode:
-            refused = answer_of(url) == (503, "stripe-off")
-            use(files, {"STRIPE_MODE": was})
+        undisturbed()
+    except (Failed, KeyboardInterrupt) as error:
+        trouble = error
+    undisturbed()
     if not understood:
-        if was != mode:
-            if mode == LIVE:
-                stripe(secret, "DELETE", f"/v1/webhook_endpoints/{made['id']}",
-                       what="deleting the new endpoint")
-            why = ""
-            if refused:
-                why = (" It may be a release that does not know this mode." if mode == LIVE else
-                       " If real money has come in, the service refuses the test mode for good.")
-            elif mode == LIVE:
-                why = (" It was live for a moment, so what was paid in the test mode may count for nothing "
-                       "already (docs/specs/stripe.md);")
-            raise Failed("the account service did not understand a signed message. It is "
-                         f"{'in the ' + was + ' mode' if was else 'switched off'} again;{why} run --check, "
-                         "then this once more")
-        raise Failed("the account service did not understand a message with the new secret. The old "
-                     "endpoint is still there; run --check, then this once more")
-    remember(mode)
+        raise Failed(give_up(files, url, secret, made, was, switched, trouble))
+    failed = insist(lambda: remember(mode))
+    if failed:
+        go_on = "--live" if mode == LIVE else "neither --live nor --off"
+        raise Failed(f"{NOW[mode]}, and the account service understands Stripe. But {PARAMETER} could not "
+                     f"be written ({failed}), so create.py would undo it: do not run that yet.\n{SIGN_IN} "
+                     f"{go_on} to finish it, or with --off to stop payments")
     for endpoint in old:
-        stripe(secret, "DELETE", f"/v1/webhook_endpoints/{endpoint}", what="deleting an old endpoint")
+        left = delete_endpoint(secret, endpoint)
+        if left:
+            print(left)
     print(DONE[mode])
 
 
@@ -513,8 +571,15 @@ because the service no longer hears that they were sent. With --live it goes on 
 Invoices that are open at Stripe can still be paid there, and the service would not hear of it: look at
 them first (operator panel) and void them in Stripe's dashboard. The keys stay in AWS.""" +
                 (real if live else ""))
-        remember(OFF)
-        use(files, {"STRIPE_MODE": None})
+        undisturbed()
+        # Both, whichever fails: the one is what counts now, the other what create.py goes by.
+        unwritten, on_still = insist(lambda: remember(OFF)), insist(lambda: use(files, {"STRIPE_MODE": None}))
+        if on_still:
+            which = NOW[LIVE if live else TEST].replace(" NOW", " STILL")
+            raise Failed(f"{which}: switching off failed ({on_still}).\n{SIGN_IN} --off")
+        if unwritten:
+            raise Failed(f"payments are off now, but {PARAMETER} could not be written ({unwritten}), so "
+                         f"create.py would switch them on again: do not run that yet.\n{SIGN_IN} --off")
     print("Payments through Stripe are off.")
 
 

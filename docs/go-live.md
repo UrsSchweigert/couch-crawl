@@ -19,6 +19,7 @@ In Stripe's dashboard, live mode. Names of menus may differ a little.
 - [ ] Tax adviser, with a sample of Stripe's test invoice: is it complete with the § 19 note; no e-invoice (Stripe writes only a PDF; § 34a UStDV is said to exempt small businesses, check); what is needed when a paid session moves to another day, when money goes back, when 20% is kept, and when a credit pays; how long to keep what
 - [ ] Lawyer: the texts under "Texts that need your word", below
 - [ ] Operator panel: "Invoice details" are right. Look at "Money to pay back" and at the sessions to come. **Everything from before counts as a test from step 3 on, also what you marked as paid by hand.** If a real customer has paid you, write down who and what
+- [ ] Write down **every** entry under "Money to pay back": who, how much, until when. After the switch none of them is there any more. Those that no test card paid for are listed under "From the test time", also if the account is gone, but without a date and without a reminder
 - [ ] Choose a quiet moment, with no session about to start
 
 ## 3. Going live
@@ -31,7 +32,7 @@ python3 -I infra/aws/setup_stripe.py --live       # asks for two live keys, hidd
 python3 -I infra/aws/setup_stripe.py --check      # "switched on: live, REAL money"
 ```
 
-It charges nothing and mails nobody. To try the keys it makes a customer and an empty draft of an invoice and deletes both. If the service does not understand Stripe's messages, it goes back to the test mode by itself; test payments may count as nothing by then.
+It charges nothing and mails nobody. To try the keys it makes a customer and an empty draft of an invoice and deletes both. If the service does not understand Stripe's messages, it goes back to the test mode by itself; test payments may count as nothing by then. **If it ends with "PAYMENTS ARE LIVE NOW"**, they are: do what it says next (`--off`, or `--live` again) and do not run `create.py` before that.
 
 ## 4. Right after
 
@@ -47,6 +48,7 @@ From now on "Money to pay back" is a promise with a date: 14 days. Nothing goes 
 ## 5. Going back
 
 - **Stop taking payments:** void the open invoices in Stripe's dashboard and write down what is under "Money to pay back". Then `python3 -I infra/aws/setup_stripe.py --off`. Paid sessions and real credits stay. You then send invoices and mark payments by hand, as before Stripe. `--live` goes on where it was.
+- **Never go back to an older release of the account function.** After going live, do not roll it back to one from before the live mode was built (2026-12-27): it does not know which money is real. Use `--off` instead.
 - **Only new sessions are the problem:** untick "Automatic confirmation" in the panel, and nothing is confirmed without you. That needs no script.
 - **Back to the test mode** works only as long as no real money has come in: `--off`, then the script without `--live`. After your first real payment the service refuses it for good. Try things out on your own computer then (`STRIPE=fake npm run dev:account`).
 - **A key got into wrong hands:** roll it in Stripe's dashboard at once, then run the script with `--live` again.

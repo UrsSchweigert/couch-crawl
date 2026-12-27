@@ -30,10 +30,10 @@ What happens at the first transaction in live mode, once for each record:
 
 - **Bills, customers and invoices at Stripe:** kept as a record without address, never shown, never sent to Stripe. A message about one is refused.
 - **Credits**, given by the operator too: taken off the account and kept beside it. The panel lists them under "From the test time"; the operator can give new ones.
-- **Refunds that were due:** struck. The panel lists them and says that nothing is to be sent; only for a session that was marked as paid by hand it says to look whether real money came.
+- **Refunds that were due:** struck. The panel lists them and says that nothing is to be sent. One that no test card paid for (`hand`, marked as paid by hand) may be real: it stays listed, also when booking and account are gone, and says to look whether real money came. Such an entry, with its address, has no end yet.
 - **Booked sessions** stay booked: people may have the link. Nothing counts as paid for them any more: cancelling, ours too, or a failure brings nothing back. The panel shows "Not real: test card" and lists them on top; the operator cancels what is not to take place. The lead's page says it too. If the lead asks for a new time, it has to be paid, at its price and conditions of before; if the operator moves it, not.
 - **Confirmed, not paid:** requested again. Nobody gets a real invoice without a new "Confirm". One with an open invoice of our own (never at Stripe) stays as it is.
-- **Paid by a credit of the test mode:** as above, and it costs the usual price again, not what the credit was worth.
+- **Paid by a credit of the test mode:** as above, and it costs the usual price again, not what the credit was worth. So does one whose kept price is 0, from the days when only that told of a gift.
 - **Reports:** all amounts, corrections and counts of paid sessions begin anew; numbers of requests, sessions played and failures stay. The report says since when payments are real.
 
 A payment marked by hand before that counts as a test too, because nothing on record tells which one was real; that is why the panel names these apart.

@@ -44,6 +44,8 @@ const untouched = () => ({
     real: false,
     /** Stripe lets the account take payments. */
     active: true,
+    /** Ctrl-C while the service is tried. */
+    stopped: false,
     /** Things of that kind cannot be deleted. */
     stuck: undefined as string | undefined,
     keys: {
@@ -54,6 +56,8 @@ const untouched = () => ({
   },
   changes: [] as string[],
   fail: undefined as string | undefined,
+  /** `times` calls of that name fail, after the first `after`. */
+  failing: undefined as { name: string; after: number; times: number } | undefined,
 });
 type Aws = ReturnType<typeof untouched>;
 
@@ -375,6 +379,83 @@ describe("going live", { timeout: 60_000 }, () => {
       expect(ok).toBe(false);
       expect(aws.settings.STRIPE_MODE).toBe("test");
     }
+  });
+
+  const SETTINGS = "lambda update-function-configuration";
+  it("says that payments are live if it cannot switch back, and what to run", () => {
+    const deaf = tested();
+    deaf.stripe.deaf = "live";
+    const { ok, said, aws } = live({ ...deaf, failing: { name: SETTINGS, after: 1, times: 9 } });
+    expect(ok).toBe(false);
+    expect(aws.settings.STRIPE_MODE).toBe("live");
+    expect(said).toContain("PAYMENTS ARE LIVE NOW, with REAL MONEY: switching back failed");
+    expect(said).toMatch(/with --off to stop payments, or with --live/);
+    // Payments may come in: their messages have to arrive.
+    expect(ofLive(aws)).toHaveLength(1);
+    const off = run({ ...aws, failing: undefined }, ["switch off"], "--off");
+    expect(off.aws.settings).toEqual(untouched().settings);
+    expect(off.aws.parameters["/crawl/stripe-mode"]).toBe("off");
+  });
+
+  it("tries to switch back more than once", () => {
+    const deaf = tested();
+    deaf.stripe.deaf = "live";
+    const { said, aws } = live({ ...deaf, failing: { name: SETTINGS, after: 1, times: 2 } });
+    expect(said).toContain("in the test mode again");
+    expect(aws.settings.STRIPE_MODE).toBe("test");
+    expect(ofLive(aws)).toEqual([]);
+  });
+
+  it("says that payments are live if that cannot be written down for create.py", () => {
+    // After the key and the webhook's secret.
+    const failing = { name: "ssm put-parameter", after: 2, times: 9 };
+    const { ok, said, aws } = live({ ...tested(), failing });
+    expect(ok).toBe(false);
+    expect(aws.settings.STRIPE_MODE).toBe("live");
+    expect(aws.parameters["/crawl/stripe-mode"]).toBe("test");
+    expect(said).toContain("PAYMENTS ARE LIVE NOW, with REAL MONEY");
+    expect(said).toMatch(/do not run that yet[^]*--live to finish it, or with --off/);
+    expect(live({ ...tested(), failing: { ...failing, times: 2 } }).ok).toBe(true);
+    const again = live({ ...aws, failing: undefined });
+    expect(again.ok).toBe(true);
+    expect(again.aws.parameters["/crawl/stripe-mode"]).toBe("live");
+  });
+
+  it("cleans up and says how it is after Ctrl-C", () => {
+    const aws = tested();
+    aws.stripe.stopped = true;
+    const { ok, said, aws: after } = live(aws);
+    expect(ok).toBe(false);
+    expect(said).toMatch(/you stopped it[^]*in the test mode again[^]*may count for nothing/);
+    expect(after.settings.STRIPE_MODE).toBe("test");
+    expect(ofLive(after)).toEqual([]);
+    // With new keys for what is live already, that goes on.
+    const on = live(untouched()).aws;
+    on.stripe.stopped = true;
+    const stopped = live(on);
+    expect(stopped.said).toContain("Payments are still LIVE, with REAL MONEY");
+    expect(stopped.aws.settings.STRIPE_MODE).toBe("live");
+  });
+
+  it("does not let an endpoint that cannot be deleted hide the rest", () => {
+    const aws = tested();
+    aws.stripe.deaf = "live";
+    aws.stripe.stuck = "webhook_endpoints";
+    const { said } = live(aws);
+    expect(said).toMatch(/in the test mode again[^]*endpoint of the account service is left over/);
+    const on = live(untouched()).aws;
+    on.stripe.stuck = "webhook_endpoints";
+    const again = live(on);
+    expect(again.ok).toBe(true);
+    expect(again.said).toMatch(/is left over at Stripe[^]*this is REAL MONEY/);
+  });
+
+  it("says so if it cannot switch off", () => {
+    const { aws } = live(untouched());
+    const failing = { name: SETTINGS, after: 0, times: 9 };
+    const { ok, said } = run({ ...aws, failing }, ["switch off"], "--off");
+    expect(ok).toBe(false);
+    expect(said).toContain("PAYMENTS ARE LIVE STILL, with REAL MONEY: switching off failed");
   });
 
   it("is not undone by a run for the test mode, only by --off", () => {

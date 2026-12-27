@@ -341,6 +341,8 @@ export interface Refund {
   since: number;
   /** When all of it had gone back. */
   done?: number;
+  /** Of the test mode, and no test card paid for it: real money may be owed (`mode.ts`). */
+  hand?: true;
 }
 
 /** A mail to or from a team lead, for the operator panel. It goes with its booking. */

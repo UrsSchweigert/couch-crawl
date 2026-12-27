@@ -6,6 +6,7 @@ import hmac
 import json
 import os
 import re
+import signal
 import sys
 from urllib.parse import unquote
 
@@ -45,6 +46,13 @@ if url == "https://account.example.test/stripe":
     if not t["released"]:
         answer(401, {"error": "signed-out"})
     mode = s["settings"].get("STRIPE_MODE")
+    if t.get("stopped") and "stripe-signature" in headers:
+        # Somebody presses Ctrl-C while the script waits for this answer.
+        t["stopped"] = False
+        with open(path, "w") as f:
+            json.dump(s, f)
+        os.kill(os.getppid(), signal.SIGINT)
+        sys.exit(1)
     # Once there is real money the service stays off in the test mode.
     if mode not in ("test", "live") or (mode == "test" and t.get("real")):
         answer(503, {"error": "stripe-off"})

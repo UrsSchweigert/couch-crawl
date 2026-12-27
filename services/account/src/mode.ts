@@ -42,15 +42,26 @@ function setAsideAccount({ credits, worth, ...account }: Account): Account {
   };
 }
 
-function triedBy(data: Data, booking: Booking): TriedBy[] {
-  const byCard = [...data.bills.values()].some(
+const paidByCard = (data: Data, booking: string): boolean =>
+  [...data.bills.values()].some(
     (bill) =>
-      bill.booking === booking.id &&
+      bill.booking === booking &&
       !isReal(bill) &&
       bill.state === "paid" &&
-      bill.method !== "outside",
+      bill.method !== "outside" &&
+      bill.came !== "refund",
   );
-  const byCredit = !!booking.byCredit?.length;
+
+/**
+ * A price of 0 is what a credit that was a gift had cost: from 2026-12-24 to 2026-12-26 that alone
+ * was kept, and not `byCredit`. Nothing is sold for 0.
+ */
+const isGift = ({ prices }: Booking, product: Product): boolean => prices?.[product] === 0;
+
+function triedBy(data: Data, booking: Booking): TriedBy[] {
+  const byCard = paidByCard(data, booking.id);
+  const byCredit =
+    !!booking.byCredit?.length || booking.held.some((product) => isGift(booking, product));
   // Nobody wrote down how it was paid: the operator should look, so it is not called a card.
   const byHand = !byCard && (!!receivedOf(booking) || !byCredit);
   return [
@@ -61,13 +72,16 @@ function triedBy(data: Data, booking: Booking): TriedBy[] {
 }
 
 /** What a credit has paid costs the usual price again, not what was once received for the credit. */
-function pricesAgain({ prices, byCredit = [] }: Booking): Booking["prices"] {
+function pricesAgain(booking: Booking): Booking["prices"] {
+  const { prices, byCredit = [] } = booking;
   return (
     prices &&
     Object.fromEntries(
       (Object.entries(prices) as [Product, number | null][]).map(([product, price]) => [
         product,
-        price === null || byCredit.includes(product) ? priceOf(product) : price,
+        price === null || isGift(booking, product) || byCredit.includes(product)
+          ? priceOf(product)
+          : price,
       ]),
     )
   );
@@ -155,9 +169,15 @@ function setAside(data: Data, now: number): void {
     delete bill.page;
     delete bill.pdf;
   }
-  // Never paid back, so it would keep somebody's address for good.
   for (const [booking, refund] of data.refunds) {
-    if (!isReal(refund) && !data.bookings.has(booking)) data.refunds.delete(booking);
+    if (isReal(refund) || refund.hand) continue;
+    if (refund.done === undefined && !paidByCard(data, booking)) {
+      // Perhaps real money is owed: the operator is told, also once booking and account are gone.
+      data.refunds.set(booking, { ...refund, hand: true });
+    } else if (!data.bookings.has(booking)) {
+      // Never paid back, so it would keep somebody's address for good.
+      data.refunds.delete(booking);
+    }
   }
 }
 
@@ -208,7 +228,7 @@ export function enter(data: Data, mode: Mode | undefined, now: number): Mode {
 /** What the test mode left behind, for the operator. None of it is money. */
 export interface Aside {
   credits: { email: string; product: Product; n: number; gifts: number }[];
-  /** What would have had to be paid back. `hand`: for a session that was marked as paid by hand. */
+  /** What would have had to be paid back. `hand`: no test card paid for it, so it may be real. */
   refunds: { email: string; cents: number; hand?: true }[];
 }
 
@@ -223,10 +243,7 @@ export function asideOf(data: Data): Aside | undefined {
   );
   const refunds = [...data.refunds.values()]
     .filter((refund) => !isReal(refund) && refund.done === undefined)
-    .map(({ booking, email, cents }) => {
-      const hand = data.bookings.get(booking)?.tried?.by.includes("hand");
-      return { email, cents, ...(hand ? { hand: true as const } : {}) };
-    });
+    .map(({ email, cents, hand }) => ({ email, cents, ...(hand ? { hand } : {}) }));
   return { credits, refunds };
 }
 

@@ -127,7 +127,7 @@ python3 -I infra/aws/setup_stripe.py --live
 - **What is there afterwards:** SecureStrings `/crawl-stripe/test-key` and `/crawl-stripe/test-webhook`, in the live mode also `live-key` and `live-webhook` (outside `/crawl/`, so that `crawl-agent` cannot read them), the policy, `/crawl/stripe-mode` (read by `create.py`), `STRIPE_MODE` on `crawl-account`, and a webhook endpoint at Stripe.
 - **Another key, or a new endpoint:** run it again. The old webhook secret stays valid until the next run.
 - **What it makes at Stripe to try the keys**, in either mode: one customer and one empty draft of an invoice, both deleted at once. Nothing is charged and no mail goes out.
-- **If the live mode is not understood** it goes back to the test mode by itself.
+- **If the live mode is not understood** it goes back to the test mode by itself, also after Ctrl-C. If even that fails it says "PAYMENTS ARE LIVE NOW" and what to run; no `create.py` before that.
 - **Off:** `--off`, from either mode. First void the open invoices in Stripe's dashboard: they could still be paid, and nobody would hear of it.
 - **Cost:** nothing on AWS.
 

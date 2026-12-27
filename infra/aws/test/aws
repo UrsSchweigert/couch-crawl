@@ -57,6 +57,14 @@ def done(out=None, change=False):
 
 if s.get("fail") == name:
     fail("AccessDenied")
+# The calls of one kind that fail, as when a session runs out: `times` of them after the first `after`.
+f = s.get("failing")
+if f and f["name"] == name:
+    f["seen"] = f.get("seen", 0) + 1
+    if f["after"] < f["seen"] <= f["after"] + f["times"]:
+        with open(path, "w") as out:
+            json.dump(s, out)
+        fail("ExpiredToken")
 TAGS = [{"Key": "Project", "Value": "crawl"}]
 site = s.get("distribution")
 

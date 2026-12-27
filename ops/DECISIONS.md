@@ -310,3 +310,4 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
   - No way back to the test mode once there is real money, only off. Off keeps real payments and credits.
   - The live run takes only a restricted key to keep, looks first whether Stripe lets the account take payments, and tries the keys with a customer and an empty draft that it deletes. If the service does not understand, the mode from before comes back.
   - Undo: `--off`; before the switch, revert the commits.
+  - After a review: refunds that no test card paid for stay listed after the switch even if the account is gone, because real money may be owed; when such an entry may end is open. A kept price of 0 (a gift, 2026-12-24 to 2026-12-26) becomes the usual price. The script tries three times to go back or to finish, ignores Ctrl-C while it does, and says "PAYMENTS ARE LIVE NOW" if it cannot.

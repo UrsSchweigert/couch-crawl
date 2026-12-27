@@ -249,6 +249,26 @@ describe("credits and refunds of the test mode", () => {
     expect(await a.one(id)).toMatchObject({ state: "requested", due: 199 });
   });
 
+  it("do not leave a price of 0 where a gift had paid and only that was written down", async () => {
+    await ready();
+    const a = await lead("ann");
+    await service.grant(a.email, "full");
+    const id = await a.confirmed(10);
+    // As a release of 2026-12-25 wrote it.
+    await service.database.atomically((tx) => {
+      const { byCredit, ...old } = tx.bookings().find((b) => b.id === id)!;
+      expect(byCredit).toEqual(["full"]);
+      expect(old.prices).toEqual({ full: 0 });
+      tx.putBooking(old);
+    });
+    await service.switchTo("live");
+    expect((await panel()).bookings[0].tried).toEqual(["credit"]);
+    await a.ask("PUT", `/bookings/${id}`, { start: at(12 * DAY) });
+    expect(await a.one(id)).toMatchObject({ state: "requested", due: 199 });
+    await service.asOperator("POST", "/operator/confirm", { booking: id });
+    expect(openFor(id)!.total).toBe(19900);
+  });
+
   it("go with the account, and leave no address behind", async () => {
     await ready();
     const a = await lead("ann");
@@ -277,6 +297,31 @@ describe("a payment marked by hand", () => {
     expect(bookings.map((b: View) => b.tried)).toEqual([["hand"], ["hand"]]);
     expect(refunds).toEqual([]);
     expect(aside.refunds).toEqual([{ email: a.email, cents: 19900, hand: true }]);
+  });
+
+  it("stays owed for the operator to see, also if the account is gone, and back in the test mode", async () => {
+    await ready();
+    const [a, b] = [await lead("ann"), await lead("bob")];
+    // One was paid by test card, which nobody owes once booking and account are gone.
+    await b.ask("DELETE", `/bookings/${await b.paid(12)}?credit=money`);
+    await service.switchTo(undefined);
+    const id = await a.confirmed(10);
+    await service.asOperator("POST", "/operator/paid", { booking: id });
+    await a.ask("DELETE", `/bookings/${id}?credit=money`);
+    for (const { ask } of [a, b]) await ask("DELETE", "/account");
+    expect(dataOf().bookings.size).toBe(0);
+    expect((await panel()).refunds).toHaveLength(2);
+
+    await service.switchTo("live");
+    const { refunds, aside } = await panel();
+    expect(refunds).toEqual([]);
+    expect(aside.refunds).toEqual([{ email: a.email, cents: 19900, hand: true }]);
+    await service.sweep();
+    expect((await panel()).aside).toEqual(aside);
+    expect(service.database.dump()).not.toContain(b.email);
+
+    await service.switchTo("test");
+    expect((await panel()).refunds).toMatchObject([{ booking: id, cents: 19900, byHand: true }]);
   });
 });
 
