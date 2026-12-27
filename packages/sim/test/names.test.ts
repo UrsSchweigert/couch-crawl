@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   ELITE_NAMES,
+  RUNS_APART,
+  RUN_STEP,
   addHero,
   createWorld,
   eliteName,
+  firstSeed,
   generateFloor,
   openSecret,
   step,
@@ -19,6 +22,7 @@ describe("the names of elites", () => {
   it("are all different, short and plain enough to be said", () => {
     const all = ELITE_NAMES.flat();
     expect(new Set(all.map((name) => name.toLowerCase())).size).toBe(all.length);
+    for (const list of ELITE_NAMES) expect(list.length).toBe(RUNS_APART * 12);
     for (const name of all) expect(name).toMatch(/^(?=.{5,17}$)[A-Z][a-z]+( [A-Z][a-z]+)?$/);
   });
 
@@ -33,10 +37,30 @@ describe("the names of elites", () => {
     }
   });
 
+  it("come once in a session, however often it starts anew", () => {
+    for (let session = 1; session <= 25; session++) {
+      const base = firstSeed(session * 0x1234567, 0);
+      const names = Array.from({ length: RUNS_APART }, (_, run) =>
+        Array.from({ length: 9 }, (_, i) => on(base + run * RUN_STEP, i + 1)).flat(),
+      ).flat();
+      expect(names.length).toBe(RUNS_APART * 36);
+      expect(new Set(names).size).toBe(names.length);
+    }
+  });
+
+  it("go with runs that share no floor", () => {
+    const base = firstSeed(99, 0);
+    const seeds = Array.from({ length: RUNS_APART }, (_, run) =>
+      Array.from({ length: 11 }, (_, level) => base + run * RUN_STEP + level),
+    ).flat();
+    expect(new Set(seeds).size).toBe(seeds.length);
+  });
+
   it("follow from the seed, also once a wall has fallen in, and differ between runs", () => {
     const room = generateFloor(12, 2);
     expect(eliteName(openSecret(room), 3)).toBe(eliteName(generateFloor(12, 2), 3));
-    expect(new Set(Array.from({ length: 20 }, (_, run) => on(run, 1)[0])).size).toBeGreaterThan(5);
+    const firsts = Array.from({ length: 20 }, (_, n) => on(firstSeed(n, 0), 1)[0]);
+    expect(new Set(firsts).size).toBeGreaterThan(5);
   });
 
   it("go with the packs, in whatever order the party meets them", () => {

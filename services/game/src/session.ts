@@ -53,6 +53,7 @@ import {
   type Transport,
 } from "@couch-crawl/protocol";
 import {
+  RUN_STEP,
   Action,
   counter,
   needsFriend,
@@ -378,6 +379,8 @@ export class Session {
 
   /** Where every run starts: the surface, unless a test hands in a dungeon floor. */
   private readonly firstLevel: number;
+  /** The seed of the latest run begun, without its floor: a new run is one `RUN_STEP` on. */
+  private lastRun: number;
 
   constructor(
     readonly code: string,
@@ -390,6 +393,7 @@ export class Session {
     room: Room = generateFloor(seed, 0),
   ) {
     this.firstLevel = room.level ?? 1;
+    this.lastRun = ((room.seed ?? seed) - this.firstLevel) >>> 0;
     this.world = createWorld(seed, room);
     transport.onPeerConnected((peer, role) => {
       if (role === "server") return;
@@ -896,9 +900,10 @@ export class Session {
   }
 
   /** A new run is a new floor. */
-  private freshWorld(): World {
+  private freshWorld(run: number): World {
     const { tick, seed, room, difficulty } = this.world;
-    const next = ((room.seed ?? seed) + 1) >>> 0;
+    // A hand-built room, of tests, has no runs to count.
+    const next = (room.seed === undefined ? seed + 1 : run + this.firstLevel) >>> 0;
     const first = room.seed === undefined ? room : generateFloor(next, this.firstLevel);
     // The tick goes on: clients discard snapshots older than the newest they have.
     return Object.assign(createWorld(next, first, difficulty), { tick });
@@ -911,7 +916,7 @@ export class Session {
   private reopen(): void {
     const end = this.endsAt ?? this.deadline;
     if (end !== undefined && end <= this.now()) return;
-    this.world = this.freshWorld();
+    this.world = this.freshWorld((this.lastRun + RUN_STEP) >>> 0);
     this.phase = "lobby";
     this.tally?.ended(false);
     // Nobody is known any more, so a lock would keep everybody out.
@@ -923,15 +928,17 @@ export class Session {
     this.sendLead();
   }
 
-  private runWorld(): World {
+  private runWorld(run: number): World {
     const { spawnPacks, intros, puzzle, quests } = this;
-    return Object.assign(this.freshWorld(), { spawnPacks, intros, puzzle, quests });
+    return Object.assign(this.freshWorld(run), { spawnPacks, intros, puzzle, quests });
   }
 
   /** A fresh world with the same players in the same colours. */
   private startRun(): void {
+    // Counted here, not in `freshWorld`: a lobby that is opened again plays nothing.
+    this.lastRun = (this.lastRun + RUN_STEP) >>> 0;
     this.farewell = this.lastWords();
-    this.world = this.runWorld();
+    this.world = this.runWorld(this.lastRun);
     this.floorStart = undefined;
     this.resumed = undefined;
     for (const { member } of [...this.players.values(), ...this.away.values()]) {
@@ -990,7 +997,7 @@ export class Session {
     };
     const over = phase === "ended" || world.result === RunResult.Won;
     return {
-      ...{ since, decorations, quests, questsNow: world.quests },
+      ...{ since, decorations, quests, questsNow: world.quests, run: this.lastRun },
       // Nobody of an ended session is known any more, so a lock would keep everybody out.
       locked: phase !== "ended" && locked,
       endsIn: this.endsAt - this.now(),
@@ -1038,6 +1045,8 @@ export class Session {
     });
     const here = party.filter((p) => p.here);
     let world = this.world;
+    // A file of an earlier program names no run: on the surface it then gets the next one.
+    const run = saved.run ?? (this.lastRun + RUN_STEP) >>> 0;
     if (playing && floor) {
       world = resumeRun(
         floor.run,
@@ -1045,7 +1054,7 @@ export class Session {
         here.map(({ member: { slot, heroClass }, own }) => ({ slot, heroClass, kept: own })),
       );
     } else if (playing) {
-      world = Object.assign(this.runWorld(), { quests: saved.questsNow });
+      world = Object.assign(this.runWorld(run), { quests: saved.questsNow });
       for (const { member } of here) addHero(world, member.slot, member.heroClass);
     }
     // Two in the same place, or a number that is none.
@@ -1056,6 +1065,10 @@ export class Session {
     Object.assign(this, { phase, locked, decorations, quests });
     this.checkpoint = boss;
     this.floorStart = floor;
+    const { seed, level } = world.room;
+    if (saved.run !== undefined) this.lastRun = saved.run;
+    else if (playing && seed !== undefined)
+      this.lastRun = (seed - (level ?? this.firstLevel)) >>> 0;
     this.endsAt = Math.min(this.now() + saved.endsIn, this.deadline ?? Infinity);
     // As if the time on the floor had not been played; the session's clock went on.
     this.runSince = floor ? Math.max(Math.floor(this.secondsUsed() - floor.taken), 0) : since;

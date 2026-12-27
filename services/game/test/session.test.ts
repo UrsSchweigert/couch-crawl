@@ -1498,6 +1498,8 @@ describe("restarting from the last boss beaten", () => {
     const ada = joined(network, "Ada");
     joined(network, "Bob");
     command("start");
+    // The floor below the boss that falls here, of the run that has just begun.
+    const below4 = session.world.room.seed! + 1;
     const before = session.world.heroes[1]!;
     before.gear = [5, 5, 5];
     before.boons = before.boons.map((_, i) => (i === 1 ? 2 : 0));
@@ -1520,7 +1522,7 @@ describe("restarting from the last boss beaten", () => {
       // The boss's own pieces were worth ten gold each to who had better.
       expect(session.world.gold).toBeGreaterThanOrEqual(gold);
       expect(session.world.gold).toBeLessThan(200);
-      expect(session.world.room).toMatchObject({ level: 4, seed: 10 });
+      expect(session.world.room).toMatchObject({ level: 4, seed: below4 });
       expect(session.world.campTicks).toBeGreaterThan(0);
       const bob = session.world.heroes[1]!;
       expect([bob.gear, bob.boons[1]]).toEqual([[5, 5, 5], 2]);

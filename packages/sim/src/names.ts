@@ -1,6 +1,6 @@
 /**
  * The names of the elite fiends. They follow from the run's seed, so everybody sees the same ones,
- * and no two elites of a run share one. All are made up for this game, easy to say aloud, and none
+ * and no two elites of a session share one, over `RUNS_APART` runs of it. All are made up for this game, easy to say aloud, and none
  * is a first name on its own: nobody in the party should find themselves among the fiends. The
  * design is in docs/specs/enemies.md, "Elites".
  */
@@ -9,7 +9,7 @@ import { Rng, shuffled } from "./rng";
 import type { Room } from "./room";
 import { placeOf } from "./run";
 
-/** By place; more than the elites of its three floors. */
+/** By place; enough for the elites of its three floors in `RUNS_APART` runs. */
 export const ELITE_NAMES: readonly (readonly string[])[] = [
   // The Crypt: stone, dust, candles and bones.
   [
@@ -31,6 +31,36 @@ export const ELITE_NAMES: readonly (readonly string[])[] = [
     "Sir Slab",
     "Uncle Urn",
     "Duke Plinth",
+    "Tallowtoes",
+    "Marrowmunch",
+    "Old Gravestone",
+    "Lady Waxwick",
+    "Skullpudding",
+    "Dame Dustpan",
+    "Chalkfingers",
+    "Rumblecask",
+    "Sir Waxworth",
+    "Bonebiscuit",
+    "Cindersnout",
+    "Count Clatter",
+    "Mortarmitten",
+    "Grimblewick",
+    "Uncle Gargoyle",
+    "Pebblejaw",
+    "Lord Tombstub",
+    "Auntie Ashpan",
+    "Lanternlick",
+    "Dustbunion",
+    "Captain Coffin",
+    "Rattleknees",
+    "Duke Doorstop",
+    "Snuffwick",
+    "Crackplaster",
+    "Hollowhum",
+    "Granitegums",
+    "Sir Creaksalot",
+    "Baron Brickdust",
+    "Waxwhiskers",
   ],
   // The Mossworks: ponds, pipes and everything that grows there.
   [
@@ -52,6 +82,36 @@ export const ELITE_NAMES: readonly (readonly string[])[] = [
     "Uncle Marsh",
     "Bramblechops",
     "Swampsock",
+    "Toadbarnacle",
+    "Puddlechomp",
+    "Old Soggyboots",
+    "Lady Nettle",
+    "Mildewmop",
+    "Sir Splosh",
+    "Gurglegut",
+    "Count Croaker",
+    "Ferncrumpet",
+    "Slimewhistle",
+    "Uncle Drain",
+    "Rootnibbler",
+    "Auntie Murk",
+    "Bogmitten",
+    "Captain Cistern",
+    "Sprigsneeze",
+    "Duke Dampsock",
+    "Weedwobble",
+    "Lord Leakpipe",
+    "Mushroomnose",
+    "Snailspoon",
+    "Dame Drizzlecap",
+    "Gutterplum",
+    "Mudcrumpet",
+    "Willowgrump",
+    "Spongefoot",
+    "Baron Bogwater",
+    "Newtnoodle",
+    "Peatwhisker",
+    "Slugsprocket",
   ],
   // The Icehouse: snow, ice and cold feet.
   [
@@ -73,11 +133,57 @@ export const ELITE_NAMES: readonly (readonly string[])[] = [
     "Rimebeard",
     "Mittenmuncher",
     "Uncle Zero",
+    "Frostnibble",
+    "Old Shiverbones",
+    "Lady Hoarfrost",
+    "Sir Shudder",
+    "Icebucket",
+    "Count Brrr",
+    "Slushpuddle",
+    "Chattertusk",
+    "Auntie Sorbet",
+    "Captain Frostbite",
+    "Glaciergrump",
+    "Numbnose",
+    "Freezerburn",
+    "Uncle Flurry",
+    "Snowpudding",
+    "Duke Thawless",
+    "Hailknuckle",
+    "Polarwobble",
+    "Lord Shiverton",
+    "Iciclechin",
+    "Dame Frostfern",
+    "Blizzardbelly",
+    "Sledgesnout",
+    "Coldporridge",
+    "Frozenpea",
+    "Baron Brittle",
+    "Sniffleton",
+    "Woollysocks",
+    "Crunchfrost",
+    "Icenoodle",
   ],
 ];
 
 const NAME_SALT = 0xe117e;
 const FLOORS_PER_PLACE = 3;
+/** The names one run takes of a place: two floors of elite packs and the two of the boss floor. */
+const PER_RUN = 2 * ELITE_PACKS + 2;
+export const RUNS_APART = 4;
+
+/**
+ * From one run of a session to the next. A floor's seed is its run's and its level, so the step is
+ * wider than there are levels: no new run walks a floor of an earlier one.
+ */
+export const RUN_STEP = 16;
+
+/**
+ * The seed of a session's first floor, from any random number. Above the step, a byte of a run's
+ * seed counts the runs of the session; the rest says whose names they share.
+ */
+export const firstSeed = (random: number, level: number): number =>
+  (((random << 12) >>> 0) + level) >>> 0;
 
 const known = new WeakMap<Room, readonly string[]>();
 
@@ -89,11 +195,12 @@ function namesOn(room: Room): readonly string[] {
     const place = placeOf(level);
     // The seed of a floor is that of the run and its level.
     const run = ((room.seed ?? 0) - level) >>> 0;
-    const first = ((level - 1) % FLOORS_PER_PLACE) * ELITE_PACKS;
-    names = shuffled(new Rng((run ^ NAME_SALT) + place * 0x9e37), ELITE_NAMES[place]!).slice(
-      first,
-      first + ELITE_PACKS,
+    const list = shuffled(
+      new Rng(((run >>> 12) ^ NAME_SALT) + place * 0x9e37),
+      ELITE_NAMES[place]!,
     );
+    const first = ((run >>> 4) & 0xff) * PER_RUN + ((level - 1) % FLOORS_PER_PLACE) * ELITE_PACKS;
+    names = Array.from({ length: ELITE_PACKS }, (_, nth) => list[(first + nth) % list.length]!);
     known.set(room, names);
   }
   return names;

@@ -51,6 +51,8 @@ export interface SavedSession {
   quests: number;
   questsNow: number;
   introsSeen: number;
+  /** The seed of the latest run begun (`session.ts`); not in files of an earlier program. */
+  run?: number;
   members: SavedMember[];
   /** Where the run goes on; undefined on the surface it starts from. */
   floor: Checkpoint | undefined;
@@ -119,6 +121,7 @@ function unpack(text: string, now: number): SavedSession {
   return {
     ...({ since, locked, decorations, quests, questsNow, introsSeen, members } as SavedSession),
     phase,
+    run: Number.isInteger(all.run) ? (all.run as number) : undefined,
     endsIn: (endsAt as number) - now,
     floor: unpackPoint(all.floor),
     boss: unpackPoint(all.boss),

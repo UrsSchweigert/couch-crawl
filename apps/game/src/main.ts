@@ -40,6 +40,8 @@ import {
   ENEMY_KINDS,
   EXIT_RADIUS,
   EnemyState,
+  RUN_STEP,
+  firstSeed,
   generateFloor,
   HERO_RADIUS,
   CLASSES,
@@ -441,9 +443,10 @@ class GameScene extends Phaser.Scene {
     this.sharpness.sharp = !!measuring || read(browser, SHARP_STORE) !== "0";
     this.audio = new GameAudio();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.audio.dispose());
-    const seed = watching?.seed ?? (startSeed() ?? Date.now()) >>> 0;
     // The stress test needs a dungeon floor; every other run starts on the surface.
     this.firstLevel = new URLSearchParams(window.location.search).has("stress") ? 1 : startFloor();
+    const given = watching?.seed ?? startSeed();
+    const seed = given !== undefined ? given >>> 0 : firstSeed(Date.now(), this.firstLevel);
     this.world =
       watching?.newWorld(this.firstLevel, startPuzzle(), startQuests()) ??
       createWorld(seed, generateFloor(seed, this.firstLevel));
@@ -1087,7 +1090,7 @@ class GameScene extends Phaser.Scene {
     else if (!watching || this.world.result === RunResult.Wiped) this.overTicks++;
     if (this.overTicks < RESTART_TICKS) return;
     this.overTicks = 0;
-    const seed = (this.world.seed + 1) >>> 0;
+    const seed = (this.world.seed + RUN_STEP) >>> 0;
     const old = this.world;
     this.world = createWorld(seed, generateFloor(seed, this.firstLevel), old.difficulty);
     this.world.spawnPacks = old.spawnPacks;

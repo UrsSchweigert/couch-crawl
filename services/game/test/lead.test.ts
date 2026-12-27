@@ -8,7 +8,16 @@ import {
   type LeadState,
   type ServerMessage,
 } from "@couch-crawl/protocol";
-import { ARENA, EnemyState, createWorld, generateFloor, maxHealth, step } from "@couch-crawl/sim";
+import {
+  ARENA,
+  EnemyState,
+  RUN_STEP,
+  TrapPhase,
+  createWorld,
+  generateFloor,
+  maxHealth,
+  step,
+} from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import { leadState } from "../src/leadState";
 import { Session, TICKS_PER_LEAD } from "../src/session";
@@ -103,8 +112,58 @@ describe("what the lead is told of the party", () => {
     command("start");
     expect(told().at(-1)!.level).toBe(5);
     session.world.room = generateFloor(5, 4);
+    // As going to another floor does: the floor's own traps.
+    session.world.traps = session.world.room.traps.map(() => ({
+      phase: TrapPhase.Armed,
+      ticks: 0,
+    }));
     run(TICKS_PER_LEAD);
     expect(told().at(-1)!.level).toBe(4);
+  });
+
+  it("gives each new run the next seed, whatever floor the last one ended on", () => {
+    const { session, join, run, command } = setup(generateFloor(1000, 1));
+    join("Ada");
+    command("start");
+    const first = session.world.room.seed!;
+    // Three floors down, as going there leaves it: seed and level move together.
+    session.world.room = generateFloor(first + 3, 4);
+    command("restart");
+    run(1);
+    expect(session.world.room).toMatchObject({ level: 1, seed: first + RUN_STEP });
+  });
+
+  it("uses no run for an end taken back, and none twice after going back to a boss", () => {
+    const { session, join, run, command } = setup(generateFloor(1000, 1));
+    join("Ada");
+    command("start");
+    const first = session.world.room.seed!;
+    command("end");
+    command("restart");
+    run(1);
+    command("start");
+    expect(session.world.room.seed).toBe(first + RUN_STEP);
+    // As a restart from an earlier run's boss leaves it.
+    session.world.room = generateFloor(first + 3, 4);
+    command("restart");
+    run(1);
+    expect(session.world.room.seed).toBe(first + 2 * RUN_STEP);
+  });
+
+  it("goes on counting runs after a restart of the server", () => {
+    const before = setup(generateFloor(1000, 1));
+    before.join("Ada");
+    before.command("start");
+    before.command("restart");
+    before.run(1);
+    const latest = before.session.world.room.seed!;
+    // The server draws a new seed for the session it takes up again.
+    const after = setup(generateFloor(555000, 1));
+    after.session.restore(before.session.saved!);
+    expect(after.session.world.room.seed).toBe(latest);
+    after.command("restart");
+    after.run(1);
+    expect(after.session.world.room.seed).toBe(latest + RUN_STEP);
   });
 
   it("keeps the figures of the run and who they are of when the session ends", () => {

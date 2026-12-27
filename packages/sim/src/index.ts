@@ -334,7 +334,7 @@ export {
 export { AUTO_POTION_PERCENT, RELAXED_DAMAGE_PERCENT, REST_RANGE } from "./constants";
 export { Difficulty, outOfCombat, type DifficultyValue } from "./recovery";
 export * from "./checkpoint";
-export { ELITE_NAMES, eliteName } from "./names";
+export { ELITE_NAMES, RUNS_APART, RUN_STEP, eliteName, firstSeed } from "./names";
 export * from "./hints";
 export * from "./intro";
 export * from "./secrets";

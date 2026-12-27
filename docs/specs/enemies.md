@@ -60,7 +60,7 @@ Floors 2 and 3 are a ramp for beginners, who used to end there. Floors 5 and 8 h
 
 The client draws it 25 percent larger, with a health bar once hurt, and with a cold blue pool of light that shows from afar. Only the 3 elites nearest to the own hero are lit, to protect the frame time. Its name stands above it for whoever is within `PACK_TRIGGER_RANGE`, in the same pale blue. With lighting off (L) or without WebGL the size and the health bar tell it apart.
 
-**Names** (owner, 2026-12-23; `packages/sim/src/names.ts`). Every elite has a name of its own: 18 for each place, of which a run uses 12, picked by the seed of the run, so everybody sees the same and none comes twice in a run. An elite pack met again, after the stairs or a restart from the last boss, has the same leader. The names are made up for this game, fit the place (Cobblechin, Lady Duckweed, Count Coldfeet), have at most 17 characters and can be said aloud on a call; none is a plain first name, which a colleague might have.
+**Names** (owner, 2026-12-23; `packages/sim/src/names.ts`). Every elite has a name of its own: 48 for each place, of which a run uses 12, picked by the seed of the run, so everybody sees the same. None comes twice in a session, over four runs of it (owner, 2026-12-27: names are to be unique, "per session"): a run is `RUN_STEP` seeds on from the one before, and its seed says which of the session it is. An elite pack met again, after the stairs or a restart from the last boss, has the same leader. The names are made up for this game, fit the place (Cobblechin, Lady Duckweed, Count Coldfeet), have at most 17 characters and can be said aloud on a call; none is a plain first name, which a colleague might have.
 
 ## Rules
 

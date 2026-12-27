@@ -49,6 +49,7 @@ import {
   FINAL_FLOOR,
   PUZZLES,
   TICK_RATE,
+  firstSeed,
   generateFloor,
 } from "@couch-crawl/sim";
 import { WebSocketServer } from "ws";
@@ -297,7 +298,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     sockets.set(code, transport);
     const makeToken = (): string => randomBytes(16).toString("hex");
     const adminKey = booked.adminKey ?? makeToken();
-    const seed = randomInt(2 ** 32);
+    const seed = firstSeed(randomInt(2 ** 20), floor);
     const room = generateFloor(seed, floor);
     const session = new Session(code, transport, seed, makeToken, adminKey, room);
     // To try out the host without a booking.
