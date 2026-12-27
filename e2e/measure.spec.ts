@@ -13,13 +13,17 @@ test("?measure begins by itself, sends nothing and keeps nothing", async ({ page
   const panel = page.locator("#measure");
   await expect(panel).toContainText("Measuring the game on this computer");
   await expect(panel).toContainText("Floor 1, lights on");
-  // The first of the six parts is through.
-  await expect(panel).toContainText("Floor 1, lights off", { timeout: 120_000 });
-  // The fight has begun anew with it.
-  const tick = await page.evaluate(
-    () => (window as Window & { couchScene?: { world: { tick: number } } }).couchScene!.world.tick,
+  // The first of the six parts is through, and the fight has begun anew with it. Both are looked at
+  // in the page, at each frame: asked from outside, a slow machine has played on by the answer.
+  await page.waitForFunction(
+    () => {
+      const scene = (window as Window & { couchScene?: { world: { tick: number } } }).couchScene;
+      const words = document.querySelector("#measure")?.textContent ?? "";
+      return words.includes("Floor 1, lights off") && scene!.world.tick < 200;
+    },
+    undefined,
+    { polling: "raf", timeout: 120_000 },
   );
-  expect(tick).toBeLessThan(200);
   // Its options would change what is measured.
   await expect(page.locator("#hints")).toBeHidden();
   expect(sent).toEqual([]);
