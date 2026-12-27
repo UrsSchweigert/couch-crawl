@@ -808,8 +808,9 @@ export class Payments {
    */
   async isMissed(body: string | undefined, error: unknown): Promise<boolean> {
     if (body === undefined) return false;
-    // The owner's script asks until the service may read the new keys: nothing of Stripe's is lost.
-    if (error instanceof Refusal && error.reason === "no-key" && isSetupProbe(body)) return false;
+    // The owner's script asks until the service is ready, and says itself if it never is: whatever
+    // the reason, nothing of Stripe's is lost.
+    if (isSetupProbe(body)) return false;
     if (!(error instanceof Refusal) || error.reason !== "bad-signature") return true;
     try {
       const { invoice, intent } = subjectOf(JSON.parse(body));
