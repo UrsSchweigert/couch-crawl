@@ -25,7 +25,7 @@ cd apps/mobile/android && ./gradlew assembleDebug        # JDK 21, Android SDK 3
 open apps/mobile/ios/App/App.xcodeproj                   # Xcode 27
 ```
 
-Pictures: `node apps/mobile/tools/pictures.mjs` draws icons, launch screens and Google's banner from the project's own logo and pictures. `SIZE=440x956@3 SHOTS=$PWD/apps/mobile/store/ios npm run e2e:app` makes the iPhone screenshots, `SIZE=360x640@3` with `store/android` Android's.
+Pictures: `node apps/mobile/tools/pictures.mjs` draws icons, launch screens and Google's banner from the project's own logo and pictures. `npx tsx tools/media/store.ts` takes the screenshots for both stores from the app as built. `CHROMIUM` names a browser of your own for both.
 
 ## Workflows
 

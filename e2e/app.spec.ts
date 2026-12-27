@@ -192,7 +192,7 @@ test("sessions in every state, without a price or a way to one", async ({ page }
   await open(0);
   await booking.getByRole("button", { name: "Change time" }).click();
   await expect(page.locator("#start option").first()).toBeAttached();
-  await page.locator("#start").selectOption({ index: 2 });
+  await page.locator("#start").selectOption({ label: "15:00" });
   await clean(page);
   await shot(page, "4-another-time");
   await page.getByRole("button", { name: "Ask for the new time" }).click();

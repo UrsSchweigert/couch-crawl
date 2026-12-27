@@ -9,7 +9,16 @@ const SERVER_PORT = 8801;
 const ACCOUNT_PORT = 8802;
 const APP_PORT = 5186;
 
-/** For the pictures of the store pages: `SIZE=440x956@3 SHOTS=<folder> npm run e2e:app`. */
+/**
+ * For the pictures of the store pages (tools/media/store.ts): `SIZE=440x956@3 SHOTS=<folder>`.
+ * CHROMIUM names a browser of your own.
+ */
+const { CHROMIUM, SHOTS } = process.env;
+const launchOptions = {
+  ...(CHROMIUM ? { executablePath: CHROMIUM } : {}),
+  // The browser's own fields, such as the day, go by this and not by the page's language.
+  ...(SHOTS ? { args: ["--lang=en-GB"], env: { ...process.env, LANGUAGE: "en_GB" } } : {}),
+};
 const [width, height, deviceScaleFactor] = (process.env.SIZE ?? "").split(/[x@]/).map(Number);
 const size = height
   ? { viewport: { width: width!, height }, deviceScaleFactor: deviceScaleFactor! }
@@ -26,6 +35,7 @@ export default defineConfig({
   use: {
     ...devices["Pixel 7"],
     ...size,
+    launchOptions,
     locale: "en-GB",
     timezoneId: "Europe/Berlin",
     baseURL: `http://localhost:${APP_PORT}`,
