@@ -290,7 +290,8 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
   - "No usable time" to pay means less than one hour: then the start is the limit.
   - From 10 minutes after the deadline that the lead is told, the invoice is voided at Stripe, and only once that is done the session is released: a payment that we have not heard of is never lost. Without an answer it is kept until its start at the latest.
   - The deadline begins anew when we move the session, and when Stripe had made no page to pay on. A new time by the lead keeps the old deadline, or a sooner one; with less than an hour of it left the owner is asked.
-  - At most 3 trials within 24 hours are confirmed automatically, over all accounts (`AUTOMATIC_TRIALS_IN_ALL`): each starts the paid game server. And at most 3 invoices for one account (`AUTOMATIC_INVOICES_PER_ACCOUNT`). Beyond that the owner is asked, and the mail says why.
+  - From 2 paid sessions of one account on that were confirmed automatically and ended unpaid within 30 days (`MAX_UNPAID`, `UNPAID_MS`), the owner is asked: else a time could be held by withdrawing and asking again. What we cancel does not count.
+  - At most 1 trial of one account (`AUTOMATIC_TRIALS_PER_ACCOUNT`) and 3 trials within 24 hours are confirmed automatically, over all accounts (`AUTOMATIC_TRIALS_IN_ALL`): each starts the paid game server. And at most 3 invoices for one account (`AUTOMATIC_INVOICES_PER_ACCOUNT`). Beyond that the owner is asked, and the mail says why.
   - Voided invoices are cut to number, dates, amount, state and Stripe's id in our store; the panel links to Stripe for the rest.
   - Stripe is asked one short question before the confirmation. Without an answer within 4 seconds the request waits for the owner.
   - An "open" trial is one that is requested or confirmed and not over.

@@ -92,7 +92,15 @@ export const PAY_GRACE_MS = 10 * MINUTE;
  * the paid game server with nobody deciding, and every invoice stays on record for good.
  */
 export const AUTOMATIC_TRIALS_IN_ALL: Rule[] = [{ ms: DAY, max: 3 }];
+export const AUTOMATIC_TRIALS_PER_ACCOUNT: Rule[] = [{ ms: DAY, max: 1 }];
 export const AUTOMATIC_INVOICES_PER_ACCOUNT: Rule[] = [{ ms: DAY, max: 3 }];
+
+/**
+ * From so many sessions of one account on that were confirmed automatically and ended unpaid within
+ * this time, withdrawn or lapsed, its next one waits for the operator: each held its time for nothing.
+ */
+export const MAX_UNPAID = 2;
+export const UNPAID_MS = 30 * DAY;
 
 /** Requests that are not yet confirmed and paid, of one account at a time. */
 export const MAX_OPEN_REQUESTS = 3;

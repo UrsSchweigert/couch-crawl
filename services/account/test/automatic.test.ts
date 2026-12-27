@@ -271,18 +271,26 @@ describe("a second trial", () => {
     expect((await a.trial(3 * DAY)).body.state).toBe("requested");
   });
 
-  it("is confirmed once the first one is cancelled or over", async () => {
+  it("is confirmed once the first one is over, or a day after one that was cancelled", async () => {
     await h.ready();
     const a = await h.lead();
     const first = (await a.trial(DAY)).body;
     await a.ask("DELETE", `/bookings/${first.id}`);
-    expect((await a.trial(DAY)).body.state).toBe("booked");
-    service.time = START + DAY + HOUR - 1;
+    // One account cannot use up what there is for all in a day.
+    const again = (await a.trial(DAY)).body;
+    expect(again.state).toBe("requested");
+    expect(h.last(OPERATOR)).toContain("another trial of this team lead was, within the last 24");
+    await a.ask("DELETE", `/bookings/${again.id}`);
+    const b = await h.lead("other@example.test");
+    expect((await b.trial(DAY)).body.state).toBe("booked");
+    service.time += DAY;
+    await a.trial(DAY + 2 * HOUR);
+    service.time = START + DAY + 3 * HOUR - 1;
     expect((await a.trial(2 * DAY)).body.state).toBe("requested");
     const [waiting] = (await h.kept()).filter(({ state }) => state === "requested");
     await a.ask("DELETE", `/bookings/${waiting!.id}`);
-    service.time = START + DAY + HOUR;
-    expect((await a.trial(2 * DAY)).body.state).toBe("booked");
+    service.time = START + 2 * DAY + HOUR;
+    expect((await a.trial(3 * DAY)).body.state).toBe("booked");
   });
 });
 
@@ -686,6 +694,78 @@ describe("what nobody may do without limit", () => {
     expect((await b.play(13 * DAY)).body.state).toBe("awaiting-payment");
     service.time += DAY;
     expect((await a.play(14 * DAY)).body.state).toBe("awaiting-payment");
+  });
+
+  it("hold a time by asking for it again and again: after two that ended unpaid we are asked", async () => {
+    await h.ready();
+    const a = await h.lead();
+    // Withdrawn while it waits for the operator, once it was confirmed: it counts too.
+    const first = (await a.play(20 * DAY)).body;
+    await a.move(first.id, 21 * DAY);
+    await a.ask("DELETE", `/bookings/${first.id}`);
+    service.time += DAY;
+    expect((await a.play(20 * DAY)).body.state).toBe("awaiting-payment");
+    const unpaid = (b: Booking) => b.state === "awaiting-payment";
+    const { payBy } = (await a.account()).bookings.find(unpaid);
+    service.time = Date.parse(payBy) + PAY_GRACE_MS;
+    await service.sweep();
+    const lapsed = service.time;
+    const asked = probes();
+    const third = (await a.play(20 * DAY)).body;
+    expect(third.state).toBe("requested");
+    expect(h.last(OPERATOR)).toContain(
+      "2 or more sessions of this team lead were, and ended unpaid",
+    );
+    expect(probes()).toBe(asked);
+    await a.ask("DELETE", `/bookings/${third.id}`);
+    // Trials go on, and what credits cover.
+    expect((await a.trial(20 * DAY)).body.state).toBe("booked");
+    await service.grant(LEAD, "full");
+    expect((await a.play(22 * DAY)).body.state).toBe("booked");
+    // Others are not touched, and after 30 days the first one counts no more.
+    const b = await h.lead("other@example.test");
+    expect((await b.play(20 * DAY)).body.state).toBe("awaiting-payment");
+    service.time = START + 30 * DAY - HOUR;
+    expect(service.time).toBeGreaterThan(lapsed);
+    await service.sweep();
+    const later = await h.lead();
+    expect((await later.play(50 * DAY)).body.state).toBe("requested");
+    service.time = START + 30 * DAY + HOUR;
+    await service.sweep();
+    expect((await later.play(51 * DAY)).body.state).toBe("awaiting-payment");
+  });
+
+  it("nor by deleting the account and making it anew, for the day that we may keep it", async () => {
+    await h.ready();
+    const a = await h.lead();
+    for (const day of [20, 21]) await a.play(day * DAY);
+    await a.ask("DELETE", "/account");
+    expect((await (await h.lead()).play(20 * DAY)).body.state).toBe("requested");
+    await (await h.lead()).ask("DELETE", "/account");
+    service.time += DAY;
+    await service.sweep();
+    expect((await (await h.lead()).play(20 * DAY)).body.state).toBe("awaiting-payment");
+  });
+
+  it("do not count what we cancelled, what was paid, or what the operator confirmed", async () => {
+    await h.ready();
+    const a = await h.lead();
+    const [ours, paid] = [(await a.play(20 * DAY)).body, (await a.play(21 * DAY)).body];
+    await service.asOperator("DELETE", `/operator/bookings/${ours.id}`);
+    await service.stripe.pay([...service.stripe.invoices.values()][1]!.id as string);
+    await service.stripe.deliver(service.stripe.events.at(-1)!, `${service.url}/stripe`);
+    await a.ask("DELETE", `/bookings/${paid.id}?credit=full`);
+    await h.turn(false);
+    const byHand = (await a.play(22 * DAY)).body;
+    await service.asOperator("POST", "/operator/confirm", { booking: byHand.id });
+    await a.ask("DELETE", `/bookings/${byHand.id}`);
+    await h.turn(true);
+    // What was paid came back as a credit: without that one.
+    await service.grant(LEAD, "full", -1);
+    expect((await a.account()).bookings.map((b: { state: string }) => b.state)).toEqual([
+      ...["cancelled", "cancelled", "cancelled"],
+    ]);
+    expect((await a.play(23 * DAY)).body.state).toBe("awaiting-payment");
   });
 
   it("fill the store with voided invoices: only what a record needs stays of one", async () => {

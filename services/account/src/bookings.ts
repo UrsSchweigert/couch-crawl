@@ -65,16 +65,19 @@ import {
   DAY,
   AUTOMATIC_INVOICES_PER_ACCOUNT,
   AUTOMATIC_TRIALS_IN_ALL,
+  AUTOMATIC_TRIALS_PER_ACCOUNT,
   HOUR,
   LIST_MS,
   MAX_CREDITS,
   MAX_OPEN_REQUESTS,
+  MAX_UNPAID,
   MIN_PAY_MS,
   REQUESTS_IN_ALL,
   REQUESTS_PER_ACCOUNT,
   START_STEP_MS,
   type Rule,
   TEST_SESSION_MS,
+  UNPAID_MS,
 } from "./limits";
 import type { CustomerMails } from "./mails";
 import { guidesWith, type Guides } from "./guides";
@@ -274,7 +277,7 @@ function awayNote({ looks }: Booking): string {
 }
 
 /** Why one is left to the operator though requests are confirmed automatically. */
-type Waits = "trial" | "trials" | "invoices" | "deadline" | "payment";
+type Waits = "trial" | "again" | "trials" | "unpaid" | "invoices" | "deadline" | "payment";
 
 /** What is known of a request before it is written down. */
 type Asked = Pick<
@@ -287,9 +290,14 @@ const TRIALS = "automatic trials";
 
 const WAITS: Record<Waits, string> = {
   trial: "It was not confirmed automatically: this team lead has another trial that is still open.",
+  again:
+    "It was not confirmed automatically: another trial of this team lead was, within the last 24 hours.",
   trials:
     `It was not confirmed automatically: ${AUTOMATIC_TRIALS_IN_ALL[0]!.max} trials were, within the ` +
     "last 24 hours, and each one starts the game server.",
+  unpaid:
+    `It was not confirmed automatically: ${MAX_UNPAID} or more sessions of this team lead were, and ` +
+    `ended unpaid within the last ${UNPAID_MS / DAY} days.`,
   invoices:
     "It was not confirmed automatically: this team lead has had " +
     `${AUTOMATIC_INVOICES_PER_ACCOUNT[0]!.max} automatic invoices within the last 24 hours.`,
@@ -623,6 +631,7 @@ export class Bookings {
       },
     );
     tx.putBooking(dropped);
+    if (state === "lapsed" || by === "lead") this.noteUnpaid(tx, booking);
     // The invoice stands, and so does what was paid.
     if (late) return dropped;
     this.oweCancellation(tx, booking.id);
@@ -641,8 +650,28 @@ export class Bookings {
     return createHmac("sha256", this.options.key).update(`requests\n${email}`).digest("hex");
   }
 
-  private invoicesOf(email: string): string {
-    return createHmac("sha256", this.options.key).update(`invoices\n${email}`).digest("hex");
+  private keyOf(what: "invoices" | "trials" | "unpaid", email: string): string {
+    return createHmac("sha256", this.options.key).update(`${what}\n${email}`).digest("hex");
+  }
+
+  /** Those that count for `MAX_UNPAID`: no more than are needed. */
+  private unpaidOf(tx: Tx, email: string): number[] {
+    const now = this.options.now();
+    const kept = tx.counter(this.keyOf("unpaid", email));
+    if (!kept || kept.expires <= now) return [];
+    return kept.times.filter((at) => now - at < UNPAID_MS).slice(-MAX_UNPAID);
+  }
+
+  /** `booking` ends by the lead's doing, or because it was not paid. */
+  private noteUnpaid(tx: Tx, booking: Booking): void {
+    const { email, payBy, payLimit } = booking;
+    const auto = (payBy ?? payLimit) !== undefined;
+    if (!auto || !isRequest(booking) || dueOf(booking).length === 0) return;
+    const now = this.options.now();
+    tx.putCounter(this.keyOf("unpaid", email), {
+      times: [...this.unpaidOf(tx, email), now].slice(-MAX_UNPAID),
+      expires: now + UNPAID_MS,
+    });
   }
 
   /** The key of the session's controls: the same however often it is asked for. */
@@ -1106,6 +1135,7 @@ export class Bookings {
         if (start > now) this.oweCancellation(tx, id, late ? germanDay(start) : undefined);
         // For the totals: what was still to come does not take place, on the lead's wish.
         if (isLive(booking) && start > now) {
+          this.noteUnpaid(tx, booking);
           const off = { ...booking, state: "cancelled" as const };
           tx.putBooking(late ? { ...off, late: true } : { ...off, held: [] });
         }
@@ -1115,6 +1145,11 @@ export class Bookings {
       // Money that is still due goes back all the same: until then it is known to whom.
       for (const { booking, email: whose, done } of tx.refunds()) {
         if (whose === email && done !== undefined) tx.deleteRefund(booking);
+      }
+      // As our privacy text says: under a keyed hash, and for a day at most once the account is gone.
+      const times = this.unpaidOf(tx, email);
+      if (times.length > 0) {
+        tx.putCounter(this.keyOf("unpaid", email), { times, expires: now + DAY });
       }
       tx.deleteAccount(email);
       return gone;
@@ -1271,12 +1306,15 @@ export class Bookings {
             now < endOf(b),
         );
       if (another) return "trial";
-      const full = !again && isFull(tx, now, TRIALS, AUTOMATIC_TRIALS_IN_ALL);
-      return full ? "trials" : true;
+      if (again) return true;
+      const own = this.keyOf("trials", booking.email);
+      if (isFull(tx, now, own, AUTOMATIC_TRIALS_PER_ACCOUNT)) return "again";
+      return isFull(tx, now, TRIALS, AUTOMATIC_TRIALS_IN_ALL) ? "trials" : true;
     }
     if (this.isCovered(tx, booking)) return true;
     if (booking.payLimit !== undefined && booking.payLimit - now < MIN_PAY_MS) return "deadline";
-    const invoices = this.invoicesOf(booking.email);
+    if (this.unpaidOf(tx, booking.email).length >= MAX_UNPAID) return "unpaid";
+    const invoices = this.keyOf("invoices", booking.email);
     if (isFull(tx, now, invoices, AUTOMATIC_INVOICES_PER_ACCOUNT)) return "invoices";
     return (stripe && this.options.payments?.canBill(tx, booking)) || "payment";
   }
@@ -1298,9 +1336,14 @@ export class Bookings {
     if (auto !== true) return auto;
     const now = this.options.now();
     if (booking.kind === "trial") {
-      if (!again) countWithin(tx, now, [[TRIALS, AUTOMATIC_TRIALS_IN_ALL]]);
+      const own = this.keyOf("trials", booking.email);
+      const limits: [string, Rule[]][] = [
+        [own, AUTOMATIC_TRIALS_PER_ACCOUNT],
+        [TRIALS, AUTOMATIC_TRIALS_IN_ALL],
+      ];
+      if (!again) countWithin(tx, now, limits);
     } else if (!this.isCovered(tx, booking)) {
-      const invoices = this.invoicesOf(booking.email);
+      const invoices = this.keyOf("invoices", booking.email);
       countWithin(tx, now, [[invoices, AUTOMATIC_INVOICES_PER_ACCOUNT]]);
     }
     return true;
