@@ -4,12 +4,10 @@ Updated at the end of every agent run. Keep it under one screen.
 
 - **Current milestone:** M2 Vertical slice. Only #97 is open: the owner's voice test with real microphones (`ops/HUMAN_TODO.md`). The gate ("testers ask to play a second run") needs people.
 - **Last completed task:** M4-11 (#143), every customer mail rewritten, released with the website's new pictures as v0.1.32 (2026-12-26).
-- **On `main`, waits for the next release:** #127 (crash-free stays), #129 (a session that failed through our fault gives everything back), #134 (keys of one's own, accessibility), #135 (new film and store pictures), with #123 and #130. Pushed at the owner's word of 2026-12-27.
-- **Built from the owner's answers of 2026-12-27, waits for their look at words and pictures:** two mails, the logs sentence, the store picture, "90 to 120 minutes", credit mode "unlimited" (#120). List: the log of that day.
-- **Built on the owner's word of 2026-12-27, on in the live service from the next deploy ("push switched on"):** requests without a host are confirmed automatically, unpaid ones lapse after 5 days or 24 hours before the start (`docs/specs/accounts-booking.md`). Waits for their look at the words, the lawyer, and Stripe being live.
-- **Next task:** none that can be done without the owner. #123 (browsers, iPad): all passes in Firefox and WebKit but the voice test, cause unknown; read the trace of the next run of "Browsers". #122 waits for the owner's run of `/play/?measure=why`, #124 for a try from a company network; #97 needs two people with microphones; #89 and #90 wait for the owner; #131 and #132 (German) are on hold at the owner's word.
-
-- **Next task:** none that can be done without the owner. #123 (browsers, iPad): all passes in Firefox and WebKit but the voice test, cause unknown; read the trace of the next run of "Browsers". #122: panels and lights are cheaper with the same picture (counts only, `docs/specs/limits.md`), and waits for the owner's run of `/play/?measure=why` once that is live, and their word on the two trials in it, #124 for a try from a company network, #120 for the owner's word on capacity; #97 needs two people with microphones; #89 and #90 wait for the owner; #131 and #132 (German) are on hold at the owner's word. Open questions on #129 and #135 are in the log of 2026-12-27.
+- **Released:** v0.1.41 (2026-12-27): automatic confirmation, a cheaper light on slow computers, elite names unique in a session, the switch to live Stripe (off until the owner runs it), prices on the website.
+- **On `main`, waits for v0.1.42:** Firefox is not supported (website, workflow "Browsers" WebKit only).
+- **Now:** the owner goes live with Stripe, step by step (`docs/go-live.md`).
+- **Next task:** none that can be done without the owner. #122 waits for their word on ordinary laptops, #123 for a try on an iPad, #124 for a try from a company network, #120 for their word on capacity; #97 needs two people with microphones; #89 and #90 wait for the owner; #131 and #132 (German) are on hold at their word.
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player); live: https://wickwardens.com/
 - **Blockers:** #97, #89 and #90 wait for the owner; so does the gate of M2.
 

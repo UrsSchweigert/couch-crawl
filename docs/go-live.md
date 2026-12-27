@@ -60,9 +60,10 @@ Looked at on 2026-12-27: website (terms, privacy), account page, mails. Nothing 
 1. **Automatic confirmation.** The website says "We confirm it before anything is paid", the account page "payment starts only after we confirm". That stays true, but nobody says that the confirmation can come at once and without a person, and that the contract then stands.
 2. **Time to pay.** The terms do not say that an automatically confirmed session lapses if it is not paid within 5 days, or by 24 hours before the start. Mail and account page do.
 3. **Card only.** Neither website nor terms say it before the request. A company that pays only by bank transfer finds out on Stripe's page.
-4. **Price and VAT.** The website says "on request". Price and "No VAT is charged (§ 19 UStG)" stand only on the account page. Is that enough?
+4. **Price and VAT.** Website and account page show the price per session and "No VAT is charged (§ 19 UStG)" (the website since 2026-12-27). Is that how it has to be said?
 5. **Companies only?** No text says that only businesses may book. If consumers can, more is needed: among other things a button that says plainly that it costs money (§ 312j BGB; ours says "Request a play session, ...: 199 EUR").
 6. **Terms of sale.** There are only the paragraphs on the website; nobody ticks that they agree. Is that enough for the cancellation fee, and for "valid until the end of the third year"?
 7. **Credits of the test time.** The texts promise that a credit is valid for years. Those from the test mode end on going live. If somebody outside your own circle has one, give it again.
 8. **Privacy.** Named are Stripe, what it gets and that it keeps invoices "as long as the law asks". Not named: that we keep number, dates and amount of each invoice for good; anything about the test phase, in which data of whoever tried it went to Stripe too.
-9. **Imprint** is the one of derschweigert.de. Does it name the business that writes the invoices?
+9. **Flat-rate fee.** Since 2026-12-27, on your word, the website no longer says that a lower loss may be shown; account page and cancellation mails still do. Without that offer a flat fee in standard terms is likely void (§ 309 Nr. 5 b BGB).
+10. **Imprint** is the one of derschweigert.de. Does it name the business that writes the invoices?
