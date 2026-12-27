@@ -39,9 +39,9 @@ The website names only what is in the first two rows. When a row changes, change
 **Gaps: voice in both.** The causes are not known.
 
 - **Firefox: nobody has heard anybody yet.** The media server answers, the connection for the sound does not come about within its 15 s, and the game goes on with "Voice unavailable". It failed with the media server on 127.0.0.1 and on the machine's own address. Whether a player's Firefox can do it is open: try it by hand before promising it.
-- **WebKit: voice works from beginning to end** (hearing, muting, a reload, removing); one "AbortError" that nobody catches is left, and nothing of it is seen.
+- **WebKit: voice works from beginning to end** (hearing, muting, a reload, removing). One "AbortError" that nobody caught was left: the voice library runs its start of the audio where nothing catches it. The game now puts its own in that place (`guardAudioStart` in `apps/game/src/voiceLink.ts`).
 
-The voice test stays red there until both are explained. After a failure it prints how far each connection got, two connections tried without a server, and which call was broken off (`e2e/voiceTrace.ts`).
+The voice test stays red in Firefox until that is explained. After a failure it prints how far each connection got, two connections tried without a server, and which call was broken off (`e2e/voiceTrace.ts`).
 
 It is a workflow of its own, with every push to `main` and by hand: a release waits for CI only, so this neither delays nor stops one. Look at it before a release.
 
