@@ -6,16 +6,16 @@ Colleagues with another keyboard, one hand or weak sight should be able to take 
 
 - **Where:** help panel (H), "Change the keys". A click on a key, or Enter on it, asks for the next one; Esc leaves it as it is.
 - **What:** every action of `ACTIONS` in `apps/game/src/keymap.ts`, 21 in a session and 20 in local play. A chosen key takes the place of all the action had before, so W and the up arrow both go when another key is chosen for walking up.
-- **Refused, with the reason:** a key that does something else already, also something that is only there in the other kind of play; Ctrl, Alt, Cmd, Esc, Tab, Caps Lock and the F keys, which belong to the browser or the computer.
+- **Refused, with the reason:** a key that does something else here already; Ctrl, Alt, Cmd, Esc, Tab, Caps Lock and the F keys, which belong to the browser or the computer. What is only there in the other kind of play (the microphone in a session, bots alone) cannot be changed here, so it gives its key up, and the line under the row says so.
 - **Kept** in the browser as `cc.keys`. "Bring the default keys back" undoes all of it.
 - **Not changed:** the numbers on the cards of a camp, since they are written on the cards; Esc; Ctrl or Cmd with a click.
-- **Named:** a text says `{use}` and `keymap.ts` puts the key in, by what is printed on it. Chrome and Edge tell the page the layout (Z Q S D on a French keyboard); elsewhere a chosen key is called what it typed, and the others by their place on an English keyboard.
+- **Named:** a text says `{use}` and `keymap.ts` puts the key in, by what is printed on it. Chrome and Edge tell the page the layout (Z Q S D on a French keyboard); elsewhere a key is called by its place on an English keyboard until it is pressed. When Q turns up where A was, the other one is taken to be A, so that no two are called the same.
 - The printed how-to guide for players (`tools/guides/player.html`) shows the defaults.
 
 ## Mouse alone, keyboard alone
 
 - **Mouse alone:** the skills, the potion and the dodge below the game can be clicked. A skill then finds its own aim, and the right button has it from then on. Auto-attack (help panel) saves holding the button. Typing a name or a message needs keys.
-- **Keyboard alone:** Tab goes to every button, with a gold line around it, and Enter or Space presses it; a button that was only clicked still leaves Space to the game. In a camp the number keys work the cards; "For whom?" at the merchant's then has the focus. Healing somebody chosen, and an attack in a direction where no fiend is, need the mouse: without it a skill chooses for itself.
+- **Keyboard alone:** Tab goes to every button, with a gold line around it, and Enter or Space presses it; Esc goes back to the game, from a button or a field, and shuts the help. A button that was clicked gives the keys back at once (`apps/game/src/focus.ts`), and so does a key once it is chosen. In a camp the number keys work the cards; "For whom?" at the merchant's then has the focus. Aiming freely and choosing whom to heal need the mouse: with the keys, attacks and skills go to the nearest fiend ahead, or straight ahead if there is none, and a Cleric heals whom the game chooses.
 - **Tried** with `tools/playtest/hands.ts`, which plays the real page with key presses or mouse clicks only; results below.
 
 | 2026-12-27, seed 7, Warrior, Chromium, local play | Companions | From the yard to the end of the first boss | Used |
