@@ -1,7 +1,8 @@
 /**
  * Whether a session failed through our fault (#129, docs/specs/accounts-booking.md, "A session that
  * failed"). What brings money back by itself is only what this service has seen with its own eyes:
- * the timer asks the game server every five minutes. What a page or a player says makes the operator
+ * the timer asks the game server every five minutes, and only if nothing of that is doubtful. What a
+ * page or a player says makes the operator
  * look, never more, since anybody with the link can say it. In doubt nothing happens by itself.
  *
  * Without the store and the mails, so that every case can be tried.
@@ -35,10 +36,16 @@ export interface Looks {
   /** The part of `sure` before which play had stopped. */
   idle?: number;
   maybe: number;
-  /** While it is away: the part of `sure` since then, and whether play had stopped before. */
-  run?: { ms: number; idle?: boolean };
+  /** It is away, and play had stopped when it went. */
+  stopped?: true;
   /** It did not answer at the last look, but has spoken to us since. */
   heard?: true;
+  /**
+   * What makes all of it doubtful, for good: there were more than `GAP_MS` between two looks, or the
+   * game server was there while it did not answer.
+   */
+  gap?: true;
+  spoke?: true;
 }
 
 /** What else is known of the booked time, each written down once. */
@@ -63,6 +70,8 @@ export interface Signs {
     runs: number;
     at: number;
     sure: number;
+    /** Something was played, in this report or one before. */
+    begun: boolean;
     /** When minutes or runs last grew, and `maybe` as it was then. */
     grew: number;
     away: number;
@@ -75,42 +84,33 @@ function gap(booking: Booking, until: number): number {
   return Math.max(Math.min(until, endOf(booking)) - from, 0);
 }
 
-/** What was counted since the game server went away, taken back: it was there after all. */
-function withoutRun({ run, sure, idle = 0, ...rest }: Looks): Looks {
-  const { ms = 0, idle: wasIdle = false } = run ?? {};
-  const left = wasIdle ? idle - ms : idle;
-  return { ...rest, sure: sure - ms, ...(left > 0 ? { idle: left } : {}) };
-}
-
 /** Whether they had played, and then no more for long, by the last look that found the server. */
 function hadStopped({ looks, signs }: Booking, then: number): boolean {
   const report = signs?.report;
   // Without a minute they are in the lobby and have yet to begin.
-  if (!report || report.minutes === 0) return false;
+  if (!report?.begun) return false;
   const away = (looks?.maybe ?? 0) - report.away;
-  return then - report.grew - Math.max(away, 0) > IDLE_MS;
+  return then - report.grew - away > IDLE_MS;
 }
 
 export function afterLook(booking: Booking, up: boolean, now: number): Looks {
   const before = booking.looks;
   const ms = gap(booking, now);
-  const seen = before !== undefined && now - before.at <= GAP_MS;
-  // It has spoken to us and still does not answer: then only our question does not get through. If
-  // it answers now, it has just come back, and was away before.
-  const spoke = !up && before?.heard === true;
-  const { sure = 0, idle = 0, maybe = 0, run } = (spoke ? withoutRun(before) : before) ?? {};
-  const kept = { at: now, up, ...(idle > 0 ? { idle } : {}) };
-  if (up) return { ...kept, sure, maybe: seen && before.up ? maybe : maybe + ms };
-  if (!seen || before.up || !run || before.heard) {
-    // The first look that found nobody, or the first after such a word or a gap. Those go on with
-    // what was known when it went away: that nobody plays since then is no wonder.
-    const idle = before && !before.up ? before.run?.idle === true : hadStopped(booking, now - ms);
-    return { ...kept, sure, maybe: maybe + ms, run: { ms: 0, ...(idle ? { idle } : {}) } };
-  }
+  const late = now - (before?.at ?? booking.start) > GAP_MS;
+  const silent = before?.up === false && !up;
+  // It has spoken to us and still does not answer: it was there and our question does not get
+  // through, or it is gone again. If it answers now, it has just come back.
+  const spoke = silent && before.heard === true;
+  const stopped = silent ? before.stopped : !up && hadStopped(booking, now - ms);
+  const away = silent && !late && !spoke ? ms : 0;
+  const { sure = 0, idle = 0, maybe = 0 } = before ?? {};
   return {
-    ...kept,
-    ...(run.idle ? { idle: idle + ms } : {}),
-    ...{ sure: sure + ms, maybe: maybe + ms, run: { ...run, ms: run.ms + ms } },
+    ...{ at: now, up, sure: sure + away },
+    ...(idle > 0 || (stopped && away > 0) ? { idle: idle + (stopped ? away : 0) } : {}),
+    maybe: maybe + (before?.up && up && !late ? 0 : ms),
+    ...(stopped ? { stopped } : {}),
+    ...(before?.gap || late ? { gap: true } : {}),
+    ...(before?.spoke || spoke ? { spoke: true } : {}),
   };
 }
 
@@ -143,7 +143,7 @@ export function hear(tx: Tx, code: string, now: number): void {
 
 /**
  * The game server has told how long was played: `id` as in `Reports.played`. If that is more than
- * there was room for beside the time it was away, it was not away.
+ * there was room for beside the time it was away, it was there although it did not answer.
  */
 export function afterReport(
   booking: Booking,
@@ -152,29 +152,20 @@ export function afterReport(
   now: number,
 ): Booking {
   const { looks, signs = {}, start } = booking;
-  const last = signs.report?.id === id ? signs.report : undefined;
-  const grown = minutes - (last?.minutes ?? 0);
-  const sure = Math.min(last?.sure ?? 0, looks?.sure ?? 0);
-  const room = Math.min(now, endOf(booking)) - (last?.at ?? start) - ((looks?.sure ?? 0) - sure);
-  const wrong = looks !== undefined && looks.sure > sure && grown * MINUTE > room + SLACK_MS;
-  const goes = !last || grown > 0 || runs > last.runs;
+  const { sure = 0, maybe = 0 } = looks ?? {};
+  const before = signs.report;
+  // Counts of another name begin at nothing: the game server has lost those from before.
+  const last = before?.id === id ? before : { minutes: 0, runs: 0, at: start, sure: 0 };
+  const grown = minutes - last.minutes;
+  const room = Math.min(now, endOf(booking)) - last.at - (sure - last.sure);
+  const spoke = sure > last.sure && grown * MINUTE > room + SLACK_MS;
+  const goes = !before || grown > 0 || runs > last.runs;
   const report = {
-    ...{ id, minutes, runs, at: now, sure: wrong ? sure : (looks?.sure ?? 0) },
-    ...(goes ? { grew: now, away: looks?.maybe ?? 0 } : { grew: last.grew, away: last.away }),
+    ...{ id, minutes, runs, at: now, sure, begun: before?.begun === true || minutes > 0 },
+    ...(goes ? { grew: now, away: maybe } : { grew: before.grew, away: before.away }),
   };
-  const told: Booking = { ...booking, signs: { ...signs, report } };
-  if (!wrong) return told;
-  const { idle = 0, run, ...rest } = looks;
-  const left = Math.min(idle, sure);
-  return {
-    ...told,
-    looks: {
-      ...rest,
-      sure,
-      ...(left > 0 ? { idle: left } : {}),
-      ...(run ? { run: { ...run, ms: 0 } } : {}),
-    },
-  };
+  const told = { ...booking, signs: { ...signs, report } };
+  return looks && spoke ? { ...told, looks: { ...looks, spoke } } : told;
 }
 
 /** What `afterLook` cannot know: whether something came back for it already. */
@@ -198,17 +189,14 @@ export const isToJudge = (booking: Booking, now: number, since: number): boolean
 
 /** Of a session whose time is over. */
 export function verdictOf(booking: Booking, given: Given): Verdict {
-  const { signs = {}, played = {} } = booking;
-  let { looks } = booking;
-  // It spoke after the last look, and we did not get to look again.
-  if (looks?.heard) looks = withoutRun(looks);
+  const { looks, signs = {}, played = {} } = booking;
   // The team got all of it.
   if (signs.won) return "fine";
   const { sure = 0, idle = 0 } = looks ?? {};
   // Since the last look; nothing if that was fine, as the time before the first one is not.
   const rest = gap(booking, Infinity);
-  const known = looks?.up === true && rest <= GAP_MS;
-  const maybe = (looks?.maybe ?? 0) + (known ? 0 : rest);
+  const late = rest > GAP_MS;
+  const maybe = (looks?.maybe ?? 0) + (looks?.up && !late ? 0 : rest);
 
   const doubts: Doubt[] = [];
   if (sure >= FAILED_MS) {
@@ -220,8 +208,13 @@ export function verdictOf(booking: Booking, given: Given): Verdict {
       doubts.push("unknown-end");
     if (given.other) doubts.push("given");
     if (given.money) doubts.push("money-back");
-    if (doubts.length === 0) return "failed";
   } else if (maybe >= FAILED_MS) doubts.push(looks ? "maybe" : "unwatched");
+  if (looks && maybe >= FAILED_MS) {
+    if (looks.gap || late) doubts.push("gap");
+    // Also if it spoke after the last look, and we did not get to look again.
+    if (looks.spoke || looks.heard) doubts.push("spoke");
+  }
+  if (sure >= FAILED_MS && doubts.length === 0) return "failed";
 
   const parts = Object.values(played);
   if (signs.asked && !signs.opened && parts.length === 0) doubts.push("not-opened");

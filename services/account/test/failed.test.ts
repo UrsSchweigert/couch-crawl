@@ -176,7 +176,7 @@ describe("while the game server does not answer us but tells of the game", () =>
     await k.over(one.id);
     expect((await k.account(one.token)).credits.small).toBe(0);
     expect(k.sorry()).toEqual([]);
-    expect(await k.look()).toMatchObject({ doubts: ["maybe"] });
+    expect(await k.look()).toMatchObject({ doubts: ["maybe", "spoke"] });
   });
 
   it("a picture says so too", async () => {
@@ -338,6 +338,20 @@ describe("one that is not clear", () => {
     expect(status).toBeLessThan(300);
     expect((await k.settle(one.id, true)).body).toEqual({ error: "given" });
     expect((await k.settle(one.id, false)).status).toBe(200);
+  });
+
+  it("says nothing of minutes in the mail if the game server spoke in that time", async () => {
+    const one = await k.paid();
+    await k.goBy(one, [0, 240]);
+    await service.database.atomically((tx) => {
+      const found = tx.bookings().find(({ id }) => id === one.id)!;
+      tx.putBooking({ ...found, looks: { ...found.looks!, spoke: true } });
+    });
+    await k.over(one.id);
+    expect(await k.look()).toMatchObject({ doubts: ["spoke", "not-opened"], away: [235, 240] });
+    expect((await k.settle(one.id, true)).status).toBe(200);
+    expect(k.sorry()).toHaveLength(1);
+    expect(k.sorry()[0]!.text).not.toContain("minutes");
   });
 
   it("or says that nothing comes back, once", async () => {

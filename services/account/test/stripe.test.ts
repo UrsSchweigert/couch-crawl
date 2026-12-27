@@ -423,6 +423,31 @@ describe("a booking through Stripe", () => {
       expect(reports.credits.full).toMatchObject({ n: 1, eur: 199 });
     });
 
+    it("does not send the first mail of a lapsed one after that", async () => {
+      const token = await ready();
+      const { body } = await service.confirmed(token, PLAY);
+      service.time = Date.parse(PLAY.start);
+      stripe().trouble = [{ what: /void/, kind: "down" }];
+      await service.sweep();
+      const credits = () => service.database.atomically((tx) => tx.account(LEAD)!.credits.full);
+      expect(await credits()).toBe(0);
+      // As if the function had ended before that mail was out.
+      await service.database.atomically((tx) => {
+        const found = tx.bookings().find(({ id }) => id === body.id)!;
+        expect(found.state).toBe("lapsed");
+        tx.putBooking({ ...found, toTell: { id: "lapsed", at: service.time, held: [] } });
+      });
+      // The invoice could not be voided yet, and is paid now.
+      await stripe().pay(invoices()[0]!.id as string);
+      sent = 0;
+      expect(await sendAll()).toEqual([200, 200]);
+      expect(await credits()).toBe(1);
+      const before = service.mails.length;
+      service.time += 5 * 60_000;
+      await service.watch(undefined);
+      expect(service.mails).toHaveLength(before);
+    });
+
     it("leaves money for a deleted account to the operator, and counts it", async () => {
       const token = await ready();
       await service.confirmed(token, PLAY);

@@ -19,6 +19,10 @@ const REASONS: Record<Doubt, (look: Look) => string> = {
     `The game server did not answer for ${minutes(away)} of the booked time. From ${FAILED_MINUTES} minutes on a session counts as failed.`,
   unwatched: () =>
     "Nobody looked whether the game server was there: our own watch did not run in that time.",
+  gap: () =>
+    "For more than 10 minutes in a row nobody looked whether the game server was there: our own watch did not run then.",
+  spoke: () =>
+    "The game server did not answer us, but we heard from it in that time. The game may have gone on.",
   unseen: ({ away = [0, 0] }) =>
     `The game server did not answer for ${minutes(away)}, but no page with the link asked for the session in that time.`,
   stopped: ({ away = [0, 0] }) =>

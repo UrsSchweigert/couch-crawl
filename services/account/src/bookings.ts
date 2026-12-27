@@ -256,7 +256,9 @@ const MAIL_TRIES = 5;
 /** In the mail about one that failed: only what is certain. */
 function awayNote({ looks }: Booking): string {
   const minutes = Math.floor((looks?.sure ?? 0) / 60_000);
-  return minutes >= FAILED_MINUTES
+  // It was there in that time, so the players may well have reached it.
+  const doubtful = looks?.spoke || looks?.heard;
+  return minutes >= FAILED_MINUTES && !doubtful
     ? `Our game server could not be reached for at least ${minutes} minutes of your booked time.`
     : "";
 }
@@ -1477,9 +1479,11 @@ export class Bookings {
       credited = giveCredit(credited, product, priceIn(found, product));
     }
     tx.putAccount(credited);
-    const { returned = { at, n: 0, eur: 0 } } = found;
+    const { returned = { at, n: 0, eur: 0 }, ...rest } = found;
+    // The mail that follows on this says it all, should the first one not be out yet.
+    delete rest.toTell;
     tx.putBooking({
-      ...{ ...found, received: found.received ?? { at, eur } },
+      ...{ ...rest, received: found.received ?? { at, eur } },
       returned: { ...returned, n: returned.n + products.length, eur: returned.eur + eur },
       ...(found.moneyBack ? { choice: [...(found.choice ?? []), ...products] } : {}),
     });
