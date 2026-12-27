@@ -190,8 +190,11 @@ def try_reading(key):
 
 def try_writing(kept, secret):
     """The kept key makes a customer and a draft, which the other one must see; both go again."""
+    # With an address, as every customer of the service has one: Stripe makes no invoice that is to be
+    # sent for a customer without.
     customer = stripe(kept, "POST", "/v1/customers", {
-        "name": "Setup check, to be deleted", "metadata": {"project": "couch-crawl"},
+        "name": "Setup check, to be deleted", "email": "setup-check@example.com",
+        "metadata": {"project": "couch-crawl"},
     }, "writing customers")["id"]
     try:
         try:

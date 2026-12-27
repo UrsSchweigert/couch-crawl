@@ -69,6 +69,10 @@ kind = where.split("/")[2]
 if rights != "all" and f"{'read' if method == 'GET' else 'write'} {kind}" not in rights:
     refuse(403, "permission_denied")
 things = t["things"]
+if method == "POST" and kind == "invoices" and form.get("collection_method") == "send_invoice":
+    # As Stripe: no invoice that is to be sent for a customer without an address.
+    if not next((x for x in things if x["id"] == form.get("customer")), {}).get("email"):
+        refuse(400, "invalid_request_error")
 if method == "POST":
     n = t["made"] = t.get("made", 0) + 1
     made = {"id": f"{kind}_{n}", "kind": kind, "account": account, "livemode": False, **form}

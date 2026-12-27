@@ -268,3 +268,5 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 - 2026-12-27: the owner, asked how the website should say which browser the keyboard-only way was tried in: "add the browser as recommendation and add that for the best experience, trackpad or mouse is suggested". The accessibility paragraph now says Chromium, recommends Chrome or Edge, and suggests a mouse or trackpad.
 
 - 2026-12-27: the website's "Accessibility" answer is the owner's own text ("use this and only this") and, after it, their sentence on flashing lights: "The game contains flashes of light; people with photosensitive epilepsy are advised to be cautious." The same sentence stands above the Join button and in the team member guide (the owner's yes). The earlier list of what is not possible is no longer on the page; the findings stay in `docs/specs/access.md`. The owner also wants a pass that shortens the website's texts.
+
+- 2026-12-27: the owner, setting up Stripe: "i will only accept payments by card than". Cards only stays; bank transfer, named in #90 as a follow-up, is not wanted.

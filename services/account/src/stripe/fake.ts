@@ -232,6 +232,8 @@ export class FakeStripe {
   private draft(params: Thing): Thing {
     if (!this.customers.has(params.customer as string)) throw invalid("resource_missing");
     if (params.collection_method !== "send_invoice") throw invalid("collection_method");
+    // As Stripe: no invoice that is to be sent for a customer without an address.
+    if (!this.customers.get(params.customer as string)?.email) throw invalid("email_invalid");
     const due = Number(params.due_date);
     if (!(due > this.now())) throw invalid("due_date");
     const fields = Object.values((params.custom_fields ?? {}) as Thing);
