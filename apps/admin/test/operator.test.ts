@@ -16,6 +16,7 @@ describe("the switch for automatic confirmation", () => {
   it("warns while Stripe is in test mode, and says what still waits", () => {
     const test = automaticNotes({ on: false, stripe: "test", ready: true });
     expect(test.warning).toContain("test mode");
+    expect(test.warning).toContain("Untick this if you do not want that.");
     expect(test.note).toBe("");
     expect(automaticNotes({ on: true, stripe: "test", ready: false }).note).toContain("missing");
     const none = automaticNotes({ on: true });

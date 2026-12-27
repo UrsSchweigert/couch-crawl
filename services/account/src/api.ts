@@ -146,6 +146,8 @@ export interface ApiOptions {
   key: string;
   /** Addresses that may use the operator calls. */
   operators: string[];
+  /** Whether requests without a host are confirmed automatically until the operator says otherwise. */
+  autoConfirm?: boolean;
   /** The game's address, for the links. */
   site: string;
   /** The address of the team lead's account page, for the mails. */
@@ -250,6 +252,7 @@ export function createApi(options: ApiOptions): Api {
   const bookings = new Bookings({
     ...{ database, key, mail, mails, guides, store, payments, secrets, now, site, accountPage },
     operators: [...operators],
+    autoConfirm: options.autoConfirm,
     ...(files ? { pictures } : {}),
   });
   const tests = new TestSessions({ database, key, secrets, now, site, wake: options.wake });

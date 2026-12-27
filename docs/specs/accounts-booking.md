@@ -2,7 +2,7 @@
 
 Owner's wish of 2026-12-23: whoever asks for a session needs an account; an operator panel manages trial and play slots and their times; session keys and links reach the team lead through the account and by email, and can be viewed and changed in the account and in the app. Built now with a fake store (D7). Players still need no account (D17).
 
-**Since 2026-12-23 a session is requested, not bought** (D19, "As built: request and confirmation" below). Since 2026-12-27 requests without a host can be confirmed automatically ("As built: automatic confirmation"); the switch for it is off until the operator turns it on. Where the older "As built" sections speak of booking and buying, that section counts.
+**Since 2026-12-23 a session is requested, not bought** (D19, "As built: request and confirmation" below). Since 2026-12-27 requests without a host can be confirmed automatically ("As built: automatic confirmation"); the switch for it is on in the live service until the operator unticks it. Where the older "As built" sections speak of booking and buying, that section counts.
 
 ## Roles
 
@@ -59,7 +59,7 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 
 ## As built: automatic confirmation (owner, 2026-12-27)
 
-The owner's word: `docs/decisions.md`, 2026-12-27. Off until the operator turns it on (wheel, "Automatic confirmation"). While it is off nothing is different.
+The owner's word: `docs/decisions.md`, 2026-12-27. The switch is in the panel (wheel, "Automatic confirmation"). What the operator has set always counts. Until they have set it, it is **on in the live service** (`autoConfirm` in `lambda.ts`; the owner: "push switched on") and off everywhere else, tests and the dev server included. While it is off nothing is different.
 
 - **What:** a trial or a paid session **without a host** is confirmed in the same step in which it is requested, by the same code as the operator's "Confirm" (`Bookings.confirmIn`). Opening times and capacity are checked there too, so two requests at once cannot both get the last place, and nothing is ever confirmed by half. A new time that the lead asks for is a request again and goes the same way.
 - **What still waits for the operator:** a request with a host; a trial while the same account has another one that is requested or confirmed and not over; a session with something to pay for which no invoice can go out by itself (payments not through Stripe, invoice details missing, an invoice of our own still open, a payment that needs a look, or Stripe does not answer within 4 seconds); and what is over the limits below. The operator's mail says why, but for a host. What waited when the switch was turned on still waits.

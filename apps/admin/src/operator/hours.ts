@@ -110,13 +110,13 @@ export const closedDaySpan = (offset: number): string =>
     : `${clock(offset)}${offset < 0 ? " the day before" : ""} to ${clock(offset)}` +
       `${offset > 0 ? " the day after" : ""}, your time`;
 
-/** Beside the switch for automatic confirmation: what to know before it is turned on. */
+/** Beside the switch for automatic confirmation: what to know about it. */
 export function automaticNotes({ stripe, ready }: NonNullable<Opening["automatic"]>) {
   return {
     warning:
       stripe === "test"
         ? "Stripe is in test mode: its made-up cards pay, so anyone could get a session for free. " +
-          "Turn this on only once Stripe is live."
+          "Untick this if you do not want that."
         : "",
     note: !stripe
       ? "Payments do not go through Stripe: sessions with something to pay still wait for you."

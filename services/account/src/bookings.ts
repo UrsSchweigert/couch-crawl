@@ -142,6 +142,8 @@ export interface BookingsOptions {
   payments?: Payments | undefined;
   /** They get a mail about every request. */
   operators: string[];
+  /** Whether requests without a host are confirmed automatically until the operator says otherwise. */
+  autoConfirm?: boolean | undefined;
   now: () => number;
   /** The game's address; the session's code is added. */
   site: string;
@@ -1292,7 +1294,7 @@ export class Bookings {
     stripe: boolean,
     again: boolean,
   ): true | Waits | undefined {
-    if (!tx.autoConfirm() || booking.host) return undefined;
+    if (!this.isOn(tx) || booking.host) return undefined;
     const now = this.options.now();
     if (booking.kind === "trial") {
       const another = tx
@@ -1358,7 +1360,7 @@ export class Bookings {
     const { payments } = this.options;
     if (!payments) return false;
     const needed = await this.run((tx) => {
-      if (!tx.autoConfirm()) return false;
+      if (!this.isOn(tx)) return false;
       const asked = find(tx);
       if (asked.kind === "trial" || this.mayConfirm(tx, asked, true, false) !== true) return false;
       return !this.isCovered(tx, asked);
@@ -1385,8 +1387,13 @@ export class Bookings {
     await this.notify(booking, "operator_request", auto ? { waits: WAITS[auto] } : {});
   }
 
+  /** What the operator has said counts, and else how the service is set up. */
+  private isOn(tx: Tx): boolean {
+    return tx.autoConfirm() ?? this.options.autoConfirm ?? false;
+  }
+
   automatic(): Promise<boolean> {
-    return this.options.database.atomically((tx) => tx.autoConfirm());
+    return this.options.database.atomically((tx) => this.isOn(tx));
   }
 
   /** For requests from now on: those that wait still wait, and what is confirmed stays so. */

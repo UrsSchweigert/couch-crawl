@@ -93,7 +93,7 @@ describe("the switch", () => {
   const service = testService({ stripe: true });
   const h = helpers(service);
 
-  it("is off until the operator turns it on, and then changes nothing", async () => {
+  it("is off where the service is not set up otherwise, and then changes nothing", async () => {
     await h.ready({ on: false });
     const { body } = await service.asOperator("GET", "/operator/opening");
     expect(body.automatic).toEqual({ on: false, stripe: "test", ready: true });

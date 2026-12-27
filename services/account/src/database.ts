@@ -408,8 +408,8 @@ export interface Tx {
   count(at: number, key: TotalKey, by: number): void;
   opening(): Opening;
   putOpening(opening: Opening): void;
-  /** Whether requests without a host are confirmed without the operator. Off until they say so. */
-  autoConfirm(): boolean;
+  /** Whether requests without a host are confirmed without the operator; undefined until they have said. */
+  autoConfirm(): boolean | undefined;
   putAutoConfirm(on: boolean): void;
   challenge(key: string): Challenge | undefined;
   putChallenge(key: string, challenge: Challenge): void;
@@ -647,7 +647,7 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
     count: (at, key, by) => countInto(data.reports.months)(at, key, by),
     opening: () => copy(data.opening),
     putOpening: (opening) => void (data.opening = copy(opening)),
-    autoConfirm: () => data.autoConfirm === true,
+    autoConfirm: () => data.autoConfirm,
     putAutoConfirm: (on) => void (data.autoConfirm = on),
     challenge: (key) => copy(data.challenges.get(key)),
     putChallenge: (key, challenge) => void data.challenges.set(key, copy(challenge)),

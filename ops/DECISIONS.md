@@ -297,6 +297,6 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
   - An "open" trial is one that is requested or confirmed and not over.
   - Mails of their own for the reminder and the release, so that the owner's changed words elsewhere stay as they are; the deadline is added to a changed "Confirmed, payment details" that does not have it. A changed text that says "before the start" itself has to be corrected by the owner.
   - The owner also gets a mail when an unpaid session is released.
-  - The switch counts at once, without "Save".
+  - The switch counts at once, without "Save". On the live service it starts on, on the owner's word ("push switched on"); a tick or an untick of theirs is stored and counts from then on.
   - "Confirmed by you" in the reports is now "Confirmed". The guides for team lead and operator name the deadline and the switch.
   - Undo: turn the switch off; for good, revert the commits.

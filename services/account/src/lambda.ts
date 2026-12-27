@@ -382,6 +382,8 @@ async function fromEnvironment() {
     key: need("ACCOUNT_SECRET"),
     serverKey: need("SERVER_KEY"),
     operators: need("OPERATOR_EMAILS").split(","),
+    // The owner's word of 2026-12-27, until they untick it in the panel.
+    autoConfirm: true,
     site: need("SITE_URL"),
     accountPage: need("ACCOUNT_PAGE"),
     fonts: loadFonts(here),
