@@ -19,7 +19,7 @@ const WALKS: ReadonlySet<KeyAction | undefined> = new Set(["up", "down", "left",
 
 const buttonOf = (code: string): number => BUTTONS[keyMap.actionOf(code)!] ?? 0;
 
-/** True for keys whose browser default (scrolling, for example) must not happen. */
+/** True for the keys that play the hero. */
 export function isGameKey(code: string): boolean {
   return WALKS.has(keyMap.actionOf(code)) || buttonOf(code) !== 0;
 }
@@ -101,13 +101,13 @@ export function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * Whether this key presses the button, link or heading that the keyboard has gone to with Tab. One
- * that was only clicked is left to the game.
+ * Whether this key presses the button, link or heading that has the focus. The keyboard has gone
+ * there then: what was clicked does not keep it (focus.ts).
  */
 export function isPressing(target: EventTarget | null, code: string): boolean {
   if (!/^(Space|Enter|NumpadEnter)$/.test(code)) return false;
   const at = target as { matches?: (selector: string) => boolean } | null;
-  return Boolean(at?.matches?.(":is(button, a, summary):focus-visible"));
+  return Boolean(at?.matches?.("button, a, summary"));
 }
 
 /** Movement and buttons from the keys; `mouse.ts` adds what the mouse means. */

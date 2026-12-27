@@ -66,7 +66,15 @@ export class KeySettings {
     if (refused) return this.say(refused, action, true);
     this.asking = undefined;
     this.refresh();
-    this.say(`“${ACTIONS[action].what}” is now ${keyMap.names(action)}.`, action);
+    // The next Space is for the game, and does not ask again.
+    this.buttons.get(action)!.blur();
+    const lost = keyMap.robbed(event.code).map((a) => `“${ACTIONS[a].what}”`);
+    const where = keyMap.place === "local" ? "In a session" : "When you play alone";
+    this.say(
+      `“${ACTIONS[action].what}” is now ${keyMap.names(action)}.` +
+        (lost.length > 0 ? ` ${where}, ${lost.join(" and ")} has no key then.` : ""),
+      action,
+    );
   }
 
   /** Under the row it is about. */

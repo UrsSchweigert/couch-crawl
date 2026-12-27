@@ -16,6 +16,7 @@ import {
   underBell,
   type Arena,
 } from "@couch-crawl/sim";
+import { say } from "./keymap";
 
 export type Plight = "bell" | "burrs" | "snuffed" | "poisoned" | "confused" | "slowed";
 
@@ -109,8 +110,8 @@ export interface Antidotes {
 
 /** Only what is true at this moment. */
 function againstPoison(own: Sufferer, { potion, cleric }: Antidotes): string {
-  if (potion) return "Poisoned! Drink (Q)";
-  if (own.heroClass === HeroClass.Cleric) return "Poisoned! Heal yourself (1)";
+  if (potion) return say("Poisoned! Drink ({potion})");
+  if (own.heroClass === HeroClass.Cleric) return say("Poisoned! Heal yourself ({skill1})");
   return cleric ? "Poisoned! Find a Cleric" : "Poisoned! It wears off";
 }
 

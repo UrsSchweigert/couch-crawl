@@ -48,15 +48,30 @@ describe("the keys", () => {
       "E is already the key for “Use a door or the stairs”. Press another one, or change that one first.",
     );
     expect(map.choose("dodge", "ArrowUp")).toContain("Up arrow is already the key for “Walk up”");
-    // Also the key of something that is only there in a session: the choice counts for both.
-    expect(map.choose("dodge", "KeyG")).toContain("“To me”");
-    // But these two never meet.
+    // These two never meet.
     expect(map.choose("bot", "KeyG")).toBeUndefined();
     expect(map.codes("dodge")).toEqual(["ShiftLeft", "ShiftRight"]);
     // Once the other has another key, this one is free.
     expect(map.choose("use", "KeyC")).toBeUndefined();
     expect(map.choose("dodge", "KeyE")).toBeUndefined();
     expect(map.actionOf("KeyE")).toBe("dodge");
+  });
+
+  it("take one from what is only there in the other kind of play, and say so", () => {
+    const map = new KeyMap();
+    map.place = "session";
+    map.choose("voice", "KeyC");
+    map.place = "local";
+    // What the player cannot see here, they could not change either.
+    expect(map.choose("dodge", "KeyC")).toBeUndefined();
+    expect(map.robbed("KeyC")).toEqual([]);
+    expect(map.choose("potion", "KeyG")).toBeUndefined();
+    expect(map.robbed("KeyG")).toEqual(["here"]);
+    map.place = "session";
+    expect([map.actionOf("KeyC"), map.actionOf("KeyG")]).toEqual(["dodge", "potion"]);
+    expect([map.names("voice"), map.names("here")]).toEqual(["V", "no key"]);
+    expect(map.choose("use", "KeyB")).toBeUndefined();
+    expect(map.robbed("KeyB")).toEqual(["bot"]);
   });
 
   it("refuse what belongs to the browser or the computer", () => {
@@ -125,6 +140,24 @@ describe("the keys", () => {
     map.choose("attack", "Backquote", "Dead");
     expect(map.name("attack")).toBe("`");
     expect(map.say("{nothing}")).toBe("{nothing}");
+  });
+
+  it("are learnt from ordinary presses, and no two are called the same", () => {
+    const map = new KeyMap();
+    let told = 0;
+    map.onChange(() => told++);
+    map.typed("KeyA", "q");
+    expect(map.say("{walk}, {potion}")).toBe("W Q S D or the arrow keys, A");
+    map.typed("KeyW", "z");
+    expect(map.say("{walk}, {potion}")).toBe("Z Q S D or the arrow keys, A");
+    const before = told;
+    for (const [code, key] of [
+      ...[["KeyA", "q"] as const, ["Space", " "] as const, ["Digit1", "&"] as const],
+      ...[["Enter", "Enter"] as const, ["Backquote", "Dead"] as const],
+    ])
+      map.typed(code, key);
+    expect(told).toBe(before);
+    expect(map.name("skill1")).toBe("1");
   });
 });
 

@@ -27,6 +27,7 @@ const CONTROLS: readonly (readonly [string, string])[] = [
   ["Click the stairs, or {use} on them", "ready to take them"],
   ["{potion}", "drink the potion"],
   ["{dodge}", "dodge"],
+  ["Tab, then Enter or Space", "go to a button and press it; Esc goes back to the game"],
   ["Stand beside a fallen friend", "help them up"],
   ["Stand beside a friend with burrs or no light", "take it off them"],
   ["A golden bell over somebody", "get under it with them, all together"],
@@ -64,10 +65,8 @@ export class HelpView {
     this.rows = options.map((option) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.onclick = (event) => {
+      button.onclick = () => {
         option.toggle();
-        // Pressed from the keyboard it stays the one to press again.
-        if (event.detail > 0) button.blur();
         this.refresh();
       };
       return { option, button };

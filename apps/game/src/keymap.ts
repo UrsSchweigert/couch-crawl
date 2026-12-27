@@ -109,12 +109,28 @@ export class KeyMap {
 
   /** What is on the keys of this keyboard: from the browser, or as they are pressed. */
   learn(caps: Iterable<readonly [code: string, cap: string]>): void {
-    for (const [code, cap] of caps) {
+    const learnt = [...caps].flatMap(([code, cap]) => {
       const text = printed(cap);
       // On a French keyboard a digit takes Shift, but it is on the key all the same.
-      if (text && !/^(Digit|Numpad)/.test(code) && canBeKey(code)) this.layout.set(code, text);
+      return text && !/^(Digit|Numpad)/.test(code) && canBeKey(code) ? [[code, text] as const] : [];
+    });
+    for (const [code, text] of learnt) this.layout.set(code, text);
+    // Where letters have changed places it is mostly two and two (Q and A, Y and Z), and without
+    // this two keys would be called the same until the other one is pressed.
+    for (const [code, text] of learnt) {
+      const other = `Key${text}`;
+      const letter = /^Key(.)$/.exec(code)?.[1];
+      if (letter && other !== code && canBeKey(other) && !this.layout.has(other))
+        this.layout.set(other, letter);
     }
     this.tell();
+  }
+
+  /** An ordinary press, without Shift: where the browser does not tell the layout, this does. */
+  typed(code: string, cap: string): void {
+    if (/^(Digit|Numpad)/.test(code) || !canBeKey(code)) return;
+    const text = printed(cap);
+    if (text && text !== this.capOf(code)) this.learn([[code, text]]);
   }
 
   onChange(listener: () => void): void {
@@ -149,16 +165,25 @@ export class KeyMap {
     if (!canBeKey(code)) {
       return "That key belongs to the browser or the computer. Press another one.";
     }
-    if (cap && !this.layout.has(code)) this.learn([[code, cap]]);
-    // Also what is only there in the other kind of play: the choice counts for both.
-    const other = NAMES.find((a) => a !== action && this.meet(a, action) && this.has(a, code));
+    if (cap) this.typed(code, cap);
+    // What is only there in the other kind of play cannot be changed here, so it has to give way.
+    const other = NAMES.find((a) => a !== action && this.isHere(a) && this.has(a, code));
     if (other) {
       const { what } = rowOf(other);
       return `${this.capOf(code)} is already the key for “${what}”. Press another one, or change that one first.`;
     }
+    for (const a of NAMES)
+      if (this.chosen[a] === code && this.meet(a, action)) delete this.chosen[a];
     this.chosen[action] = code;
     this.keep();
     return undefined;
+  }
+
+  /** What is only there in the other kind of play and has lost its key to this one. */
+  robbed(code: string): KeyAction[] {
+    return NAMES.filter(
+      (a) => !this.isHere(a) && !this.codes(a).length && rowOf(a).codes.includes(code),
+    );
   }
 
   reset(): void {

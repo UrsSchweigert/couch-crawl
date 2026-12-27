@@ -20,6 +20,10 @@ test.beforeEach(({ page }) => {
 test.afterEach(() => expect(errors).toEqual([]));
 test.use({ viewport: { width: 1366, height: 768 } });
 
+interface Swinging {
+  world: { heroes: ({ attackCooldown: number } | undefined)[] };
+}
+
 const keyOf = (page: Page, what: string) =>
   page.locator("#keys .list div", { hasText: what }).getByRole("button");
 
@@ -81,6 +85,59 @@ test("a key of one's own is taken, kept and named, and one used twice is refused
   await expect(page.locator("#help-hint")).toHaveText("Help (H)");
   await page.keyboard.press("h");
   await expect(page.locator("#help")).toBeHidden();
+});
+
+const focused = (page: Page) => page.evaluate(() => document.activeElement?.tagName);
+
+test("after a click the keys are the game's again, and Esc brings them back from Tab", async ({
+  page,
+}) => {
+  await page.goto(`${GAME}/?lights=off`);
+  const card = page.locator("#practice");
+  await expect(card).toContainText("Walk: click the ground");
+  await page.keyboard.down("d");
+  await expect(card).toContainText("Attack: click a barrel");
+  await page.keyboard.up("d");
+  await page.locator("#help-hint").click();
+  await page.locator("#keys summary").click();
+  await page.keyboard.press("Space");
+  // The list has not been shut by it.
+  await expect(keyOf(page, "Dodge")).toBeVisible();
+  await keyOf(page, "Dodge").click();
+  await page.keyboard.press("c");
+  await expect(keyOf(page, "Dodge")).toHaveText("C");
+  const swings = page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const { world } = (window as unknown as Record<"couchScene", Swinging>).couchScene;
+        const until = performance.now() + 5000;
+        const look = (): void => {
+          if (world.heroes[0]!.attackCooldown > 0) resolve(true);
+          else if (performance.now() > until) resolve(false);
+          else requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
+  await page.keyboard.press("Space");
+  expect(await swings).toBe(true);
+  await expect(keyOf(page, "Dodge")).toHaveText("C");
+  // Also a key that is chosen with the keyboard leaves no question behind.
+  await keyOf(page, "Dodge").focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("k");
+  await page.keyboard.press("Space");
+  await expect(keyOf(page, "Dodge")).toHaveText("K");
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#help")).toBeHidden();
+  await page.locator("#hero input").focus();
+  await page.keyboard.press("Escape");
+  expect(await focused(page)).toBe("BODY");
+  await page.keyboard.press("Tab");
+  expect(await focused(page)).not.toBe("BODY");
+  await page.keyboard.press("Escape");
+  expect(await focused(page)).toBe("BODY");
 });
 
 test("a skill clicked below the game is used", async ({ page }) => {

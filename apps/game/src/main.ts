@@ -197,6 +197,7 @@ import {
 import type { ShopView } from "./shopText";
 import { underAttack } from "./story";
 import { campLine } from "./storyText";
+import { followFocus, leaveFocus } from "./focus";
 import { HeldKeys, isGameKey, isPressing, isTyping, sampleInput } from "./input";
 import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
 import { RING_COLORS } from "./ringLooks";
@@ -445,6 +446,7 @@ class GameScene extends Phaser.Scene {
       createWorld(seed, generateFloor(seed, this.firstLevel));
     this.online = wantsOnline();
     followKeys(this.online);
+    followFocus();
     this.chat = new ChatView((text) => this.net?.say(text));
     if (this.online) {
       joinFromAddress().then(
@@ -898,6 +900,7 @@ class GameScene extends Phaser.Scene {
     // Physical key codes, so WASD sits in the same place on QWERTZ and AZERTY keyboards.
     const down = (event: KeyboardEvent): void => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.code === "Escape" && !event.isComposing) leaveFocus();
       // Typing a name or a message must not move the hero, nor work any other key.
       if (isTyping(event.target)) {
         this.keys.spend(event.code);
@@ -908,11 +911,14 @@ class GameScene extends Phaser.Scene {
         this.keys.spend(event.code);
         return;
       }
-      if (isGameKey(event.code)) event.preventDefault();
+      if (!event.shiftKey) keyMap.typed(event.code, event.key);
+      const card = Number(/^Digit(\d)$/.exec(event.code)?.[1] ?? NaN);
+      const picks = card >= 0 && this.campState() !== undefined;
+      // Scrolling, or the search that Firefox opens with / and '.
+      if (picks || keyMap.actionOf(event.code)) event.preventDefault();
       // A fresh press of a key of the game; one still held from before does not count.
       if (isGameKey(event.code) && !event.repeat) this.net?.back();
-      const card = Number(/^Digit(\d)$/.exec(event.code)?.[1] ?? NaN);
-      if (card >= 0 && this.campState()) {
+      if (picks) {
         this.keys.spend(event.code);
         if (event.repeat) return;
         if (card === 0) this.shop("done", -1, -1);
@@ -945,8 +951,6 @@ class GameScene extends Phaser.Scene {
         case "voice":
           return this.voice?.toggle();
         case "write":
-          // Or it would type itself, or send the empty line.
-          event.preventDefault();
           return this.chat.write();
         case "again":
           this.overTicks = RESTART_TICKS;

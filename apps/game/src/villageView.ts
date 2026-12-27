@@ -2,6 +2,7 @@
 import type Phaser from "phaser";
 import type { Point, Room } from "@couch-crawl/sim";
 import { FONT } from "./fonts";
+import { say } from "./keymap";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./sharpness";
 import { toScreen } from "./view";
 import { VILLAGE_TALK } from "./villageText";
@@ -59,7 +60,7 @@ export class VillageView {
       const at = toScreen(person.x, person.y);
       const { name } = VILLAGE_TALK[person.kind];
       this.name(used++)
-        .setText(away <= TALK_REACH ? `${name}\nPress E or click to talk` : name)
+        .setText(away <= TALK_REACH ? `${name}\n${say("Press {use} or click to talk")}` : name)
         .setPosition(at.x, at.y - (person.kind === "child" ? PIP_UP : NAME_UP))
         .setVisible(true);
     }

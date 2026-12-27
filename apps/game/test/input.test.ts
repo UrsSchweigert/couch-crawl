@@ -87,7 +87,7 @@ describe("keys and typing", () => {
   it("leaves Space and Enter to a button reached with Tab, and to no other", () => {
     const at = (seen: boolean): EventTarget =>
       Object.assign(new EventTarget(), {
-        matches: (selector: string) => selector.includes(":focus-visible") && seen,
+        matches: (selector: string) => selector.includes("button") && seen,
       });
     expect(["Space", "Enter", "NumpadEnter", "KeyW"].map((c) => isPressing(at(true), c))).toEqual([
       ...[true, true, true, false],
