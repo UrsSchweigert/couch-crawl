@@ -310,6 +310,9 @@ const WAITS: Record<Waits, string> = {
     "It was not confirmed automatically: no invoice could go out by itself just now. In the " +
     "panel, look at the invoice details and at Stripe.",
 };
+/** For `payment` where there is no Stripe to look at. */
+const WAITS_WITHOUT_STRIPE =
+  "It was not confirmed automatically. Payments do not go through Stripe yet, so this waits for you.";
 
 /** In the mail with the payment details. */
 const payOn = (page: string): string =>
@@ -633,7 +636,9 @@ export class Bookings {
       },
     );
     tx.putBooking(dropped);
-    if (state === "lapsed" || by === "lead") this.noteUnpaid(tx, booking);
+    // One that lapses while it waits for us lapses by our silence.
+    const unpaidByLead = state === "lapsed" ? booking.state === "awaiting-payment" : by === "lead";
+    if (unpaidByLead) this.noteUnpaid(tx, booking);
     // The invoice stands, and so does what was paid.
     if (late) return dropped;
     this.oweCancellation(tx, booking.id);
@@ -1384,7 +1389,9 @@ export class Bookings {
       return;
     }
     if (received) await this.tell(received, booking);
-    await this.notify(booking, "operator_request", auto ? { waits: WAITS[auto] } : {});
+    const noStripe = auto === "payment" && !this.options.payments;
+    const waits = noStripe ? WAITS_WITHOUT_STRIPE : auto && WAITS[auto];
+    await this.notify(booking, "operator_request", waits ? { waits } : {});
   }
 
   /** What the operator has said counts, and else how the service is set up. */

@@ -371,6 +371,10 @@ describe("while payments are not Stripe's", () => {
     expect(body.automatic).toEqual({ on: true });
     const a = await h.lead();
     expect((await a.play(10 * DAY)).body.state).toBe("requested");
+    expect(h.last(OPERATOR)).toContain(
+      "Payments do not go through Stripe yet, so this waits for you.",
+    );
+    expect(h.last(OPERATOR)).not.toContain("at Stripe");
     expect((await a.trial(DAY)).body.state).toBe("booked");
     await service.grant(LEAD, "small");
     expect((await a.play(12 * DAY, { size: "small" })).body.state).toBe("booked");
@@ -766,6 +770,29 @@ describe("what nobody may do without limit", () => {
       ...["cancelled", "cancelled", "cancelled"],
     ]);
     expect((await a.play(23 * DAY)).body.state).toBe("awaiting-payment");
+  });
+
+  it.each([
+    ["do not count a new time that lapsed because we did not answer", false, "awaiting-payment"],
+    ["count a new time that the lead withdrew while it waited for us", true, "requested"],
+  ])("%s", async (_, withdrawn, next) => {
+    await h.ready();
+    const a = await h.lead();
+    const made = [(await a.play(10 * DAY)).body, (await a.play(11 * DAY)).body];
+    expect(made.map(({ state }) => state)).toEqual(["awaiting-payment", "awaiting-payment"]);
+    await h.turn(false);
+    for (const { id } of made) {
+      expect((await a.move(id, 3 * DAY)).body.state).toBe("requested");
+      if (withdrawn) await a.ask("DELETE", `/bookings/${id}`);
+    }
+    // They were confirmed automatically once, so they could count.
+    expect((await h.kept()).every(({ payLimit }) => payLimit !== undefined)).toBe(true);
+    service.time += 3 * DAY;
+    await service.sweep();
+    const state = withdrawn ? "cancelled" : "lapsed";
+    expect((await h.kept()).map((b) => b.state)).toEqual([state, state]);
+    await h.turn(true);
+    expect((await (await h.lead()).play(20 * DAY)).body.state).toBe(next);
   });
 
   it("fill the store with voided invoices: only what a record needs stays of one", async () => {
