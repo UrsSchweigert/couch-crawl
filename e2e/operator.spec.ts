@@ -6,7 +6,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { noCredits } from "../packages/protocol/src/tariffs";
-
 import { accessible, reachable } from "./access";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
