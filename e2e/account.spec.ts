@@ -247,6 +247,8 @@ for (const [size, viewport] of [
     await confirmRequest(address);
     await lead.reload();
     const link = await trial.getByLabel("Session link").inputValue();
+    // The lead's own, to the controls: without it only the mail had it.
+    await expect(trial.getByLabel("Your own link")).toHaveValue(/account\.html\?session=./);
     await shot(lead, `${size}-2-booked`);
     await fits(lead);
 

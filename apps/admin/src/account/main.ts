@@ -443,7 +443,34 @@ function linkOf(link: string, booking: Booking): HTMLElement[] {
   const mail = element("a", "", "button");
   mail.href = mailOf(link, booking);
   mail.append(icon("mail", 22), "Mail the link");
-  return [field, box("pair", mail, copier)];
+  return [
+    element("p", "For your players:"),
+    field,
+    box("pair", mail, copier),
+    ...ownLinkOf(booking),
+  ];
+}
+
+/** The team lead's own: the address of the controls. It holds no key, and asks for the sign-in. */
+function ownLinkOf({ id }: Booking): HTMLElement[] {
+  const field = element("input", "", "link-field");
+  field.readOnly = true;
+  field.value = new URL(`account.html?session=${encodeURIComponent(id)}`, location.href).href;
+  field.setAttribute("aria-label", "Your own link");
+  field.dataset.key = `own-link:${id}`;
+  field.onfocus = () => field.select();
+  const copier = element("button", "Copy your link");
+  copier.type = "button";
+  copier.dataset.key = `own-copy:${id}`;
+  copier.onclick = () => copy(field, copier);
+  return [
+    element(
+      "p",
+      "Your own, to run the session from the start time. Do not send it to your players.",
+    ),
+    field,
+    box("pair", copier),
+  ];
 }
 
 /** New time and cancelling, until the start. */
