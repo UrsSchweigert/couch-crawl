@@ -20,6 +20,7 @@ export type Cut =
   | "fiends"
   | "panels"
   | "uploads"
+  | "singly"
   | "edges";
 
 export interface WhyPart extends Part {
@@ -31,7 +32,7 @@ export interface WhyPart extends Part {
 export const SMALLER = { to1080: 1.5, to720: 1 } as const;
 export const FEW_LIGHTS = 4;
 
-/** Fifteen parts within four minutes, with up to a minute of loading. */
+/** So that all parts take four minutes and a half at most, a minute of loading included. */
 export const WHY_TIMES: Times = { settle: 2000, count: 8000, after: 1500 };
 
 /** `scale`: how many pixels per unit it is drawn with here. A part that changes nothing is left out. */
@@ -49,7 +50,11 @@ export function whyParts(lights: boolean, scale: number): WhyPart[] {
     part("Nothing changed"),
     ...smaller,
     ...(lights
-      ? [part("Lights off", [], false), part(`${FEW_LIGHTS} lights at most`, ["fewLights"])]
+      ? [
+          part("Lights off", [], false),
+          part(`${FEW_LIGHTS} lights at most`, ["fewLights"]),
+          part("Handed over singly, as before", ["singly"]),
+        ]
       : []),
     part("No shadows", ["shadows"]),
     part("No rings, halos and auras", ["glows"]),

@@ -217,9 +217,34 @@ The same Mac in Chrome 159 the same day, plugged in, window 1800 x 1009 drawn at
 
 Bold counts as 60. Chrome is close to it on floor 9: any one of the lights, the words and panels, or a drawing of 1280 x 720 would bring it there. Safari needs about half the time, so all three. The order is the same in both.
 
+### What was made cheaper without a change to the picture
+
+2026-12-27 (#122), not yet measured on a real chip: this computer has none, so what is proven are counts and that the picture is the same. The owner's next run of `?measure=why` has to show what it saves.
+
+**Words and panels.** The page wrote into its panels anew in every frame, also what had not changed, and the light in the five windows of the skills moved by fractions of a pixel, so the browser laid out and painted parts of the page in every frame. Now it writes only what changes (`onPage.ts`), and that light moves by whole pixels. In a fight on floor 9 (headless Chromium, twice the pixels), a frame:
+
+| | Before | Now |
+| --- | --- | --- |
+| Changes to the page | 40 | 2 |
+| Things painted | 18 | 3 |
+| Pieces of the page drawn again | 2.6 | 1.8 |
+| The same while all heroes lose health all the time | 5.1 | 4.3 |
+
+**Few draw calls with the lights on** (`oneBatch.ts`, `lightShader.ts`). Pictures from eight pages of the atlas with their normals, names and the small shapes between the figures now go in one draw call, and the lights are handed over once for it. What lies wholly beside the view is left out before that. The shader works out no light where a picture is transparent or black, as the shadows are: light changes neither. Counted a frame at one pixel per unit:
+
+| Floor, lights on | Draw calls | Writes to the vertex buffer | Changes of shader | Pictures bound | Calls to WebGL but for uniforms |
+| --- | --- | --- | --- | --- | --- |
+| 1, before and now | 171, 25 | 58, 30 | 43, 10 | 297, 75 | 879, 236 |
+| 7, before and now | 197, 31 | 80, 33 | 56, 12 | 321, 111 | 1,005, 322 |
+| 9, before and now | 307, 33 | 75, 34 | 52, 12 | 552, 134 | 1,566, 374 |
+
+- **The picture is the same:** frame for frame the same fight on floors 1, 7 and 9, lights on, two moments each, 1800 x 1013: at most 31 of 1.8 million pixels differ, by 1 of 255, which two runs of the old code do too. The panels are the same but for the light in a window that fills again, which can end one row of the screen higher or lower.
+- With fewer than 16 pictures at once on the chip, or if Phaser's shader has changed, everything goes the old way. With the lights off too.
+- The sums of the light stand in two places now: the changes to Phaser's shader (`scenery.ts`, `LIGHT_PATCHES`) and `lightShader.ts`. Change both.
+
 ### What a frame is spent on: the suspects
 
-From the code and from counting what is drawn, not from timings: floor 9 of `?measure` in headless Chromium, 12 frames, 2026-12-26 (#122). "Screens" are pixels drawn, in multiples of the whole picture. Counts depend on where the fight stands, by a tenth or so. The likeliest first; `?measure=why` below has to confirm the order on a real chip.
+From before the changes above. From the code and from counting what is drawn, not from timings: floor 9 of `?measure` in headless Chromium, 12 frames, 2026-12-26 (#122). "Screens" are pixels drawn, in multiples of the whole picture. Counts depend on where the fight stands, by a tenth or so. The likeliest first; `?measure=why` below has to confirm the order on a real chip.
 
 | | Lights on | Lights off |
 | --- | --- | --- |
@@ -240,7 +265,7 @@ From the code and from counting what is drawn, not from timings: floor 9 of `?me
 
 ### What the time goes on: `?measure=why`
 
-`https://wickwardens.com/play/?measure=why` shows floor 9 again and again, each time with one suspect switched off (`apps/game/src/why.ts`, `whyProbe.ts`). Up to fifteen parts of 11.5 seconds: nothing changed, drawn at 1920 x 1080 and 1280 x 720 (left out where the window is no larger), lights off, four lights at most, no shadows, no rings, halos and auras, no sparks, blows and shots, no fog and dust, no fiends, no words and panels, fresh memory for every batch, edges not smoothed, all of it but the fiends, and nothing changed once more. It takes about three and a half minutes with the loading, a little over four if the art comes slowly. As with `?measure` nothing is sent or kept, and the game itself is not changed.
+`https://wickwardens.com/play/?measure=why` shows floor 9 again and again, each time with one suspect switched off (`apps/game/src/why.ts`, `whyProbe.ts`). Up to sixteen parts of 11.5 seconds: nothing changed, drawn at 1920 x 1080 and 1280 x 720 (left out where the window is no larger), lights off, four lights at most, handed over singly as before `oneBatch.ts`, no shadows, no rings, halos and auras, no sparks, blows and shots, no fog and dust, no fiends, no words and panels, fresh memory for every batch, edges not smoothed, all of it but the fiends, and nothing changed once more. It takes about three and a half minutes with the loading, four and a half if the art comes slowly. As with `?measure` nothing is sent or kept, and the game itself is not changed.
 
 - **What goes with which part** (`whyCuts.ts`): each thing goes with one part only. Sparks, blows and shots take the embers of the fires, the arcs and the warnings on the floor with them; the shadows of the fiends go with the shadows and stay when the fiends are gone; words and panels are also the map with its marks and all health bars.
 - **How to read it:** what a part saves against "Nothing changed" is what the thing costs. If the first and the last part differ much, the computer became slower meanwhile (heat, another program), and small differences mean nothing.

@@ -9,7 +9,7 @@ const names = (lights: boolean, scale: number) => whyParts(lights, scale).map((p
 describe("the parts that tell what a frame takes", () => {
   it("begin and end with nothing changed, all on one floor", () => {
     const all = whyParts(true, 1.875);
-    expect(all).toHaveLength(15);
+    expect(all).toHaveLength(16);
     for (const at of [0, all.length - 1]) {
       expect(all[at]!.cuts).toEqual([]);
       expect(all[at]!.lit).toBe(true);
@@ -26,8 +26,8 @@ describe("the parts that tell what a frame takes", () => {
     expect(names(false, 1).join()).not.toContain("ights");
   });
 
-  it("take four minutes at most, a minute of loading included", () => {
-    expect(new Run(whyParts(true, 2), WHY_TIMES).secondsLeft).toBeLessThanOrEqual(180);
+  it("take four and a half minutes at most, a minute of loading included", () => {
+    expect(new Run(whyParts(true, 2), WHY_TIMES).secondsLeft).toBeLessThanOrEqual(210);
   });
 });
 

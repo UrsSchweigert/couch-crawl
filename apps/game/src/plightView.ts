@@ -73,6 +73,8 @@ export class PlightView {
     lit: () => boolean,
     /** False without WebGL: no tint. */
     possible: boolean,
+    /** For what stands between the figures (oneBatch.ts). */
+    private readonly join: (g: Graphics) => Graphics,
   ) {
     this.air = scene.add.graphics().setDepth(AIR_DEPTH);
     this.help = new RingView(scene, AIR_DEPTH + 0.02, lit, possible);
@@ -91,7 +93,7 @@ export class PlightView {
   }
 
   private layer(depth: number): Graphics {
-    return (this.pool[this.used++] ??= this.scene.add.graphics()).setDepth(depth);
+    return (this.pool[this.used++] ??= this.join(this.scene.add.graphics())).setDepth(depth);
   }
 
   /** On the figure itself, whose feet are at `x`, `y` on the screen. */

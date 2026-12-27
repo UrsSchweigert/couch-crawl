@@ -4,6 +4,7 @@
  */
 import Phaser from "phaser";
 import type { Run } from "./measure";
+import type { OneBatch } from "./oneBatch";
 import type { Sharpness } from "./sharpness";
 import { Costs, FEW_LIGHTS, SMALLER, type Cut, type WhyPart } from "./why";
 import { cutOf, type Thing } from "./whyCuts";
@@ -61,6 +62,7 @@ export class WhyProbe {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly sharpness: Sharpness,
+    private readonly oneBatch: OneBatch,
     private readonly run: Run<WhyPart>,
   ) {
     const { renderer, cameras, events, game } = scene;
@@ -95,6 +97,7 @@ export class WhyProbe {
     Object.assign(lights, { maxLights: most });
     // Drawn into a picture first, whose edges the chip does not smooth, then copied to the screen.
     cameras.main.setForceComposite(has("edges"));
+    this.oneBatch.on = !has("singly");
     document.body.classList.toggle("bare", has("panels"));
     if (!has("uploads")) this.fullMemory();
   }

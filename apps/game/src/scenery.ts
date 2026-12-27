@@ -151,7 +151,7 @@ interface Block {
   visible: boolean;
 }
 
-/** Changes to Phaser's light shader, as [original line, replacement]. */
+/** Changes to Phaser's light shader, as [original line, replacement]. lightShader.ts has the same sums. */
 const LIGHT_PATCHES = [
   // Phaser's lights fall off in a circle on the screen. The floor is seen at 30 degrees, so a
   // pool of light on it is an ellipse twice as wide as high: stretch the vertical distance.

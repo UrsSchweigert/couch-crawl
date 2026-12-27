@@ -115,6 +115,7 @@ import {
   wishedColor,
   write,
 } from "./profile";
+import { OneBatch } from "./oneBatch";
 import { SCREEN_HEIGHT, SCREEN_WIDTH, Sharpness } from "./sharpness";
 import { BossView } from "./bossView";
 import { DepartView, type Departing } from "./departView";
@@ -350,6 +351,7 @@ class GameScene extends Phaser.Scene {
   private ghost!: GhostView;
   private signalButtons!: SignalButtons;
   private sharpness!: Sharpness;
+  private oneBatch!: OneBatch;
   /** The colours the figures wear, by slot. */
   private readonly worn: number[] = [];
   /** In local play; online the server has it. */
@@ -435,6 +437,7 @@ class GameScene extends Phaser.Scene {
     }
     addStartPages(this);
     this.sharpness = new Sharpness(this);
+    this.oneBatch = new OneBatch(this);
     this.sharpness.sharp = !!measuring || read(browser, SHARP_STORE) !== "0";
     this.audio = new GameAudio();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.audio.dispose());
@@ -530,7 +533,7 @@ class GameScene extends Phaser.Scene {
         .setVisible(false);
     this.signs = { up: sign("#ffe2a8"), down: sign("#d2ff9a") };
     this.rings = this.add.graphics().setDepth(MARK_DEPTH);
-    this.plights = new PlightView(this, lit, possible);
+    this.plights = new PlightView(this, lit, possible, (g) => this.oneBatch.join(g));
     this.enemies = new EnemyRenderer(this, this.scenery, this.plights, MARK_DEPTH + 1);
     this.marks = !measuring && read(browser, MARKS_STORE) === "1";
     this.enemies.setMarks(this.marks);
@@ -545,7 +548,7 @@ class GameScene extends Phaser.Scene {
       this.cloths.push(
         this.scenery.cloth(`${frame}_c`, HERO_GLOW, page).setTint(color).setVisible(false),
       );
-      this.aims.push(this.add.graphics());
+      this.aims.push(this.oneBatch.join(this.add.graphics()));
     }
     this.minimap = new Minimap(this, MINIMAP_X, MINIMAP_Y, HUD_DEPTH);
     for (let slot = 0; slot <= HOST_SLOT; slot++) {
@@ -838,7 +841,7 @@ class GameScene extends Phaser.Scene {
     let run: Run;
     if (wantsWhy()) {
       const why = new Run(whyParts(possible, this.sharpness.scale), WHY_TIMES);
-      this.why = { run: why, probe: new WhyProbe(this, this.sharpness, why) };
+      this.why = { run: why, probe: new WhyProbe(this, this.sharpness, this.oneBatch, why) };
       run = why;
     } else run = new Run(parts(possible));
     this.measured = run;
