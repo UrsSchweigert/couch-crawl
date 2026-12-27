@@ -10,6 +10,7 @@
  * alarm outside of it watches for that (`infra/aws/setup_watch.py`).
  */
 import type { MailTemplate } from "@couch-crawl/protocol";
+import type { SessionNow } from "../../game/src/server";
 import { toMail, whenText, type MailSender } from "./mail";
 
 /** What the log says after each look at which all was well enough to be told. The alarm counts it. */
@@ -196,6 +197,8 @@ export interface ServerHealth {
   upSeconds?: number;
   interrupted?: number;
   mailsFailed?: number;
+  /** Only for who shows the ticket for it (`now.ts`). */
+  sessions?: SessionNow[];
 }
 
 /** What the timer has found. */

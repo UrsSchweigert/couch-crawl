@@ -1,6 +1,6 @@
 # Mails about trouble: what they mean and what to do first
 
-For the operator. The account service watches itself and the game server, and mails the operator's address when something is wrong: one mail when it begins, one when it is over. Until then it also stands at the top of the operator panel. Each mail says what to do first; this page says the same, with a little more.
+For the operator. The account service watches itself and the game server, and mails the operator's address when something is wrong: one mail when it begins, one when it is over. Until then it also stands at the top of the operator panel and of its overview for the phone. Each mail says what to do first; this page says the same, with a little more.
 
 One that keeps coming back is mailed twice in a day at once (six times for the game server), and after that only once 6 hours have passed since the last mail about its beginning. Until then it is only in the panel, which says so.
 

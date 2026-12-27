@@ -11,7 +11,7 @@ import type { Database } from "./database";
 import { dynamoTable, DynamoDatabase, DynamoWatch } from "./dynamo";
 import { loadGuides } from "./guides";
 import { loadFonts } from "./invoice/fonts";
-import { MAX_BODY_BYTES } from "./limits";
+import { ANSWER_MS, MAX_BODY_BYTES, WAKE_MS } from "./limits";
 import type { MailFiles } from "./mails";
 import type { Mode } from "./mode";
 import { sesSender } from "./sesSender";
@@ -24,11 +24,7 @@ import { endOf } from "./times";
 import { BEAT, type ServerHealth } from "./watch";
 import { Refusal } from "./refusal";
 
-/** The timer comes every 5 minutes: the server has at least 10 to start. */
-const WAKE_MS = 15 * 60_000;
-/** From then on it has to answer; it was woken at the look before this one. */
-const ANSWER_MS = 10 * 60_000;
-/** For the connection test: somebody waits, and the function answers few at once. */
+/** For the connection test and the overview: somebody waits, and the function answers few at once. */
 const GLANCE_MS = 2500;
 /** A failed look of the timer counts twice: a second one in a row is "repeatedly". */
 const TICK_FAILED = 2;
@@ -44,14 +40,15 @@ export interface FunctionEvent {
   isBase64Encoded?: boolean;
 }
 
-export interface FunctionOptions extends Omit<ApiOptions, "wake" | "answers"> {
+export interface FunctionOptions extends Omit<ApiOptions, "wake" | "answers" | "glance"> {
   /** Wakes the game server, and gives the state its machine is in if that is known. */
   wake: () => Promise<string | void>;
   /** Asks the game server how it is; null if it does not answer. Without it nobody asks. */
   askServer?: () => Promise<ServerHealth | null>;
   /**
-   * One short question to it, for the connection test (`checks.ts`). `told`: the ticket that says that
-   * it is up for nothing else, or that it has to stay.
+   * One short question to it, for the connection test (`checks.ts`) and the overview (`now.ts`).
+   * `told`: the ticket that says that it is up for nothing else, that it has to stay, or that it is to
+   * name its sessions.
    */
   glance?: (told?: string) => Promise<ServerHealth | null>;
 }
@@ -60,7 +57,7 @@ export interface FunctionOptions extends Omit<ApiOptions, "wake" | "answers"> {
 export function createFunction({ wake, askServer, glance, ...options }: FunctionOptions) {
   const api: Api = createApi({
     ...{ ...options, wake: async () => void (await wake()) },
-    ...(glance ? { answers: async () => (await glance()) !== null } : {}),
+    ...(glance ? { glance, answers: async () => (await glance()) !== null } : {}),
   });
   const now = options.now ?? Date.now;
 

@@ -1,0 +1,222 @@
+/* The operator's overview: one column for a thumb, two of cards on a wide screen. */
+@import "../../account/account.css";
+
+body {
+  max-width: 960px;
+  padding: 12px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding-top: env(safe-area-inset-top);
+}
+header img {
+  height: 26px;
+}
+header h1 {
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+  border: 0;
+}
+#problem {
+  flex-basis: 100%;
+  margin: 4px 0;
+}
+#problem:empty {
+  display: none;
+}
+#ask-code,
+#enter-code,
+#refused {
+  max-width: 480px;
+  margin: 32px auto;
+}
+form button,
+form input,
+#refused button {
+  min-height: 48px;
+}
+main section {
+  margin-top: 16px;
+}
+main h3 {
+  margin: 14px 0 6px;
+}
+.plain {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.box {
+  padding: 10px 12px;
+  background: #ffffff08;
+  border: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.box :is(h3, h4, p) {
+  margin: 0;
+}
+.box :is(h3, h4) {
+  font-size: 17px;
+}
+.box p + p {
+  margin-top: 2px;
+}
+.box .main {
+  font-size: 24px;
+  font-weight: 700;
+}
+.warn {
+  color: var(--gold);
+}
+
+/* A mark beside the word, so that it does not hang on the colour alone. */
+#server {
+  border-left-width: 6px;
+}
+#server.good {
+  border-left-color: #58a551;
+}
+#server.bad,
+.box.bad {
+  border-color: var(--ember);
+}
+#alerts > .plain > .bad {
+  border-width: 2px;
+}
+#alerts summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+#alerts ol {
+  margin: 0;
+  padding-left: 1.4em;
+}
+#alerts ol li {
+  margin: 4px 0;
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.session > div {
+  flex: 1;
+  min-width: 0;
+}
+.count {
+  text-align: center;
+  white-space: nowrap;
+}
+.count b {
+  display: block;
+  font-size: 24px;
+  color: var(--gold);
+}
+
+/* The whole card is the link. */
+.card {
+  position: relative;
+}
+.card h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.card::after {
+  content: "\203A" / "";
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--brass);
+}
+.card h3 {
+  padding-right: 24px;
+}
+.card h4 {
+  margin-top: 10px;
+}
+.card dl {
+  margin: 0;
+}
+.card dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  border-top: 1px solid #ffffff1c;
+}
+.card dt {
+  color: var(--dim);
+}
+.card dd {
+  margin: 0;
+  text-align: right;
+}
+
+#leave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 0;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+#leave button {
+  flex: none;
+  min-height: 48px;
+}
+
+/* Always under the thumb. */
+#foot {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  background: var(--ink);
+  border-top: 1px solid var(--edge);
+}
+#foot p {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+}
+#foot :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 6px 14px;
+  white-space: nowrap;
+}
+#foot a {
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 2px;
+  text-decoration: none;
+}
+/* What has the focus does not hide behind the bar. */
+html {
+  scroll-padding-bottom: 80px;
+}
+
+@media (min-width: 760px) {
+  #cards,
+  #running {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}

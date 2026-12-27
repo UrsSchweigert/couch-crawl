@@ -31,6 +31,8 @@ const REFRESH_MS = 30_000;
 /** The address of the settings, so that "back" leads out of them and a reload stays there. */
 const SETTINGS = "#settings";
 const REPORTS = "#reports";
+/** Parts of the first page that the overview leads to (`overview/summary.ts`). */
+const PLACES = ["#future", "#ongoing", "#archived", "#stripe", "#refunds", "#looks", "#aside"];
 
 const api = new OperatorApi(accountServer(), storedToken);
 const problem = byId("problem");
@@ -120,7 +122,16 @@ function goTo(part: string): void {
 wheel.onclick = () => goTo(SETTINGS);
 toReports.onclick = () => goTo(REPORTS);
 byId("to-bookings").onclick = byId("from-reports").onclick = () => goTo("");
-addEventListener("hashchange", showPart);
+/** To the part of the first page that the address names, if it is there. */
+function goToPlace(): void {
+  if (!PLACES.includes(location.hash) || byId("operator").hidden) return;
+  if (location.hash === "#archived") table.openArchive();
+  byId(location.hash.slice(1)).scrollIntoView();
+}
+addEventListener("hashchange", () => {
+  showPart();
+  goToPlace();
+});
 showPart();
 
 /** Nothing of anybody stays on the page. */
@@ -232,6 +243,7 @@ async function open(): Promise<void> {
   byId("who").textContent = account.email;
   show("operator");
   showPart();
+  goToPlace();
 }
 
 wireSignIn({ api, show, act, enter, problem });

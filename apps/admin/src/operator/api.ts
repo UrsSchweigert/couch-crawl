@@ -5,6 +5,7 @@ import type {
   Credits,
   Look,
   MailTemplate,
+  Phase,
   Product,
   Report,
   ReportSettings,
@@ -150,6 +151,28 @@ export interface StripeView {
   fetched?: string;
 }
 
+/** Who is connected to a session right now. */
+export interface NowSession {
+  /** Of the booking or the test session. */
+  id: string;
+  phase: Phase;
+  players: number;
+  host: boolean;
+}
+
+/** The game server as the account service finds it (`services/account/src/now.ts`). */
+export type ServerNow =
+  | {
+      state: "awake";
+      since?: string;
+      /** Missing from a game server that does not name them yet. */
+      sessions?: NowSession[];
+      /** Open there, and none of ours that is on. */
+      others?: { n: number; players: number };
+      players: number;
+    }
+  | { state: "asleep" | "starting" | "silent" };
+
 /** A mail to or from the team lead of a booking. */
 export interface KeptMail {
   id: string;
@@ -247,6 +270,11 @@ export class OperatorApi extends AccountApi {
     aside?: Aside;
   }> {
     return this.call("GET", "/operator/bookings");
+  }
+
+  /** `server` is missing where the service cannot ask it. Asking never starts it. */
+  now(): Promise<{ at: string; server?: ServerNow }> {
+    return this.call("GET", "/operator/now");
   }
 
   /** Mails the operators what a mail about trouble looks like. */

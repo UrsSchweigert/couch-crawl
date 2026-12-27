@@ -10,9 +10,10 @@ export const CHECK_TICKET_MS = 10 * 60_000;
 /**
  * `check`: opens the test. `rest`: the account service says that the server is up for a test only, so
  * that it may stop sooner (`server.ts`). `stay`: a booked session is near or on, so it must not stop
- * for want of players. One is never taken for the other.
+ * for want of players. `look`: the operator asks what goes on (`/health`), which changes nothing. One
+ * is never taken for the other.
  */
-export type TicketKind = "check" | "rest" | "stay";
+export type TicketKind = "check" | "rest" | "stay" | "look";
 
 const sign = (key: string, kind: TicketKind, said: string): string =>
   createHmac("sha256", key).update(`connection test\n${kind}\n${said}`).digest("hex");

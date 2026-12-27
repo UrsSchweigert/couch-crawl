@@ -11,7 +11,7 @@ const ADMIN_PORT = 5185;
 
 export default defineConfig({
   testDir: "e2e",
-  testMatch: ["operator.spec.ts", "reports.spec.ts", "stripe.spec.ts"],
+  testMatch: ["operator.spec.ts", "overview.spec.ts", "reports.spec.ts", "stripe.spec.ts"],
   timeout: 2 * 60_000,
   expect: { timeout: 30_000 },
   workers: 1,

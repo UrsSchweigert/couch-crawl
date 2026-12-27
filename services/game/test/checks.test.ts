@@ -1,5 +1,5 @@
 /** The connection test: who gets in, what it answers, and that it neither plays nor keeps awake. */
-import { CHECK_BUSY, CHECK_REFUSED } from "@couch-crawl/protocol";
+import { CHECK_BUSY, CHECK_REFUSED, encodeMessage, joinMessage } from "@couch-crawl/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 import { MAX_CHECKS, MAX_WAITING } from "../src/checks";
@@ -40,7 +40,7 @@ function open(first?: string) {
   const say = (message: unknown): void => socket.send(JSON.stringify(message));
   return { socket, heard, say, closed: () => code };
 }
-const health = async (rest?: string): Promise<Record<string, number | boolean>> => {
+const health = async (rest?: string): Promise<Record<string, unknown>> => {
   const headers = rest ? { "x-check": rest } : {};
   return (await fetch(`http://127.0.0.1:${server.port}/health`, { headers })).json() as never;
 };
@@ -267,5 +267,39 @@ describe("a server that was started for a test", () => {
     });
     clock = 70_000;
     expect(await health(ticket("rest"))).toMatchObject({ idleSeconds: 10 });
+  });
+});
+
+describe("the operator's look at it", () => {
+  it("names the sessions to the account service alone, and changes nothing", async () => {
+    await start();
+    const { port } = server;
+    const made = await fetch(`http://127.0.0.1:${port}/sessions`, { method: "POST" });
+    const { code } = (await made.json()) as { code: string };
+    const player = new WebSocket(`ws://127.0.0.1:${port}/s/${code}?role=client`);
+    sockets.push(player);
+    player.on("open", () => player.send(encodeMessage(joinMessage(""))));
+    await vi.waitFor(() => expect(server.sessions.get(code)!.players.size).toBe(1));
+    const about = { code, phase: "lobby", players: 1, host: false };
+    expect((await health(ticket("look"))).sessions).toEqual([about]);
+    // A code opens a session: nobody else may learn one.
+    for (const wrong of [
+      ...[undefined, "x", ticket("check"), ticket("rest"), ticket("stay")],
+      ...[
+        makeTicket("another key", "look", Date.now()),
+        ticket("look", Date.now() - CHECK_TICKET_MS),
+      ],
+    ]) {
+      expect(await health(wrong)).not.toHaveProperty("sessions");
+    }
+  });
+
+  it("does not keep it awake", async () => {
+    await start();
+    clock = 29 * 60_000;
+    expect(await health(ticket("look"))).toMatchObject({ idleSeconds: 29 * 60, sessions: [] });
+    clock = 30 * 60_000;
+    expect(await health(ticket("look"))).toMatchObject({ idleSeconds: 1800 });
+    expect(await health()).toMatchObject({ idleSeconds: 1800 });
   });
 });

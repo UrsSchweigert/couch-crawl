@@ -564,6 +564,11 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
 
   return {
     load,
+    /** For who comes from the overview to look at it. */
+    openArchive(): void {
+      archiveOpen = true;
+      render();
+    },
     /** What the lines show has changed elsewhere. */
     changed(): void {
       listed = "";

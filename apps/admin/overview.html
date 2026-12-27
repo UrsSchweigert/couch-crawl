@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Wickwardens overview</title>
+    <link rel="icon" type="image/svg+xml" href="./logo/mark.svg" />
+    <link rel="apple-touch-icon" href="./logo/touch.png" />
+    <meta name="theme-color" content="#0c0a0d" />
+    <!-- Its name under an icon on a phone's home screen. -->
+    <meta name="apple-mobile-web-app-title" content="Overview" />
+    <link rel="stylesheet" href="/src/operator/overview/overview.css" />
+  </head>
+  <body>
+    <header>
+      <img src="./logo/wordmark.svg" alt="Wickwardens" />
+      <h1>Overview</h1>
+      <p id="problem" role="alert"></p>
+    </header>
+
+    <section id="loading" class="loading" role="status">
+      <div class="brazier" aria-hidden="true">
+        <span><i></i></span>
+      </div>
+      <h1>Opening the overview</h1>
+      <p class="what">One moment.</p>
+      <div class="progress" hidden><i></i></div>
+      <p class="late unscripted">
+        This takes longer than usual. Check your network connection or VPN, then reload this page.
+      </p>
+      <p class="detail"></p>
+      <button type="button" hidden>Reload</button>
+    </section>
+
+    <form id="ask-code" hidden>
+      <label for="email">Operator email</label>
+      <input id="email" type="email" autocomplete="email" required />
+      <button type="submit">Send me a code</button>
+    </form>
+
+    <form id="enter-code" hidden>
+      <p id="sent-to" role="status"></p>
+      <label for="code">The 6 digits from the mail</label>
+      <input
+        id="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        pattern="[0-9]{6}| *([A-Za-z0-9]{4}[ \-]?){4} *"
+        maxlength="24"
+        required
+      />
+      <button type="submit">Sign in</button>
+      <button id="other-email" type="button">Use another address</button>
+    </form>
+
+    <div id="refused" hidden>
+      <p>This address is not an operator.</p>
+      <p><a href="account.html">Go to your account</a></p>
+      <button id="sign-out-refused" type="button">Sign out</button>
+    </div>
+
+    <main id="overview" hidden>
+      <section id="alerts" aria-labelledby="alerts-title" hidden>
+        <h2 id="alerts-title">Something is wrong</h2>
+        <ul class="plain"></ul>
+      </section>
+
+      <section aria-labelledby="now-title">
+        <h2 id="now-title">Now</h2>
+        <div id="server" class="box">
+          <h3>Game server</h3>
+          <p class="main"></p>
+          <p class="text"></p>
+        </div>
+        <h3 id="running-title">Running sessions</h3>
+        <ul id="running" class="plain" aria-labelledby="running-title"></ul>
+        <h3>Next session</h3>
+        <div id="next" class="box"></div>
+      </section>
+
+      <section aria-labelledby="tables-title">
+        <h2 id="tables-title">Tables</h2>
+        <p class="about">Tap one to open it in the full panel.</p>
+        <ul id="cards" class="plain"></ul>
+      </section>
+
+      <p id="leave">
+        <span id="who"></span>
+        <button id="sign-out" type="button">Sign out</button>
+      </p>
+
+      <nav id="foot" aria-label="This page">
+        <p id="age"></p>
+        <button id="refresh" type="button">Refresh</button>
+        <a href="operator.html">Full panel</a>
+      </nav>
+    </main>
+
+    <script type="module" src="/src/operator/overview/main.ts"></script>
+  </body>
+</html>

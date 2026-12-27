@@ -12,6 +12,8 @@ The server gives the creator of a session an admin key and obeys only connection
 
 `operator.html` (`src/operator/`) is the operator panel, made for a desktop: a table of all bookings with their actions, invoices and mails (`bookings.ts`, order and search in `table.ts`, `mails.ts`, payments in `stripe.ts`), test sessions on the live server (`tests.ts`), and behind the wheel opening times, closed dates, capacity, credits, texts and invoice details. Same sign-in; the account service refuses every address that is not in `OPERATOR_EMAILS`.
 
+`overview.html` (`src/operator/overview/`) is the operator's overview for a phone: what goes on now and each table in short, read-only. Words and sums are in `summary.ts`, without DOM. `docs/specs/accounts-booking.md`, "As built: the overview".
+
 For a running session the page also has "Let a bot play" (for a break) and "Bring to party" for each player, "Divine intervention" against the boss of the place, and the progress of the run against the session's time (`src/progress.ts`; `docs/03-system-design.md`).
 
 "Invite by email" (`src/invitations.ts`, M2-07) sends the link to up to ten players through the server and shows what became of each mail. Whom a mail went to is kept in the lead's browser for the current session, to send the link again per person or to all. It needs the create key where there is one, or the controls of a booked session; a local server sends nothing and the page says so.

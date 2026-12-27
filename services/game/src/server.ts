@@ -26,7 +26,10 @@
  *                                were playing when the server before this one went down, how many
  *                                invitations could not be sent since the start, whether there
  *                                is the connection test, whether a restart would disturb nobody
- *                                (no session is open and no test runs), and which program this is
+ *                                (no session is open and no test runs), and which program this is.
+ *                                With a ticket for it (header X-Check, `checkTicket.ts`) also
+ *                                "sessions": [{"code", "phase", "players", "host"}]: who is
+ *                                connected to each, for the operator's overview
  *   WS   /s/<code>?role=client
  *   WS   /s/<code>?role=admin    then the admin key as the first message
  *   WS   /check                  the connection test (`checks.ts`), its ticket as the first message
@@ -41,6 +44,7 @@ import {
   TICKET_MS,
   browserOf,
   decodeInvitations,
+  type Phase,
   type Pictures,
 } from "@couch-crawl/protocol";
 import {
@@ -150,6 +154,15 @@ export interface GameServerOptions {
   stallMs?: number;
   /** Milliseconds, for the idle time in `/health`. */
   now?: () => number;
+}
+
+/** One open session, as `/health` tells the account service. */
+export interface SessionNow {
+  code: string;
+  phase: Phase;
+  /** Connected right now, without the host. */
+  players: number;
+  host: boolean;
 }
 
 export interface GameServer {
@@ -442,7 +455,13 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const idle = players > 0 ? 0 : Math.max(0, now() - lastBusy + sooner);
       const most =
         now() < stayUntil ? STAY_IDLE_MAX_S : testing ? CHECK_IDLE_MAX_S : Number.MAX_SAFE_INTEGER;
+      // Codes open sessions, so nobody but the account service is told them.
+      const list = (): SessionNow[] =>
+        [...sessions].map(([code, { phase, players, host }]) => ({
+          ...{ code, phase, players: players.size, host: host !== undefined },
+        }));
       json(200, {
+        ...(isCheckTicket("look", said) ? { sessions: list() } : {}),
         idleSeconds: Math.min(Math.floor(idle / 1000), most),
         players,
         upSeconds: Math.floor((now() - began) / 1000),

@@ -134,6 +134,21 @@ This is our own invoicing. Once Stripe is switched on it makes no new invoices (
 - **Opening times:** weekly windows shown in the operator's time zone at today's offset (where clocks change, they show an hour later or earlier; stored UTC does not move); windows that touch come back as one. Closed dates are days in UTC, and the panel says when such a day begins and ends locally. One save for windows, dates and capacity; the last save wins.
 - **Run locally:** `npm run dev:account`, then http://localhost:5174/operator.html as `operator@example.test`. Browser test: `npm run e2e:operator`.
 
+## As built: the overview
+
+The owner asked on 2026-12-27 for an entry in the panel, for the phone, that tells what is happening on the server and sums up all tables.
+
+- **Page:** `apps/admin/overview.html`, first in the bar of the operator panel ("Overview"), with "Full panel" as the way back. It has its own address to bookmark or put on the home screen, and opens in the browser, so it shares the panel's sign-in. Same access as the panel. Made for 390 pixels; two columns on a wide screen.
+- **Read-only:** apart from signing in and out it only reads. What is to be done leads to the panel: each card opens its table there (`operator.html#future`, `#archived` and so on).
+- **Now:** trouble ("Something is wrong", as in the panel); whether the game server is awake; the sessions whose time is on, with the players connected and whether they play; the next confirmed session.
+- **Tables:** future, ongoing, archived, sessions that need a decision, money to pay back, payments through Stripe (newest two months), what the test time left, our own invoices, reports (this month and this year). A part with nothing in it is left out, as in the panel.
+- **Where it comes from:** `GET /operator/now` (`services/account/src/now.ts`) asks the game server's public `/health` once, for 2.5 seconds at most, with a ticket of the kind `look`. Only for that ticket does `/health` name the open sessions with phase and players; their codes stay in the account service. The rest are the panel's own calls.
+- **It never wakes the game server.** The start function is not called: it starts a stopped machine, so it cannot be asked for the state alone. No answer therefore means "Asleep" while no session needs the server, "Waking up" from 15 to 10 minutes before a booked session and in the first 15 minutes of a test session, and "Does not answer" from 10 minutes before a booked session to its end. The look does not count as use, so the server goes to sleep as before.
+- **Age:** loaded on opening, every minute while the page is visible, when it is looked at again, and by "Refresh". The bar at the bottom says from when the figures are, in gold from 3 minutes on. Stripe's figures are as old as the last question to Stripe, which the card names.
+- **Not shown:** load, memory and costs of the machine. They would need new AWS permissions.
+- **A game server from before it** names no sessions: then the page says that who is in them is not known.
+- **Browser test:** `e2e/overview.spec.ts`, part of `npm run e2e:operator`.
+
 ## As built: test sessions (#106)
 
 - **What:** "New test session" in the bar of the operator panel makes a session on the live game server that runs from that moment: 4 hours, 10 seats, voice, chat and controls as in a booked one, no host and no pictures. Its two links stand above the table, in a section that is there only while there is one and is folded after a reload.

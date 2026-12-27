@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => {
             ? {
                 account: page("account.html"),
                 operator: page("operator.html"),
+                overview: page("overview.html"),
                 check: page("check.html"),
               }
             : {}),

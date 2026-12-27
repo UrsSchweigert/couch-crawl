@@ -186,3 +186,8 @@ export const MAX_STRIPE_BODY = 256 * 1024;
  * to notice that something is wrong with it and to go back.
  */
 export const RELEASE_AHEAD_MS = 2 * HOUR;
+
+/** The timer comes every 5 minutes: the game server has at least 10 to start before a session. */
+export const WAKE_MS = 15 * MINUTE;
+/** From then on it has to answer; it was woken at the look before this one. */
+export const ANSWER_MS = 10 * MINUTE;

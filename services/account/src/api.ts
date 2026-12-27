@@ -70,6 +70,8 @@
  *                                             whether mails from team leads arrive here; `refunds`:
  *                                             money that is due or went back (`refunds.ts`); `aside`: once
  *                                             payments are live, what the test mode left (`mode.ts`)
+ *   GET    /operator/now                   -> 200 `NowView` (now.ts): whether the game server is awake
+ *                                             and who is in each session. Asking never starts it
  *   POST   /operator/refunds {booking}     -> 204; the money due for it was sent by hand. 409 "stripe":
  *                                             only Stripe says when that one went back
  *   POST   /operator/failed {booking, back, given?} -> 200 booking; one with a `look` (`faults.ts`): `back`
@@ -123,6 +125,7 @@ import { ALERT_SAMPLES, MAX_STRIPE_BODY, RELEASE_AHEAD_MS } from "./limits";
 import type { MailSender } from "./mail";
 import { CustomerMails, type MailFiles } from "./mails";
 import { inMode } from "./mode";
+import { Now } from "./now";
 import { BookingPictures, MAX_PICTURE_BODY, type PictureFiles } from "./pictures";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
@@ -132,7 +135,7 @@ import { Payments, type StripeOptions } from "./stripe/payments";
 import { CodeSignIn, type SignIn } from "./signIn";
 import type { Store } from "./store";
 import { TestSessions } from "./testSessions";
-import { MemoryWatch, Watch, type WatchStore } from "./watch";
+import { MemoryWatch, Watch, type ServerHealth, type WatchStore } from "./watch";
 import { Texts, type PublishInvitation } from "./texts";
 import { decodeOpening } from "./times";
 
@@ -179,6 +182,11 @@ export interface ApiOptions {
   wake?: () => Promise<void>;
   /** Asks the game server once, shortly, whether it is there; without it it is taken to be. */
   answers?: () => Promise<boolean>;
+  /**
+   * One short question to the game server how it is, for the operator's overview; null if it does not
+   * answer. It must never start it. Without it the overview says that this is not known.
+   */
+  glance?: (told?: string) => Promise<ServerHealth | null>;
 }
 
 export interface ApiRequest {
@@ -264,6 +272,7 @@ export function createApi(options: ApiOptions): Api {
   const tests = new TestSessions({ database, key, secrets, now, site, wake: options.wake });
   const { serverKey, wake, answers } = options;
   const checks = new ConnectionChecks({ database, key, serverKey, now, wake, answers });
+  const overview = new Now({ database, serverKey, now, glance: options.glance });
   const fonts = options.fonts ?? loadFonts();
   const invoicing = new Invoicing({
     ...{ database, mails, fonts, now, replyDomain },
@@ -428,6 +437,7 @@ export function createApi(options: ApiOptions): Api {
           const more = { tests: await tests.list(), refunds, alerts, ...(aside ? { aside } : {}) };
           return [200, { bookings: found, receiving, ...more }];
         }
+        if (what === "GET /operator/now") return [200, await overview.view()];
         if (what === "POST /operator/alerts") {
           const free = await database.atomically((tx) =>
             countWithin(tx, now(), [["alert samples", ALERT_SAMPLES]]),

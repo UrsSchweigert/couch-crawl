@@ -10,6 +10,7 @@ export default defineConfig({
     "account.spec.ts",
     "restart.spec.ts",
     "operator.spec.ts",
+    "overview.spec.ts",
     "reports.spec.ts",
     "stripe.spec.ts",
     "app.spec.ts",

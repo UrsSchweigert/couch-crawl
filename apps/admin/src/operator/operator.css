@@ -51,6 +51,17 @@ body {
   gap: 6px;
   padding: 5px 10px;
 }
+/* To the page for the phone: first in the bar, and as high as a finger there. */
+#to-overview {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 2px;
+  text-decoration: none;
+}
 #wheel[aria-expanded="true"] {
   color: var(--ink);
   background: var(--gold);
@@ -86,6 +97,10 @@ body {
   max-width: 480px;
   margin: 32px auto;
   font-size: 17px;
+}
+/* Where the overview leads to, below the bar. */
+:is(#future, #ongoing, #archived, #stripe, #refunds, #looks, #aside) {
+  scroll-margin-top: calc(var(--bar, 48px) + 8px);
 }
 .unseen {
   position: absolute;
@@ -681,6 +696,7 @@ summary {
     position: static;
   }
   #bar button,
+  #to-overview,
   main button,
   #bookings td button,
   #bookings .part button,
