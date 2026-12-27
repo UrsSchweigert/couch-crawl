@@ -60,11 +60,20 @@ export function noted(before: Booking, after: Booking, step: Step): Booking {
   return { ...after, history: [first!, ...rest.slice(1 - MAX_HISTORY)] };
 }
 
+type Gone = "declined" | "cancelled" | "lapsed" | "failed";
+
+/** The mail about one that fell through; none for any other. */
+export function goneMail(booking: Booking): Gone | "declined_change" | undefined {
+  const { state } = booking;
+  if (state === "declined") return declinedMail(booking);
+  return state === "cancelled" || state === "lapsed" || state === "failed" ? state : undefined;
+}
+
 /**
  * The mail about a declined one. What was confirmed or paid before had a new time asked for: its lead
  * may think that the old time still stands, so that mail says that it does not.
  */
-export const declinedMail = (booking: Booking): "declined" | "declined_change" =>
+const declinedMail = (booking: Booking): "declined" | "declined_change" =>
   booking.returned || historyOf(booking).some(({ what }) => what === "confirmed")
     ? "declined_change"
     : "declined";

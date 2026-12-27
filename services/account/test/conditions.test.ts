@@ -262,6 +262,9 @@ describe("what is not confirmed and paid", () => {
     await a.ask("PUT", `/bookings/${paid}`, { start: at(IN_FIVE_DAYS + HOUR) });
     const told = await decline(paid);
     expect(told).toContain(whole);
+    // It may be one that we had set.
+    expect(told).toContain("\nThe new time: ");
+    expect(told).not.toContain("you asked for:");
     expect(told).toContain("What was paid is back in your account as credit.");
     expect(told).toMatch(/^Hello,\n\nYou receive this mail because[^]*\n\nWickwardens team$/);
 

@@ -516,6 +516,33 @@ describe("what falls through on our side", () => {
   });
 });
 
+describe("the reminder of a new time that still waits", () => {
+  const reminder = async (credit: boolean): Promise<string> => {
+    const a = await lead();
+    if (credit) await service.grant(EMAIL, "small");
+    const id = await a.request(5 * DAY);
+    await a.confirm(id);
+    if (!credit) await operator("POST", "paid", { booking: id });
+    await a.ask("PUT", `/bookings/${id}`, { start: at(5 * DAY + HOUR) });
+    service.time = START + 4 * DAY + 2 * HOUR;
+    await service.sweep();
+    expect(service.mails.at(-1)!.mail.subject).toContain("lapse");
+    return last();
+  };
+
+  it("offers money for what was paid with money", async () => {
+    expect(await reminder(false)).toContain(
+      "What was paid before comes back, as credit or as money.",
+    );
+  });
+
+  it("offers no money for what a credit paid", async () => {
+    const text = await reminder(true);
+    expect(text).toContain("What was paid before comes back as credit.");
+    expect(text).not.toContain("or as money.");
+  });
+});
+
 describe("money that is due", () => {
   it("is marked as sent by the operator, once, and taken off the reports", async () => {
     const a = await lead();

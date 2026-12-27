@@ -180,7 +180,7 @@ export const DEFINITIONS = {
     "Your Wickwardens session is cancelled: we cannot offer the new time",
     HELLO,
     `${WHY} you asked for a new time for your Wickwardens session. We are sorry, but we cannot offer that time.`,
-    "{what}\nThe new time you asked for: {time}",
+    "{what}\nThe new time: {time}",
     "This cancels the whole session. It does not go back to its earlier time, and a link you already have for your players no longer works.",
     "{credit_note}",
     "Please tell your team if they already have the time or the link. You can ask for a new session on your account page:\n{account_page}",

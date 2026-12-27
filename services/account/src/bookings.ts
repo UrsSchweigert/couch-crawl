@@ -60,7 +60,7 @@ import {
   verdictOf,
   type Signs,
 } from "./faults";
-import { declinedMail, historyOf, historyView, noted, type StepView } from "./history";
+import { goneMail, historyOf, historyView, noted, type StepView } from "./history";
 import {
   DAY,
   HOUR,
@@ -278,15 +278,8 @@ export class Bookings {
       told: async (booking, came) => {
         if (came === "paid" && booking.state === "booked") await this.tell("released", booking);
         // It had fallen through before: the same mail once more, now with what came back as credit.
-        const { state } = booking;
-        if (
-          came === "credit" &&
-          (state === "declined" ||
-            state === "cancelled" ||
-            state === "lapsed" ||
-            state === "failed")
-        )
-          await this.tell(state, { ...booking, held: productsOf(booking) });
+        const mail = came === "credit" ? goneMail(booking) : undefined;
+        if (mail) await this.tell(mail, { ...booking, held: productsOf(booking) });
       },
     });
   }
@@ -337,7 +330,7 @@ export class Bookings {
     }
     for (const booking of lapsing) {
       const due = booking.state === "awaiting-payment" ? `${amountDue(booking)}.00 EUR` : "";
-      const asWhat = booking.moneyBack ? ", as credit or as money" : " as credit";
+      const asWhat = paidWithMoney(booking).length > 0 ? ", as credit or as money" : " as credit";
       // Only where there is something: most who get this have paid nothing yet.
       const back = booking.held.length > 0 ? ` What was paid before comes back${asWhat}.` : "";
       await this.tell("lapsing", booking, {
@@ -1302,17 +1295,8 @@ export class Bookings {
       oweMoney(tx, found, { cents, percent: 100 }, at);
       return after;
     });
-    if (
-      booking.state === "declined" ||
-      booking.state === "cancelled" ||
-      booking.state === "lapsed" ||
-      booking.state === "failed"
-    ) {
-      await this.tell(
-        booking.state === "declined" ? declinedMail(booking) : booking.state,
-        booking,
-      );
-    }
+    const mail = goneMail(booking);
+    if (mail) await this.tell(mail, booking);
     return this.view(booking);
   }
 
@@ -1392,7 +1376,7 @@ export class Bookings {
       const found = this.waiting(tx, id, "requested");
       return { booking: this.drop(tx, found, "declined"), paid: found.held };
     });
-    await this.tell(declinedMail(booking), { ...booking, held: paid });
+    await this.tell(goneMail(booking)!, { ...booking, held: paid });
     return this.view(booking);
   }
 

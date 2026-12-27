@@ -423,6 +423,26 @@ describe("a booking through Stripe", () => {
       expect(reports.credits.full).toMatchObject({ n: 1, eur: 199 });
     });
 
+    it("says after a declined time change, too, that the whole session is cancelled", async () => {
+      const token = await ready();
+      const { body } = await service.confirmed(token, PLAY);
+      // The invoice cannot be voided when a new time is asked for, and is paid after our no.
+      stripe().trouble = [{ what: /void/, kind: "down" }];
+      const start = at(6 * DAY + 11 * HOUR);
+      const path = `/bookings/${body.id}`;
+      expect((await service.ask("PUT", path, { start }, token)).status).toBe(200);
+      await service.asOperator("POST", "/operator/decline", { booking: body.id });
+      await stripe().pay(invoices()[0]!.id as string);
+      const before = service.mails.length;
+      sent = 0;
+      await sendAll();
+      expect((await viewed()).bills[0]).toMatchObject({ state: "paid", came: "credit" });
+      const [told, ...more] = service.mails.slice(before).filter((m) => m.address === LEAD);
+      expect(more).toEqual([]);
+      expect(told!.mail.subject).toContain("session is cancelled");
+      expect(told!.mail.text).toContain("What was paid is back in your account as credit.");
+    });
+
     it("does not send the first mail of a lapsed one after that", async () => {
       const token = await ready();
       const { body } = await service.confirmed(token, PLAY);
