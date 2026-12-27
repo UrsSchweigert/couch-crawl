@@ -300,3 +300,13 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
   - The switch counts at once, without "Save". On the live service it starts on, on the owner's word ("push switched on"); a tick or an untick of theirs is stored and counts from then on.
   - "Confirmed by you" in the reports is now "Confirmed". The guides for team lead and operator name the deadline and the switch.
   - Undo: turn the switch off; for good, revert the commits.
+
+- 2026-12-27: the switch to real payments is prepared, on the owner's word ("prepare the switch to non test stripe"); it stays in test mode until they run `setup_stripe.py --live`. Chosen by the agent, all of it open to correction (`docs/specs/stripe.md`, "Test data once it is live"):
+  - A record without a mode is a test. The mark is put on by the storage layer, and test money is set aside at the start of each transaction, so that no part of the service can forget it.
+  - Sessions that were booked in the test mode stay booked, unpaid, and the panel lists them: people may have the link, and whether to cancel is the owner's choice. If the lead moves one, it has to be paid.
+  - Confirmed and unpaid ones wait for the owner again: nobody gets a real invoice because of a test.
+  - What was marked as paid by hand counts as a test too, because no record tells which was real. The panel names it apart. Credits that the owner gave end as well and can be given again.
+  - Reports count money anew from the switch; requests and sessions played go on.
+  - No way back to the test mode once there is real money, only off. Off keeps real payments and credits.
+  - The live run takes only a restricted key to keep, looks first whether Stripe lets the account take payments, and tries the keys with a customer and an empty draft that it deletes. If the service does not understand, the mode from before comes back.
+  - Undo: `--off`; before the switch, revert the commits.

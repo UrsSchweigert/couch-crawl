@@ -12,7 +12,11 @@ const here = (name: string): string => fileURLToPath(new URL(name, import.meta.u
 const SECRET = "a-secret-that-nobody-may-see";
 const SK = `sk_test_${"made".repeat(5)}`;
 const RK = `rk_test_${"made".repeat(5)}`;
+/** Of the live mode, made up as well, and put together here: nothing in the repository looks like one. */
+const LIVE_SK = ["sk", "live", "made".repeat(5)].join("_");
+const LIVE_RK = ["rk", "live", "made".repeat(5)].join("_");
 const YES = "switch on test mode";
+const REAL = "take real money";
 const RIGHTS = [
   ...["customers", "invoices"].flatMap((kind) => [`read ${kind}`, `write ${kind}`]),
   ...["invoice_payments", "payment_intents", "charges", "disputes", "balance_transactions"].map(
@@ -34,9 +38,18 @@ const untouched = () => ({
   stripe: {
     /** The release that knows of Stripe is live. */
     released: true,
-    /** The service cannot read its keys. */
-    deaf: false,
-    keys: { [SK]: ["one", "all"], [RK]: ["one", RIGHTS] } as Record<string, [string, unknown]>,
+    /** The service cannot read its keys, in either mode or in the one that is named. */
+    deaf: false as boolean | "live",
+    /** Real money has come in. */
+    real: false,
+    /** Stripe lets the account take payments. */
+    active: true,
+    /** Things of that kind cannot be deleted. */
+    stuck: undefined as string | undefined,
+    keys: {
+      ...{ [SK]: ["one", "all"], [RK]: ["one", RIGHTS] },
+      ...{ [LIVE_SK]: ["one", "all"], [LIVE_RK]: ["one", RIGHTS] },
+    } as Record<string, [string, unknown]>,
     things: [] as Thing[],
   },
   changes: [] as string[],
@@ -69,7 +82,17 @@ function run(aws: Aws, typed: string[], ...args: string[]) {
   );
   const said = stdout + stderr;
   const after = JSON.parse(readFileSync(file, "utf8")) as Aws;
-  const secrets = [SECRET, SK, RK, "123456789012", "whsec_", "said by nobody", "Traceback"];
+  const secrets = [
+    SECRET,
+    SK,
+    RK,
+    LIVE_SK,
+    LIVE_RK,
+    "123456789012",
+    "whsec_",
+    "said by nobody",
+    "Traceback",
+  ];
   for (const secret of [...secrets, ...typed.filter((line) => line.includes("_live_"))]) {
     expect(said).not.toContain(secret);
   }
@@ -219,23 +242,168 @@ describe("switching Stripe on", { timeout: 60_000 }, () => {
     expect(off.aws.parameters["/crawl/stripe-mode"]).toBe("off");
   });
 
+  it("tells of a customer that it could not delete", () => {
+    const aws = untouched();
+    aws.stripe.stuck = "customers";
+    const { ok, said, aws: after } = run(aws, [SK, RK, YES]);
+    expect(ok).toBe(false);
+    expect(said).toContain('Left at Stripe: the customer "Setup check, to be deleted"');
+    expect(after.settings).toEqual(untouched().settings);
+  });
+
   it("speaks of the same version, events and names as the service", () => {
     const program = [
       "import json, sys",
       `sys.path.insert(0, ${JSON.stringify(here("."))})`,
       "import setup_stripe as s, create as c",
-      "print(json.dumps([s.API_VERSION, s.EVENTS, s.KEY, s.WEBHOOK,",
+      "print(json.dumps([s.API_VERSION, s.EVENTS, [*s.KEYS.values(), *s.WEBHOOKS.values()],",
       "  s.PARAMETER == c.STRIPE_PARAMETER,",
-      '  [c.stripe_settings(m) for m in (None, "off", "live", "test")]]))',
+      '  [c.stripe_settings(m) for m in (None, "off", "Live", "live", "test")]]))',
     ].join("\n");
     const out = execFileSync("python3", ["-I", "-c", program], { encoding: "utf8" });
-    const [version, events, key, webhook, same, settings] = JSON.parse(out) as unknown[];
+    const [version, events, names, same, settings] = JSON.parse(out) as unknown[];
     expect(version).toBe(API_VERSION);
     expect(events).toEqual([...EVENTS]);
     const lambda = readFileSync(here("../../services/account/src/lambda.ts"), "utf8");
-    expect(lambda).toContain(`"${String(key)}"`);
-    expect(lambda).toContain(`"${String(webhook)}"`);
+    expect(names).toHaveLength(4);
+    for (const name of names as string[]) expect(lambda).toContain(`"${name}"`);
     expect(same).toBe(true);
-    expect(settings).toEqual([{}, {}, {}, { STRIPE_MODE: "test" }]);
+    expect(settings).toEqual([{}, {}, {}, { STRIPE_MODE: "live" }, { STRIPE_MODE: "test" }]);
+  });
+});
+
+describe("going live", { timeout: 60_000 }, () => {
+  const tested = (): Aws => run(untouched(), [SK, RK, YES]).aws;
+  const live = (aws: Aws, typed = [LIVE_SK, LIVE_RK, REAL]) => run(aws, typed, "--live");
+  const ofLive = (aws: Aws, is = true) => endpoints(aws).filter(({ livemode }) => livemode === is);
+
+  it("stores live keys beside those of the test mode, tries it and switches on", () => {
+    const before = tested();
+    const { ok, said, aws } = live(before);
+    expect(said).toContain("this is REAL MONEY");
+    expect(ok).toBe(true);
+    expect(aws.settings).toEqual({ ...untouched().settings, STRIPE_MODE: "live" });
+    const [endpoint, ...others] = ofLive(aws);
+    expect(others).toEqual([]);
+    expect(endpoint).toMatchObject({
+      url: "https://account.example.test/stripe",
+      api_version: API_VERSION,
+      "enabled_events[0]": EVENTS[0],
+    });
+    expect(aws.parameters).toEqual({
+      ...before.parameters,
+      "/crawl-stripe/live-key": LIVE_RK,
+      "/crawl-stripe/live-webhook": endpoint!.secret,
+      "/crawl/stripe-mode": "live",
+    });
+    // A live key cannot see the endpoint of the test mode: the owner is told to delete that one.
+    expect(ofLive(aws, false)).toHaveLength(1);
+    expect(said).toMatch(/delete the endpoint/);
+    expect(JSON.stringify(aws.policies["crawl-pass-account"])).toMatch(
+      /test-key.*live-key.*test-webhook.*live-webhook/,
+    );
+    const looked = run(aws, [], "--check").said;
+    expect(looked).toContain("switched on: live, REAL money");
+    expect(looked).toContain("key, live mode: there\n");
+    expect(looked).toContain("permission: there, for the live and the test mode");
+  });
+
+  it("works without a test before it", () => {
+    expect(live(untouched()).aws.settings.STRIPE_MODE).toBe("live");
+  });
+
+  it("makes nothing at Stripe but a customer and a draft, and deletes both", () => {
+    const { aws } = live(untouched());
+    expect(aws.changes.filter((change) => change.startsWith("stripe"))).toEqual([
+      ...["stripe make customers", "stripe make invoices"],
+      ...["stripe delete invoices", "stripe delete customers", "stripe make webhook_endpoints"],
+    ]);
+    expect(aws.stripe.things.map(({ kind }) => kind)).toEqual(["webhook_endpoints"]);
+  });
+
+  it("says before it is confirmed what becomes of the tests, and what it makes", () => {
+    const { ok, said, aws } = live(tested(), [LIVE_SK, LIVE_RK, "yes"]);
+    expect(ok).toBe(false);
+    expect(said).toMatch(/REAL MONEY[^]*counts as a test, also what you marked as paid by hand/);
+    expect(said).toContain("no way back to the test mode");
+    expect(said).toContain('one customer "Setup check, to be deleted" and one empty draft');
+    expect(aws.changes).toEqual([]);
+  });
+
+  it("changes nothing with a key of the test mode, a missing restricted one or the other phrase", () => {
+    for (const typed of [
+      ...[[SK], [LIVE_SK, RK], [LIVE_SK, ""], [LIVE_SK, LIVE_SK], [LIVE_RK], [""]],
+      [LIVE_SK, LIVE_RK, YES],
+    ]) {
+      const { ok, said, aws } = live(untouched(), [...typed, REAL]);
+      expect(ok).toBe(false);
+      expect(said).toMatch(/TEST mode|no key of the kind|nothing has changed/);
+      expect(aws.changes).toEqual([]);
+    }
+    // Nor does the phrase for real money switch on anything without the flag.
+    expect(run(untouched(), [SK, RK, REAL]).aws.changes).toEqual([]);
+  });
+
+  it("waits until Stripe lets the account take payments", () => {
+    const aws = untouched();
+    aws.stripe.active = false;
+    const { ok, said, aws: after } = live(aws);
+    expect(ok).toBe(false);
+    expect(said).toContain("finish its activation");
+    expect(after.changes).toEqual([]);
+  });
+
+  it("goes back to the test mode if the service does not understand, and can be run once more", () => {
+    const aws = tested();
+    aws.stripe.deaf = "live";
+    const { ok, said, aws: after } = live(aws);
+    expect(ok).toBe(false);
+    expect(said).toContain("in the test mode again");
+    expect(said).toContain("may count for nothing already");
+    expect(after.settings.STRIPE_MODE).toBe("test");
+    expect(after.parameters["/crawl/stripe-mode"]).toBe("test");
+    expect(ofLive(after)).toEqual([]);
+    // The test mode still works as before.
+    expect(run(after, [], "--check").said).toContain("account service: listens to Stripe");
+    after.stripe.deaf = false;
+    expect(live(after).ok).toBe(true);
+  });
+
+  it("leaves the test mode on, wherever it stops", () => {
+    for (const fail of ["ssm put-parameter", "iam put-role-policy"]) {
+      const { ok, aws } = live({ ...tested(), fail });
+      expect(ok).toBe(false);
+      expect(aws.settings.STRIPE_MODE).toBe("test");
+    }
+  });
+
+  it("is not undone by a run for the test mode, only by --off", () => {
+    const { aws } = live(tested());
+    const again = run(aws, [SK, RK, YES]);
+    expect(again.ok).toBe(false);
+    expect(again.said).toContain("payments are LIVE");
+    expect(again.aws.changes).toEqual([]);
+    const off = run(aws, ["switch off"], "--off");
+    expect(off.said).toContain("Refunds that are due you");
+    expect(off.aws.settings).toEqual(untouched().settings);
+    expect(off.aws.parameters["/crawl/stripe-mode"]).toBe("off");
+    // As long as there was no real money, the test mode can be had again; with it, it cannot.
+    expect(run(off.aws, [SK, RK, YES]).aws.settings.STRIPE_MODE).toBe("test");
+    off.aws.stripe.real = true;
+    const refused = run(off.aws, [SK, RK, YES]);
+    expect(refused.ok).toBe(false);
+    expect(refused.said).toContain("real money has come in");
+    expect(refused.aws.settings).toEqual(untouched().settings);
+    expect(live(off.aws).ok).toBe(true);
+  });
+
+  it("replaces live keys when it runs again", () => {
+    const first = live(untouched()).aws;
+    const old = ofLive(first)[0]!;
+    const { ok, aws } = live(first);
+    expect(ok).toBe(true);
+    const [endpoint, ...others] = ofLive(aws);
+    expect(others).toEqual([]);
+    expect(aws.parameters["/crawl-stripe/live-webhook"]).toBe(`${endpoint!.secret},${old.secret}`);
   });
 });

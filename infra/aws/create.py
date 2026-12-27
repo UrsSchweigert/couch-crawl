@@ -308,8 +308,8 @@ def reply_settings(domain):
 
 
 def stripe_settings(mode):
-    """As setup_stripe.py leaves them. Only the test mode is known; anything else is off."""
-    return {"STRIPE_MODE": "test"} if mode == "test" else {}
+    """As setup_stripe.py leaves them: real money is on only if that has said so. Anything else is off."""
+    return {"STRIPE_MODE": mode} if mode in ("test", "live") else {}
 
 
 def account_service():

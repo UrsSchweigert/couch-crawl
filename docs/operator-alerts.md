@@ -78,7 +78,7 @@ Over: after an hour without a refused mail.
 Stripe sends it again, and the service also asks by itself, so usually nothing is lost. It can also come while `setup_stripe.py` runs, if the message is about an invoice of ours. What strangers send does not count.
 
 1. In the panel, "Payments through Stripe", "Fetch again", and compare with Stripe's dashboard.
-2. If it goes on: Stripe's dashboard, Developers, Webhooks says why. After a change of keys run `infra/aws/setup_stripe.py` again.
+2. If it goes on: Stripe's dashboard, Developers, Webhooks says why. After a change of keys run `infra/aws/setup_stripe.py` again, with `--live` if real payments are on.
 
 Over: after six hours without one.
 

@@ -75,7 +75,7 @@ You said yes to both on 2026-12-26. About 0.40 USD a month (`infra/aws/README.md
 - [x] 2026-12-26: subscription confirmed, the sample alarm arrived
 - [x] 2026-12-26: the panel's sample mail tried. Still worth a read: `docs/operator-alerts.md`
 
-## Needed for Stripe (#90, test mode only: no real money)
+## Needed for Stripe (#90, test mode first: no real money)
 
 In this order. Switch it on only while no real customer has to pay: they would get test invoices.
 
@@ -89,7 +89,8 @@ In this order. Switch it on only while no real customer has to pay: they would g
 - [ ] Have the paragraphs about Stripe in both privacy texts (website, account page) and the sentence in the terms checked. They are public from the release on, worded as "if we send you to Stripe to pay"
 - [ ] Ask your tax adviser, with a sample of Stripe's invoice: is it complete with the § 19 note; may you go without e-invoices (Stripe writes none); what is needed when a paid session moves to another day, when money goes back, and when a credit pays; how long to keep what
 - [ ] Look up Stripe's prices for your account (cards, invoices): `docs/specs/stripe.md` has them second-hand
-- [ ] Going live is a decision of its own and needs a change of the code
+- [ ] Going live with real money, whenever you decide it: `docs/go-live.md` is the checklist, `python3 -I infra/aws/setup_stripe.py --live` the one command. Until you run that, everything stays in test mode
+- [ ] Read "Texts that need your word" at the end of `docs/go-live.md`: nine points about website, terms and privacy for you and the lawyer. Nothing was rewritten
 
 ## Needed for invoices
 

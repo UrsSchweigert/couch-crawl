@@ -116,11 +116,19 @@ python3 -I infra/aws/setup_stripe.py              # 2 minutes; asks for two test
 python3 -I infra/aws/setup_stripe.py --check      # "listens to Stripe", "switched on: test"
 ```
 
-- **Keys:** a secret key `sk_test_...`, used once to make the webhook endpoint and not kept, and a restricted key `rk_test_...` that is kept (write: Customers, Invoices; read: Payment Intents, Charges, Disputes, Balance). Live keys are refused.
-- **The function's role** `crawl-pass-account` needs `ssm:GetParameters` on the two parameters. The script grants it (inline policy `crawl-stripe`); `create.py` and a release do not, and do not need to. Without it only payments stop.
-- **What is there afterwards:** SecureStrings `/crawl-stripe/test-key` and `/crawl-stripe/test-webhook` (outside `/crawl/`, so that `crawl-agent` cannot read them), the policy, `/crawl/stripe-mode` (read by `create.py`), `STRIPE_MODE` on `crawl-account`, and a webhook endpoint at Stripe.
+**Real money** is the same with `--live`, two live keys and the words `take real money`. Read `docs/go-live.md` first:
+
+```
+python3 -I infra/aws/setup_stripe.py --live
+```
+
+- **Keys:** a secret key `sk_test_...`, used once to make the webhook endpoint and not kept, and a restricted key `rk_test_...` that is kept (write: Customers, Invoices; read: Payment Intents, Charges, Disputes, Balance). A run without `--live` refuses live keys, one with it refuses test keys, and it takes only a restricted key to keep.
+- **The function's role** `crawl-pass-account` needs `ssm:GetParameters` on the parameters. The script grants it (inline policy `crawl-stripe`); `create.py` and a release do not, and do not need to. Without it only payments stop.
+- **What is there afterwards:** SecureStrings `/crawl-stripe/test-key` and `/crawl-stripe/test-webhook`, in the live mode also `live-key` and `live-webhook` (outside `/crawl/`, so that `crawl-agent` cannot read them), the policy, `/crawl/stripe-mode` (read by `create.py`), `STRIPE_MODE` on `crawl-account`, and a webhook endpoint at Stripe.
 - **Another key, or a new endpoint:** run it again. The old webhook secret stays valid until the next run.
-- **Off:** `--off`. First void the open invoices in Stripe's dashboard: they could still be paid, and nobody would hear of it.
+- **What it makes at Stripe to try the keys**, in either mode: one customer and one empty draft of an invoice, both deleted at once. Nothing is charged and no mail goes out.
+- **If the live mode is not understood** it goes back to the test mode by itself.
+- **Off:** `--off`, from either mode. First void the open invoices in Stripe's dashboard: they could still be paid, and nobody would hear of it.
 - **Cost:** nothing on AWS.
 
 ## Trouble and backup (#128)
