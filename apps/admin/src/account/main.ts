@@ -443,12 +443,7 @@ function linkOf(link: string, booking: Booking): HTMLElement[] {
   const mail = element("a", "", "button");
   mail.href = mailOf(link, booking);
   mail.append(icon("mail", 22), "Mail the link");
-  return [
-    element("p", "For your players:"),
-    field,
-    box("pair", mail, copier),
-    ...ownLinkOf(booking),
-  ];
+  return [field, box("pair", mail, copier)];
 }
 
 /** The team lead's own: the address of the controls. It holds no key, and asks for the sign-in. */
@@ -562,7 +557,8 @@ function summary(booking: Booking): HTMLElement[] {
     fillPlaque(open, "lantern", "Open the session", "Go to the controls");
     parts.push(open);
   }
-  if (link) parts.push(...linkOf(link, booking));
+  if (link)
+    parts.push(element("p", "For your players:"), ...linkOf(link, booking), ...ownLinkOf(booking));
   if (
     state === "awaiting-payment" &&
     changeable(booking) &&
