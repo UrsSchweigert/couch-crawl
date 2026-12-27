@@ -1,6 +1,7 @@
 name: Browsers
 
-# What a session needs, in Firefox and in the engine of Safari. What is left out and why:
+# What a session needs, in the engine of Safari (Firefox is not supported: the owner, 2026-12-27).
+# What is left out and why:
 # docs/specs/limits.md, "Browsers". Apart from CI, because a release waits for CI
 # (infra/aws/ci-gate.mjs) and this takes longer: look at it before a release.
 
@@ -23,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [firefox, webkit]
+        browser: [webkit]
     env:
       E2E_BROWSER: ${{ matrix.browser }}
     steps:
@@ -34,8 +35,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      # Mesa draws WebGL without a graphics chip; Firefox wants a screen for it, here a made-up one.
-      # With xcompmgr no window there counts as hidden by another: Firefox stops drawing such a page.
+      # Mesa draws WebGL without a graphics chip, on a made-up screen.
       - id: ready
         run: |
           sudo apt-get install -y --no-install-recommends \
