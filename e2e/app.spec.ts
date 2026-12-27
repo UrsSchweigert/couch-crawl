@@ -163,7 +163,6 @@ test("sessions in every state, without a price or a way to one", async ({ page }
   await expect(rows.nth(1).getByLabel("Session link")).toHaveCount(0);
   await expect(rows.nth(2)).toContainText("Requested");
   await clean(page);
-  await shot(page, "2-sessions");
 
   // All of each, with the history, on a screen of its own; and the whole privacy text.
   const booking = page.locator("#booking");
@@ -273,6 +272,7 @@ test("the link of a session leads to its controls", async ({ page }) => {
   const address = "kim.example@example.test";
   const calls: [Call, Call] = [await signedIn(address), await signedIn(OPERATOR)];
   await session(calls, "play", 3, "paid");
+  await session(calls, "play", 24, "requested");
   const { bookings } = (await calls[0]("/account?zone=UTC")) as {
     bookings: { link: string; start: string }[];
   };
@@ -325,10 +325,16 @@ test("the link of a session leads to its controls", async ({ page }) => {
   await expect(controls).toContainText("Paused");
 
   await page.getByRole("button", { name: "Leave" }).click();
-  await expect(page.locator("#bookings > li")).toContainText("Running now");
+  const listed = page.locator("#bookings > li");
+  await expect(listed).toHaveCount(2);
+  await expect(listed.first()).toContainText("Running now");
+  await expect(listed.last()).toContainText("Requested");
   // No control of the session stands beside the bookings.
   await expect(controls).toHaveCount(0);
   await clean(page);
+  // The picture of the store pages: while a session runs, its line is not about what comes back.
+  expect(await page.evaluate(() => document.body.innerText)).not.toMatch(/\bpaid\b|money|credit/i);
+  await shot(page, "2-sessions");
   await page.goBack();
   await expect(controls).toContainText("Paused");
 });

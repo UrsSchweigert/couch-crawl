@@ -4,7 +4,8 @@
  *   npx tsx tools/media/store.ts
  *
  * They come from the app as built, in the browser test of the app (e2e/app.spec.ts), which also sees to
- * it that no screen names a price. The people and addresses are made up there. Nothing else has to
+ * it that no screen names a price, and that the list of bookings (`2-sessions`, taken while a session
+ * runs) says nothing about paying either. The people and addresses are made up there. Nothing else has to
  * run. If the test fails, the pictures stay as they were. CHROMIUM names a browser of your own.
  */
 import { spawnSync } from "node:child_process";
