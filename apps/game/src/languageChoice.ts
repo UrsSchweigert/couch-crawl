@@ -4,8 +4,19 @@ import { browser, read, write } from "./profile";
 
 const LANGUAGE_STORE = "cc.language";
 /** Where such words stand in the page, for screen readers; the end screen says it itself. */
-const PLACES =
-  "#story > *, #news, #quests, #secrets, #deed > :not(button), #camp :is(.story, .gift)";
+const PLACES = [
+  ...[
+    "#story > *",
+    "#news",
+    "#quests",
+    "#secrets",
+    "#deed > :not(button)",
+    "#boon",
+    "#bought",
+    "#purse",
+  ],
+  "#camp :is(h1, h2, .story, .gift, .cards, .note, .greeting, .wares, .receipt, .whom > :not(button))",
+].join();
 
 function use(next: Language): void {
   speak(next);

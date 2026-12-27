@@ -1,6 +1,6 @@
 /** What the people of the village say in German; the English words are in ../villageText.ts. */
 import type { Words } from "../language";
-import type { VILLAGE_TALK } from "../villageText";
+import type { TALK_HINTS, VILLAGE_TALK } from "../villageText";
 
 export const VILLAGE_TALK_DE: Words<typeof VILLAGE_TALK> = {
   mayor: {
@@ -51,4 +51,10 @@ export const VILLAGE_TALK_DE: Words<typeof VILLAGE_TALK> = {
       "Wenn ihr ihn findet, sagt ihm einen Gruß von Pip.",
     ],
   },
+};
+
+export const TALK_HINTS_DE: Words<typeof TALK_HINTS> = {
+  talk: "Zum Reden {use} drücken oder klicken",
+  more: "({nth} von {of}. {use} oder Klick: weiter)",
+  again: "({nth} von {of}. {use} oder Klick: noch einmal)",
 };

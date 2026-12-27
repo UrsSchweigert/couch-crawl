@@ -1,10 +1,10 @@
 /**
- * What the people of the village say (docs/specs/village.md); in German: german/village.ts. Plain English for people who do not
- * play games: a line or two at a time, and only what is true of the game. In braces the keys, put in
- * by keymap.ts.
+ * What the people of the village say (docs/specs/village.md); in German: german/village.ts. Plain
+ * English for people who do not play games: a line or two at a time, and only what is true of the
+ * game. In braces the keys, put in by keymap.ts.
  */
 import type { Villager } from "@couch-crawl/sim";
-import { VILLAGE_TALK_DE } from "./german/village";
+import { TALK_HINTS_DE, VILLAGE_TALK_DE } from "./german/village";
 import { inLanguage } from "./language";
 
 export interface Talker {
@@ -66,3 +66,11 @@ export const VILLAGE_TALK = {
 const talk = inLanguage(VILLAGE_TALK, VILLAGE_TALK_DE);
 /** In the language of the player. */
 export const talkOf = (who: Villager): Talker => talk()[who];
+
+/** Under a name, and under what somebody says. */
+export const TALK_HINTS = {
+  talk: "Press {use} or click to talk",
+  more: "({nth} of {of}. {use} or click: more)",
+  again: "({nth} of {of}. {use} or click: again)",
+} as const;
+export const talkHints = inLanguage(TALK_HINTS, TALK_HINTS_DE);

@@ -5,7 +5,8 @@ import { FONT } from "./fonts";
 import { say } from "./keymap";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./sharpness";
 import { toScreen } from "./view";
-import { talkOf } from "./villageText";
+import { talkHints, talkOf } from "./villageText";
+import { fill } from "./language";
 import { TALK_REACH, people, type Speech } from "./villageTalk";
 
 /** Pixels over the feet, for the name and for the bubble; Pip is small. */
@@ -60,7 +61,7 @@ export class VillageView {
       const at = toScreen(person.x, person.y);
       const { name } = talkOf(person.kind);
       this.name(used++)
-        .setText(away <= TALK_REACH ? `${name}\n${say("Press {use} or click to talk")}` : name)
+        .setText(away <= TALK_REACH ? `${name}\n${say(talkHints().talk)}` : name)
         .setPosition(at.x, at.y - (person.kind === "child" ? PIP_UP : NAME_UP))
         .setVisible(true);
     }
@@ -69,9 +70,9 @@ export class VillageView {
     this.bubble.setVisible(!!speech && !covered);
     if (!speech || covered) return;
     const { name, text, nth, of } = speech;
-    this.bubble.setText(
-      `${name}\n${text}\n(${nth} of ${of}. E or click: ${nth < of ? "more" : "again"})`,
-    );
+    const { more, again } = talkHints();
+    const hint = say(fill(nth < of ? more : again, { nth, of }));
+    this.bubble.setText(`${name}\n${text}\n${hint}`);
     const at = toScreen(speech.at.x, speech.at.y);
     const top = at.y - (speech.who === "child" ? PIP_UP : NAME_UP);
     // All of it stays on the screen.

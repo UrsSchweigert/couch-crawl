@@ -1,6 +1,6 @@
 # English or German for each player (#131)
 
-Scope by the owner, 2026-12-27: elite and boss names stay English, the interface stays English for both languages; the story, the quests, the villagers and the secrets switch (part 1, built). Upgrade cards, shrines and the merchant switch as well (part 2, not built).
+Scope by the owner, 2026-12-27: elite and boss names stay English, the interface stays English for both languages; the story, the quests, the villagers and the secrets switch (part 1, built). Upgrade cards, shrines and the merchant with the gear switch as well (part 2, built).
 
 ## What switches
 
@@ -10,10 +10,14 @@ Scope by the owner, 2026-12-27: elite and boss names stay English, the interface
 | The quests: lines under the goal, news, lines by a thing, names over things and of key marks, the box after a step | The place and the goal, the panel of a boss fight, signs at stairs |
 | Names and lines of the villagers | Messages, errors, the end screen apart from its story, chat, everything the team lead sees |
 | Secrets: hints, news, the count, what is still missing before the last hall | Names of places, classes, elites and bosses; the films that introduce a boss |
-| | Until part 2: upgrade cards, shrines, the merchant, gear |
+| The camp: upgrade cards ("Gaben"), the merchant's cards, prices, votes and receipt | What is to be pressed there: Propose, Buy, Yes, Take back, Somebody else, Back, Done |
+| Shrines: the line beside one and the one while its boon runs | The names of the skills, also inside German cards ("Taunt hält 1 s länger") |
+| Gear: its card, and the names and grades in the corner | |
+| The key hints at a villager, and the sign at the last stairs, which is half about secrets | All other signs at stairs |
 
 - German says "du" to one and "ihr" to the group, and keeps the English names without their article: "der Lantern King", "auf Ebene 3". Alone, "the King" is "der König". Names of villagers stay, what they are is translated: "Bram, der Wirt".
-- Two places show both languages: the key hint under a villager's words ("E or click: more") and the sign at the last stairs, whose second half is about secrets and the card.
+- Shrines: Hase, Laterne, Glut, Schildkröte, Kniff. Gear: Waffe, Rüstung, Talisman; einfach, fein, selten, episch, legendär.
+- The names of wares carry soft hyphens ("Karren-suppe"), as five cards beside each other leave room for about ten letters.
 
 ## The choice
 
@@ -28,9 +32,9 @@ Scope by the owner, 2026-12-27: elite and boss names stay English, the interface
 | --- | --- |
 | The language of now, `inLanguage(en, de)`, `fill(text, values)` | `language.ts` (no DOM) |
 | Browser, storage, the switches, `lang` in the page for screen readers | `languageChoice.ts` |
-| English words | `storyText.ts`, `questWords.ts`, `villageText.ts`, `secretText.ts` |
-| German words | `german/story.ts`, `german/quests.ts`, `german/village.ts`, `german/secrets.ts` |
+| English words | `storyText.ts`, `questWords.ts`, `villageText.ts`, `secretText.ts`, `boonCards.ts`, `shopText.ts`, `gearText.ts`, `shrineText.ts`, `stairs.ts` |
+| German words | `german/story.ts`, `german/quests.ts`, `german/village.ts`, `german/secrets.ts`, `german/boons.ts`, `german/shop.ts` (with the gear), `german/shrines.ts`, `german/stairs.ts` |
 
-A text is a whole sentence with braces for what the game puts in, never glued from parts. `Words<T>` makes a missing key or line a type error; `test/language.test.ts` fails on empty texts, texts left in English, braces that differ, and texts too long for their box. `e2e/language.spec.ts` has a German and an English player in one session.
+A text is a whole sentence with braces for what the game puts in, never glued from parts. `Words<T>` makes a missing key or line a type error; `test/language.test.ts` fails on empty texts, texts left in English, braces that differ, texts too long for their box, and numbers on cards, wares, shrines and gear that are not those of the simulation, in both languages. `e2e/language.spec.ts` has a German and an English player in one session.
 
-For part 2: an English table and a German one of the type `Words<typeof ...>`, and both into the lists at the top of the test.
+For more: an English table and a German one of the type `Words<typeof ...>`, and both into the lists at the top of the test.

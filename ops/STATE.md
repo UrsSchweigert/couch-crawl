@@ -9,7 +9,7 @@ Updated at the end of every agent run. Keep it under one screen.
 - **On main for v0.1.43:** the lead's own link on their booking; no warning for the Stripe setup's test message; an overview for the operator's phone (`/admin/overview.html`; who is in a session needs the new game server).
 - **Payments are live** since 2026-12-27 (the owner ran the script). Open: their first real payment and its refund (`docs/go-live.md`, "Right after").
 - **Next task:** none that can be done without the owner. #122 waits for their word on ordinary laptops, #123 for a try on an iPad, #124 for a try from a company network, #120 for their word on capacity; #97 needs two people with microphones; #89 and #90 wait for the owner; #132 (German) is on hold at their word.
-- **In work:** #131, off hold since 2026-12-27 with the owner's scope (`docs/specs/language.md`): each player chooses English or German for story, quests, villagers and secrets; the interface and the names of elites and bosses stay English. Part 1 is built on the branch `german`, not merged or released. Part 2 (upgrade cards, shrines, the merchant with gear and upgrade names) comes next.
+- **In work:** #131, off hold since 2026-12-27 with the owner's scope (`docs/specs/language.md`): each player chooses English or German for story, quests, villagers, secrets (part 1), upgrade cards, shrines, the merchant and gear (part 2); the interface and the names of elites and bosses stay English. Both parts are built on the branch `german`, not merged or released.
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player); live: https://wickwardens.com/
 - **Blockers:** #97, #89 and #90 wait for the owner; so does the gate of M2.
 

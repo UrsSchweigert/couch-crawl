@@ -1,0 +1,71 @@
+/**
+ * The merchant and the gear in German; the English words are in ../shopText.ts and ../gearText.ts.
+ * What is on a button to press is English for everybody. The soft hyphens are for five narrow cards.
+ */
+import { Ware } from "@couch-crawl/sim";
+import type { GEAR_WORDS } from "../gearText";
+import type { Words } from "../language";
+import type { SHOP_WORDS } from "../shopText";
+
+export const GEAR_DE: Words<typeof GEAR_WORDS> = {
+  slots: ["Waffe", "Rüstung", "Talisman"],
+  rarities: ["fehlt", "einfach", "fein", "selten", "episch", "legendär"],
+  fresh: ["Neue Waffe", "Neue Rüstung", "Neuer Talisman"],
+  better: ["Bessere Waffe", "Bessere Rüstung", "Besserer Talisman"],
+  gives: [
+    "+{percent}\u00a0% Schaden und Heilung",
+    "+{percent}\u00a0% Gesundheit",
+    "Fähigkeiten {percent}\u00a0% früher bereit",
+  ],
+  was: ["(bisher +{percent}\u00a0%)", "(bisher +{percent}\u00a0%)", "(bisher {percent}\u00a0%)"],
+};
+
+export const SHOP_DE: Words<typeof SHOP_WORDS> = {
+  barrow: "Der Karren von Mrs. Tallow",
+  pot: "Kasse: {gold} Gold",
+  greeting: "Mrs. Tallow: In der Tasche nützt Gold keinem, ihr Lieben. Nehmt etwas Suppe.",
+  wares: {
+    [Ware.Soup]: {
+      name: "Karren\u00adsuppe",
+      text: "Heiß, für alle. 15\u00a0% mehr Gesundheit bis zur nächsten Treppe.",
+    },
+    [Ware.Wick]: {
+      name: "Ersatz\u00addocht",
+      text: "Einer von euch steht ohne Hilfe wieder auf. Einmal.",
+    },
+    [Ware.Polish]: {
+      name: "Flicken und Polieren",
+      text: "Bessert die schwächste Ausrüstung eines Helden dauerhaft auf.",
+    },
+    [Ware.ChalkNote]: {
+      name: "Kreide\u00adzettel",
+      text: "Jemand hat hingekritzelt, wo das Geheimnis ist.",
+    },
+    [Ware.CageKey]: {
+      name: "Käfig\u00adschlüssel",
+      text: "Passt in einen Käfig. Fragt nicht, woher sie ihn hat.",
+    },
+    [Ware.DoorRubbing]: {
+      name: "Tür\u00adabdruck",
+      text: "Zeigt, welche Schlüssel die Tür haben will.",
+    },
+  },
+  short: "Noch {more} Gold zu wenig",
+  price: "{price} Gold",
+  from: "Ab {price} Gold",
+  becomes: "{name}: {piece} steigt auf „{rarity}“.",
+  choice: "{piece} steigt auf „{rarity}“: {price} Gold",
+  mine: "Dein Vorschlag für {whom}: {price} Gold",
+  theirs: "Vorschlag von {name} für {whom}: {price} Gold",
+  everybody: "alle",
+  you: "dich",
+  agreed: "Dein Ja: {votes} von {needed}",
+  bought: "Gekauft",
+  notToday: "Heute nicht",
+  allOfOne: "Bei {name} ist schon alles legendär",
+  allOfAll: "Bei euch ist schon alles legendär",
+  allLegendary: "Alles legendär",
+  whom: "Für wen?",
+  thing: "{ware} für {whom}, {price} Gold",
+  receipt: "Gekauft: {things}. Kasse: {gold}.",
+};

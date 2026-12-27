@@ -1,9 +1,10 @@
 /** The corner with the name of the place and the goal below it, and the own gold and gear. */
-import { RARITIES, RARITY_COLORS } from "./gearText";
+import { RARITY_COLORS, rarityName, slotName } from "./gearText";
+import { language } from "./language";
 import { cssColor } from "./playerColors";
 import { hide, write } from "./onPage";
 
-const GEAR = ["Weapon", "Armour", "Charm"] as const;
+const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 export interface PlaceState {
   /** Empty before there is a floor. */
@@ -32,7 +33,7 @@ export class PlaceView {
 
   /** Once per drawn frame. `purse`: undefined where there is nothing to find yet. */
   show(place: PlaceState, purse: Purse | undefined): void {
-    const key = JSON.stringify([place, purse]);
+    const key = JSON.stringify([place, purse, language()]);
     if (key === this.shown) return;
     this.shown = key;
     hide(this.panel, false);
@@ -52,11 +53,10 @@ export class PlaceView {
     };
     this.purse.replaceChildren(
       ...row("Gold", String(purse.gold)),
-      ...GEAR.flatMap((label, i) => {
-        const rarity = purse.gear[i] ?? 0;
-        return rarity > 0
-          ? row(label, RARITIES[rarity]!, cssColor(RARITY_COLORS[rarity]!))
-          : row(label, "none", "var(--dim)");
+      ...[0, 1, 2].flatMap((slot) => {
+        const rarity = purse.gear[slot] ?? 0;
+        const color = rarity > 0 ? cssColor(RARITY_COLORS[rarity]!) : "var(--dim)";
+        return row(capital(slotName(slot)), rarityName(rarity), color);
       }),
     );
   }

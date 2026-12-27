@@ -1,0 +1,52 @@
+/**
+ * The camp and its cards in German; the English words are in ../boonCards.ts. The skills keep the
+ * names that are on their buttons.
+ */
+import { Boon } from "@couch-crawl/sim";
+import type { CAMP_WORDS } from "../boonCards";
+import type { Words } from "../language";
+
+export const CAMP_DE: Words<typeof CAMP_WORDS> = {
+  title: "Ein ruhiger Moment. Was habt ihr gelernt?",
+  pick: "Such dir eine Gabe aus",
+  buy: "Kauft zusammen etwas oder drück Done",
+  wait: "Die anderen sind noch nicht so weit",
+  held: "Du hast: {boons}",
+  cards: {
+    [Boon.Hearty]: { name: "Kerngesund", text: "+8\u00a0% Gesundheit" },
+    [Boon.Sharp]: { name: "Schneid", text: "+8\u00a0% Schaden und Heilung" },
+    [Boon.Fleet]: { name: "Flinke Füße", text: "Du läufst 5\u00a0% schneller" },
+    [Boon.HelpingHands]: {
+      name: "Helfende Hände",
+      text: "Du hilfst anderen 25\u00a0% schneller auf, mit 15 mehr Gesundheit",
+    },
+    [Boon.WideSwing]: {
+      name: "Weiter Schwung",
+      text: "Dein Schwert reicht weiter, +5\u00a0% Schaden",
+    },
+    [Boon.IronShout]: {
+      name: "Eiserner Ruf",
+      text: "Taunt hält 1\u00a0s länger, und du nimmst dabei 15\u00a0% weniger Schaden",
+    },
+    [Boon.ThickSkin]: { name: "Dickes Fell", text: "Du nimmst 6\u00a0% weniger Schaden" },
+    [Boon.WarmLight]: { name: "Warmes Licht", text: "Mend gibt 12 mehr Gesundheit" },
+    [Boon.BroadCircle]: {
+      name: "Großer Kreis",
+      text: "Dein Heilkreis ist größer und hält 1\u00a0s länger",
+    },
+    [Boon.BrightBolt]: {
+      name: "Heller Blitz",
+      text: "Deine Lichtblitze machen 3 mehr Schaden",
+    },
+    [Boon.FullQuiver]: { name: "Voller Köcher", text: "Volley schießt 2 Pfeile mehr" },
+    [Boon.StrongNet]: {
+      name: "Starkes Netz",
+      text: "Dein Netz ist größer und hält 1\u00a0s länger",
+    },
+    [Boon.KeenArrows]: {
+      name: "Scharfe Pfeile",
+      text: "Jeder 4. Pfeil macht doppelten Schaden",
+    },
+  },
+  keener: ["Jeder 3. Pfeil macht doppelten Schaden", "Jeder 2. Pfeil macht doppelten Schaden"],
+};

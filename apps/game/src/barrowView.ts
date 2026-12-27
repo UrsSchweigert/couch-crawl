@@ -4,15 +4,16 @@
  */
 import type { ShopAct } from "@couch-crawl/protocol";
 import {
-  GREETING,
   polishChoices,
   receipt,
+  shopWords,
   wareCards,
   type Choice,
   type Press,
   type ShopView,
   type WareCard,
 } from "./shopText";
+import { fill, language } from "./language";
 import { hide, write } from "./onPage";
 
 const RECEIPT_MS = 4000;
@@ -41,6 +42,8 @@ class Card {
     this.main.className = "ware";
     const small = document.createElement("div");
     small.append(this.back, this.other);
+    // For screen readers: what is to be pressed is English, whatever the card is in.
+    small.lang = "en";
     this.box.append(this.main, small);
     for (const [button, what] of [
       [this.main, "press"],
@@ -74,6 +77,7 @@ class Card {
     write(this.text, card.text);
     write(this.status, card.status);
     write(this.label, card.label);
+    this.label.lang = card.press ? "en" : language();
     this.main.disabled = !card.press;
     this.main.classList.toggle("open", card.open);
     this.main.classList.toggle("live", card.live);
@@ -84,10 +88,12 @@ class Card {
 
 export class BarrowView {
   private readonly box = document.querySelector<HTMLElement>("#camp .barrow")!;
+  private readonly title = this.box.querySelector<HTMLElement>("h2 b")!;
   private readonly pot = this.box.querySelector<HTMLElement>("h2 span")!;
   private readonly greeting = this.box.querySelector<HTMLElement>(".greeting")!;
   private readonly row = this.box.querySelector<HTMLElement>(".wares")!;
   private readonly whom = this.box.querySelector<HTMLElement>(".whom")!;
+  private readonly question = this.whom.querySelector<HTMLElement>("b")!;
   private readonly names = this.whom.querySelector<HTMLElement>("div")!;
   private readonly receipt = this.box.querySelector<HTMLElement>(".receipt")!;
   private readonly done = document.querySelector<HTMLButtonElement>("#camp .done")!;
@@ -124,9 +130,12 @@ export class BarrowView {
       this.asking = false;
       return;
     }
-    write(this.pot, `pot: ${view.gold} gold`);
+    const words = shopWords();
+    write(this.title, words.barrow);
+    write(this.pot, fill(words.pot, { gold: view.gold }));
+    write(this.question, words.whom);
     hide(this.greeting, !first);
-    write(this.greeting, GREETING);
+    write(this.greeting, words.greeting);
     const done = (view.shop.shopped & (1 << view.own)) !== 0;
     this.done.disabled = done;
     this.done.setAttribute("aria-pressed", String(done));

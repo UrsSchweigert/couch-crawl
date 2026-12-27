@@ -105,7 +105,7 @@ import { Screams } from "./screams";
 import { SecretView } from "./secretView";
 import { ShrineView, type ShrineSight } from "./shrineView";
 import { EbbClock, ebbLeft } from "./shrineLooks";
-import { SHRINES } from "./shrineText";
+import { SHRINE_COLORS } from "./shrineText";
 import { colorIndex, colorOf, cssColor, setColors, setOwnColor } from "./playerColors";
 import {
   browser,
@@ -1512,7 +1512,7 @@ class GameScene extends Phaser.Scene {
   ): { x: number; y: number; color: number }[] {
     if (!sight) return [];
     return (sight.room.shrines ?? []).slice(0, sight.count).flatMap((shrine, i) => {
-      const color = SHRINES[shrine.type]?.color;
+      const color = SHRINE_COLORS[shrine.type];
       const seen = explored.has(exploreCell(sight.room, shrine.x, shrine.y));
       return seen && !(sight.used & (1 << i)) && color ? [{ x: shrine.x, y: shrine.y, color }] : [];
     });

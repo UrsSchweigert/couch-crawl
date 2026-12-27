@@ -4,7 +4,9 @@
  * (stepExit in packages/sim/src/world.ts). No Phaser.
  */
 import { STAIR_GATHER, type Point, type Room } from "@couch-crawl/sim";
+import { STAIRS_DE } from "./german/stairs";
 import { keyMap, say } from "./keymap";
+import { bareName, fill, inLanguage } from "./language";
 
 /** World units per unit of tools/blender/stairs.py, whose sizes the numbers below repeat. */
 const UNIT = 40;
@@ -98,6 +100,15 @@ export function stairsSign(
   return `Stairs ${way}: click them or press ${keyMap.name("use")} to go (${count}), ${wait}`;
 }
 
+/** Only this sign has a German version (german/stairs.ts): with the secrets it is a story text. */
+export const LAST_STAIRS = {
+  beat: "Stairs down: beat {boss} to open them",
+  shut: "Stairs down: they open when the run starts",
+  leaving: "Going down: at once when everyone is close ({near} of {party})",
+  down: "Down to the last hall: click or press {use}. All go, and there is no way back",
+} as const;
+const lastStairs = inLanguage(LAST_STAIRS, STAIRS_DE);
+
 /**
  * The same at the stairs to the last hall, which one hero is enough to take for everybody.
  * `missing` is what they would leave behind (`missingLine`, `cardLine`).
@@ -109,10 +120,10 @@ export function lastStairsSign(
   boss?: string,
   missing = "",
 ): string {
-  if (!open && boss) return `Stairs down: beat ${boss} to open them`;
-  if (!open) return "Stairs down: they open when the run starts";
-  if (departing) return `Going down: at once when everyone is close (${near} of ${party})`;
-  const line = say("Down to the last hall: click or press {use}. All go, and there is no way back");
+  const words = lastStairs();
+  if (!open) return boss ? fill(words.beat, { boss: bareName(boss) }) : words.shut;
+  if (departing) return fill(words.leaving, { near, party });
+  const line = say(words.down);
   return missing ? `${line}\n${missing}` : line;
 }
 

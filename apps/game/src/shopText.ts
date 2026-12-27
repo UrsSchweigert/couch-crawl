@@ -1,30 +1,63 @@
-/** What the merchant's cards say, from what the simulation knows. No DOM, so it is tested in Node. */
+/**
+ * What the merchant's cards say, from what the simulation knows; in German: german/shop.ts. No DOM,
+ * so it is tested in Node.
+ */
 import type { OfferRow, ShopAct, ShopState } from "@couch-crawl/protocol";
-import { EVERYBODY, Ware } from "@couch-crawl/sim";
-import { RARITIES, SLOTS } from "./gearText";
+import { EVERYBODY, Ware, type WareValue } from "@couch-crawl/sim";
+import { rarityName, slotName } from "./gearText";
+import { SHOP_DE } from "./german/shop";
+import { fill, inLanguage } from "./language";
 
-export const GREETING = "Mrs. Tallow: Gold is no use in a pocket, dears. Have some soup.";
+export const SHOP_WORDS = {
+  barrow: "Mrs. Tallow's barrow",
+  pot: "pot: {gold} gold",
+  greeting: "Mrs. Tallow: Gold is no use in a pocket, dears. Have some soup.",
+  wares: {
+    [Ware.Soup]: {
+      name: "Barrow Soup",
+      text: "Hot soup all round. 15% more health until the next stairs.",
+    },
+    [Ware.Wick]: { name: "Spare Wick", text: "One of you gets up again without help. Once." },
+    [Ware.Polish]: {
+      name: "Mend and Polish",
+      text: "One hero's weakest piece of gear gets better, for good.",
+    },
+    [Ware.ChalkNote]: {
+      name: "Chalk Note",
+      text: "Somebody scribbled where the secret is.",
+    },
+    [Ware.CageKey]: {
+      name: "Spare Cage Key",
+      text: "Fits a cage. Do not ask where she got it.",
+    },
+    [Ware.DoorRubbing]: { name: "Door Rubbing", text: "Shows which keys the door wants." },
+  },
+  short: "The pot needs {more} more",
+  price: "{price} gold",
+  from: "From {price} gold",
+  becomes: "{name}'s {piece} becomes {rarity}.",
+  choice: "{piece} becomes {rarity}: {price} gold",
+  mine: "You propose this for {whom}: {price} gold",
+  theirs: "{name} proposes this for {whom}: {price} gold",
+  everybody: "everybody",
+  you: "you",
+  agreed: "You said yes: {votes} of {needed}",
+  bought: "Bought",
+  notToday: "Not today",
+  allOfOne: "All {name}'s gear is legendary",
+  allOfAll: "All your gear is legendary",
+  allLegendary: "All legendary",
+  whom: "For whom?",
+  thing: "{ware} for {whom}, {price} gold",
+  receipt: "Bought: {things}. Pot: {gold}.",
+} as const;
+/** In the language of the player. */
+export const shopWords = inLanguage(SHOP_WORDS, SHOP_DE);
+/** On buttons, which are English for everybody. */
+const BUTTONS = { propose: "Propose", buy: "Buy", yes: "Yes: {votes} of {needed}" } as const;
+const wareOf = (ware: number): { name: string; text: string } =>
+  shopWords().wares[ware as WareValue];
 
-const WARES: Record<number, { name: string; text: string }> = {
-  [Ware.Soup]: {
-    name: "Barrow Soup",
-    text: "Hot soup all round. 15% more health until the next stairs.",
-  },
-  [Ware.Wick]: { name: "Spare Wick", text: "One of you gets up again without help. Once." },
-  [Ware.Polish]: {
-    name: "Mend and Polish",
-    text: "One hero's weakest piece of gear gets better, for good.",
-  },
-  [Ware.ChalkNote]: {
-    name: "Chalk Note",
-    text: "Somebody scribbled where the secret is.",
-  },
-  [Ware.CageKey]: {
-    name: "Spare Cage Key",
-    text: "Fits a cage. Do not ask where she got it.",
-  },
-  [Ware.DoorRubbing]: { name: "Door Rubbing", text: "Shows which keys the door wants." },
-};
 /** Always on the barrow, if only to say why not; the others come with their features. */
 const ALWAYS: readonly number[] = [Ware.Soup, Ware.Wick, Ware.Polish];
 
@@ -58,20 +91,23 @@ export interface WareCard {
   other?: Press;
 }
 
-const short = (gold: number, price: number): string => `The pot needs ${price - gold} more`;
+const short = (gold: number, price: number): string =>
+  fill(shopWords().short, { more: price - gold });
 /** "Ann's armour becomes rare." */
 const becomes = ([, target, , slot, rarity]: OfferRow, nameOf: ShopView["nameOf"]): string =>
-  `${nameOf(target)}'s ${SLOTS[slot]} becomes ${RARITIES[rarity]}.`;
+  fill(shopWords().becomes, {
+    ...{ name: nameOf(target), piece: slotName(slot), rarity: rarityName(rarity) },
+  });
 
 export function wareCards(view: ShopView): WareCard[] {
   const { shop, gold } = view;
+  const words = shopWords();
   const there = new Set([...ALWAYS, ...[...shop.offers, ...shop.bought].map(([ware]) => ware)]);
-  return Object.keys(WARES)
-    .map(Number)
+  return Object.values(Ware)
     .filter((ware) => there.has(ware))
     .map((ware): WareCard => {
       const offers = shop.offers.filter((o) => o[0] === ware);
-      const base = { ware, ...WARES[ware]!, label: "", open: false, live: false };
+      const base = { ware, ...wareOf(ware), label: "", open: false, live: false };
       const proposal = shop.proposals.find((p) => p[0] === ware);
       if (proposal) return { ...base, ...proposed(view, proposal, offers) };
       const cheapest = Math.min(...offers.map((o) => o[2]));
@@ -82,13 +118,13 @@ export function wareCards(view: ShopView): WareCard[] {
       return {
         ...base,
         ...(one && forHero ? { text: becomes(one, view.nameOf) } : {}),
-        status: one ? `${one[2]} gold` : `From ${cheapest} gold`,
+        status: fill(one ? words.price : words.from, { price: cheapest }),
         press:
           // Alone there is nobody to choose from.
           forHero && view.party.length > 1
             ? "whom"
             : { act: "propose", ware, target: offers[0]![1] },
-        label: view.shop.needed > 1 ? "Propose" : "Buy",
+        label: view.shop.needed > 1 ? BUTTONS.propose : BUTTONS.buy,
         live: true,
       };
     });
@@ -100,17 +136,19 @@ function proposed(
   offers: OfferRow[],
 ): Partial<WareCard> & { status: string } {
   const offer = offers.find((o) => o[1] === target);
-  const who = by === own ? "You propose" : `${nameOf(by)} proposes`;
-  const whom = target === EVERYBODY ? "everybody" : target === own ? "you" : nameOf(target);
+  const words = shopWords();
+  const whom = target === EVERYBODY ? words.everybody : target === own ? words.you : nameOf(target);
   const agreed = (yes & (1 << own)) !== 0;
   let count = 0;
   for (let left = yes; left > 0; left &= left - 1) count++;
-  const votes = `${count} of ${shop.needed}`;
+  const votes = { votes: count, needed: shop.needed };
   return {
     ...(offer && target !== EVERYBODY ? { text: becomes(offer, nameOf) } : {}),
-    status: `${who} this for ${whom}: ${offer?.[2] ?? 0} gold`,
+    status: fill(by === own ? words.mine : words.theirs, {
+      ...{ name: nameOf(by), whom, price: offer?.[2] ?? 0 },
+    }),
     ...(agreed ? {} : { press: { act: "yes" as const, ware, target } }),
-    label: agreed ? `You said yes: ${votes}` : `Yes: ${votes}`,
+    label: fill(agreed ? words.agreed : BUTTONS.yes, votes),
     open: true,
     live: true,
     ...(agreed ? { back: { act: "no" as const, ware, target } } : {}),
@@ -120,11 +158,10 @@ function proposed(
 
 /** Why there is nothing left of it. */
 function gone({ shop, party, nameOf }: ShopView, ware: number): string {
-  if (shop.bought.some((b) => b[0] === ware)) return "Bought";
-  if (ware !== Ware.Polish) return "Not today";
-  return party.length === 1
-    ? `All ${nameOf(party[0]!)}'s gear is legendary`
-    : "All your gear is legendary";
+  const words = shopWords();
+  if (shop.bought.some((b) => b[0] === ware)) return words.bought;
+  if (ware !== Ware.Polish) return words.notToday;
+  return party.length === 1 ? fill(words.allOfOne, { name: nameOf(party[0]!) }) : words.allOfAll;
 }
 
 export interface Choice {
@@ -136,19 +173,22 @@ export interface Choice {
 
 /** "For whom?": everybody in the party, and what polish would do for them. */
 export function polishChoices({ shop, gold, party, nameOf }: ShopView): Choice[] {
+  const words = shopWords();
   return party.map((slot) => {
     const name = nameOf(slot);
     const offer = shop.offers.find((o) => o[0] === Ware.Polish && o[1] === slot);
     if (!offer) {
       const done = shop.bought.some((b) => b[0] === Ware.Polish && b[1] === slot);
-      return { slot, name, text: done ? "Bought" : "All legendary" };
+      return { slot, name, text: done ? words.bought : words.allLegendary };
     }
     const [, , price, piece, rarity] = offer;
     if (price > gold) return { slot, name, text: short(gold, price) };
     return {
       slot,
       name,
-      text: `${SLOTS[piece]} becomes ${RARITIES[rarity]}: ${price} gold`,
+      text: fill(words.choice, {
+        ...{ piece: slotName(piece), rarity: rarityName(rarity), price },
+      }),
       press: { act: "propose", ware: Ware.Polish, target: slot },
     };
   });
@@ -156,9 +196,10 @@ export function polishChoices({ shop, gold, party, nameOf }: ShopView): Choice[]
 
 /** Said to everybody for a few seconds: what has just been bought, mostly one thing. */
 export function receipt(bought: ShopState["bought"], view: ShopView): string {
+  const words = shopWords();
   const things = bought.map(([ware, target, price]) => {
-    const whom = target === EVERYBODY ? "everybody" : view.nameOf(target);
-    return `${WARES[ware]?.name ?? ""} for ${whom}, ${price} gold`;
+    const whom = target === EVERYBODY ? words.everybody : view.nameOf(target);
+    return fill(words.thing, { ware: wareOf(ware).name, whom, price });
   });
-  return `Bought: ${things.join("; ")}. Pot: ${view.gold}.`;
+  return fill(words.receipt, { things: things.join("; "), gold: view.gold });
 }
