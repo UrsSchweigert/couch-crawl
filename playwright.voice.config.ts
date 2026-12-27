@@ -15,8 +15,8 @@ const ADMIN_PORT = 5194;
 /** The keys of `livekit-server --dev`: for this computer only. */
 const KEYS = { LIVEKIT_API_KEY: "devkey", LIVEKIT_API_SECRET: "secret" };
 /**
- * Where the browsers send the sound. Without a microphone Firefox looks for a way from the address of
- * its network only, and never from there to 127.0.0.1: for it the server takes that address too.
+ * Where the browsers send the sound. For Firefox the machine's own address, as nearer to a real server:
+ * it does not get through to either yet (docs/specs/limits.md, "Browsers").
  */
 const own = Object.values(networkInterfaces())
   .flatMap((addresses) => addresses ?? [])

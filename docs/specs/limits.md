@@ -15,7 +15,7 @@ Written down on 2026-12-26 (#123). "Tried" means that somebody or something has 
 | --- | --- |
 | Chromium (the base of Chrome and Edge) | all browser tests, with every push, without a graphics chip |
 | Chrome 159, Safari 26 on a Mac | the owner's measuring runs of 2026-12-26 ("Measured on real computers" below): the game, not a session, no voice |
-| Firefox, and WebKit for Linux (the engine of Safari) | the workflow "Browsers" (`browsers.yml`). Its first run, 2026-12-26: 5 tests failed in Firefox and 1 in WebKit (below); **not yet run again** |
+| Firefox, and WebKit for Linux (the engine of Safari) | the workflow "Browsers" (`browsers.yml`). On 2026-12-27 all passed in both but one, "two players talk" (voice, below) |
 | Edge itself, Firefox on a real computer, iPad, any Android tablet | nothing |
 
 The website names only what is in the first two rows. When a row changes, change it there too (`apps/site`, "What your IT will ask").
@@ -34,7 +34,14 @@ The website names only what is in the first two rows. When a row changes, change
 | A real microphone, echo, sound itself | the test makes its own tone in the page |
 | Compressed art, a real graphics chip, the memory of an iPad | CI has none of them |
 
-**The first run.** Faults of the pages: after a reload Firefox kept the size of session last chosen, so a credit for another size was not offered first; Safari reported an error when a tab closed, which nobody saw. The other four failures in Firefox come most likely from the test machine: Firefox stops drawing windows that others hide, and does not look for a media server on 127.0.0.1. The next run has to confirm all of it.
+**What the runs showed.** Repaired, and confirmed by the second run: after a reload Firefox kept the size of session last chosen, so a credit for another size was not offered first; and Firefox stops drawing windows that others hide, which only the test machine has.
+
+**Gaps: voice in both.** The causes are not known.
+
+- **Firefox: nobody has heard anybody yet.** The media server answers, the connection for the sound does not come about within its 15 s, and the game goes on with "Voice unavailable". It failed with the media server on 127.0.0.1 and on the machine's own address. Whether a player's Firefox can do it is open: try it by hand before promising it.
+- **WebKit: voice works from beginning to end** (hearing, muting, a reload, removing); one "AbortError" that nobody catches is left, and nothing of it is seen.
+
+The voice test stays red there until both are explained. After a failure it prints how far each connection got, two connections tried without a server, and which call was broken off (`e2e/voiceTrace.ts`).
 
 It is a workflow of its own, with every push to `main` and by hand: a release waits for CI only, so this neither delays nor stops one. Look at it before a release.
 

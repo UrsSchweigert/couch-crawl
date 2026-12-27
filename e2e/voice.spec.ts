@@ -5,8 +5,16 @@
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { RoomServiceClient } from "livekit-server-sdk";
+import { printTrace, trace } from "./voiceTrace";
 
 const errors: string[] = [];
+
+/** Firefox and WebKit run on GitHub only: a failure there has to say all it can. */
+const TRACED = !!process.env.E2E_BROWSER;
+test.afterEach(async ({ browser, baseURL }, info) => {
+  if (TRACED && info.status !== info.expectedStatus)
+    await printTrace(browser, `${baseURL}/?online`);
+});
 
 /**
  * A steady tone made in the page stands in for the microphone, on every system: the browser's own
@@ -47,6 +55,7 @@ async function open(browser: Browser): Promise<Page> {
   // Firefox knows no such permission in tests; there a setting stands for it (`browser.ts`).
   const permissions = browser.browserType().name() === "firefox" ? [] : ["microphone"];
   const context = await browser.newContext({ permissions });
+  if (TRACED) await trace(context, `page ${browser.contexts().length}`);
   await context.addInitScript(toneForMicrophone);
   await context.addInitScript(rememberConnections);
   const page = await context.newPage();
