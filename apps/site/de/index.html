@@ -81,7 +81,7 @@
             <p class="lede">Sie sind eine Gruppe von Abenteurern in einem Dungeon.</p>
             <ul class="points" role="list">
               <li>Teils Escape-Room, teils kooperatives Brettspiel, teils Fantasy-Abenteuer</li>
-              <li>Niemand spielt gegen jemanden</li>
+              <li>Niemand spielt gegen einen anderen</li>
               <li>Das Team schafft es gemeinsam oder gar nicht</li>
             </ul>
           </div>
@@ -531,8 +531,8 @@
             <details>
               <summary><h3>Niemand muss pünktlich sein</h3></summary>
               <p>
-                Wer später kommt, steigt jederzeit ein und landet neben den anderen. Wer
-                herausfällt, kehrt zum eigenen Helden zurück.
+                Wer später kommt, steigt jederzeit ein und landet neben den anderen. Wer die
+                Verbindung verliert, kehrt zum eigenen Helden zurück.
               </p>
             </details>
             <details>
@@ -587,8 +587,8 @@
             <div>
               <dt>Für Ordnung sorgen</dt>
               <dd>
-                Schließen Sie die Tür ab, sobald alle da sind. Schalten Sie stumm oder entfernen
-                Sie, wer nicht dazugehört.
+                Schließen Sie die Tür ab, sobald alle da sind. Schalten Sie Personen stumm, die
+                nicht dazugehören, oder entfernen Sie sie.
               </dd>
             </div>
             <div>
@@ -683,11 +683,12 @@
             </ul>
             <p>
               Ihr Vertrag besteht mit uns. Wenn wir Sie zum Bezahlen zu Stripe schicken, nimmt
-              Stripe die Zahlung für uns entgegen und schreibt die Rechnung für uns.
+              Stripe die Zahlung entgegen und schreibt die Rechnung für uns.
             </p>
             <p data-only="de">
               Kontoseite, Buchung und unsere E-Mails sind auf Englisch, ebenso die Seite, mit der
-              Sie die Session vom Telefon aus steuern.
+              Sie die Session vom Telefon aus steuern. Im Spiel können Story, Quests, Aufwertungen
+              und der Händler auf Deutsch gewählt werden; Menüs und Knöpfe sind auf Englisch.
             </p>
             <div id="cancelling" class="cancel">
               <h3>Wenn Sie stornieren</h3>
@@ -752,7 +753,7 @@
                 </p>
                 <h4>Kein gesetzliches Widerrufsrecht</h4>
                 <p>
-                  Eine Session ist eine Freizeitdienstleistung, die für eine feste Zeit gebucht
+                  Eine Session ist eine Freizeitdienstleistung, die für einen festen Termin gebucht
                   wird. Daher besteht kein gesetzliches Widerrufsrecht. Die 14 Tage oben sind unser
                   eigenes Versprechen.
                 </p>
@@ -812,12 +813,13 @@
                 <ul class="points" role="list">
                   <li><b>Spiel:</b> HTTPS und sichere WebSockets, alles über Port 443.</li>
                   <li>
-                    <b>Sprachchat:</b> Port 7882 (UDP) oder 7881 (TCP) unseres Servers, wo Ihr
+                    <b>Sprachchat:</b> Port 7882 (UDP) oder 7881 (TCP) unseres Servers, sofern Ihr
                     Netzwerk es erlaubt, sonst ebenfalls Port 443.
                   </li>
                   <li>
-                    <b>Proxy:</b> Einer, der verschlüsselte Verbindungen öffnet, kann den Sprachchat
-                    verhindern. Das Spiel läuft ohne ihn weiter.
+                    <b>Proxy:</b> Ein Proxy, der verschlüsselte Verbindungen aufbricht
+                    (TLS-Inspektion), kann den Sprachchat verhindern. Das Spiel läuft ohne ihn
+                    weiter.
                   </li>
                   <li><b>Zwischen Spielern:</b> keine Verbindungen.</li>
                   <li><b>Download:</b> etwa 20 MB zum Start, beim Spielen mehr.</li>
@@ -907,9 +909,9 @@
                     <li>ob er noch im Spiel ist und ob ein Bot für ihn spielt</li>
                   </ul>
                   <p>
-                    Das wird neben dem Code der Session gespeichert, ohne Namen, bis die gebuchte
-                    Zeit vorbei ist. Ist der Server dann aus, wird es bei seinem nächsten Start
-                    gelöscht.
+                    Das wird zusammen mit dem Code der Session gespeichert, ohne Namen, bis die
+                    gebuchte Zeit vorbei ist. Ist der Server dann aus, wird es bei seinem nächsten
+                    Start gelöscht.
                   </p>
                 </dd>
               </div>
@@ -986,7 +988,9 @@
             <p>
               Eine Team-Session fragen Sie genauso an. Bezahlt wird, sobald wir sie bestätigt haben.
             </p>
-            <p class="aside" data-only="de">Kontoseite, Buchung und E-Mails sind auf Englisch.</p>
+            <p class="aside" data-only="de">
+              Kontoseite, Buchung und E-Mails sind auf Englisch, ebenso die Menüs im Spiel.
+            </p>
           </div>
           <p class="actions">
             <a class="button" href="../admin/account.html" hreflang="en">Ihr Konto öffnen</a>
@@ -1044,10 +1048,10 @@
             </p>
             <p>
               Ein Durchgang muss einen Neustart unseres Servers überstehen. Deshalb speichert er für
-              eine gebuchte Session, oder eine, die wir zum Testen einrichten, neben dem Code der
-              Session, wie weit das Team ist, und für jeden Spieler die Nummer im Team, Farbe, Held
-              und Werte des Durchgangs, ob er noch im Spiel ist und ob ein Bot für ihn spielt (Art.
-              6 Abs. 1 Buchst. f DSGVO, unser Interesse, Ihr Spiel nicht zu verlieren).
+              eine gebuchte Session, oder eine, die wir zum Testen einrichten, zusammen mit dem Code
+              der Session, wie weit das Team ist, und für jeden Spieler die Nummer im Team, Farbe,
+              Held und Werte des Durchgangs, ob er noch im Spiel ist und ob ein Bot für ihn spielt
+              (Art. 6 Abs. 1 Buchst. f DSGVO, unser Interesse, Ihr Spiel nicht zu verlieren).
               Mitgespeichert werden, auch schon vor dem ersten Durchgang, die unten beschriebenen
               Zählungen der Session und für welche Spieler das Spiel versagt hat. Anstelle eines
               Namens oder einer Adresse steht eine zufällig aussehende Zahl. Es wird gelöscht, wenn
@@ -1061,7 +1065,7 @@
               hat, ob der Link für das ganze Team abgeschaltet ist und, solange er es ist, wer
               vorher damit beigetreten war (Art. 6 Abs. 1 Buchst. f DSGVO, unser Interesse, eine
               Teamleitung entscheiden zu lassen, wer teilnimmt). Für jeden dieser Spieler ist das
-              eine zufällig aussehende Zahl, kein Name und keine Adresse, neben dem Code der
+              eine zufällig aussehende Zahl, kein Name und keine Adresse, zusammen mit dem Code der
               Session. Es wird gelöscht, wenn die gebuchte Zeit vorbei ist oder die Buchung
               storniert wird; ist der Server dann ausgeschaltet, sobald er das nächste Mal gestartet
               wird.
@@ -1095,7 +1099,7 @@
               erhalten wir, ob, wann und mit welcher Zahlungsart bezahlt wurde, die Gebühr von
               Stripe und Erstattungen. Für einen Teil davon, etwa die Verhinderung von Betrug, ist
               Stripe auch selbst verantwortlich, kann Daten in den USA verarbeiten und bewahrt
-              Rechnungen und Zahlungen so lange auf, wie das Gesetz es verlangt; siehe
+              Rechnungen und Zahlungen so lange auf, wie das Gesetz es verlangt; siehe die
               <a href="https://stripe.com/privacy" rel="noopener">Datenschutzerklärung von Stripe</a
               >. Spieler bezahlen nicht, und nichts über sie geht dorthin.
             </p>
@@ -1122,7 +1126,7 @@
             </p>
             <p>
               Während einer gebuchten Session zählt der Spielserver, wie sie läuft, für alle Spieler
-              zusammen: wie viele wie lange gespielt haben, wie weit sie kamen (tiefste Ebene,
+              zusammen: wie viele gespielt haben und wie lange, wie weit sie kamen (tiefste Ebene,
               Bosse, Quests, Geheimnisse, gewonnen oder nicht), wie oft jemand nach einer verlorenen
               Verbindung zurückkam, wie viele welche Browserfamilie verwenden, wie lange das Laden
               dauerte und auf wie vielen Computern das Spiel schlecht lief. Damit finden wir Fehler
@@ -1169,15 +1173,15 @@
               Geschäft läuft).
             </p>
             <p>
-              Mit dem Löschen des Kontos wird das entfernt, einschließlich der Bilder und der
-              aufbewahrten E-Mails; wegen Kopien in unserem eigenen Postfach fragen Sie uns. Eine
-              Sicherung unserer Datenbank, die niemand verwendet, außer um einen Fehler zu beheben,
-              enthält gelöschte Daten noch bis zu 35 Tage lang. Außer diesen Zählungen bleiben zwei
-              Dinge: Rechnungen, die wir ausgestellt haben, so lange, wie das Steuerrecht es
-              verlangt (Art. 6 Abs. 1 Buchst. c DSGVO), und etwa einen Tag lang Zählungen der
-              Anfragen, Verbindungstests und Anmeldecodes unter einem mit Schlüssel gebildeten
-              Hashwert der E-Mail-Adresse, um Missbrauch zu begrenzen (Art. 6 Abs. 1 Buchst. f
-              DSGVO).
+              Mit dem Löschen des Kontos werden diese Daten entfernt, einschließlich der Bilder und
+              der aufbewahrten E-Mails; wegen Kopien in unserem eigenen Postfach fragen Sie uns.
+              Eine Sicherung unserer Datenbank, die niemand verwendet, außer um einen Fehler zu
+              beheben, enthält gelöschte Daten noch bis zu 35 Tage lang. Außer diesen Zählungen
+              bleiben zwei Dinge: Rechnungen, die wir ausgestellt haben, so lange, wie das
+              Steuerrecht es verlangt (Art. 6 Abs. 1 Buchst. c DSGVO), und etwa einen Tag lang
+              Zählungen der Anfragen, Verbindungstests und Anmeldecodes unter einem mit Schlüssel
+              gebildeten Hashwert der E-Mail-Adresse, um Missbrauch zu begrenzen (Art. 6 Abs. 1
+              Buchst. f DSGVO).
             </p>
             <p>
               Unsere E-Mails an Teamleitungen und deren Antworten laufen über Amazon SES. Um

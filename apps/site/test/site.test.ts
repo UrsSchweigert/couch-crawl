@@ -73,7 +73,7 @@ const EINZELHEITEN = [
   "Sie können bis 48 Stunden vor dem Beginn um einen anderen Termin bitten.",
   "Wenn wir sie absagen, ablehnen oder nicht durchführen können, bekommen Sie alles zurück, als Geld oder Guthaben. Wenn wir sie verlegen und Ihnen der neue Termin nicht passt, können Sie innerhalb von 48 Stunden nach unserer Nachricht, in jedem Fall aber vor dem neuen Beginn, stornieren und bekommen alles zurück.",
   `Wenn unser Spielserver während der gebuchten Zeit mindestens ${FAILED_MINUTES} Minuten nicht erreichbar war, während Ihr Team zu spielen versuchte, und Ihr Team nicht gewonnen hat, bekommen Sie alles zurück, ohne darum bitten zu müssen, als Geld oder Guthaben. Wir richten uns nach unseren eigenen Prüfungen des Servers. Ist ein Fall unklar, zum Beispiel wenn Sie die Session selbst beendet haben, entscheiden wir von Hand, und Sie können uns schreiben. Ihre übrigen Rechte bleiben unberührt.`,
-  "Eine Session ist eine Freizeitdienstleistung, die für eine feste Zeit gebucht wird. Daher besteht kein gesetzliches Widerrufsrecht. Die 14 Tage oben sind unser eigenes Versprechen.",
+  "Eine Session ist eine Freizeitdienstleistung, die für einen festen Termin gebucht wird. Daher besteht kein gesetzliches Widerrufsrecht. Die 14 Tage oben sind unser eigenes Versprechen.",
 ];
 
 describe("the privacy texts", () => {
