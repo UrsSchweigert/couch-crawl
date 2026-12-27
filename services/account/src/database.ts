@@ -136,6 +136,8 @@ export interface Booking {
    * latest. Missing where the operator confirmed it.
    */
   payBy?: number;
+  /** That time from before the lead asked for another start: a new one is not later (`confirmIn`). */
+  payLimit?: number;
   /** What of `held` a credit has paid: that never comes back as money. */
   byCredit?: Product[];
   /** We moved it: cancelling is free at least until then, or until the start if that is sooner. */
@@ -265,6 +267,8 @@ export interface Bill {
   due: number;
   /** `void`: what it is for fell through, moved or was paid otherwise. */
   wanted: "open" | "void";
+  /** Voided because it was not paid by `due`: once that is done the booking is released. */
+  releasing?: true;
   /** As Stripe says; `making` until it has an open invoice there. */
   state: "making" | "open" | "paid" | "uncollectible" | "void";
   customer?: string | undefined;

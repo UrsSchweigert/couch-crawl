@@ -478,6 +478,51 @@ describe("the deadline", () => {
     expect(h.last("other@example.test")).not.toContain("Please pay b");
   });
 
+  /** Paid at Stripe, which never says so: no webhook gets through. */
+  const paidUnheard = async (booking: () => Promise<{ payBy: string }>) => {
+    service.time = Date.parse((await booking()).payBy) - 13 * HOUR;
+    await service.sweep();
+    service.time += HOUR;
+    await service.stripe.pay([...service.stripe.invoices.values()][0]!.id as string);
+  };
+
+  it("never takes a session that was paid in time, though Stripe's message is lost", async () => {
+    await h.ready({ capacity: 1 });
+    const { booking, payBy } = await unpaid(10 * DAY);
+    await paidUnheard(booking);
+    const b = await h.lead("other@example.test");
+    service.time = payBy + PAY_GRACE_MS;
+    // Somebody else asks for that time before the timer comes.
+    expect((await b.trial(10 * DAY)).body).toEqual({ error: "full" });
+    await service.sweep();
+    expect(await booking()).toMatchObject({ state: "booked", paid: true });
+    expect((await b.trial(10 * DAY)).body).toEqual({ error: "full" });
+    expect([...service.stripe.invoices.values()].map(({ status }) => status)).toEqual(["paid"]);
+  });
+
+  it("keeps the session while Stripe does not answer, and asks at every turn", async () => {
+    await h.ready();
+    for (const isPaid of [false, true]) {
+      service.stripe.invoices.clear();
+      const { id, booking, payBy } = await unpaid(10 * DAY + (isPaid ? 5 * DAY : 0));
+      if (isPaid) await paidUnheard(booking);
+      service.stripe.silent = true;
+      for (let turn = 0; turn < 6; turn++) {
+        service.time = payBy + PAY_GRACE_MS + turn * 5 * MINUTE;
+        const calls = service.stripe.calls.length;
+        expect((await h.mailed(service.sweep)).lead).toEqual([]);
+        expect(service.stripe.calls.length).toBeGreaterThan(calls);
+        expect((await booking()).state).toBe("awaiting-payment");
+      }
+      service.stripe.silent = false;
+      service.time += 5 * MINUTE;
+      const mails = await h.mailed(service.sweep);
+      expect(mails.lead).toEqual([isPaid ? SUBJECTS.link : SUBJECTS.lapsed]);
+      expect((await booking()).state).toBe(isPaid ? "booked" : "lapsed");
+      expect((await h.bills()).filter((bill) => bill.booking === id)).toHaveLength(1);
+    }
+  });
+
   it("begins anew if we move the session, with an invoice that says so", async () => {
     await h.ready();
     const { id, booking, payBy } = await unpaid(10 * DAY);
@@ -489,21 +534,33 @@ describe("the deadline", () => {
     expect(open.map(({ due_date }) => due_date * 1000)).toEqual([anew]);
   });
 
-  it("money that comes after it is a credit, as after every lapse", async () => {
+  it("money that comes after it still counts while the session is kept, and is a credit later", async () => {
     await h.ready();
-    const { a, payBy } = await unpaid(10 * DAY);
-    const [invoice] = service.stripe.invoices.values();
-    // Paid at Stripe, and the word of it comes when the session is gone.
-    service.time = payBy;
-    await service.stripe.pay(invoice!.id as string);
-    service.time = payBy + PAY_GRACE_MS;
-    const mails = await h.mailed(service.sweep);
-    expect(mails.lead).toEqual([SUBJECTS.lapsed, SUBJECTS.lapsed]);
+    for (const start of [10 * DAY, 20 * DAY]) {
+      service.stripe.invoices.clear();
+      const { a, booking, payBy } = await unpaid(start);
+      const [invoice] = service.stripe.invoices.values();
+      service.stripe.silent = true;
+      service.time = payBy + PAY_GRACE_MS;
+      await service.sweep();
+      // Paid on the page after the deadline: nobody else had got the time.
+      await service.stripe.pay(invoice!.id as string);
+      const isOver = start === 20 * DAY;
+      // Not one answer until the start: then there is nothing left to keep.
+      if (isOver) service.time = Date.parse((await booking()).start);
+      const mails = await h.mailed(async () => {
+        await service.sweep();
+        service.stripe.silent = false;
+        service.time += 5 * MINUTE;
+        await service.sweep();
+      });
+      expect(mails.lead).toEqual(isOver ? [SUBJECTS.lapsed, SUBJECTS.lapsed] : [SUBJECTS.link]);
+      expect((await booking()).state).toBe(isOver ? "lapsed" : "booked");
+      expect((await a.account()).credits.full).toBe(isOver ? 1 : 0);
+      if (isOver) expect(await booking()).toMatchObject({ exchange: 19900 });
+    }
     expect(h.last(LEAD)).toContain("What was paid is back in your account as credit.");
     expect(h.last(LEAD)).not.toContain("You do not need to pay");
-    const { credits, bookings } = await a.account();
-    expect(credits.full).toBe(1);
-    expect(bookings[0]).toMatchObject({ state: "lapsed", exchange: 19900 });
   });
 
   it("a payment in the last minute counts if Stripe tells of it a little later", async () => {
@@ -539,12 +596,13 @@ describe("a new time asked for by the lead", () => {
     await h.ready();
     const a = await h.lead();
     const { id } = (await a.play(10 * DAY)).body;
+    const { payBy } = (await a.account()).bookings[0];
     service.time += HOUR;
     const mails = await h.mailed(() => a.move(id, 10 * DAY + HOUR));
     expect(mails).toEqual({ lead: [SUBJECTS.payment], operator: [SUBJECTS.automatic] });
     const [old, now] = [...service.stripe.invoices.values()];
     expect([old!.status, now!.status]).toEqual(["void", "open"]);
-    expect(now!.due_date * 1000).toBe(payUntil(service.time, START + 10 * DAY));
+    expect(now!.due_date * 1000).toBe(Date.parse(payBy));
     expect(h.last(LEAD)).toContain(now!.hosted_invoice_url);
   });
 
@@ -578,5 +636,125 @@ describe("a new time asked for by the lead", () => {
     await h.turn(false);
     const trial = (await a.trial(DAY)).body;
     expect(trial.state).toBe("requested");
+  });
+});
+
+describe("what nobody may do without limit", () => {
+  const service = testService({ stripe: true });
+  const h = helpers(service);
+  const probes = () =>
+    service.stripe.calls.filter((c) => c.what === "GET /v1/invoices" && !c.params.customer).length;
+
+  it("have trials confirmed: three a day over all accounts, then the operator is asked", async () => {
+    await h.ready();
+    const leads = [];
+    for (const n of [1, 2, 3, 4]) leads.push(await h.lead(`lead${n}@example.test`));
+    const [first, , third, fourth] = leads;
+    const made = [];
+    for (const a of leads.slice(0, 3)) made.push((await a.trial(3 * DAY)).body);
+    expect(made.map(({ state }) => state)).toEqual(["booked", "booked", "booked"]);
+    // Cancelling one makes no room for another.
+    await third!.ask("DELETE", `/bookings/${made[2].id}`);
+    let fourthTrial: Reply;
+    const mails = await h.mailed(
+      async () => (fourthTrial = await fourth!.trial(4 * DAY)),
+      "lead4@example.test",
+    );
+    expect(fourthTrial!).toMatchObject({ status: 201, body: { state: "requested" } });
+    expect(mails).toEqual({ lead: [SUBJECTS.received], operator: [SUBJECTS.toConfirm] });
+    expect(h.last(OPERATOR)).toContain("3 trials were, within the last 24 hours");
+    // Nor does another time for the one that waits; one that is confirmed already may be moved.
+    expect((await fourth!.move(fourthTrial!.body.id, 5 * DAY)).body.state).toBe("requested");
+    expect((await first!.move(made[0].id, 5 * DAY)).body.state).toBe("booked");
+    service.time += DAY;
+    expect((await third!.trial(4 * DAY)).body.state).toBe("booked");
+  });
+
+  it("have invoices made: three a day for one account", async () => {
+    await h.ready();
+    const a = await h.lead();
+    const { id } = (await a.play(10 * DAY)).body;
+    await a.move(id, 11 * DAY);
+    await a.ask("DELETE", `/bookings/${id}`);
+    expect((await a.play(12 * DAY)).body.state).toBe("awaiting-payment");
+    const asked = probes();
+    expect((await a.play(13 * DAY)).body.state).toBe("requested");
+    expect(probes()).toBe(asked);
+    expect(h.last(OPERATOR)).toContain("3 automatic invoices within the last 24 hours");
+    // Others may, and so may this one the next day.
+    const b = await h.lead("other@example.test");
+    expect((await b.play(13 * DAY)).body.state).toBe("awaiting-payment");
+    service.time += DAY;
+    expect((await a.play(14 * DAY)).body.state).toBe("awaiting-payment");
+  });
+
+  it("fill the store with voided invoices: only what a record needs stays of one", async () => {
+    await h.ready();
+    const a = await h.lead();
+    const { id } = (await a.play(10 * DAY)).body;
+    await a.ask("DELETE", `/bookings/${id}`);
+    const [bill] = await h.bills();
+    const [invoice] = service.stripe.invoices.values();
+    expect(invoice!.status).toBe("void");
+    expect(bill).toMatchObject({
+      ...{ booking: id, state: "void", cents: 19900, number: "TEST-0001", invoice: invoice!.id },
+      ...{ issued: expect.any(Number), made: expect.any(Number), due: expect.any(Number) },
+    });
+    for (const gone of ["email", "company", "customer", "page", "pdf", "next", "tries"]) {
+      expect(bill).not.toHaveProperty(gone);
+    }
+    // Also after Stripe has told of it once more, and with the booking gone it is still there.
+    await service.asOperator("POST", "/operator/stripe", { booking: id });
+    await a.ask("DELETE", "/account");
+    expect(await h.bills()).toMatchObject([{ number: "TEST-0001", booking: "" }]);
+    expect(JSON.stringify(await h.bills()).length).toBeLessThan(320);
+  });
+
+  it("make us ask Stripe: what is refused is refused before", async () => {
+    await h.ready();
+    const a = await h.lead();
+    const made = [];
+    for (const day of [10, 11, 12]) made.push((await a.play(day * DAY)).body);
+    expect(probes()).toBe(3);
+    for (let n = 0; n < 5; n++) {
+      expect((await a.play(13 * DAY)).body).toEqual({ error: "too-many-requests" });
+    }
+    expect(probes()).toBe(3);
+    // Seven new times are left of the day's ten; one waits for the operator, and nobody is asked.
+    for (let n = 0; n < 7; n++) {
+      expect((await a.move(made[0].id, (14 + n) * DAY)).status).toBe(200);
+    }
+    for (let n = 0; n < 5; n++) {
+      expect((await a.move(made[0].id, 30 * DAY)).body).toEqual({ error: "too-many" });
+    }
+    await a.ask("DELETE", `/bookings/${made[1].id}`);
+    expect((await a.play(30 * DAY)).body).toEqual({ error: "too-many" });
+    expect(probes()).toBe(3);
+  });
+
+  it("hold a time unpaid: the lead's own new time does not give more time to pay", async () => {
+    await h.ready();
+    const a = await h.lead();
+    const { id } = (await a.play(10 * DAY)).body;
+    const booking = async () => (await a.account()).bookings[0];
+    const { payBy } = await booking();
+    service.time += 2 * DAY;
+    expect((await a.move(id, 40 * DAY)).body.state).toBe("awaiting-payment");
+    expect((await booking()).payBy).toBe(payBy);
+    expect(h.last(LEAD)).toContain("Please pay by Sat, 9 January 2027");
+    // Sooner, if the new start asks for it.
+    await a.move(id, 4 * DAY);
+    expect((await booking()).payBy).toBe(at(3 * DAY));
+    await a.move(id, 40 * DAY);
+    expect((await booking()).payBy).toBe(at(3 * DAY));
+    // Nor by way of a request that waits: hardly any time is left by then.
+    service.time = START + 3 * DAY - HOUR + MINUTE;
+    for (const day of [41, 42]) {
+      expect((await a.move(id, day * DAY)).body.state).toBe("requested");
+      expect(h.last(OPERATOR)).toContain("whose time to pay is over, or nearly");
+    }
+    // The operator can give it.
+    await service.asOperator("POST", "/operator/confirm", { booking: id });
+    expect(await booking()).not.toHaveProperty("payBy");
   });
 });

@@ -63,13 +63,17 @@ import {
 import { goneMail, historyOf, historyView, noted, type StepView } from "./history";
 import {
   DAY,
+  AUTOMATIC_INVOICES_PER_ACCOUNT,
+  AUTOMATIC_TRIALS_IN_ALL,
   HOUR,
   LIST_MS,
   MAX_CREDITS,
   MAX_OPEN_REQUESTS,
+  MIN_PAY_MS,
   REQUESTS_IN_ALL,
   REQUESTS_PER_ACCOUNT,
   START_STEP_MS,
+  type Rule,
   TEST_SESSION_MS,
 } from "./limits";
 import type { CustomerMails } from "./mails";
@@ -90,7 +94,7 @@ import {
   spendCredit,
   takeCredit,
 } from "./prices";
-import { countWithin } from "./rate";
+import { countWithin, isFull } from "./rate";
 import { dueDay, isMoneyBack, markSent, oweMoney, refundViews, type RefundView } from "./refunds";
 import { Refusal } from "./refusal";
 import type { Came, Payments } from "./stripe/payments";
@@ -270,10 +274,28 @@ function awayNote({ looks }: Booking): string {
 }
 
 /** Why one is left to the operator though requests are confirmed automatically. */
-type Waits = "trial" | "payment";
+type Waits = "trial" | "trials" | "invoices" | "deadline" | "payment";
+
+/** What is known of a request before it is written down. */
+type Asked = Pick<
+  Booking,
+  "id" | "email" | "kind" | "size" | "host" | "held" | "billing" | "payLimit"
+>;
+
+/** The counter for `AUTOMATIC_TRIALS_IN_ALL`. */
+const TRIALS = "automatic trials";
 
 const WAITS: Record<Waits, string> = {
   trial: "It was not confirmed automatically: this team lead has another trial that is still open.",
+  trials:
+    `It was not confirmed automatically: ${AUTOMATIC_TRIALS_IN_ALL[0]!.max} trials were, within the ` +
+    "last 24 hours, and each one starts the game server.",
+  invoices:
+    "It was not confirmed automatically: this team lead has had " +
+    `${AUTOMATIC_INVOICES_PER_ACCOUNT[0]!.max} automatic invoices within the last 24 hours.`,
+  deadline:
+    "It was not confirmed automatically: it is a new time for an unpaid session whose time to pay is " +
+    "over, or nearly. If you confirm it, it can be paid until its start.",
   payment:
     "It was not confirmed automatically: no invoice could go out by itself just now. In the " +
     "panel, look at the invoice details and at Stripe.",
@@ -312,17 +334,26 @@ export class Bookings {
       const settle = (): void => {
         bills.push(...(this.options.payments?.settle(tx, timer) ?? []));
       };
-      for (const found of tx.bookings()) {
-        if (!isRequest(found) || now < lapsesAt(found)) continue;
-        // Without a page to pay on nobody could pay: the time for that begins anew.
-        const booking =
-          isDueEarly(found) && !this.options.payments?.pageFor(tx, found)
-            ? { ...found, payBy: payUntil(now, found.start), noticed: false }
-            : found;
-        if (now < lapsesAt(booking)) tx.putBooking(booking);
-        else lapsed.push(this.oweMail(tx, this.drop(tx, booking, "lapsed"), booking.held));
-      }
+      const lapse = (): void => {
+        for (const booking of tx.bookings()) {
+          if (!isRequest(booking) || now < lapsesAt(booking)) continue;
+          if (now < booking.start) {
+            const way = this.options.payments?.release(tx, booking, bills, timer);
+            if (way === "asking") continue;
+            if (!way) {
+              // Without a page to pay on nobody could pay: the time for that begins anew.
+              const payBy = payUntil(now, booking.start);
+              tx.putBooking({ ...booking, payBy, noticed: false });
+              continue;
+            }
+          }
+          lapsed.push(this.oweMail(tx, this.drop(tx, booking, "lapsed"), booking.held));
+        }
+      };
+      lapse();
       const done = work(tx, settle);
+      // `work` may have written down that Stripe was not paid.
+      lapse();
       settle();
       return done;
     });
@@ -608,6 +639,10 @@ export class Bookings {
   /** Says nothing about the address to anybody who does not have the key. */
   private requestsOf(email: string): string {
     return createHmac("sha256", this.options.key).update(`requests\n${email}`).digest("hex");
+  }
+
+  private invoicesOf(email: string): string {
+    return createHmac("sha256", this.options.key).update(`invoices\n${email}`).digest("hex");
   }
 
   /** The key of the session's controls: the same however often it is asked for. */
@@ -1190,26 +1225,41 @@ export class Bookings {
   }
 
   /** Refuses one request too many, open or in a day. */
-  private countRequest(tx: Tx, email: string, own?: string): void {
+  private checkRequests(tx: Tx, email: string, own?: string): void {
     const open = tx.bookings().filter((b) => b.email === email && b.id !== own && isRequest(b));
     if (open.length >= MAX_OPEN_REQUESTS) throw new Refusal(409, "too-many-requests");
-    const counted = countWithin(tx, this.options.now(), [
+    const now = this.options.now();
+    const full = this.requestLimits(email).some(([key, rules]) => isFull(tx, now, key, rules));
+    if (full) throw new Refusal(429, "too-many");
+  }
+
+  private requestLimits(email: string): [string, Rule[]][] {
+    return [
       [this.requestsOf(email), REQUESTS_PER_ACCOUNT],
       ["requests in all", REQUESTS_IN_ALL],
-    ]);
-    if (!counted) throw new Refusal(429, "too-many");
+    ];
+  }
+
+  private countRequest(tx: Tx, email: string, own?: string): void {
+    this.checkRequests(tx, email, own);
+    countWithin(tx, this.options.now(), this.requestLimits(email));
   }
 
   /**
    * Whether `booking`, a request that fits in (`check`), is confirmed without the operator (their
    * word of 2026-12-27): only if they have switched that on, never with a host, and only if all that
-   * follows goes by itself. `stripe`: it answers. Otherwise why it waits for them; undefined where
-   * nobody would expect anything else.
+   * follows goes by itself. `stripe`: it answers. `again`: it was confirmed before, for another time.
+   * Otherwise why it waits for them; undefined where nobody would expect anything else.
    */
-  private isAutomatic(tx: Tx, booking: Booking, stripe: boolean): true | Waits | undefined {
+  private mayConfirm(
+    tx: Tx,
+    booking: Asked,
+    stripe: boolean,
+    again: boolean,
+  ): true | Waits | undefined {
     if (!tx.autoConfirm() || booking.host) return undefined;
+    const now = this.options.now();
     if (booking.kind === "trial") {
-      const now = this.options.now();
       const another = tx
         .bookings()
         .some(
@@ -1220,24 +1270,55 @@ export class Bookings {
             isLive(b) &&
             now < endOf(b),
         );
-      return another ? "trial" : true;
+      if (another) return "trial";
+      const full = !again && isFull(tx, now, TRIALS, AUTOMATIC_TRIALS_IN_ALL);
+      return full ? "trials" : true;
     }
-    const { credits } = this.accountOf(tx, booking.email);
-    if (dueOf(booking).every((product) => credits[product] > 0)) return true;
+    if (this.isCovered(tx, booking)) return true;
+    if (booking.payLimit !== undefined && booking.payLimit - now < MIN_PAY_MS) return "deadline";
+    const invoices = this.invoicesOf(booking.email);
+    if (isFull(tx, now, invoices, AUTOMATIC_INVOICES_PER_ACCOUNT)) return "invoices";
     return (stripe && this.options.payments?.canBill(tx, booking)) || "payment";
+  }
+
+  /** Nothing is left to pay with money. */
+  private isCovered(tx: Tx, booking: Asked): boolean {
+    const { credits } = this.accountOf(tx, booking.email);
+    return dueOf(booking).every((product) => credits[product] > 0);
+  }
+
+  /** `mayConfirm`, and counts it if so. */
+  private isAutomatic(
+    tx: Tx,
+    booking: Booking,
+    stripe: boolean,
+    again = false,
+  ): true | Waits | undefined {
+    const auto = this.mayConfirm(tx, booking, stripe, again);
+    if (auto !== true) return auto;
+    const now = this.options.now();
+    if (booking.kind === "trial") {
+      if (!again) countWithin(tx, now, [[TRIALS, AUTOMATIC_TRIALS_IN_ALL]]);
+    } else if (!this.isCovered(tx, booking)) {
+      const invoices = this.invoicesOf(booking.email);
+      countWithin(tx, now, [[invoices, AUTOMATIC_INVOICES_PER_ACCOUNT]]);
+    }
+    return true;
   }
 
   /**
    * Before a request that may be confirmed automatically, and outside of its transaction: whether
-   * Stripe answers. `find` gives what is asked for; it may refuse it.
+   * Stripe answers. `find` gives what is asked for, and refuses all that is refused later: nobody can
+   * make us call Stripe without limit.
    */
-  private async stripeAnswers(find: (tx: Tx) => Pick<Booking, "kind" | "host">): Promise<boolean> {
+  private async stripeAnswers(find: (tx: Tx) => Asked): Promise<boolean> {
     const { payments } = this.options;
     if (!payments) return false;
     const needed = await this.run((tx) => {
       if (!tx.autoConfirm()) return false;
-      const { kind, host } = find(tx);
-      return kind === "play" && !host;
+      const asked = find(tx);
+      if (asked.kind === "trial" || this.mayConfirm(tx, asked, true, false) !== true) return false;
+      return !this.isCovered(tx, asked);
     });
     return needed && payments.answers();
   }
@@ -1305,8 +1386,10 @@ export class Bookings {
     if (kind === "play" && !conditionsShown(freeHours)) throw new Refusal(409, "old-page");
     const start = this.startOf(at);
     const stripe = await this.stripeAnswers((tx) => {
+      this.accountOf(tx, email);
       this.check(tx, { kind, start, ...wanted });
-      return { kind, ...wanted };
+      this.checkRequests(tx, email);
+      return { id: "", email, kind, held: [], ...wanted };
     });
     const { booking, auto } = await this.run((tx) => {
       this.accountOf(tx, email);
@@ -1357,6 +1440,23 @@ export class Bookings {
     return booking;
   }
 
+  /** One that can get the time `start`; without `email`, from the operator. */
+  private movable(tx: Tx, id: string, start: number, email?: string): Booking {
+    const found = this.changeable(tx, id, email);
+    const now = this.options.now();
+    const operator = email === undefined;
+    if (now >= found.start) throw new Refusal(409, "started");
+    if (!operator && isFixed(found, now)) throw new Refusal(409, "too-late");
+    this.check(tx, { ...found, start }, id, operator);
+    return found;
+  }
+
+  /** The lead's own new time gives no more time to pay than there was: else it is held for ever. */
+  private limitOf({ state, payBy, payLimit }: Booking): Pick<Booking, "payLimit"> {
+    const limit = state === "awaiting-payment" ? payBy : payLimit;
+    return limit === undefined ? {} : { payLimit: limit };
+  }
+
   /**
    * A new time. The team lead's (`email`) has to be confirmed again; the operator's (`email`
    * undefined, see `check`) leaves the state as it is. What was paid stays with the booking, and so
@@ -1368,21 +1468,19 @@ export class Bookings {
     const stripe =
       !operator &&
       (await this.stripeAnswers((tx) => {
-        const found = this.changeable(tx, id, email);
-        this.check(tx, { ...found, start }, id);
-        return found;
+        const found = this.movable(tx, id, start, email);
+        this.checkRequests(tx, found.email, id);
+        return { ...found, ...this.limitOf(found) };
       }));
     const { booking, was, auto } = await this.run((tx, settle) => {
-      const found = this.changeable(tx, id, email);
+      const found = this.movable(tx, id, start, email);
       const since = this.options.now();
-      if (since >= found.start) throw new Refusal(409, "started");
-      if (!operator && isFixed(found, since)) throw new Refusal(409, "too-late");
-      this.check(tx, { ...found, start }, id, operator);
       if (!operator) this.countRequest(tx, found.email, id);
       const rest = { ...found };
       delete rest.promised;
       // Of the old time.
       delete rest.payBy;
+      delete rest.payLimit;
       delete rest.looks;
       delete rest.signs;
       // What we promised stays when the lead asks for yet another time, as long as it lasts.
@@ -1393,7 +1491,7 @@ export class Bookings {
         {
           ...{ ...rest, start, since, noticed: false },
           ...(promised === undefined ? {} : { promised }),
-          ...(operator ? {} : { state: "requested" }),
+          ...(operator ? {} : { state: "requested", ...this.limitOf(found) }),
           // Our move does not take the time to pay away.
           ...(operator && found.payBy !== undefined && found.state === "awaiting-payment"
             ? { payBy: payUntil(since, start) }
@@ -1406,7 +1504,9 @@ export class Bookings {
         },
       );
       tx.putBooking(moved);
-      const auto = operator ? undefined : this.isAutomatic(tx, moved, stripe);
+      const auto = operator
+        ? undefined
+        : this.isAutomatic(tx, moved, stripe, found.state === "booked");
       if (auto !== true) return { booking: moved, was: found.state, auto };
       // As if we had confirmed it later: an invoice for the old time ends, and there is a new one.
       settle();
@@ -1505,7 +1605,7 @@ export class Bookings {
    * Credits pay what they can; a booking with nothing left to pay is booked. `auto`: without the
    * operator, and then it has to be paid in time (`payUntil`).
    */
-  private confirmIn(tx: Tx, found: Booking, auto: boolean): Booking {
+  private confirmIn(tx: Tx, { payLimit = Infinity, ...found }: Booking, auto: boolean): Booking {
     let account = this.accountOf(tx, found.email);
     const used = dueOf(found).filter((product) => account.credits[product] > 0);
     const prices = pricesOf(found);
@@ -1527,7 +1627,7 @@ export class Bookings {
     const since = this.options.now();
     const after: Booking = {
       ...{ ...found, held, state, since, noticed: false },
-      ...(auto && !paid ? { payBy: payUntil(since, found.start) } : {}),
+      ...(auto && !paid ? { payBy: Math.min(payLimit, payUntil(since, found.start)) } : {}),
       ...(found.moneyBack ? { confirmed: found.confirmed ?? since } : {}),
       ...(used.length > 0 ? { byCredit: [...(found.byCredit ?? []), ...used] } : {}),
       ...(found.size ? { prices } : {}),

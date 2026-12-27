@@ -9,14 +9,14 @@ Stripe's documentation site could not be reached while this was built. The shape
 1. **Confirmed**, by the operator or automatically (`accounts-booking.md`, "As built: automatic confirmation"; then the invoice is due at that deadline). If money is due, a *bill* is written down in the same step, and then an invoice is made at Stripe: customer, draft, lines, a check that its total is ours, finalized. The amount is the booking's own; none comes from a page.
 2. **Mail.** The lead gets the mail about payment once Stripe's page exists, with the link to it. The account page has "Pay 199 EUR on Stripe's page". No card or bank data comes near us.
 3. **Paid.** Stripe tells us by a signed message. The booking counts as paid once, and the link goes out.
-4. **Moved, cancelled, lapsed before it is paid.** An invoice that no longer fits (other day in Germany, other amount, nothing due) is voided at Stripe, and if money is still due a new one is made.
+4. **Moved, cancelled, lapsed before it is paid.** An invoice that no longer fits (other day in Germany, other amount, nothing due) is voided at Stripe, and if money is still due a new one is made. Of a voided one we keep number, dates, amount, state and Stripe's id; the rest, its PDF too, is at Stripe, because the store has room for 390 KB.
 
 Nobody can mark a booking as paid by hand any more, with one exception: a booking that has an invoice of our own from before the switch keeps that and its "Mark as paid", also when it is moved and confirmed again; its mail and the account page then use the old words. If that invoice no longer fits (another day, or a credit pays a part), the panel asks for its cancellation as before. Once that is issued, Stripe's invoice is made and the lead gets the page to pay on; never both at once. The operator can still grant credits.
 
 ## Safe with money
 
 - **Messages** are believed only with a right signature, not older or newer than 5 minutes, and from the test mode. Several secrets are accepted, so that an endpoint can be replaced. A message is only a hint: the state is always fetched from Stripe. So repeats, a wrong order and lost messages do no harm; on an error Stripe is asked to send it again.
-- **Every write** has an idempotency key. A step whose answer was lost is asked again with the same key. Failures are tried again after 5 minutes, then ever later, up to 6 hours. Open invoices are looked up every 12 hours, also without a message.
+- **Every write** has an idempotency key. A step whose answer was lost is asked again with the same key. Failures are tried again after 5 minutes, then ever later, up to 6 hours; at every turn of the timer if a session waits for it to be released. Open invoices are looked up every 12 hours, also without a message.
 - **Test and live:** the script, the client and the message check each refuse everything of the live mode. There is no setting for live; that needs a change of the code.
 - **Without its keys** the service runs on; only payments wait, and the panel says so.
 

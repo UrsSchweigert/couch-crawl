@@ -288,8 +288,10 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 - 2026-12-27: automatic confirmation of requests without a host, on the owner's word ("yes, build it", `docs/decisions.md`). Chosen by the agent, all of it open to correction:
   - "No usable time" to pay means less than one hour: then the start is the limit.
-  - The session is released 10 minutes after the deadline that the lead is told, so that a payment in the last minute is not lost.
-  - The deadline begins anew with a new time, by the lead or by us, and when Stripe had made no page to pay on. A lead could put off paying by moving the session again and again; at most 3 unpaid ones at a time and 10 requests a day, and the owner gets a mail each time.
+  - From 10 minutes after the deadline that the lead is told, the invoice is voided at Stripe, and only once that is done the session is released: a payment that we have not heard of is never lost. Without an answer it is kept until its start at the latest.
+  - The deadline begins anew when we move the session, and when Stripe had made no page to pay on. A new time by the lead keeps the old deadline, or a sooner one; with less than an hour of it left the owner is asked.
+  - At most 3 trials within 24 hours are confirmed automatically, over all accounts (`AUTOMATIC_TRIALS_IN_ALL`): each starts the paid game server. And at most 3 invoices for one account (`AUTOMATIC_INVOICES_PER_ACCOUNT`). Beyond that the owner is asked, and the mail says why.
+  - Voided invoices are cut to number, dates, amount, state and Stripe's id in our store; the panel links to Stripe for the rest.
   - Stripe is asked one short question before the confirmation. Without an answer within 4 seconds the request waits for the owner.
   - An "open" trial is one that is requested or confirmed and not over.
   - Mails of their own for the reminder and the release, so that the owner's changed words elsewhere stay as they are; the deadline is added to a changed "Confirmed, payment details" that does not have it. A changed text that says "before the start" itself has to be corrected by the owner.

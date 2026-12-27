@@ -36,7 +36,7 @@ export const priceIn = (
 export const pricesOf = (booking: Booking): NonNullable<Booking["prices"]> =>
   Object.fromEntries(productsOf(booking).map((product) => [product, priceIn(booking, product)]));
 
-export const dueOf = (booking: Booking): Product[] =>
+export const dueOf = (booking: Pick<Booking, "size" | "host" | "held">): Product[] =>
   productsOf(booking).filter((product) => !booking.held.includes(product));
 
 /** EUR still to pay. */

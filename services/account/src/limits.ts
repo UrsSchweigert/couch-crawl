@@ -79,13 +79,20 @@ export const LIST_MS = 31 * DAY;
 /**
  * A session that was confirmed automatically has to be paid within so long, and so long before its
  * start (the owner's word of 2026-12-27). Where that leaves less than `MIN_PAY_MS`, the start is the
- * limit. It is released a little later than that, so that Stripe's word of a payment made in the last
- * minute is there first.
+ * limit. A little later than that its invoice is ended at Stripe, so that a payment that was begun in
+ * the last minute still counts; it is released once Stripe says that nothing was paid.
  */
 export const PAY_WITHIN_MS = 5 * DAY;
 export const PAY_BEFORE_START_MS = DAY;
 export const MIN_PAY_MS = HOUR;
 export const PAY_GRACE_MS = 10 * MINUTE;
+
+/**
+ * What may be confirmed automatically within a day; the rest waits for the operator. Every trial starts
+ * the paid game server with nobody deciding, and every invoice stays on record for good.
+ */
+export const AUTOMATIC_TRIALS_IN_ALL: Rule[] = [{ ms: DAY, max: 3 }];
+export const AUTOMATIC_INVOICES_PER_ACCOUNT: Rule[] = [{ ms: DAY, max: 3 }];
 
 /** Requests that are not yet confirmed and paid, of one account at a time. */
 export const MAX_OPEN_REQUESTS = 3;

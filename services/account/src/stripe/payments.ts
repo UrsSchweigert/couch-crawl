@@ -161,6 +161,10 @@ function without<K extends keyof Bill>(bill: Bill, ...names: K[]): Omit<Bill, K>
   return rest;
 }
 
+/** Whether it is the bill for the deadline that `booking` has now. */
+const isOf = (bill: Bill, { id, state, payBy }: Booking): boolean =>
+  bill.booking === id && state === "awaiting-payment" && bill.due === payBy;
+
 /** What the invoice at Stripe cannot be without; the issuer's name is also in the owner's account. */
 export function missingForStripe(settings: InvoiceSettings): string[] {
   const missing: string[] = (["name", "street", "zip", "city"] as const).filter(
@@ -208,6 +212,24 @@ function isSetupProbe(body: string): boolean {
   }
 }
 
+/**
+ * What stays of a voided one, for good: number, dates, amount and state. All else is at Stripe, and
+ * the store is small. `booking` is empty once that is gone.
+ */
+function recordOf(bill: Bill, booking: boolean): Bill {
+  const { id, service, cents, made, due, issued, number, invoice, fetched } = bill;
+  const { credited, reduced } = bill;
+  return {
+    ...{ id, booking: booking ? bill.booking : "", service, products: [], cents, made, due },
+    ...{ wanted: "void", state: "void", invoice },
+    ...(number === undefined ? {} : { number }),
+    ...(issued === undefined ? {} : { issued }),
+    ...(fetched === undefined ? {} : { fetched }),
+    ...(credited ? { credited } : {}),
+    ...(reduced ? { reduced } : {}),
+  };
+}
+
 export class Payments {
   private readonly client: StripeClient;
   private hooks!: Hooks;
@@ -239,7 +261,7 @@ export class Payments {
   }
 
   /** Whether an invoice for `booking` could be made without anybody's help, if Stripe answers. */
-  canBill(tx: Tx, booking: Booking): boolean {
+  canBill(tx: Tx, booking: Pick<Booking, "id" | "billing">): boolean {
     const own = tx.invoices().some((i) => i.booking === booking.id && !i.cancels && !i.cancelledBy);
     // Paid, but not as asked: the operator has to look at that first.
     const odd = tx.bills().some((b) => b.booking === booking.id && b.state === "paid" && !b.came);
@@ -282,6 +304,15 @@ export class Payments {
       if (bill !== kept && kept.email !== undefined) tx.putBill(bill);
       // Paid, but not as asked: the operator has to look at it before anything else is asked for.
       if (bill.state === "paid" && !bill.came) served.add(bill.booking);
+      if (bill.state === "void") {
+        const record = recordOf(bill, !!booking);
+        if (JSON.stringify(record) !== JSON.stringify(kept)) tx.putBill(record);
+        continue;
+      }
+      // Until Stripe has said whether it was paid after all, nothing else is asked for.
+      if (bill.releasing && !isFinal(bill) && booking && isOf(bill, booking)) {
+        served.add(booking.id);
+      }
       if (isFinal(bill) || bill.wanted === "void") continue;
       const fits =
         booking?.state === "awaiting-payment" &&
@@ -324,6 +355,30 @@ export class Payments {
     }
     followRefunds(tx, now);
     return touched;
+  }
+
+  /**
+   * `booking` was not paid by its deadline, as far as we know: Stripe's word of a payment may be late
+   * or lost. So its invoice is ended there first, which fails if it was paid, and after which nobody
+   * can pay it. `released` once that is done; `asking` until then; undefined if there is no page to
+   * pay on. What is to be worked on is put into `touched`.
+   */
+  release(
+    tx: Tx,
+    booking: Booking,
+    touched: string[],
+    later: boolean,
+  ): "released" | "asking" | undefined {
+    const bills = tx.bills().filter((bill) => isOf(bill, booking));
+    const ending = bills.filter(({ releasing }) => releasing);
+    if (ending.some(({ state }) => state === "void")) return "released";
+    if (ending.some((bill) => !isFinal(bill))) return "asking";
+    const open = bills.find((b) => b.wanted === "open" && b.state === "open" && b.page);
+    if (!open) return undefined;
+    const next = this.now() + (later ? 0 : 2 * 60_000);
+    tx.putBill({ ...open, wanted: "void", releasing: true, next });
+    touched.push(open.id);
+    return "asking";
   }
 
   private bill(id: string): Promise<Bill | undefined> {
@@ -382,7 +437,10 @@ export class Payments {
       const spent = (known?.status ?? 0) >= 500 || problem === "idempotency_error";
       await this.change(id, {
         ...{ problem, tries, turn: (bill.turn ?? 0) + (spent ? 1 : 0) },
-        next: this.now() + Math.min(5 * 60_000 * 2 ** Math.min(tries - 1, 10), 6 * HOUR),
+        // A session waits for this one: at every turn of the timer.
+        next: bill.releasing
+          ? this.now()
+          : this.now() + Math.min(5 * 60_000 * 2 ** Math.min(tries - 1, 10), 6 * HOUR),
       });
     } catch {
       console.error("account: a failed call of Stripe could not be written down");
@@ -769,7 +827,9 @@ export class Payments {
     const stop = Date.now() + ASKING_MS;
     const now = this.now();
     const bills = await this.database.atomically((tx) => tx.bills());
-    const due = bills.filter((bill) => waits(bill) && now >= (bill.next ?? 0));
+    const due = bills
+      .filter((bill) => waits(bill) && now >= (bill.next ?? 0))
+      .sort((a, b) => (a.next ?? 0) - (b.next ?? 0));
     const first = due.slice(0, PER_TICK).map(({ id }) => id);
     if (!(await this.workOn(first, stop))) return;
     const stale = bills.filter(
