@@ -13,7 +13,7 @@ import {
   type ShopView,
   type WareCard,
 } from "./shopText";
-import { fill, language } from "./language";
+import { fill } from "./language";
 import { hide, write } from "./onPage";
 
 const RECEIPT_MS = 4000;
@@ -21,6 +21,11 @@ const RECEIPT_MS = 4000;
 const SETTLE_MS = 400;
 /** 1 to 3 are the boons. */
 const FIRST_KEY = 4;
+
+/** Windows of this height or less are low, in pixels; with more wares than a few also higher ones. */
+const LOW = 560;
+const LOW_FOR_MANY = 960;
+const FEW_WARES = 3;
 
 class Card {
   readonly box = document.createElement("div");
@@ -37,13 +42,9 @@ class Card {
 
   constructor(private readonly press: (press: Press) => void) {
     this.main.append(this.name, this.text, this.status, this.label);
-    this.back.textContent = "Take back";
-    this.other.textContent = "Somebody else";
     this.main.className = "ware";
     const small = document.createElement("div");
     small.append(this.back, this.other);
-    // For screen readers: what is to be pressed is English, whatever the card is in.
-    small.lang = "en";
     this.box.append(this.main, small);
     for (const [button, what] of [
       [this.main, "press"],
@@ -77,7 +78,9 @@ class Card {
     write(this.text, card.text);
     write(this.status, card.status);
     write(this.label, card.label);
-    this.label.lang = card.press ? "en" : language();
+    const { takeBack, somebodyElse } = shopWords().buttons;
+    write(this.back, takeBack);
+    write(this.other, somebodyElse);
     this.main.disabled = !card.press;
     this.main.classList.toggle("open", card.open);
     this.main.classList.toggle("live", card.live);
@@ -94,6 +97,7 @@ export class BarrowView {
   private readonly row = this.box.querySelector<HTMLElement>(".wares")!;
   private readonly whom = this.box.querySelector<HTMLElement>(".whom")!;
   private readonly question = this.whom.querySelector<HTMLElement>("b")!;
+  private readonly leave = this.whom.querySelector<HTMLButtonElement>("button")!;
   private readonly names = this.whom.querySelector<HTMLElement>("div")!;
   private readonly receipt = this.box.querySelector<HTMLElement>(".receipt")!;
   private readonly done = document.querySelector<HTMLButtonElement>("#camp .done")!;
@@ -118,7 +122,7 @@ export class BarrowView {
       this.done.blur();
       this.act("done", -1, -1);
     };
-    this.whom.querySelector("button")!.onclick = () => (this.asking = false);
+    this.leave.onclick = () => (this.asking = false);
   }
 
   /** Once per drawn frame, also after the camp: `floor` is another one on every floor. */
@@ -128,6 +132,10 @@ export class BarrowView {
     // Its room stays, so that nothing moves under a click.
     this.receipt.classList.toggle("fresh", fresh);
     hide(this.after, !fresh || camping);
+    const cards = view && camping ? wareCards(view) : [];
+    // Little room: small letters, and the boons make room for the merchant once one is picked.
+    const low = cards.length > FEW_WARES ? LOW_FOR_MANY : LOW;
+    this.box.parentElement!.classList.toggle("low", window.innerHeight <= low);
     if (!view || !camping) {
       this.asking = false;
       return;
@@ -136,13 +144,14 @@ export class BarrowView {
     write(this.title, words.barrow);
     write(this.pot, fill(words.pot, { gold: view.gold }));
     write(this.question, words.whom);
+    write(this.leave, words.buttons.back);
+    write(this.done, words.buttons.done);
     hide(this.greeting, !first);
     write(this.greeting, words.greeting);
     const done = (view.shop.shopped & (1 << view.own)) !== 0;
     this.done.disabled = done;
     this.done.setAttribute("aria-pressed", String(done));
 
-    const cards = wareCards(view);
     this.order = cards.map((c) => c.ware);
     cards.forEach((card, i) => {
       let shown = this.cards.get(card.ware);

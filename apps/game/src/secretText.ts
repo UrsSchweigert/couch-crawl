@@ -11,7 +11,7 @@ import {
   type SecretKind,
 } from "@couch-crawl/sim";
 import { SECRET_WORDS_DE } from "./german/secrets";
-import { bareName, decimal, fill, inLanguage } from "./language";
+import { bareName, decimal, fill, inLanguage, namedBoss } from "./language";
 
 export const SECRET_WORDS = {
   kinds: {
@@ -72,7 +72,7 @@ export function sleepingLine(found: number, boss: number): string {
   const { beforeBoss, beforeKing } = words();
   const secrets = secretsOf(found, boss);
   return fill(boss === EnemyType.King ? beforeKing : beforeBoss, {
-    ...{ found: secrets.found, all: secrets.of, boss: bareName(BOSSES[boss]!.name) },
+    ...{ found: secrets.found, all: secrets.of, boss: namedBoss(BOSSES[boss]!.name, true) },
     times: decimal(toughness(found, boss)),
   });
 }

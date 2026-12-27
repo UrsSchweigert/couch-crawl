@@ -9,7 +9,7 @@ import type { Words } from "../language";
 export const CAMP_DE: Words<typeof CAMP_WORDS> = {
   title: "Ein ruhiger Moment. Was habt ihr gelernt?",
   pick: "Such dir eine Gabe aus",
-  buy: "Kauft zusammen etwas oder drück Done",
+  buy: "Kauft zusammen etwas oder drückt Fertig",
   wait: "Die anderen sind noch nicht so weit",
   held: "Du hast: {boons}",
   cards: {
@@ -18,7 +18,7 @@ export const CAMP_DE: Words<typeof CAMP_WORDS> = {
     [Boon.Fleet]: { name: "Flinke Füße", text: "Du läufst 5\u00a0% schneller" },
     [Boon.HelpingHands]: {
       name: "Helfende Hände",
-      text: "Du hilfst anderen 25\u00a0% schneller auf, mit 15 mehr Gesundheit",
+      text: "Du hilfst anderen 25\u00a0% schneller auf, und sie haben dann 15 mehr Gesundheit",
     },
     [Boon.WideSwing]: {
       name: "Weiter Schwung",

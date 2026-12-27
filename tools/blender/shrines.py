@@ -11,7 +11,7 @@ CARVED = painted("carved", 20, None, 0.72, 1.25, 1.9, 0.38, 0.12, 0.45, (0.92, 0
 FORGED = painted("forged", 26, None, 0.7, 1.3, 1.9, 0.4, 0.5, 0.5, (1.0, 0.95, 0.85))
 PLINTH = (0.30, 0.285, 0.28)
 ASHEN = (0.17, 0.165, 0.165)
-# The light of each, as SHRINES in apps/game/src/shrineText.ts has it, here in linear colour.
+# The light of each, as SHRINE_COLORS in apps/game/src/shrineText.ts has it, here in linear colour.
 LIGHTS = {"Hare": (0.20, 0.62, 1.0), "Lantern": (1.0, 0.56, 0.12), "Ember": (1.0, 0.27, 0.03),
           "Tortoise": (0.78, 0.70, 0.56), "Knack": (0.42, 0.16, 1.0)}
 BASE = 0.125  # the plinth's top

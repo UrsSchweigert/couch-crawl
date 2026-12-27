@@ -50,11 +50,19 @@ export const SHOP_WORDS = {
   whom: "For whom?",
   thing: "{ware} for {whom}, {price} gold",
   receipt: "Bought: {things}. Pot: {gold}.",
+  buttons: {
+    propose: "Propose",
+    buy: "Buy",
+    yes: "Yes: {votes} of {needed}",
+    takeBack: "Take back",
+    somebodyElse: "Somebody else",
+    back: "Back",
+    /** With its key. */
+    done: "Done (0)",
+  },
 } as const;
 /** In the language of the player. */
 export const shopWords = inLanguage(SHOP_WORDS, SHOP_DE);
-/** On buttons, which are English for everybody. */
-const BUTTONS = { propose: "Propose", buy: "Buy", yes: "Yes: {votes} of {needed}" } as const;
 const wareOf = (ware: number): { name: string; text: string } =>
   shopWords().wares[ware as WareValue];
 
@@ -124,7 +132,7 @@ export function wareCards(view: ShopView): WareCard[] {
           forHero && view.party.length > 1
             ? "whom"
             : { act: "propose", ware, target: offers[0]![1] },
-        label: view.shop.needed > 1 ? BUTTONS.propose : BUTTONS.buy,
+        label: view.shop.needed > 1 ? words.buttons.propose : words.buttons.buy,
         live: true,
       };
     });
@@ -148,7 +156,7 @@ function proposed(
       ...{ name: nameOf(by), whom, price: offer?.[2] ?? 0 },
     }),
     ...(agreed ? {} : { press: { act: "yes" as const, ware, target } }),
-    label: fill(agreed ? words.agreed : BUTTONS.yes, votes),
+    label: fill(agreed ? words.agreed : words.buttons.yes, votes),
     open: true,
     live: true,
     ...(agreed ? { back: { act: "no" as const, ware, target } } : {}),

@@ -1,6 +1,6 @@
 /**
- * The language of the story, the quests, the villagers and the secrets, chosen by each player for
- * themselves. Everything else in the game is English. Nothing of it goes to the server. No DOM:
+ * The language of the story, the quests, the villagers, the secrets, the shrines, the gear and the
+ * camp with its merchant, chosen by each player for themselves. The rest of the game is English. Nothing of it goes to the server. No DOM:
  * `languageChoice.ts` has what the browser remembers.
  */
 export const LANGUAGES = { en: "English", de: "Deutsch" } as const;
@@ -37,6 +37,10 @@ export const fill = (text: string, values: Readonly<Record<string, string | numb
 /** "2.5", in German "2,5". */
 export const decimal = (value: number): string => value.toLocaleString(current);
 
-/** The name of a boss is English everywhere, but not its article: "der Lantern King". */
+/** A boss in a German sentence: "der Hoarfrost Hog", but "Old Clapper". `starts` the sentence. */
+export const namedBoss = (name: string, starts = false): string =>
+  current === "de" ? name.replace(/^The /, starts ? "Der " : "der ") : name;
+
+/** Its name alone, or after a German article that the text already has. */
 export const bareName = (name: string): string =>
   current === "de" ? name.replace(/^The /, "") : name;

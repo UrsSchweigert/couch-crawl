@@ -15,7 +15,7 @@ const PLACES = [
     "#bought",
     "#purse",
   ],
-  "#camp :is(h1, h2, .story, .gift, .cards, .note, .greeting, .wares, .receipt, .whom > :not(button))",
+  "#camp",
 ].join();
 
 function use(next: Language): void {

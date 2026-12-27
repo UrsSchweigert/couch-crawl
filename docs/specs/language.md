@@ -10,7 +10,7 @@ Scope by the owner, 2026-12-27: elite and boss names stay English, the interface
 | The quests: lines under the goal, news, lines by a thing, names over things and of key marks, the box after a step | The place and the goal, the panel of a boss fight, signs at stairs |
 | Names and lines of the villagers | Messages, errors, the end screen apart from its story, chat, everything the team lead sees |
 | Secrets: hints, news, the count, what is still missing before the last hall | Names of places, classes, elites and bosses; the films that introduce a boss |
-| The camp: upgrade cards ("Gaben"), the merchant's cards, prices, votes and receipt | What is to be pressed there: Propose, Buy, Yes, Take back, Somebody else, Back, Done |
+| All of the camp: upgrade cards ("Gaben"), the merchant's cards, prices, votes and receipt, and as the only place also its buttons, with their keys (owner, 2026-12-27) | All other buttons |
 | Shrines: the line beside one and the one while its boon runs | The names of the skills, also inside German cards ("Taunt hält 1 s länger") |
 | Gear: its card, and the names and grades in the corner | |
 | The key hints at a villager, and the sign at the last stairs, which is half about secrets | All other signs at stairs |

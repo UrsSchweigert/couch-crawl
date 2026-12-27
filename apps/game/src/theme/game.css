@@ -1655,46 +1655,49 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
     margin: 6px 0;
   }
 }
-@media (max-height: 560px) {
-  #camp {
-    max-height: 98vh;
-    font-size: 14px;
-    line-height: 1.15;
-  }
-  #camp :is(h1, .greeting),
-  #camp:is(.chosen, .asking) :is(.cards, .story),
-  #camp.asking .receipt {
-    display: none;
-  }
-  #camp :is(.cards, .wares) {
-    gap: 6px;
-    margin: 4px 0;
-  }
-  #camp :is(.cards button, .ware) {
-    gap: 3px;
-    padding: 4px 6px;
-  }
-  #camp :is(.cards button, .ware) b {
-    padding-bottom: 2px;
-    font-size: 16px;
-  }
-  #camp h2 {
-    font-size: 15px;
-  }
-  #camp .barrow {
-    padding-top: 3px;
-  }
-  #camp .done {
-    padding: 4px 22px;
-  }
-  #camp .wares > div > div button {
-    padding: 2px;
-    font-size: 13px;
-  }
-  #camp .whom > div {
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 4px;
-  }
+/* Less room still, or more wares than three (barrowView.ts). */
+#camp.low {
+  max-height: 98vh;
+  padding: 0 10px;
+  font-size: 14px;
+  line-height: 1.15;
+}
+#camp.low .cards button {
+  min-height: 0;
+}
+#camp.low :is(h1, .greeting),
+#camp.low:is(.chosen, .asking) :is(.cards, .story),
+#camp.low.asking .receipt {
+  display: none;
+}
+#camp.low :is(.cards, .wares) {
+  gap: 6px;
+  margin: 4px 0;
+}
+#camp.low :is(.cards button, .ware) {
+  gap: 3px;
+  padding: 4px 6px;
+}
+#camp.low :is(.cards button, .ware) b {
+  padding-bottom: 2px;
+  font-size: 16px;
+}
+#camp.low h2 {
+  font-size: 15px;
+}
+#camp.low .barrow {
+  padding-top: 3px;
+}
+#camp.low .done {
+  padding: 4px 22px;
+}
+#camp.low .wares > div > div button {
+  padding: 2px;
+  font-size: 13px;
+}
+#camp.low .whom > div {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 4px;
 }
 
 #summary {

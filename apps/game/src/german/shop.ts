@@ -1,6 +1,6 @@
 /**
  * The merchant and the gear in German; the English words are in ../shopText.ts and ../gearText.ts.
- * What is on a button to press is English for everybody. The soft hyphens are for five narrow cards.
+ * Its buttons are German too (owner, 2026-12-27), unlike all others in the game. The soft hyphens are for five narrow cards.
  */
 import { Ware } from "@couch-crawl/sim";
 import type { GEAR_WORDS } from "../gearText";
@@ -35,7 +35,7 @@ export const SHOP_DE: Words<typeof SHOP_WORDS> = {
     },
     [Ware.Polish]: {
       name: "Flicken und Polieren",
-      text: "Bessert die schwächste Ausrüstung eines Helden dauerhaft auf.",
+      text: "Verbessert das schwächste Ausrüstungs\u00adstück eines Helden dauerhaft.",
     },
     [Ware.ChalkNote]: {
       name: "Kreide\u00adzettel",
@@ -50,7 +50,7 @@ export const SHOP_DE: Words<typeof SHOP_WORDS> = {
       text: "Zeigt, welche Schlüssel die Tür haben will.",
     },
   },
-  short: "Noch {more} Gold zu wenig",
+  short: "Es fehlen noch {more} Gold",
   price: "{price} Gold",
   from: "Ab {price} Gold",
   becomes: "{name}: {piece} steigt auf „{rarity}“.",
@@ -68,4 +68,13 @@ export const SHOP_DE: Words<typeof SHOP_WORDS> = {
   whom: "Für wen?",
   thing: "{ware} für {whom}, {price} Gold",
   receipt: "Gekauft: {things}. Kasse: {gold}.",
+  buttons: {
+    propose: "Vorschlagen",
+    buy: "Kaufen",
+    yes: "Ja: {votes} von {needed}",
+    takeBack: "Zurückziehen",
+    somebodyElse: "Jemand anders",
+    back: "Zurück",
+    done: "Fertig (0)",
+  },
 };

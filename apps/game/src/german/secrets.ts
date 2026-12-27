@@ -7,7 +7,7 @@ export const SECRET_WORDS_DE: Words<typeof SECRET_WORDS> = {
     wall: "Diese Wand klingt hohl. Lehn dich dagegen",
     stones: "Tritt auf die Steine, zuerst auf den mit einem Punkt",
     lamps: "Zünde alle drei Lampen an, bevor eine ausgeht",
-    barrels: "Zerschlag die drei Fässer mit violettem Zeichen",
+    barrels: "Zerschlag die drei Fässer mit dem Zeichen aus violettem Schleim",
   },
   chest: "Die Wand ist eingestürzt: geh zur Truhe",
   arrival: "Auf dieser Ebene ist etwas versteckt",
@@ -18,5 +18,5 @@ export const SECRET_WORDS_DE: Words<typeof SECRET_WORDS> = {
   missingMore: "{missing} von {all} Geheimnissen fehlen noch: Der {boss} ist {times}-mal so stark",
   beforeBoss:
     "{found} von {all} Geheimnissen hier gefunden. {boss} ist {times}-mal so stark. Fehlende könnt ihr noch holen.",
-  beforeKing: "{found} von {all} Geheimnissen gefunden. Der {boss} ist {times}-mal so stark.",
+  beforeKing: "{found} von {all} Geheimnissen gefunden. {boss} ist {times}-mal so stark.",
 };

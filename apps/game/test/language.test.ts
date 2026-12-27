@@ -213,6 +213,9 @@ describe("the panel of a boss", () => {
       name: "Old Clapper x2.5",
       line: "0 von 3 Geheimnissen hier gefunden. Old Clapper ist 2,5-mal so stark. Fehlende könnt ihr noch holen.",
     });
+    expect(panel(EnemyState.Asleep, EnemyType.Hog)?.line).toMatch(
+      /gefunden\. Der Hoarfrost Hog ist [\d,]+-mal so stark\./,
+    );
     expect(panel(EnemyState.Asleep, EnemyType.King)?.line).toBe(
       "0 von 9 Geheimnissen gefunden. Der Lantern King ist 5,5-mal so stark.",
     );
@@ -321,7 +324,7 @@ describe("the language of a player", () => {
 });
 
 describe("the camp, the merchant, the gear and the shrines", () => {
-  it("are in German, but not what is to be pressed", () => {
+  it("are in German, with their buttons", () => {
     speak("de");
     expect(boonList([0, 2, 1])).toBe("Du hast: Schneid x2, Flinke Füße");
     const view = {
@@ -341,12 +344,12 @@ describe("the camp, the merchant, the gear and the shrines", () => {
       wareCards(view).map((c) => [soft(c.name), c.status, c.label, c.press !== undefined]),
     ).toEqual([
       ["Karrensuppe", "Dein Vorschlag für alle: 60 Gold", "Dein Ja: 1 von 2", false],
-      ["Ersatzdocht", "Noch 20 Gold zu wenig", "", false],
-      ["Flicken und Polieren", "30 Gold", "Propose", true],
+      ["Ersatzdocht", "Es fehlen noch 20 Gold", "", false],
+      ["Flicken und Polieren", "30 Gold", "Vorschlagen", true],
     ]);
     expect(wareCards({ ...view, own: 1 })[0]).toMatchObject({
       status: "Vorschlag von Ann für alle: 60 Gold",
-      label: "Yes: 1 of 2",
+      label: "Ja: 1 von 2",
     });
     expect(polishChoices(view).map((c) => c.text)).toEqual([
       "Alles legendär",
@@ -372,7 +375,10 @@ describe("the camp, the merchant, the gear and the shrines", () => {
     expect(lastStairsSign(true, party, false, undefined, missingLine(0b111_111_110))).toMatch(
       /^Hinunter in die letzte Halle: .* drück E\. .*kein Zurück\n1 von 9 Geheimnissen/,
     );
-    expect(lastStairsSign(false, party, false, "The Lantern King")).toContain("bis Lantern King");
+    expect(lastStairsSign(false, party, false, "The Hoarfrost Hog")).toBe(
+      "Treppe nach unten: geschlossen, bis der Hoarfrost Hog besiegt ist",
+    );
+    expect(lastStairsSign(false, party, false, "Old Clapper")).toContain("bis Old Clapper besiegt");
     expect(lastStairsSign(true, party, true)).toContain("2 von 4");
     expect(stairsSign("down", true, party, false)).toMatch(/^Stairs down: click them/);
   });

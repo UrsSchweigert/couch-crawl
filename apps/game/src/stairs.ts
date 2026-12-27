@@ -6,7 +6,7 @@
 import { STAIR_GATHER, type Point, type Room } from "@couch-crawl/sim";
 import { STAIRS_DE } from "./german/stairs";
 import { keyMap, say } from "./keymap";
-import { bareName, fill, inLanguage } from "./language";
+import { fill, inLanguage, namedBoss } from "./language";
 
 /** World units per unit of tools/blender/stairs.py, whose sizes the numbers below repeat. */
 const UNIT = 40;
@@ -121,7 +121,7 @@ export function lastStairsSign(
   missing = "",
 ): string {
   const words = lastStairs();
-  if (!open) return boss ? fill(words.beat, { boss: bareName(boss) }) : words.shut;
+  if (!open) return boss ? fill(words.beat, { boss: namedBoss(boss) }) : words.shut;
   if (departing) return fill(words.leaving, { near, party });
   const line = say(words.down);
   return missing ? `${line}\n${missing}` : line;

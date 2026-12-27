@@ -7,7 +7,7 @@ import type { SHRINE_WORDS } from "../shrineText";
 export const SHRINES_DE: Words<typeof SHRINE_WORDS> = {
   kinds: {
     [Shrine.Hare]: { name: "Hase", offer: "schneller laufen" },
-    [Shrine.Lantern]: { name: "Laterne", offer: "mehr Licht und mehr Karte" },
+    [Shrine.Lantern]: { name: "Laterne", offer: "größeres Licht, größere Karte" },
     [Shrine.Ember]: { name: "Glut", offer: "stärker zuschlagen und heilen" },
     [Shrine.Tortoise]: { name: "Schildkröte", offer: "weniger Schaden nehmen" },
     [Shrine.Knack]: { name: "Kniff", offer: "ein neuer Trick für deine Klasse" },

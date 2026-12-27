@@ -102,7 +102,7 @@ No new randomness. Snapshot unchanged.
 - With the wick, only the hero who will get it is told that they get up.
 - "Yes" cannot be taken back with the same click: there is a small "Take back" below the card, and "Somebody else" for another target. A card that has just come to mean something else takes no click for 0.4 s.
 - Alone the cards say "Buy", and polish asks nothing. The line about the last purchase is shown over the game if the camp ends with it.
-- In a low window (a phone held sideways) the boon cards make room once one is picked. An opened chat stays above the camp; from 960 pixels of width on, the camp moves over for it.
+- In a low window (a phone held sideways; with more than three wares any up to 960 pixels high) the letters are small and the boon cards make room once one is picked. An opened chat stays above the camp; from 960 pixels of width on, the camp moves over for it.
 - Bots in local play count as away and are not asked.
 
 ## Build order
