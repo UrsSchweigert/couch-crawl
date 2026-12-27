@@ -3,6 +3,7 @@
  * scenery.ts with the rest of the room. All that is on the floor lies under every figure, mark,
  * find and warning, in a few draw calls; only what flies is over the room.
  */
+import { isCalm } from "./calm";
 import Phaser from "phaser";
 import type { Point, Room } from "@couch-crawl/sim";
 import { isSolidAt } from "@couch-crawl/sim";
@@ -190,7 +191,9 @@ export class LivingView {
     if (flyer.frame === "firefly" || flyer.frame === "dust") {
       if (!this.possible) return;
       const dust = flyer.frame === "dust";
-      const glow = Math.max(0, Math.sin(t * (dust ? 0.6 : 1.4) + flyer.phase)) ** 0.7;
+      const glow = isCalm()
+        ? 0.6
+        : Math.max(0, Math.sin(t * (dust ? 0.6 : 1.4) + flyer.phase)) ** 0.7;
       this.pools.lights
         .next()
         .setFrame("mote")

@@ -3,6 +3,7 @@
  * (effectsTexture.ts), Graphics for marks and shapes (effectsShapes.ts), and what fiends and bosses throw on its way. Everything on the floor
  * stays under the warnings (enemyView.ts), which must remain the clearest thing on screen.
  */
+import { isCalm } from "./calm";
 import Phaser from "phaser";
 import { colorOf } from "./playerColors";
 import { EnemyType, HAMMER_RADIUS, SHOT_RADIUS, fuseOf } from "@couch-crawl/sim";
@@ -107,7 +108,7 @@ export class Effects {
       jolt = Math.max(jolt, joltOf(effect));
     }
     const camera = this.scene.cameras.main;
-    if (jolt > 0) camera.shake(jolt > 0.006 ? 220 : 130, jolt / camera.zoom);
+    if (jolt > 0 && !isCalm()) camera.shake(jolt > 0.006 ? 220 : 130, jolt / camera.zoom);
     this.drawBalls(frame, time);
     this.drawParticles();
     for (const layer of Object.values(this.layers)) layer.clear();

@@ -2,6 +2,7 @@
  * Paints the shapes and marks of the effect store: a bright core, a coloured edge and dark smoke
  * or soot. The looks that use them are in effectsLooks.ts.
  */
+import { isCalm } from "./calm";
 import type Phaser from "phaser";
 import { around, band, castWindow, pool, strip, tri } from "./effectsBrush";
 import { COLORS } from "./effectsColors";
@@ -163,7 +164,7 @@ const PAINT: Record<Shape["kind"], (l: Layers, s: Shape, done: number, fade: num
 
   /** Forks of light from a white core down to the floor. */
   fork({ airLight }, s, done, fade) {
-    const step = Math.floor(s.age / FLICKER);
+    const step = isCalm() ? 0 : Math.floor(s.age / FLICKER);
     const arms = 9;
     const start = around(s, 0, 0);
     const reach = Math.min(0.4 + done * 3, 1);
