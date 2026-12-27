@@ -415,8 +415,9 @@ def server(subnet, group, zone, replace, folder):
         "--count", "1", "--subnet-id", subnet, "--security-group-ids", group,
         "--iam-instance-profile", "Name=crawl-pass-game",
         "--instance-initiated-shutdown-behavior", "stop",
-        # No charges for CPU beyond the machine's credits.
-        "--credit-specification", "CpuCredits=standard",
+        # What it uses above its share is billed, a cent or two for a session of ten, instead of the
+        # game being slowed down (#120; approved by the owner, ops/SPEND.md).
+        "--credit-specification", "CpuCredits=unlimited",
         "--metadata-options", "HttpTokens=required,HttpPutResponseHopLimit=1",
         "--block-device-mappings", json.dumps([{"DeviceName": "/dev/xvda", "Ebs": {
             "VolumeSize": 20, "VolumeType": "gp3", "DeleteOnTermination": True}}]),

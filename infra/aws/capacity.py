@@ -9,7 +9,7 @@ server, its data and its settings are not touched.
 
 --minutes: how long one session of ten bots is played. --more: afterwards also two and three
 sessions at once, five minutes each. --unlimited: the machine may use more than its share, for
-which AWS bills by the processor-hour; without it the credit mode is that of the game server.
+which AWS bills by the processor-hour, as the game server may since 2026-12-27.
 
 The machine runs the same game server program behind the same Caddy, with the same service files,
 but without accounts, mail, voice and the CloudWatch agent. It has no role and no key of AWS; its

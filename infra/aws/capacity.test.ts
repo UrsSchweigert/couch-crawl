@@ -111,3 +111,9 @@ it("setup_capacity.py makes one role and one group, for small machines of one na
       expect(JSON.stringify(Condition)).toContain("crawl-capacity");
   }
 });
+
+it("create.py gives the live server the credit mode that the owner approved (ops/SPEND.md)", () => {
+  expect(readFileSync(here("create.py"), "utf8").match(/CpuCredits=\w+/g)).toEqual([
+    "CpuCredits=unlimited",
+  ]);
+});
