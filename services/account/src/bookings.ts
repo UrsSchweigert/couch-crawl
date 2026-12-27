@@ -50,7 +50,16 @@ import {
   waitingUntil,
   type Step as Back,
 } from "./conditions";
-import { GAP_MS, afterLook, hear, hearing, isToJudge, verdictOf, type Signs } from "./faults";
+import {
+  GAP_MS,
+  afterLook,
+  hear,
+  hearing,
+  isLastLook,
+  isToJudge,
+  verdictOf,
+  type Signs,
+} from "./faults";
 import { historyOf, historyView, noted, type StepView } from "./history";
 import {
   DAY,
@@ -65,7 +74,7 @@ import {
 } from "./limits";
 import type { CustomerMails } from "./mails";
 import { guidesWith, type Guides } from "./guides";
-import { isZone, toMail, whatText, whenText, type MailSender } from "./mail";
+import { MailRefused, isZone, toMail, whatText, whenText, type MailSender } from "./mail";
 import { picturesView, type BookingPictures, type PicturesView } from "./pictures";
 import {
   amountDue,
@@ -241,6 +250,8 @@ const FLAT_RATE =
 
 /** Longer than a call may take (30 s on AWS): a mail that is still owed then was cut off. */
 const CUT_OFF_MS = 60_000;
+/** So often a mail that is owed is tried if the mail service refuses it, 5 minutes apart. */
+const MAIL_TRIES = 5;
 
 /** In the mail about one that failed: only what is certain. */
 function awayNote({ looks }: Booking): string {
@@ -260,7 +271,8 @@ export class Bookings {
     options.payments?.serve({
       run: (work) => this.run(work),
       came: (tx, bill, at) => this.came(tx, bill, at),
-      payable: (booking, page) => this.tell("payment", booking, { how_to_pay: payOn(page) }),
+      payable: async (booking, page) =>
+        void (await this.tell("payment", booking, { how_to_pay: payOn(page) })),
       told: async (booking, came) => {
         if (came === "paid" && booking.state === "booked") await this.tell("released", booking);
         // It had fallen through before: the same mail once more, now with what came back as credit.
@@ -359,7 +371,8 @@ export class Bookings {
       if (since === now) tx.putReports(reports);
       owed = tx.bookings().filter(({ toTell }) => toTell && now - toTell.at >= CUT_OFF_MS);
       for (const booking of tx.bookings()) {
-        if (up !== undefined && booking.state === "booked" && now < endOf(booking)) {
+        const on = booking.state === "booked" && now < endOf(booking);
+        if (up !== undefined && (on || isLastLook(booking, now))) {
           // From just before the start on, so that the first minutes are known too.
           if (now >= booking.start - GAP_MS) {
             tx.putBooking({ ...booking, looks: afterLook(booking, up, now) });
@@ -438,19 +451,21 @@ export class Bookings {
 
   private async tellOwed({ toTell, ...booking }: Booking): Promise<void> {
     if (!toTell) return;
-    await this.tell(toTell.id, { ...booking, held: toTell.held });
+    const gone = await this.tell(toTell.id, { ...booking, held: toTell.held });
     await this.options.database.atomically((tx) => {
       const found = tx.bookings().find(({ id }) => id === booking.id);
       if (!found?.toTell) return;
       const told = { ...found };
-      delete told.toTell;
+      const { tries = 1 } = found.toTell;
+      if (gone || tries >= MAIL_TRIES) delete told.toTell;
+      else told.toTell = { ...found.toTell, tries: tries + 1 };
       tx.putBooking(told);
     });
   }
 
   /** The game server has called about this session. */
   heard(code: string): Promise<void> {
-    return this.options.database.atomically((tx) => hear(tx, code));
+    return this.options.database.atomically((tx) => hear(tx, code, this.options.now()));
   }
 
   /** Writes down what is seen of a session in its booked time, each thing once. */
@@ -681,7 +696,7 @@ export class Bookings {
     id: TemplateId,
     booking: Booking,
     more: Record<string, string> = {},
-  ): Promise<void> {
+  ): Promise<boolean> {
     const to = operator ?? booking.email;
     const { payments } = this.options;
     const { stripe, templates, replyTo, zone } = await this.options.database.atomically((tx) => ({
@@ -713,10 +728,12 @@ export class Bookings {
       if (operator === undefined) {
         await this.options.mails.send(booking, mail, guidesWith(id, this.options.guides ?? {}));
       } else await this.options.mail.send(operator, mail);
-    } catch {
+    } catch (error) {
       // Not the error: it may repeat the address.
       console.error("account: a booking mail could not be sent");
+      return !(error instanceof MailRefused);
     }
+    return true;
   }
 
   /** Until when cancelling is free, or that it no longer is; nothing where there is no such rule. */
@@ -888,7 +905,7 @@ export class Bookings {
     };
   }
 
-  private tell(id: TemplateId, booking: Booking, more?: Record<string, string>): Promise<void> {
+  private tell(id: TemplateId, booking: Booking, more?: Record<string, string>): Promise<boolean> {
     return this.send(undefined, id, booking, more);
   }
 
@@ -1507,7 +1524,7 @@ export class Bookings {
       const found = tx.bookings().find((b) => b.code === code && b.state === "booked");
       const now = this.options.now();
       if (!found || now >= endOf(found)) return undefined;
-      const booking = hearing(found);
+      const booking = hearing(found, now);
       if (booking !== found) tx.putBooking(booking);
       this.see(tx, booking, { opened: true });
       const hostKey = this.hostKey(booking);

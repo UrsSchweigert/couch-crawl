@@ -169,7 +169,7 @@ export class Reports {
         ...(won > 0 ? { won: true as const } : {}),
         ...(ended === undefined ? {} : { ended }),
       };
-      const told = afterReport(hearing({ ...booking, signs }), id, played.minutes, now);
+      const told = afterReport(hearing({ ...booking, signs }, now), id, played, now);
       const parts = { ...booking.played, [id]: forKeeping(played) };
       if (Object.keys(parts).length > MAX_PLAYED_PARTS) {
         // One in which nobody left the lobby says the least; it may be the new one.

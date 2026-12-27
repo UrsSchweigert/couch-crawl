@@ -5,6 +5,7 @@
  */
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isLastLook } from "./faults";
 import { createApi, type Api, type ApiOptions } from "./api";
 import { dynamoTable, DynamoDatabase, DynamoWatch } from "./dynamo";
 import { loadGuides } from "./guides";
@@ -81,7 +82,9 @@ export function createFunction({ wake, askServer, glance, ...options }: Function
       near || tests.some((test) => wakesFor(test, at))
         ? wake().catch((error: unknown) => void (failed ??= { error }))
         : undefined,
-      due || tests.length > 0 ? askServer?.() : undefined,
+      due || tests.length > 0 || bookings.some((b) => isLastLook(b, at))
+        ? askServer?.()
+        : undefined,
       // Waking does nothing to a machine that runs. If this fails, the next look tries again; a game
       // server from before #124 does not listen, and no connection test has started that one.
       near ? glance?.(api.checks.stay()).catch(() => null) : undefined,

@@ -171,9 +171,14 @@ export interface Booking {
   judged?: { at: number; look?: Look };
   /**
    * A mail that has to go out, written down with what it is about: whoever wrote it sends it at once,
-   * and if that was cut off the timer does. `held`: what was paid.
+   * and if that was cut off or refused, the timer does. `held`: what was paid.
    */
-  toTell?: { id: "lapsed" | "failed" | "failed_trial"; at: number; held: Product[] };
+  toTell?: {
+    id: "lapsed" | "failed" | "failed_trial";
+    at: number;
+    held: Product[];
+    tries?: number;
+  };
   /** When the thank-you mail went out. */
   thanked?: number;
   /** The mail service has not said whether it took that mail. */

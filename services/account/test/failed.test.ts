@@ -262,7 +262,7 @@ describe("nothing comes back by itself", () => {
     await k.goBy(one, [120, 200]);
     await k.over(one.id);
     await quiet(one.token);
-    expect(await k.look()).toEqual({ doubts: ["stopped", "ended"], away: [80, 90] });
+    expect(await k.look()).toEqual({ doubts: ["ended"], away: [80, 90] });
     // Told late, but in time for a word about it.
     expect((await tell({ won: 1 })).status).toBe(204);
     expect((await k.kept(one.id)).signs).toMatchObject({ won: true, ended: true });

@@ -499,6 +499,50 @@ describe("a session during which the game server is away", () => {
     expect(s.mails.filter(({ to }) => to === "lead@example.test")).toHaveLength(1);
   });
 
+  it("has failed too if the server is back only after the last look of its time", async () => {
+    const s = setup();
+    await s.account();
+    await s.book({ held: ["small"], signs: { asked: true, missed: true } });
+    s.time = START - 10 * MINUTE;
+    s.server = null;
+    for (let i = 0; i < 49; i++) await s.tick(5);
+    s.time += MINUTE;
+    await s.call("GET", "/session/ABCDEFGH", { "x-server-key": "server key" });
+    expect((await kept(s)).looks!.heard).toBe(true);
+    s.server = UP;
+    const asked = s.asked;
+    for (let i = 0; i < 7; i++) await s.tick(5);
+    // Once after the end, and no more.
+    expect(s.asked).toBe(asked + 1);
+    expect((await kept(s)).state).toBe("failed");
+  });
+
+  it("is told of again if the mail service refuses the mail, but not for ever", async () => {
+    const s = setup();
+    await s.account();
+    await s.book({ held: ["small"], signs: { asked: true, missed: true } });
+    s.time = START - 10 * MINUTE;
+    s.server = null;
+    for (let i = 0; i < 50; i++) await s.tick(5);
+    s.mailDown = true;
+    for (let i = 0; i < 6; i++) await s.tick(5);
+    expect((await kept(s)).toTell).toMatchObject({ tries: 2 });
+    const sorry = () => s.mails.filter(({ to }) => to === "lead@example.test");
+    const copy = structuredClone(await kept(s));
+    s.mailDown = false;
+    await s.tick(5);
+    await s.tick(5);
+    expect(sorry()).toHaveLength(1);
+    expect((await kept(s)).toTell).toBeUndefined();
+    await s.database.atomically((tx) => tx.putBooking(copy));
+    s.mailDown = true;
+    for (let i = 0; i < 3; i++) await s.tick(5);
+    expect((await kept(s)).toTell).toBeDefined();
+    await s.tick(5);
+    expect((await kept(s)).toTell).toBeUndefined();
+    expect((await kept(s)).state).toBe("failed");
+  });
+
   it("has not if the server answered all the time", async () => {
     const s = setup();
     await s.book({ signs: { opened: true } });

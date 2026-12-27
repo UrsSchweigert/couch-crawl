@@ -7,6 +7,7 @@ import {
   afterLook,
   afterReport,
   hearing,
+  isLastLook,
   isToJudge,
   verdictOf,
   type Signs,
@@ -129,19 +130,19 @@ describe("the operator looks at it", () => {
 
   it("when the game server spoke to us although it did not answer", () => {
     // Every ten minutes, as it tells how a session is played: what was between was no outage.
-    const one = silent(240, (b, minute) => (minute % 10 === 5 ? hearing(b) : b));
+    const one = silent(240, (b, minute) => (minute % 10 === 5 ? hearing(b, 0) : b));
     expect(one.looks!.sure).toBeLessThan(10 * MINUTE);
     expect(doubts(one)).toEqual(["maybe"]);
     // Once is enough to doubt all of the time before it.
-    const once = silent(60, (b, minute) => (minute === 50 ? hearing(b) : b));
+    const once = silent(60, (b, minute) => (minute === 50 ? hearing(b, 0) : b));
     expect(once.looks!.sure).toBe(5 * MINUTE);
     // Nobody looked again after its word.
-    const last = silent(240, (b, minute) => (minute === 235 ? hearing(b) : b));
+    const last = silent(240, (b, minute) => (minute === 235 ? hearing(b, 0) : b));
     expect(doubts(last)).toEqual(["maybe"]);
   });
 
   it("but not if it speaks because it has come back", () => {
-    const one = silent(40, (b, minute) => (minute === 40 ? hearing(b) : b));
+    const one = silent(40, (b, minute) => (minute === 40 ? hearing(b, 0) : b));
     expect(one.looks!.sure).toBe(40 * MINUTE);
     expect(verdict(one)).toBe("failed");
   });
@@ -149,9 +150,9 @@ describe("the operator looks at it", () => {
   it("when more was played than there was time for beside the outage", () => {
     const signs = { ...CAME, ended: false };
     const at = (minute: number) => START + minute * MINUTE;
-    const before = afterReport(booking({ signs }), "a", 0, START);
+    const before = afterReport(booking({ signs }), "a", { minutes: 0, runs: 1 }, START);
     const told = (minutes: number) =>
-      afterReport(silent(60, (b, m) => (m === 0 ? { ...b, signs: before.signs! } : b)), "a", minutes, at(240)); // prettier-ignore
+      afterReport(silent(60, (b, m) => (m === 0 ? { ...b, signs: before.signs! } : b)), "a", { minutes, runs: 1 }, at(240)); // prettier-ignore
     // Away from minute 0 to 60: there was room for 180, and two more for rounding.
     expect(told(182).looks!.sure).toBe(60 * MINUTE);
     expect(verdict(told(182))).toBe("failed");
@@ -160,15 +161,90 @@ describe("the operator looks at it", () => {
   });
 
   it("when play had stopped before the outage, and only a page was left open", () => {
-    const report = (grew: number) => ({ id: "a", minutes: 40, at: START + grew * MINUTE, sure: 0, grew: START + grew * MINUTE }); // prettier-ignore
+    const report = (grew: number) => ({ id: "a", minutes: 40, runs: 1, away: 0, at: START + grew * MINUTE, sure: 0, grew: START + grew * MINUTE }); // prettier-ignore
     const signs = (grew: number) => ({ ...CAME, ended: false, report: report(grew) });
-    expect(verdict(watched(away, { signs: signs(40) }))).toBe("failed");
-    expect(doubts(watched(away, { signs: signs(39) }))).toEqual(["stopped"]);
+    expect(verdict(watched(away, { signs: signs(35) }))).toBe("failed");
+    expect(doubts(watched(away, { signs: signs(34) }))).toEqual(["stopped"]);
     // Only the outage before which they had played counts.
     let one = watched([[60, 90]], { signs: signs(50) }); // prettier-ignore
     expect(verdict(one)).toBe("failed");
     one = { ...one, looks: { ...one.looks!, sure: 50 * MINUTE, idle: 21 * MINUTE } };
     expect(doubts(one)).toEqual(["stopped"]);
+  });
+
+  describe("but a real outage is not taken for one after play", () => {
+    /**
+     * Played until `stop` and told every 10 minutes, then as `up` and `skip` say; `calls`: when the
+     * game server asks for the session.
+     */
+    const played = (
+      begun: number,
+      up: (minute: number) => boolean,
+      { skip = [] as number[], calls = [] as number[] } = {},
+    ): Booking => {
+      let one = booking({ signs: { ...CAME, ended: false } });
+      for (let minute = 0; minute < 240; minute++) {
+        const now = START + minute * MINUTE;
+        const on = up(minute);
+        const minutes = Math.max(minute - begun, 0);
+        if (on && minute < 58 && minute % 10 === 0)
+          one = afterReport(one, "a", { minutes, runs: minute > begun ? 1 : 0 }, now);
+        if (calls.includes(minute)) one = hearing(one, now);
+        if (minute % 5 === 0 && !skip.includes(minute))
+          one = { ...one, looks: afterLook(one, on, now) };
+      }
+      return one;
+    };
+
+    it("after two missed looks of the timer, before or during it", () => {
+      const away = (minute: number) => minute < 58;
+      expect(verdict(played(0, away))).toBe("failed");
+      expect(verdict(played(0, away, { skip: [80, 85] }))).toBe("failed");
+      expect(verdict(played(0, away, { skip: [60, 65] }))).toBe("failed");
+    });
+
+    it("after a start of the game server that did not last", () => {
+      expect(verdict(played(0, (minute) => minute < 58, { calls: [102] }))).toBe("failed");
+    });
+
+    it("after a comeback of five minutes", () => {
+      const back = (minute: number) => minute < 58 || (minute >= 99 && minute < 104);
+      const one = played(0, back, { calls: [99] });
+      expect(one.looks!.idle).toBeUndefined();
+      expect(verdict(one)).toBe("failed");
+    });
+
+    it("in or just after the lobby", () => {
+      expect(verdict(played(25, (minute) => minute < 32))).toBe("failed");
+      expect(verdict(played(27, (minute) => minute < 27))).toBe("failed");
+    });
+
+    it("when a new run has begun after a long break", () => {
+      const at = (minute: number) => START + minute * MINUTE;
+      const told = (one: Booking, runs: number, minute: number) =>
+        afterReport(one, "a", { minutes: 40, runs }, at(minute));
+      const one = told(booking({ signs: { ...CAME, ended: false } }), 1, 40);
+      expect(told(one, 1, 90).signs!.report!.grew).toBe(at(40));
+      expect(told(one, 2, 90).signs!.report!.grew).toBe(at(90));
+    });
+  });
+
+  it("when it comes back in the last minutes: one more look after the end tells", () => {
+    const end = START + 4 * HOUR;
+    const looks = { at: end - 5 * MINUTE, up: false, sure: 40 * MINUTE, maybe: 40 * MINUTE, run: { ms: 40 * MINUTE } }; // prettier-ignore
+    const one = hearing(booking({ looks, signs: CAME }), end - 1);
+    expect(one.looks!.heard).toBe(true);
+    expect(isLastLook(one, end - 1)).toBe(false);
+    expect(isLastLook(one, end)).toBe(true);
+    expect(isLastLook(one, end + 6 * MINUTE + 1)).toBe(false);
+    const back = { ...one, looks: afterLook(one, true, end) };
+    expect(isLastLook(back, end + 1)).toBe(false);
+    expect(verdict(back)).toBe("failed");
+    // Still no answer although it spoke: it was there all the time.
+    expect(doubts({ ...one, looks: afterLook(one, false, end) })).toEqual(["maybe"]);
+    // What it says after the end is no sign for the time before.
+    const late = booking({ looks, signs: CAME });
+    expect(hearing(late, end)).toBe(late);
   });
 
   it("when an old game server does not tell whether the lead ended it", () => {
