@@ -177,6 +177,29 @@ The owner's MacBook Pro with an M1 Pro, 2026-12-26, live v0.1.34, `/play/?measur
 - On 2026-12-22 an M1 Pro had 11.2 to 11.4 ms with the lights on in a built-in browser (`ops/log/2026-12-22.md`), before much of today's picture was there. That was `?stress` on floor 1, where nobody strikes, so it is no exact comparison.
 - Not measured yet: a laptop with ordinary integrated graphics, Windows, a run on battery.
 
+### What a frame is spent on: the first figures
+
+The owner's M1 Pro, 2026-12-27, live, `/play/?measure=why`, Safari 26, floor 9, window 1510 x 1078 drawn at 2400 x 1350, 59 pictures a second from browser and screen. In ms. "Page" is what the page itself works on a frame, "chip" how long it then waits for the picture, measured apart; the two overlap.
+
+| Switched off or changed | Mean | p95 | Page | of it handing over | Chip |
+| --- | --- | --- | --- | --- | --- |
+| Nothing (twice) | 40.6, 40.7 | 50, 52 | 14.4 | 9.7 | 24, 22 |
+| Lights off | 22.3 | 30 | 6.1 | 2.6 | 14 |
+| No words and panels | 28.1 | 34 | 13.1 | 9.1 | 16 |
+| Drawn at 1280 x 720 | 29.4 | 38 | 13.3 | 9.3 | 15 |
+| No shadows | 34.5 | 43 | 10.5 | 6.3 | 22 |
+| No sparks, blows and shots | 35.6 | 45 | 13.2 | 9.1 | 20 |
+| No fiends | 36.2 | 46 | 11.7 | 7.4 | 24 |
+| Drawn at 1920 x 1080 | 37.8 | 47 | 14.2 | 9.7 | 18 |
+| 4 lights at most | 38.0 | 47 | 13.6 | 9.2 | 22 |
+| All of it but the fiends | 16.7 | 17 | 4.5 | 1.0 | 2 |
+
+Rings, halos and auras, fog and dust, fresh memory for every batch and edges not smoothed made 2 ms or less. No new shaders were made in any part.
+
+- The lights cost the most, and much of it in the page: handing over the draws falls from 9.7 to 2.6 ms without them, besides 10 ms on the chip. Fewer lights (4 at most) hardly help, so it is that the picture is lit at all.
+- Then the words and panels (12 ms, mostly on the chip) and the size of the drawing (11 ms at 720p).
+- Not measured: the same in Chrome, and a laptop with ordinary graphics.
+
 ### What a frame is spent on: the suspects
 
 From the code and from counting what is drawn, not from timings: floor 9 of `?measure` in headless Chromium, 12 frames, 2026-12-26 (#122). "Screens" are pixels drawn, in multiples of the whole picture. Counts depend on where the fight stands, by a tenth or so. The likeliest first; `?measure=why` below has to confirm the order on a real chip.
