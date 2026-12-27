@@ -73,7 +73,7 @@ Keyboard and mouse work side by side; there is no mode to switch.
 - **Merchant.** At every camp the party can spend its gold together at Mrs. Tallow's barrow: more than half have to agree (`docs/specs/merchant.md`).
 - **Story.** Short captions in the yard and at bosses, a line in each camp and one on the end screen (`docs/specs/onboarding.md`). They stop nobody and need no sound.
 - **Village and host.** The yard is a village square; its people tell in a line or two what waits below. The host of a kick-off comes along as a ghost that can walk and talk but not fight or be hurt (`docs/specs/village.md`).
-- **Accessibility.** Rebindable keys, auto-attack for those who cannot hold a button, colour-blind safe player colours.
+- **Accessibility.** Every action can be given another key in the help panel; the texts follow. The game can be played with the mouse alone (the skills, potion and dodge below it can be clicked) and with the keyboard alone. Auto-attack for those who cannot hold a button, colour-blind safe player colours, and no shaking or pulsing where the system asks for less motion. What is not possible is said on the website (`docs/specs/access.md`).
 - **Gamepads** are not planned for 1.0.
 
 ## Admin controls
