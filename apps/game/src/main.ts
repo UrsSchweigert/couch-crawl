@@ -137,6 +137,8 @@ import {
 import { cardLine, favoured, giftLine, nextStep, type QuestSight } from "./questText";
 import { QuestView, questMarks } from "./questView";
 import { HelpView } from "./helpView";
+import { keyMap, say } from "./keymap";
+import { followKeys } from "./keysOnPage";
 import { downloadedMB, emptyPace, machine } from "./machine";
 import { Run, keepStanding, measuredInputs, measuredWorld, parts } from "./measure";
 import { Figures, MeasureView, wantsFigures, wantsMeasure, wantsWhy } from "./measureView";
@@ -158,7 +160,7 @@ import { ChatView, type ChatState } from "./chatView";
 import { codeIn, hostKeyIn } from "./link";
 import { MIC_STORE, joinFromAddress } from "./join";
 import { Voice } from "./voice";
-import { MIC_KEY, MicButton } from "./voiceView";
+import { MicButton } from "./voiceView";
 import { whatNext } from "./summary";
 import { SummaryView } from "./summaryView";
 import { outForGood, troubleOf } from "./trouble";
@@ -195,7 +197,7 @@ import {
 import type { ShopView } from "./shopText";
 import { underAttack } from "./story";
 import { campLine } from "./storyText";
-import { HeldKeys, isGameKey, isTyping, sampleInput } from "./input";
+import { HeldKeys, isGameKey, isPressing, isTyping, sampleInput } from "./input";
 import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
 import { RING_COLORS } from "./ringLooks";
 import { RingView, ringWidth } from "./ringView";
@@ -442,6 +444,7 @@ class GameScene extends Phaser.Scene {
       watching?.newWorld(this.firstLevel, startPuzzle(), startQuests()) ??
       createWorld(seed, generateFloor(seed, this.firstLevel));
     this.online = wantsOnline();
+    followKeys(this.online);
     this.chat = new ChatView((text) => this.net?.say(text));
     if (this.online) {
       joinFromAddress().then(
@@ -564,7 +567,10 @@ class GameScene extends Phaser.Scene {
       scout,
       (image, on) => this.scenery.stand(image, 0.55, on),
     );
-    this.hud = new Hud();
+    this.hud = new Hud((button) => {
+      this.net?.back();
+      this.mouse.use(button);
+    });
     this.effects = new Effects(this);
     this.missiles = new MissileRenderer(this, () => this.scenery.lit);
     this.guide = new GuideView();
@@ -751,32 +757,32 @@ class GameScene extends Phaser.Scene {
     return new HelpView(
       [
         {
-          key: "F",
+          key: "auto",
           name: "Auto-attack",
           state: () => onOff(this.mouse.auto),
           toggle: () => this.toggleAuto(),
         },
         {
-          key: "T",
+          key: "marks",
           name: "Attack warnings on the floor",
           state: () => onOff(this.marks),
           toggle: () => this.toggleMarks(),
         },
         {
-          key: "M",
+          key: "sound",
           name: "Sound",
           state: () => onOff(!this.audio.muted),
           toggle: () => this.audio.toggleMute(),
         },
         {
-          key: "V",
+          key: "voice",
           name: "Microphone",
           state: () => (this.voice ? this.voice.microphone : "off"),
           toggle: () => this.voice?.toggle(),
           shown: () => !!this.voice?.available,
         },
         {
-          key: "L",
+          key: "lights",
           name: "Lighting",
           state: () => onOff(this.scenery.lit),
           toggle: () => this.toggleLights(),
@@ -880,6 +886,14 @@ class GameScene extends Phaser.Scene {
     else view.result(run, now);
   }
 
+  private addBot(): void {
+    const party = this.world.heroes.flatMap((h) => (h ? [h.heroClass] : []));
+    const slot = addHero(this.world, undefined, neededClass(party));
+    if (slot === -1) return;
+    catchUp(this.world, this.world.heroes[slot]!);
+    this.botSlots.push(slot);
+  }
+
   private listenForKeys(): void {
     // Physical key codes, so WASD sits in the same place on QWERTZ and AZERTY keyboards.
     const down = (event: KeyboardEvent): void => {
@@ -890,6 +904,10 @@ class GameScene extends Phaser.Scene {
         return;
       }
       if (watching?.key(event)) return;
+      if (isPressing(event.target, event.code)) {
+        this.keys.spend(event.code);
+        return;
+      }
       if (isGameKey(event.code)) event.preventDefault();
       // A fresh press of a key of the game; one still held from before does not count.
       if (isGameKey(event.code) && !event.repeat) this.net?.back();
@@ -903,42 +921,42 @@ class GameScene extends Phaser.Scene {
         return;
       }
       if (!this.keys.down(event.code, event.repeat) || event.repeat) return;
-      if (event.code === "KeyT") {
-        this.toggleMarks();
-      } else if (event.code === "KeyF") {
-        this.toggleAuto();
-      } else if (event.code === "KeyH") {
-        this.help.toggle();
-      } else if (event.code === "Escape") {
+      if (event.code === "Escape") {
         this.help.toggle(false);
         this.chat.close();
-      } else if (event.code === "KeyX") {
-        if (!this.quests.closeBox()) this.onboarding.skip();
-      } else if (event.code === "KeyL") {
-        this.toggleLights();
-      } else if (event.code === "KeyG") {
-        this.signalButtons.press("here");
-      } else if (event.code === "KeyR") {
-        this.signalButtons.press("help");
-      } else if (event.code === MIC_KEY) {
-        this.voice?.toggle();
-      } else if (this.online) {
-        // On a button, Enter presses it.
-        if (!event.code.endsWith("Enter") || event.target !== document.body) return;
-        // Or it would send the empty line.
-        event.preventDefault();
-        this.chat.write();
-      } else if (event.code === "Enter") {
-        this.overTicks = RESTART_TICKS;
-      } else if (event.code === "KeyB") {
-        const party = this.world.heroes.flatMap((h) => (h ? [h.heroClass] : []));
-        const slot = addHero(this.world, undefined, neededClass(party));
-        if (slot === -1) return;
-        catchUp(this.world, this.world.heroes[slot]!);
-        this.botSlots.push(slot);
-      } else if (event.code === "KeyN") {
-        const slot = this.botSlots.pop();
-        if (slot !== undefined) removeHero(this.world, slot);
+        return;
+      }
+      switch (keyMap.actionOf(event.code)) {
+        case "marks":
+          return this.toggleMarks();
+        case "auto":
+          return this.toggleAuto();
+        case "help":
+          return this.help.toggle();
+        case "close":
+          if (!this.quests.closeBox()) this.onboarding.skip();
+          return;
+        case "lights":
+          return this.toggleLights();
+        case "here":
+          return this.signalButtons.press("here");
+        case "rescue":
+          return this.signalButtons.press("help");
+        case "voice":
+          return this.voice?.toggle();
+        case "write":
+          // Or it would type itself, or send the empty line.
+          event.preventDefault();
+          return this.chat.write();
+        case "again":
+          this.overTicks = RESTART_TICKS;
+          return;
+        case "bot":
+          return this.addBot();
+        case "unbot": {
+          const slot = this.botSlots.pop();
+          if (slot !== undefined) removeHero(this.world, slot);
+        }
       }
     };
     const up = (event: KeyboardEvent): void => this.keys.up(event.code);
@@ -1982,8 +2000,8 @@ class GameScene extends Phaser.Scene {
         : this.online
           ? whatNext(this.net?.summary ?? { won: false, bosses: 0 })
           : watching && this.world.result === RunResult.Won
-            ? "Press Enter to watch another run."
-            : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press Enter.`,
+            ? say("Press {again} to watch another run.")
+            : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press ${keyMap.name("again")}.`,
       ended && !this.over(),
     );
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;

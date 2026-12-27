@@ -9,6 +9,10 @@ import {
   TICK_RATE,
   cooldownOf,
 } from "@couch-crawl/sim";
+import { keyMap } from "./keymap";
+
+/** The keys of the three skills. */
+export const SKILL_KEYS = ["skill1", "skill2", "skill3"] as const;
 
 export const ICONS = [
   "sweep",
@@ -100,7 +104,7 @@ export function hudSlots({ heroClass, resource, ready, stealth, gear }: SlotStat
   const { skills } = CLASSES[heroClass];
   const slots = [
     ...LOOKS[heroClass].skills.map(([icon, name], i) => ({
-      key: String(i + 1),
+      key: keyMap.name(SKILL_KEYS[i]!),
       icon,
       name,
       cooldown: cooldownOf(
@@ -109,8 +113,14 @@ export function hudSlots({ heroClass, resource, ready, stealth, gear }: SlotStat
       ),
       cost: skills[i]!.cost,
     })),
-    { key: "Q", icon: "potion", name: "potion", cooldown: POTION_COOLDOWN, cost: 0 } as const,
-    { key: "Shift", icon: "dodge", name: "dodge", cooldown: DODGE_COOLDOWN, cost: 0 } as const,
+    {
+      ...({ key: keyMap.name("potion"), icon: "potion", name: "potion" } as const),
+      ...{ cooldown: POTION_COOLDOWN, cost: 0 },
+    },
+    {
+      ...({ key: keyMap.name("dodge"), icon: "dodge", name: "dodge" } as const),
+      ...{ cooldown: DODGE_COOLDOWN, cost: 0 },
+    },
   ];
   return slots.map(({ key, icon, name, cooldown, cost }, i) => {
     const active = icon === "stealth" ? Math.max(stealth, 0) : 0;

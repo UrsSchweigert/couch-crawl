@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { Button } from "@couch-crawl/protocol";
-import { HeldKeys, TAP_TICKS, isGameKey, isTyping, sampleInput } from "../src/input";
+import { HeldKeys, TAP_TICKS, isGameKey, isPressing, isTyping, sampleInput } from "../src/input";
+import { keyMap } from "../src/keymap";
+
+afterEach(() => keyMap.reset());
 
 describe("keyboard", () => {
   it("moves with WASD or arrows and keeps diagonals at length 1", () => {
@@ -29,6 +32,23 @@ describe("keyboard", () => {
       expect(isGameKey(code)).toBe(true);
     }
     expect(isGameKey("KeyM")).toBe(false);
+  });
+
+  it("goes by the keys that were chosen, and no longer by those they replace", () => {
+    keyMap.choose("up", "KeyI");
+    keyMap.choose("attack", "KeyJ");
+    expect(sampleInput(new Set(["KeyI", "KeyJ"]))).toEqual({
+      ...{ stickX: 0, stickY: -1, buttons: Button.Attack },
+    });
+    expect(sampleInput(new Set(["KeyW", "ArrowUp", "Space"]))).toEqual({
+      ...{ stickX: 0, stickY: 0, buttons: 0 },
+    });
+    expect([isGameKey("KeyJ"), isGameKey("Space")]).toEqual([true, false]);
+    // A short tap of the new key is as long as one of the old.
+    const keys = new HeldKeys();
+    keys.down("KeyJ", false);
+    keys.up("KeyJ");
+    for (let i = 0; i < TAP_TICKS; i++) expect([...keys.sample()]).toEqual(["KeyJ"]);
   });
 });
 
@@ -62,6 +82,18 @@ describe("keys and typing", () => {
     // Pressed anew it is, even if its keyup was never heard.
     expect(keys.down("KeyW", false)).toBe(true);
     expect([...keys.sample()]).toEqual(["KeyW"]);
+  });
+
+  it("leaves Space and Enter to a button reached with Tab, and to no other", () => {
+    const at = (seen: boolean): EventTarget =>
+      Object.assign(new EventTarget(), {
+        matches: (selector: string) => selector.includes(":focus-visible") && seen,
+      });
+    expect(["Space", "Enter", "NumpadEnter", "KeyW"].map((c) => isPressing(at(true), c))).toEqual([
+      ...[true, true, true, false],
+    ]);
+    expect(isPressing(at(false), "Space")).toBe(false);
+    expect(isPressing(null, "Space")).toBe(false);
   });
 
   it("knows a field and the panels one types in", () => {

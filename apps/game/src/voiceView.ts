@@ -2,10 +2,8 @@
  * What is seen of the voice chat outside the game canvas: the microphone button, and the check
  * on the join screen. Both stay hidden where the server has no voice chat.
  */
+import { say } from "./keymap";
 import type { Voice } from "./voice";
-
-/** The key that turns the microphone on and off; M is the sound of the game. */
-export const MIC_KEY = "KeyV";
 
 export function micLabel(voice: Voice): string {
   if (!voice.connected) return voice.unreachable ? "Voice unavailable" : "Voice: connecting…";
@@ -14,10 +12,10 @@ export function micLabel(voice: Voice): string {
     return `${own}Click to hear the others`;
   }
   return {
-    on: "Microphone on (V)",
-    off: "Microphone off (V)",
+    on: say("Microphone on ({voice})"),
+    off: say("Microphone off ({voice})"),
     muted: "Muted by the team lead",
-    failed: "No microphone (V)",
+    failed: say("No microphone ({voice})"),
   }[voice.microphone];
 }
 

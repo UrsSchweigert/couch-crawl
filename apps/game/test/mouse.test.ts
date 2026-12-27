@@ -290,6 +290,34 @@ describe("skills with the mouse", () => {
   });
 });
 
+describe("skills, potion and dodge clicked below the game", () => {
+  it("are pressed long enough to arrive, and once", () => {
+    const mouse = new MouseControl();
+    const me = hero(100, 100);
+    mouse.use(Button.Potion);
+    const buttons = Array.from(
+      { length: CAST_TICKS + 1 },
+      () => mouse.input(still, me, [], ARENA).buttons,
+    );
+    expect(buttons).toEqual([...Array<number>(CAST_TICKS).fill(Button.Potion), 0]);
+    // The right button keeps its skill.
+    expect(mouse.rightSkill).toBe(0);
+  });
+
+  it("find their own aim, keep the walk, and move to the right button", () => {
+    const mouse = new MouseControl();
+    const me = hero(100, 100);
+    mouse.leftPress({ x: 300, y: 100 }, []);
+    mouse.leftRelease();
+    mouse.use(Button.Skill2);
+    const input = mouse.input(still, me, [], ARENA);
+    expect(input.buttons).toBe(Button.Skill2);
+    expect(input.aimX).toBeUndefined();
+    expect(input.stickX).toBeCloseTo(1);
+    expect(mouse.rightSkill).toBe(1);
+  });
+});
+
 describe("the mouse of a Cleric and a Ranger", () => {
   const me = { x: 100, y: 100 };
   const friend = { id: 3, x: 200, y: 100, radius: 12, hurt: true };

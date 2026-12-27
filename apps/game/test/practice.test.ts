@@ -1,3 +1,4 @@
+import { say } from "../src/keymap";
 import { describe, expect, it } from "vitest";
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { Practice, TIP_TICKS, Tips, pointer, type PracticeTick } from "../src/practice";
@@ -71,11 +72,14 @@ describe("the guided first minute", () => {
     const s = setup(HeroClass.Cleric);
     s.walk();
     s.tick({ buttons: Button.Attack });
-    expect(s.practice.card).toMatchObject({ text: SKILL_TEXT[HeroClass.Cleric][0], kind: "step" });
+    expect(s.practice.card).toMatchObject({
+      text: say(SKILL_TEXT[HeroClass.Cleric][0]),
+      kind: "step",
+    });
     s.tick({ buttons: Button.Skill1 });
     expect(s.practice.card).toEqual({ text: GOOD, kind: "good" });
     s.tick({}, 60);
-    expect(s.practice.card?.text).toBe(SKILL_TEXT[HeroClass.Cleric][1]);
+    expect(s.practice.card?.text).toBe(say(SKILL_TEXT[HeroClass.Cleric][1]));
   });
 
   it("can be skipped, is not shown again, and starts over when asked", () => {
@@ -87,7 +91,7 @@ describe("the guided first minute", () => {
     expect(s.practice.card).toBeUndefined();
     s.practice.again();
     expect(s.stored).toEqual([true, false]);
-    expect(s.practice.card?.text).toBe(STEP_TEXT.walk);
+    expect(s.practice.card?.text).toBe(say(STEP_TEXT.walk));
   });
 
   it("goes to the end with Next alone", () => {
@@ -158,11 +162,11 @@ describe("tips", () => {
     expect(tips.card).toBeUndefined();
     const both = { revive: () => true, potion: () => true };
     tips.tick(both);
-    expect(tips.card?.text).toBe(TIP_TEXT.revive);
+    expect(tips.card?.text).toBe(say(TIP_TEXT.revive));
     for (let i = 0; i < TIP_TICKS; i++) tips.tick(both);
     expect(tips.card).toBeUndefined();
     tips.tick(both);
-    expect(tips.card?.text).toBe(TIP_TEXT.potion);
+    expect(tips.card?.text).toBe(say(TIP_TEXT.potion));
     tips.close();
     tips.tick(both);
     expect(tips.card).toBeUndefined();

@@ -1,31 +1,27 @@
 /**
- * Turns the state of the keyboard into one input sample. Keys are physical
- * `KeyboardEvent.code` values. No DOM or Phaser imports, so it is tested in Node.
+ * Turns the state of the keyboard into one input sample. Which key does
+ * what is in keymap.ts. No DOM or Phaser imports, so it is tested in Node.
  */
 import { Button, clampStick } from "@couch-crawl/protocol";
 import type { HeroInput } from "@couch-crawl/sim";
+import { keyMap, type KeyAction } from "./keymap";
 
-const UP = ["KeyW", "ArrowUp"];
-const DOWN = ["KeyS", "ArrowDown"];
-const LEFT = ["KeyA", "ArrowLeft"];
-const RIGHT = ["KeyD", "ArrowRight"];
+const BUTTONS: Partial<Record<KeyAction, number>> = {
+  attack: Button.Attack,
+  skill1: Button.Skill1,
+  skill2: Button.Skill2,
+  skill3: Button.Skill3,
+  dodge: Button.Dodge,
+  potion: Button.Potion,
+  use: Button.Use,
+};
+const WALKS: ReadonlySet<KeyAction | undefined> = new Set(["up", "down", "left", "right"]);
 
-const BUTTON_KEYS: ReadonlyArray<readonly [string, number]> = [
-  ["Space", Button.Attack],
-  ["Digit1", Button.Skill1],
-  ["Digit2", Button.Skill2],
-  ["Digit3", Button.Skill3],
-  ["ShiftLeft", Button.Dodge],
-  ["ShiftRight", Button.Dodge],
-  ["KeyQ", Button.Potion],
-  ["KeyE", Button.Use],
-];
-
-const GAME_KEYS = new Set([...UP, ...DOWN, ...LEFT, ...RIGHT, ...BUTTON_KEYS.map(([k]) => k)]);
+const buttonOf = (code: string): number => BUTTONS[keyMap.actionOf(code)!] ?? 0;
 
 /** True for keys whose browser default (scrolling, for example) must not happen. */
 export function isGameKey(code: string): boolean {
-  return GAME_KEYS.has(code);
+  return WALKS.has(keyMap.actionOf(code)) || buttonOf(code) !== 0;
 }
 
 /** A tap counts for this many ticks, so that neither a short one nor a lost packet swallows it. */
@@ -36,7 +32,7 @@ export class KeyTaps {
   private readonly left = new Map<string, number>();
 
   down(code: string): void {
-    if (BUTTON_KEYS.some(([key]) => key === code)) this.left.set(code, TAP_TICKS);
+    if (buttonOf(code)) this.left.set(code, TAP_TICKS);
   }
 
   clear(): void {
@@ -104,11 +100,22 @@ export function isTyping(target: EventTarget | null): boolean {
   return at?.tagName === "INPUT" || Boolean(at?.closest?.("#join, #chat"));
 }
 
+/**
+ * Whether this key presses the button, link or heading that the keyboard has gone to with Tab. One
+ * that was only clicked is left to the game.
+ */
+export function isPressing(target: EventTarget | null, code: string): boolean {
+  if (!/^(Space|Enter|NumpadEnter)$/.test(code)) return false;
+  const at = target as { matches?: (selector: string) => boolean } | null;
+  return Boolean(at?.matches?.(":is(button, a, summary):focus-visible"));
+}
+
 /** Movement and buttons from the keys; `mouse.ts` adds what the mouse means. */
 export function sampleInput(pressed: ReadonlySet<string>): HeroInput {
-  const held = (codes: string[]): number => (codes.some((c) => pressed.has(c)) ? 1 : 0);
-  const stick = clampStick(held(RIGHT) - held(LEFT), held(DOWN) - held(UP));
+  const held = new Set([...pressed].map((code) => keyMap.actionOf(code)));
+  const way = (action: KeyAction): number => Number(held.has(action));
+  const stick = clampStick(way("right") - way("left"), way("down") - way("up"));
   let buttons = 0;
-  for (const [code, button] of BUTTON_KEYS) if (pressed.has(code)) buttons |= button;
+  for (const code of pressed) buttons |= buttonOf(code);
   return { stickX: stick.x, stickY: stick.y, buttons };
 }
