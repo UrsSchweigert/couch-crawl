@@ -4,6 +4,7 @@
  * colleague tests only their computer, and a WebSocket that does not get through is told as such.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { accessible, reachable } from "./access";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
 import { startAccountServer, type AccountServer } from "../services/account/src/server";
@@ -90,6 +91,8 @@ test("a lead with a request tests the game, and can do so a few times a day", as
   await expect(page.locator("#lines")).toContainText("ms there and back");
   await expect(page.locator("#it-text")).toHaveValue(/UDP 7882/);
   await expect(page.locator("#again-note")).toContainText("2 more tests today");
+  await accessible(page, "an answer");
+  await reachable(page, "an answer");
   await fits(page);
   // Nobody came into a session by it, and nothing of the result stays.
   expect(games.sessions.size).toBe(0);
@@ -167,6 +170,7 @@ test("a colleague without an account tests the computer alone", async ({ browser
   page.on("request", (request) => asked.push(`${request.method()} ${new URL(request.url()).port}`));
   await page.goto(url());
   await expect(page.locator("#scope")).toContainText("tested by your team lead");
+  await accessible(page, "before the test");
   await run(page);
   await expect(page.locator("#answer")).toHaveText("This computer can show the game");
   await expect(page.locator("#meaning")).toContainText("is not tested yet");

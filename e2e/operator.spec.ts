@@ -5,6 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { accessible, reachable } from "./access";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
 import { INBOX, MemoryMails } from "../services/account/src/mails";
@@ -46,8 +47,10 @@ test.afterEach(async () => {
   await accounts?.close();
 });
 
-/** For looking at the pages: `SHOTS=<folder>`. */
+/** Every screen is checked for who cannot see or click well; to look at them: `SHOTS=<folder>`. */
 async function shot(page: Page, name: string): Promise<void> {
+  await accessible(page, name);
+  await reachable(page, name);
   if (process.env.SHOTS) {
     await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true });
   }
