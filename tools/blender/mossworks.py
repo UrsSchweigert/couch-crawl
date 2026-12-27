@@ -6,6 +6,7 @@ include("regalia.py")
 
 BARK_ = painted("bark2", 17, (1, 1, 0.3), 0.55, 1.4, 1.8, 0.45, 0.0, 0.8, RIM)
 SKIN = painted("skin", 19, None, 0.65, 1.3, 1.6, 0.5, 0.35, 0.8, RIM)
+WARTY = painted("warty", 24, None, 0.45, 1.25, 1.8, 0.30, 0.25, 0.8, RIM)  # the toad's, harsher
 CLOTH = painted("cloth", 28, None, 0.8, 1.2, 1.4, 0.5, 0.0, 0.7, (1.0, 0.85, 1.0))
 MUD = painted("mud", 9, None, 0.7, 1.3, 1.4, 0.6, 0.5)
 MUD_BROWN, MUD_DARK = (0.17, 0.085, 0.028), (0.07, 0.035, 0.014)
@@ -36,7 +37,7 @@ def bramblet(root):
         if way_.y < -0.45 and way_.z > -0.5:
             continue  # the face stays free
         out_ = (way_ + Vector([rng.gauss(0, 0.16) for _ in range(3)])).normalized()
-        put(b, spike(at - out_ * 0.02, at + out_ * rng.uniform(0.13, 0.20), 0.038, jit(rng, THORN, 0.75, 1.05), HORN, tip=0.003))
+        put(b, spike(at - out_ * 0.02, at + out_ * rng.uniform(0.13, 0.20), 0.038, jit(rng, THORN, 0.55, 0.95), HORN, tip=0.003))
     for tilt in ((0.5, 0.2, 0), (-0.6, -0.4, 1), (1.2, 0.6, 2), (0.1, 1.3, 0.5), (-1.3, 0.1, 2.6)):
         vine = dress(ring(center, 0.34, 0.035, PLUM_DARK, rot=tilt), BARK_, (0.20, 0.07, 0.09))
         put(b, vine)
@@ -50,35 +51,41 @@ def bogbelly(root):
     """A fat toad on the joints of the Puffcap, so that it moves like one."""
     n = {}
     b = n["body"] = empty((0, 0, 0.10), root)
-    put(b, orb(0.34, (0, 0.04, 0.17), TOAD, SKIN, (1.18, 1.05, 0.82), 3, 0.025),
-        orb(0.27, (0, -0.135, 0.13), BELLY, FLESH, (1.05, 0.78, 0.80), 4))
+    put(b, orb(0.34, (0, 0.04, 0.17), TOAD, WARTY, (1.18, 1.05, 0.82), 3, 0.045),
+        orb(0.27, (0, -0.135, 0.13), BELLY, WARTY, (1.05, 0.78, 0.80), 4))
     sac = n["sac"] = empty((0, -0.27, 0.27), b)
-    put(sac, orb(0.135, (0, 0, 0), BELLY, FLESH, (1.3, 0.75, 0.85), 6))
+    put(sac, orb(0.135, (0, 0, 0), BELLY, WARTY, (1.3, 0.75, 0.85), 6))
     head = n["head"] = empty((0, 0.01, 0.60), b)
-    put(head, orb(0.235, (0, -0.10, -0.20), TOAD, SKIN, (1.42, 1.05, 0.66), 5, 0.012))
+    put(head, orb(0.235, (0, -0.10, -0.20), TOAD, WARTY, (1.42, 1.05, 0.66), 5, 0.03))
+    scowl(head, (0, -0.290, -0.110), 0.225, 0.105, TOAD_DARK, WARTY, 0.078, 0.15, 21, 0.40)
     for x in (-0.175, 0.175):
-        put(head, orb(0.105, (x, -0.135, -0.055), TOAD, SKIN, seed=int(x * 100) + 40),
-            orb(0.075, (x * 1.02, -0.205, -0.045), (0.02, 0.015, 0.02), DULL, (1, 0.7, 1)),
-            ball(0.058, (x * 1.03, -0.235, -0.045), AMBER, scale=(1, 0.6, 0.95), emit=1.7),
-            slab((0.018, 0.02, 0.085), (x * 1.04, -0.272, -0.045), BLACK, DULL, 2, r=0.008))
+        put(head, orb(0.105, (x, -0.135, -0.055), TOAD, WARTY, seed=int(x * 100) + 40, lumps=0.03))
+        eye(head, (x * 1.02, -0.245, -0.070), 0.060, AMBER, 1.7)
+        put(head, slab((0.017, 0.02, 0.060), (x * 1.02, -0.290, -0.075), BLACK, DULL, 2, r=0.008))
     mouth = n["mouth"] = empty((0, -0.335, -0.235), head)
-    put(mouth, slab((0.40, 0.07, 0.045), (0, 0, 0), BLACK, DULL, 3, r=0.02),
-        slab((0.20, 0.07, 0.04), (0, -0.01, -0.035), (0.55, 0.14, 0.30), FLESH, 4, r=0.018))
+    put(mouth, slab((0.30, 0.07, 0.070), (0, 0, -0.005), BLACK, DULL, 3, r=0.025))
+    for k in (-1, 1):  # its corners turn down
+        put(mouth, slab((0.15, 0.07, 0.050), (k * 0.185, 0.035, -0.030), BLACK, DULL, 5 + k, (0, k * 0.55, -k * -0.35), r=0.02))
+    fangs(mouth, -0.040, ((-0.150, 0.030, -0.085, 0.024, -0.006), (-0.085, 0.032, -0.045, 0.019, 0.0), (-0.030, 0.032, -0.062, 0.021, 0.005),
+                          (0.045, 0.032, -0.040, 0.018, 0.0), (0.095, 0.032, -0.055, 0.020, -0.004), (0.155, 0.030, -0.095, 0.025, 0.008),
+                          (-0.115, -0.045, 0.055, 0.020, 0.0), (0.008, -0.045, 0.060, 0.021, 0.0), (0.120, -0.045, 0.045, 0.019, 0.0)))
     n["cap"] = empty((0, 0, 0), head)
     rng = random.Random(31)
     for at, size in (((0.20, 0.20, 0.39), 0.075), ((-0.16, 0.27, 0.36), 0.06), ((0.0, 0.14, 0.47), 0.085),
                      ((-0.30, 0.08, 0.29), 0.065), ((0.33, 0.04, 0.24), 0.05), ((0.08, 0.37, 0.27), 0.055),
                      ((-0.12, 0.02, 0.45), 0.045)):
-        put(b, orb(size, at, jit(rng, (0.36, 0.05, 0.50), 0.85, 1.2), CAP, (1, 1, 0.8)))
+        wart = jit(rng, (0.36, 0.05, 0.50), 0.85, 1.2)
+        out_ = (Vector(at) - Vector((0, 0.04, 0.17))).normalized()
+        put(b, orb(size, at, wart, CAP, (1, 1, 0.8)), spike(Vector(at) + out_ * size * 0.5, Vector(at) + out_ * size * 1.40, size * 0.45, wart, CAP))
     for s, k in (("l", 1), ("r", -1)):
         leg = n["leg." + s] = empty((k * 0.11, 0, 0.10), root)
-        put(leg, orb(0.155, (k * 0.26, 0.10, 0.04), TOAD_DARK, SKIN, (0.85, 1.25, 0.9), 8),
-            slab((0.17, 0.30, 0.055), (k * 0.30, -0.08, -0.07), TOAD_DARK, SKIN, 9 + k, (0, 0, k * 0.45), r=0.025))
-        for x in (-0.055, 0.0, 0.055):
-            put(leg, orb(0.032, (k * 0.36 + x, -0.22, -0.07), BELLY, FLESH))
+        put(leg, orb(0.155, (k * 0.26, 0.10, 0.04), TOAD_DARK, WARTY, (0.85, 1.25, 0.9), 8),
+            slab((0.17, 0.30, 0.055), (k * 0.30, -0.08, -0.07), TOAD_DARK, WARTY, 9 + k, (0, 0, k * 0.45), r=0.025))
+        claws(leg, (k * 0.36, -0.205, -0.065), (k * 0.2, -1, -0.25), 0.055, 0.055, 0.027, BELLY)
         arm = n["arm." + s] = empty((k * 0.16, -0.01, 0.30), b)
-        put(arm, spike((k * 0.10, -0.12, -0.04), (k * 0.17, -0.26, -0.28), 0.075, TOAD, SKIN, tip=0.05),
-            slab((0.14, 0.14, 0.05), (k * 0.18, -0.30, -0.295), TOAD_DARK, SKIN, 14 + k, r=0.025))
+        put(arm, spike((k * 0.10, -0.12, -0.04), (k * 0.17, -0.26, -0.28), 0.075, TOAD, WARTY, tip=0.05),
+            slab((0.14, 0.14, 0.05), (k * 0.18, -0.30, -0.295), TOAD_DARK, WARTY, 14 + k, r=0.025))
+        claws(arm, (k * 0.18, -0.36, -0.29), (k * 0.15, -1, -0.2), 0.045, 0.065, 0.021, BELLY)
     puff = n["puff"] = empty((0, -0.4, 0.42), root)
     for _ in range(11):
         at = (rng.uniform(-0.13, 0.13), rng.uniform(-0.12, 0.06), rng.uniform(-0.09, 0.14))

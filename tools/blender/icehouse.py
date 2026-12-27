@@ -9,7 +9,8 @@ FUR = painted("fur", 34, (1, 0.35, 1), 0.7, 1.3, 1.6, 0.5, 0.0, 0.85, RIM)
 PLUME = painted("plume", 26, None, 0.75, 1.25, 1.4, 0.55, 0.15, 0.8, RIM)
 BEAK = painted("beak", 30, None, 0.85, 1.15, 1.5, 0.5, 0.35, 0.4)
 FROST, FROST_DARK, WHITE = (0.25, 0.55, 0.82), (0.07, 0.22, 0.52), (0.76, 0.86, 0.95)
-NAVY, BEAK_Y, ICICLE = (0.015, 0.035, 0.17), (1.0, 0.50, 0.03), (0.45, 0.85, 1.0)
+ICICLE = (0.45, 0.85, 1.0)
+PLUMAGE, SCALP, RUFF, KERATIN, SHANK = (0.022, 0.045, 0.19), (0.17, 0.15, 0.30), (0.50, 0.62, 0.76), (0.045, 0.045, 0.070), (0.36, 0.34, 0.38)
 
 
 def icicle(a, b, r, color=ICICLE, glow=0.22, tip=0.004):
@@ -18,7 +19,7 @@ def icicle(a, b, r, color=ICICLE, glow=0.22, tip=0.004):
 
 # ---------------------------------------------------------------- Frostling
 def frostling(root):
-    eyes_in((0.85, 0.20, 1.0))
+    eyes_in((0.66, 0.04, 1.0))
     made = len(objs)
     n = mudling(root)
     recolor(objs[made:], [(TEAL, FROST), (TEAL_DARK, FROST_DARK), (SLATE, None), ((0.30, 0.40, 0.04), None),
@@ -30,41 +31,110 @@ def frostling(root):
         put(b, icicle(base, tip, r))
     for k in (-1, 1):
         put(b, spike((k * 0.27, -0.05, 0.34), (k * 0.50, -0.02, 0.48), 0.085, FROST, CLAY, tip=0.008, seg=10))
-    put(b, orb(0.05, (0, -0.36, 0.205), BEAK_Y, BEAK))
+    for x, long in ((-0.19, 0.10), (-0.075, 0.06), (0.06, 0.075), (0.18, 0.12)):  # frozen to its brow
+        put(b, icicle((x, -0.345, 0.355 + abs(x) * 0.4), (x * 1.03, -0.365, 0.355 + abs(x) * 0.4 - long), 0.020))
     return n
 
 
 # ---------------------------------------------------------------- Rime Spitter
+def quill(a, b, wide, out, color, seed=1, frozen=0.0, material=None):
+    """One torn feather from `a` to `b`, flat across `out`; `frozen` adds a spine of ice at its tip."""
+    a, b, out = Vector(a), Vector(b), Vector(out)
+    rng = random.Random(seed)
+    along = (b - a).normalized()
+    side = along.cross(out).normalized()
+    flat = side.cross(along).normalized()
+    bm = bmesh.new()
+    rows = []
+    for t, w in ((0, 0.45), (0.2, 0.9), (0.4, 1.0), (0.55, 0.95), (0.62, 0.70), (0.78, 0.78), (0.84, 0.48), (1, 0.03)):
+        mid = a.lerp(b, t) + flat * (0.10 * math.sin(math.pi * t) * wide)
+        l, r_ = (w * wide * 0.5 * rng.uniform(0.72, 1.1) for _ in range(2))
+        rows.append([bm.verts.new(p) for p in (mid - side * l, mid + flat * wide * 0.13 * w, mid + side * r_, mid - flat * wide * 0.10 * w)])
+    for p, q in zip(rows, rows[1:]):
+        for i in range(4):
+            bm.faces.new((p[i], p[(i + 1) % 4], q[(i + 1) % 4], q[i]))
+    bm.faces.new(rows[0][::-1])
+    bm.faces.new(rows[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    made = [made_of(bm, material or PLUME, color, seed, smooth=False)]
+    if frozen:
+        made.append(icicle(a.lerp(b, 0.72) + flat * wide * 0.08, b + along * frozen, wide * 0.20))
+    return made
+
+
 def rimespitter(root):
-    """A round puffin-like bird on the joints of the Puffcap."""
+    """A starved vulture on the joints of the Puffcap: a high hunched back, the bare head thrust forward
+    over a frozen ruff, a hooked beak, wings in rags."""
     n = {}
+    rng = random.Random(27)
     b = n["body"] = empty((0, 0, 0.10), root)
-    put(b, loft([(0.02, 0, 0.02, 0.12, 0.12), (0.12, 0, 0.02, 0.27, 0.26), (0.28, 0, 0.02, 0.28, 0.27),
-                 (0.44, 0, 0.0, 0.20, 0.19), (0.52, 0, -0.01, 0.13, 0.12)], NAVY, PLUME, seed=4),
-        orb(0.215, (0, -0.105, 0.22), WHITE, PLUME, (1.0, 0.82, 1.08), 5))
-    for x, z in ((-0.07, 0.04), (0.0, 0.07), (0.07, 0.04)):
-        put(b, spike((x, 0.24, 0.14), (x * 2.2, 0.46, 0.14 + z), 0.055, NAVY, PLUME, tip=0.01))
+    put(b, loft([(0.06, 0, 0.07, 0.09, 0.09), (0.16, 0, 0.06, 0.17, 0.18), (0.32, 0, 0.06, 0.205, 0.22), (0.48, 0, 0.06, 0.23, 0.22),
+                 (0.62, 0, 0.07, 0.20, 0.17), (0.72, 0, 0.07, 0.10, 0.09)], PLUMAGE, GRIM, seed=4, dent=0.03))
+    for row, (z, r, count) in enumerate(((0.42, 0.205, 7), (0.30, 0.20, 6))):  # breast feathers
+        for i in range(count):
+            a = math.radians(-90 + (i - (count - 1) / 2) * 24)
+            way_ = Vector((math.cos(a), math.sin(a), 0))
+            at = Vector((0, 0.05, z)) + way_ * r
+            put(b, *quill(at, at + way_ * 0.05 + Vector((0, 0, -rng.uniform(0.14, 0.22))), 0.10, way_, jit(rng, PLUMAGE, 0.8, 1.7), i + row * 9))
+    for i in range(13):  # the ruff
+        a = math.radians(-90 + (i - 6) * 25)
+        way_ = Vector((math.cos(a), 0.8 * math.sin(a), 0.42 * math.sin(a) + 0.05))
+        at = Vector((0, -0.09, 0.545)) + way_ * 0.09
+        put(b, *quill(at, at + way_ * rng.uniform(0.15, 0.23) + Vector((0, -0.02, -0.05)), 0.105, (0, -0.8, 0.6), jit(rng, RUFF, 0.7, 1.05), 40 + i))
+    for row, (z, y, count) in enumerate(((0.73, 0.09, 5), (0.63, 0.17, 5), (0.52, 0.21, 6), (0.40, 0.22, 6), (0.28, 0.20, 5))):  # the back, in tatters
+        for i in range(count):
+            a = math.radians(90 + (i - (count - 1) / 2) * 34)
+            way_ = Vector((math.cos(a), math.sin(a), 0))
+            at = Vector((0, 0.05, z)) + way_ * y * 0.92
+            put(b, *quill(at, at + way_ * 0.085 + Vector((0, 0, -rng.uniform(0.15, 0.24))), 0.125, way_, jit(rng, PLUMAGE, 0.7, 1.6), 120 + i + row * 9))
+    for i in range(5):  # tail
+        x = (i - 2) * 0.05
+        put(b, *quill((x, 0.20, 0.24), (x * 2.6, 0.385, 0.03 - 0.02 * (i % 2)), 0.09, (0, 0.5, 1), jit(rng, PLUMAGE, 0.7, 1.4), 60 + i))
+    for at, lean, long in (((0.05, 0.10, 0.70), (0.25, 0.4, 1), 0.20), ((-0.07, 0.12, 0.68), (-0.45, 0.4, 1), 0.17), ((0.0, 0.20, 0.60), (0.0, 1, 0.8), 0.17)):
+        put(b, icicle(at, Vector(at) + Vector(lean).normalized() * long, 0.040))  # rime on its back
     head = n["head"] = empty((0, 0.01, 0.60), b)
-    put(head, orb(0.205, (0, -0.03, -0.01), NAVY, PLUME, (1.05, 1.0, 0.98), 6))
+    put(head, spike((0, -0.03, -0.09), (0, -0.20, 0.0), 0.095, SCALP, GNARLED, tip=0.078, seg=12),
+        orb(0.142, (0, -0.255, 0.055), SCALP, GNARLED, (0.94, 1.18, 0.84), 6, 0.03))
+    scowl(head, (0, -0.385, 0.090), 0.125, 0.070, (0.10, 0.085, 0.19), GNARLED, 0.050, 0.12, 8)
     for k in (-1, 1):
-        put(head, orb(0.115, (k * 0.085, -0.155, -0.015), WHITE, PLUME, (0.95, 0.55, 1.05), 7 + k),
-            orb(0.042, (k * 0.092, -0.215, 0.025), BLACK, DULL, (1, 0.6, 1)),
-            ball(0.028, (k * 0.092, -0.238, 0.025), (0.30, 0.90, 1.0), scale=(1, 0.6, 0.9), emit=2.0))
-    mouth = n["mouth"] = empty((0, -0.24, -0.08), head)
-    put(mouth, spike((0, 0.01, 0.025), (0, -0.25, -0.02), 0.095, BEAK_Y, BEAK, tip=0.012, seg=10),
-        spike((0, 0.02, -0.045), (0, -0.17, -0.075), 0.055, (0.80, 0.28, 0.03), BEAK, tip=0.01, seg=10),
-        dress(ring((0, -0.07, 0.015), 0.069, 0.018, ICICLE, stretch=0.9), BEAK, (0.35, 0.75, 0.95)))
-    for base, tip in (((0.0, 0.0, 0.17), (0.02, -0.08, 0.34)), ((0.05, 0.03, 0.16), (0.16, 0.04, 0.28)),
-                      ((-0.05, 0.04, 0.15), (-0.12, 0.10, 0.27))):
-        put(head, icicle(base, tip, 0.038))
+        eye(head, (k * 0.075, -0.383, 0.070), 0.040, (0.20, 0.90, 1.0), 2.4)
+    mouth = n["mouth"] = empty((0, -0.37, 0.02), head)
+    put(mouth, spike((0, 0.03, 0.01), (0, -0.16, 0.0), 0.068, KERATIN, BEAK, tip=0.045, seg=12),
+        spike((0, -0.145, 0.005), (0, -0.235, -0.045), 0.050, KERATIN, BEAK, tip=0.034, seg=12),
+        spike((0, -0.225, -0.03), (0, -0.205, -0.175), 0.036, KERATIN, BEAK, tip=0.003, seg=10),
+        spike((0, 0.03, -0.05), (0, -0.155, -0.080), 0.045, KERATIN, BEAK, tip=0.010, seg=10))
+    for y, long in ((-0.04, 0.05), (-0.10, 0.075)):  # what it spits freezes to its beak
+        for k in (-1, 1):
+            put(mouth, icicle((k * 0.040, y, -0.025), (k * 0.045, y, -0.045 - long), 0.013))
+    for base, tip, r in (((0.0, -0.30, 0.15), (0.0, -0.27, 0.35), 0.036), ((0.045, -0.25, 0.15), (0.12, -0.19, 0.33), 0.034),
+                         ((-0.05, -0.25, 0.15), (-0.13, -0.17, 0.30), 0.034), ((0.01, -0.20, 0.15), (0.03, -0.05, 0.34), 0.036),
+                         ((0.09, -0.22, 0.11), (0.21, -0.15, 0.20), 0.028), ((-0.09, -0.21, 0.11), (-0.20, -0.13, 0.21), 0.028)):
+        put(head, icicle(base, tip, r))
     n["cap"] = empty((0, 0, 0), head)
     for s, k in (("l", 1), ("r", -1)):
         leg = n["leg." + s] = empty((k * 0.11, 0, 0.10), root)
-        put(leg, spike((0, -0.02, 0.06), (0, -0.03, -0.07), 0.035, BEAK_Y, BEAK, tip=0.03),
-            slab((0.17, 0.23, 0.045), (k * 0.02, -0.10, -0.075), BEAK_Y, BEAK, 3 + k, r=0.02))
-        arm = n["arm." + s] = empty((k * 0.23, 0.01, 0.34), b)
-        put(arm, loft([(0.02, k * 0.02, 0, 0.045, 0.11), (-0.11, k * 0.085, 0.03, 0.055, 0.125),
-                       (-0.27, k * 0.11, 0.09, 0.022, 0.05)][::-1], NAVY, PLUME, seed=9))
+        put(leg, orb(0.075, (0, 0.03, 0.12), PLUMAGE, PLUME, (0.9, 1.0, 1.25), 3),
+            spike((0, 0.02, 0.08), (0, 0.0, -0.075), 0.026, SHANK, GNARLED, tip=0.020))
+        for x, y in ((-0.075, -0.13), (0.0, -0.16), (0.075, -0.13), (0.0, 0.10)):
+            mid = Vector((x, y, -0.072))
+            put(leg, spike((0, 0, -0.075), mid, 0.021, SHANK, GNARLED, tip=0.017),
+                spike(mid, mid + Vector((x * 0.40, y * 0.34, -0.018)), 0.018, KERATIN, BEAK, tip=0.002))
+        arm = n["arm." + s] = empty((k * 0.19, 0.04, 0.55), b)
+        wrist = Vector((k * 0.13, 0.0, 0.09))
+        put(arm, orb(0.095, (0, 0, 0.0), PLUMAGE, PLUME, seed=4), spike((0, 0, 0), wrist, 0.075, PLUMAGE, PLUME, tip=0.050, seg=12),
+            icicle(wrist, wrist + Vector((k * 0.07, 0, 0.12)), 0.032))
+        for i in range(7):  # rags from the wrist inwards, the outer ones longest
+            t = i / 6
+            at = wrist * (1 - 0.95 * t) + Vector((0, 0.012 * (i % 2), 0))
+            long = (0.50, 0.43, 0.49, 0.38, 0.42, 0.30, 0.33)[i]
+            tip = at + Vector((k * (0.17 - 0.16 * t), 0.03, -1)).normalized() * long
+            put(arm, *quill(at, tip, 0.095, (0, -1, 0), jit(rng, PLUMAGE, 0.75, 1.9), 80 + i, 0.05 if i in (0, 2, 4) else 0.0))
+        for i in range(5):  # the short ones over them
+            at = wrist * (1 - 0.22 * i) + Vector((0, -0.045, 0.01))
+            put(arm, *quill(at, at + Vector((k * 0.03, -0.015, -0.19 - 0.03 * (i % 2))), 0.085, (0, -1, 0), jit(rng, PLUMAGE, 1.2, 2.1), 95 + i))
+        for i in range(5):  # and those that fold back along the flank
+            at = Vector((k * (0.10 - 0.012 * i), 0.01 + 0.038 * i, 0.055 - 0.012 * i))
+            put(arm, *quill(at, at + Vector((k * 0.06, 0.05 + 0.025 * i, -0.36 + 0.05 * (i % 2) + 0.03 * i)), 0.095, (k, 0.2, 0), jit(rng, PLUMAGE, 0.8, 1.8), 105 + i))
     puff = n["puff"] = empty((0, -0.4, 0.42), root)
     r = random.Random(8)
     for _ in range(11):
@@ -78,15 +148,18 @@ def pose_rimespitter(n, clip, t):
     mouth = n["mouth"]
     mouth.scale = (1 + (mouth.scale.x - 1) * 0.4,) * 3
     for side, k in (("l", 1), ("r", -1)):
-        n["arm." + side].rotation_euler.y *= 1.5  # it flaps
-        if clip == "walk":
-            n["arm." + side].rotation_euler = (0, -k * (0.25 + 0.3 * abs(math.sin(2 * math.pi * t))), 0)
+        if clip == "walk":  # the wings drag, and lift a little at each step
+            n["arm." + side].rotation_euler = (0, -k * (0.02 + 0.16 * abs(math.sin(2 * math.pi * t))), 0)
+        elif clip == "attack":  # spread wide while it gathers breath
+            n["arm." + side].rotation_euler.y *= 0.45
+        # Its thighs sink with the body that comes down on them.
+        n["leg." + side].scale = (1, 1, 1 - 0.8 * [0.15, 0.45, 0.75, 1.0][round(t * 3)] if clip == "die" else 1)
     n["puff"].location.y -= 0.12
 
 
 # ---------------------------------------------------------------- Snowroller
 def snowroller(root):
-    eyes_in((0.85, 0.20, 1.0))
+    eyes_in((0.66, 0.04, 1.0))
     made = len(objs)
     n = boulderback(root)
     b = n["body"]
@@ -107,7 +180,7 @@ def snowroller(root):
         if i % 2:
             put(shell, orb(rng.uniform(0.09, 0.14), way_ * 0.39, jit(rng, WHITE, 0.85, 1.05), SNOW, seed=i, lumps=0.05))
         else:
-            put(shell, icicle(way_ * 0.38, way_ * 0.62, 0.05))
+            put(shell, icicle(way_ * 0.38, way_ * 0.64, 0.055, tip=0.002))
     return n
 
 
