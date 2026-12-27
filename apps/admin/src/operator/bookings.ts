@@ -3,7 +3,16 @@
  * be done. What needs more room opens under the line. Everything from the server goes in as text.
  */
 import { byId, confirmer, element } from "../account/ui";
-import { bookingName, germanDay, isLive, stepText, stepTime, timeRange } from "../account/words";
+import {
+  bookingName,
+  discountText,
+  euros,
+  germanDay,
+  isLive,
+  stepText,
+  stepTime,
+  timeRange,
+} from "../account/words";
 import type { TestSession } from "../account/api";
 import type { Aside, Alert, OperatorApi, OperatorBooking, Refund } from "./api";
 import type { invoicePanel } from "./invoices";
@@ -265,9 +274,12 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
   }
 
   /** In the words of the booking, and under them those of Stripe. */
-  function paymentOf({ id, refund }: OperatorBooking, words: string): (Node | string)[] {
+  function paymentOf(booking: OperatorBooking, words: string): (Node | string)[] {
+    const { id, refund, discount } = booking;
     const bill = stripe.of(id);
-    if (!bill) return [words];
+    const off = discountText(booking) ? [element("small", `${discount!.percent}% discount`)] : [];
+    for (const note of off) note.title = discountText(booking);
+    if (!bill) return [words, ...off];
     const warnings = warningsOf(bill);
     const notes = shortFacts(bill).map((text) => element("small", text));
     const state = stateName(bill);
@@ -280,7 +292,8 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       notes.push(note);
     }
     return [
-      `${words}${bill.state === "paid" && !refund ? ` ${(bill.cents / 100).toFixed(0)} EUR` : ""}`.trim(),
+      `${words}${bill.state === "paid" && !refund ? ` ${euros(bill.cents / 100)}` : ""}`.trim(),
+      ...off,
       ...notes,
     ];
   }

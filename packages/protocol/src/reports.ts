@@ -100,7 +100,10 @@ export type TotalKey =
 export type Totals = { [key in TotalKey]?: number };
 
 export function addTo(totals: Totals, key: TotalKey, by: number): void {
-  if (by) totals[key] = (totals[key] ?? 0) + by;
+  if (!by) return;
+  const sum = (totals[key] ?? 0) + by;
+  // Amounts can have cents, and many added up must not drift.
+  totals[key] = key.endsWith("eur") ? Math.round(sum * 100) / 100 : sum;
 }
 
 /** `period`: a year "2027", or a month "2027-01". */

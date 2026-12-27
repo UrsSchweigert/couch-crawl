@@ -10,6 +10,7 @@
  */
 import {
   PRODUCTS,
+  discounted,
   noCredits,
   priceOf,
   type Correction,
@@ -54,7 +55,7 @@ const paidByCard = (data: Data, booking: string): boolean =>
 
 /**
  * A price of 0 is what a credit that was a gift had cost: from 2026-12-24 to 2026-12-26 that alone
- * was kept, and not `byCredit`. Nothing is sold for 0.
+ * was kept, and not `byCredit`. (With a discount of 100% it is 0 too, and stays so.)
  */
 const isGift = ({ prices }: Booking, product: Product): boolean => prices?.[product] === 0;
 
@@ -73,14 +74,16 @@ function triedBy(data: Data, booking: Booking): TriedBy[] {
 
 /** What a credit has paid costs the usual price again, not what was once received for the credit. */
 function pricesAgain(booking: Booking): Booking["prices"] {
-  const { prices, byCredit = [] } = booking;
+  const { prices, discount, byCredit = [] } = booking;
+  const usual = (product: Product): number =>
+    discounted(discount?.normal[product] ?? priceOf(product), discount?.percent ?? 0);
   return (
     prices &&
     Object.fromEntries(
       (Object.entries(prices) as [Product, number | null][]).map(([product, price]) => [
         product,
         price === null || isGift(booking, product) || byCredit.includes(product)
-          ? priceOf(product)
+          ? usual(product)
           : price,
       ]),
     )

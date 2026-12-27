@@ -436,6 +436,31 @@
             </form>
             <p id="credit-result" role="status"></p>
           </section>
+          <section id="discounts">
+            <h3>Discounts</h3>
+            <p class="about">
+              Every paid session that this address requests while the discount is valid costs that
+              much less, host included. What was requested before keeps its price, and a booking
+              keeps its discount if you change or remove it here. The team lead sees it on the
+              account page; no mail goes out. An entry is deleted 30 days after its last day, and
+              when the team lead deletes the account.
+            </p>
+            <p id="discount-none">No address has a discount.</p>
+            <ul class="plain cards"></ul>
+            <form id="discount-form" autocomplete="off">
+              <label for="discount-email">Email address of the account</label>
+              <input id="discount-email" type="email" autocomplete="off" required />
+              <label for="discount-percent">Discount in percent; 100 is free of charge</label>
+              <input id="discount-percent" type="number" min="1" max="100" step="1" required />
+              <label for="discount-until">Last day, in Germany (empty: no end)</label>
+              <input id="discount-until" type="date" />
+              <div class="line">
+                <button id="discount-save" type="submit">Add the discount</button>
+                <button id="discount-stop" type="button" hidden>Do not change it</button>
+              </div>
+            </form>
+            <p id="discount-note" role="status"></p>
+          </section>
           <section>
             <h3>How-to guides</h3>
             <p class="about">

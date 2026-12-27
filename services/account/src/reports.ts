@@ -66,7 +66,7 @@ function unusedCredits(accounts: Account[]): Record<Product, UnusedCredits> {
       sum.n += n;
       sum.unknown += n - known.length;
       sum.gifts += known.filter((price) => price === 0).length;
-      sum.eur += known.reduce((all, price) => all + price, 0);
+      sum.eur = Math.round(known.reduce((all, price) => all + price * 100, sum.eur * 100)) / 100;
     }
     return sum;
   };

@@ -67,6 +67,7 @@ The rules are those of `accounts-booking.md`: depending on when a paid session i
 - With the § 19 switch off, 19% is taken as included in the price.
 - **No e-invoice:** Stripe writes a PDF, no XRechnung or ZUGFeRD; ours did. A small business is said to be exempt from issuing them (§ 34a UStDV). The tax adviser has to confirm that before the live mode (`docs/go-live.md`).
 - A paid invoice is not changed when the session moves to another day; the panel points at it. A session paid by a credit gets no new invoice.
+- **A discount** (`pricing.md`) is in the amount of each line, not a line of its own with a minus: the line and the description say "20% discount on the normal price of 199.00 EUR". Nothing is billed at 100%.
 
 ## Operator panel
 

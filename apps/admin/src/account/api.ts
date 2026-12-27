@@ -77,6 +77,10 @@ export interface Booking {
     | "over";
   /** EUR still to pay, while it is requested (before any credit is used) or awaits payment. */
   due?: number;
+  /**
+   * The discount on what no credit has paid: EUR without it and with it. `due` has it taken off already.
+   */
+  discount?: { percent: number; normal: number; price: number };
   /** Some or all of it is paid, by money or credit, while it is still to come. */
   paid?: boolean;
   /** What of it a credit can still pay, while it is requested. */
@@ -140,6 +144,8 @@ export interface Account {
   credits: Credits;
   /** Whether a confirmed request can be paid on the page. */
   payOnline: boolean;
+  /** What a request for a paid session gets taken off now, and the last day of that in Germany. */
+  discount?: { percent: number; until?: string };
   /** Payments and invoices are Stripe's; missing while they are not. */
   stripe?: boolean;
   bookings: Booking[];

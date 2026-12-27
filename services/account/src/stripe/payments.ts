@@ -14,7 +14,7 @@ import { EXEMPTION, EXEMPTION_DE, VAT_PERCENT } from "../invoice/model";
 import { DEFAULT_SETTINGS, lineName } from "../invoices";
 import { DAY, HOUR } from "../limits";
 import type { Mode } from "../mode";
-import { amountDue, dueOf, priceIn } from "../prices";
+import { centsDue, centsOf, discountText, dueOf } from "../prices";
 import { addCorrection, dashboardOf, followRefunds, isBackTwice } from "../refunds";
 import { Refusal } from "../refusal";
 import { endOf, germanDay } from "../times";
@@ -325,7 +325,7 @@ export class Payments {
       const fits =
         booking?.state === "awaiting-payment" &&
         bill.service === germanDay(booking.start) &&
-        bill.cents === amountDue(booking) * 100 &&
+        bill.cents === centsDue(booking) &&
         (booking.payBy === undefined || bill.due === booking.payBy) &&
         !served.has(booking.id);
       if (fits) served.add(booking.id);
@@ -339,7 +339,7 @@ export class Payments {
       tx.invoices().flatMap((i) => (i.cancels || i.cancelledBy ? [] : [i.booking])),
     );
     for (const booking of bookings.values()) {
-      const cents = amountDue(booking) * 100;
+      const cents = centsDue(booking);
       if (booking.state !== "awaiting-payment" || cents === 0) continue;
       if (served.has(booking.id) || billed.has(booking.id)) continue;
       const { paymentDays } = tx.settings() ?? DEFAULT_SETTINGS;
@@ -557,6 +557,7 @@ export class Payments {
     const { name, street, zip, city, taxNumber, vatId, smallBusiness } = settings;
     const { billing } = booking;
     const byCredit = booking.held.map((product) => lineName(product, booking));
+    const discount = discountText(booking, bill.products);
     const fields = [
       ["Date of service", bill.service],
       taxNumber ? ["Tax number (issuer)", taxNumber] : ["VAT ID (issuer)", vatId],
@@ -572,7 +573,7 @@ export class Payments {
       automatic_tax: { enabled: false },
       pending_invoice_items_behavior: "exclude",
       description:
-        `Wickwardens online team session on ${bill.service}.` +
+        `Wickwardens online team session on ${bill.service}${discount ? `, with a ${discount}` : ""}.` +
         (byCredit.length > 0 ? ` Paid by credit and not billed here: ${byCredit.join("; ")}.` : ""),
       custom_fields: fields.map(([label, value]) => ({ name: label, value })),
       footer: [
@@ -592,7 +593,8 @@ export class Payments {
   /** Our own prices, as the booking has them. With VAT it is within the price. */
   private linesOf(bill: Bill, booking: Booking, { smallBusiness }: InvoiceSettings) {
     return bill.products.map((product) => {
-      const amount = (priceIn(booking, product) ?? 0) * 100;
+      const amount = centsOf(booking, [product]);
+      const discount = discountText(booking, [product]);
       const net = Math.round((amount * 100) / (100 + VAT_PERCENT));
       const vat = {
         amount: amount - net,
@@ -604,7 +606,7 @@ export class Payments {
       };
       return {
         amount,
-        description: lineName(product, booking),
+        description: [lineName(product, booking), discount].filter(Boolean).join(", "),
         period: {
           start: Math.floor(booking.start / 1000),
           end: Math.floor(endOf(booking) / 1000),

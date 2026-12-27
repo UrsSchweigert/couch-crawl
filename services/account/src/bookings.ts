@@ -60,6 +60,7 @@ import {
   verdictOf,
   type Signs,
 } from "./faults";
+import { discountFor } from "./discounts";
 import { goneMail, historyOf, historyView, noted, type StepView } from "./history";
 import {
   DAY,
@@ -86,9 +87,15 @@ import { MailRefused, isZone, toMail, whatText, whenText, type MailSender } from
 import { picturesView, type BookingPictures, type PicturesView } from "./pictures";
 import {
   amountDue,
+  centsDue,
+  centsOf,
   countCredits,
+  discountOf,
+  discountText,
   dueOf,
+  eurText,
   giveCredit,
+  isFree,
   priceIn,
   pricesNow,
   pricesOf,
@@ -163,6 +170,11 @@ export interface BookingView {
   state: Booking["state"] | "over";
   /** EUR still to pay, while it is requested (before any credit is used) or awaits payment. */
   due?: number;
+  /**
+   * The operator's discount, on what no credit has paid: EUR without it and with it. `due` has it taken
+   * off already.
+   */
+  discount?: { percent: number; normal: number; price: number };
   /** Some or all of it is paid, by money or credit, while it is still to come. */
   paid?: true;
   /** What of it a credit can still pay, while it is requested. */
@@ -239,6 +251,8 @@ export interface AccountView {
   trialAvailable: true;
   /** Whether a confirmed request can be paid on the page. */
   payOnline: boolean;
+  /** What a request for a paid session gets taken off now, and the last day of that in Germany. */
+  discount?: { percent: number; until?: string };
   /** Payments and invoices are Stripe's (#90); missing while they are not. */
   stripe?: true;
   bookings: BookingView[];
@@ -262,10 +276,17 @@ const isRequest = ({ state }: Booking): boolean =>
 const paidWithMoney = ({ moneyBack, held, byCredit = [] }: Booking): Product[] =>
   moneyBack ? held.filter((product) => !byCredit.includes(product)) : [];
 
+/** A share of the whole sum, to the nearest cent, half a cent up. */
 const centsFor = (booking: Booking, products: Product[], percent = 100): number =>
-  products.reduce((sum, product) => sum + (priceIn(booking, product) ?? 0), 0) * percent;
+  Math.round((centsOf(booking, products) * percent) / 100);
 
-const moneyText = (cents: number): string => `${(cents / 100).toFixed(2)} EUR`;
+const moneyText = (cents: number): string => eurText(cents / 100);
+
+/** What is to be paid, in a mail. */
+const dueText = (booking: Booking): string => {
+  const discount = discountText(booking, dueOf(booking));
+  return `${moneyText(centsDue(booking))}${discount ? ` (${discount})` : ""}`;
+};
 
 const FLAT_RATE =
   "What we keep is a flat-rate compensation. You may show that our loss was lower, or that we had " +
@@ -292,7 +313,16 @@ type Waits = "trial" | "again" | "trials" | "unpaid" | "invoices" | "deadline" |
 /** What is known of a request before it is written down. */
 type Asked = Pick<
   Booking,
-  "id" | "email" | "kind" | "size" | "host" | "held" | "billing" | "payLimit"
+  | "id"
+  | "email"
+  | "kind"
+  | "size"
+  | "host"
+  | "held"
+  | "billing"
+  | "payLimit"
+  | "prices"
+  | "discount"
 >;
 
 /** The counter for `AUTOMATIC_TRIALS_IN_ALL`. */
@@ -421,7 +451,7 @@ export class Bookings {
       console.error("account: old pictures could not be deleted");
     }
     for (const booking of lapsing) {
-      const due = booking.state === "awaiting-payment" ? `${amountDue(booking)}.00 EUR` : "";
+      const due = booking.state === "awaiting-payment" ? dueText(booking) : "";
       const asWhat = paidWithMoney(booking).length > 0 ? ", as credit or as money" : " as credit";
       // Only where there is something: most who get this have paid nothing yet.
       const back = booking.held.length > 0 ? ` What was paid before comes back${asWhat}.` : "";
@@ -617,7 +647,7 @@ export class Bookings {
     const credits = late ? [] : held.filter((product) => !asMoney.includes(product));
     const prices = credits.map((product) => priceIn(booking, product));
     const unknown = prices.filter((price) => price === null).length;
-    const eur = prices.reduce<number>((sum, price) => sum + (price ?? 0), 0);
+    const eur = centsOf(booking, credits) / 100;
     const returned = { at, n: credits.length, eur, ...(unknown > 0 ? { unknown } : {}) };
     const percent = back === "part" ? moneyBack!.percent : 100;
     const cents = centsFor(booking, asMoney, percent);
@@ -718,6 +748,7 @@ export class Bookings {
     const until = freeUntil(booking);
     const coming = isLive(booking) && now < start;
     const times = coming ? timesOf(booking, now) : undefined;
+    const discount = discountOf(booking);
     const pictures = this.options.pictures && picturesView(booking, this.options.now());
     return {
       id,
@@ -737,6 +768,7 @@ export class Bookings {
       ...(state === "awaiting-payment" || (state === "requested" && size)
         ? { due: amountDue(booking) }
         : {}),
+      ...(discount ? { discount } : {}),
       ...(state === "requested" && size ? { unpaid: dueOf(booking) } : {}),
       ...((state === "awaiting-payment" && isDueEarly(booking)) || isReleased(booking)
         ? { payBy: iso(booking.payBy!) }
@@ -889,7 +921,7 @@ export class Bookings {
       lapse_time: early ? `It lapses on ${deadline}.` : "It lapses at its start.",
       pay_note:
         state === "awaiting-payment"
-          ? `To pay: ${amountDue(booking)}.00 EUR, by ${deadline}. The link goes out once it is ` +
+          ? `To pay: ${dueText(booking)}, by ${deadline}. The link goes out once it is ` +
             "paid. If it is not paid by then, the session lapses."
           : "Nothing is to be paid. The link has gone out.",
     };
@@ -984,8 +1016,8 @@ export class Bookings {
     if (late) {
       const when = `You cancelled it less than ${freeHours} hours before the start, so `;
       return moneyBack
-        ? `${when}nothing comes back: the full price is due as a cancellation fee, and an invoice ` +
-            `for it stays valid. ${FLAT_RATE}`
+        ? `${when}nothing comes back: the full ${discountOf(booking) ? "reduced " : ""}price is due ` +
+            `as a cancellation fee, and an invoice for it stays valid. ${FLAT_RATE}`
         : `${when}what was paid does not come back as credit. An invoice for it stays valid.`;
     }
     if (refund) {
@@ -1046,11 +1078,13 @@ export class Bookings {
       what: whatText(booking),
       account_page: accountPage ?? "",
       link,
-      amount: `${amountDue(booking)}.00 EUR`,
-      price_note: booking.size
-        ? `Price: ${amountDue(booking)}.00 EUR, to be paid once we have confirmed it. ` +
-          "Credits on your account are used first."
-        : "",
+      amount: dueText(booking),
+      price_note: isFree(booking)
+        ? `Nothing is to be paid: ${discountText(booking)}.`
+        : booking.size
+          ? `Price: ${dueText(booking)}, to be paid once we have confirmed it. ` +
+            "Credits on your account are used first."
+          : "",
       how_to_pay: store
         ? "Pay on your account page."
         : stripe
@@ -1079,8 +1113,10 @@ export class Bookings {
     more: Record<string, string> = {},
   ): Promise<void> {
     const panel = this.options.accountPage?.replace(/account\.html$/, "operator.html") ?? "";
+    const percent = discountOf(booking)?.percent;
+    const what = `${whatText(booking)}${percent ? `, ${percent}% discount` : ""}`;
     for (const operator of this.options.operators) {
-      await this.send(operator, id, booking, { email: booking.email, panel, ...more });
+      await this.send(operator, id, booking, { email: booking.email, panel, what, ...more });
     }
   }
 
@@ -1100,11 +1136,14 @@ export class Bookings {
   }
 
   private accountView(tx: Tx, email: string): AccountView {
+    const discount = discountFor(tx, email, this.options.now());
+    const { percent, until } = discount ?? {};
     return {
       email,
       credits: this.accountOf(tx, email).credits,
       trialAvailable: true,
       payOnline: !!this.options.store,
+      ...(percent ? { discount: { percent, ...(until ? { until } : {}) } } : {}),
       ...(this.options.payments ? { stripe: true as const } : {}),
       bookings: tx
         .bookings()
@@ -1167,6 +1206,8 @@ export class Bookings {
       if (times.length > 0) {
         tx.putCounter(this.keyOf("unpaid", email), { times, expires: now + DAY });
       }
+      // Theirs too; an operator who still wants to give it enters it again.
+      tx.deleteDiscount(email);
       tx.deleteAccount(email);
       return gone;
     });
@@ -1446,19 +1487,29 @@ export class Bookings {
       ...(isHost(host) ? { host } : {}),
       ...(buyer ? { billing: buyer } : {}),
     };
-    // A page from before a change of prices must not book at another price than it shows (#91).
-    if (!shownNow(productsOf(wanted), shown)) throw new Refusal(409, "old-page");
+    // A page from before a change of prices, or of the discount, must not book at another price than it
+    // shows (#91). For good: from here on only the booking says what it costs.
+    const priced = (tx: Tx): Pick<Booking, "prices" | "discount"> => {
+      if (kind !== "play") return {};
+      const products = productsOf(wanted);
+      const { percent } = discountFor(tx, email, this.options.now()) ?? {};
+      const prices = pricesNow(products, percent);
+      if (!shownNow(prices, shown)) throw new Refusal(409, "old-page");
+      return { prices, ...(percent ? { discount: { percent, normal: pricesNow(products) } } : {}) };
+    };
     // Nor on conditions that it does not show (#100). A trial has none.
     if (kind === "play" && !conditionsShown(freeHours)) throw new Refusal(409, "old-page");
     const start = this.startOf(at);
     const stripe = await this.stripeAnswers((tx) => {
       this.accountOf(tx, email);
+      const cost = priced(tx);
       this.check(tx, { kind, start, ...wanted });
       this.checkRequests(tx, email);
-      return { id: "", email, kind, held: [], ...wanted };
+      return { id: "", email, kind, held: [], ...wanted, ...cost };
     });
     const { booking, auto } = await this.run((tx) => {
       this.accountOf(tx, email);
+      const cost = priced(tx);
       this.check(tx, { kind, start, ...wanted });
       this.countRequest(tx, email);
       const taken = new Set([...tx.bookings(), ...tx.tests()].map(({ code }) => code));
@@ -1472,12 +1523,10 @@ export class Bookings {
         email,
         kind,
         ...wanted,
-        ...(kind === "play"
-          ? {
-              prices: pricesNow(productsOf(wanted)),
-              freeHours: CREDIT_HOURS,
-              moneyBack: { ...MONEY_BACK },
-            }
+        ...cost,
+        // Where nothing is paid nothing can be kept: cancelling is free, as for a trial.
+        ...(kind === "play" && !isFree(cost)
+          ? { freeHours: CREDIT_HOURS, moneyBack: { ...MONEY_BACK } }
           : {}),
         start,
         code,
@@ -1625,7 +1674,7 @@ export class Bookings {
       const left = {
         ...{ at, n: 0, eur: 0, ...returned },
         n: (returned?.n ?? 0) - choice.length,
-        eur: (returned?.eur ?? 0) - cents / 100,
+        eur: Math.round((returned?.eur ?? 0) * 100 - cents) / 100,
       };
       const after = noted(
         found,
@@ -1800,7 +1849,7 @@ export class Bookings {
     const account = found && tx.account(found.email);
     const due = found ? dueOf(found) : [];
     const same = due.length === products.length && products.every((p) => due.includes(p));
-    if (found && isRequest(found) && same && amountDue(found) === eur) {
+    if (found && isRequest(found) && same && centsDue(found) === cents) {
       if (found.state === "awaiting-payment") this.paidFor(tx, found, at);
       else {
         // The lead has asked for another time meanwhile: what was paid stays with the booking.
@@ -1829,7 +1878,11 @@ export class Bookings {
     delete rest.toTell;
     tx.putBooking({
       ...{ ...rest, received: found.received ?? { at, eur } },
-      returned: { ...returned, n: returned.n + products.length, eur: returned.eur + eur },
+      returned: {
+        ...returned,
+        n: returned.n + products.length,
+        eur: Math.round(returned.eur * 100 + cents) / 100,
+      },
       ...(found.moneyBack ? { choice: [...(found.choice ?? []), ...products] } : {}),
     });
     return "credit";

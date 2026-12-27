@@ -1,6 +1,6 @@
 /** The table of bookings: its three parts, the words of a line, order and search. No DOM. */
 import { triedText } from "./aside";
-import { centsText, euros, sizeName, timeOfDay } from "../account/words";
+import { centsText, euros, isLive, sizeName, timeOfDay } from "../account/words";
 import type { Invoice, OperatorBooking } from "./api";
 
 export const PARTS = ["future", "ongoing", "archived"] as const;
@@ -63,9 +63,13 @@ const STATES: Record<OperatorBooking["state"], string> = {
   failed: "Failed, our fault",
 };
 
-function paymentText({ kind, state, due, late, refund, tried }: OperatorBooking): string {
+function paymentText(booking: OperatorBooking): string {
+  const { kind, state, due, late, refund, tried } = booking;
   if (kind === "trial") return "Free";
   if (refund) return `${centsText(refund.cents)} ${refund.sent ? "paid back" : "to pay back"}`;
+  if (booking.discount?.percent === 100) {
+    return isLive(booking) || state === "over" ? "Nothing to pay" : "";
+  }
   // A request that was moved may have been paid before.
   if (state === "requested") return due ? euros(due) : "Paid";
   if (state === "awaiting-payment") return `${euros(due ?? 0)} open`;

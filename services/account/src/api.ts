@@ -34,7 +34,7 @@
  *                                             `&host=`: only where the host is free too
  *   POST   /bookings {kind, start, size?, host?, billing?, prices?, freeHours?} -> 201 booking, requested;
  *                                             all but the first two for play only. `prices`: EUR for
- *                                             each product as shown, `freeHours`: until how many hours
+ *                                             each product as shown, a discount taken off, `freeHours`: until how many hours
  *                                             before the start something comes back, as shown; 409
  *                                             "old-page" if they are not today's
  *   GET    /check                          -> 200 `CheckState` (check.ts in the protocol): whether the
@@ -102,6 +102,10 @@
  *   POST   /operator/stripe {booking?}     -> 200 {more}; asks Stripe again how things stand: for one
  *                                             booking, or for those asked longest ago; `more` are left
  *   POST   /operator/credits {email, product, change} -> 200 {credits}
+ *   GET    /operator/discounts             -> 200 {discounts}: `DiscountView` (discounts.ts)
+ *   PUT    /operator/discounts {email, percent, until?} -> 204; enters or changes the one of that
+ *                                             address, for its requests from now on. `until`: the last
+ *                                             day in Germany. With `remove: true` it is deleted
  *   POST   /operator/alerts                -> 204; mails the operators a sample of the mails about
  *                                             trouble. 502 "no-mail", 429 "samples-used"
  *   GET    /operator/reports               -> 200 `Report` (packages/protocol/src/reports.ts)
@@ -117,6 +121,7 @@ import { CODE_PATTERN } from "../../game/src/limits";
 import { Bookings } from "./bookings";
 import { ConnectionChecks } from "./checks";
 import type { Database } from "./database";
+import { Discounts } from "./discounts";
 import { GUIDES, isGuideId, loadGuides, type Guides } from "./guides";
 import { loadFonts } from "./invoice/fonts";
 import type { Fonts } from "./invoice/pdf";
@@ -270,6 +275,7 @@ export function createApi(options: ApiOptions): Api {
     ...(files ? { pictures } : {}),
   });
   const tests = new TestSessions({ database, key, secrets, now, site, wake: options.wake });
+  const discounts = new Discounts(database, now);
   const { serverKey, wake, answers } = options;
   const checks = new ConnectionChecks({ database, key, serverKey, now, wake, answers });
   const overview = new Now({
@@ -520,6 +526,15 @@ export function createApi(options: ApiOptions): Api {
         }
         if (what === "POST /operator/thanks") {
           return [200, await pictures.thank(await body(request))];
+        }
+        if (what === "GET /operator/discounts") {
+          return [200, { discounts: await discounts.list() }];
+        }
+        if (what === "PUT /operator/discounts") {
+          const { email: whose, percent, until, remove } = await body(request);
+          if (remove === true) await discounts.remove(address(whose));
+          else await discounts.put(address(whose), percent, until);
+          return [204];
         }
         if (what === "POST /operator/credits") {
           const { email: whose, product, change } = await body(request);

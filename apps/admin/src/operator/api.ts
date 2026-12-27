@@ -46,6 +46,17 @@ export interface Alert {
   held?: true;
 }
 
+/** What the requests of an address get taken off. */
+export interface Discount {
+  email: string;
+  /** 1 to 100, whole. */
+  percent: number;
+  /** The last day, in Germany; missing: no end. */
+  until?: string;
+  /** That day is over. */
+  ended?: true;
+}
+
 export interface OperatorBooking extends Booking {
   email: string;
   /** Opens the session as its host. For nobody but the host. */
@@ -407,6 +418,19 @@ export class OperatorApi extends AccountApi {
   /** Adds one to those there are. */
   async correct(correction: Omit<Correction, "entered">): Promise<void> {
     await this.call("POST", "/operator/corrections", correction);
+  }
+
+  async discounts(): Promise<Discount[]> {
+    return (await this.call<{ discounts: Discount[] }>("GET", "/operator/discounts")).discounts;
+  }
+
+  /** Enters one, or changes that of the address. */
+  async putDiscount(discount: Pick<Discount, "email" | "percent" | "until">): Promise<void> {
+    await this.call("PUT", "/operator/discounts", discount);
+  }
+
+  async removeDiscount(email: string): Promise<void> {
+    await this.call("PUT", "/operator/discounts", { email, remove: true });
   }
 
   /** Gives (positive) or takes back (negative) credits; answers with what the account has then. */

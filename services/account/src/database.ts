@@ -17,6 +17,7 @@ import type {
 import type { Looks, Signs } from "./faults";
 import {
   DAY,
+  DISCOUNT_KEPT_DAYS,
   MAIL_DAYS,
   MAX_KEPT_MAILS,
   MAX_KEPT_MAIL_TEXT,
@@ -25,7 +26,7 @@ import {
 } from "./limits";
 import { asideOf, enter, hasReal, type Aside, type Mode, type TriedBy } from "./mode";
 import type { Templates } from "./templates";
-import { endOf, isLive } from "./times";
+import { endOf, germanDayAfter, isLive } from "./times";
 import { capMonths, countInto, noReports, retire, retireStays, type KeptReports } from "./totals";
 
 export interface Account {
@@ -136,9 +137,14 @@ export interface Booking {
    */
   prices?: Partial<Record<Product, number | null>>;
   /**
+   * The discount its lead had when it was requested, and EUR for each thing without it; `prices` are
+   * those with it. It stays as it is, whatever becomes of the entry in the list (`discounts.ts`).
+   */
+  discount?: { percent: number; normal: Partial<Record<Product, number>> };
+  /**
    * Cancelling brings back what was paid until so many hours before the start (`conditions.ts`).
-   * Missing on a trial and on requests from before there was such a rule: those are free until the
-   * start.
+   * Missing on a trial, where a discount leaves nothing to pay, and on requests from before there was
+   * such a rule: those are free until the start.
    */
   freeHours?: number;
   /** When it can come back as money. Missing on requests from before 2026-12-26: only as credit. */
@@ -210,6 +216,16 @@ export interface Booking {
   thanksUnsure?: boolean;
   /** Oldest first, at most `MAX_HISTORY`. Missing on bookings from before 2026-12-24. */
   history?: Step[];
+}
+
+/** What the operator has entered for an address, which need not have an account. */
+export interface Discount {
+  /** As accounts have it: `address` in `api.ts`. */
+  email: string;
+  /** 1 to 100, whole. */
+  percent: number;
+  /** The last day on which a request gets it, in Germany: "2027-01-31". Missing: no end. */
+  until?: string;
 }
 
 /** A session that an operator made to try something out. It is no booking (`testSessions.ts`). */
@@ -435,6 +451,9 @@ export interface Tx {
   putReports(reports: KeptReports): void;
   /** Adds to the total of a month for good; bookings are counted by themselves. */
   count(at: number, key: TotalKey, by: number): void;
+  discounts(): Discount[];
+  putDiscount(discount: Discount): void;
+  deleteDiscount(email: string): void;
   opening(): Opening;
   putOpening(opening: Opening): void;
   /** Whether requests without a host are confirmed without the operator; undefined until they have said. */
@@ -497,6 +516,7 @@ export interface Data {
   accounts: Map<string, Account>;
   bookings: Map<string, Booking>;
   tests: Map<string, TestSession>;
+  discounts: Map<string, Discount>;
   opening: Opening;
   autoConfirm?: boolean;
   challenges: Map<string, Challenge>;
@@ -519,6 +539,7 @@ export const emptyData = (): Data => ({
   accounts: new Map(),
   bookings: new Map(),
   tests: new Map(),
+  discounts: new Map(),
   // Closed until the operator sets opening times.
   opening: { windows: [], hosting: [], closed: [], capacity: 1 },
   challenges: new Map(),
@@ -536,7 +557,7 @@ export const emptyData = (): Data => ({
 
 const MAPS = [
   ...["accounts", "bookings", "challenges", "counters", "tokens", "invoices", "doomed", "mails"],
-  ...["tests", "bills", "refunds"],
+  ...["tests", "bills", "refunds", "discounts"],
 ] as const;
 
 export const encodeData = (data: Data): string =>
@@ -685,6 +706,9 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
       (data.reports.tests ??= {})[test.code] ??= { start: test.start, parts: {} };
     },
     deleteTest: (id) => void data.tests.delete(id),
+    discounts: () => copy([...data.discounts.values()]),
+    putDiscount: (discount) => void data.discounts.set(discount.email, copy(discount)),
+    deleteDiscount: (email) => void data.discounts.delete(email),
     reports: () => copy(data.reports),
     putReports: (reports) => void (data.reports = copy(reports)),
     count: (at, key, by) => countInto(data.reports.months)(at, key, by),
@@ -721,6 +745,10 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
       }
       for (const { id, start } of data.tests.values()) {
         if (start + TEST_SESSION_MS <= now) data.tests.delete(id);
+      }
+      const ended = germanDayAfter(now, -DISCOUNT_KEPT_DAYS);
+      for (const { email, until } of data.discounts.values()) {
+        if (until && until < ended) data.discounts.delete(email);
       }
       retireStays(data.reports, now);
       data.reports.since ??= now;

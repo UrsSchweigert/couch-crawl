@@ -174,6 +174,9 @@ export const MAX_KEPT_FAILURES = 100;
 export const VERSION_DAYS = 365;
 
 export const MAX_CREDITS = 100;
+/** Addresses with a discount, and how long one is kept after its last day. */
+export const MAX_DISCOUNTS = 500;
+export const DISCOUNT_KEPT_DAYS = 30;
 export const MAX_CAPACITY = 20;
 export const MAX_WINDOWS = 50;
 export const MAX_CLOSED_DATES = 366;

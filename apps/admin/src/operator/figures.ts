@@ -40,7 +40,9 @@ export interface Table {
   foot?: Cell[];
 }
 
-export const eur = (amount: number): string => {
+export const eur = (sum: number): string => {
+  // Many amounts with cents added up come out a hair beside the cent.
+  const amount = Math.round(sum * 100) / 100;
   const cents = Number.isInteger(amount) ? 0 : 2;
   const digits = { minimumFractionDigits: cents, maximumFractionDigits: cents };
   return `${amount.toLocaleString("en-GB", digits)} EUR`;

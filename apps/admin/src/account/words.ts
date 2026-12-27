@@ -1,12 +1,12 @@
 /** Days, times and the words of the account page. No DOM, so it is tested in Node. */
 import {
   CREDIT_HOURS,
-  HOST_PRICES,
   KICKOFF_MINUTES,
   LAPSE_NOTE,
   MONEY_BACK,
   SIZE_TARIFFS,
   cancelSteps,
+  discounted,
   hostProduct,
   priceOf,
   timesFor,
@@ -19,7 +19,7 @@ import {
   type Product,
   type Size,
 } from "@couch-crawl/protocol";
-import type { Booking, Step } from "./api";
+import type { Account, Booking, Step } from "./api";
 
 const two = (n: number): string => String(n).padStart(2, "0");
 
@@ -309,15 +309,30 @@ export function refundText({ refund, exchange }: Booking, amounts: boolean): str
 }
 
 /** Whether money or credit is in it, also while a new time waits; an older service says it less often. */
-export const isPaid = ({ kind, state, paid, test }: Booking): boolean =>
-  !!paid || (kind === "play" && state === "booked" && !test);
+export const isPaid = ({ kind, state, paid, test, discount }: Booking): boolean =>
+  !!paid || (kind === "play" && state === "booked" && !test && discount?.percent !== 100);
+
+/** The discount of a booking that stands; nothing where there is none, or credits paid for all of it. */
+export function discountText(booking: Booking): string {
+  const { discount, state } = booking;
+  if (!discount || !(isLive(booking) || state === "over")) return "";
+  const { percent, normal, price } = discount;
+  return percent === 100
+    ? `100% discount: nothing to pay instead of ${euros(normal)}.`
+    : `${percent}% discount: ${euros(price)} instead of ${euros(normal)}.`;
+}
 
 /** The button's words: what is asked for and what it costs, so that neither changes unnoticed. */
-export function requestText(choice: Pick<Booking, "kind" | "size" | "host">, due: Product[]) {
+export function requestText(
+  choice: Pick<Booking, "kind" | "size" | "host">,
+  due: Product[],
+  percent = 0,
+) {
   if (choice.kind === "trial") return `Request a free trial: ${euros(0)}`;
   const { size, host } = choice;
   const what = ["Request a play session", size && sizeName(size), host && HOST_WORDS[host]];
-  const cost = due.length > 0 ? euros(totalOf(due)) : "covered by your credit";
+  const free = percent === 100 ? euros(0) : "covered by your credit";
+  const cost = due.length > 0 ? euros(totalOf(due, percent)) : free;
   return `${what.filter(Boolean).join(", ")}: ${cost}`;
 }
 
@@ -502,10 +517,38 @@ function plainStep(
   }
 }
 
-export const euros = (amount: number): string => `${amount} EUR`;
-export const totalOf = (products: Product[]): number =>
-  products.reduce((sum, product) => sum + priceOf(product), 0);
-export const hostPrice = (host: Host): number => HOST_PRICES[host];
+/** "199 EUR", "159.20 EUR" */
+export const euros = (amount: number): string => {
+  const cents = Math.round(amount * 100);
+  return cents % 100 === 0 ? `${cents / 100} EUR` : centsText(cents);
+};
+/** What the service asks for them: each price with `percent` off. */
+export const pricesOf = (products: Product[], percent = 0): Partial<Record<Product, number>> =>
+  Object.fromEntries(products.map((product) => [product, discounted(priceOf(product), percent)]));
+export const totalOf = (products: Product[], percent = 0): number =>
+  Object.values(pricesOf(products, percent)).reduce((sum, p) => sum + Math.round(p * 100), 0) / 100;
+
+/** "159.20 EUR instead of 199 EUR", or only the price where nothing is taken off. */
+export const priceWith = (products: Product[], percent = 0): string =>
+  percent > 0
+    ? `${euros(totalOf(products, percent))} instead of ${euros(totalOf(products))}`
+    : euros(totalOf(products));
+
+/** Above the choice: what the account has. */
+export const offerText = ({ percent, until }: NonNullable<Account["discount"]>): string =>
+  `You get a ${percent}% discount on paid sessions` +
+  (until ? ` that you request until ${dayName(until)}` : "") +
+  ", host included.";
+
+/** Beside the button, for a paid session: `due` is what no credit covers. */
+export function costText(due: Product[], percent = 0): string {
+  if (percent === 100) {
+    return "Nothing to pay: your discount covers it, and your credits stay. We confirm it first.";
+  }
+  if (due.length === 0) return "Covered by your credit: nothing to pay. We confirm it first.";
+  const discount = percent > 0 ? `, with your ${percent}% discount` : "";
+  return `Price: ${priceWith(due, percent)}${discount}. No VAT is charged (§ 19 UStG). Nothing is charged now: payment starts only after we confirm.`;
+}
 
 const PROBLEMS: Record<string, string> = {
   offline: "No answer from the server. Check your connection and try again.",

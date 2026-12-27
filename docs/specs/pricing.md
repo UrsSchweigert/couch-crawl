@@ -40,6 +40,20 @@ Online team events listed by German providers start at about 20 to 29 EUR per pe
 
 The owner hosts; no freelancers for now. A host can only be booked where the owner has marked themselves free in the operator panel.
 
+## Discounts
+
+Owner, 2026-12-27: an email address can be registered, and what it requests then costs less.
+
+- **The entry:** an address, a whole percentage from 1 to 100 and, if wanted, a last day (that day included, in Germany). Only the operator enters, changes and removes one, in the panel's settings. It is for one address, not its domain, matched as accounts are (capitals and spaces around it do not count). The address needs no account yet. At most 500.
+- **What it does:** each paid session requested by that account while the entry is valid costs that much less, host included. Trials are free anyway. The account page shows the normal and the reduced price before the request, and the service refuses a request that shows other prices than those that hold at that moment.
+- **Fixed with the request:** the booking keeps its percentage, the normal and the reduced prices. A change or the end of the entry changes no booking, a new time neither.
+- **Rounding, the one rule:** each product (size, host) is rounded to the nearest cent, half a cent up, and sums are sums of rounded amounts (`discounted` in `packages/protocol/src/tariffs.ts`). The 80% of a refund are taken from the whole sum and rounded the same way; what we keep is the rest.
+- **What was paid counts:** money back, 80%, the late fee, the worth of a credit that comes back and the reports all go by the reduced amount.
+- **Credits** are used first, as always, and whole: a credit pays for a session of its size at any price. Only what is left to pay with money has the discount.
+- **100%:** nothing to pay, so no invoice and no credit used. It is confirmed like any other request (by the operator, or automatically without a host) and the link goes out at once. Cancelling is free until the start, and nothing comes back, as nothing was paid.
+- **Stripe's smallest charge** is 0.50 EUR. The smallest amount there can be is 0.50 EUR (the kick-off host at 99%, the size paid by credit), so none is refused. A test over all products and percentages fails if a lower price ever changes that.
+- **Kept and deleted:** address, percentage and last day, in the account service's one table item. Deleted when the operator removes it, 30 days after the last day, and with the account. The privacy texts say so.
+
 ## Still open
 
 How long a kick-off lasts (assumed 20 minutes), the host's languages, whether a lower first paid session is offered.

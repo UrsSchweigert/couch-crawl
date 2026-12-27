@@ -209,6 +209,14 @@ Everything that was paid comes back once, by itself, if the failure is certain. 
 - **Kept with the booking:** the looks (a few numbers), whether a page asked for the session, whether it opened, was won or ended by the lead, and the last report of play (minutes, runs, when they last grew). A new time deletes them.
 - **From when on:** every session that ended after the timer first watched (`watchedSince`), however long the timer was off since. One that is running at the release may show up as not clear.
 
+## As built: discounts by address (owner, 2026-12-27)
+
+The rules are in `pricing.md`, "Discounts".
+
+- **Data:** `discounts` in the one item (`Discount` in `database.ts`); a booking has its reduced `prices` and `discount: {percent, normal}`. Nothing new on AWS: no table, no permission.
+- **Calls:** `GET /operator/discounts`; `PUT /operator/discounts {email, percent, until?}` enters or changes, `{email, remove: true}` removes. The address is never in the path, so in no access log. `GET /account` has `discount` while one is valid; a booking has `discount: {percent, normal, price}` for what no credit paid.
+- **Shown:** the request form, the booking, the mails about price and payment, the operator's mails and table, the invoice. The app shows no prices and is unchanged.
+
 ## As built: how-to guides (#112)
 
 - **Four PDFs** for team lead, players, host and operator, A5: readable on a phone, two pages on a printed A4. Source: `tools/guides/<id>.html` with `look.css`; pictures of the running pages with made-up people from `tools/guides/shots.ts`; `npm run guides` prints them into `services/account/guides`, which is in the repository and goes into the function's zip (`infra/aws/build_account.sh`). A test fails if a source has changed and the PDFs have not.

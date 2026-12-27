@@ -14,7 +14,6 @@ import {
   hostProduct,
   isHost,
   isSize,
-  priceOf,
   type Product,
   type Size,
 } from "@couch-crawl/protocol";
@@ -61,18 +60,22 @@ import {
   cancelText,
   cancelWays,
   conditionsText,
+  costText,
   controlsText,
   dayRange,
   dayValue,
+  discountText,
   euros,
-  hostPrice,
   isFixed,
   isLive,
   isPaid,
   mailOf,
   nextText,
+  offerText,
   oldConditionsText,
   picturesText,
+  priceWith,
+  pricesOf,
   problemText,
   refundText,
   requestText,
@@ -83,7 +86,6 @@ import {
   testText,
   timeOfDay,
   timeRange,
-  totalOf,
 } from "./words";
 
 /** As the service has it. */
@@ -237,8 +239,12 @@ function chosenProducts(): Product[] {
   return [...(size ? [size] : []), ...(host ? [hostProduct(host)] : [])];
 }
 
+/** What is taken off a request now. */
+const percentOff = (): number => account?.discount?.percent ?? 0;
+
 /** What the choice costs beyond what the account's credits cover, open requests first. */
 function toPay(): Product[] {
+  if (percentOff() === 100) return [];
   const spare = account && spareCredits(account.credits, account.bookings);
   return chosenProducts().filter((product) => !spare || spare[product] < 1);
 }
@@ -250,9 +256,7 @@ function priceText(): string {
       : "A new time has to be confirmed again. Until then your link does not work.";
   }
   if (chosenKind() !== "play") return "The trial is free. We confirm your request first.";
-  const due = toPay();
-  if (due.length === 0) return "Covered by your credit: nothing to pay. We confirm it first.";
-  return `Price: ${euros(totalOf(due))}. No VAT is charged (§ 19 UStG). Nothing is charged now: payment starts only after we confirm.`;
+  return costText(toPay(), percentOff());
 }
 
 /** What the conditions come to for the start that is chosen; a trial has none. */
@@ -264,7 +268,8 @@ function conditions(): string {
 }
 
 /** Whether today's conditions hold for what is asked for. */
-const onTerms = (): boolean => chosenKind() === "play" && (!moving || !!moving.cancelTimes);
+const onTerms = (): boolean =>
+  chosenKind() === "play" && (moving ? !!moving.cancelTimes : percentOff() !== 100);
 
 /** Always all: the button must not name another thing than the price does. */
 function showPrice(): void {
@@ -273,7 +278,7 @@ function showPrice(): void {
   byId("terms").hidden = !onTerms();
   bookButton.textContent = moving
     ? "Request the new time"
-    : requestText({ kind: chosenKind(), ...chosenExtras() }, toPay());
+    : requestText({ kind: chosenKind(), ...chosenExtras() }, toPay(), percentOff());
 }
 
 function checkForm(): void {
@@ -339,12 +344,15 @@ function renderForm(): void {
   if (!checked(sizes)) sizes.find((r) => r.value === (paid ?? "small"))!.checked = true;
   for (const radio of sizes) {
     const size = radio.value as Size;
-    radio.nextElementSibling!.textContent = `${sizeName(size)}, ${euros(priceOf(size))}`;
+    radio.nextElementSibling!.textContent = `${sizeName(size)}, ${priceWith([size], percentOff())}`;
   }
   for (const host of HOSTS) {
     const radio = hosts.find((r) => r.value === host)!;
-    radio.nextElementSibling!.textContent = `${HOST_NAMES[host]}, ${euros(hostPrice(host))}`;
+    radio.nextElementSibling!.textContent = `${HOST_NAMES[host]}, ${priceWith([hostProduct(host)], percentOff())}`;
   }
+  const offer = byId("offer");
+  offer.hidden = !!moving || !account.discount;
+  offer.textContent = account.discount ? offerText(account.discount) : "";
   byId("sizes").hidden = byId("hosts").hidden = !!moving || chosenKind() !== "play";
   // Hidden and off: a trial and a new time ask for no address.
   const paid_for = byId<HTMLFieldSetElement>("billing");
@@ -544,6 +552,8 @@ function summary(booking: Booking): HTMLElement[] {
   const { id, state, link } = booking;
   const parts = aboutBooking(booking, [nextText(booking, account!.payOnline, account!.stripe)]);
   const rule = booking.adminKey ? "" : cancelText(booking, Date.now());
+  const discount = discountText(booking);
+  if (discount) parts.push(element("p", discount));
   const tested = testText(booking);
   if (tested) parts.push(element("p", tested));
   if (rule) parts.push(element("p", rule, booking.late ? "rule-late" : ""));
@@ -808,7 +818,7 @@ form.onsubmit = (event) => {
   if (!at) return;
   const booking = moving;
   const extras = chosenExtras();
-  const prices = Object.fromEntries(chosenProducts().map((p) => [p, priceOf(p)]));
+  const prices = pricesOf(chosenProducts(), percentOff());
   void act(bookButton, async () => {
     let asked: Booking;
     if (booking) asked = await api.move(booking.id, at);

@@ -2,7 +2,13 @@
  * What a booking costs: always the prices it was requested at, never those of today. What a credit
  * pays costs what was received for the credit, so that an invoice never states more or less.
  */
-import { FIRST_PRICES, hostProduct, priceOf, type Product } from "@couch-crawl/protocol";
+import {
+  FIRST_PRICES,
+  discounted,
+  hostProduct,
+  priceOf,
+  type Product,
+} from "@couch-crawl/protocol";
 import type { Account, Booking } from "./database";
 
 /** A trial has none. */
@@ -11,13 +17,17 @@ export const productsOf = ({ size, host }: Pick<Booking, "size" | "host">): Prod
   ...(host ? [hostProduct(host)] : []),
 ];
 
-/** Today's prices, to be kept with a new request. */
-export const pricesNow = (products: Product[]): Booking["prices"] =>
-  Object.fromEntries(products.map((product) => [product, priceOf(product)]));
+type Amounts = Partial<Record<Product, number>>;
 
-/** Whether the page that asks has shown today's prices for all of it. */
-export const shownNow = (products: Product[], shown: unknown): boolean =>
-  products.every((product) => (shown as Booking["prices"])?.[product] === priceOf(product));
+/** Today's prices with `percent` off, to be kept with a new request. */
+export const pricesNow = (products: Product[], percent = 0): Amounts =>
+  Object.fromEntries(products.map((product) => [product, discounted(priceOf(product), percent)]));
+
+/** Whether the page that asks has shown `prices` for all of it. */
+export const shownNow = (prices: Amounts, shown: unknown): boolean =>
+  (Object.keys(prices) as Product[]).every(
+    (product) => (shown as Amounts | undefined)?.[product] === prices[product],
+  );
 
 /**
  * null: nobody knows what was received for it. So it is for what a credit of unknown worth paid,
@@ -36,12 +46,52 @@ export const priceIn = (
 export const pricesOf = (booking: Booking): NonNullable<Booking["prices"]> =>
   Object.fromEntries(productsOf(booking).map((product) => [product, priceIn(booking, product)]));
 
-export const dueOf = (booking: Pick<Booking, "size" | "host" | "held">): Product[] =>
-  productsOf(booking).filter((product) => !booking.held.includes(product));
+/**
+ * What is not paid yet. What a discount leaves nothing of is not due: neither money nor a credit
+ * pays for it, and so nothing comes back for it either.
+ */
+export const dueOf = (
+  booking: Pick<Booking, "size" | "host" | "held" | "prices" | "discount">,
+): Product[] =>
+  isFree(booking) ? [] : productsOf(booking).filter((product) => !booking.held.includes(product));
+
+/** The operator's discount covers all of it. */
+export const isFree = ({ discount }: Pick<Booking, "discount">): boolean =>
+  discount?.percent === 100;
+
+/** Whole cents that `products` cost in this booking; what nobody knows counts as nothing. */
+export const centsOf = (booking: Pick<Booking, "prices" | "held">, products: Product[]): number =>
+  products.reduce((sum, p) => sum + Math.round((priceIn(booking, p) ?? 0) * 100), 0);
+
+/** Cents still to pay. */
+export const centsDue = (booking: Booking): number => centsOf(booking, dueOf(booking));
 
 /** EUR still to pay. */
-export const amountDue = (booking: Booking): number =>
-  dueOf(booking).reduce((sum, product) => sum + (priceIn(booking, product) ?? 0), 0);
+export const amountDue = (booking: Booking): number => centsDue(booking) / 100;
+
+/** "159.20 EUR" */
+export const eurText = (eur: number): string => `${eur.toFixed(2)} EUR`;
+
+/**
+ * The discount on what is not paid by credit: EUR without it and with it. Undefined if there is none,
+ * or credits paid for everything: what a credit pays is not reduced.
+ */
+export function discountOf(
+  booking: Booking,
+  products = productsOf(booking),
+): { percent: number; normal: number; price: number } | undefined {
+  const { discount, byCredit = [] } = booking;
+  const reduced = products.filter((product) => !byCredit.includes(product));
+  if (!discount || reduced.length === 0) return undefined;
+  const normal = reduced.reduce((sum, product) => sum + (discount.normal[product] ?? 0), 0);
+  return { percent: discount.percent, normal, price: centsOf(booking, reduced) / 100 };
+}
+
+/** "20% discount on the normal price of 199.00 EUR"; empty without one. */
+export function discountText(booking: Booking, products?: Product[]): string {
+  const found = discountOf(booking, products);
+  return found ? `${found.percent}% discount on the normal price of ${eurText(found.normal)}` : "";
+}
 
 function change(account: Account, product: Product, by: number, worth: number[]): Account {
   return {

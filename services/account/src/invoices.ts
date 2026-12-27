@@ -22,7 +22,7 @@ import { money, totals, type Invoice, type Line } from "./invoice/model";
 import { invoicePdf, type Fonts } from "./invoice/pdf";
 import { invoiceXml } from "./invoice/xml";
 import { toMail, whatText, whenText, type Mail } from "./mail";
-import { priceIn, productsOf } from "./prices";
+import { discountText, priceIn, productsOf } from "./prices";
 import { Refusal } from "./refusal";
 import { render, type Templates } from "./templates";
 import { germanDay } from "./times";
@@ -96,7 +96,7 @@ export function missingSettings(settings: InvoiceSettings): string[] {
 function received(booking: Booking, product: Product): number {
   const price = priceIn(booking, product);
   if (price === null) throw new Refusal(409, "unknown-credit");
-  return price * 100;
+  return Math.round(price * 100);
 }
 
 export const lineName = (product: Product, booking: Booking): string => {
@@ -110,7 +110,9 @@ export const lineName = (product: Product, booking: Booking): string => {
 
 const linesOf = (booking: Booking): Line[] =>
   productsOf(booking).map((product) => ({
-    name: `${lineName(product, booking)}${received(booking, product) ? "" : " (free of charge)"}`,
+    name:
+      [lineName(product, booking), discountText(booking, [product])].filter(Boolean).join(", ") +
+      (received(booking, product) ? "" : " (free of charge)"),
     quantity: 1,
     price: received(booking, product),
   }));

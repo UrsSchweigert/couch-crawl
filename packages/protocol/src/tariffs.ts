@@ -37,6 +37,14 @@ export const priceOf = (product: Product): number =>
       ? HOST_PRICES.session
       : SIZE_TARIFFS[product].price;
 
+/**
+ * EUR left of `price` with `percent` off, to the nearest cent, half a cent up. Each product is
+ * rounded for itself, and a sum is that of the rounded ones: page, booking and invoice agree. (Of
+ * whole EUR whole percents are whole cents anyway.)
+ */
+export const discounted = (price: number, percent: number): number =>
+  Math.round(price * (100 - percent)) / 100;
+
 /** What was asked until 2026-12-24 (#91), for bookings that do not say their price themselves. */
 export const FIRST_PRICES: Record<Product, number> = {
   small: 90,

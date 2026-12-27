@@ -14,6 +14,7 @@ import { OperatorApi } from "./api";
 import { bookingTable } from "./bookings";
 import { asidePanel } from "./aside";
 import { creditPanel } from "./credits";
+import { discountPanel } from "./discounts";
 import { guidePanel } from "./guides";
 import { operatorProblem } from "./hours";
 import { invoicePanel } from "./invoices";
@@ -57,6 +58,7 @@ const panel: Panel = {
   },
 };
 const credits = creditPanel(api, panel);
+const discounts = discountPanel(api, panel);
 const opening = openingPanel(api, panel);
 guidePanel(api, panel);
 const invoicing = invoicePanel(api, panel);
@@ -141,6 +143,7 @@ function forget(): void {
   byId("who").textContent = notice.textContent = "";
   byId<HTMLInputElement>("code").value = "";
   credits.forget();
+  discounts.forget();
   opening.forget();
   invoicing.forget();
   texts.forget();
@@ -236,6 +239,7 @@ async function open(): Promise<void> {
     step("the opening times", opening.load()),
     step("the bookings", loadBookings()),
     step("the invoices", invoicing.load()),
+    step("the discounts", discounts.load()),
     step("the texts of the mails", texts.load()),
   ]);
   if (mine !== session) return;

@@ -33,7 +33,7 @@ import {
   VERSION_DAYS,
 } from "./limits";
 import { isTried } from "./mode";
-import { amountDue, priceIn, productsOf } from "./prices";
+import { amountDue, centsOf, priceIn, productsOf } from "./prices";
 import { endOf, germanDay, germanHour, momentOn } from "./times";
 
 export interface KeptReports {
@@ -283,7 +283,7 @@ export function countBooking(
   const products = productsOf(booking);
   const prices = products.map((product) => priceIn(booking, product));
   const known = prices.every((price) => price !== null);
-  const sum = prices.reduce<number>((all, price) => all + (price ?? 0), 0);
+  const sum = centsOf(booking, products) / 100;
   if (late) {
     count(start, "kept.n");
     count(start, "kept.eur", sum);
