@@ -106,17 +106,25 @@ test("after a click the keys are the game's again, and Esc brings them back from
   await keyOf(page, "Dodge").click();
   await page.keyboard.press("c");
   await expect(keyOf(page, "Dodge")).toHaveText("C");
+  // Watched where the swing is written: a slow machine can run a whole one between two frames.
   const swings = page.evaluate(
     () =>
       new Promise<boolean>((resolve) => {
-        const { world } = (window as unknown as Record<"couchScene", Swinging>).couchScene;
-        const until = performance.now() + 5000;
-        const look = (): void => {
-          if (world.heroes[0]!.attackCooldown > 0) resolve(true);
-          else if (performance.now() > until) resolve(false);
-          else requestAnimationFrame(look);
-        };
-        look();
+        const hero = (window as unknown as Record<"couchScene", Swinging>).couchScene.world
+          .heroes[0]!;
+        let left = hero.attackCooldown;
+        const give = setTimeout(() => resolve(false), 20_000);
+        Object.defineProperty(hero, "attackCooldown", {
+          configurable: true,
+          enumerable: true,
+          get: () => left,
+          set: (value: number) => {
+            left = value;
+            if (value <= 0) return;
+            clearTimeout(give);
+            resolve(true);
+          },
+        });
       }),
   );
   await page.keyboard.press("Space");
