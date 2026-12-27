@@ -272,7 +272,10 @@ export function createApi(options: ApiOptions): Api {
   const tests = new TestSessions({ database, key, secrets, now, site, wake: options.wake });
   const { serverKey, wake, answers } = options;
   const checks = new ConnectionChecks({ database, key, serverKey, now, wake, answers });
-  const overview = new Now({ database, serverKey, now, glance: options.glance });
+  const overview = new Now({
+    ...{ database, serverKey, now, glance: options.glance },
+    missed: async () => (await watch.view()).some(({ id }) => id === "server-silent"),
+  });
   const fonts = options.fonts ?? loadFonts();
   const invoicing = new Invoicing({
     ...{ database, mails, fonts, now, replyDomain },

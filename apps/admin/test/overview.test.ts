@@ -51,7 +51,12 @@ describe("what goes on now", () => {
 
   it("tells sleep from trouble, and what is not known from both", () => {
     expect(serverText({ state: "asleep" }, NOW)).toMatchObject({ title: "Asleep", tone: "quiet" });
+    expect(serverText({ state: "asleep" }, NOW).text).toContain("most likely off");
+    expect(serverText({ state: "starting" }, NOW)).toMatchObject({ title: "Starting" });
     expect(serverText({ state: "silent" }, NOW).tone).toBe("bad");
+    const unsure = serverText({ state: "unsure" }, NOW);
+    expect(unsure).toMatchObject({ title: "Does not answer", tone: "quiet" });
+    expect(unsure.text).toContain("may have gone to sleep");
     expect(serverText(undefined, NOW).title).toBe("Not known");
   });
 
@@ -78,8 +83,14 @@ describe("what goes on now", () => {
     const running = runningOf(found({ bookings, server: awake({ sessions }) }), NOW);
     expect(running.map(({ who, players, phase }) => [who, players, phase])).toEqual([
       ["on@example.test", "5 of 7", "Paused. The host is there"],
-      ["empty@example.test", "0 of 2", "Nobody has opened it yet"],
+      ["empty@example.test", "0 of 2", "Not open on the game server right now"],
     ]);
+  });
+
+  it("drops a session that has ended since the figures were loaded", () => {
+    const bookings = [booking("ended", -4), booking("on", -3.9)];
+    expect(runningOf(found({ bookings }), NOW).map(({ who }) => who)).toEqual(["on@example.test"]);
+    expect(card("ongoing", { bookings })!.main).toBe("1");
   });
 
   it("makes up no number of players where none is known", () => {

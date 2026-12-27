@@ -37,6 +37,8 @@ const OPENING: Wait = { title: "Opening the overview", text: "One moment." };
 let found: Found | undefined;
 /** When the figures that are shown were asked for: they are at least as new as that. */
 let asked = 0;
+/** The last try to load them, also one that failed: an outage is not asked again every few seconds. */
+let tried = 0;
 /** A sign-out makes every answer on its way old. */
 let session = 0;
 let loads = 0;
@@ -169,7 +171,7 @@ const ifKnown = async <T>(work: Promise<T>): Promise<T | undefined> => {
 
 async function load(): Promise<void> {
   const mine = session;
-  const start = Date.now();
+  const start = (tried = Date.now());
   const [now, bookings, stripe, invoices, report] = await Promise.all([
     step("the game server", ifKnown(api.now())),
     step("the bookings", api.bookings()),
@@ -280,12 +282,12 @@ byId("sign-out").onclick = byId("sign-out-refused").onclick = () => {
 };
 setInterval(() => {
   render();
-  if (found && Date.now() - asked >= REFRESH_MS) refresh();
+  if (found && Date.now() - tried >= REFRESH_MS) refresh();
 }, CLOCK_MS);
 document.addEventListener("visibilitychange", () => {
   render();
   // Taken out of the pocket: what was on the page then says nothing about now.
-  if (!found || Date.now() - asked >= CLOCK_MS) refresh();
+  if (!found || Date.now() - tried >= CLOCK_MS) refresh();
 });
 
 if (localStorage.getItem(TOKEN_KEY)) void enter().catch(complain);

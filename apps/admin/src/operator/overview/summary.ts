@@ -83,13 +83,19 @@ export function serverText(server: ServerNow | undefined, now: number): Said {
     case "asleep":
       return {
         title: "Asleep",
-        text: "It gives no answer, as usual while nobody needs it: it is off then. It wakes by itself about 15 minutes before a session.",
+        text: "It gives no answer, as usual while nobody needs it, so it is most likely off. It wakes by itself about 15 minutes before a session.",
         tone: "quiet",
       };
     case "starting":
       return {
-        title: "Waking up",
+        title: "Starting",
         text: "It does not answer yet. A session is near, so it should be there in a few minutes.",
+        tone: "quiet",
+      };
+    case "unsure":
+      return {
+        title: "Does not answer",
+        text: "A test session is on, but the server may have gone to sleep: it does so after 30 minutes without players.",
         tone: "quiet",
       };
     case "silent":
@@ -155,7 +161,7 @@ function inside(server: ServerNow | undefined, id: string, seats: number) {
   const { sessions } = server;
   if (!sessions) return { phase: "Who is in it is not known" };
   const there: NowSession | undefined = sessions.find((one) => one.id === id);
-  if (!there) return { players: `0 of ${seats}`, phase: "Nobody has opened it yet" };
+  if (!there) return { players: `0 of ${seats}`, phase: "Not open on the game server right now" };
   const { players, phase, host } = there;
   return {
     players: `${players} of ${seats}`,
@@ -163,12 +169,15 @@ function inside(server: ServerNow | undefined, id: string, seats: number) {
   };
 }
 
+/** Also not those that have ended since the figures were loaded. */
+const ongoingOf = (bookings: readonly OperatorBooking[], now: number): OperatorBooking[] =>
+  bookings.filter((b) => partOf(b, now) === "ongoing" && now < Date.parse(b.end));
+
 /** Booked sessions whose time is on, then the operator's own tests. */
 export function runningOf({ server, bookings, tests = [] }: Found, now: number): Running[] {
   const until = (end: string): string => `until ${timeOfDay(end)}`;
   return [
-    ...bookings
-      .filter((booking) => partOf(booking, now) === "ongoing")
+    ...ongoingOf(bookings, now)
       .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
       .map((booking) => ({
         ...{ ...nameOf(booking, now), time: until(booking.end) },
@@ -357,7 +366,7 @@ export function cardsOf(found: Found, now: number): Card[] {
   const { bookings, stripe, refunds = [], report, invoices } = found;
   const of = (part: ReturnType<typeof partOf>) => bookings.filter((b) => partOf(b, now) === part);
   const looks = bookings.filter(({ look }) => look).length;
-  const running = of("ongoing").length;
+  const running = ongoingOf(bookings, now).length;
   return [
     futureCard(of("future")),
     {

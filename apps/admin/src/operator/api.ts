@@ -171,7 +171,7 @@ export type ServerNow =
       others?: { n: number; players: number };
       players: number;
     }
-  | { state: "asleep" | "starting" | "silent" };
+  | { state: "asleep" | "starting" | "unsure" | "silent" };
 
 /** A mail to or from the team lead of a booking. */
 export interface KeptMail {

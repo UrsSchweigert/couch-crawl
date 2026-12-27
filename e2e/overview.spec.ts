@@ -207,6 +207,31 @@ test("asleep: nothing runs, trouble stands on top, and looking wakes nothing", a
   await expect(page.locator("body")).not.toContainText("example.test");
 });
 
+test("an outage is tried again once a minute, not every few seconds", async ({ browser }) => {
+  await fill(false);
+  health = null;
+  const page = await (await browser.newContext(phone)).newPage();
+  await page.clock.install();
+  await page.goto(`http://localhost:${ports.admin}/overview.html`);
+  await signIn(page, OPERATOR);
+  await expect(page.locator("#overview")).toBeVisible();
+  let tries = 0;
+  await page.route("**/operator/bookings", (route) => {
+    if (route.request().method() === "GET") tries++;
+    return route.abort();
+  });
+  await page.clock.runFor(61_000);
+  await expect(page.locator("#problem")).not.toBeEmpty();
+  const before = tries;
+  expect(before).toBeGreaterThan(0);
+  await page.clock.runFor(40_000);
+  // Time for a try that should not be.
+  await page.evaluate(() => fetch(location.href));
+  expect(tries).toBe(before);
+  await page.clock.runFor(21_000);
+  await expect.poll(() => tries).toBeGreaterThan(before);
+});
+
 test("somebody who is no operator sees nothing of it", async ({ browser }) => {
   health = awake();
   const page = await (await browser.newContext(phone)).newPage();
