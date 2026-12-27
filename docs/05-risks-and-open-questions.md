@@ -34,7 +34,7 @@ Each has a default the agent uses until the owner answers. See `ops/QUESTIONS.md
 | Question | Default until answered |
 | --- | --- |
 | Final name (answered 2026-12-24: Wickwardens, #88) | "Wickwardens" wherever people outside the project see it; internal names stay |
-| Which browsers to support | Current Chrome, Edge, Firefox and Safari on desktop |
+| Which browsers to support | Current Chrome, Edge and Safari on desktop; not Firefox (the owner, 2026-12-27) |
 | Trial, session length and refunds | Trial as often as asked, each confirmed by the owner (answered 2026-12-24); a paid session is valid 4 hours from its start; a session lost through our fault returns the credit; cancelling a paid session: everything within 14 days, then 80% as money or a credit, from 48 hours before the start a credit, from 24 hours nothing (answered 2026-12-26, #115) |
 
 ## Sources

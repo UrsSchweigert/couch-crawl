@@ -56,7 +56,6 @@ After the release that contains it. Write down for each step whether it worked, 
 - [ ] Voice: speak on each side and listen on the other. The one who speaks is marked in the party. Press V in Safari and speak: silence. Press V again: you are heard. Mute the Safari player in the lead's controls: the button says "Muted by the team lead"
 - [ ] Switch the Mac's Wi-Fi off for ten seconds: "Connection lost", then the same hero again by itself, and voice as before
 - [ ] Floors 1, 7 and 9: `https://wickwardens.com/play/?floor=1`, then `7`, then `9`. Walk and fight a minute on each: is anything black, missing or wrongly coloured?
-- [ ] If you have Firefox on the Mac: the first three steps there too
 
 **iPad, Safari (5 minutes).**
 

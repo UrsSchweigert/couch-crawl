@@ -47,9 +47,9 @@ const DETAILS = [
 const BACKUP =
   "A backup of our database, which nobody uses except to repair a fault, still holds deleted data for up to 35 days.";
 
-/** The owner's own text of 2026-12-27 (#134), "use this and only this", and the sentence added after. */
+/** The owner's own text of 2026-12-27 (#134), "use this and only this", and the sentences added after. */
 const CONTROLS =
-  "For the best experience, we recommend mouse and keyboard, however, the game is playable with trackpad or even keyboard alone (WASD and keys). You can customize hotkeys on a per player basis. Chrome or Chromium based browsers are suggested. The game contains flashes of light; people with photosensitive epilepsy are advised to be cautious.";
+  "For the best experience, we recommend mouse and keyboard, however, the game is playable with trackpad or even keyboard alone (WASD and keys). You can customize hotkeys on a per player basis. Chrome or Chromium based browsers are suggested. Firefox is not supported. The game contains flashes of light; people with photosensitive epilepsy are advised to be cautious.";
 
 describe("the privacy texts", () => {
   it.each(["index.html", "../admin/account.html"])("name the backup in %s", (file) => {
@@ -92,10 +92,13 @@ describe("the website", () => {
     const from = html.indexOf("<dt>Browser</dt>");
     const said = html.slice(from, html.indexOf("</dd>", from));
     expect(said.replace(/\s+/g, " ")).toContain("Safari 26 on a Mac (our speed test)");
-    expect(html).not.toMatch(/Firefox|iPad/);
+    // Firefox is named only to say that it is not supported (the owner, 2026-12-27).
+    const not = /Firefox\s+is\s+not\s+supported\./g;
+    expect(said).toMatch(not);
+    expect(html.replace(not, "")).not.toMatch(/Firefox|iPad/);
     // Safari only with what was tried in it.
     for (const page of pages) {
-      const text = words(page).replace("Safari 26 on a Mac (our speed test)", "");
+      const text = words(page).replace("Safari 26 on a Mac (our speed test)", "").replace(not, "");
       expect(text).not.toMatch(/\b(Safari|Firefox|Opera|iPad|Android)\b/);
     }
   });

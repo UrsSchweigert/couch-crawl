@@ -15,33 +15,31 @@ Written down on 2026-12-26 (#123). "Tried" means that somebody or something has 
 | --- | --- |
 | Chromium (the base of Chrome and Edge) | all browser tests, with every push, without a graphics chip |
 | Chrome 159, Safari 26 on a Mac | the owner's measuring runs of 2026-12-26 ("Measured on real computers" below): the game, not a session, no voice |
-| Firefox, and WebKit for Linux (the engine of Safari) | the workflow "Browsers" (`browsers.yml`). On 2026-12-27 all passed in both but one, "two players talk" (voice, below) |
-| Edge itself, Firefox on a real computer, iPad, any Android tablet | nothing |
+| WebKit for Linux (the engine of Safari) | the workflow "Browsers" (`browsers.yml`) |
+| Edge itself, iPad, any Android tablet | nothing |
+| Firefox | **not supported** (the owner, 2026-12-27; the website says so). Nothing blocks it |
 
 The website names only what is in the first two rows. When a row changes, change it there too (`apps/site`, "What your IT will ask").
 
 **What a browser needs.** WebGL, and the youngest things that the page uses: module scripts, `:has()` in style sheets, `AbortSignal.timeout`, `Object.hasOwn`, WebSockets. By their release notes that is about Chrome and Edge 107, Safari 16 and Firefox 121; the page asks for the things, not for the version. `apps/game/public/able.js` looks before anything of the game is loaded and before a name is typed, says what is missing, names Chrome or Edge on a computer, and hands over the link. Where only WebGL is missing it also offers a reload, since a browser can lose it for a while. The connection test asks for the same things and says "It is too old". The file is ES5, so that an old browser can read it. Without WebRTC the game goes on without voice.
 
-**On GitHub in Firefox and WebKit** (`E2E_BROWSER=firefox npm run e2e:account`, and so on): joining by link, playing, losing the connection and coming back, the end screen, the account, operator and connection-test pages, a restart of the server, chat, the phone page, the notices of this section, and voice where there is WebRTC. Left out, each with its reason:
+**On GitHub in WebKit** (`E2E_BROWSER=webkit npm run e2e:account`, and so on): joining by link, playing, losing the connection and coming back, the end screen, the account, operator and connection-test pages, a restart of the server, chat, the phone page, the notices of this section, and voice where there is WebRTC. Left out, each with its reason:
 
 | Left out | Why |
 | --- | --- |
 | What a phone's home screen makes of the manifest | only Chromium tells a test; Safari's own tags are looked at in the Chromium run |
-| Reading the clipboard | tests may not in Firefox and WebKit; what the page wrote is kept beside it |
+| Reading the clipboard | tests may not in WebKit (nor in Firefox); what the page wrote is kept beside it |
 | Ten players at once, bosses' introductions, `?measure`, the other specs of `npm run e2e` | they test the game rather than the browser, and take long without a graphics chip |
 | Voice in WebKit, if the test's build has no WebRTC | the test then says that it is left out; Safari is tried by hand (`ops/HUMAN_TODO.md`) |
-| The connection test's three ways of voice (`checkVoice.spec.ts`) | they look inside the browser's connections; in Firefox and Safari tried by hand with `/admin/check.html` |
+| The connection test's three ways of voice (`checkVoice.spec.ts`) | they look inside the browser's connections; in Safari tried by hand with `/admin/check.html` |
 | A real microphone, echo, sound itself | the test makes its own tone in the page |
 | Compressed art, a real graphics chip, the memory of an iPad | CI has none of them |
 
 **What the runs showed.** Repaired, and confirmed by the second run: after a reload Firefox kept the size of session last chosen, so a credit for another size was not offered first; and Firefox stops drawing windows that others hide, which only the test machine has.
 
-**Gaps: voice in both.** The causes are not known.
+**Voice.** WebKit: it works from beginning to end (hearing, muting, a reload, removing). One "AbortError" that nobody caught was left: the voice library runs its start of the audio where nothing catches it. The game now puts its own in that place (`guardAudioStart` in `apps/game/src/voiceLink.ts`).
 
-- **Firefox: nobody has heard anybody yet.** The media server answers, the connection for the sound does not come about within its 15 s, and the game goes on with "Voice unavailable". It failed with the media server on 127.0.0.1 and on the machine's own address. Whether a player's Firefox can do it is open: try it by hand before promising it.
-- **WebKit: voice works from beginning to end** (hearing, muting, a reload, removing). One "AbortError" that nobody caught was left: the voice library runs its start of the audio where nothing catches it. The game now puts its own in that place (`guardAudioStart` in `apps/game/src/voiceLink.ts`).
-
-The voice test stays red in Firefox until that is explained. After a failure it prints how far each connection got, two connections tried without a server, and which call was broken off (`e2e/voiceTrace.ts`).
+**Why Firefox is out.** Until 2026-12-27 the workflow ran in Firefox too, and the voice test failed there every time. In GitHub's Firefox even two connections in one page, with no server, offered no address of their own, which points to the test machine rather than the game; nobody has tried voice in a real Firefox. The rest of that run had been passing. To try again, `E2E_BROWSER=firefox` still works (`e2e/browser.ts`), and `e2e/voiceTrace.ts` prints after a failure how far each connection got.
 
 It is a workflow of its own, with every push to `main` and by hand: a release waits for CI only, so this neither delays nor stops one. Look at it before a release.
 
