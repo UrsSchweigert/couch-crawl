@@ -866,6 +866,11 @@ body[data-around="none"] #bar > div {
 #join .mic .note:empty {
   display: none;
 }
+#join .flashes {
+  margin: 0;
+  font-size: 15px;
+  color: var(--dim);
+}
 #join fieldset {
   margin: 0;
   padding: 2px 10px 8px;

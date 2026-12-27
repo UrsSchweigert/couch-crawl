@@ -150,6 +150,7 @@ test("a skill clicked below the game is used", async ({ page }) => {
 test("the game's pages can be read out, seen and reached", async ({ page }) => {
   await page.goto(`${GAME}/?online&lights=off`);
   await expect(page.locator("#join")).toBeVisible();
+  await expect(page.locator("#join .flashes")).toContainText("photosensitive epilepsy");
   await accessible(page, "join");
   await reachable(page, "join");
   // Joining with the keyboard alone.
