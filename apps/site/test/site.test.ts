@@ -21,7 +21,10 @@ const words = (page: string): string =>
 /** Built by others and put beside the site (infra/aws/publish.sh). */
 const ELSEWHERE = /^(https:|data:|admin\/|play\/)/;
 
-/** What the owner has approved (docs/decisions.md, 2026-12-26), word for word. */
+/**
+ * What the owner has approved (docs/decisions.md, 2026-12-26), word for word; without the flat-rate
+ * sentences, which they had taken off the website on 2026-12-27.
+ */
 const STEPS = [
   "You can withdraw a request, or cancel a free trial, at no cost at any time before the start.",
   "After you have paid, what you get back depends on when you cancel:",
@@ -32,7 +35,6 @@ const STEPS = [
 ];
 const DETAILS = [
   "These amounts include the fee for a host, if you booked one.",
-  "What we keep is a flat-rate compensation. You may show that our loss was lower, or that we had none. We then keep only the lower amount, or nothing.",
   "Money goes back the way you paid, within 14 days of your cancellation. A credit counts towards another session, cannot be paid out, and is valid until the end of the third year after the year we give it.",
   "You can ask for another time until 48 hours before the start.",
   "If we cancel, decline or cannot run it, you get everything back, as money or credit. If we move it and the new time does not suit you, you can cancel for everything back within 48 hours of our message, and in any case before the new start.",
