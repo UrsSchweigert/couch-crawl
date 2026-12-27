@@ -1,4 +1,5 @@
 /** The table of bookings: its three parts, the words of a line, order and search. No DOM. */
+import { triedText } from "./aside";
 import { centsText, euros, sizeName, timeOfDay } from "../account/words";
 import type { Invoice, OperatorBooking } from "./api";
 
@@ -62,7 +63,7 @@ const STATES: Record<OperatorBooking["state"], string> = {
   failed: "Failed, our fault",
 };
 
-function paymentText({ kind, state, due, late, refund }: OperatorBooking): string {
+function paymentText({ kind, state, due, late, refund, tried }: OperatorBooking): string {
   if (kind === "trial") return "Free";
   if (refund) return `${centsText(refund.cents)} ${refund.sent ? "paid back" : "to pay back"}`;
   // A request that was moved may have been paid before.
@@ -70,7 +71,8 @@ function paymentText({ kind, state, due, late, refund }: OperatorBooking): strin
   if (state === "awaiting-payment") return `${euros(due ?? 0)} open`;
   // Nothing came back: what was received stays ours.
   if (state === "cancelled" && late) return "Paid, kept";
-  return state === "booked" || state === "over" ? "Paid" : "";
+  if (state !== "booked" && state !== "over") return "";
+  return tried ? `Not real: ${triedText(tried)}` : "Paid";
 }
 
 /** What stands in a line, without its buttons. */

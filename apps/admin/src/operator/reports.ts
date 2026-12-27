@@ -178,6 +178,16 @@ export function reportPage(
         "Trials cost nothing and are in no amount.",
       "about",
     ),
+    ...(report.live
+      ? [
+          element(
+            "p",
+            `Payments are real since ${shortDay(report.live)}. What was paid, credited or paid ` +
+              "back in the test mode before that is in no amount here.",
+            "about",
+          ),
+        ]
+      : []),
   );
   const gaps = gapsOf(report, period, shortDay);
   if (gaps.length > 0) {

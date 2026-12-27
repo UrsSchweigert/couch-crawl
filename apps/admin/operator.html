@@ -177,6 +177,10 @@
           </p>
           <ul class="plain cards"></ul>
         </section>
+        <details id="aside" hidden>
+          <summary></summary>
+          <div></div>
+        </details>
         <section id="refunds" aria-labelledby="refunds-title" hidden>
           <h2 id="refunds-title">Money to pay back</h2>
           <ul class="plain cards"></ul>
@@ -184,7 +188,7 @@
         <section id="stripe" aria-labelledby="stripe-title" hidden>
           <div class="line">
             <h2 id="stripe-title">Payments through Stripe</h2>
-            <span class="tag">Test mode: no real money</span>
+            <span id="stripe-mode" class="tag"></span>
             <span id="stripe-warning" class="warn" role="status"></span>
             <span id="stripe-fetched"></span>
             <button
@@ -399,6 +403,10 @@
             <p class="about">
               A granted credit is a gift. Take back is for gifts, not for refunds: it removes
               credits of unknown worth and gifts first.
+            </p>
+            <p id="credit-mode" class="about" hidden>
+              Stripe is in test mode: credits given now can no longer be used once payments are
+              real.
             </p>
             <form id="credit-form">
               <label for="credit-email">Team lead's email</label>

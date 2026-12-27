@@ -5,7 +5,7 @@
 import { byId, confirmer, element } from "../account/ui";
 import { bookingName, germanDay, isLive, stepText, stepTime, timeRange } from "../account/words";
 import type { TestSession } from "../account/api";
-import type { Alert, OperatorApi, OperatorBooking, Refund } from "./api";
+import type { Aside, Alert, OperatorApi, OperatorBooking, Refund } from "./api";
 import type { invoicePanel } from "./invoices";
 import { mailPanel } from "./mails";
 import type { Panel } from "./panel";
@@ -37,6 +37,8 @@ export interface TableParts {
   alerts(found: Alert[] | undefined): void;
   /** All of them: some need a look (`looks.ts`). */
   looks(bookings: OperatorBooking[]): void;
+  /** What is left of the test mode (`aside.ts`). */
+  aside(bookings: OperatorBooking[], aside: Aside | undefined): void;
 }
 
 /** What can be open under a line. */
@@ -546,6 +548,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       parts.tests(found.tests);
       parts.refunds(found.refunds);
       parts.looks(bookings);
+      parts.aside(bookings, found.aside);
       parts.alerts(found.alerts);
     }
     return bookings;

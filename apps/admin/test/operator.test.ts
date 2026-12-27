@@ -19,6 +19,9 @@ describe("the switch for automatic confirmation", () => {
     expect(test.warning).toContain("Untick this if you do not want that.");
     expect(test.note).toBe("");
     expect(automaticNotes({ on: true, stripe: "test", ready: false }).note).toContain("missing");
+    const live = automaticNotes({ on: true, stripe: "live", ready: true });
+    expect(live).toEqual({ warning: "", note: "" });
+    expect(automaticNotes({ on: true, stripe: "live", ready: false }).note).toContain("missing");
     const none = automaticNotes({ on: true });
     expect(none.warning).toBe("");
     expect(none.note).toContain("do not go through Stripe");

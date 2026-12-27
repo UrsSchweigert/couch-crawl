@@ -8,9 +8,9 @@ import { priceOf } from "@couch-crawl/protocol";
 import type { Bill } from "../src/database";
 import { Invoicing } from "../src/invoices";
 import { loadFonts } from "../src/invoice/fonts";
-import { API_VERSION, StripeClient, encodeForm, isTestKey } from "../src/stripe/client";
+import { API_VERSION, StripeClient, encodeForm, isKeyOf } from "../src/stripe/client";
 import type { RefundView } from "../src/refunds";
-import { FAKE_KEYS, FakeStripe, decodeForm } from "../src/stripe/fake";
+import { FAKE_KEYS, FakeStripe, decodeForm, fakeKeys } from "../src/stripe/fake";
 import { EVENTS, type BillView, type StripeView } from "../src/stripe/payments";
 import { isSigned, sign } from "../src/stripe/signature";
 import { BILLING, DAY, HOUR, START, at, testService } from "./helpers";
@@ -32,24 +32,38 @@ describe("the client", () => {
     expect(decodeForm(encodeForm(params))).toEqual({ a: { b: { 0: { c: "1" }, 1: { c: "x y&z" } } }, d: "false" }); // prettier-ignore
   });
 
-  it("takes keys of the test mode only, and sends nothing with another", async () => {
-    expect(isTestKey(FAKE_KEYS.key)).toBe(true);
-    const fake = await new FakeStripe().start();
-    for (const kind of ["sk_live_", "rk_live_", "pk_test_", ""]) {
-      const key = `${kind}${"a".repeat(24)}`;
-      expect(isTestKey(key)).toBe(false);
-      const client = new StripeClient({ keys: async () => ({ key, webhooks: [] }), url: fake.url });
-      await expect(client.get("/v1/invoices")).rejects.toMatchObject({ code: "not-a-test-key" });
-    }
-    expect(fake.calls).toEqual([]);
-    await fake.close();
-  });
+  const modes = ["test", "live"] as const;
 
-  it("refuses an answer from live mode", async () => {
-    const fake = await new FakeStripe().start();
-    fake.invoices.set("in_x", { id: "in_x", livemode: true });
-    const client = new StripeClient({ keys: async () => FAKE_KEYS, url: fake.url });
-    await expect(client.get("/v1/invoices/in_x")).rejects.toMatchObject({ code: "live-mode" });
+  it.each(modes)(
+    "takes keys of its own mode only, and sends nothing with another: %s",
+    async (mode) => {
+      const other = mode === "test" ? "live" : "test";
+      expect(isKeyOf(mode, fakeKeys(mode).key)).toBe(true);
+      const fake = await new FakeStripe({ mode }).start();
+      for (const kind of [`sk_${other}_`, `rk_${other}_`, `pk_${mode}_`, ""]) {
+        const key = `${kind}${"a".repeat(24)}`;
+        expect(isKeyOf(mode, key)).toBe(false);
+        const keys = async () => ({ key, webhooks: [] });
+        const client = new StripeClient({ mode, keys, url: fake.url });
+        await expect(client.get("/v1/invoices")).rejects.toMatchObject({
+          code: `not-a-${mode}-key`,
+        });
+      }
+      expect(fake.calls).toEqual([]);
+      await fake.close();
+    },
+  );
+
+  it.each(modes)("refuses an answer from the other mode, also within a list: %s", async (mode) => {
+    const fake = await new FakeStripe({ mode }).start();
+    const code = mode === "live" ? "test-mode" : "live-mode";
+    fake.invoices.set("in_x", { id: "in_x", customer: "cus_x", livemode: mode !== "live" });
+    fake.invoices.set("in_y", { id: "in_y", customer: "cus_y", livemode: mode === "live" });
+    const client = new StripeClient({ mode, keys: async () => fake.keys, url: fake.url });
+    await expect(client.get("/v1/invoices/in_x")).rejects.toMatchObject({ code });
+    await expect(client.get("/v1/invoices", { customer: "cus_x" })).rejects.toMatchObject({ code });
+    expect(await client.get("/v1/invoices/in_y")).toMatchObject({ id: "in_y" });
+    expect(await client.get("/v1/invoices", { customer: "cus_y" })).toMatchObject({ data: [{}] });
     await fake.close();
   });
 });

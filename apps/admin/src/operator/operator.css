@@ -282,6 +282,23 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* What the test mode left behind, once payments are real. */
+#aside {
+  max-width: 1100px;
+  margin: 12px 0 16px;
+  padding: 4px 12px;
+  border: 1px solid var(--gold);
+}
+#aside h3 {
+  margin: 8px 0 0;
+  font-size: 1em;
+}
+#aside p {
+  max-width: 90ch;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
 #looks li button {
   margin: 4px 8px 4px 0;
 }
@@ -303,6 +320,10 @@ body {
   background: var(--gold);
   border-radius: 2px;
   font-size: 0.85em;
+}
+#stripe .tag.live {
+  color: #fff;
+  background: #3f7a3a;
 }
 #stripe-fetched {
   margin-left: auto;

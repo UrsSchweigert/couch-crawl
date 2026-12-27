@@ -8,14 +8,16 @@
 import { createHash, randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readBody } from "../../../game/src/readBody";
+import type { Mode } from "../mode";
 import { API_VERSION, type StripeKeys } from "./client";
 import { sign } from "./signature";
 
 /** Made up here; at Stripe they open nothing. */
-export const FAKE_KEYS: StripeKeys = {
-  key: `rk_test_${"fake".repeat(6)}`,
-  webhooks: [`whsec_${"fake".repeat(8)}`],
-};
+export const fakeKeys = (mode: Mode): StripeKeys => ({
+  key: `rk_${mode}_${"fake".repeat(6)}`,
+  webhooks: [`whsec_${mode}${"fake".repeat(8)}`],
+});
+export const FAKE_KEYS = fakeKeys("test");
 
 type Thing = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -47,6 +49,8 @@ export interface FakeOptions {
   now?: () => number;
   /** Where events go; without it they wait in `events`. */
   webhook?: string | undefined;
+  /** What it says of itself, and the key it takes. Its money is as made up in `live`. */
+  mode?: Mode;
 }
 
 /** How a payment is made on the page. */
@@ -74,7 +78,15 @@ export class FakeStripe {
   private http = createServer((request, response) => void this.serve(request, response));
   url = "";
 
-  constructor(private readonly options: FakeOptions = {}) {}
+  readonly mode: Mode;
+  readonly keys: StripeKeys;
+  private readonly livemode: boolean;
+
+  constructor(private readonly options: FakeOptions = {}) {
+    this.mode = options.mode ?? "test";
+    this.keys = fakeKeys(this.mode);
+    this.livemode = this.mode === "live";
+  }
 
   async start(): Promise<this> {
     await new Promise<void>((resolve, reject) => {
@@ -118,7 +130,7 @@ export class FakeStripe {
     };
     const failed = ({ status, type, code }: Refused): void =>
       answer(status, JSON.stringify({ error: { type, code, message: "made up" } }));
-    if (request.headers.authorization !== `Bearer ${FAKE_KEYS.key}`) {
+    if (request.headers.authorization !== `Bearer ${this.keys.key}`) {
       return failed(new Refused(401, "invalid_request_error"));
     }
     if (request.headers["stripe-version"] !== API_VERSION) return failed(invalid("version"));
@@ -158,7 +170,7 @@ export class FakeStripe {
     };
     switch (what) {
       case "POST customers": {
-        const made = { id: this.id("cus"), object: "customer", livemode: false, ...params };
+        const made = { id: this.id("cus"), object: "customer", livemode: this.livemode, ...params };
         this.customers.set(made.id, made);
         return made;
       }
@@ -190,7 +202,7 @@ export class FakeStripe {
       case "POST invoices/id/finalize": {
         const draft = invoice();
         if (draft.status !== "draft") throw invalid("invoice_already_finalized");
-        const number = `TEST-${String(++this.count).padStart(4, "0")}`;
+        const number = `${this.livemode ? "LIVE" : "TEST"}-${String(++this.count).padStart(4, "0")}`;
         const page = `${this.url}/pay/${id}`;
         Object.assign(draft, { status: "open", number, hosted_invoice_url: page });
         Object.assign(draft, { invoice_pdf: `${page}/pdf` });
@@ -244,7 +256,13 @@ export class FakeStripe {
     if (methods.length === 0) throw invalid("invoice_no_payment_method_types");
     const made: Thing = {
       payment_settings: { payment_method_types: methods },
-      ...{ id: this.id("in"), object: "invoice", livemode: false, status: "draft", number: null },
+      ...{
+        id: this.id("in"),
+        object: "invoice",
+        livemode: this.livemode,
+        status: "draft",
+        number: null,
+      },
       ...{ customer: params.customer, currency: params.currency, total: 0, amount_remaining: 0 },
       ...{ due_date: due, description: params.description, footer: params.footer },
       ...{ custom_fields: fields, metadata: params.metadata ?? {}, created: this.now() },
@@ -257,7 +275,7 @@ export class FakeStripe {
   }
 
   /** As Stripe sends it: `t` and `v1`, over the body as it goes out. */
-  signed(event: unknown, secret = FAKE_KEYS.webhooks[0]!, seconds = this.now()) {
+  signed(event: unknown, secret = this.keys.webhooks[0]!, seconds = this.now()) {
     const body = JSON.stringify(event);
     return { body, signature: `t=${seconds},v1=${sign(body, secret, seconds)}` };
   }
@@ -265,7 +283,7 @@ export class FakeStripe {
   /** Says that something happened, and sends it if there is somebody to send it to. */
   async tell(type: string, object: Thing): Promise<Thing> {
     const event = {
-      ...{ id: this.id("evt"), object: "event", api_version: API_VERSION, livemode: false },
+      ...{ id: this.id("evt"), object: "event", api_version: API_VERSION, livemode: this.livemode },
       ...{ created: this.now(), type, data: { object: structuredClone(object) } },
     };
     this.events.push(event);
@@ -294,15 +312,21 @@ export class FakeStripe {
     const intent = this.id("pi");
     const fee = Math.round(amount * 0.015) + 25;
     const charge = {
-      ...{ id: this.id("ch"), object: "charge", livemode: false, payment_intent: intent, amount },
+      ...{
+        id: this.id("ch"),
+        object: "charge",
+        livemode: this.livemode,
+        payment_intent: intent,
+        amount,
+      },
       ...{ amount_refunded: 0, disputed: false, payment_method_details: { type: method } },
       balance_transaction: { amount, fee, net: amount - fee, currency: "eur" },
     };
     this.intents.set(intent, {
-      ...{ id: intent, object: "payment_intent", livemode: false, latest_charge: charge },
+      ...{ id: intent, object: "payment_intent", livemode: this.livemode, latest_charge: charge },
     });
     const payment = {
-      ...{ id: this.id("inpay"), object: "invoice_payment", livemode: false, invoice: id },
+      ...{ id: this.id("inpay"), object: "invoice_payment", livemode: this.livemode, invoice: id },
       ...{ status: "paid", payment: { type: "payment_intent", payment_intent: intent } },
     };
     this.payments.set(payment.id, payment);
@@ -329,7 +353,12 @@ export class FakeStripe {
     const charge = this.charge(invoice);
     charge.disputed = true;
     const dispute = {
-      ...{ id: this.id("du"), object: "dispute", livemode: false, status: "needs_response" },
+      ...{
+        id: this.id("du"),
+        object: "dispute",
+        livemode: this.livemode,
+        status: "needs_response",
+      },
       payment_intent: charge.payment_intent,
       balance_transactions: [{ amount: -charge.amount, fee: 2000, currency: "eur" }],
     };

@@ -37,6 +37,8 @@ export interface Step {
   start?: string;
   /** Confirmed without anybody of ours. */
   auto?: boolean;
+  /** The payment or credit in it was of the test mode. */
+  test?: boolean;
   /** Lapsed before its start, because it was not paid in time. */
   unpaid?: boolean;
   /** Confirmed: EUR that were left to pay. */
@@ -129,6 +131,8 @@ export interface Booking {
   payBy?: string;
   /** It awaits a payment that is not made through Stripe, though that is switched on. */
   byHand?: boolean;
+  /** It was paid in the test mode of our payments, and that does not count. */
+  test?: boolean;
 }
 
 export interface Account {

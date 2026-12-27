@@ -3,7 +3,7 @@ import { isTicket } from "../../game/src/checkTicket";
 import { MAX_PICTURE_BYTES, PROTOCOL_VERSION } from "@couch-crawl/protocol";
 import { describe, expect, it, vi } from "vitest";
 import { DynamoDatabase, MAX_STATE_BYTES, type Stored, type Table } from "../src/dynamo";
-import { createFunction, stripeKeys, type FunctionEvent } from "../src/lambda";
+import { createFunction, modeFrom, stripeKeys, type FunctionEvent } from "../src/lambda";
 import { MemoryDatabase } from "../src/database";
 import { MailRefused } from "../src/mail";
 import { MemoryMails } from "../src/mails";
@@ -515,7 +515,7 @@ describe("the timer and Stripe", () => {
     const handler = createFunction({
       // Half past: in the first minutes of an hour the mail store is also tidied, and listed again.
       now: () => Date.UTC(2027, 0, 4, 9, 30),
-      ...{ database, received: mails, stripe: { keys: async () => FAKE_KEYS } },
+      ...{ database, received: mails, stripe: { mode: "test", keys: async () => FAKE_KEYS } },
       ...{ mail: { send: async () => {} }, key: "k", operators: [], site: "https://x.test/" },
       wake: async () => {},
     });
@@ -539,6 +539,7 @@ describe("the keys of Stripe", () => {
         reads++;
         return FOUND;
       },
+      "test",
       () => time,
     );
     expect(reads).toBe(0);
@@ -558,9 +559,44 @@ describe("the keys of Stripe", () => {
 
   it("are tried again after a failure, and one that is missing is one", async () => {
     let found: Record<string, string> = { "/crawl-stripe/test-key": "rk_test_a" };
-    const keys = stripeKeys(async () => found);
+    const keys = stripeKeys(async () => found, "test");
     await expect(keys()).rejects.toThrow("missing");
     found = FOUND;
     expect((await keys()).key).toBe("rk_test_a");
+  });
+
+  it("are others in each mode", async () => {
+    const asked: string[][] = [];
+    const keys = (mode: "test" | "live") =>
+      stripeKeys(async (names) => {
+        asked.push(names);
+        return Object.fromEntries(names.map((name) => [name, name]));
+      }, mode)();
+    expect((await keys("live")).key).toBe("/crawl-stripe/live-key");
+    await keys("test");
+    expect(asked).toEqual([
+      ["/crawl-stripe/live-key", "/crawl-stripe/live-webhook"],
+      ["/crawl-stripe/test-key", "/crawl-stripe/test-webhook"],
+    ]);
+  });
+});
+
+describe("the mode of Stripe", () => {
+  it("is one of two words, and never test again once there is real money", async () => {
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    const database = new MemoryDatabase();
+    expect(await modeFrom("test", database)).toBe("test");
+    expect(await modeFrom("live", database)).toBe("live");
+    for (const word of ["off", "Live", "yes", "live "]) {
+      expect(await modeFrom(word, database)).toBeUndefined();
+    }
+    await database.atomically((tx) => {
+      tx.enter("live", 0);
+      tx.putRefund({ booking: "b", email: "", cents: 1, percent: 100, start: 0, since: 0 });
+    });
+    expect(await modeFrom("test", database)).toBeUndefined();
+    expect(await modeFrom("live", database)).toBe("live");
+    expect(said.mock.calls.at(-1)![0]).toContain("there is real money");
+    vi.restoreAllMocks();
   });
 });

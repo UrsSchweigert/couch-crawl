@@ -118,7 +118,7 @@ All of the owner's businesses count together, so the owner can add other turnove
 
 ## Invoices
 
-The invoices issued in the period, by the date on them, with the CSV for the tax adviser. Cancellation invoices are negative. It lists our own invoices only. Those that Stripe writes (`stripe.md`) are exported in Stripe's dashboard; their money, refunds and disputes are in the sums above, but Stripe's fees are not taken off.
+The invoices issued in the period, by the date on them, with the CSV for the tax adviser. Cancellation invoices are negative. It lists our own invoices only. Those that Stripe writes (`stripe.md`) are exported in Stripe's dashboard; their money, refunds and disputes are in the sums above, but Stripe's fees are not taken off. Once payments are live only real money is counted; the report says since when (`stripe.md`, "Test data once it is live").
 
 ## The monthly mail
 

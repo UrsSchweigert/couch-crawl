@@ -295,6 +295,8 @@ export interface Report {
   /** In the order they were entered. Missing: the service is from before there were any. */
   corrections?: Correction[];
   settings: ReportSettings;
+  /** Only real money is counted, since then: payments were in a test mode before. */
+  live?: string;
   /** The last month that was mailed, and whether that failed. */
   mailed?: { month: string; failed?: true };
 }

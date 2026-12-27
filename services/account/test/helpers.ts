@@ -7,6 +7,7 @@ import { MemoryPictures } from "../src/pictures";
 import { randomSecrets } from "../src/secrets";
 import { startAccountServer, type AccountServer } from "../src/server";
 import { fakeStore, type Store } from "../src/store";
+import type { Mode } from "../src/mode";
 import { FAKE_KEYS, FakeStripe } from "../src/stripe/fake";
 
 export const HOUR = 60 * 60 * 1000;
@@ -141,6 +142,21 @@ export function testService({
       return service.ask(method, path, body, service.operator);
     },
 
+    /**
+     * The same store with Stripe in another mode, or without it, as after `setup_stripe.py`. The
+     * stand-in is a new one, which knows nothing of the other.
+     */
+    async switchTo(mode: Mode | undefined): Promise<void> {
+      await server.close();
+      await service.stripe.close();
+      service.stripe = await new FakeStripe({ now: () => service.time, ...(mode ? { mode } : {}) }).start(); // prettier-ignore
+      service.keys = service.stripe.keys;
+      await serve(mode);
+    },
+
+    /** What was logged so far. */
+    logged: (): string => logged.join("\n"),
+
     sweep: (): Promise<unknown> => server.sweep(),
     /** The timer has asked the game server. */
     watch: (up: boolean | undefined): Promise<void> => server.watchServer(up),
@@ -184,6 +200,30 @@ export function testService({
     },
   };
 
+  const serve = async (mode: Mode | undefined): Promise<void> => {
+    server = await startAccountServer({
+      port: 0,
+      database: service.database,
+      mail,
+      ...(mode
+        ? { stripe: { mode, url: service.stripe.url, keys: async () => service.keys } }
+        : {}),
+      ...(shop && !stripe ? { store: { pay: (...args) => service.store.pay(...args) } } : {}),
+      ...(pictures ? { pictures: service.pictures } : {}),
+      ...(receiving ? { received: service.received, replyDomain: REPLY_DOMAIN } : {}),
+      key: "test key",
+      operators: [OPERATOR],
+      // All of a test comes from one computer.
+      source: (request) => request.headers["x-test-source"] as string | undefined,
+      site: "https://game.example.test/",
+      accountPage: "https://admin.example.test/account.html",
+      serverKey: SERVER_KEY,
+      now: () => service.time,
+      // Codes that are never the right one by chance in a test.
+      secrets: { ...randomSecrets, signInCode: () => String(100_000 + ++codes) },
+    });
+  };
+
   beforeEach(async () => {
     logged = [];
     for (const kind of ["log", "error", "warn", "info"] as const) {
@@ -203,25 +243,7 @@ export function testService({
       service.stripe = await new FakeStripe({ now: () => service.time }).start();
       service.keys = FAKE_KEYS;
     }
-    server = await startAccountServer({
-      port: 0,
-      database: service.database,
-      mail,
-      ...(stripe ? { stripe: { url: service.stripe.url, keys: async () => service.keys } } : {}),
-      ...(shop && !stripe ? { store: { pay: (...args) => service.store.pay(...args) } } : {}),
-      ...(pictures ? { pictures: service.pictures } : {}),
-      ...(receiving ? { received: service.received, replyDomain: REPLY_DOMAIN } : {}),
-      key: "test key",
-      operators: [OPERATOR],
-      // All of a test comes from one computer.
-      source: (request) => request.headers["x-test-source"] as string | undefined,
-      site: "https://game.example.test/",
-      accountPage: "https://admin.example.test/account.html",
-      serverKey: SERVER_KEY,
-      now: () => service.time,
-      // Codes that are never the right one by chance in a test.
-      secrets: { ...randomSecrets, signInCode: () => String(100_000 + ++codes) },
-    });
+    await serve(stripe ? "test" : undefined);
   });
   afterEach(async () => {
     await server.close();

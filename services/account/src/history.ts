@@ -4,6 +4,7 @@
  */
 import type { Booking, Step } from "./database";
 import { MAX_HISTORY } from "./limits";
+import { isTried } from "./mode";
 import { amountDue } from "./prices";
 import { isReleased } from "./times";
 
@@ -21,6 +22,8 @@ export interface StepView {
   money?: number;
   freeUntil?: string;
   day?: string;
+  /** The money or credit in it was of the test mode. */
+  test?: true;
 }
 
 /**
@@ -81,10 +84,14 @@ export function goneMail(booking: Booking): Gone | "declined_change" | "lapsed_u
  * The mail about a declined one. What was confirmed or paid before had a new time asked for: its lead
  * may think that the old time still stands, so that mail says that it does not.
  */
-const declinedMail = (booking: Booking): "declined" | "declined_change" =>
-  booking.returned || historyOf(booking).some(({ what }) => what === "confirmed")
+const declinedMail = (booking: Booking): "declined" | "declined_change" => {
+  const steps = historyOf(booking);
+  // It waited again only because payments became real (`mode.ts`), not for a new time.
+  if (isTried(booking) && steps.at(-2)?.what === "confirmed") return "declined";
+  return booking.returned || steps.some(({ what }) => what === "confirmed")
     ? "declined_change"
     : "declined";
+};
 
 const iso = (time: number): string => new Date(time).toISOString();
 

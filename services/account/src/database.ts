@@ -23,6 +23,7 @@ import {
   MAX_MAILS_PER_BOOKING,
   TEST_SESSION_MS,
 } from "./limits";
+import { asideOf, enter, hasReal, type Aside, type Mode, type TriedBy } from "./mode";
 import type { Templates } from "./templates";
 import { endOf, isLive } from "./times";
 import { capMonths, countInto, noReports, retire, retireStays, type KeptReports } from "./totals";
@@ -40,6 +41,10 @@ export interface Account {
   created: number;
   /** Such as "Europe/Berlin", as the account page last said: mails give times in it. */
   zone?: string;
+  /** Of `credits`. Real, or missing: of the test mode (`mode.ts`), as on every record that has it. */
+  mode?: "live";
+  /** Credits of the test mode, from before payments were live. Nothing can be paid with them. */
+  tried?: { credits: Credits; worth?: Partial<Record<Product, number[]>> };
 }
 
 export type Kind = "trial" | "play";
@@ -89,6 +94,8 @@ export interface Step {
   day?: string;
   /** Cancelled by the lead less than so many hours before the start: nothing came back. */
   late?: number;
+  /** The money or credit in it was of the test mode. */
+  test?: true;
 }
 
 export interface Booking {
@@ -115,6 +122,13 @@ export interface Booking {
    * kept here if the lead cancelled too late for that.
    */
   held: Product[];
+  /** Of what is paid for it. */
+  mode?: "live";
+  /**
+   * From before payments were live: it was paid, or was to be paid, in the test mode, and nothing of
+   * that counts. `terms`: its conditions, which count again once it has to be paid.
+   */
+  tried?: { by: TriedBy[]; terms?: Pick<Booking, "freeHours" | "moneyBack"> };
   /**
    * EUR for each thing asked for, as it was when it was requested: later prices do not change it.
    * For what a credit paid, what had been received for that credit; null if that is not known.
@@ -256,6 +270,8 @@ export interface Bill {
   /** Ours: in the metadata at Stripe and in the keys of our calls. */
   id: string;
   booking: string;
+  /** Where at Stripe it is: ids of the one mode mean nothing in the other. */
+  mode?: "live";
   /** These two go with the booking. */
   email?: string;
   company?: string;
@@ -314,6 +330,7 @@ export interface Bill {
  */
 export interface Refund {
   booking: string;
+  mode?: "live";
   email: string;
   company?: string;
   cents: number;
@@ -390,6 +407,16 @@ export interface Token {
 }
 
 export interface Tx {
+  /**
+   * Says whether real money counts here or that of the test mode, once and before all else
+   * (`mode.ts`). From then on only credits, bills and refunds of that mode are seen, and what is
+   * written is of it.
+   */
+  enter(mode: Mode | undefined, now: number): void;
+  /** What the test mode has left behind; undefined while it counts. */
+  aside(): Aside | undefined;
+  /** Whether there is real money in the store. */
+  hasReal(): boolean;
   account(email: string): Account | undefined;
   accounts(): Account[];
   putAccount(account: Account): void;
@@ -482,6 +509,8 @@ export interface Data {
   refunds: Map<string, Refund>;
   invoiceSeq: number;
   reports: KeptReports;
+  /** Payments are, or were last, live. */
+  world?: "live";
 }
 
 export const emptyData = (): Data => ({
@@ -625,13 +654,25 @@ export const shedReports = ({ reports }: Data): boolean =>
 /** The transaction over `data`; what it writes as documents is put into `documents`. */
 export function over(data: Data, documents: Map<string, Buffer>): Tx {
   const copy = <T>(value: T): T => structuredClone(value);
+  let mode: Mode = data.world ?? "test";
+  const counts = (record: { mode?: "live" }): boolean => (record.mode ?? "test") === mode;
+  /** A copy that says of which mode it is. */
+  const marked = <T extends { mode?: "live" }>(record: T): T => {
+    const made = copy(record);
+    if (mode === "live") made.mode = mode;
+    else delete made.mode;
+    return made;
+  };
   return {
+    enter: (wanted, now) => void (mode = enter(data, wanted, now)),
+    aside: () => copy(asideOf(data)),
+    hasReal: () => hasReal(data),
     account: (email) => copy(data.accounts.get(email)),
     accounts: () => copy([...data.accounts.values()]),
-    putAccount: (account) => void data.accounts.set(account.email, copy(account)),
+    putAccount: (account) => void data.accounts.set(account.email, marked(account)),
     deleteAccount: (email) => void data.accounts.delete(email),
     bookings: () => copy([...data.bookings.values()]),
-    putBooking: (booking) => void data.bookings.set(booking.id, copy(booking)),
+    putBooking: (booking) => void data.bookings.set(booking.id, marked(booking)),
     deleteBooking: (id, now) => {
       retire(data.bookings, data.reports, id, now);
       for (const mail of data.mails.values()) if (mail.booking === id) data.mails.delete(mail.id);
@@ -696,11 +737,11 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
     },
     invoices: () => copy([...data.invoices.values()]),
     putInvoice: (entry) => void data.invoices.set(entry.number, copy(entry)),
-    bills: () => copy([...data.bills.values()]),
-    putBill: (bill) => void data.bills.set(bill.id, copy(bill)),
+    bills: () => copy([...data.bills.values()].filter(counts)),
+    putBill: (bill) => void data.bills.set(bill.id, marked(bill)),
     deleteBill: (id) => void data.bills.delete(id),
-    refunds: () => copy([...data.refunds.values()]),
-    putRefund: (refund) => void data.refunds.set(refund.booking, copy(refund)),
+    refunds: () => copy([...data.refunds.values()].filter(counts)),
+    putRefund: (refund) => void data.refunds.set(refund.booking, marked(refund)),
     deleteRefund: (booking) => void data.refunds.delete(booking),
     nextInvoiceNumber: () => ++data.invoiceSeq,
     putDocument: (key, bytes) => void documents.set(key, Buffer.from(bytes)),

@@ -5,12 +5,13 @@ import {
   cents,
   factsOf,
   methodName,
+  modeText,
   monthCells,
   shortFacts,
   stateName,
   warningsOf,
 } from "../src/operator/stripe";
-import { nextText } from "../src/account/words";
+import { cancelText, cancelWays, isPaid, nextText, stepText, testText } from "../src/account/words";
 import type { Booking } from "../src/account/api";
 
 const bill = (more: Partial<Bill>): Bill => ({
@@ -36,6 +37,15 @@ describe("what the panel says of Stripe", () => {
     expect(stateName(paid({ refunded: 19900 }))).toBe("Refunded");
     expect(stateName(paid({ dispute: "needs_response" }))).toBe("Paid, disputed");
     expect(stateName(paid({ dispute: "won" }))).toBe("Paid");
+  });
+
+  it("says whether the money is real, and which key or answer does not fit", () => {
+    expect(modeText("test")).toBe("Test mode: no real money");
+    expect(modeText("live")).toBe("Live: real money");
+    const said = (problem: string) => warningsOf(bill({ problem }))[0];
+    expect(said("not-a-live-key")).toContain("not one of Stripe's live mode");
+    expect(said("test-mode")).toContain("payments are live here");
+    expect(said("live-mode")).toContain("not switched on here");
   });
 
   it("says fee and rest, or that they are not known", () => {
@@ -87,6 +97,22 @@ describe("what the panel says of Stripe", () => {
 
 describe("what the team lead reads", () => {
   const booking = { state: "awaiting-payment", kind: "play", due: 199 } as Booking;
+
+  it("promises nothing for what was paid in the test phase", () => {
+    const start = "2027-02-01T09:00:00Z";
+    const tried = { ...booking, start, state: "booked", test: true } as Booking;
+    expect(isPaid(tried)).toBe(false);
+    expect(isPaid({ ...tried, test: false })).toBe(true);
+    expect(cancelWays(tried, true)).toEqual([
+      { told: "back", label: "Cancel booking", outcome: "free of charge" },
+    ]);
+    expect(cancelText(tried, 0)).toBe("Cancelling is free until the start.");
+    expect(testText(tried)).toMatch(/still play it as booked.*new time has to be paid/);
+    expect(testText({ ...tried, state: "cancelled" })).toMatch(/does not count as a payment/);
+    expect(testText(booking)).toBe("");
+    expect(stepText({ what: "paid", test: true }, "play", "lead")).toMatch(/our test phase/);
+    expect(stepText({ what: "paid" }, "play", "lead")).not.toMatch(/test/);
+  });
 
   it("names Stripe only where payments are Stripe's", () => {
     expect(nextText(booking, false)).toMatch(/Payment details follow from the organiser/);

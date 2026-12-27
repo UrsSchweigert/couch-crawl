@@ -3,15 +3,17 @@
  * Stripe's own library (npm `stripe` 23.4.0), whose API version is pinned here: Stripe answers in
  * its form until this line is changed.
  *
- * Test mode only: a live key is refused before anything is sent, and an answer from live mode is
- * refused too. Taking real money is a decision of the owner (docs/decisions.md) and a change here.
+ * It is told whether it works in Stripe's test mode or in live mode, where money is real. A key of the
+ * other one is refused before anything is sent, and so is an answer from the other one.
  */
+import type { Mode } from "../mode";
+
 export const API_VERSION = "2026-12-16.endive";
 export const STRIPE_URL = "https://api.stripe.com";
 const TIMEOUT_MS = 8_000;
 
 export interface StripeKeys {
-  /** A restricted key, or a secret one, of the test mode. */
+  /** A restricted key, or a secret one, of the mode that is set. */
   key: string;
   /** Signing secrets of the webhook endpoint: more than one while it is being replaced. */
   webhooks: string[];
@@ -46,9 +48,20 @@ export function encodeForm(params: Params): string {
   return pairs.join("&");
 }
 
-export const isTestKey = (key: string): boolean => /^(sk|rk)_test_[A-Za-z0-9_]{10,}$/.test(key);
+export const isKeyOf = (mode: Mode, key: string): boolean =>
+  new RegExp(`^(sk|rk)_${mode}_[A-Za-z0-9_]{10,}$`).test(key);
+
+/** Lists and deleted objects do not say of which mode they are; what is in a list does. */
+function isOf(mode: Mode, answer: { livemode?: unknown; data?: unknown }): boolean {
+  const things = [answer, ...(Array.isArray(answer.data) ? (answer.data as unknown[]) : [])];
+  return things.every((thing) => {
+    const said = (thing as { livemode?: unknown } | null)?.livemode;
+    return said === undefined || said === (mode === "live");
+  });
+}
 
 export interface ClientOptions {
+  mode: Mode;
   keys: () => Promise<StripeKeys>;
   /** Another address than Stripe's, for the fake. */
   url?: string | undefined;
@@ -78,9 +91,10 @@ export class StripeClient {
     } catch {
       throw new StripeError(0, "no-key");
     }
-    if (!isTestKey(secret)) throw new StripeError(0, "not-a-test-key");
+    const { mode } = this.options;
+    if (!isKeyOf(mode, secret)) throw new StripeError(0, `not-a-${mode}-key`);
     let status = 0;
-    let answer: { livemode?: unknown; error?: { type?: unknown; code?: unknown } };
+    let answer: { livemode?: unknown; data?: unknown; error?: { type?: unknown; code?: unknown } };
     try {
       const response = await fetch(`${this.options.url ?? STRIPE_URL}${path}`, {
         method,
@@ -104,8 +118,9 @@ export class StripeClient {
       const word = [code, type].find((x) => typeof x === "string" && /^[a-z_]{1,60}$/.test(x));
       throw new StripeError(status, (word as string | undefined) ?? "refused");
     }
-    // Lists have no such field; a deleted object neither.
-    if (answer.livemode === true) throw new StripeError(status, "live-mode");
+    if (!isOf(mode, answer)) {
+      throw new StripeError(status, mode === "live" ? "test-mode" : "live-mode");
+    }
     return answer as T;
   }
 }

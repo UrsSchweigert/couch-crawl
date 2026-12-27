@@ -285,6 +285,15 @@ export function cancelWays(booking: Booking, amounts: boolean): CancelWay[] {
   ];
 }
 
+/** Of one that was paid while our payments were being tried out; nothing for any other. */
+export function testText({ test, state }: Booking): string {
+  if (!test) return "";
+  return state === "booked"
+    ? "It was paid in our test phase, which does not count as a payment. You can still play it as " +
+        "booked. If you cancel it nothing comes back, and a new time has to be paid."
+    : "What was paid for it in our test phase does not count as a payment.";
+}
+
 /** What became of the money of one that fell through. */
 export function refundText({ refund, exchange }: Booking, amounts: boolean): string {
   if (refund) {
@@ -300,8 +309,8 @@ export function refundText({ refund, exchange }: Booking, amounts: boolean): str
 }
 
 /** Whether money or credit is in it, also while a new time waits; an older service says it less often. */
-export const isPaid = ({ kind, state, paid }: Booking): boolean =>
-  !!paid || (kind === "play" && state === "booked");
+export const isPaid = ({ kind, state, paid, test }: Booking): boolean =>
+  !!paid || (kind === "play" && state === "booked" && !test);
 
 /** The button's words: what is asked for and what it costs, so that neither changes unnoticed. */
 export function requestText(choice: Pick<Booking, "kind" | "size" | "host">, due: Product[]) {
@@ -433,7 +442,11 @@ export const momentText = (iso: string): string =>
 export const stepTime = ({ at }: Step): string => (at ? momentText(at) : "Time not recorded");
 
 /** One step in plain words. `reader`: the team lead ("you"), or the operator in the panel. */
-export function stepText(
+export const stepText = (step: Step, kind: Booking["kind"], reader: "lead" | "operator"): string =>
+  plainStep(step, kind, reader) +
+  (step.test ? " That was in our test phase and does not count now." : "");
+
+function plainStep(
   { what, by, start, due, credit, money, late, freeUntil, at, day, auto, unpaid }: Step,
   kind: Booking["kind"],
   reader: "lead" | "operator",

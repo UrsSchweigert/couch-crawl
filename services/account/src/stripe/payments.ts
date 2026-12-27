@@ -13,6 +13,7 @@ import type { Bill, Booking, Database, InvoiceSettings, Tx } from "../database";
 import { EXEMPTION, EXEMPTION_DE, VAT_PERCENT } from "../invoice/model";
 import { DEFAULT_SETTINGS, lineName } from "../invoices";
 import { DAY, HOUR } from "../limits";
+import type { Mode } from "../mode";
 import { amountDue, dueOf, priceIn } from "../prices";
 import { addCorrection, dashboardOf, followRefunds, isBackTwice } from "../refunds";
 import { Refusal } from "../refusal";
@@ -31,6 +32,8 @@ import {
 import { isSigned } from "./signature";
 
 export interface StripeOptions {
+  /** The one setting that decides whether money is real (`STRIPE_MODE`). */
+  mode: Mode;
   /** `fresh`: not from memory, in case a secret was changed. */
   keys: (fresh?: boolean) => Promise<StripeKeys>;
   /** For the fake: another address than Stripe's. */
@@ -138,7 +141,7 @@ export interface StripeMonth {
 }
 
 export interface StripeView {
-  mode: "test";
+  mode: Mode;
   bills: BillView[];
   /** The newest first. */
   months: StripeMonth[];
@@ -150,7 +153,8 @@ const iso = (time: number): string => new Date(time).toISOString();
 const isFinal = ({ state }: Bill): boolean => state === "paid" || state === "void";
 /** Nobody answers, or nobody can be asked: the next bill would fare no better. */
 const isSilent = (error: unknown): boolean =>
-  error instanceof StripeError && ["no-answer", "no-key", "not-a-test-key"].includes(error.code);
+  error instanceof StripeError &&
+  ["no-answer", "no-key", "not-a-test-key", "not-a-live-key"].includes(error.code);
 /** Something is still to be done with it at Stripe. */
 const waits = (bill: Bill): boolean =>
   !isFinal(bill) && (bill.wanted === "void" || bill.state === "making");
@@ -240,6 +244,10 @@ export class Payments {
     private readonly now: () => number,
   ) {
     this.client = new StripeClient(options);
+  }
+
+  get mode(): Mode {
+    return this.options.mode;
   }
 
   serve(hooks: Hooks): void {
@@ -768,7 +776,7 @@ export class Payments {
     } catch {
       throw new Refusal(400, "bad-request");
     }
-    if (event?.livemode !== false) throw new Refusal(400, "wrong-mode");
+    if (event?.livemode !== (this.mode === "live")) throw new Refusal(400, "wrong-mode");
     const { invoice, intent } = subjectOf(event);
     try {
       const of = (test: (bill: Bill) => boolean) =>
@@ -902,7 +910,7 @@ export class Payments {
       const bills = tx.bills().sort((a, b) => b.made - a.made);
       const asked = Math.max(0, ...bills.map(({ fetched = 0 }) => fetched));
       return {
-        mode: "test" as const,
+        mode: this.mode,
         bills: bills.map((bill) => {
           const booking = bookings.get(bill.booking);
           const twice = !!bill.refunded && isBackTwice(tx, booking);
@@ -935,7 +943,7 @@ export class Payments {
       ...(left === undefined ? {} : { left }),
       ...(page ? { page } : {}),
       ...(pdf ? { pdf } : {}),
-      ...(invoice ? { dashboard: dashboardOf(invoice) } : {}),
+      ...(invoice ? { dashboard: dashboardOf(bill, invoice) } : {}),
       ...(fetched ? { fetched: iso(fetched) } : {}),
       ...(problem ? { problem } : {}),
       ...(came ? { came } : {}),

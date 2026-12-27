@@ -12,6 +12,7 @@ import { Loading, type Wait } from "../loading";
 import { alertPanel } from "./alerts";
 import { OperatorApi } from "./api";
 import { bookingTable } from "./bookings";
+import { asidePanel } from "./aside";
 import { creditPanel } from "./credits";
 import { guidePanel } from "./guides";
 import { operatorProblem } from "./hours";
@@ -64,6 +65,7 @@ const alerts = alertPanel(api, panel);
 const tests = testPanel(api, panel, loadBookings);
 const refunds = refundPanel(api, panel, loadBookings);
 const looks = lookPanel(api, panel, loadBookings);
+const aside = asidePanel();
 const stripe = stripePanel(api, panel, loadBookings);
 const table = bookingTable(api, panel, {
   stripe,
@@ -71,6 +73,7 @@ const table = bookingTable(api, panel, {
   alerts: alerts.show,
   refunds: refunds.show,
   looks: looks.show,
+  aside: aside.show,
   invoicing,
   pictures: thanks.open,
   credits: (email) => {
@@ -135,6 +138,7 @@ function forget(): void {
   alerts.forget();
   refunds.forget();
   looks.forget();
+  aside.forget();
   reports.forget();
   stripe.forget();
 }

@@ -132,7 +132,7 @@ export function refundViews(tx: Tx): RefundView[] {
         ...(sent ? { sent } : {}),
         ...(done ? { done: iso(done) } : {}),
         ...(bill?.number ? { number: bill.number } : {}),
-        ...(bill?.invoice ? { dashboard: dashboardOf(bill.invoice) } : {}),
+        ...(bill?.invoice ? { dashboard: dashboardOf(bill, bill.invoice) } : {}),
         ...(disputed ? { disputed: true as const } : {}),
         ...(bill ? {} : { byHand: true as const }),
       };
@@ -141,9 +141,8 @@ export function refundViews(tx: Tx): RefundView[] {
 
 export const dueDay = (since: number): string => germanDayAfter(since, REFUND_DAYS);
 
-/** Test mode only, as all of Stripe here. */
-export const dashboardOf = (invoice: string): string =>
-  `https://dashboard.stripe.com/test/invoices/${invoice}`;
+export const dashboardOf = ({ mode }: Pick<Bill, "mode">, invoice: string): string =>
+  `https://dashboard.stripe.com/${mode === "live" ? "" : "test/"}invoices/${invoice}`;
 
 /** More money went back than was due, while its worth is also there as a credit. */
 export function isBackTwice(tx: Tx, booking: Booking | undefined): boolean {

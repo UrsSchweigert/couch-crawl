@@ -32,6 +32,7 @@ import {
   TEST_SESSION_MS,
   VERSION_DAYS,
 } from "./limits";
+import { isTried } from "./mode";
 import { amountDue, priceIn, productsOf } from "./prices";
 import { endOf, germanDay, germanHour, momentOn } from "./times";
 
@@ -55,6 +56,10 @@ export interface KeptReports {
   failures?: Failure[];
   /** The last month whose report was mailed, or was not to be. */
   mailed?: { month: string; failed?: true };
+  /** Since when only real money counts here (`mode.ts`). */
+  live?: number;
+  /** What was counted of the test mode's money before that. Nobody reads it. */
+  tried?: { months: Record<string, Totals>; corrections: Correction[] };
 }
 
 export const noReports = (): KeptReports => ({ months: {} });
@@ -93,8 +98,8 @@ export function capMonths(reports: KeptReports, most = MAX_REPORT_MONTHS): boole
 }
 
 /** Paid, and neither given back nor open again: what was paid for it is ours. */
-const stands = ({ kind, state, late }: Booking): boolean =>
-  kind === "play" && (state === "booked" || !!late);
+const stands = (booking: Booking): boolean =>
+  booking.kind === "play" && (booking.state === "booked" || !!booking.late) && !isTried(booking);
 
 export const seatsOf = ({ size }: Pick<Booking, "size">): number =>
   size ? SIZE_TARIFFS[size].seats : TRIAL_PLAYERS;
@@ -186,7 +191,7 @@ export function receivedOf(booking: Booking): { at: number; eur: number } | unde
   if (booking.received) return booking.received;
   // From before it was kept: what was due when it was last confirmed is what was then paid.
   const steps = historyOf(booking);
-  const paid = steps.findIndex(({ what }) => what === "paid");
+  const paid = steps.findIndex(({ what, test }) => what === "paid" && !test);
   const due = steps
     .slice(0, Math.max(paid, 0))
     .filter(({ what }) => what === "confirmed")
@@ -231,7 +236,8 @@ export function countBooking(
     request("confirmed");
   }
   const covered = confirmed.some(({ at, due }) => at !== undefined && due === undefined);
-  if (kind === "play" && (stands(booking) || received || covered)) request("paid");
+  if (kind === "play" && (stands(booking) || received || (covered && !isTried(booking))))
+    request("paid");
   if (state === "booked") request(over ? "done" : "ahead");
   else if (state === "requested" || state === "awaiting-payment") request("open");
   else request(late ? "late" : state);

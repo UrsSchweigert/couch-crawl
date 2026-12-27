@@ -80,6 +80,7 @@ import {
   UNPAID_MS,
 } from "./limits";
 import type { CustomerMails } from "./mails";
+import { isTried, type TriedBy } from "./mode";
 import { guidesWith, type Guides } from "./guides";
 import { MailRefused, isZone, toMail, whatText, whenText, type MailSender } from "./mail";
 import { picturesView, type BookingPictures, type PicturesView } from "./pictures";
@@ -205,6 +206,8 @@ export interface BookingView {
    * hand. For the lead only where Stripe is switched on.
    */
   byHand?: true;
+  /** It was paid before payments were live, in the test mode: that does not count (`mode.ts`). */
+  test?: true;
 }
 
 export interface OperatorBookingView extends BookingView {
@@ -219,6 +222,11 @@ export interface OperatorBookingView extends BookingView {
    * its start; whoever gives it back has to have seen that.
    */
   look?: Look & { spent?: true; given?: number };
+  /**
+   * How it was paid in the test mode, if nothing real is in it. Empty: it was not, but it was
+   * confirmed then and has to be confirmed again.
+   */
+  tried?: TriedBy[];
 }
 
 export interface AccountView {
@@ -734,6 +742,7 @@ export class Bookings {
         ? { payBy: iso(booking.payBy!) }
         : {}),
       ...(state === "booked" && !over ? { link: this.link(booking) } : {}),
+      ...(isTried(booking) && booking.tried!.by.length > 0 ? { test: true as const } : {}),
       ...(pictures ? { pictures } : {}),
       history: historyView(booking),
       ...(over ? { result: resultOf(playedOf(booking)) ?? null } : {}),
@@ -1533,7 +1542,10 @@ export class Bookings {
       const found = this.movable(tx, id, start, email);
       const since = this.options.now();
       if (!operator) this.countRequest(tx, found.email, id);
-      const rest = { ...found };
+      // Paid in the test mode only: the lead's new time has to be paid, and has its conditions again.
+      const { terms, ...tried } = found.tried ?? { by: [] };
+      const again = !operator && terms !== undefined;
+      const rest = { ...found, ...(again ? { ...terms, tried } : {}) };
       delete rest.promised;
       // Of the old time.
       delete rest.payBy;
@@ -1899,6 +1911,7 @@ export class Bookings {
             // After the "#": no server on the way gets to see it.
             ...(view.link && key ? { hostLink: `${view.link}#host=${key}` } : {}),
             ...(look ? { look } : {}),
+            ...(isTried(b) ? { tried: b.tried!.by } : {}),
             email: b.email,
             mails: mails.get(b.id) ?? { sent: 0, received: 0 },
           };

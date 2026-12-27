@@ -7,7 +7,8 @@ import { CREDIT_HOURS, priceOf } from "@couch-crawl/protocol";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
 import { startAccountServer, type AccountServer } from "../services/account/src/server";
-import { FAKE_KEYS, FakeStripe } from "../services/account/src/stripe/fake";
+import type { Mode } from "../services/account/src/mode";
+import { FakeStripe } from "../services/account/src/stripe/fake";
 
 /** Where the pages keep the sign-in (apps/admin/src/account/ui.ts). */
 const TOKEN_KEY = "cc.account.token";
@@ -17,15 +18,32 @@ const LEAD = "kim.muster@example.test";
 const mails: { address: string; mail: Mail }[] = [];
 /** What the account service's clock is ahead of the real one. */
 let ahead = 0;
+let database: MemoryDatabase;
 let accounts: AccountServer;
 let stripe: FakeStripe;
 let ports: { account: number; admin: number };
+
+async function serve(mode: Mode): Promise<void> {
+  const hook = `http://127.0.0.1:${ports.account}/stripe`;
+  stripe = await new FakeStripe({ webhook: hook, mode }).start();
+  accounts = await startAccountServer({
+    port: ports.account,
+    database,
+    mail: { send: async (address, mail) => void mails.push({ address, mail }) },
+    stripe: { mode, url: stripe.url, keys: async () => stripe.keys },
+    key: "test key",
+    operators: [OPERATOR],
+    site: "http://game.example.test/",
+    accountPage: `http://localhost:${ports.admin}/account.html`,
+    now: () => Date.now() + ahead,
+  });
+}
 
 // Playwright wants the fixtures as a pattern, also where none is used.
 // eslint-disable-next-line no-empty-pattern
 test.beforeEach(async ({}, info) => {
   ports = info.config.metadata as typeof ports;
-  const database = new MemoryDatabase();
+  database = new MemoryDatabase();
   const windows = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 }));
   await database.atomically((tx) => {
     tx.putOpening({ windows, hosting: windows, closed: [], capacity: 5 });
@@ -35,19 +53,7 @@ test.beforeEach(async ({}, info) => {
       ...{ accountHolder: "", paymentDays: 14, replyTo: "", smallBusiness: true },
     });
   });
-  const hook = `http://127.0.0.1:${ports.account}/stripe`;
-  stripe = await new FakeStripe({ webhook: hook }).start();
-  accounts = await startAccountServer({
-    port: ports.account,
-    database,
-    mail: { send: async (address, mail) => void mails.push({ address, mail }) },
-    stripe: { url: stripe.url, keys: async () => FAKE_KEYS },
-    key: "test key",
-    operators: [OPERATOR],
-    site: "http://game.example.test/",
-    accountPage: `http://localhost:${ports.admin}/account.html`,
-    now: () => Date.now() + ahead,
-  });
+  await serve("test");
 });
 test.afterEach(async () => {
   await accounts?.close();
@@ -303,5 +309,83 @@ test("requests without a host are confirmed at once, after the operator turned t
   await expect(operator.locator("#bookings tr.line", { hasText: LEAD })).toHaveCount(2);
   await expect(operator.locator("#bookings")).toContainText("Awaiting payment");
   await expect(operator.getByRole("button", { name: "Confirm", exact: true })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("once payments are live, what test cards paid for is no money", async ({ browser }) => {
+  const look = { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 };
+  const [desk, home] = [await browser.newContext(look), await browser.newContext(look)];
+  const [operator, lead] = [await desk.newPage(), await home.newPage()];
+  const errors: string[] = [];
+  for (const page of [operator, lead]) page.on("pageerror", ({ message }) => errors.push(message));
+  const token = await request(LEAD, "Muster Testfirma GmbH", "full", 20);
+  const other = await request("alex@example.test", "Beispiel AG", "small", 21);
+  await request("robin@example.test", "Probe & Partner", "full", 22);
+
+  await operator.goto(`http://localhost:${ports.admin}/operator.html`);
+  await signIn(operator, OPERATOR);
+  const line = (email: string) => operator.locator("#bookings tr.line", { hasText: email });
+  for (const email of [LEAD, "alex@example.test", "robin@example.test"]) {
+    await line(email).getByRole("button", { name: "Confirm" }).click();
+    await expect(line(email)).toContainText("Awaiting payment");
+  }
+  const paidFor = async (company: string) => {
+    const customer = [...stripe.customers.values()].find((c) => c.name === company)!;
+    const invoice = [...stripe.invoices.values()].find((i) => i.customer === customer.id)!;
+    await stripe.pay(invoice.id as string);
+  };
+  await paidFor("Muster Testfirma GmbH");
+  await paidFor("Beispiel AG");
+  const [{ id }] = (await call("GET", "/account", undefined, other)).bookings;
+  await call("DELETE", `/bookings/${id}?credit=money`, undefined, other);
+  await operator.reload();
+  await expect(operator.locator("#stripe-mode")).toHaveText("Test mode: no real money");
+  await expect(operator.locator("#refunds")).toBeVisible();
+  await expect(operator.locator("#aside")).toBeHidden();
+  await shotAll(operator, "panel-test-mode");
+  await operator.goto(`http://localhost:${ports.admin}/operator.html#settings`);
+  await expect(operator.locator("#automatic-warning")).toContainText("test mode");
+  await expect(operator.locator("#credit-mode")).toBeVisible();
+  await shot(operator, "settings-test-mode");
+
+  await accounts.close();
+  await stripe.close();
+  await serve("live");
+
+  await operator.reload();
+  await expect(operator.locator("#automatic-part")).toBeVisible();
+  await expect(operator.locator("#automatic-warning")).toBeHidden();
+  await expect(operator.locator("#credit-mode")).toBeHidden();
+  await shot(operator, "settings-live");
+  await operator.getByRole("button", { name: "Back to the bookings" }).first().click();
+  await expect(operator.locator("#stripe-mode")).toHaveText("Live: real money");
+  await expect(operator.locator("#refunds")).toBeHidden();
+  const aside = operator.locator("#aside");
+  await expect(aside.locator("summary")).toHaveText(
+    "From the test time, not real money: 2 sessions, 1 refund",
+  );
+  await expect(aside).toContainText("Nothing is to be sent: it was paid by test card.");
+  await expect(line(LEAD)).toContainText("Not real: test card");
+  await expect(line("robin@example.test")).toContainText("Requested");
+  await shotAll(operator, "panel-live");
+
+  await lead.goto(`http://localhost:${ports.admin}/account.html`);
+  await lead.evaluate(([key, value]) => localStorage.setItem(key!, value!), [TOKEN_KEY, token]);
+  await lead.reload();
+  await expect(lead.getByText("It was paid in our test phase", { exact: false })).toBeVisible();
+  await shotAll(lead, "lead-live");
+
+  // The one that waits again gets a real invoice, once the operator says so.
+  await line("robin@example.test").getByRole("button", { name: "Confirm" }).click();
+  await expect(line("robin@example.test")).toContainText("LIVE-0001");
+  await paidFor("Probe & Partner");
+  await operator.reload();
+  await expect(line("robin@example.test")).toContainText("Paid");
+  await expect(line("robin@example.test")).not.toContainText("Not real");
+  await expect(aside.locator("summary")).toContainText("1 session, 1 refund");
+  await shotAll(operator, "panel-live-paid");
+  await operator.getByRole("button", { name: "Reports", exact: true }).click();
+  await expect(operator.locator("#report")).toContainText("Payments are real since");
+  await shotAll(operator, "reports-live");
   expect(errors).toEqual([]);
 });

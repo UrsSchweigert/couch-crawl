@@ -96,6 +96,7 @@ function setup() {
     ...{ key: "k", serverKey: "server key", site: "https://x.test/play/" },
     accountPage: "https://x.test/admin/account.html",
     stripe: {
+      mode: "test",
       // Nobody listens there.
       url: "http://127.0.0.1:1",
       keys: async () => s.keys ?? Promise.reject(new Error("no parameter")),

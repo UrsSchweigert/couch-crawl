@@ -42,7 +42,9 @@ const PROBLEMS: Record<string, string> = {
   "no-key":
     "The key of Stripe could not be read. Run infra/aws/setup_stripe.py --check on your computer.",
   "not-a-test-key": "The stored key is not one of Stripe's test mode, so nothing is sent.",
+  "not-a-live-key": "The stored key is not one of Stripe's live mode, so nothing is sent.",
   "live-mode": "Stripe answered from live mode, which is not switched on here.",
+  "test-mode": "Stripe answered from its test mode, though payments are live here.",
   "no-settings": 'Fill in the settings, "Invoice details": name, address and tax number.',
   "no-billing": "The booking has no invoice address. Cancel it and ask for a new request.",
   "no-answer": "Stripe did not answer.",
@@ -139,6 +141,10 @@ export const monthCells = (sums: StripeMonth): string[] => [
   cents(sums.left),
 ];
 
+/** Beside the title: whether this is about money. */
+export const modeText = (mode: StripeView["mode"]): string =>
+  mode === "live" ? "Live: real money" : "Test mode: no real money";
+
 const NEWEST_MONTHS = 3;
 
 export function stripePanel(api: OperatorApi, panel: Panel, reload: () => Promise<void>) {
@@ -157,8 +163,11 @@ export function stripePanel(api: OperatorApi, panel: Panel, reload: () => Promis
       node.hidden = on;
     }
     for (const node of document.querySelectorAll<HTMLElement>("[data-stripe]")) node.hidden = !on;
+    byId("credit-mode").hidden = view?.mode !== "test";
     if (!view) return;
-    const { months, bills, fetched } = view;
+    const { months, bills, fetched, mode } = view;
+    byId("stripe-mode").textContent = modeText(mode);
+    byId("stripe-mode").classList.toggle("live", mode === "live");
     byId("stripe-months").replaceChildren(
       ...months.slice(0, allMonths ? undefined : NEWEST_MONTHS).map((sums) => {
         const row = element("tr");

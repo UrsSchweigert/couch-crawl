@@ -34,7 +34,9 @@ const server = await startAccountServer({
   port,
   database,
   mail: consoleMail,
-  ...(stripe ? { stripe: { url: stripe.url, keys: async () => FAKE_KEYS } } : { store: fakeStore }),
+  ...(stripe
+    ? { stripe: { mode: stripe.mode, url: stripe.url, keys: async () => FAKE_KEYS } }
+    : { store: fakeStore }),
   pictures: new MemoryPictures(),
   key: randomBytes(32).toString("hex"),
   operators: (process.env.OPERATOR_EMAILS ?? "operator@example.test").split(","),

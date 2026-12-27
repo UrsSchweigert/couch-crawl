@@ -7,11 +7,13 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isLastLook } from "./faults";
 import { createApi, type Api, type ApiOptions } from "./api";
+import type { Database } from "./database";
 import { dynamoTable, DynamoDatabase, DynamoWatch } from "./dynamo";
 import { loadGuides } from "./guides";
 import { loadFonts } from "./invoice/fonts";
 import { MAX_BODY_BYTES } from "./limits";
 import type { MailFiles } from "./mails";
+import type { Mode } from "./mode";
 import { sesSender } from "./sesSender";
 import type { PictureFiles } from "./pictures";
 import { wakesFor } from "./testSessions";
@@ -283,18 +285,25 @@ const KEYS_MS = 5 * 60_000;
 /** A signature that fits none of the kept secrets has them read again, but not more often. */
 const FRESH_MS = 60_000;
 
+/** `infra/aws/setup_stripe.py` writes them. */
+const PARAMETERS = {
+  test: { key: "/crawl-stripe/test-key", webhook: "/crawl-stripe/test-webhook" },
+  live: { key: "/crawl-stripe/live-key", webhook: "/crawl-stripe/live-webhook" },
+};
+
 /**
  * The keys of Stripe from two SecureStrings of the Parameter Store, read when they are needed: a
- * parameter that is missing stops payments and nothing else. Test mode only (`stripe/client.ts`).
+ * parameter that is missing stops payments and nothing else. Each mode has two of its own.
  */
 export function stripeKeys(
   read: (names: string[]) => Promise<Record<string, string>>,
+  mode: Mode,
   now: () => number = Date.now,
 ): StripeOptions["keys"] {
   let kept: { at: number; keys: Promise<StripeKeys> } | undefined;
   return async (fresh = false) => {
     if (kept && now() - kept.at < (fresh ? FRESH_MS : KEYS_MS)) return kept.keys;
-    const names = { key: "/crawl-stripe/test-key", webhook: "/crawl-stripe/test-webhook" };
+    const names = PARAMETERS[mode];
     const keys = read(Object.values(names)).then((found) => {
       const [key, webhook] = [found[names.key], found[names.webhook]];
       if (!key || !webhook) throw new Error("a key of Stripe is missing");
@@ -309,21 +318,40 @@ export function stripeKeys(
   };
 }
 
-async function stripeFrom(mode: string): Promise<StripeOptions | undefined> {
-  if (mode !== "test") {
+/**
+ * `STRIPE_MODE` decides alone whether money is real. Undefined, and payments stay off, for any other
+ * word than these two, and for the test mode once there is real money: made-up cards would buy what
+ * others have paid for (`mode.ts`).
+ */
+export async function modeFrom(
+  word: string,
+  database: Pick<Database, "atomically">,
+): Promise<Mode | undefined> {
+  if (word !== "test" && word !== "live") {
     console.error("account: STRIPE_MODE is not known; payments through Stripe stay off");
     return undefined;
   }
+  if (word === "test" && (await database.atomically((tx) => tx.hasReal()))) {
+    console.error("account: there is real money; payments in Stripe's test mode stay off");
+    return undefined;
+  }
+  return word;
+}
+
+async function stripeFrom(word: string, database: Database): Promise<StripeOptions | undefined> {
+  const mode = await modeFrom(word, database);
+  if (!mode) return undefined;
   const sdk = "@aws-sdk/client-ssm";
   const { SSMClient, GetParametersCommand } = await import(/* @vite-ignore */ sdk);
   const client = new SSMClient({});
   return {
+    mode,
     keys: stripeKeys(async (Names) => {
       const { Parameters = [] } = (await client.send(
         new GetParametersCommand({ Names, WithDecryption: true }),
       )) as { Parameters?: { Name: string; Value: string }[] };
       return Object.fromEntries(Parameters.map(({ Name, Value }) => [Name, Value]));
-    }),
+    }, mode),
   };
 }
 
@@ -360,8 +388,10 @@ async function fromEnvironment() {
   /** The files beside the program (`infra/aws/build_account.sh`). */
   const here = dirname(fileURLToPath(import.meta.url));
   const table = await dynamoTable(need("TABLE_NAME"));
+  const database = new DynamoDatabase(table);
+  const stripeMode = process.env.STRIPE_MODE;
   return createFunction({
-    database: new DynamoDatabase(table),
+    database,
     watch: new DynamoWatch(table),
     askServer: () => askGame(need("SITE_URL")),
     glance: (told) => askGame(need("SITE_URL"), fetch, 0, { tries: 1, ms: GLANCE_MS, told }),
@@ -378,7 +408,7 @@ async function fromEnvironment() {
     }),
     // No store: that one is a stand-in. Not set until the owner has run infra/aws/setup_stripe.py:
     // until then the operator sends invoices and marks bookings as paid.
-    ...(process.env.STRIPE_MODE ? { stripe: await stripeFrom(process.env.STRIPE_MODE) } : {}),
+    ...(stripeMode ? { stripe: await stripeFrom(stripeMode, database) } : {}),
     key: need("ACCOUNT_SECRET"),
     serverKey: need("SERVER_KEY"),
     operators: need("OPERATOR_EMAILS").split(","),

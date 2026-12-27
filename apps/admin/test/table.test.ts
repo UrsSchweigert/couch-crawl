@@ -77,6 +77,11 @@ describe("the table of bookings", () => {
     expect(late).toMatchObject({ state: "Cancelled late", payment: "Paid, kept" });
     expect(payment({ state: "awaiting-payment", due: 100 })).toBe("100 EUR open");
     expect(payment({ state: "over" })).toBe("Paid");
+    expect(payment({ state: "booked", tried: ["card"] })).toBe("Not real: test card");
+    expect(payment({ state: "over", tried: ["credit", "hand"] })).toBe(
+      "Not real: credit from the test time and marked as paid by hand",
+    );
+    expect(payment({ state: "requested", due: 50, tried: [] })).toBe("50 EUR");
     expect(payment({ state: "lapsed" })).toBe("");
   });
 

@@ -113,7 +113,7 @@ export const KINDS: Record<Trouble, Kind> = {
     what: "Stripe has told us something, such as a payment, and the service could not deal with it. Stripe sends it again, and the service also asks Stripe by itself, so usually nothing is lost.",
     first: [
       'Press "Fetch again" beside "Payments through Stripe" in the operator panel, and compare with Stripe\'s dashboard whether every payment is there.',
-      "If messages go on failing: Stripe's dashboard, Developers, Webhooks says why. After a change of keys run infra/aws/setup_stripe.py again.",
+      "If messages go on failing: Stripe's dashboard, Developers, Webhooks says why. After a change of keys run infra/aws/setup_stripe.py again, with --live if real payments are on.",
     ],
     quiet: 6 * HOUR,
     over: "No message has failed for six hours.",

@@ -139,6 +139,7 @@ export class Reports {
       credits: unusedCredits(tx.accounts()),
       corrections,
       settings: settingsOf(reports),
+      ...(reports.live === undefined ? {} : { live: iso(reports.live) }),
       ...(mailed ? { mailed } : {}),
     };
   }
@@ -298,6 +299,7 @@ export function reportText(report: Report, month: string, panel: string): string
       ? ["Some amounts from before 24 December 2026 are not known: see the panel."]
       : []),
     "",
+    ...(report.live ? [`Only real payments, since ${germanDay(Date.parse(report.live))}.`] : []),
     `Money received in ${year} so far: ${eur(ofYear["received.eur"] ?? 0)}`,
     ...corrected(ofYear, `in ${year} so far`),
     ...((ofYear["received.unknown"] ?? 0) > 0

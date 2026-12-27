@@ -58,15 +58,18 @@
  *   GET    /pictures/<booking>/<picture>   -> 200 {jpeg} in base64
  *   DELETE /pictures/<booking>/<picture>   -> 204
  * Operators only (403 for others):
- *   GET    /operator/opening               -> 200 {windows, hosting, closed, capacity, automatic}
+ *   GET    /operator/opening               -> 200 {windows, hosting, closed, capacity, automatic};
+ *                                             `automatic.stripe`: "test" or "live"
  *   PUT    /operator/opening               -> 204; without `automatic`
  *   PUT    /operator/automatic {on}        -> 204; whether requests without a host are confirmed
  *                                             without the operator
- *   GET    /operator/bookings              -> 200 {bookings, receiving, tests, refunds, alerts};
+ *   GET    /operator/bookings              -> 200 {bookings, receiving, tests, refunds, alerts,
+ *                                             aside?};
  *                                             `alerts`: trouble that is going on (`watch.ts`), missing if
  *                                             that cannot be found out; `receiving`:
  *                                             whether mails from team leads arrive here; `refunds`:
- *                                             money that is due or went back (`refunds.ts`)
+ *                                             money that is due or went back (`refunds.ts`); `aside`: once
+ *                                             payments are live, what the test mode left (`mode.ts`)
  *   POST   /operator/refunds {booking}     -> 204; the money due for it was sent by hand. 409 "stripe":
  *                                             only Stripe says when that one went back
  *   POST   /operator/failed {booking, back, given?} -> 200 booking; one with a `look` (`faults.ts`): `back`
@@ -119,6 +122,7 @@ import { Invoicing } from "./invoices";
 import { ALERT_SAMPLES, MAX_STRIPE_BODY, RELEASE_AHEAD_MS } from "./limits";
 import type { MailSender } from "./mail";
 import { CustomerMails, type MailFiles } from "./mails";
+import { inMode } from "./mode";
 import { BookingPictures, MAX_PICTURE_BODY, type PictureFiles } from "./pictures";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
@@ -223,8 +227,10 @@ async function body(request: ApiRequest, max?: number): Promise<Record<string, u
 
 /** The HTTP API without the HTTP: for the local server and for the function on AWS. */
 export function createApi(options: ApiOptions): Api {
-  const { database, store, key, site } = options;
+  const { store, key, site } = options;
   const now = options.now ?? Date.now;
+  // Nothing below sees a record of the other mode, whatever it asks for.
+  const database = inMode(options.database, options.stripe?.mode, now);
   const secrets = options.secrets ?? randomSecrets;
   const { accountPage } = options;
   const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
@@ -399,7 +405,7 @@ export function createApi(options: ApiOptions): Api {
         if (what === "GET /operator/opening") {
           const on = await bookings.automatic();
           // What the panel says beside the switch.
-          const paying = payments ? { stripe: "test", ready: await payments.isReady() } : {};
+          const paying = payments ? { stripe: payments.mode, ready: await payments.isReady() } : {};
           return [200, { ...(await bookings.opening()), automatic: { on, ...paying } }];
         }
         if (what === "PUT /operator/automatic") {
@@ -418,7 +424,9 @@ export function createApi(options: ApiOptions): Api {
           const { receives: receiving } = mails;
           // Whatever is wrong with it, the bookings are shown.
           const alerts = await watch.view().catch(() => undefined);
-          return [200, { bookings: found, receiving, tests: await tests.list(), refunds, alerts }];
+          const aside = await database.atomically((tx) => tx.aside());
+          const more = { tests: await tests.list(), refunds, alerts, ...(aside ? { aside } : {}) };
+          return [200, { bookings: found, receiving, ...more }];
         }
         if (what === "POST /operator/alerts") {
           const free = await database.atomically((tx) =>

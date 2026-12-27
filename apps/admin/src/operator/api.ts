@@ -26,7 +26,7 @@ export interface Opening {
    * while payments are not Stripe's; `ready`: the invoice details are there. Only read here, and
    * missing from a service that is older than this page.
    */
-  automatic?: { on: boolean; stripe?: "test"; ready?: boolean };
+  automatic?: { on: boolean; stripe?: "test" | "live"; ready?: boolean };
 }
 
 /** Something that is wrong now, as the mail about it says. */
@@ -58,6 +58,19 @@ export interface OperatorBooking extends Booking {
   look?: Look & { spent?: boolean; given?: number };
   /** Where payments are Stripe's: this one is still marked as paid by hand. */
   byHand?: true;
+  /**
+   * Payments are live, and it was paid in the test mode only: how. Empty: not paid, but confirmed
+   * then, and it waits again.
+   */
+  tried?: ("card" | "credit" | "hand")[];
+}
+
+/** What the test mode left behind once payments are live; none of it is money. */
+export interface Aside {
+  /** `gifts`: so many of `n` the operator had given. */
+  credits: { email: string; product: Product; n: number; gifts: number }[];
+  /** Cents. `hand`: for a session that was marked as paid by hand. */
+  refunds: { email: string; cents: number; hand?: true }[];
 }
 
 /** What is asked for a booking through Stripe. Amounts are cents. */
@@ -130,7 +143,7 @@ export interface StripeMonth {
 }
 
 export interface StripeView {
-  mode: "test";
+  mode: "test" | "live";
   bills: Bill[];
   /** The newest first. */
   months: StripeMonth[];
@@ -222,7 +235,8 @@ export class OperatorApi extends AccountApi {
 
   /**
    * `receiving`: whether mails from team leads arrive at the service. `tests`: missing where the
-   * service knows of no test sessions yet, as `refunds` and `alerts` are where it knows of none.
+   * service knows of no test sessions yet, as `refunds` and `alerts` are where it knows of none. `aside`: only
+   * while payments are, or were last, live.
    */
   bookings(): Promise<{
     bookings: OperatorBooking[];
@@ -230,6 +244,7 @@ export class OperatorApi extends AccountApi {
     tests?: TestSession[];
     refunds?: Refund[];
     alerts?: Alert[];
+    aside?: Aside;
   }> {
     return this.call("GET", "/operator/bookings");
   }

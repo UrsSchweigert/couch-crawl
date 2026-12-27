@@ -80,6 +80,7 @@ import {
   spareCredits,
   stepText,
   stepTime,
+  testText,
   timeOfDay,
   timeRange,
   totalOf,
@@ -521,6 +522,8 @@ function summary(booking: Booking): HTMLElement[] {
   const { id, state, link } = booking;
   const parts = aboutBooking(booking, [nextText(booking, account!.payOnline, account!.stripe)]);
   const rule = booking.adminKey ? "" : cancelText(booking, Date.now());
+  const tested = testText(booking);
+  if (tested) parts.push(element("p", tested));
   if (rule) parts.push(element("p", rule, booking.late ? "rule-late" : ""));
   if (!booking.adminKey) parts.push(...readMore(cancelDetails(booking, Date.now()), id));
   const money = refundText(booking, true);
