@@ -5,8 +5,8 @@ Updated at the end of every agent run. Keep it under one screen.
 - **Current milestone:** M2 Vertical slice. Only #97 is open: the owner's voice test with real microphones (`ops/HUMAN_TODO.md`). The gate ("testers ask to play a second run") needs people.
 - **Last completed task:** M4-11 (#143), every customer mail rewritten, released with the website's new pictures as v0.1.32 (2026-12-26).
 - **Released:** v0.1.41 (2026-12-27): automatic confirmation, a cheaper light on slow computers, elite names unique in a session, the switch to live Stripe (off until the owner runs it), prices on the website.
-- **On `main`, waits for v0.1.42:** Firefox is not supported (website, workflow "Browsers" WebKit only).
-- **Now:** the owner goes live with Stripe, step by step (`docs/go-live.md`).
+- **Released:** v0.1.42: Firefox is not supported.
+- **Payments are live** since 2026-12-27 (the owner ran the script). Open: their first real payment and its refund (`docs/go-live.md`, "Right after").
 - **Next task:** none that can be done without the owner. #122 waits for their word on ordinary laptops, #123 for a try on an iPad, #124 for a try from a company network, #120 for their word on capacity; #97 needs two people with microphones; #89 and #90 wait for the owner; #131 and #132 (German) are on hold at their word.
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player); live: https://wickwardens.com/
 - **Blockers:** #97, #89 and #90 wait for the owner; so does the gate of M2.
