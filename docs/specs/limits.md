@@ -200,6 +200,23 @@ Rings, halos and auras, fog and dust, fresh memory for every batch and edges not
 - Then the words and panels (12 ms, mostly on the chip) and the size of the drawing (11 ms at 720p).
 - Not measured: the same in Chrome, and a laptop with ordinary graphics.
 
+The same Mac in Chrome 159 the same day, plugged in, window 1800 x 1009 drawn at 2560 x 1440, 120 pictures a second from browser and screen (so frame times come in steps of 8.3 ms):
+
+| Switched off or changed | Mean | p95 | Page | of it handing over | Chip |
+| --- | --- | --- | --- | --- | --- |
+| Nothing (twice) | 20.9, 20.6 | 25.1, 25.6 | 11.0 | 7.4 | 20 |
+| Lights off | **14.1** | **17.5** | 5.4 | 2.3 | 11 |
+| No words and panels | **15.5** | **17.4** | 10.0 | 6.7 | 13 |
+| Drawn at 1280 x 720 | **15.7** | **25.0** | 10.3 | 7.2 | 14 |
+| Drawn at 1920 x 1080 | 17.8 | 25.0 | 10.6 | 7.2 | 22 |
+| No sparks, blows and shots | 18.1 | 25.1 | 10.0 | 6.7 | 16 |
+| 4 lights at most | 18.2 | 25.1 | 10.1 | 6.8 | 21 |
+| No fiends | 18.3 | 25.1 | 8.9 | 5.5 | 17 |
+| No shadows | 18.7 | 25.1 | 8.3 | 4.9 | 23 |
+| All of it but the fiends | 8.3 | 8.5 | 3.4 | 0.8 | 2 |
+
+Bold counts as 60. Chrome is close to it on floor 9: any one of the lights, the words and panels, or a drawing of 1280 x 720 would bring it there. Safari needs about half the time, so all three. The order is the same in both.
+
 ### What a frame is spent on: the suspects
 
 From the code and from counting what is drawn, not from timings: floor 9 of `?measure` in headless Chromium, 12 frames, 2026-12-26 (#122). "Screens" are pixels drawn, in multiples of the whole picture. Counts depend on where the fight stands, by a tenth or so. The likeliest first; `?measure=why` below has to confirm the order on a real chip.
