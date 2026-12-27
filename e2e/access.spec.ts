@@ -106,29 +106,29 @@ test("after a click the keys are the game's again, and Esc brings them back from
   await keyOf(page, "Dodge").click();
   await page.keyboard.press("c");
   await expect(keyOf(page, "Dodge")).toHaveText("C");
-  // Watched where the swing is written: a slow machine can run a whole one between two frames.
-  const swings = page.evaluate(
-    () =>
-      new Promise<boolean>((resolve) => {
-        const hero = (window as unknown as Record<"couchScene", Swinging>).couchScene.world
-          .heroes[0]!;
-        let left = hero.attackCooldown;
-        const give = setTimeout(() => resolve(false), 20_000);
-        Object.defineProperty(hero, "attackCooldown", {
-          configurable: true,
-          enumerable: true,
-          get: () => left,
-          set: (value: number) => {
-            left = value;
-            if (value <= 0) return;
-            clearTimeout(give);
-            resolve(true);
-          },
-        });
-      }),
-  );
+  // Watched where the swing is written, and in place before the key goes: a press that is not
+  // waited for can reach the page first, and on a slow machine its whole swing is over by then.
+  await page.evaluate(() => {
+    const page = window as unknown as Record<"couchScene", Swinging> & { swung?: boolean };
+    const hero = page.couchScene.world.heroes[0]!;
+    let left = hero.attackCooldown;
+    Object.defineProperty(hero, "attackCooldown", {
+      configurable: true,
+      enumerable: true,
+      get: () => left,
+      // Only a new swing raises it; one still running counts down.
+      set: (value: number) => {
+        page.swung ||= value > left;
+        left = value;
+      },
+    });
+  });
   await page.keyboard.press("Space");
-  expect(await swings).toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { swung?: boolean }).swung), {
+      timeout: 20_000,
+    })
+    .toBe(true);
   await expect(keyOf(page, "Dodge")).toHaveText("C");
   // Also a key that is chosen with the keyboard leaves no question behind.
   await keyOf(page, "Dodge").focus();
