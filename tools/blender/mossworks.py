@@ -76,16 +76,16 @@ def bogbelly(root):
                      ((-0.12, 0.02, 0.45), 0.045)):
         wart = jit(rng, (0.36, 0.05, 0.50), 0.85, 1.2)
         out_ = (Vector(at) - Vector((0, 0.04, 0.17))).normalized()
-        put(b, orb(size, at, wart, CAP, (1, 1, 0.8)), spike(Vector(at) + out_ * size * 0.5, Vector(at) + out_ * size * 1.40, size * 0.45, wart, CAP))
+        put(b, orb(size, at, wart, CAP, (1, 1, 0.8)), spike(Vector(at) + out_ * size * 0.5, Vector(at) + out_ * size * 1.20, size * 0.5, wart, CAP))
     for s, k in (("l", 1), ("r", -1)):
         leg = n["leg." + s] = empty((k * 0.11, 0, 0.10), root)
         put(leg, orb(0.155, (k * 0.26, 0.10, 0.04), TOAD_DARK, WARTY, (0.85, 1.25, 0.9), 8),
             slab((0.17, 0.30, 0.055), (k * 0.30, -0.08, -0.07), TOAD_DARK, WARTY, 9 + k, (0, 0, k * 0.45), r=0.025))
-        claws(leg, (k * 0.36, -0.205, -0.065), (k * 0.2, -1, -0.25), 0.055, 0.055, 0.027, BELLY)
+        claws(leg, (k * 0.36, -0.205, -0.065), (k * 0.2, -1, -0.25), 0.055, 0.040, 0.027, BELLY)
         arm = n["arm." + s] = empty((k * 0.16, -0.01, 0.30), b)
         put(arm, spike((k * 0.10, -0.12, -0.04), (k * 0.17, -0.26, -0.28), 0.075, TOAD, WARTY, tip=0.05),
             slab((0.14, 0.14, 0.05), (k * 0.18, -0.30, -0.295), TOAD_DARK, WARTY, 14 + k, r=0.025))
-        claws(arm, (k * 0.18, -0.36, -0.29), (k * 0.15, -1, -0.2), 0.045, 0.065, 0.021, BELLY)
+        claws(arm, (k * 0.18, -0.36, -0.29), (k * 0.15, -1, -0.2), 0.045, 0.045, 0.021, BELLY)
     puff = n["puff"] = empty((0, -0.4, 0.42), root)
     for _ in range(11):
         at = (rng.uniform(-0.13, 0.13), rng.uniform(-0.12, 0.06), rng.uniform(-0.09, 0.14))

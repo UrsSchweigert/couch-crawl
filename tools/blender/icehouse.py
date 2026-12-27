@@ -89,8 +89,8 @@ def rimespitter(root):
             put(b, *quill(at, at + way_ * 0.085 + Vector((0, 0, -rng.uniform(0.15, 0.24))), 0.125, way_, jit(rng, PLUMAGE, 0.7, 1.6), 120 + i + row * 9))
     for i in range(5):  # tail
         x = (i - 2) * 0.05
-        put(b, *quill((x, 0.20, 0.24), (x * 2.6, 0.385, 0.03 - 0.02 * (i % 2)), 0.09, (0, 0.5, 1), jit(rng, PLUMAGE, 0.7, 1.4), 60 + i))
-    for at, lean, long in (((0.05, 0.10, 0.70), (0.25, 0.4, 1), 0.20), ((-0.07, 0.12, 0.68), (-0.45, 0.4, 1), 0.17), ((0.0, 0.20, 0.60), (0.0, 1, 0.8), 0.17)):
+        put(b, *quill((x, 0.20, 0.24), (x * 2.4, 0.345, 0.04 - 0.02 * (i % 2)), 0.09, (0, 0.5, 1), jit(rng, PLUMAGE, 0.7, 1.4), 60 + i))
+    for at, lean, long in (((0.05, 0.10, 0.70), (0.25, 0.1, 1), 0.15), ((-0.07, 0.12, 0.68), (-0.45, 0.1, 1), 0.13), ((0.0, 0.20, 0.60), (0.0, 0.7, 1), 0.12)):
         put(b, icicle(at, Vector(at) + Vector(lean).normalized() * long, 0.040))  # rime on its back
     head = n["head"] = empty((0, 0.01, 0.60), b)
     put(head, spike((0, -0.03, -0.09), (0, -0.20, 0.0), 0.095, SCALP, GNARLED, tip=0.078, seg=12),
@@ -100,15 +100,15 @@ def rimespitter(root):
         eye(head, (k * 0.075, -0.383, 0.070), 0.040, (0.20, 0.90, 1.0), 2.4)
     mouth = n["mouth"] = empty((0, -0.37, 0.02), head)
     put(mouth, spike((0, 0.03, 0.01), (0, -0.16, 0.0), 0.068, KERATIN, BEAK, tip=0.045, seg=12),
-        spike((0, -0.145, 0.005), (0, -0.235, -0.045), 0.050, KERATIN, BEAK, tip=0.034, seg=12),
-        spike((0, -0.225, -0.03), (0, -0.205, -0.175), 0.036, KERATIN, BEAK, tip=0.003, seg=10),
+        spike((0, -0.145, 0.005), (0, -0.220, -0.045), 0.050, KERATIN, BEAK, tip=0.034, seg=12),
+        spike((0, -0.210, -0.03), (0, -0.195, -0.165), 0.036, KERATIN, BEAK, tip=0.003, seg=10),
         spike((0, 0.03, -0.05), (0, -0.155, -0.080), 0.045, KERATIN, BEAK, tip=0.010, seg=10))
     for y, long in ((-0.04, 0.05), (-0.10, 0.075)):  # what it spits freezes to its beak
         for k in (-1, 1):
             put(mouth, icicle((k * 0.040, y, -0.025), (k * 0.045, y, -0.045 - long), 0.013))
-    for base, tip, r in (((0.0, -0.30, 0.15), (0.0, -0.27, 0.35), 0.036), ((0.045, -0.25, 0.15), (0.12, -0.19, 0.33), 0.034),
-                         ((-0.05, -0.25, 0.15), (-0.13, -0.17, 0.30), 0.034), ((0.01, -0.20, 0.15), (0.03, -0.05, 0.34), 0.036),
-                         ((0.09, -0.22, 0.11), (0.21, -0.15, 0.20), 0.028), ((-0.09, -0.21, 0.11), (-0.20, -0.13, 0.21), 0.028)):
+    for base, tip, r in (((0.0, -0.30, 0.15), (0.0, -0.30, 0.29), 0.036), ((0.045, -0.25, 0.15), (0.11, -0.22, 0.27), 0.034),
+                         ((-0.05, -0.25, 0.15), (-0.12, -0.20, 0.25), 0.034), ((0.01, -0.20, 0.14), (0.03, -0.06, 0.23), 0.036),
+                         ((0.09, -0.22, 0.11), (0.19, -0.16, 0.18), 0.028), ((-0.09, -0.21, 0.11), (-0.18, -0.14, 0.18), 0.028)):
         put(head, icicle(base, tip, r))
     n["cap"] = empty((0, 0, 0), head)
     for s, k in (("l", 1), ("r", -1)):
@@ -118,16 +118,16 @@ def rimespitter(root):
         for x, y in ((-0.075, -0.13), (0.0, -0.16), (0.075, -0.13), (0.0, 0.10)):
             mid = Vector((x, y, -0.072))
             put(leg, spike((0, 0, -0.075), mid, 0.021, SHANK, GNARLED, tip=0.017),
-                spike(mid, mid + Vector((x * 0.40, y * 0.34, -0.018)), 0.018, KERATIN, BEAK, tip=0.002))
-        arm = n["arm." + s] = empty((k * 0.19, 0.04, 0.55), b)
-        wrist = Vector((k * 0.13, 0.0, 0.09))
+                spike(mid, mid + Vector((x * 0.32, y * 0.28, -0.016)), 0.018, KERATIN, BEAK, tip=0.002))
+        arm = n["arm." + s] = empty((k * 0.18, 0.04, 0.55), b)
+        wrist = Vector((k * 0.115, 0.0, 0.08))
         put(arm, orb(0.095, (0, 0, 0.0), PLUMAGE, PLUME, seed=4), spike((0, 0, 0), wrist, 0.075, PLUMAGE, PLUME, tip=0.050, seg=12),
-            icicle(wrist, wrist + Vector((k * 0.07, 0, 0.12)), 0.032))
+            icicle(wrist, wrist + Vector((k * 0.035, 0, 0.10)), 0.032))
         for i in range(7):  # rags from the wrist inwards, the outer ones longest
             t = i / 6
             at = wrist * (1 - 0.95 * t) + Vector((0, 0.012 * (i % 2), 0))
             long = (0.50, 0.43, 0.49, 0.38, 0.42, 0.30, 0.33)[i]
-            tip = at + Vector((k * (0.17 - 0.16 * t), 0.03, -1)).normalized() * long
+            tip = at + Vector((k * (0.11 - 0.10 * t), 0.03, -1)).normalized() * long
             put(arm, *quill(at, tip, 0.095, (0, -1, 0), jit(rng, PLUMAGE, 0.75, 1.9), 80 + i, 0.05 if i in (0, 2, 4) else 0.0))
         for i in range(5):  # the short ones over them
             at = wrist * (1 - 0.22 * i) + Vector((0, -0.045, 0.01))
@@ -149,11 +149,13 @@ def pose_rimespitter(n, clip, t):
     mouth.scale = (1 + (mouth.scale.x - 1) * 0.4,) * 3
     for side, k in (("l", 1), ("r", -1)):
         if clip == "walk":  # the wings drag, and lift a little at each step
-            n["arm." + side].rotation_euler = (0, -k * (0.02 + 0.16 * abs(math.sin(2 * math.pi * t))), 0)
-        elif clip == "attack":  # spread wide while it gathers breath
-            n["arm." + side].rotation_euler.y *= 0.45
+            n["arm." + side].rotation_euler = (0, -k * (0.02 + 0.12 * abs(math.sin(2 * math.pi * t))), 0)
+        elif clip == "attack":  # half spread while it gathers breath
+            n["arm." + side].rotation_euler.y *= 0.30
         # Its thighs sink with the body that comes down on them.
         n["leg." + side].scale = (1, 1, 1 - 0.8 * [0.15, 0.45, 0.75, 1.0][round(t * 3)] if clip == "die" else 1)
+    if clip == "attack" and n["head"].rotation_euler.x < 0:  # it glowers instead of looking up
+        n["head"].rotation_euler.x *= 0.2
     n["puff"].location.y -= 0.12
 
 
