@@ -273,6 +273,7 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 
 - 2026-12-27: the owner's answers to the open questions of the morning:
   - #129 stays as built: a long outage before hours of play still gives everything back by itself, if the team did not win ("Give it back").
+  - The terms name the 30 minutes (#129), on the website and the account page; the team lead's guide says it short and points to them. "If we cancel, decline or cannot run it, you get everything back" stays as it was.
   - The game server runs in credit mode "unlimited" (#120, `ops/SPEND.md`). The owner has switched the running one.
   - A declined time change has a mail of its own (`declined_change`), which says that the whole session is cancelled; the reminder names what was paid only if something was. Chosen by the agent: a template of its own, so that words the operator has changed in "Declined" stay as they are.
   - Both privacy texts say that a server that is switched off deletes its logs at its next start.

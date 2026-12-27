@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { FAILED_MINUTES } from "@couch-crawl/protocol";
 
 const SITE = join(import.meta.dirname, "..");
 const read = (file: string): string => readFileSync(join(SITE, file), "utf8");
@@ -28,6 +29,8 @@ const DETAILS = [
   "Money goes back the way you paid, within 14 days of your cancellation. A credit counts towards another session, cannot be paid out, and is valid until the end of the third year after the year we give it.",
   "You can ask for another time until 48 hours before the start.",
   "If we cancel, decline or cannot run it, you get everything back, as money or credit. If we move it and the new time does not suit you, you can cancel for everything back within 48 hours of our message, and in any case before the new start.",
+  // The owner's answer of 2026-12-27: the 30 minutes are named (#129). They are what the program does.
+  `If our game server was out of reach for at least ${FAILED_MINUTES} minutes of the booked time while your team was trying to play, and your team did not win, you get everything back without having to ask, as money or credit. We go by our own checks of the server. Where a case is unclear, for example if you ended the session yourself, we decide it by hand, and you can write to us. Your other rights stay as they are.`,
   "A session is a leisure service booked for a fixed time, so there is no statutory right of withdrawal. The 14 days above are our own promise.",
 ];
 

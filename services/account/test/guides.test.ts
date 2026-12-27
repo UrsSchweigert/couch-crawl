@@ -2,7 +2,7 @@
 import { globSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CREDIT_HOURS, KICKOFF_MINUTES, MONEY_BACK } from "@couch-crawl/protocol";
+import { CREDIT_HOURS, FAILED_MINUTES, KICKOFF_MINUTES, MONEY_BACK } from "@couch-crawl/protocol";
 import { describe, expect, it, vi } from "vitest";
 import { sourcesOf } from "../../../tools/guides/sources";
 import { GUIDES, guidesWith, loadGuides, type GuideId } from "../src/guides";
@@ -182,6 +182,7 @@ describe("what the guides say", () => {
       hours: MONEY_BACK.hours,
       percent: MONEY_BACK.percent,
       credit: CREDIT_HOURS,
+      failed: FAILED_MINUTES,
       kickoff: KICKOFF_MINUTES,
     };
     const said = IDS.flatMap((id) => [

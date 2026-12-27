@@ -23,7 +23,7 @@ Defaults the agent uses until the owner decides otherwise (question Q15):
 
 - **Trial.** As often as a team lead asks (owner, 2026-12-24); each one waits for the owner's confirmation.
 - **Session length.** A paid session is valid for 4 hours from its start; restarts within that time are included.
-- **Failed sessions.** If a session cannot be played because of a fault on our side, the credit is returned automatically. As built (#129): when the game server was away for 30 minutes of the booked time and the team did not win; unclear cases go to the operator (`docs/specs/accounts-booking.md`).
+- **Failed sessions.** If a session cannot be played because of a fault on our side, the credit is returned automatically. As built (#129): when the game server was away for 30 minutes of the booked time and the team did not win, as the terms say (owner, 2026-12-27); unclear cases go to the operator (`docs/specs/accounts-booking.md`).
 
 ## How the team lead pays
 

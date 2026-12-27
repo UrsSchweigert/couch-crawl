@@ -181,7 +181,7 @@ Exact steps: `apps/mobile/README.md`, "The owner's steps". You are registered wi
 
 ## Capacity test (#120)
 
-- [ ] Look at the words for the terms that name the 30 minutes (#129): you want them named; the words are not on the website yet
+- [ ] Have the new part of the terms, "If our game server fails" (website, account page), checked by the lawyer together with the cancellation rule
 - [x] 2026-12-27: the running game server is switched to credit mode "unlimited" (you did it)
 - [ ] After the first sessions: look in the AWS bill what the processor time above the share costs (expected: a cent or two for a session of ten)
 - [x] 2026-12-26: the capacity test's role, security group and GitHub secret are set up (you ran it)
