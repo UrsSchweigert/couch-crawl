@@ -28,6 +28,24 @@ export async function accessible(page: Page, name: string): Promise<void> {
     .toEqual([]);
 }
 
+/**
+ * What comes after the last control is the browser's business. Chromium in a test comes in at the top
+ * with the next Tab; the test builds of Firefox and WebKit do not, so there the walk is put before
+ * the first control. From there on Tab has to find the way by itself, as in Chromium.
+ */
+async function toTheTop(page: Page): Promise<void> {
+  if (page.context().browser()?.browserType().name() === "chromium") return;
+  await page.evaluate(() => {
+    const top = document.createElement("span");
+    top.tabIndex = -1;
+    top.style.position = "fixed";
+    document.body.prepend(top);
+    top.focus();
+    // Gone with the next Tab.
+    top.addEventListener("blur", () => setTimeout(() => top.remove()), { once: true });
+  });
+}
+
 /** Tab reaches every control that can be seen, and each shows that it has the focus. */
 export async function reachable(page: Page, name: string): Promise<void> {
   const before = await page.evaluateHandle(() => document.activeElement as HTMLElement | null);
@@ -48,26 +66,27 @@ export async function reachable(page: Page, name: string): Promise<void> {
     return seen.length;
   });
   const hidden: string[] = [];
-  // Tab starts behind what was clicked last, leaves the page after its end and comes in at the top. A
-  // field for a day or a time takes several.
-  let left = 0;
-  for (let i = 0; i < controls * 4 + 20; i++) {
-    await page.keyboard.press("Tab");
-    const at = await page.evaluate(() => {
-      const at = document.activeElement as HTMLElement | null;
-      if (!at || at === document.body) return "out";
-      const { toReach } = at.dataset;
-      delete at.dataset.toReach;
-      const { outlineStyle, outlineWidth } = getComputedStyle(at);
-      // Inside a field for a day or a time the browser marks the part itself.
-      const part = !toReach && at.matches("[type=date], [type=time], [type=datetime-local]");
-      const shown = part || (outlineStyle !== "none" && parseFloat(outlineWidth) >= 1);
-      return { name: toReach ?? at.tagName, shown };
-    });
-    if (at === "out" && ++left === 2) break;
-    if (at === "out") continue;
-    if (!at.shown) hidden.push(at.name);
-  }
+  // Until Tab leaves the page. A field for a day or a time takes several.
+  const walk = async (): Promise<void> => {
+    for (let i = 0; i < controls * 4 + 20; i++) {
+      await page.keyboard.press("Tab");
+      const at = await page.evaluate(() => {
+        const at = document.activeElement as HTMLElement | null;
+        if (!at || at === document.body) return "out";
+        const { toReach } = at.dataset;
+        delete at.dataset.toReach;
+        const { outlineStyle, outlineWidth } = getComputedStyle(at);
+        const shown = outlineStyle !== "none" && parseFloat(outlineWidth) >= 1;
+        return { name: toReach ?? at.tagName, shown };
+      });
+      if (at === "out") return;
+      if (!at.shown) hidden.push(at.name);
+    }
+  };
+  // It starts behind what was clicked last, so what stands before that comes in a second round.
+  await walk();
+  await toTheTop(page);
+  await walk();
   const missed = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("[data-to-reach]")].map((e) => {
       const { toReach } = e.dataset;
