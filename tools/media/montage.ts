@@ -6,14 +6,18 @@
  *
  * Bots play (`?watch`), the same run every time. The page gets a clock that moves by a thirtieth of
  * a second for each picture taken, so the film is smooth on a machine of any speed. The phone is the
- * lead's real page in a real local session. Needs ffmpeg; CHROMIUM names a browser of your own.
+ * lead's real page in a real local session, and the website's `phone.webp` comes from there too. The
+ * film's first picture (`montage.webp`) is taken apart (apps/site/README.md). Needs ffmpeg; CHROMIUM
+ * names a browser of your own.
  * When the simulation changes, the runs do too: look at every scene again and move its start.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium, type Browser, type Page } from "@playwright/test";
+import { chromium, type Browser, type Locator, type Page } from "@playwright/test";
+import { WebSocket } from "ws";
+import { HeroClass, encodeMessage, joinMessage } from "@couch-crawl/protocol";
 
 const ROOT = join(import.meta.dirname, "../..");
 const SITE = join(ROOT, "apps/site");
@@ -38,15 +42,28 @@ interface Scene {
   at?: [x: number, y: number];
 }
 
+/** What the phone of the film shows from which second on, with the words beside it. */
+const PHONE_STEPS = [
+  { from: 0, still: "running", text: "Pause when somebody needs a coffee." },
+  { from: 1.05, still: "paused", text: "Pause when somebody needs a coffee." },
+  { from: 2.1, still: "lost", text: "Bring a lost colleague back to the others." },
+  { from: 3, still: "back", text: "Bring a lost colleague back to the others." },
+  { from: 3.7, still: "quests", text: "Pick the quests before the start, and promise a reward." },
+  { from: 4.6, still: "reward", text: "Pick the quests before the start, and promise a reward." },
+];
+/** As high as the phone's glass in the film, for a page 390 wide. */
+const PHONE = 773;
+
 const KING = `&seed=7&floor=10&puzzle=3&reward=${encodeURIComponent(REWARD)}`;
 const SCENES: Scene[] = [
   {
     name: "yard",
     title: "4 to 10 colleagues, one link",
     text: "Everybody plays in the browser. Nothing to install.",
-    frames: 126,
+    frames: 108,
     run: "&seed=7&floor=0",
-    tick: 74,
+    tick: 30,
+    at: [480, 90],
   },
   {
     name: "crypt",
@@ -54,15 +71,15 @@ const SCENES: Scene[] = [
     text: "One holds them off, one heals, one shoots.",
     frames: 126,
     run: "&seed=7&floor=1",
-    tick: 13740,
+    tick: 24600,
   },
   {
     name: "revive",
     title: "Nobody is left behind",
     text: "Somebody is down? A colleague gets them up.",
     frames: 141,
-    run: "&seed=23&floor=5",
-    tick: 4640,
+    run: "&seed=12&floor=5",
+    tick: 5818,
   },
   {
     name: "moss",
@@ -70,7 +87,7 @@ const SCENES: Scene[] = [
     text: "Fits an afternoon, from wherever they sit.",
     frames: 114,
     run: "&seed=23&floor=5",
-    tick: 3470,
+    tick: 2790,
   },
   { name: "phone", title: "You run it from your phone", text: "", frames: 165 },
   {
@@ -80,6 +97,7 @@ const SCENES: Scene[] = [
     frames: 129,
     run: "&seed=11&floor=3",
     tick: 24380,
+    at: [240, 100],
   },
   {
     name: "ice",
@@ -96,15 +114,15 @@ const SCENES: Scene[] = [
     frames: 126,
     run: KING,
     tick: 13400,
-    at: [350, 0],
+    at: [250, 0],
   },
   {
     name: "awards",
     title: "An award for everyone",
     text: "And the reward that you have promised.",
-    frames: 100,
+    frames: 118,
     run: KING,
-    tick: 13730,
+    tick: 16110,
     at: [40, 135],
   },
 ];
@@ -178,6 +196,8 @@ async function record(browser: Browser, scene: Scene): Promise<void> {
   await page.waitForTimeout(3000); // the pictures of the floor arrive in real time
   const tick = (): Promise<number> => page.evaluate("window.couchScene.world.tick");
   const begun = await tick();
+  // The heroes stand behind the list, and their heads and names would look out over it.
+  if (scene.name === "awards") await page.evaluate("window.couchScene.heroViews = () => []");
   const [x, y] = scene.at ?? [240, 135];
   for (let i = 0; i < scene.frames; i++) {
     await step();
@@ -230,94 +250,147 @@ async function captions(browser: Browser): Promise<void> {
   await page.close();
 }
 
-/** The lead's page of a session on floor 5 with seven players: running, and paused. */
-async function session(browser: Browser): Promise<void> {
+interface Still {
+  picture: string;
+  /** The middle of what is tapped on it. */
+  tap?: [x: number, y: number];
+}
+
+/**
+ * The lead's page of a session on floor 5 with seven players, screen by screen as the scene shows
+ * them; also the website's picture of it (`phone.webp`). The players are bare connections.
+ */
+async function session(browser: Browser): Promise<Record<string, Still>> {
+  const zone = 13 - new Date().getUTCHours();
   const context = await browser.newContext({
-    viewport: { width: 390, height: 780 },
+    viewport: { width: 390, height: PHONE },
     deviceScaleFactor: 2,
     hasTouch: true,
     isMobile: true,
+    // It is early afternoon there: the page tells when the session ends.
+    timezoneId: `Etc/GMT${zone > 0 ? "-" : "+"}${Math.abs(zone)}`,
   });
   const lead = await context.newPage();
   const floor5 = (url: string): string => `${url.split("?")[0]}?floor=5`;
   await lead.route(/:8787\/sessions/, (r) => r.continue({ url: floor5(r.request().url()) }));
   await lead.goto(LEAD);
   await lead.locator("input[name=email]").fill("lead@example.test");
-  await lead.locator("#sign-in button").click();
-  const press = (name: string): Promise<void> => lead.getByRole("button", { name }).click();
-  await press("Create session");
-  const invite = await lead.locator("#controls input[readonly]").inputValue();
+  await lead.locator("#sign-in button").tap();
+  const button = (name: string | RegExp): Locator => lead.getByRole("button", { name });
+  await button("Create session").tap();
+  const code = await lead.waitForFunction(
+    `JSON.parse(localStorage.getItem("cc.lead.session") ?? "null")?.code`,
+  );
+  const { Warrior, Cleric, Ranger } = HeroClass;
+  // As in the other scenes.
+  const classes = [Warrior, Warrior, Cleric, Cleric, Ranger, Ranger, Warrior];
   const players = [];
   for (const [i, name] of PLAYERS.entries()) {
-    const own = await browser.newContext({ viewport: { width: 480, height: 320 } });
-    players.push(own);
-    own.setDefaultTimeout(180_000);
-    const page = await own.newPage();
-    await page.goto(`${invite}&lights=off`);
-    await page.locator("#join input[name=name]").fill(name);
-    await page.locator("#join input[name=name]").press("Enter");
-    await lead.getByText(`${i + 1} of 10 players`).waitFor({ timeout: 180_000 });
+    const socket = new WebSocket(
+      `ws://localhost:8787/s/${String(await code.jsonValue())}?role=client`,
+    );
+    players.push(socket);
+    await new Promise((resolve, reject) => socket.on("open", resolve).on("error", reject));
+    socket.send(encodeMessage(joinMessage(name, undefined, false, classes[i])));
+    await lead
+      .getByText(`${i + 1} of 10`)
+      .first()
+      .waitFor();
   }
+
+  const stills: Record<string, Still> = {};
+  const still = async (name: string, tapped?: Locator): Promise<void> => {
+    await lead.waitForTimeout(500);
+    const box = await tapped?.boundingBox();
+    const picture = join(WORK, `lead-${name}.png`);
+    await lead.screenshot({ path: picture });
+    const tap = box && ([box.x + box.width / 2, box.y + box.height / 2] as [number, number]);
+    stills[name] = { picture, ...(tap ? { tap } : {}) };
+  };
+  const tab = (name: string): Promise<void> =>
+    lead.getByRole("navigation").getByRole("button", { name, exact: true }).tap();
+
+  await tab("Setup");
+  await button(/^Quests/).tap();
+  for (const quest of ["Free the Fifty", "The King's Staff"]) await lead.getByLabel(quest).check();
+  await still("quests");
+  await button("‹ Back").tap();
+  await button(/^Special reward/).tap();
   await lead.getByLabel("Special reward").fill(REWARD);
-  await press("Save reward");
-  await press("Start");
-  await lead.getByRole("button", { name: "Pause" }).waitFor();
-  await lead.waitForTimeout(3000);
-  await lead.screenshot({ path: join(WORK, "running.png"), fullPage: true });
-  await press("Pause");
-  await lead.getByRole("button", { name: "Resume" }).waitFor();
-  await lead.screenshot({ path: join(WORK, "paused.png"), fullPage: true });
-  await press("End session");
-  await press("Confirm: end session");
-  for (const own of [...players, context]) await own.close();
+  await button("Save reward").tap();
+  await still("reward");
+  await tab("Now");
+  await button(/^Start/).tap();
+  const pause = button(/^Pause/);
+  await pause.waitFor();
+  // Until the figures of the connections are there.
+  await lead.waitForTimeout(6000);
+  await still("running", pause);
+  await lead.setViewportSize({ width: 390, height: 712 });
+  await lead.waitForTimeout(500);
+  await lead.screenshot({ path: join(WORK, "phone.png") });
+  ffmpeg("-i", join(WORK, "phone.png"), "-quality", "72", join(SITE, "img/phone.webp"));
+  await lead.setViewportSize({ width: 390, height: PHONE });
+  await pause.tap();
+  await button(/^Resume/).waitFor();
+  await still("paused");
+  await button(/^Resume/).tap();
+  await tab("Party");
+  await lead.locator(".gallery li", { hasText: "Priya" }).getByRole("button").tap();
+  const bring = button(/^Bring to party/);
+  await still("lost", bring);
+  await bring.tap();
+  // Or what is under the finger now looks chosen.
+  await lead.mouse.move(200, 60);
+  await still("back");
+  await button("‹ Back").tap();
+  await tab("Setup");
+  await button(/^End session/).tap();
+  await button(/^End/).last().tap();
+  for (const socket of players) socket.close();
+  await context.close();
+  return stills;
 }
 
-/** A tap on Pause, then down the page to the players and to the quests. */
+/** Pausing, a player brought back to the others, then the quests and the reward. */
 async function phone(browser: Browser, scene: Scene): Promise<void> {
-  await session(browser);
+  const stills = await session(browser);
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  const shots = ["running", "paused"].map((n) => data(join(WORK, `${n}.png`), "image/png"));
-  const pictures = shots.map((src) => `<img src="${src}">`).join("");
+  const pictures = Object.entries(stills)
+    .map(([name, { picture }]) => `<img id="${name}" src="${data(picture, "image/png")}">`)
+    .join("");
   await show(
     page,
     `<div class="back"></div><div class="side"><h1>${scene.title}</h1><p></p></div>
      <div class="phone">${pictures}<i></i></div>`,
   );
-  const ease = (t: number): number => {
-    const k = Math.min(1, Math.max(0, t));
-    return k * k * (3 - 2 * k);
-  };
+  await page.evaluate("Promise.all([...document.images].map((image) => image.decode()))");
   const k = 328 / 390;
   for (let i = 0; i < scene.frames; i++) {
     const t = i / FPS;
-    const top = 395 + 385 * ease((t - 2.1) / 0.9) + 545 * ease((t - 3.7) / 0.9);
-    const text =
-      t < 2.1
-        ? "Pause when somebody needs a coffee."
-        : t < 3.7
-          ? "Bring a lost colleague back to the others."
-          : "Add a quest, and promise a reward.";
-    const paused = t > 1.05 && t < 2;
-    const tap = Math.max(0, 1 - Math.abs(t - 1) / 0.28);
+    const step = PHONE_STEPS.filter(({ from }) => t >= from).at(-1)!;
+    // The next step begins with the tap, or is another part of the page.
+    const until = PHONE_STEPS[PHONE_STEPS.indexOf(step) + 1]?.from ?? Infinity;
+    const [x, y] = stills[step.still]!.tap ?? [0, 0];
+    const tap = x ? Math.max(0, 1 - Math.abs(t - until + 0.05) / 0.28) : 0;
     await page.evaluate(`(() => {
-      const [running, paused] = document.querySelectorAll("img");
-      for (const s of [running, paused]) s.style.top = "${-top * k}px";
-      paused.style.visibility = "${paused ? "visible" : "hidden"}";
-      document.querySelector("p").textContent = ${JSON.stringify(text)};
+      for (const s of document.images) s.style.visibility = s.id === "${step.still}" ? "visible" : "hidden";
+      document.querySelector("p").textContent = ${JSON.stringify(step.text)};
       const tap = document.querySelector("i");
       tap.style.opacity = ${tap};
-      tap.style.left = "${50 * k - 26}px";
-      tap.style.top = "${(438 - top) * k - 26}px";
+      tap.style.left = "${x * k - 26}px";
+      tap.style.top = "${y * k - 26}px";
     })()`);
     await page.screenshot({ path: picture(scene, i), type: "jpeg", quality: 95 });
   }
   await page.close();
 }
 
+function ffmpeg(...args: string[]): void {
+  execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { stdio: "inherit" });
+}
+
 function cut(): void {
-  const ffmpeg = (...args: string[]): void => {
-    execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { stdio: "inherit" });
-  };
   const inputs: string[] = [];
   const parts: string[] = [];
   const joins: string[] = [];
@@ -359,18 +432,7 @@ function cut(): void {
     "-filter_complex",
     [...parts, ...joins].join(";"),
     ...["-map", `[j${SCENES.length - 1}]`, "-an", "-c:v", "libx264", "-preset", "veryslow"],
-    ...["-crf", "25", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ...bt709, film],
-  );
-  ffmpeg(
-    "-ss",
-    "5.6",
-    "-i",
-    film,
-    "-frames:v",
-    "1",
-    "-quality",
-    "82",
-    join(SITE, "video/montage.webp"),
+    ...["-crf", "27", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ...bt709, film],
   );
 }
 
