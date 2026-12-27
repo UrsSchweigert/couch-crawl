@@ -1,7 +1,7 @@
 /** The words of the end screen. No DOM, so they are tested in Node. */
 import type { RunSummary } from "@couch-crawl/protocol";
 import { FINAL_FLOOR, FIRST_STAFF, LAST_FLOOR, Quest } from "@couch-crawl/sim";
-import { STORY } from "./storyText";
+import { storyLine } from "./storyText";
 
 export const BOSS_NAMES = [
   "Old Clapper",
@@ -70,7 +70,7 @@ export function endScreen(summary: RunSummary, stopped = false): EndScreen {
         : "The party is down",
     story: stopped
       ? "This is how far you came together."
-      : STORY[won ? "won" : "wiped"].text + (card ? ` ${STORY.wonCard.text}` : ""),
+      : storyLine(won ? "won" : "wiped").text + (card ? ` ${storyLine("wonCard").text}` : ""),
     reward: won ? summary.reward : undefined,
     lines: [
       won

@@ -5,7 +5,7 @@ import { FONT } from "./fonts";
 import { say } from "./keymap";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./sharpness";
 import { toScreen } from "./view";
-import { VILLAGE_TALK } from "./villageText";
+import { talkOf } from "./villageText";
 import { TALK_REACH, people, type Speech } from "./villageTalk";
 
 /** Pixels over the feet, for the name and for the bubble; Pip is small. */
@@ -58,7 +58,7 @@ export class VillageView {
       const away = Math.hypot(person.x - own!.x, person.y - own!.y);
       if (away > SEEN || speech?.who === person.kind) continue;
       const at = toScreen(person.x, person.y);
-      const { name } = VILLAGE_TALK[person.kind];
+      const { name } = talkOf(person.kind);
       this.name(used++)
         .setText(away <= TALK_REACH ? `${name}\n${say("Press {use} or click to talk")}` : name)
         .setPosition(at.x, at.y - (person.kind === "child" ? PIP_UP : NAME_UP))

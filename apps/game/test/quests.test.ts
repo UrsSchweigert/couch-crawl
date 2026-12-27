@@ -21,19 +21,13 @@ import { STORY } from "../src/storyText";
 import { MouseControl } from "../src/mouse";
 import { MARK_SHAPES } from "../src/questMarks";
 import {
-  KEY_FIRST,
-  MARKS,
-  NOTHING_HERE,
   NewsQueue,
   QuestNews,
-  ASK_OTHERS,
-  FAVOUR_TEXTS,
   cardLine,
   favoured,
   giftLine,
   nearLine,
   nextStep,
-  NOT_FOUND,
   openSpots,
   questPlaces,
   readsLocks,
@@ -43,8 +37,17 @@ import {
   type QuestSight,
 } from "../src/questText";
 
-import { DeedBox, KEY_NOTE, LATE_MS, deedMs, type Deed } from "../src/questDeeds";
+import { DeedBox, LATE_MS, deedMs, type Deed } from "../src/questDeeds";
+import { QUEST_WORDS, favours } from "../src/questWords";
 import { litFrame, nameUp, staffFrame, staffFrames, strandFrame } from "../src/staffLooks";
+
+const { marks: MARKS, nothingHere: NOTHING_HERE, notFound: NOT_FOUND } = QUEST_WORDS;
+const { askOthers: ASK_OTHERS, keyFirst: KEY_FIRST } = QUEST_WORDS;
+const KEY_NOTE = QUEST_WORDS.news.taken;
+/** Every line by a thing of the King's Staff. */
+const FAVOUR_TEXTS = favours().flatMap(({ steps }) =>
+  steps.flatMap(({ near, alone = near }) => [near, alone]),
+);
 
 const RUN = 40;
 const floors = Array.from({ length: 10 }, (_, level) => generateFloor(RUN + level, level));

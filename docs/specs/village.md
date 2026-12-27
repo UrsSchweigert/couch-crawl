@@ -14,7 +14,7 @@ The yard above the stairs is the square of a small village: thatched huts, dark 
 
 Walk up and press E, or click them. The next line comes with each press; after the last it begins again. The bubble shows on one's own screen only, says who speaks and which line of how many it is, and goes when it has been read (4 s and 0.09 s a letter) or the hero walks off. The server knows nothing of it, so ten players can talk at once, to the same person too.
 
-Lines: `apps/game/src/villageText.ts`, at most 150 characters each. Only what the game really does; a change of a rule has to be looked for there.
+Lines: `apps/game/src/villageText.ts`, in German `german/village.ts` (`language.md`), at most 150 characters each. Only what the game really does; a change of a rule has to be looked for there.
 
 | Who | Tells about |
 | --- | --- |

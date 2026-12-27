@@ -3,7 +3,7 @@
  * Node. The lines of camps and of the end screen are not captions: campView.ts and summary.ts.
  */
 import { EnemyState, EnemyType } from "@couch-crawl/sim";
-import { STORY, type Line, type StoryKey } from "./storyText";
+import { storyLine, type Line, type StoryKey } from "./storyText";
 
 export interface StoryState {
   /** The same on all floors of a run, another one for every run. */
@@ -123,7 +123,7 @@ export class Story {
       this.say(this.place);
       this.place = undefined;
     }
-    return this.current && !hidden ? STORY[this.current.key] : undefined;
+    return this.current && !hidden ? storyLine(this.current.key) : undefined;
   }
 
   /** The reader is done with it. */
@@ -196,6 +196,6 @@ export class Story {
   private say(key: StoryKey): void {
     if (this.shown.has(key)) return;
     this.shown.add(key);
-    this.current = { key, left: captionMs(STORY[key].text) };
+    this.current = { key, left: captionMs(storyLine(key).text) };
   }
 }

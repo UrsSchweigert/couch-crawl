@@ -108,7 +108,7 @@ A late joiner already drops in beside a teammate. They get `late` and the same c
 | Client reads (exists) | own input buttons and position, `room.level`, `floor.camp`, boss `type` and `state`, `exitOpen`, `summary.won`, own and others' health, containers and broken |
 | Server only | `settlingTicks` per player in `Session`; sets the existing `hero.away` |
 
-No protocol change, no version bump, no change to `packages/sim`. All text lives in `apps/game/src/storyText.ts`, keyed as above, ready for German.
+No protocol change, no version bump, no change to `packages/sim`. All text lives in `apps/game/src/storyText.ts`, keyed as above; the story in German in `german/story.ts` (`language.md`).
 
 ## Build order
 

@@ -165,7 +165,7 @@ Start line, once a run: "The King's Staff: they are not bad, only forgotten. Do 
 | `sim/bosses.ts`, `king.ts` | `favour(world, boss)`, read from `questDone` when an attack is made: Toll's radius, no patch, `then` of the third rush, the King's window | S |
 | Protocol 42 | `done` from 2 to 6 numbers, `QUEST_LIMITS` and `ALL_QUESTS` (mask 0 to 63), decoder; everything else fits. Server and pages go up together | S |
 | Session, admin | One tick sets the four bits. No other change on the server | S |
-| `questText.ts`, `questView.ts` | It knows two quests by name: texts, tracker, next step and news for tasks; demonstrations in gold. All words stay in one file, ready for German | M |
+| `questText.ts`, `questView.ts` | It knows two quests by name: texts, tracker, next step and news for tasks; demonstrations in gold. All words stay in one file (now `questWords.ts`, in German `german/quests.ts`) | M |
 | `story.ts`, `storyText.ts` | Three place captions; four other lines on waking, one on falling, one at the end, chosen by `questDone` | S |
 | Art | One page `staff`, loaded only with the quest on: roster and scoreboard (one board, two faces), bell stand, little bells, wool basket, salt sack, onion, pot, starting flag, ribbon, lamp dark and lit, card on a desk. Proposed as 13 pictures with the winch for every "hold" spot; as built see below | M |
 | Sound | Two made in code: a soft bell (DONG, ding, ding) and a page turning. The rest is there | S |

@@ -126,6 +126,8 @@ import { MercyView } from "./mercyView";
 import { StandInView } from "./standInView";
 import { LoneWatch, bossPanel } from "./bossText";
 import { missingLine } from "./secretText";
+import { LANGUAGES, language } from "./language";
+import { switchLanguage } from "./languageChoice";
 import { HallRenderer, plateMarks } from "./hallView";
 import {
   startClass,
@@ -807,6 +809,11 @@ class GameScene extends Phaser.Scene {
           name: "Sharp picture",
           state: () => onOff(this.sharpness.sharp),
           toggle: () => this.toggleSharp(),
+        },
+        {
+          name: "Story and quest text",
+          state: () => LANGUAGES[language()],
+          toggle: switchLanguage,
         },
         {
           name: "About the classes",

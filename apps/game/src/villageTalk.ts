@@ -5,7 +5,7 @@
 import { isVillager, type Point, type Room, type Villager } from "@couch-crawl/sim";
 import { say } from "./keymap";
 import type { DoorTarget } from "./mouse";
-import { VILLAGE_TALK } from "./villageText";
+import { talkOf } from "./villageText";
 
 /** World units from which somebody can be talked to, and from which they still are listened to. */
 export const TALK_REACH = 48;
@@ -70,7 +70,7 @@ export class VillageTalk {
     this.pressed = down;
     const person = fresh ? VillageTalk.near(room, own) : undefined;
     if (!person) return;
-    const { lines } = VILLAGE_TALK[person.kind];
+    const { lines } = talkOf(person.kind);
     const nth = ((this.said.get(person.kind) ?? -1) + 1) % lines.length;
     this.said.set(person.kind, nth);
     this.person = person;
@@ -87,7 +87,7 @@ export class VillageTalk {
       this.person = undefined;
       return undefined;
     }
-    const { name, lines } = VILLAGE_TALK[person.kind];
+    const { name, lines } = talkOf(person.kind);
     const nth = this.said.get(person.kind)!;
     return {
       who: person.kind,

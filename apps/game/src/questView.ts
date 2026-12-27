@@ -21,12 +21,12 @@ import { fit, leaveStaff, questPage, sprite, staffPage } from "./art";
 import { FONT } from "./fonts";
 import { MARK_SHAPES } from "./questMarks";
 import {
-  MARKS,
   NewsQueue,
   QuestNews,
   Unlocked,
   archAt,
   heldBy,
+  markName,
   nearLine,
   openSpots,
   questOn,
@@ -476,7 +476,11 @@ export class QuestView {
       const top = y - SIGN_UP[kind === "door" ? "lock" : "key"];
       const mark = kind === "key" || reads ? markOf(room, spot) : undefined;
       this.sign(x, top, SIGN, mark);
-      label(mark === undefined ? "?" : MARKS[mark]!, x, mark === undefined ? top - 10 : top + SIGN);
+      label(
+        mark === undefined ? "?" : markName(mark),
+        x,
+        mark === undefined ? top - 10 : top + SIGN,
+      );
     }
   }
 

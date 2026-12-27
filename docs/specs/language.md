@@ -1,0 +1,36 @@
+# English or German for each player (#131)
+
+Scope by the owner, 2026-12-27: elite and boss names stay English, the interface stays English for both languages; the story, the quests, the villagers and the secrets switch (part 1, built). Upgrade cards, shrines and the merchant switch as well (part 2, not built).
+
+## What switches
+
+| German | English for everybody |
+| --- | --- |
+| Captions and camp lines of the story, how it ends, what bosses say as they wake and fall | Buttons, menus, help, the guided first minute and its tips, the class guide |
+| The quests: lines under the goal, news, lines by a thing, names over things and of key marks, the box after a step | The place and the goal, the panel of a boss fight, signs at stairs |
+| Names and lines of the villagers | Messages, errors, the end screen apart from its story, chat, everything the team lead sees |
+| Secrets: hints, news, the count, what is still missing before the last hall | Names of places, classes, elites and bosses; the films that introduce a boss |
+| | Until part 2: upgrade cards, shrines, the merchant, gear |
+
+- German says "du" to one and "ihr" to the group, and keeps the English names without their article: "der Lantern King", "auf Ebene 3". Alone, "the King" is "der König". Names of villagers stay, what they are is translated: "Bram, der Wirt".
+- Two places show both languages: the key hint under a villager's words ("E or click: more") and the sign at the last stairs, whose second half is about secrets and the card.
+
+## The choice
+
+- First by the browser (`navigator.language`): any German is German, everything else English.
+- "Story and quest text" on the join screen, beside the name, and among the options of the help (H); the only place in local play. A choice is kept in the browser (`cc.language`); what only follows the browser is not.
+- It takes effect at once and without a reload: most texts are looked up anew for each frame. A line of news or a box that is already up ends in the language it began in.
+- The server knows nothing of it: no message, no field, nothing in `packages/sim`. No sentence of these comes from there, only numbers and kinds. Two players of one session can differ, and see the same marks as pictures.
+
+## Code (`apps/game/src`)
+
+| What | File |
+| --- | --- |
+| The language of now, `inLanguage(en, de)`, `fill(text, values)` | `language.ts` (no DOM) |
+| Browser, storage, the switches, `lang` in the page for screen readers | `languageChoice.ts` |
+| English words | `storyText.ts`, `questWords.ts`, `villageText.ts`, `secretText.ts` |
+| German words | `german/story.ts`, `german/quests.ts`, `german/village.ts`, `german/secrets.ts` |
+
+A text is a whole sentence with braces for what the game puts in, never glued from parts. `Words<T>` makes a missing key or line a type error; `test/language.test.ts` fails on empty texts, texts left in English, braces that differ, and texts too long for their box. `e2e/language.spec.ts` has a German and an English player in one session.
+
+For part 2: an English table and a German one of the type `Words<typeof ...>`, and both into the lists at the top of the test.

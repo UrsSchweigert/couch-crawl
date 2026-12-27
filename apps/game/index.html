@@ -259,7 +259,13 @@
     <form id="join" hidden>
       <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />
       <h1>Join the party</h1>
-      <label>Your name <input name="name" autocomplete="nickname" /></label>
+      <div class="who">
+        <label>Your name <input name="name" autocomplete="nickname" /></label>
+        <label title="Buttons and menus are in English for everybody">
+          Story and quest text
+          <select name="language"></select>
+        </label>
+      </div>
       <fieldset>
         <legend>Your class</legend>
         <div class="classes"></div>

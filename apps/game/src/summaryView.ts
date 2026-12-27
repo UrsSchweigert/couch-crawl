@@ -1,5 +1,6 @@
 /** The end screen as DOM over the game. Player names go in as text, never as HTML. */
 import type { RunSummary } from "@couch-crawl/protocol";
+import { language } from "./language";
 import { colorOf, cssColor } from "./playerColors";
 import { endScreen } from "./summary";
 import { hide } from "./onPage";
@@ -35,6 +36,7 @@ export class SummaryView {
     };
     const story = element("p", screen.story);
     story.className = "story";
+    if (!stopped) story.lang = language();
     const list = document.createElement("ul");
     screen.awards.forEach(({ slot, name, reason }, i) => {
       const item = document.createElement("li");

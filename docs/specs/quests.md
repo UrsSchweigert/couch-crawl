@@ -101,7 +101,7 @@ A tall arch stands alone in a chamber on floors 2, 5 and 8. It has two locks, 12
 | `floor` | adds `quests`, `questDone`, `questWork: [quest, node, part, tenths][]`, `cageKeys`, `keyHolder`, `elitesAhead: number[]` (pack indexes) |
 | `summary` | adds `quests: [quest, done, total][]` |
 
-The decoder checks all ranges; snapshot and inputs are unchanged. `Session` keeps the mask across restarts. Client: `questView.ts`, `questText.ts` (all texts, ready for German), tracker in `placeView.ts`, `MouseControl.walkTo(point)`; admin `panel.ts`, `client.ts`.
+The decoder checks all ranges; snapshot and inputs are unchanged. `Session` keeps the mask across restarts. Client: `questView.ts`, `questText.ts` (what is due), `questWords.ts` (all words; in German `german/quests.ts`, see `language.md`), tracker in `placeView.ts`, `MouseControl.walkTo(point)`; admin `panel.ts`, `client.ts`.
 
 ## As built
 

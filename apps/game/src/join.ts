@@ -18,6 +18,7 @@ import {
 import { failuresGoTo, reportFailure } from "./failures";
 import { identityFor } from "./identity";
 import { loading } from "./loadingScreen";
+import { mountLanguageChoice } from "./languageChoice";
 import { JOINING } from "./loadingWords";
 import { hostKeyIn, playersLink, seatIn } from "./link";
 import { ClientNet } from "./netcode";
@@ -157,6 +158,7 @@ function askPlayer(
   input.maxLength = MAX_NAME_LENGTH;
   input.value = name;
   const chosen = mountClassChoice(form.querySelector<HTMLElement>(".classes")!);
+  mountLanguageChoice(form.querySelector<HTMLSelectElement>("select[name=language]")!);
   const microphone = micCheck(form.querySelector<HTMLElement>(".mic")!);
   const pictures = form.querySelector<HTMLElement>(".pictures")!;
   pictures.textContent = PICTURES_TEXT;

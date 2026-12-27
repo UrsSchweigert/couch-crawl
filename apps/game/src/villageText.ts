@@ -1,16 +1,18 @@
 /**
- * What the people of the village say (docs/specs/village.md). Plain English for people who do not
+ * What the people of the village say (docs/specs/village.md); in German: german/village.ts. Plain English for people who do not
  * play games: a line or two at a time, and only what is true of the game. In braces the keys, put in
  * by keymap.ts.
  */
 import type { Villager } from "@couch-crawl/sim";
+import { VILLAGE_TALK_DE } from "./german/village";
+import { inLanguage } from "./language";
 
 export interface Talker {
   name: string;
   lines: readonly string[];
 }
 
-export const VILLAGE_TALK: Readonly<Record<Villager, Talker>> = {
+export const VILLAGE_TALK = {
   mayor: {
     name: "The Mayor",
     lines: [
@@ -59,4 +61,8 @@ export const VILLAGE_TALK: Readonly<Record<Villager, Talker>> = {
       "If you find him, say hello from Pip.",
     ],
   },
-};
+} as const satisfies Readonly<Record<Villager, Talker>>;
+
+const talk = inLanguage(VILLAGE_TALK, VILLAGE_TALK_DE);
+/** In the language of the player. */
+export const talkOf = (who: Villager): Talker => talk()[who];

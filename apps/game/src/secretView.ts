@@ -20,7 +20,7 @@ import {
   secretFrame,
   witchfire,
 } from "./secretLooks";
-import { CHEST_LINE, SecretNews, secretLine } from "./secretText";
+import { SecretNews, chestLine, secretLine } from "./secretText";
 import { WALL_HALF, hidesHero } from "./seeThrough";
 import { toScreen } from "./view";
 import { EMBER, POOL, TONGUE, WITCH_LIGHT, makeWitchTexture } from "./witchTexture";
@@ -253,7 +253,7 @@ export class SecretView {
     if (!near) return;
     const at = toScreen(near.at.x, near.at.y);
     this.near
-      .setText(fallen ? CHEST_LINE : near.text)
+      .setText(fallen ? chestLine() : near.text)
       .setPosition(at.x, at.y + LINE_DOWN)
       .setVisible(true);
   }

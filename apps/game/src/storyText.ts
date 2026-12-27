@@ -1,5 +1,10 @@
-/** Every word of the story and of the guided first minute; docs/specs/onboarding.md has the rules. */
+/**
+ * Every word of the story and of the guided first minute; docs/specs/onboarding.md has the rules. The
+ * story is there in German too (german/story.ts), the guide in English only, as all of the help.
+ */
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
+import { STORY_DE } from "./german/story";
+import { inLanguage } from "./language";
 
 export interface Line {
   /** Who says it; absent: nobody in particular. */
@@ -102,9 +107,13 @@ export const STORY = {
 } satisfies Record<string, Line>;
 export type StoryKey = keyof typeof STORY;
 
+const story = inLanguage(STORY, STORY_DE);
+/** In the language of the player. */
+export const storyLine = (key: StoryKey): Line => story()[key];
+
 /** What is read in the camp on this floor. */
 export function campLine(level: number): string {
-  return (STORY as Record<string, Line>)[`camp${level}`]?.text ?? "";
+  return (story() as Record<string, Line>)[`camp${level}`]?.text ?? "";
 }
 
 /** In braces the keys, put in by keymap.ts. */

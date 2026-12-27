@@ -832,7 +832,22 @@ body[data-around="none"] #bar > div {
   margin: 0;
   text-align: center;
 }
-#join > label {
+/* Side by side: in a low window there is no room for one more row above the button. */
+#join .who {
+  display: flex;
+  gap: 12px;
+}
+#join .who :first-child {
+  flex: 1;
+  min-width: 0;
+}
+#join .who select {
+  flex: 1;
+  padding: 0 8px;
+  font: inherit;
+}
+#join > label,
+#join .who label {
   display: flex;
   flex-direction: column;
   gap: 4px;
