@@ -7,8 +7,9 @@ Updated at the end of every agent run. Keep it under one screen.
 - **Released:** v0.1.41 (2026-12-27): automatic confirmation, a cheaper light on slow computers, elite names unique in a session, the switch to live Stripe (off until the owner runs it), prices on the website.
 - **Released:** v0.1.42: Firefox is not supported.
 - **On main for v0.1.43:** the lead's own link on their booking; no warning for the Stripe setup's test message; an overview for the operator's phone (`/admin/overview.html`; who is in a session needs the new game server).
+- **On branch `german-site`:** the website in German under `/de/` (#132, M4-06c); its legal texts wait for the owner's reading (`ops/HUMAN_TODO.md`).
 - **Payments are live** since 2026-12-27 (the owner ran the script). Open: their first real payment and its refund (`docs/go-live.md`, "Right after").
-- **Next task:** none that can be done without the owner. #122 waits for their word on ordinary laptops, #123 for a try on an iPad, #124 for a try from a company network, #120 for their word on capacity; #97 needs two people with microphones; #89 and #90 wait for the owner; #131 and #132 (German) are on hold at their word.
+- **Next task:** none that can be done without the owner. #122 waits for their word on ordinary laptops, #123 for a try on an iPad, #124 for a try from a company network, #120 for their word on capacity; #97 needs two people with microphones; #89 and #90 wait for the owner; the rest of #132 (German account page, app, mails, guides) is on hold at their word.
 - **Playtest URL:** https://ursschweigert.github.io/couch-crawl/ (local mode, one player); live: https://wickwardens.com/
 - **Blockers:** #97, #89 and #90 wait for the owner; so does the gate of M2.
 
