@@ -329,6 +329,15 @@ describe("the account service itself", () => {
       expect(s.news()).toEqual([over("stripe-unheard")]);
     });
 
+    it("says nothing of the setup script asking before the keys can be read", async () => {
+      const s = await billed();
+      s.keys = undefined;
+      const probe = { object: "event", type: "crawl.setup", livemode: false, data: { object: {} } };
+      for (let n = 0; n < 4; n++) expect(await post(s, probe)).toBe(503);
+      await s.tick();
+      expect(s.news()).toEqual([]);
+    });
+
     it("tells if the keys cannot be read, or if a signed one cannot be followed up", async () => {
       const s = await billed();
       s.keys = undefined;

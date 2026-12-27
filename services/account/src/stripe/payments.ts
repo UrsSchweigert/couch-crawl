@@ -197,6 +197,15 @@ function subjectOf(event: unknown): { invoice?: string; bill?: string; intent?: 
   return { ...of("invoice", id(thing.invoice)), ...of("intent", id(thing.payment_intent)) };
 }
 
+/** The message of `infra/aws/setup_stripe.py`: signed as Stripe signs, about nothing. */
+function isSetupProbe(body: string): boolean {
+  try {
+    return (JSON.parse(body) as { type?: unknown } | null)?.type === "crawl.setup";
+  } catch {
+    return false;
+  }
+}
+
 export class Payments {
   private readonly client: StripeClient;
   private hooks!: Hooks;
@@ -699,6 +708,8 @@ export class Payments {
    */
   async isMissed(body: string | undefined, error: unknown): Promise<boolean> {
     if (body === undefined) return false;
+    // The owner's script asks until the service may read the new keys: nothing of Stripe's is lost.
+    if (error instanceof Refusal && error.reason === "no-key" && isSetupProbe(body)) return false;
     if (!(error instanceof Refusal) || error.reason !== "bad-signature") return true;
     try {
       const { invoice, intent } = subjectOf(JSON.parse(body));
