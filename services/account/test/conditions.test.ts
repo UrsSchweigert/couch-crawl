@@ -238,6 +238,67 @@ describe("what is not confirmed and paid", () => {
     service.time = START + 4 * DAY;
     await operator("POST", "decline", { booking: declined });
     expect((await a.credits()).small).toBe(3);
+    expect(service.mails.at(-1)!.mail.subject).toContain("session is cancelled");
+    expect(last()).toContain("What was paid is back in your account as credit.");
+  });
+
+  it("declined after a new time was asked for, says that the whole session is off", async () => {
+    const a = await lead();
+    const whole = "This cancels the whole session. It does not go back to its earlier time";
+    const decline = async (id: string): Promise<string> => {
+      await operator("POST", "decline", { booking: id });
+      expect((await a.booking(id)).state).toBe("declined");
+      return last();
+    };
+    // Confirmed and not paid: nothing to give back.
+    const unpaid = await a.request(IN_FIVE_DAYS);
+    await operator("POST", "confirm", { booking: unpaid });
+    await a.ask("PUT", `/bookings/${unpaid}`, { start: at(IN_FIVE_DAYS + HOUR) });
+    const nothing = await decline(unpaid);
+    expect(nothing).toContain(whole);
+    expect(nothing).not.toMatch(/credit|money/);
+
+    const paid = await a.paid();
+    await a.ask("PUT", `/bookings/${paid}`, { start: at(IN_FIVE_DAYS + HOUR) });
+    const told = await decline(paid);
+    expect(told).toContain(whole);
+    expect(told).toContain("What was paid is back in your account as credit.");
+    expect(told).toMatch(/^Hello,\n\nYou receive this mail because[^]*\n\nWickwardens team$/);
+
+    // Never confirmed, moved or not: there was no session that could be lost.
+    const asked = await a.request(IN_FIVE_DAYS);
+    await a.ask("PUT", `/bookings/${asked}`, { start: at(IN_FIVE_DAYS + HOUR) });
+    expect(await decline(asked)).not.toContain(whole);
+  });
+
+  it("is reminded of, with what was paid only if something was", async () => {
+    const a = await lead();
+    const reminder = async (): Promise<string> => {
+      const from = service.mails.length;
+      await service.sweep();
+      return service.mails
+        .slice(from)
+        .filter(({ address, mail }) => address === EMAIL && mail.subject.includes("lapse"))
+        .map(({ mail }) => mail.text)
+        .join("\n");
+    };
+    const nothing = await a.request(DAY);
+    const due = await a.request(DAY + HOUR);
+    await operator("POST", "confirm", { booking: due });
+    service.time = START + DAY - HOUR / 2;
+    const both = await reminder();
+    expect(both).toContain("We have not confirmed it yet.\n");
+    expect(both).toContain("It is not paid yet: 99.00 EUR.\n");
+    expect(both).not.toContain("What was paid");
+    await a.cancel(nothing);
+    await a.cancel(due);
+
+    const paid = await a.paid(4 * DAY);
+    await a.ask("PUT", `/bookings/${paid}`, { start: at(4 * DAY + HOUR) });
+    service.time = START + 4 * DAY + HOUR / 2;
+    expect(await reminder()).toContain(
+      "We have not confirmed it yet. What was paid before comes back as credit.",
+    );
   });
 
   it("nor is there such a rule for a trial", async () => {

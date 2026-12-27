@@ -60,7 +60,7 @@ import {
   verdictOf,
   type Signs,
 } from "./faults";
-import { historyOf, historyView, noted, type StepView } from "./history";
+import { declinedMail, historyOf, historyView, noted, type StepView } from "./history";
 import {
   DAY,
   HOUR,
@@ -338,11 +338,12 @@ export class Bookings {
     for (const booking of lapsing) {
       const due = booking.state === "awaiting-payment" ? `${amountDue(booking)}.00 EUR` : "";
       const asWhat = booking.moneyBack ? ", as credit or as money" : " as credit";
+      // Only where there is something: most who get this have paid nothing yet.
+      const back = booking.held.length > 0 ? ` What was paid before comes back${asWhat}.` : "";
       await this.tell("lapsing", booking, {
         missing: due
-          ? `It is not paid yet: ${due}. What was paid before comes back${asWhat}.`
-          : "We have not confirmed it yet." +
-            (booking.kind === "play" ? ` What was paid before comes back${asWhat}.` : ""),
+          ? `It is not paid yet: ${due}.${back}`
+          : `We have not confirmed it yet.${back}`,
         next_step: due
           ? "Please pay now. If you have paid already, or do not have the payment details, tell us " +
             "now, so that the link for your players comes in time."
@@ -1307,7 +1308,10 @@ export class Bookings {
       booking.state === "lapsed" ||
       booking.state === "failed"
     ) {
-      await this.tell(booking.state, booking);
+      await this.tell(
+        booking.state === "declined" ? declinedMail(booking) : booking.state,
+        booking,
+      );
     }
     return this.view(booking);
   }
@@ -1388,7 +1392,7 @@ export class Bookings {
       const found = this.waiting(tx, id, "requested");
       return { booking: this.drop(tx, found, "declined"), paid: found.held };
     });
-    await this.tell("declined", { ...booking, held: paid });
+    await this.tell(declinedMail(booking), { ...booking, held: paid });
     return this.view(booking);
   }
 

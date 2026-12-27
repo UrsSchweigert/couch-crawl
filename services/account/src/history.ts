@@ -60,6 +60,15 @@ export function noted(before: Booking, after: Booking, step: Step): Booking {
   return { ...after, history: [first!, ...rest.slice(1 - MAX_HISTORY)] };
 }
 
+/**
+ * The mail about a declined one. What was confirmed or paid before had a new time asked for: its lead
+ * may think that the old time still stands, so that mail says that it does not.
+ */
+export const declinedMail = (booking: Booking): "declined" | "declined_change" =>
+  booking.returned || historyOf(booking).some(({ what }) => what === "confirmed")
+    ? "declined_change"
+    : "declined";
+
 const iso = (time: number): string => new Date(time).toISOString();
 
 export const historyView = (booking: Booking): StepView[] =>
