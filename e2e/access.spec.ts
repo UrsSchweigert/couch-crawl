@@ -194,7 +194,7 @@ for (const [name, viewport] of [
       await accessible(page, screen);
       await reachable(page, screen);
     }
-    for (const file of ["index.html", "story.html"]) {
+    for (const file of ["index.html", "story.html", "de/index.html", "de/story.html"]) {
       await page.goto(`${SITE}/${file}`);
       await accessible(page, file);
       await reachable(page, file);

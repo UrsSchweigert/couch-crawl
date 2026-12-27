@@ -1,12 +1,14 @@
 /** The website is built by nothing, so nothing else notices a link or a picture that is not there. */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, normalize } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FAILED_MINUTES, HOST_PRICES, SIZE_TARIFFS, TRIAL_PLAYERS } from "@couch-crawl/protocol";
 
 const SITE = join(import.meta.dirname, "..");
 const read = (file: string): string => readFileSync(join(SITE, file), "utf8");
-const pages = readdirSync(SITE).filter((file) => file.endsWith(".html"));
+const english = readdirSync(SITE).filter((file) => file.endsWith(".html"));
+const german = readdirSync(join(SITE, "de")).map((file) => `de/${file}`);
+const pages = [...english, ...german];
 const styles = readdirSync(SITE).filter((file) => file.endsWith(".css"));
 const all = (text: string, pattern: RegExp): string[] =>
   [...text.matchAll(pattern)].map((match) => match[1]!);
@@ -16,10 +18,13 @@ const words = (page: string): string =>
   read(page)
     .replace(/<(script|style|title)[\s\S]*?<\/\1>/g, "")
     .replace(/<[^>]+>/g, "")
-    .replace(/\s+/g, " ");
+    .replace(/&nbsp;|\s+/g, " ");
 
 /** Built by others and put beside the site (infra/aws/publish.sh). */
 const ELSEWHERE = /^(https:|data:|admin\/|play\/)/;
+/** A link of a page as seen from the root. A folder is answered by its index page. */
+const fromRoot = (page: string, link: string): string =>
+  /^https:|^data:/.test(link) ? link : normalize(join(page, "..", link));
 
 /**
  * What the owner has approved (docs/decisions.md, 2026-12-26), word for word; without the flat-rate
@@ -50,6 +55,26 @@ const BACKUP =
 /** The owner's own text of 2026-12-27 (#134), "use this and only this", and the sentences added after. */
 const CONTROLS =
   "For the best experience, we recommend mouse and keyboard, however, the game is playable with trackpad or even keyboard alone (WASD and keys). You can customize hotkeys on a per player basis. Chrome or Chromium based browsers are suggested. Firefox is not supported. The game contains flashes of light; people with photosensitive epilepsy are advised to be cautious.";
+
+/** The same in German (#132): to be read by the owner (ops/HUMAN_TODO.md), then changed only with them. */
+const KONTROLLEN =
+  "Für das beste Erlebnis empfehlen wir Maus und Tastatur; das Spiel ist jedoch auch mit dem Trackpad oder sogar allein mit der Tastatur spielbar (WASD und Tasten). Die Tastenbelegung kann jeder Spieler für sich anpassen. Empfohlen werden Chrome oder Chromium-basierte Browser. Firefox wird nicht unterstützt. Das Spiel enthält Lichtblitze; Menschen mit photosensitiver Epilepsie wird zur Vorsicht geraten.";
+const STUFEN = [
+  "Sie können eine Anfrage jederzeit vor dem Beginn kostenlos zurückziehen oder einen kostenlosen Test jederzeit vor dem Beginn kostenlos stornieren.",
+  "Nachdem Sie bezahlt haben, hängt es vom Zeitpunkt der Stornierung ab, was Sie zurückbekommen:",
+  "Innerhalb von 14 Tagen, nachdem wir Ihre Buchung bestätigt haben, und mindestens 48 Stunden vor dem Beginn: alles, was Sie bezahlt haben, als Geld oder als Guthaben.",
+  "Nach diesen 14 Tagen und mindestens 48 Stunden vor dem Beginn: nach Ihrer Wahl 80 % des bezahlten Betrags als Geld oder 100 % als Guthaben.",
+  "Weniger als 48 Stunden, aber mindestens 24 Stunden vor dem Beginn: 100 % als Guthaben, kein Geld.",
+  "Weniger als 24 Stunden vor dem Beginn: nichts. Der volle Preis wird als Stornogebühr fällig.",
+];
+const EINZELHEITEN = [
+  "Diese Beträge schließen die Gebühr für einen Host ein, falls Sie einen gebucht haben.",
+  "Geld geht auf dem Weg zurück, auf dem Sie bezahlt haben, innerhalb von 14 Tagen nach Ihrer Stornierung. Ein Guthaben wird auf eine weitere Session angerechnet, kann nicht ausgezahlt werden und gilt bis zum Ende des dritten Jahres nach dem Jahr, in dem wir es geben.",
+  "Sie können bis 48 Stunden vor dem Beginn um einen anderen Termin bitten.",
+  "Wenn wir sie absagen, ablehnen oder nicht durchführen können, bekommen Sie alles zurück, als Geld oder Guthaben. Wenn wir sie verlegen und Ihnen der neue Termin nicht passt, können Sie innerhalb von 48 Stunden nach unserer Nachricht, in jedem Fall aber vor dem neuen Beginn, stornieren und bekommen alles zurück.",
+  `Wenn unser Spielserver während der gebuchten Zeit mindestens ${FAILED_MINUTES} Minuten nicht erreichbar war, während Ihr Team zu spielen versuchte, und Ihr Team nicht gewonnen hat, bekommen Sie alles zurück, ohne darum bitten zu müssen, als Geld oder Guthaben. Wir richten uns nach unseren eigenen Prüfungen des Servers. Ist ein Fall unklar, zum Beispiel wenn Sie die Session selbst beendet haben, entscheiden wir von Hand, und Sie können uns schreiben. Ihre übrigen Rechte bleiben unberührt.`,
+  "Eine Session ist eine Freizeitdienstleistung, die für einen festen Termin gebucht wird. Daher besteht kein gesetzliches Widerrufsrecht. Die 14 Tage oben sind unser eigenes Versprechen.",
+];
 
 describe("the privacy texts", () => {
   it.each(["index.html", "../admin/account.html"])("name the backup in %s", (file) => {
@@ -98,7 +123,11 @@ describe("the website", () => {
     expect(html.replace(not, "")).not.toMatch(/Firefox|iPad/);
     // Safari only with what was tried in it.
     for (const page of pages) {
-      const text = words(page).replace("Safari 26 on a Mac (our speed test)", "").replace(not, "");
+      const text = words(page)
+        .replace("Safari 26 on a Mac (our speed test)", "")
+        .replace("Safari 26 auf einem Mac (unser Geschwindigkeitstest)", "")
+        .replace(/Firefox wird nicht unterstützt\./g, "")
+        .replace(not, "");
       expect(text).not.toMatch(/\b(Safari|Firefox|Opera|iPad|Android)\b/);
     }
   });
@@ -112,6 +141,7 @@ describe("the website", () => {
     for (const page of pages) {
       const main = read(page).replace(/<section id="privacy">[\s\S]*?<\/section>/, "");
       const own = main.replace(/<div id="cancelling"[\s\S]*?<\/details>/, "");
+      const theirs = [CONTROLS, KONTROLLEN];
       for (const block of all(
         own,
         /<(?:p|li|dd|figcaption)\b[^>]*>([\s\S]*?)<\/(?:p|li|dd|figcaption)>/g,
@@ -120,25 +150,27 @@ describe("the website", () => {
           .replace(/<[^>]+>/g, "")
           .replace(/\s+/g, " ")
           .trim();
-        if (text !== CONTROLS) expect(text.split(" ").length, text).toBeLessThanOrEqual(40);
+        if (!theirs.includes(text)) expect(text.split(" ").length, text).toBeLessThanOrEqual(40);
       }
     }
   });
 
   it("names the same length everywhere", () => {
     for (const page of pages) {
-      expect(words(page)).toContain("90 to 120 minutes");
-      const others = words(page).replaceAll("90 to 120 minutes", "");
-      expect(others).not.toMatch(/\b(60|90|120) minutes/);
+      const length = german.includes(page) ? "90 bis 120 Minuten" : "90 to 120 minutes";
+      expect(words(page)).toContain(length);
+      const others = words(page).replaceAll(length, "");
+      expect(others).not.toMatch(/\b(60|90|120) minute[sn]/i);
     }
   });
 
   it.each(pages)("%s points only to what is there", (page) => {
     const html = read(page);
     for (const link of all(html, /(?:href|src|poster)="([^"]+)"/g)) {
-      if (ELSEWHERE.test(link)) continue;
-      const [path = "", anchor] = link.replace(/^\.\//, "").split("#");
-      const target = path || (link.startsWith("./") ? "index.html" : page);
+      const [path = "", anchor] = link.split("#");
+      const seen = path ? fromRoot(page, path) : page;
+      if (ELSEWHERE.test(seen)) continue;
+      const target = /(^\.|\/)$/.test(seen) ? join(seen, "index.html") : seen;
       expect(existsSync(join(SITE, target)), link).toBe(true);
       if (anchor) expect(read(target), link).toContain(`id="${anchor}"`);
     }
@@ -146,14 +178,15 @@ describe("the website", () => {
 
   it("has the same menu on every page, so that one finds the way back", () => {
     const menus = pages.map((page) => {
-      const menu = read(page).match(/<nav aria-label="Menu">([\s\S]*?)<\/nav>/)![1]!;
+      const menu = read(page).match(/<nav aria-label="Men[uü]">([\s\S]*?)<\/nav>/)![1]!;
       expect(all(menu, /aria-current="(page)"/g), page).toHaveLength(1);
       return all(menu, />([^<>]+)<\/a>/g);
     });
-    for (const names of menus) {
-      expect(names[0]).toBe("Home");
-      expect(names).toEqual(menus[0]);
-    }
+    menus.forEach((names, i) => {
+      const home = german.includes(pages[i]!) ? "Startseite" : "Home";
+      expect(names[0]).toBe(home);
+      expect(names).toEqual(menus.find((menu) => menu[0] === home));
+    });
   });
 
   it.each(styles)("%s points only to what is there", (style) => {
@@ -181,5 +214,166 @@ describe("the prices on the website", () => {
     );
     expect(text).toContain(`People ${TRIAL_PLAYERS} 4 to 10`);
     expect(text).toContain("No VAT is charged (§ 19 UStG)");
+  });
+});
+
+/** The German page is the English one in other words: whatever changes on one is due on the other. */
+describe.each(german)("%s says what the English page says", (page) => {
+  const other = page.slice("de/".length);
+  /** Without what is said for the German reader alone, and without what each language has of its own. */
+  const bare = (file: string): string =>
+    read(file)
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<(\w+)[^>]* data-only="de"[^>]*>[\s\S]*?<\/\1>/g, "")
+      .replace(/<span class="lang"[\s\S]*?<\/span\s*>/, "")
+      .replace(/<link\s+rel="alternate"[^>]*>/g, "")
+      // Invitations from before the game moved name the root, never the German page.
+      .replace(/<script>\s*if \(\/\[\?&\][\s\S]*?<\/script>/, "")
+      .replace(/&nbsp;/g, " ");
+  /** Each element with what it shows or leads to. */
+  const tags = (file: string): string[] =>
+    [...bare(file).matchAll(/<(\/?[a-z]\w*)((?:"[^"]*"|[^">])*)>/gi)].map(
+      ([, name, attributes]) => {
+        const kept = [...attributes!.matchAll(/([\w-]+)="([^"]*)"/g)]
+          .filter(([, key]) => !["alt", "aria-label", "content", "lang", "hreflang"].includes(key!))
+          .map(([, key, value]) =>
+            ["href", "src", "poster"].includes(key!)
+              ? `${key}=${fromRoot(file, value!).replace(german.includes(file) ? /^de\// : /^\.\//, "")}`
+              : `${key}=${value!.replace(/\s+/g, " ")}`,
+          );
+        return [
+          name,
+          ...kept,
+          /\sopen\b/.test(attributes!.replace(/"[^"]*"/g, "")) ? "open" : "",
+        ].join(" ");
+      },
+    );
+  /** The text of each paragraph, list item, cell and heading, and the descriptions of pictures. */
+  const blocks = (file: string): string[] =>
+    bare(file)
+      .replace(/<script[\s\S]*?<\/script>/g, "")
+      .replace(/<img[^>]*?\balt="([^"]*)"[^>]*>/g, "<p>$1</p>")
+      .replace(/<\/?(?:a|b|strong|small)\b[^>]*>/g, "")
+      .split(/<[^>]+>/)
+      .map((text) => text.replace(/\s+/g, " ").trim())
+      .filter((text) => text !== "");
+  /** Numbers, articles of the law and names of others: these are facts, not words. */
+  const facts = (text: string): string[] =>
+    text
+      .replace(
+        /Art\. 6\(1\)((?:\(\w\)| and )+)/g,
+        (_, letters: string) =>
+          `Art. 6 1 ${all(letters, /\((\w)\)/g)
+            .map((letter) => `letter-${letter}`)
+            .join(" ")} `,
+      )
+      .replace(
+        /Art\. 6 Abs\. 1 Buchst\. (\w)(?: und (\w)\b)?/g,
+        (_, one: string, two?: string) => `Art. 6 1 letter-${one} ${two ? `letter-${two}` : ""}`,
+      )
+      .match(
+        /letter-\w|\d+|%|\bEUR\b|§|UStG|\bStripe\b|Amazon SES|Amazon Web Services|Frankfurt|Dublin|\bUSA\b|BayLDA|Firefox|Safari|Chrome\b|Chromium|Edge|WebGL|HTTPS|WebSockets|UDP|TCP|on\.aws|DerSchweigert|Warrior|Cleric|Ranger|\bCrypt\b|Mossworks|Icehouse|Old Clapper|Mother Morel|Hoarfrost Hog|Lantern King/gi,
+      )
+      ?.map((fact) => fact.toLowerCase())
+      .sort() ?? [];
+
+  it("has every section, picture, link and row, in the same order", () => {
+    expect(tags(page)).toEqual(tags(other));
+  });
+
+  it("has a text for each text, with the same numbers and names in it", () => {
+    const [de, en] = [blocks(page), blocks(other)];
+    expect(de).toHaveLength(en.length);
+    de.forEach((text, i) => {
+      expect(facts(text), `${en[i]} | ${text}`).toEqual(facts(en[i]!));
+    });
+  });
+
+  it("has nothing left in English", () => {
+    // Names and what is the same in both languages.
+    const same =
+      /^(Wickwardens|Browser|Tracking|Hosting|Installation|Chat|Proxy:|Download:|Quests|Warrior|Cleric|Ranger|Old Clapper|Mother Morel|Hoarfrost Hog|Mudlings|Puffcaps|Boulderbacks|Bramblets|Bogbellies|Stumphorns|Frostlings|Rime Spitters|Snowrollers|Amazon Web Services\.|[\d ]+(EUR)?|[,.])$/;
+    const [de, en] = [blocks(page), blocks(other)];
+    for (const [i, text] of de.entries()) if (!same.test(text)) expect(text).not.toBe(en[i]);
+    expect(words(page)).not.toMatch(/\b(the|and|with|your|you)\b/);
+    for (const text of all(read(page), /(?:alt|aria-label|content)="([^"]+)"/g))
+      expect(text).not.toMatch(/\b(the|and|with|your|you)\b/);
+  });
+
+  it("names its language and the page in the other", () => {
+    const address = (file: string): string =>
+      `https://wickwardens.com/${file.replace("index.html", "")}`;
+    for (const [file, lang] of [
+      [page, "de"],
+      [other, "en"],
+    ] as const) {
+      const html = read(file);
+      expect(html).toContain(`<html lang="${lang}">`);
+      for (const [name, target] of [
+        ["en", other],
+        ["de", page],
+        ["x-default", other],
+      ])
+        expect(html).toContain(
+          `<link rel="alternate" hreflang="${name}" href="${address(target!)}" />`,
+        );
+      const menu = html.match(/<nav aria-label="Men[uü]">([\s\S]*?)<\/nav>/)![1]!;
+      const [link = ""] = all(menu, /<a href="([^"]+)" lang="\w+" hreflang/g);
+      const there = lang === "de" ? other : page;
+      expect(
+        fromRoot(file, link)
+          .replace(/(^\.|\/)$/, "$1/index.html")
+          .replace("//", "/"),
+      ).toBe(there === "index.html" ? "./index.html" : there);
+      // By choice only.
+      expect(html).not.toContain("navigator.language");
+    }
+  });
+});
+
+describe("the German website", () => {
+  it("states the conditions of cancelling, the details closed", () => {
+    const html = read("de/index.html").replaceAll("&nbsp;", " ");
+    const from = html.indexOf('id="cancelling"');
+    const [open = "", closed = ""] = html
+      .slice(from, html.indexOf("</details>", from))
+      .replace(/\s+/g, " ")
+      .split(/<details class="\w+">/);
+    for (const text of STUFEN) expect(open).toContain(text);
+    for (const text of EINZELHEITEN) {
+      expect(closed).toContain(text);
+      expect(open).not.toContain(text);
+    }
+  });
+
+  it("names the prices, and that no VAT is charged", () => {
+    const text = words("de/index.html");
+    for (const { from, seats, price } of Object.values(SIZE_TARIFFS))
+      expect(text).toContain(`${from} bis ${seats} Personen ${price} EUR`);
+    expect(text).toContain(
+      `${HOST_PRICES.kickoff} EUR für den Auftakt, ${HOST_PRICES.session} EUR für die ganze Session`,
+    );
+    expect(text).toContain(`Personen ${TRIAL_PLAYERS} 4 bis 10`);
+    expect(text).toContain("Es wird keine Umsatzsteuer berechnet (§ 19 UStG)");
+  });
+
+  it("answers for accessibility and warns of flashing lights as the English page does", () => {
+    const html = read("de/index.html").replace(/\s+/g, " ").replaceAll("&shy;", "");
+    expect(html).toContain(`<dt>Barrierefreiheit</dt> <dd> ${KONTROLLEN} </dd>`);
+  });
+
+  it("says that account, booking and mails are in English where one asks for them", () => {
+    const html = read("de/index.html").replace(/\s+/g, " ");
+    for (const id of ["price", "start"]) {
+      const from = html.indexOf(`id="${id}"`);
+      const section = html.slice(from, html.indexOf("</section>", from));
+      expect(section, id).toMatch(/Kontoseite, Buchung und (unsere )?E-Mails sind auf Englisch/);
+    }
+  });
+
+  it("is answered at its address with the slash (S3 has no index pages below the root)", () => {
+    const script = readFileSync(join(SITE, "../../infra/aws/publish.sh"), "utf8");
+    const folders = all(script, /for folder in ([^;]+); do\s+aws s3api put-object/g)[0]!;
+    expect(folders.split(" ")).toContain("de");
   });
 });

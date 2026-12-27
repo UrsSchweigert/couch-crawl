@@ -287,6 +287,10 @@
   }
 }
 @media (max-width: 560px) {
+  /* "Schnecke" is longer than its sign is wide. */
+  .signs:lang(de) {
+    font-size: 0.85rem;
+  }
   .favours {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -194,6 +194,15 @@ a:hover {
   color: var(--gold);
   border-bottom: 2px solid var(--gold);
 }
+/* The other language, apart from the links of this one. */
+.lang {
+  padding-block: var(--space-1);
+  color: var(--dim);
+  white-space: nowrap;
+}
+.lang b {
+  color: var(--gold);
+}
 .top .button {
   order: 1;
   padding-block: 0.45rem;
