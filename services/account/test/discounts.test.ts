@@ -453,6 +453,54 @@ describe("a discount of 100%", () => {
     expect(service.stripe.calls).toEqual([]);
   });
 
+  it("is confirmed automatically only while fewer than 2 are still to come", async () => {
+    await ready();
+    await put(LEAD, 100);
+    await service.asOperator("PUT", "/operator/automatic", { on: true });
+    let lead = await help.lead();
+    const first = (await lead.play(FAR)).body;
+    expect(first.state).toBe("booked");
+    // One that waits for the operator does not count.
+    const hosted = (await lead.play(FAR + DAY, { host: "kickoff" })).body;
+    expect(hosted.state).toBe("requested");
+    const second = (await lead.play(FAR + 2 * DAY)).body;
+    expect(second.state).toBe("booked");
+    const third = (await lead.play(FAR + 3 * DAY)).body;
+    expect(third.state).toBe("requested");
+    expect(help.last(OPERATOR)).toContain(
+      "this team lead already has 2 or more such sessions confirmed and still to come",
+    );
+    // A new time for one of the two is no third one.
+    const moved = await lead.ask("PUT", `/bookings/${second.id}`, { start: at(FAR + 4 * DAY) });
+    expect(moved.body.state).toBe("booked");
+    // Another address has its own two, and a trial its own rules.
+    await put("other@example.test", 100);
+    expect((await (await help.lead("other@example.test")).play(FAR)).body.state).toBe("booked");
+    const trial = await lead.ask("POST", "/bookings", { kind: "trial", start: at(FAR + 5 * DAY) });
+    expect(trial.body.state).toBe("booked");
+    // Once one has begun there is room for one more.
+    for (const { id } of [third, hosted]) await lead.ask("DELETE", `/bookings/${id}?credit=none`);
+    service.time = START + FAR + 5 * HOUR;
+    service.operator = "";
+    lead = await help.lead();
+    expect((await lead.play(FAR + 6 * DAY)).body.state).toBe("booked");
+    expect((await lead.play(FAR + 7 * DAY)).body.state).toBe("requested");
+  });
+
+  it("does not limit what credits pay for", async () => {
+    await ready();
+    await service.asOperator("PUT", "/operator/automatic", { on: true });
+    const lead = await help.lead();
+    await put(LEAD, 100);
+    for (const day of [0, 1]) expect((await lead.play(FAR + day * DAY)).body.state).toBe("booked");
+    await help.remove(LEAD);
+    for (const day of [2, 3, 4]) {
+      await service.grant(LEAD, "full");
+      expect((await lead.play(FAR + day * DAY)).body.state).toBe("booked");
+    }
+    expect(invoices()).toEqual([]);
+  });
+
   it("makes no credit and no fee, however late it is cancelled or whoever does it", async () => {
     await ready();
     await put(LEAD, 100);

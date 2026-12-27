@@ -96,6 +96,12 @@ export const AUTOMATIC_TRIALS_PER_ACCOUNT: Rule[] = [{ ms: DAY, max: 1 }];
 export const AUTOMATIC_INVOICES_PER_ACCOUNT: Rule[] = [{ ms: DAY, max: 3 }];
 
 /**
+ * Upcoming sessions that a discount of 100% pays for, of one account: from so many confirmed ones on
+ * the next waits for the operator. No invoice limits them, and they could fill the calendar.
+ */
+export const AUTOMATIC_FREE_AHEAD = 2;
+
+/**
  * From so many sessions of one account on that were confirmed automatically and ended unpaid within
  * this time, withdrawn or lapsed, its next one waits for the operator: each held its time for nothing.
  */

@@ -50,9 +50,9 @@ Owner, 2026-12-27: an email address can be registered, and what it requests then
 - **Rounding, the one rule:** each product (size, host) is rounded to the nearest cent, half a cent up, and sums are sums of rounded amounts (`discounted` in `packages/protocol/src/tariffs.ts`). The 80% of a refund are taken from the whole sum and rounded the same way; what we keep is the rest.
 - **What was paid counts:** money back, 80%, the late fee, the worth of a credit that comes back and the reports all go by the reduced amount.
 - **Credits** are used first, as always, and whole: a credit pays for a session of its size at any price. Only what is left to pay with money has the discount.
-- **100%:** nothing to pay, so no invoice and no credit used. It is confirmed like any other request (by the operator, or automatically without a host) and the link goes out at once. Cancelling is free until the start, and nothing comes back, as nothing was paid.
+- **100%:** nothing to pay, so no invoice and no credit used. It is confirmed like any other request (by the operator, or automatically without a host) and the link goes out at once. Automatically only while the account has fewer than 2 such sessions confirmed and still to come (`AUTOMATIC_FREE_AHEAD`), because no invoice limits them; the next one waits for the operator. Cancelling is free until the start, and nothing comes back, as nothing was paid.
 - **Stripe's smallest charge** is 0.50 EUR. The smallest amount there can be is 0.50 EUR (the kick-off host at 99%, the size paid by credit), so none is refused. A test over all products and percentages fails if a lower price ever changes that.
-- **Kept and deleted:** address, percentage and last day, in the account service's one table item. Deleted when the operator removes it, 30 days after the last day, and with the account. The privacy texts say so.
+- **Kept and deleted:** address, percentage and last day, in the account service's one table item. Deleted when the operator removes it, 30 days after the last day, and when the team lead deletes the account; not when an unused account goes by itself. A booking keeps its percentage as long as the booking is kept. The privacy texts say so.
 
 ## Still open
 

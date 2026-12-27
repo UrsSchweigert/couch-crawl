@@ -64,6 +64,7 @@ import { discountFor } from "./discounts";
 import { goneMail, historyOf, historyView, noted, type StepView } from "./history";
 import {
   DAY,
+  AUTOMATIC_FREE_AHEAD,
   AUTOMATIC_INVOICES_PER_ACCOUNT,
   AUTOMATIC_TRIALS_IN_ALL,
   AUTOMATIC_TRIALS_PER_ACCOUNT,
@@ -308,7 +309,7 @@ function awayNote({ looks }: Booking): string {
 }
 
 /** Why one is left to the operator though requests are confirmed automatically. */
-type Waits = "trial" | "again" | "trials" | "unpaid" | "invoices" | "deadline" | "payment";
+type Waits = "free" | "trial" | "again" | "trials" | "unpaid" | "invoices" | "deadline" | "payment";
 
 /** What is known of a request before it is written down. */
 type Asked = Pick<
@@ -335,6 +336,9 @@ const WAITS: Record<Waits, string> = {
   trials:
     `It was not confirmed automatically: ${AUTOMATIC_TRIALS_IN_ALL[0]!.max} trials were, within the ` +
     "last 24 hours, and each one starts the game server.",
+  free:
+    "It was not confirmed automatically: with a discount of 100% it costs nothing, and this team " +
+    `lead already has ${AUTOMATIC_FREE_AHEAD} or more such sessions confirmed and still to come.`,
   unpaid:
     `It was not confirmed automatically: ${MAX_UNPAID} or more sessions of this team lead were, and ` +
     `ended unpaid within the last ${UNPAID_MS / DAY} days.`,
@@ -1367,6 +1371,19 @@ export class Bookings {
       const own = this.keyOf("trials", booking.email);
       if (isFull(tx, now, own, AUTOMATIC_TRIALS_PER_ACCOUNT)) return "again";
       return isFull(tx, now, TRIALS, AUTOMATIC_TRIALS_IN_ALL) ? "trials" : true;
+    }
+    if (isFree(booking)) {
+      const ahead = tx
+        .bookings()
+        .filter(
+          (b) =>
+            b.id !== booking.id &&
+            b.email === booking.email &&
+            b.state === "booked" &&
+            isFree(b) &&
+            now < b.start,
+        );
+      return ahead.length < AUTOMATIC_FREE_AHEAD || "free";
     }
     if (this.isCovered(tx, booking)) return true;
     if (booking.payLimit !== undefined && booking.payLimit - now < MIN_PAY_MS) return "deadline";
