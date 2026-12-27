@@ -19,6 +19,16 @@ describe("a session that needs a look", () => {
     expect(giveBack({ kind: "trial", look })!.outcome).not.toContain("credit");
     const given = { ...look, given: 1 };
     expect(giveBack({ kind: "play", look: given })!.outcome).toContain("on top of what you gave");
+    // With a discount of 100% nothing was paid; with less it comes back as ever.
+    const free = { percent: 100, normal: 199, price: 0 };
+    for (const seen of [look, given]) {
+      expect(giveBack({ kind: "play", look: seen, discount: free })).toEqual({
+        label: "Say sorry and invite again",
+        outcome: "the team lead gets a mail that invites them to ask for a new session",
+      });
+    }
+    const some = { percent: 20, normal: 199, price: 159.2 };
+    expect(giveBack({ kind: "play", look, discount: some })!.outcome).toContain("back as credit");
     const spent = { ...look, spent: true };
     expect(giveBack({ kind: "play", look: spent })).toBeUndefined();
     expect(lookLines(spent).at(-1)).toContain("Money has gone back");

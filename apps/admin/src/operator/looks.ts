@@ -52,8 +52,17 @@ export function lookLines(look: Look): string[] {
 export function giveBack({
   kind,
   look,
-}: Pick<OperatorBooking, "kind" | "look">): { label: string; outcome: string } | undefined {
+  discount,
+}: Pick<OperatorBooking, "kind" | "look" | "discount">):
+  { label: string; outcome: string } | undefined {
   if (!look || look.spent) return undefined;
+  // Nothing was paid, so nothing can come back.
+  if (kind === "play" && discount?.percent === 100) {
+    return {
+      label: "Say sorry and invite again",
+      outcome: "the team lead gets a mail that invites them to ask for a new session",
+    };
+  }
   return kind === "trial"
     ? {
         label: "Say sorry and invite again",
