@@ -1,9 +1,10 @@
 /**
- * Frame times of the last seconds, and the call to give up lighting when they are too slow.
+ * Frame times of the last seconds, and the call to make the light cheaper, or give it up, when they
+ * are too slow.
  * No Phaser, so it is tested in Node.
  */
 
-/** Slower than this on average (under 45 frames a second) and lighting goes off. */
+/** Slower than this on average (under 45 frames a second) and something is given up (main.ts). */
 export const SLOW_FRAME_MS = 22;
 export const WINDOW_FRAMES = 120;
 /** Loading and the first uploads to the graphics chip do not count. */

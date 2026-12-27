@@ -35,7 +35,7 @@ export const FEW_LIGHTS = 4;
 /** So that all parts take four minutes and a half at most, a minute of loading included. */
 export const WHY_TIMES: Times = { settle: 2000, count: 8000, after: 1500 };
 
-/** What could be made cheaper at a small cost to the picture. For the owner to decide; off in the game. */
+/** What could be made cheaper at a small cost to the picture; the game does so only where too slow. */
 function trials(part: (name: string, cuts: readonly Cut[]) => WhyPart, scale: number): WhyPart[] {
   const small = part("Trial: light at a quarter of the size", ["smallLight"]);
   if (scale <= SMALLER.to1080) return [small];

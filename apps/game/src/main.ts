@@ -756,6 +756,8 @@ class GameScene extends Phaser.Scene {
 
   private toggleLights(): void {
     this.chosen = true;
+    // Who asks for the light gets all of it.
+    this.oneBatch.lightFrom("exact");
     this.scenery.setLit(!this.scenery.lit);
     this.meter.reset();
   }
@@ -1002,9 +1004,11 @@ class GameScene extends Phaser.Scene {
     // The real time since the last frame: Phaser smooths and caps the delta it passes in.
     if (document.visibilityState === "visible") this.meter.add(this.game.loop.rawDelta);
     if (!this.chosen && this.scenery.lit && this.meter.tooSlow()) {
-      // Fewer pixels first: the light is worth more.
+      // The cheaper light first, which hardly shows, then fewer pixels: the light is worth more.
       const asked = read(browser, SHARP_STORE) === "1";
-      if (this.sharpness.sharp && !asked) this.sharpness.sharp = false;
+      if (!this.oneBatch.cheap && this.oneBatch.lightFrom("small")) {
+        console.info("too slow: the light is worked out at a quarter of the size");
+      } else if (this.sharpness.sharp && !asked) this.sharpness.sharp = false;
       else this.scenery.setLit(false);
       this.struggled = true;
       this.meter.reset();

@@ -244,11 +244,16 @@ Bold counts as 60. Chrome is close to it on floor 9: any one of the lights, the 
 - `e2e/picture.spec.ts` takes the graphics chip away and gives it back, and refuses our shader: the game goes on in both cases.
 - Drawn in software, 1998 x 1124, one run of `?measure=why`: floor 9 took 862 and 827 ms a frame, and 1,450 ms when handed over singly as before. That is mostly the pixels that are no longer lit, and says little about a real chip.
 
-### Trials: what would cost a little of the picture
+### A cheaper light, where it is too slow
 
-For the owner to decide, off for players, measured only by `?measure=why` (parts that begin with "Trial").
+On the owner's word of 2026-12-27 ("yes, add the cheaper light as the fallback step"). Under 45 frames a second the game first works the light out at a quarter of the size, then gives up sharpness, then light (`main.ts`). A computer that is fast enough keeps the full light, and whoever switches the light by hand gets the full one.
 
-- **Light at a quarter of the size** (`smallLight.ts`): how strong the light is and where it comes from on the whole is worked out once a frame for every fourth pixel each way. Each lit pixel then reads that instead of going through up to 16 lights, and keeps its relief and full sharpness. Where one lamp shines it looks the same; where several do, walls, pillars and figures between them have more contrast, since their light is taken to come from one side: on floor 1 the shaded side of a pillar beside the fight turns clearly darker. In software 600 ms a frame instead of about 845.
+- **Light at a quarter of the size** (`smallLight.ts`): how strong the light is and where it comes from on the whole is worked out once a frame for every fourth pixel each way. Each lit pixel then reads that instead of going through up to 16 lights, and keeps its relief and full sharpness. Where one lamp shines it looks the same; where several do, walls, pillars and figures between them have more contrast, since their light is taken to come from one side: on floor 1 the shaded side of a pillar beside the fight turns clearly darker. In software 600 ms a frame instead of about 845. On the owner's M1 Pro, floor 9: Safari 17.4 ms instead of 20.6, Chrome 10.7 instead of 11.1.
+
+### Trials: what else would cost a little of the picture
+
+Off for players. `?measure=why` shows the two parts that begin with "Trial": the light above, and the same with what follows.
+
 - **The same, all at 1920 x 1080:** the picture is a little softer, names on the canvas included; the panels around it stay sharp.
 - **Looked at and dropped: floor and walls lit without relief.** Walls and pillars look flat and too bright, and it saves only one more reading of a picture.
 - **Not built: a kept picture of floor and walls.** The camera moves with the hero and the lamps flicker, heroes carry light and walls turn see-through, so it would have to be made anew nearly every frame.

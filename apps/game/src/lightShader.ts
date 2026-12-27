@@ -190,7 +190,7 @@ vec3 lightOn (vec3 normal)
 }
 `;
 
-/** Where the light comes from: worked out for each pixel as ever, or the trial of smallLight.ts. */
+/** Where the light comes from: worked out for each pixel as ever, or the cheaper one of smallLight.ts. */
 export type LightFrom = "exact" | "small";
 
 /**

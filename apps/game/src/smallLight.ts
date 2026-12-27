@@ -1,8 +1,8 @@
 /**
- * A trial of `?measure=why`: the light worked out once a frame for every fourth pixel each way, and
- * not for every pixel of every picture. The light itself is soft, so little of it is lost; what a
- * lamp does to the relief of a picture is still worked out in full, but as if all light came from
- * one side. Off for players.
+ * The cheaper light: worked out once a frame for every fourth pixel each way, and not for every
+ * pixel of every picture. The light itself is soft, so little of it is lost; what a lamp does to the
+ * relief of a picture is still worked out in full, but as if all light came from one side. The first
+ * thing a computer gets that is too slow with the full light (main.ts); `?measure=why` compares.
  */
 import Phaser from "phaser";
 import { LIGHT_VERTEX, smallFragment } from "./lightShader";

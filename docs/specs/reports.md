@@ -52,7 +52,7 @@ The game server counts each booked session (`services/game/src/tally.ts`), for a
 | Bosses, quests, secrets | The most of each in one run. For the team lead only ("What the team lead sees"): in no report and no sum. Quests only if a run had any |
 | Came back | A lost connection, or the page loaded again |
 | Loading | Seconds from opening the page until the game was loaded; 20 or more is slow |
-| Poor frame rate | The game had to give up sharpness or light by itself, or was still under 45 frames a second. After a minute on a dungeon floor in a visible tab each computer says so once (message `health`) |
+| Poor frame rate | The game had to make the light cheaper or give up sharpness or light by itself, or was still under 45 frames a second. After a minute on a dungeon floor in a visible tab each computer says so once (message `health`) |
 | Browser | The family only (Chrome, Edge, Firefox, Safari, other), from the header of the connection |
 
 No names, addresses, chat, heroes or single players, and nothing for sessions without a booking (of test sessions only the crash-free stays below). All values are bounded, and a message with anything out of bounds is refused. If the server is started again within a session, the counts go on under the same id, since they are in the file of the run (`docs/03-system-design.md`, "What outlives a restart"); without that file they begin anew as a second part, and at most four parts are kept; one without a run goes first. The counts stay on the booking until that is deleted, then only in the sums by month; the page lists the latest 200 sessions one by one. When the store is full they go first after the mails. A session is in the report once its booked time is over; counts are taken until a day after that.

@@ -256,7 +256,9 @@ export class OneBatch {
   on = true;
   private lit: LitBatch | undefined;
   private joined!: Batch;
-  /** Made when they are first asked for, which only `?measure=why` does. */
+  /** The light is the cheaper one of smallLight.ts. */
+  cheap = false;
+  /** Made when they are first asked for: the cheaper light only where it is too slow without. */
   private readonly made = new Map<LightFrom, LitBatch>();
   private make: ((from: LightFrom) => LitBatch) | undefined;
 
@@ -338,22 +340,28 @@ export class OneBatch {
     };
   }
 
-  /** Also for the trials of `?measure=why`. What the chip refuses leaves all as it was. */
-  lightFrom(from: LightFrom): void {
+  /**
+   * Which light it is from now on; also for `?measure=why`. What the chip refuses leaves all as it
+   * was, and so does asking for the cheaper light where the few draw calls do not work: then false.
+   */
+  lightFrom(from: LightFrom): boolean {
+    if (from !== "exact" && !this.made.has("exact")) return false;
     let lit = this.made.get(from);
     if (!lit) {
       // Phaser would throw in the middle of a frame, and the game would stand still for good.
       try {
         lit = this.make?.(from);
-        if (!lit?.ready) return;
+        if (!lit?.ready) return false;
       } catch (error) {
         console.warn("the shader for few draw calls does not work here", error);
-        return;
+        return false;
       }
       this.made.set(from, lit);
     }
     this.lit = lit;
     this.joined = lit.batch.bind(lit);
+    this.cheap = from === "small";
+    return true;
   }
 
   private takes(context: Context): boolean {
