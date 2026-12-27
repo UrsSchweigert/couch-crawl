@@ -29,6 +29,10 @@ class Filler extends BatchHandlerQuad {
     } as Phaser.Types.Renderer.WebGL.RenderNodes.BatchHandlerConfig);
   }
 
+  get ready(): boolean {
+    return !!(this.programManager as unknown as Programs).getCurrentProgramSuite();
+  }
+
   fill(context: Context, target: Context): void {
     const { width, height } = target;
     const buffer = this.vertexBufferLayout.buffer as unknown as {
@@ -69,6 +73,11 @@ export class SmallLight {
         autoClear: false,
       } as Phaser.Types.Renderer.WebGL.RenderNodes.DrawingContextOptions),
     }));
+  }
+
+  /** As LitBatch's. */
+  get ready(): boolean {
+    return this.parts.every(({ filler }) => filler.ready);
   }
 
   /** The two pictures for what is being drawn, made anew once a frame. */

@@ -86,6 +86,52 @@ const fromSlot = (sampler: string, slots: number): string =>
     (_, i) => `    if (outPlace.x < ${i}.5) return texture2D(${sampler}[${i}], outTexCoord);\n`,
   ).join("");
 
+/**
+ * What the light of this game does unlike Phaser's, once for both shaders: Phaser's own, which
+ * scenery.ts changes with LIGHT_PATCHES, and the one below.
+ *
+ * Phaser's lights fall off in a circle on the screen. The floor is seen at 30 degrees, so a pool of
+ * light on it is an ellipse twice as wide as high: stretch the vertical distance.
+ */
+export const STRETCH = "lightDir.y *= 2.0;";
+/** Pixels out of a light's reach skip it: with torches about, that is most of the cost. */
+export const SKIP = "if (dot(lightDir, lightDir) >= reach * reach) continue;";
+/** Light reaches a little round the edges, as if thrown back by the room. */
+export const facing = (way: string): string => `max((dot(normal, ${way}) + 0.25) / 1.25, 0.0)`;
+/** The rim of a pool is redder than its middle. */
+export const RIM = "attenuation * mix(vec3(1.0, 0.76, 0.5), vec3(1.0), attenuation)";
+/**
+ * Strong light bends towards a limit instead of washing the colours out. Figures also have a floor
+ * under their light, carried in the second tint (art.ts); it is black on all else.
+ */
+export const limited = (ambient: string, light: string): string =>
+  `max(${ambient} + ${light} / (1.0 + 0.3 * ${light}), outTintEffect.bgr)`;
+/** Phaser's own, and copied from it: how light fades with the distance. */
+export const FADE = "clamp(1.0 - distToSurf * distToSurf / (radius * radius), 0.0, 1.0)";
+
+/** Changes to Phaser's light shader, as [original line, replacement]. */
+export const LIGHT_PATCHES = [
+  [
+    "vec3 lightNormal = normalize(lightDir);",
+    `${STRETCH}\n` +
+      "            float reach = light.radius / res.x * uCamera.w;\n" +
+      `            ${SKIP}\n` +
+      "            vec3 lightNormal = normalize(lightDir);",
+  ],
+  [
+    "float diffuseFactor = max(dot(normal, lightNormal), 0.0);",
+    `float diffuseFactor = ${facing("lightNormal")};`,
+  ],
+  [
+    "finalColor += (attenuation * diffuse) * light.intensity;",
+    `finalColor += ${RIM} * diffuse * light.intensity;`,
+  ],
+  [
+    "vec4 colorOutput = vec4(uAmbientLightColor + finalColor, 1.0);",
+    `vec4 colorOutput = vec4(${limited("uAmbientLightColor", "finalColor")}, 1.0);`,
+  ],
+] as const;
+
 /** What all the shaders here know of the lights. */
 const LIGHTS = `
 precision highp float;
@@ -105,14 +151,14 @@ const everyLight = (pixel: string, each: string): string => `
         if (index >= uLightCount) break;
         vec4 at = uLightAt[index];
         vec3 lightDir = vec3((at.xy / res) - (${pixel} / res), at.z / res);
-        lightDir.y *= 2.0;
+        ${STRETCH}
         float reach = at.w / res * uZoom;
-        if (dot(lightDir, lightDir) >= reach * reach) continue;
+        ${SKIP}
         float distToSurf = length(lightDir) * uZoom;
         float radius = reach * uZoom;
-        float attenuation = clamp(1.0 - distToSurf * distToSurf / (radius * radius), 0.0, 1.0);
+        float attenuation = ${FADE};
         vec4 color = uLightColor[index];
-        vec3 strength = attenuation * mix(vec3(1.0, 0.76, 0.5), vec3(1.0), attenuation) * color.rgb * color.a;
+        vec3 strength = ${RIM} * color.rgb * color.a;
         ${each}
     }`;
 
@@ -120,10 +166,7 @@ const EXACT = `
 vec3 lightOn (vec3 normal)
 {
     vec3 sum = vec3(0.0);
-    ${everyLight(
-      "gl_FragCoord.xy",
-      "sum += strength * max((dot(normal, normalize(lightDir)) + 0.25) / 1.25, 0.0);",
-    )}
+    ${everyLight("gl_FragCoord.xy", `sum += strength * ${facing("normalize(lightDir)")};`)}
     return sum;
 }
 `;
@@ -143,7 +186,7 @@ vec3 lightOn (vec3 normal)
     vec3 kept = texture2D(uStrength, at).rgb;
     kept *= kept;
     vec3 way = texture2D(uWay, at).rgb * 2.0 - 1.0;
-    return kept / max(1.0 - kept, 0.004) * max((dot(normal, way) + 0.25) / 1.25, 0.0);
+    return kept / max(1.0 - kept, 0.004) * ${facing("way")};
 }
 `;
 
@@ -151,7 +194,7 @@ vec3 lightOn (vec3 normal)
 export type LightFrom = "exact" | "small";
 
 /**
- * The sums of Phaser's own light shader with the changes of scenery.ts (LIGHT_PATCHES), so that a
+ * The sums of Phaser's own light shader with the changes above (LIGHT_PATCHES), so that a
  * room looks the same with either. What is left out cannot be seen: nothing is worked out where a
  * picture is transparent, or black like the shadows, for light does not change either.
  * `tint`: Phaser's function of that name.
@@ -196,7 +239,7 @@ void main ()
             bump.z
         ));
         vec3 light = lightOn(normal);
-        color.rgb *= max(uAmbient + light / (1.0 + 0.3 * light), outTintEffect.bgr);
+        color.rgb *= ${limited("uAmbient", "light")};
     }
     gl_FragColor = color;
 }

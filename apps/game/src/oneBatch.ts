@@ -81,6 +81,11 @@ class LitBatch extends BatchHandlerQuad {
     this.programs.setUniform("uWay", SLOTS + SLOTS_SMALL);
   }
 
+  /** Makes the shader, if it is not made yet; throws if the chip refuses it. */
+  get ready(): boolean {
+    return !!this.programs.getCurrentProgramSuite() && (this.small?.ready ?? true);
+  }
+
   /** The slot of a picture in the piece under way; begins another piece if all are taken. */
   private slot(picture: Texture, relief: Texture | undefined): number {
     const { pictures, reliefs, usedIn } = this;
@@ -273,6 +278,7 @@ export class OneBatch {
         from === "exact" ? undefined : (small ??= new SmallLight(manager)),
       );
     this.lightFrom("exact");
+    if (!this.lit) return;
     const plain = quads.batch.bind(quads);
     quads.batch = (
       context,
@@ -332,12 +338,22 @@ export class OneBatch {
     };
   }
 
-  /** For the trials of `?measure=why`. */
+  /** Also for the trials of `?measure=why`. What the chip refuses leaves all as it was. */
   lightFrom(from: LightFrom): void {
-    if (!this.make) return;
-    if (!this.made.has(from)) this.made.set(from, this.make(from));
-    this.lit = this.made.get(from)!;
-    this.joined = this.lit.batch.bind(this.lit);
+    let lit = this.made.get(from);
+    if (!lit) {
+      // Phaser would throw in the middle of a frame, and the game would stand still for good.
+      try {
+        lit = this.make?.(from);
+        if (!lit?.ready) return;
+      } catch (error) {
+        console.warn("the shader for few draw calls does not work here", error);
+        return;
+      }
+      this.made.set(from, lit);
+    }
+    this.lit = lit;
+    this.joined = lit.batch.bind(lit);
   }
 
   private takes(context: Context): boolean {

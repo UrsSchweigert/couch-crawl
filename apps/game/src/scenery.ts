@@ -12,6 +12,7 @@ import { CAST_DEPTH, FLOOR_DEPTH, SHADE_DEPTH } from "./depths";
 import { type Fire, decorations, fires, floorFrame, floorShade, wallFrame } from "./decor";
 import { HolidayView } from "./holidayView";
 import { landmarkSize } from "./landmarks";
+import { LIGHT_PATCHES } from "./lightShader";
 import { type Sprout, living } from "./living";
 import { type Breather, LivingView } from "./livingView";
 import { FIRST_PAGE, VILLAGE_PAGE } from "./pages";
@@ -150,36 +151,6 @@ interface Block {
   things: Thing[];
   visible: boolean;
 }
-
-/** Changes to Phaser's light shader, as [original line, replacement]. lightShader.ts has the same sums. */
-const LIGHT_PATCHES = [
-  // Phaser's lights fall off in a circle on the screen. The floor is seen at 30 degrees, so a
-  // pool of light on it is an ellipse twice as wide as high: stretch the vertical distance.
-  // Pixels out of a light's reach skip it: with torches about, that is most of the cost.
-  [
-    "vec3 lightNormal = normalize(lightDir);",
-    "lightDir.y *= 2.0;\n" +
-      "            float reach = light.radius / res.x * uCamera.w;\n" +
-      "            if (dot(lightDir, lightDir) >= reach * reach) continue;\n" +
-      "            vec3 lightNormal = normalize(lightDir);",
-  ],
-  // Light reaches a little round the edges, as if thrown back by the room.
-  [
-    "float diffuseFactor = max(dot(normal, lightNormal), 0.0);",
-    "float diffuseFactor = max((dot(normal, lightNormal) + 0.25) / 1.25, 0.0);",
-  ],
-  // The rim of a pool is redder than its middle.
-  [
-    "finalColor += (attenuation * diffuse) * light.intensity;",
-    "finalColor += attenuation * mix(vec3(1.0, 0.76, 0.5), vec3(1.0), attenuation) * diffuse * light.intensity;",
-  ],
-  // Strong light bends towards a limit instead of washing the colours out. Figures also have a
-  // floor under their light, carried in the second tint (art.ts); it is black on all else.
-  [
-    "vec4 colorOutput = vec4(uAmbientLightColor + finalColor, 1.0);",
-    "vec4 colorOutput = vec4(max(uAmbientLightColor + finalColor / (1.0 + 0.3 * finalColor), outTintEffect.bgr), 1.0);",
-  ],
-] as const;
 
 /** Must run before anything lit is first drawn. False if a line is no longer there. */
 function patchLights(renderer: Phaser.Renderer.WebGL.WebGLRenderer): boolean {

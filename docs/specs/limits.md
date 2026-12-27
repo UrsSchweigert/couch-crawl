@@ -238,9 +238,10 @@ Bold counts as 60. Chrome is close to it on floor 9: any one of the lights, the 
 | 7, before and now | 197, 31 | 80, 33 | 56, 12 | 321, 111 | 1,005, 322 |
 | 9, before and now | 307, 33 | 75, 34 | 52, 12 | 552, 134 | 1,566, 374 |
 
-- **The picture is the same:** frame for frame the same fight on floors 1, 7 and 9, lights on, two moments each, 1800 x 1013: at most 32 of 1.8 million pixels differ, by 1 of 255 (two runs of the old code: up to 12). One frozen moment drawn both ways: with the lights off no pixel differs on any of the three floors, with the lights on at most 7, by 1. The panels are the same but for the light in a window that fills again, which can end one row of the screen higher or lower.
-- With fewer than 16 pictures at once on the chip, or if Phaser's shader has changed, everything goes the old way. With the lights off too.
-- The sums of the light stand in two places now: the changes to Phaser's shader (`scenery.ts`, `LIGHT_PATCHES`) and `lightShader.ts`. Change both.
+- **The picture is the same:** frame for frame the same fight on floors 1, 7 and 9, lights on, two moments each, 1800 x 1013: at most 32 of 1.8 million pixels differ, by 1 of 255 (two runs of the old code: up to 12). The panels are the same but for the light in a window that fills again, which can end one row of the screen higher or lower.
+- With fewer than 16 pictures at once on the chip, if Phaser's way of tinting has changed or if the chip refuses ours, everything goes the old way. With the lights off the draw calls are Phaser's as before, but what lies beside the view is left out there too.
+- What our light does unlike Phaser's stands once, in `lightShader.ts`, for both shaders. A test fails if Phaser's text changes under it.
+- `e2e/picture.spec.ts` takes the graphics chip away and gives it back, and refuses our shader: the game goes on in both cases.
 - Drawn in software, 1998 x 1124, one run of `?measure=why`: floor 9 took 862 and 827 ms a frame, and 1,450 ms when handed over singly as before. That is mostly the pixels that are no longer lit, and says little about a real chip.
 
 ### Trials: what would cost a little of the picture

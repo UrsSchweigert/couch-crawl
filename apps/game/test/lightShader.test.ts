@@ -1,5 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { NO_PICTURE, SLOTS, lightFragment, outside, pack, unpack } from "../src/lightShader";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import {
+  FADE,
+  LIGHT_PATCHES,
+  RIM,
+  SKIP,
+  STRETCH,
+  facing,
+  limited,
+  NO_PICTURE,
+  SLOTS,
+  lightFragment,
+  outside,
+  pack,
+  unpack,
+} from "../src/lightShader";
+
+const require = createRequire(import.meta.url);
+/** Phaser's own text, by its file: the package does not hand it out by name. */
+const phasersLights = require(
+  join(dirname(require.resolve("phaser")), "../src/renderer/webgl/shaders/DefineLights-glsl.js"),
+) as string;
 
 /** As the graphics chip gets it. */
 const sent = (value: number): number => new Float32Array([value])[0]!;
@@ -30,14 +52,6 @@ describe("the place of a picture, in one number", () => {
       expect(Math.cos(back.turned)).toBeCloseTo(Math.cos(turned), 4);
       expect(Math.sin(back.turned)).toBeCloseTo(Math.sin(turned), 4);
     }
-  });
-
-  it("leaves two pictures for the light when that is drawn small", () => {
-    const text = lightFragment("", "small");
-    expect(text).toContain(`uniform sampler2D uReliefs[${SLOTS - 1}]`);
-    expect(text).not.toContain(`uReliefs[${SLOTS - 1}],`);
-    expect(text).not.toContain("uLightCount) break");
-    expect(lightFragment("")).toContain("uLightCount) break");
   });
 });
 
@@ -76,5 +90,22 @@ describe("the shader", () => {
     expect(text).not.toContain(`uReliefs[${SLOTS - 1}],`);
     expect(text).not.toContain("uLightCount) break");
     expect(lightFragment("")).toContain("uLightCount) break");
+  });
+
+  it("does the same sums as Phaser's with our changes, which still fit Phaser's text", () => {
+    let phasers = phasersLights;
+    for (const [line, replacement] of LIGHT_PATCHES) {
+      expect(phasers.split(line)).toHaveLength(2);
+      phasers = phasers.replace(line, replacement);
+    }
+    const ours = lightFragment("");
+    for (const sum of [STRETCH, SKIP, RIM, FADE]) {
+      expect(phasers).toContain(sum);
+      expect(ours).toContain(sum);
+    }
+    expect(phasers).toContain(facing("lightNormal"));
+    expect(ours).toContain(facing("normalize(lightDir)"));
+    expect(phasers).toContain(limited("uAmbientLightColor", "finalColor"));
+    expect(ours).toContain(limited("uAmbient", "light"));
   });
 });
