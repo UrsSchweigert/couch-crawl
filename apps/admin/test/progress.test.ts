@@ -31,19 +31,22 @@ describe("progress on the lead's page", () => {
 
   it("says whether the team is on pace", () => {
     const line = (floor: number, used: number) => paceLine(at(floor), minutes(used));
-    expect(line(0, 0)).toMatch(/Not started/);
+    expect(line(0, 0)).toBe("Not started. The run is planned for 90 to 120 minutes.");
     // After a restart the pace is that of the new run.
     expect(paceLine({ ...at(0), since: minutes(40) }, minutes(41))).toMatch(/On pace/);
-    expect(paceLine({ ...at(1), since: minutes(180) }, minutes(181))).toMatch(/were left/);
-    expect(line(5, 45)).toMatch(/On pace/);
-    expect(line(5, 46)).toMatch(/still fine/);
+    expect(paceLine({ ...at(1), since: minutes(180) }, minutes(181))).toMatch(/less than 2 hours/);
+    expect(paceLine({ ...at(1), since: minutes(120) }, minutes(121))).toMatch(/On pace/);
+    // The longer end of the plan counts: 12 minutes a floor.
+    expect(line(5, 60)).toBe("On pace for the planned 90 to 120 minutes.");
+    expect(line(5, 61)).toMatch(/still fine/);
+    expect(line(5, 90)).toMatch(/still fine/);
     expect(line(5, 91)).toMatch(/Slow:/);
     expect(line(5, 121)).toMatch(/not be finished/);
     expect(line(10, 180)).toMatch(/still fine/);
     expect(paceLine(at(10, 1), minutes(100))).toMatch(/won/);
     expect(paceLine(at(2, 2), minutes(10))).toMatch(/down. Start a new run/);
     expect(paceLine({ ...at(5, 2), retry: 4 }, minutes(50))).toMatch(/from floor 4, or/);
-    expect(paceLine(at(1, 0, 3600), minutes(10))).toMatch(/trial/);
+    expect(paceLine(at(1, 0, 3600), minutes(10))).toMatch(/trial.* 90 to 120 minutes/);
   });
 
   it("counts the time on from what the server said, up to the end of the session", () => {

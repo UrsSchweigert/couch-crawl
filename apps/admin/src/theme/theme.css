@@ -203,12 +203,12 @@ input:is([type="date"], [type="time"], [type="datetime-local"]):focus-within {
   background: var(--gold);
   border-color: var(--ink);
 }
-.controls .progress .mark {
+.controls .progress .planned {
   position: absolute;
   top: -3px;
   bottom: -3px;
-  width: 2px;
-  background: var(--bone);
+  box-sizing: border-box;
+  border: 2px solid var(--bone);
 }
 .controls .progress .scale {
   position: relative;

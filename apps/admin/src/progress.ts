@@ -23,10 +23,13 @@ export const aboutRetry = (floor: number): string =>
   `${bossName(9 + (floor - 1) / 3)} fell. The session's time goes on.`;
 
 const BOSS_FLOORS = [3, 6, 9, 10];
-/** The planned run, and twice that, which is still fine. In seconds. */
-export const TIME_MARKS = [90 * 60, 180 * 60];
-/** By this much time each floor of the planned run should be done. */
-const FLOOR_SECONDS = TIME_MARKS[0]! / FLOORS;
+/** What a whole run is planned to take, from and to. In seconds. */
+export const PLANNED = { from: 90 * 60, to: 120 * 60 } as const;
+const PLAN = "90 to 120 minutes";
+/** Up to here a run is slow and still fine: three hours of the four that a session has. */
+const FINE = 180 * 60;
+/** By this much time each floor of a run within the plan is done. */
+const FLOOR_SECONDS = PLANNED.to / FLOORS;
 
 /** Seconds used by now: the server's figure, and the time since it was said. */
 export const usedNow = (progress: ProgressState & { at: number }, now: number): number =>
@@ -46,20 +49,21 @@ export function paceLine(progress: ProgressState, used: number): string {
       ? `The whole party is down. Restart from floor ${progress.retry}, or start a new run.`
       : "The whole party is down. Start a new run to try again.";
   }
-  if (used === 0) return "Not started. The run is planned for 90 minutes.";
-  if (limit < TIME_MARKS[0]!) return "A trial: it ends before a whole run of 90 minutes does.";
-  if (since > 0 && limit - since < TIME_MARKS[0]!) {
-    return "Less than 90 minutes of the session were left when this run began.";
+  if (used === 0) return `Not started. The run is planned for ${PLAN}.`;
+  if (limit < PLANNED.to) return `A trial: it ends before a whole run of ${PLAN} does.`;
+  if (since > 0 && limit - since < PLANNED.to) {
+    return `This run began with less than 2 hours of the session left: a whole one takes ${PLAN}.`;
   }
   // The pace is that of this run; what it has of the session is what was left when it began.
   const taken = Math.max(used - since, 0);
   // The floor they are on should be done by this time.
   const due = Math.max(floor, 1) * FLOOR_SECONDS;
-  if (taken > (due * (limit - since)) / TIME_MARKS[0]!) {
+  if (taken > (due * (limit - since)) / PLANNED.to) {
     return "At this pace the run will not be finished in the session.";
   }
-  if (taken <= due) return "On pace for the planned 90 minutes.";
-  if (taken <= 2 * due) return "Slower than planned, still fine: on course for under 3 hours.";
+  if (taken <= due) return `On pace for the planned ${PLAN}.`;
+  if (taken <= (due * FINE) / PLANNED.to)
+    return "Slower than planned, still fine: on course for under 3 hours.";
   return "Slow: more than 3 hours at this pace, but inside the session.";
 }
 
@@ -72,14 +76,16 @@ export function progressView(progress: ProgressState, used: number): HTMLElement
     return node;
   };
   const share = (part: number, whole: number): string => `${Math.min(part / whole, 1) * 100}%`;
-  const bar = (className: string, filled: string, marks: [at: string, className: string][]) => {
+  type Mark = [at: string, className: string, width?: string];
+  const bar = (className: string, filled: string, marks: Mark[]) => {
     const node = div(`bar ${className}`);
     const fill = div("fill");
     fill.style.width = filled;
     node.append(fill);
-    for (const [at, kind] of marks) {
+    for (const [at, kind, width] of marks) {
       const mark = div(kind);
       mark.style.left = at;
+      if (width) mark.style.width = width;
       node.append(mark);
     }
     return node;
@@ -87,6 +93,8 @@ export function progressView(progress: ProgressState, used: number): HTMLElement
   const { floor, bosses, result, limit } = progress;
   const done = result === 1 ? FLOORS : Math.max(floor - 1, 0);
   const where = floor === 0 ? "Not below yet" : `Floor ${floor} of ${FLOORS}`;
+  // A trial is over before that.
+  const planned = limit >= PLANNED.to;
   const root = div("progress");
   root.append(
     div("label", `${where} · ${bosses} of ${BOSS_FLOORS.length} bosses beaten`),
@@ -99,17 +107,16 @@ export function progressView(progress: ProgressState, used: number): HTMLElement
     bar(
       "time",
       share(used, limit),
-      TIME_MARKS.filter((at) => at < limit).map((at) => [share(at, limit), "mark"]),
+      planned
+        ? [[share(PLANNED.from, limit), "planned", share(PLANNED.to - PLANNED.from, limit)]]
+        : [],
     ),
   );
-  const marks = TIME_MARKS.filter((at) => at < limit);
-  if (marks.length > 0) {
+  if (planned) {
     const scale = div("scale");
-    for (const at of marks) {
-      const label = div("", `${clock(at)} ${at === TIME_MARKS[0] ? "planned" : "double"}`);
-      label.style.left = share(at, limit);
-      scale.append(label);
-    }
+    const label = div("", `planned: ${clock(PLANNED.from)} to ${clock(PLANNED.to)}`);
+    label.style.left = share((PLANNED.from + PLANNED.to) / 2, limit);
+    scale.append(label);
     root.append(scale);
   }
   root.append(div("pace", paceLine(progress, used)));
