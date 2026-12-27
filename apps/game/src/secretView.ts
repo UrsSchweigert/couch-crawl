@@ -24,6 +24,7 @@ import { CHEST_LINE, SecretNews, secretLine } from "./secretText";
 import { WALL_HALF, hidesHero } from "./seeThrough";
 import { toScreen } from "./view";
 import { EMBER, POOL, TONGUE, WITCH_LIGHT, makeWitchTexture } from "./witchTexture";
+import { hide, write } from "./onPage";
 
 /** Light on the floor: with the quest rings, under the figures and every warning (enemyView.ts). */
 const FLOOR_DEPTH = -4.75;
@@ -119,8 +120,8 @@ export class SecretView {
           (sight.room.seed ?? 0) - level,
         )
       : "";
-    if (this.panel.textContent !== line) this.panel.textContent = line;
-    this.panel.hidden = line === "";
+    write(this.panel, line);
+    hide(this.panel, line === "");
     if (sight && secret) this.secret(sight, secret, done, middle, now);
     for (const { image, shown } of this.things.values()) {
       if (shown) continue;

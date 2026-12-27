@@ -1,5 +1,6 @@
 /** The name, the health and the one line of a boss fight, over the game. */
 import type { BossPanel } from "./bossText";
+import { hide, style, write } from "./onPage";
 
 export class BossView {
   private readonly panel = document.querySelector<HTMLElement>("#boss")!;
@@ -9,12 +10,12 @@ export class BossView {
 
   /** Once per drawn frame. */
   show(state: BossPanel | undefined): void {
-    this.panel.hidden = state === undefined;
+    hide(this.panel, state === undefined);
     if (!state) return;
-    this.name.textContent = state.name;
-    this.bar.style.width = `${Math.round(state.health * 1000) / 10}%`;
+    write(this.name, state.name);
+    style(this.bar, "width", `${Math.round(state.health * 1000) / 10}%`);
     this.panel.classList.toggle("shielded", state.shielded);
-    this.line.textContent = state.line;
-    this.line.hidden = state.line === "";
+    write(this.line, state.line);
+    hide(this.line, state.line === "");
   }
 }

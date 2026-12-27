@@ -1,6 +1,7 @@
 /** The card over the skills: what is wrong, what to do about it, and a bar for the time. */
 import type { Plight, PlightCard } from "./plight";
 import { iconSvg } from "./plightIcons";
+import { hide, write } from "./onPage";
 
 export class PlightCardView {
   private readonly card = document.querySelector<HTMLElement>("#plight")!;
@@ -12,15 +13,15 @@ export class PlightCardView {
 
   /** Once per drawn frame. */
   show(card: PlightCard | undefined): void {
-    this.card.hidden = !card;
+    hide(this.card, !card);
     if (!card) return;
     if (card.plight !== this.shown) {
       this.shown = card.plight;
       this.picture.innerHTML = iconSvg(card.plight);
     }
     // Written only when it changes: the text is read out.
-    if (this.text.textContent !== card.text) this.text.textContent = card.text;
-    this.bar.hidden = card.share === undefined;
+    write(this.text, card.text);
+    hide(this.bar, card.share === undefined);
     this.fill.style.width = `${(card.share ?? 0) * 100}%`;
   }
 

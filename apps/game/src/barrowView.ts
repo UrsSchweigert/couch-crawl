@@ -13,6 +13,7 @@ import {
   type ShopView,
   type WareCard,
 } from "./shopText";
+import { hide, write } from "./onPage";
 
 const RECEIPT_MS = 4000;
 /** After a card has come to mean something else, a click was still meant for what it was before. */
@@ -69,15 +70,15 @@ class Card {
       this.changed = performance.now();
     }
     this.box.style.order = String(card.ware);
-    put(this.name, `${key}. ${card.name}`);
-    put(this.text, card.text);
-    put(this.status, card.status);
-    put(this.label, card.label);
+    write(this.name, `${key}. ${card.name}`);
+    write(this.text, card.text);
+    write(this.status, card.status);
+    write(this.label, card.label);
     this.main.disabled = !card.press;
     this.main.classList.toggle("open", card.open);
     this.main.classList.toggle("live", card.live);
-    this.back.hidden = !card.back;
-    this.other.hidden = !card.other;
+    hide(this.back, !card.back);
+    hide(this.other, !card.other);
   }
 }
 
@@ -118,14 +119,14 @@ export class BarrowView {
     const fresh = performance.now() < this.until;
     // Its room stays, so that nothing moves under a click.
     this.receipt.classList.toggle("fresh", fresh);
-    this.after.hidden = !fresh || camping;
+    hide(this.after, !fresh || camping);
     if (!view || !camping) {
       this.asking = false;
       return;
     }
-    put(this.pot, `pot: ${view.gold} gold`);
-    this.greeting.hidden = !first;
-    put(this.greeting, GREETING);
+    write(this.pot, `pot: ${view.gold} gold`);
+    hide(this.greeting, !first);
+    write(this.greeting, GREETING);
     const done = (view.shop.shopped & (1 << view.own)) !== 0;
     this.done.disabled = done;
     this.done.setAttribute("aria-pressed", String(done));
@@ -166,10 +167,10 @@ export class BarrowView {
   }
 
   private ask(view: ShopView): void {
-    this.row.hidden = this.asking;
+    hide(this.row, this.asking);
     // In a low window the boons make room for the names.
     this.box.parentElement!.classList.toggle("asking", this.asking);
-    this.whom.hidden = !this.asking;
+    hide(this.whom, !this.asking);
     if (!this.asking) return;
     const choices = polishChoices(view);
     const key = JSON.stringify(choices);
@@ -205,14 +206,10 @@ export class BarrowView {
     const { bought } = view.shop;
     if (this.told && this.told.floor === floor && bought.length > this.told.count) {
       const line = receipt(bought.slice(this.told.count), view);
-      put(this.receipt, line);
-      put(this.after, line);
+      write(this.receipt, line);
+      write(this.after, line);
       this.until = performance.now() + RECEIPT_MS;
     }
     this.told = { floor, count: bought.length };
   }
-}
-
-function put(element: HTMLElement, text: string): void {
-  if (element.textContent !== text) element.textContent = text;
 }

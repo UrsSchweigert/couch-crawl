@@ -1,5 +1,6 @@
 /** Everybody's name, class, health, state and call, above the game. Names go in as text. */
 import { HOST_SLOT } from "@couch-crawl/protocol";
+import { style, write } from "./onPage";
 import { colorOf, cssColor } from "./playerColors";
 import type { PartyLine } from "./partyRows";
 
@@ -61,13 +62,14 @@ export class PartyList {
       row.line.classList.toggle("down", down);
       row.line.classList.toggle("speaking", lines[i]!.speaking);
       row.line.classList.toggle("low", share <= 1 / 3);
-      row.color.style.background = cssColor(colorOf(slot));
-      row.name.textContent = row.name.title = name;
-      row.role.textContent = plight || role;
+      style(row.color, "background-color", cssColor(colorOf(slot)));
+      write(row.name, name);
+      if (row.name.title !== name) row.name.title = name;
+      write(row.role, plight || role);
       row.line.classList.toggle("plight", plight !== "");
-      row.bar.style.width = `${share * 100}%`;
-      row.health.textContent = text;
-      row.call.textContent = lines[i]!.call;
+      style(row.bar, "width", `${share * 100}%`);
+      write(row.health, text);
+      write(row.call, lines[i]!.call);
       row.call.classList.toggle("help", lines[i]!.call === "Rescue needed");
     });
   }

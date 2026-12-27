@@ -4,6 +4,7 @@ import { classGuide } from "./classGuide";
 import { iconImage } from "./effectsIcons";
 import { LOOKS } from "./hudState";
 import { keyMap } from "./keymap";
+import { hide } from "./onPage";
 
 const ALL = Object.values(HeroClass);
 
@@ -50,8 +51,8 @@ export class GuideView {
   }
 
   private reveal(): void {
-    this.panel.hidden = this.shown === undefined || !this.visible;
-    this.reopen.hidden = this.shown === undefined || this.visible;
+    hide(this.panel, this.shown === undefined || !this.visible);
+    hide(this.reopen, this.shown === undefined || this.visible);
   }
 
   /** Once per drawn frame: the own class on the surface, else undefined. */

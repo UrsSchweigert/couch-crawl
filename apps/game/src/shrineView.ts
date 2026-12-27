@@ -10,6 +10,7 @@ import { AURA_REACH, SHRINE_LOOKS, SHRINE_SPARKS, auraState, pulse, sparksOf } f
 import { SHRINE_LIGHT, SIGN, SPARK_CELL, makeShrineTexture, signOf } from "./shrineTexture";
 import { boonLine, isEbbing, nearLine } from "./shrineText";
 import { toScreen } from "./view";
+import { hide, write } from "./onPage";
 
 /** With the quest rings, under the figures and under every warning (enemyView.ts). */
 const FLOOR_DEPTH = -4.7;
@@ -105,8 +106,8 @@ export class ShrineView {
     this.near.setVisible(false);
     const own = sight?.own;
     const line = own ? boonLine(own.shrine, own.heroClass, own.ticks) : "";
-    this.panel.hidden = !line;
-    if (this.panel.textContent !== line) this.panel.textContent = line;
+    hide(this.panel, !line);
+    write(this.panel, line);
     this.panel.classList.toggle("ebbing", !!own && isEbbing(own.shrine, own.ticks));
     const t = now / 1000;
     const inView = (at: Point): boolean =>

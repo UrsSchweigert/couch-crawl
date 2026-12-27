@@ -1,5 +1,6 @@
 /** The film that introduces a boss, over the game. When what is shown is in intro.ts. */
 import { INTROS, INTRO_SECONDS, introName, pictureFor, shotAt, type Picture } from "./intro";
+import { hide, write } from "./onPage";
 
 const FOLDER = "./assets/intro/";
 /** The film may be this far from where it should be, in seconds, before it jumps there. */
@@ -40,7 +41,7 @@ export class IntroView {
     if (boss === this.loaded) return;
     this.loaded = boss;
     const file = boss === undefined ? undefined : INTROS[boss]?.file;
-    this.still.hidden = file === undefined;
+    hide(this.still, file === undefined);
     if (file === undefined) {
       this.still.removeAttribute("src");
       this.film.replaceChildren();
@@ -62,7 +63,7 @@ export class IntroView {
 
   /** Once per drawn frame, after `expect`; undefined while nobody is introduced. */
   show(state: IntroState | undefined): void {
-    this.panel.hidden = state === undefined;
+    hide(this.panel, state === undefined);
     if (!state) {
       if (this.picture) this.film.pause();
       this.picture = undefined;
@@ -77,17 +78,17 @@ export class IntroView {
     const ready = this.film.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
     this.picture = pictureFor(this.picture, { seconds, calm, ready });
     const film = this.picture === "film";
-    this.film.hidden = !film;
+    hide(this.film, !film);
     if (film) this.play(seconds, paused);
     const { zoom, x, y } = calm ? { zoom: 1, x: 0, y: 0 } : shotAt(intro, seconds);
     const transform = `translate(${x * 100}%, ${y * 100}%) scale(${zoom})`;
     this.film.style.transform = this.still.style.transform = transform;
     // At once with a still: there is nothing to wait for.
     this.name.classList.toggle("shown", !film || seconds >= intro.name);
-    if (this.name.textContent !== introName(boss)) this.name.textContent = introName(boss);
+    write(this.name, introName(boss));
     const mine = this.skip() !== undefined;
-    this.button.hidden = !mine;
-    this.about.hidden = mine;
+    hide(this.button, !mine);
+    hide(this.about, mine);
   }
 
   private play(seconds: number, paused: boolean): void {

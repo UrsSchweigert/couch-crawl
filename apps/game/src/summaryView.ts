@@ -2,6 +2,7 @@
 import type { RunSummary } from "@couch-crawl/protocol";
 import { colorOf, cssColor } from "./playerColors";
 import { endScreen } from "./summary";
+import { hide } from "./onPage";
 
 export class SummaryView {
   private readonly panel = document.querySelector<HTMLElement>("#summary")!;
@@ -17,7 +18,7 @@ export class SummaryView {
     next: string,
     stopped = false,
   ): void {
-    this.panel.hidden = summary === undefined;
+    hide(this.panel, summary === undefined);
     if (!summary) {
       this.shown = "";
       return;

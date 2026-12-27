@@ -3,6 +3,8 @@
  * down, and there the wait for computers that are still loading. docs/specs/run.md, "The way to the
  * last hall".
  */
+import { hide, write } from "./onPage";
+
 export interface Departing {
   /** Seconds until the party goes down; 0: nobody has taken the stairs. */
   depart: number;
@@ -29,9 +31,9 @@ export class DepartView {
   /** Once per drawn frame. */
   show(state: Departing): void {
     const line = departLine(state);
-    this.panel.hidden = line === "";
-    if (this.text.textContent !== line) this.text.textContent = line;
+    hide(this.panel, line === "");
+    write(this.text, line);
     const count = `${state.depart || state.load} s`;
-    if (this.count.textContent !== count) this.count.textContent = count;
+    write(this.count, count);
   }
 }

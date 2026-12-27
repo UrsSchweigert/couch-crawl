@@ -8,6 +8,7 @@ import {
 } from "@couch-crawl/protocol";
 import { LOOKS } from "./hudState";
 import { colorName, cssColor } from "./playerColors";
+import { hide } from "./onPage";
 
 const ALL = Object.values(HeroClass);
 
@@ -65,7 +66,7 @@ export class HeroPanel {
     const key = JSON.stringify([self, ...taken]);
     if (key === this.shown) return;
     this.shown = key;
-    this.panel.hidden = self === undefined;
+    hide(this.panel, self === undefined);
     if (!self) return;
     // Not while somebody is typing.
     if (document.activeElement !== this.input) this.input.value = self.name;

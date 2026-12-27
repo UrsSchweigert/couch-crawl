@@ -4,6 +4,7 @@ import { RESOURCE_MAX } from "@couch-crawl/sim";
 import { iconImage } from "./effectsIcons";
 import { LOOKS, hudSlots, type IconName, type SlotState } from "./hudState";
 import { cssColor } from "./playerColors";
+import { hide, inPixels, style, write } from "./onPage";
 
 export interface OwnState extends SlotState {
   health: number;
@@ -23,6 +24,9 @@ interface SlotView {
 
 /** What each window does: the three skills, the potion and the dodge. */
 const BUTTONS = [Button.Skill1, Button.Skill2, Button.Skill3, Button.Potion, Button.Dodge];
+
+/** How high the light in a window rises, in CSS pixels (`.shade` in game.css). */
+const WINDOW = 75;
 
 const percent = (share: number): string => `${Math.min(Math.max(share, 0), 1) * 100}%`;
 
@@ -64,7 +68,7 @@ export class Hud {
 
   /** Once per drawn frame. */
   draw(state: OwnState | undefined): void {
-    this.panel.hidden = state === undefined;
+    hide(this.panel, state === undefined);
     if (!state) return;
     const slots = hudSlots(state);
     const { health, most, resource, heroClass, right } = state;
@@ -76,7 +80,7 @@ export class Hud {
     fill(this.health, health / most, `Health ${health} / ${most}`);
     this.health.classList.toggle("low", health <= most / 3);
     fill(this.resource, resource / RESOURCE_MAX, `${look.resource} ${resource}`);
-    this.resource.querySelector("i")!.style.background = color;
+    style(this.resource.querySelector("i")!, "background-color", color);
     slots.forEach((slot, i) => {
       const view = this.slots[i]!;
       if (view.icon !== slot.icon) {
@@ -88,17 +92,18 @@ export class Hud {
       view.slot.classList.toggle("active", slot.active > 0);
       // The window fills with light as the cooldown runs, and drains while a skill goes on.
       const lit = slot.active || (slot.cooling > 0 ? 1 - slot.cooling : 0);
-      view.slot.style.setProperty("--fill", String(lit));
-      view.time.textContent = slot.seconds > 0 ? String(slot.seconds) : "";
-      view.key.textContent = slot.key;
+      style(view.slot, "--fill", String(inPixels(lit, WINDOW, devicePixelRatio)));
+      write(view.time, slot.seconds > 0 ? String(slot.seconds) : "");
+      write(view.key, slot.key);
       view.key.classList.toggle("right", i === right);
-      view.slot.title = `Click to use it${i === right ? ". Also on the right mouse button" : ""}`;
-      view.name.textContent = slot.name;
+      const title = `Click to use it${i === right ? ". Also on the right mouse button" : ""}`;
+      if (view.slot.title !== title) view.slot.title = title;
+      write(view.name, slot.name);
     });
   }
 }
 
 function fill(bar: HTMLElement, share: number, text: string): void {
-  bar.querySelector("i")!.style.width = percent(share);
-  bar.querySelector("span")!.textContent = text;
+  style(bar.querySelector("i")!, "width", percent(share));
+  write(bar.querySelector("span")!, text);
 }

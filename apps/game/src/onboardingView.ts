@@ -2,6 +2,7 @@
 import { say } from "./keymap";
 import type { Card } from "./practice";
 import type { Line } from "./storyText";
+import { hide, write } from "./onPage";
 
 export class PracticeView {
   private readonly panel = document.querySelector<HTMLElement>("#practice")!;
@@ -25,13 +26,13 @@ export class PracticeView {
 
   /** Once per drawn frame. */
   show(card: Card | undefined): void {
-    this.panel.hidden = card === undefined;
+    hide(this.panel, card === undefined);
     if (!card) return;
     // Written on a change only: the panel is read out.
-    put(this.text, card.text);
-    put(this.small, card.small ?? "");
-    put(this.skip, say(card.kind === "tip" ? "Close ({close})" : "Skip practice ({close})"));
-    this.next.hidden = card.kind !== "step";
+    write(this.text, card.text);
+    write(this.small, card.small ?? "");
+    write(this.skip, say(card.kind === "tip" ? "Close ({close})" : "Skip practice ({close})"));
+    hide(this.next, card.kind !== "step");
   }
 
   /** Its upper edge in the window, while it is there. */
@@ -51,13 +52,9 @@ export class StoryView {
 
   /** Once per drawn frame. */
   show(line: Line | undefined): void {
-    this.panel.hidden = line === undefined;
+    hide(this.panel, line === undefined);
     if (!line) return;
-    put(this.speaker, line.speaker ? `${line.speaker}: ` : "");
-    put(this.text, line.text);
+    write(this.speaker, line.speaker ? `${line.speaker}: ` : "");
+    write(this.text, line.text);
   }
-}
-
-function put(element: HTMLElement, text: string): void {
-  if (element.textContent !== text) element.textContent = text;
 }

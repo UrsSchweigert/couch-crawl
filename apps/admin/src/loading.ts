@@ -151,7 +151,8 @@ export class Loading {
     }
     clearTimeout(this.timer);
     this.saying = "";
-    this.root.hidden = true;
+    // Called once per frame of the game: what is written again is laid out again.
+    if (!this.root.hidden) this.root.hidden = true;
   }
 
   private wait({ late, patience, reload }: Wait): void {

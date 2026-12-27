@@ -3,6 +3,7 @@
  * barrow under them is barrowView.ts.
  */
 import { BOON_CARDS, boonList, boonText } from "./boonCards";
+import { hide, write } from "./onPage";
 
 export interface CampState {
   boons: readonly number[];
@@ -30,12 +31,12 @@ export class CampView {
 
   /** Once per drawn frame; undefined while there is no camp. */
   show(state: CampState | undefined): void {
-    this.panel.hidden = state === undefined;
+    hide(this.panel, state === undefined);
     if (!state) return;
     const { boons, offer, picked, seconds, shopped, story, gift } = state;
-    if (this.story.textContent !== story) this.story.textContent = story;
-    if (this.gift.textContent !== gift) this.gift.textContent = gift;
-    this.gift.hidden = gift === "";
+    write(this.story, story);
+    write(this.gift, gift);
+    hide(this.gift, gift === "");
     const chosen = picked >= 0 || offer.length === 0;
     // In a low window the cards then make room for the merchant.
     this.panel.classList.toggle("chosen", chosen);

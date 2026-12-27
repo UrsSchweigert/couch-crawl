@@ -47,6 +47,7 @@ import { hidesHero } from "./seeThrough";
 import { HEARING_RANGE } from "./soundEvents";
 import { PIECE, litFrame, nameUp, staffFrame, strandFrame } from "./staffLooks";
 import { toScreen } from "./view";
+import { hide, write } from "./onPage";
 
 const RING_DEPTH = -4.8;
 const LYING_DEPTH = -4.7;
@@ -205,7 +206,7 @@ export class QuestView {
   /** The reader is done with the box; false if there is none, nor was a moment ago. */
   closeBox(): boolean {
     if (!this.deeds.close()) return false;
-    this.box.hidden = true;
+    hide(this.box, true);
     return true;
   }
 
@@ -255,8 +256,8 @@ export class QuestView {
     }
     this.tellDeed(this.deeds.frame(deeds, passed));
     const line = this.queue.now(scene && !scene.covered ? scene.ms : 0);
-    if (this.panel.textContent !== line) this.panel.textContent = line;
-    this.panel.hidden = line === "" || !!scene?.covered;
+    write(this.panel, line);
+    hide(this.panel, line === "" || !!scene?.covered);
     this.track(sight);
     const active = sight?.quest.active ?? 0;
     const level = sight?.room.level ?? 0;
@@ -297,7 +298,7 @@ export class QuestView {
   }
 
   private tellDeed(deed: Deed | undefined): void {
-    this.box.hidden = !deed;
+    hide(this.box, !deed);
     if (!deed) return;
     for (const [selector, words] of [
       ["b", deed.title],
@@ -306,7 +307,7 @@ export class QuestView {
     ] as const) {
       const part = this.box.querySelector(selector)!;
       // Written on a change only: the box is read out.
-      if (part.textContent !== words) part.textContent = words;
+      write(part, words);
     }
   }
 
@@ -521,7 +522,7 @@ export class QuestView {
     if (key === this.shown) return;
     this.shown = key;
     this.lines = lines.map(({ text }) => text);
-    this.tracker.hidden = lines.length === 0;
+    hide(this.tracker, lines.length === 0);
     // Kept while their words change, or a click could fall between two buttons.
     while (this.tracker.children.length > lines.length) this.tracker.lastElementChild!.remove();
     lines.forEach(({ quest, text }, i) => {
