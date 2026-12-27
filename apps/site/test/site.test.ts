@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FAILED_MINUTES } from "@couch-crawl/protocol";
+import { FAILED_MINUTES, HOST_PRICES, SIZE_TARIFFS, TRIAL_PLAYERS } from "@couch-crawl/protocol";
 
 const SITE = join(import.meta.dirname, "..");
 const read = (file: string): string => readFileSync(join(SITE, file), "utf8");
@@ -163,5 +163,20 @@ describe("the website", () => {
     const copied = all(script, /cp -R apps\/site\/\{([^}]+)\}/g)[0]!.split(",");
     const files = readdirSync(SITE).filter((file) => !["README.md", "test"].includes(file));
     expect(copied.sort()).toEqual(files.sort());
+  });
+});
+
+describe("the prices on the website", () => {
+  // The amounts stand in the protocol; the page repeats them by hand.
+  it("are what a booking costs", () => {
+    const text = words("index.html");
+    for (const { from, seats, price } of Object.values(SIZE_TARIFFS)) {
+      expect(text).toContain(`${from} to ${seats} people ${price} EUR`);
+    }
+    expect(text).toContain(
+      `${HOST_PRICES.kickoff} EUR for the kick-off, ${HOST_PRICES.session} EUR for the whole session`,
+    );
+    expect(text).toContain(`People ${TRIAL_PLAYERS} 4 to 10`);
+    expect(text).toContain("No VAT is charged (§ 19 UStG)");
   });
 });

@@ -1,7 +1,7 @@
 /**
  * What can be bought (D15, `docs/specs/pricing.md`): a play session by group size, and the owner
- * as its host. Amounts in EUR, final: no VAT is charged (§ 19 UStG). The public website shows none
- * of them.
+ * as its host. Amounts in EUR, final: no VAT is charged (§ 19 UStG). The website repeats them
+ * by hand, and its test compares.
  */
 export const SIZES = ["small", "medium", "full"] as const;
 export type Size = (typeof SIZES)[number];
