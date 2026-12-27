@@ -1,0 +1,154 @@
+/** When a session counts as failed through our fault (#129), case by case and at each boundary. */
+import { nothingPlayed, type Look, type StayCounts } from "@couch-crawl/protocol";
+import { describe, expect, it } from "vitest";
+import type { Booking } from "../src/database";
+import { SETTLE_MS, afterLook, isToJudge, verdictOf, type Signs } from "../src/faults";
+import { DAY, HOUR, START } from "./helpers";
+
+const MINUTE = 60_000;
+const NOTHING = { money: false, other: false };
+const booking = (more: Partial<Booking> = {}): Booking => ({
+  ...{ id: "b", email: "lead@example.test", kind: "play", size: "small", start: START },
+  ...{ code: "ABCDEFGH", state: "booked", held: ["small"] },
+  ...more,
+});
+
+/** The timer looks every 5 minutes; `away`: from which to which minute it finds nobody. */
+function watched(away: [number, number][], more: Partial<Booking> = {}, every = 5): Booking {
+  let one = booking(more);
+  const last = one.kind === "trial" ? 60 : 240;
+  for (let minute = -10; minute < last; minute += every) {
+    const up = !away.some(([from, to]) => minute >= from && minute <= to);
+    one = { ...one, looks: afterLook(one, up, START + minute * MINUTE) };
+  }
+  return one;
+}
+const NEVER_IN: Signs = { asked: true, missed: true };
+const CAME: Signs = { ...NEVER_IN, opened: true };
+const verdict = (one: Booking, given = NOTHING) => verdictOf(one, given);
+const doubts = (one: Booking, given = NOTHING) => (verdict(one, given) as Look).doubts;
+const stays = (n: number, failed: number): StayCounts => ({
+  ...{ version: "dev", n, failed, crashes: 0, stalls: 0, kinds: {}, latest: [] },
+});
+const played = (n: number, failed: number) => ({
+  a: { ...nothingPlayed(), players: n, stays: stays(n, failed) },
+});
+
+describe("a session has failed", () => {
+  it("from 30 minutes on for which the game server was away for certain", () => {
+    expect(verdict(watched([[60, 90]], { signs: CAME }))).toBe("failed");
+    // One look less: it may have been 30 minutes, or 15.
+    const less = verdict(watched([[60, 85]], { signs: CAME }));
+    expect(less).toEqual({ doubts: ["maybe"], away: [25, 35] });
+  });
+
+  it("also when they come together from several times", () => {
+    const twice = watched([[20, 35], [100, 115]], { signs: CAME }); // prettier-ignore
+    expect(verdict(twice)).toBe("failed");
+    const less = watched([[20, 35], [100, 110]], { signs: CAME }); // prettier-ignore
+    expect(doubts(less)).toEqual(["maybe"]);
+  });
+
+  it("when it could not be opened at all, a trial too", () => {
+    expect(verdict(watched([[-10, 240]], { signs: NEVER_IN }))).toBe("failed");
+    expect(verdict(watched([[-10, 60]], { kind: "trial", signs: NEVER_IN }))).toBe("failed");
+  });
+
+  it("not for time before the start or after the end", () => {
+    expect(verdict(watched([[-10, 0]], { signs: CAME }))).toBe("fine");
+    const early = afterLook({ ...booking(), looks: { at: START - HOUR, up: false, sure: 0, maybe: 0 } }, false, START); // prettier-ignore
+    expect(early).toMatchObject({ sure: 0, maybe: 0 });
+    const end = START + 4 * HOUR;
+    const looks = { at: end - MINUTE, up: false, sure: 0, maybe: 0 };
+    expect(afterLook(booking({ looks }), false, end + 5 * MINUTE).sure).toBe(MINUTE);
+  });
+
+  it("not if the team has won, whatever else there was", () => {
+    const one = watched([[60, 200]], { signs: { ...CAME, won: true }, played: played(4, 4) });
+    expect(verdict(one)).toBe("fine");
+  });
+});
+
+describe("nothing comes back by itself, and nobody has to look", () => {
+  it("when all went well, or nobody came", () => {
+    expect(verdict(watched([], { signs: { opened: true } }))).toBe("fine");
+    expect(verdict(watched([]))).toBe("fine");
+  });
+
+  it("when the team lead has ended it, or a short break did no harm", () => {
+    expect(verdict(watched([], { signs: { opened: true, ended: true } }))).toBe("fine");
+    expect(verdict(watched([[60, 70]], { signs: CAME }))).toBe("fine");
+  });
+});
+
+describe("the operator looks at it", () => {
+  const away: [number, number][] = [[60, 120]];
+
+  it("when it was away for long, but something speaks against a failure", () => {
+    expect(doubts(watched(away))).toEqual(["unseen"]);
+    expect(doubts(watched(away, { signs: { asked: true, opened: true } }))).toEqual(["unseen"]);
+    expect(doubts(watched(away, { signs: { ...CAME, ended: true } }))).toEqual(["ended"]);
+    expect(verdict(watched(away, { signs: { ...CAME, ended: false } }))).toBe("failed");
+  });
+
+  it("when something came back already", () => {
+    const one = watched(away, { signs: CAME });
+    expect(doubts(one, { money: true, other: false })).toEqual(["money-back"]);
+    expect(doubts(one, { money: false, other: true })).toEqual(["given"]);
+  });
+
+  it("when our own watch did not run", () => {
+    // The gap may have been anything, on both sides of it.
+    let one = watched([], {}, 5);
+    one = { ...one, looks: { at: START + HOUR, up: true, sure: 0, maybe: 0 } };
+    expect(doubts(one)).toEqual(["maybe"]);
+    expect(afterLook(one, true, START + HOUR + 11 * MINUTE).maybe).toBe(0);
+    expect(afterLook(one, true, START + HOUR + 11 * MINUTE + 1).maybe).toBeGreaterThan(0);
+    // Two looks far apart that found nobody are no proof of what was between them.
+    expect(doubts(watched([[0, 240]], { signs: CAME }, 20))).toEqual(["maybe"]);
+    expect(doubts(booking())).toEqual(["unwatched"]);
+  });
+
+  it("when the game server spoke to us although it did not answer", () => {
+    let one = watched([], { signs: CAME });
+    one = { ...one, looks: { at: START, up: false, sure: 0, maybe: 0 } };
+    for (let minute = 5; minute < 240; minute += 5) {
+      one.looks = { ...one.looks!, heard: true };
+      one = { ...one, looks: afterLook(one, false, START + minute * MINUTE) };
+    }
+    expect(one.looks).not.toHaveProperty("heard");
+    expect(doubts(one)).toEqual(["maybe"]);
+  });
+
+  it("when somebody came and it never opened, though the server was there", () => {
+    expect(doubts(watched([], { signs: { asked: true } }))).toEqual(["not-opened"]);
+    expect(verdict(watched([], { signs: { asked: true, opened: true } }))).toBe("fine");
+  });
+
+  it("when the game failed for half of the people: what players say gives nothing back", () => {
+    const signs = { opened: true as const };
+    expect(verdict(watched([], { signs, played: played(5, 2) }))).toBe("fine");
+    const half = verdict(watched([], { signs, played: played(4, 2) }));
+    expect(half).toEqual({ doubts: ["game-failed"], hit: [2, 4] });
+    expect(doubts(watched([], { signs, played: played(4, 4) }))).toEqual(["game-failed"]);
+  });
+});
+
+describe("it is judged", () => {
+  const end = START + 4 * HOUR;
+  const looks = { at: end - MINUTE, up: true, sure: 0, maybe: 0 };
+
+  it("once, half an hour after its end, and only if it was booked", () => {
+    expect(isToJudge(booking({ looks }), end + SETTLE_MS - 1)).toBe(false);
+    expect(isToJudge(booking({ looks }), end + SETTLE_MS)).toBe(true);
+    expect(isToJudge(booking({ looks, judged: { at: end } }), end + SETTLE_MS)).toBe(false);
+    for (const state of ["requested", "awaiting-payment", "declined", "cancelled", "lapsed", "failed"] as const)
+      expect(isToJudge(booking({ looks, state }), end + SETTLE_MS)).toBe(false); // prettier-ignore
+  });
+
+  it("not if it is from before anybody looked", () => {
+    expect(isToJudge(booking(), end + DAY - 1)).toBe(true);
+    expect(isToJudge(booking(), end + DAY)).toBe(false);
+    expect(isToJudge(booking({ looks }), end + 9 * DAY)).toBe(true);
+  });
+});

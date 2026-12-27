@@ -142,6 +142,8 @@ export function testService({
     },
 
     sweep: (): Promise<unknown> => server.sweep(),
+    /** The timer has asked the game server. */
+    watch: (up: boolean | undefined): Promise<void> => server.watchServer(up),
 
     /** A mail as the mail service puts it down, and the timer that picks it up. */
     async arrives(mail: string | Buffer, name = `m${++arrived}`): Promise<void> {

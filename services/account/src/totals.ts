@@ -247,7 +247,8 @@ export function countBooking(
     count(returned.at, "returned.unknown", returned.unknown ?? 0);
   }
 
-  if (over) countPlayed(booking, count);
+  // Also how one went that failed: else the failures would be missing just there.
+  if (over || state === "failed") countPlayed(booking, count);
 
   if (kind === "trial") {
     if (!over) return;
@@ -311,7 +312,8 @@ export function retire(
     for (const later of all) if (isEarlierPaid(booking, later)) later.returning = true;
     const count = countInto(reports.months);
     for (const [at, key, by] of counted) count(at, key, by);
-    if (booking.state === "booked") keepFailures(reports, staysOf(booking));
+    if (booking.state === "booked" || booking.state === "failed")
+      keepFailures(reports, staysOf(booking));
     capMonths(reports);
   } catch (error) {
     console.error(

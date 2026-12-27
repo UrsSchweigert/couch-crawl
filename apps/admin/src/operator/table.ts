@@ -59,6 +59,7 @@ const STATES: Record<OperatorBooking["state"], string> = {
   declined: "Declined",
   cancelled: "Cancelled",
   lapsed: "Lapsed",
+  failed: "Failed, our fault",
 };
 
 function paymentText({ kind, state, due, late, refund }: OperatorBooking): string {

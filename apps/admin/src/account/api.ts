@@ -27,9 +27,11 @@ export interface Step {
     | "declined"
     | "cancelled"
     | "lapsed"
+    /** Through our fault. */
+    | "failed"
     /** The lead took the money instead of the credit. */
     | "exchanged";
-  /** Who moved or cancelled it, if that is known. */
+  /** Who moved or cancelled it, or gave it back, if that is known. */
   by?: "lead" | "us";
   /** The start of the session that this was about. */
   start?: string;
@@ -57,7 +59,16 @@ export interface Booking {
   start: string;
   end: string;
   /** `booked` is confirmed and paid; only that one has a link. */
-  state: "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed" | "over";
+  state:
+    | "requested"
+    | "awaiting-payment"
+    | "booked"
+    | "declined"
+    | "cancelled"
+    | "lapsed"
+    /** Its time is over, and it failed through our fault. */
+    | "failed"
+    | "over";
   /** EUR still to pay, while it is requested (before any credit is used) or awaits payment. */
   due?: number;
   /** Some or all of it is paid, by money or credit, while it is still to come. */

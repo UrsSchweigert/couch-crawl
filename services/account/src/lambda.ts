@@ -95,6 +95,15 @@ export function createFunction({ wake, askServer, glance, ...options }: Function
     // The alarm outside of this service waits for this line (infra/aws/setup_watch.py). It must not
     // hang on anything below, which may take until the function's time is up.
     if (swept && told) console.log(BEAT);
+    // Also when the start function has failed: that is when sessions do.
+    if (askServer && swept) {
+      try {
+        await api.bookings.watchServer(server === undefined ? undefined : server !== null);
+      } catch {
+        console.error("account: whether a session failed could not be written down");
+        await api.watch.note("service-failing", TICK_FAILED);
+      }
+    }
     // AWS calls again in a minute, and twice at most.
     if (failed) throw failed.error;
     try {

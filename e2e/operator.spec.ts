@@ -5,6 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { noCredits } from "../packages/protocol/src/tariffs";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
 import { INBOX, MemoryMails } from "../services/account/src/mails";
@@ -566,5 +567,74 @@ for (const [size, viewport] of [
     await expect(page.locator("#operator")).toBeVisible();
     await expect(alerts).toBeHidden();
     await page.context().close();
+  });
+}
+
+for (const [size, viewport] of [
+  ["phone", { width: 375, height: 812 }],
+  ["laptop", { width: 1280, height: 800 }],
+] as const) {
+  test(`a session that may have failed is given back with a second tap on a ${size}`, async ({
+    browser,
+  }) => {
+    const HOUR = DAY / 24;
+    const at = Date.now();
+    const start = Math.floor(at / HOUR) * HOUR - 5 * HOUR;
+    const played = { signs: { asked: true, opened: true } } as const;
+    await database.atomically((tx) => {
+      const both = { start, state: "booked", ...played } as const;
+      const lead = "lead@example.test";
+      tx.putAccount({ email: lead, credits: noCredits(), created: 0 });
+      tx.putBooking({
+        ...{
+          ...both,
+          id: "play",
+          email: lead,
+          kind: "play",
+          size: "small",
+          code: "ABCDEFGH",
+          held: ["small"],
+        },
+        judged: { at, look: { doubts: ["maybe"], away: [20, 35] } },
+      });
+      tx.putBooking({
+        ...{ ...both, id: "trial", email: lead, kind: "trial", code: "BCDEFGHJ", held: [] },
+        judged: { at, look: { doubts: ["not-opened"] } },
+      });
+    });
+    const context = await browser.newContext({ viewport, deviceScaleFactor: 2 });
+    const page = await context.newPage();
+    await page.goto(`http://localhost:${ports.admin}/operator.html`);
+    await signIn(page, OPERATOR);
+    const looks = page.locator("#looks");
+    await expect(looks.getByRole("listitem")).toHaveCount(2);
+    await expect(looks).toContainText("between 20 and 35 minutes");
+    await fits(page);
+    await shot(page, `${size}-looks`);
+
+    const sent = mails.length;
+    await looks.getByRole("button", { name: "Give it back" }).click();
+    const sure = looks.getByRole("button", { name: /^Confirm: give it back, all that was paid/ });
+    await expect(sure).toBeVisible();
+    expect(mails).toHaveLength(sent);
+    if (process.env.SHOTS) {
+      await looks.screenshot({ path: `${process.env.SHOTS}/${size}-looks-confirm.png` });
+    }
+    await sure.click();
+    await expect(looks.getByRole("listitem")).toHaveCount(1);
+    await expect(page.locator("#notice")).toContainText("The team lead got a mail");
+    expect(mail().subject).toBe("We are sorry: your Wickwardens session failed");
+
+    await looks.getByRole("button", { name: "Nothing comes back" }).click();
+    await looks.getByRole("button", { name: /^Confirm: nothing comes back/ }).click();
+    await expect(looks).toBeHidden();
+    expect(mails).toHaveLength(sent + 1);
+    await page
+      .locator("#bookings")
+      .getByRole("button", { name: /^Archived/ })
+      .click();
+    await expect(page.locator("#bookings")).toContainText("Failed, our fault");
+    await shot(page, `${size}-looks-done`);
+    await context.close();
   });
 }

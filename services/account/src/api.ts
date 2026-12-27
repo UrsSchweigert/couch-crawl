@@ -67,6 +67,10 @@
  *                                             money that is due or went back (`refunds.ts`)
  *   POST   /operator/refunds {booking}     -> 204; the money due for it was sent by hand. 409 "stripe":
  *                                             only Stripe says when that one went back
+ *   POST   /operator/failed {booking, back} -> 200 booking; one with a `look` (`faults.ts`): `back`
+ *                                             gives everything back and mails the lead, else nothing
+ *                                             happens. Once: then 409 "changed". 409 "money-back":
+ *                                             money has gone back for it already
  *   POST   /operator/tests                 -> 201 {id, start, end, link}: a test session, from now on;
  *                                             no booking. 409 "too-many-tests", 429 "tests-used"
  *   GET    /operator/tests/<id>            -> 200 the same with `adminKey`, for its controls
@@ -410,6 +414,10 @@ export function createApi(options: ApiOptions): Api {
         if (what === "POST /operator/refunds") {
           await bookings.markSent((await body(request)).booking);
           return [204];
+        }
+        if (what === "POST /operator/failed") {
+          const { booking, back } = await body(request);
+          return [200, await bookings.settleLook(booking, back)];
         }
         if (what === "GET /operator/stripe") {
           return [200, payments ? { stripe: await payments.view() } : {}];

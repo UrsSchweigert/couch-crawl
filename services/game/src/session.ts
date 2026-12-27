@@ -765,8 +765,10 @@ export class Session {
       this.phase = "running";
       // What ends at a tick ends later now: told first, so that nothing seems to be over.
       this.sendFloor();
-    } else if (command === "end") this.end();
-    else if (command === "remove" && slot !== undefined) this.remove(slot);
+    } else if (command === "end") {
+      this.tally?.ended(true);
+      this.end();
+    } else if (command === "remove" && slot !== undefined) this.remove(slot);
     else if ((command === "mute" || command === "unmute") && slot !== undefined) {
       const member = this.memberAt(slot);
       if (!member) return;
@@ -911,6 +913,7 @@ export class Session {
     if (end !== undefined && end <= this.now()) return;
     this.world = this.freshWorld();
     this.phase = "lobby";
+    this.tally?.ended(false);
     // Nobody is known any more, so a lock would keep everybody out.
     this.locked = false;
     this.onChange?.();

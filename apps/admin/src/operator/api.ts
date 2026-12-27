@@ -3,6 +3,7 @@ import type {
   Billing,
   Correction,
   Credits,
+  Look,
   MailTemplate,
   Product,
   Report,
@@ -44,6 +45,8 @@ export interface OperatorBooking extends Booking {
   hostLink?: string;
   /** How many are kept. */
   mails?: { sent: number; received: number };
+  /** It is not clear whether it failed. `spent`: something came back for it already. */
+  look?: Look & { spent?: boolean };
   /** Where payments are Stripe's: this one is still marked as paid by hand. */
   byHand?: true;
 }
@@ -253,6 +256,11 @@ export class OperatorApi extends AccountApi {
   }
 
   /** The money that is due for it was sent by hand. */
+  /** One with a `look`: everything comes back, or nothing. */
+  settleLook(booking: string, back: boolean): Promise<Booking> {
+    return this.call("POST", "/operator/failed", { booking, back });
+  }
+
   markSent(booking: string): Promise<void> {
     return this.call("POST", "/operator/refunds", { booking });
   }

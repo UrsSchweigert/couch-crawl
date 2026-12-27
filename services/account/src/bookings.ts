@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import {
   CREDIT_HOURS,
+  FAILED_MINUTES,
   LAPSE_NOTE,
   MONEY_BACK,
   cancelSteps,
@@ -15,6 +16,7 @@ import {
   type CancelTimes,
   type Credits,
   type Host,
+  type Look,
   type Pictures,
   type Product,
   type Size,
@@ -48,6 +50,7 @@ import {
   waitingUntil,
   type Step as Back,
 } from "./conditions";
+import { GAP_MS, afterLook, isToJudge, verdictOf, type Signs } from "./faults";
 import { historyOf, historyView, noted, type StepView } from "./history";
 import {
   DAY,
@@ -79,7 +82,7 @@ import {
   takeCredit,
 } from "./prices";
 import { countWithin } from "./rate";
-import { dueDay, markSent, oweMoney, refundViews, type RefundView } from "./refunds";
+import { dueDay, isMoneyBack, markSent, oweMoney, refundViews, type RefundView } from "./refunds";
 import { Refusal } from "./refusal";
 import type { Came, Payments } from "./stripe/payments";
 import type { Secrets } from "./secrets";
@@ -186,6 +189,11 @@ export interface OperatorBookingView extends BookingView {
   hostLink?: string;
   /** How many are kept (`mails.ts`). */
   mails: { sent: number; received: number };
+  /**
+   * Something was wrong with it, and the operator says whether it comes back. `spent`: something
+   * came back for it already, so it cannot.
+   */
+  look?: Look & { spent?: true };
 }
 
 export interface AccountView {
@@ -230,6 +238,14 @@ const FLAT_RATE =
   "What we keep is a flat-rate compensation. You may show that our loss was lower, or that we had " +
   "none: we then keep only the lower amount, or nothing.";
 
+/** In the mail about one that failed: only what is certain. */
+function awayNote({ looks }: Booking): string {
+  const minutes = Math.floor((looks?.sure ?? 0) / 60_000);
+  return minutes >= FAILED_MINUTES
+    ? `Our game server could not be reached for at least ${minutes} minutes of your booked time.`
+    : "";
+}
+
 /** In the mail with the payment details. */
 const payOn = (page: string): string =>
   `Pay by card on this page of Stripe, our payment provider:\n${page}\n` +
@@ -247,7 +263,10 @@ export class Bookings {
         const { state } = booking;
         if (
           came === "credit" &&
-          (state === "declined" || state === "cancelled" || state === "lapsed")
+          (state === "declined" ||
+            state === "cancelled" ||
+            state === "lapsed" ||
+            state === "failed")
         )
           await this.tell(state, { ...booking, held: productsOf(booking) });
       },
@@ -324,6 +343,79 @@ export class Bookings {
   }
 
   /**
+   * The timer has asked the game server: `up` says whether it answered; undefined if nobody asked.
+   * Then those whose time is over are judged, each once (`faults.ts`).
+   */
+  async watchServer(up: boolean | undefined): Promise<void> {
+    let failed: { booking: Booking; paid: Product[] }[] = [];
+    await this.run((tx) => {
+      const now = this.options.now();
+      failed = [];
+      for (const booking of tx.bookings()) {
+        if (up !== undefined && booking.state === "booked" && now < endOf(booking)) {
+          // From just before the start on, so that the first minutes are known too.
+          if (now >= booking.start - GAP_MS) {
+            tx.putBooking({ ...booking, looks: afterLook(booking, up, now) });
+          }
+        } else if (isToJudge(booking, now)) {
+          const given = {
+            money: isMoneyBack(tx, booking.id),
+            other: this.gaveSince(tx, booking),
+          };
+          const verdict = verdictOf(booking, given);
+          const look = typeof verdict === "object" ? { look: verdict } : {};
+          const judged = { ...booking, judged: { at: now, ...look } };
+          // Without the account there is nobody to give it back to.
+          if (verdict !== "failed" || !tx.account(booking.email)) tx.putBooking(judged);
+          else failed.push({ booking: this.drop(tx, judged, "failed"), paid: booking.held });
+        }
+      }
+    });
+    for (const { booking, paid } of failed) await this.tellFailed(booking, paid);
+  }
+
+  /** Whether the operator gave the lead anything since the start: it may have been for this one. */
+  private gaveSince(tx: Tx, { email, start }: Booking): boolean {
+    const { corrections = [] } = tx.reports();
+    return (
+      (tx.account(email)?.granted ?? -Infinity) >= start ||
+      corrections.some(({ why, entered }) => why === "paid-back" && Date.parse(entered) >= start)
+    );
+  }
+
+  /** The operator has looked at one that was not clear: it all comes back, or nothing does. */
+  async settleLook(id: unknown, back: unknown): Promise<BookingView> {
+    if (typeof id !== "string" || typeof back !== "boolean") throw new Refusal(400, "bad-request");
+    const { booking, paid } = await this.run((tx) => {
+      const found = tx.bookings().find((b) => b.id === id);
+      if (!found) throw new Refusal(404, "no-booking");
+      // Said twice, or by two at once: only the first counts.
+      if (found.state !== "booked" || !found.judged?.look) throw new Refusal(409, "changed");
+      if (back && isMoneyBack(tx, id)) throw new Refusal(409, "money-back");
+      const settled = { ...found, judged: { at: found.judged.at } };
+      if (back) return { booking: this.drop(tx, settled, "failed", "us"), paid: found.held };
+      tx.putBooking(settled);
+      return { booking: settled, paid: undefined };
+    });
+    if (paid) await this.tellFailed(booking, paid);
+    return this.view(booking);
+  }
+
+  private tellFailed(booking: Booking, paid: Product[]): Promise<void> {
+    const id = booking.kind === "trial" ? "failed_trial" : "failed";
+    return this.tell(id, { ...booking, held: paid });
+  }
+
+  /** Writes down what is seen of a session in its booked time, each thing once. */
+  private see(tx: Tx, booking: Booking, more: Signs): void {
+    const { signs = {}, state, start } = booking;
+    const now = this.options.now();
+    if (state !== "booked" || now < start || now >= endOf(booking)) return;
+    const news = (Object.keys(more) as (keyof Signs)[]).some((key) => signs[key] !== more[key]);
+    if (news) tx.putBooking({ ...booking, signs: { ...signs, ...more } });
+  }
+
+  /**
    * Whether a session is running or starts within so many ms. Until its start also one that is not
    * confirmed or paid: that can still happen. And the test sessions.
    */
@@ -346,7 +438,7 @@ export class Bookings {
   private drop(
     tx: Tx,
     booking: Booking,
-    state: "declined" | "cancelled" | "lapsed",
+    state: "declined" | "cancelled" | "lapsed" | "failed",
     by?: Step["by"],
     back: Back = "credit",
   ): Booking {
@@ -563,7 +655,8 @@ export class Bookings {
     if (payments) paying = insisting(paying, id, "credit_note");
     // Without a bill at Stripe those words may well say themselves how to pay.
     if (stripe) paying = insisting(paying, id, "how_to_pay");
-    const over = booking.late || booking.refund || booking.choice;
+    const failed = booking.state === "failed";
+    const over = booking.late || booking.refund || booking.choice || failed;
     const noted = insisting(paying, id, over ? "credit_note" : "cancel_note");
     // Words from before these were texts of their own would no longer say what to do, or bring the
     // lead's own link.
@@ -741,6 +834,7 @@ export class Bookings {
           ? "The page to pay on and your invoice are on your account page."
           : "We send you the payment details separately.",
       credit_note: this.creditNote(booking),
+      away_note: awayNote(booking),
       lead_note: this.leadNote(booking),
       // Until it is booked, `lead_note` says when that link comes.
       link_note: booked ? `The link for your players stays the same: ${link}` : "",
@@ -866,7 +960,7 @@ export class Bookings {
     for (let i = 0; i < Math.abs(change); i++) {
       account = change > 0 ? giveCredit(account, product, 0) : takeCredit(account, product);
     }
-    tx.putAccount(account);
+    tx.putAccount(change > 0 ? { ...account, granted: this.options.now() } : account);
     if (change < 0) this.closeOffers(tx, account);
     tx.count(this.options.now(), change > 0 ? "credits.given" : "credits.taken", Math.abs(change));
     return account.credits;
@@ -1057,6 +1151,9 @@ export class Bookings {
       if (!operator) this.countRequest(tx, found.email, id);
       const rest = { ...found };
       delete rest.promised;
+      // Of the old time.
+      delete rest.looks;
+      delete rest.signs;
       // What we promised stays when the lead asks for yet another time, as long as it lasts.
       const kept = found.moneyBack && (found.promised ?? 0) >= since ? found.promised : undefined;
       const promised = operator ? promiseBy(found, start, since) : kept;
@@ -1139,7 +1236,8 @@ export class Bookings {
     if (
       booking.state === "declined" ||
       booking.state === "cancelled" ||
-      booking.state === "lapsed"
+      booking.state === "lapsed" ||
+      booking.state === "failed"
     ) {
       await this.tell(booking.state, booking);
     }
@@ -1331,8 +1429,12 @@ export class Bookings {
       const now = this.options.now();
       if (!booking) return { dead: "not-found" };
       if (isRequest(booking)) return { dead: "link-waiting" };
+      if (booking.state === "failed") return { dead: "link-over" };
       if (booking.state !== "booked") return { dead: "link-cancelled" };
       if (now >= endOf(booking)) return { dead: "link-over" };
+      // A page asks here only when the game server has not opened the link for it.
+      const away = booking.looks?.up === false;
+      this.see(tx, booking, { asked: true, ...(away ? { missed: true } : {}) });
       const { kind, start } = booking;
       return { kind, start: iso(start), end: iso(endOf(booking)), open: now >= start };
     });
@@ -1356,6 +1458,13 @@ export class Bookings {
       const booking = tx.bookings().find((b) => b.code === code && b.state === "booked");
       const now = this.options.now();
       if (!booking || now >= endOf(booking)) return undefined;
+      const { looks } = booking;
+      // It speaks to us although it did not answer: whoever plays may have noticed nothing.
+      if (looks && !looks.up && !looks.heard) {
+        booking.looks = { ...looks, heard: true };
+        tx.putBooking(booking);
+      }
+      this.see(tx, booking, { opened: true });
       const hostKey = this.hostKey(booking);
       return {
         ...(hostKey ? { hostKey } : {}),
@@ -1389,6 +1498,14 @@ export class Bookings {
               : {}),
             // After the "#": no server on the way gets to see it.
             ...(view.link && key ? { hostLink: `${view.link}#host=${key}` } : {}),
+            ...(b.state === "booked" && b.judged?.look
+              ? {
+                  look: {
+                    ...b.judged.look,
+                    ...(isMoneyBack(tx, b.id) ? { spent: true as const } : {}),
+                  },
+                }
+              : {}),
             email: b.email,
             mails: mails.get(b.id) ?? { sent: 0, received: 0 },
           };

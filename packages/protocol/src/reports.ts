@@ -22,9 +22,18 @@ export const SMALL_BUSINESS = {
 
 /** What a request came to; every request is in exactly one of them. */
 export const OUTCOMES = [
-  ...["done", "ahead", "open", "declined", "cancelled", "late", "lapsed"],
+  ...["done", "ahead", "open", "declined", "cancelled", "late", "lapsed", "failed"],
 ] as const as readonly Outcome[];
-export type Outcome = "done" | "ahead" | "open" | "declined" | "cancelled" | "late" | "lapsed";
+export type Outcome =
+  | "done"
+  | "ahead"
+  | "open"
+  | "declined"
+  | "cancelled"
+  | "late"
+  | "lapsed"
+  /** It took place, or was to, and failed through our fault: everything came back. */
+  | "failed";
 
 /** Days from a request to the start it asked for: from so many on, up to the next. */
 export const LEAD_DAYS = [0, 3, 7, 14, 30, 60] as const;

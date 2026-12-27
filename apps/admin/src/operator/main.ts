@@ -18,6 +18,7 @@ import { operatorProblem } from "./hours";
 import { invoicePanel } from "./invoices";
 import { openingPanel } from "./opening";
 import type { Panel } from "./panel";
+import { lookPanel } from "./looks";
 import { refundPanel } from "./refunds";
 import { reportPanel } from "./reports";
 import { stripePanel } from "./stripe";
@@ -62,12 +63,14 @@ const reports = reportPanel(api, panel, invoicing);
 const alerts = alertPanel(api, panel);
 const tests = testPanel(api, panel, loadBookings);
 const refunds = refundPanel(api, panel, loadBookings);
+const looks = lookPanel(api, panel, loadBookings);
 const stripe = stripePanel(api, panel, loadBookings);
 const table = bookingTable(api, panel, {
   stripe,
   tests: tests.show,
   alerts: alerts.show,
   refunds: refunds.show,
+  looks: looks.show,
   invoicing,
   pictures: thanks.open,
   credits: (email) => {
@@ -131,6 +134,7 @@ function forget(): void {
   tests.forget();
   alerts.forget();
   refunds.forget();
+  looks.forget();
   reports.forget();
   stripe.forget();
 }
@@ -239,7 +243,7 @@ byId("sign-out").onclick = byId("sign-out-refused").onclick = signOut;
 /** Bookings only: the opening times may be half edited. */
 function refresh(): void {
   if (loadings > 0 || document.hidden || busy) return;
-  if (table.busy || tests.busy || refunds.busy) return;
+  if (table.busy || tests.busy || refunds.busy || looks.busy) return;
   if (byId("operator").hidden) {
     // Also gets the page going if its first answer never came.
     if (localStorage.getItem(TOKEN_KEY) && byId("refused").hidden) {

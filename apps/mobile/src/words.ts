@@ -19,6 +19,8 @@ export function nextText(booking: Booking): string {
       return "We cannot offer this time.";
     case "lapsed":
       return "It was still open at its start.";
+    case "failed":
+      return "It could not be played as booked. The fault was on our side, and we are sorry.";
     case "cancelled":
     case "over":
       return "";

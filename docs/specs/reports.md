@@ -18,7 +18,7 @@ Months, weekdays and hours are those of Germany. Trials are in no amount.
 | Kept after cancellation | What was paid for a session cancelled too late, and the 20% kept when a lead chose money after the 14 days (#115). Not among the paid sessions, but in the money received | the session |
 | Owed as credits | What was received for credits that nobody has used yet, now | |
 | Given back | What went back as credits because a session fell through | the day it fell through |
-| Requests and what became of them | Every request in exactly one of: took place, to come, still open, declined, cancelled free, cancelled late, lapsed | the request |
+| Requests and what became of them | Every request in exactly one of: took place, to come, still open, declined, cancelled free, cancelled late, lapsed, failed through our fault (#129) | the request |
 | Trials followed by a paid session | The same lead has a later session that is paid | the trial |
 | Returning leads | The same lead had an earlier paid session | the session |
 | Host's fee for an hour | The fee alone, divided by the hours inside (kick-off 20 minutes, assumed; whole session 4 hours) and the assumed time to prepare, which the owner sets (30 minutes by default) | the session |

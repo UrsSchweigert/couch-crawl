@@ -195,6 +195,7 @@ const STAGES: [string, Parameters<typeof requestsOf>[1]][] = [
   ["Cancelled free of charge", "cancelled"],
   ["Cancelled too late", "late"],
   ["Lapsed", "lapsed"],
+  ["Failed through our fault, given back", "failed"],
 ];
 
 export function requestTable(totals: Totals, period: string): Table {

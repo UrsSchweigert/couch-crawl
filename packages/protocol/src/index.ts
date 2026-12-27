@@ -10,6 +10,7 @@ export * from "./check";
 export * from "./classes";
 export * from "./messages";
 export * from "./colors";
+export * from "./failed";
 export * from "./holidays";
 export * from "./invitations";
 export * from "./pictures";

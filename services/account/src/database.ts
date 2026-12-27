@@ -7,12 +7,14 @@ import type {
   Billing,
   Credits,
   Host,
+  Look,
   MoneyBack,
   Played,
   Product,
   Size,
   TotalKey,
 } from "@couch-crawl/protocol";
+import type { Looks, Signs } from "./faults";
 import {
   DAY,
   MAIL_DAYS,
@@ -33,6 +35,8 @@ export interface Account {
    * but not listed here is from before 2026-12-24: nobody knows what was paid (`prices.ts`).
    */
   worth?: Partial<Record<Product, number[]>>;
+  /** When the operator last gave a credit. */
+  granted?: number;
   created: number;
   /** Such as "Europe/Berlin", as the account page last said: mails give times in it. */
   zone?: string;
@@ -59,6 +63,8 @@ export interface Step {
     | "declined"
     | "cancelled"
     | "lapsed"
+    /** Through our fault. `by` us: the operator gave it back; else it came back by itself. */
+    | "failed"
     | "exchanged";
   /** Who moved or cancelled it, if that is known. */
   by?: "lead" | "us";
@@ -95,9 +101,11 @@ export interface Booking {
   /**
    * `requested`: the operator has not confirmed it. `awaiting-payment`: confirmed, not paid.
    * `booked`: confirmed and paid (or a trial): only this one has a link that opens.
-   * `lapsed`: its start came before it was confirmed and paid.
+   * `lapsed`: its start came before it was confirmed and paid. `failed`: its time is over, and it
+   * failed through our fault (`faults.ts`).
    */
-  state: "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed";
+  state:
+    "requested" | "awaiting-payment" | "booked" | "declined" | "cancelled" | "lapsed" | "failed";
   /**
    * What has been paid for it, by credit or money; given back as credits when it falls through, and
    * kept here if the lead cancelled too late for that.
@@ -156,6 +164,11 @@ export interface Booking {
    * again without the counts so far. For all players together (`played.ts` in the protocol).
    */
   played?: Record<string, Played>;
+  /** What is known of its booked time, to tell whether it failed (`faults.ts`). */
+  looks?: Looks;
+  signs?: Signs;
+  /** When that was judged, once. `look`: the operator has yet to say whether it comes back. */
+  judged?: { at: number; look?: Look };
   /** When the thank-you mail went out. */
   thanked?: number;
   /** The mail service has not said whether it took that mail. */

@@ -58,6 +58,8 @@ export interface Played extends Record<PlayedCount, number>, Partial<Record<Best
   browsers: Partial<Record<Browser, number>>;
   /** For how many people the game failed. Missing: from a game server that does not count it. */
   stays?: StayCounts;
+  /** The team lead has ended the session. Missing: not known. */
+  ended?: boolean;
 }
 
 export const nothingPlayed = (): Played => ({
@@ -93,6 +95,7 @@ export function boundPlayed(played: Played): Played {
     ...bestsOf(played, (n, name) => Math.min(n, BESTS[name])),
     ...{ fell: least(played.fell), browsers: least(played.browsers) },
     ...(played.stays ? { stays: played.stays } : {}),
+    ...(played.ended === undefined ? {} : { ended: played.ended }),
   };
 }
 
@@ -116,12 +119,15 @@ export function decodePlayed(value: unknown): Played | undefined {
   if (!fell || !browsers) return undefined;
   const stays = given.stays === undefined ? undefined : decodeStays(given.stays);
   if (given.stays !== undefined && !stays) return undefined;
+  const { ended } = given;
+  if (ended !== undefined && typeof ended !== "boolean") return undefined;
   const counts = Object.fromEntries(names.map((name) => [name, given[name]]));
   return {
     ...(counts as Record<PlayedCount, number>),
     ...bestsOf(given),
     ...{ fell, browsers },
     ...(stays ? { stays } : {}),
+    ...(ended === undefined ? {} : { ended }),
   };
 }
 

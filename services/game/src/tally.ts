@@ -56,6 +56,7 @@ export class Tally {
     // This server counts them: none so far is known to be none.
     this.counts.bosses ??= 0;
     this.counts.secrets ??= 0;
+    this.counts.ended ??= false;
   }
 
   here(players: number): void {
@@ -89,6 +90,11 @@ export class Tally {
     if (!world.quests) return;
     const done = questResults(world).filter(([, part, whole]) => part === whole).length;
     counts.quests = Math.max(counts.quests ?? 0, done);
+  }
+
+  /** The team lead has ended the session, or taken that back. */
+  ended(yes: boolean): void {
+    this.counts.ended = yes;
   }
 
   won(): void {

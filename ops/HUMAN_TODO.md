@@ -164,6 +164,10 @@ Exact steps: `apps/mobile/README.md`, "The owner's steps". You are registered wi
 - [ ] Google: if the account is a personal one made after 13 November 2023, 12 testers for 14 days before the public release
 - [ ] Have the store texts and privacy answers in `apps/mobile/store/README.md` checked
 
+## Sessions that failed through our fault (#129)
+
+- [ ] Agree to the rule (30 minutes, `docs/specs/accounts-booking.md`, "a session that failed"), to the two mails (operator panel, mail texts: "Failed through our fault", "Free trial failed through our fault") and to the new paragraph in the privacy text, before the release
+
 ## Controls
 
 - Start the agent: `scripts/agent-start.sh`, or `/drive` in the Claude Desktop app or a `claude remote-control` session in the clone

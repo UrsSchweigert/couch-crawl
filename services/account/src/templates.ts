@@ -57,6 +57,8 @@ const WHY = "You receive this mail because";
 const TEAM_LINK =
   "The link for your players: {link}\nIt opens at the start time, and nobody needs an account.";
 const SEND_LINK = "Please send the link for your players to your team.";
+const FAILED_ANSWER =
+  "If you saw it differently, or want to tell us more, please answer this mail.";
 const WAIT = "You do not need to do anything now: we will confirm or decline";
 
 /** `text` with a paragraph more: before the thanks if the mail ends as ours do, else at its end. */
@@ -250,6 +252,33 @@ export const DEFINITIONS = {
     "You can ask for a new session on your account page:\n{account_page}",
     bye("Thank you for your interest in Wickwardens."),
   ),
+  failed: mail(
+    "Failed through our fault",
+    ["time"],
+    ["what", "away_note", "credit_note", "account_page"],
+    "We are sorry: your Wickwardens session failed",
+    HELLO,
+    `${WHY} your Wickwardens session could not be played as booked. The fault was on our side, and we are sorry for that.`,
+    SESSION,
+    "{away_note}",
+    "{credit_note}",
+    "If you and your team would like to try again, ask for a new session on your account page:\n{account_page}",
+    FAILED_ANSWER,
+    bye("Thank you for your patience."),
+  ),
+  failed_trial: mail(
+    "Free trial failed through our fault",
+    ["time"],
+    ["what", "away_note", "account_page"],
+    "We are sorry: your free trial of Wickwardens failed",
+    HELLO,
+    `${WHY} your free trial of Wickwardens could not be played as booked. The fault was on our side, and we are sorry for that.`,
+    SESSION,
+    "{away_note}",
+    "We invite you to try again: ask for another free trial on your account page, for a time that suits you.\n{account_page}",
+    FAILED_ANSWER,
+    bye("Thank you for your patience."),
+  ),
   invoice: mail(
     "Invoice mail",
     ["number"],
@@ -393,6 +422,7 @@ export const SAMPLES: Record<string, string> = {
   price_note: "Price: 199.00 EUR, to be paid once we have confirmed it.",
   how_to_pay: "We send you the payment details separately.",
   credit_note: "What was paid is back in your account as credit.",
+  away_note: "Our game server could not be reached for at least 45 minutes of your booked time.",
   cancel_note:
     "What you get back if you cancel:\n" +
     "- until Sat, 2 January 2027, 10:00 CET (Europe/Berlin): everything you paid, as money or as credit\n" +
