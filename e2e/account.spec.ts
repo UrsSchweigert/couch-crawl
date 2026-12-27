@@ -6,6 +6,7 @@
  */
 import { devices, expect, test, type Browser, type Page } from "@playwright/test";
 import type { Booking } from "../apps/admin/src/account/api";
+import { accessible, reachable } from "./access";
 import { MemoryDatabase } from "../services/account/src/database";
 import type { Mail } from "../services/account/src/mail";
 import { MemoryPictures } from "../services/account/src/pictures";
@@ -88,8 +89,10 @@ test.afterAll(async () => {
   await accounts?.close();
 });
 
-/** For looking at the pages: `SHOTS=<folder>`. */
+/** Every screen is checked for who cannot see or click well; to look at them: `SHOTS=<folder>`. */
 async function shot(page: Page, name: string): Promise<void> {
+  await accessible(page, name);
+  await reachable(page, name);
   if (process.env.SHOTS) {
     await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true });
   }
@@ -1022,7 +1025,7 @@ test("whoever reads the mails signs in, however many codes others ask for", asyn
     expect(response.status).toBe(202);
   }
   const long = /long code: (\S+)/.exec(mail().text)![1]!;
-  const page = await browser.newPage();
+  const page = await (await browser.newContext()).newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   const ask = async (): Promise<void> => {
     await page.locator("#email").fill(address);
@@ -1103,7 +1106,7 @@ test("on a phone's home screen the bookings open like an app, and no booking or 
   browserName,
 }) => {
   test.skip(browserName !== "chromium", "Only Chromium tells what it makes of the manifest.");
-  const page = await browser.newPage();
+  const page = await (await browser.newContext()).newPage();
   const site = `http://localhost:${ports.admin}/`;
   const phone = await page.context().newCDPSession(page);
   // From wherever it is added: also from a running session, or as the link of one was opened.

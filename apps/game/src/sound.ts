@@ -6,6 +6,7 @@
  */
 import { isTyping } from "./input";
 import { EnemyState, EnemyType, isBoss } from "@couch-crawl/sim";
+import { keyMap } from "./keymap";
 import { type Fight, Music } from "./music";
 import { type Echo, placeLook } from "./places";
 import {
@@ -25,7 +26,6 @@ import {
 import { SoundWatcher, type SoundFrame } from "./soundEvents";
 import { renderSound, type SoundName } from "./soundSynth";
 
-export const MUTE_KEY = "KeyM";
 const MUTED_STORE = "cc.muted";
 /** How loud the game stays while somebody speaks, and how fast it changes. */
 const DUCKED = 0.5;
@@ -315,7 +315,8 @@ export class GameAudio {
 
   private readonly key = (event: Event): void => {
     const e = event as KeyboardEvent;
-    if (e.code !== MUTE_KEY || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (keyMap.actionOf(e.code) !== "sound" || e.repeat || e.ctrlKey || e.metaKey || e.altKey)
+      return;
     // Typing a name must not mute.
     if (isTyping(e.target)) return;
     this.toggleMute();

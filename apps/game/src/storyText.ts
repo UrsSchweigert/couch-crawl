@@ -107,31 +107,32 @@ export function campLine(level: number): string {
   return (STORY as Record<string, Line>)[`camp${level}`]?.text ?? "";
 }
 
+/** In braces the keys, put in by keymap.ts. */
 export const STEP_TEXT = {
-  walk: "Walk: click the ground, or use W A S D or the arrow keys.",
-  attack: "Attack: click a barrel, or stand by it and press Space.",
-  dodge: "Hop: press Shift. While you hop, nothing can hurt you.",
+  walk: "Walk: click the ground, or use {walk}.",
+  attack: "Attack: click a barrel, or stand by it and press {attack}.",
+  dodge: "Hop: press {dodge}. While you hop, nothing can hurt you.",
   stairs:
-    "The stairs lead down. Walk to them. The party leaves together: click them or press E once everyone is near.",
+    "The stairs lead down. Walk to them. The party leaves together: click them or press {use} once everyone is near.",
   friends: "The coloured dots on the map are your team. Stay with them: nobody does this alone.",
-  done: "That is it. Q drinks a potion, H shows all controls. Down you go.",
+  done: "That is it. {potion} drinks a potion, {help} shows all controls. Down you go.",
 } as const;
 
 export const SKILL_TEXT: Record<HeroClassValue, readonly [string, string, string]> = {
   [HeroClass.Warrior]: [
-    "Press 1: you spin and hit everything around you.",
-    "Press 2: you shove fiends away.",
-    "Press 3: you shout, and fiends near you come for you instead of your friends.",
+    "Press {skill1}: you spin and hit everything around you.",
+    "Press {skill2}: you shove fiends away.",
+    "Press {skill3}: you shout, and fiends near you come for you instead of your friends.",
   ],
   [HeroClass.Cleric]: [
-    "Press 1: heal a hurt friend. If nobody is hurt, nothing happens.",
-    "Press 2: a healing circle, for when friends are hurt.",
-    "Press 3: a flash of light pushes fiends away.",
+    "Press {skill1}: heal a hurt friend. If nobody is hurt, nothing happens.",
+    "Press {skill2}: a healing circle, for when friends are hurt.",
+    "Press {skill3}: a flash of light pushes fiends away.",
   ],
   [HeroClass.Ranger]: [
-    "Press 1: a fan of arrows.",
-    "Press 2: a net that slows fiends. It waits until there is one.",
-    "Press 3: fiends cannot see you, until you attack.",
+    "Press {skill1}: a fan of arrows.",
+    "Press {skill2}: a net that slows fiends. It waits until there is one.",
+    "Press {skill3}: fiends cannot see you, until you attack.",
   ],
 };
 /** Small, under the first skill. */
@@ -141,6 +142,6 @@ export const GOOD = "Good.";
 
 export const TIP_TEXT = {
   revive: "A friend is down. Stand next to them to help them up.",
-  potion: "Hurt? Press Q to drink a potion.",
+  potion: "Hurt? Press {potion} to drink a potion.",
 } as const;
 export type TipKey = keyof typeof TIP_TEXT;

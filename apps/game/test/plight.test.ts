@@ -7,7 +7,7 @@ import {
   EnemyType,
   Marked,
 } from "@couch-crawl/sim";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { partyLines } from "../src/partyRows";
 import {
   HelpProgress,
@@ -19,6 +19,7 @@ import {
   type BellSight,
   type Sufferer,
 } from "../src/plight";
+import { keyMap } from "../src/keymap";
 import { PLIGHT_ICONS, iconSvg } from "../src/plightIcons";
 import { SoundWatcher, type SoundFrame } from "../src/soundEvents";
 
@@ -34,6 +35,8 @@ const card = (
   left = 0,
   antidotes = { potion: true, cleric: false },
 ) => plightCard(own, [own, ...others], bell, left, () => 0.5, nameOf, antidotes);
+
+afterEach(() => keyMap.reset());
 
 describe("what is wrong with a hero", () => {
   it("has a word of its own, the bell before the rest, and none for the fallen", () => {
@@ -89,6 +92,11 @@ describe("the card over the skills", () => {
     expect(cooling(HeroClass.Warrior, true)).toBe("Poisoned! Find a Cleric");
     expect(cooling(HeroClass.Warrior, false)).toBe("Poisoned! It wears off");
     expect(cooling(HeroClass.Cleric, false)).toBe("Poisoned! Heal yourself (1)");
+    // By the keys the player has chosen.
+    keyMap.choose("potion", "KeyC");
+    keyMap.choose("skill1", "KeyJ");
+    expect(card(hero(0, 0, { ailment: Ailment.Poisoned }))?.text).toBe("Poisoned! Drink (C)");
+    expect(cooling(HeroClass.Cleric, false)).toBe("Poisoned! Heal yourself (J)");
     const dizzy = card(hero(0, 0, { ailment: Ailment.Confused }));
     expect(dizzy?.text).toBe("Confused! You walk backwards");
     expect(card(hero(0, 0), [hero(1, 9, { ailment: Ailment.Confused })])?.text).toContain("Stand");

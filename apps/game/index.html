@@ -37,10 +37,26 @@
       <div id="hints">
         <button id="chat-open" type="button" aria-pressed="false" hidden>Chat</button>
         <button id="mic" type="button" hidden></button>
-        <button id="help-hint" type="button" aria-pressed="false">Help (H)</button>
+        <button id="help-hint" type="button" aria-pressed="false" data-keys="Help ({help})">
+          Help (H)
+        </button>
         <div id="calls">
-          <button id="signal-here" type="button" aria-pressed="false" hidden>To me (G)</button>
-          <button id="signal-help" type="button" aria-pressed="false" hidden>
+          <button
+            id="signal-here"
+            type="button"
+            aria-pressed="false"
+            data-keys="To me ({here})"
+            hidden
+          >
+            To me (G)
+          </button>
+          <button
+            id="signal-help"
+            type="button"
+            aria-pressed="false"
+            data-keys="Rescue needed ({rescue})"
+            hidden
+          >
             Rescue needed (R)
           </button>
         </div>
@@ -60,6 +76,7 @@
           <input
             aria-label="Your message"
             placeholder="Press Enter to write"
+            data-keys="Press {write} to write"
             autocomplete="off"
             enterkeyhint="send"
           />
@@ -76,13 +93,22 @@
       </div>
     </section>
     <section id="purse" aria-label="Your gold and gear" hidden></section>
-    <section id="help" aria-label="Help" hidden>
-      <button type="button" class="close">Close (H)</button>
+    <section id="help" aria-label="Help" tabindex="-1" hidden>
+      <button type="button" class="close" data-keys="Close ({help})">Close (H)</button>
       <h1>Controls</h1>
       <dl></dl>
       <p class="pictures" hidden></p>
       <h2>Options</h2>
       <div class="options"></div>
+      <details id="keys">
+        <summary>Change the keys</summary>
+        <p>
+          Click a key, then press the one you want instead. This browser remembers it. The numbers
+          on the cards between two floors stay as they are.
+        </p>
+        <div class="list"><p class="note" role="status"></p></div>
+        <button type="button" class="defaults">Bring the default keys back</button>
+      </details>
     </section>
     <div id="top">
       <div id="stand-in" role="status" hidden>
@@ -116,7 +142,7 @@
       <div><i></i></div>
     </section>
     <section id="deed" role="status" aria-label="What you have just done" hidden>
-      <button type="button">Close (X)</button>
+      <button type="button" data-keys="Close ({close})">Close (X)</button>
       <b></b>
       <p></p>
       <small></small>

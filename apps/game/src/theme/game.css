@@ -637,14 +637,18 @@ body[data-around="none"] #bar > div {
 }
 /* Chapel windows: lit when ready, dark while cooling and filling with light from below, cold
    while the resource does not reach. */
-#bar .slots div {
+#bar .slots button {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   position: relative;
   width: 84px;
   height: 96px;
   clip-path: path("M0 96V34C0 17 20 8 42 0C64 8 84 17 84 34V96Z");
   background: radial-gradient(circle at 50% 42%, #7a5528 0, #3a281d 55%, #1a1315 100%);
 }
-#bar .slots div::after {
+#bar .slots button::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -930,7 +934,7 @@ button[aria-pressed="true"] {
   margin: 4px 0 6px;
 }
 #hero .colors button {
-  height: 22px;
+  height: 24px;
   padding: 0;
   font-size: 13px;
   line-height: 1;
@@ -1080,6 +1084,61 @@ body[data-around="none"] #guide-open {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* Its frame says where one is; a line round all of it would say no more. */
+#help:focus {
+  outline: none;
+}
+#keys {
+  margin-top: 12px;
+}
+#keys summary {
+  width: fit-content;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold);
+  cursor: pointer;
+}
+#keys > p {
+  margin: 6px 0 8px;
+}
+#keys .list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* The answer stands under its row, over both columns. */
+  grid-auto-flow: row dense;
+  gap: 5px 24px;
+  margin-bottom: 10px;
+}
+#keys .list div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#keys .list button {
+  min-width: 128px;
+}
+#keys .list button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--gold);
+}
+#keys .note {
+  grid-column: 1 / -1;
+  font-weight: 700;
+  color: var(--gold);
+}
+#keys .note:empty {
+  display: none;
+}
+#keys .note.refused {
+  padding: 5px 10px;
+  color: #ffb3a6;
+  border: 1px solid #ff9a8a;
+}
+#keys .defaults:disabled {
+  color: var(--dim);
 }
 
 /* The boss, and below it what somebody says. */
@@ -1857,12 +1916,16 @@ body.low #bar > div {
 body.low #bar .slots {
   grid-area: 1 / 2 / 3 / 3;
 }
-body.low #bar .slots div {
+body.low #bar .slots button {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   width: 80px;
   height: 62px;
   clip-path: path("M0 62V18C0 9 19 4 40 0C61 4 80 9 80 18V62Z");
 }
-body.low #bar .slots div::after {
+body.low #bar .slots button::after {
   background-image: url("./window-low.svg");
 }
 body.low #bar .slots :is(.cooling, .starved)::after {

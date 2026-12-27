@@ -5,6 +5,7 @@
  */
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { TICK_RATE, type Point } from "@couch-crawl/sim";
+import { say } from "./keymap";
 import { STAIRS_NEAR } from "./stairs";
 import { GOOD, RIGHT_CLICK, SKILL_TEXT, STEP_TEXT, TIP_TEXT, type TipKey } from "./storyText";
 
@@ -83,8 +84,10 @@ export class Practice {
     if (!step) return undefined;
     if (this.good > 0) return { text: GOOD, kind: "good" };
     const skill = SKILLS.indexOf(step as (typeof SKILLS)[number]);
-    if (skill < 0) return { text: STEP_TEXT[step as keyof typeof STEP_TEXT], kind: "step" };
-    const text = SKILL_TEXT[this.heroClass][skill]!;
+    if (skill < 0) {
+      return { text: say(STEP_TEXT[step as keyof typeof STEP_TEXT]), kind: "step" };
+    }
+    const text = say(SKILL_TEXT[this.heroClass][skill]!);
     return { text, kind: "step", ...(skill === 0 ? { small: RIGHT_CLICK } : {}) };
   }
 
@@ -160,7 +163,7 @@ export class Tips {
   }
 
   get card(): Card | undefined {
-    return this.current && { text: TIP_TEXT[this.current.key], kind: "tip" };
+    return this.current && { text: say(TIP_TEXT[this.current.key]), kind: "tip" };
   }
 
   /** Once per tick while the card can be seen: which of them would help now. */

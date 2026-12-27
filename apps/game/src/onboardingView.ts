@@ -1,4 +1,5 @@
 /** The card of the guided first minute and the captions of the story, over the game. */
+import { say } from "./keymap";
 import type { Card } from "./practice";
 import type { Line } from "./storyText";
 
@@ -29,7 +30,7 @@ export class PracticeView {
     // Written on a change only: the panel is read out.
     put(this.text, card.text);
     put(this.small, card.small ?? "");
-    put(this.skip, card.kind === "tip" ? "Close (X)" : "Skip practice (X)");
+    put(this.skip, say(card.kind === "tip" ? "Close ({close})" : "Skip practice ({close})"));
     this.next.hidden = card.kind !== "step";
   }
 

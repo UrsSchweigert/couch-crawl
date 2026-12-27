@@ -1,8 +1,11 @@
-/** H: every control and every option in one panel. The game goes on behind it. */
+/** The H key: every control and every option in one panel. The game goes on behind it. */
+
+import { KeySettings } from "./keySettings";
+import { keyMap, say, type KeyAction } from "./keymap";
 
 export interface Option {
   /** None: only to be clicked. */
-  key?: string;
+  key?: KeyAction;
   name: string;
   /** "on", "off" or whatever it stands at. */
   state: () => string;
@@ -11,17 +14,20 @@ export interface Option {
   shown?: () => boolean;
 }
 
+/** In braces the keys (keymap.ts). */
 const CONTROLS: readonly (readonly [string, string])[] = [
-  ["Click the ground, or WASD / arrow keys", "walk; hold the button to steer"],
-  ["Click a fiend, or Space", "attack once; hold to keep attacking"],
-  ["1, 2, 3", "your three skills"],
+  ["Click the ground, or {walk}", "walk; hold the button to steer"],
+  ["Click a fiend, or {attack}", "attack once; hold to keep attacking"],
+  ["{skill1}, {skill2}, {skill3}", "your three skills"],
+  ["Click a skill, the potion or dodge below the game", "use it, without a key"],
   ["Ctrl / Cmd + click", "attack towards the pointer without walking; hold to go on"],
   ["Right click", "the skill you used last, at the pointer"],
   ["Click a hurt friend, or their name on the left", "heal them (Cleric)"],
-  ["Click a door, or E", "open or shut it"],
-  ["Click the stairs, or E on them", "ready to take them"],
-  ["Q", "drink the potion"],
-  ["Shift", "dodge"],
+  ["Click a door, or {use}", "open or shut it"],
+  ["Click the stairs, or {use} on them", "ready to take them"],
+  ["{potion}", "drink the potion"],
+  ["{dodge}", "dodge"],
+  ["Tab, then Enter or Space", "go to a button and press it; Esc goes back to the game"],
   ["Stand beside a fallen friend", "help them up"],
   ["Stand beside a friend with burrs or no light", "take it off them"],
   ["A golden bell over somebody", "get under it with them, all together"],
@@ -30,30 +36,37 @@ const CONTROLS: readonly (readonly [string, string])[] = [
 export class HelpView {
   private readonly panel = document.querySelector<HTMLElement>("#help")!;
   private readonly hint = document.querySelector<HTMLButtonElement>("#help-hint")!;
+  private readonly keys: KeySettings;
   private readonly rows: { option: Option; button: HTMLButtonElement }[];
 
   constructor(options: readonly Option[], local: boolean) {
     const list = this.panel.querySelector("dl")!;
     const controls = local
-      ? [...CONTROLS, ["B / N", "add or remove a bot (local play)"] as const]
+      ? [...CONTROLS, ["{bot} / {unbot}", "add or remove a bot (local play)"] as const]
       : [
           ...CONTROLS,
-          ["Enter", "write to the others; Esc goes back to the game"] as const,
-          ["G / R", "To me, Rescue needed (to those who can help); again to turn it off"] as const,
+          ["{write}", "write to the others; Esc goes back to the game"] as const,
+          [
+            "{here} / {rescue}",
+            "To me, Rescue needed (to those who can help); again to turn it off",
+          ] as const,
         ];
-    for (const [keys, text] of controls) {
+    const terms = controls.map(([keys, text]) => {
       const term = document.createElement("dt");
       const what = document.createElement("dd");
-      term.textContent = keys;
       what.textContent = text;
       list.append(term, what);
-    }
+      return () => (term.textContent = say(keys));
+    });
+    const name = (): void => terms.forEach((write) => write());
+    keyMap.onChange(name);
+    name();
+    this.keys = new KeySettings();
     this.rows = options.map((option) => {
       const button = document.createElement("button");
       button.type = "button";
       button.onclick = () => {
         option.toggle();
-        button.blur();
         this.refresh();
       };
       return { option, button };
@@ -73,7 +86,11 @@ export class HelpView {
   }
 
   toggle(open = !this.open): void {
+    const was = this.open;
     this.panel.hidden = !open;
+    if (!open) this.keys.stop();
+    // The next Tab goes to what is in it, and not to the start of the page.
+    else if (!was) this.panel.focus({ preventScroll: true });
     this.hint.ariaPressed = String(open);
     this.refresh();
   }
@@ -82,7 +99,7 @@ export class HelpView {
   refresh(): void {
     if (!this.open) return;
     for (const { option, button } of this.rows) {
-      const key = option.key ? ` (${option.key})` : "";
+      const key = option.key ? ` (${keyMap.name(option.key)})` : "";
       const text = `${option.name}: ${option.state()}${key}`;
       if (button.textContent !== text) button.textContent = text;
       button.hidden = option.shown?.() === false;

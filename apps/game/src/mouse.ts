@@ -101,6 +101,9 @@ export class MouseControl {
   /** A skill pressed during a swing waits in the simulation; it keeps its aim as long. */
   private castAim = 0;
   private castAt: Point = { x: 0, y: 0 };
+  /** Clicked below the game, and for how many ticks it is still to be sent. */
+  private pressed = 0;
+  private pressing = 0;
   private castSkill: number = Button.Skill1;
   /** The friend a click meant. */
   private castFriend: number | undefined;
@@ -209,6 +212,16 @@ export class MouseControl {
     this.cast(this.skill, at, (pick(body, friends) ?? pick(at, friends))?.id);
   }
 
+  /**
+   * A skill, the potion or the dodge clicked below the game, for who plays without keys. The pointer
+   * is not on the floor then, so a skill finds its own aim; the right button has it from now on.
+   */
+  use(button: number): void {
+    if (SKILLS.some((skill) => skill === button)) this.skill = button;
+    this.pressed = button;
+    this.pressing = CAST_TICKS;
+  }
+
   /** Heals this friend: a click on their row in the party list. */
   mend(friend: Friend): void {
     if (this.heroClass === HeroClass.Cleric) this.cast(Button.Skill1, friend, friend.id);
@@ -256,6 +269,7 @@ export class MouseControl {
     this.door = undefined;
     this.using = 0;
     this.casting = 0;
+    this.pressing = 0;
     this.castAim = 0;
     this.strike = this.strikeAim = 0;
   }
@@ -372,6 +386,10 @@ export class MouseControl {
       this.casting--;
       input.buttons |= this.castSkill;
       friend = this.castFriend;
+    }
+    if (this.pressing > 0) {
+      this.pressing--;
+      input.buttons |= this.pressed;
     }
     if (friend !== undefined) input.target = friend;
     if (gap) this.strike = 0;

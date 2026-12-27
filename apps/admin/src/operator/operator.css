@@ -1034,3 +1034,8 @@ summary {
     break-after: avoid;
   }
 }
+/* Alone on its line, and as easy to hit as a button. */
+#draft-pdf {
+  display: inline-block;
+  padding: 4px 0;
+}

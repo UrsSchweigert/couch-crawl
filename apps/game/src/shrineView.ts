@@ -166,7 +166,12 @@ export class ShrineView {
     fit(glow.setTexture(page, `${look.frame}Glow`))
       .setPosition(x, y)
       .setDepth(depth + 0.0001)
-      .setAlpha(alpha * (0.25 + 0.75 * pulse(t + index * 0.37, look.beat)) * (look.glow ?? 1));
+      .setAlpha(alpha * (0.25 + 0.75 * this.beat(t + index * 0.37, look.beat)) * (look.glow ?? 1));
+  }
+
+  /** 0 to 1 and back; for who wants less motion always the same. */
+  private beat(t: number, beat: number): number {
+    return this.calm.matches ? 0.6 : pulse(t, beat);
   }
 
   /** The light round a waiting shrine: on the floor, about it and in the air. */
@@ -174,7 +179,7 @@ export class ShrineView {
     const look = SHRINE_LOOKS[at.type];
     if (!look) return;
     const { x, y } = toScreen(at.x, at.y);
-    const beat = pulse(t + index * 0.37, look.beat);
+    const beat = this.beat(t + index * 0.37, look.beat);
     const glow = look.glow ?? 1;
     this.light("shade", "pool", at.type, x, y, 190, SHADE, 0.5);
     this.light(
@@ -222,7 +227,7 @@ export class ShrineView {
     const [x, y] = [at.x, at.y - aura.lift];
     const state = auraState(aura.ebb, t, aura.own, this.lit() ? 1 : 0.5, this.calm.matches);
     const alpha = state.alpha * (look.aura ?? 1);
-    const beat = pulse(t + aura.slot * 0.41, look.beat);
+    const beat = this.beat(t + aura.slot * 0.41, look.beat);
     const wide = AURA_REACH * 2 * state.size;
     this.light("shade", "pool", aura.type, x, y, wide * 1.25, SHADE, 0.6 * alpha);
     this.light(

@@ -3,6 +3,7 @@
  * small sparkle when a hero walks up to it. Its page of the atlas is loaded when a floor has one
  * and freed when the next has another.
  */
+import { isCalm } from "./calm";
 import Phaser from "phaser";
 import type { Holiday } from "@couch-crawl/protocol";
 import type { Point, Room } from "@couch-crawl/sim";
@@ -154,7 +155,9 @@ export class HolidayView {
     image.setVisible(inView).setLighting(lit).setTint(tone(0xffffff));
     this.shadow?.setVisible(inView).setLighting(lit);
     this.halos.forEach((halo, i) => {
-      const flicker = 1 + 0.12 * Math.sin(time / 170 + i * 2.3) + 0.08 * Math.sin(time / 73 + i);
+      const flicker = isCalm()
+        ? 1
+        : 1 + 0.12 * Math.sin(time / 170 + i * 2.3) + 0.08 * Math.sin(time / 73 + i);
       halo.setVisible(inView).setAlpha(GLOW_ALPHA * image.alpha * flicker);
     });
     const greets = this.greeter.greets(found.front, heroes, time);

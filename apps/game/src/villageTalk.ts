@@ -3,6 +3,7 @@
  * happens on the own screen only; the server knows nothing of it. No Phaser.
  */
 import { isVillager, type Point, type Room, type Villager } from "@couch-crawl/sim";
+import { say } from "./keymap";
 import type { DoorTarget } from "./mouse";
 import { VILLAGE_TALK } from "./villageText";
 
@@ -92,7 +93,7 @@ export class VillageTalk {
       who: person.kind,
       at: person,
       name,
-      text: lines[nth]!,
+      text: say(lines[nth]!),
       nth: nth + 1,
       of: lines.length,
     };

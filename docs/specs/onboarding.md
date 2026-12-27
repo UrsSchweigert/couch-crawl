@@ -46,7 +46,7 @@ A card above the skill bar, only on the own screen, one step at a time. An actio
 
 | Step | Text | Done when |
 | --- | --- | --- |
-| `walk` | Walk: click the ground, or use W A S D or the arrow keys. | Own hero has moved 150 units in total |
+| `walk` | Walk: click the ground, or use W A S D or the arrow keys. (All keys here are the defaults; the texts name the chosen ones, `docs/specs/access.md`.) | Own hero has moved 150 units in total |
 | `attack` | Attack: click a barrel, or stand by it and press Space. | Own input has Attack |
 | `skill1` | by class, below | Own input has Skill1 |
 | `skill2` | by class, below | Own input has Skill2 |

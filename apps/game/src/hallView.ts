@@ -1,4 +1,5 @@
 /** The Lantern King's hall: plates, embers and his shield. None of it is warning red. */
+import { isCalm } from "./calm";
 import Phaser from "phaser";
 import { HeroClass, type HallState } from "@couch-crawl/protocol";
 import { PLATE_RADIUS, PlateLook, Puzzle, plateAt, type Point, type Room } from "@couch-crawl/sim";
@@ -57,7 +58,8 @@ export class HallRenderer {
     hall.plates.forEach(([spot, look, wants], i) => {
       const at = plateAt(room, spot);
       const { fill, alpha, line } = LOOKS[look as keyof typeof LOOKS] ?? LOOKS[PlateLook.Dark];
-      const pulse = look === PlateLook.Glowing ? 0.85 + 0.15 * Math.sin(time / 180) : 1;
+      const pulse =
+        look === PlateLook.Glowing && !isCalm() ? 0.85 + 0.15 * Math.sin(time / 180) : 1;
       if (painted) {
         this.plate(i, at, look);
         // One after the other catches fire as the embers come in.
@@ -99,7 +101,7 @@ export class HallRenderer {
       const at = toScreen(king.x, king.y);
       this.air.fillStyle(SHIELD, 0.12);
       this.air.fillEllipse(at.x, at.y - 80, 190, 230);
-      this.air.lineStyle(4, SHIELD, 0.6 + 0.2 * Math.sin(time / 250));
+      this.air.lineStyle(4, SHIELD, 0.6 + (isCalm() ? 0 : 0.2 * Math.sin(time / 250)));
       this.air.strokeEllipse(at.x, at.y - 80, 190, 230);
     }
   }
@@ -139,7 +141,7 @@ export class HallRenderer {
   }
 
   private ember({ x, y }: Point, time: number): void {
-    const flicker = 1 + 0.15 * Math.sin(time / 70 + x);
+    const flicker = isCalm() ? 1 : 1 + 0.15 * Math.sin(time / 70 + x);
     this.air.fillStyle(EMBER, 0.3);
     this.air.fillCircle(x, y - 10, 18 * flicker);
     this.air.fillStyle(EMBER, 1);

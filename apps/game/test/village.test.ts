@@ -1,3 +1,4 @@
+import { say } from "../src/keymap";
 import { Button } from "@couch-crawl/protocol";
 import { VILLAGERS, generateFloor, moveHero, type Point } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
@@ -102,7 +103,7 @@ describe("talking to the villagers", () => {
       heard.push(talk.speech(yard, own, i * 1000)!.text);
     }
     const { lines } = VILLAGE_TALK.mayor;
-    expect(heard).toEqual([...lines, lines[0]]);
+    expect(heard).toEqual([...lines, lines[0]!].map(say));
   });
 
   it("comes of a click from the arrival: the hero walks up and gets the first line", () => {

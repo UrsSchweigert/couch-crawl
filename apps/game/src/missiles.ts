@@ -2,6 +2,7 @@
  * The heroes' arrows and light on their way, and what they lay on the floor: the healing circle
  * and the snare's net. Bright shapes that need no light of the room to be seen.
  */
+import { isCalm } from "./calm";
 import Phaser from "phaser";
 import { MISSILE_AIR_DEPTH, MISSILE_FLOOR_DEPTH } from "./depths";
 import { Missile } from "@couch-crawl/sim";
@@ -119,7 +120,7 @@ export class MissileRenderer {
 
   /** A forked bolt behind a bright head, with sparks flying off; a new shape a few times a second. */
   private lightning(m: MissileView, time: number): void {
-    const step = Math.floor(time / FLICKER_MS);
+    const step = isCalm() ? 0 : Math.floor(time / FLICKER_MS);
     const staff = weaponColors(m.look);
     const { main, deep } = staff ?? LIGHTNING;
     // Between -1 and 1, the same for one shot until the next change of shape.
@@ -170,7 +171,7 @@ export class MissileRenderer {
     // A darker floor under it, so that it reads on any place's tiles.
     this.floor.fillStyle(COLORS.smoke, 0.35 * alpha);
     this.floor.fillPoints(ring(m, m.radius), true);
-    castWindow(this.cast, m, m.radius, HEALING_GLASS, 0.9 * alpha, time / 1000);
+    castWindow(this.cast, m, m.radius, HEALING_GLASS, 0.9 * alpha, isCalm() ? 0 : time / 1000);
     // A cross in the middle, for whoever does not see the green.
     const [long, wide] = [14, 4];
     this.floor.fillStyle(0xfff6dc, 0.85 * alpha);

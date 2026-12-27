@@ -1,6 +1,7 @@
 /** What a shrine is called, what it says, and how long its boon still runs. */
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { EBB_STEPS, Shrine, TICK_RATE, ebbOf } from "@couch-crawl/sim";
+import { keyMap } from "./keymap";
 
 export interface ShrineLook {
   name: string;
@@ -37,7 +38,7 @@ export function nearLine(
   const shrine = SHRINES[type];
   if (!shrine) return "";
   const offer = (type === Shrine.Knack && TRICKS[heroClass]) || shrine.offer;
-  const line = `${shrine.name} shrine: ${offer} for 3 minutes. Press E or click`;
+  const line = `${shrine.name} shrine: ${offer} for 3 minutes. Press ${keyMap.name("use")} or click`;
   const old = SHRINES[running.type];
   return old ? `${line}\nReplaces ${old.name} (${clock(running.ticks)} left)` : line;
 }

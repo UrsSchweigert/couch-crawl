@@ -3,6 +3,7 @@
  * All of it is on the client only; walls that stop anybody are in the simulation. What stands
  * where is worked out in decor.ts.
  */
+import { isCalm } from "./calm";
 import Phaser from "phaser";
 import type { HeroClassValue, Holiday } from "@couch-crawl/protocol";
 import { doorLeaf, isVillager, type Door, type Point, type Room } from "@couch-crawl/sim";
@@ -922,8 +923,9 @@ export class Scenery {
     this.lightElites(time, hero, elites);
     const t = time / 1000;
     const { fires } = this.look.light;
+    const calm = isCalm();
     this.burning.forEach(({ fire, light, flame }, i) => {
-      const flicker = 0.08 * Math.sin(t * 13 + i * 2) + 0.05 * Math.sin(t * 31 + i * 5);
+      const flicker = calm ? 0 : 0.08 * Math.sin(t * 13 + i * 2) + 0.05 * Math.sin(t * 31 + i * 5);
       const strength = FIRES[fire.kind].intensity * fires;
       light.intensity = strength * (1 + flicker * (flame ? 1 : LAMP_FLICKER));
     });
@@ -978,7 +980,8 @@ export class Scenery {
       const light = (this.eliteLights[i] ??= this.scene.lights.addLight());
       const at = toScreen(elite.x, elite.y);
       light.setPosition(at.x, at.y).setRadius(radius).setColor(color).setVisible(true);
-      light.setIntensity(intensity * (1 + 0.08 * Math.sin(time / 260 + i * 2)));
+      const breath = isCalm() ? 0 : 0.08 * Math.sin(time / 260 + i * 2);
+      light.setIntensity(intensity * (1 + breath));
       light.z = height;
     });
     for (let i = near.length; i < this.eliteLights.length; i++) {

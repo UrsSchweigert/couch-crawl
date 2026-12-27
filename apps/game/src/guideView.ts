@@ -3,19 +3,24 @@ import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { classGuide } from "./classGuide";
 import { iconImage } from "./effectsIcons";
 import { LOOKS } from "./hudState";
+import { keyMap } from "./keymap";
 
 const ALL = Object.values(HeroClass);
 
 export class GuideView {
   private readonly panel = document.querySelector<HTMLElement>("#guide")!;
   private readonly reopen = document.querySelector<HTMLButtonElement>("#guide-open")!;
-  private readonly cards = ALL.map(card);
+  private cards = ALL.map(card);
   private shown: HeroClassValue | undefined;
   /** Undefined until the player says so: open where there is room for it. */
   private wanted: boolean | undefined;
   private roomy = true;
 
   constructor() {
+    keyMap.onChange(() => {
+      this.cards = ALL.map(card);
+      this.deal();
+    });
     for (const button of [this.panel.querySelector("button")!, this.reopen]) {
       button.onclick = () => {
         this.toggle();
@@ -54,8 +59,12 @@ export class GuideView {
     if (heroClass === this.shown) return;
     this.shown = heroClass;
     this.reveal();
-    if (heroClass === undefined) return;
-    const own = ALL.indexOf(heroClass);
+    this.deal();
+  }
+
+  private deal(): void {
+    if (this.shown === undefined) return;
+    const own = ALL.indexOf(this.shown);
     const others = this.cards.filter((_, i) => i !== own);
     this.panel.querySelector(".cards")!.replaceChildren(this.cards[own]!, ...others);
     this.cards.forEach((element, i) => (element.open = i === own));

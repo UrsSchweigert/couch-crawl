@@ -4,6 +4,7 @@
  * (stepExit in packages/sim/src/world.ts). No Phaser.
  */
 import { STAIR_GATHER, type Point, type Room } from "@couch-crawl/sim";
+import { keyMap, say } from "./keymap";
 
 /** World units per unit of tools/blender/stairs.py, whose sizes the numbers below repeat. */
 const UNIT = 40;
@@ -94,7 +95,7 @@ export function stairsSign(
   const wait = near < party ? `everyone close: ${near} of ${party}` : "everyone is here";
   const count = `${Math.min(here, needed)} of ${needed}`;
   if (joined) return `Stairs ${way}: you are in (${count}), ${wait}`;
-  return `Stairs ${way}: click them or press E to go (${count}), ${wait}`;
+  return `Stairs ${way}: click them or press ${keyMap.name("use")} to go (${count}), ${wait}`;
 }
 
 /**
@@ -111,7 +112,7 @@ export function lastStairsSign(
   if (!open && boss) return `Stairs down: beat ${boss} to open them`;
   if (!open) return "Stairs down: they open when the run starts";
   if (departing) return `Going down: at once when everyone is close (${near} of ${party})`;
-  const line = "Down to the last hall: click or press E. All go, and there is no way back";
+  const line = say("Down to the last hall: click or press {use}. All go, and there is no way back");
   return missing ? `${line}\n${missing}` : line;
 }
 

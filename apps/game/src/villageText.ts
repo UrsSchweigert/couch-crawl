@@ -1,6 +1,7 @@
 /**
  * What the people of the village say (docs/specs/village.md). Plain English for people who do not
- * play games: a line or two at a time, and only what is true of the game.
+ * play games: a line or two at a time, and only what is true of the game. In braces the keys, put in
+ * by keymap.ts.
  */
 import type { Villager } from "@couch-crawl/sim";
 
@@ -15,7 +16,7 @@ export const VILLAGE_TALK: Readonly<Record<Villager, Talker>> = {
     lines: [
       "Volunteers! Wonderful. The Lantern King took every light in town and went down those stairs with them. Please go and get them back.",
       "Below are three places: the Crypt, the Mossworks and the Icehouse. Three floors each. Then comes the last hall, and the King.",
-      "Take the stairs together. More than half of you click them or press E, and everybody stands close by. Then you all go down.",
+      "Take the stairs together. More than half of you click them or press {use}, and everybody stands close by. Then you all go down.",
     ],
   },
   tallow: {
@@ -47,7 +48,7 @@ export const VILLAGE_TALK: Readonly<Record<Villager, Talker>> = {
     lines: [
       "The Hoarfrost Hog pulled my sledge. At the winter fair he came second, every single year. Behind a goose.",
       "He is on floor 9, still training. When he runs at you, step to the side.",
-      "If you see a glowing shrine, walk up and press E. It helps you for a while.",
+      "If you see a glowing shrine, walk up and press {use}. It helps you for a while.",
     ],
   },
   child: {

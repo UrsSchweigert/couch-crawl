@@ -20,7 +20,8 @@ import {
   TICK_RATE,
   VOLLEY_ARROWS,
 } from "@couch-crawl/sim";
-import { LOOKS, type IconName } from "./hudState";
+import { LOOKS, SKILL_KEYS, type IconName } from "./hudState";
+import { keyMap, say } from "./keymap";
 
 export interface GuideRow {
   /** The basic attack has no picture. */
@@ -64,7 +65,7 @@ export function classGuide(heroClass: HeroClassValue): GuideRow[] {
   const { attack, skills } = CLASSES[heroClass];
   const look = LOOKS[heroClass];
   return [
-    { key: "Click / Space", name: "attack", text: ATTACKS[heroClass](attack.damage) },
+    { key: say("Click / {attack}"), name: "attack", text: ATTACKS[heroClass](attack.damage) },
     ...skills.map((skill, i): GuideRow => {
       const [icon, name] = look.skills[i]!;
       const wait =
@@ -75,20 +76,20 @@ export function classGuide(heroClass: HeroClassValue): GuideRow[] {
         skill.cost > 0 ? `Costs ${skill.cost} ${look.resource}, ${wait}` : `Free, ${wait}`;
       return {
         icon,
-        key: String(i + 1),
+        key: keyMap.name(SKILL_KEYS[i]!),
         name,
         text: `${SKILL_TEXTS[heroClass][i]!(skill.damage)} ${cost}.`,
       };
     }),
     {
       icon: "potion",
-      key: "Q",
+      key: keyMap.name("potion"),
       name: "potion",
       text: `Drink to get ${POTION_HEAL} health back. Ready again after ${seconds(POTION_COOLDOWN)}.`,
     },
     {
       icon: "dodge",
-      key: "Shift",
+      key: keyMap.name("dodge"),
       name: "dodge",
       text: `A quick hop, during which nothing can hurt you. Ready again after ${seconds(DODGE_COOLDOWN)}.`,
     },

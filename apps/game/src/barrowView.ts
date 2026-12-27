@@ -8,6 +8,7 @@ import {
   polishChoices,
   receipt,
   wareCards,
+  type Choice,
   type Press,
   type ShopView,
   type WareCard,
@@ -94,6 +95,9 @@ export class BarrowView {
   private readonly cards = new Map<number, Card>();
   /** The wares as they are shown. */
   private order: number[] = [];
+  /** A number key is being pressed, and the names are to have the focus as they come. */
+  private byKey = false;
+  private toNames = false;
   private asking = false;
   private choices = "";
   /** The floor whose purchases have been told, and how many. */
@@ -147,11 +151,14 @@ export class BarrowView {
   /** The number keys from 4 on, by the place of the card. */
   key(index: number): void {
     const ware = this.asking ? undefined : this.order[index];
-    if (ware !== undefined) this.cards.get(ware)?.use("press");
+    if (ware === undefined) return;
+    this.byKey = true;
+    this.cards.get(ware)?.use("press");
+    this.byKey = false;
   }
 
   private press(press: Press): void {
-    if (press === "whom") this.asking = true;
+    if (press === "whom") [this.asking, this.toNames] = [true, this.byKey];
     else {
       this.asking = false;
       this.act(press.act, press.ware, press.target);
@@ -166,8 +173,15 @@ export class BarrowView {
     if (!this.asking) return;
     const choices = polishChoices(view);
     const key = JSON.stringify(choices);
-    if (key === this.choices) return;
+    if (key !== this.choices) this.name(choices);
     this.choices = key;
+    // Whoever plays with the keyboard goes on from there with Tab and Enter.
+    if (this.toNames) this.names.querySelector<HTMLElement>("button:enabled")?.focus();
+    this.toNames = false;
+  }
+
+  private name(choices: readonly Choice[]): void {
+    const at = [...this.names.children].indexOf(document.activeElement!);
     this.names.replaceChildren(
       ...choices.map(({ name, text, press }) => {
         const button = document.createElement("button");
@@ -182,6 +196,7 @@ export class BarrowView {
         return button;
       }),
     );
+    if (at >= 0) (this.names.children[at] as HTMLElement | undefined)?.focus();
   }
 
   /** What was bought before one came is no news. */

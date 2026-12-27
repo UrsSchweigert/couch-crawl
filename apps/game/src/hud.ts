@@ -1,4 +1,5 @@
 /** The own hero's health, class resource, skills and potion, under the play area. */
+import { Button } from "@couch-crawl/protocol";
 import { RESOURCE_MAX } from "@couch-crawl/sim";
 import { iconImage } from "./effectsIcons";
 import { LOOKS, hudSlots, type IconName, type SlotState } from "./hudState";
@@ -20,6 +21,9 @@ interface SlotView {
   name: HTMLElement;
 }
 
+/** What each window does: the three skills, the potion and the dodge. */
+const BUTTONS = [Button.Skill1, Button.Skill2, Button.Skill3, Button.Potion, Button.Dodge];
+
 const percent = (share: number): string => `${Math.min(Math.max(share, 0), 1) * 100}%`;
 
 export class Hud {
@@ -29,9 +33,17 @@ export class Hud {
   private readonly slots: SlotView[];
   private shown = "";
 
-  constructor() {
-    this.slots = Array.from({ length: 5 }, () => {
-      const slot = document.createElement("div");
+  /** `use`: one of them has been clicked. */
+  constructor(use: (button: number) => void) {
+    this.slots = BUTTONS.map((button) => {
+      const slot = document.createElement("button");
+      slot.type = "button";
+      // The keyboard has a key for each.
+      slot.tabIndex = -1;
+      slot.onclick = () => {
+        slot.blur();
+        use(button);
+      };
       const part = (name: string): HTMLElement => {
         const element = document.createElement("span");
         element.className = name;
@@ -80,7 +92,7 @@ export class Hud {
       view.time.textContent = slot.seconds > 0 ? String(slot.seconds) : "";
       view.key.textContent = slot.key;
       view.key.classList.toggle("right", i === right);
-      view.slot.title = i === right ? "Also on the right mouse button" : "";
+      view.slot.title = `Click to use it${i === right ? ". Also on the right mouse button" : ""}`;
       view.name.textContent = slot.name;
     });
   }
