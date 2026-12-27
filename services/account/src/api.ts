@@ -58,8 +58,10 @@
  *   GET    /pictures/<booking>/<picture>   -> 200 {jpeg} in base64
  *   DELETE /pictures/<booking>/<picture>   -> 204
  * Operators only (403 for others):
- *   GET    /operator/opening               -> 200 {windows, hosting, closed, capacity}
- *   PUT    /operator/opening               -> 204
+ *   GET    /operator/opening               -> 200 {windows, hosting, closed, capacity, automatic}
+ *   PUT    /operator/opening               -> 204; without `automatic`
+ *   PUT    /operator/automatic {on}        -> 204; whether requests without a host are confirmed
+ *                                             without the operator
  *   GET    /operator/bookings              -> 200 {bookings, receiving, tests, refunds, alerts};
  *                                             `alerts`: trouble that is going on (`watch.ts`), missing if
  *                                             that cannot be found out; `receiving`:
@@ -391,7 +393,16 @@ export function createApi(options: ApiOptions): Api {
           return [204];
         }
       } else if (third === undefined) {
-        if (what === "GET /operator/opening") return [200, await bookings.opening()];
+        if (what === "GET /operator/opening") {
+          const on = await bookings.automatic();
+          // What the panel says beside the switch.
+          const paying = payments ? { stripe: "test", ready: await payments.isReady() } : {};
+          return [200, { ...(await bookings.opening()), automatic: { on, ...paying } }];
+        }
+        if (what === "PUT /operator/automatic") {
+          await bookings.setAutomatic((await body(request)).on);
+          return [204];
+        }
         if (what === "PUT /operator/opening") {
           const opening = decodeOpening(await body(request));
           if (!opening) throw new Refusal(400, "bad-request");

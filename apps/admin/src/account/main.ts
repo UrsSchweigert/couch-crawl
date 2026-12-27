@@ -54,6 +54,7 @@ import {
   HOST_NAMES,
   KIND_NAMES,
   PRODUCT_NAMES,
+  askedText,
   bookingName,
   bookingOf,
   cancelDetails,
@@ -783,8 +784,8 @@ form.onsubmit = (event) => {
   const extras = chosenExtras();
   const prices = Object.fromEntries(chosenProducts().map((p) => [p, priceOf(p)]));
   void act(bookButton, async () => {
-    let asked = booking;
-    if (booking) await api.move(booking.id, at);
+    let asked: Booking;
+    if (booking) asked = await api.move(booking.id, at);
     else {
       const buyer =
         kind === "play" ? { billing: billing.read(), prices, freeHours: CREDIT_HOURS } : {};
@@ -797,8 +798,8 @@ form.onsubmit = (event) => {
     start.replaceChildren();
     await load();
     // There to be seen at once, with all that can be done with it.
-    replaceBy(asked ? `booking/${asked.id}` : "");
-    notice.textContent = `${booking ? "New time requested" : "Requested"}. We mail you when it is confirmed.`;
+    replaceBy(`booking/${asked.id}`);
+    notice.textContent = askedText(asked, !!booking);
     notice.scrollIntoView({ block: "nearest" });
   });
 };

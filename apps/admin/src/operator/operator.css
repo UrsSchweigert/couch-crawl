@@ -529,11 +529,13 @@ textarea {
   width: 100%;
   padding: 6px 10px;
 }
+#automatic-part label.check,
 #settings label.check {
   display: flex;
   gap: 8px;
   padding: 10px 0;
 }
+#automatic-part label.check input,
 #settings label.check input {
   flex: none;
   width: 1.25em;

@@ -59,6 +59,12 @@ async function shot(page: Page, name: string): Promise<void> {
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
 }
 
+/** The whole page, however long. */
+async function shotAll(page: Page, name: string): Promise<void> {
+  const path = `${process.env.SHOTS}/${name}.png`;
+  if (process.env.SHOTS) await page.screenshot({ path, fullPage: true });
+}
+
 async function call(method: string, path: string, body?: unknown, token?: string) {
   const response = await fetch(`http://127.0.0.1:${ports.account}${path}`, {
     method,
@@ -226,5 +232,76 @@ test("money that is due is shown until Stripe says that it went back (#115)", as
   await expect(due).toBeHidden();
   await operator.locator("#archive").click();
   await expect(line).toContainText("159.20 EUR paid back");
+  expect(errors).toEqual([]);
+});
+
+test("requests without a host are confirmed at once, after the operator turned that on", async ({
+  browser,
+}) => {
+  const look = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 };
+  const phone = { viewport: { width: 420, height: 860 }, deviceScaleFactor: 2 };
+  const [desk, home] = [await browser.newContext(look), await browser.newContext(phone)];
+  const [operator, lead] = [await desk.newPage(), await home.newPage()];
+  const errors: string[] = [];
+  for (const page of [operator, lead]) page.on("pageerror", ({ message }) => errors.push(message));
+
+  await operator.goto(`http://localhost:${ports.admin}/operator.html`);
+  await signIn(operator, OPERATOR);
+  await operator.getByRole("button", { name: "Settings" }).click();
+  const part = operator.locator("#automatic-part");
+  const box = part.getByLabel("Confirm requests without a host automatically");
+  await expect(box).not.toBeChecked();
+  // Not a block: it can be turned on all the same.
+  await expect(part).toContainText("Stripe is in test mode");
+  await box.click();
+  await expect(part).toContainText("Saved: it is on.");
+  await expect(box).toBeChecked();
+  if (process.env.SHOTS) await part.screenshot({ path: `${process.env.SHOTS}/setting-on.png` });
+  await shot(operator, "setting-in-the-panel");
+  for (const width of [375, 1280]) {
+    await operator.setViewportSize({ width, height: 800 });
+    const over = () => document.documentElement.scrollWidth - innerWidth;
+    expect(await operator.evaluate(over)).toBe(0);
+  }
+  await operator.reload();
+  await expect(box).toBeChecked();
+
+  await lead.goto(`http://localhost:${ports.admin}/account.html`);
+  await signIn(lead, LEAD);
+  const ask = async (days: number): Promise<void> => {
+    await expect(lead.locator("#account")).toBeVisible();
+    await lead.goto(`http://localhost:${ports.admin}/account.html#request`);
+    const day = new Date(Date.now() + days * DAY);
+    const two = (n: number): string => String(n).padStart(2, "0");
+    const value = `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`;
+    await lead.locator("#day").fill(value);
+    await expect(lead.locator("#start option").first()).toBeAttached();
+  };
+  await ask(3);
+  await lead.locator("#book-button").click();
+  await expect(lead.locator("#notice")).toContainText("Confirmed. We mailed you two links");
+  await expect(lead.locator("#booking")).toContainText("Send the link to your team");
+  await expect(lead.locator("#booking").getByLabel("Session link")).toBeVisible();
+  await expect(lead.locator("#booking")).toContainText("It was confirmed automatically for");
+  await shotAll(lead, "account-after-trial");
+
+  await ask(10);
+  await lead.locator('input[name="kind"][value="play"]').check({ force: true });
+  await lead.locator('input[name="size"][value="full"]').check({ force: true });
+  await lead.locator("#company").fill("Muster Testfirma GmbH");
+  await lead.locator("#street").fill("Beispielweg 1");
+  await lead.locator("#zip").fill("00000");
+  await lead.locator("#city").fill("Musterstadt");
+  await expect(lead.locator("#book-button")).toBeEnabled();
+  await lead.locator("#book-button").click();
+  await expect(lead.locator("#notice")).toContainText("Confirmed. 199 EUR are to be paid");
+  await expect(lead.getByRole("link", { name: "Pay 199 EUR on Stripe's page" })).toBeVisible();
+  await expect(lead.locator("#booking")).toContainText(/It lapses if it is not paid by \w{3},/);
+  await shotAll(lead, "account-after-paid");
+
+  await operator.locator("#to-bookings").click();
+  await expect(operator.locator("#bookings tr.line", { hasText: LEAD })).toHaveCount(2);
+  await expect(operator.locator("#bookings")).toContainText("Awaiting payment");
+  await expect(operator.getByRole("button", { name: "Confirm", exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -322,7 +322,7 @@ export function reportPage(
         value: requestsOf(totals, "all").toLocaleString("en-GB"),
         note: `${periodName(before)}: ${requestsOf(earlier, "all")}`,
       },
-      { label: "Confirmed by you", value: shareText(answered, requestsOf(totals, "all")) },
+      { label: "Confirmed", value: shareText(answered, requestsOf(totals, "all")) },
       {
         label: "Trials followed by a paid session",
         value: shareText(get("trials.converted"), trials),

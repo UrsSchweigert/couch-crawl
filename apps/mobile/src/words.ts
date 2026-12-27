@@ -3,7 +3,7 @@
  * to pay or where (D16). Everything about money comes through here; no DOM, so it is tested in Node.
  */
 import type { Booking, Step } from "../../admin/src/account/api";
-import { isRunning, problemText, stepText } from "../../admin/src/account/words";
+import { isRunning, momentText, problemText, stepText } from "../../admin/src/account/words";
 
 /** What happens next. */
 export function nextText(booking: Booking): string {
@@ -12,13 +12,15 @@ export function nextText(booking: Booking): string {
     case "requested":
       return "Waiting for our answer; we mail you. It lapses if we have not confirmed it by its start.";
     case "awaiting-payment":
-      return "Your link appears here as soon as the session is released. It lapses if that has not happened by its start.";
+      return `Your link appears here as soon as the session is released. It lapses if that has not happened by ${booking.payBy ? momentText(booking.payBy) : "its start"}.`;
     case "booked":
       return "Send the link to your team. It opens at the start.";
     case "declined":
       return "We cannot offer this time.";
     case "lapsed":
-      return "It was still open at its start.";
+      return booking.payBy
+        ? `It was still open on ${momentText(booking.payBy)}.`
+        : "It was still open at its start.";
     case "failed":
       return "It could not be played as booked. The fault was on our side, and we are sorry.";
     case "cancelled":
@@ -27,10 +29,20 @@ export function nextText(booking: Booking): string {
   }
 }
 
+/** Right after a new time was asked for: `booking` as the service answered. */
+export function askedWords({ state }: Booking): string {
+  if (state === "booked") return "The new time is confirmed. We mailed you the links.";
+  if (state === "awaiting-payment") {
+    return "The new time is confirmed. Your link appears here as soon as the session is released.";
+  }
+  return "New time requested. We mail you when it is confirmed.";
+}
+
 export function stepWords(step: Step, kind: Booking["kind"]): string {
   if (step.what !== "confirmed" || !step.due) return stepText(step, kind, "lead");
   // The page tells the amount here.
-  const plain: Step = { what: "confirmed", ...(step.start ? { start: step.start } : {}) };
+  const auto = step.auto ? { auto: true } : {};
+  const plain: Step = { what: "confirmed", ...auto, ...(step.start ? { start: step.start } : {}) };
   return `${stepText(plain, kind, "lead")} It was not paid yet.`;
 }
 

@@ -2,7 +2,7 @@
 
 Owner's wish of 2026-12-23: whoever asks for a session needs an account; an operator panel manages trial and play slots and their times; session keys and links reach the team lead through the account and by email, and can be viewed and changed in the account and in the app. Built now with a fake store (D7). Players still need no account (D17).
 
-**Since 2026-12-23 a session is requested, not bought** (D19, "As built: request and confirmation" below). Where the older "As built" sections speak of booking and buying, that section counts.
+**Since 2026-12-23 a session is requested, not bought** (D19, "As built: request and confirmation" below). Since 2026-12-27 requests without a host can be confirmed automatically ("As built: automatic confirmation"); the switch for it is off until the operator turns it on. Where the older "As built" sections speak of booking and buying, that section counts.
 
 ## Roles
 
@@ -56,6 +56,22 @@ Real payment and invoices, app store packaging, more than one team lead per acco
 - **About to lapse:** the timer that wakes the game server also mails the lead and the operator once when a request is still not confirmed or not paid: 24 hours before the start, or for one made later than that after an hour, or halfway to the start if that is sooner. A new time or the confirmation starts this anew. It needs no new service.
 - **Limits:** trials included, 3 requests not yet confirmed and paid per account at a time; 10 requests and new times a day per account, 100 in all.
 - **Credits:** one per product (three sizes, two kinds of host). They come back from a declined or lapsed booking that held them, or one cancelled for a credit or by us, or the operator grants them. They are not sold on their own.
+
+## As built: automatic confirmation (owner, 2026-12-27)
+
+The owner's word: `docs/decisions.md`, 2026-12-27. Off until the operator turns it on (wheel, "Automatic confirmation"). While it is off nothing is different.
+
+- **What:** a trial or a paid session **without a host** is confirmed in the same step in which it is requested, by the same code as the operator's "Confirm" (`Bookings.confirmIn`). Opening times and capacity are checked there too, so two requests at once cannot both get the last place, and nothing is ever confirmed by half. A new time that the lead asks for is a request again and goes the same way.
+- **What still waits for the operator:** a request with a host; a trial while the same account has another one that is requested or confirmed and not over; a session with something to pay for which no invoice can go out by itself (payments not through Stripe, invoice details missing, an invoice of our own still open, a payment that needs a look, or Stripe does not answer within 4 seconds). The operator's mail says why, for the last two. What waited when the switch was turned on still waits.
+- **Mails:** the lead gets the mail they would get after a confirmation by hand, not "Request received" before it. The guides go with the mail that brings the link. The operator gets "a session was confirmed automatically" for each. The history says "It was confirmed automatically".
+- **If Stripe breaks off just after the confirmation:** as after one by hand, the timer goes on, and the lead gets the mail once there is a page to pay on.
+- **Deadline** (`payUntil`), only for what was confirmed automatically and is not paid: 5 days after the confirmation, or 24 hours before the start if that is sooner. If that would leave less than an hour (a start less than 25 hours away), the start is the limit, as for all others. Mail, account page and app say it, and the invoice at Stripe is due then.
+- **Reminder:** the one about lapsing, a day before the deadline; if there is less time, after an hour or halfway.
+- **Release:** 10 minutes after the deadline, so that Stripe's word of a payment in the last minute is there first. The state is `lapsed`, credits that were used come back, the invoice is voided, lead and operator get a mail. Money that comes later is a credit, as after every lapse (`stripe.md`).
+- **The deadline begins anew** when the lead asks for a new time and that is confirmed automatically, when the operator moves the session (with a new invoice that says so), and when there was no page to pay on when it was over: nobody loses a session that they could not pay.
+- **Turned off again:** what is confirmed stays confirmed, and keeps its deadline.
+- **Warning:** beside the switch while Stripe is in test mode, because its made-up cards pay. It is not a block.
+- **Calls:** `automatic` in `GET /operator/opening`; `PUT /operator/automatic {on}`.
 
 ## As built: invoices and texts (2026-12-23)
 

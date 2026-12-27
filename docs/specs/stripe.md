@@ -6,7 +6,7 @@ Stripe's documentation site could not be reached while this was built. The shape
 
 ## What happens
 
-1. **Confirmed.** If money is due, a *bill* is written down in the same step, and then an invoice is made at Stripe: customer, draft, lines, a check that its total is ours, finalized. The amount is the booking's own; none comes from a page.
+1. **Confirmed**, by the operator or automatically (`accounts-booking.md`, "As built: automatic confirmation"; then the invoice is due at that deadline). If money is due, a *bill* is written down in the same step, and then an invoice is made at Stripe: customer, draft, lines, a check that its total is ours, finalized. The amount is the booking's own; none comes from a page.
 2. **Mail.** The lead gets the mail about payment once Stripe's page exists, with the link to it. The account page has "Pay 199 EUR on Stripe's page". No card or bank data comes near us.
 3. **Paid.** Stripe tells us by a signed message. The booking counts as paid once, and the link goes out.
 4. **Moved, cancelled, lapsed before it is paid.** An invoice that no longer fits (other day in Germany, other amount, nothing due) is voided at Stripe, and if money is still due a new one is made.
@@ -71,5 +71,5 @@ A bill stays for good, as tax law asks for records of invoices; its address and 
 ## Left for later
 
 - Delete our own invoicing (`services/account/src/invoice/`, "Send invoice", its texts) once Stripe is live and the owner says so. Issued invoices stay.
-- The live mode: a decision of the owner, a change of the code and a run of the script made for it.
+- The live mode: a decision of the owner, a change of the code and a run of the script made for it. That change also makes `GET /operator/opening` say so (`stripe: "test"` in `api.ts`), or the warning beside the switch for automatic confirmation stays.
 - The list "Invoices" in the reports has only our own; for Stripe's the owner takes the export of the dashboard.

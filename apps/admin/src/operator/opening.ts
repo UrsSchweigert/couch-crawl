@@ -1,7 +1,10 @@
-/** Opening times, hosting times, closed dates and capacity: one form, saved as one. */
+/**
+ * Opening times, hosting times, closed dates and capacity: one form, saved as one. And the switch for
+ * automatic confirmation, which counts at once.
+ */
 import { byId, element } from "../account/ui";
-import type { OperatorApi } from "./api";
-import { DAY_NAMES, closedDaySpan, fromRows, toRows, type Row } from "./hours";
+import type { Opening, OperatorApi } from "./api";
+import { DAY_NAMES, automaticNotes, closedDaySpan, fromRows, toRows, type Row } from "./hours";
 import type { Panel } from "./panel";
 
 export function openingPanel(api: OperatorApi, panel: Panel) {
@@ -75,6 +78,21 @@ export function openingPanel(api: OperatorApi, panel: Panel) {
     if (closed.length === 0) list.append(element("li", "None."));
   }
 
+  const automatic = byId<HTMLInputElement>("automatic");
+  const automaticSaid = byId("automatic-said");
+  /** As the service has it. */
+  let isOn = false;
+
+  function showAutomatic(state: Opening["automatic"]): void {
+    byId("automatic-part").hidden = !state;
+    if (!state) return;
+    automatic.checked = isOn = state.on;
+    const { warning, note } = automaticNotes(state);
+    byId("automatic-warning").textContent = warning;
+    byId("automatic-warning").hidden = !warning;
+    byId("automatic-note").textContent = note;
+  }
+
   function edited(change: () => void): void {
     change();
     hoursNote.textContent = "Not saved yet.";
@@ -96,6 +114,7 @@ export function openingPanel(api: OperatorApi, panel: Panel) {
     hosting = toRows(opening.hosting, offset);
     closed = [...opening.closed].sort();
     capacity.value = String(opening.capacity);
+    showAutomatic(opening.automatic);
     renderOpen();
     renderHosting();
     renderClosed();
@@ -110,6 +129,19 @@ export function openingPanel(api: OperatorApi, panel: Panel) {
     renderHosting();
   };
   byId("add-closed").onclick = addClosed;
+  automatic.onchange = () => {
+    const on = automatic.checked;
+    automaticSaid.textContent = "";
+    // Until it is saved it shows what counts.
+    automatic.checked = isOn;
+    void panel.act(null, async () => {
+      const still = panel.still();
+      await api.setAutomatic(on);
+      if (!still()) return;
+      automatic.checked = isOn = on;
+      automaticSaid.textContent = on ? "Saved: it is on." : "Saved: it is off.";
+    });
+  };
   capacity.oninput = () => edited(() => {});
   byId<HTMLFormElement>("opening").onsubmit = (event) => {
     event.preventDefault();
@@ -144,5 +176,8 @@ export function openingPanel(api: OperatorApi, panel: Panel) {
   byId("closed-note").textContent =
     `A closed date shuts that day in UTC: ${closedDaySpan(offset)}.`;
 
-  return { load, forget: (): void => void (hoursNote.textContent = "") };
+  return {
+    load,
+    forget: (): void => void (hoursNote.textContent = automaticSaid.textContent = ""),
+  };
 }

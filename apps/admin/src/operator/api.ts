@@ -21,6 +21,12 @@ export interface Opening {
   closed: string[];
   /** Sessions that may run at the same time. */
   capacity: number;
+  /**
+   * Whether requests without a host are confirmed without the operator. `stripe`: its mode, missing
+   * while payments are not Stripe's; `ready`: the invoice details are there. Only read here, and
+   * missing from a service that is older than this page.
+   */
+  automatic?: { on: boolean; stripe?: "test"; ready?: boolean };
 }
 
 /** Something that is wrong now, as the mail about it says. */
@@ -204,6 +210,10 @@ export interface Template extends MailTemplate {
 export class OperatorApi extends AccountApi {
   opening(): Promise<Opening> {
     return this.call("GET", "/operator/opening");
+  }
+
+  async setAutomatic(on: boolean): Promise<void> {
+    await this.call("PUT", "/operator/automatic", { on });
   }
 
   async setOpening(opening: Opening): Promise<void> {

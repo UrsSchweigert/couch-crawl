@@ -383,13 +383,15 @@ export function nextText(booking: Booking, payOnline: boolean, stripe = false): 
           : payOnline
             ? ""
             : " Payment details follow from the organiser.";
-      return `You get your link once ${euros(due ?? 0)} are paid.${how} It lapses if it is not paid by its start.`;
+      const limit = booking.payBy ? momentText(booking.payBy) : "its start";
+      return `You get your link once ${euros(due ?? 0)} are paid.${how} It lapses if it is not paid by ${limit}.`;
     }
     case "booked":
       return "Send the link to your team. It opens at the start.";
     case "declined":
       return "We cannot offer this time. You can request another one.";
     case "lapsed":
+      if (booking.payBy) return `It was not paid by ${momentText(booking.payBy)}.`;
       return kind === "trial"
         ? "It was not confirmed before its start."
         : "It was not confirmed and paid before its start.";
@@ -402,6 +404,20 @@ export function nextText(booking: Booking, payOnline: boolean, stripe = false): 
     case "over":
       return "";
   }
+}
+
+/** Right after a request, or one for a new time (`moved`): `booking` as the service answered. */
+export function askedText({ kind, state, due }: Booking, moved: boolean): string {
+  if (state === "booked") {
+    if (moved) return "The new time is confirmed. We mailed you the links.";
+    const free = kind === "trial" ? "" : " Nothing is left to pay.";
+    return `Confirmed.${free} We mailed you two links: one for your players, and your own.`;
+  }
+  if (state === "awaiting-payment") {
+    const what = moved ? "The new time is confirmed" : "Confirmed";
+    return `${what}. ${euros(due ?? 0)} are to be paid; we mail you how.`;
+  }
+  return `${moved ? "New time requested" : "Requested"}. We mail you when it is confirmed.`;
 }
 
 /** "Thu, 24 Dec 2026, 14:02", in the viewer's time zone. */
@@ -418,7 +434,7 @@ export const stepTime = ({ at }: Step): string => (at ? momentText(at) : "Time n
 
 /** One step in plain words. `reader`: the team lead ("you"), or the operator in the panel. */
 export function stepText(
-  { what, by, start, due, credit, money, late, freeUntil, at, day }: Step,
+  { what, by, start, due, credit, money, late, freeUntil, at, day, auto, unpaid }: Step,
   kind: Booking["kind"],
   reader: "lead" | "operator",
 ): string {
@@ -444,11 +460,13 @@ export function stepText(
       }
       return `${lead} asked for a new time: ${time}.`;
     case "confirmed": {
-      const said = `We confirmed it${time ? ` for ${time}` : ""}`;
+      const who = auto ? "It was confirmed automatically" : "We confirmed it";
+      const said = `${who}${time ? ` for ${time}` : ""}`;
       if (due) return `${said}. ${credit ? "After credit, " : ""}${euros(due)} left to pay.`;
       // Of one that was not written down it is not known whether it was paid by then.
       if (!at) return `${said}.`;
-      return `${said}${credit ? ", paid by credit," : ""} and released the link.`;
+      const released = auto ? "the link was released" : "released the link";
+      return `${said}${credit ? ", paid by credit," : ""} and ${released}.`;
     }
     case "paid":
       return `It was paid${day ? ` (the money arrived on ${dayName(day)})` : ""}, and we released the link.`;
@@ -466,6 +484,7 @@ export function stepText(
     case "exchanged":
       return `${lead} took the money instead of the credit.`;
     case "lapsed":
+      if (unpaid) return `It lapsed: not paid in time.${back}`;
       return `It lapsed: not confirmed ${kind === "trial" ? "" : "and paid "}by its start.${back}`;
   }
 }

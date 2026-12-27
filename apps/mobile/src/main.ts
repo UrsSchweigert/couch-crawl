@@ -65,7 +65,7 @@ import { goTo, onScreen, replaceBy, screenNow } from "../../admin/src/route";
 import { icon } from "../../admin/src/session/icons";
 import { mountSession } from "../../admin/src/session/screens";
 import { codeOf, mayOpen } from "./links";
-import { nextText, problemWords, stepWords } from "./words";
+import { askedWords, nextText, problemWords, stepWords } from "./words";
 
 /** As the service has it. */
 const AHEAD_DAYS = 90;
@@ -509,11 +509,11 @@ byId<HTMLFormElement>("move-form").onsubmit = (event) => {
   const at = start.value;
   if (!booking || !at) return;
   void act(moveButton, async () => {
-    await api.move(booking.id, at);
+    const asked = await api.move(booking.id, at);
     stopMoving();
     await load();
     replaceBy(`booking/${booking.id}`);
-    notice.textContent = "New time requested. We mail you when it is confirmed.";
+    notice.textContent = askedWords(asked);
   });
 };
 byId("keep").onclick = () => replaceBy(moving ? `booking/${moving.id}` : "");

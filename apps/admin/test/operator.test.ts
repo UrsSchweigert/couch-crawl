@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OperatorApi } from "../src/operator/api";
 import {
+  automaticNotes,
   closedDaySpan,
   fromRows,
   operatorProblem,
@@ -10,6 +11,18 @@ import {
 
 const WEEK = [0, 1, 2, 3, 4, 5, 6];
 const allDay = WEEK.map((day) => ({ day, from: 0, to: 1440 }));
+
+describe("the switch for automatic confirmation", () => {
+  it("warns while Stripe is in test mode, and says what still waits", () => {
+    const test = automaticNotes({ on: false, stripe: "test", ready: true });
+    expect(test.warning).toContain("test mode");
+    expect(test.note).toBe("");
+    expect(automaticNotes({ on: true, stripe: "test", ready: false }).note).toContain("missing");
+    const none = automaticNotes({ on: true });
+    expect(none.warning).toBe("");
+    expect(none.note).toContain("do not go through Stripe");
+  });
+});
 
 describe("opening times in the operator's zone", () => {
   it("move by the offset and come back as they were", () => {
@@ -84,6 +97,7 @@ describe("operator calls", () => {
     }) as typeof fetch;
     const api = new OperatorApi("http://a.test", () => "abc", request);
     await api.opening();
+    await api.setAutomatic(true);
     await api.setOpening({ windows: [], hosting: [], closed: [], capacity: 1 });
     expect(await api.bookings()).toMatchObject({ bookings: [] });
     expect(await api.mails("a/b")).toEqual([]);
@@ -96,6 +110,7 @@ describe("operator calls", () => {
     expect(await api.grant("lead@example.test", "medium", -1)).toMatchObject({ credits: 3 });
     expect(asked).toEqual([
       "GET http://a.test/operator/opening ",
+      'PUT http://a.test/operator/automatic {"on":true}',
       'PUT http://a.test/operator/opening {"windows":[],"hosting":[],"closed":[],"capacity":1}',
       "GET http://a.test/operator/bookings ",
       "GET http://a.test/operator/mails/a%2Fb ",

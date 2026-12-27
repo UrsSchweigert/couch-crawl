@@ -35,6 +35,10 @@ export interface Step {
   by?: "lead" | "us";
   /** The start of the session that this was about. */
   start?: string;
+  /** Confirmed without anybody of ours. */
+  auto?: boolean;
+  /** Lapsed before its start, because it was not paid in time. */
+  unpaid?: boolean;
   /** Confirmed: EUR that were left to pay. */
   due?: number;
   /** Confirmed: credits paid for some or all of it. Fell through: what was paid became credit. */
@@ -121,6 +125,8 @@ export interface Booking {
   result?: TeamResult | null;
   /** Stripe's page to pay on, while it awaits payment. */
   payPage?: string;
+  /** It has to be paid by then, or lapsed because it was not; missing where its start is the limit. */
+  payBy?: string;
   /** It awaits a payment that is not made through Stripe, though that is switched on. */
   byHand?: boolean;
 }

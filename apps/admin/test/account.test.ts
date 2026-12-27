@@ -17,6 +17,7 @@ import {
   isFixed,
   isPaid,
   mailOf,
+  askedText,
   nextText,
   oldConditionsText,
   problemText,
@@ -266,6 +267,35 @@ describe("days and times", () => {
     expect(nextText(booked, true)).toContain("Send the link");
     expect(stateName({ ...booked, adminKey: "x" })).toBe("Running now");
     expect(nextText({ ...booking, kind: "trial", state: "lapsed" }, true)).not.toContain("paid");
+  });
+
+  it("say at once what an automatic confirmation did", () => {
+    const [start, end] = ["2027-01-05T13:00:00Z", "2027-01-05T17:00:00Z"];
+    const booking = { id: "a", kind: "play" as const, start, end };
+    const waits = { ...booking, state: "requested" as const };
+    expect(askedText(waits, false)).toBe("Requested. We mail you when it is confirmed.");
+    expect(askedText(waits, true)).toBe("New time requested. We mail you when it is confirmed.");
+    const trial = { ...booking, kind: "trial" as const, state: "booked" as const };
+    expect(askedText(trial, false)).toBe(
+      "Confirmed. We mailed you two links: one for your players, and your own.",
+    );
+    expect(askedText({ ...booking, state: "booked" }, false)).toContain("Nothing is left to pay.");
+    expect(askedText(trial, true)).toContain("The new time is confirmed.");
+    const payBy = new Date(2027, 0, 2, 14, 5).toISOString();
+    const due = { ...booking, state: "awaiting-payment" as const, due: 99, payBy };
+    expect(askedText(due, false)).toBe("Confirmed. 99 EUR are to be paid; we mail you how.");
+    expect(nextText(due, false, true)).toMatch(/not paid by Sat.*2 Jan 2027, 14:05\.$/);
+    expect(nextText({ ...due, state: "lapsed" }, false)).toMatch(/not paid by Sat.*14:05\.$/);
+    const auto = { what: "confirmed", at: start, auto: true } as const;
+    expect(stepText(auto, "trial", "lead")).toBe(
+      "It was confirmed automatically and the link was released.",
+    );
+    expect(stepText({ ...auto, due: 99 }, "play", "operator")).toBe(
+      "It was confirmed automatically. 99 EUR left to pay.",
+    );
+    expect(
+      stepText({ what: "lapsed", at: start, unpaid: true, credit: true }, "play", "lead"),
+    ).toBe("It lapsed: not paid in time. What was paid is back as credit.");
   });
 
   it("tell each step to the lead and to the operator, in the reader's own time", () => {

@@ -5,6 +5,7 @@
 import type { Booking, Step } from "./database";
 import { MAX_HISTORY } from "./limits";
 import { amountDue } from "./prices";
+import { isReleased } from "./times";
 
 export interface StepView {
   /** Missing where nobody wrote it down. */
@@ -13,6 +14,8 @@ export interface StepView {
   by?: "lead" | "us";
   start?: string;
   due?: number;
+  auto?: true;
+  unpaid?: true;
   credit?: true;
   late?: number;
   money?: number;
@@ -42,7 +45,11 @@ function known(booking: Booking): Step[] {
       break;
     case "lapsed":
       // By the rule, whenever that was noticed.
-      steps.push({ what: "lapsed", at: start });
+      steps.push(
+        isReleased(booking)
+          ? { what: "lapsed", at: booking.payBy!, unpaid: true }
+          : { what: "lapsed", at: start },
+      );
       break;
     default: {
       const { late, freeHours } = booking;
@@ -63,8 +70,9 @@ export function noted(before: Booking, after: Booking, step: Step): Booking {
 type Gone = "declined" | "cancelled" | "lapsed" | "failed";
 
 /** The mail about one that fell through; none for any other. */
-export function goneMail(booking: Booking): Gone | "declined_change" | undefined {
+export function goneMail(booking: Booking): Gone | "declined_change" | "lapsed_unpaid" | undefined {
   const { state } = booking;
+  if (isReleased(booking)) return "lapsed_unpaid";
   if (state === "declined") return declinedMail(booking);
   return state === "cancelled" || state === "lapsed" || state === "failed" ? state : undefined;
 }

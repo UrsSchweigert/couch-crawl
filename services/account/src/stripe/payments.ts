@@ -76,6 +76,8 @@ const PER_REFRESH = 12;
 const REFRESH_MS = 15_000;
 /** So long the timer or a request goes on asking: a call that is under way may add its own limit. */
 const ASKING_MS = 10_000;
+/** So long a request waits for Stripe before it is left to the operator. */
+const ANSWER_MS = 4_000;
 /** An open bill is looked at this often, should a webhook have been lost. */
 const LOOK_MS = 12 * HOUR;
 /** Refunds and disputes of older ones come by webhook, or when somebody asks for that one. */
@@ -229,6 +231,37 @@ export class Payments {
     }
   }
 
+  /** Whether the details that every invoice needs are there. */
+  isReady(): Promise<boolean> {
+    return this.database.atomically(
+      (tx) => missingForStripe(tx.settings() ?? DEFAULT_SETTINGS).length === 0,
+    );
+  }
+
+  /** Whether an invoice for `booking` could be made without anybody's help, if Stripe answers. */
+  canBill(tx: Tx, booking: Booking): boolean {
+    const own = tx.invoices().some((i) => i.booking === booking.id && !i.cancels && !i.cancelledBy);
+    // Paid, but not as asked: the operator has to look at that first.
+    const odd = tx.bills().some((b) => b.booking === booking.id && b.state === "paid" && !b.came);
+    const { length: missing } = missingForStripe(tx.settings() ?? DEFAULT_SETTINGS);
+    return !!booking.billing && !own && !odd && missing === 0;
+  }
+
+  /** Whether Stripe answers now, soon enough for somebody who waits, and takes our key. */
+  async answers(): Promise<boolean> {
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<false>((done) => {
+      timer = setTimeout(() => done(false), ANSWER_MS);
+    });
+    const asked = this.client.get("/v1/invoices", { limit: 1 }).then(
+      () => true,
+      () => false,
+    );
+    const answered = await Promise.race([asked, late]);
+    clearTimeout(timer);
+    return answered;
+  }
+
   /**
    * Brings the bills in line with the bookings, at the end of every transaction on these: each
    * booking that awaits payment has one bill that fits it, and no other bill stays open. Answers
@@ -254,6 +287,7 @@ export class Payments {
         booking?.state === "awaiting-payment" &&
         bill.service === germanDay(booking.start) &&
         bill.cents === amountDue(booking) * 100 &&
+        (booking.payBy === undefined || bill.due === booking.payBy) &&
         !served.has(booking.id);
       if (fits) served.add(booking.id);
       else {
@@ -280,8 +314,8 @@ export class Payments {
         products: dueOf(booking),
         cents,
         made: now,
-        // Before the session: it lapses at its start.
-        due: Math.min(now + paymentDays * DAY, booking.start),
+        // Before the session: it lapses at its start, or earlier (`payBy`).
+        due: booking.payBy ?? Math.min(now + paymentDays * DAY, booking.start),
         wanted: "open",
         state: "making",
         next,

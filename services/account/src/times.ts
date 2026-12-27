@@ -9,7 +9,11 @@ import {
   MAX_CAPACITY,
   MAX_CLOSED_DATES,
   MAX_WINDOWS,
+  MIN_PAY_MS,
   NOTICE_MS,
+  PAY_BEFORE_START_MS,
+  PAY_GRACE_MS,
+  PAY_WITHIN_MS,
   START_STEP_MS,
 } from "./limits";
 
@@ -64,6 +68,26 @@ export function hasRoom(others: Booking[], capacity: number, start: number, end:
 /** Whether no other booking has the host from `start` to `end`: there is only one. */
 export const hostFree = (others: Booking[], start: number, end: number): boolean =>
   !others.some((b) => isLive(b) && b.host && b.start < end && b.start + hostMs(b.host) > start);
+
+/** Until when one that is confirmed automatically `now` has to be paid, on a whole minute. */
+export function payUntil(now: number, start: number): number {
+  const by = Math.min(now + PAY_WITHIN_MS, start - PAY_BEFORE_START_MS);
+  return by - now < MIN_PAY_MS ? start : by - (by % 60_000);
+}
+
+/** It has to be paid before its start: only one that was confirmed automatically. */
+export const isDueEarly = ({ payBy, start }: Pick<Booking, "payBy" | "start">): boolean =>
+  payBy !== undefined && payBy < start;
+
+/** When a request that is not confirmed or not paid lapses. */
+export const lapsesAt = (booking: Booking): number =>
+  booking.state === "awaiting-payment" && isDueEarly(booking)
+    ? booking.payBy! + PAY_GRACE_MS
+    : booking.start;
+
+/** It lapsed because it was not paid by its deadline, before its start. */
+export const isReleased = (booking: Booking): boolean =>
+  booking.state === "lapsed" && isDueEarly(booking);
 
 /**
  * When a request that nobody has confirmed or paid is about to lapse: a day before its start. One

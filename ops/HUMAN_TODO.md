@@ -41,6 +41,8 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] Mails with team leads (#85): confirm 90 days or name another period, and have the new paragraph in both privacy texts checked
 
 - [ ] How-to guides (#112): read the four PDFs in `services/account/guides` **before** the next release; from then on two of them go with live mails. After it, request a trial with an address of your own and look at the mail
+- [ ] Automatic confirmation: ask the lawyer about it, with the other texts: the contract then comes about at once and without a person, and an unpaid session is released after 5 days, or 24 hours before its start. Neither the website nor the page before the request says so yet; the mail, the account page after the request and the app do. Also whether the privacy texts have to name it
+- [ ] Automatic confirmation: turn it on (operator panel, wheel, "Automatic confirmation"), **after Stripe is live**. In test mode made-up cards pay, so anyone could get a session for free. Before that: opening times and capacity as you want them, since nobody looks at a request any more. If you have changed the mail "Confirmed, payment details", take out "before the start time"
 - [ ] For each booking with a host: send the host link and the host's guide yourself (operator panel, "Host link"; wheel, "How-to guides")
 
 ## Ten minutes with a Mac and an iPad (#123)

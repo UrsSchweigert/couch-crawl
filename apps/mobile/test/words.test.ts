@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Booking, Step } from "../../admin/src/account/api";
 import { cancelDetails, cancelText, cancelWays, refundText } from "../../admin/src/account/words";
-import { nextText, problemWords, stepWords } from "../src/words";
+import { askedWords, nextText, problemWords, stepWords } from "../src/words";
 
 const base: Booking = {
   id: "b1",
@@ -20,6 +20,8 @@ describe("what the app says about a booking with money still to come", () => {
   it.each(states as Booking["state"][])("names no amount and no way to pay: %s", (state) => {
     expect(nextText({ ...base, state })).not.toMatch(MONEY);
     expect(nextText({ ...base, state, adminKey: "k" })).not.toMatch(MONEY);
+    expect(nextText({ ...base, state, payBy: base.start })).not.toMatch(MONEY);
+    expect(askedWords({ ...base, state })).not.toMatch(MONEY);
   });
 
   const steps: Step["what"][] = ["requested", "moved", "confirmed", "paid", "declined", "lapsed"];
@@ -71,6 +73,23 @@ describe("what the app says about a booking with money still to come", () => {
     for (const text of cancelDetails({ ...base, cancelTimes }, now)) {
       expect(text).not.toMatch(MONEY);
     }
+  });
+
+  it("says what an automatic confirmation did, and by when it has to be released", () => {
+    expect(askedWords({ ...base, state: "requested" })).toContain("We mail you when");
+    expect(askedWords({ ...base, state: "booked" })).toContain("is confirmed");
+    expect(askedWords({ ...base, state: "awaiting-payment" })).toContain("as soon as");
+    const payBy = new Date(2027, 0, 2, 14, 5).toISOString();
+    const waits: Booking = { ...base, state: "awaiting-payment" };
+    expect(nextText({ ...waits, payBy })).toMatch(/2 Jan 2027, 14:05\.$/);
+    expect(nextText(waits)).toContain("by its start");
+    expect(nextText({ ...base, state: "lapsed", payBy })).toMatch(/open on .*2 Jan 2027, 14:05\.$/);
+    const steps: Step[] = [
+      { what: "confirmed", at: base.start, due: 99, auto: true },
+      { what: "lapsed", at: base.start, unpaid: true },
+    ];
+    for (const step of steps) expect(stepWords(step, "play")).not.toMatch(MONEY);
+    expect(stepWords(steps[0]!, "play")).toContain("confirmed automatically");
   });
 
   it("says that it is not paid, not that the link is out", () => {

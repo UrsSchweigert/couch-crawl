@@ -72,6 +72,10 @@ export interface Step {
   start?: number;
   /** Confirmed: EUR that were left to pay. */
   due?: number;
+  /** Confirmed without the operator. */
+  auto?: true;
+  /** Lapsed before its start, because it was not paid in time. */
+  unpaid?: true;
   /** Confirmed: credits paid for some or all of it. Fell through: what was paid became credit. */
   credit?: true;
   /**
@@ -127,6 +131,11 @@ export interface Booking {
   moneyBack?: MoneyBack;
   /** When we first confirmed it: the days of `moneyBack` run from then, whatever moves later. */
   confirmed?: number;
+  /**
+   * It was confirmed automatically and has to be paid by then (`payUntil`); at its start at the
+   * latest. Missing where the operator confirmed it.
+   */
+  payBy?: number;
   /** What of `held` a credit has paid: that never comes back as money. */
   byCredit?: Product[];
   /** We moved it: cancelling is free at least until then, or until the start if that is sooner. */
@@ -174,7 +183,7 @@ export interface Booking {
    * and if that was cut off or refused, the timer does. `held`: what was paid.
    */
   toTell?: {
-    id: "lapsed" | "failed" | "failed_trial";
+    id: "lapsed" | "lapsed_unpaid" | "failed" | "failed_trial";
     at: number;
     held: Product[];
     tries?: number;
@@ -395,6 +404,9 @@ export interface Tx {
   count(at: number, key: TotalKey, by: number): void;
   opening(): Opening;
   putOpening(opening: Opening): void;
+  /** Whether requests without a host are confirmed without the operator. Off until they say so. */
+  autoConfirm(): boolean;
+  putAutoConfirm(on: boolean): void;
   challenge(key: string): Challenge | undefined;
   putChallenge(key: string, challenge: Challenge): void;
   deleteChallenge(key: string): void;
@@ -453,6 +465,7 @@ export interface Data {
   bookings: Map<string, Booking>;
   tests: Map<string, TestSession>;
   opening: Opening;
+  autoConfirm?: boolean;
   challenges: Map<string, Challenge>;
   counters: Map<string, Counter>;
   tokens: Map<string, Token>;
@@ -630,6 +643,8 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
     count: (at, key, by) => countInto(data.reports.months)(at, key, by),
     opening: () => copy(data.opening),
     putOpening: (opening) => void (data.opening = copy(opening)),
+    autoConfirm: () => data.autoConfirm === true,
+    putAutoConfirm: (on) => void (data.autoConfirm = on),
     challenge: (key) => copy(data.challenges.get(key)),
     putChallenge: (key, challenge) => void data.challenges.set(key, copy(challenge)),
     deleteChallenge: (key) => void data.challenges.delete(key),

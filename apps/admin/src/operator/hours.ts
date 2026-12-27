@@ -6,6 +6,7 @@
  * date, so today's offset is used; where clocks change, the hours shown move with them.
  */
 import { problemText } from "../account/words";
+import type { Opening } from "./api";
 
 /** A weekly window: `day` 0 is Sunday, `from` and `to` are minutes after midnight. */
 export interface UtcWindow {
@@ -108,6 +109,22 @@ export const closedDaySpan = (offset: number): string =>
     ? "midnight to midnight here"
     : `${clock(offset)}${offset < 0 ? " the day before" : ""} to ${clock(offset)}` +
       `${offset > 0 ? " the day after" : ""}, your time`;
+
+/** Beside the switch for automatic confirmation: what to know before it is turned on. */
+export function automaticNotes({ stripe, ready }: NonNullable<Opening["automatic"]>) {
+  return {
+    warning:
+      stripe === "test"
+        ? "Stripe is in test mode: its made-up cards pay, so anyone could get a session for free. " +
+          "Turn this on only once Stripe is live."
+        : "",
+    note: !stripe
+      ? "Payments do not go through Stripe: sessions with something to pay still wait for you."
+      : !ready
+        ? "Invoice details are missing: sessions with something to pay still wait for you."
+        : "",
+  };
+}
 
 const OPERATOR_PROBLEMS: Record<string, string> = {
   "not-operator": "This address is not an operator.",

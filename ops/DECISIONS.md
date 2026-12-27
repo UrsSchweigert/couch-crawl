@@ -285,3 +285,15 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 - 2026-12-27: the website's texts in another form. The owner, on a first draft that had cut a third of the words: "please do not take out the benefits for team bulding. I did not want the wensite to be storter but fr you to avoide long verbose passages of text". So nothing of substance went; long passages became a leading line with a list or labelled rows. Corrected by the agent: about 20 MB to start, not 8 (compressed art, `docs/specs/limits.md`); a computer is named in the first screen's facts; a host is said to cost extra, without an amount. Undo: the commit.
 | 2026-12-27 | Elite names are unique over a session (owner): 48 per place; a run is `RUN_STEP` (16) seeds on from the one before and its seed says which of the session it is, four runs before a name returns; the session keeps the count, also over a server restart | Names follow from the floor seed alone, so nothing more goes over the network. A step wider than the floors also keeps a new run from walking floors of the last one | Low |
 | 2026-12-27 | Too slow (under 45 frames a second): the light at a quarter of the size comes first, then less sharpness, then no light (owner: "yes, add the cheaper light as the fallback step"); full light stays the normal setting | Measured on the owner's Mac in Safari: 20.6 to 17.4 ms a frame, and close up hardly to be seen; less sharpness and no light show far more | Low |
+
+- 2026-12-27: automatic confirmation of requests without a host, on the owner's word ("yes, build it", `docs/decisions.md`). Chosen by the agent, all of it open to correction:
+  - "No usable time" to pay means less than one hour: then the start is the limit.
+  - The session is released 10 minutes after the deadline that the lead is told, so that a payment in the last minute is not lost.
+  - The deadline begins anew with a new time, by the lead or by us, and when Stripe had made no page to pay on. A lead could put off paying by moving the session again and again; at most 3 unpaid ones at a time and 10 requests a day, and the owner gets a mail each time.
+  - Stripe is asked one short question before the confirmation. Without an answer within 4 seconds the request waits for the owner.
+  - An "open" trial is one that is requested or confirmed and not over.
+  - Mails of their own for the reminder and the release, so that the owner's changed words elsewhere stay as they are; the deadline is added to a changed "Confirmed, payment details" that does not have it. A changed text that says "before the start" itself has to be corrected by the owner.
+  - The owner also gets a mail when an unpaid session is released.
+  - The switch counts at once, without "Save".
+  - "Confirmed by you" in the reports is now "Confirmed". The guides for team lead and operator name the deadline and the switch.
+  - Undo: turn the switch off; for good, revert the commits.

@@ -76,6 +76,17 @@ export const AHEAD_MS = 90 * DAY;
 /** Free starts are listed for this long at most in one request. */
 export const LIST_MS = 31 * DAY;
 
+/**
+ * A session that was confirmed automatically has to be paid within so long, and so long before its
+ * start (the owner's word of 2026-12-27). Where that leaves less than `MIN_PAY_MS`, the start is the
+ * limit. It is released a little later than that, so that Stripe's word of a payment made in the last
+ * minute is there first.
+ */
+export const PAY_WITHIN_MS = 5 * DAY;
+export const PAY_BEFORE_START_MS = DAY;
+export const MIN_PAY_MS = HOUR;
+export const PAY_GRACE_MS = 10 * MINUTE;
+
 /** Requests that are not yet confirmed and paid, of one account at a time. */
 export const MAX_OPEN_REQUESTS = 3;
 /** Requests and new times: each mails the operator. */
