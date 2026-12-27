@@ -35,6 +35,8 @@ With "reduce motion" of the system the screen does not shake, the fires' light, 
 
 Found and repaired: the sixteen colours of the hero panel were 22 px high and the operator's link to the PDF preview 17 px (24 are asked for). Named and left: in a small window the colours stay smaller than that, since the panel lies over the game there. No page lacked a label, contrast or a visible focus.
 
+**Other browsers** (workflow "Browsers", 2026-12-27). In WebKit the fields for a day or a time had no gold line, since there a part of the field has the focus; `theme.css` now draws it for them too, still to be confirmed by the next run. After the last control the test builds of Firefox and WebKit do not come in at the top again with the next Tab, so the walk is put there. **Safari on a Mac is not covered by this:** WebKit for Linux goes to every control, while Safari as it is delivered goes with Tab to text fields and menus only. Buttons, links and the choice of a class take Option+Tab, or the setting "Press Tab to highlight each item on a webpage". The game leaves keys pressed with Option alone. Nobody has tried the game with the keyboard alone in Safari or Firefox.
+
 What a program cannot judge: whether the words make sense when they are read out, the order of things, and the game itself, which is a picture.
 
 ## Not possible

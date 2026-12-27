@@ -85,7 +85,9 @@ input::placeholder {
 input:is([type="radio"], [type="checkbox"]) {
   accent-color: var(--brass);
 }
-:is(button, input, summary):focus-visible {
+/* In Safari's engine a part of a day or a time has the focus, and the field does not count as focused. */
+:is(button, input, summary):focus-visible,
+input:is([type="date"], [type="time"], [type="datetime-local"]):focus-within {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
