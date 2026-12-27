@@ -68,7 +68,7 @@ export const STORY_DE: Words<typeof STORY> = {
   },
   morelDown: {
     speaker: "Mother Morel",
-    text: "Na schön, ab mit euch. Nehmt einen Schal mit. Er isst auch nie etwas Richtiges.",
+    text: "Na schön, ab mit euch. Nehmt einen Schal mit. Der König isst auch nie etwas Richtiges.",
   },
   hog: {
     speaker: "Hoarfrost Hog",

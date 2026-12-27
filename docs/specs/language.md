@@ -16,6 +16,7 @@ Scope by the owner, 2026-12-27: elite and boss names stay English, the interface
 | The key hints at a villager, and the sign at the last stairs, which is half about secrets | All other signs at stairs |
 
 - German says "du" to one and "ihr" to the group, and keeps the English names without their article: "der Lantern King", "auf Ebene 3". Alone, "the King" is "der König". Names of villagers stay, what they are is translated: "Bram, der Wirt".
+- One line in the panel of a boss is German: the one about missing secrets while it still sleeps, as it is a secret hint. The name above it stays as it is ("Old Clapper x2.5"); all other German lines have a decimal comma ("x2,5").
 - Shrines: Hase, Laterne, Glut, Schildkröte, Kniff. Gear: Waffe, Rüstung, Talisman; einfach, fein, selten, episch, legendär.
 - The names of wares carry soft hyphens ("Karren-suppe"), as five cards beside each other leave room for about ten letters.
 
@@ -23,7 +24,7 @@ Scope by the owner, 2026-12-27: elite and boss names stay English, the interface
 
 - First by the browser (`navigator.language`): any German is German, everything else English.
 - "Story and quest text" on the join screen, beside the name, and among the options of the help (H); the only place in local play. A choice is kept in the browser (`cc.language`); what only follows the browser is not.
-- It takes effect at once and without a reload: most texts are looked up anew for each frame. A line of news or a box that is already up ends in the language it began in.
+- It takes effect at once and without a reload: most texts are looked up anew for each frame. What waits or is being read follows too: news, boxes, gear and receipts keep a function that finds the words, not the words.
 - The server knows nothing of it: no message, no field, nothing in `packages/sim`. No sentence of these comes from there, only numbers and kinds. Two players of one session can differ, and see the same marks as pictures.
 
 ## Code (`apps/game/src`)

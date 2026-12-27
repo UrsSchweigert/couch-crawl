@@ -34,6 +34,9 @@ export const fill = (text: string, values: Readonly<Record<string, string | numb
     Object.hasOwn(values, name) ? String(values[name]) : whole,
   );
 
+/** "2.5", in German "2,5". */
+export const decimal = (value: number): string => value.toLocaleString(current);
+
 /** The name of a boss is English everywhere, but not its article: "der Lantern King". */
 export const bareName = (name: string): string =>
   current === "de" ? name.replace(/^The /, "") : name;

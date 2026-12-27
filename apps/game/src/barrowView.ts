@@ -109,6 +109,8 @@ export class BarrowView {
   private choices = "";
   /** The floor whose purchases have been told, and how many. */
   private told: { floor: unknown; count: number } | undefined;
+  private news: ShopView["shop"]["bought"] = [];
+  private receiptView: ShopView | undefined;
   private until = 0;
 
   constructor(private readonly act: (act: ShopAct, ware: number, target: number) => void) {
@@ -214,10 +216,15 @@ export class BarrowView {
     if (!view) return;
     const { bought } = view.shop;
     if (this.told && this.told.floor === floor && bought.length > this.told.count) {
-      const line = receipt(bought.slice(this.told.count), view);
+      this.news = bought.slice(this.told.count);
+      this.receiptView = view;
+      this.until = performance.now() + RECEIPT_MS;
+    }
+    // Asked for in every frame, as the language may change; the pot stays that of the purchase.
+    if (this.receiptView && performance.now() < this.until) {
+      const line = receipt(this.news, this.receiptView);
       write(this.receipt, line);
       write(this.after, line);
-      this.until = performance.now() + RECEIPT_MS;
     }
     this.told = { floor, count: bought.length };
   }

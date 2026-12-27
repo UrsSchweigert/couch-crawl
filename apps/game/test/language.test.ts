@@ -52,10 +52,11 @@ import { GEAR_WORDS, gearCard } from "../src/gearText";
 import { say } from "../src/keymap";
 import { fill, inLanguage, language, languageFor, speak, type Words } from "../src/language";
 import { placeName } from "../src/placeText";
-import { cageDeed, doorDeed, keyDeed, type Deed } from "../src/questDeeds";
-import { trackerLines } from "../src/questText";
+import { bossPanel } from "../src/bossText";
+import { DeedBox, cageDeed, doorDeed, keyDeed, type Deed } from "../src/questDeeds";
+import { NewsQueue, QuestNews, trackerLines } from "../src/questText";
 import { QUEST_WORDS, favours } from "../src/questWords";
-import { SECRET_WORDS, countLine, missingLine, secretLine } from "../src/secretText";
+import { SECRET_WORDS, SecretNews, countLine, missingLine, secretLine } from "../src/secretText";
 import { SHOP_WORDS, polishChoices, receipt, wareCards } from "../src/shopText";
 import { SHRINE_WORDS, boonLine, nearLine } from "../src/shrineText";
 import { LAST_STAIRS, lastStairsSign, stairsSign } from "../src/stairs";
@@ -168,6 +169,57 @@ describe("the German texts", () => {
   });
 });
 
+describe("what waits or is being read", () => {
+  it("follows the player to the other language", () => {
+    const room = generateFloor(41, 1);
+    const own = { slot: 0, ...room.spawn };
+    const LYING = Array.from({ length: 12 }, () => -1);
+    const quest = { ...NO_QUESTS, active: 3, keyHolder: LYING };
+    const sight = { room, quest, own, able: [0], places: [], beaten: 0 };
+    const news = new QuestNews();
+    const queue = new NewsQueue();
+    for (const line of news.update(sight)) queue.add(line);
+    expect(queue.now(16)).toBe(QUEST_WORDS.starts[0]);
+    speak("de");
+    // The one that shows, and the one behind it.
+    expect(queue.now(16)).toBe(QUESTS_DE.starts[0]);
+    speak("en");
+    expect(queue.now(60_000)).toBe(QUEST_WORDS.starts[1]);
+
+    const [found] = news.update({
+      ...sight,
+      quest: { ...quest, keyHolder: [0, ...LYING.slice(1)] },
+    });
+    const box = new DeedBox();
+    const scene = { covered: false, busy: false, level: 1, beaten: 0 };
+    box.add(found!.kind, found!.deed!, scene);
+    expect(box.frame(scene, 16)?.title).toMatch(/^You have/);
+    speak("de");
+    expect(box.frame(scene, 16)?.title).toMatch(/^Du hast den Schlüssel/);
+
+    const secrets = new SecretNews();
+    expect(secrets.line(1, 0, 0, true, 0, false)).toBe(SECRET_WORDS_DE.arrival);
+    speak("en");
+    expect(secrets.line(1, 0, 0, true, 16, false)).toBe(SECRET_WORDS.arrival);
+  });
+});
+
+describe("the panel of a boss", () => {
+  it("is English but for its line about the secrets", () => {
+    speak("de");
+    const panel = (state: number, type: number = EnemyType.Clapper) =>
+      bossPanel([{ type, health: 1, state }], undefined, 0, 0, true, true);
+    expect(panel(EnemyState.Asleep)).toMatchObject({
+      name: "Old Clapper x2.5",
+      line: "0 von 3 Geheimnissen hier gefunden. Old Clapper ist 2,5-mal so stark. Fehlende könnt ihr noch holen.",
+    });
+    expect(panel(EnemyState.Asleep, EnemyType.King)?.line).toBe(
+      "0 von 9 Geheimnissen gefunden. Der Lantern King ist 5,5-mal so stark.",
+    );
+    expect(panel(EnemyState.Walk)?.line).toMatch(/^It recovers too fast/);
+  });
+});
+
 describe("the lines under the goal", () => {
   it("stay short in German: in a small window the party stands right below them", () => {
     const room = generateFloor(41, 1);
@@ -260,7 +312,7 @@ describe("the language of a player", () => {
     ]);
     expect(talkOf("mayor").name).toBe("Der Bürgermeister");
     expect(secretLine("wall", [own], own)?.text).toBe(SECRET_WORDS_DE.kinds.wall);
-    expect(countLine(0, 7, 2)).toBe("Geheimnisse: 0 von 9 · Hoarfrost Hog x2.5 · King x5.5");
+    expect(countLine(0, 7, 2)).toBe("Geheimnisse: 0 von 9 · Hoarfrost Hog x2,5 · King x5,5");
     expect(missingLine(0b111_111_110)).toBe(
       "1 von 9 Geheimnissen fehlt noch: Der Lantern King ist 1,5-mal so stark",
     );

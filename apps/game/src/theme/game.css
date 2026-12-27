@@ -837,7 +837,7 @@ body[data-around="none"] #bar > div {
   display: flex;
   gap: 12px;
 }
-#join .who :first-child {
+#join .who > :first-child {
   flex: 1;
   min-width: 0;
 }

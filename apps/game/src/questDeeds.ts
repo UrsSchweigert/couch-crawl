@@ -1,6 +1,7 @@
 /**
  * What the box says to whoever has just done a step of a quest: what it was, why it matters in the
- * story and what comes next. The words are in questWords.ts. No DOM, so it is tested in Node. When it is due is decided by `QuestNews` in questText.ts.
+ * story and what comes next. The words are in questWords.ts, and when it is due is decided by `QuestNews` in
+ * questText.ts. No DOM, so it is tested in Node.
  */
 import { PRISONERS, favourLate } from "@couch-crawl/sim";
 import { fill } from "./language";
@@ -17,6 +18,20 @@ export interface Deed {
   /** The quest whose last step it was: of no use once the boss has fallen. */
   favour?: number;
 }
+
+/** Looked up as it is shown: the player may switch the language while it waits or is read. */
+export const lazyDeed = (words: () => Deed, favour?: number): Deed => ({
+  get title() {
+    return words().title;
+  },
+  get text() {
+    return words().text;
+  },
+  get next() {
+    return words().next;
+  },
+  ...(favour === undefined ? {} : { favour }),
+});
 
 /** `free`: how many are free by now; `keys`: how many the party has left. */
 export function cageDeed(node: number, people: number, free: number, keys: number): Deed {

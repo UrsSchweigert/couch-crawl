@@ -28,6 +28,7 @@ import {
   heldBy,
   markName,
   nearLine,
+  newsOf,
   openSpots,
   questOn,
   questPlaces,
@@ -221,9 +222,9 @@ export class QuestView {
   }
 
   /** Something to say right away, such as why a click leads nowhere. */
-  say(text: string): void {
+  say(text: () => string): void {
     this.queue.clear();
-    this.queue.add({ kind: "own", text });
+    this.queue.add(newsOf("own", text));
   }
 
   /** Once per drawn frame; undefined while there is no floor. */

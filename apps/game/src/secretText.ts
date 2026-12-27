@@ -1,15 +1,17 @@
 /** The words about floor secrets; in German: german/secrets.ts. */
 import {
   BOSSES,
+  EnemyType,
   FINAL_FLOOR,
   bossOf,
   foundCount,
+  secretsOf,
   toughness,
   type Point,
   type SecretKind,
 } from "@couch-crawl/sim";
 import { SECRET_WORDS_DE } from "./german/secrets";
-import { bareName, fill, inLanguage, language } from "./language";
+import { bareName, decimal, fill, inLanguage } from "./language";
 
 export const SECRET_WORDS = {
   kinds: {
@@ -26,6 +28,11 @@ export const SECRET_WORDS = {
   count: "Secrets found: {found} of {all}",
   missingOne: "1 of {all} secrets is still missing: {boss} is {times} times as tough",
   missingMore: "{missing} of {all} secrets are still missing: {boss} is {times} times as tough",
+  /** Before a boss who still sleeps, in its panel. */
+  beforeBoss:
+    "{found} of {all} secrets found here. {boss} is {times} times as tough. Missed ones can still be fetched.",
+  /** From the last hall there is no way back to them. */
+  beforeKing: "{found} of {all} secrets found. {boss} is {times} times as tough.",
 } as const;
 const words = inLanguage(SECRET_WORDS, SECRET_WORDS_DE);
 
@@ -41,11 +48,11 @@ export const chestLine = (): string => words().chest;
 export function countLine(found: number, level: number, beaten: number): string {
   const count = fill(words().count, { found: foundCount(found), all: FINAL_FLOOR - 1 });
   if (level < 1) return count;
-  const king = `King x${toughness(found, 13)}`;
+  const king = `King x${decimal(toughness(found, 13))}`;
   if (level >= FINAL_FLOOR) return `${count} · ${king}`;
   if (beaten >= bossOf(level)) return `${count} · ${king}`;
   const boss = 9 + bossOf(level);
-  return `${count} · ${bareName(BOSSES[boss]!.name)} x${toughness(found, boss)} · ${king}`;
+  return `${count} · ${bareName(BOSSES[boss]!.name)} x${decimal(toughness(found, boss))} · ${king}`;
 }
 
 /** What the secrets not found will cost in the last hall; nothing if all are found. */
@@ -56,7 +63,17 @@ export function missingLine(found: number): string {
   const { missingOne, missingMore } = words();
   return fill(missing === 1 ? missingOne : missingMore, {
     ...{ missing, all, boss: bareName(BOSSES[13]!.name) },
-    times: toughness(found, 13).toLocaleString(language()),
+    times: decimal(toughness(found, 13)),
+  });
+}
+
+/** What is missing for a boss who still sleeps and what it costs, while it can be fetched. */
+export function sleepingLine(found: number, boss: number): string {
+  const { beforeBoss, beforeKing } = words();
+  const secrets = secretsOf(found, boss);
+  return fill(boss === EnemyType.King ? beforeKing : beforeBoss, {
+    ...{ found: secrets.found, all: secrets.of, boss: bareName(BOSSES[boss]!.name) },
+    times: decimal(toughness(found, boss)),
   });
 }
 
@@ -64,7 +81,8 @@ export function missingLine(found: number): string {
 export class SecretNews {
   private level: number | undefined;
   private found: number | undefined;
-  private text = "";
+  /** In the language of the moment it is read. */
+  private text = (): string => "";
   private until = 0;
   private hinted = false;
   private run: number | undefined;
@@ -81,17 +99,17 @@ export class SecretNews {
     // Another run, also an earlier one taken up again: what it has found is not found now.
     if (run !== this.run) [this.run, this.level, this.found] = [run, undefined, undefined];
     if (this.found !== undefined && foundCount(found) > foundCount(this.found)) {
-      [this.text, this.until] = [words().found, now + FOUND_MS];
+      [this.text, this.until] = [() => words().found, now + FOUND_MS];
     } else if (level !== this.level) {
-      [this.text, this.until] = [hidden ? words().arrival : "", now + ARRIVAL_MS];
+      [this.text, this.until] = [() => (hidden ? words().arrival : ""), now + ARRIVAL_MS];
       this.hinted = false;
     }
     if (hint && hidden && !this.hinted) {
       this.hinted = true;
-      [this.text, this.until] = [words().map, now + ARRIVAL_MS];
+      [this.text, this.until] = [() => words().map, now + ARRIVAL_MS];
     }
     [this.level, this.found] = [level, found];
-    const news = now < this.until ? this.text : "";
+    const news = now < this.until ? this.text() : "";
     // On the surface nothing is known of secrets yet.
     return news || (level > 0 ? countLine(found, level, beaten) : "");
   }

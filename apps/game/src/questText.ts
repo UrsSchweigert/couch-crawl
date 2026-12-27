@@ -30,7 +30,7 @@ import {
   type Room,
 } from "@couch-crawl/sim";
 import { fill } from "./language";
-import { cageDeed, doorDeed, keyDeed, type Deed } from "./questDeeds";
+import { cageDeed, doorDeed, keyDeed, lazyDeed, type Deed } from "./questDeeds";
 import { favours, questWords, type Favour } from "./questWords";
 
 export const markName = (mark: number): string => questWords().marks[mark]!;
@@ -342,6 +342,19 @@ const JUST_MS = 1000;
 /** And this much further off, as one may already be walking on. */
 const LEEWAY = 24;
 
+/** In the language of the moment it is read, not of the one it came in. */
+export const newsOf = (
+  kind: News["kind"],
+  words: () => string,
+  more: Omit<News, "kind" | "text"> = {},
+): News => ({
+  ...more,
+  kind,
+  get text() {
+    return words();
+  },
+});
+
 /** Notices what has changed from one frame to the next. */
 export class QuestNews {
   private run: number | undefined;
@@ -368,8 +381,9 @@ export class QuestNews {
     if (level !== this.level || run !== this.run) this.stood.clear();
     this.stand(sight, ms);
     const news: News[] = [];
-    const { starts, staffStart, news: words } = questWords();
-    const add = (kind: News["kind"], text: string): void => void news.push({ kind, text });
+    const add = (kind: News["kind"], text: () => string): void =>
+      void news.push(newsOf(kind, text));
+    const words = (): ReturnType<typeof questWords>["news"] => questWords().news;
     const held = quest.active ? heldBy(quest, own?.slot) : [];
     // The same run can be started again: then everything done is gone.
     const old = this.before;
@@ -378,16 +392,16 @@ export class QuestNews {
     if (begins) {
       this.explained.clear();
       this.noted.clear();
-      starts.forEach((text, i) => {
-        if (questOn(quest, i)) add("start", text);
+      questWords().starts.forEach((_, i) => {
+        if (questOn(quest, i)) add("start", () => questWords().starts[i]!);
       });
-      if (quest.active & STAFF) add("start", staffStart);
+      if (quest.active & STAFF) add("start", () => questWords().staffStart);
     } else if (quest.active) {
       if (quest.cageKeys > old.quest.cageKeys) {
-        add("keys", fill(words.cageKey, { keys: quest.cageKeys }));
+        add("keys", () => fill(words().cageKey, { keys: quest.cageKeys }));
       }
-      const tell = (kind: News["kind"], text: string, deed: Deed | undefined): void =>
-        void news.push({ kind, text, ...(deed ? { deed } : {}) });
+      const tell = (kind: News["kind"], text: () => string, deed?: () => Deed): void =>
+        void news.push(newsOf(kind, text, deed ? { deed: lazyDeed(deed) } : {}));
       /** Those done since the last frame, and whether the own hero had a hand in it. */
       const fresh = (q: number): { node: number; mine: boolean }[] =>
         QUESTS[q]!.nodes.flatMap((_, node) =>
@@ -401,10 +415,11 @@ export class QuestNews {
         const mine = cages.find((cage) => cage.mine)?.node;
         tell(
           "cages",
-          n === PRISONERS ? words.allFree : fill(words.free, { free: n, all: PRISONERS }),
+          () =>
+            n === PRISONERS ? words().allFree : fill(words().free, { free: n, all: PRISONERS }),
           mine === undefined
             ? undefined
-            : cageDeed(mine, QUESTS[Quest.Fifty]!.nodes[mine]!.prisoners, n, quest.cageKeys),
+            : () => cageDeed(mine, QUESTS[Quest.Fifty]!.nodes[mine]!.prisoners, n, quest.cageKeys),
         );
       }
       for (const { node, mine } of fresh(Quest.Doors)) {
@@ -414,35 +429,43 @@ export class QuestNews {
         const next = shut.find((door) => door > node) ?? shut.at(-1);
         tell(
           "doors",
-          open === DOORS ? words.allDoors : words.door,
-          mine ? doorDeed(node, open, next === undefined ? undefined : doorFloor(next)) : undefined,
+          () => (open === DOORS ? words().allDoors : words().door),
+          mine
+            ? () => doorDeed(node, open, next === undefined ? undefined : doorFloor(next))
+            : undefined,
         );
       }
       favours().forEach(({ steps }, i) => {
         const q = FIRST_STAFF + i;
         for (const { node, mine } of fresh(q)) {
           const { demo, sound } = EFFECTS[i]![node]!;
-          const { title, text, note } = steps[node]!;
+          const step = (): Favour["steps"][number] => favours()[i]!.steps[node]!;
           const at = { quest: q, node };
-          const last = node === steps.length - 1 ? { favour: q } : {};
-          news.push({
-            ...{ kind: "step", text: note },
-            ...(mine ? { deed: { title, text, next: afterStep(quest, q, level), ...last } } : {}),
-            ...(demo ? { demo: at } : {}),
-            ...(sound ? { sound: { name: sound, ...at } } : {}),
-          });
+          const last = node === steps.length - 1 ? q : undefined;
+          const deed = (): Deed => {
+            const { title, text } = step();
+            return { title, text, next: afterStep(quest, q, level) };
+          };
+          news.push(
+            newsOf("step", () => step().note, {
+              ...(mine ? { deed: lazyDeed(deed, last) } : {}),
+              ...(demo ? { demo: at } : {}),
+              ...(sound ? { sound: { name: sound, ...at } } : {}),
+            }),
+          );
         }
       });
       const name = (key: number): string => markName(keyMark(room, key));
       const back = old.held.find((key) => quest.keyHolder[key] === KEY_LIES);
-      if (back !== undefined) add("back", fill(words.back, { mark: name(back) }));
+      if (back !== undefined) add("back", () => fill(words().back, { mark: name(back) }));
       const taken = held.filter((key) => !old.held.includes(key)).at(-1);
       if (taken !== undefined) {
+        const solo = alone(sight);
         const door = doorFloor(Math.floor(taken / KEYS_PER_PLACE));
         tell(
           "own",
-          fill(words.own, { mark: name(taken) }),
-          this.explained.has(taken) ? undefined : keyDeed(name(taken), door, alone(sight)),
+          () => fill(words().own, { mark: name(taken) }),
+          this.explained.has(taken) ? undefined : () => keyDeed(name(taken), door, solo),
         );
         this.explained.add(taken);
       }
@@ -450,7 +473,7 @@ export class QuestNews {
         const lay = old.quest.keyHolder[key] === KEY_LIES;
         if (!lay || slot < 0 || slot === own?.slot || this.noted.has(key)) return;
         this.noted.add(key);
-        add("taken", words.taken);
+        add("taken", () => words().taken);
       });
     }
     const door = questSpots(room).find((s) => nodeOf(s).kind === "door");
@@ -459,7 +482,7 @@ export class QuestNews {
       door &&
       openSpots({ room, quest, beaten }).includes(door)
     ) {
-      add("floor", words.floor);
+      add("floor", () => words().floor);
     }
     this.run = run;
     this.level = room.level;
@@ -520,14 +543,16 @@ const patient = ({ kind }: News): boolean => kind === "start" || kind === "floor
 
 /** One line at a time, each for a while; what happens goes before what the quests are about. */
 export class NewsQueue {
-  private waiting: (News & { age: number })[] = [];
+  private waiting: { news: News; age: number }[] = [];
   private shown: News | undefined;
   private left = 0;
 
   add(news: News): void {
-    const same = this.waiting.findIndex((n) => n.kind === news.kind && n.kind !== "start");
+    const same = this.waiting.findIndex(
+      ({ news: { kind } }) => kind === news.kind && kind !== "start",
+    );
     if (same >= 0) this.waiting.splice(same, 1);
-    this.waiting.push({ ...news, age: 0 });
+    this.waiting.push({ news, age: 0 });
   }
 
   clear(): void {
@@ -538,11 +563,11 @@ export class NewsQueue {
   /** `ms`: since the last frame; 0 while something lies over the game. */
   now(ms: number): string {
     this.left -= ms;
-    for (const news of this.waiting) news.age += ms;
-    this.waiting = this.waiting.filter((news) => patient(news) || news.age < STALE_MS);
+    for (const each of this.waiting) each.age += ms;
+    this.waiting = this.waiting.filter(({ news, age }) => patient(news) || age < STALE_MS);
     if (!this.shown || this.left <= 0) {
-      const next = this.waiting.findIndex((news) => !patient(news));
-      this.shown = this.waiting.splice(Math.max(next, 0), 1)[0];
+      const next = this.waiting.findIndex(({ news }) => !patient(news));
+      this.shown = this.waiting.splice(Math.max(next, 0), 1)[0]?.news;
       if (this.shown) this.left = Math.max(LINE_MS, this.shown.text.length * LETTER_MS);
     }
     return this.shown?.text ?? "";

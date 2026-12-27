@@ -399,6 +399,7 @@ class GameScene extends Phaser.Scene {
   private gearNote!: Phaser.GameObjects.Text;
   private gearBefore: number[] | undefined;
   private gearOf: string | undefined;
+  private gearFound: { before: readonly number[]; now: readonly number[] } | undefined;
   private gearUntil = 0;
   private gearNoteUp = GEAR_NOTE_UP.framed;
   /** 0, the surface, unless the address says otherwise on the dev server. */
@@ -1225,13 +1226,16 @@ class GameScene extends Phaser.Scene {
     const hinted = this.online ? this.net?.questsHinted : questsHinted(this.world);
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
     // Until the map shows the quests' places, only to those the party has been to.
-    const next = nextStep(
-      sight,
-      quest,
-      ({ x, y }) => !!hinted || explored.has(exploreCell(sight.room, x, y)),
-    );
-    if (typeof next === "string") this.quests.say(next);
-    else this.mouse.walkTo(next);
+    const ask = (): Point | string =>
+      nextStep(sight, quest, ({ x, y }) => !!hinted || explored.has(exploreCell(sight.room, x, y)));
+    const next = ask();
+    if (typeof next === "string") {
+      this.quests.say(() => {
+        // Asked again for the language of the moment.
+        const now = ask();
+        return typeof now === "string" ? now : next;
+      });
+    } else this.mouse.walkTo(next);
   }
 
   /** Ticks left of the own Stealth. */
@@ -1338,14 +1342,18 @@ class GameScene extends Phaser.Scene {
     const whose = `${this.ownSlot()}:${(room.seed ?? 0) - (room.level ?? 0)}`;
     const other = this.gearOf !== whose;
     this.gearOf = whose;
-    const card = !other && this.gearBefore && gearCard(this.gearBefore, gear);
-    this.gearBefore = [...gear];
-    if (card) {
-      this.gearNote.setText(card.text).setColor(cssColor(RARITY_COLORS[card.rarity]!));
+    const now = [...gear];
+    if (!other && this.gearBefore && gearCard(this.gearBefore, now)) {
+      this.gearFound = { before: this.gearBefore, now };
       this.gearUntil = this.time.now + GEAR_NOTE_MS;
     }
-    this.gearNote.setVisible(this.time.now < this.gearUntil);
-    if (!this.gearNote.visible) return;
+    this.gearBefore = now;
+    const found = this.time.now < this.gearUntil ? this.gearFound : undefined;
+    // Asked for in every frame, as the language may change.
+    const card = found && gearCard(found.before, found.now);
+    this.gearNote.setVisible(card !== undefined);
+    if (!card) return;
+    this.gearNote.setText(card.text).setColor(cssColor(RARITY_COLORS[card.rarity]!));
     // Above the cards of the practice and of burrs and the like, if they are there.
     const { y, height } = page.frame;
     const top = Math.min(

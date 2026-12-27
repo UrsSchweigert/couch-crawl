@@ -3,16 +3,15 @@ import type { HallState } from "@couch-crawl/protocol";
 import {
   BOSSES,
   EnemyState,
-  EnemyType,
   Puzzle,
   TICK_RATE,
   type Arena,
   companyLeft,
   inArena,
   isBoss,
-  secretsOf,
   toughness,
 } from "@couch-crawl/sim";
+import { sleepingLine } from "./secretText";
 
 const LINES: Record<number, string> = {
   [Puzzle.Echo]: "Watch the plates light up, then step on them in the same order",
@@ -28,13 +27,8 @@ export interface BossPanel {
   health: number;
   shielded: boolean;
   line: string;
-}
-
-/** "1 of 3 secrets found here.", or for the last boss those of the whole run. */
-function secretsFor(found: number, boss: number): string {
-  const secrets = secretsOf(found, boss);
-  const here = boss === EnemyType.King ? "" : " here";
-  return `${secrets.found} of ${secrets.of} secrets found${here}.`;
+  /** The line is about secrets: in the language of the player, the others are English. */
+  secrets?: true;
 }
 
 /**
@@ -88,10 +82,8 @@ export function bossPanel(
   if (boss.state === EnemyState.Asleep) {
     // What is missing and what it costs, while there is still time to fetch it.
     if (!before || tough === 1) return undefined;
-    // From the last hall there is no way back to them.
-    const fetch = boss.type === EnemyType.King ? "" : " Missed ones can still be fetched.";
-    const line = `${secretsFor(found, boss.type)} ${BOSSES[boss.type]!.name} is ${tough} times as tough.${fetch}`;
-    return { name, health: boss.health, shielded: false, line };
+    const line = sleepingLine(found, boss.type);
+    return { name, health: boss.health, shielded: false, line, secrets: true };
   }
   if (!hall) {
     const line = alone ? "It recovers too fast for one hero alone: this one takes a team" : "";

@@ -5,7 +5,7 @@ import type { SECRET_WORDS } from "../secretText";
 export const SECRET_WORDS_DE: Words<typeof SECRET_WORDS> = {
   kinds: {
     wall: "Diese Wand klingt hohl. Lehn dich dagegen",
-    stones: "Tritt auf die Steine: zuerst ein Punkt",
+    stones: "Tritt auf die Steine, zuerst auf den mit einem Punkt",
     lamps: "Zünde alle drei Lampen an, bevor eine ausgeht",
     barrels: "Zerschlag die drei Fässer mit violettem Zeichen",
   },
@@ -16,4 +16,7 @@ export const SECRET_WORDS_DE: Words<typeof SECRET_WORDS> = {
   count: "Geheimnisse: {found} von {all}",
   missingOne: "1 von {all} Geheimnissen fehlt noch: Der {boss} ist {times}-mal so stark",
   missingMore: "{missing} von {all} Geheimnissen fehlen noch: Der {boss} ist {times}-mal so stark",
+  beforeBoss:
+    "{found} von {all} Geheimnissen hier gefunden. {boss} ist {times}-mal so stark. Fehlende könnt ihr noch holen.",
+  beforeKing: "{found} von {all} Geheimnissen gefunden. Der {boss} ist {times}-mal so stark.",
 };

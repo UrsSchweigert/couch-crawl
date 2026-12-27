@@ -46,7 +46,7 @@ export const QUESTS_DE: Words<typeof QUEST_WORDS> = {
         {
           name: "der Salzsack",
           things: ["Salzsack"],
-          near: "Ihr Salz. Stell dich hierhin, um den Sack zu füllen.",
+          near: "Das Salz von Mother Morel. Stell dich hierhin, um den Sack zu füllen.",
           title: "Du hast den Salzsack gefüllt.",
           text: "Er gehört Mother Morel. Sie hat diesen Garten gepflegt und für die Stadt gekocht. Sie kocht noch immer für zehn, und es kommt immer nur einer. Sie wartet auf Ebene 6 und wünscht sich nur, dass jemand aufisst.",
           note: "Dein Team hat den Salzsack gefüllt. Mother Morel auf Ebene 6 kocht noch immer für zehn, und nur einer kommt.",
@@ -54,7 +54,7 @@ export const QUESTS_DE: Words<typeof QUEST_WORDS> = {
         {
           name: "die Riesenzwiebel",
           things: ["Riesenzwiebel", "Winde"],
-          near: "Jemand zieht, jemand anderes schiebt.",
+          near: "Jemand dreht die Winde, jemand anderes schiebt die Zwiebel.",
           alone: "Dreh die Winde, dann lauf und schieb die Zwiebel.",
           title: "Du hast die Riesenzwiebel herausgezogen.",
           text: "Sie ist für die Suppe von Mother Morel. Sie kam schnurgerade heraus, und genauso schnurgerade stürmt Mother Morel los. Senkt sie auf Ebene 6 den Hut, geh einen Schritt zur Seite.",
@@ -64,7 +64,7 @@ export const QUESTS_DE: Words<typeof QUEST_WORDS> = {
           name: "die Suppe",
           things: ["Suppentopf", "Probiertisch"],
           near: "Jemand rührt, jemand anderes probiert.",
-          alone: "Probier sie, dann lauf und rühr um.",
+          alone: "Probier die Suppe, dann lauf und rühr um.",
           title: "Du hast die Suppe gekocht und aufgegessen.",
           text: "Mehr als leere Teller wollte Mother Morel nie. Zum Dank macht sie im Kampf weniger Unordnung: Ihre herabfallenden Sporen tun noch weh, hinterlassen aber keine Flecken mehr, die dich langsamer machen.",
           note: "Dein Team hat die Suppe von Mother Morel aufgegessen. Ihre Sporen hinterlassen jetzt keine Flecken mehr, die bremsen.",
@@ -95,7 +95,7 @@ export const QUESTS_DE: Words<typeof QUEST_WORDS> = {
         },
         {
           name: "der erste Preis",
-          things: ["Erster Preis", "Schleife"],
+          things: ["Erster Preis", "Band"],
           near: "Jemand hält das Band, jemand anderes bindet die Schleife.",
           alone: "Halt das Band, dann lauf und binde die Schleife.",
           title: "Du hast einen ersten Preis gebastelt.",
@@ -123,7 +123,7 @@ export const QUESTS_DE: Words<typeof QUEST_WORDS> = {
           near: "Jemand hält die Leiter, jemand anderes zündet die Lampe an.",
           alone: "Stell die Leiter auf, dann lauf und zünde die Lampe an.",
           title: "Du hast die Gartenlampe angezündet.",
-          text: "Noch eine Seite aus dem Tagebuch: „Jahr 12: ein Topf Suppe am Gartentor. Ich hoffe, er war für mich.“ War er: Mother Morel hat ihn hingestellt. Der König ist einsam, nicht böse, und ein Dankeschön würde ihm viel bedeuten.",
+          text: "Noch eine Seite aus dem Tagebuch: „Jahr 12: ein Topf Suppe am Gartentor. Ich hoffe, er war für mich.“ Das war er auch: Mother Morel hat ihn hingestellt. Der König ist einsam, nicht böse, und ein Dankeschön würde ihm viel bedeuten.",
           note: "Dein Team hat die Gartenlampe angezündet. Im Tagebuch steht: Der König ist einsam, nicht böse. Ein Danke könnte helfen.",
         },
         {
@@ -146,7 +146,7 @@ export const QUESTS_DE: Words<typeof QUEST_WORDS> = {
       ],
     },
   ],
-  stepFirst: "Zuerst fehlt noch ein Schritt auf den Ebenen darüber.",
+  stepFirst: "Macht zuerst den fehlenden Schritt auf einer Ebene weiter oben.",
   next: "Als Nächstes: {what}, auf Ebene {floor}.",
   nextHere: "Als Nächstes: {what}, auf dieser Ebene.",
   cardOpen: "Die Karte ist noch nicht unterschrieben",
