@@ -19,7 +19,6 @@ export type Cut =
   | "air"
   | "fiends"
   | "panels"
-  | "uploads"
   | "singly"
   | "smallLight"
   | "edges";
@@ -74,7 +73,7 @@ export function whyParts(lights: boolean, scale: number): WhyPart[] {
     part("Edges not smoothed", ["edges"]),
     part(
       "All of it but the fiends",
-      ["to720", "shadows", "glows", "effects", "air", "panels", "uploads", "edges"],
+      ["to720", "shadows", "glows", "effects", "air", "panels", "edges"],
       false,
     ),
     part("Nothing changed, once more"),

@@ -9,17 +9,8 @@ import type { Sharpness } from "./sharpness";
 import { Costs, FEW_LIGHTS, SMALLER, type Cut, type WhyPart } from "./why";
 import { cutOf, type Thing } from "./whyCuts";
 
-/** As far as they are used here, of what Phaser's types leave out. */
-interface Buffer {
-  dataBuffer: ArrayBuffer;
-  viewU8: Uint8Array;
-  bufferType: number;
-  bufferUsage: number;
-  bind(): void;
-  update(bytes?: number, offset?: number): void;
-}
+/** As far as it is used here, of what Phaser's types leave out. */
 interface Inside {
-  renderNodes: { getNode(name: string): { vertexBufferLayout: { buffer: Buffer } } };
   glWrapper: { updateBindingsFramebuffer(state: object): void };
 }
 type Child = Phaser.GameObjects.GameObject & {
@@ -49,8 +40,6 @@ export class WhyProbe {
   private cuts: readonly Cut[] = [];
   private readonly gl: WebGLRenderingContext | undefined;
   private readonly inside: Inside;
-  /** Buffers that were given fresh memory, no longer of their full size. */
-  private readonly shrunk = new Set<Buffer>();
   private starts = -1;
   private shaders = 0;
   private pictures = 0;
@@ -70,7 +59,6 @@ export class WhyProbe {
     if (renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer) {
       this.gl = renderer.gl;
       this.countNew(this.gl);
-      this.freshMemory();
     }
     const manager = cameras as unknown as {
       getVisibleChildren(children: Child[], camera: unknown): Child[];
@@ -100,7 +88,6 @@ export class WhyProbe {
     this.oneBatch.on = !has("singly");
     this.oneBatch.lightFrom(has("smallLight") ? "small" : "exact");
     document.body.classList.toggle("bare", has("panels"));
-    if (!has("uploads")) this.fullMemory();
   }
 
   /** What the simulation took in this frame. */
@@ -158,34 +145,5 @@ export class WhyProbe {
     for (const name of ["texImage2D", "compressedTexImage2D", "texSubImage2D"] as const) {
       counted(name, () => this.pictures++);
     }
-  }
-
-  /**
-   * Phaser writes every batch of a frame to the start of the same buffer, while the chip may still
-   * read the last one from it. With "uploads" each gets memory of its own instead.
-   */
-  private freshMemory(): void {
-    const { buffer } = this.inside.renderNodes.getNode("BatchHandlerQuad").vertexBufferLayout;
-    const kind = Object.getPrototypeOf(buffer) as Buffer;
-    const plain = kind.update;
-    const { gl, shrunk } = this;
-    const fresh = (): boolean => this.cuts.includes("uploads");
-    kind.update = function (this: Buffer, bytes?: number, offset?: number): void {
-      if (!fresh() || offset || bytes === undefined || this.bufferType !== gl!.ARRAY_BUFFER) {
-        plain.call(this, bytes, offset);
-        return;
-      }
-      shrunk.add(this);
-      this.bind();
-      gl!.bufferData(this.bufferType, this.viewU8.subarray(0, bytes), this.bufferUsage);
-    };
-  }
-
-  private fullMemory(): void {
-    for (const buffer of this.shrunk) {
-      buffer.bind();
-      this.gl!.bufferData(buffer.bufferType, buffer.dataBuffer, buffer.bufferUsage);
-    }
-    this.shrunk.clear();
   }
 }
