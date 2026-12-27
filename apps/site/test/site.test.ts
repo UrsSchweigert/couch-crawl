@@ -39,6 +39,15 @@ describe("the privacy texts", () => {
   it.each(["index.html", "../admin/account.html"])("name the backup in %s", (file) => {
     expect(read(file).replace(/\s+/g, " ")).toContain(`mailbox, ask us. ${BACKUP} Apart from`);
   });
+
+  it.each(["index.html", "../admin/account.html"])("say when logs really go in %s", (file) => {
+    const text = read(file).replace(/\s+/g, " ");
+    const said = text.split(/\blogs (?:of our server )?are deleted after 14 days/i).slice(1);
+    expect(said).toHaveLength(1);
+    const switchedOff =
+      "; if the server is switched off then, as soon as it is started the next time.";
+    expect(said[0]!.startsWith(switchedOff)).toBe(true);
+  });
 });
 
 describe("the conditions of cancelling", () => {
