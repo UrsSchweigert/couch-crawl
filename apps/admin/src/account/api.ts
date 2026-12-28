@@ -149,6 +149,11 @@ export interface Account {
   /** Payments and invoices are Stripe's; missing while they are not. */
   stripe?: boolean;
   bookings: Booking[];
+  /**
+   * Once a session was played: when the lead last wrote to us, and after a testimonial the thank-you
+   * for it, while no address is chosen.
+   */
+  feedback?: { sent?: string; gift?: { percent: number; months: number } };
   /** Whether the operator panel is theirs. The service checks it at every call. */
   operator: boolean;
   /** Makes this browser a known one for the address: `known.ts`. */
@@ -326,6 +331,22 @@ export class AccountApi {
   /** The money instead of the credit, for one that fell through on our side. */
   exchange(id: string): Promise<Booking> {
     return this.call("POST", `/bookings/${encodeURIComponent(id)}/money`, {});
+  }
+
+  async sendFeedback(given: {
+    feedback: string;
+    testimonial: string;
+    name: string;
+    role: string;
+    company: string;
+    publish: boolean;
+  }): Promise<void> {
+    await this.call("POST", "/feedback", given);
+  }
+
+  /** Once, after a testimonial. `until`: the last day of the discount. */
+  gift(email: string): Promise<{ until: string }> {
+    return this.call("POST", "/gift", { email });
   }
 
   /** Whether there can be a connection test now. */

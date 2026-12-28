@@ -15,6 +15,7 @@ import { bookingTable } from "./bookings";
 import { asidePanel } from "./aside";
 import { creditPanel } from "./credits";
 import { discountPanel } from "./discounts";
+import { feedbackPanel } from "./feedback";
 import { guidePanel } from "./guides";
 import { operatorProblem } from "./hours";
 import { invoicePanel } from "./invoices";
@@ -59,6 +60,7 @@ const panel: Panel = {
 };
 const credits = creditPanel(api, panel);
 const discounts = discountPanel(api, panel);
+const feedback = feedbackPanel(api, panel);
 const opening = openingPanel(api, panel);
 guidePanel(api, panel);
 const invoicing = invoicePanel(api, panel);
@@ -144,6 +146,7 @@ function forget(): void {
   byId<HTMLInputElement>("code").value = "";
   credits.forget();
   discounts.forget();
+  feedback.forget();
   opening.forget();
   invoicing.forget();
   texts.forget();
@@ -240,6 +243,7 @@ async function open(): Promise<void> {
     step("the bookings", loadBookings()),
     step("the invoices", invoicing.load()),
     step("the discounts", discounts.load()),
+    step("the feedback", feedback.load()),
     step("the texts of the mails", texts.load()),
   ]);
   if (mine !== session) return;

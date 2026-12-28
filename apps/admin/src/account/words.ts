@@ -587,6 +587,11 @@ const PROBLEMS: Record<string, string> = {
   "no-picture": "That picture no longer exists.",
   "no-booking": "That booking no longer exists.",
   "not-found": "That no longer exists.",
+  "no-words": "Write something in at least one of the two fields.",
+  "not-played": "You can write to us here once your team has played.",
+  "feedback-used": "You have written to us 5 times. Answer one of our mails if there is more.",
+  "feedback-full": "That cannot be taken right now. Try again later, or answer one of our mails.",
+  "no-gift": "That is done already.",
 };
 
 export const problemText = (reason: string): string =>

@@ -11,6 +11,7 @@ export default defineConfig({
     "restart.spec.ts",
     "operator.spec.ts",
     "discounts.spec.ts",
+    "feedback.spec.ts",
     "overview.spec.ts",
     "reports.spec.ts",
     "stripe.spec.ts",

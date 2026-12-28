@@ -99,6 +99,46 @@
         <ul id="pictures" class="pictures"></ul>
       </section>
 
+      <section class="ask" data-screen="feedback" hidden>
+        <button class="back" type="button" data-to="">‹ Your bookings</button>
+        <h1>How was it?</h1>
+        <p id="feedback-before"></p>
+        <div id="feedback-after" class="panel" role="status" hidden></div>
+        <form id="feedback-form" autocomplete="off" hidden>
+          <p>Write in one of the fields or in both, as you like.</p>
+          <label for="feedback-words">Feedback: what your team liked, and what it missed</label>
+          <textarea id="feedback-words" rows="6" aria-describedby="feedback-private"></textarea>
+          <p id="feedback-private" class="about">Only for us. We never publish it.</p>
+          <label for="feedback-testimonial">Testimonial: what you would tell other teams</label>
+          <textarea
+            id="feedback-testimonial"
+            rows="4"
+            aria-describedby="feedback-public"
+          ></textarea>
+          <p id="feedback-public" class="about">We publish it only if you allow that below.</p>
+          <fieldset>
+            <legend>With a testimonial, if you like: how we may name you</legend>
+            <label for="feedback-name">Name</label>
+            <input id="feedback-name" />
+            <label for="feedback-role">Role</label>
+            <input id="feedback-role" />
+            <label for="feedback-company">Company</label>
+            <input id="feedback-company" />
+          </fieldset>
+          <fieldset>
+            <legend>Publishing</legend>
+            <label>
+              <input id="feedback-publish" type="checkbox" />
+              <span>
+                You may publish my testimonial on your website and in your advertising, with the
+                name, role and company given above. I can take this back at any time.
+              </span>
+            </label>
+          </fieldset>
+          <button id="feedback-send" type="submit">Send</button>
+        </form>
+      </section>
+
       <section class="ask" data-screen="request" hidden>
         <button class="back" type="button" data-to="">‹ Your bookings</button>
         <h1 id="form-title">Request a session</h1>
@@ -232,10 +272,10 @@
         <div class="panel">
           <h2>Delete account</h2>
           <p class="about">
-            Deleting removes your address, credits, bookings and the mails kept with them, and ends
-            every link. Nothing that was paid comes back: if you want it back, cancel your sessions
-            first. Money that is already due to you still goes back, and until then we keep your
-            address for it.
+            Deleting removes your address, credits, bookings, the mails kept with them and what you
+            wrote to us on this page, and ends every link. Nothing that was paid comes back: if you
+            want it back, cancel your sessions first. Money that is already due to you still goes
+            back, and until then we keep your address for it.
           </p>
           <button id="delete" type="button">Delete account</button>
         </div>
@@ -260,7 +300,17 @@
               If we have agreed a discount with you, we keep your email address with the percentage
               and its end date, also without an account, until we remove it, you delete the account
               or that date is 30 days past (Art. 6(1)(b) and (f)). A booking made with a discount
-              keeps the percentage for as long as we keep the booking.
+              keeps the percentage for as long as we keep the booking. If somebody else gave us your
+              address for it, our mail to you says who, and the entry stays when they delete their
+              account.
+            </p>
+            <p id="privacy-feedback">
+              If you write to us on this page how it was, we keep your feedback, your testimonial,
+              the name, role and company you give with it, whether we may publish it, and the date
+              with your account, for two years at most. Feedback is for us, to improve the game
+              (Art. 6(1)(f)). We publish a testimonial, with that name, role and company, only if
+              you have allowed it (Art. 6(1)(a)). You can take that back at any time: answer one of
+              our mails, and we remove it from our pages. What was done until then stays lawful.
             </p>
             <p>
               For a booked session we also note whether our game server could be reached during the
@@ -285,7 +335,7 @@
               They are kept in private storage, only you and we can see them, and they are deleted
               after 30 days. You can switch them off for each session, which deletes those there
               are, and your players are told before they join. We publish what you write about the
-              game only if you agree in writing.
+              game only if you agree in writing or on this page.
             </p>
             <p id="privacy-stripe">
               If this page or our mail sends you to Stripe to pay (it says so then; otherwise Stripe
@@ -366,12 +416,14 @@
               session or an account is deleted (Art. 6(1)(f)).
             </p>
             <p>
-              Deleting your account removes this, the pictures and kept mails included; for copies
-              in our own mailbox, ask us. A backup of our database, which nobody uses except to
-              repair a fault, still holds deleted data for up to 35 days. Apart from those counts
-              two things stay: invoices we have issued, for as long as tax law asks (Art. 6(1)(c)),
-              and, for about a day, counts of your requests, connection tests and sign-in codes
-              under a keyed hash of your address, to limit misuse (Art. 6(1)(f)).
+              Deleting your account removes this, the pictures, the kept mails and what you wrote to
+              us on this page included, but not a testimonial that is published already: ask us, and
+              we take it down; for copies in our own mailbox, ask us. A backup of our database,
+              which nobody uses except to repair a fault, still holds deleted data for up to 35
+              days. Apart from those counts two things stay: invoices we have issued, for as long as
+              tax law asks (Art. 6(1)(c)), and, for about a day, counts of your requests, connection
+              tests and sign-in codes under a keyed hash of your address, to limit misuse (Art.
+              6(1)(f)).
             </p>
             <p>
               Amazon Web Services hosts the service in Frankfurt and sends and receives our mails.

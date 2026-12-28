@@ -36,6 +36,7 @@ import {
   type Booking,
 } from "./api";
 import { billingFields } from "./billing";
+import { feedbackLine, feedbackScreen } from "./feedback";
 import { gallery } from "./gallery";
 import { dropProof, keepMissingProof } from "./known";
 import {
@@ -128,6 +129,8 @@ function closePictures(): void {
   shown.close();
 }
 
+const feedback = feedbackScreen({ api, act, load });
+
 let account: Account | undefined;
 /** The booking that is being given a new time. */
 let moving: Booking | undefined;
@@ -160,7 +163,8 @@ function show(id: "loading" | "ask-code" | "enter-code" | "account" | "session")
   document.body.classList.toggle("dim", id === "account" && screenNow() !== "");
 }
 
-function signedOut(): void {
+/** `screen`: where a new sign-in goes on. */
+function signedOut(screen = ""): void {
   localStorage.removeItem(TOKEN_KEY);
   loads++;
   asked++;
@@ -175,15 +179,17 @@ function signedOut(): void {
   closePictures();
   billing.write(undefined);
   billingFilled = false;
+  feedback.forget();
   notice.textContent = "";
   code.value = "";
-  replaceBy("");
+  replaceBy(screen);
   show("ask-code");
 }
 
 function complain(error: unknown): void {
   const reason = reasonOf(error);
-  if (reason === "signed-out") signedOut();
+  // A link in a mail may lead to a screen: it is still wanted after the sign-in.
+  if (reason === "signed-out") signedOut(loading.shown ? screenNow() : "");
   const words = failure(error, problemText);
   if (loading.shown) {
     // Nothing else is on the page yet: it says why, and goes on trying.
@@ -624,6 +630,7 @@ function render(): void {
   const showing = JSON.stringify([
     [...live, ...past].map((b) => [b, Date.now() >= Date.parse(b.start)]),
     account.credits,
+    account.feedback,
     confirm.armed,
     id,
   ]);
@@ -636,6 +643,7 @@ function render(): void {
     }
     byId("booking").replaceChildren(...(one ? detail(one) : []));
     showPast(past);
+    const said = feedbackLine(account);
     byId("ways").replaceChildren(
       line(
         "scroll",
@@ -655,6 +663,7 @@ function render(): void {
             ),
           ]
         : []),
+      ...(said ? [said] : []),
       line(
         "check",
         "Connection test",
@@ -670,6 +679,7 @@ function render(): void {
     );
     same?.focus({ preventScroll: true });
   }
+  feedback.render(account);
   shown.follow(account.bookings);
   place();
   const remove = byId<HTMLButtonElement>("delete");

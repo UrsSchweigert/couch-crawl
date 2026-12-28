@@ -6,8 +6,9 @@ import type { Discount, OperatorApi } from "./api";
 import type { Panel } from "./panel";
 
 /** "20% off, until 31 Jan 2027" */
-export function discountLine({ percent, until, ended }: Discount): string {
-  const off = percent === 100 ? "100% off: free of charge" : `${percent}% off`;
+export function discountLine({ percent, until, ended, thanks }: Discount): string {
+  const less = percent === 100 ? "100% off: free of charge" : `${percent}% off`;
+  const off = thanks ? `Thank-you for a testimonial: ${less}` : less;
   if (!until) return `${off}, no end date`;
   return ended ? `${off}, ended after ${dayName(until)}` : `${off}, until ${dayName(until)}`;
 }
@@ -40,7 +41,7 @@ export function discountPanel(api: OperatorApi, panel: Panel) {
   }
 
   function item(entry: Discount): HTMLLIElement {
-    const { email: address, ended } = entry;
+    const { email: address, ended, thanks } = entry;
     const change = element("button", "Edit");
     change.type = "button";
     change.setAttribute("aria-label", `Edit the discount of ${address}`);
@@ -51,18 +52,19 @@ export function discountPanel(api: OperatorApi, panel: Panel) {
     };
     const remove = element("button");
     remove.type = "button";
-    confirm.twice(remove, `remove:${address}`, "Remove", () => {
+    confirm.twice(remove, `remove:${thanks ? "thanks:" : ""}${address}`, "Remove", () => {
       void panel.act(remove, async () => {
         const still = panel.still();
-        await api.removeDiscount(address);
+        await api.removeDiscount(address, thanks);
         if (!still()) return;
-        if (editing === address) edit(undefined);
+        if (editing === address && !thanks) edit(undefined);
         await load();
         if (still()) note.textContent = `Removed: ${address}. Bookings already requested keep it.`;
       });
     });
     const acts = element("div", "", "line");
-    acts.append(change, remove);
+    // What a team lead gave is as it is: another one of ours can be entered beside it.
+    acts.append(...(thanks ? [] : [change]), remove);
     const row = element("li");
     row.append(
       element("strong", address),

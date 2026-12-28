@@ -100,6 +100,8 @@ In this order. Switch it on only while no real customer has to pay: they would g
 - [ ] Have the privacy note checked (account page, "Privacy"; and the site's privacy text) and the imprint link
 
 - [ ] Have the text about pictures checked too (#66; same two places), and whether the thank-you mail with its question for feedback may be sent without consent: German law (§ 7 UWG) may treat it as advertising
+- [x] The thank-you discount after a testimonial, which nobody is told of before: owner reports their lawyer's OK for the unannounced discount (2026-12-28). Nothing to do
+- [ ] Read and approve the new privacy sentences about feedback, testimonials and a discount address (account page; website, English and German) before they are pushed. For the lawyer, with the item above: the mail with a discount goes to an address that a team lead names, which can be somebody else's who has not agreed to it (§ 7 UWG)
 - [ ] Switch pictures on for AWS (#66), after the release that contains them, from an up-to-date `main` after `npm ci`. Until then none are taken. First `python3 -I infra/aws/setup_cloud.py --profile <admin profile>`, then `python3 -I infra/aws/create.py --account`; the second also puts the pages and the function of that checkout live. Check with `--check` on both
 - [ ] Enter "Replies to mails go to" under "Invoice details" in the operator panel: without it the thank-you mail cannot be sent
 

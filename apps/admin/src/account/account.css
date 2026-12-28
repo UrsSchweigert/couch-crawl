@@ -112,6 +112,31 @@ fieldset input {
 .fold[aria-expanded="true"]::after {
   content: " \25BE" / "";
 }
+#feedback-form textarea {
+  padding: 10px;
+  color: var(--bone);
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  font: inherit;
+  resize: vertical;
+}
+#feedback-form textarea:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+#feedback-form input:not([type="checkbox"]) {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  padding: 10px;
+}
+#feedback-after,
+#feedback-after form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .pictures {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));

@@ -55,6 +55,26 @@ export interface Discount {
   until?: string;
   /** That day is over. */
   ended?: true;
+  /** A team lead gave it to the address after a testimonial. */
+  thanks?: true;
+}
+
+/** What a team lead wrote after a session; one of the two texts is there. */
+export interface Feedback {
+  id: string;
+  email: string;
+  /** ISO time. */
+  at: string;
+  feedback?: string;
+  testimonial?: string;
+  /** As they want to be named. */
+  name?: string;
+  role?: string;
+  company?: string;
+  /** They have allowed us to publish the testimonial. */
+  publish?: true;
+  /** They knew of the thank-you by then, from an earlier testimonial. */
+  knew?: true;
 }
 
 export interface OperatorBooking extends Booking {
@@ -429,8 +449,18 @@ export class OperatorApi extends AccountApi {
     await this.call("PUT", "/operator/discounts", discount);
   }
 
-  async removeDiscount(email: string): Promise<void> {
-    await this.call("PUT", "/operator/discounts", { email, remove: true });
+  /** `thanks`: the one that a team lead gave it, not ours. */
+  async removeDiscount(email: string, thanks = false): Promise<void> {
+    await this.call("PUT", "/operator/discounts", { email, remove: true, thanks });
+  }
+
+  /** The newest first. */
+  async feedback(): Promise<Feedback[]> {
+    return (await this.call<{ feedback: Feedback[] }>("GET", "/operator/feedback")).feedback;
+  }
+
+  async removeFeedback(id: string): Promise<void> {
+    await this.call("POST", "/operator/feedback", { id, remove: true });
   }
 
   /** Gives (positive) or takes back (negative) credits; answers with what the account has then. */
