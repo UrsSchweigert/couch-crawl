@@ -21,7 +21,7 @@ npm run dev -w @couch-crawl/game
 npx tsx tools/media/trailer.ts <folder>
 ```
 
-- **Everything is the running game.** Bots play whole runs from a seed (`?watch`), and the script names the seed, floor and tick of each scene. Two things are set before the first tick: in the lock scene Jonas and Sofia already have the keys that lie on the floors above, and in the King's hall every secret counts as found. When the simulation changes, look at every scene again.
+- **Everything is the running game.** Bots play whole runs from a seed (`?watch`), and the script names the seed, floor and tick of each scene. Two things are set before the first tick: in the lock scene Jonas and Sofia already have the keys that lie on the floors above, and in the King's hall every secret counts as found. Every scene also runs with `safe`: the last hero standing takes no damage, so that the party cannot be wiped out. When the simulation changes, look at every scene again.
 - **What people say** goes through the game's own views: the calls over the heroes are those the keys R and G send, drawn by `signalView.ts`, and the chat is the real panel (`chatView.ts`), enlarged and laid over the picture. The lines in it are written for the film. Bots do not write or call by themselves.
 - **Left out of the picture**: health, skills, map and the signs that name a key or the way. The camera stands still where the moment needs it.
 - **Language.** What the game says in German is German in the German films (names of villagers, marks, story). Calls, class names, awards and the words around the chat are English in the game for everybody, so they are here.
@@ -33,7 +33,7 @@ npx tsx tools/media/trailer.ts <folder>
 
 - Listen: the agent cannot hear. Is the music right for each clip, are the sounds too much, does the end come too suddenly?
 - The licences of the sounds and the music are still to be confirmed for commercial use (`ops/HUMAN_TODO.md`; the READMEs in `apps/game/public/assets/sfx/` and `music/`). A post that sells is commercial use.
-- Every claim in the words and texts is one the website makes. When the website changes, look here too. No prices.
+- Every claim in the words and texts is one the website makes or the game does. When the website changes, look here too. No prices.
 
 ## Texts for the posts
 

@@ -17,7 +17,7 @@
  * look at every scene again and move its start.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser, Page } from "@playwright/test";
@@ -555,6 +555,8 @@ function writer(file: string): {
 async function record(browser: Browser, name: string): Promise<void> {
   const scene = SCENES[name]!;
   const languages = scene.spoken ? LANGUAGES : (["en"] as const);
+  // The sound is written last and says "recorded": a run that stops must not leave the old one.
+  rmSync(join(WORK, `${name}.wav`), { force: true });
   const page = await browser.newPage({
     viewport: { width: DRAWN.width / 2, height: DRAWN.height / 2 },
     deviceScaleFactor: 2,
@@ -1022,6 +1024,7 @@ if (!names.includes("check")) {
   await browser.close();
 }
 const wrong = check(folder);
-sheet(folder);
 for (const line of wrong) console.error(line);
 if (wrong.length > 0) process.exitCode = 1;
+// The sheet needs every film.
+else sheet(folder);
