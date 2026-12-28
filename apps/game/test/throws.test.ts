@@ -11,6 +11,9 @@ const frames = (page: string): string[] =>
     ).frames,
   );
 const THROWN: readonly (readonly [number, readonly ThrowKind[]])[] = [
+  [EnemyType.Clapper, ["bell"]],
+  [EnemyType.Morel, ["spore"]],
+  [EnemyType.Hog, ["ice"]],
   [EnemyType.King, ["lantern", "hammer"]],
 ];
 const KINDS = THROWN.flatMap(([, kinds]) => kinds);

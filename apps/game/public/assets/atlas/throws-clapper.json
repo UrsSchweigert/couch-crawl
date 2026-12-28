@@ -1,0 +1,251 @@
+{
+  "frames": {
+    "throwBell0": {
+      "frame": {
+        "h": 120,
+        "w": 96,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 120,
+        "w": 96,
+        "x": 193,
+        "y": 124
+      },
+      "trimmed": true
+    },
+    "throwBell1": {
+      "frame": {
+        "h": 113,
+        "w": 93,
+        "x": 198,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 113,
+        "w": 93,
+        "x": 202,
+        "y": 130
+      },
+      "trimmed": true
+    },
+    "throwBell10": {
+      "frame": {
+        "h": 110,
+        "w": 106,
+        "x": 296,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 106,
+        "x": 173,
+        "y": 132
+      },
+      "trimmed": true
+    },
+    "throwBell11": {
+      "frame": {
+        "h": 120,
+        "w": 92,
+        "x": 102,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 120,
+        "w": 92,
+        "x": 183,
+        "y": 124
+      },
+      "trimmed": true
+    },
+    "throwBell2": {
+      "frame": {
+        "h": 99,
+        "w": 97,
+        "x": 296,
+        "y": 116
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 97,
+        "x": 204,
+        "y": 138
+      },
+      "trimmed": true
+    },
+    "throwBell3": {
+      "frame": {
+        "h": 95,
+        "w": 98,
+        "x": 398,
+        "y": 116
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 95,
+        "w": 98,
+        "x": 204,
+        "y": 130
+      },
+      "trimmed": true
+    },
+    "throwBell4": {
+      "frame": {
+        "h": 96,
+        "w": 94,
+        "x": 406,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 96,
+        "w": 94,
+        "x": 202,
+        "y": 122
+      },
+      "trimmed": true
+    },
+    "throwBell5": {
+      "frame": {
+        "h": 92,
+        "w": 97,
+        "x": 122,
+        "y": 226
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 92,
+        "w": 97,
+        "x": 191,
+        "y": 118
+      },
+      "trimmed": true
+    },
+    "throwBell6": {
+      "frame": {
+        "h": 93,
+        "w": 92,
+        "x": 398,
+        "y": 216
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 93,
+        "w": 92,
+        "x": 184,
+        "y": 116
+      },
+      "trimmed": true
+    },
+    "throwBell7": {
+      "frame": {
+        "h": 95,
+        "w": 107,
+        "x": 124,
+        "y": 126
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 95,
+        "w": 107,
+        "x": 173,
+        "y": 120
+      },
+      "trimmed": true
+    },
+    "throwBell8": {
+      "frame": {
+        "h": 96,
+        "w": 117,
+        "x": 2,
+        "y": 126
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 96,
+        "w": 117,
+        "x": 170,
+        "y": 128
+      },
+      "trimmed": true
+    },
+    "throwBell9": {
+      "frame": {
+        "h": 93,
+        "w": 115,
+        "x": 2,
+        "y": 226
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 93,
+        "w": 115,
+        "x": 171,
+        "y": 139
+      },
+      "trimmed": true
+    },
+    "throwBellDown": {
+      "frame": {
+        "h": 95,
+        "w": 117,
+        "x": 236,
+        "y": 220
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 95,
+        "w": 117,
+        "x": 180,
+        "y": 240
+      },
+      "trimmed": true
+    }
+  }
+}

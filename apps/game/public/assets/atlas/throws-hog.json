@@ -1,0 +1,80 @@
+{
+  "frames": {
+    "throwIce0": {
+      "frame": {
+        "h": 153,
+        "w": 70,
+        "x": 72,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 153,
+        "w": 70,
+        "x": 205,
+        "y": 99
+      },
+      "trimmed": true
+    },
+    "throwIce1": {
+      "frame": {
+        "h": 154,
+        "w": 66,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 154,
+        "w": 66,
+        "x": 207,
+        "y": 98
+      },
+      "trimmed": true
+    },
+    "throwIce2": {
+      "frame": {
+        "h": 152,
+        "w": 72,
+        "x": 146,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 152,
+        "w": 72,
+        "x": 204,
+        "y": 100
+      },
+      "trimmed": true
+    },
+    "throwIceDown": {
+      "frame": {
+        "h": 146,
+        "w": 91,
+        "x": 222,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 146,
+        "w": 91,
+        "x": 192,
+        "y": 188
+      },
+      "trimmed": true
+    }
+  }
+}

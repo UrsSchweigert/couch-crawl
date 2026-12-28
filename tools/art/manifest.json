@@ -355,6 +355,36 @@
       "status": "done"
     },
     {
+      "id": "throws-clapper",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "throws.py",
+      "prompt": "the little bells of Old Clapper's round, each half the size of a hero: a small sister of the Supper bell, green bronze with gold bands, a glowing crack and long iron teeth, tumbling; one lying on its side",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "throws-morel",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "throws.py",
+      "prompt": "what Mother Morel throws: a husk as large as a head and shoulders, rotten brown ridges round black pits like her cap, dark thorns, torn roots, embers deep in every second pit, tumbling",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "throws-hog",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "throws.py",
+      "prompt": "the Hoarfrost Hog's icefall: a spear of blue shards grown into one point, a ruff of snow round it; one stuck in the broken floor",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
       "id": "throws-king",
       "kind": "tile",
       "milestone": "M2",

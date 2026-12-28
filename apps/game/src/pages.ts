@@ -105,6 +105,9 @@ export const BELL_PAGE = "bell";
 /** What a boss throws, by its type (10 to 13): each only on its own floor. */
 export const THROWS_PAGE = "throws-";
 export const THROWS_PAGES: Readonly<Partial<Record<number, string>>> = {
+  10: "throws-clapper",
+  11: "throws-morel",
+  12: "throws-hog",
   13: "throws-king",
 };
 
