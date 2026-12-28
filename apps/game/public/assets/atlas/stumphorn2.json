@@ -2,9 +2,9 @@
   "frames": {
     "stumphorn_charge_4_00": {
       "frame": {
-        "h": 222,
-        "w": 244,
-        "x": 1144,
+        "h": 219,
+        "w": 241,
+        "x": 746,
         "y": 2
       },
       "sourceSize": {
@@ -12,17 +12,74 @@
         "w": 640
       },
       "spriteSourceSize": {
-        "h": 222,
-        "w": 244,
-        "x": 198,
-        "y": 201
+        "h": 219,
+        "w": 241,
+        "x": 199,
+        "y": 204
       },
       "trimmed": true
     },
-    "stumphorn_die_1_03": {
+    "stumphorn_die_2_02": {
       "frame": {
-        "h": 230,
-        "w": 386,
+        "h": 212,
+        "w": 369,
+        "x": 1380,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 212,
+        "w": 369,
+        "x": 192,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "stumphorn_die_2_03": {
+      "frame": {
+        "h": 201,
+        "w": 385,
+        "x": 1754,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 385,
+        "x": 189,
+        "y": 280
+      },
+      "trimmed": true
+    },
+    "stumphorn_die_3_03": {
+      "frame": {
+        "h": 221,
+        "w": 365,
+        "x": 376,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 221,
+        "w": 365,
+        "x": 178,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "stumphorn_die_6_02": {
+      "frame": {
+        "h": 223,
+        "w": 369,
         "x": 2,
         "y": 2
       },
@@ -31,94 +88,18 @@
         "w": 640
       },
       "spriteSourceSize": {
-        "h": 230,
-        "w": 386,
-        "x": 176,
-        "y": 268
-      },
-      "trimmed": true
-    },
-    "stumphorn_die_2_02": {
-      "frame": {
-        "h": 214,
-        "w": 373,
-        "x": 1786,
-        "y": 2
-      },
-      "sourceSize": {
-        "h": 640,
-        "w": 640
-      },
-      "spriteSourceSize": {
-        "h": 214,
-        "w": 373,
-        "x": 191,
-        "y": 263
-      },
-      "trimmed": true
-    },
-    "stumphorn_die_2_03": {
-      "frame": {
-        "h": 203,
-        "w": 389,
-        "x": 2164,
-        "y": 2
-      },
-      "sourceSize": {
-        "h": 640,
-        "w": 640
-      },
-      "spriteSourceSize": {
-        "h": 203,
-        "w": 389,
-        "x": 188,
-        "y": 278
-      },
-      "trimmed": true
-    },
-    "stumphorn_die_3_03": {
-      "frame": {
         "h": 223,
         "w": 369,
-        "x": 770,
-        "y": 2
-      },
-      "sourceSize": {
-        "h": 640,
-        "w": 640
-      },
-      "spriteSourceSize": {
-        "h": 223,
-        "w": 369,
-        "x": 177,
-        "y": 266
-      },
-      "trimmed": true
-    },
-    "stumphorn_die_6_02": {
-      "frame": {
-        "h": 224,
-        "w": 373,
-        "x": 392,
-        "y": 2
-      },
-      "sourceSize": {
-        "h": 640,
-        "w": 640
-      },
-      "spriteSourceSize": {
-        "h": 224,
-        "w": 373,
-        "x": 76,
-        "y": 253
+        "x": 79,
+        "y": 254
       },
       "trimmed": true
     },
     "stumphorn_die_6_03": {
       "frame": {
-        "h": 216,
-        "w": 389,
-        "x": 1392,
+        "h": 214,
+        "w": 384,
+        "x": 992,
         "y": 2
       },
       "sourceSize": {
@@ -126,10 +107,10 @@
         "w": 640
       },
       "spriteSourceSize": {
-        "h": 216,
-        "w": 389,
-        "x": 63,
-        "y": 265
+        "h": 214,
+        "w": 384,
+        "x": 66,
+        "y": 267
       },
       "trimmed": true
     }
