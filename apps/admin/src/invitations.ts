@@ -340,8 +340,8 @@ export function mountInvitations(
         "is over or the game server is started again. Whether you have muted or removed this link " +
         "it keeps until the booked time is over. With the shared link the same person can still join as a new player, " +
         "unless you switch it off. This browser keeps those you invited, to send the same link " +
-        "again, until you forget them or open another session, at the latest until the time of " +
-        "this session is over. If no page of yours is open then, it deletes them when you next open your account page or the controls.",
+        "again, until you forget them or open another session, at the latest until this " +
+        "session's time has run out. If no page of yours is open then, it deletes them when you next open your account page or the controls.",
     ),
   );
 
