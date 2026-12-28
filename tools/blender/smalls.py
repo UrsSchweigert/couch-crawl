@@ -34,21 +34,33 @@ def burr(seed):
 BURR_SKIN = painted("burr-skin", 30, None, 0.7, 1.3, 1.5, 0.4, 0.15)
 
 
+PALE_IRON = (0.185, 0.165, 0.160)
+
+
 def dead_lamp():
-    """A miner's lamp gone out: bent bars, glass smoked black with a hole in it. Hangs from the end of its chain,
-    which is the ground point."""
-    chain([(0, 0, 0.0), (0, 0, -0.115)], (0.15, 0.14, 0.17), WROUGHT, 0.052, 0.034, 0.0075)
-    top = -0.145
-    made = lantern_cage((0, 0, top), 0.085, BLACK_IRON, WROUGHT, (0.014, 0.012, 0.020), 0.0, 6)
-    # Rusted roof and foot, so that it is seen before a dark figure.
-    for o in made[:2]:
-        dress(o, WROUGHT, (0.120, 0.078, 0.062), 3)
-    dress(cone(0.064, 0.064, 0.095, (0, 0, top - 0.115), (0.05, 0.05, 0.075), seg=12), ICE, (0.045, 0.045, 0.075))
-    hole = [Vector((0.052, -0.044, top - 0.115)) + RIGHT * x + Vector((0, 0, z)) for x, z in ((-0.02, 0.03), (0.004, 0.012), (0.022, 0.034), (0.012, -0.002), (0.028, -0.026), (0.0, -0.012), (-0.018, -0.032), (-0.008, 0.0))]
-    pipe(hole, 0.0045, (0.55, 0.56, 0.68), WROUGHT, seg=5, closed=True)
+    """A miner's lamp gone out: a black body between pale worn rims and bars, a hole in the glass. Black against
+    light floors, pale against dark ones. Hangs from the end of its chain, which is the ground point."""
+    chain([(0, 0, 0.0), (0, 0, -0.075)], (0.12, 0.11, 0.12), WROUGHT, 0.052, 0.034, 0.0085)
+    top = -0.105
+    lantern_cage((0, 0, top), 0.092, (0.022, 0.020, 0.028), WROUGHT, (0.008, 0.007, 0.012), 0.0, 6)
+    dress(cone(0.074, 0.074, 0.105, (0, 0, top - 0.120), (0.012, 0.011, 0.018), seg=12), ICE, (0.012, 0.011, 0.018))
+    dress(cone(0.112, 0.024, 0.062, (0, 0, top - 0.018), (0.009, 0.008, 0.012), seg=12), BURR_SKIN, (0.012, 0.010, 0.014))
+    for z, r in ((top - 0.050, 0.100), (top - 0.190, 0.100)):
+        ring = [Vector((r * math.cos(k * math.tau / 20), r * math.sin(k * math.tau / 20), z)) for k in range(20)]
+        pipe(ring, 0.0095, PALE_IRON, WROUGHT, seg=7, closed=True)
+    for k in range(6):
+        x, y = 0.100 * math.cos(k * math.tau / 6 + 0.26), 0.100 * math.sin(k * math.tau / 6 + 0.26)
+        pipe([Vector((x, y, top - 0.050)), Vector((x, y, top - 0.190))], 0.0065, PALE_IRON, WROUGHT, seg=6)
 
 
-JOBS += [*[(f"burr{k}", lambda k=k: burr(3 + 4 * k)) for k in range(3)], ("deadLamp", dead_lamp)]
+def lamp_hook():
+    """The iron arm it hangs from on a hero: from the shoulder, the ground point, out to the right and
+    bent down to a hook."""
+    points = curve([Vector((0, 0, 0)), RIGHT * 0.10 + Vector((0, 0, 0.065)), RIGHT * 0.20 + Vector((0, 0, 0.055)), RIGHT * 0.225 + Vector((0, 0, 0.0))], 14)
+    pipe(points, lambda t: 0.0165 - 0.006 * t, (0.060, 0.050, 0.050), WROUGHT, seg=8)
+
+
+JOBS += [*[(f"burr{k}", lambda k=k: burr(3 + 4 * k)) for k in range(3)], ("deadLamp", dead_lamp), ("lampHook", lamp_hook)]
 
 
 def render_entry(entry, out, only):

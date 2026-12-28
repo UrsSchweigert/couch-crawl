@@ -38,7 +38,7 @@ describe("the small things", () => {
   });
 
   it("have a picture each, and none that nothing shows", () => {
-    expect(frames.sort()).toEqual([...numbered("burr", BURRS), "deadLamp"].sort());
+    expect(frames.sort()).toEqual([...numbered("burr", BURRS), "deadLamp", "lampHook"].sort());
   });
 
   it("come after the start, once a floor is there", () => {

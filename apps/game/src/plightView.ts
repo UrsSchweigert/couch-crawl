@@ -32,8 +32,11 @@ const STUCK: readonly (readonly [number, number, number])[] = [
 /** The size of a rendered burr for one of `STUCK`, and the pictures there are of them. */
 export const BURR_SIZE = 1 / 9;
 export const BURRS = 3;
-/** Where the dead lamp of a hero hangs, from the feet: at the belt, clear of the face. */
-const HIP = { x: 15, y: -58, size: 0.85 };
+/**
+ * The dead lamp of a hero, from the feet: it hangs from a hook at the shoulder, beside the figure and
+ * under the name, so that it stands out at a glance. `out` is how far the hook reaches at size 1.
+ */
+const SHOULDER = { x: 19, y: -76, size: 1.35, out: 0.225 * 113 };
 /** The first of the three in the picture, about its own middle. */
 const ONE_BUBBLE: readonly Shape[] = BUBBLES.slice(0, 3).map(({ color, points }) => ({
   color,
@@ -123,8 +126,13 @@ export class PlightView {
         this.burr(g, i, x + dx, y + dy, size, Math.sin(time / 90 + i) * wild, depth),
       );
     } else if (ailment === Ailment.Snuffed) {
-      this.lamp(x + HIP.x, y + HIP.y, HIP.size, depth, time);
-      smoke(g, x + HIP.x, y - 62, time, 0xc8c4d4);
+      const { size } = SHOULDER;
+      const hook = { x: x + SHOULDER.x, y: y + SHOULDER.y };
+      const end = hook.x + SHOULDER.out * size;
+      if (this.lamp(end, hook.y, size, depth, time)) {
+        this.things.put("lampHook", hook.x, hook.y, { depth: depth + 0.0004, size });
+        smoke(g, end, hook.y + 14, time, 0xe0dcea, 40);
+      } else smoke(g, x + 12, y - 62, time, 0xc8c4d4);
     } else if (ailment === Ailment.Poisoned) {
       for (let i = 0; i < 7; i++) {
         const t = (time / 1400 + i / 7) % 1;
