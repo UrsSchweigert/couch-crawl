@@ -3,6 +3,7 @@
  * healers and floor, and then the same solo game as /play/, laid out for fingers (touch.ts).
  */
 import { HeroClass } from "@couch-crawl/protocol";
+import { guardFreshPanels } from "./freshPanels";
 import { LOOKS } from "./hudState";
 import { couldNotStart, loading, watchTheStart } from "./loadingScreen";
 import { OPENING } from "./loadingWords";
@@ -99,5 +100,6 @@ window.history.replaceState(null, "", soloAddress(window.location.href));
 // Safari zooms with two fingers whatever the page says of its size.
 document.addEventListener("gesturestart", (event) => event.preventDefault());
 document.addEventListener("contextmenu", (event) => event.preventDefault());
+guardFreshPanels();
 
 if (document.querySelector<HTMLElement>("#unable")!.hidden) showStart();

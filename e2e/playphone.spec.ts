@@ -1,6 +1,7 @@
 /// <reference types="node" />
 /** The solo game on a phone held sideways (docs/specs/phone.md), played with the fingers alone. */
 import { devices, expect, test, type Page } from "@playwright/test";
+import { FRESH_MS } from "../apps/game/src/freshPanels";
 
 const GAME = process.env.GAME_URL ?? "http://localhost:5173";
 const { userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["Pixel 7"];
@@ -15,6 +16,7 @@ interface Scene {
     tick: number;
     exitOpen: boolean;
     gold: number;
+    introTicks: number;
     /** Down or up. */
     travel: number;
     bought: { ware: number; target: number }[];
@@ -25,10 +27,12 @@ interface Scene {
           attackCooldown: number;
           dodgeCooldown: number;
           skillCooldown: number[];
+          /** The boon in the camp, or -1. */
+          picked: number;
         })
       | undefined
     )[];
-    room: { level: number; exit: Point; up: Point; packs: Point[] };
+    room: { level: number; exit: Point; up: Point; arena?: Point; packs: Point[] };
   };
   game: { canvas: HTMLCanvasElement };
   pointed(at: Point): { ground: Point };
@@ -64,8 +68,48 @@ const world = <T>(page: Page, look: (world: Scene["world"]) => T): Promise<T> =>
     look.toString(),
   );
 
+/** What `holdFresh` leaves in the page. */
+interface Held {
+  held?: (() => void)[];
+}
+
+/**
+ * A panel takes no tap in the first moment (freshPanels.ts). That is over too soon for a slow
+ * machine to put a tap into it, so it lasts until `ready` is asked for.
+ */
+const holdFresh = (page: Page): Promise<unknown> =>
+  page.addInitScript((moment) => {
+    const later = window.setTimeout.bind(window);
+    const held: (() => void)[] = ((window as unknown as Held).held = []);
+    window.setTimeout = ((then: () => void, ms?: number, ...rest: unknown[]) => {
+      if (ms !== moment) return later(then, ms, ...rest);
+      held.push(then);
+      return 0;
+    }) as typeof window.setTimeout;
+  }, FRESH_MS);
+
+const ready = async (page: Page, panel: string): Promise<void> => {
+  await expect(page.locator(panel)).toBeVisible();
+  await expect(async () => {
+    await page.evaluate(() =>
+      (window as unknown as Held).held?.splice(0).forEach((then) => then()),
+    );
+    await expect(page.locator(panel)).not.toHaveAttribute("data-fresh", { timeout: 1000 });
+  }).toPass();
+};
+
+/** Taps on a button of a panel that has only just opened, or has just put it there. */
+async function tapTooEarly(page: Page, panel: string, button: string): Promise<void> {
+  const fresh = page.locator(`${panel}[data-fresh]`);
+  await fresh.locator(button).first().tap();
+  // Time enough for it to have done something.
+  await page.waitForTimeout(500);
+  await expect(fresh).toBeVisible();
+}
+
 async function begin(page: Page, address: string): Promise<void> {
   await page.goto(`${GAME}/playphone.html${address}`);
+  await ready(page, "#phone-start");
   await page.getByRole("button", { name: "Start" }).tap();
   await expect(page.locator("#bar .health")).toBeVisible();
   await expect(page.locator("#loading")).toBeHidden();
@@ -84,6 +128,7 @@ test("a phone chooses, walks, attacks and uses a skill by touch", async ({ page 
   // A code opens no session here.
   await page.goto(`${GAME}/playphone.html?code=PHONE1`);
   const start = page.locator("#phone-start");
+  await ready(page, "#phone-start");
   await expect(start.locator("[name=class]:checked")).toHaveValue("warrior");
   await expect(start.locator("[name=healers]:checked")).toHaveValue("2");
   await expect(start.locator("[name=floor]:checked")).toHaveValue("1");
@@ -178,7 +223,7 @@ test("a Cleric heals by a row of the party with a second finger", async ({
   const walk = { x: 330, y: 240, id: 0 };
   const mend = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
   await expect(async () => {
-    await world(page, (w) => void (w.heroes[1]!.health = 20));
+    await world(page, (w) => void (w.heroes[1]!.health = 5));
     // The page has to have drawn the wound.
     await expect(row).toHaveClass(/low/, { timeout: 5000 });
     await touch("touchStart", [walk]);
@@ -206,6 +251,7 @@ for (const [width, height, heroClass] of [
 ] as const) {
   test(`everything has its place at ${width} by ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
+    await holdFresh(page);
     await begin(page, `?class=${heroClass}&healers=4&floor=2`);
     await expect(page.locator("#party li:not(.own)")).toHaveCount(4);
     const boxes = await page.evaluate(() =>
@@ -254,18 +300,28 @@ for (const [width, height, heroClass] of [
       for (const hero of w.heroes) if (hero) [hero.x, hero.y] = [exit.x + 30, exit.y + 30];
     });
     await expect.poll(() => world(page, (w) => w.exitOpen)).toBe(true);
+    let exit: Point = { x: 0, y: 0 };
     await expect(async () => {
       await world(page, (w) => void (w.enemies.length = 0));
-      const exit = await onPage(page, await world(page, ({ room }) => ({ ...room.exit })));
+      exit = await onPage(page, await world(page, ({ room }) => ({ ...room.exit })));
       await page.touchscreen.tap(exit.x, exit.y);
-      await expect(page.locator("#camp")).toBeVisible({ timeout: 20_000 });
+      await page.waitForSelector("#camp[data-fresh]", { timeout: 20_000 });
     }).toPass();
+    // The finger comes down once more, where the stairs were and where a boon now is.
+    await page.touchscreen.tap(exit.x, exit.y);
+    await tapTooEarly(page, "#camp", ".cards button");
     const camp = (await page.locator("#camp").boundingBox())!;
     expect(camp.y).toBeGreaterThanOrEqual(0);
     expect(camp.y + camp.height).toBeLessThanOrEqual(height);
     const card = page.locator("#camp .cards button").first();
     await expect(card.locator("b")).not.toHaveText(/^\d/);
+    // A second, impatient tap picks nothing, and one after the pick buys nothing.
+    const picked = (): Promise<number> => world(page, (w) => w.heroes[0]!.picked);
+    expect(await picked()).toBe(-1);
+    await ready(page, "#camp");
     await card.tap();
+    await tapTooEarly(page, "#camp.chosen", ".ware");
+    expect(await picked()).toBe(0);
 
     // Polish for a healer at the merchant's.
     const large = async (): Promise<void> => {
@@ -275,35 +331,49 @@ for (const [width, height, heroClass] of [
     const polish = page.locator("#camp .ware", { hasText: "Polish" });
     await expect(polish).toBeInViewport({ ratio: 1 });
     await large();
-    // A card that has just changed does not count a tap yet (barrowView.ts).
-    await page.waitForTimeout(600);
+    await ready(page, "#camp");
     const bought = (): Promise<number[]> => world(page, (w) => w.bought.map((b) => b.target));
-    // Neither the tap on the stairs nor that on the boon was one for the merchant.
     expect(await bought()).toEqual([]);
     await polish.tap();
     const healer = page.locator("#camp .whom > div button", { hasText: "Healer 1" });
     await expect(healer).toBeInViewport({ ratio: 1 });
     await large();
+    await ready(page, "#camp");
     await healer.tap();
     await expect.poll(bought).toEqual([1]);
     expect(await world(page, (w) => w.gold)).toBeLessThan(1000);
     const done = page.locator("#camp .done");
     await expect(done).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: test.info().outputPath("merchant.png") });
+    await ready(page, "#camp");
     await done.tap();
     await expect(page.locator("#camp")).toBeHidden();
     expect(await world(page, (w) => w.room.level)).toBe(3);
+
+    // The film of the boss: a tap meant for the fight does not skip it, one a moment later does.
+    await world(page, (w) => {
+      const { x, y } = w.room.arena!;
+      for (const hero of w.heroes) if (hero) [hero.x, hero.y] = [x, y];
+    });
+    await tapTooEarly(page, "#intro", "button");
+    expect(await world(page, (w) => w.introTicks)).toBeGreaterThan(0);
+    await ready(page, "#intro");
+    await page.locator("#intro button").tap();
+    await expect(page.locator("#intro")).toBeHidden();
 
     // Defeat, and once more.
     await world(page, (w) => {
       for (const hero of w.heroes) if (hero) hero.health = 0;
     });
     const again = page.getByRole("button", { name: "Play again" });
+    await tapTooEarly(page, "#summary", ".ways button");
     await expect(again).toBeInViewport({ ratio: 1 });
+    await ready(page, "#summary");
     await again.tap();
     await expect(page.locator("#summary")).toBeHidden();
     expect(await world(page, (w) => w.room.level)).toBe(2);
     await page.locator("#help-hint").tap();
+    await ready(page, "#help");
     await page.getByRole("button", { name: "Change class, healers or floor" }).tap();
     await expect(page.locator("#phone-start [name=healers]:checked")).toHaveValue("4");
   });
