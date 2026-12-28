@@ -4,6 +4,7 @@
  * shows some has a `Smalls` of its own; until the page is there it draws them in code as before.
  */
 import type Phaser from "phaser";
+import { FINAL_FLOOR, placeOf } from "@couch-crawl/sim";
 import { fit, smallsPage, sprite } from "./art";
 import { Pool } from "./imagePool";
 
@@ -19,6 +20,12 @@ export const SPAT_SIZE = 1.15;
 
 export const spatFrame = (place: number, step: number): string =>
   `spat${SPAT[place] ?? SPAT[0]}${step % SPAT_FRAMES}`;
+
+/** The chest with gear as it has stood in the place: bare, overgrown or under snow. */
+const CHESTS = ["strongbox", "strongboxMoss", "strongboxIce"] as const;
+
+export const chestFrame = (level = 1): string =>
+  (level < FINAL_FLOOR && CHESTS[placeOf(level)]) || CHESTS[0];
 
 export interface SmallLook {
   depth: number;

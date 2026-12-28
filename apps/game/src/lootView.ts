@@ -7,7 +7,7 @@ import { floorShade } from "./decor";
 import { placeLook } from "./places";
 import { leastLight, secretFrame } from "./secretLooks";
 import { LITTER_DEPTH, STONE_TINT, dim } from "./scenery";
-import { Smalls } from "./smalls";
+import { Smalls, chestFrame } from "./smalls";
 import { toScreen } from "./view";
 
 export interface LootState {
@@ -19,9 +19,13 @@ export interface LootState {
 }
 
 const DROP_FRAMES = ["dropPotion", "dropGold", "dropItem"];
-/** How large the chest with gear in it is, and the least light on its panels: they tell the rarity. */
-const CHEST_SIZE = 0.95;
-const PANEL_LIGHT = 0xffffff;
+/**
+ * The chest with gear in it: how large it is, and the least light on it, which is that of the floor.
+ * What shines out of it has the colour of the rarity and needs no light.
+ */
+const CHEST_SIZE = 1.2;
+const CHEST_LIGHT = 0x8c867e;
+const SHINING = 0xffffff;
 
 export class LootView {
   private containers: Phaser.GameObjects.Image[] = [];
@@ -40,7 +44,7 @@ export class LootView {
     /** Barrels and crates cast shadows while they stand. */
     private readonly stand: (image: Phaser.GameObjects.Image, on: boolean) => void,
   ) {
-    this.chests = new Smalls(scene, lit);
+    this.chests = new Smalls(scene, lit, CHEST_LIGHT);
     this.marks = scene.add.graphics().setDepth(LITTER_DEPTH + 0.5);
   }
 
@@ -122,10 +126,9 @@ export class LootView {
       const depth = drop.x + drop.y;
       const chest = DROP_FRAMES[drop.kind] === "dropItem" && this.chests.ready;
       if (chest) {
-        // A chest stands on the floor; its panels have the colour of what is in it.
-        this.chests.put("strongbox", at.x, at.y, { depth, size: CHEST_SIZE });
-        const look = { depth: depth + 0.0001, size: CHEST_SIZE, tint, least: PANEL_LIGHT };
-        this.chests.put("strongboxEnamel", at.x, at.y, look);
+        this.chests.put(chestFrame(room.level), at.x, at.y, { depth, size: CHEST_SIZE });
+        const look = { depth: depth + 0.0001, size: CHEST_SIZE, tint, least: SHINING };
+        this.chests.put("strongboxLight", at.x, at.y, look);
       }
       image
         .setFrame(DROP_FRAMES[drop.kind]!)

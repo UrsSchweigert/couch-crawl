@@ -128,7 +128,7 @@ def shining(color):
     return Image.fromarray(pixels.round().astype(np.uint8))
 
 
-OVERLAYS = {"arrowFeathers": "arrow", "strongboxEnamel": "strongbox"}
+OVERLAYS = {"arrowFeathers": "arrow", "strongboxLight": "strongbox"}
 
 
 def differing(color, other):

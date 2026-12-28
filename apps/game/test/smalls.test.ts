@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NET_RADIUS } from "../src/missiles";
 import { SMALLS_PAGE, atlasPages } from "../src/pages";
 import { BURRS } from "../src/plightView";
-import { Smalls, spatFrame } from "../src/smalls";
+import { Smalls, chestFrame, spatFrame } from "../src/smalls";
 import { toScreen } from "../src/view";
 
 const shown: Record<string, unknown>[] = [];
@@ -51,7 +51,9 @@ describe("the small things", () => {
         ...["Crypt", "Moss", "Ice"].flatMap((place) => numbered(`spat${place}`, 4)),
         "net",
         "strongbox",
-        "strongboxEnamel",
+        "strongboxIce",
+        "strongboxLight",
+        "strongboxMoss",
       ].sort(),
     );
   });
@@ -68,6 +70,16 @@ describe("the small things", () => {
     for (const place of [0, 1, 2, 3])
       for (let step = 0; step < 9; step++) expect(frames).toContain(spatFrame(place, step));
     expect(spatFrame(1, 5)).toBe("spatMoss1");
+  });
+
+  it("have a chest for every floor, as it looks there", () => {
+    expect([1, 4, 7, 10].map(chestFrame)).toEqual([
+      "strongbox",
+      "strongboxMoss",
+      "strongboxIce",
+      "strongbox",
+    ]);
+    for (let level = 0; level <= 10; level++) expect(frames).toContain(chestFrame(level));
   });
 
   it("come after the start, once a floor is there", () => {

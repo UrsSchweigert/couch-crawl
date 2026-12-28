@@ -224,49 +224,90 @@ JOBS += [(f"spat{name}{k}", lambda make=make, k=k: tumbled(90 * k, make())) for 
 
 
 # ---------------------------------------------------------------- dropped gear
-OAKEN = painted("oaken", 22, (1, 0.25, 1), 0.6, 1.35, 1.7, 0.4, 0.0)
+OLD_WOOD = painted("old-wood", 26, (1, 0.18, 1), 0.55, 1.35, 1.9, 0.30, 0.0)
+OLD_IRON = painted("old-iron", 16, None, 0.6, 1.3, 2.0, 0.4, 0.0, 0.15, (0.8, 0.78, 0.8))
 
 
-def strongbox(enamel):
-    """A small chest out of a grave robber's bag: black oak, iron bands and corners, claw feet, a lock with teeth.
-    The panels of the lid and the front carry the colour of what is in it: `enamel` white, the game tints them."""
+def strongbox(cover=None, light=False):
+    """A small chest out of a grave: planks gone grey, black iron worn pale at its edges, a heavy hasp. The lid stands
+    a finger open. `cover` is what has grown on it: moss or frost. `light`: what shines out of the gap and of the
+    keyhole, white; the game gives it the colour of the rarity, and nothing else on the chest has one."""
+    rng = random.Random(12)
     turn = empty((0, 0, 0))
     turn.rotation_euler = (0, 0, math.radians(24))
+    turn.scale = (0.88, 0.88, 0.88)  # shown larger: a small picture is enough
     made = []
-    OAK = (0.115, 0.058, 0.030)
-    wide, deep, high = 0.30, 0.19, 0.115
-    made.append(slab((wide, deep, high), (0, 0, 0.035 + high / 2), OAK, OAKEN, 3, r=0.008, chip=0.008))
-    # The lid: half a barrel.
-    base = 0.035 + high
-    made.append(loft([(x, 0, base, deep / 2 + e, 0.075 + e) for x, e in ((-wide / 2, 0), (-wide / 2 + 0.01, 0.004), (wide / 2 - 0.01, 0.004), (wide / 2, 0))], OAK, OAKEN, axis="x", seg=28, dent=0.002))
-    for x in (-wide / 2 + 0.018, 0.0, wide / 2 - 0.018):
-        arch = [(x, (deep / 2 + 0.007) * math.cos(a), base + 0.082 * math.sin(a)) for a in (math.pi * i / 16 for i in range(17))]
-        made.append(pipe([(x, deep / 2 + 0.006, 0.04), *arch, (x, -deep / 2 - 0.006, 0.04)], 0.013, BLACK_IRON, WROUGHT, seg=8, flat=0.6))
-        for a in (0.5, 1.0, 1.57, 2.1, 2.6):
-            made.append(studs([(x, (deep / 2 + 0.018) * math.cos(a), base + 0.094 * math.sin(a))], 0.010, (0.24, 0.23, 0.28), WROUGHT))
-    made.append(slab((wide + 0.014, deep + 0.014, 0.020), (0, 0, base), BLACK_IRON, WROUGHT, 5, r=0.005, chip=0.003))
-    paint, stuff = ((0.92, 0.92, 0.92), FLAT_WHITE) if enamel else ((0.02, 0.02, 0.022), DULL)
-    for k in (-1, 1):
-        x0, x1 = sorted((k * 0.024, k * (wide / 2 - 0.036)))
-        # On the lid, in two rows, and on the front.
-        for lo, hi in ((62, 92), (98, 128), (134, 164)):
-            plate = lambda u, v, off: Vector((u, (deep / 2 + 0.010 + off) * math.cos(math.radians(v)) * 1.0, base + (0.083 + off) * math.sin(math.radians(v))))
-            made.append(shell(plate, x0, x1, lo, hi, 0.010, lambda u, v: (1, 1, 1), stuff, out=-1))
-            dress(made[-1], stuff, paint)
-        made.append(slab((x1 - x0, 0.014, 0.066), ((x0 + x1) / 2, -deep / 2 - 0.004, 0.092), paint, stuff, 7, r=0.004, chip=0.0))
-        for y in (-1, 1):
-            made.append(spike((k * (wide / 2 - 0.02), y * (deep / 2 - 0.02), 0.045), (k * (wide / 2 + 0.018), y * (deep / 2 + 0.018), 0.0), 0.026, BLACK_IRON, WROUGHT, tip=0.008, seg=7))
-    # The lock: an iron jaw.
-    made.append(slab((0.060, 0.022, 0.070), (0, -deep / 2 - 0.016, base - 0.020), (0.20, 0.19, 0.23), WROUGHT, 9, r=0.008, chip=0.004))
-    made.append(orb(0.011, (0, -deep / 2 - 0.028, base - 0.012), (0.01, 0.01, 0.01), DULL))
-    for x in (-0.018, 0.0, 0.018):
-        made.append(spike((x, -deep / 2 - 0.022, base - 0.048), (x, -deep / 2 - 0.026, base - 0.080), 0.009, (0.42, 0.41, 0.46), WROUGHT, tip=0.002, seg=5))
+    wide, deep, high, foot = 0.29, 0.185, 0.115, 0.022
+    greys = ((0.135, 0.092, 0.060), (0.102, 0.067, 0.043), (0.165, 0.117, 0.079), (0.118, 0.080, 0.053))
+    iron = (0.105, 0.098, 0.100)
+    # Three planks on each side, not quite even, over a dark inside.
+    made.append(slab((wide - 0.03, deep - 0.03, high - 0.01), (0, 0, foot + high / 2), (0.012, 0.010, 0.009), DULL, 1, r=0.004, chip=0.0))
+    for i in range(3):
+        z = foot + high * (i + 0.5) / 3
+        off = rng.uniform(-0.004, 0.004)
+        made.append(slab((wide + off, deep, high / 3 - 0.005), (off, 0, z), greys[i], OLD_WOOD, 20 + i, r=0.005, chip=0.008))
+    base = foot + high
+    gap = 0.016
+    lid = empty((0, deep / 2, base))
+    lid.rotation_euler = (math.radians(-7), 0, 0)
+    top = []
+    # The lid: a low barrel of five staves.
+    for i in range(5):
+        a0, a1 = math.pi * (i + 0.005) / 5, math.pi * (i + 0.995) / 5
+        stave = lambda u, v, off: Vector((u, -deep / 2 + (deep / 2 + off) * math.cos(v), gap / 2 + (0.066 + off) * math.sin(v)))
+        top.append(shell(stave, -wide / 2, wide / 2, a0, a1, 0.014, lambda u, v: (1, 1, 1), OLD_WOOD, out=-1))
+        dress(top[-1], OLD_WOOD, greys[(i + 1) % 4])
+    for x in (-wide / 2 + 0.012, wide / 2 - 0.012):
+        top.append(loft([(x + e, -deep / 2, gap / 2, deep / 2 - 0.006, 0.062) for e in (-0.007, 0.007)], greys[1], OLD_WOOD, axis="x", seg=24, dent=0.0))
+    for x in (-wide / 2 + 0.034, wide / 2 - 0.034):
+        arch = [(x, -deep / 2 + (deep / 2 + 0.012) * math.cos(a), gap / 2 + 0.079 * math.sin(a)) for a in (math.pi * i / 16 for i in range(17))]
+        top.append(pipe(arch, 0.015, iron, OLD_IRON, seg=8, flat=0.55))
+        for a in (0.45, 1.57, 2.65):
+            top.append(studs([(x, -deep / 2 + (deep / 2 + 0.022) * math.cos(a), gap / 2 + 0.089 * math.sin(a))], 0.0095, (0.15, 0.14, 0.14), OLD_IRON))
+        for y in (-deep / 2 - 0.006, deep / 2 + 0.006):
+            made.append(slab((0.030, 0.010, high), (x, y, foot + high / 2), iron, OLD_IRON, 30, r=0.003, chip=0.003))
+        for z in (foot + 0.022, base - 0.022):
+            made.append(studs([(x, -deep / 2 - 0.014, z)], 0.0085, (0.15, 0.14, 0.14), OLD_IRON))
+    # Corners shod in iron, and one plank end broken off.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            made.append(slab((0.030, 0.030, 0.040), (sx * (wide / 2 - 0.006), sy * (deep / 2 - 0.006), foot + 0.004), iron, OLD_IRON, 40 + sx + 3 * sy, r=0.004, chip=0.004))
+    # The hasp, bent up, and the plate it was locked to.
+    top.append(slab((0.034, 0.010, 0.050), (0, -deep - 0.012, -0.004), iron, OLD_IRON, 50, r=0.004, chip=0.003))
+    made.append(slab((0.054, 0.012, 0.050), (0, -deep / 2 - 0.007, base - 0.050), iron, OLD_IRON, 51, r=0.004, chip=0.004))
+    if light:
+        glow = mat((1, 1, 1), emit=3.0)
+        made.append(slab((wide - 0.022, deep - 0.012, gap * 1.3), (0, 0, base + gap * 0.55), (1, 1, 1), glow, 60, r=0.002, chip=0.0))
+        made.append(orb(0.0125, (0, -deep / 2 - 0.013, base - 0.050), (1, 1, 1), glow, (1, 0.5, 1.3)))
+    else:
+        made.append(slab((wide - 0.022, deep - 0.012, gap * 1.3), (0, 0, base + gap * 0.55), (0.01, 0.009, 0.008), DULL, 60, r=0.002, chip=0.0))
+        made.append(orb(0.0125, (0, -deep / 2 - 0.013, base - 0.050), (0.01, 0.01, 0.01), DULL, (1, 0.5, 1.3)))
+    if cover:
+        color, stuff = ((0.085, 0.165, 0.022), MOSSY) if cover == "moss" else ((0.62, 0.72, 0.82), RIMY)
+        # One thick patch to the left of the middle and one at the right end, and scraps between.
+        for i in range(34):
+            # Mostly on the lid and the far side, and a little at the feet.
+            u, v = rng.choice((rng.gauss(-0.055, 0.032), rng.gauss(0.095, 0.022))), rng.uniform(0.30, 0.74) * math.pi
+            size = rng.uniform(0.020, 0.034)
+            top.append(orb(size, (u, -deep / 2 + (deep / 2 + 0.008) * math.cos(v), gap / 2 + 0.074 * math.sin(v)), hue(rng, color, 0.75, 1.25), stuff, (1.35, 1.1, 0.42), i, 0.006))
+        for i in range(12):
+            x = rng.uniform(-wide / 2, wide / 2)
+            made.append(orb(rng.uniform(0.012, 0.022), (x, -deep / 2 - 0.004, 0.010), hue(rng, color, 0.7, 1.2), stuff, (1.4, 1.0, 0.7), i, 0.005))
+        for i in range(7):
+            x = rng.uniform(-wide / 2 + 0.02, wide / 2 - 0.02)
+            top.append(spike((x, -deep - 0.008, 0.006), (x, -deep - 0.012, -rng.uniform(0.022, 0.050)), 0.0075, color, stuff, i, tip=0.001, seg=5))
+    for o in top:
+        if not o.parent:
+            o.parent = lid
+    lid.parent = turn
     for o in made:
         if not o.parent:
             o.parent = turn
 
 
-JOBS += [("strongbox", lambda: strongbox(False)), ("strongboxEnamel", lambda: strongbox(True))]
+RIMY = painted("rimy", 30, None, 0.85, 1.12, 1.2, 0.7, 0.2, 0.3, (0.9, 0.96, 1.0))
+JOBS += [("strongbox", strongbox), ("strongboxMoss", lambda: strongbox("moss")), ("strongboxIce", lambda: strongbox("ice")),
+         ("strongboxLight", lambda: strongbox(light=True))]
 
 
 def render_entry(entry, out, only):
