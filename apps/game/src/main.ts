@@ -210,6 +210,7 @@ import { RingView, ringWidth } from "./ringView";
 import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
 import { PHONE_MOST } from "./pixelScale";
 import { TOUCH, notch, upright } from "./touch";
+import { notUp } from "./notUp";
 import { inputToWorld, toScreen, toWorld } from "./view";
 
 /** A dungeon floor has been drawn for so long before this computer says how it does. */
@@ -1427,7 +1428,7 @@ class GameScene extends Phaser.Scene {
       this.mouse.stand = event.ctrlKey || event.metaKey;
     };
     // The phone took the finger away: a call, or a swipe from the edge.
-    this.game.canvas.addEventListener("touchcancel", () => this.mouse.leftRelease());
+    if (TOUCH) this.game.canvas.addEventListener("touchcancel", () => this.mouse.leftRelease());
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", key);
     window.addEventListener("blur", () => (this.mouse.stand = false));
@@ -1589,7 +1590,7 @@ class GameScene extends Phaser.Scene {
       this.talk.press((input.buttons & Button.Use) !== 0, room, hero, this.time.now);
     }
     this.practise(input, hero);
-    return input;
+    return this.isTop(room) ? notUp(input, room, hero) : input;
   }
 
   /** The card of the guided first minute can be seen. The box of a quest takes its place. */

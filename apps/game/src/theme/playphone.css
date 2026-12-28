@@ -84,9 +84,28 @@ body[data-around="none"] #party {
   width: 180px;
 }
 body[data-around="none"] #party li {
+  box-sizing: border-box;
   grid-template-columns: 8px minmax(0, 1fr) 80px;
   gap: 0 6px;
   height: 24px;
+}
+/* A Cleric taps a row to heal that one: large enough for a finger, two beside each other. */
+body[data-around="none"] #party.mends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 236px;
+}
+body[data-around="none"] #party.mends li {
+  grid-template-columns: 8px minmax(0, 1fr);
+  align-content: center;
+  gap: 2px 6px;
+  height: 46px;
+}
+body[data-around="none"] #party.mends div {
+  grid-column: 1 / -1;
+}
+body:has(#party.mends) {
+  --rows: calc(24px * var(--bots, 2) + 24px);
 }
 /* The own ones are the two tubes. */
 #party .own,
@@ -106,7 +125,7 @@ body[data-around="none"] #party li:not(.plight) small {
 body[data-around="none"] #place {
   zoom: 1;
   left: var(--side);
-  top: calc(70px + 24px * var(--bots, 2));
+  top: calc(70px + var(--rows, 24px * var(--bots, 2)));
   width: 190px;
   font-size: 13px;
   line-height: 1.2;
@@ -247,14 +266,12 @@ body[data-around="none"] #deed button {
 #camp.low {
   font-size: 14px;
 }
-#camp.low .done {
-  min-height: 40px;
+#camp :is(.ware, .done, .wares > div > div button, .whom button) {
+  min-height: 44px;
 }
-#camp.low .wares > div > div button {
-  min-height: 30px;
-}
-#camp.low .whom button {
-  min-height: 38px;
+/* Alone one buys at once: the small buttons of a vote never come, so no room is kept for them. */
+#camp .wares > div > div {
+  min-height: 0;
 }
 #summary {
   width: min(600px, 100vw - 2 * var(--side));

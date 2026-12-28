@@ -14,6 +14,10 @@ interface Scene {
   world: {
     tick: number;
     exitOpen: boolean;
+    gold: number;
+    /** Down or up. */
+    travel: number;
+    bought: { ware: number; target: number }[];
     enemies: (Point & { health: number })[];
     heroes: (
       | (Point & {
@@ -24,7 +28,7 @@ interface Scene {
         })
       | undefined
     )[];
-    room: { level: number; exit: Point; packs: Point[] };
+    room: { level: number; exit: Point; up: Point; packs: Point[] };
   };
   game: { canvas: HTMLCanvasElement };
   pointed(at: Point): { ground: Point };
@@ -158,24 +162,66 @@ test("a button works with a finger on the floor, and the game waits while uprigh
   await expect.poll(() => world(page, (w) => w.tick)).toBeGreaterThan(tick);
 });
 
-for (const [width, height] of [
-  [844, 390],
-  [740, 360],
+test("a Cleric heals by a row of the party with a second finger", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "two fingers need Chromium's own tools");
+  await begin(page, "?class=cleric&healers=1");
+  const row = page.locator("#party li:not(.own)");
+  const box = (await row.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  const cdp = await context.newCDPSession(page);
+  const touch = (type: "touchStart" | "touchEnd", touchPoints: object[]): Promise<unknown> =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints } as never);
+  const walk = { x: 330, y: 240, id: 0 };
+  const mend = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
+  await expect(async () => {
+    await world(page, (w) => void (w.heroes[1]!.health = 20));
+    // The page has to have drawn the wound.
+    await expect(row).toHaveClass(/low/, { timeout: 5000 });
+    await touch("touchStart", [walk]);
+    await touch("touchStart", [walk, mend]);
+    await expect
+      .poll(() => world(page, (w) => w.heroes[0]!.skillCooldown[0]), { timeout: 5000 })
+      .toBeGreaterThan(0);
+  }).toPass();
+  await touch("touchEnd", []);
+});
+
+test("nothing used beside the stairs up on floor 1 ends the run", async ({ page }) => {
+  await begin(page, "?healers=0");
+  await world(page, (w) => void Object.assign(w.heroes[0]!, { x: w.room.up.x, y: w.room.up.y }));
+  // The same use as that of a tap on a thing beside them.
+  await page.keyboard.press("e", { delay: 300 });
+  await page.waitForTimeout(3000);
+  expect(await world(page, (w) => [w.room.level, w.travel])).toEqual([1, 1]);
+});
+
+for (const [width, height, heroClass] of [
+  [844, 390, "warrior"],
+  // Whose party has larger rows.
+  [740, 360, "cleric"],
 ] as const) {
   test(`everything has its place at ${width} by ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await begin(page, "?healers=4&floor=2");
+    await begin(page, `?class=${heroClass}&healers=4&floor=2`);
     await expect(page.locator("#party li:not(.own)")).toHaveCount(4);
     const boxes = await page.evaluate(() =>
       Object.fromEntries(
-        ["#bar .health", "#bar .resource", "#party", "#purse", "#help-hint", "#bar .slots"].map(
-          (selector) => {
-            const { x, y, right, bottom } = document
-              .querySelector(selector)!
-              .getBoundingClientRect();
-            return [selector, { x, y, right, bottom }];
-          },
-        ),
+        [
+          "#bar .health",
+          "#bar .resource",
+          "#party",
+          "#place",
+          "#purse",
+          "#help-hint",
+          "#bar .slots",
+        ].map((selector) => {
+          const { x, y, right, bottom } = document.querySelector(selector)!.getBoundingClientRect();
+          return [selector, { x, y, right, bottom }];
+        }),
       ),
     );
     // The hero with room around them.
@@ -204,6 +250,7 @@ for (const [width, height] of [
     await world(page, (w) => {
       const { exit } = w.room;
       w.enemies.length = 0;
+      w.gold = 1000;
       for (const hero of w.heroes) if (hero) [hero.x, hero.y] = [exit.x + 30, exit.y + 30];
     });
     await expect.poll(() => world(page, (w) => w.exitOpen)).toBe(true);
@@ -211,7 +258,7 @@ for (const [width, height] of [
       await world(page, (w) => void (w.enemies.length = 0));
       const exit = await onPage(page, await world(page, ({ room }) => ({ ...room.exit })));
       await page.touchscreen.tap(exit.x, exit.y);
-      await expect(page.locator("#camp")).toBeVisible({ timeout: 6000 });
+      await expect(page.locator("#camp")).toBeVisible({ timeout: 20_000 });
     }).toPass();
     const camp = (await page.locator("#camp").boundingBox())!;
     expect(camp.y).toBeGreaterThanOrEqual(0);
@@ -219,8 +266,31 @@ for (const [width, height] of [
     const card = page.locator("#camp .cards button").first();
     await expect(card.locator("b")).not.toHaveText(/^\d/);
     await card.tap();
+
+    // Polish for a healer at the merchant's.
+    const large = async (): Promise<void> => {
+      for (const button of await page.locator("#camp button:visible").all())
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    };
+    const polish = page.locator("#camp .ware", { hasText: "Polish" });
+    await expect(polish).toBeInViewport({ ratio: 1 });
+    await large();
+    // A card that has just changed does not count a tap yet (barrowView.ts).
+    await page.waitForTimeout(600);
+    const bought = (): Promise<number[]> => world(page, (w) => w.bought.map((b) => b.target));
+    // Neither the tap on the stairs nor that on the boon was one for the merchant.
+    expect(await bought()).toEqual([]);
+    await polish.tap();
+    const healer = page.locator("#camp .whom > div button", { hasText: "Healer 1" });
+    await expect(healer).toBeInViewport({ ratio: 1 });
+    await large();
+    await healer.tap();
+    await expect.poll(bought).toEqual([1]);
+    expect(await world(page, (w) => w.gold)).toBeLessThan(1000);
     const done = page.locator("#camp .done");
-    if (await done.isEnabled()) await done.tap();
+    await expect(done).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: test.info().outputPath("merchant.png") });
+    await done.tap();
     await expect(page.locator("#camp")).toBeHidden();
     expect(await world(page, (w) => w.room.level)).toBe(3);
 

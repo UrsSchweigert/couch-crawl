@@ -8,8 +8,8 @@ The same game as `/play/` without a session, in the same program: `apps/game/pla
 
 - **Never a session.** Codes, `?online` and the part after `#` are taken out of the address before anything reads them. No chat, no voice, no account service.
 - **Before the game** one screen: class, starting floor (1 to 10), healer bots (0 to 4, two unless changed), Start. The choice goes into the address, so a reload brings it back. Start asks for the whole screen and for sideways, where the browser lets a page do that (Android; an iPhone does so only from the home screen).
-- **Touch.** Tap the floor to walk, keep the finger down to steer; tap a fiend, barrel or crate to attack once, hold to go on; doors, stairs and shrines are tapped too. A tap means a thing from 10 units further away than a click. Skills, potion and dodge are windows at the lower right, at least 44 px each way; they work at once, also with another finger on the floor, and aim by themselves.
-- **The run begins on a dungeon floor.** The stairs from floor 1 to the surface cannot be taken: the class is chosen already.
+- **Touch.** Tap the floor to walk, keep the finger down to steer; tap a fiend, barrel or crate to attack once, hold to go on; doors, stairs and shrines are tapped too. A tap means a thing from 10 units further away than a click. Skills, potion and dodge are windows at the lower right, at least 44 px each way; they work at once, also with another finger on the floor, and aim by themselves. A Cleric taps a row of the party to heal that one; the rows are 44 px high then. So is every button in the camp.
+- **The run begins on a dungeon floor.** The stairs from floor 1 to the surface cannot be taken: the class is chosen already. A use beside them, meant for something else, does not count for them (`src/notUp.ts`).
 - **The game waits** while the phone is upright (a note asks to turn it) and while the help is open. After a defeat it waits for "Play again" or "Change class, healers or floor".
 - **Left out:** the guided first minute and its tips, the class guide, the hero panel, keys and all that names them.
 
