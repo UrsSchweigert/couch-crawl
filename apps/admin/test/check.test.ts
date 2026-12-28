@@ -124,6 +124,7 @@ describe("the text for the IT department", () => {
       "game.site.test, TCP 7881",
       "voice.site.test, TCP 443",
       "abc.on.aws, TCP 443",
+      "players' pages while the game server is off",
       "- 60 frames a second: yes",
     ]) {
       expect(text).toContain(part);

@@ -49,6 +49,13 @@ describe.each(Object.entries(SHEETS))("the sheet in %s", (language, name) => {
     expect(text).toContain(`Frankfurt (${region})`);
   });
 
+  it("says that players' pages call the account service too, and names the second way to voice", () => {
+    expect(file("apps/game/src/connect.ts")).toContain("fetch(`${accountServer()}/link/");
+    expect(html(language)).not.toMatch(/only for the team lead|nur für die Teamleitung/);
+    const stun = number("infra/aws/server/voice.sh", /stun_servers: \["\$relay:(\d+)"\]/);
+    expect(html(language)).toMatch(new RegExp(`UDP ${stun}[^<]*\\(STUN\\)`));
+  });
+
   it("has the times and amounts of the program", () => {
     const facts: Record<string, number> = {
       pictures: PICTURE_DAYS,

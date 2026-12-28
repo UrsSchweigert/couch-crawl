@@ -30,7 +30,7 @@ export interface Here {
   art: "small" | "large" | "broken" | "blocked" | "untried";
   /** About how long the game takes to load. */
   loadSeconds?: number;
-  /** Whether the address of the account page's service answers. Players do not need it. Missing: not tried. */
+  /** Whether the account service answers: for the lead's account, and for players' pages while the game server is off. Missing: not tried. */
   account?: boolean;
 }
 
@@ -248,7 +248,9 @@ export function hereLines(here: Here): Line[] {
       : [
           {
             name: "Account service",
-            says: account ? "answers" : "does not answer; only you as team lead need it",
+            says: account
+              ? "answers"
+              : "does not answer; the account page needs it, and players who open their link early",
             tone: account ? "good" : "part",
           } as const,
         ]),
@@ -365,8 +367,8 @@ export function itText(found: Found, hosts: Hosts, when: Date, frames = ""): str
     `- ${voice}, TCP 7881`,
     `- ${relay}, TCP 443: TLS (TURN). ${TLS_NOTE}`,
     `Voice also needs ${voice}, TCP 443 (wss), to begin.`,
-    "Only for the team lead:",
-    `- ${account}, TCP 443: HTTPS, booking and sign-in`,
+    "For the team lead's account, and for players' pages while the game server is off:",
+    `- ${account}, TCP 443: HTTPS, booking, sign-in and when a session begins`,
     "",
     "Please allow the names, not the IP addresses: the address of the game server is a new one at every start, and the server is off while nobody plays. Nothing comes in from outside, there are no connections between players, and nothing is installed.",
   );

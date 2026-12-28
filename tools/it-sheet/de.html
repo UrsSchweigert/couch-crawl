@@ -46,12 +46,18 @@
         <tr>
           <td class="names">voice.wickwardens.com</td>
           <td class="ports">TCP 443</td>
-          <td>TLS (TURN): Sprachchat, wenn keiner dieser beiden Ports offen ist</td>
+          <td>
+            TLS (TURN): Sprachchat, wenn keiner dieser beiden Ports offen ist. Browser fragen dort
+            auch über UDP 7882 an (STUN); das muss nicht durchkommen
+          </td>
         </tr>
         <tr>
           <td class="names">…lambda-url.eu-central-1.on.aws</td>
           <td class="ports">TCP 443</td>
-          <td>HTTPS: Anmeldung und Buchung, nur für die Teamleitung</td>
+          <td>
+            HTTPS: Anmeldung und Buchung für die Teamleitung. Browser der Spieler fragen hier nach
+            dem Beginn der Session, solange der Spielserver aus ist
+          </td>
         </tr>
       </tbody>
     </table>
@@ -127,7 +133,11 @@
         </tr>
         <tr>
           <td>Einladungen per E-Mail</td>
-          <td>Name und Adresse nur zum Versand (Amazon SES); das Spiel bewahrt sie nicht auf</td>
+          <td>
+            Unser Server verwendet Name und Adresse nur zum Versand (Amazon SES). Er bewahrt eine
+            aus der Adresse errechnete Zahl auf, bis die Session vorbei ist. Der eigene Browser der
+            Teamleitung behält die Liste, siehe unten**
+          </td>
         </tr>
         <tr>
           <td>Bilder aus dem Spiel, falls nicht abgeschaltet</td>
@@ -141,8 +151,8 @@
           <td>
             E-Mail-Adresse, Buchungen, Rechnungsadresse: Sessions etwa
             <span data-fact="sessions">90</span> Tage, E-Mails
-            <span data-fact="mails">90</span> Tage, Rechnungen so lange, wie das Steuerrecht es
-            verlangt
+            <span data-fact="mails">90</span> Tage (Kopien der Antworten auch in unserem eigenen
+            Postfach), Rechnungen so lange, wie das Steuerrecht es verlangt
           </td>
         </tr>
         <tr>
@@ -159,6 +169,14 @@
           </td>
         </tr>
         <tr>
+          <td>IP-Adressen</td>
+          <td>
+            Verarbeitet, um Website, Spiel und Sprachchat auszuliefern; andere Spieler sehen sie
+            nicht. Gegen Missbrauch wird ein mit Schlüssel gebildeter Hashwert etwa einen Tag
+            aufbewahrt
+          </td>
+        </tr>
+        <tr>
           <td>Protokolle unseres Servers</td>
           <td><span data-fact="logs">14</span> Tage*</td>
         </tr>
@@ -171,7 +189,8 @@
     <p class="notes">
       * Ist der Server dann aus, beim nächsten Start gelöscht. Keine Cookies, kein Analysedienst,
       keine Werbung. Im lokalen Speicher des Browsers stehen Name, Einstellungen und die Anmeldung
-      der Teamleitung.
+      der Teamleitung.<br />** Namen und Adressen der Eingeladenen, im lokalen Speicher, bis die
+      Teamleitung die Liste löscht oder die Steuerung einer anderen Session öffnet.
     </p>
 
     <h2>Hosting</h2>

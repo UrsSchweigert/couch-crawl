@@ -44,12 +44,18 @@
         <tr>
           <td class="names">voice.wickwardens.com</td>
           <td class="ports">TCP 443</td>
-          <td>TLS (TURN): voice chat where neither of those two ports is open</td>
+          <td>
+            TLS (TURN): voice chat where neither of those two ports is open. Browsers also ask it at
+            UDP 7882 (STUN); that need not get through
+          </td>
         </tr>
         <tr>
           <td class="names">…lambda-url.eu-central-1.on.aws</td>
           <td class="ports">TCP 443</td>
-          <td>HTTPS: sign-in and booking, only for the team lead</td>
+          <td>
+            HTTPS: sign-in and booking for the team lead. Players’ browsers ask here when the
+            session begins while the game server is off
+          </td>
         </tr>
       </tbody>
     </table>
@@ -116,7 +122,11 @@
         </tr>
         <tr>
           <td>Invitations by mail</td>
-          <td>Name and address only to send the mail (Amazon SES); the game does not keep them</td>
+          <td>
+            Our server uses name and address only to send the mail (Amazon SES). It keeps a number
+            worked out from the address until the session is over. The team lead’s own browser keeps
+            the list, see below**
+          </td>
         </tr>
         <tr>
           <td>Pictures of the game, if not switched off</td>
@@ -129,8 +139,8 @@
           <td>Account of the team lead</td>
           <td>
             Email address, bookings, billing address: sessions about
-            <span data-fact="sessions">90</span> days, mails <span data-fact="mails">90</span> days,
-            invoices as long as tax law asks
+            <span data-fact="sessions">90</span> days, mails <span data-fact="mails">90</span> days
+            (copies of answers also in our own mailbox), invoices as long as tax law asks
           </td>
         </tr>
         <tr>
@@ -148,6 +158,13 @@
           </td>
         </tr>
         <tr>
+          <td>IP addresses</td>
+          <td>
+            Processed to deliver website, game and voice chat; other players do not see them.
+            Against misuse, a keyed hash is kept for about a day
+          </td>
+        </tr>
+        <tr>
           <td>Logs of our server</td>
           <td><span data-fact="logs">14</span> days*</td>
         </tr>
@@ -160,7 +177,8 @@
     <p class="notes">
       * If the server is off then, deleted when it is started the next time. No cookies, no
       analytics service, no advertising. The browser’s local storage holds name, settings and the
-      team lead’s sign-in.
+      team lead’s sign-in.<br />** Names and addresses of those invited, in local storage, until the
+      team lead deletes the list or opens the controls of another session.
     </p>
 
     <h2>Hosting</h2>
