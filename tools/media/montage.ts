@@ -11,22 +11,18 @@
  * names a browser of your own.
  * When the simulation changes, the runs do too: look at every scene again and move its start.
  */
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium, type Browser, type Locator, type Page } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
 import { WebSocket } from "ws";
 import { HeroClass, encodeMessage, joinMessage } from "@couch-crawl/protocol";
+import { CLOCK, FACES, FPS, PLAYERS, PREPARE, SITE, STYLE, data, ffmpeg, launch } from "./film";
 
-const ROOT = join(import.meta.dirname, "../..");
-const SITE = join(ROOT, "apps/site");
 const WORK = process.env.WORK ?? join(tmpdir(), "couch-crawl-montage");
 const GAME = "http://localhost:5173/?watch&safe&day=2027-03-10";
 const LEAD = "http://localhost:5174/";
-const FPS = 30;
 const FADE = 0.3;
-const PLAYERS = ["Anna", "Jonas", "Priya", "Marek", "Sofia", "Tom", "Lena"];
 const REWARD = "Friday off at noon";
 /** Every secret found, or the bots take too long over the last boss. */
 const ALL_FOUND = 511;
@@ -127,50 +123,6 @@ const SCENES: Scene[] = [
   },
 ];
 
-/** performance.now, Date.now, animation frames and CSS animations move only with `__step`. */
-const CLOCK = `(() => {
-  const now = performance.now.bind(performance), date = Date.now.bind(Date);
-  const frame = requestAnimationFrame.bind(window);
-  let held = false, t = 0, from = 0, day = 0, id = 1;
-  const queue = new Map();
-  performance.now = () => (held ? t : now());
-  Date.now = () => (held ? day + t - from : date());
-  window.requestAnimationFrame = (f) => {
-    const n = id++;
-    queue.set(n, f);
-    if (!held) frame((x) => { if (!held && queue.delete(n)) f(x); });
-    return n;
-  };
-  window.cancelAnimationFrame = (n) => queue.delete(n);
-  window.__hold = () => { t = from = now(); day = date(); held = true; };
-  window.__step = (ms) => {
-    t += ms;
-    const due = [...queue.values()];
-    queue.clear();
-    for (const f of due) f(t);
-    for (const a of document.getAnimations()) { a.pause(); a.currentTime = Number(a.currentTime ?? 0) + ms; }
-  };
-  localStorage.setItem("cc.sharp", "1");
-  localStorage.setItem("cc.size", "fill");
-})()`;
-
-/** Only the game's picture; the end screen without the figures of a run that began on floor 10. */
-const STYLE = `#left, #right, #bar, #purse, #top, #place, #secrets, #story, #news, #hints, #watch, #hero,
-  #bought { visibility: hidden !important; } #summary > p:not(.story) { display: none !important; }`;
-
-const PREPARE = `(() => {
-  const scene = window.couchScene;
-  window.couchWatch.nameOf = (slot) => ${JSON.stringify(PLAYERS)}[slot];
-  window.couchWatch.paused = false;
-  scene.chosen = true;
-  scene.meter.tooSlow = () => false;
-  scene.game.loop.smoothStep = false;
-  scene.gearNote.setAlpha(0);
-  scene.minimap.draw = () => {};
-  for (const o of scene.children.list) if (o.depth >= scene.gearNote.depth && o.type !== "Text") o.setAlpha(0);
-  window.__hold();
-})()`;
-
 const folder = (scene: Scene): string => join(WORK, scene.name);
 const picture = (scene: Scene, i: number): string =>
   join(folder(scene), `${String(i).padStart(4, "0")}.jpg`);
@@ -209,12 +161,8 @@ async function record(browser: Browser, scene: Scene): Promise<void> {
   await page.close();
 }
 
-const data = (file: string, type: string): string =>
-  `data:${type};base64,${readFileSync(file).toString("base64")}`;
-const font = (name: string): string => data(join(SITE, "fonts", name), "font/woff2");
 const LOOK = `<style>
-@font-face { font-family: G; src: url(${font("grenze-gotisch-latin-600.woff2")}); }
-@font-face { font-family: A; font-weight: 700; src: url(${font("alegreya-sans-latin-700.woff2")}); }
+${FACES}
 * { margin: 0; box-sizing: border-box; }
 body { width: 1280px; height: 720px; overflow: hidden; color: #ece0c6; font: 700 34px/1.25 A; }
 h1 { font: 600 72px/1 G; color: #f0c766; text-shadow: 0 2px 14px #000, 0 0 4px #000; }
@@ -386,10 +334,6 @@ async function phone(browser: Browser, scene: Scene): Promise<void> {
   await page.close();
 }
 
-function ffmpeg(...args: string[]): void {
-  execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { stdio: "inherit" });
-}
-
 function cut(): void {
   const inputs: string[] = [];
   const parts: string[] = [];
@@ -437,16 +381,7 @@ function cut(): void {
 }
 
 const wanted = process.argv.slice(2);
-const executablePath = process.env.CHROMIUM;
-const browser = await chromium.launch({
-  ...(executablePath ? { executablePath } : {}),
-  args: [
-    "--use-gl=angle",
-    "--use-angle=swiftshader",
-    "--enable-unsafe-swiftshader",
-    "--mute-audio",
-  ],
-});
+const browser = await launch();
 mkdirSync(WORK, { recursive: true });
 await captions(browser);
 for (const scene of SCENES) {
