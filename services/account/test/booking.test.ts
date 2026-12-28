@@ -59,7 +59,9 @@ describe("trial and credits", () => {
     }
     expect((await a.account()).credits).toEqual(credits({ full: 1 }));
     for (const { mail } of service.mails.slice(before)) {
-      expect(`${mail.subject}\n${mail.text}`).not.toMatch(/EUR|\bpa(y|id)|invoice/i);
+      // Links are left out: their codes are random letters, and now and then spell "EUR" or "PAY".
+      const words = `${mail.subject}\n${mail.text}`.replace(/https?:\/\/\S+/g, "");
+      expect(words).not.toMatch(/EUR|\bpa(y|id)|invoice/i);
     }
     // For pages from before, which would take a missing word for "used".
     expect(trialAvailable).toBe(true);
